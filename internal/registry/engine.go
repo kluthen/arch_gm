@@ -154,7 +154,7 @@ type (
 	// segment's accounts decide at the end of their term.
 	RenewalModel interface {
 		TraitModel
-		Renewal()
+		Renewal(p Block) customers.Renewal
 	}
 	// SignalsModel is a model of the signals trait (MS v0.3 §7): how the
 	// segment's customers make their grievances heard. `none` raises none.
@@ -273,6 +273,26 @@ type SegmentSpec struct {
 	InitialCustomers int64
 	PricePerMonth    money.Amount
 	UTCOffset        int // minutes east of UTC
+}
+
+// AccountKind is a segment kind whose customers are accounts under
+// contract (`contract`, MS v0.3 §7.3): it gives the accounts its
+// parameters list, in file order.
+type AccountKind interface {
+	SegmentKind
+	Accounts(p Block) []Account
+}
+
+// Account is one account of a contract segment, as the scenario gives it.
+type Account struct {
+	ID               string // unique in its segment
+	Label            string
+	Users            int64        // who make the traffic
+	ContractValue    money.Amount // per year
+	TermMonths       int64
+	Started          time.Time // the current term's start
+	Invoicing        string    // annual, quarterly or monthly
+	PaymentTermsDays int64
 }
 
 // Journey is one of a segment's journeys: what each active customer asks

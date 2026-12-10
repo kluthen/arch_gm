@@ -316,6 +316,7 @@
               "kind": {
                 "type": "string",
                 "enum": [
+                  "contract",
                   "self_serve"
                 ]
               },
@@ -335,6 +336,542 @@
               "label"
             ],
             "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "contract"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "utc_offset": {
+                      "description": "The segment's local time.",
+                      "type": "string",
+                      "pattern": "^(\\+((0[0-9]|1[0-3]):[0-5][0-9]|14:00)|-(00:(0[1-9]|[1-5][0-9])|(0[1-9]|1[01]):[0-5][0-9]|12:00))$"
+                    },
+                    "accounts": {
+                      "description": "The accounts.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "description": "The account's id.",
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                          },
+                          "label": {
+                            "description": "The customer's name.",
+                            "type": "string"
+                          },
+                          "users": {
+                            "description": "Its users.",
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100000
+                          },
+                          "contract_value": {
+                            "description": "Per year.",
+                            "type": "string",
+                            "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                            "x-range": {
+                              "minimum": "0",
+                              "maximum": "10000000"
+                            }
+                          },
+                          "term_months": {
+                            "description": "The term.",
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 36
+                          },
+                          "started": {
+                            "description": "The term's start.",
+                            "type": "string",
+                            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                          },
+                          "invoicing": {
+                            "description": "How often.",
+                            "type": "string",
+                            "enum": [
+                              "annual",
+                              "quarterly",
+                              "monthly"
+                            ]
+                          },
+                          "payment_terms_days": {
+                            "description": "Days to pay.",
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 120,
+                            "default": 30
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "label",
+                          "users",
+                          "contract_value",
+                          "term_months",
+                          "started",
+                          "invoicing"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 100
+                    },
+                    "activity": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "weekly_table"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "weekly_table"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "weekdays": {
+                                "description": "Monday to Friday, per local hour.",
+                                "type": "array",
+                                "items": {
+                                  "type": [
+                                    "number",
+                                    "string"
+                                  ],
+                                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "minItems": 24,
+                                "maxItems": 24
+                              },
+                              "weekend": {
+                                "description": "Saturday and Sunday, per local hour.",
+                                "type": "array",
+                                "items": {
+                                  "type": [
+                                    "number",
+                                    "string"
+                                  ],
+                                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "minItems": 24,
+                                "maxItems": 24
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "journey": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "journey_mix",
+                            "request_response"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "journey_mix"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "journeys": {
+                                "description": "The journeys.",
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "id": {
+                                      "description": "The journey's id.",
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                                    },
+                                    "label": {
+                                      "description": "The journey's name.",
+                                      "type": "string"
+                                    },
+                                    "weight": {
+                                      "description": "How much it matters.",
+                                      "type": [
+                                        "number",
+                                        "string"
+                                      ],
+                                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                      "minimum": 0.1,
+                                      "maximum": 100,
+                                      "default": "1"
+                                    },
+                                    "requests_per_customer_per_second": {
+                                      "description": "Requests per active customer.",
+                                      "type": [
+                                        "number",
+                                        "string"
+                                      ],
+                                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                      "minimum": 0,
+                                      "maximum": 1000
+                                    },
+                                    "apdex_t": {
+                                      "description": "The Apdex threshold.",
+                                      "type": "string",
+                                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                      "minLength": 2,
+                                      "x-range": {
+                                        "minimum": "10ms",
+                                        "maximum": "60s"
+                                      }
+                                    },
+                                    "timeout": {
+                                      "description": "When a request gives up.",
+                                      "type": "string",
+                                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                      "minLength": 2,
+                                      "x-range": {
+                                        "minimum": "",
+                                        "maximum": "300s"
+                                      }
+                                    },
+                                    "steps": {
+                                      "description": "The boxes a request goes through.",
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "box": {
+                                            "description": "The box.",
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                                          },
+                                          "cpu_ms": {
+                                            "description": "CPU time per call.",
+                                            "type": [
+                                              "number",
+                                              "string"
+                                            ],
+                                            "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                            "minimum": 0.01,
+                                            "maximum": 60000
+                                          },
+                                          "calls": {
+                                            "description": "Calls per request.",
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 1000,
+                                            "default": 1
+                                          }
+                                        },
+                                        "required": [
+                                          "box",
+                                          "cpu_ms"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      "minItems": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "id",
+                                    "label",
+                                    "requests_per_customer_per_second",
+                                    "apdex_t",
+                                    "timeout"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1,
+                                "maxItems": 6
+                              }
+                            },
+                            "required": [
+                              "journeys"
+                            ]
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "request_response"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "requests_per_customer_per_second": {
+                                "description": "Requests per active customer.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1000
+                              },
+                              "apdex_t": {
+                                "description": "The Apdex threshold.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "10ms",
+                                  "maximum": "60s"
+                                }
+                              },
+                              "timeout": {
+                                "description": "When a request gives up.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "",
+                                  "maximum": "300s"
+                                }
+                              },
+                              "steps": {
+                                "description": "The boxes a request goes through.",
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "box": {
+                                      "description": "The box.",
+                                      "type": "string",
+                                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                                    },
+                                    "cpu_ms": {
+                                      "description": "CPU time per call.",
+                                      "type": [
+                                        "number",
+                                        "string"
+                                      ],
+                                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                      "minimum": 0.01,
+                                      "maximum": 60000
+                                    },
+                                    "calls": {
+                                      "description": "Calls per request.",
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 1000,
+                                      "default": 1
+                                    }
+                                  },
+                                  "required": [
+                                    "box",
+                                    "cpu_ms"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "minItems": 1
+                              }
+                            },
+                            "required": [
+                              "requests_per_customer_per_second",
+                              "apdex_t",
+                              "timeout"
+                            ]
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "satisfaction": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "asymmetric_stock",
+                            "peak_end"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: peak_end with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "asymmetric_stock"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "initial": {
+                                "description": "Satisfaction at the start.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.8"
+                              },
+                              "adequacy": {
+                                "description": "The Apdex customers accept.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.85"
+                              },
+                              "fall_time": {
+                                "description": "How fast satisfaction falls.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "30d"
+                                },
+                                "default": "2h"
+                              },
+                              "rise_time": {
+                                "description": "How fast satisfaction rises.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "90d"
+                                },
+                                "default": "7d"
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "peak_end"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "initial": {
+                                "description": "Satisfaction at the start.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0.8"
+                              },
+                              "worst_weight": {
+                                "description": "The worst episode's weight.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 0.9,
+                                "default": "0.3"
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
+                    "renewal": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "logistic_renewal"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: logistic_renewal with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "logistic_renewal"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "threshold": {
+                                "description": "The renewal's threshold.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0.05,
+                                "maximum": 0.95,
+                                "default": "0.7"
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    }
+                  },
+                  "required": [
+                    "utc_offset",
+                    "accounts",
+                    "activity",
+                    "journey"
+                  ]
+                }
+              },
               {
                 "if": {
                   "properties": {

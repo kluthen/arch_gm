@@ -280,12 +280,12 @@ func (g *Game) value(i int, at int64) Value {
 		var mrr money.Amount
 		for j := range g.segments {
 			s := &g.segments[j]
-			mrr += money.Amount(s.Customers) * s.monthlyValue()
+			mrr += s.mrr()
 		}
 		return moneyValue(mrr)
 	case obsSegMRR:
 		s := &g.segments[o.idx]
-		return moneyValue(money.Amount(s.Customers) * s.monthlyValue())
+		return moneyValue(s.mrr())
 	case obsSegJourneyApdex, obsSegJourneyErrorRate:
 		j := &g.segments[o.idx].journeys[o.at]
 		if !g.minuteRan || !j.last.traffic {

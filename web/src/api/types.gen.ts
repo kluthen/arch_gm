@@ -2015,7 +2015,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        * The id, unique in its block; boxes and segments share one namespace.
        */
       id: string;
-      kind: "self_serve";
+      kind: "contract" | "self_serve";
       /**
        * The segment's name.
        */
@@ -3212,7 +3212,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        * The id, unique in its block; boxes and segments share one namespace.
        */
       id: string;
-      kind: "self_serve";
+      kind: "contract" | "self_serve";
       /**
        * The segment's name.
        */

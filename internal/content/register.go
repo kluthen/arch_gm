@@ -16,11 +16,12 @@ import "github.com/kluthen/arch_gm/internal/registry"
 func Register(s *registry.Set) error {
 	return firstError(
 		registerAll(s.Components, server(), database()),
-		registerAll(s.SegmentKinds, selfServeEntry()),
+		registerAll(s.SegmentKinds, selfServeEntry(), contractEntry()),
 		registerAll(s.TraitModels,
 			weeklyTableEntry(), requestResponseEntry(), asymmetricStockEntry(),
 			linearHazardEntry(), steadyRateEntry(), monthlyCalendarEntry(), anniversaryEntry(),
-			journeyMixEntry(), noSignalsEntry(), peakEndEntry(), rememberedHazardEntry(), bassEntry()),
+			journeyMixEntry(), noSignalsEntry(), peakEndEntry(), rememberedHazardEntry(), bassEntry(),
+			logisticRenewalEntry()),
 		registerAll(s.Actions, restartEntry(), resizeEntry()),
 		registerAll(s.EventKinds, crashEntry()),
 		registerAll(s.EventTimings, timingEntries()...),

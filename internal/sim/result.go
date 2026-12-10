@@ -188,13 +188,16 @@ func (g *Game) Result() (r Result, ok bool) {
 	}
 	for i := range g.segments {
 		s := &g.segments[i]
-		price := s.monthlyValue()
+		startCustomers, startMRR := s.spec.InitialCustomers, money.Amount(s.spec.InitialCustomers)*s.monthlyValue()
+		if s.contract != nil {
+			startCustomers, startMRR = s.contract.startCustomers, s.contract.startMRR
+		}
 		r.Segments = append(r.Segments, SegmentResult{
-			ID: s.ID, CustomersStart: s.spec.InitialCustomers, CustomersEnd: s.Customers,
+			ID: s.ID, CustomersStart: startCustomers, CustomersEnd: s.Customers,
 			Won: s.Won, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
 			NotWon:   math.Round(s.NotWon*10) / 10,
-			MRRStart: money.Amount(s.spec.InitialCustomers) * price,
-			MRREnd:   money.Amount(s.Customers) * price,
+			MRRStart: startMRR,
+			MRREnd:   s.mrr(),
 		})
 		r.Omniscient.Segments = append(r.Omniscient.Segments, OmniscientSegment{
 			ID: s.ID, Satisfaction: s.Satisfaction, BadServiceCustomerMinutes: s.badMinutes,

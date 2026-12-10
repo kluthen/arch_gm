@@ -271,7 +271,7 @@ func (g *Game) monthlyBills() []ledger.SegmentBill {
 	bills := make([]ledger.SegmentBill, 0, len(g.segments))
 	for i := range g.segments {
 		s := &g.segments[i]
-		if s.groups == nil && s.active {
+		if s.groups == nil && s.contract == nil && s.active {
 			bills = append(bills, ledger.SegmentBill{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth})
 		}
 	}
@@ -310,7 +310,7 @@ func (g *Game) flowPhase(t int64) error {
 		}
 		for k := range s.journeys {
 			j := &s.journeys[k]
-			g.in.Journeys[j.out].Arrivals = float64(s.Customers) * j.rate * s.activity
+			g.in.Journeys[j.out].Arrivals = float64(s.people()) * j.rate * s.activity
 		}
 	}
 	for b := range g.boxes {

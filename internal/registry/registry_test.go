@@ -30,7 +30,7 @@ func (testModel) Satisfaction(Block) (customers.Satisfaction, float64) { return 
 func (testModel) Churn(Block) customers.Churn                          { return nil }
 func (testModel) Acquisition(Block) customers.Acquisition              { return nil }
 func (testModel) Billing()                                             {}
-func (testModel) Renewal()                                             {}
+func (testModel) Renewal(Block) customers.Renewal                      { return nil }
 func (testModel) Signals()                                             {}
 
 func fullDoc() Doc {
