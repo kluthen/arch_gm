@@ -100,3 +100,35 @@ func TestValidateWrite(t *testing.T) {
 		t.Fatalf("validation.json (%v):\n%s", err, written)
 	}
 }
+
+// validate and author new read the catalogue from --hardware: a scenario
+// naming catalogue models loads with it, and without a catalogue (the
+// default directory missing here) is refused for each model. A catalogue
+// that cannot be read as a directory stops the command. A game's save
+// carries its models resolved: it is advanced with no catalogue.
+//
+// @test-link [[specification_hardware_directory]]
+func TestHardwareOption(t *testing.T) {
+	const minimal = "../../testdata/scenarios/valid/hardware-minimal/scenario.yaml"
+	if status, stdout, stderr := run("validate", minimal, "--hardware", "../../hardware"); status != 0 ||
+		!strings.Contains(stdout, "valid: stages 1 to 7 passed") {
+		t.Fatalf("with the catalogue: status = %d, stdout %q, stderr %q", status, stdout, stderr)
+	}
+	status, stdout, _ := run("validate", minimal)
+	if status != 1 || !strings.Contains(stdout, "[model_not_in_catalogue]") {
+		t.Fatalf("without a catalogue: status = %d, stdout %q", status, stdout)
+	}
+	if status, _, stderr := run("validate", fewDays, "--hardware", fewDays); status != 2 || stderr == "" {
+		t.Fatalf("a file as the catalogue: status = %d, stderr %q", status, stderr)
+	}
+	save := filepath.Join(t.TempDir(), "game.json")
+	if status, _, stderr := run("author", "new", minimal, "--save", save, "--hardware", "../../hardware"); status != 0 {
+		t.Fatalf("author new with the catalogue: status = %d, stderr %q", status, stderr)
+	}
+	if status, _, stderr := run("author", "advance", save, "1h"); status != 0 {
+		t.Fatalf("author advance with no catalogue: status = %d, stderr %q", status, stderr)
+	}
+	if status, _, _ := run("author", "new", minimal, "--save", save); status != 1 {
+		t.Fatalf("author new without a catalogue: status = %d, want 1", status)
+	}
+}

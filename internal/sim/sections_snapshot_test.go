@@ -22,7 +22,7 @@ func playFewDays(t *testing.T) (*registry.Set, *session.Session, *save.Snapshot,
 	if err := content.Register(set); err != nil {
 		t.Fatal(err)
 	}
-	sc, err := scenario.LoadFile(set, fewDays)
+	sc, err := scenario.LoadFile(set, nil, fewDays)
 	if err != nil {
 		t.Fatal(err)
 	}

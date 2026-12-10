@@ -99,6 +99,19 @@
                   "minimum": "0",
                   "maximum": "1000000"
                 }
+              },
+              "shop": {
+                "description": "The shop's mark: shown (orderable), more (under more, with the reason, not orderable) or hidden (until unlocked).",
+                "type": "string",
+                "enum": [
+                  "shown",
+                  "more",
+                  "hidden"
+                ]
+              },
+              "reason": {
+                "description": "Why it cannot be bought, shown under more.",
+                "type": "string"
               }
             },
             "required": [
@@ -115,6 +128,1167 @@
       },
       "required": [
         "sizes"
+      ],
+      "additionalProperties": false
+    },
+    "hardware": {
+      "type": "object",
+      "properties": {
+        "preset": {
+          "description": "Which failure curve of every model the game draws from.",
+          "type": "string",
+          "enum": [
+            "modern",
+            "harsh"
+          ],
+          "default": "modern"
+        },
+        "disclose": {
+          "description": "What the player is shown beyond the default: failure_curve shows each model's curve for the preset.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "failure_curve"
+            ]
+          }
+        },
+        "player_at": {
+          "description": "Where the player is at the start: a site's id, or elsewhere.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,39}$",
+          "default": "elsewhere"
+        },
+        "models": {
+          "type": "array",
+          "items": {
+            "description": "A catalogue model named by use, any field beside it overriding the catalogue's; or, without use, a model in full, checked as a catalogue file is.",
+            "type": "object",
+            "properties": {
+              "use": {
+                "description": "A catalogue model's id: the model, with any field given beside use overriding the catalogue's for this scenario.",
+                "type": "string"
+              },
+              "shop": {
+                "description": "The shop's mark: shown (orderable), more (under more, with the reason, not orderable) or hidden (until unlocked).",
+                "type": "string",
+                "enum": [
+                  "shown",
+                  "more",
+                  "hidden"
+                ]
+              },
+              "reason": {
+                "description": "Why it cannot be bought, shown under more.",
+                "type": "string"
+              }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "disk"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "id": {
+                      "description": "the model's id, its file name: lowercase kebab-case, at most 64 characters",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "the part kind",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "what the player sees, at most 80 characters",
+                      "type": "string"
+                    },
+                    "price": {
+                      "description": "the price at order",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                      "x-range": {
+                        "minimum": "0",
+                        "maximum": ""
+                      }
+                    },
+                    "lead_time": {
+                      "description": "order to delivery, or to installation for a line",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "0s",
+                        "maximum": "365d"
+                      }
+                    },
+                    "life": {
+                      "description": "the service life, 1 month (30 days) to 30 years (10,950 days)",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "30d",
+                        "maximum": "10950d"
+                      }
+                    },
+                    "failure": {
+                      "type": "object",
+                      "properties": {
+                        "modern": {
+                          "description": "the curve of the modern preset: bands from an age, the first from 0d",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "description": "the age the band starts at",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "0s",
+                                  "maximum": "10950d"
+                                }
+                              },
+                              "afr": {
+                                "description": "the annual failure rate, below 100",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "afr"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 8
+                        },
+                        "harsh": {
+                          "description": "the curve of the harsh preset: bands from an age, the first from 0d",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "description": "the age the band starts at",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "0s",
+                                  "maximum": "10950d"
+                                }
+                              },
+                              "afr": {
+                                "description": "the annual failure rate, below 100",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "afr"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 8
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "the failure curves, one per preset the model covers"
+                    },
+                    "sources": {
+                      "description": "the research note's references for the model's numbers",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "assumption": {
+                      "description": "what was assumed, for any number without a source; required when there is no source",
+                      "type": "string"
+                    },
+                    "notes": {
+                      "description": "for the game master",
+                      "type": "string"
+                    },
+                    "capacity_gb": {
+                      "description": "what the disk holds; with the rebuild rate, how long a rebuild onto it takes",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "medium": {
+                      "description": "a hard drive or a solid-state drive",
+                      "type": "string",
+                      "enum": [
+                        "hdd",
+                        "ssd"
+                      ]
+                    },
+                    "ure_class": {
+                      "description": "the datasheet's unrecoverable read error rate: one per 10^k bits read",
+                      "type": "integer",
+                      "minimum": 14,
+                      "maximum": 15
+                    },
+                    "rebuild_mb_s": {
+                      "description": "how fast a rebuild writes onto the disk",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "isp_line"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "id": {
+                      "description": "the model's id, its file name: lowercase kebab-case, at most 64 characters",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "the part kind",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "what the player sees, at most 80 characters",
+                      "type": "string"
+                    },
+                    "price": {
+                      "description": "the price per month",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                      "x-range": {
+                        "minimum": "0",
+                        "maximum": ""
+                      }
+                    },
+                    "lead_time": {
+                      "description": "order to delivery, or to installation for a line",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "0s",
+                        "maximum": "365d"
+                      }
+                    },
+                    "failure": {
+                      "type": "object",
+                      "properties": {
+                        "modern": {
+                          "description": "the curve of the modern preset: bands from an age, the first from 0d",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "description": "the age the band starts at",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "0s",
+                                  "maximum": "10950d"
+                                }
+                              },
+                              "per_year": {
+                                "description": "outages a year needing a ticket, used directly as the hazard",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 52
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "per_year"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 8
+                        },
+                        "harsh": {
+                          "description": "the curve of the harsh preset: bands from an age, the first from 0d",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "description": "the age the band starts at",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "0s",
+                                  "maximum": "10950d"
+                                }
+                              },
+                              "per_year": {
+                                "description": "outages a year needing a ticket, used directly as the hazard",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 52
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "per_year"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 8
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "the failure curves, one per preset the model covers"
+                    },
+                    "sources": {
+                      "description": "the research note's references for the model's numbers",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "assumption": {
+                      "description": "what was assumed, for any number without a source; required when there is no source",
+                      "type": "string"
+                    },
+                    "provider": {
+                      "description": "the supplier's name the player sees; the label when absent",
+                      "type": "string"
+                    },
+                    "notes": {
+                      "description": "for the game master",
+                      "type": "string"
+                    },
+                    "class": {
+                      "description": "the offer's class, for the text",
+                      "type": "string",
+                      "enum": [
+                        "consumer",
+                        "pro",
+                        "enterprise"
+                      ]
+                    },
+                    "repair": {
+                      "type": "object",
+                      "properties": {
+                        "clock": {
+                          "description": "business counts the site's business hours, Monday to Friday; always counts every hour",
+                          "type": "string",
+                          "enum": [
+                            "business",
+                            "always"
+                          ]
+                        },
+                        "hours": {
+                          "description": "the hours the clock counts: next business day is 9 business hours",
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 720
+                        }
+                      },
+                      "required": [
+                        "clock",
+                        "hours"
+                      ],
+                      "additionalProperties": false,
+                      "description": "the internet service provider's repair clock on a repair ticket"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "psu"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "id": {
+                      "description": "the model's id, its file name: lowercase kebab-case, at most 64 characters",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "the part kind",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "what the player sees, at most 80 characters",
+                      "type": "string"
+                    },
+                    "price": {
+                      "description": "the price at order",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                      "x-range": {
+                        "minimum": "0",
+                        "maximum": ""
+                      }
+                    },
+                    "lead_time": {
+                      "description": "order to delivery, or to installation for a line",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "0s",
+                        "maximum": "365d"
+                      }
+                    },
+                    "life": {
+                      "description": "the service life, 1 month (30 days) to 30 years (10,950 days)",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "30d",
+                        "maximum": "10950d"
+                      }
+                    },
+                    "failure": {
+                      "type": "object",
+                      "properties": {
+                        "modern": {
+                          "description": "the curve of the modern preset: bands from an age, the first from 0d",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "description": "the age the band starts at",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "0s",
+                                  "maximum": "10950d"
+                                }
+                              },
+                              "afr": {
+                                "description": "the annual failure rate, below 100",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "afr"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 8
+                        },
+                        "harsh": {
+                          "description": "the curve of the harsh preset: bands from an age, the first from 0d",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "description": "the age the band starts at",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "0s",
+                                  "maximum": "10950d"
+                                }
+                              },
+                              "afr": {
+                                "description": "the annual failure rate, below 100",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "afr"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 8
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "the failure curves, one per preset the model covers"
+                    },
+                    "sources": {
+                      "description": "the research note's references for the model's numbers",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "assumption": {
+                      "description": "what was assumed, for any number without a source; required when there is no source",
+                      "type": "string"
+                    },
+                    "notes": {
+                      "description": "for the game master",
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "support_contract"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "id": {
+                      "description": "the model's id, its file name: lowercase kebab-case, at most 64 characters",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "the part kind",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "what the player sees, at most 80 characters",
+                      "type": "string"
+                    },
+                    "price": {
+                      "description": "the price per month",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                      "x-range": {
+                        "minimum": "0",
+                        "maximum": ""
+                      }
+                    },
+                    "sources": {
+                      "description": "the research note's references for the model's numbers",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "assumption": {
+                      "description": "what was assumed, for any number without a source; required when there is no source",
+                      "type": "string"
+                    },
+                    "provider": {
+                      "description": "the supplier's name the player sees; the label when absent",
+                      "type": "string"
+                    },
+                    "notes": {
+                      "description": "for the game master",
+                      "type": "string"
+                    },
+                    "response": {
+                      "type": "object",
+                      "properties": {
+                        "clock": {
+                          "description": "business counts the site's business hours, Monday to Friday; always counts every hour",
+                          "type": "string",
+                          "enum": [
+                            "business",
+                            "always"
+                          ]
+                        },
+                        "hours": {
+                          "description": "the hours the clock counts: next business day is 9 business hours",
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 720
+                        }
+                      },
+                      "required": [
+                        "clock",
+                        "hours"
+                      ],
+                      "additionalProperties": false,
+                      "description": "the vendor's response clock on a repair ticket"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "switch"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "id": {
+                      "description": "the model's id, its file name: lowercase kebab-case, at most 64 characters",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "the part kind",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "what the player sees, at most 80 characters",
+                      "type": "string"
+                    },
+                    "price": {
+                      "description": "the price at order",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                      "x-range": {
+                        "minimum": "0",
+                        "maximum": ""
+                      }
+                    },
+                    "lead_time": {
+                      "description": "order to delivery, or to installation for a line",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "0s",
+                        "maximum": "365d"
+                      }
+                    },
+                    "life": {
+                      "description": "the service life, 1 month (30 days) to 30 years (10,950 days)",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "30d",
+                        "maximum": "10950d"
+                      }
+                    },
+                    "failure": {
+                      "type": "object",
+                      "properties": {
+                        "modern": {
+                          "description": "the curve of the modern preset: bands from an age, the first from 0d",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "description": "the age the band starts at",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "0s",
+                                  "maximum": "10950d"
+                                }
+                              },
+                              "afr": {
+                                "description": "the annual failure rate, below 100",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "afr"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 8
+                        },
+                        "harsh": {
+                          "description": "the curve of the harsh preset: bands from an age, the first from 0d",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "description": "the age the band starts at",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "0s",
+                                  "maximum": "10950d"
+                                }
+                              },
+                              "afr": {
+                                "description": "the annual failure rate, below 100",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "afr"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 8
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "the failure curves, one per preset the model covers"
+                    },
+                    "sources": {
+                      "description": "the research note's references for the model's numbers",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "assumption": {
+                      "description": "what was assumed, for any number without a source; required when there is no source",
+                      "type": "string"
+                    },
+                    "notes": {
+                      "description": "for the game master",
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "ups"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "id": {
+                      "description": "the model's id, its file name: lowercase kebab-case, at most 64 characters",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "the part kind",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "what the player sees, at most 80 characters",
+                      "type": "string"
+                    },
+                    "price": {
+                      "description": "the price at order",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                      "x-range": {
+                        "minimum": "0",
+                        "maximum": ""
+                      }
+                    },
+                    "lead_time": {
+                      "description": "order to delivery, or to installation for a line",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "0s",
+                        "maximum": "365d"
+                      }
+                    },
+                    "life": {
+                      "description": "the service life, 1 month (30 days) to 30 years (10,950 days)",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "30d",
+                        "maximum": "10950d"
+                      }
+                    },
+                    "failure": {
+                      "type": "object",
+                      "properties": {
+                        "modern": {
+                          "description": "the curve of the modern preset: bands from an age, the first from 0d",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "description": "the age the band starts at",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "0s",
+                                  "maximum": "10950d"
+                                }
+                              },
+                              "afr": {
+                                "description": "the annual failure rate, below 100",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "afr"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 8
+                        },
+                        "harsh": {
+                          "description": "the curve of the harsh preset: bands from an age, the first from 0d",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "from": {
+                                "description": "the age the band starts at",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "0s",
+                                  "maximum": "10950d"
+                                }
+                              },
+                              "afr": {
+                                "description": "the annual failure rate, below 100",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 100
+                              }
+                            },
+                            "required": [
+                              "from",
+                              "afr"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 8
+                        }
+                      },
+                      "additionalProperties": false,
+                      "description": "the failure curves, one per preset the model covers"
+                    },
+                    "sources": {
+                      "description": "the research note's references for the model's numbers",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "assumption": {
+                      "description": "what was assumed, for any number without a source; required when there is no source",
+                      "type": "string"
+                    },
+                    "notes": {
+                      "description": "for the game master",
+                      "type": "string"
+                    },
+                    "runtime": {
+                      "description": "how long the battery holds the load through a power cut",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "1m",
+                        "maximum": "24h"
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The id, unique in its block; boxes and segments share one namespace.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "office",
+                  "shared"
+                ]
+              },
+              "label": {
+                "description": "The site's name.",
+                "type": "string"
+              },
+              "utc_offset": {
+                "description": "The site's local time.",
+                "type": "string",
+                "pattern": "^(\\+((0[0-9]|1[0-3]):[0-5][0-9]|14:00)|-(00:(0[1-9]|[1-5][0-9])|(0[1-9]|1[01]):[0-5][0-9]|12:00))$"
+              },
+              "business_hours": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "description": "Local HH:MM.",
+                    "type": "string"
+                  },
+                  "to": {
+                    "description": "Local HH:MM, after from.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false,
+                "description": "Monday to Friday, local HH:MM; 09:00 to 18:00 by default."
+              },
+              "travel": {
+                "type": "object",
+                "properties": {
+                  "time": {
+                    "description": "From wherever the player is to the site.",
+                    "type": "string",
+                    "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                    "minLength": 2,
+                    "x-range": {
+                      "minimum": "1m",
+                      "maximum": "7d"
+                    }
+                  },
+                  "cost": {
+                    "description": "The trip's cost.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                    "x-range": {
+                      "minimum": "0",
+                      "maximum": "1000000"
+                    }
+                  }
+                },
+                "required": [
+                  "time",
+                  "cost"
+                ],
+                "additionalProperties": false,
+                "description": "Going to the site, from anywhere."
+              },
+              "remote_hands": {
+                "type": "object",
+                "properties": {
+                  "cost": {
+                    "description": "Per intervention.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                    "x-range": {
+                      "minimum": "0",
+                      "maximum": "1000000"
+                    }
+                  }
+                },
+                "required": [
+                  "cost"
+                ],
+                "additionalProperties": false,
+                "description": "Remote hands at the site, per intervention; absent for none."
+              },
+              "contractor": {
+                "type": "object",
+                "properties": {
+                  "cost": {
+                    "description": "Per intervention.",
+                    "type": "string",
+                    "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                    "x-range": {
+                      "minimum": "0",
+                      "maximum": "1000000"
+                    }
+                  }
+                },
+                "required": [
+                  "cost"
+                ],
+                "additionalProperties": false,
+                "description": "A contractor at the site, per intervention; absent for none."
+              },
+              "landlord": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "description": "The landlord's name; \"<site label>'s landlord\" by default.",
+                    "type": "string"
+                  },
+                  "repair": {
+                    "type": "object",
+                    "properties": {
+                      "clock": {
+                        "description": "business counts the site's business hours, Monday to Friday; always counts every hour.",
+                        "type": "string",
+                        "enum": [
+                          "business",
+                          "always"
+                        ]
+                      },
+                      "hours": {
+                        "description": "The hours the clock counts.",
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 720
+                      }
+                    },
+                    "required": [
+                      "clock",
+                      "hours"
+                    ],
+                    "additionalProperties": false,
+                    "description": "The landlord's repair clock; {business, 9} by default."
+                  }
+                },
+                "additionalProperties": false,
+                "description": "A shared site's landlord, as a supplier; refused on a site whose network is its own."
+              },
+              "parts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "The part's id, unique beside box and segment ids.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "model": {
+                      "description": "A model listed in hardware.models.",
+                      "type": "string"
+                    },
+                    "installed": {
+                      "description": "When it was installed, at or before the start; the start (new) by default.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "model"
+                  ],
+                  "additionalProperties": false
+                },
+                "description": "The site's switches (0 to 2), internet lines (0 to 2) and UPS (0 or 1)."
+              },
+              "spares": {
+                "description": "Spares kept at the site: model id to count.",
+                "type": "object",
+                "additionalProperties": {
+                  "description": "Spares of the model at the site.",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20
+                }
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "label",
+              "utc_offset",
+              "travel"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "models",
+        "sites"
       ],
       "additionalProperties": false
     },
@@ -146,6 +1320,115 @@
                 "description": "The id of what it refers to.",
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "site": {
+                "description": "The site the box stands on; absent for a box rented in the cloud.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              },
+              "hardware": {
+                "type": "object",
+                "properties": {
+                  "array": {
+                    "type": "object",
+                    "properties": {
+                      "level": {
+                        "type": "string",
+                        "enum": [
+                          "raid1",
+                          "raid5",
+                          "single"
+                        ]
+                      },
+                      "disks": {
+                        "description": "The array's disks, as many as its level holds.",
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "description": "The part's id, unique beside box and segment ids.",
+                              "type": "string",
+                              "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                            },
+                            "model": {
+                              "description": "A model listed in hardware.models.",
+                              "type": "string"
+                            },
+                            "installed": {
+                              "description": "When it was installed, at or before the start; the start (new) by default.",
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "model"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 8
+                      }
+                    },
+                    "required": [
+                      "level",
+                      "disks"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "psus": {
+                    "description": "The box's power supplies, 1 or 2.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "The part's id, unique beside box and segment ids.",
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                        },
+                        "model": {
+                          "description": "A model listed in hardware.models.",
+                          "type": "string"
+                        },
+                        "installed": {
+                          "description": "When it was installed, at or before the start; the start (new) by default.",
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "model"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 2
+                  },
+                  "support": {
+                    "description": "A support_contract model listed in hardware.models, or absent.",
+                    "type": "string"
+                  },
+                  "reinstall_time": {
+                    "description": "How long reinstalling takes after a lost array.",
+                    "type": "string",
+                    "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                    "minLength": 2,
+                    "x-range": {
+                      "minimum": "10m",
+                      "maximum": "7d"
+                    },
+                    "default": "4h"
+                  }
+                },
+                "required": [
+                  "array",
+                  "psus"
+                ],
+                "additionalProperties": false,
+                "description": "A site box's hardware: required with site, refused without."
               },
               "params": {
                 "type": "object"

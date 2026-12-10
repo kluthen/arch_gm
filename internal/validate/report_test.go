@@ -24,6 +24,11 @@ const firstServer = "first-server"
 // eight weeks, measured as M2 like first-server, never validated in a test.
 const v03Reference = "v03-reference"
 
+// hardwareMinimal is the smallest scenario with hardware (MS v0.4 §7.4), a
+// loader fixture: its validator runs, with the hardware in play, come with
+// the hardware's behaviour (v0.4 chunk 14), and its report with them.
+const hardwareMinimal = "hardware-minimal"
+
 // warningFolders are the valid fixtures that each raise one warning, named
 // for it; no-warnings raises none.
 var warningFolders = []string{
@@ -58,11 +63,11 @@ func TestValidFixtureReports(t *testing.T) {
 	raised := map[string]bool{}
 	for _, path := range dirs {
 		folder := filepath.Base(filepath.Dir(path))
-		if folder == firstServer || folder == v03Reference {
+		if folder == firstServer || folder == v03Reference || folder == hardwareMinimal {
 			continue
 		}
 		t.Run(folder, func(t *testing.T) {
-			o, err := File(entries(t), path)
+			o, err := File(entries(t), nil, path)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -108,7 +113,7 @@ func TestValidFixtureReports(t *testing.T) {
 // @test-link [[entity_validation_report]]
 func TestInvalidReports(t *testing.T) {
 	t.Run("stage 3", func(t *testing.T) {
-		o, err := File(entries(t), filepath.Join(invalidDir, "no-objective.yaml"))
+		o, err := File(entries(t), nil, filepath.Join(invalidDir, "no-objective.yaml"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -152,7 +157,7 @@ func TestInvalidReports(t *testing.T) {
 // @test-link [[rule_validator_report_contents]]
 // @test-link [[entity_validation_report]]
 func TestReportText(t *testing.T) {
-	o, err := File(entries(t), fewDays)
+	o, err := File(entries(t), nil, fewDays)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,7 +191,7 @@ func TestReportText(t *testing.T) {
 // @test-link [[entity_validation_report]]
 // @test-link [[rule_validator_report_contents]]
 func TestReportTextRounds(t *testing.T) {
-	o, err := File(entries(t), fewDays)
+	o, err := File(entries(t), nil, fewDays)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,7 +233,7 @@ func TestReportTextRounds(t *testing.T) {
 // @test-link [[rule_validator_report_contents]]
 // @test-link [[entity_validation_report]]
 func TestReportTextHealthyNoneBySegment(t *testing.T) {
-	o, err := File(entries(t), validDir+"/two-segments/scenario.yaml")
+	o, err := File(entries(t), nil, validDir+"/two-segments/scenario.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -253,7 +258,7 @@ func TestReportTextHealthyNoneBySegment(t *testing.T) {
 		t.Errorf("the JSON lacks the top-level nulls:\n%s", data)
 	}
 
-	one, err := File(entries(t), fewDays)
+	one, err := File(entries(t), nil, fewDays)
 	if err != nil {
 		t.Fatal(err)
 	}

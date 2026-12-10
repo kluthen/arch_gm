@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/content"
+	"github.com/kluthen/arch_gm/internal/hardware"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
@@ -22,9 +23,10 @@ const shippedDir = "../../scenarios"
 // @test-link [[specification_scenario_canonical_json]]
 func FuzzCanonicalRoundTrip(f *testing.F) {
 	reg := standIns(f)
-	seedCanonical(f, reg, validDir)
+	cat := testCatalogue(f, reg)
+	seedCanonical(f, reg, cat, validDir)
 	f.Fuzz(func(t *testing.T, data []byte, json bool) {
-		checkCanonicalRoundTrip(t, reg, data, json)
+		checkCanonicalRoundTrip(t, reg, cat, data, json)
 	})
 }
 
@@ -40,15 +42,16 @@ func FuzzCanonicalRoundTripRegistered(f *testing.F) {
 	if err := content.Register(reg); err != nil {
 		f.Fatal(err)
 	}
-	seedCanonical(f, reg, validDir, shippedDir)
+	cat := testCatalogue(f, reg)
+	seedCanonical(f, reg, cat, validDir, shippedDir)
 	f.Fuzz(func(t *testing.T, data []byte, json bool) {
-		checkCanonicalRoundTrip(t, reg, data, json)
+		checkCanonicalRoundTrip(t, reg, cat, data, json)
 	})
 }
 
 // seedCanonical adds every scenario under dirs, as YAML and as its canonical
 // JSON, and variants of the example to the fuzz's seed corpus.
-func seedCanonical(f *testing.F, reg *registry.Set, dirs ...string) {
+func seedCanonical(f *testing.F, reg *registry.Set, cat *hardware.Catalogue, dirs ...string) {
 	f.Helper()
 	for _, dir := range dirs {
 		files, err := filepath.Glob(filepath.Join(dir, "*", FolderFile))
@@ -58,7 +61,7 @@ func seedCanonical(f *testing.F, reg *registry.Set, dirs ...string) {
 		for _, name := range files {
 			data := readFile(f, name)
 			f.Add(data, false)
-			f.Add(canonical(f, reg, mustLoad(f, reg, data, Input{})), true)
+			f.Add(canonical(f, reg, mustLoad(f, reg, data, Input{Hardware: cat})), true)
 		}
 	}
 	for _, c := range [][2]string{
@@ -77,10 +80,11 @@ func seedCanonical(f *testing.F, reg *registry.Set, dirs ...string) {
 }
 
 // checkCanonicalRoundTrip checks load(canonical(s)) = s and that the
-// canonical JSON encodes to the same bytes again, for whatever data loads.
-func checkCanonicalRoundTrip(t *testing.T, reg *registry.Set, data []byte, json bool) {
+// canonical JSON encodes to the same bytes again, for whatever data loads
+// against the catalogue; the canonical JSON loads with none.
+func checkCanonicalRoundTrip(t *testing.T, reg *registry.Set, cat *hardware.Catalogue, data []byte, json bool) {
 	t.Helper()
-	s, err := Load(reg, data, Input{JSON: json})
+	s, err := Load(reg, data, Input{JSON: json, Hardware: cat})
 	if err != nil {
 		return
 	}

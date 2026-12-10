@@ -56,7 +56,7 @@ func runBench(c command, args []string, e *env) int {
 	}
 
 	set := registries()
-	s, err := scenario.LoadFile(set, pos[0])
+	s, err := scenario.LoadFile(set, nil, pos[0])
 	if err != nil {
 		fmt.Fprintf(e.stderr, "archgm bench: %s: %v\n", pos[0], err)
 		var findings scenario.Findings

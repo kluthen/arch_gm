@@ -17,7 +17,7 @@ import (
 var authorNewCommand = command{
 	group:   "author",
 	name:    "new",
-	usage:   "<scenario.yaml> --save <game.json>",
+	usage:   "<scenario.yaml> --save <game.json> [--hardware <dir>]",
 	summary: "start a game of a scenario in a save file, at tick 0",
 	run:     runAuthorNew,
 }
@@ -29,6 +29,7 @@ var authorNewCommand = command{
 func runAuthorNew(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	out := fs.String("save", "", "the save file to write")
+	dir := fs.String("hardware", "hardware", "the hardware catalogue directory")
 	pos, status, ok := authorArgs(fs, args, 1, 1)
 	if !ok {
 		return status
@@ -38,7 +39,11 @@ func runAuthorNew(c command, args []string, e *env) int {
 		return exitUsage
 	}
 	set := registries()
-	sc, err := scenario.LoadFile(set, pos[0])
+	cat, ok := scenarioCatalogue(c, set, *dir, e)
+	if !ok {
+		return exitUsage
+	}
+	sc, err := scenario.LoadFile(set, cat, pos[0])
 	if err != nil {
 		fmt.Fprintf(e.stderr, "archgm %s: %s: %v\n", c.fullName(), pos[0], err)
 		var findings scenario.Findings

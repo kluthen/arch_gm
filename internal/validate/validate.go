@@ -1,8 +1,8 @@
 // Package validate is archgm validate's engine (MS §12): stages 1 to 3 as
 // the scenario loader reports them, then stages 4 to 7, which run the
 // loaded scenario through sim with no player action and judge what the
-// runs show, and the report of it all. It imports scenario, registry, sim,
-// money and version, never session or anything above it.
+// runs show, and the report of it all. It imports scenario, hardware,
+// registry, sim, money and version, never session or anything above it.
 package validate
 
 // @spec-link [[module_validate]]
@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/customers"
+	"github.com/kluthen/arch_gm/internal/hardware"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
@@ -140,10 +141,13 @@ type SegmentFacts struct {
 }
 
 // File validates the scenario file at path: as JSON when its name ends in
-// .json, and as its folder's scenario when it is named scenario.yaml. An
-// error is an I/O error; a refused scenario is an Outcome with findings.
-func File(set *registry.Set, path string) (*Outcome, error) {
-	s, err := scenario.LoadFile(set, path)
+// .json, and as its folder's scenario when it is named scenario.yaml, its
+// models resolved against cat (nil for none). An error is an I/O error; a
+// refused scenario is an Outcome with findings.
+//
+// @spec-link [[specification_hardware_directory]]
+func File(set *registry.Set, cat *hardware.Catalogue, path string) (*Outcome, error) {
+	s, err := scenario.LoadFile(set, cat, path)
 	var fs scenario.Findings
 	if errors.As(err, &fs) {
 		return &Outcome{Stage: fs.Stage(), Findings: fs}, nil
