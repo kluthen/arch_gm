@@ -3,7 +3,7 @@
 Status: **v0.4** (2026-12-10). Part of v0.4's scope by the owner's
 ruling (D293); its content is calls in the owner's stead (D291, D292),
 for the owner's review; the owner ruled O31, O32 and O34 on 2026-12-10
-(D303–D305); O33 stays open. Change record: §8.
+(D303–D305) and O33 (D307). Change record: §8.
 
 Who the player *plays*: the character inside the fiction, as opposed to
 who plays (the personas, [personas.md](personas.md)). A student (U1), a
@@ -113,7 +113,8 @@ business** (survive, a cash floor), the **customers kept** (a floor on
 customers, a bound on customers lost, an account renewed), and the
 **revenue kept**. Growth counts only when it comes from a decision they
 own: a deal they chose to approve, or a launch their platform carried
-(O33 for how that is measured).
+(measured, for a launch, by the prospects its service lost: objective
+kind `push_prospects_lost_at_most`, D307).
 
 ## 6. Wording objectives (rule OW)
 
@@ -131,7 +132,8 @@ to the game master and in the UI's words, follows these rules.
   the start (an MRR above the starting MRR, a count above the starting
   customers) is set only when an offer in the scenario can bring it,
   and the briefing says who brings such deals. Growth from acquisition
-  or a push's reach alone is never an objective (O33 for launches).
+  or a push's reach alone is never an objective; for a launch, the
+  objective bounds the prospects the service lost (D307).
 - **OW4. Others' targets are attributed.** A target that is
   marketing's, the investors' or sales' is named as theirs ("your
   investors want…"), and the player's part in it is stated.
@@ -161,7 +163,7 @@ fixed.
 | A6 | Catalogue, `marketing_push` WhenToUse | silent on whose campaign it is | add: "The push is marketing's: announce it as theirs, or put it as an offer asking whether the platform is ready; never as the player's campaign, and never with a customer target reached through it alone" | OW3, OW4 |
 | A7 | Validator (engine) | no check | a teaching warning when a `customer_count` asks more than the segment's starting customers and no offer can add customers to it | OW2 |
 | A8 | `first-server` briefing | "have at least eight customers then" | "keep at least eight of your ten practices" | OW2, OW5 |
-| A9 | `launch-week` briefing and objective | "This is the quarter Stockroom grows. … have at least 75 customers then" (`customer_count` 75 from 50, reachable only through marketing's push) | depends on O33; at least, attributed: "Marketing launches Stockroom nationally this quarter and aims at 75 shops by 15 March; shops sign up only if Stockroom holds while they try it" | OW3, OW4 |
+| A9 | `launch-week` briefing and objective | "This is the quarter Stockroom grows. … have at least 75 customers then" (`customer_count` 75 from 50, reachable only through marketing's push) | owner's ruling D307: a `push_prospects_lost_at_most` objective ("lose at most N of the launch's prospects to poor service") once built (v0.4 master spec §15.1), the target named as marketing's; until then, attributed: "Marketing launches Stockroom nationally this quarter and aims at 75 shops by 15 March; shops sign up only if Stockroom holds while they try it" | OW3, OW4 |
 | A10 | `big-deal` briefing | "Your investors want to see the business grow beyond the shops: at least $7,500 of MRR by 8 May. Keep at least 66 shops…" | "Your co-founder is chasing bigger accounts: your investors want $7,500 of MRR by 8 May. Any deal is yours to approve, and the platform yours to make carry it. Keep at least 66 of your 70 shops…" | OW3, OW4, OW2 |
 | A11 | `big-deal`, `kestrel-deal` requirements | "your engineer estimates that their staff will keep about 9 vCPUs busy" | "From their two-store pilot, Kestrel's IT team estimates that their staff will keep about 9 vCPUs busy" | OW6 |
 | A12 | Game master's `template.yaml` briefing | "Keep the business going until 12 April with at least eight customers" | "Keep the business going until 12 April, and keep at least eight of your ten shops" | OW2 |
@@ -178,3 +180,4 @@ the game master's v0.3 example ("keep Ledger Lane"). Big-deal's
 |---|---|---|---|
 | v0.4 | 2026-12-10 | Written down: who they are, what they own, decision rights, what they are judged on, rule OW, the audit | D291, D292, D293 |
 | v0.4 | 2026-12-10 | Owner's rulings: pricing not theirs and not consulted on; every offer binds, no consulted-only offers; the capacity estimate arrives with v0.6's monitoring; consultation and pricing wait for the board meeting milestone. O33 still open | D303, D304, D305 |
+| v0.4 | 2026-12-10 | Owner's rulings: a launch is judged by the prospects its service lost (a new objective kind), marketing's target named as theirs (O33); this document becomes declared intent with the v0.4 build plan | D307, D308 |

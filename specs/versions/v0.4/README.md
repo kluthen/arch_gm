@@ -11,8 +11,16 @@ rulings (spec D260–D267) and calls taken in the owner's stead
 
 Status: **master spec approved by the owner on 2026-12-10** (D300;
 rulings D296–D302). The build plan waits for ux-writer's design set
-(master spec §16). Owner's questions open: O35 (the contract's save guarantee), O33 (launch-week's growth
-objective); O31, O32, O34 ruled (D303–D305).
+(master spec §16). Every owner's question on v0.4 is ruled (O24–O28,
+O31–O35: D296–D300, D303–D307); the calls W24–W25 stay listed for the
+owner's review.
+
+**For the build plan** (prerequisites, before any chunk is written):
+ux-writer's design set for master spec §16; the player character
+document ingested as declared intent (atoms) before any rewording is
+built (D308); the game master's brief for the audit's rewordings
+(player character §7), launch-week's with the new objective kind
+(D307).
 
 | Document | What |
 |---|---|

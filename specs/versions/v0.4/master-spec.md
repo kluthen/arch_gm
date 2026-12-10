@@ -95,8 +95,12 @@ What the player learns:
   marketing pushes, a validator warning for a customer count asked
   above the start, and the briefings and offer texts of the existing
   scenarios and the game master's template (the player character
-  document's audit). Launch-week's growth objective waits for the
-  owner (section 21). The existing scenarios' briefings and offers may
+  document's audit). Launch-week's growth objective becomes a new
+  objective kind judging the launch's service (section 15.1; owner's
+  ruling), the 75-customer target named in its briefing as
+  marketing's. The player character document becomes declared intent
+  (atoms) with the build plan, before any rewording is built. The
+  existing scenarios' briefings and offers may
   be reworded freely: the committed saves that carry the old words
   (whole-game test saves, playtest saves, reference solutions) are
   re-recorded or replaced, with no compatibility kept for them
@@ -780,6 +784,35 @@ play pays from the next 1st.
 
 ## 15. Scenarios, the game master and the playtester
 
+### 15.1 Objective kind `push_prospects_lost_at_most` (owner's ruling)
+
+Judges what the player owns in a launch: how the service met the
+push's visitors, not how many marketing brought ("lose at most N of
+the launch's prospects to poor service").
+
+| Parameter | Values |
+|---|---|
+| `push` | the id of a `marketing_push` event with a fixed or windowed timing (a background or conditional push is refused, `push_objective_timing`) |
+| `at_most` | whole prospects, 0–1,000,000 |
+
+- It counts the prospects of that push not won (v0.3's
+  `arrivals · conversion · (1 − q)`, summed over the push's minutes,
+  rounded down), the push's own share of the segment's customers not
+  won.
+- **Failed** as soon as the count exceeds `at_most`; **met** at the
+  push's end otherwise; **pending** before; **unresolved** if the game
+  ends first. It refuses `on` and `during` (the push sets its period).
+- Its words, by rule OW: "Lose at most {N} of {push}'s prospects to
+  poor service". The briefing names marketing's own target as theirs
+  ("Marketing aims at 75 shops by 15 March").
+- Validator: an idle run in which it is met with no player action is a
+  warning, as for any objective already won.
+- Until it is built, launch-week keeps a `customer_count` worded as
+  marketing's target and the player's part (the audit's row A9).
+
+### 15.2 Skills and scenarios
+
+
 - **The game master's skill `hardware-catalogue`,** dedicated to adding
   catalogue entries, beside `scenario-catalog` and `scenario-writing`:
   `SKILL.md` (the procedure: start from a need, reuse a model if one
@@ -836,6 +869,9 @@ for the owner's review:
    days.
 9. **The briefing and the result** naming sites; the result's ledger
    totals for hardware, travel and interventions.
+9a. **Objectives:** the new kind `push_prospects_lost_at_most` in the
+    player's words (section 15.1), with its progress where the server
+    gives one.
 10. **The supplier interface:** the company's suppliers (the landlord,
     the ISPs, the vendor), what each covers and its repair clock in the
     server's words; opening a repair ticket on a part with an optional
@@ -953,9 +989,13 @@ data.
     words, the catalogue's guidance and the validator's warning in the
     build; the four scenarios' briefings and offers and the game
     master's template and skill by the game master, each scenario
-    validated again (launch-week as the owner rules); every committed
+    validated again (launch-week with section 15.1's kind); every committed
     save carrying a reworded scenario re-recorded or replaced, not
     preserved.
+12. The objective kind `push_prospects_lost_at_most` (section 15.1)
+    built, with its UI words; launch-week uses it.
+13. Before any rewording is built, the player character document is
+    ingested as declared intent (atoms), with the build plan.
 
 ## 21. Known limits, deferred items and open questions
 
@@ -971,10 +1011,8 @@ data.
   slower degraded arrays; data loss (v0.5); other sites and moving
   between them (v0.9); a travel matrix; night and weekend travel; the
   player's time cost; depreciation and a P&L.
-- **The owner's, on the player character:** launch-week's growth
-  objective (a new objective kind on the push's prospects not won, the
-  count attributed to marketing as an exception, or a floor). Ruled:
-  pricing not the player's nor consulted on; every offer binds; the
+- **Ruled on the player character:** launch-week's objective (section
+  15.1); pricing not the player's nor consulted on; every offer binds; the
   capacity estimate in v0.6; the board meeting milestone (roadmap,
   unscheduled) for pricing and consultation.
 - **Carried, not v0.4's:** newcomer cohorts and a churned-customer pool;

@@ -12,7 +12,7 @@ at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 [archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md).
 Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
 (by D266) and O23 (by D267). O29 was reserved there and never used.
-O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305. Concept-note
+O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -43,28 +43,6 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   watch the playtester play; it must then offer nothing that changes a
   game. Owner, any later version.
 
-- **O33 (2026-12-10) — launch-week's growth objective.** It asks 75
-  customers from 50, reachable only through marketing's push: growth
-  the player does not own (rule OW3). Options: (1) a new objective kind
-  bounding the push's prospects not won to the service ("lose at most N
-  of the launch's prospects"), an engine change; (2) keep the count,
-  attributed to marketing in the briefing, as an accepted exception;
-  (3) a floor and a bound on customers lost only, which loses the
-  conversion lesson. Proposed: (1), with (2)'s wording until it is
-  built. Owner.
-- **O35 (2026-12-10) — the contract's save guarantee after D302.**
-  `contract_arch_gm` item 4 promises that across engine versions a save
-  still loads and replays, and its expectation that a format-1 save
-  loads in every later version; `req_save_and_replay` and
-  `rule_replay_verifies_checkpoints` say the same. Your ruling D302
-  ("saved games can be lost until v1.0") removes that promise; under the
-  contract's own rule, narrowing a guarantee is a MINOR bump, 0.2.0.
-  Proposed (documentalist): "a save is self-contained and replays
-  identically under the engine version that recorded it; until v1.0 no
-  later engine owes it compatibility, and a save replayed by another
-  version reports a differing checkpoint naming both versions", the two
-  atoms softened to match, contract 0.2.0. Confirm. Owner.
-
 ## Closed on `v0.4-prep`, kept here for their IDs until v0.4's archive
 
 - **O24 (2026-12-10) — the shop's three marks.** Closed by D296.
@@ -75,3 +53,5 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 - **O31 (2026-12-10) — pricing.** Closed by D303.
 - **O32 (2026-12-10) — consulted-only offers.** Closed by D304.
 - **O34 (2026-12-10) — the capacity claim.** Closed by D305.
+- **O33 (2026-12-10) — launch-week's growth objective.** Closed by D307.
+- **O35 (2026-12-10) — the contract's save guarantee.** Closed by D306.

@@ -216,4 +216,5 @@ What is kept is kept on its merits: the save format stays 1 while
 nothing calls for another; state sections encoded only when present
 keep a game without a feature free of its bytes, and golden replays
 that still pass are a cheap proof a change did not touch them. From
-v1.0, save compatibility is decided anew.
+v1.0, save compatibility is decided anew. The contract says so from
+0.2.0 (D306): a save replays under the version that recorded it.

@@ -1029,3 +1029,20 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   pushes. Owner's ruling. Now in: [extension-points.md](extension-points.md)
   v0.6 row; roadmap v0.6; [player-character.md](player-character.md)
   §2; lexicon.
+- **D306 (2026-12-10): O35 ruled: contract 0.2.0 (MINOR);** item 4
+  rewritten: a save replays under the version that recorded it, and
+  until v1.0 no later version owes it; `req_save_and_replay` and
+  `rule_replay_verifies_checkpoints` softened to match. Applied by
+  documentalist on this sign-off. Owner's ruling. Now in: MS v0.4 §5;
+  [saves-and-replay.md](saves-and-replay.md) §6.
+- **D307 (2026-12-10): O33 ruled: objective kind
+  `push_prospects_lost_at_most`** ("lose at most N of the launch's
+  prospects to poor service"); launch-week's 75 customers named as
+  marketing's target in its briefing; the attributed wording until the
+  kind is built. Owner's ruling. Now in: MS v0.4 §2, §15.1, §16, §20;
+  [player-character.md](player-character.md) §5–§7.
+- **D308 (2026-12-10): the player character document becomes atoms
+  with the v0.4 build plan,** before any rewording is built: a
+  prerequisite of the plan. Owner's ruling (on spec-writer's
+  recommendation). Now in: [versions/v0.4/README.md](versions/v0.4/README.md);
+  MS v0.4 §2, §20 item 13.

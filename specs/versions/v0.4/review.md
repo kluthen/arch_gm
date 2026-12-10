@@ -4,7 +4,7 @@ Status: opened 2026-12-10 on branch `v0.4-prep` with the
 [master spec](master-spec.md) draft. **Answered by the owner on
 2026-12-10:** every call W1–W23 agreed, O24–O28 ruled (D296–D300),
 saves owe nothing to the past until v1.0 (D302); O31, O32, O34 ruled
-(D303–D305). Still open: O33, O35 and the calls W24–W25.
+(D303–D305), O33 and O35 (D306, D307). Still open: the calls W24–W25.
 
 You gave eight rulings on 2026-12-10 (spec D260–D267) and asked for the
 rest to be decided autonomously: "take the recommended option on
@@ -41,6 +41,9 @@ the code, expensive after the first build waves.
 | O27: the canonical-JSON atom's corrected wording; the code stays | D299 | §5 |
 | O28: the 31 STABLE revisions, contract 0.1.4 a PATCH; every proposal W1–W23 agreed | D300 | header, §5 |
 | Saves owe nothing to the past until v1.0 (W1 and W17 kept on merit; a model's numbers may be corrected in place) | D302 | §5, §7.2, §17.1, §20 |
+| O35: contract 0.2.0, a save replays under the version that recorded it | D306 | §5 |
+| O33: objective kind `push_prospects_lost_at_most`; launch-week's target marketing's | D307 | §15.1 |
+| The player character's atoms with the build plan, before any rewording | D308 | §20 item 13 |
 | O31, O32, O34: pricing not the player's nor consulted on; every offer binds; the capacity estimate (a slider) with v0.6's monitoring; the board meeting for consultation | D303–D305 | §3, §21 |
 
 ## 2. Calls made in your stead, ranked
@@ -94,11 +97,8 @@ the code, expensive after the first build waves.
 - O31, O32, O34: ruled on 2026-12-10 (D303–D305): pricing not the
   player's nor consulted on; every offer binds; the capacity estimate
   with v0.6's monitoring.
-- **O35:** the contract's save guarantee after your ruling D302: take
-  contract 0.2.0 with item 4 rewritten (a save replays under the
-  version that recorded it; until v1.0 no later version owes it), as
-  documentalist proposes. Recommended: yes.
-- **O33:** launch-week's growth objective: a new objective kind on the
-  push's prospects not won, an attributed exception, or a floor (W25).
+- O35: ruled (D306): contract 0.2.0.
+- O33: ruled (D307): objective kind `push_prospects_lost_at_most`.
+- The player character's atoms with the build plan (D308).
 
 - Carried, not v0.4's: O6 (v0.6), O7 (v1.0), O12, O13, O21.
