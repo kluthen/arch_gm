@@ -79,7 +79,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "accept_offer decline_offer resize restart"},
-		{"event kinds", s.EventKinds.Names(), "crash marketing_push opportunity"},
+		{"event kinds", s.EventKinds.Names(), "crash marketing_push opportunity part_failure"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
 		{"part kinds", s.PartKinds.Names(), "disk isp_line psu support_contract switch ups"},
@@ -460,6 +460,10 @@ type fakeGame struct {
 	changes []registry.BoxChange
 	pushes  []fakePush
 	offers  int
+	// failed are the parts' failed flags; fails the parts FailPart was
+	// called on.
+	failed []bool
+	fails  []int
 }
 
 type fakePush struct {
@@ -477,6 +481,15 @@ func (g *fakeGame) BoxSize(int) string                   { return "vm-1" }
 func (g *fakeGame) BootTime(int) time.Duration           { return 90 * time.Second }
 func (g *fakeGame) Change(box int, c registry.BoxChange) { g.changes = append(g.changes, c) }
 func (g *fakeGame) OpenOffer()                           { g.offers++ }
+func (g *fakeGame) FailPart(part int) bool {
+	g.fails = append(g.fails, part)
+	was := g.failed[part]
+	g.failed[part] = true
+	return !was
+}
+func (g *fakeGame) ReplacePart(int, string)                                 { panic("not used") }
+func (g *fakeGame) RestorePart(int)                                         { panic("not used") }
+func (g *fakeGame) InstallPart(string, registry.PartPlace, int, string) int { panic("not used") }
 
 var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.BoxRestarting, registry.BoxResizing}
 
@@ -560,6 +573,32 @@ func TestCrash(t *testing.T) {
 		if e.Impl.Fire(g, 0, auto) || g.changes != nil {
 			t.Errorf("crash on a box %v: effect, or changes %+v", st, g.changes)
 		}
+	}
+}
+
+// A part_failure targets a part, declares felt or unnoticed, and fails its
+// part through the game; on a part already failed it fires without effect.
+//
+// @test-link [[rule_part_failure_event]]
+// @test-link [[rule_event_target_and_expect_by_kind]]
+// @test-link [[api_hardware_game_surface]]
+func TestPartFailure(t *testing.T) {
+	e, err := set(t).EventKinds.Lookup("part_failure")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Impl.Target() != registry.TargetPart || !slices.Equal(e.Impl.Expects(), []string{"felt", "unnoticed"}) {
+		t.Fatalf("target %v, expects %v", e.Impl.Target(), e.Impl.Expects())
+	}
+	g := &fakeGame{failed: []bool{false, true}}
+	if !e.Impl.Fire(g, 0, nil) || !g.failed[0] {
+		t.Errorf("on a working part: no effect, or not failed")
+	}
+	if e.Impl.Fire(g, 1, nil) {
+		t.Errorf("on a failed part: fired with effect")
+	}
+	if !slices.Equal(g.fails, []int{0, 1}) || g.changes != nil {
+		t.Errorf("FailPart called on %v, changes %+v; want 0 then 1, no change", g.fails, g.changes)
 	}
 }
 

@@ -70,7 +70,7 @@ type optionalSection struct {
 // keep their place.
 var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection, activeSection, memoriesSection, reputationSection,
 	backgroundSection, conditionalSection, signalsSection, accountsSection, pushesSection, sinceSection, invoicesSection,
-	offersSection, availabilitySection, pushLostSection}
+	offersSection, availabilitySection, pushLostSection, hardwareSection}
 
 // buildOptional fixes the optional sections the game has, in registration
 // order, from its scenario.

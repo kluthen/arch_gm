@@ -2,6 +2,8 @@ package sim_test
 
 import (
 	"bytes"
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/content"
@@ -108,5 +110,62 @@ func TestSnapshotWithoutTheScenarioSectionIsIgnored(t *testing.T) {
 	}
 	if got.FromSnapshot() || !bytes.Equal(saved(t, got), saved(t, s)) {
 		t.Fatal("a snapshot without the section was used, or the replay differs")
+	}
+}
+
+// A game with hardware, a scripted part failure behind it, saves and loads
+// through its snapshot and through a full replay to the same session: the
+// save replays without the catalogue.
+//
+// @test-link [[specification_hardware_state_section]]
+// @test-link [[specification_snapshot_validity]]
+func TestSnapshotWithHardwareRoundTrips(t *testing.T) {
+	set := registry.NewSet()
+	if err := content.Register(set); err != nil {
+		t.Fatal(err)
+	}
+	cat, _, err := scenario.ReadCatalogue(set, "../../hardware")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile("../../testdata/scenarios/valid/first-server-hardware/scenario.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := strings.Replace(string(data), "events:\n", "events:\n  - {id: disk-dies, kind: part_failure, target: d1, "+
+		"timing: {at: \"2027-01-04T06:00:00Z\"}, expect: unnoticed}\n", 1)
+	sc, err := scenario.Load(set, []byte(text), scenario.Input{Hardware: cat})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := session.New(set, sc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Step(86400, false); err != nil {
+		t.Fatal(err)
+	}
+	snap, err := s.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Step(86400, false); err != nil {
+		t.Fatal(err)
+	}
+	doc := reread(t, s.Save())
+	fast, err := session.Load(set, doc, session.LoadOptions{Snapshot: snap})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !fast.FromSnapshot() {
+		t.Fatal("the snapshot with hardware was not used")
+	}
+	full, err := session.Load(set, doc, session.LoadOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := saved(t, s)
+	if fast.Tick() != s.Tick() || !bytes.Equal(saved(t, fast), want) || !bytes.Equal(saved(t, full), want) {
+		t.Fatal("the session loaded from the snapshot is not the one saved")
 	}
 }

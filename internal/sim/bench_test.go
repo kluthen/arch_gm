@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -39,6 +40,23 @@ func loadFixture(b testing.TB, path string) (*scenario.Scenario, *registry.Set) 
 // bench times, starting a new game, off the clock, whenever one ends.
 func benchTicks(b *testing.B, fixture string, opt Options) {
 	s, set := loadFixture(b, fixture)
+	benchScenario(b, s, set, opt)
+}
+
+// withoutHardware is s with its hardware block left out: its boxes in the
+// cloud, everything else the same.
+func withoutHardware(s *scenario.Scenario) *scenario.Scenario {
+	out := *s
+	out.Hardware = nil
+	out.Architecture.Boxes = slices.Clone(s.Architecture.Boxes)
+	for i := range out.Architecture.Boxes {
+		out.Architecture.Boxes[i].Site, out.Architecture.Boxes[i].Hardware = "", nil
+	}
+	return &out
+}
+
+// benchScenario runs b.N ticks of s's idle run, as benchTicks.
+func benchScenario(b *testing.B, s *scenario.Scenario, set *registry.Set, opt Options) {
 	newGame := func() *Game {
 		g, err := New(s, set, opt)
 		if err != nil {
@@ -104,6 +122,42 @@ func BenchmarkTick(b *testing.B) {
 // @test-link [[req_performance_budget_customers_in_depth]]
 func BenchmarkTickV03Reference(b *testing.B) {
 	benchTicks(b, v03BenchFixture, Options{})
+}
+
+// TestTickAllocsWithHardware pins first-server-hardware's idle run at no
+// allocation per tick either: the hardware instants ride the reused queue.
+//
+// @test-link [[req_performance_budget_sites_and_hardware]]
+func TestTickAllocsWithHardware(t *testing.T) {
+	g := newHardwareGame(t, Options{})
+	allocs := testing.AllocsPerRun(1000, func() {
+		if _, err := g.Step(1, false); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if allocs != 0 {
+		t.Errorf("allocations per tick: got %v, want 0", allocs)
+	}
+}
+
+// BenchmarkTickHardware is M4 (MS v0.4 §17.3): one tick of
+// first-server-hardware's idle run, against BenchmarkTickHardwareLeftOut,
+// the same scenario without its hardware block; a quiet tick adds one
+// comparison.
+//
+// @test-link [[req_performance_budget_sites_and_hardware]]
+func BenchmarkTickHardware(b *testing.B) {
+	s, set := loadHardware(b)
+	benchScenario(b, s, set, Options{})
+}
+
+// BenchmarkTickHardwareLeftOut is BenchmarkTickHardware's scenario with its
+// hardware block left out.
+//
+// @test-link [[req_performance_budget_sites_and_hardware]]
+func BenchmarkTickHardwareLeftOut(b *testing.B) {
+	s, set := loadHardware(b)
+	benchScenario(b, withoutHardware(s), set, Options{})
 }
 
 // BenchmarkTickLayers runs the same loop timed through the layer hook and

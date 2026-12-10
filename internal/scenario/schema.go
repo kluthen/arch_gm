@@ -498,6 +498,6 @@ func (g *schemaGen) event() *obj {
 	}
 	return withParams(g.reg.EventKinds, closed([]string{"id", "kind", "timing", "expect"},
 		"id", param(pID), "kind", names(g.reg.EventKinds),
-		"target", param(registry.Param{Type: registry.Identifier, Doc: "What the event acts on, by its kind: a box for a crash; absent for a kind without target."}),
+		"target", param(registry.Param{Type: registry.Identifier, Doc: "What the event acts on, by its kind: a box for a crash, a part for a part_failure; absent for a kind without target."}),
 		"timing", timing, "params", newObj("type", "object"), "expect", param(expectParam(g.reg))))
 }

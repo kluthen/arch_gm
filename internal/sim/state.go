@@ -62,6 +62,11 @@ type Options struct {
 	// occurrence of a background one: the validator's accept run
 	// (specification_accept_run_entry_point). It is not encoded.
 	Accept []int
+	// WithoutFailureDraws leaves the parts' drawn failures out: no drawn
+	// failure is ever pending, at the start or after a repair; every other
+	// draw is unchanged. The validator's healthy run sets it
+	// (specification_run_without_drawn_failures). It is not encoded.
+	WithoutFailureDraws bool
 	// LayerHook, when set, is called at each layer's begin and end, so a
 	// caller can time the layers (archgm bench). The simulation itself
 	// never reads the clock.
@@ -324,6 +329,11 @@ type Game struct {
 	// avail is the scenario layer of availability, game state
 	// (specification_availability_state).
 	avail availability
+	// hw is the game's hardware (hardware.go), nil without a hardware
+	// block; hwNext is its earliest pending instant, −1 for none: the one
+	// comparison a quiet tick makes. Derived, never encoded.
+	hw     *hardwareState
+	hwNext int64
 
 	// The flow's input, laid out from the active segments' journeys
 	// (layoutFlow), and its outputs, one per journey of in. meterOrder is
@@ -442,6 +452,9 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 		return nil, err
 	}
 	if err := g.buildBoxes(); err != nil {
+		return nil, err
+	}
+	if err := g.buildHardware(opt.WithoutFailureDraws); err != nil {
 		return nil, err
 	}
 	g.buildAvailability()
@@ -743,8 +756,8 @@ func (g *Game) buildEvents(without, accept []int) error {
 }
 
 // eventTarget is the index of an event's target within its kind's list: a
-// box's among the boxes, a segment's among the segments, -1 for a kind
-// acting on nothing.
+// box's among the boxes, a segment's among the segments, a part's in the
+// part list, -1 for a kind acting on nothing.
 func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error) {
 	switch k {
 	case registry.TargetBox:
@@ -754,6 +767,12 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 	case registry.TargetSegment:
 		for i := range g.segments {
 			if g.segments[i].ID == ev.Target {
+				return i, nil
+			}
+		}
+	case registry.TargetPart:
+		if g.hw != nil {
+			if i, ok := g.hw.partByID[ev.Target]; ok {
 				return i, nil
 			}
 		}

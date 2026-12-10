@@ -303,6 +303,10 @@ func standIns(t testing.TB) *registry.Set {
 		},
 	}))
 	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
+		Name: "part_failure", Params: registry.NoParams,
+		Impl: standInEvent{target: registry.TargetPart, expects: []string{"felt", "unnoticed"}}, Doc: doc("A part fails."),
+	}))
+	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
 		Name: "none_standin", Params: registry.NoParams,
 		Impl: standInEvent{target: registry.TargetNone, expects: []string{"offered"}}, Doc: doc("Acts on nothing."),
 	}))

@@ -424,6 +424,17 @@ An offer opens: the player accepts it, declines it, or lets it lapse at its dead
 | `answer_within` | duration | s | 1h to 30d |  | yes | How long the player has to answer, in game time, from the opening; unanswered by then, the offer lapses. |
 | `effects` | effects |  | 1 to 16 items, each an offer effect's kind and fields |  | yes | What accepting the offer does, applied in order at the accepting tick: each {kind, ...fields}, a kind of the offer effects. |
 
+### part_failure
+
+A part fails at the event's tick: a disk, a power supply, a switch, an internet line or a UPS, with what failing does for its kind. A part already failed is unaffected, and the event fires without effect.
+
+- **Teaches:** Hardware fails, and what it costs depends on what covers for it: a mirrored disk failing is felt by nobody, a box's only power supply failing takes the box down.
+- **When to use:** To make a hardware lesson land at a chosen moment on a chosen part, on top of the parts' own drawn failures, which continue. Declare expect: felt for a failure meant to be noticed, unnoticed for one something covers for.
+- **Typical values:** One disk of a RAID 1 in the second week, expect unnoticed; the only power supply of the app server in business hours, expect felt.
+- **A player sees:** Nothing announces it: the player learns of it through what they watch, a box going down or a site going quiet, and what they find when someone looks.
+
+Takes no parameter.
+
 ## Event timings
 
 ### at

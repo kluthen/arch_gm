@@ -3889,11 +3889,12 @@
             "enum": [
               "crash",
               "marketing_push",
-              "opportunity"
+              "opportunity",
+              "part_failure"
             ]
           },
           "target": {
-            "description": "What the event acts on, by its kind: a box for a crash; absent for a kind without target.",
+            "description": "What the event acts on, by its kind: a box for a crash, a part for a part_failure; absent for a kind without target.",
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]{0,39}$"
           },
@@ -4269,6 +4270,27 @@
                     "answer_within",
                     "effects"
                   ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "part_failure"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {},
                   "additionalProperties": false
                 }
               }
