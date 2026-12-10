@@ -4,6 +4,7 @@ package content
 // @spec-link [[rule_shop_lists_what_can_be_bought_now]]
 // @spec-link [[rule_event_declares_felt_or_unnoticed]]
 // @spec-link [[specification_shop_state]]
+// @spec-link [[rule_event_target_and_expect_by_kind]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 

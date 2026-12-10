@@ -3,6 +3,7 @@ package ledger
 // @spec-link [[rule_hardware_ledger_entry_kinds]]
 // @spec-link [[rule_site_box_not_billed_hosting]]
 // @spec-link [[req_economy]]
+// @spec-link [[module_ledger]]
 
 import (
 	"fmt"

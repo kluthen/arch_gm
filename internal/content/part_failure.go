@@ -3,6 +3,7 @@ package content
 // @spec-link [[rule_part_failure_event]]
 // @spec-link [[rule_event_target_and_expect_by_kind]]
 // @spec-link [[api_hardware_game_surface]]
+// @spec-link [[rule_event_declares_felt_or_unnoticed]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 

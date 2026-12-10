@@ -1,6 +1,6 @@
 ---
 id: specification_hardware_instants_queue
-status: DRAFT
+status: REVIEW
 type: SPECIFICATION
 layer: ARCHITECTURE
 version: 0.4

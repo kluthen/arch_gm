@@ -7,6 +7,7 @@ package sim
 // @spec-link [[rule_down_box_fails_every_request]]
 // @spec-link [[rule_box_changes_unannounced]]
 // @spec-link [[api_hardware_game_surface]]
+// @spec-link [[specification_site_power_state]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 

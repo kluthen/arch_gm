@@ -1,6 +1,6 @@
 ---
 id: specification_site_power_state
-status: DRAFT
+status: REVIEW
 type: SPECIFICATION
 layer: ARCHITECTURE
 priority: 2
@@ -21,9 +21,9 @@ Power cuts, the UPS and network outages are state a site holds, applied at fixed
 
 ## THE RULE / LOGIC
 - Each site holds, in the hardware section after the parts and the arrays (specification_hardware_state_section), in site order: its power, on, battery or off; the tick the cut in progress ends; the tick its battery runs out; the tick the network outage in progress ends; each -1 for none.
-- A cut at a site with no cut in progress: with a working UPS the site goes to battery, its battery running out at the cut's start plus the UPS's runtime when the cut lasts longer; with no UPS or a failed one, it goes off. The UPS is full at each cut's start. A cut while one is in progress ends at the later of the two ends, the battery keeping its tick; it has an effect only when it moves the end later.
+- A cut at a site with no cut in progress: with a working UPS the site goes to battery, its battery running out at the cut's start plus the UPS's runtime when the cut lasts longer; with no UPS or a failed one, it goes off. The UPS is full at each cut's start from mains power. A cut while one is in progress ends at the later of the two ends, the power and the battery keeping their state and tick; it has an effect only when it moves the end later. A UPS replaced or installed during a cut acts from power's return: the site's power stays as it is until then.
 - What the power feeds: on an office, everything runs through its UPS: boxes, switches and lines work on battery. On shared premises, the player's UPS feeds the player's boxes only: the landlord's switch and line are unpowered while any cut is in progress (power not on). Off: nothing on the site is powered, and every site box goes down (cause power).
-- The battery running out, or the UPS failing while on battery, turns the site off at once. Power returning at the cut's end turns it on: switches and lines work at once, and each site box of the site that is not up boots (restarting for its boot time), going back down at its boot's end if a part it needs has failed.
+- The battery running out, or the UPS failing while on battery, turns the site off at once. Power returning at the cut's end turns it on: switches and lines work at once; on a site that was off, each site box of the site that is not up boots, a crashed one included (restarting for its boot time), going back down at its boot's end if a part it needs has failed. A site that stayed on battery never lost power: a box that crashed meanwhile stays down until restarted.
 - An outage starting while none is in progress ends at its start plus its duration; one starting during another ends at the later of the two ends, with an effect only when it moves the end later. Its end is a hardware instant.
 - Power returning, a battery running out and an outage ending are hardware instants of the first kind (specification_hardware_instants_queue).
 

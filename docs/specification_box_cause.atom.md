@@ -1,6 +1,6 @@
 ---
 id: specification_box_cause
-status: DRAFT
+status: REVIEW
 human_name: A box's cause
 type: SPECIFICATION
 layer: ARCHITECTURE

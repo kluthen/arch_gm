@@ -1,6 +1,6 @@
 ---
 id: specification_part_failure_draw
-status: DRAFT
+status: REVIEW
 dependents: []
 human_name: A part's failure draw
 layer: ARCHITECTURE

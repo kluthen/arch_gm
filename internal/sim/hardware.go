@@ -10,6 +10,7 @@ package sim
 // @spec-link [[rule_hardware_instants_order_in_a_tick]]
 // @spec-link [[rule_array_levels_and_states]]
 // @spec-link [[rule_seeded_random_streams]]
+// @spec-link [[specification_box_cause]]
 
 import (
 	"fmt"

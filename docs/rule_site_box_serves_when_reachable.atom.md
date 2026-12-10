@@ -20,7 +20,7 @@ dependents:
 Every box behind one switch or one line shares its fate: a running server nobody can reach serves nobody.
 
 ## THE RULE / LOGIC
-internal(S) holds when site S is powered and has a working switch, or has no switch at all. online(S) holds when internal(S) holds, S has a working internet line, and no network outage strikes S. A site box serves when it is up, its site is powered, and its callers reach it: segments need online(S); a box on the same site needs internal(S); a box on another site, or in the cloud, needs every site on the way online. A cloud box reaches and is reached as before; a site box calling it needs its own site online. A box that does not serve fails every request through it, as a down box does; the flow model itself is unchanged.
+internal(S) holds when site S is powered and has a working switch, or has no switch at all. online(S) holds when internal(S) holds, S has a working internet line, and no network outage strikes S. A site box serves when it is up, its site is powered, and every one of its callers reaches it: a box on the same site needs internal(S); any other caller (a segment, a cloud box, a box on another site) needs online(S). Only the callee's site is checked: every journey starts outside, so a request from a box on a site cut off never exists. A cloud box serves whenever it is up, as before: a caller on a site cut off never takes it down. A box that does not serve fails every request through it, as a down box does; the flow model itself is unchanged.
 
 ## TECHNICAL INTERFACE
 Flow model input: which boxes serve.
