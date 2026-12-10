@@ -779,3 +779,16 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   Chunk 17 whole: 2 agents, 236 tool calls, 34.6M tokens in / 158k out, max context 282k, $12.22 at API prices.
 
 **Dispatched:** 19 beside 18.
+
+- **18** stopped (WIP 1912980 on `v0.4-c18-map`, worktree kept): every
+  assertion passes, but the axe scan fails `label-content-name-mismatch`
+  (WCAG 2.5.3) on the frame head (its words inside the button, as the
+  handoff says) and the location chip (name "You are at …" vs visible
+  "You: at …"). Routed to ux-writer (design gate). Built meanwhile: the
+  site frames, the cloud frame, network gear in the heads, the chip and
+  "◉ YOU ARE HERE", the map's array and reinstall rows, `clockTime`, a
+  new UI scenario `ui-sites` (ui-hardware with the database in the
+  cloud and `go_on_site` offered), `web/tests/e2e/fixtures.ts` serving
+  `--hardware` (told to 19). 1 agents, 118 tool calls, 17.1M tokens in / 84k out, max context 232k, $6.19 at API prices.
+
+**Dispatched:** 20 beside 19 (18 blocked doesn't count against κ).
