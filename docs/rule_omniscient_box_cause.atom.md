@@ -4,6 +4,7 @@ status: DRAFT
 human_name: The omniscient view says why a box is not serving
 dependents:
   - [[specification_box_cause]]
+  - [[specification_v04_view_documents]]
 layer: BUSINESS
 version: 0.4
 priority: 2

@@ -4,7 +4,8 @@ status: DRAFT
 layer: BUSINESS
 version: 0.4
 human_name: Notices of hardware actions
-dependents: []
+dependents:
+  - [[specification_v04_view_documents]]
 type: RULE
 priority: 2
 tags: [v0.4, notices, hardware, repairs]

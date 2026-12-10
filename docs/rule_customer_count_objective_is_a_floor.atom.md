@@ -12,6 +12,7 @@ parents:
   - [[rule_objective_customer_count]]
 dependents:
   - [[rule_guidance_customer_count_is_a_floor]]
+  - [[rule_segment_customers_at_start_shown]]
   - [[rule_validator_warns_customer_count_above_start]]
 ---
 
