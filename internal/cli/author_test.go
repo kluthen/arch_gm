@@ -532,6 +532,43 @@ func TestAuthorStateContractSegment(t *testing.T) {
 	}
 }
 
+// With a hardware block, state prints the sites, where the player is,
+// each site's inventory as known, the shop and the service fees; the
+// omniscient view adds the parts' statuses and the boxes' causes.
+//
+// @test-link [[specification_v04_view_documents]]
+// @test-link [[api_author_commands]]
+func TestAuthorStateHardware(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "game.json")
+	author(t, 0, "new", "../../testdata/scenarios/ui/ui-hardware/scenario.yaml", "--hardware", "../../hardware", "--save", path)
+	author(t, 0, "advance", path, "2m")
+	out := author(t, 0, "state", path)
+	for _, want := range []string{
+		"site office (The office, office, UTC+01:00): known, travel 40m0s for 6.00, contractor 90.00\n",
+		"site colo (The colo, shared, UTC+01:00): not known, travel 2h0m0s for 20.00, contractor 120.00\n",
+		"player: elsewhere\n",
+		"power office: on\n",
+		"power colo: not known\n",
+		"part d1 (Disk d1 of App server, 4 TB NAS hard drive): working\n",
+		"part line2 (Internet line line2 at The colo, Pro internet line): not known\n",
+		"array app (raid1): ok\n",
+		"spares office: 1 hdd-4tb-nas\n",
+		"shop ssd-1tb (1 TB SSD, disk): ",
+		"service fee line1: Pro internet line, The office, 70.00 a month\n",
+		"service fee app: Next-business-day hardware support, App server, 25.00 a month\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("state: %q lacks %q", out, want)
+		}
+	}
+	if strings.Contains(out, "service fee line2") || strings.Contains(out, "cause") {
+		t.Errorf("player state: %q", out)
+	}
+	if out := author(t, 0, "state", path, "--view", "omniscient"); !strings.Contains(out, "part line2: working\n") {
+		t.Errorf("omniscient state: %q lacks line2's status", out)
+	}
+}
+
 // An offer's text on several lines prints each line indented as the
 // first: its terms, its requirements and its effects.
 //

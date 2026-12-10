@@ -103,7 +103,7 @@ func TestRebuildRunsToItsEnd(t *testing.T) {
 				t.Errorf("the draw: %+v, u %v", *w, u)
 			}
 			w.hit = hit
-			if a, ok := g.OwnAction(boxApp); !ok || a != (OwnAction{Kind: actionRebuild, UpAt: end}) || !g.OwnWorkInProgress(boxApp) {
+			if a, ok := g.OwnAction(boxApp); !ok || a != (OwnAction{Kind: actionRebuild, UpAt: end, Started: -1}) || !g.OwnWorkInProgress(boxApp) {
 				t.Errorf("the box's action %+v %v, want a rebuild to %d", a, ok, end)
 			}
 			stepTo(t, g, end)
@@ -216,7 +216,7 @@ func TestNothingToRebuildAndReinstall(t *testing.T) {
 	if n.Kind != NoticeActionStarted || field(n, "kind") != "rebuild_array" || field(n, "up_at") != instantText(g.clock.instant(end+boot)) {
 		t.Fatalf("the reinstall: %+v, want action_started due up at tick %d", n, end+boot)
 	}
-	if a, ok := g.OwnAction(boxApp); !ok || a != (OwnAction{Kind: actionReinstall, UpAt: end}) ||
+	if a, ok := g.OwnAction(boxApp); !ok || a != (OwnAction{Kind: actionReinstall, UpAt: end, Started: -1}) ||
 		g.BoxState(boxApp) != registry.BoxDown || g.BoxCause(boxApp) != causeArrayLost {
 		t.Errorf("reinstalling: %+v %v, box %v cause %q", a, ok, g.BoxState(boxApp), g.BoxCause(boxApp))
 	}
@@ -228,7 +228,7 @@ func TestNothingToRebuildAndReinstall(t *testing.T) {
 	if n := only(t, g.TakeNotices()); n.Kind != NoticeReinstallFinished || field(n, "box") != "app" {
 		t.Errorf("at its end: %+v, want reinstall_finished", n)
 	}
-	if a, ok := g.OwnAction(boxApp); !ok || a != (OwnAction{Kind: actionBoot, UpAt: end + boot}) ||
+	if a, ok := g.OwnAction(boxApp); !ok || a != (OwnAction{Kind: actionBoot, UpAt: end + boot, Started: end}) ||
 		g.BoxState(boxApp) != registry.BoxRestarting || g.ArrayState(boxApp) != ArrayOK {
 		t.Errorf("booting: %+v %v, box %v, array %s", a, ok, g.BoxState(boxApp), g.ArrayState(boxApp))
 	}

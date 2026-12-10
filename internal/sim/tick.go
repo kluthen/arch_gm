@@ -388,28 +388,11 @@ func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
 	}
 	var fees []ledger.ComingFee
 	for i, p := range hw.parts {
-		k, err := g.set.PartKinds.Lookup(p.kind)
-		if err != nil {
-			panic(fmt.Sprintf("sim: part %s: %v", p.id, err))
-		}
-		if !k.Impl.Terms().Monthly {
+		fee, ok := g.PartFee(i)
+		if !ok {
 			continue
 		}
-		if p.place == registry.PlaceSite {
-			kind := g.sc.Hardware.Sites[p.at].Kind
-			site, err := g.set.SiteKinds.Lookup(kind)
-			if err != nil {
-				panic(fmt.Sprintf("sim: part %s: %v", p.id, err))
-			}
-			if !site.Impl.OwnsNetwork() {
-				continue
-			}
-		}
 		m := &hw.models[p.model]
-		fee := m.Price
-		if i >= hw.fixed {
-			fee = p.fee
-		}
 		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: p.id,
 			Label: m.Label + ", " + g.sc.Hardware.Sites[p.at].Label, Amount: fee}})
 	}
