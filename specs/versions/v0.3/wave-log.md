@@ -315,3 +315,7 @@ Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
   `refund_on_contract`); `Won` includes `WonPush`; not won also shrinks
   bass's market. For chunk 14: a push that wins nobody may be refused
   `barely_felt`.
+- **Spec D242** (3b0da2c): chunk 10's and 9c's calls confirmed; the six
+  stage-3 codes named in the spec; "felt" (MS §12) also covers customers
+  not won differing by one or more, so a push that wins nobody is felt
+  (for chunk 14).
