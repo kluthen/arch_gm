@@ -569,3 +569,10 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   `web/src/glossary.json`'s `definition` of `billing`, `billing date`,
   `recurring expense`, `subscription`, `subscription revenue` replaced
   verbatim from the root glossary handoff.
+- **Chunk 18** merged (80f008c; 17cbb1d): eight segments lay out without
+  overlap at 1280×720; an activated segment appears with its line (e2e,
+  with axe); an unlocked size is offered in box details. One-segment
+  layout unchanged. Outside its Files: `Line.vue`, and `Clock.vue` — the
+  axe scan found a pre-existing `label-content-name-mismatch` on the
+  "+n" button (three or more segments); its name now starts with the
+  visible "+1" (for ux-writer to confirm at the design freeze).

@@ -1060,7 +1060,8 @@ Architecture capture: none beyond W5-a.
 
 ### Chunk 18 — Several segments on the map, unlocked actions and sizes
 
-Status: planned
+Status: merged (w5, 80f008c)
+Record: 17cbb1d (the fan-in layout with one marked line, `Line.vue` polylines, the segment node's kind tag and count, unlocked sizes and actions in place; fixture `testdata/scenarios/ui/ui-segments`; the clock's "+n" accessible name fixed).
 Wave: 5
 Depends on: chunk 16 (in-wave, W5-a)
 Architecture capture: none beyond W5-a.
