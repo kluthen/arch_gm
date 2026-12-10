@@ -12,12 +12,74 @@ import (
 )
 
 // validatorReads are what the validator reads of a run beyond its
-// observables and the state does not hold: the renewals' draws and each
-// marketing push event's customers won. They are never encoded, so a
-// restored game starts them empty; the validator never restores a run.
+// observables and the state does not hold: the renewals' draws, each
+// marketing push event's customers won and the parts' drawn failures. They
+// are never encoded, so a restored game starts them empty; the validator
+// never restores a run.
 type validatorReads struct {
 	renewals []RenewalDraw
 	pushWon  map[int64]int64 // by event index
+	failures []PartFailure
+}
+
+// PartFailure is a part's drawn failure as it happened: its instant, the
+// part and its effect then, one of the Failure effects.
+type PartFailure struct {
+	Tick   int64
+	Part   string
+	Effect string
+}
+
+// The effects of a part's failure, as the validation report writes them
+// (MS v0.4 §8.1).
+const (
+	FailureArrayDegraded   = "array_degraded"   // a disk, its array within its tolerance
+	FailureArrayLost       = "array_lost"       // a disk, its array beyond its tolerance: the box down
+	FailureBoxDown         = "box_down"         // a box's last working power supply
+	FailureSiteUnreachable = "site_unreachable" // a site's last working switch
+	FailureSiteOffline     = "site_offline"     // a site's last working line
+	FailureUPSDown         = "ups_down"         // a site's UPS: the next power cut not covered
+	FailureNone            = "none"             // a power supply, a switch or a line with another working
+)
+
+// DrawnFailures are the parts' drawn failures so far, in the order they
+// happened; a scripted part_failure is an event, not among them.
+func (g *Game) DrawnFailures() []PartFailure { return slices.Clone(g.reads.failures) }
+
+// recordFailure records part i's drawn failure, at the tick the game is at.
+func (g *Game) recordFailure(i int) {
+	g.reads.failures = append(g.reads.failures, PartFailure{Tick: g.tick, Part: g.hw.parts[i].id, Effect: g.failureEffect(i)})
+}
+
+// failureEffect is the effect of failed part i on its array, its box or
+// its site, read from the parts' state just after it failed.
+func (g *Game) failureEffect(i int) string {
+	hw := g.hw
+	p := &hw.parts[i]
+	switch p.kind {
+	case kindDisk:
+		if hw.arrays[hw.array[p.at]].lost {
+			return FailureArrayLost
+		}
+		return FailureArrayDegraded
+	case kindUPS:
+		return FailureUPSDown
+	}
+	for k := range hw.parts {
+		q := &hw.parts[k]
+		if !q.failed && q.kind == p.kind && q.place == p.place && q.at == p.at {
+			return FailureNone
+		}
+	}
+	switch p.kind {
+	case kindPSU:
+		return FailureBoxDown
+	case kindSwitch:
+		return FailureSiteUnreachable
+	case kindLine:
+		return FailureSiteOffline
+	}
+	return FailureNone
 }
 
 // RenewalDraw is a contract account's renewal as it was decided: the value

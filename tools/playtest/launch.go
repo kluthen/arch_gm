@@ -73,6 +73,9 @@ type launchOptions struct {
 	// Scenarios is the scenarios root: the scenario is read from
 	// <Scenarios>/<id>/, and its playtest/ written there.
 	Scenarios string
+	// Hardware is the hardware catalogue directory the scenario's models
+	// are read from, by the launcher and by the server.
+	Hardware string
 	// Archgm is the archgm binary; its folder goes first on the session's
 	// PATH.
 	Archgm         string
@@ -139,7 +142,7 @@ func skillPaths() []string {
 // CLAUDE.md, skill, agent or project memory of the repository reaches the
 // session (spec D153). sandbox.path holds the sandbox's path.
 func makeLayout(o launchOptions) (layout, error) {
-	text, err := briefing(o.Scenarios, o.ID)
+	text, err := briefing(o.Scenarios, o.Hardware, o.ID)
 	if err != nil {
 		return layout{}, err
 	}
@@ -177,15 +180,22 @@ func makeLayout(o launchOptions) (layout, error) {
 	return l, os.WriteFile(filepath.Join(l.sandbox, briefingFile), []byte(text), 0o644)
 }
 
-// briefing is sandbox/briefing.md's text, from scenarios/<id>/scenario.yaml:
-// its title as a heading, then its briefing.
-func briefing(scenarios, id string) (string, error) {
+// briefing is sandbox/briefing.md's text, from scenarios/<id>/scenario.yaml
+// read with the hardware catalogue in dir: its title as a heading, then its
+// briefing.
+func briefing(scenarios, dir, id string) (string, error) {
 	set := registry.NewSet()
 	if err := content.Register(set); err != nil {
 		return "", err
 	}
+	// A faulty model file is left out, as the server leaves it out: a
+	// scenario using it is refused on loading.
+	cat, _, err := scenario.ReadCatalogue(set, dir)
+	if err != nil {
+		return "", fmt.Errorf("the hardware catalogue: %w", err)
+	}
 	path := filepath.Join(scenarios, id, "scenario.yaml")
-	sc, err := scenario.LoadFile(set, nil, path)
+	sc, err := scenario.LoadFile(set, cat, path)
 	var pathErr *fs.PathError
 	if err != nil && !errors.As(err, &pathErr) {
 		err = fmt.Errorf("%s: %w", path, err)
@@ -344,7 +354,7 @@ func startServer(o launchOptions, l layout) (*process, string, error) {
 	}
 	defer logFile.Close()
 	cmd := exec.Command(o.Archgm, "serve", "--playtest", o.ID, "--max-games", strconv.Itoa(o.Games),
-		"--data", l.server, "--scenarios", o.Scenarios, "--addr", addr)
+		"--data", l.server, "--scenarios", o.Scenarios, "--hardware", o.Hardware, "--addr", addr)
 	cmd.Dir = o.Root
 	cmd.Stdout, cmd.Stderr = logFile, logFile
 	p, err := start(cmd)

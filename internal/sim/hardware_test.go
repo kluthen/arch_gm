@@ -479,3 +479,75 @@ func TestNoHardwareWithoutTheBlock(t *testing.T) {
 		t.Error("a game without hardware encodes its section")
 	}
 }
+
+// fastDisks makes the fixture's disks fail at 99.99% a year under either
+// preset, and its seed one under which its six weeks draw both disks'
+// failures.
+var fastDisks = []string{"seed: 4242", "seed: 3", "    - {use: hdd-4tb-nas}\n",
+	"    - {use: hdd-4tb-nas, failure: {modern: [{from: 0d, afr: 99.99}], harsh: [{from: 0d, afr: 99.99}]}}\n"}
+
+// The validator reads each drawn failure of a run, in the order they
+// happen, with its instant, its part and its effect: a mirror's first disk
+// degrades the array, its second loses it; a scripted failure is not
+// drawn, and a run without drawn failures has none.
+//
+// @test-link [[rule_validator_runs_with_hardware]]
+// @test-link [[rule_validator_report_contents]]
+func TestDrawnFailures(t *testing.T) {
+	g := newHardwareGame(t, Options{}, append(slices.Clone(fastDisks), "events:\n", partFailures("p1", "2027-01-05T00:00:00Z"))...)
+	due := map[string]int64{}
+	for _, p := range g.hw.parts {
+		if p.pending >= 0 {
+			due[p.id] = p.pending
+		}
+	}
+	if due["d1"] == 0 || due["d2"] == 0 {
+		t.Fatalf("the disks' failures %v; want both drawn within the game", due)
+	}
+	step(t, g, g.EndTick())
+	fs := g.DrawnFailures()
+	if len(fs) != 2 {
+		t.Fatalf("drawn failures %+v; want the two disks'", fs)
+	}
+	first, second := "d1", "d2"
+	if due["d2"] < due["d1"] {
+		first, second = second, first
+	}
+	want := []PartFailure{{Tick: due[first], Part: first, Effect: FailureArrayDegraded}, {Tick: due[second], Part: second, Effect: FailureArrayLost}}
+	if !slices.Equal(fs, want) {
+		t.Errorf("drawn failures %+v; want %+v", fs, want)
+	}
+
+	none := newHardwareGame(t, Options{WithoutFailureDraws: true}, fastDisks...)
+	step(t, none, none.EndTick())
+	if fs := none.DrawnFailures(); len(fs) != 0 {
+		t.Errorf("without drawn failures: %+v", fs)
+	}
+}
+
+// Each part kind's failure has its effect: a power supply with another
+// working leaves the box up, the last one takes it down; a line takes its
+// site offline, a switch makes it unreachable, a UPS leaves the next cut
+// uncovered.
+//
+// @test-link [[rule_validator_runs_with_hardware]]
+func TestFailureEffects(t *testing.T) {
+	g := newHardwareGame(t, Options{WithoutFailureDraws: true}, edits(
+		officeWith("sw1", "switch-8p", "sw2", "switch-8p", "line1", "isp-pro", "line2", "isp-pro", "ups1", "ups-1500va"),
+		[]string{"psus: [{id: p1, model: psu-550w}]", "psus: [{id: p1, model: psu-550w}, {id: p2, model: psu-550w}]"})...)
+	for _, c := range []struct{ part, effect string }{
+		{"p1", FailureNone}, {"p2", FailureBoxDown},
+		{"sw1", FailureNone}, {"sw2", FailureSiteUnreachable},
+		{"line1", FailureNone}, {"line2", FailureSiteOffline},
+		{"ups1", FailureUPSDown},
+		{"d1", FailureArrayDegraded}, {"d2", FailureArrayLost},
+	} {
+		i := g.hw.partByID[c.part]
+		if !g.failPart(i) {
+			t.Fatalf("%s: already failed", c.part)
+		}
+		if got := g.failureEffect(i); got != c.effect {
+			t.Errorf("%s fails: effect %q; want %q", c.part, got, c.effect)
+		}
+	}
+}

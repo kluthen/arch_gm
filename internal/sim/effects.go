@@ -380,18 +380,19 @@ const (
 
 // availabilitySection is the availability as game state
 // (specification_availability_state), present when an offer may widen it:
-// the actions' count and each kind's index in the action registry, then
-// per box its sizes' count and each size's index in the catalogue.
-// Decoding checks it equals the scenario's block widened by the accepted
-// offers, which the offers section, read before it, derived.
+// the actions' count and each one's name, so a registry gaining an action
+// encodes a game as before, then per box its sizes' count and each size's
+// index in the scenario's catalogue. Decoding refuses a name the action
+// registry lacks, and checks the whole equals the scenario's block widened
+// by the accepted offers, which the offers section, read before it,
+// derived.
 var availabilitySection = &optionalSection{
 	name:    "availability",
 	present: func(s *scenario.Scenario) bool { return hasEffect(s, effectUnlockActions, effectUnlockSizes) },
 	encode: func(g *Game, e *encoder) {
-		names := g.set.Actions.Names()
 		e.int(int64(len(g.avail.actions)))
 		for _, a := range g.avail.actions {
-			e.int(int64(slices.Index(names, a)))
+			e.string(a)
 		}
 		for i := range g.boxes {
 			e.int(int64(len(g.avail.sizes[i])))
@@ -401,19 +402,18 @@ var availabilitySection = &optionalSection{
 		}
 	},
 	decode: func(g *Game, d *decoder) {
-		names := g.set.Actions.Names()
 		n := d.count(0)
 		var actions []string
 		for range n {
-			x := d.int()
+			a := d.string()
 			if d.err != nil {
 				return
 			}
-			if x < 0 || x >= int64(len(names)) {
-				d.fail("action %d of %d", x, len(names))
+			if _, err := g.set.Actions.Lookup(a); err != nil {
+				d.fail("action %q: %v", a, err)
 				return
 			}
-			actions = append(actions, names[x])
+			actions = append(actions, a)
 		}
 		if !slices.Equal(actions, g.avail.actions) {
 			d.fail("the actions available %v are not the scenario's widened by the accepted offers, %v", actions, g.avail.actions)

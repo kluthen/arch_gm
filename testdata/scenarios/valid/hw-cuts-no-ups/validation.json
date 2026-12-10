@@ -1,0 +1,81 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.3.0",
+  "scenario": {
+    "id": "hw-cuts-no-ups",
+    "sha256": "6a6697881346ccb003dacfcbed389214520a78c52ae72ba34f458c27cdbfe0da"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "end": "2027-02-02T00:00:00Z",
+    "cash": "233.97",
+    "lowest_balance": "5.00",
+    "lowest_balance_at": "2027-01-27T00:00:00Z",
+    "customers": 7,
+    "bad_service_customer_minutes": 13033.400000000027
+  },
+  "runway_months": 0.07692307692307693,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 11,
+    "lowest_active_apdex": 0.999961083501045,
+    "mean_response_time": 0.05273858106118936,
+    "settle_level": 0.9626647235463092
+  },
+  "events": [
+    {
+      "id": "night-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "unnoticed",
+      "windowed": false,
+      "tick": 93600,
+      "time": "2027-01-28T02:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0
+    },
+    {
+      "id": "day-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 126827,
+      "time": "2027-01-28T11:13:47Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.40478695495247374,
+      "customers_lost": 1
+    },
+    {
+      "id": "brownouts",
+      "kind": "power_cut",
+      "target": "office",
+      "expect": "felt",
+      "windowed": false,
+      "tick": 31950,
+      "time": "2027-01-27T08:52:30Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.831156792599705,
+      "customers_lost": 0
+    }
+  ],
+  "hardware": {
+    "failures": []
+  },
+  "warnings": [
+    {
+      "code": "hw_cuts_no_ups",
+      "message": "the site office has background power cuts and no UPS: every cut takes the whole site off"
+    }
+  ]
+}

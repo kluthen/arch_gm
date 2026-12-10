@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/content"
+	"github.com/kluthen/arch_gm/internal/hardware"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -440,8 +441,9 @@ func (g *fakeGame) SegmentMinuteApdex(int) (float64, bool) { return 0, false }
 func (g *fakeGame) SegmentTickResponse(int) (float64, float64) {
 	return 0, 0
 }
-func (g *fakeGame) RenewalDraws() []sim.RenewalDraw { return nil }
-func (g *fakeGame) PushWon(int) int64               { return 0 }
+func (g *fakeGame) RenewalDraws() []sim.RenewalDraw  { return nil }
+func (g *fakeGame) PushWon(int) int64                { return 0 }
+func (g *fakeGame) DrawnFailures() []sim.PartFailure { return nil }
 
 // CustomerStateHash is the hash of the satisfaction's bits, the customers
 // and the customers not won.
@@ -555,4 +557,14 @@ func TestRunsInParallel(t *testing.T) {
 			}
 		})
 	}
+}
+
+// catalogue is the game master's catalogue, read against set.
+func catalogue(t testing.TB, set *registry.Set) *hardware.Catalogue {
+	t.Helper()
+	cat, faults, err := scenario.ReadCatalogue(set, "../../hardware")
+	if err != nil || faults != nil {
+		t.Fatalf("the catalogue: %v %v", err, faults)
+	}
+	return cat
 }

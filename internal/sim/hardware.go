@@ -344,8 +344,8 @@ func dueFailures(g *Game, t int64, q []entry) []entry {
 }
 
 func applyFailure(g *Game, t, n int64) {
-	if g.hw.parts[n].pending == t {
-		g.failPart(int(n))
+	if g.hw.parts[n].pending == t && g.failPart(int(n)) {
+		g.recordFailure(int(n))
 	}
 }
 

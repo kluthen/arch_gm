@@ -3,6 +3,7 @@ package cli
 // @spec-link [[module_cli_commands]]
 // @spec-link [[req_headless_tools]]
 // @spec-link [[req_performance_budget]]
+// @spec-link [[specification_hardware_directory]]
 
 import (
 	"bufio"
@@ -22,7 +23,7 @@ import (
 
 var benchCommand = command{
 	name:    "bench",
-	usage:   "<scenario.yaml> [--days <n>]",
+	usage:   "<scenario.yaml> [--days <n>] [--hardware <dir>]",
 	summary: "measure the cost per tick of a scenario's idle run",
 	run:     runBench,
 }
@@ -37,6 +38,7 @@ const ticksPerDay = 86400
 func runBench(c command, args []string, e *env) int {
 	fs := newFlags(c, e)
 	days := fs.Int("days", 0, "run only the first `n` days, at least 1 (default: the whole scenario)")
+	dir := fs.String("hardware", "hardware", "the hardware catalogue directory")
 	pos, err := parseBenchArgs(fs, args)
 	if err != nil {
 		if errors.Is(err, flag.ErrHelp) {
@@ -56,7 +58,11 @@ func runBench(c command, args []string, e *env) int {
 	}
 
 	set := registries()
-	s, err := scenario.LoadFile(set, nil, pos[0])
+	cat, ok := scenarioCatalogue(c, set, *dir, e)
+	if !ok {
+		return exitUsage
+	}
+	s, err := scenario.LoadFile(set, cat, pos[0])
 	if err != nil {
 		fmt.Fprintf(e.stderr, "archgm bench: %s: %v\n", pos[0], err)
 		var findings scenario.Findings

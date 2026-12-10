@@ -1,0 +1,68 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.3.0",
+  "scenario": {
+    "id": "first-server-hardware",
+    "sha256": "6171a62da2080b97e25ff994edb70000c64f62676b3cda1b73487e885c448391"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "end": "2027-02-15T00:00:00Z",
+    "cash": "912.42",
+    "lowest_balance": "800.00",
+    "lowest_balance_at": "2027-01-04T00:00:00Z",
+    "customers": 2,
+    "bad_service_customer_minutes": 51307.19999999855
+  },
+  "runway_months": 12.307692307692308,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 14,
+    "lowest_active_apdex": 0.999958650786821,
+    "mean_response_time": 0.052933859823122396,
+    "settle_level": 0.9986699397811154
+  },
+  "events": [
+    {
+      "id": "night-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "unnoticed",
+      "windowed": false,
+      "tick": 698400,
+      "time": "2027-01-12T02:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0
+    },
+    {
+      "id": "day-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 1422827,
+      "time": "2027-01-20T11:13:47Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.9989651702867747,
+      "customers_lost": 12
+    }
+  ],
+  "hardware": {
+    "failures": []
+  },
+  "warnings": [
+    {
+      "code": "runway_longer_than_game",
+      "message": "the runway at zero customers, 12.3 months, is longer than the game, 1.4 months: bankruptcy cannot happen"
+    }
+  ]
+}
