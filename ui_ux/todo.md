@@ -92,7 +92,7 @@ Small follow-ups met drawing the specimens, not yet settled:
    `versions/v0.3/specimens/`, as v0.2's were, recorded in
    `versions/v0.3/README.md`.
 4. v0.4: the owner's end review of the delegated calls D144 to D183,
-   and of the build's calls D188 to D192
+   and of the build's calls D188 to D193
    (the specimens are approved, D185); apply any call the owner
    changes, in the design and the specimens. Then the two small
    follow-ups above. At

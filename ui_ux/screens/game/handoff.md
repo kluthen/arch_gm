@@ -120,11 +120,12 @@ div.layout-game                                  (whole viewport)
                              rect.map-site            the frame (takes no pointer)
                              g.map-site-hit           the head's button (role=button,
                                                       aria-pressed, aria-label; data-selected,
-                                                      data-stale), holding
+                                                      data-stale), holding the shapes only:
                                rect.map-focus         around the whole frame (no pointer)
                                path.map-select        brackets around the whole frame (no pointer)
                                rect.map-site-head     the head band: the hit area
-                               g aria-hidden          the head's words (pointer-events none):
+                             g aria-hidden            the head's words, after the button, its
+                                                      sibling (pointer-events none):
                                                       text.map-site-kind, text.map-site-here,
                                                       text.map-site-name, text.map-site-sub,
                                                       text.map-power, text.map-gear × n
@@ -526,13 +527,19 @@ listing the lines.
   around the whole frame, `--map-focus-offset` and `--map-select-offset`
   outside it, taking no pointer), `rect.map-site-head` (the head band,
   `--map-site-head-h` high across the frame's top, transparent: the
-  hit area), then the head's words, a `g` with `aria-hidden="true"`
-  and `pointer-events="none"` over the band, so a pointer on the words
-  reaches the band under them. The words sit inside the button, so its
-  hooks reach them: hover draws the frame's stroke in `--color-ink-2`;
-  `.map-focus` shows on `:focus-visible`; `data-selected="true"` shows
-  `.map-select`; `data-stale="true"` while the data is not current
-  draws every word of the head in `--color-ink-2`, glyphs kept
+  hit area). The button holds the shapes only. After it, its sibling
+  in the `g.map-site`, the head's words: a `g` with
+  `aria-hidden="true"` and `pointer-events="none"` over the band, so a
+  pointer on the words reaches the band under them. The words stay
+  outside the button as the box's do ([Map](#map): Box): a button
+  holding visible text must have that text in its accessible name
+  (WCAG 2.5.3, Label in Name), and the head's name is worded for
+  listening, not read off its four lines. The button's hooks reach the
+  frame and the words from outside: hover draws the frame's stroke in
+  `--color-ink-2`; `.map-focus` shows on `:focus-visible`;
+  `data-selected="true"` shows `.map-select`; `data-stale="true"` on
+  the button while the data is not current draws every word of the
+  head in `--color-ink-2`, glyphs kept, through the sibling
   (ui_common.css 5.4). The words, in four lines, each cut with an
   ellipsis where it does not fit:
   - **Site kind.** Line 1, `text.map-site-kind`: the site's kind from
@@ -591,7 +598,10 @@ listing the lines.
 - **[v0.4 new]** **Location chip.** In a game with sites, a
   `.location-chip` over the `map` region's top left, where the player
   is, from the player view; the fit leaves the drawing clear of it.
-  Absent in a game without sites. `data-where`:
+  Absent in a game without sites. As a button, its `aria-label` starts
+  with its visible words, exactly as shown (WCAG 2.5.3, Label in
+  Name: a speech-input user says what they see), then adds what the
+  words leave out. `data-where`:
   - **Elsewhere.** `elsewhere`, a plain `span`, "You: elsewhere"; not
     focusable. Only before the player's first trip, in a game that
     starts them on no site: once on a site, the player stays there
@@ -599,16 +609,20 @@ listing the lines.
   - **At a site.** `site`, a `button`, "You: at The office";
     activating it selects that site and shows the Site tab on it
     ([Tab Switching](#tab-switching): Site opens Site). Accessible
-    name "You are at The office. Opens the Site tab."
+    name "You: at The office. Opens the Site tab."
   - **Travelling.** `travelling`, a `button`, "You: travelling to The
     office · arrives 11:22": the player view's arriving instant as the
     map writes a wait ([Formats](#formats): Wait), no time left (the
     Site tab's where line gives it). Activating it opens that site, as
-    above. Accessible name "You are travelling to The office, arriving
+    above. Accessible name "You: travelling to The office · arrives
     11:22 UTC. Opens the Site tab."
   - **Location not current.** While shown data is not current, the
-    chip carries `data-stale="true"` and its accessible name opens with
-    "Last known: ".
+    chip carries `data-stale="true"` and its accessible name gains
+    ", last known" right after the visible words, so it still starts
+    with them: "You: at The office, last known. Opens the Site tab." /
+    "You: travelling to The office · arrives 11:22 UTC, last known.
+    Opens the Site tab." The span ("You: elsewhere") has no name of
+    its own and changes only its colour.
 - **Box.** A `g[data-box]` (the box's id) holding two groups. First the
   button: a `g.map-box-hit`, `role="button"`, `aria-pressed` for
   selection, holding the shapes only, in order: `rect.map-attention`,
@@ -1870,8 +1884,9 @@ Limit reached does not apply here (`screens/alert-rules`).
   boxes, and the banner gains its "What you see is from…" sentence.
   In a game with sites, the location chip and each frame head (its
   power and gear chips) are marked not current too: `data-stale="true"`
-  on `.location-chip` and on each `g.map-site-hit`, and their
-  accessible names open with "Last known: "
+  on `.location-chip` and on each `g.map-site-hit`; a frame head's
+  accessible name opens with "Last known: ", the chip's gains ", last
+  known" after its visible words
   ([Map](#map): Frame head; Location chip).
 - **Server unreachable:** the Unreachable banner in place of
   Reconnecting, with its countdown and Retry now; controls and a failed

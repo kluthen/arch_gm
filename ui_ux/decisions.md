@@ -921,3 +921,12 @@ autonomous work), for the owner's end review with v0.4's specimens.
   (chunk 17a's build, kept): the site comes from the inventory, and
   the server words the notice the same way. Now in:
   [screens/game/handoff.md](screens/game/handoff.md#notice-wording).
+
+- **D193 (2026-12-11): no visible text inside a named map control
+  unless its name starts with it** (chunk 18's axe finding, WCAG 2.5.3
+  Label in Name; the chunk owner's proposal, kept). A frame head's
+  words move out of its button into a sibling group, as the box's; the
+  stale colour reaches them through `~`. The location chip's name
+  starts with its visible words; "last known" follows them. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#map) (Frame head;
+  Location chip) and [ui_common.css](ui_common.css) 5.4.
