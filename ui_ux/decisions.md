@@ -885,3 +885,11 @@ autonomous work), for the owner's end review with v0.4's specimens.
   (row A14). Now in:
   [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording),
   [screens/offers/handoff.md](screens/offers/handoff.md#components-and-content).
+
+- **D188 (2026-12-11): the hardware re-read compares frames, not the
+  state read (spec D389).** The state document carries no
+  `hardware_rev`; only frames do. The first frame of a connection that
+  passes the opening read's cut-off always calls for a re-read of the
+  state and the listing; after that, a frame whose `hardware_rev`
+  differs from the latest one the connection received does. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#stream-to-screen).

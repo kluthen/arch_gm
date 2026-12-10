@@ -1244,8 +1244,11 @@ are applied (`flows/connection`, Connecting).
   what the listing offers. A part's status, an array's state, a site's
   power, an order delivered or a repair ticket's status can also change
   with no notice (a failure produces none): every frame carries the
-  counter `hardware_rev`, and when it differs from the one the last
-  state read carried, the state and the listing are re-read. A change
+  counter `hardware_rev`, and when it differs from the latest one
+  received on the connection, the state and the listing are re-read;
+  the first frame of a connection after its opening read always calls
+  for that re-read, so a change between the opening read and that
+  frame is never missed. A change
   the player cannot know does not move the counter, so the re-read
   reveals nothing the player could not see.
 - **Listing re-read.** The actions listing is re-read,
