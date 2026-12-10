@@ -1,0 +1,223 @@
+{
+  "api": 1,
+  "scenario": "two-time-zones",
+  "games_allowed": 5,
+  "time_limit": "3h",
+  "cut_by_limit": false,
+  "cost_usd": 0.7405434,
+  "verdict": "viable",
+  "first_game": {
+    "outcome": "won",
+    "reason": "end"
+  },
+  "reference_solution": {
+    "n": 1,
+    "flagged": false
+  },
+  "games": [
+    {
+      "n": 1,
+      "id": "two-time-zones-1",
+      "outcome": "won",
+      "reason": "end",
+      "result": {
+        "outcome": "won",
+        "reason": "end",
+        "failures": [],
+        "end": "2027-03-08T00:00:00Z",
+        "cash": "7755.00",
+        "lowest_balance": "4000.00",
+        "unbilled": "9.03",
+        "objectives": [
+          {
+            "index": 0,
+            "kind": "survive",
+            "status": "met"
+          },
+          {
+            "index": 1,
+            "kind": "account_renews",
+            "status": "met"
+          }
+        ],
+        "segments": [
+          {
+            "id": "europe",
+            "customers_start": 50,
+            "customers_end": 50,
+            "won": 2,
+            "lost_unhappy": 0,
+            "lost_other": 2,
+            "not_won": 0.1,
+            "mrr_start": "1750.00",
+            "mrr_end": "1750.00",
+            "kind": "self_serve",
+            "won_acquisition": 2,
+            "won_push": 0,
+            "won_offer": 0
+          },
+          {
+            "id": "sydney",
+            "customers_start": 3,
+            "customers_end": 3,
+            "won": 0,
+            "lost_unhappy": 0,
+            "lost_other": 0,
+            "not_won": 0,
+            "mrr_start": "3000.00",
+            "mrr_end": "3000.00",
+            "kind": "contract",
+            "won_acquisition": 0,
+            "won_push": 0,
+            "won_offer": 0,
+            "accounts": [
+              {
+                "id": "harbourside",
+                "label": "Harbourside Facilities",
+                "outcome": "renewed"
+              },
+              {
+                "id": "coastline",
+                "label": "Coastline Property Services",
+                "outcome": "in_term"
+              },
+              {
+                "id": "southern-cross",
+                "label": "Southern Cross Maintenance",
+                "outcome": "in_term"
+              }
+            ],
+            "renewed": 1,
+            "lost_accounts": 0,
+            "pending": 0
+          }
+        ],
+        "mrr": "4750.00"
+      },
+      "played": true,
+      "left_mid_game": false,
+      "cut_by_limit": false,
+      "events": [
+        {
+          "kind": "crash",
+          "id": "sydney-morning",
+          "tick": 1899746,
+          "time": "2027-02-22T23:42:26Z",
+          "effect": true,
+          "dodged": false
+        }
+      ],
+      "real_time": 3223.9519999999998,
+      "speeds": {
+        "1": 84.05300000000001,
+        "10": 0,
+        "100": 128.863,
+        "1000": 3011.036,
+        "10000": 0,
+        "max": 0
+      }
+    },
+    {
+      "n": 2,
+      "id": "two-time-zones-2",
+      "outcome": "won",
+      "reason": "end",
+      "result": {
+        "outcome": "won",
+        "reason": "end",
+        "failures": [],
+        "end": "2027-03-08T00:00:00Z",
+        "cash": "7755.00",
+        "lowest_balance": "4000.00",
+        "unbilled": "9.03",
+        "objectives": [
+          {
+            "index": 0,
+            "kind": "survive",
+            "status": "met"
+          },
+          {
+            "index": 1,
+            "kind": "account_renews",
+            "status": "met"
+          }
+        ],
+        "segments": [
+          {
+            "id": "europe",
+            "customers_start": 50,
+            "customers_end": 50,
+            "won": 2,
+            "lost_unhappy": 0,
+            "lost_other": 2,
+            "not_won": 0.1,
+            "mrr_start": "1750.00",
+            "mrr_end": "1750.00",
+            "kind": "self_serve",
+            "won_acquisition": 2,
+            "won_push": 0,
+            "won_offer": 0
+          },
+          {
+            "id": "sydney",
+            "customers_start": 3,
+            "customers_end": 3,
+            "won": 0,
+            "lost_unhappy": 0,
+            "lost_other": 0,
+            "not_won": 0,
+            "mrr_start": "3000.00",
+            "mrr_end": "3000.00",
+            "kind": "contract",
+            "won_acquisition": 0,
+            "won_push": 0,
+            "won_offer": 0,
+            "accounts": [
+              {
+                "id": "harbourside",
+                "label": "Harbourside Facilities",
+                "outcome": "renewed"
+              },
+              {
+                "id": "coastline",
+                "label": "Coastline Property Services",
+                "outcome": "in_term"
+              },
+              {
+                "id": "southern-cross",
+                "label": "Southern Cross Maintenance",
+                "outcome": "in_term"
+              }
+            ],
+            "renewed": 1,
+            "lost_accounts": 0,
+            "pending": 0
+          }
+        ],
+        "mrr": "4750.00"
+      },
+      "played": true,
+      "left_mid_game": false,
+      "cut_by_limit": false,
+      "events": [
+        {
+          "kind": "crash",
+          "id": "sydney-morning",
+          "tick": 1899746,
+          "time": "2027-02-22T23:42:26Z",
+          "effect": true,
+          "dodged": false
+        }
+      ],
+      "real_time": 3028.5690000000004,
+      "speeds": {
+        "1": 4.565999999999999,
+        "10": 0,
+        "100": 0,
+        "1000": 3024.003,
+        "10000": 0,
+        "max": 0
+      }
+    }
+  ]
+}

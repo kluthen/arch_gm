@@ -1,0 +1,138 @@
+# launch-week: a marketing push announced ahead, a flash crowd on a server
+# sized for normal days. Design notes in brief.md.
+format: archgm/scenario
+version: 1
+id: launch-week
+title: "Launch week"
+seed: 20270201
+start: "2027-02-01T00:00:00Z"    # Mon 01 Feb
+end:   "2027-03-15T00:00:00Z"    # Mon 15 Mar: six weeks; the UK stays on UTC+00:00 until 28 March
+currency: GBP
+
+briefing: |
+  You run Stockroom, a stock-keeping service for independent shops
+  across the UK. Fifty shops pay GBP 29 a month each, on their own
+  sign-up date. Shopkeepers check their stock all day while the shop is
+  open, Monday to Friday and a little at weekends, on UK time
+  (UTC+00:00); now and then one of them exports a full stock report for
+  the accountant, which takes the server far longer than a stock check.
+  A shop that is unhappy with the service cancels and may ask for its
+  month back; a happy one tells other shopkeepers, and a shop that tries
+  Stockroom signs up if it works well while they try it. Shopkeepers
+  write to support, and post online, when the service lets them down.
+
+  The service runs at a cloud provider on one application server in
+  front of one managed database. The provider's basic host metrics, cpu
+  and mem of each box every minute, are free. You may restart a box,
+  resize the application server, and set alert rules.
+
+  You start with GBP 2,000 in the bank. Hosting is billed on the 1st of
+  the month; the shops pay on their own dates through the month.
+
+  This is the quarter Stockroom grows. Objectives: stay in business
+  until 15 March 2027, and have at least 75 customers then.
+
+gm_notes: |
+  Lesson: a marketing push is a flash crowd on a server sized for normal
+  days; the prospects sign up only if the service holds while they try
+  it, and the customers it wins load the server from then on. Size up
+  before the crowd, and stay sized for the customers it brings.
+
+  Traffic mix: per active shop, stock checks are 0.3 requests a second at
+  15 ms of server CPU (4.5 ms/s), the stock report 0.01 a second at 600 ms
+  (6 ms/s): the rare export is most of the server's load, and every stock
+  check waits in the same queue behind exports. 50 shops at the peak use
+  about half of vm-1.
+
+  launch: a marketing push on Wed 17 Feb, 08:00 to 20:00 UTC, announced
+  two days ahead (Mon 15 Feb 08:00). 3,600 prospects over 12 hours,
+  10-minute visits: about 50 visitors at a time, each loading the server
+  like an active shop. On vm-1 the server saturates through the shops'
+  whole working day: the push converts almost nobody and the shops get
+  hours of bad service (tickets, churn, bad word of mouth). On vm-2 it
+  holds and the push wins about 50 shops; those shops then need vm-2 on
+  ordinary days (about 100 shops at the peak saturate vm-1). conversion
+  0.015 is set so the push's winnings, not organic growth, decide the
+  objective.
+
+  customer_count 75: the healthy run (no push) cannot reach it, by design:
+  the objective is the launch's target. On the author path: resized to
+  vm-2 (or vm-4) before 09:00 on the push day, won with 106; resized at
+  09:35, won with 92; at 10:40, lost with 74; idle, lost with 46 (24 lost
+  unhappy); resized for the push and back to vm-1 the night after, lost
+  with 53 (53 lost unhappy, three social spikes). An alert rule on
+  app.cpu>80 fires at 09:01 on the push day; resizing then wins with 106.
+
+  Customer model at its v0.3 defaults (peak_end, remembered_hazard, bass,
+  delayed_signals); market_size 1,000, required by bass.
+
+  Resize only on the app server; the database stays db-1 (under 40% busy
+  even in the push): the lesson is the server's capacity.
+
+  runway_longer_than_game is expected: the lesson is customers, not cash.
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40,  price_per_month: "15.00"}
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80,  price_per_month: "30.00"}
+    - {id: vm-4, for: server,   vcpu: 4, ram_mb: 8192, disk_gb: 160, price_per_month: "60.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20,  price_per_month: "25.00"}
+
+architecture:
+  boxes:
+    - {id: app, kind: server,   label: "App server", size: vm-1}
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: shops, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: shops
+      kind: self_serve
+      label: "Independent shops"
+      initial_customers: 50
+      price_per_month: "29.00"
+      utc_offset: "+00:00"
+      # Shop hours: 0.3 at 08:00, full 09:00-17:00 with 0.8 at lunch, 0.6 at
+      # 17:00, 0.3 at 18:00; at weekends 0.3 from 09:00 to 17:00.
+      activity:      {model: weekly_table,
+                      weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,0.6,0.3,0,0,0,0,0],
+                      weekend:  [0,0,0,0,0,0,0,0,0,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0,0,0,0,0,0,0]}
+      # The traffic mix: stock checks are nearly every request, the stock
+      # report most of the server's CPU. tuning.md "A heavy journey".
+      journey:       {model: journey_mix, journeys: [
+                       {id: check, label: "Check stock", weight: 1,
+                        requests_per_customer_per_second: 0.3, apdex_t: "400ms", timeout: "10s",
+                        steps: [{box: app, cpu_ms: 15}, {box: db, cpu_ms: 2, calls: 2}]},
+                       {id: report, label: "Stock report export", weight: 2,
+                        requests_per_customer_per_second: 0.01, apdex_t: "5s", timeout: "60s",
+                        steps: [{box: app, cpu_ms: 600}, {box: db, cpu_ms: 50, calls: 2}]}]}
+      satisfaction:  {model: peak_end}
+      churn:         {model: remembered_hazard}
+      acquisition:   {model: bass, market_size: 1000}
+      billing:       {model: anniversary}
+      signals:       {model: delayed_signals}
+
+economy:
+  starting_cash: "2000.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "60.00"}
+
+availability:
+  actions: [restart, resize]
+  sizes: {app: [vm-1, vm-2, vm-4], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+  - {kind: customer_count, params: {at_least: 75}}
+
+events:
+  - id: launch
+    kind: marketing_push
+    target: shops
+    timing: {at: "2027-02-17T08:00:00Z"}             # Wed 08:00 UK
+    # About 50 visitors at a time for 12 hours: vm-1 saturates, vm-2 holds.
+    params: {prospects: 3600, duration: "12h", conversion: 0.015, announce: ahead, ahead: "2d"}
+    expect: felt
