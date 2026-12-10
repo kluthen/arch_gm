@@ -699,3 +699,9 @@ after 22 and wave 4's validator); κ = 2. No captures.
   because every valid fixture seeds the scenario package's fuzz test
   against its stand-in registry (sent to spec-writer). Web tests adapted
   to the new golden streams (517).
+- **Spec D256** (48ff934): the reference scenario meets MS §15.1 as
+  built; M2 stands. The richest-model reference is open question O22 for
+  v0.4 (grow the stand-in registry or decouple the fuzz seeding).
+- CLI text follow-up dispatched (coding-executor): `game state` shows
+  tickets, `social` and a segment's MRR; offer terms indented; the
+  catalogue's `self_serve` wording.
