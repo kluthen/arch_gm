@@ -9,6 +9,9 @@ parents:
 dependents:
   - [[entity_ui_game_store]]
   - [[module_ui_api_client]]
+  - [[specification_ui_notice_wording]]
+  - [[specification_ui_v03_formats]]
+  - [[specification_ui_v03_store_slices]]
 layer: BUSINESS
 priority: 2
 human_name: The UI holds no game rule

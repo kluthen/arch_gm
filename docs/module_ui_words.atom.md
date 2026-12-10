@@ -8,7 +8,8 @@ human_name: The UI's words: messages and refusals
 parents:
   - [[req_ui_browsers_and_screens]]
   - [[rule_ui_shows_refusals_in_words]]
-dependents: []
+dependents:
+  - [[specification_ui_notice_wording]]
 type: MODULE
 tags: [v0.2, architecture, ui, words, errors]
 ---
