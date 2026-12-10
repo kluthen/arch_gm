@@ -742,6 +742,49 @@ func (g *Game) renew(s *segment, a *account, t int64) {
 	g.renewalDecided(g.segmentIndex(s), g.accountIndexIn(s, a), false)
 }
 
+// AccountStatus is a contract account as the player view shows it (MS v0.3
+// §11.1 item 2): its fixed fields, its current term, and its status. An
+// active account has its renewal and its outlook (empty before its
+// renewal_upcoming of the current term); a lost one the instant it was
+// lost and its cause.
+type AccountStatus struct {
+	ID               string
+	Label            string
+	Users            int64
+	ContractValue    money.Amount
+	TermMonths       int64
+	TermStart        time.Time
+	Invoicing        string
+	PaymentTermsDays int64
+	Lost             bool
+	Renewal          time.Time // an active account's
+	Outlook          string    // an active account's: customers.OutlookOnTrack, customers.OutlookAtRisk or empty
+	LostAt           time.Time // a lost account's
+	Cause            string    // a lost account's: customers.CauseUnhappy or customers.CauseOther
+}
+
+// accountStatuses are contract segment s's accounts, in list order: an
+// account an offer added from its acceptance, one whose term has not
+// started listed active with its future term.
+func (g *Game) accountStatuses(s *segment) []AccountStatus {
+	out := make([]AccountStatus, 0, len(s.contract.accounts))
+	for k := range s.contract.accounts {
+		a := &s.contract.accounts[k]
+		st := AccountStatus{
+			ID: a.spec.ID, Label: a.spec.Label, Users: a.spec.Users, ContractValue: a.spec.ContractValue,
+			TermMonths: a.spec.TermMonths, TermStart: g.clock.instant(a.termStart), Invoicing: a.spec.Invoicing,
+			PaymentTermsDays: a.spec.PaymentTermsDays,
+		}
+		if a.status == accountLost {
+			st.Lost, st.LostAt, st.Cause = true, g.clock.instant(a.lostTick), causeNames[a.cause]
+		} else {
+			st.Renewal, st.Outlook = g.clock.instant(a.renewal), outlookNames[a.outlook]
+		}
+		out = append(out, st)
+	}
+	return out
+}
+
 // The outcomes of a contract account in the result (MS v0.3 §11.1 item 8).
 const (
 	AccountRenewed = "renewed" // renewed in the game and not lost since

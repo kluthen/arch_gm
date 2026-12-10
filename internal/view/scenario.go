@@ -1,8 +1,12 @@
 package view
 
 // @spec-link [[rule_scenarios_listing]]
+// @spec-link [[specification_v03_view_documents]]
 
-import "github.com/kluthen/arch_gm/internal/scenario"
+import (
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
+)
 
 // ObjectiveSpec is one objective of a scenario as a player may know it
 // before any game: the state document's objective without its status.
@@ -10,14 +14,68 @@ type ObjectiveSpec struct {
 	Index  int            `json:"index"`
 	Kind   string         `json:"kind"`
 	Params map[string]any `json:"params"`
+	Mode
 }
 
 // ScenarioObjectives are scenario sc's objectives in file order, indexed
-// from 0, their parameters written as the state document writes them.
+// from 0, their parameters written as the state document writes them,
+// each with its mode as the state shows it.
 func ScenarioObjectives(sc *scenario.Scenario) []ObjectiveSpec {
 	out := make([]ObjectiveSpec, 0, len(sc.Objectives))
 	for i, o := range sc.Objectives {
-		out = append(out, ObjectiveSpec{Index: i, Kind: o.Kind, Params: params(o.Params)})
+		out = append(out, ObjectiveSpec{Index: i, Kind: o.Kind, Params: params(o.Params), Mode: scenarioMode(o)})
 	}
 	return out
+}
+
+// scenarioMode is a scenario objective's mode as modeOf gives it, read from
+// its resolved mode: a mode written in the file as written.
+func scenarioMode(o scenario.Objective) Mode {
+	if on, ok := o.Params[registry.ParamOn]; ok {
+		return Mode{On: instant(on.Instant)}
+	}
+	switch m := o.Mode; m.Mode {
+	case registry.ModeOn:
+		return Mode{On: instant(m.On)}
+	case registry.ModeDuring:
+		return Mode{During: &Period{From: instant(m.From), To: instant(m.To)}}
+	default:
+		return Mode{Judged: m.Mode.String()}
+	}
+}
+
+// ListedSegment is a segment active at the start, as the scenarios listing
+// names it.
+type ListedSegment struct {
+	ID        string `json:"id"`
+	Label     string `json:"label"`
+	Kind      string `json:"kind"`
+	UTCOffset string `json:"utc_offset"`
+}
+
+// ListedAccount is an account present at the start, as the scenarios
+// listing names it.
+type ListedAccount struct {
+	Segment string `json:"segment"`
+	ID      string `json:"id"`
+	Label   string `json:"label"`
+}
+
+// ScenarioSegments are scenario sc's segments active at the start, in file
+// order, and their accounts (MS v0.3 §11.1 item 1), so a briefing names
+// the segments and the accounts its objectives name before a game exists.
+func ScenarioSegments(sc *scenario.Scenario) ([]ListedSegment, []ListedAccount) {
+	segments, accounts := []ListedSegment{}, []ListedAccount{}
+	for _, s := range sc.Customers.Segments {
+		if !s.Active {
+			continue
+		}
+		segments = append(segments, ListedSegment{
+			ID: s.ID, Label: s.Label, Kind: s.Kind, UTCOffset: registry.FormatUTCOffset(s.Params["utc_offset"].UTCOffset),
+		})
+		for _, a := range s.Params["accounts"].Blocks {
+			accounts = append(accounts, ListedAccount{Segment: s.ID, ID: a["id"].Text, Label: a["label"].Text})
+		}
+	}
+	return segments, accounts
 }

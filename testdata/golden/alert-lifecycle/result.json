@@ -28,7 +28,11 @@
       "lost_other": 0,
       "not_won": 0,
       "mrr_start": "490.00",
-      "mrr_end": "490.00"
+      "mrr_end": "490.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
     }
   ],
   "mrr": "490.00",
@@ -37,8 +41,10 @@
       {
         "id": "bakeries",
         "satisfaction": 0.9614530651198789,
-        "bad_service_customer_minutes": 0
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.9614530651198789
       }
-    ]
+    ],
+    "reputation": 1
   }
 }

@@ -15,7 +15,11 @@ package view
 // @spec-link [[rule_segment_utc_offset_visible]]
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -92,6 +96,12 @@ type Document struct {
 	Alerts     []Alert         `json:"alerts"`
 	Result     *Result         `json:"result"`
 	Omniscient *OmniscientPart `json:"omniscient,omitempty"`
+	// v0.3's (MS v0.3 §11.1): every offer that has opened, the open
+	// invoices and the cash movements of the next 30 days; always present,
+	// empty when there are none.
+	Offers      []Offer     `json:"offers"`
+	Receivables Receivables `json:"receivables"`
+	Upcoming    []Upcoming  `json:"upcoming"`
 }
 
 // ScenarioInfo is what the document tells of the scenario. The briefing
@@ -103,12 +113,30 @@ type ScenarioInfo struct {
 	Currency string `json:"currency"`
 }
 
-// Objective is one objective and its status.
+// Objective is one objective and its status, then its mode (spec D243):
+// exactly one of On, During and Judged.
 type Objective struct {
 	Index  int            `json:"index"`
 	Kind   string         `json:"kind"`
 	Params map[string]any `json:"params"`
 	Status string         `json:"status"`
+	Mode
+}
+
+// Mode is how an objective is judged, its kind's default filled in and a
+// mode written in the file shown as written: on an instant, during a
+// period, or, for a kind taking neither, judged over the whole game or at
+// its account's renewal.
+type Mode struct {
+	On     string  `json:"on,omitempty"`
+	During *Period `json:"during,omitempty"`
+	Judged string  `json:"judged,omitempty"`
+}
+
+// Period is a span of game time, from its from to its to.
+type Period struct {
+	From string `json:"from"`
+	To   string `json:"to"`
 }
 
 // Size is a size object.
@@ -156,12 +184,137 @@ type Line struct {
 // Segment is one customer segment as the player sees it. UTCOffset is its
 // customers' fixed UTC offset, "+01:00", as the scenario writes it: a
 // client shows times in the segments' local time from it.
+//
+// v0.3 adds (MS v0.3 §11.1 item 2) its kind, whether it is active, its
+// MRR, an anniversary segment's billing period and a yearly one's annual
+// price, the counts since the start under the result's names (won the
+// total), and a contract segment's accounts: every account that has been
+// in the game, a lost one kept to the end.
 type Segment struct {
-	ID            string `json:"id"`
-	Label         string `json:"label"`
-	PricePerMonth string `json:"price_per_month"`
-	UTCOffset     string `json:"utc_offset"`
-	Customers     int64  `json:"customers"`
+	ID             string     `json:"id"`
+	Label          string     `json:"label"`
+	PricePerMonth  string     `json:"price_per_month"`
+	UTCOffset      string     `json:"utc_offset"`
+	Customers      int64      `json:"customers"`
+	Kind           string     `json:"kind"`
+	Active         bool       `json:"active"`
+	MRR            string     `json:"mrr"`
+	BillingPeriod  string     `json:"billing_period,omitempty"`
+	AnnualPrice    string     `json:"annual_price,omitempty"`
+	Won            int64      `json:"won"`
+	WonAcquisition int64      `json:"won_acquisition"`
+	WonPush        int64      `json:"won_push"`
+	WonOffer       int64      `json:"won_offer"`
+	LostUnhappy    int64      `json:"lost_unhappy"`
+	LostOther      int64      `json:"lost_other"`
+	Accounts       *[]Account `json:"accounts,omitempty"`
+}
+
+// Account is a contract account as the player sees it: an active one with
+// its renewal and its outlook (absent before its renewal_upcoming of the
+// current term), a lost one with the instant it was lost and its cause.
+type Account struct {
+	ID               string `json:"id"`
+	Label            string `json:"label"`
+	Users            int64  `json:"users"`
+	ContractValue    string `json:"contract_value"`
+	TermMonths       int64  `json:"term_months"`
+	TermStart        string `json:"term_start"`
+	Renewal          string `json:"renewal,omitempty"`
+	Invoicing        string `json:"invoicing"`
+	PaymentTermsDays int64  `json:"payment_terms_days"`
+	Outlook          string `json:"outlook,omitempty"`
+	Status           string `json:"status"`
+	LostAt           string `json:"lost_at,omitempty"`
+	Cause            string `json:"cause,omitempty"`
+}
+
+// Offer is an offer that has opened, open or answered (MS v0.3 §11.1 item
+// 3): answered is absent while it is open, requirements when it has none.
+type Offer struct {
+	ID           string   `json:"id"`
+	Category     string   `json:"category"`
+	Title        string   `json:"title"`
+	Offer        string   `json:"offer"`
+	Requirements string   `json:"requirements,omitempty"`
+	Opened       string   `json:"opened"`
+	Deadline     string   `json:"deadline"`
+	Status       string   `json:"status"`
+	Answered     string   `json:"answered,omitempty"`
+	Effects      []Effect `json:"effects"`
+}
+
+// Effect is one of an offer's effects: its kind, its fields as the
+// scenario gives them, and the server's sentence describing it.
+type Effect struct {
+	Kind   string
+	Fields map[string]any
+	Text   string
+}
+
+// MarshalJSON writes the effect as one object: kind, its fields in byte
+// order, then text.
+func (e Effect) MarshalJSON() ([]byte, error) {
+	var b bytes.Buffer
+	b.WriteString(`{"kind":`)
+	if err := writeJSON(&b, e.Kind); err != nil {
+		return nil, err
+	}
+	for _, name := range slices.Sorted(maps.Keys(e.Fields)) {
+		b.WriteByte(',')
+		if err := writeJSON(&b, name); err != nil {
+			return nil, err
+		}
+		b.WriteByte(':')
+		if err := writeJSON(&b, e.Fields[name]); err != nil {
+			return nil, err
+		}
+	}
+	b.WriteString(`,"text":`)
+	if err := writeJSON(&b, e.Text); err != nil {
+		return nil, err
+	}
+	b.WriteByte('}')
+	return b.Bytes(), nil
+}
+
+// writeJSON writes v as JSON, without escaping HTML.
+func writeJSON(b *bytes.Buffer, v any) error {
+	var vb bytes.Buffer
+	enc := json.NewEncoder(&vb)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return err
+	}
+	b.Write(bytes.TrimSuffix(vb.Bytes(), []byte("\n")))
+	return nil
+}
+
+// Receivables are the open invoices and their total.
+type Receivables struct {
+	Total    string    `json:"total"`
+	Invoices []Invoice `json:"invoices"`
+}
+
+// Invoice is an open invoice.
+type Invoice struct {
+	Segment string `json:"segment"`
+	Account string `json:"account"`
+	Amount  string `json:"amount"`
+	Issued  string `json:"issued"`
+	Due     string `json:"due"`
+}
+
+// Upcoming is a cash movement due in the next 30 days: its batch's date
+// (a 00:00 UTC instant), its kind, its subject, the server's words, its
+// signed amount and whether it is an estimate.
+type Upcoming struct {
+	Date     string `json:"date"`
+	Kind     string `json:"kind"`
+	Subject  string `json:"subject"`
+	Label    string `json:"label"`
+	Amount   string `json:"amount"`
+	Estimate bool   `json:"estimate"`
 }
 
 // Catalogue is what can be bought.
@@ -196,6 +349,7 @@ type Expense struct {
 	ID     string `json:"id"`
 	Label  string `json:"label"`
 	Amount string `json:"amount"`
+	Due    string `json:"due"` // first_of_month or last_working_day
 }
 
 // Alert is one of the player's alert rules and its alert's state.
@@ -228,17 +382,36 @@ type ObjectiveResult struct {
 	Status string `json:"status"`
 }
 
-// SegmentResult is a segment's part of the player result.
+// SegmentResult is a segment's part of the player result: v0.1's figures,
+// then v0.3's (MS v0.3 §11.1 item 8): its kind, what brought the customers
+// won, and a contract segment's accounts with their outcomes and counts.
 type SegmentResult struct {
-	ID             string  `json:"id"`
-	CustomersStart int64   `json:"customers_start"`
-	CustomersEnd   int64   `json:"customers_end"`
-	Won            int64   `json:"won"`
-	LostUnhappy    int64   `json:"lost_unhappy"`
-	LostOther      int64   `json:"lost_other"`
-	NotWon         float64 `json:"not_won"`
-	MRRStart       string  `json:"mrr_start"`
-	MRREnd         string  `json:"mrr_end"`
+	ID             string           `json:"id"`
+	CustomersStart int64            `json:"customers_start"`
+	CustomersEnd   int64            `json:"customers_end"`
+	Won            int64            `json:"won"`
+	LostUnhappy    int64            `json:"lost_unhappy"`
+	LostOther      int64            `json:"lost_other"`
+	NotWon         float64          `json:"not_won"`
+	MRRStart       string           `json:"mrr_start"`
+	MRREnd         string           `json:"mrr_end"`
+	Kind           string           `json:"kind"`
+	WonAcquisition int64            `json:"won_acquisition"`
+	WonPush        int64            `json:"won_push"`
+	WonOffer       int64            `json:"won_offer"`
+	Accounts       *[]AccountResult `json:"accounts,omitempty"`
+	Renewed        *int64           `json:"renewed,omitempty"`
+	LostAccounts   *int64           `json:"lost_accounts,omitempty"`
+	Pending        *int64           `json:"pending,omitempty"`
+}
+
+// AccountResult is a contract account's outcome at the end: renewed, lost
+// (with its cause), pending or in_term.
+type AccountResult struct {
+	ID      string `json:"id"`
+	Label   string `json:"label"`
+	Outcome string `json:"outcome"`
+	Cause   string `json:"cause,omitempty"`
 }
 
 // OmniscientPart is what the omniscient view adds.
@@ -249,6 +422,19 @@ type OmniscientPart struct {
 	Events      []Event             `json:"events"`
 	Observables map[string]*float64 `json:"observables"`
 	Result      *OmniscientResult   `json:"result"`
+	// v0.3's hidden figures: each segment's memories and customers not
+	// won, and the company's reputation.
+	Segments   []OmniscientSegmentState `json:"segments"`
+	Reputation float64                  `json:"reputation"`
+}
+
+// OmniscientSegmentState is a segment's hidden figures now.
+type OmniscientSegmentState struct {
+	ID         string  `json:"id"`
+	Remembered float64 `json:"remembered"`
+	Worst      float64 `json:"worst"`
+	Grievances float64 `json:"grievances"`
+	NotWon     float64 `json:"not_won"`
 }
 
 // BoxStatus is a box's whole state.
@@ -272,16 +458,20 @@ type Event struct {
 	Outcome string `json:"outcome"`
 }
 
-// OmniscientResult is what the omniscient result adds.
+// OmniscientResult is what the omniscient result adds; v0.3 adds the
+// company's final reputation.
 type OmniscientResult struct {
-	Segments []OmniscientSegment `json:"segments"`
+	Segments   []OmniscientSegment `json:"segments"`
+	Reputation float64             `json:"reputation"`
 }
 
-// OmniscientSegment is a segment's part of the omniscient result.
+// OmniscientSegment is a segment's part of the omniscient result; v0.3
+// adds its final remembered satisfaction.
 type OmniscientSegment struct {
 	ID                        string  `json:"id"`
 	Satisfaction              float64 `json:"satisfaction"`
 	BadServiceCustomerMinutes float64 `json:"bad_service_customer_minutes"`
+	Remembered                float64 `json:"remembered"`
 }
 
 const instantLayout = "2006-01-02T15:04:05Z"
@@ -312,24 +502,30 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		Scenario: ScenarioInfo{
 			ID: sc.ID, Title: sc.Title, Briefing: sc.Briefing, Currency: sc.Currency,
 		},
-		Objectives: []Objective{},
-		Boxes:      []Box{},
-		Lines:      []Line{},
-		Segments:   []Segment{},
-		Catalogue:  Catalogue{Sizes: []Size{}},
-		Customers:  readInt(g, "customers"),
-		MRR:        readMoney(g, "mrr"),
-		Cash:       readMoney(g, "cash"),
-		Unbilled:   readMoney(g, "unbilled"),
-		Costs:      Costs{RecurringExpenses: []Expense{}, Overdraft: sc.Economy.Overdraft.Display(), Boxes: []BoxCost{}},
-		Alerts:     []Alert{},
+		Objectives:  []Objective{},
+		Boxes:       []Box{},
+		Lines:       []Line{},
+		Segments:    []Segment{},
+		Catalogue:   Catalogue{Sizes: []Size{}},
+		Customers:   readInt(g, "customers"),
+		MRR:         readMoney(g, "mrr"),
+		Cash:        readMoney(g, "cash"),
+		Unbilled:    readMoney(g, "unbilled"),
+		Costs:       Costs{RecurringExpenses: []Expense{}, Overdraft: sc.Economy.Overdraft.Display(), Boxes: []BoxCost{}},
+		Alerts:      []Alert{},
+		Offers:      []Offer{},
+		Receivables: Receivables{Invoices: []Invoice{}},
+		Upcoming:    []Upcoming{},
 	}
 	if g.Ended() {
 		d.Status = "ended"
 	}
+	terms := g.ObjectiveTerms()
 	for _, o := range g.Objectives() {
+		t := terms[o.Index]
 		d.Objectives = append(d.Objectives, Objective{
-			Index: o.Index, Kind: o.Kind, Params: params(sc.Objectives[o.Index].Params), Status: o.Status.String(),
+			Index: o.Index, Kind: o.Kind, Params: params(t.Params), Status: o.Status.String(),
+			Mode: modeOf(t.Modes, t.Params, sc),
 		})
 	}
 	sensors := g.SensorObservables()
@@ -363,22 +559,38 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 	for _, l := range sc.Architecture.Lines {
 		d.Lines = append(d.Lines, Line{From: l.From, To: l.To})
 	}
-	for i, s := range g.Segments() {
+	segments := g.Segments()
+	for i, s := range segments {
 		if v == Player && !s.Active {
 			continue // out of the player view until activated
 		}
-		spec := sc.Customers.Segments[i]
-		d.Segments = append(d.Segments, Segment{
-			ID: s.ID, Label: spec.Label, PricePerMonth: s.PricePerMonth.Display(),
-			UTCOffset: registry.FormatUTCOffset(spec.Params["utc_offset"].UTCOffset), Customers: s.Customers,
-		})
+		d.Segments = append(d.Segments, segment(s, sc.Customers.Segments[i]))
 	}
 	for _, z := range sc.Catalogue.Sizes {
 		d.Catalogue.Sizes = append(d.Catalogue.Sizes, SizeOf(z))
 	}
-	for _, e := range sc.Economy.RecurringExpenses {
-		d.Costs.RecurringExpenses = append(d.Costs.RecurringExpenses, Expense{ID: e.ID, Label: e.Label, Amount: e.Amount.Display()})
+	for _, e := range g.ExpenseLines() {
+		due := e.Due
+		if due == "" {
+			due = scenario.DueFirstOfMonth
+		}
+		d.Costs.RecurringExpenses = append(d.Costs.RecurringExpenses, Expense{ID: e.ID, Label: e.Label, Amount: e.Amount.Display(), Due: due})
 		expenses += e.Amount
+	}
+	d.Offers = offers(g)
+	var total money.Amount
+	for _, r := range g.Receivables() {
+		d.Receivables.Invoices = append(d.Receivables.Invoices, Invoice{
+			Segment: r.Segment, Account: r.Account, Amount: r.Amount.Display(), Issued: instant(r.Issued), Due: instant(r.Due),
+		})
+		total += r.Amount
+	}
+	d.Receivables.Total = total.Display()
+	for _, u := range g.Upcoming() {
+		d.Upcoming = append(d.Upcoming, Upcoming{
+			Date: tickInstant(sc, u.Tick), Kind: u.Kind, Subject: u.Subject, Label: u.Label,
+			Amount: u.Amount.Display(), Estimate: u.Estimate,
+		})
 	}
 	d.Costs.HostingPerMonth, d.Costs.ExpensesPerMonth = hosting.Display(), expenses.Display()
 	d.Costs.TotalPerMonth, d.Costs.Unbilled = (hosting + expenses).Display(), d.Unbilled
@@ -390,12 +602,91 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 	}
 	r, ended := g.Result()
 	if ended {
-		d.Result = playerResult(r)
+		d.Result = playerResult(r, segments, sc, g.AccountOutcomes())
 	}
 	if v == Omniscient {
-		d.Omniscient = omniscient(g, sc, r, ended)
+		d.Omniscient = omniscient(g, sc, r, ended, segments)
 	}
 	return d
+}
+
+// segment is segment s as the state shows it, spec its scenario entry.
+func segment(s sim.SegmentStatus, spec scenario.Segment) Segment {
+	out := Segment{
+		ID: s.ID, Label: spec.Label, PricePerMonth: s.PricePerMonth.Display(),
+		UTCOffset: registry.FormatUTCOffset(spec.Params["utc_offset"].UTCOffset), Customers: s.Customers,
+		Kind: spec.Kind, Active: s.Active, MRR: s.MRR.Display(),
+		Won: s.Won, WonAcquisition: s.Won - s.WonPush - s.WonOffer, WonPush: s.WonPush, WonOffer: s.WonOffer,
+		LostUnhappy: s.LostUnhappy, LostOther: s.LostOther,
+	}
+	if s.Anniversary {
+		out.BillingPeriod = "month"
+		if s.Yearly {
+			out.BillingPeriod, out.AnnualPrice = "year", s.AnnualPrice.Display()
+		}
+	}
+	if s.Accounts != nil {
+		accounts := make([]Account, 0, len(s.Accounts))
+		for _, a := range s.Accounts {
+			ac := Account{
+				ID: a.ID, Label: a.Label, Users: a.Users, ContractValue: a.ContractValue.Display(),
+				TermMonths: a.TermMonths, TermStart: instant(a.TermStart), Invoicing: a.Invoicing,
+				PaymentTermsDays: a.PaymentTermsDays, Status: "active",
+			}
+			if a.Lost {
+				ac.Status, ac.LostAt, ac.Cause = "lost", instant(a.LostAt), a.Cause
+			} else {
+				ac.Renewal, ac.Outlook = instant(a.Renewal), a.Outlook
+			}
+			accounts = append(accounts, ac)
+		}
+		out.Accounts = &accounts
+	}
+	return out
+}
+
+// modeOf is an objective's mode as the state shows it (spec D243): a mode
+// written in its parameters as written, else its kind's default, on the
+// scenario's end or during the whole game; a kind taking neither is judged
+// over the whole game or at its account's renewal.
+func modeOf(modes registry.ObjectiveModes, p registry.Block, sc *scenario.Scenario) Mode {
+	if !modes.OnOrDuring {
+		return Mode{Judged: modes.Default.String()}
+	}
+	if on, ok := p[registry.ParamOn]; ok {
+		return Mode{On: instant(on.Instant)}
+	}
+	if during, ok := p[registry.ParamDuring]; ok {
+		return Mode{During: &Period{From: instant(during.Period.From), To: instant(during.Period.To)}}
+	}
+	if modes.Default == registry.ModeOn {
+		return Mode{On: instant(sc.End)}
+	}
+	return Mode{During: &Period{From: instant(sc.Start), To: instant(sc.End)}}
+}
+
+// offers are the offers that have opened, in opening order, each effect
+// with its fields as the scenario gives them and its sentence.
+func offers(g *sim.Game) []Offer {
+	out := []Offer{}
+	for _, o := range g.Offers() {
+		of := Offer{
+			ID: o.ID, Category: o.Category, Title: o.Title, Offer: o.Offer, Requirements: o.Requirements,
+			Opened: instant(o.Opened), Deadline: instant(o.Deadline), Status: o.Status.String(), Effects: []Effect{},
+		}
+		if !o.Answered.IsZero() {
+			of.Answered = instant(o.Answered)
+		}
+		for _, e := range o.Effects {
+			p := e.Params
+			if o.Status == sim.OfferAccepted {
+				p = resolved(p, o.Answered)
+			}
+			of.Effects = append(of.Effects, Effect{Kind: e.Kind, Fields: params(p), Text: e.Text})
+		}
+		out = append(out, of)
+	}
+	return out
 }
 
 // readInt reads an observable that always has data, as a count.
@@ -412,7 +703,7 @@ func readMoney(g *sim.Game, name string) string {
 	return money.Amount(readInt(g, name)).Display()
 }
 
-func playerResult(r sim.Result) *Result {
+func playerResult(r sim.Result, segments []sim.SegmentStatus, sc *scenario.Scenario, outcomes []sim.AccountOutcome) *Result {
 	out := &Result{
 		Outcome: r.Outcome, Reason: r.Reason, Failures: []string{}, End: instant(r.End),
 		Cash: r.Cash.Display(), LowestBalance: r.LowestBalance.Display(), Unbilled: r.Unbilled.Display(),
@@ -425,21 +716,51 @@ func playerResult(r sim.Result) *Result {
 		out.Objectives = append(out.Objectives, ObjectiveResult{Index: o.Index, Kind: o.Kind, Status: o.Status.String()})
 	}
 	var mrr money.Amount
-	for _, s := range r.Segments {
-		out.Segments = append(out.Segments, SegmentResult{
+	for i, s := range r.Segments {
+		mrr += s.MRREnd
+		if !segments[i].Active {
+			continue // never activated: not listed
+		}
+		sr := SegmentResult{
 			ID: s.ID, CustomersStart: s.CustomersStart, CustomersEnd: s.CustomersEnd,
 			Won: s.Won, LostUnhappy: s.LostUnhappy, LostOther: s.LostOther, NotWon: s.NotWon,
 			MRRStart: s.MRRStart.Display(), MRREnd: s.MRREnd.Display(),
-		})
-		mrr += s.MRREnd
+			Kind: sc.Customers.Segments[i].Kind, WonAcquisition: s.Won - s.WonPush - s.WonOffer, WonPush: s.WonPush, WonOffer: s.WonOffer,
+		}
+		if segments[i].Accounts != nil {
+			accounts := []AccountResult{}
+			var renewed, lost, pending int64
+			for _, a := range outcomes {
+				if a.Segment != s.ID {
+					continue
+				}
+				accounts = append(accounts, AccountResult{ID: a.ID, Label: a.Label, Outcome: a.Outcome, Cause: a.Cause})
+				switch a.Outcome {
+				case sim.AccountRenewed:
+					renewed++
+				case sim.AccountLost:
+					lost++
+				case sim.AccountPending:
+					pending++
+				}
+			}
+			sr.Accounts, sr.Renewed, sr.LostAccounts, sr.Pending = &accounts, &renewed, &lost, &pending
+		}
+		out.Segments = append(out.Segments, sr)
 	}
 	out.MRR = mrr.Display()
 	return out
 }
 
-func omniscient(g *sim.Game, sc *scenario.Scenario, r sim.Result, ended bool) *OmniscientPart {
+func omniscient(g *sim.Game, sc *scenario.Scenario, r sim.Result, ended bool, segments []sim.SegmentStatus) *OmniscientPart {
 	o := &OmniscientPart{
 		Seed: sc.Seed, GMNotes: sc.GMNotes, Boxes: []BoxStatus{}, Events: []Event{}, Observables: map[string]*float64{},
+		Segments: []OmniscientSegmentState{}, Reputation: g.Reputation(),
+	}
+	for _, s := range segments {
+		o.Segments = append(o.Segments, OmniscientSegmentState{
+			ID: s.ID, Remembered: s.Remembered, Worst: s.Worst, Grievances: s.Grievances, NotWon: s.NotWon,
+		})
 	}
 	for i, id := range g.Boxes() {
 		s := g.BoxStatus(i)
@@ -470,14 +791,35 @@ func omniscient(g *sim.Game, sc *scenario.Scenario, r sim.Result, ended bool) *O
 		}
 	}
 	if ended {
-		o.Result = &OmniscientResult{Segments: []OmniscientSegment{}}
-		for _, s := range r.Omniscient.Segments {
+		o.Result = &OmniscientResult{Segments: []OmniscientSegment{}, Reputation: g.Reputation()}
+		for i, s := range r.Omniscient.Segments {
+			if !segments[i].Active {
+				continue // never activated: not listed
+			}
 			o.Result.Segments = append(o.Result.Segments, OmniscientSegment{
 				ID: s.ID, Satisfaction: s.Satisfaction, BadServiceCustomerMinutes: s.BadServiceCustomerMinutes,
+				Remembered: segments[i].Remembered,
 			})
 		}
 	}
 	return o
+}
+
+// resolved is block p with an added objective's offsets resolved against
+// at, its offer's acceptance.
+func resolved(p registry.Block, at time.Time) registry.Block {
+	out := make(registry.Block, len(p))
+	for name, v := range p { // building a map: the order is irrelevant
+		if v.Type == registry.ObjectiveDef && v.Objective != nil {
+			ps := make(registry.Block, len(v.Objective.Params))
+			for k, x := range v.Objective.Params { // building a map: the order is irrelevant
+				ps[k] = x.Resolved(at)
+			}
+			v.Objective = &registry.ObjectiveValue{Kind: v.Objective.Kind, Params: ps}
+		}
+		out[name] = v
+	}
+	return out
 }
 
 // params writes a checked parameter block as the scenario's canonical JSON
@@ -502,13 +844,35 @@ func paramValue(v registry.Value) any {
 	case registry.Duration:
 		return duration(v.Duration)
 	case registry.Instant:
+		if v.Relative {
+			return "+" + duration(v.Offset)
+		}
 		return instant(v.Instant)
 	case registry.Identifier, registry.Enum, registry.Text:
 		return v.Text
 	case registry.UTCOffset:
 		return registry.FormatUTCOffset(v.UTCOffset)
 	case registry.Period:
-		return map[string]any{"from": instant(v.Period.From), "to": instant(v.Period.To)}
+		from, to := instant(v.Period.From), instant(v.Period.To)
+		if v.Period.FromRel {
+			from = "+" + duration(v.Period.FromOffset)
+		}
+		if v.Period.ToRel {
+			to = "+" + duration(v.Period.ToOffset)
+		}
+		return map[string]any{"from": from, "to": to}
+	case registry.Record:
+		return params(v.Record)
+	case registry.ObjectiveDef:
+		return map[string]any{"kind": v.Objective.Kind, "params": params(v.Objective.Params)}
+	case registry.EffectList:
+		items := make([]any, len(v.Effects))
+		for i, e := range v.Effects {
+			fields := params(e.Params)
+			fields["kind"] = e.Kind
+			items[i] = fields
+		}
+		return items
 	case registry.List:
 		if v.Blocks != nil {
 			items := make([]any, len(v.Blocks))

@@ -83,6 +83,7 @@ func (e *effectGame) BookOfferPayment(amount money.Amount) {
 func (e *effectGame) AddExpense(l registry.ExpenseLine) {
 	g := e.g
 	line := ledger.ExpenseLine{ID: l.ID, Label: l.Label, Amount: l.Amount}
+	g.addedExpenses = append(g.addedExpenses, scenario.Expense{ID: l.ID, Label: l.Label, Amount: l.Amount, Due: l.Due})
 	if l.Due == scenario.DueLastWorkingDay {
 		g.payroll = append(g.payroll, line)
 	} else {

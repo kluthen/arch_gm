@@ -297,12 +297,29 @@ var addedFields = struct {
 	result []string
 	stream map[string][]string
 }{
-	result: []string{"mrr"},
+	result: append([]string{"mrr"}, v03Result...),
 	stream: map[string][]string{
 		"frame":  {"observables.*.nodata_minutes", "segments", "objectives"},
 		"action": {"size", "up_at", "started_tick", "done_tick"},
-		"end":    {"result.mrr"},
+		"end":    append([]string{"result.mrr"}, prefixed("result.", v03Result)...),
 	},
+}
+
+// v03Result are the result's fields v0.3 adds that a v0.1-shaped game's
+// result has (MS v0.3 §11.1 item 8): each segment's kind and what brought
+// its customers won; the omniscient part's remembered satisfaction and
+// reputation.
+var v03Result = []string{
+	"segments.kind", "segments.won_acquisition", "segments.won_push", "segments.won_offer",
+	"omniscient.segments.remembered", "omniscient.reputation",
+}
+
+func prefixed(prefix string, paths []string) []string {
+	out := make([]string, len(paths))
+	for i, p := range paths {
+		out[i] = prefix + p
+	}
+	return out
 }
 
 // beforeAdded are the SHA-256 of each short case's result.json and

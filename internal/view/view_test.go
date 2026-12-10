@@ -7,6 +7,7 @@ import (
 	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -88,6 +89,47 @@ func document(t *testing.T, g *sim.Game, sc *scenario.Scenario, v View) []byte {
 	return b
 }
 
+// withoutAdded is JSON document doc with the members at the paths of
+// added removed, each required there with its value; arrays' elements are
+// named by their index.
+func withoutAdded(t *testing.T, doc []byte, added map[string]string) string {
+	t.Helper()
+	var v any
+	dec := json.NewDecoder(bytes.NewReader(doc))
+	dec.UseNumber()
+	if err := dec.Decode(&v); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range added {
+		steps := strings.Split(path, ".")
+		at := v
+		for _, s := range steps[:len(steps)-1] {
+			switch n := at.(type) {
+			case map[string]any:
+				at = n[s]
+			case []any:
+				i, _ := strconv.Atoi(s)
+				at = n[i]
+			}
+		}
+		obj, ok := at.(map[string]any)
+		last := steps[len(steps)-1]
+		if !ok {
+			t.Fatalf("%s: no object holds it", path)
+		}
+		got, err := json.Marshal(obj[last])
+		if _, has := obj[last]; !has || err != nil || string(got) != withoutAdded(t, []byte(want), nil) {
+			t.Errorf("%s = %s, want %s", path, got, want)
+		}
+		delete(obj, last)
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
 func compact(t *testing.T, s string) string {
 	t.Helper()
 	var b bytes.Buffer
@@ -148,8 +190,27 @@ func TestFirstScenarioPlayerDocumentAtTickZero(t *testing.T) {
 	  "alerts": [],
 	  "result": null
 	}`
-	if got := string(document(t, g, sc, Player)); got != compact(t, want) {
-		t.Errorf("player document at tick 0:\n got %s\nwant %s", got, compact(t, want))
+	// v0.3's additions (MS v0.3 §11.1), which a v0.1-shaped game's document
+	// gains and nothing else: removed, the document is v0.1's.
+	added := map[string]string{
+		"objectives.0.judged":            `"whole_game"`,
+		"objectives.1.on":                `"2027-02-15T00:00:00Z"`,
+		"segments.0.kind":                `"self_serve"`,
+		"segments.0.active":              `true`,
+		"segments.0.mrr":                 `"490.00"`,
+		"segments.0.won":                 `0`,
+		"segments.0.won_acquisition":     `0`,
+		"segments.0.won_push":            `0`,
+		"segments.0.won_offer":           `0`,
+		"segments.0.lost_unhappy":        `0`,
+		"segments.0.lost_other":          `0`,
+		"costs.recurring_expenses.0.due": `"first_of_month"`,
+		"offers":                         `[]`,
+		"receivables":                    `{"total":"0.00","invoices":[]}`,
+		"upcoming":                       `[{"date":"2027-02-01T00:00:00Z","kind":"subscription_revenue","subject":"bakeries","label":"Bakeries, billing day 1","amount":"490.00","estimate":true},{"date":"2027-02-01T00:00:00Z","kind":"recurring_expense","subject":"tools","label":"Domain, e-mail, accounting","amount":"-40.00","estimate":false}]`,
+	}
+	if got := withoutAdded(t, document(t, g, sc, Player), added); got != withoutAdded(t, []byte(want), nil) {
+		t.Errorf("player document at tick 0, v0.3's additions removed:\n got %s\nwant %s", got, compact(t, want))
 	}
 
 	// The omniscient document adds exactly the omniscient object.
@@ -526,7 +587,9 @@ func TestCostsBlockMatchesTheLedger(t *testing.T) {
 //
 // @test-link [[rule_end_of_game_result]]
 func TestResultTotalMRR(t *testing.T) {
-	r := playerResult(sim.Result{Segments: []sim.SegmentResult{{ID: "a", MRREnd: 49_000_000}, {ID: "b", MRREnd: 12_500_000}}})
+	sc := &scenario.Scenario{Customers: scenario.Customers{Segments: []scenario.Segment{{ID: "a"}, {ID: "b"}}}}
+	r := playerResult(sim.Result{Segments: []sim.SegmentResult{{ID: "a", MRREnd: 49_000_000}, {ID: "b", MRREnd: 12_500_000}}},
+		[]sim.SegmentStatus{{ID: "a", Active: true}, {ID: "b", Active: true}}, sc, nil)
 	if r.MRR != "61.50" {
 		t.Errorf("mrr %s", r.MRR)
 	}

@@ -116,6 +116,55 @@ export type Result = {
      * Its monthly recurring revenue at the end.
      */
     mrr_end: string;
+    /**
+     * Its kind.
+     */
+    kind: string;
+    /**
+     * Of won, those won by acquisition.
+     */
+    won_acquisition: number;
+    /**
+     * Of won, those won from marketing pushes.
+     */
+    won_push: number;
+    /**
+     * Of won, those brought by offers.
+     */
+    won_offer: number;
+    /**
+     * A contract segment's accounts with their outcomes, in list order; left out for any other kind.
+     */
+    accounts?: {
+      /**
+       * The account's id.
+       */
+      id: string;
+      /**
+       * Its label.
+       */
+      label: string;
+      /**
+       * renewed (in the game, not lost since), lost, pending (its renewal at or after the end, its renewal_upcoming given) or in_term.
+       */
+      outcome: "renewed" | "lost" | "pending" | "in_term";
+      /**
+       * A lost account's cause; left out otherwise.
+       */
+      cause?: "unhappy" | "other";
+    }[];
+    /**
+     * A contract segment's accounts renewed; left out for any other kind.
+     */
+    renewed?: number;
+    /**
+     * A contract segment's accounts lost; left out for any other kind.
+     */
+    lost_accounts?: number;
+    /**
+     * A contract segment's accounts pending; left out for any other kind.
+     */
+    pending?: number;
   }[];
   /**
    * The monthly recurring revenue at the end, in total.
@@ -141,7 +190,15 @@ export type Result = {
        * Its customer-minutes of bad service over the game.
        */
       bad_service_customer_minutes: number;
+      /**
+       * Its remembered satisfaction at the end.
+       */
+      remembered: number;
     }[];
+    /**
+     * The company's reputation at the end.
+     */
+    reputation: number;
   };
 } | null;
 /**
@@ -743,6 +800,27 @@ export interface State {
      * Its status.
      */
     status: "pending" | "met" | "failed" | "unresolved";
+    /**
+     * The instant it is judged at: as written, or the kind's default, the end; left out when it has another mode.
+     */
+    on?: string;
+    /**
+     * The period it is held over: as written, or the kind's default, the whole game; left out when it has another mode.
+     */
+    during?: {
+      /**
+       * The period's first instant.
+       */
+      from: string;
+      /**
+       * The instant it ends at, excluded.
+       */
+      to: string;
+    };
+    /**
+     * How a kind taking neither on nor during is judged: whole_game (survive) or renewal (account_renews); left out otherwise.
+     */
+    judged?: "whole_game" | "renewal";
   }[];
   /**
    * The boxes, in scenario order.
@@ -872,9 +950,110 @@ export interface State {
      */
     utc_offset: string;
     /**
-     * Its customers.
+     * Its customers: a contract segment's active accounts whose term has started.
      */
     customers: number;
+    /**
+     * Its kind.
+     */
+    kind: string;
+    /**
+     * Whether it is active; a segment not yet active is left out of the player view.
+     */
+    active: boolean;
+    /**
+     * Its monthly recurring revenue, also the business observable <segment>.mrr.
+     */
+    mrr: string;
+    /**
+     * An anniversary segment's billing period, month or year; left out for any other.
+     */
+    billing_period?: "month" | "year";
+    /**
+     * A yearly segment's price per customer per year; left out for any other.
+     */
+    annual_price?: string;
+    /**
+     * The customers won since the start: every customer who joined, whatever brought them.
+     */
+    won: number;
+    /**
+     * Of won, those won by acquisition.
+     */
+    won_acquisition: number;
+    /**
+     * Of won, those won from marketing pushes.
+     */
+    won_push: number;
+    /**
+     * Of won, those brought by offers.
+     */
+    won_offer: number;
+    /**
+     * The customers lost since the start, unhappy with the service.
+     */
+    lost_unhappy: number;
+    /**
+     * The customers lost since the start, for other reasons.
+     */
+    lost_other: number;
+    /**
+     * A contract segment's accounts, every one that has been in the game, in list order (the file's, then those offers added); left out for any other kind.
+     */
+    accounts?: {
+      /**
+       * The account's id in its segment.
+       */
+      id: string;
+      /**
+       * Its label.
+       */
+      label: string;
+      /**
+       * Its users, who make its traffic.
+       */
+      users: number;
+      /**
+       * Its contract value per year.
+       */
+      contract_value: string;
+      /**
+       * Its term, in months.
+       */
+      term_months: number;
+      /**
+       * Its current term's start, which may be after now for an account an offer added.
+       */
+      term_start: string;
+      /**
+       * An active account's renewal: its current term's end; left out once lost.
+       */
+      renewal?: string;
+      /**
+       * How it is invoiced: annual, quarterly or monthly.
+       */
+      invoicing: "annual" | "quarterly" | "monthly";
+      /**
+       * The days it takes to pay an invoice.
+       */
+      payment_terms_days: number;
+      /**
+       * An active account's outlook from its latest renewal_upcoming notice of the current term; left out before one, and once lost.
+       */
+      outlook?: "on_track" | "at_risk";
+      /**
+       * active, or lost.
+       */
+      status: "active" | "lost";
+      /**
+       * A lost account's instant of loss; left out while active.
+       */
+      lost_at?: string;
+      /**
+       * Why a lost account left; left out while active.
+       */
+      cause?: "unhappy" | "other";
+    }[];
   }[];
   /**
    * What can be bought.
@@ -942,6 +1121,10 @@ export interface State {
        * Its monthly amount.
        */
       amount: string;
+      /**
+       * When it is paid: first_of_month or last_working_day.
+       */
+      due: "first_of_month" | "last_working_day";
     }[];
     /**
      * The overdraft allowed.
@@ -1083,6 +1266,55 @@ export interface State {
        * Its monthly recurring revenue at the end.
        */
       mrr_end: string;
+      /**
+       * Its kind.
+       */
+      kind: string;
+      /**
+       * Of won, those won by acquisition.
+       */
+      won_acquisition: number;
+      /**
+       * Of won, those won from marketing pushes.
+       */
+      won_push: number;
+      /**
+       * Of won, those brought by offers.
+       */
+      won_offer: number;
+      /**
+       * A contract segment's accounts with their outcomes, in list order; left out for any other kind.
+       */
+      accounts?: {
+        /**
+         * The account's id.
+         */
+        id: string;
+        /**
+         * Its label.
+         */
+        label: string;
+        /**
+         * renewed (in the game, not lost since), lost, pending (its renewal at or after the end, its renewal_upcoming given) or in_term.
+         */
+        outcome: "renewed" | "lost" | "pending" | "in_term";
+        /**
+         * A lost account's cause; left out otherwise.
+         */
+        cause?: "unhappy" | "other";
+      }[];
+      /**
+       * A contract segment's accounts renewed; left out for any other kind.
+       */
+      renewed?: number;
+      /**
+       * A contract segment's accounts lost; left out for any other kind.
+       */
+      lost_accounts?: number;
+      /**
+       * A contract segment's accounts pending; left out for any other kind.
+       */
+      pending?: number;
     }[];
     /**
      * The monthly recurring revenue at the end, in total.
@@ -1189,9 +1421,157 @@ export interface State {
          * Its customer-minutes of bad service over the game.
          */
         bad_service_customer_minutes: number;
+        /**
+         * Its remembered satisfaction at the end.
+         */
+        remembered: number;
       }[];
+      /**
+       * The company's reputation at the end.
+       */
+      reputation: number;
     } | null;
+    /**
+     * Each segment's hidden figures, every segment's, in scenario order.
+     */
+    segments: {
+      /**
+       * The segment's id.
+       */
+      id: string;
+      /**
+       * Its remembered satisfaction.
+       */
+      remembered: number;
+      /**
+       * Its worst episode remembered.
+       */
+      worst: number;
+      /**
+       * Its grievances.
+       */
+      grievances: number;
+      /**
+       * Its customers not won since the start.
+       */
+      not_won: number;
+    }[];
+    /**
+     * The company's reputation.
+     */
+    reputation: number;
   };
+  /**
+   * Every offer that has opened, in opening order, open or answered; empty when none.
+   */
+  offers: {
+    /**
+     * The offer's id: its event's.
+     */
+    id: string;
+    /**
+     * Its category.
+     */
+    category: string;
+    /**
+     * Its title.
+     */
+    title: string;
+    /**
+     * What it offers, in words.
+     */
+    offer: string;
+    /**
+     * What it requires, in words; left out when it says nothing.
+     */
+    requirements?: string;
+    /**
+     * The instant it opened.
+     */
+    opened: string;
+    /**
+     * The instant it lapses unless answered.
+     */
+    deadline: string;
+    /**
+     * Its status.
+     */
+    status: "open" | "accepted" | "declined" | "lapsed";
+    /**
+     * The instant it was accepted, declined or lapsed; left out while open.
+     */
+    answered?: string;
+    /**
+     * What accepting it does, in order: each effect's kind, its fields as the scenario gives them (an added objective's offsets resolved once accepted), and text, the server's sentence describing it.
+     */
+    effects: {
+      kind: string;
+      text: string;
+    }[];
+  }[];
+  /**
+   * The open invoices.
+   */
+  receivables: {
+    /**
+     * The open invoices' total.
+     */
+    total: string;
+    /**
+     * The open invoices, in the order they are paid.
+     */
+    invoices: {
+      /**
+       * The contract segment's id.
+       */
+      segment: string;
+      /**
+       * The account's id.
+       */
+      account: string;
+      /**
+       * Its amount.
+       */
+      amount: string;
+      /**
+       * The instant it was issued.
+       */
+      issued: string;
+      /**
+       * The instant it is due.
+       */
+      due: string;
+    }[];
+  };
+  /**
+   * The cash movements due in the next 30 days that the company knows of, in date order; empty when none.
+   */
+  upcoming: {
+    /**
+     * The batch's instant, a 00:00 UTC.
+     */
+    date: string;
+    /**
+     * The movement's kind.
+     */
+    kind: "subscription_revenue" | "invoice_payment" | "recurring_expense" | "hosting_charge";
+    /**
+     * Its subject: a segment, account, expense line or box, by its id.
+     */
+    subject: string;
+    /**
+     * The server's words for it.
+     */
+    label: string;
+    /**
+     * Its amount, signed: positive in, negative out.
+     */
+    amount: string;
+    /**
+     * Whether it is an estimate: subscription revenue and hosting.
+     */
+    estimate: boolean;
+  }[];
 }
 /**
  * POST /v1/games/{id}/join, POST /v1/games/{id}/leave and PUT /v1/games/{id}/speed: the game as it then stands.
@@ -2962,6 +3342,65 @@ export interface Scenarios {
        * Its parameter block as the scenario's canonical JSON writes it, its keys in byte order.
        */
       params: {};
+      /**
+       * The instant it is judged at: as written, or the kind's default, the end; left out when it has another mode.
+       */
+      on?: string;
+      /**
+       * The period it is held over: as written, or the kind's default, the whole game; left out when it has another mode.
+       */
+      during?: {
+        /**
+         * The period's first instant.
+         */
+        from: string;
+        /**
+         * The instant it ends at, excluded.
+         */
+        to: string;
+      };
+      /**
+       * How a kind taking neither on nor during is judged: whole_game (survive) or renewal (account_renews); left out otherwise.
+       */
+      judged?: "whole_game" | "renewal";
+    }[];
+    /**
+     * Its segments active at the start, in file order.
+     */
+    segments: {
+      /**
+       * The segment's id.
+       */
+      id: string;
+      /**
+       * Its label.
+       */
+      label: string;
+      /**
+       * Its kind.
+       */
+      kind: string;
+      /**
+       * Its customers' fixed UTC offset, as the scenario writes it.
+       */
+      utc_offset: string;
+    }[];
+    /**
+     * The accounts present at the start, its segments' in file order.
+     */
+    accounts: {
+      /**
+       * The id of the contract segment it belongs to.
+       */
+      segment: string;
+      /**
+       * The account's id in its segment.
+       */
+      id: string;
+      /**
+       * Its label.
+       */
+      label: string;
     }[];
   }[];
 }
@@ -3101,6 +3540,55 @@ export interface ErrorDocument {
        * Its monthly recurring revenue at the end.
        */
       mrr_end: string;
+      /**
+       * Its kind.
+       */
+      kind: string;
+      /**
+       * Of won, those won by acquisition.
+       */
+      won_acquisition: number;
+      /**
+       * Of won, those won from marketing pushes.
+       */
+      won_push: number;
+      /**
+       * Of won, those brought by offers.
+       */
+      won_offer: number;
+      /**
+       * A contract segment's accounts with their outcomes, in list order; left out for any other kind.
+       */
+      accounts?: {
+        /**
+         * The account's id.
+         */
+        id: string;
+        /**
+         * Its label.
+         */
+        label: string;
+        /**
+         * renewed (in the game, not lost since), lost, pending (its renewal at or after the end, its renewal_upcoming given) or in_term.
+         */
+        outcome: "renewed" | "lost" | "pending" | "in_term";
+        /**
+         * A lost account's cause; left out otherwise.
+         */
+        cause?: "unhappy" | "other";
+      }[];
+      /**
+       * A contract segment's accounts renewed; left out for any other kind.
+       */
+      renewed?: number;
+      /**
+       * A contract segment's accounts lost; left out for any other kind.
+       */
+      lost_accounts?: number;
+      /**
+       * A contract segment's accounts pending; left out for any other kind.
+       */
+      pending?: number;
     }[];
     /**
      * The monthly recurring revenue at the end, in total.
@@ -3126,7 +3614,15 @@ export interface ErrorDocument {
          * Its customer-minutes of bad service over the game.
          */
         bad_service_customer_minutes: number;
+        /**
+         * Its remembered satisfaction at the end.
+         */
+        remembered: number;
       }[];
+      /**
+       * The company's reputation at the end.
+       */
+      reputation: number;
     };
   };
 }
@@ -3742,6 +4238,55 @@ export interface EndMessage {
        * Its monthly recurring revenue at the end.
        */
       mrr_end: string;
+      /**
+       * Its kind.
+       */
+      kind: string;
+      /**
+       * Of won, those won by acquisition.
+       */
+      won_acquisition: number;
+      /**
+       * Of won, those won from marketing pushes.
+       */
+      won_push: number;
+      /**
+       * Of won, those brought by offers.
+       */
+      won_offer: number;
+      /**
+       * A contract segment's accounts with their outcomes, in list order; left out for any other kind.
+       */
+      accounts?: {
+        /**
+         * The account's id.
+         */
+        id: string;
+        /**
+         * Its label.
+         */
+        label: string;
+        /**
+         * renewed (in the game, not lost since), lost, pending (its renewal at or after the end, its renewal_upcoming given) or in_term.
+         */
+        outcome: "renewed" | "lost" | "pending" | "in_term";
+        /**
+         * A lost account's cause; left out otherwise.
+         */
+        cause?: "unhappy" | "other";
+      }[];
+      /**
+       * A contract segment's accounts renewed; left out for any other kind.
+       */
+      renewed?: number;
+      /**
+       * A contract segment's accounts lost; left out for any other kind.
+       */
+      lost_accounts?: number;
+      /**
+       * A contract segment's accounts pending; left out for any other kind.
+       */
+      pending?: number;
     }[];
     /**
      * The monthly recurring revenue at the end, in total.
@@ -3767,7 +4312,15 @@ export interface EndMessage {
          * Its customer-minutes of bad service over the game.
          */
         bad_service_customer_minutes: number;
+        /**
+         * Its remembered satisfaction at the end.
+         */
+        remembered: number;
       }[];
+      /**
+       * The company's reputation at the end.
+       */
+      reputation: number;
     };
   };
 }
