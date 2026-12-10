@@ -55,9 +55,25 @@ Read this first. Then [open-questions.md](open-questions.md).
 | Box tab: hardware | screens/box-details | written |
 | Repair hardware flow (new); act on a box | flows/repair-hardware, flows/act-on-a-box | written |
 | Business screens; objective words | costs, customers-and-cash, result, briefing, alert-rules, glossary, offers | written |
-| Specimens | specimens/*-v04.html, index | drawn; suppliers page and touch-ups in progress |
-| ux-critic validation | all of the above | first pass DRIFT (fixed); second pass in progress |
+| Specimens | specimens/*-v04.html, index | drawn (six pages), touched up after the corrections |
+| ux-critic validation | all of the above | three passes; the last found the design documents clean and two specimen captions stale, since fixed |
 | Owner's review | specimens, delegated calls | waiting |
+
+Small follow-ups met drawing the specimens, not yet settled:
+
+- The View menu and the run-until popover draw under a firing alert's
+  strip (`--z-topbar` below `--z-alert-strip`), hiding their items: a
+  v0.2 layering to revisit with "overlays never cover the alert strip".
+- The Suppliers drawer: how a closed ticket's line reads for another
+  status and for a closed known incident; whether Reconnecting marks
+  the drawer "last known" like the map and the Site tab; the empty
+  sentence under an open form.
+- The Site tab: where "Open in Suppliers" sits in a repair ticket row
+  (the handoff says last, 4.31 says at the start) and the
+  every-ticket button's alignment; "Open repair ticket"'s hint when the
+  listing gives no expected-by instant.
+- The map specimen's whole-screen frame draws boxes at the origin when
+  scaled in Chromium (review page only).
 
 ## Next Unit of Work
 

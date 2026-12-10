@@ -810,3 +810,10 @@ autonomous work), for the owner's end review with v0.4's specimens.
   outage at the part's site, never as the supplier's network (spec
   §10). Now in: [screens/suppliers/handoff.md](screens/suppliers/handoff.md),
   [strategy.md](strategy.md#trade-off-analysis).
+
+- **D177 (2026-12-10): in a game with a supplier the top bar folds below
+  wide** ("Suppliers", "Terms" and "Projection" into "View"): with a
+  speed reason, the unfolded bar overflows 1440 px (found drawing the
+  specimens). A wait breaks before its time left, never inside the
+  instant. Delegated call. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#top-bar).
