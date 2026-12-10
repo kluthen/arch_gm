@@ -563,10 +563,10 @@ func decode(t *testing.T, s string) any {
 }
 
 // check checks v against schema s, the keywords the stream schema uses:
-// $ref into root's $defs, oneOf (beside the other keywords), type (a name
-// or a list), const, enum, pattern, minimum, prefixItems, items (after the
-// prefix; false for none), minItems, maxItems, properties, required,
-// additionalProperties.
+// $ref into root's $defs, oneOf and anyOf (beside the other keywords),
+// type (a name or a list), const, enum, pattern, minimum, prefixItems,
+// items (after the prefix; false for none), minItems, maxItems,
+// properties, patternProperties, required, additionalProperties.
 func check(root, s map[string]any, v any, path string) (errs []string) {
 	fail := func(format string, args ...any) { errs = append(errs, path+": "+fmt.Sprintf(format, args...)) }
 	if ref, ok := s["$ref"].(string); ok {
@@ -584,6 +584,12 @@ func check(root, s map[string]any, v any, path string) (errs []string) {
 			fail("matches %d of oneOf", n)
 			return errs
 		}
+	}
+	if alts, ok := s["anyOf"].([]any); ok && !slices.ContainsFunc(alts, func(a any) bool {
+		return check(root, a.(map[string]any), v, path) == nil
+	}) {
+		fail("matches none of anyOf")
+		return errs
 	}
 	if typ, ok := s["type"]; ok {
 		names := []any{typ}
@@ -634,10 +640,20 @@ func check(root, s map[string]any, v any, path string) (errs []string) {
 	}
 	if m, ok := v.(map[string]any); ok {
 		props, _ := s["properties"].(map[string]any)
+		patterns, _ := s["patternProperties"].(map[string]any)
 		for _, k := range slices.Sorted(maps.Keys(m)) {
 			p := path + "." + k
+			matched := false
+			for pat, ps := range patterns { // checking each: the order is irrelevant
+				if regexp.MustCompile(pat).MatchString(k) {
+					matched = true
+					errs = append(errs, check(root, ps.(map[string]any), m[k], p)...)
+				}
+			}
 			if ps, ok := props[k].(map[string]any); ok {
 				errs = append(errs, check(root, ps, m[k], p)...)
+			} else if matched {
+				continue
 			} else if ap, ok := s["additionalProperties"].(map[string]any); ok {
 				errs = append(errs, check(root, ap, m[k], p)...)
 			} else if ap, ok := s["additionalProperties"].(bool); ok && !ap {

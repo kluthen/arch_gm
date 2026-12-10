@@ -24,3 +24,21 @@ func Observables(g *sim.Game, v View) []sim.ObservableInfo {
 	}
 	return out
 }
+
+// Streamed lists the observables a stream in view v names in its hello,
+// in the game's order: every name the view holds or may hold, for the
+// player view those something grants, a segment's not yet active included
+// (spec D246), for the omniscient view all of them.
+func Streamed(g *sim.Game, v View) []sim.ObservableInfo {
+	all := g.Observables()
+	if v == Omniscient {
+		return all
+	}
+	out := make([]sim.ObservableInfo, 0, len(all))
+	for _, o := range all {
+		if o.Grant != "" {
+			out = append(out, o)
+		}
+	}
+	return out
+}

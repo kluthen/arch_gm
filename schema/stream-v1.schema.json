@@ -440,6 +440,15 @@
         "segments",
         "objectives"
       ],
+      "patternProperties": {
+        "^([a-z][a-z0-9-]{0,39}\\.(mrr|tickets)|social)$": {
+          "description": "A v0.3 business observable at the span's end, under its name as hello lists it: <segment>.mrr (money, a decimal string, as mrr), <segment>.tickets or social (a count). Left out for a segment not yet active.",
+          "type": [
+            "string",
+            "integer"
+          ]
+        }
+      },
       "additionalProperties": false
     },
     "notice": {
@@ -637,39 +646,85 @@
               "const": "billing"
             },
             "fields": {
-              "prefixItems": [
+              "anyOf": [
                 {
-                  "properties": {
-                    "name": {
-                      "const": "revenue"
+                  "prefixItems": [
+                    {
+                      "properties": {
+                        "name": {
+                          "const": "revenue"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "name": {
+                          "const": "charges"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "name": {
+                          "const": "expenses"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "name": {
+                          "const": "balance"
+                        }
+                      }
                     }
-                  }
+                  ],
+                  "items": false,
+                  "minItems": 4,
+                  "maxItems": 4
                 },
                 {
-                  "properties": {
-                    "name": {
-                      "const": "charges"
+                  "prefixItems": [
+                    {
+                      "properties": {
+                        "name": {
+                          "const": "revenue"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "name": {
+                          "const": "invoice_payments"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "name": {
+                          "const": "charges"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "name": {
+                          "const": "expenses"
+                        }
+                      }
+                    },
+                    {
+                      "properties": {
+                        "name": {
+                          "const": "balance"
+                        }
+                      }
                     }
-                  }
-                },
-                {
-                  "properties": {
-                    "name": {
-                      "const": "expenses"
-                    }
-                  }
-                },
-                {
-                  "properties": {
-                    "name": {
-                      "const": "balance"
-                    }
-                  }
+                  ],
+                  "items": false,
+                  "minItems": 5,
+                  "maxItems": 5
                 }
-              ],
-              "items": false,
-              "minItems": 4,
-              "maxItems": 4
+              ]
             }
           }
         },
@@ -1499,7 +1554,7 @@
           }
         },
         "reason": {
-          "description": "Why it changed: alert is an alert that fired, alert_released the last alert holding the speed released.",
+          "description": "Why it changed: alert is an alert that fired, alert_released the last alert holding the speed released, offer an offer that opened.",
           "type": "string",
           "enum": [
             "join",

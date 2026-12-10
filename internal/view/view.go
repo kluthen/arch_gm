@@ -13,6 +13,9 @@ package view
 // @spec-link [[rule_end_of_game_result]]
 // @spec-link [[rule_state_carries_scenario_text]]
 // @spec-link [[rule_segment_utc_offset_visible]]
+// @spec-link [[specification_v03_view_documents]]
+// @spec-link [[rule_objective_on_or_during]]
+// @spec-link [[rule_cash_timing_in_view]]
 
 import (
 	"bytes"

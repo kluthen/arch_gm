@@ -104,7 +104,7 @@ var docs = map[string]string{
 	"stream.Speed.target":         "The target speed: 1, 10, 100, 1000, 10000 or max.",
 	"stream.Speed.until":          "The run-until bound in force; null when none.",
 	"stream.Speed.held_by":        "The ids of the alert rules holding the speed at x1, in the order they were set; [] when none.",
-	"stream.Speed.reason":         "Why it changed: alert is an alert that fired, alert_released the last alert holding the speed released.",
+	"stream.Speed.reason":         "Why it changed: alert is an alert that fired, alert_released the last alert holding the speed released, offer an offer that opened.",
 	"stream.End.result":           "The end-of-game result in the stream's view.",
 
 	"session.Result.omniscient":                           "What the omniscient view adds; left out of the player view.",
@@ -286,21 +286,30 @@ func noticeKindNames() []string {
 func noticeKinds() []any {
 	out := make([]any, 0, len(view.NoticeKinds))
 	for _, k := range view.NoticeKinds {
-		prefix := make([]any, 0, len(k.Fields))
-		for _, f := range k.Fields {
-			prefix = append(prefix, newObj("properties", newObj("name", newObj("const", f))))
+		fields := fieldList(k.Fields, k.Optional)
+		if k.Variant != nil {
+			fields = newObj("anyOf", []any{fields, fieldList(k.Variant, nil)})
 		}
-		fields := newObj("prefixItems", prefix)
-		if len(k.Optional) > 0 {
-			fields.set("items", newObj("properties", newObj("name", newObj("enum", k.Optional))))
-		} else {
-			fields.set("items", false)
-		}
-		fields.set("minItems", len(k.Fields)).set("maxItems", len(k.Fields)+len(k.Optional))
 		out = append(out, newObj("description", k.Kind+": its fields, in order.",
 			"properties", newObj("kind", newObj("const", k.Kind), "fields", fields)))
 	}
 	return out
+}
+
+// fieldList is a notice's fields' schema: names, in their order, then any
+// of optional.
+func fieldList(names, optional []string) *obj {
+	prefix := make([]any, 0, len(names))
+	for _, f := range names {
+		prefix = append(prefix, newObj("properties", newObj("name", newObj("const", f))))
+	}
+	fields := newObj("prefixItems", prefix)
+	if len(optional) > 0 {
+		fields.set("items", newObj("properties", newObj("name", newObj("enum", optional))))
+	} else {
+		fields.set("items", false)
+	}
+	return fields.set("minItems", len(names)).set("maxItems", len(names)+len(optional))
 }
 
 // speedReasons are the speed reasons, the closed list of live.Reasons.
@@ -370,13 +379,28 @@ func closedObject(t reflect.Type, used map[string]bool) (*obj, error) {
 	if err := addFields(t, properties, &required, used); err != nil {
 		return nil, err
 	}
-	return newObj("type", "object", "properties", properties, "required", required, "additionalProperties", false), nil
+	o := newObj("type", "object", "properties", properties, "required", required)
+	if t == reflect.TypeFor[Frame]() {
+		o.set("patternProperties", newObj(businessFigure, newObj(
+			"description", "A v0.3 business observable at the span's end, under its name as hello lists it: "+
+				"<segment>.mrr (money, a decimal string, as mrr), <segment>.tickets or social (a count). "+
+				"Left out for a segment not yet active.",
+			"type", []string{"string", "integer"})))
+	}
+	return o.set("additionalProperties", false), nil
 }
+
+// businessFigure is the names of the business figures a frame carries
+// under their names.
+const businessFigure = `^([a-z][a-z0-9-]{0,39}\.(mrr|tickets)|social)$`
 
 func addFields(t reflect.Type, properties *obj, required *[]string, used map[string]bool) error {
 	for i := range t.NumField() {
 		f := t.Field(i)
 		name, opts, _ := strings.Cut(f.Tag.Get("json"), ",")
+		if name == "-" {
+			continue // written by the type's own MarshalJSON
+		}
 		if f.Anonymous && name == "" {
 			if err := addFields(f.Type, properties, required, used); err != nil {
 				return err

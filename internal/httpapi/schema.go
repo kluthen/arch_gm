@@ -395,7 +395,7 @@ var docs = map[string]string{
 	"httpapi.speedBody.speed":              "The speed: 1, 10, 100, 1000 or 10000 as a number, or max.",
 	"httpapi.speedBody.until":              "For max only: the bound to run until, an RFC 3339 instant or month-end, the default.",
 	"httpapi.actBody.kind":                 "The action, a kind of the actions listing.",
-	"httpapi.actBody.target":               "The box it acts on.",
+	"httpapi.actBody.target":               "The box it acts on, or the offer it answers, by its id.",
 	"httpapi.actBody.params":               "Its parameters by name; none when left out.",
 	"httpapi.alertBody.rule":               "The new rule's id.",
 	"httpapi.alertBody.condition":          "Its condition.",
@@ -786,21 +786,30 @@ func noticeKindNames() []string {
 func noticeKinds() []any {
 	out := make([]any, 0, len(view.NoticeKinds))
 	for _, k := range view.NoticeKinds {
-		prefix := make([]any, 0, len(k.Fields))
-		for _, f := range k.Fields {
-			prefix = append(prefix, newObj("properties", newObj("name", newObj("const", f))))
+		fields := fieldList(k.Fields, k.Optional)
+		if k.Variant != nil {
+			fields = newObj("anyOf", []any{fields, fieldList(k.Variant, nil)})
 		}
-		fields := newObj("prefixItems", prefix)
-		if len(k.Optional) > 0 {
-			fields.set("items", newObj("properties", newObj("name", newObj("enum", k.Optional))))
-		} else {
-			fields.set("items", false)
-		}
-		fields.set("minItems", len(k.Fields)).set("maxItems", len(k.Fields)+len(k.Optional))
 		out = append(out, newObj("description", k.Kind+": its fields, in order.",
 			"properties", newObj("kind", newObj("const", k.Kind), "fields", fields)))
 	}
 	return out
+}
+
+// fieldList is a notice's fields' schema: names, in their order, then any
+// of optional.
+func fieldList(names, optional []string) *obj {
+	prefix := make([]any, 0, len(names))
+	for _, f := range names {
+		prefix = append(prefix, newObj("properties", newObj("name", newObj("const", f))))
+	}
+	fields := newObj("prefixItems", prefix)
+	if len(optional) > 0 {
+		fields.set("items", newObj("properties", newObj("name", newObj("enum", optional))))
+	} else {
+		fields.set("items", false)
+	}
+	return fields.set("minItems", len(names)).set("maxItems", len(names)+len(optional))
 }
 
 func addFields(t reflect.Type, properties *obj, required *[]string, used map[string]bool) error {

@@ -48,10 +48,6 @@ type ObservableInfo struct {
 	Name  string
 	Unit  Unit
 	Grant string
-	// NotStreamed marks a name v0.3 adds (spec D229): the stream's hello
-	// and frames leave it out; conditions, the listing and the omniscient
-	// view read it.
-	NotStreamed bool
 }
 
 // Value is an observable's value: a reading in its unit, or no data (Data
@@ -217,9 +213,8 @@ func (g *Game) buildObservables() {
 			add(g.segments[i].ID+"."+o.suffix, o.unit, "", o.kind, i, 0)
 		}
 	}
-	// v0.3's names, after every existing one, not yet streamed
+	// v0.3's names, after every existing one
 	// (specification_added_observable_names).
-	added := len(g.observables)
 	for i := range g.segments {
 		add(g.segments[i].ID+".mrr", UnitMoney, GrantGame, obsSegMRR, i, 0)
 		g.observables[len(g.observables)-1].seg = i
@@ -248,9 +243,6 @@ func (g *Game) buildObservables() {
 		g.observables[len(g.observables)-1].seg = i
 	}
 	add(observableSocial, UnitCount, GrantGame, obsSocial, 0, 0)
-	for i := added; i < len(g.observables); i++ {
-		g.observables[i].info.NotStreamed = true
-	}
 }
 
 // InPlayerView reports whether observable i is in the player view now: it

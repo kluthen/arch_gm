@@ -299,24 +299,38 @@ export type StreamNotice =
     }
   | {
       kind?: "billing";
-      /**
-       * @minItems 4
-       * @maxItems 4
-       */
-      fields?: [
-        {
-          name?: "revenue";
-        },
-        {
-          name?: "charges";
-        },
-        {
-          name?: "expenses";
-        },
-        {
-          name?: "balance";
-        },
-      ];
+      fields?:
+        | [
+            {
+              name?: "revenue";
+            },
+            {
+              name?: "charges";
+            },
+            {
+              name?: "expenses";
+            },
+            {
+              name?: "balance";
+            },
+          ]
+        | [
+            {
+              name?: "revenue";
+            },
+            {
+              name?: "invoice_payments";
+            },
+            {
+              name?: "charges";
+            },
+            {
+              name?: "expenses";
+            },
+            {
+              name?: "balance";
+            },
+          ];
     }
   | {
       kind?: "action_started";
@@ -1777,24 +1791,38 @@ export interface Wait {
       }
     | {
         kind?: "billing";
-        /**
-         * @minItems 4
-         * @maxItems 4
-         */
-        fields?: [
-          {
-            name?: "revenue";
-          },
-          {
-            name?: "charges";
-          },
-          {
-            name?: "expenses";
-          },
-          {
-            name?: "balance";
-          },
-        ];
+        fields?:
+          | [
+              {
+                name?: "revenue";
+              },
+              {
+                name?: "charges";
+              },
+              {
+                name?: "expenses";
+              },
+              {
+                name?: "balance";
+              },
+            ]
+          | [
+              {
+                name?: "revenue";
+              },
+              {
+                name?: "invoice_payments";
+              },
+              {
+                name?: "charges";
+              },
+              {
+                name?: "expenses";
+              },
+              {
+                name?: "balance";
+              },
+            ];
       }
     | {
         kind?: "action_started";
@@ -2341,24 +2369,38 @@ export interface Notices {
       }
     | {
         kind?: "billing";
-        /**
-         * @minItems 4
-         * @maxItems 4
-         */
-        fields?: [
-          {
-            name?: "revenue";
-          },
-          {
-            name?: "charges";
-          },
-          {
-            name?: "expenses";
-          },
-          {
-            name?: "balance";
-          },
-        ];
+        fields?:
+          | [
+              {
+                name?: "revenue";
+              },
+              {
+                name?: "charges";
+              },
+              {
+                name?: "expenses";
+              },
+              {
+                name?: "balance";
+              },
+            ]
+          | [
+              {
+                name?: "revenue";
+              },
+              {
+                name?: "invoice_payments";
+              },
+              {
+                name?: "charges";
+              },
+              {
+                name?: "expenses";
+              },
+              {
+                name?: "balance";
+              },
+            ];
       }
     | {
         kind?: "action_started";
@@ -3867,6 +3909,129 @@ export interface FrameMessage {
       pending_tick: number | null;
     }[];
   };
+  /**
+   * A v0.3 business observable at the span's end, under its name as hello lists it: <segment>.mrr (money, a decimal string, as mrr), <segment>.tickets or social (a count). Left out for a segment not yet active.
+   *
+   * This interface was referenced by `FrameMessage`'s JSON-Schema definition
+   * via the `patternProperty` "^([a-z][a-z0-9-]{0,39}\.(mrr|tickets)|social)$".
+   */
+  [k: string]:
+    | string
+    | number
+    | "frame"
+    | "stopped"
+    | "running"
+    | "ended"
+    | {
+        [k: string]: {
+          /**
+           * The least sample with data in the span; null for no data.
+           */
+          min: number | null;
+          /**
+           * The greatest sample with data in the span; null for no data.
+           */
+          max: number | null;
+          /**
+           * The mean of the samples with data in the span; null for no data.
+           */
+          mean: number | null;
+          /**
+           * The span's last sample; null for no data.
+           */
+          last: number | null;
+          /**
+           * The samples taken in the span. With 0, the four values repeat the latest sample, null when that sample was no data.
+           */
+          samples: number;
+          /**
+           * The minutes of the span whose sample was no data; 0 when the span took no sample.
+           */
+          nodata_minutes: number;
+        };
+      }
+    | {
+        [k: string]: number;
+      }
+    | {
+        /**
+         * The objective's place in the scenario, from 0.
+         */
+        index: number;
+        /**
+         * Its status.
+         */
+        status: "pending" | "met" | "failed" | "unresolved";
+      }[]
+    | {
+        /**
+         * The speed asked: 1, 10, 100, 1000, 10000 or max.
+         */
+        target: string;
+        /**
+         * The speed achieved, in game seconds per real second.
+         */
+        achieved: number;
+      }
+    | {
+        /**
+         * Every omniscient-only observable (flow quantities, satisfaction, accumulators) aggregated per tick over the span, samples counting the ticks.
+         */
+        observables: {
+          [k: string]: {
+            /**
+             * The least sample with data in the span; null for no data.
+             */
+            min: number | null;
+            /**
+             * The greatest sample with data in the span; null for no data.
+             */
+            max: number | null;
+            /**
+             * The mean of the samples with data in the span; null for no data.
+             */
+            mean: number | null;
+            /**
+             * The span's last sample; null for no data.
+             */
+            last: number | null;
+            /**
+             * The samples taken in the span. With 0, the four values repeat the latest sample, null when that sample was no data.
+             */
+            samples: number;
+          };
+        };
+        /**
+         * Each box's whole state at the span's end.
+         */
+        boxes: {
+          /**
+           * The box's id.
+           */
+          id: string;
+          /**
+           * Its state.
+           */
+          state: "up" | "down" | "restarting" | "resizing";
+          /**
+           * The size it runs at.
+           */
+          size: string;
+          /**
+           * The size it is billed at: the new one from a resize's start.
+           */
+          billed_size: string;
+          /**
+           * The player's own restart or resize is in progress.
+           */
+          own_action: boolean;
+          /**
+           * The tick of its pending completion; null when none.
+           */
+          pending_tick: number | null;
+        }[];
+      }
+    | undefined;
 }
 export interface StreamNotice1 {
   /**
@@ -4116,7 +4281,7 @@ export interface SpeedMessage {
    */
   held_by: string[];
   /**
-   * Why it changed: alert is an alert that fired, alert_released the last alert holding the speed released.
+   * Why it changed: alert is an alert that fired, alert_released the last alert holding the speed released, offer an offer that opened.
    */
   reason:
     | "join"
@@ -4802,7 +4967,7 @@ export interface ActionRequest {
    */
   kind: string;
   /**
-   * The box it acts on.
+   * The box it acts on, or the offer it answers, by its id.
    */
   target: string;
   /**

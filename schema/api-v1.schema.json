@@ -2050,39 +2050,85 @@
                     "const": "billing"
                   },
                   "fields": {
-                    "prefixItems": [
+                    "anyOf": [
                       {
-                        "properties": {
-                          "name": {
-                            "const": "revenue"
+                        "prefixItems": [
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "revenue"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "charges"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "expenses"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "balance"
+                              }
+                            }
                           }
-                        }
+                        ],
+                        "items": false,
+                        "minItems": 4,
+                        "maxItems": 4
                       },
                       {
-                        "properties": {
-                          "name": {
-                            "const": "charges"
+                        "prefixItems": [
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "revenue"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "invoice_payments"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "charges"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "expenses"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "balance"
+                              }
+                            }
                           }
-                        }
-                      },
-                      {
-                        "properties": {
-                          "name": {
-                            "const": "expenses"
-                          }
-                        }
-                      },
-                      {
-                        "properties": {
-                          "name": {
-                            "const": "balance"
-                          }
-                        }
+                        ],
+                        "items": false,
+                        "minItems": 5,
+                        "maxItems": 5
                       }
-                    ],
-                    "items": false,
-                    "minItems": 4,
-                    "maxItems": 4
+                    ]
                   }
                 }
               },
@@ -3029,39 +3075,85 @@
                     "const": "billing"
                   },
                   "fields": {
-                    "prefixItems": [
+                    "anyOf": [
                       {
-                        "properties": {
-                          "name": {
-                            "const": "revenue"
+                        "prefixItems": [
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "revenue"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "charges"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "expenses"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "balance"
+                              }
+                            }
                           }
-                        }
+                        ],
+                        "items": false,
+                        "minItems": 4,
+                        "maxItems": 4
                       },
                       {
-                        "properties": {
-                          "name": {
-                            "const": "charges"
+                        "prefixItems": [
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "revenue"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "invoice_payments"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "charges"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "expenses"
+                              }
+                            }
+                          },
+                          {
+                            "properties": {
+                              "name": {
+                                "const": "balance"
+                              }
+                            }
                           }
-                        }
-                      },
-                      {
-                        "properties": {
-                          "name": {
-                            "const": "expenses"
-                          }
-                        }
-                      },
-                      {
-                        "properties": {
-                          "name": {
-                            "const": "balance"
-                          }
-                        }
+                        ],
+                        "items": false,
+                        "minItems": 5,
+                        "maxItems": 5
                       }
-                    ],
-                    "items": false,
-                    "minItems": 4,
-                    "maxItems": 4
+                    ]
                   }
                 }
               },
@@ -4881,7 +4973,7 @@
           "type": "string"
         },
         "target": {
-          "description": "The box it acts on.",
+          "description": "The box it acts on, or the offer it answers, by its id.",
           "type": "string"
         },
         "params": {

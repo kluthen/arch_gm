@@ -247,6 +247,15 @@ func writeResult(w io.Writer, r session.Result) {
 	for _, sg := range r.Segments {
 		fmt.Fprintf(w, "segment %s: %d to %d customers (won %d, lost unhappy %d, lost otherwise %d), MRR %s to %s\n",
 			sg.ID, sg.CustomersStart, sg.CustomersEnd, sg.Won, sg.LostUnhappy, sg.LostOther, sg.MRRStart, sg.MRREnd)
+		if sg.Accounts != nil {
+			for _, a := range *sg.Accounts {
+				cause := ""
+				if a.Cause != "" {
+					cause = " (" + a.Cause + ")"
+				}
+				fmt.Fprintf(w, "account %s/%s: %s%s\n", sg.ID, a.ID, a.Outcome, cause)
+			}
+		}
 	}
 	if r.Omniscient != nil {
 		for _, sg := range r.Omniscient.Segments {

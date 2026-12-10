@@ -4,23 +4,27 @@ package view
 // @spec-link [[rule_notice_kinds]]
 
 // NoticeKind is a notice kind and the names of its fields, in their
-// order: Fields always come first, then any of Optional, in its order.
+// order: Fields always come first, then any of Optional, in its order; or,
+// when Variant is set, exactly Variant.
 type NoticeKind struct {
 	Kind     string
 	Fields   []string
 	Optional []string
+	Variant  []string
 }
 
 // NoticeKinds are the notice kinds the engine emits, in the order of the
 // catalogue, each with its field names (entity_notice): the closed list
 // the API and stream schemas state, which grows only by addition. An
 // action_started has size for a resize, then up_at when the box is due
-// up.
+// up. A billing notice of a game with day-level cash has invoice_payments
+// after its revenue (MS v0.3 §11.1 item 6); any other game's is v0.1's.
 var NoticeKinds = []NoticeKind{
 	{Kind: "game_started", Fields: []string{"briefing"}},
 	{Kind: "customers_lost", Fields: []string{"segment", "unhappy", "other"}},
 	{Kind: "customers_won", Fields: []string{"segment", "count"}, Optional: []string{"source"}},
-	{Kind: "billing", Fields: []string{"revenue", "charges", "expenses", "balance"}},
+	{Kind: "billing", Fields: []string{"revenue", "charges", "expenses", "balance"},
+		Variant: []string{"revenue", "invoice_payments", "charges", "expenses", "balance"}},
 	{Kind: "action_started", Fields: []string{"kind", "target"}, Optional: []string{"size", "up_at"}},
 	{Kind: "action_completed", Fields: []string{"kind", "target"}},
 	{Kind: "objective_met", Fields: []string{"index", "kind"}},
