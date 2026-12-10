@@ -176,3 +176,39 @@ func TestUnlockedSizeOfferedByResize(t *testing.T) {
 		t.Errorf("size enum %+v", v)
 	}
 }
+
+// A size marked more is never in the resize listing, even named by an
+// accepted unlock_sizes; one marked hidden, though availability.sizes lists
+// it, appears only once an accepted unlock_sizes names it for the box.
+//
+// @test-link [[rule_shop_lists_what_can_be_bought_now]]
+// @test-link [[specification_availability_state]]
+// @test-link [[rule_resize_action]]
+func TestMarkedSizesInTheResizeListing(t *testing.T) {
+	g, sc, set := game(t,
+		`    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00"}`,
+		`    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00", shop: more, reason: "Sold out"}
+    - {id: vm-3, for: server, vcpu: 4, ram_mb: 8192, disk_gb: 160, price_per_month: "60.00", shop: hidden}`,
+		"actions: [restart, resize]", "actions: [restart, resize, accept_offer, decline_offer]",
+		"app: [vm-1, vm-2]", "app: [vm-1, vm-2, vm-3]",
+		"events:\n", "events:\n  - {id: deal, kind: opportunity, timing: {at: \"2027-01-04T01:00:00Z\"}, params: {category: tech, "+
+			"title: \"Bigger servers\", offer: \"vm-2 and vm-3.\", answer_within: \"1d\", effects: ["+
+			"{kind: unlock_sizes, box: app, sizes: [vm-2, vm-3]}]}, expect: offered}\n")
+	if _, err := g.Step(3601, false); err != nil {
+		t.Fatal(err)
+	}
+	if a, ok := List(g, sc, set).Find("resize", "app"); ok {
+		t.Fatalf("resize listed before the acceptance, to %+v", a.Params["size"].Values)
+	}
+	g.Queue(sim.Action{Kind: "accept_offer", Target: "deal"})
+	if _, err := g.Step(1, false); err != nil {
+		t.Fatal(err)
+	}
+	a, ok := List(g, sc, set).Find("resize", "app")
+	if !ok {
+		t.Fatal("resize not listed after the acceptance")
+	}
+	if v := a.Params["size"].Values; len(v) != 1 || v[0].ID != "vm-3" {
+		t.Errorf("size enum %+v, want vm-3 alone", v)
+	}
+}

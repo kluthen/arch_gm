@@ -78,14 +78,15 @@ type availability struct {
 	sizes   [][]string
 }
 
-// buildAvailability sets the availability from the scenario's block.
+// buildAvailability sets the availability from the scenario's block, a size
+// marked more or hidden left out of every box's list (MS v0.4 §11).
 func (g *Game) buildAvailability() {
 	g.avail.actions = slices.Clone(g.sc.Availability.Actions)
 	g.avail.sizes = make([][]string, len(g.boxes))
 	for i := range g.boxes {
 		for _, bs := range g.sc.Availability.Sizes {
 			if bs.Box == g.boxes[i].id {
-				g.avail.sizes[i] = slices.Clone(bs.Sizes)
+				g.avail.sizes[i] = slices.DeleteFunc(slices.Clone(bs.Sizes), func(z string) bool { return !g.startsListed(z) })
 			}
 		}
 	}

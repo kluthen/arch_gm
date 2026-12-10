@@ -7,6 +7,7 @@ package registry
 // @spec-link [[specification_offer_effects_registry]]
 // @spec-link [[specification_offer_answer_actions]]
 // @spec-link [[specification_hardware_kind_registries]]
+// @spec-link [[specification_shop_state]]
 
 import (
 	"fmt"
@@ -719,6 +720,20 @@ type Game interface {
 	// its index among the sites); installed now, generation 0, its failure
 	// drawn from age 0. It returns the new part's index.
 	InstallPart(id string, place PartPlace, at int, model string) (part int)
+
+	// ChangeModel sets, from the current tick, each field c gives on the
+	// shop's model of that id (specification_shop_state); an order already
+	// placed keeps its own price and delivery.
+	ChangeModel(model string, c ModelChange)
+}
+
+// ModelChange is what a catalogue change sets on a model of the shop: each
+// field nil, or empty for Shop, is left as it is.
+type ModelChange struct {
+	Price    *money.Amount
+	LeadTime *time.Duration
+	Shop     string // a shop mark, shown, more or hidden; empty for none
+	Reason   *string
 }
 
 // EffectGame is the only way an offer effect changes the game
@@ -743,6 +758,8 @@ type EffectGame interface {
 	UnlockActions(kinds []string)
 	// UnlockSizes adds sizes to a box's resize list.
 	UnlockSizes(box string, sizes []string)
+	// UnlockModels marks the scenario's part models shown in the shop.
+	UnlockModels(models []string)
 	// StartPush starts a marketing push on a self-serve segment at the
 	// accepting tick plus delay.
 	StartPush(segment string, p Push, delay time.Duration)

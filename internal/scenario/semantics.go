@@ -130,6 +130,7 @@ func checkSemantics(reg *registry.Set, s *Scenario, root *Node, in Input) Findin
 	c.availability()
 	c.objectives()
 	c.effects()
+	c.catalogueChanges()
 	if len(s.Objectives) == 0 {
 		c.add("objectives", CodeNoObjective, "a scenario has at least one objective; survive is the usual first")
 	}
@@ -690,6 +691,48 @@ func (c *semantics) pushes() {
 			if adequacy, ok := t.Params[paramAdequacy]; ok && minApdex.Decimal >= adequacy.Decimal {
 				c.add(join(base+".params", paramMinApdex), CodeMinApdex, fmt.Sprintf("min_apdex %s is not below the segment %s's adequacy %s: nobody could ever sign up", canonicalDecimal(minApdex.Decimal), g.ID, canonicalDecimal(adequacy.Decimal)))
 			}
+		}
+	}
+}
+
+// The event kind that changes the shop, and the fields it may set (MS v0.4
+// §11).
+const (
+	kindCatalogueChange = "catalogue_change"
+	paramModel          = "model"
+)
+
+var catalogueChangeFields = []string{"price", "lead_time", "shop", "reason"}
+
+// modelIDs are the hardware block's models, by id; none without one.
+func (c *semantics) modelIDs() map[string]PartModel {
+	m := map[string]PartModel{}
+	if c.s.Hardware != nil {
+		for _, pm := range c.s.Hardware.Models {
+			if _, dup := m[pm.ID]; !dup && pm.ID != "" {
+				m[pm.ID] = pm
+			}
+		}
+	}
+	return m
+}
+
+// catalogueChanges checks each catalogue_change: its model listed in the
+// hardware block, and at least one field it sets.
+//
+// @spec-link [[rule_catalogue_change_event]]
+func (c *semantics) catalogueChanges() {
+	models := c.modelIDs()
+	for i, e := range c.s.Events {
+		if e.Kind != kindCatalogueChange {
+			continue
+		}
+		base := fmt.Sprintf("events[%d].params", i)
+		if m, ok := e.Params[paramModel]; ok {
+			resolve(c, join(base, paramModel), "model", m.Text, models)
+		}
+		if !slices.ContainsFunc(catalogueChangeFields, func(f string) bool { _, ok := e.Params[f]; return ok }) {
+			c.add(base, CodeMissingField, "a catalogue_change sets at least one of "+strings.Join(catalogueChangeFields, ", ")+" on its model")
 		}
 	}
 }

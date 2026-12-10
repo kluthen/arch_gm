@@ -307,6 +307,16 @@ func standIns(t testing.TB) *registry.Set {
 		Impl: standInEvent{target: registry.TargetPart, expects: []string{"felt", "unnoticed"}}, Doc: doc("A part fails."),
 	}))
 	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
+		Name: "catalogue_change", Params: registry.Spec{
+			{Name: "model", Type: registry.Text, Required: true, Doc: "The model."},
+			{Name: "price", Type: registry.Money, Min: "0", Doc: "Its price."},
+			{Name: "lead_time", Type: registry.Duration, Unit: "s", Min: "0s", Max: "365d", Doc: "Its lead time."},
+			{Name: "shop", Type: registry.Enum, Values: []string{"shown", "more", "hidden"}, Doc: "Its mark."},
+			{Name: "reason", Type: registry.Text, Doc: "Its reason."},
+		},
+		Impl: standInEvent{target: registry.TargetNone, expects: []string{"unnoticed"}}, Doc: doc("The shop changes."),
+	}))
+	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
 		Name: "none_standin", Params: registry.NoParams,
 		Impl: standInEvent{target: registry.TargetNone, expects: []string{"offered"}}, Doc: doc("Acts on nothing."),
 	}))
@@ -405,6 +415,9 @@ func standInEffects() []registry.Entry[registry.Effect] {
 		{Name: "unlock_sizes", Params: registry.Spec{
 			{Name: "box", Type: registry.Identifier, Required: true, Doc: "The box."},
 			identifiers("sizes", "The sizes."),
+		}},
+		{Name: "unlock_models", Params: registry.Spec{
+			{Name: "models", Type: registry.List, MinItems: 1, MaxItems: 16, Elem: &registry.Param{Type: registry.Text}, Required: true, Doc: "The models."},
 		}},
 		{Name: "start_push", Params: registry.Spec{
 			segment,

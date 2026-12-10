@@ -52,7 +52,7 @@ const (
 // shop mark and reason when the scenario gives them.
 type PartModel struct {
 	hardware.Model
-	Shop   string // empty when not given
+	Shop   string // more or hidden; empty when not given or shown
 	Reason string // empty when not given
 }
 
@@ -237,7 +237,8 @@ func (d *decoder) hardware(n *Node) *Hardware {
 
 // modelEntry reads an entry of hardware.models as far as stage 2 does: its
 // use or id, its shop mark and reason. With use, the id and kind are the
-// catalogue's and are not given.
+// catalogue's and are not given. A model's shown is its default, read as no
+// mark, so that it is written like an unmarked model (MS v0.4 §5).
 func (d *decoder) modelEntry(n *Node) PartModel {
 	var m PartModel
 	f := d.mapping(n)
@@ -245,7 +246,9 @@ func (d *decoder) modelEntry(n *Node) PartModel {
 		return m
 	}
 	if x := f["shop"]; x != nil {
-		m.Shop = d.value(x, pShop).Text
+		if m.Shop = d.value(x, pShop).Text; m.Shop == ShopShown {
+			m.Shop = ""
+		}
 	}
 	if x := f["reason"]; x != nil {
 		m.Reason, _ = d.text(x)
@@ -469,6 +472,10 @@ func (s *Scenario) fillInstalled() {
 		}
 	}
 }
+
+// NetworkGear tells whether a part kind is network gear (a switch, an
+// internet line), which a site whose network is the landlord's never holds.
+func NetworkGear(kind string) bool { return slices.Contains(networkKinds, kind) }
 
 // Model returns the scenario's model of that id.
 func (h *Hardware) Model(id string) (PartModel, bool) {
