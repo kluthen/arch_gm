@@ -39,7 +39,7 @@ main.layout-page                              (route /scenarios/{id})
     ul.stack  site-list                       (one li per site)
       li.stack
         p  site line                          (label, kind; local time in the drawer only)
-        dl.facts.data  site-facts             (drawer only: Travel, Remote hands, Contractor;
+        dl.facts.data  site-facts             (Travel, Remote hands, Contractor;
                                                .term: remote hands, contractor on the first site's)
     p  start place                            ("You start elsewhere" / "You start at The office")
   section.stack  objectives-section
@@ -251,8 +251,8 @@ Every figure is the server's, written as sent.
   "local time UTC" and the site's UTC offset as the server gives it.
   No clock. The page has no offset to show: the listing does not give
   one.
-- **Site facts.** In the drawer only (the page's listing does not give
-  them), a `dl.facts.data` under the line, three rows:
+- **Site facts.** On the page and in the drawer, a `dl.facts.data`
+  under the line, three rows:
   - **Travel.** "Travel": the site's travel time and cost, "40 min,
     $6.00": the time as a duration in the game screen's style ("40
     min", "2 h 30 min", "1 d 4 h"), the cost per
@@ -260,22 +260,23 @@ Every figure is the server's, written as sent.
     From wherever the player is, as the game has one travel time per
     site.
   - **Remote hands.** "Remote hands": "$30.00 per intervention", or
-    "None" when the site has none.
+    "None" when its cost is null.
   - **Contractor.** "Contractor": "$120.00 per intervention", or
-    "None" when the site has none.
+    "None" when its cost is null.
 - **Facts terms.** On the first site's facts only, "Remote hands"
   marked as a `.term` (remote hands) and "Contractor" as a `.term`
   (contractor).
-- **Page before a game.** The page names each site and its kind, and
-  where the player starts; the travel, the remote hands and the
-  contractor show in the drawer once the game has started.
+- **Page before a game.** The page shows each site's line (without
+  its local time) and its three facts, and where the player starts, so
+  a repair's cost is known before the game begins.
 - **Order.** The order the source gives, which is the scenario's.
 - **Start place.** A `p` after the list: "You start elsewhere." when
   the player starts on no site; "You start at The office." (the
   site's label in `span.ink-1`) when the player starts on one.
 - **Source on the page.** The scenarios listing's entry for this
-  scenario: its sites, each with `id`, `label` and `kind`, and where
-  the player starts (a site, or elsewhere).
+  scenario: its sites, each with `id`, `label`, `kind`, travel time
+  and cost, and remote hands' and contractor's costs (null when the
+  site has none), and where the player starts (a site, or elsewhere).
 - **Source in game.** The game's state: its sites as the player view
   gives them (id, label, kind, offset, travel time and cost, remote
   hands and contractor with their cost or none), and the start place

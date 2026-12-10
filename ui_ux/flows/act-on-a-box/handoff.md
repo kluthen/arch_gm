@@ -167,7 +167,8 @@ flowchart TD
   serving; the listing says what can be done meanwhile. Each leaves when
   a re-read state no longer carries it (on its notice,
   `rebuild_finished`, `rebuild_failed` or `reinstall_finished`, or when
-  the frame's `hardware_rev` moves); their steps are
+  the frame's `hardware_rev` moves, which it does whenever a shown
+  action starts or ends, so a boot needs no notice); their steps are
   [flows/repair-hardware](../repair-hardware/handoff.md#rebuilding)'s
   (Rebuilding).
 - **Unselected box.** An action in progress shows on its map box whether

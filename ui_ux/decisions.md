@@ -852,3 +852,11 @@ autonomous work), for the owner's end review with v0.4's specimens.
   repairs it, on the clock the Suppliers drawer shows. Whether that
   line is billed is asked of spec-writer. Now in:
   [screens/site/handoff.md](screens/site/handoff.md#part-row).
+
+- **D183 (2026-12-10): closes ux Q63 to Q65 against spec D313.** The
+  briefing page shows each site's travel, remote hands and contractor
+  before a game, from the scenarios listing ("None" where a cost is
+  null); `ticket_opened` names its `expected_by`; a known incident's
+  close keeps `known_incident`; a boot's end is read through
+  `hardware_rev`, with no notice. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#the-sites-part).

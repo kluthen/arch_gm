@@ -1522,12 +1522,11 @@ given for each kind.
   Suppliers drawer at the notice's `ticket`
   ([Notices Strip](#notices-strip): Suppliers link); repair tickets
   are sent and followed in the Suppliers drawer.
-- **[v0.4 new]** **ticket_opened.** `part`, `supplier_label`, and the
-  expected-by instant of the view's `tickets` entry `ticket` (info),
-  "Open in Suppliers": "Repair ticket opened with Fibrelink for
-  Internet line line1 at The office; expected by Wed 2027-01-13 11:00
-  UTC." (Formats: Minute instant). Until the state read the notice
-  starts holds that entry, the clause after the semicolon goes.
+- **[v0.4 new]** **ticket_opened.** `part`, `supplier_label` and
+  `expected_by` (info), "Open in Suppliers": "Repair ticket opened with
+  Fibrelink for Internet line line1 at The office; expected by Wed
+  2027-01-13 11:00 UTC." (Formats: Minute instant). Where
+  `expected_by` is missing, the clause after the semicolon goes.
 - **[v0.4 new]** **ticket_updated.** `part`, `supplier_label`,
   `status` (info), "Open in Suppliers", worded by status:
   - **Known incident update.** `known_incident`: "Repair ticket for

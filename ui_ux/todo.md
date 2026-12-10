@@ -22,8 +22,8 @@ Read this first. Then [open-questions.md](open-questions.md).
   character (specs/player-character.md). v0.3's marks cleared at the
   root; v0.4's marked against `versions/v0.3/`. Delegated calls D144
   onward. Spec questions Q47 to Q62 answered by master spec §12.3
-  (spec D310 to spec D312) and folded in (D179 to D182); Q63 to Q66 open
-  for spec-writer.
+  (spec D310 to spec D312) and folded in (D179 to D182); Q63 to Q65 by
+  spec D313 (D183); Q66 open for spec-writer and the owner.
 - **Waiting on the owner, under the delegation:**
   - **G11**, v0.2's end review: D83 to D108
     ([specs/versions/v0.2/review.md](../specs/versions/v0.2/review.md),

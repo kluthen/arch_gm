@@ -104,10 +104,10 @@ they are not (remote hands, a contractor, or nobody), and where they
 start. Those set the cost of every repair they will choose: a disk
 failing at night at a site with no remote hands means a trip or a
 contractor. So the briefing names the sites after the customers and
-before the objectives: on the page before a game, each site's name and
-kind and where the player starts, which is what the scenarios listing
-gives; in the game's briefing drawer, one line and three facts each,
-with the two terms a student is least likely to know, remote hands and
+before the objectives, on the page before a game and in the game's
+briefing drawer alike: one line and three facts per site, and where
+the player starts, so the cost of a repair is known before the game
+begins. The two terms a student is least likely to know, remote hands and
 contractor, one hover away. Nothing live is shown (power, part statuses, the
 local clock): the briefing has no "now", and the Site tab shows those
 as they are. A scenario with no site shows no part, so a v0.3
