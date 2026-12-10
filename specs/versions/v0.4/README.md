@@ -31,6 +31,10 @@ corrections are in chunks 13–15, its capture's calls ratified, MS
 corrected (W42, D381–D385; the runway, the CLI's actions text and a
 skill test in chunk 16, which chunk 24 now waits for; `ui-hardware`'s
 office remote hands in chunk 17; a tuning cross-reference in chunk 23).
+Wave 5's preflight corrections are in chunks 17–22 (W43, D386–D389):
+six STABLE revisions forced for G8, the support tickets' words in
+chunk 17, the office known even offline, a connection's first frame
+calling for a read.
 
 **The build plan's prerequisites are gates now:** the player
 character document ingested as atoms before any rewording is built

@@ -1506,3 +1506,29 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   does), in chunk 16; `tuning-money.md`'s "section Capacity above"
   points at `tuning-capacity.md`, in chunk 23. The gate checked the
   files by hand only. Call W42. Now in: build plan chunks 16, 23.
+- **D386 (2026-12-11): wave 5's preflight corrections written into
+  chunks 17–22** (ATD 1eab768): each chunk's governing atoms and W5-a's
+  two captures named, R17.1–R17.4, R18.1, R22.1–R22.4, chunk 17's Go
+  tests moved by D384. Six STABLE atoms are revised, all additive,
+  forced at the sync under the owner's go (as D377); the contract
+  stays 0.2.0. Call W43. Now in: build plan chunks 17–22, G8.
+- **D387 (2026-12-11): the "Support tickets" words are chunk 17's,
+  whole:** the Counts noun, the notice, the glossary, the Customers
+  tab's and the alert rule form's words, with the tests reading them;
+  the map's segment names no ticket count. One string file and one
+  noun feed every screen, so one chunk keeps them consistent. Call
+  W43. Now in: build plan chunks 17, 18, 22.
+- **D388 (2026-12-11): `ui-hardware`'s office stays attended (D384
+  kept):** remote hands attend their site at all times (W23), so the
+  office is known even offline with the player away. The UI still
+  meets an unknown site in the colo (no hands, no sensor) and "no
+  data" readings on the offline office; the sensor-but-unreachable
+  case stays in Go tests, without the hands. Call W43. Now in: build
+  plan chunk 17.
+- **D389 (2026-12-11): a connection's first frame with a
+  `hardware_rev` past the opening read's cut-off calls for a state and
+  listing read;** later frames compare with the latest one received
+  (W5-a). The state document carries none; one read per connection
+  beats an API change in a UI wave. The game handoff's "Hardware
+  re-read" follows (ux-writer). Call W43. Now in: build plan chunk 17
+  (R17.3).
