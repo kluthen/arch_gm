@@ -492,3 +492,16 @@ Baseline not moved. `launch-week`'s `validation.json` regenerated
 (4db7aea: chunk 4's `customer_count_above_start` warning only; the other
 scenarios identical). M1: a tick 230.2–230.4 ns, six-week idle run
 0.835–0.836 s (unchanged from wave 2).
+
+**Calls** (spec-writer, 6c6fabc, plan v11): D371 and D373 confirm the
+chunks' calls (9a, 9b, 10, 11, 12) into the master spec; `rebuild_failed`'s
+notice at the scheduled end everywhere, the state at once on a known
+site (MS §8.3 reworded). Corrected in chunk 13: D374 (`by` with a
+line's model refused on every site), D375 (only ISP and landlord
+tickets become `known_incident`), D376 (part entries labelled by the
+part's label); chunk 13 lists the 13 new notice kinds' fields, chunk 17
+their wording. D372: actions encoded by name in the availability
+section, in chunk 14, with one lone re-record of `offers`; the
+whole-game `big-deal-solution` and big-deal's playtest saves are
+already stale (chunk 23 re-records them; checked only at the release
+gate). Call W40 (G8). Relayed to the sync: D372–D376.
