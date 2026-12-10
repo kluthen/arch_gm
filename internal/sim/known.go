@@ -228,6 +228,23 @@ func (g *Game) project(p []int64) []int64 {
 			p = append(p, arrayCodes[g.ArrayState(i)])
 		}
 	}
+	p = g.projectSupplies(p)
+	for i := range g.boxes {
+		a, ok := g.ShownAction(i)
+		if code := workCodes[a.Kind]; ok && code > 0 {
+			p = append(p, code, a.UpAt)
+			continue
+		}
+		p = append(p, 0)
+	}
+	return p
+}
+
+// projectSupplies appends the spares, the orders in transit, the lines
+// subscribed and each ticket's status and instants to p, each list
+// prefixed with its length.
+func (g *Game) projectSupplies(p []int64) []int64 {
+	hw := g.hw
 	for _, shelf := range hw.spares {
 		p = append(p, shelf...)
 	}
@@ -242,14 +259,6 @@ func (g *Game) project(p []int64) []int64 {
 	p = append(p, int64(len(hw.tickets)))
 	for _, t := range hw.tickets {
 		p = append(p, int64(t.status), t.expected, t.knownAt, t.closed)
-	}
-	for i := range g.boxes {
-		a, ok := g.ShownAction(i)
-		if code := workCodes[a.Kind]; ok && code > 0 {
-			p = append(p, code, a.UpAt)
-			continue
-		}
-		p = append(p, 0)
 	}
 	return p
 }
