@@ -47,3 +47,6 @@ reworks a screen.
 - **Q54** A boot the player did not start (after a power supply swap,
   a reinstall, power returning): whether the view shows it as progress
   on the box, like a restart. See flows/repair-hardware/handoff.md.
+- **Q55** Sizes marked `more` with their reason: §11 gives sizes the
+  marks, but §12's shop lists only models. See
+  screens/box-details/handoff.md, Resize: More sizes.

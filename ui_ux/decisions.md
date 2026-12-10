@@ -698,3 +698,12 @@ autonomous work), for the owner's end review with v0.4's specimens.
   root in one pass, and marks its own changes "v0.4 new" / "v0.4
   changed" against [versions/v0.3/](versions/v0.3/README.md).
   Now in: [README.md](README.md).
+
+- **D164 (2026-12-10): on a site box, the Hardware part comes before the
+  actions, and restart may need a scroll** at the smallest window
+  (`bp-min` × `bp-short`), where v0.3 kept it in view: at an incident
+  on owned hardware the array and the failed part are the first
+  reading, and a restart cannot fix a dead part. The box's site line
+  reads "Site: …", since "on site" is the player's location.
+  Delegated call. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#components-and-content).
