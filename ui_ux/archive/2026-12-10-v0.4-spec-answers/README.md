@@ -17,4 +17,4 @@ gives the design"), and the design set took them in (ux D179, ux D183).
 | Q47, Q48, Q50, Q53, Q54, Q57, Q59, Q62 | spec D310 | master spec v0.4 §12.3 items 1–6, 17–19; screens/site, screens/box-details, screens/game, screens/briefing |
 | Q52, Q55, Q56, Q58, Q60 | spec D311 | §12.3 items 7–10; flows/repair-hardware, screens/box-details, screens/site, screens/game, screens/alert-rules |
 | Q51, Q61 | spec D312 | §12.3 items 11–16; screens/costs, screens/result, screens/suppliers |
-| Q63, Q64, Q65 | spec D313 | §12.3 items 3, 16, 17; screens/briefing (The Sites Part), screens/game (Notice Wording), flows/act-on-a-box (Progress and Completion) |
+| Q63, Q64, Q65 | spec D313 | §12.3 items 6, 16, 17; screens/briefing (The Sites Part), screens/game (Notice Wording), flows/act-on-a-box (Progress and Completion) |

@@ -1,6 +1,6 @@
 # Open questions Q63 to Q65, as they stood when closed
 
-> **Archived 2026-12-10.** Answered by spec-writer in spec D313 (master spec v0.4 §12.3, items 3, 16 and 17); ux D183 records it. Relative mentions were written from `ui_ux/`.
+> **Archived 2026-12-10.** Answered by spec-writer in spec D313 (master spec v0.4 §12.3, items 6, 16 and 17); ux D183 records it. Relative mentions were written from `ui_ux/`.
 
 ## For spec-writer (v0.4)
 

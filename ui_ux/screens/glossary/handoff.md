@@ -535,11 +535,10 @@ The definitions, verbatim:
     heading; on the page only, "scenario" on the eyebrow "Scenario".
     The briefing's own text and the segment lines carry none.
     - **[v0.4 new]** **Briefing sites.** With sites: "site" on the
-      "Sites" heading; "on site" in the Sites lead; in the drawer, on
-      the first site's facts, "remote hands" on "Remote hands" and
-      "contractor" on "Contractor" (the page before a game shows no
-      facts, so it marks neither). The site lines (the kind words
-      included) carry none.
+      "Sites" heading; "on site" in the Sites lead; on the page and in
+      the drawer, on the first site's facts, "remote hands" on "Remote
+      hands" and "contractor" on "Contractor". The site lines (the kind
+      words included) carry none.
 - **Home** ([screens/home](../home/handoff.md)):
   - **Games list.** "game status" on the column head "Status"; "game
     time" on the column head "Game time". The status chips and lines
