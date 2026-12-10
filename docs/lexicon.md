@@ -79,7 +79,7 @@ term of the engine's code and its API, not shown to the player;
 | database | A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped. | DB (fine in conversation) |
 | CPU | A box's processor, counted in vCPUs. "CPU" on a gauge or in an alert rule is its CPU utilisation: the share of its vCPUs in use. | processor (fine in conversation) |
 | memory / RAM | A box's working memory, which holds the requests in flight; part of its size. Its utilisation shows as MEM on the map; a box that runs out restarts by itself (OOM). | |
-| disk | A box's storage, part of its size. v0.2 shows its capacity, not its use. | |
+| disk | A box's storage, part of its size. v0.2 shows its capacity, not its use. From v0.4, on a site, also a part: a drive that can fail, alone or in an array. | |
 | restart | The action that turns a box off and on again: it serves nothing while it boots, the requests in flight are lost, and it comes back with an empty backlog. It clears a crashed or stuck box, not the cause. | reboot (fine in conversation) |
 | line **(game)** | A connection on the map, between a customer segment and a box or between two boxes; requests flow along it. In the scenario file, the `lines` block. | link, pipe |
 | instance | One running copy of a server. "Two instances" means two copies doing the same job. | |

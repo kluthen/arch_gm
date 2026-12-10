@@ -1,6 +1,7 @@
 # Extension points: where each later version plugs in
 
-Status: draft v4 (2026-12-09: how v0.3 used its row, below the table);
+Status: draft v5 (2026-12-10: how v0.4 uses its row, and the player's
+time cost, below the table); v4 (2026-12-09: how v0.3 used its row);
 v3 (2026-12-08: v0.2's Origin check noted).
 Feeds the master spec §19; the master spec is authoritative.
 
@@ -38,6 +39,36 @@ segment's remembered satisfaction and whole state (D213). v0.3 also
 widens the topology rule to several segments on one server and one
 database, and lets several call classes share a box's queue
 ([flow-model.md](flow-model.md) §6). Format version 1 holds.
+
+## How v0.4 uses its row (spec D268–D279)
+
+As foreseen, with these choices: a site is a new optional block and a
+box's optional `site`; a box without one stays provider-hosted, so the
+hosting rule "billed in every state" stays the cloud's
+([sites-and-hardware.md](sites-and-hardware.md) §2). Part kinds and
+array levels are registries; part *models* are data in the GM's
+hardware catalogue ([hardware-catalogue.md](hardware-catalogue.md)).
+Failures reuse `down` and the completions; an unreachable box is one
+that does not serve, so the flow is unchanged. No priority queue: each
+part keeps its drawn instant and the tick compares the earliest. The
+box-state and upcoming-kind enums of the API become open strings. What
+v0.4 leaves room for:
+
+- **New part kinds** (memory, RAID controller, the machine, air
+  conditioning) and **array levels** (`raid6`, `raid10`): registry
+  entries; heat as an environment change that redraws hazards.
+- **Correlated failures:** a temporary multiplier on the array's other
+  members after a failure, redrawing them.
+- **Other sites** (colocation, rented dedicated, v0.9): site kinds,
+  with their repair routes (remote hands billed by time, the provider's
+  ticket).
+- **Travel between sites** as a matrix instead of one time per site.
+- **The player's time cost** (owner's ruling D263): v0.4's player works
+  for free; a later version may charge the company for it (an hourly
+  cost per action or trip, a salary), as a ledger kind and a site or
+  scenario trait; travel and repair actions already know their
+  duration.
+- **Data loss** (v0.5): a lost array becomes a restore from backup.
 
 ## Format versions
 

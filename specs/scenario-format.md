@@ -266,3 +266,29 @@ All additions: `format: archgm/scenario`, `version: 1` stays.
   add. The file's 1 MiB and depth 32 caps stay (a v0.3 scenario nests
   about nine deep: an offer's inline objective).
 - **Reserved identifiers** gain `social`.
+
+## 9. v0.4: what the format gains (D268–D277)
+
+All additions: `version: 1` stays. Details in
+[sites-and-hardware.md](sites-and-hardware.md) and
+[hardware-catalogue.md](hardware-catalogue.md).
+
+- **`hardware`**, an optional top-level block: `preset`, `disclose`,
+  `models` (catalogue models by `use`, with overrides, or inline),
+  `sites` (kind, label, UTC offset, business hours, travel, remote
+  hands, contractor, the site's parts, spares) and `player_at`.
+- **A box's optional `site`** and, with it, `hardware`: its array
+  (`level`, disks), its power supplies, its `support` contract, its
+  `reinstall_time`. A box with a site keeps its `size` for capacity.
+- **Sizes:** optional `shop` and `reason`.
+- **Events:** kinds `part_failure` (target a part), `power_cut` and
+  `network_outage` (target a site), `catalogue_change` (no target);
+  an event's target may now name a part or a site, by kind.
+- **Offer effects:** `unlock_models`.
+- **New registries:** site kinds, part kinds, array levels (fourteen
+  in all).
+- Canonical JSON: every v0.4 field is written only when present or away
+  from its default, so a v0.1–v0.3 scenario keeps its hash; the models a
+  scenario uses are written resolved, in full.
+- The topology rule is unchanged (one server, one database); the two
+  may stand on different sites.
