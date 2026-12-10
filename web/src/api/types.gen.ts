@@ -327,6 +327,63 @@ export type StreamNotice =
           name?: "reason";
         },
       ];
+    }
+  | {
+      kind?: "renewal_upcoming";
+      /**
+       * @minItems 4
+       * @maxItems 4
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "account";
+        },
+        {
+          name?: "renewal";
+        },
+        {
+          name?: "outlook";
+        },
+      ];
+    }
+  | {
+      kind?: "account_renewed";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "account";
+        },
+        {
+          name?: "next_renewal";
+        },
+      ];
+    }
+  | {
+      kind?: "account_lost";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "segment";
+        },
+        {
+          name?: "account";
+        },
+        {
+          name?: "cause";
+        },
+      ];
     };
 /**
  * POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.
@@ -1263,6 +1320,63 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "renewal_upcoming";
+        /**
+         * @minItems 4
+         * @maxItems 4
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "renewal";
+          },
+          {
+            name?: "outlook";
+          },
+        ];
+      }
+    | {
+        kind?: "account_renewed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "next_renewal";
+          },
+        ];
+      }
+    | {
+        kind?: "account_lost";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "cause";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -1288,7 +1402,10 @@ export interface Wait {
       | "action_completed"
       | "objective_met"
       | "objective_failed"
-      | "game_ended";
+      | "game_ended"
+      | "renewal_upcoming"
+      | "account_renewed"
+      | "account_lost";
     /**
      * Its severity.
      */
@@ -1590,6 +1707,63 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "renewal_upcoming";
+        /**
+         * @minItems 4
+         * @maxItems 4
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "renewal";
+          },
+          {
+            name?: "outlook";
+          },
+        ];
+      }
+    | {
+        kind?: "account_renewed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "next_renewal";
+          },
+        ];
+      }
+    | {
+        kind?: "account_lost";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "segment";
+          },
+          {
+            name?: "account";
+          },
+          {
+            name?: "cause";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -1615,7 +1789,10 @@ export interface Notices {
       | "action_completed"
       | "objective_met"
       | "objective_failed"
-      | "game_ended";
+      | "game_ended"
+      | "renewal_upcoming"
+      | "account_renewed"
+      | "account_lost";
     /**
      * Its severity.
      */
@@ -2665,7 +2842,10 @@ export interface StreamNotice1 {
     | "action_completed"
     | "objective_met"
     | "objective_failed"
-    | "game_ended";
+    | "game_ended"
+    | "renewal_upcoming"
+    | "account_renewed"
+    | "account_lost";
   /**
    * Its severity.
    */

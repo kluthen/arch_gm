@@ -1357,7 +1357,10 @@
                   "action_completed",
                   "objective_met",
                   "objective_failed",
-                  "game_ended"
+                  "game_ended",
+                  "renewal_upcoming",
+                  "account_renewed",
+                  "account_lost"
                 ]
               },
               "severity": {
@@ -1688,6 +1691,121 @@
                     "items": false,
                     "minItems": 2,
                     "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "renewal_upcoming: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "renewal_upcoming"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "segment"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "account"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "renewal"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "outlook"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4,
+                    "maxItems": 4
+                  }
+                }
+              },
+              {
+                "description": "account_renewed: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "account_renewed"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "segment"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "account"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "next_renewal"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "account_lost: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "account_lost"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "segment"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "account"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "cause"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
                   }
                 }
               }
@@ -1898,7 +2016,10 @@
                   "action_completed",
                   "objective_met",
                   "objective_failed",
-                  "game_ended"
+                  "game_ended",
+                  "renewal_upcoming",
+                  "account_renewed",
+                  "account_lost"
                 ]
               },
               "severity": {
@@ -2229,6 +2350,121 @@
                     "items": false,
                     "minItems": 2,
                     "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "renewal_upcoming: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "renewal_upcoming"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "segment"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "account"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "renewal"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "outlook"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 4,
+                    "maxItems": 4
+                  }
+                }
+              },
+              {
+                "description": "account_renewed: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "account_renewed"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "segment"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "account"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "next_renewal"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "account_lost: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "account_lost"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "segment"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "account"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "cause"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
                   }
                 }
               }

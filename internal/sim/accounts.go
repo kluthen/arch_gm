@@ -213,6 +213,7 @@ var accountsSection = &optionalSection{
 				return
 			}
 		}
+		g.planContract()
 	},
 }
 
@@ -275,8 +276,16 @@ func (g *Game) decodeAccounts(s *segment, d *decoder) error {
 			return fmt.Errorf("account %s: lost at tick %d for cause %d with outlook %d", a.spec.ID, a.lostTick, a.cause, a.outlook)
 		}
 		a.renewal = g.renewalTick(a)
-		if a.status == accountActive && a.renewal < g.tick {
+		notice := c.noticeTick(a)
+		switch {
+		case a.status == accountActive && a.renewal < g.tick:
 			return fmt.Errorf("account %s: active, its renewal at tick %d already past", a.spec.ID, a.renewal)
+		case a.status == accountActive && a.outlook == outlookNone && notice < min(g.tick, g.clock.endTick):
+			return fmt.Errorf("account %s: no outlook, and its notice was due at tick %d", a.spec.ID, notice)
+		case a.status == accountActive && a.outlook != outlookNone && notice >= g.tick:
+			return fmt.Errorf("account %s: an outlook before its notice, due at tick %d", a.spec.ID, notice)
+		case a.status == accountLost && a.lostTick != a.renewal:
+			return fmt.Errorf("account %s: lost at tick %d, and its renewal was at %d", a.spec.ID, a.lostTick, a.renewal)
 		}
 		a.stream = rng.New(uint64(g.sc.Seed), streamKey(s.ID, a.spec.ID))
 		for range a.renewals {
@@ -289,4 +298,170 @@ func (g *Game) decodeAccounts(s *segment, d *decoder) error {
 		return fmt.Errorf("%d customers, and %d active accounts", n, s.Customers)
 	}
 	return nil
+}
+
+// seqContract is the contract step's sequence in the billing class: it
+// applies before the month's billing or the daily batch due on its tick
+// (specification_contract_renewal_step).
+const seqContract = -1
+
+// noticeTick is the tick of the renewal_upcoming notice of an account's
+// current term: notice_ahead before its renewal, or the term's start or
+// the game's when that is later.
+func (c *contract) noticeTick(a *account) int64 {
+	return max(0, a.termStart, a.renewal-seconds(c.renewal.NoticeAhead()))
+}
+
+// planContract sets the tick the contract step is next due at: the
+// earliest renewal_upcoming notice not yet given or renewal of an active
+// account of an active contract segment, within the game; −1 for none.
+// It is derived from the state, never encoded.
+func (g *Game) planContract() {
+	g.nextContract = -1
+	next := func(t int64) {
+		if t < g.clock.endTick && (g.nextContract < 0 || t < g.nextContract) {
+			g.nextContract = t
+		}
+	}
+	for i := range g.segments {
+		s := &g.segments[i]
+		if s.contract == nil || !s.active {
+			continue
+		}
+		for k := range s.contract.accounts {
+			a := &s.contract.accounts[k]
+			if a.status != accountActive {
+				continue
+			}
+			if a.outlook == outlookNone {
+				next(s.contract.noticeTick(a))
+			}
+			next(a.renewal)
+		}
+	}
+}
+
+// contractStep is the contract step at tick t: contract segments in
+// scenario order, each one's accounts in list order, each account's
+// renewal_upcoming notice if due, then its renewal if due. A renewal is
+// decided only on a tick before the end tick, from the R the last
+// minute's end left.
+func (g *Game) contractStep(t int64) {
+	for i := range g.segments {
+		s := &g.segments[i]
+		if s.contract == nil || !s.active {
+			continue
+		}
+		for k := range s.contract.accounts {
+			a := &s.contract.accounts[k]
+			if a.status != accountActive {
+				continue
+			}
+			g.renewalUpcoming(s, a, t)
+			if a.renewal == t {
+				g.renew(s, a, t)
+				// A term shorter than notice_ahead has its notice at its
+				// start.
+				g.renewalUpcoming(s, a, t)
+			}
+		}
+	}
+	g.planContract()
+}
+
+// rBarAndP are what the account's renewal reads now: R̄ from its R_term and
+// the segment's R, and p from R̄.
+func (s *segment) rBarAndP(a *account) (rBar, p float64) {
+	r := s.Remembered
+	rBar = customers.RBar(a.term.Mean(r), r)
+	return rBar, s.contract.renewal.P(rBar)
+}
+
+// renewalUpcoming gives an active account's renewal_upcoming notice when it
+// is due and not yet given this term, with the outlook it keeps for the
+// term.
+func (g *Game) renewalUpcoming(s *segment, a *account, t int64) {
+	if a.status != accountActive || a.outlook != outlookNone || s.contract.noticeTick(a) > t {
+		return
+	}
+	_, p := s.rBarAndP(a)
+	a.outlook = outlookOnTrack
+	if customers.Outlook(p) == customers.OutlookAtRisk {
+		a.outlook = outlookAtRisk
+	}
+	g.renewalNotice(s.ID, a.spec, g.clock.instant(a.renewal), outlookNames[a.outlook])
+}
+
+// renew decides an account's renewal at tick t: the next value of its
+// stream against p. Renewed, its term restarts at the renewal; lost, it
+// stays in the list with its tick and cause, and the segment's figures
+// drop it.
+func (g *Game) renew(s *segment, a *account, t int64) {
+	rBar, p := s.rBarAndP(a)
+	u := a.stream.Float64()
+	a.renewals++
+	if u < p {
+		a.termStart, a.term, a.invoices, a.outlook = a.renewal, customers.Term{}, 0, outlookNone
+		a.renewal = g.renewalTick(a)
+		g.accountRenewed(s.ID, a.spec, g.clock.instant(a.renewal))
+		return
+	}
+	a.status, a.lostTick, a.outlook = accountLost, t, outlookNone
+	a.cause = causeOther
+	if customers.LostCause(s.contract.renewal, rBar) == customers.CauseUnhappy {
+		a.cause = causeUnhappy
+		s.LostUnhappy++
+	} else {
+		s.LostOther++
+	}
+	s.figures()
+	g.accountLost(s.ID, a.spec, causeNames[a.cause])
+}
+
+// The outcomes of a contract account in the result (MS v0.3 §11.1 item 8).
+const (
+	AccountRenewed = "renewed" // renewed in the game and not lost since
+	AccountLost    = "lost"
+	AccountPending = "pending" // its renewal_upcoming given, its renewal not decided
+	AccountInTerm  = "in_term" // no renewal_upcoming yet
+)
+
+// AccountOutcome is a contract account's outcome so far.
+type AccountOutcome struct {
+	Segment string
+	ID      string
+	Label   string
+	Outcome string // AccountRenewed, AccountLost, AccountPending or AccountInTerm
+	Cause   string // a lost account's: customers.CauseUnhappy or customers.CauseOther
+}
+
+// AccountOutcomes lists every contract account's outcome, segments in
+// scenario order, accounts in list order: lost; renewed when it renewed in
+// the game; pending when its renewal_upcoming was given and its renewal not
+// decided; in_term otherwise. At the end, a pending account's renewal is
+// at or after the end.
+func (g *Game) AccountOutcomes() []AccountOutcome {
+	var out []AccountOutcome
+	for i := range g.segments {
+		s := &g.segments[i]
+		if s.contract == nil {
+			continue
+		}
+		for k := range s.contract.accounts {
+			a := &s.contract.accounts[k]
+			o := AccountOutcome{Segment: s.ID, ID: a.spec.ID, Label: a.spec.Label}
+			switch {
+			case a.status == accountLost:
+				o.Outcome, o.Cause = AccountLost, causeNames[a.cause]
+			case a.renewals > 0:
+				o.Outcome = AccountRenewed
+			case a.outlook != outlookNone:
+				o.Outcome = AccountPending
+			default:
+				o.Outcome = AccountInTerm
+			}
+			out = append(out, o)
+		}
+	}
+	return out
 }

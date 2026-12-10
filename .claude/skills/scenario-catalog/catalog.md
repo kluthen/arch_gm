@@ -535,6 +535,39 @@ At the end of the game, with the result: critical if lost, info if won.
 
 Takes no parameter.
 
+### renewal_upcoming
+
+Before a contract account's renewal, at notice_ahead or at the start: the account manager's outlook, info when on track, warning at risk.
+
+- **Teaches:** A contract's bill comes at renewal; the account manager's read is the one hint of how it will go.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, the account, the renewal's date and the outlook, on_track or at_risk.
+
+Takes no parameter.
+
+### account_renewed
+
+Info, when a contract account renews: its new term starts.
+
+- **Teaches:** An account served well over its term, and at its end, is likely to sign again.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, the account and its next renewal's date.
+
+Takes no parameter.
+
+### account_lost
+
+Critical, when a contract account does not renew: it leaves, with its revenue.
+
+- **Teaches:** An account decides on how the whole term went: an outage months ago can cost a contract today.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment, the account and the cause: unhappy with the service, or other reasons.
+
+Takes no parameter.
+
 ## Ledger entry kinds
 
 ### subscription_revenue

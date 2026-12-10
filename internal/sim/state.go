@@ -297,6 +297,9 @@ type Game struct {
 	nextBatch int64
 	// cash is what the cash checks found in the tick being processed.
 	cash tickCash
+	// nextContract is the tick the contract step is next due at, −1 for
+	// none: derived from the accounts (planContract), never encoded.
+	nextContract int64
 
 	events     []event
 	objectives []objective
@@ -354,6 +357,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.buildReputation()
+	g.planContract()
 	g.buildMeterOrder()
 	g.layoutFlow()
 	if err := g.buildObjectives(); err != nil {

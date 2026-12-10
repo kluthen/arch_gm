@@ -182,7 +182,9 @@ func (g *Game) queuePhase(t int64) {
 	for _, e := range g.due(t) {
 		switch e.class {
 		case classBilling:
-			if g.dayCash {
+			if e.seq == seqContract {
+				g.contractStep(t)
+			} else if g.dayCash {
 				g.batch(t)
 			} else {
 				g.bill(t)

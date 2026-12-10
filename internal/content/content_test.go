@@ -107,13 +107,13 @@ func TestLedgerEntryKindsAreTheLedgersConstants(t *testing.T) {
 	}
 }
 
-// v0.1's notice kinds are those of MS §11.7.
+// The notice kinds are those of MS §11.7 and v0.3's.
 //
 // @test-link [[module_content]]
 // @test-link [[rule_notice_kinds]]
 func TestNoticeKinds(t *testing.T) {
-	want := []string{"action_completed", "action_started", "billing", "customers_lost", "customers_won",
-		"game_ended", "game_started", "objective_failed", "objective_met"}
+	want := []string{"account_lost", "account_renewed", "action_completed", "action_started", "billing", "customers_lost", "customers_won",
+		"game_ended", "game_started", "objective_failed", "objective_met", "renewal_upcoming"}
 	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
 		t.Fatalf("notice kinds %v, want %v", got, want)
 	}
