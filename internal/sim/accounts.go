@@ -3,12 +3,16 @@ package sim
 // @spec-link [[specification_contract_account_state]]
 // @spec-link [[req_contract_segments]]
 // @spec-link [[rule_renewal_by_draw]]
+// @spec-link [[specification_contract_invoices_state]]
+// @spec-link [[rule_contract_invoicing]]
 
 import (
 	"fmt"
 	"math"
+	"time"
 
 	"github.com/kluthen/arch_gm/internal/customers"
+	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/rng"
@@ -102,6 +106,9 @@ func (g *Game) buildContract(seg *segment, id string, kind registry.AccountKind,
 			stream: rng.New(uint64(g.sc.Seed), streamKey(id, a.ID)),
 		}
 		ac.renewal = g.renewalTick(&ac)
+		// The current term's invoices issued at or before the start count
+		// as issued (specification_contract_invoices_state).
+		ac.invoices = g.issuedBy(&ac, 0)
 		c.accounts = append(c.accounts, ac)
 	}
 	seg.contract = c
@@ -112,7 +119,162 @@ func (g *Game) renewalTick(a *account) int64 {
 	return g.clock.ticksTo(customers.RenewalInstant(g.clock.instant(a.termStart), a.spec.TermMonths))
 }
 
-// figures recomputes the segment's figures from its active accounts: its
+// term is an account's current term, which its invoices derive from.
+func (g *Game) term(a *account) ledger.Term {
+	return ledger.Term{
+		Start: g.clock.instant(a.termStart), Months: a.spec.TermMonths, Invoicing: a.spec.Invoicing,
+		Value: a.spec.ContractValue, PaymentDays: a.spec.PaymentTermsDays,
+	}
+}
+
+// issuedBy is how many of an account's current term's invoices have their
+// issue at or before tick limit.
+func (g *Game) issuedBy(a *account, limit int64) int64 {
+	term := g.term(a)
+	var k int64
+	for n := term.Invoices(); k < n && g.clock.ticksTo(term.Issued(k)) <= limit; k++ {
+	}
+	return k
+}
+
+// invoice is invoice k of an account's current term, the account at index
+// account of the segment at index segment.
+func (g *Game) invoice(segment, account int, a *account, k int64) ledger.Invoice {
+	term := g.term(a)
+	return ledger.Invoice{
+		Segment: segment, Account: account, Amount: term.Amount(k),
+		Issued: g.clock.ticksTo(term.Issued(k)), Due: g.clock.ticksTo(term.Due(k)),
+	}
+}
+
+// buildInvoices puts in the open list the receivables at the start: the
+// file accounts' invoices issued at or before the start whose paying batch
+// falls strictly after it (MS v0.3 §9.3). The others were settled before
+// the game.
+func (g *Game) buildInvoices() {
+	for i := range g.segments {
+		c := g.segments[i].contract
+		if c == nil {
+			continue
+		}
+		for k := range c.accounts {
+			a := &c.accounts[k]
+			for n := range a.invoices {
+				if inv := g.invoice(i, k, a, n); g.ledger.PayingBatch(inv.Due) > 0 {
+					g.invoices.Add(inv)
+				}
+			}
+		}
+	}
+}
+
+// issueInvoices issues, at tick t, the invoices of an account's current
+// term whose issue instant has come, in the open list.
+func (g *Game) issueInvoices(segment, account int, a *account, t int64) {
+	for n := g.term(a).Invoices(); a.invoices < n; a.invoices++ {
+		inv := g.invoice(segment, account, a, a.invoices)
+		if inv.Issued > t {
+			return
+		}
+		g.invoices.Add(inv)
+	}
+}
+
+// paid is an open invoice as the batch paying it books it.
+func (g *Game) paid(inv ledger.Invoice) ledger.InvoicePaid {
+	a := &g.segments[inv.Segment].contract.accounts[inv.Account]
+	return ledger.InvoicePaid{Account: a.spec.ID, Label: a.spec.Label, Amount: inv.Amount, Issued: g.clock.instant(inv.Issued)}
+}
+
+// Receivable is an open invoice, as the view shows it (MS v0.3 §9.6).
+type Receivable struct {
+	Segment string // the segment's id
+	Account string // the account's id
+	Label   string // the account's label
+	Amount  money.Amount
+	Issued  time.Time
+	Due     time.Time
+}
+
+// Receivables is the open invoices, in the open list's order.
+func (g *Game) Receivables() []Receivable {
+	var out []Receivable
+	for _, inv := range g.invoices.List() {
+		a := &g.segments[inv.Segment].contract.accounts[inv.Account]
+		out = append(out, Receivable{
+			Segment: g.segments[inv.Segment].ID, Account: a.spec.ID, Label: a.spec.Label,
+			Amount: inv.Amount, Issued: g.clock.instant(inv.Issued), Due: g.clock.instant(inv.Due),
+		})
+	}
+	return out
+}
+
+// invoicesSection is the open invoices' optional state section, present in
+// a scenario with a contract segment and registered after the accounts':
+// the list's length, then each invoice's segment, account, amount in
+// micro-units, issue and due instants (specification_contract_invoices_state).
+var invoicesSection = &optionalSection{
+	name:    "contract_invoices",
+	present: accountsSection.present,
+	encode: func(g *Game, e *encoder) {
+		list := g.invoices.List()
+		e.int(int64(len(list)))
+		for _, inv := range list {
+			e.int(int64(inv.Segment))
+			e.int(int64(inv.Account))
+			e.int(int64(inv.Amount))
+			e.int(inv.Issued)
+			e.int(inv.Due)
+		}
+	},
+	decode: func(g *Game, d *decoder) {
+		list := make([]ledger.Invoice, d.count(40))
+		for i := range list {
+			inv := ledger.Invoice{Segment: int(d.int()), Account: int(d.int()), Amount: money.Amount(d.int()), Issued: d.int(), Due: d.int()}
+			if d.err != nil {
+				return
+			}
+			if err := g.checkInvoice(inv); err != nil {
+				d.fail("open invoice %d: %v", i, err)
+				return
+			}
+			list[i] = inv
+		}
+		if !ledger.Sorted(list) {
+			d.fail("the open invoices are not in issue order, then segment, then account")
+			return
+		}
+		g.invoices.Set(list)
+	},
+}
+
+// checkInvoice refuses an open invoice out of range: no such account, an
+// amount below 0, a due instant other than its issue plus the account's
+// payment terms, an issue the game has not reached, or a paying batch
+// already past.
+func (g *Game) checkInvoice(inv ledger.Invoice) error {
+	if inv.Segment < 0 || inv.Segment >= len(g.segments) || g.segments[inv.Segment].contract == nil {
+		return fmt.Errorf("segment %d is no contract segment", inv.Segment)
+	}
+	c := g.segments[inv.Segment].contract
+	if inv.Account < 0 || inv.Account >= len(c.accounts) {
+		return fmt.Errorf("segment %s has no account %d", g.segments[inv.Segment].ID, inv.Account)
+	}
+	a := &c.accounts[inv.Account]
+	switch {
+	case inv.Amount < 0:
+		return fmt.Errorf("account %s: an amount of %d", a.spec.ID, inv.Amount)
+	case inv.Due != inv.Issued+a.spec.PaymentTermsDays*secondsPerDay:
+		return fmt.Errorf("account %s: issued at %d and due at %d, at net %d", a.spec.ID, inv.Issued, inv.Due, a.spec.PaymentTermsDays)
+	case inv.Issued > max(0, g.tick-1):
+		return fmt.Errorf("account %s: issued at tick %d, not yet reached", a.spec.ID, inv.Issued)
+	}
+	if b := g.ledger.PayingBatch(inv.Due); b <= 0 || b < g.tick {
+		return fmt.Errorf("account %s: its paying batch at tick %d is past", a.spec.ID, b)
+	}
+	return nil
+}
+
 // customers, its users and its MRR. A segment not active has none.
 func (s *segment) figures() {
 	c := s.contract
@@ -268,7 +430,7 @@ func (g *Game) decodeAccounts(s *segment, d *decoder) error {
 			return fmt.Errorf("account %s: %d renewals decided, and a term started at tick %d", a.spec.ID, a.renewals, a.termStart)
 		case a.term.Count < 0 || a.term.Count > g.tick/60 || !(a.term.Sum >= 0 && a.term.Sum <= float64(a.term.Count)) || math.IsNaN(a.term.Sum):
 			return fmt.Errorf("account %s: R_term's sum %v over %d minutes", a.spec.ID, a.term.Sum, a.term.Count)
-		case a.invoices < 0:
+		case a.invoices != g.issuedBy(a, g.issueLimit(s, a)):
 			return fmt.Errorf("account %s: %d invoices issued", a.spec.ID, a.invoices)
 		case a.status == accountActive && (a.lostTick != -1 || a.cause != causeNone):
 			return fmt.Errorf("account %s: active, lost at tick %d for cause %d", a.spec.ID, a.lostTick, a.cause)
@@ -300,6 +462,20 @@ func (g *Game) decodeAccounts(s *segment, d *decoder) error {
 	return nil
 }
 
+// issueLimit is the last tick an account's invoices have been issued to:
+// the tick before the game's, or the start's for a segment not active,
+// whose accounts are not stepped; the tick it was lost at for a lost
+// account.
+func (g *Game) issueLimit(s *segment, a *account) int64 {
+	switch {
+	case !s.active:
+		return 0
+	case a.status == accountLost:
+		return a.lostTick
+	}
+	return max(0, g.tick-1)
+}
+
 // seqContract is the contract step's sequence in the billing class: it
 // applies before the month's billing or the daily batch due on its tick
 // (specification_contract_renewal_step).
@@ -313,8 +489,9 @@ func (c *contract) noticeTick(a *account) int64 {
 }
 
 // planContract sets the tick the contract step is next due at: the
-// earliest renewal_upcoming notice not yet given or renewal of an active
-// account of an active contract segment, within the game; −1 for none.
+// earliest renewal_upcoming notice not yet given, renewal or invoice to
+// issue of an active account of an active contract segment, within the
+// game; −1 for none.
 // It is derived from the state, never encoded.
 func (g *Game) planContract() {
 	g.nextContract = -1
@@ -337,15 +514,19 @@ func (g *Game) planContract() {
 				next(s.contract.noticeTick(a))
 			}
 			next(a.renewal)
+			if a.invoices < g.term(a).Invoices() {
+				next(g.invoice(i, k, a, a.invoices).Issued)
+			}
 		}
 	}
 }
 
 // contractStep is the contract step at tick t: contract segments in
 // scenario order, each one's accounts in list order, each account's
-// renewal_upcoming notice if due, then its renewal if due. A renewal is
-// decided only on a tick before the end tick, from the R the last
-// minute's end left.
+// renewal_upcoming notice if due, then its renewal if due, then the
+// invoices of its current term whose issue instant has come, a renewed
+// account's first among them. A renewal is decided only on a tick before
+// the end tick, from the R the last minute's end left.
 func (g *Game) contractStep(t int64) {
 	for i := range g.segments {
 		s := &g.segments[i]
@@ -363,6 +544,9 @@ func (g *Game) contractStep(t int64) {
 				// A term shorter than notice_ahead has its notice at its
 				// start.
 				g.renewalUpcoming(s, a, t)
+			}
+			if a.status == accountActive {
+				g.issueInvoices(i, k, a, t)
 			}
 		}
 	}

@@ -900,6 +900,36 @@
                       ],
                       "unevaluatedProperties": false
                     },
+                    "billing": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "contract_invoice"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: contract_invoice with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "contract_invoice"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {}
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
+                    },
                     "renewal": {
                       "type": "object",
                       "properties": {

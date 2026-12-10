@@ -58,7 +58,7 @@ Small customers who sign up and cancel on their own, paying a monthly subscripti
 Business customers under contract: each account has many users, who make the traffic, and decides only at the end of its term whether to renew.
 
 - **Teaches:** Contracts defer the bill: an account does not cancel during an outage; it decides months later, at renewal, on how the whole term went and how it ended.
-- **When to use:** A segment of business accounts, each worth a yearly contract: name its activity and journey and list its accounts; satisfaction is peak_end, renewal logistic_renewal and signals delayed_signals (with the kind's own defaults: tickets per user, no mentions, no refunds) unless set.
+- **When to use:** A segment of business accounts, each worth a yearly contract: name its activity and journey and list its accounts; satisfaction is peak_end, billing contract_invoice, renewal logistic_renewal and signals delayed_signals (with the kind's own defaults: tickets per user, no mentions, no refunds) unless set.
 - **Typical values:** 1 to 20 accounts; users 20 to 2,000; contract_value "12000.00" a year; term_months 12; invoicing quarterly; payment_terms_days 30 to 60; utc_offset the customers' own.
 - **A player sees:** Each account's label, users, contract value, term, invoicing, payment terms and status; for an active account its renewal date and the account manager's outlook, for a lost one when it left and why.
 
@@ -311,6 +311,17 @@ Each account renews at the end of its term with a probability that rises with ho
 | `steepness` | decimal |  | 1 to 50 | 15 | no | How sharply the chance of renewing falls as the remembered satisfaction drops past threshold. |
 | `threshold` | decimal |  | 0.05 to 0.95 | 0.7 | no | The remembered satisfaction at which the chance of renewing is half renew_base; an account lost below it left unhappy with the service. |
 | `notice_ahead` | duration | s | 0s to 90d | 30d | no | How long before a renewal the account manager gives the outlook, or at the start if that is later. |
+
+### contract_invoice
+
+Each account is invoiced at the start of each period of its term (annual, quarterly or monthly), the last period taking the rest of the term's value, and pays each invoice payment_terms_days days later, at that day's batch.
+
+- **Teaches:** Contracts defer the cash: an invoice is owed, not cash, until it is paid weeks later, so a big deal can leave a small company short of cash.
+- **When to use:** Taken by default by a contract segment, the only billing model it may have; it takes no parameter, each account's fields set its invoices.
+- **Typical values:** None: it takes no parameter. An account of "12000.00" a year invoiced quarterly at net 60 issues four invoices of 3,000.00, each paid 60 days after its issue.
+- **A player sees:** The receivables, each open invoice with its account, amount, issue and due dates; its payment among the next 30 days once due within them; an invoice_payment line in the ledger and in the billing notice of the day it is paid.
+
+Takes no parameter.
 
 ## Actions
 

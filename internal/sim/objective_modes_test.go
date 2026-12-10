@@ -159,7 +159,7 @@ func TestCustomersLostInsideThePeriod(t *testing.T) {
 	if !slices.Contains(g.optional, sinceSection) {
 		t.Fatal("no objective counts section with a period starting after the start")
 	}
-	if i := slices.Index(optionalSections, sinceSection); i != len(optionalSections)-1 {
+	if i := slices.Index(optionalSections, sinceSection); i != slices.Index(optionalSections, pushesSection)+1 {
 		t.Errorf("the objective counts' section at %d of %d, not after the sections before it", i, len(optionalSections))
 	}
 	stepTo(t, g, 3600)

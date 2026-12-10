@@ -29,7 +29,8 @@ const (
 type contract struct{}
 
 // Traits: activity and journey named by the scenario; satisfaction peak_end,
-// renewal logistic_renewal and signals delayed_signals by default, the last
+// billing contract_invoice, renewal logistic_renewal and signals
+// delayed_signals by default, the last
 // with the kind's own defaults (MS v0.3 §7.5: tickets per user, no mentions
 // and no refunds). No churn and no acquisition: accounts leave only at
 // renewal and join only through offers.
@@ -38,6 +39,7 @@ func (contract) Traits() []registry.TraitRule {
 		{Trait: registry.TraitActivity, Required: true, Models: []string{customers.ModelWeeklyTable}},
 		{Trait: registry.TraitJourney, Required: true, Models: []string{modelRequestResponse, modelJourneyMix}},
 		{Trait: registry.TraitSatisfaction, Models: []string{customers.ModelAsymmetricStock, customers.ModelPeakEnd}, Default: customers.ModelPeakEnd},
+		{Trait: registry.TraitBilling, Models: []string{modelContractInvoice}, Default: modelContractInvoice},
 		{Trait: registry.TraitRenewal, Models: []string{customers.ModelLogisticRenewal}, Default: customers.ModelLogisticRenewal},
 		{Trait: registry.TraitSignals, Models: []string{modelNoSignals, customers.ModelDelayedSignals}, Default: customers.ModelDelayedSignals,
 			ParamDefaults: contractSignalsDefaults()},
@@ -117,7 +119,7 @@ func contractEntry() registry.Entry[registry.SegmentKind] {
 			Teaches: "Contracts defer the bill: an account does not cancel during an outage; it decides months later, " +
 				"at renewal, on how the whole term went and how it ended.",
 			WhenToUse: "A segment of business accounts, each worth a yearly contract: name its activity and journey and list " +
-				"its accounts; satisfaction is peak_end, renewal logistic_renewal and signals delayed_signals (with the " +
+				"its accounts; satisfaction is peak_end, billing contract_invoice, renewal logistic_renewal and signals delayed_signals (with the " +
 				"kind's own defaults: tickets per user, no mentions, no refunds) unless set.",
 			TypicalValues: "1 to 20 accounts; users 20 to 2,000; contract_value \"12000.00\" a year; term_months 12; " +
 				"invoicing quarterly; payment_terms_days 30 to 60; utc_offset the customers' own.",
