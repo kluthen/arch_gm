@@ -1532,8 +1532,8 @@ parent `rule_hardware_rev_moves_on_known_change` (MS §12.3 item 6).
 
 ### Chunk 13 — The view, the API, the stream and the CLI for v0.4
 
-Status: in progress (13a merged, 13b running)
-Record: 13a c5e4538, merge 52873b2.
+Status: merged (w4, c5e4538 + 2ce29c4)
+Record: 13a c5e4538, merge 52873b2; 13b 2ce29c4, merge ffd308b. Calls for the gate in the wave log.
 Wave: 4
 Depends on: chunks 3, 4, 5–12, G3
 Architecture capture: W4-a: the player view's v0.4 fields as §12–§12.3

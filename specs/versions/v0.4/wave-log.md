@@ -614,3 +614,21 @@ skills; 15b `scenario-writing`), 14 whole (no split rule).
   four GM sections, the sixth alert form and the new wording. Until 15b
   merges, `.claude/agents/game-master.md` says "scenario files only"
   while the skill has it write `hardware/`. 1 agents, 82 tool calls, 7.6M tokens in / 50k out, max context 143k, $3.18 at API prices.
+
+- **13b** merged (2ce29c4, merge ffd308b): suppliers and tickets in both
+  views and the CLI, the scenarios listing's `sites` and `player_at`,
+  `hardware_rev` in every frame (via `Session.HardwareRev()`), part
+  entries labelled (D376), `install_part` of a line with `by` refused in
+  the session on every site (D374), the known-incident fix (D375), the
+  13 notice kinds' fields guarded by a schema test; `rebuild_array`'s
+  action message carries `up_at` (13a's leftover). Calls for the gate:
+  optional keys (`suppliers`, `tickets` present with hardware, absent
+  without; `player_at` present and possibly null with hardware;
+  `hardware_rev` omitted without hardware); `Ticket.about` null when
+  none; `business_hours` left out for an "always" clock; the CLI's
+  supplier and ticket lines; the sim still drops a `by` with a
+  hands-free model (the session refuses it first); `sim.Supplier.Model`.
+  Left: no CLI command shows the scenarios listing (HTTP only); the CLI's
+  actions text prints option ids, not `open_ticket`'s supplier and
+  expected-by; `decodeTickets` accepts an old vendor `known_incident`. 1 agents, 112 tool calls, 14.5M tokens in / 52k out, max context 196k, $4.86 at API prices.
+  Chunk 13 whole: 2 agents, 237 tool calls, 37.5M tokens in / 147k out, max context 285k, $12.73 at API prices.
