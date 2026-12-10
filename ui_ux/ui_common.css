@@ -44,6 +44,19 @@
    - Estimate ≈, always followed by the word "estimate" (a
      figure the server marks as estimated); an open offer ◇ on its tab
      badge, with the count and, in the accessible name, "open".
+   - v0.4 new: hardware states. ● working, array ok, power on;
+     △ degraded, on battery; ○ rebuilding; ◆ failed, lost, power off;
+     ? not known (the dashed .chip-unknown: never filled in as working);
+     ◉ you are here (on the map's site frame) and attended (the Site
+     tab's head). A hardware chip always carries its word ("△ DEGRADED",
+     "○ REBUILDING", "? NOT KNOWN"), so its △ and ○ never meet a
+     notice's or an alert's without words.
+   - v0.4 new: on --color-site-fill (a site's frame on the map): ink-1
+     15.8:1, ink-2 8.5:1, info 7.8:1, warn 10.2:1, crit 6.6:1, the frame's
+     --color-edge 3.9:1. On --color-info-tint (the repair and order
+     forms): ink-1 13.8:1, ink-2 7.4:1, crit 5.8:1, --color-edge 3.4:1;
+     ink-3 (4.7:1) is not used there. The dashed outline of a not-known
+     chip is --color-edge (3.4:1 or more on every surface it sits on).
    ========================================================================== */
 
 
@@ -60,6 +73,9 @@
   --color-grid: #17202A;        /* map canvas grid dots, chart gridlines */
   --color-rule: #2A3644;        /* hairline separators: decorative only */
   --color-edge: #64748A;        /* control and input boundaries (>= 3:1) */
+  /* v0.4 new */
+  --color-site-fill: #0E131A;   /* a site's frame on the map: between canvas
+                                   and panel, hides the grid inside it */
 
   /* ---- 1.2 Ink -------------------------------------------------------- */
   --color-ink-1: #E6EDF3;       /* values, names, primary text */
@@ -131,9 +147,17 @@
   --stroke-chart: 1.5px;  /* chart series */
   --stroke-select: 2px;   /* selection marks */
   --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--color-edge);
+  /* v0.4 new */
+  --stroke-unknown: 1px;  /* the dashed outline of a not-known chip */
+  --dash-unknown: 3 2;    /* the same dash on the map (5.4), drawing units */
+  --stroke-accent: 3px;   /* an inline form's info left edge (4.29, 4.33),
+                             as .inline-confirm's */
+  --dash-cloud: 1 5;      /* the cloud frame's dots, with round caps at
+                             --stroke-line; a segment's dash is 6 3 */
 
   /* ---- 1.8 Layers (z-index) ------------------------------------------ */
   --z-map: 0;
+  --z-map-overlay: 5;   /* v0.4 new: the location chip over the map */
   --z-rail: 10;
   --z-banner: 20;
   --z-drawer: 30;       /* below the top bar and the alert strip */
@@ -198,6 +222,21 @@
                                      stretch clears the trunk (5.3); it
                                      follows --map-col-gap in every range
                                      and display mode */
+  /* v0.4 new -- from here to "end v0.4 new": sites on the map (5.4) and
+     the Site tab's forms (4.25, 4.33). */
+  --map-site-pad: var(--space-4);   /* a site frame's inner padding */
+  --map-chip-h: calc(var(--text-xs) * var(--leading-tight) + 2 * var(--space-1));
+                                    /* a gear or power chip in a frame's head */
+  --map-site-head-h: calc(var(--space-2) + var(--text-md) * var(--leading-tight) + var(--space-1) + var(--map-chip-h) + var(--space-2));
+                                    /* the frame's head band: the kind and
+                                       name line, then the local time and
+                                       chips line */
+  --map-site-gap: var(--space-6);   /* between two frames */
+  --map-overlay-inset: var(--space-3); /* the location chip from the map
+                                          region's top and left edges */
+  --count-input-w: 8ch;             /* the order form's count field, with
+                                       its stepper */
+  /* end v0.4 new */
   --speed-reason-w: 28ch;     /* the top bar's reason line, then truncated */
   --topbar-title-min: 6ch;    /* the title button never folds below this */
 
@@ -292,6 +331,8 @@
   --color-ink-2: #C3CED9;                 /* 12.0:1 on panel */
   --color-ink-3: #C3CED9;                 /* no tertiary text at all */
   --color-flow-decor: #6E7F94;
+  --color-site-fill: #080C11;             /* v0.4 new: stays between the
+                                             darker canvas and panel */
 
   --text-xs: 14px;
   --text-sm: 15px;
@@ -307,6 +348,9 @@
   --stroke-chart: 2.5px;
   --stroke-select: 3px;
   --focus-ring-w: 3px;
+  --stroke-unknown: 2px;                  /* v0.4 new */
+  --dash-cloud: 1 9;                      /* v0.4 new: dots stay apart at
+                                             the 3px line */
 
   --topbar-h: 64px;
   --alert-row-h: 52px;
@@ -1164,6 +1208,239 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
    column heads slide under it, not over the kept labels. */
 .table-scroll thead tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--color-canvas); }
 
+/* v0.4 new -- from here to "end v0.4 new": the components of sites and
+   hardware (4.23 to 4.33). Game words on these components are the
+   lexicon's ("repair ticket", never "ticket"; "shop"). Every date, delay,
+   cost and status they show is the server's; none computes one.        */
+
+/* ---- 4.23 Not known chip -----------------------------------------------
+   States: default; static. "? NOT KNOWN": a part's status, an array's
+   state or a site's power state the player view gives as not known
+   (null). Used with .chip: ink-2 words inside a dashed --color-edge
+   outline (3.75:1 on panel, 3.4:1 on raised and on the info tint, so
+   the outline meets 1.4.11 on every surface it sits on), --stroke-unknown
+   wide (heavier in Projection). It never reads as working: no ok hue, no
+   "●". The same dashed outline marks a not-known chip on the map (5.4). */
+.chip-unknown {
+  color: var(--color-ink-2);
+  border-style: dashed;
+  border-width: var(--stroke-unknown);
+  border-color: var(--color-edge);
+}
+
+/* ---- 4.24 Site head ----------------------------------------------------
+   States: default; static. The Site tab's head, in a .panel: a .spread
+   line (the site's .kind-tag "OFFICE", "SHARED PREMISES" or "CLOUD" at
+   the left; at the right the power chip and, while the player is on the
+   site, the attended chip .chip-neutral "◉ ATTENDED"), then the site's
+   name (.section-title), then .site-head-time: the site's local time and
+   its business hours, in data type, ink-2. Hardware chips here are 4.4's
+   variants or .chip-unknown, always glyph and word.                    */
+.site-head { display: flex; flex-direction: column; gap: var(--space-1); }
+.site-head-time { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-2); }
+
+/* ---- 4.25 Location chip ------------------------------------------------
+   Where the player is, over the map region's top-left corner:
+   "You: elsewhere", "You: at The office", "You: travelling to The office
+   · arrives 11:22". [data-where="elsewhere|site|travelling"]; elsewhere
+   is in ink-2, the other two in ink-1 (no state hue: where the player is
+   is not a state). The map region is its containing block (positioned);
+   the chip sits --map-overlay-inset from its top and left edges, at
+   --z-map-overlay: over the map's drawing, under a drawer, the top bar
+   and every overlay. It does not scale with the map's drawing.
+   States: default (a span, when it names no site: elsewhere); as a
+   button (button.location-chip, when it names a site: opens that site
+   in the rail): default, hover (raised background, ink-2 edge),
+   focus-visible (the focus ring), active (track background). No disabled,
+   loading or error state: it shows what the stream last said, and is
+   not drawn before the first frame that says it. Its line never breaks;
+   a long site name is cut with an ellipsis, the full words kept in the
+   accessible name.                                                     */
+.location-chip {
+  position: absolute; top: var(--map-overlay-inset); left: var(--map-overlay-inset); z-index: var(--z-map-overlay);
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: var(--hit-min); max-width: calc(100% - 2 * var(--map-overlay-inset));
+  padding: 0 var(--space-2);
+  font: inherit; font-size: var(--text-sm); color: var(--color-ink-1);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: var(--color-panel);
+  border: var(--stroke-hair) solid var(--color-edge); border-radius: var(--radius-sm);
+}
+.location-chip[data-where="elsewhere"] { color: var(--color-ink-2); }
+button.location-chip { cursor: pointer; transition: background-color var(--ease-out-fast), border-color var(--ease-out-fast); }
+button.location-chip:hover { background: var(--color-raised); border-color: var(--color-ink-2); }
+button.location-chip:active { background: var(--color-track); }
+button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+
+/* ---- 4.26 Part row (the asset inventory) -------------------------------
+   A part installed at a site or in a box: .part-row-head (a .spread:
+   .part-row-name, ink-1, then .part-row-model in data type, ink-2; the
+   status chip at the right: .chip-ok "● WORKING", .chip-crit "◆ FAILED",
+   .chip-unknown "? NOT KNOWN", and a .kind-tag "LANDLORD'S" on the
+   landlord's gear), then .part-row-actions (the listing's actions for
+   this part, .btn .btn-sm, wrapping; absent when the listing offers
+   none), then .part-more-toggle and, when open, .part-more-body (a
+   dl.facts.data: Installed, Expected retirement, and any disclosed data
+   such as the failure curve, 4.27). A repair form (4.29) opens under
+   the head, in place of the actions.
+   States of the row: default; static (its buttons carry their own
+   states: busy, refused with a .field-error under the actions).
+   .part-more-toggle (and .shop-more-toggle, 4.32): a text-like button,
+   "More info" / "Less info", [aria-expanded] and [aria-controls] on
+   its body. States: default (info words), hover (ink-1 words, raised
+   background), focus-visible (the focus ring), active (track
+   background), expanded ([aria-expanded="true"]: its words change; no
+   other mark). --hit-min high. Opens and closes at once (motion.md). */
+.part-row { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-4); border-bottom: var(--stroke-hair) solid var(--color-rule); }
+.part-row-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); }
+.part-row-name { font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--color-ink-1); }
+.part-row-model { font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-2); }
+.part-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.part-more-toggle, .shop-more-toggle {
+  display: inline-flex; align-items: center; align-self: flex-start;
+  min-height: var(--hit-min); padding: 0 var(--space-1);
+  font: inherit; font-size: var(--text-sm); color: var(--color-info);
+  background: transparent; border: 0; border-radius: var(--radius-sm);
+  cursor: pointer; white-space: nowrap;
+  transition: background-color var(--ease-out-fast);
+}
+.part-more-toggle:hover, .shop-more-toggle:hover { color: var(--color-ink-1); background: var(--color-raised); }
+.part-more-toggle:active, .shop-more-toggle:active { background: var(--color-track); }
+.part-more-toggle:focus-visible, .shop-more-toggle:focus-visible { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+.part-more-body { padding: var(--space-1) 0 var(--space-2); }
+
+/* ---- 4.27 Failure curve ------------------------------------------------
+   States: default; static. A part's disclosed failure curve: a small
+   table, with .data-table, of age bands (th scope="row") and their rate
+   (td.num), in the server's words and units. Its own width, not the
+   column's; a caption names it. Shown only when the player view
+   discloses it.                                                        */
+.failure-curve { width: auto; }
+
+/* ---- 4.28 Array summary ------------------------------------------------
+   States: default; rebuilding (the .progress row shown, with
+   .array-summary-end "ends 18:20" from the server); static. A .spread
+   line (the level and disk count, in data type, ink-1; the state chip:
+   .chip-ok "● OK", .chip-warn "△ DEGRADED", .chip-info "○ REBUILDING",
+   .chip-crit "◆ LOST", .chip-unknown "? NOT KNOWN"), then, while
+   rebuilding, the .progress bar (4.8: it moves only with game time) and
+   its end.                                                             */
+.array-summary { display: flex; flex-direction: column; gap: var(--space-1); }
+.array-summary-end { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-2); }
+
+/* ---- 4.29 Repair form --------------------------------------------------
+   The inline form under a part row (a swap, or installing a part): the
+   info tint and an info left edge, as .inline-confirm-neutral. In order:
+   the replacement (.field with a .select, when the listing offers a
+   choice), .doer-list, .repair-summary (one sentence restating the
+   choice, in the server's figures), then a .cluster: the confirm
+   .btn-primary and "Cancel" .btn. Text on the tint is ink-1 (13.8:1) or
+   ink-2 (7.4:1); never ink-3 (.field-hint is not used inside it).
+   States: default; sending ([aria-busy="true"] on the form: its
+   controls aria-disabled, the confirm's own [aria-busy]); refused (a
+   .field-error under the buttons, the form kept as it was); error on a
+   field ([aria-invalid] on it, 4.9).
+   .doer-list: a fieldset of radios, its legend a .field-label, the
+   options stacked in the listing's order, the default checked.
+   .doer-option: a label holding the native radio and three parts,
+   .doer-who, .doer-when (the server's delay), .doer-cost (right, data
+   type). The whole label is the hit area, at least --hit-std high.
+   States: default (rule outline), hover (ink-2 outline), focus-visible
+   (the focus ring around the option, drawn from its radio's focus),
+   checked (the radio's dot, an ink-1 outline, panel background and
+   medium weight on the who), disabled (while sending: disabled ink,
+   not-allowed cursor).                                                 */
+.repair-form {
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-info-tint);
+  border-left: var(--stroke-accent) solid var(--color-info);
+}
+
+.doer-list { display: flex; flex-direction: column; gap: var(--space-1); }
+.doer-list > legend { margin-bottom: var(--space-1); font-size: var(--text-sm); color: var(--color-ink-2); }
+.doer-option {
+  display: grid; grid-template-columns: var(--space-4) minmax(0, 1fr) max-content max-content;
+  align-items: center; gap: var(--space-1) var(--space-3);
+  min-height: var(--hit-std); padding: var(--space-1) var(--space-2);
+  font-size: var(--text-md); color: var(--color-ink-1);
+  border: var(--stroke-hair) solid var(--color-rule); border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: border-color var(--ease-out-fast);
+}
+.doer-option input { accent-color: var(--color-ink-1); margin: 0; width: var(--space-4); height: var(--space-4); }
+.doer-option:hover { border-color: var(--color-ink-2); }
+.doer-option:has(input:focus-visible) { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+.doer-option input:focus-visible { outline: none; }   /* the option draws the ring */
+.doer-option:has(input:checked) { background: var(--color-panel); border-color: var(--color-ink-1); }
+.doer-option:has(input:checked) .doer-who { font-weight: var(--weight-medium); }
+.doer-option:has(input:disabled) { color: var(--color-ink-disabled); border-color: var(--color-rule); cursor: not-allowed; }
+.doer-when { font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-2); }
+.doer-cost { font-family: var(--font-data); font-variant-numeric: tabular-nums; text-align: right; }
+.doer-option:has(input:disabled) .doer-when { color: var(--color-ink-disabled); }
+.repair-form[aria-busy="true"] .doer-option { cursor: progress; }
+.repair-summary { max-width: var(--prose-w); font-size: var(--text-md); color: var(--color-ink-1); }
+
+/* ---- 4.30 Stock row, 4.31 Repair ticket --------------------------------
+   States: default; static. A spare on the shelf (its name, model, count)
+   or an order in transit (its model, count and its arrival from the
+   server, in .countdown type: replaced at each clock update, no tween).
+   A .spread: the words at the left, the figures (data type, ink-2) at
+   the right; wraps when narrow.
+   4.31 Repair ticket (same shape): a repair ticket the player opened, a
+   .kind-tag "REPAIR TICKET", the supplier, the part, and its expected
+   time from the server. States: default; static.                     */
+.stock-row, .repair-ticket {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm); color: var(--color-ink-1);
+  border-bottom: var(--stroke-hair) solid var(--color-rule);
+}
+.stock-row-figures, .repair-ticket-due { font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--color-ink-2); white-space: nowrap; }
+
+/* ---- 4.32 Shop item ----------------------------------------------------
+   A model the shop lists. .shop-item: the model's name (ink-1) and
+   .kind-tag, then .shop-item-figures (price, lead time and its kind's
+   figures, a dl.facts.data or a data-type line, ink-2), then its "Order"
+   .btn .btn-sm, or the order form (4.33) in its place.
+   States: default (orderable); ordering (the order form open);
+   not available now ([data-mark="more"], inside .shop-more-list: the
+   name in ink-2 and .shop-reason, the server's reason in words, ink-2;
+   no order control; never colour alone, the reason says it).
+   .shop-more-toggle "More: n not available now" (states as
+   .part-more-toggle, 4.26) opens .shop-more-list, the not-available
+   items, closed by default.                                            */
+.shop-item { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-4); border-bottom: var(--stroke-hair) solid var(--color-rule); }
+.shop-item-figures { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-2); }
+.shop-item[data-mark="more"] { color: var(--color-ink-2); }
+.shop-reason { font-size: var(--text-sm); color: var(--color-ink-2); }
+.shop-more-list { display: flex; flex-direction: column; border-top: var(--stroke-hair) solid var(--color-rule); }
+.shop-item > .btn { align-self: flex-start; }
+
+/* ---- 4.33 Order form ---------------------------------------------------
+   The inline form that replaces a shop item's Order button, on the info
+   tint as .repair-form: a .field with the count (.input, type number,
+   1 to 10, --count-input-w wide), .order-line "2 × $110.00 each" (the
+   count and the server's unit price; the UI multiplies nothing), the
+   lead time in an .order-line, then a .cluster: "Order" .btn-primary
+   and "Cancel" .btn.
+   States: default; error (a count out of 1 to 10: [aria-invalid] on the
+   input and its .field-error, 4.9; Order aria-disabled); sending
+   ([aria-busy="true"] on the form and on Order); refused (a .field-error
+   under the buttons). Focus-visible and disabled: those of 4.1 and 4.9. */
+.order-form {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-info-tint);
+  border-left: var(--stroke-accent) solid var(--color-info);
+}
+
+.order-form .input { width: var(--count-input-w); }
+.order-line { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-1); }
+.order-form > .field-error, .order-form > .cluster { flex-basis: 100%; }
+
+/* end v0.4 new */
+
 
 /* --------------------------------------------------------------------------
    5. Map (SVG)
@@ -1246,6 +1523,64 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
    server's, so the tag clears the trunk. With one segment the line is
    v0.2's straight line and the gap --map-col-gap. */
 .map-line[data-fan="true"] { stroke-linejoin: miter; }
+
+/* v0.4 new -- from here to "end v0.4 new": sites on the map (5.4).    */
+
+/* ---- 5.4 Map site (a site's frame) -------------------------------------
+   Each site box is drawn inside its site's frame; cloud boxes inside one
+   "Cloud" frame; a game without sites draws no frame. Frames sit
+   --map-site-gap apart and hold their boxes --map-site-pad inside.
+   .map-site-hit is the frame's group, focusable (role="button", in the
+   map's roving tabindex): it holds rect.map-site (the frame, which takes
+   no pointer), rect.map-site-head (the head band, --map-site-head-h
+   high: the hit area), the head's texts and chips, the here mark, and
+   the .map-focus and .map-select marks drawn around the whole frame
+   (--map-focus-offset and --map-select-offset outside it). The boxes
+   are drawn after it, each its own target.
+   Head, in the drawing's units, --map-site-pad from the frame's left:
+   first line .map-site-kind (the site's kind, in the kind-tag colour),
+   .map-site-name, and .map-site-here "◉ YOU ARE HERE" while the player
+   is on the site; second line .map-site-sub (the local time), then the
+   chips, each --map-chip-h high: .map-gear per switch, line and UPS,
+   and .map-power.
+   States of the frame: default (solid --color-edge stroke, 3.9:1 on its
+   fill and 4.0:1 on the canvas, and the faint --color-site-fill, which
+   hides the canvas grid inside the frame), cloud
+   (.map-site[data-kind="cloud"]: the same stroke, dotted by
+   --dash-cloud at --stroke-line with round caps: neither a site's solid
+   frame nor a segment's dashed outline), hover (frame stroke ink-2),
+   focus-visible (rect.map-focus, as 5.1), selected
+   ([data-selected="true"] on .map-site-hit: select-colour corner
+   brackets, as 5.1). No alert, busy or stale state of its own: a site's
+   hardware states are its chips'. No attention pulse, ever.
+   .map-gear [data-status="working|failed|unknown"] and .map-power
+   [data-power="on|battery|off|unknown"]: a g with a rect and a text
+   (glyph and word, as an HTML chip: "◆ SWITCH FAILED", "△ ON
+   BATTERY"). Coloured only when it says something is wrong: a failed
+   gear chip and power off in the crit hue, on battery in the warn hue;
+   working and power on in ink-2; not known in ink-2 inside a dashed
+   --color-edge outline (--dash-unknown, --stroke-unknown), as
+   .chip-unknown. Static.                                                */
+.map-site { fill: var(--color-site-fill); stroke: var(--color-edge); stroke-width: var(--stroke-hair); pointer-events: none; }
+.map-site[data-kind="cloud"] { stroke-width: var(--stroke-line); stroke-dasharray: var(--dash-cloud); stroke-linecap: round; }
+.map-site-head { fill: transparent; pointer-events: all; }
+.map-site-hit { cursor: pointer; }
+.map-site-hit:hover .map-site { stroke: var(--color-ink-2); }
+.map-site-hit[data-selected="true"] .map-select { stroke: var(--color-select); stroke-width: var(--stroke-select); fill: none; }
+.map-site-hit:focus { outline: none; }
+.map-site-hit:focus-visible .map-focus { stroke: var(--color-focus); stroke-width: var(--focus-ring-w); fill: none; }
+.map-site-kind { fill: var(--color-info); font-family: var(--font-data); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-caps); }
+.map-site-name { fill: var(--color-ink-1); font-family: var(--font-ui); font-size: var(--text-md); font-weight: var(--weight-bold); }
+.map-site-sub { fill: var(--color-ink-2); font-family: var(--font-data); font-size: var(--text-xs); }
+.map-site-here { fill: var(--color-ink-1); font-family: var(--font-data); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-caps); }
+.map-gear, .map-power { color: var(--color-ink-2); }
+.map-gear > rect, .map-power > rect { fill: var(--color-site-fill); stroke: currentColor; stroke-width: var(--stroke-hair); }
+.map-gear > text, .map-power > text { fill: currentColor; font-family: var(--font-data); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-caps); }
+.map-gear[data-status="failed"], .map-power[data-power="off"] { color: var(--color-crit); }
+.map-power[data-power="battery"] { color: var(--color-warn); }
+.map-gear[data-status="unknown"] > rect, .map-power[data-power="unknown"] > rect { stroke: var(--color-edge); stroke-width: var(--stroke-unknown); stroke-dasharray: var(--dash-unknown); }
+
+/* end v0.4 new */
 
 
 /* --------------------------------------------------------------------------

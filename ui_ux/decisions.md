@@ -707,3 +707,10 @@ autonomous work), for the owner's end review with v0.4's specimens.
   reads "Site: …", since "on site" is the player's location.
   Delegated call. Now in:
   [screens/box-details/handoff.md](screens/box-details/handoff.md#components-and-content).
+
+- **D165 (2026-12-10): the v0.4 design system:** the cloud frame is
+  dotted (a site's is solid, a segment's dashed); "Power on" is quiet
+  ink-2 text on the map and the "● POWER ON" chip in the Site tab's
+  Power part; hardware disclosures and forms open at once, unanimated;
+  the doer option's focus ring wraps the whole option. Delegated call.
+  Now in: [ui_common.css](ui_common.css), [motion.md](motion.md).
