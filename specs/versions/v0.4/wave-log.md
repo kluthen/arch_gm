@@ -119,3 +119,14 @@ W34).
   met at its planned end; when the period is "announced"; added-objective
   words for a push; an offer may add a push objective. Fragile test:
   `TestPushObjectiveRestores` assumes the push section is last. 1 agents, 144 tool calls, 22.0M tokens in / 90k out, max context 248k, $7.37 at API prices.
+
+- **2** merged (c44c2c4, merge 754954f; one conflict in the shared
+  `fixtures_test.go`, both sides kept): the `hardware` block, its
+  stage-2 and stage-3 rules (18 invalid fixtures), models resolved in
+  stage 3 and written inline in canonical JSON, `--hardware` on
+  `serve`, `validate`, `author new`; every existing hash unchanged.
+  A missing `hardware/` reads as no catalogue (`scenario.ReadCatalogue`).
+  Risks: `tools/playtest/launch.go` and `archgm bench` load with no
+  catalogue (chunks 23–24 need it); generated schemas grew by ~1,300
+  (scenario) and ~1,500 (`types.gen.ts`) lines, each model repeating
+  every part kind's fields (bundle from wave 5). 1 agents, 109 tool calls, 18.7M tokens in / 100k out, max context 252k, $6.92 at API prices.
