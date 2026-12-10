@@ -93,20 +93,28 @@ the sentence also says the array stays degraded until a rebuild,
 because a swap that "fixed" nothing visible is the most likely surprise
 of the version.
 
-Going on site and opening a repair ticket are one press, as restart is:
-what each costs or promises is under the button, and neither needs a
-choice the player could get wrong.
+Going on site is one press, as restart is: what it costs is under the
+button, and it needs no choice the player could get wrong. Opening a
+repair ticket is not sent from here: the button, with the supplier and
+its expected time under it, opens the Suppliers drawer's form on that
+part, so a repair ticket is sent in the one place where it is then
+followed, with its outcome.
 
 ## Repair Tickets Apart
 
 A repair ticket (the company asking the ISP, the landlord or a vendor
 to fix something) and a support ticket (a customer complaining) are
 different things in the trade, and a learner who mixes them up mixes up
-which side of the business is waiting. So repair tickets live only in
-this tab, each tagged "REPAIR TICKET" and naming its supplier, its part
-and when it is expected, and the word "ticket" never appears alone.
-The expected time shows as an instant and plain clock time; the tab
-never counts business hours itself, which is the server's arithmetic.
+which side of the business is waiting. So repair tickets never sit
+with anything customers raise: this tab lists the open ones on its
+site's parts, each tagged "REPAIR TICKET" and naming its part, its
+supplier by name and when it is expected, and the word "ticket" never
+appears alone. Their whole record, closed ones included, is the
+Suppliers drawer's, which each row opens at that repair ticket: the
+tab answers "what is being fixed here", the drawer "what have I asked
+of whom". The expected time shows as an instant and plain clock time;
+the tab never counts business hours itself, which is the server's
+arithmetic.
 
 ## The Shop and Its "More" List
 

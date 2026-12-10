@@ -51,10 +51,16 @@
      tab's head). A hardware chip always carries its word ("△ DEGRADED",
      "○ REBUILDING", "? NOT KNOWN"), so its △ and ○ never meet a
      notice's or an alert's without words.
+   - v0.4 new: repair ticket statuses (.ticket-status, 4.38). ○ open
+     (info); ● fixed (ok hue); ● no fault found in neutral ink: closed,
+     nothing was broken, so ● here means "closed" and never the ok hue;
+     △ known incident (warn: the supplier's own network is down, the
+     repair ticket still open). Always with its word ("● NO FAULT
+     FOUND"), so the neutral ● never stands for working.
    - v0.4 new: on --color-site-fill (a site's frame on the map): ink-1
      15.8:1, ink-2 8.5:1, info 7.8:1, warn 10.2:1, crit 6.6:1, the frame's
-     --color-edge 3.9:1. On --color-info-tint (the repair and order
-     forms): ink-1 13.8:1, ink-2 7.4:1, crit 5.8:1, --color-edge 3.4:1;
+     --color-edge 3.9:1. On --color-info-tint (the repair, order and
+     repair ticket forms): ink-1 13.8:1, ink-2 7.4:1, crit 5.8:1, --color-edge 3.4:1;
      ink-3 (4.7:1) is not used there. The dashed outline of a not-known
      chip is --color-edge (3.4:1 or more on every surface it sits on).
    ========================================================================== */
@@ -150,7 +156,8 @@
   /* v0.4 new */
   --stroke-unknown: 1px;  /* the dashed outline of a not-known chip (4.23);
                              the map draws nothing for not known (5.4) */
-  --stroke-accent: 3px;   /* an inline form's info left edge (4.29, 4.33),
+  --stroke-accent: 3px;   /* an inline form's info left edge (4.29, 4.33,
+                             4.40),
                              as .inline-confirm's */
   --dash-cloud: 1 5;      /* the cloud frame's dots, with round caps at
                              --stroke-line; a segment's dash is 6 3 */
@@ -1209,7 +1216,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .table-scroll thead tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--color-canvas); }
 
 /* v0.4 new -- from here to "end v0.4 new": the components of sites and
-   hardware (4.23 to 4.36). Game words on these components are the
+   hardware (4.23 to 4.40). Game words on these components are the
    lexicon's ("repair ticket", never "ticket"; "shop"). Every date, delay,
    cost and status they show is the server's; none computes one.        */
 
@@ -1425,21 +1432,46 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .repair-summary { max-width: var(--prose-w); font-size: var(--text-md); color: var(--color-ink-1); }
 
 /* ---- 4.30 Stock row, 4.31 Repair ticket --------------------------------
-   States: default; static. A spare on the shelf (its name, model, count)
-   or an order in transit (its model, count and its arrival from the
-   server, in .countdown type: replaced at each clock update, no tween).
-   A .spread: the words at the left, the figures (data type, ink-2) at
-   the right; wraps when narrow: the figures go under the words, and a
-   wait's line breaks before its .wait-left (4.36), never inside it.
-   4.31 Repair ticket (same shape): a repair ticket the player opened, a
-   .kind-tag "REPAIR TICKET", the supplier, the part, and its expected
-   time from the server. States: default; static.                     */
-.stock-row, .repair-ticket {
+   4.30 Stock row. States: default; static. A spare on the shelf (its
+   name, model, count) or an order in transit (its model, count and its
+   arrival from the server, in .countdown type: replaced at each clock
+   update, no tween). A .spread: the words at the left, the figures
+   (data type, ink-2) at the right; wraps when narrow: the figures go
+   under the words, and a wait's line breaks before its .wait-left
+   (4.36), never inside it.
+   4.31 Repair ticket. States of the row: default; static (not
+   interactive; its "Open in Suppliers" .btn carries the button's own
+   states). A column, in order: .repair-ticket-head, a wrapping row
+   (.kind-tag "REPAIR TICKET", then .repair-ticket-title, the part and
+   " · " its site or box or supplier in a span.ink-2, then the
+   .chip.ticket-status, 4.38, at the row's end, wrapping under the
+   title when the line is too narrow); .repair-ticket-due, the wait
+   (data type, ink-2; open repair tickets only; breaks before its
+   .wait-left); in the Suppliers drawer the .ticket-thread (4.39); in
+   the Site tab the "Open in Suppliers" .btn .btn-quiet .btn-sm, at the
+   row's start.
+   .repair-ticket-title: text-md, medium, ink-1. States: default;
+   focused (tabindex="-1": a focus target only, never a tab stop; the
+   openers that point at a repair ticket move focus here):
+   :focus-visible draws the focus ring, offset, as every focus target;
+   not hoverable, not clickable.                                       */
+.stock-row {
   display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-3);
   padding: var(--space-2) var(--space-4);
   font-size: var(--text-sm); color: var(--color-ink-1);
   border-bottom: var(--stroke-hair) solid var(--color-rule);
 }
+.repair-ticket {
+  display: flex; flex-direction: column; gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm); color: var(--color-ink-1);
+  border-bottom: var(--stroke-hair) solid var(--color-rule);
+}
+.repair-ticket-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); }
+.repair-ticket-head > .kind-tag { flex-shrink: 0; }
+.repair-ticket-title { flex: 1 1 auto; min-width: 0; font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--color-ink-1); border-radius: var(--radius-sm); }
+.repair-ticket-title:focus-visible { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+.repair-ticket > .btn { align-self: flex-start; }
 .stock-row-figures, .repair-ticket-due { min-width: 0; font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--color-ink-2); }
 
 /* ---- 4.32 Shop item ----------------------------------------------------
@@ -1514,6 +1546,89 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    line: a narrow line (a stock row, a repair ticket at compact) breaks
    before it, never inside it. It goes once the instant is past.       */
 .wait-left { white-space: nowrap; }
+
+/* ---- 4.37 Supplier card ------------------------------------------------
+   States: default; former ([data-gone="true"]: a supplier the view no
+   longer lists whose repair tickets it keeps; its name, the supplier id
+   as sent, in ink-2; no kind tag, no covers line, no "New repair
+   ticket"); static: a section, not interactive (its buttons carry their
+   own states). One per supplier in the Suppliers drawer
+   (screens/suppliers, Supplier Card), in the drawer body's .stack-lg:
+   a header.stack (.kind-tag, h3.section-title, the covers line in
+   p.ink-2, dl.facts), the "New repair ticket" .btn .btn-sm, the
+   .ticket-form when open, the open and closed lists (h4.caps.ink-3 and
+   ul.stack of .repair-ticket), Show all, or the card's .empty-state.
+   A hair rule (decorative: --color-rule) and --space-4 above every
+   card but the first separate them; the card has no frame or inset of
+   its own, so its rows take the drawer body's.                        */
+.supplier-card { display: flex; flex-direction: column; gap: var(--space-3); }
+.supplier-card + .supplier-card { padding-top: var(--space-4); border-top: var(--stroke-hair) solid var(--color-rule); }
+.supplier-card > .btn { align-self: flex-start; }
+.supplier-card .repair-ticket { padding-left: 0; padding-right: 0; }
+.supplier-card .repair-ticket:last-child { border-bottom: 0; }
+.supplier-card[data-gone="true"] .section-title { color: var(--color-ink-2); }
+
+/* ---- 4.38 Repair ticket status -----------------------------------------
+   States: one per status; static, not interactive. A modifier on .chip
+   (4.4), on one line, never shrunk, in the existing chip hues; the
+   glyph aria-hidden, the word carries the state:
+   open            .chip-info     "○ OPEN"
+   resolved        .chip-ok       "● FIXED"
+   no_fault_found  .chip-neutral  "● NO FAULT FOUND" (never crit: nothing
+                                  was broken)
+   known_incident  .chip-warn     "△ KNOWN INCIDENT" (still open)
+   any other       .chip-neutral  the status as sent, in capitals,
+                                  underscores as spaces, no glyph.      */
+.ticket-status { white-space: nowrap; flex-shrink: 0; }
+
+/* ---- 4.39 Repair ticket thread -----------------------------------------
+   States: default; static, not interactive. ol.ticket-thread: a repair
+   ticket's dated events in time order (Opened, Expected by, Known
+   incident, Closed; later versions add more of the same shape), each an
+   li holding a time (its datetime the instant; data type, tabular,
+   ink-2) and its words, text-sm, ink-1, behind a light left rule
+   (decorative: --color-rule; the order and the words carry the meaning).
+   Variants by li[data-event]: an Expected by still ahead of the clock
+   ([data-future="true"], display only, from the server's instant) in
+   ink-2, never ink-3 (it holds a value); the closing event
+   ([data-event="closed"]) in ink-1, medium weight: the outcome. An
+   event without an instant (the known incident) has no time.         */
+.ticket-thread {
+  display: flex; flex-direction: column; gap: var(--space-1);
+  margin: 0; padding: 0 0 0 var(--space-3); list-style: none;
+  font-size: var(--text-sm); color: var(--color-ink-1);
+  border-left: var(--stroke-hair) solid var(--color-rule);
+}
+.ticket-thread time { font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--color-ink-2); }
+.ticket-thread li[data-future="true"] { color: var(--color-ink-2); }
+.ticket-thread li[data-event="closed"] { color: var(--color-ink-1); font-weight: var(--weight-medium); }
+
+/* ---- 4.40 Repair ticket form -------------------------------------------
+   The Suppliers drawer's New Repair Ticket form, inline in a supplier
+   card under its "New repair ticket" button (which stays,
+   [aria-expanded="true"]): the info tint and info left edge of
+   .repair-form (4.29). In order: the Part .field (a .select at full
+   width), the What is wrong .field when offered (its .field-hint),
+   dl.facts.data (Expected by, Cost), .repair-summary (4.29), a
+   .cluster (Send .btn-primary, Cancel .btn), then the live container
+   for the answer. On the tint, labels and hints are ink-2, never ink-3.
+   States: default; sending ([aria-busy="true"] on the form: its
+   controls aria-disabled, Send's own [aria-busy], progress cursor);
+   refused (a .field-error under the buttons, the form kept as it was);
+   waiting for the connection (reconnecting or unreachable: Send and its
+   controls aria-disabled; Send pressed puts "Waiting for the connection
+   to come back." in the live container as p.text-sm.ink-2, not a
+   .field-error: nothing was refused). No client-side field error.
+   Focus-visible and disabled: those of 4.1 and 4.9.                   */
+.ticket-form {
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-info-tint);
+  border-left: var(--stroke-accent) solid var(--color-info);
+}
+.ticket-form .select { width: 100%; max-width: 100%; }
+.ticket-form .field-hint, .ticket-form .facts dt { color: var(--color-ink-2); }
+.ticket-form[aria-busy="true"] { cursor: progress; }
 
 /* end v0.4 new */
 

@@ -73,7 +73,13 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
    │  └─ h4.group-head "Orders in transit" + ul: .stock-row ×order | .empty-state
    ├─ site-tickets                  (.panel .stack)
    │  ├─ .panel-head h3 "Repair tickets"
-   │  └─ ul: .repair-ticket ×ticket | .empty-state
+   │  ├─ ul: .repair-ticket ×open ticket | .empty-state
+   │  │  ├─ .repair-ticket-head     (.kind-tag "REPAIR TICKET", .repair-ticket-title: part + span.ink-2
+   │  │  │                           supplier, span.chip.ticket-status)
+   │  │  ├─ p.repair-ticket-due     (the wait)
+   │  │  └─ .btn .btn-quiet .btn-sm "Open in Suppliers" (opens the Suppliers drawer at this ticket)
+   │  └─ tickets-open-all           (.btn .btn-quiet .btn-sm "Open in Suppliers": the drawer's top;
+   │                                 only when the view gives a supplier)
    ├─ action-locked                 (.panel holding p .ink-2; only when more_locked)
    └─ site-shop                     (.panel .stack-lg; see Shop)
       ├─ .panel-head h3 "Buy parts for The office"
@@ -100,8 +106,10 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
 ## Components and Content
 
 - **Data sources.** The site, the player's location, the asset
-  inventory (parts, arrays, power, spares, orders, repair tickets) and
-  the shop from the player view (`GET /v1/games/{id}` and the stream);
+  inventory (parts, arrays, power, spares, orders), the repair tickets
+  from the view's `tickets` (those whose part stands on this site) with
+  their supplier's label from the view's `suppliers`, and the shop from
+  the player view (`GET /v1/games/{id}` and the stream);
   the actions from the listing (`GET /v1/games/{id}/actions`), its
   entries whose `target_kind` is `site` and whose `target` is this
   site, whose `target_kind` is `part` and whose part stands on this
@@ -276,17 +284,44 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
 
 ### Repair Tickets
 
-- **Repair ticket row.** One `.repair-ticket` per open repair ticket in
-  the view, in its order: `.kind-tag` "REPAIR TICKET"; the supplier
-  from the view's field, "ISP", "Landlord" or "Vendor" (an unknown
-  value as sent); the part, its name and label ("Internet line line1 ·
-  Pro internet line"); "expected by Wed 2027-02-10 17:00 UTC · 2 d 6 h
-  18 min left" ([Components and Content](#components-and-content): Instants and waits). The time left is clock time,
-  never business hours.
+- **Repair ticket row.** One `.repair-ticket` per open repair ticket on
+  a part of this site: the view's `tickets` whose `part` stands on this
+  site (in a box here or on the site itself) and whose `closed` is
+  null, newest `opened` first, as the Suppliers drawer's open list
+  ([screens/suppliers](../suppliers/handoff.md#supplier-card): Open
+  repair tickets). Closed repair tickets are the drawer's alone. Its
+  `.repair-ticket-head`: `.kind-tag` "REPAIR TICKET"; the
+  `.repair-ticket-title`, the part by its [Part Row](#part-row) name
+  ("Internet line line1"), then `span.ink-2` " · Fibrelink", the
+  supplier's `label` from the view's `suppliers` (the supplier's id as
+  sent when `suppliers` no longer lists it), never a word the UI
+  derives from its kind; the status chip. Then `p.repair-ticket-due`
+  "expected by Wed 2027-02-10 17:00 UTC · 2 d 6 h 18 min left"
+  ([Components and Content](#components-and-content): Instants and
+  waits). The time left is clock time, never business hours. Here the
+  title is not a focus target.
+- **Status chip.** `span.chip.ticket-status` from the ticket's
+  `status`, as the drawer's ([screens/suppliers](../suppliers/handoff.md#repair-ticket):
+  Status): `open` `.chip-info` "○ OPEN", `known_incident` `.chip-warn`
+  "△ KNOWN INCIDENT", any other open status `.chip-neutral` as sent in
+  capitals. The glyph is `aria-hidden`; the word carries the state.
+- **Open in Suppliers.** Last in each row, `.btn .btn-quiet .btn-sm`
+  "Open in Suppliers", accessible name "Open in Suppliers: repair
+  ticket on Internet line line1": it opens the Suppliers drawer at
+  that repair ticket
+  ([screens/suppliers](../suppliers/handoff.md#opening-the-drawer):
+  From a repair ticket row).
+- **Open all in Suppliers.** `tickets-open-all`, after the list (or
+  the empty sentence), `.btn .btn-quiet .btn-sm` "Open in Suppliers",
+  accessible name "Open in Suppliers: every repair ticket": it opens
+  the Suppliers drawer at its top, as the top bar's Suppliers button
+  does ([screens/suppliers](../suppliers/handoff.md#opening-the-drawer):
+  Suppliers button). Present only when the view gives at least one
+  supplier.
 - **Never a bare ticket.** Every visible and accessible string says
   "repair ticket", never "ticket" alone.
-- **No repair ticket.** `.empty-state` "No repair ticket open. A
-  supplier's repair shows here, with when it is expected."
+- **No repair ticket.** `.empty-state` "No repair ticket open on this
+  site. A supplier's repair shows here, with when it is expected."
 
 ## Part Row
 
@@ -316,7 +351,8 @@ info toggle and its body, then the repair form when it is open.
   .chip-crit` "◆ FAILED"; null `.chip .chip-unknown` "? NOT KNOWN",
   never working, never blank. A failed row has no other emphasis: the
   chip says it.
-- **Repair ticket line.** When an open repair ticket names this part:
+- **Repair ticket line.** When an open repair ticket in the view's
+  `tickets` (its `closed` null) names this part:
   `.field-hint` "Repair ticket open · expected by Wed 2027-02-10 17:00
   UTC · 2 d 6 h 18 min left", the wait as its repair ticket row writes
   it.
@@ -359,16 +395,22 @@ info toggle and its body, then the repair form when it is open.
   while the form is open.
 - **Open repair ticket.** For an `open_ticket` entry: `.btn` "Open
   repair ticket", accessible name "Open repair ticket: Internet line
-  line1", and under it `.field-hint` (its `aria-describedby`): the
-  supplier and the expected time when the listing gives them
-  (proposed field), "The ISP repairs it in about 1 day.", otherwise
-  "The supplier repairs it on its own clock; a notice says when."
-  - **Send.** One press: `POST /v1/games/{id}/actions` `{kind:
-    "open_ticket", target: "line1", params: {}}`, no confirmation, the
-    button `aria-busy` until the answer; `site-status` then says
-    "Repair ticket opened for Internet line line1." The re-read view
-    adds its row to Repair Tickets and the re-read listing removes the
-    button.
+  line1", `aria-controls` `drawer-suppliers`, and under it
+  `.field-hint` (its `aria-describedby`): the supplier the entry names,
+  by its `label` from the view's `suppliers`, and the entry's
+  expected-by instant in the rail's wait form ([Components and
+  Content](#components-and-content): Instants and waits): "Fibrelink
+  repairs it · expected by Wed 2027-02-10 17:00 UTC · 2 d 6 h 18 min
+  left". The UI computes no expected-by instant of its own.
+  - **Opens the form.** Pressing it sends nothing: it opens the
+    Suppliers drawer with its New Repair Ticket form open on the
+    entry's supplier's card, this part chosen
+    ([screens/suppliers](../suppliers/handoff.md#opening-the-drawer):
+    From a part row). The repair ticket is sent from there, by the
+    form's Send ([screens/suppliers](../suppliers/handoff.md#new-repair-ticket):
+    Send), and its refusal shows there; once accepted, the re-read view
+    adds the row to [Repair Tickets](#repair-tickets) and the re-read
+    listing removes this button.
 - **Install a part.** A free place is a `.part-row` of its own, its
   name "Free place on The office" (or "Free power supply bay in App
   server"), no model, no chip, no More info; its action, for an
@@ -382,7 +424,7 @@ info toggle and its body, then the repair form when it is open.
   ([Components and Content](#components-and-content): Instants and
   waits), only when the
   view gives it (proposed field).
-- **Row refusal.** A refused swap, install or repair ticket shows its
+- **Row refusal.** A refused swap or install shows its
   words in a `.field-error` under the row's `.part-row-actions` (the
   refused button's `aria-describedby`), in a container with
   `aria-live="polite"`, worded per
@@ -548,8 +590,17 @@ each order control is the listing's `order_part` entry for this site.
   closed with them, to the words under the row's head.
 - **Go on site.** On acceptance focus moves to `where-line`, since the
   button leaves; on a refusal it stays on the button.
-- **Open repair ticket.** On acceptance focus moves to the row's name;
-  on a refusal it stays on the button.
+- **Open repair ticket.** Pressing it moves focus to the Suppliers
+  drawer's Part select, this part already chosen; when the drawer
+  closes, focus returns here, or, when the re-read listing removed the
+  button, as the drawer says
+  ([screens/suppliers](../suppliers/handoff.md#focus-and-keyboard):
+  Opened at the form; Drawer closes).
+- **Open in Suppliers.** A repair ticket row's moves focus to that
+  repair ticket's title in the drawer; the part's, to the drawer's
+  heading ([screens/suppliers](../suppliers/handoff.md#focus-and-keyboard):
+  Opened at a ticket; Opened plainly). When the drawer closes, focus
+  returns to the button that opened it.
 - **Order form.** "Order…" moves focus to the count; Cancel, Escape or
   an accepted order returns it to "Order…".
 - **Shop more.** The toggle keeps focus; the revealed items hold no
@@ -566,8 +617,9 @@ each order control is the listing's `order_part` entry for this site.
   `.doer-option` stacks who, when and cost on two lines (who on the
   first, when and cost on the second); a
   `.shop-item`'s price and lead time wrap under its label; a failure
-  curve row's age band may wrap, its rate stays on one line; a wait
-  breaks before its `span.wait-left`.
+  curve row's age band may wrap, its rate stays on one line; a repair
+  ticket's head wraps its status chip under the title; a wait breaks
+  before its `span.wait-left`.
 - **Standard.** As designed.
 - **Wide.** `--rail-w` widens; nothing reflows.
 - **Short.** Nothing changes; the panel scrolls, and an opened form is
@@ -595,7 +647,10 @@ each order control is the listing's `order_part` entry for this site.
   Failed Part's Try Again).
 - **Refused.** Words next to the control that caused it: Where You Are
   (Where refusal), [Part Row](#part-row) (Row refusal),
-  [Repair Form](#repair-form) (Refused), [Shop](#shop) (Order form).
+  [Repair Form](#repair-form) (Refused), [Shop](#shop) (Order form). A
+  refused repair ticket is the Suppliers drawer's
+  ([screens/suppliers](../suppliers/handoff.md#new-repair-ticket):
+  Refused); the tab shows none.
 - **Not known.** A part's status, an array's state or the power the
   view gives as null: "? NOT KNOWN" in `.chip-unknown`; never working,
   never a "no data" hatch. The rest of the row reads as usual.
@@ -607,14 +662,16 @@ each order control is the listing's `order_part` entry for this site.
 - **Held.** Nothing changes: holding concerns the speed.
 - **Watching.** Every action and form is absent (Go on site, Swap…,
   Open repair ticket, Install a part…, Order…); the rest is complete
-  and read-only. More info and the shop's More work.
+  and read-only. More info, the shop's More and the "Open in Suppliers"
+  buttons work (the drawer opens read-only).
 - **Ended.** As Watching; an open form closes without sending.
 - **Game left.** As Watching, until the game is joined again; an open
   form closes without sending.
 - **Reconnecting.** Every control that changes the game stays in place
   with `aria-disabled="true"`, described by "Reconnecting…": in Where
   You Are by `reconnect-hint`; elsewhere, a control with a hint of its
-  own (Open repair ticket) has that hint start with "Reconnecting…";
+  own (Open repair ticket, which would open a form that cannot send)
+  has that hint start with "Reconnecting…";
   a control with none (Swap…, Install a part…, Order…, a form's
   confirm) gets a `span.visually-hidden` "Reconnecting…" as its
   description, nothing shown. An open form keeps its choice. Local

@@ -783,3 +783,12 @@ autonomous work), for the owner's end review with v0.4's specimens.
   `.block-head`, `.wait-left`. Delegated call. Now in:
   [screens/site/handoff.md](screens/site/handoff.md#part-row),
   [ui_common.css](ui_common.css).
+
+- **D174 (2026-12-10): the Site tab lists its site's open repair
+  tickets only,** each with "Open in Suppliers"; the drawer keeps the
+  whole record. A neutral "●" now also means a repair ticket closed
+  with no fault found; labels and hints on the info tint use ink-2;
+  thread items carry `data-event` and `data-future`, a former
+  supplier's card `data-gone`. Delegated call. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#repair-tickets),
+  [ui_common.css](ui_common.css).
