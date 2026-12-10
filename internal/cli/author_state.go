@@ -100,7 +100,13 @@ func writeState(w io.Writer, z localTimes, d view.Document, sig signals) {
 	fmt.Fprintf(w, "tick %d, %s: %s (ends %s)\n", d.Tick, z.at(d.Time), d.Status, z.at(d.End))
 	fmt.Fprintf(w, "customers %d, MRR %s, cash %s, unbilled %s\n", d.Customers, d.MRR, d.Cash, d.Unbilled)
 	for _, s := range d.Segments {
-		fmt.Fprintf(w, "segment %s (UTC%s): %d customers at %s a month, MRR %s", s.ID, s.UTCOffset, s.Customers, s.PricePerMonth, s.MRR)
+		if s.Accounts != nil {
+			// a contract segment: its customers are its active accounts,
+			// priced by each account's contract value, on its line below
+			fmt.Fprintf(w, "segment %s (UTC%s): accounts under contract, %d active, MRR %s", s.ID, s.UTCOffset, s.Customers, s.MRR)
+		} else {
+			fmt.Fprintf(w, "segment %s (UTC%s): %d customers at %s a month, MRR %s", s.ID, s.UTCOffset, s.Customers, s.PricePerMonth, s.MRR)
+		}
 		if _, ok := sig[s.ID+".tickets"]; ok {
 			fmt.Fprintf(w, ", tickets %s", sig.figure(s.ID+".tickets"))
 		}

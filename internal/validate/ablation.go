@@ -105,6 +105,9 @@ type Run struct {
 	remembered   []float64
 	notWon       []float64
 	customers    []int64
+	// endCustomers are each segment's customers at End, which differ from
+	// the last minute's end's when a renewal resolved since.
+	endCustomers []int64
 	// Per minute: the cash, the customers' whole state's hash, the
 	// accounts' outcomes (with contract segments only), and each segment's
 	// tickets then the mentions (with delayed_signals only, segments+1 per
@@ -400,6 +403,10 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 		return fail(fmt.Errorf("the run stopped at tick %d without a result", g.Tick()))
 	}
 	r.Result, r.Events, r.End, r.Hash = res, g.Events(), g.Tick(), g.Hash()
+	r.endCustomers = make([]int64, n)
+	for k := range n {
+		r.endCustomers[k] = g.Value(rd.customers[k]).Int
+	}
 	r.Renewals = g.RenewalDraws()
 	r.PushWon = make([]int64, len(v.s.Events))
 	for i := range v.s.Events {
@@ -513,9 +520,9 @@ func (v *validator) ablations(idle *Run) ([]EventResult, scenario.Findings) {
 // ablate runs the scenario without event i, up to the idle run's end, and
 // compares it with the idle run at every minute's end up to the earlier of
 // their ends, on each segment's whole customer state
-// (rule_felt_on_whole_customer_state). Customers move only at a minute's
-// end, so the idle run's customers at a run's end are those of the last
-// minute's end before it.
+// (rule_felt_on_whole_customer_state), then compares both runs' customers
+// at the earlier end, at that same tick: an account lost at a renewal moves
+// the customers off a minute's end.
 func (v *validator) ablate(idle *Run, i int) (EventResult, error) {
 	g, err := newGame(v.s, v.set, sim.Options{Without: []int{i}})
 	if err != nil {
@@ -574,15 +581,16 @@ func (v *validator) ablate(idle *Run, i int) (EventResult, error) {
 	if err := play(g, h); err != nil {
 		return EventResult{}, err
 	}
-	end := min(g.Tick(), idle.End)
-	m := int(end / ticksPerMinute)
+	ref, err := v.idleCustomersAt(idle, g.Tick())
+	if err != nil {
+		return EventResult{}, err
+	}
 	var lost int64
 	for k := range n {
-		ref := idle.customers[m*n+k]
-		if last[k] != ref {
+		if last[k] != ref[k] {
 			custEqual = false
 		}
-		lost += last[k] - ref
+		lost += last[k] - ref[k]
 	}
 	res := EventResult{MaxSatisfactionDifference: maxDiff, CustomersLost: lost, Heard: !heardEqual}
 	switch {
@@ -594,6 +602,40 @@ func (v *validator) ablate(idle *Run, i int) (EventResult, error) {
 		res.Measured = BarelyFelt
 	}
 	return res, nil
+}
+
+// idleCustomersAt is each segment's customers in the idle run at tick t, t
+// at most its end: recorded at its end and at every minute's end, and
+// otherwise (an ablation run ending first, off a minute's end) read from
+// the idle run replayed to t.
+func (v *validator) idleCustomersAt(idle *Run, t int64) ([]int64, error) {
+	n := idle.segments
+	switch {
+	case t == idle.End:
+		return idle.endCustomers, nil
+	case t%ticksPerMinute == 0:
+		m := int(t / ticksPerMinute)
+		return idle.customers[m*n : (m+1)*n], nil
+	}
+	g, err := newGame(v.s, v.set, sim.Options{})
+	if err != nil {
+		return nil, err
+	}
+	rd, err := v.resolve(g)
+	if err != nil {
+		return nil, err
+	}
+	if err := play(g, hooks{stop: t, minute: func(int64) {}}); err != nil {
+		return nil, err
+	}
+	if g.Tick() != t {
+		return nil, fmt.Errorf("the idle run replayed ended at tick %d, before tick %d", g.Tick(), t)
+	}
+	out := make([]int64, n)
+	for k := range n {
+		out[k] = g.Value(rd.customers[k]).Int
+	}
+	return out, nil
 }
 
 // scenarioShape is what the runs record beyond v0.1's series, read from

@@ -2,6 +2,8 @@ package view
 
 import (
 	"encoding/json"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -247,5 +249,50 @@ func TestV03Result(t *testing.T) {
 	}
 	if om := d.Omniscient.Result; len(om.Segments) != 2 || om.Segments[1].Remembered == 0 {
 		t.Errorf("omniscient result %+v", om)
+	}
+}
+
+// A size only an offer's unlock_sizes adds is out of the player's
+// catalogue until the offer is accepted; the omniscient view lists it from
+// the start (req_player_view: the entries the scenario makes available).
+//
+// @test-link [[req_player_view]]
+// @test-link [[rule_unavailable_actions_absent]]
+func TestLockedSizeOutOfPlayerCatalogue(t *testing.T) {
+	src := v03Scenario
+	for _, r := range [][2]string{
+		{"    - {id: db-1,", "    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: \"30.00\"}\n    - {id: db-1,"},
+		{"actions: [restart, accept_offer", "actions: [restart, resize, accept_offer"},
+		{"        - {kind: add_expense,", "        - {kind: unlock_sizes, box: app, sizes: [vm-2]}\n        - {kind: add_expense,"},
+	} {
+		if strings.Count(src, r[0]) != 1 {
+			t.Fatalf("%q is not in the scenario exactly once", r[0])
+		}
+		src = strings.Replace(src, r[0], r[1], 1)
+	}
+	set := registries(t)
+	sc, err := scenario.Load(set, []byte(src), scenario.Input{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := newGame(t, sc, set, sim.Options{})
+	ids := func(v View) []string {
+		var out []string
+		for _, z := range State(g, sc, v).Catalogue.Sizes {
+			out = append(out, z.ID)
+		}
+		return out
+	}
+	if got := ids(Player); !slices.Equal(got, []string{"vm-1", "db-1"}) {
+		t.Errorf("player catalogue before the offer %v; want vm-2 left out", got)
+	}
+	if got := ids(Omniscient); !slices.Equal(got, []string{"vm-1", "vm-2", "db-1"}) {
+		t.Errorf("omniscient catalogue %v; want every size", got)
+	}
+	step(t, g, 3601)
+	g.Queue(sim.Action{Kind: "accept_offer", Target: "deal"})
+	step(t, g, 1)
+	if got := ids(Player); !slices.Equal(got, []string{"vm-1", "vm-2", "db-1"}) {
+		t.Errorf("player catalogue after the offer %v; want vm-2", got)
 	}
 }

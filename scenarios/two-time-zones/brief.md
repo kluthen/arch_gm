@@ -177,7 +177,9 @@ the idle run.
   "0 customer(s) lost" where its absence keeps Harbourside (+1 expected).
   The comment there assumes customers move only at a minute's end, which
   renewals do not. Not fixed here (scenario files only); the unnoticed
-  event was dropped instead.
+  event was dropped instead. Since fixed (ISS-002): both runs are
+  compared at the same tick, and `sydney-morning` reports 1 customer
+  lost.
 - The healthy run's top-level "lowest active Apdex" and "mean response
   time" print "none (no active minute)" / "none (no traffic)" in a
   scenario with two segments, while the per-segment lines have values;

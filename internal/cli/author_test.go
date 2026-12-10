@@ -527,6 +527,28 @@ func TestAuthorStateSignals(t *testing.T) {
 	}
 }
 
+// A contract segment's line counts its active accounts, with no monthly
+// price; each account's line gives its contract value.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[specification_v03_view_documents]]
+func TestAuthorStateContractSegment(t *testing.T) {
+	path := newGame(t, "../../testdata/scenarios/valid/account-not-renewed-in-healthy-run/scenario.yaml")
+	out := author(t, 0, "state", path)
+	for _, want := range []string{
+		"segment bakeries (UTC+01:00): 10 customers at 49.00 a month, MRR 490.00, tickets nodata\n",
+		"segment cafes (UTC+01:00): accounts under contract, 1 active, MRR 500.00, tickets nodata\n",
+		"account cafes/crumb (Crumb & Co): 40 users, 6000.00 a year,",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("state: %q lacks %q", out, want)
+		}
+	}
+	if strings.Contains(out, "0.00 a month, MRR 500.00") {
+		t.Errorf("state prints a monthly price for the contract segment: %q", out)
+	}
+}
+
 // An offer's text on several lines prints each line indented as the
 // first: its terms, its requirements and its effects.
 //
