@@ -12,7 +12,7 @@ at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 [archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md).
 Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
 (by D266) and O23 (by D267). O29 was reserved there and never used.
-O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306. Concept-note
+O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306; O42 by D327. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -89,20 +89,6 @@ roadmap's numbers from D319), for its spec:
   placeholders from a closed list, filled when the scenario is
   resolved, so its canonical JSON (and a save) holds the final words.
   Owner.
-- **O42 (2026-12-10) — a network delay for internet-wide events.**
-  The owner's example: an internet exchange point (IXP) losing 30% of
-  its capacity raises customers' response times for a few days,
-  announced in the news feed. The engine has no network latency today:
-  response time comes from the boxes alone, and v0.4's site lines are
-  only up or down; latency from distance is in "Going global" (v0.11).
-  Proposed: v0.7 brings a minimal **network delay**, a term added to
-  every request's response time, zero by default (earlier scenarios
-  play unchanged), which a random event or a game master's event
-  raises for a while, globally or for one segment; geography and
-  latency per region stay in v0.11. The lesson fits right after
-  monitoring: response times rise while the servers look healthy, and
-  the feed says why ("it's not us"). Alternative: such events are news
-  only until v0.11. Owner.
 
 ## Closed on `v0.4-prep`, kept here for their IDs until v0.4's archive
 
@@ -116,3 +102,4 @@ roadmap's numbers from D319), for its spec:
 - **O34 (2026-12-10) — the capacity claim.** Closed by D305.
 - **O33 (2026-12-10) — launch-week's growth objective.** Closed by D307.
 - **O35 (2026-12-10) — the contract's save guarantee.** Closed by D306.
+- **O42 (2026-12-10) — a network delay for internet-wide events.** Closed by D327.

@@ -342,14 +342,13 @@ plan: its master spec comes when it is prepared.
     customers looking elsewhere) or stays news is spec O39.
   - The game master's own events may use the feed too: news
     foreshadowing a parts shortage, or a provider's outage to come.
-  - An internet-wide event, such as an internet exchange point losing
-    30% of its capacity, could raise response times for a few days
-    while the servers look healthy: proposed with a minimal **network
-    delay**, zero by default, geography staying in v0.11 (spec O42).
+  - Large-scale network events (an internet exchange point losing
+    capacity) are news only here: the engine gains no network delay in
+    v0.7; networking comes with going global and the eras (spec D327).
 - To decide when it is specified: the name (O37), the target of a roll
   (O38), competitors' effect on the player (O39), the frequency budget
   and quiet periods around the game master's major events (O40), and
-  placeholders in an entry's wording (O41), a network delay (O42).
+  placeholders in an entry's wording (O41).
 
 
 ### v0.8: scaling out
@@ -420,7 +419,13 @@ plan: its master spec comes when it is prepared.
   - regional outage;
   - packet loss for one region;
   - a network partition between your nodes, with split-brain risk;
-  - a CDN provider outage.
+  - a CDN provider outage;
+  - candidate (spec D327): an internet exchange point losing 30% of
+    its capacity, raising response times for a few days while the
+    servers look healthy, announced in the news feed (v0.7).
+- **Networking is worked on here together with the eras** (v1.x)
+  (spec D327): network delay as part of a request's response time,
+  latency from distance on top of it.
 - **"Unnoticed at night" ends:** some region is always awake.
 - Incident material: AWS us-east-1 2021 and 2025, GitHub 2018, Google
   Cloud 2019 and 2025.
@@ -511,7 +516,9 @@ order above.
 - **An era is mostly data:** a dated catalogue (what exists, at what
   price) and the world's parameters (network latency and bandwidth,
   hardware lead times). The per-scenario availability already in place
-  carries most of it.
+  carries most of it. Network delay is designed with going global
+  (v0.11) to serve both (spec D327); an internet exchange point's lost
+  capacity is a candidate event.
 - To decide when it is specified: whether an era can advance during a
   game (a technology arriving as a scenario event), and a research note
   on the history of web infrastructure.

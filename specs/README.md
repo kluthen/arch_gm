@@ -18,7 +18,7 @@ specimens approved by the owner (ux D185); the
 (D314; v3 with D315–D317 and D321); one owner's question, O36 (ux Q66), gates its chunk 8. **A new milestone
 joins the roadmap at v0.7** (random events, competitors, the news feed:
 D318), the versions after it moved up by one (D319); roadmap-level
-only, its questions O37–O42 open. **v0.3 built; its release gate passed on `v0.3-rg` on
+only, its questions O37–O41 open (O42 closed by D327). **v0.3 built; its release gate passed on `v0.3-rg` on
 2026-12-10 under the owner's delegation** (spec D258,
 [release notes](versions/v0.3/release-notes.md)); not released until
 the owner's items close: G6 (the end review of every delegated call in
@@ -94,8 +94,8 @@ master spec (and to its draft, while the drafts are kept).
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references; shared game-master data (§8, D320) | draft v9, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-10 (D319) | draft v6, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O36 open; O37–O42 open, v0.7's; O24–O28 closed by D296–D300; O31–O35 by D303–D307; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D322 (D318–D320, D322 the roadmap's v0.7), the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
+| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O36 open; O37–O41 open, v0.7's; O42 closed by D327; O24–O28 closed by D296–D300; O31–O35 by D303–D307; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D322 (D318–D320, D322 the roadmap's v0.7; D327 too), the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved
@@ -147,15 +147,16 @@ D144–D183 and W26–W29 (G8, the release gate only).
 ## Status snapshot — the roadmap's v0.7, planned at roadmap level
 
 Added 2026-12-10 on `v0.4-prep` ([roadmap](../docs/roadmap.md) v0.7);
-no master spec yet. Open: O37–O42.
+no master spec yet. Open: O37–O41.
 
 - Random events, competitors and the news feed, right after v0.6
   (D318); versions after it moved up by one, older records read
   through the roadmap's table (D319, call W31).
 - Data the game master shares across scenarios: a folder, a check, a
   generated reference, a skill each (D320); hardware the first.
-- Working terms in the lexicon (D322, call W31); a network delay
-  proposed for internet-wide events (O42).
+- Working terms in the lexicon (D322, call W31). No network delay in
+  v0.7: large-scale network events are news only; networking comes
+  with going global and the eras (D327, closes O42).
 
 ## Status snapshot — v0.3 (customers and business), built; not released
 

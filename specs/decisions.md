@@ -1132,3 +1132,9 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   *business opportunity*, *competitor*, *news feed*, *publicity* and
   *press coverage*. Call in the owner's stead (W31). Now in:
   [lexicon](../docs/lexicon.md), "The market around the company".
+- **D327 (2026-12-10): O42 ruled: no network delay in v0.7;**
+  large-scale network events are news only there. Networking is worked
+  on later, with the eras (v1.x) and going global's latency (v0.11);
+  an internet exchange point losing capacity is a candidate event for
+  then. Owner's ruling. Now in: [roadmap](../docs/roadmap.md) v0.7,
+  v0.11, eras; [lexicon](../docs/lexicon.md) *network delay*.
