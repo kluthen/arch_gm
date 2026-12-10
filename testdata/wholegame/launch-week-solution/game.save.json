@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.1.0",
+  "engine": "0.3.0",
   "scenario": {
     "id": "launch-week",
     "sha256": "84ed6727306969568bf1a43f14c16ca3606c7926cb26c22c0b46f4959784b1ac",

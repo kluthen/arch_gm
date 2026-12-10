@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.1.0",
+  "engine": "0.3.0",
   "scenario": {
     "id": "healthy-settles-below-churn-threshold",
     "sha256": "4f0e0ff89ae0de0225b3c95d260f8bf0f76a528eac8a07aca6d39362dba3a69a"

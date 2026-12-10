@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.1.0",
+  "engine": "0.3.0",
   "scenario": {
     "id": "out-of-memory",
     "sha256": "484ca07ed1b50bdab5c86d26c925405d1d6b4e285677ad24e8278202e497322f",
