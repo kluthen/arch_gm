@@ -9,6 +9,7 @@
 > - *Changed:* a signal's default condition ([Composing the Condition](#composing-the-condition): Default condition)
 > - *Changed:* a signal's condition in words ([Composing the Condition](#composing-the-condition): Condition in words)
 > - *Changed:* a signal's proposed rule id ([Composing the Condition](#composing-the-condition): Proposed rule id)
+> - *New:* a segment not yet active offers no observable ([Composing the Condition](#composing-the-condition): Segments not yet active)
 > - *Removed:* nothing
 
 The rail's "Alerts" tab on the game screen
@@ -315,6 +316,16 @@ words; it decides nothing about the condition. The server judges it.
     money;
   - other: any other name (a later version's observable); shown by its
     raw name, no unit, no "has no data".
+- **[v0.3 new]** **Segments not yet active.** The `hello` also lists
+  the observables of a segment the game has not activated yet, with no
+  data until then. A name `<id>.customers`, `<id>.tickets` or
+  `<id>.mrr` whose `<id>` is neither a box of the architecture nor a
+  segment in the game's state is such a segment's: it is not offered
+  in Watch, nor in Other. Once the state lists the segment (it is
+  re-read on `segment_activated`), its observables are offered in their
+  kinds' groups, at their `hello` place. A listed rule on such an
+  observable (set outside the UI) shows its raw `condition`, per
+  Wording a listed rule, until then.
 - **[v0.3 changed]** **Observable words.** Option text and condition
   words, from the game's box and segment labels:
 
@@ -338,7 +349,8 @@ words; it decides nothing about the condition. The server judges it.
   Customers: Accounting firms; Tickets: Bakeries, Tickets: Accounting
   firms, Social mentions; MRR, MRR: Bakeries, MRR: Accounting firms,
   Cash, Unbilled hosting. A game whose
-  `hello` lists no signal has no "Signals" group.
+  `hello` lists no signal has no "Signals" group, nor one whose only
+  signals are a segment's not yet active (Segments not yet active).
 - **[v0.3 changed]** **Default condition.** When an observable is first
   chosen, Condition takes its kind's default: "is above" for a box
   metric, for unbilled hosting and for a signal, "is below" for

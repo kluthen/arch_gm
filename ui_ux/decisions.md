@@ -457,3 +457,29 @@ refunds are self-serve only).
   yearly start spread (spec D234) changes no screen. Delegated call
   (owner unavailable), for the owner's end review. Now in:
   [screens/game/handoff.md](screens/game/handoff.md#notice-wording).
+
+- **D134 (2026-12-10): an effect's amounts read as the server writes
+  them** ("36000.00 a year"; spec D247), never reformatted to the
+  screen's money format; the examples and the specimens quote the
+  engine's sentences. Rejected: finding and reformatting amounts in the
+  sentence (the UI would parse server English it does not own).
+  Delegated call (owner unavailable), for the owner's end review. Now
+  in: [screens/offers/handoff.md](screens/offers/handoff.md#open-offers),
+  [screens/offers/intent.md](screens/offers/intent.md#what-was-left-out).
+
+- **D135 (2026-12-10): the Watch field leaves out a segment not yet
+  active** (spec D246: `hello` names its observables from the start),
+  recognised as `<id>.customers|tickets|mrr` with `<id>` neither a box
+  nor a state segment; offered once the state lists it. Rejected:
+  offering it under "Other" (a raw id, and it announces the offer).
+  Delegated call (owner unavailable), for the owner's end review. Now
+  in: [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#composing-the-condition),
+  [screens/alert-rules/intent.md](screens/alert-rules/intent.md#setting-a-rule-without-knowing-the-syntax).
+
+- **D136 (2026-12-10): spec D249's JSON shapes and spec D246's always-present
+  lists need no design change;** two wordings made explicit: an
+  upcoming row's `date` (a 00:00 UTC instant) shows as its UTC date,
+  and a segment's MRR uses the state's until a frame carries its key.
+  The offers, next 30 days and receivables empty states already key on
+  an empty list. Now in:
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#components-and-content).

@@ -97,8 +97,9 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     the state's segments; its customers from the frames' `segments`
     (the state's `customers` until the first frame).
   - **MRR per segment.** The segment's MRR from the frames' business
-    observable `<segment>.mrr` (the state's segment `mrr` until the
-    first frame).
+    observable `<segment>.mrr`, a top-level key of the frame named by
+    the observable (the state's segment `mrr` until a frame carries it:
+    a segment not yet active has no key in the frames).
   - **Account fields.** A contract segment's `accounts`, each with its
     `label`, `users`, `contract_value`, `term_months`, `renewal`,
     `invoicing`, `payment_terms_days`, `outlook` and `status` (with
@@ -289,9 +290,11 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     "Amount" (`th.num`, over its figures); one row per `upcoming` row,
     in the order sent (date order); rows on the same date keep that
     order. Rows are not interactive.
-  - **Upcoming date.** The row's `date` per
+  - **Upcoming date.** The row's `date`, the 00:00 UTC instant of the
+    day the movement is booked (RFC 3339), as its UTC date per
     [screens/game](../game/handoff.md#formats) (Formats: Date): "Fri
-    2027-01-29", in a `.nowrap` cell.
+    2027-01-29", in a `.nowrap` cell. Never converted to the browser's
+    time zone, which would move it to the day before west of UTC.
   - **Movement.** The row's `kind` in the ledger's words
     ([screens/costs](../costs/handoff.md#components-and-content):
     Ledger table: Kind), a colon, then its `label` as sent:

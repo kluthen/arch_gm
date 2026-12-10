@@ -80,5 +80,14 @@ away.
 - **A summary of effects written by the UI.** The effects are the
   server's words; the UI holds no rule and would drift from the
   engine's meaning.
+- **Amounts in effects reformatted to the screen's money format.** An
+  effect's amount reads "36000.00 a year", where the Customers tab
+  writes the same account's value "$36,000.00 a year". Finding the
+  amounts inside a server sentence and rewriting them would make the UI
+  parse the engine's English, the first rule it would hold about a
+  sentence it does not own, and would break silently when the sentence
+  changes. The two forms are the same figure, and the offer's own text,
+  written by the scenario's author, already gives it in prose. A
+  sentence in the screen's money format is the server's to send.
 - **Sorting answered offers by status.** Newest first reads as a
   history, which is what the list is for.

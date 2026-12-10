@@ -10,7 +10,12 @@ Q19 to Q22 in
 [archive/2026-12-08-specimen-review/](archive/2026-12-08-specimen-review/README.md),
 Q18 in [archive/v0.2/](archive/v0.2/open-questions-Q18.md).
 
-No question is open.
+- **Q45** The `add_objective` effect's sentence names the objective by
+  its kind's id and raw parameters ("Adds the objective account_renews:
+  account Hartley Group, segment Accounting firms."), which the Offers
+  tab shows as given (ux D134), where the briefing words objectives for
+  people. Not blocking: the server's wording is spec-writer's to
+  settle. See screens/offers/handoff.md, Open Offers: Effects.
 
 ## Closed Against the Spec (v0.3)
 

@@ -3,6 +3,7 @@
 > **Changes since v0.2**
 > - *New:* why signals are watchable and grouped after customers ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): Signals, watchable like customers)
 > - *Changed:* where signals sit among the groups ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): Grouped by box, then customers, then money)
+> - *New:* why a segment not yet active offers no observable ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): A segment not yet active is not offered)
 > - *Changed:* the log's switch, now that the rail has five tabs ([The Log Behind a Switch](#the-log-behind-a-switch))
 > - *Removed:* nothing
 
@@ -64,6 +65,13 @@ and never has to type it.
   UI can never offer something the player cannot see, and a later
   version's sensors appear without a UI change ("Other", raw, until the
   UI learns to word them).
+- **[v0.3 new]** **A segment not yet active is not offered.** The
+  stream names a dormant segment's observables from the start, but the
+  game has not shown that segment: it has no label in the state, and
+  offering "hartley.customers" would announce the offer that opens it,
+  as the briefing's segment list avoids doing. Once the segment is
+  active, its figures are watchable like any other's; before then they
+  have no data.
 - **[v0.3 changed]** **Grouped by box, then customers, then money.**
   The groups follow the game screen's mental model: the map is the
   architecture, the rail is the business. Boxes come in the map's
