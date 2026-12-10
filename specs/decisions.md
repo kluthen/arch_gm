@@ -665,3 +665,9 @@ V1–V42, B1–B2; D231, D240 unused). "MS v0.3" is the
   takes neither `announce` nor `ahead`; effect sentences write amounts
   as notices do. Spec-writer's call under the owner's delegation
   (owner unavailable). Call V42. Now in: MS v0.3 §8.1, §11.1 item 3.
+- **D248 (2026-12-10): stage 3 refuses `add_expense` in an offer with a
+  `background` timing** (`add_expense_in_background_offer`): each
+  occurrence would add the same expense line id, as D238 refuses
+  `add_account` there. Chunk 14 builds it. Spec-writer's call under
+  the owner's delegation (owner unavailable). Call V42. Now in: MS v0.3
+  §8.1; plan v13 chunk 14.

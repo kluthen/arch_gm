@@ -1,6 +1,6 @@
 # v0.3 — Build plan
 
-Status: v12 (2026-12-10): approved under the owner's delegation after
+Status: v13 (2026-12-10): approved under the owner's delegation after
 the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
 kept in the state (spec D233, chunks 7, 15, 19); wave 1's and wave 2's
 preflight corrections (captures, atoms and revisions of chunks 1–6;
@@ -8,7 +8,8 @@ spec D235) applied; chunk 5's W2-b atoms named; wave 3's preflight
 corrections (chunks 7–12; spec D238) applied; chunk 9's follow-up 9c
 (a kind's trait defaults, spec D239); the objectives' mode in the view
 owned by chunk 15 (spec D243); chunk 12's issued-invoice check (spec
-D244); wave 4's preflight corrections (chunks 12, 14, 15; spec D246).
+D244); wave 4's preflight corrections (chunks 12, 14, 15; spec D246);
+chunk 14's `add_expense_in_background_offer` (spec D248).
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -873,7 +874,9 @@ Architecture capture: W4-a's `specification_accept_run_entry_point`
   in the mechanic chunks, the whole-state comparison with `R`, `expect:
   offered` and accept runs, the new warnings, the per-segment report
   with renewals' draws and probabilities in the JSON, parallel runs);
-  the validation report's schema. Out: performance figures (chunk 21).
+  stage 3 refusing `add_expense` in an offer with a `background`
+  timing (`add_expense_in_background_offer`, spec D248); the
+  validation report's schema. Out: performance figures (chunk 21).
 - Files: `internal/validate/ablation.go`, `internal/validate/validate.go`,
   `internal/validate/warnings.go`, `internal/validate/report.go`,
   `internal/validate/schema.go`, `internal/scenario/semantics.go`;
