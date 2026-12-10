@@ -1,6 +1,6 @@
 ---
 id: rule_alerts_listing_fields
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 priority: 2
 human_name: What the alerts listing gives

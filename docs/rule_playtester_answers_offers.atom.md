@@ -1,6 +1,6 @@
 ---
 id: rule_playtester_answers_offers
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.3
 priority: 2

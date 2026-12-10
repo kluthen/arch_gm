@@ -17,7 +17,7 @@ dependents:
   - [[rule_unbilled_hosting_reported]]
 type: REQUIREMENT
 layer: BUSINESS
-version: 0.1
+version: 0.3
 priority: 1
 parents:
   - [[req_run_an_online_service]]
@@ -27,17 +27,17 @@ human_name: Economy: money, ledger, billing, bankruptcy
 # Economy: money, ledger, billing, bankruptcy
 
 ## INTENT
-Cash decides the game: it is lost when the money runs out. The booking rules stay minimal (everything settles on the 1st of the month), while the ledger already has the shape that realistic billing rules need: usage meters, rate lines, dated cash entries of registered kinds.
+Cash decides the game: it is lost when the money runs out. By default the booking rules stay minimal (everything settles on the 1st of the month); a scenario may opt into cash at realistic times. The ledger has the shape that realistic billing rules need: usage meters, rate lines, dated cash entries of registered kinds.
 
 ## THE RULE / LOGIC
 - A scenario has one currency, and every amount is exact.
 - The ledger is an append-only journal of cash entries of registered kinds.
 - Each box meters, per second, the size it is billed at; hosting is charged from the meters.
-- Subscription revenue, hosting charges and recurring expenses are booked on the 1st of each calendar month; the cash checks (bankruptcy, cash objectives) run after every batch of cash entries.
-- Cash moves only on the 1st, so bankruptcy can only happen then; the player sees it coming, since the balance, the monthly recurring revenue, the recurring expenses and the unbilled hosting are all visible.
+- Hosting charges, the subscription revenue of segments billed on the calendar and the recurring expenses due on the 1st are booked on the 1st of each calendar month. A scenario with day-level cash (anniversary or contract billing, an expense due on the month's last working day, refunds) also books, in a daily batch at 00:00 UTC, what falls due that day; a refund or an accepted offer's payment is booked at its own tick. The cash checks (bankruptcy, cash objectives) run after every batch of cash entries that booked anything and after every entry booked outside a batch.
+- Without day-level cash, cash moves only on the 1st, so bankruptcy can only happen then; with it, on any day. Either way the player sees it coming: the balance, the monthly recurring revenue, the recurring expenses and the unbilled hosting are visible, and so are the receivables and the cash movements the company knows of for the next 30 days.
 
 ## TECHNICAL INTERFACE
-Scenario: currency; economy.starting_cash, economy.overdraft, economy.recurring_expenses[] {id, label, amount}; each segment's price_per_month; each size's price_per_month. Player view: cash, the ledger, MRR, unbilled.
+Scenario: currency; economy.starting_cash, economy.overdraft, economy.recurring_expenses[] {id, label, amount, due}; each segment's price_per_month and billing model; each size's price_per_month. Player view: cash, the ledger, MRR, unbilled, receivables and the upcoming movements.
 
 ## EXPECTATION
 - Money is conserved: the balance always equals the starting cash plus the sum of the ledger's entries.

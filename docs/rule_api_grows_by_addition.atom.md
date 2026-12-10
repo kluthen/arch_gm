@@ -1,6 +1,6 @@
 ---
 id: rule_api_grows_by_addition
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.2
 priority: 2

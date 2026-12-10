@@ -1,6 +1,6 @@
 ---
 id: req_browser_ui
-status: DRAFT
+status: STABLE
 tags: [v0.2, ui]
 dependents:
   - [[api_http_server]]

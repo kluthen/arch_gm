@@ -23,7 +23,7 @@ dependents:
   - [[rule_validator_report_per_segment]]
   - [[rule_validator_runs_in_parallel]]
   - [[rule_validator_warnings]]
-version: 0.1
+version: 0.3
 human_name: The validator
 ---
 
@@ -37,10 +37,11 @@ Stages, each run only if the previous one passed; all findings of a stage are re
 1. Parse: the YAML subset; format and version known.
 2. Schema: every field known and typed; required fields present; values in range; every kind and model in the engine's registries.
 3. References and semantics.
-4. Idle and healthy runs: two full deterministic runs with no player action, each to the end or to a loss, without an engine error (NaN, infinity, invariant breach): the idle run, with every event, and the healthy run, with no event at all.
-5. Events fire: in the idle run, every event's tick falls before the game ended, and the event fired with effect.
-6. Felt or unnoticed: for each event, an ablation run (the idle run without that event) compared with the idle run against the event's expect.
+4. Runs: full deterministic runs with no player action, each to the end or to a loss, without an engine error (NaN, infinity, invariant breach): the idle run, with every event; the healthy run, with no event at all; and for each opportunity an accept run, the idle run with its offer accepted when it opens.
+5. Events fire: in the idle run, every event with a fixed or windowed timing fires before the game ended, with effect; a background event fires at least once; an opportunity's offer opens. A conditional event that does not fire is a warning, not a finding.
+6. Felt or unnoticed: for each event, an ablation run (the idle run without that event) compared with the idle run against the event's expect; an opportunity's ablation is measured, never judged.
 7. Determinism: the idle run, repeated, ends on the same state hash.
+The runs are independent and may run in parallel, each giving the result it gives when run alone.
 
 ## TECHNICAL INTERFACE
 archgm validate <scenario.yaml> [--json] [--write]; exit status 0 valid, 1 invalid, 2 usage or I/O error.

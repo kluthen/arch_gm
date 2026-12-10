@@ -1,6 +1,6 @@
 ---
 id: req_ui_browsers_and_screens
-status: DRAFT
+status: STABLE
 type: REQUIREMENT
 layer: BUSINESS
 version: 0.2

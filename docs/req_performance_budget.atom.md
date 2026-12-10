@@ -1,7 +1,7 @@
 ---
 id: req_performance_budget
 status: STABLE
-version: 0.1
+version: 0.3
 priority: 1
 human_name: Performance budget, measured
 tags: [v0.1, quality, performance]
@@ -20,7 +20,7 @@ The game must be fast enough to run at x10,000 and to validate quickly; the cost
 
 ## THE RULE / LOGIC
 archgm bench runs a scenario headless and reports nanoseconds per tick, overall and per layer, and ticks per second; a Go benchmark runs the same loop. Budgets are measured on the reference machine (the owner's development machine, whose processor and Go version are recorded with the figures):
-- mean tick on the current topology at most 2 µs (ceiling 10 µs);
+- mean tick on the simplest scenario's topology (one segment, one journey) at most 2 µs (ceiling 10 µs);
 - idle run of a six-week scenario (3.6 million ticks) at most 10 s;
 - full validation of the simplest scenario at most 60 s;
 - load and resume from a snapshot, at any point of a game up to 366 days, at most 1 s;
@@ -28,7 +28,7 @@ archgm bench runs a scenario headless and reports nanoseconds per tick, overall 
 - a live game at x10,000 achieves at least 95% of its target;
 - a player's request in a live game, at any speed, applied or answered within 50 ms;
 - memory for a one-year game held by the server at most 200 MB.
-A quiescent macro-step is built only when a measured mean tick on a supported topology exceeds 10 µs, or a year-long validation exceeds 10 minutes. The measured figures are recorded in the release notes.
+A scenario of the richer customer model has its own budget beside these. A quiescent macro-step is built only when a measured mean tick on a supported topology exceeds its ceiling, or a year-long validation exceeds 10 minutes. The measured figures are recorded in the release notes.
 
 ## TECHNICAL INTERFACE
 archgm bench <scenario.yaml> [--days <n>]; make bench.

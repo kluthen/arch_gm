@@ -1,6 +1,6 @@
 ---
 id: specification_state_stream
-status: DRAFT
+status: STABLE
 layer: ARCHITECTURE
 version: 0.1
 priority: 2

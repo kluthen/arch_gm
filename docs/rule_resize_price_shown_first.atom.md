@@ -1,6 +1,6 @@
 ---
 id: rule_resize_price_shown_first
-status: DRAFT
+status: STABLE
 tags: [v0.2, ui, game-screen, economy]
 version: 0.2
 human_name: A resize shows its price before it is sent

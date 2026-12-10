@@ -1,6 +1,6 @@
 ---
 id: domain_personas_and_goals
-status: DRAFT
+status: STABLE
 type: DOMAIN
 layer: BUSINESS
 version: 0.2

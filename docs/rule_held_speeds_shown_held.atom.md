@@ -1,6 +1,6 @@
 ---
 id: rule_held_speeds_shown_held
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.2
 priority: 2

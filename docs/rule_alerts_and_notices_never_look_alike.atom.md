@@ -1,6 +1,6 @@
 ---
 id: rule_alerts_and_notices_never_look_alike
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.2

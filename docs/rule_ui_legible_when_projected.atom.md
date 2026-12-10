@@ -1,6 +1,6 @@
 ---
 id: rule_ui_legible_when_projected
-status: DRAFT
+status: STABLE
 priority: 2
 human_name: The game screen is legible when projected
 tags: [v0.2, ui, teacher]

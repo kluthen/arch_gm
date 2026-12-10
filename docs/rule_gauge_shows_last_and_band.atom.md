@@ -1,6 +1,6 @@
 ---
 id: rule_gauge_shows_last_and_band
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 human_name: A gauge shows the last value and the frame's band
 parents:

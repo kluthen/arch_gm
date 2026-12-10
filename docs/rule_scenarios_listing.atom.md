@@ -1,6 +1,6 @@
 ---
 id: rule_scenarios_listing
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.2
 tags: [v0.2, api, http, scenarios]

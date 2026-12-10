@@ -1,6 +1,6 @@
 ---
 id: rule_ui_accessibility
-status: DRAFT
+status: STABLE
 priority: 2
 parents:
   - [[req_browser_ui]]

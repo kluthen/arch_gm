@@ -1,6 +1,6 @@
 ---
 id: rule_no_sound_no_desktop_notification
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.2
 dependents: []

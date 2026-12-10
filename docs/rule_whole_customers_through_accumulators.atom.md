@@ -6,7 +6,7 @@ priority: 2
 human_name: Whole customers through accumulators
 tags: [v0.1, customer-model]
 type: RULE
-version: 0.1
+version: 0.3
 parents:
   - [[req_customer_model]]
 dependents: []
@@ -15,10 +15,10 @@ dependents: []
 # Whole customers through accumulators
 
 ## INTENT
-Customer counts are whole and deterministic, without randomness.
+Customer counts are whole and deterministic, without randomness wherever customers come and go by the minute.
 
 ## THE RULE / LOGIC
-Each accumulator adds the expected fraction of a customer every minute; when it reaches one or more, that whole number of customers leaves (or joins) at that minute and the remainder stays. The accumulators start at one half, so expected losses and gains round to the nearest whole customer instead of always down. The customer model uses no random draw.
+Each accumulator (one per churn cause, one for acquisition, one for a marketing push's conversion) adds the expected fraction of a customer every minute; when it reaches one or more, that whole number of customers leaves (or joins) at that minute and the remainder stays. The accumulators start at one half, so expected losses and gains round to the nearest whole customer instead of always down. These use no random draw; a contract segment's customers are whole accounts, which join only through offers and leave only at renewal.
 
 ## TECHNICAL INTERFACE
 Customer model state; the omniscient view shows the accumulators.

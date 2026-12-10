@@ -24,7 +24,7 @@ dependents:
   - [[rule_speed_ladder]]
   - [[rule_unjoined_game_takes_no_action]]
 layer: BUSINESS
-version: 0.1
+version: 0.3
 priority: 1
 type: REQUIREMENT
 ---
@@ -36,8 +36,8 @@ The game runs live, at the speed the player sets, and nothing waits for the play
 
 ## THE RULE / LOGIC
 - Games run in a local server that holds them in memory; every request on a game is serialised through the one owner of its session.
-- A game is created, then joined by its one player, which starts its clock; the player sets the speed, acts, sets alert rules, waits, and leaves. Leaving is the only way to stop the clock.
-- Speed is a ladder from x1 to x10,000, plus run until; a firing alert drops it to x1.
+- A game is created, then joined by its one player, which starts its clock; the player sets the speed, acts, answers offers, sets alert rules, waits, and leaves. Leaving is the only way to stop the clock.
+- Speed is a ladder from x1 to x10,000, plus run until; a firing alert drops it to x1 and may hold it there; an offer opening drops it to x1 once, without holding it.
 - The server writes each game's save and reloads unfinished games when it starts.
 - A game's status is stopped (nobody has joined, or the player left), running, or ended.
 
@@ -45,4 +45,4 @@ The game runs live, at the speed the player sets, and nothing waits for the play
 The player commands (archgm game ...) and the HTTP API's game routes; the live state stream.
 
 ## EXPECTATION
-With the live driver's clock injected, tests cover joining, leaving and resuming (a server restart included), the speed ladder, the drop to x1, every reason the blocking wait returns for, and the saves written by the server.
+With the live driver's clock injected, tests cover joining, leaving and resuming (a server restart included), the speed ladder, the drop to x1 for an alert and for an offer, every reason the blocking wait returns for, and the saves written by the server.

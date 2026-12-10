@@ -1,6 +1,6 @@
 ---
 id: rule_tab_holds_its_game_by_lease
-status: DRAFT
+status: STABLE
 priority: 2
 human_name: A tab knows it is the player by its lease
 tags: [v0.2, ui, live-play, lease]

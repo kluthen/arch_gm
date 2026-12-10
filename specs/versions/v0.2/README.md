@@ -9,7 +9,8 @@ automated items passed on branch `v0.2-rg`, which the wave driver
 merges into `main` (spec D186; see the release notes and the wave log's
 "Release gate"). Not released until the owner's items close; they stay
 open on `main`: G9 (CI on GitHub), G10 (a first-time player), G11 (the owner's end
-review of [review.md](review.md) and the atoms' STABLE promotions), G13
+review of [review.md](review.md); its atom promotions were applied on the
+owner's sign-off on 2026-12-10, `contract_arch_gm` 0.1.3), G13
 (the Node security patch), H1 and H2 (the hand checks). Closed records
 archived in [../../archive/v0.2-built/](../../archive/v0.2-built/README.md).
 

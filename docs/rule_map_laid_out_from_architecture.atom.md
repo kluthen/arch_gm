@@ -1,6 +1,6 @@
 ---
 id: rule_map_laid_out_from_architecture
-status: DRAFT
+status: STABLE
 tags: [v0.2, ui, game-screen, map]
 parents:
   - [[req_ui_game_screen]]

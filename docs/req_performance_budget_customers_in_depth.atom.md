@@ -1,6 +1,6 @@
 ---
 id: req_performance_budget_customers_in_depth
-status: DRAFT
+status: STABLE
 tags: [v0.3, quality, performance]
 type: REQUIREMENT
 layer: BUSINESS

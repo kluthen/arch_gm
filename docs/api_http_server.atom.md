@@ -1,6 +1,6 @@
 ---
 id: api_http_server
-status: DRAFT
+status: STABLE
 type: API
 priority: 2
 tags: [v0.1, architecture, api, http]

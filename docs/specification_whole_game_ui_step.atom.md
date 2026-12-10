@@ -1,6 +1,6 @@
 ---
 id: specification_whole_game_ui_step
-status: DRAFT
+status: STABLE
 layer: ARCHITECTURE
 version: 0.2
 human_name: The whole-game UI step

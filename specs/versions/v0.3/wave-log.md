@@ -820,6 +820,16 @@ Branch `v0.3-rg`, cut from `main` at a9c08e6.
 the exact wording is in each source report (the ingestion 25ad00c and
 the wave syncs, cited per wave above).
 
+**Status (2026-12-10): A, B, D and E applied on the owner's sign-off**
+("promote the atoms"; documentalist, branch `owner-atom-promotions`):
+the 41 revisions of A and B (worded from the settled spec, the DRAFT
+rules carrying v0.3's behaviour and the code, the source reports'
+texts not being in the repository) and `contract_arch_gm` 0.1.2 →
+0.1.3, the one PATCH also covering v0.2's API additions; A's three
+DRAFT surface atoms and E's six promoted to STABLE; D's 30 ratified as
+they stand. **C stays open** (D246's alert evaluation points, O23).
+The rest of G6, the review of the delegated calls, is not done.
+
 **A. On the Contract's surface (21), all covered by the one PATCH
 0.1.2 → 0.1.3** (each widens a guarantee): `rule_supported_topology`,
 `req_scenario_structure`, `rule_scenario_canonical_json` (could be no

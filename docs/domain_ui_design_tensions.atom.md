@@ -1,6 +1,6 @@
 ---
 id: domain_ui_design_tensions
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 human_name: Tensions the UI settles
 type: DOMAIN

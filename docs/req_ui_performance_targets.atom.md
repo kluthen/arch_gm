@@ -1,6 +1,6 @@
 ---
 id: req_ui_performance_targets
-status: DRAFT
+status: STABLE
 priority: 2
 human_name: The UI keeps up with the game
 tags: [v0.2, ui, performance]

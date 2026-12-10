@@ -1,6 +1,6 @@
 ---
 id: req_ui_game_screen
-status: DRAFT
+status: STABLE
 priority: 1
 human_name: The game screen
 tags: [v0.2, v0.3, ui, game-screen]

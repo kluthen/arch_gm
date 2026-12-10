@@ -1,6 +1,6 @@
 ---
 id: rule_firing_alert_reaches_player_at_once
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 priority: 2

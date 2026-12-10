@@ -1,6 +1,6 @@
 ---
 id: rule_business_observables_history
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.2
 tags: [v0.2, api, http, history]

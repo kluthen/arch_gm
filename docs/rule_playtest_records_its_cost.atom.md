@@ -1,6 +1,6 @@
 ---
 id: rule_playtest_records_its_cost
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 priority: 2

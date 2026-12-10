@@ -3,7 +3,7 @@ id: req_customer_model
 status: STABLE
 type: REQUIREMENT
 layer: BUSINESS
-version: 0.1
+version: 0.3
 priority: 1
 human_name: Customer model
 parents:
@@ -26,14 +26,14 @@ dependents:
 # Customer model
 
 ## INTENT
-Customers who are served badly grow unhappy, unhappy customers leave and stop paying, and happy customers bring more: the simplest customer model that makes the core loop work, tunable by the game master without code.
+Customers who are served badly grow unhappy, unhappy customers leave and stop paying, and happy customers bring more: the simplest customer model that makes the core loop work, tunable by the game master without code, and the base the richer customer models are chosen beside, per segment.
 
 ## THE RULE / LOGIC
-- One self-serve segment: small businesses on a monthly subscription, all with the same price, activity pattern and journey.
+- A self-serve segment: small businesses on a subscription, all with the same price, activity pattern and journeys.
 - State: customers N (an integer), satisfaction S in [0, 1], one accumulator per churn cause and one for acquisition (fractions of a customer), and customers not won.
-- The model runs in the minute layer, on the minute's integrals, in this order: satisfaction, then churn, then acquisition. New customers count from the next tick.
+- The model runs in the minute layer, on the minute's integrals, in this order: satisfaction, then churn, then acquisition (with signals after satisfaction and a marketing push's conversion last, when the segment has them). New customers count from the next tick.
 - Every parameter is scenario data under the segment's trait blocks, with an engine default when omitted: satisfaction (initial in 0–1, adequacy in 0–1, fall_time 1m–30d, rise_time 1m–90d and at least fall_time); churn (threshold 0.05–0.95, base_per_month 0–0.5, dissatisfied_per_active_day 0–1); acquisition (per_month 0–10,000, threshold 0–0.95, independent_share 0–1, market_size at least the initial customers, none by default). The default values are first guesses awaiting calibration by playtests.
-- Left out of this model: worst-episode memory, grievances, word-of-mouth diffusion, reputation, contracts and signals such as tickets.
+- Left out of this model, and chosen per segment as richer models beside it: worst-episode memory, grievances, word-of-mouth diffusion, reputation, contracts and signals such as tickets. A segment that names only these simplest models plays as this model says.
 
 ## TECHNICAL INTERFACE
 Segment trait models asymmetric_stock (satisfaction), linear_hazard (churn), steady_rate (acquisition). The player sees the customer count, MRR and the customers_lost / customers_won notices; the result reports customers by cause and customers not won; satisfaction appears only in the omniscient view.

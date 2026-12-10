@@ -1,6 +1,6 @@
 ---
 id: rule_ui_shows_connection_loss
-status: DRAFT
+status: STABLE
 version: 0.2
 priority: 2
 tags: [v0.2, ui, stream]

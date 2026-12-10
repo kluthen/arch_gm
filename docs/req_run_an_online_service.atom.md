@@ -1,7 +1,7 @@
 ---
 id: req_run_an_online_service
 status: STABLE
-version: 0.1
+version: 0.3
 human_name: Run an online service
 tags: [v0.1, core-loop]
 dependents:
@@ -28,12 +28,12 @@ parents: []
 The player runs an online service and has to keep it alive and growing: customers pay while the service serves them well and leave when it does not, and the game is lost when the cash runs out. This is the core loop every game mechanic serves.
 
 ## THE RULE / LOGIC
-- The service is a map of boxes joined by lines; a customer segment's requests flow along the lines through the boxes.
-- Customers pay a monthly subscription while they are served well, leave when they are not, and bring more customers when they are happy.
-- Every box costs money every month. The player's levers are the actions on boxes (restart, resize) and the alert rules that tell them when to act.
-- An LLM game master writes each scenario (the company, its customers, the budget, the objectives, the events to come); a deterministic engine plays it out, live, at the speed the player sets. No LLM takes part in running the game.
-- The game is won when every objective of the scenario is met at its end, and lost at bankruptcy or at the first failed objective.
-- The current game is the simplest one: one self-serve customer segment, one server and one database.
+- The service is a map of boxes joined by lines; each customer segment's requests flow along the lines through the boxes.
+- Self-serve customers pay a subscription while they are served well, leave when they are not, and bring more customers when they are happy; business accounts under contract pay their invoices and decide at renewal whether to stay.
+- Every box costs money every month. The player's levers are the actions on boxes (restart, resize), the answers to the offers the scenario makes, and the alert rules that tell them when to act.
+- An LLM game master writes each scenario (the company, its customers, the budget, the objectives, the events and offers to come); a deterministic engine plays it out, live, at the speed the player sets. No LLM takes part in running the game.
+- The game is won when the scenario's end is reached with no objective failed, and lost at bankruptcy or at the first failed objective.
+- The current game has one server and one database, shared by 1 to 8 customer segments, self-serve or under contract.
 
 ## TECHNICAL INTERFACE
 Played through the local server's player interface (the player commands and the HTTP API). The atoms below this one (flow model, box states, customer model, economy, catalogue, winning and losing, visibility and availability) define its rules.

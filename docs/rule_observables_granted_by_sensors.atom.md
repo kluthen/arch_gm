@@ -9,7 +9,7 @@ dependents:
   - [[module_view]]
   - [[specification_observable_names]]
 layer: BUSINESS
-version: 0.1
+version: 0.3
 human_name: Observables are granted, by the game or by sensors
 parents:
   - [[req_visibility_and_availability]]
@@ -21,7 +21,7 @@ parents:
 What the player can see is a set of named quantities, granted explicitly, so seeing more can later be bought without changing the rules.
 
 ## THE RULE / LOGIC
-Every quantity a view can show is an observable with a stable name: <box>.cpu, <box>.mem, <segment>.customers, customers (all segments), mrr, cash, unbilled; the omniscient view adds names such as <box>.backlog, <segment>.satisfaction, journey.apdex. The player view contains an observable only if something grants it: business observables (cash, ledger, customers, MRR, notices, time) are granted by the game itself; technical observables are granted by sensors attached to boxes. A sensor produces data only while what it runs on is up.
+Every quantity a view can show is an observable with a stable name: <box>.cpu, <box>.mem, <segment>.customers, customers (all segments), <segment>.mrr, mrr, cash, unbilled, and, for a segment with signals, <segment>.tickets and social; the omniscient view adds names such as <box>.backlog, <segment>.satisfaction, <segment>.remembered, reputation, journey.apdex. The player view contains an observable only if something grants it: business observables (cash, ledger, customers, MRR, signals, notices, time) are granted by the game itself; technical observables are granted by sensors attached to boxes. A sensor produces data only while what it runs on is up. A segment not yet active has no observable in the player view.
 
 ## TECHNICAL INTERFACE
 Observable names in history, alert conditions, stop conditions and stream frames; the stream's hello message lists the observables in its view.

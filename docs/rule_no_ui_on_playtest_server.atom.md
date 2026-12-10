@@ -1,6 +1,6 @@
 ---
 id: rule_no_ui_on_playtest_server
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 priority: 2

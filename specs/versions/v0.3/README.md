@@ -32,7 +32,9 @@ codes, so v0.2's [access-model.md](../v0.2/access-model.md) stands
 review of v0.2 (G11); each has a DRAFT rule carrying v0.3's behaviour.
 Chunks linked to them will preflight as PROCEED-WITH-SIGNOFF-PENDING,
 and their code will show as drift at the syncs until G11; the plan's
-deltas say so.
+deltas say so. *Applied on the owner's sign-off on 2026-12-10: the
+41 STABLE business revisions of the release gate's consolidated list,
+under `contract_arch_gm` 0.1.3 (wave log, "Release gate").*
 
 The personas are the standing [../../personas.md](../../personas.md)
 (checked for v0.3: unchanged, one tension added); the design is

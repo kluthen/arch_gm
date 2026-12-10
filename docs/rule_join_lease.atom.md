@@ -1,6 +1,6 @@
 ---
 id: rule_join_lease
-status: DRAFT
+status: STABLE
 priority: 2
 human_name: A join can hold the game through a lease
 parents:

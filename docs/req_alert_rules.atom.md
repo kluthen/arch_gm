@@ -1,6 +1,6 @@
 ---
 id: req_alert_rules
-status: DRAFT
+status: STABLE
 type: REQUIREMENT
 layer: BUSINESS
 priority: 1
