@@ -527,3 +527,21 @@ the player sees change (orders placed, trips, swaps, spares, lines).
 
 **Merge:** into `main` by the driver, under the owner's go for the
 full v0.4.
+
+## Wave 4 (chunks 13, 14, 15)
+
+Branch `v0.4-w4`, worktree `/home/bastien/work/arch_gm-wt/v0.4-w4`, cut
+from main b38517a (wave 3's merge), 2026-12-10. No in-wave edges.
+
+**G3 and preflight** (documentalist, e46bb88): G3 cleared, every MS
+§12.3 item in an atom (five new DRAFT rules; `rule_hardware_rev_moves_on_known_change`
+open-ended as built). STABLE forced for G8: `req_player_view` (Hidden
+clause allows actions the view shows on a site box; `customers_start`),
+`rule_scenarios_listing`, `rule_player_view_costs_block` (all additive;
+the contract 0.2.0 or a PATCH 0.2.1 for the Hidden clause is the
+owner's). Verdicts: 13 and 14 PROCEED-WITH-SIGNOFF-PENDING (forced
+revisions at the sync), 15 PROCEED. Capture W4-a
+`specification_v04_view_documents` (DRAFT). The full report: scratchpad
+`w4-preflight.md`. Sent to spec-writer: R13.1–R13.5, chunk 14's and
+15's Revisions, G3's row, the capture's three calls, three optional MS
+wordings, the contract question.
