@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -235,6 +236,12 @@ func TestGameCommandsPlayAGame(t *testing.T) {
 	out, _ := game(t, 0, "state")
 	if !strings.Contains(out, "customers ") || !strings.Contains(out, "box app") {
 		t.Fatalf("state: %q", out)
+	}
+	// Each segment's MRR and tickets, and social once, read from the
+	// server's history.
+	if !regexp.MustCompile(`(?m)^segment bakeries \(UTC\+01:00\): \d+ customers at 49\.00 a month, MRR \d+\.\d\d, tickets (nodata|\d+)$`).MatchString(out) ||
+		!regexp.MustCompile(`(?m)^social (nodata|\d+)$`).MatchString(out) {
+		t.Fatalf("state's signals: %q", out)
 	}
 	// The segments' local times follow the UTC instant.
 	if !strings.Contains(out, "Z (20") {

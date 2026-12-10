@@ -492,6 +492,62 @@ func TestAuthorLocalTimes(t *testing.T) {
 	}
 }
 
+// state prints each segment's MRR and tickets on its line and social
+// once, read from the history's last minute sample: nodata before the
+// first minute has ended.
+//
+// @test-link [[api_author_commands]]
+// @test-link [[specification_v03_view_documents]]
+func TestAuthorStateSignals(t *testing.T) {
+	path := newGame(t, fewDaysYAML) // bakeries: 10 customers at 49.00
+	out := author(t, 0, "state", path)
+	for _, want := range []string{
+		"segment bakeries (UTC+01:00): 10 customers at 49.00 a month, MRR 490.00, tickets nodata\n",
+		"\nsocial nodata\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("state at tick 0: %q lacks %q", out, want)
+		}
+	}
+	author(t, 0, "advance", path, "2m")
+	out = author(t, 0, "state", path)
+	for _, want := range []string{
+		"segment bakeries (UTC+01:00): 10 customers at 49.00 a month, MRR 490.00, tickets 0\n",
+		"\nsocial 0\n",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("state at 2m: %q lacks %q", out, want)
+		}
+	}
+	if strings.Count(out, "social ") != 1 {
+		t.Errorf("state prints social more than once: %q", out)
+	}
+	if out = author(t, 0, "state", path, "--json"); strings.Contains(out, "tickets") || strings.Contains(out, "social") {
+		t.Errorf("state --json carries the signals: %q", out)
+	}
+}
+
+// An offer's text on several lines prints each line indented as the
+// first: its terms, its requirements and its effects.
+//
+// @test-link [[specification_v03_view_documents]]
+func TestStateOfferIndent(t *testing.T) {
+	var b strings.Builder
+	writeOffers(&b, nil, []view.Offer{{
+		ID: "deal", Category: "business", Title: "A deal", Status: "open", Deadline: "2027-01-04T02:00:00Z",
+		Offer:        "Two years.\nPaid yearly.\n",
+		Requirements: "Uptime.\nSupport.",
+		Effects:      []view.Effect{{Kind: "cash", Text: "Adds 5000.00.\nOnce."}},
+	}})
+	want := "offer deal (business): A deal, open, answer by 2027-01-04T02:00:00Z\n" +
+		"  Two years.\n  Paid yearly.\n" +
+		"  requires: Uptime.\n  Support.\n" +
+		"  if accepted: Adds 5000.00.\n  Once.\n"
+	if b.String() != want {
+		t.Errorf("offers:\n%s\nwant:\n%s", b.String(), want)
+	}
+}
+
 // A --param value is read as JSON when it parses as JSON, else as a
 // string; nothing is coerced afterwards.
 //
