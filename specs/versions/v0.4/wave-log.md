@@ -371,3 +371,23 @@ supplier covering several sites in the Suppliers drawer.
   re-records); `rebuild_failed` on an attended or sensed site (chunk
   12). `web/src/notices.ts` wording for the new kinds is chunk 13's.
   1 agents, 93 tool calls, 11.1M tokens in / 73k out, max context 196k, $4.62 at API prices.
+
+- **9a** merged (9531fb0, merge 50df284; rebased its work onto 10's
+  merge before committing): `internal/sim/location.go` (location,
+  trip, its `then`, the last arrival; encoded after the shop and before
+  10's rebuilds), the arrivals instant and `arrived_on_site`, `Doers`
+  in the owner's order, `HardwareAction`/`TripAction`, `go_on_site`,
+  the listing's `site` and `part` target kinds and `Option` values,
+  the optional `by`, `already_pending` per target id, the wait's
+  `arrived` (with `StopOn.Arrival` so a live batch stops there).
+  `offers` golden re-recorded again (checkpoint hashes only). Swaps by
+  each doer tested with a stand-in action; the real swap is 9b's.
+  Calls for the gate: an accepted trip counts as under way at once (no
+  two trips a tick); no `action_started` for hardware actions; an
+  arrival stops the batch but not the speed; part entries labelled by
+  the part id ("Hands d1"); `target_kind` a plain string in the schema.
+  For 9b: `decodeThen` reads Integer, Identifier, Enum and Text
+  parameters only. R9.8 already true in code. 1 agents, 143 tool calls, 22.6M tokens in / 92k out, max context 253k, $7.58 at API prices.
+
+**Dispatched:** 9b and 11 side by side (κ=2). Both add actions, so the
+one merging second re-records `offers` after merging the wave branch.
