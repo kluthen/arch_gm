@@ -100,6 +100,11 @@ var invalidFixtures = map[string][]fixture{
 	"account-not-in-term-started.yaml":          {{3, CodeAccountNotInTerm, 40, "customers.segments[0].accounts[1].started"}},
 	"account-not-in-term-renewal.yaml":          {{3, CodeAccountNotInTerm, 40, "customers.segments[0].accounts[1].started"}},
 	"refund-share-on-contract.yaml":             {{3, CodeRefundOnContract, 45, "customers.segments[0].signals.refund_share"}},
+	"ahead-with-announce-ahead-only.yaml":       {{3, CodeAheadOnly, 66, "events[0].params.ahead"}},
+	"announce-ahead-with-when.yaml":             {{3, CodeAheadWithWhen, 66, "events[0].params.announce"}},
+	"min-apdex-not-below-adequacy.yaml":         {{3, CodeMinApdex, 66, "events[0].params.min_apdex"}},
+	"push-target-inactive.yaml":                 {{3, CodePushInactive, 80, "events[0].target"}},
+	"push-target-not-self-serve.yaml":           {{3, CodePushTargetKind, 63, "events[0].target"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {

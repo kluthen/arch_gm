@@ -41,6 +41,7 @@ var NoticeKinds = []string{
 	NoticeActionCompleted, NoticeObjectiveMet, NoticeObjectiveFailed, NoticeGameEnded,
 	NoticeSupportTickets, NoticeSocialSpike, NoticeRefundRequested,
 	NoticeRenewalUpcoming, NoticeAccountRenewed, NoticeAccountLost,
+	NoticeMarketingPushAnnounced, NoticeMarketingPushStarted,
 }
 
 // Severity is a notice's severity.
@@ -139,10 +140,19 @@ func (g *Game) customersLost(segment string, unhappy, other int64) {
 		Field{"segment", segment}, Field{"unhappy", intText(unhappy)}, Field{"other", intText(other)})
 }
 
-// customersWon emits customers_won for a minute in which customers joined.
-func (g *Game) customersWon(segment string, count int64) {
-	g.notify(NoticeCustomersWon, Info, customersText(count)+" subscribed.",
-		Field{"segment", segment}, Field{"count", intText(count)})
+// customersWon emits customers_won for a minute in which customers joined,
+// from acquisition or from a marketing push. In a scenario that can start a
+// push it gives their source; without, the notice is v0.1's exactly.
+func (g *Game) customersWon(segment string, count int64, source string) {
+	text := customersText(count) + " subscribed."
+	if source == sourcePush {
+		text = customersText(count) + " subscribed, from the marketing push."
+	}
+	fields := []Field{{"segment", segment}, {"count", intText(count)}}
+	if g.pushNotices {
+		fields = append(fields, Field{"source", source})
+	}
+	g.notify(NoticeCustomersWon, Info, text, fields...)
 }
 
 // billed emits billing for a batch (MS v0.3 §11.1 item 6): its

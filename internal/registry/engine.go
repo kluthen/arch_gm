@@ -71,6 +71,14 @@ type (
 		// whether it had an effect.
 		Fire(g Game, target int, p Block) (effect bool)
 	}
+	// PushKind is an event kind that starts a marketing push on its
+	// segment (MS v0.3 §8.2): the simulation reads the push's parameters
+	// from it at load, to announce the push ahead, and when it restores a
+	// running push.
+	PushKind interface {
+		EventKind
+		Push(p Block) Push
+	}
 
 	// EventTiming is how an event's ticks are set (`at`, `window`,
 	// `background`, `when`).
@@ -365,10 +373,28 @@ type Reading struct {
 	Data  bool
 }
 
+// Push is a marketing push's parameters (MS v0.3 §8.2).
+type Push struct {
+	Prospects   int64         // how many come over the push
+	Duration    time.Duration // over which they arrive, evenly
+	VisitLength time.Duration // how long each trial visit lasts
+	Conversion  float64       // the share who sign up if the service held up
+	MinApdex    float64       // at or below this Apdex nobody signs up
+	Announce    string        // AnnounceNone, AnnounceAtStart or AnnounceAhead
+	Ahead       time.Duration // with AnnounceAhead: how long before the start
+}
+
+// The values of a push's announce.
+const (
+	AnnounceNone    = "none"
+	AnnounceAtStart = "at_start"
+	AnnounceAhead   = "ahead"
+)
+
 // Game is the surface through which an action or an event changes the game,
 // implemented by the simulation. A box is addressed by its index in the
-// scenario's order of boxes. No customer, cash or hidden quantity is
-// reachable through it.
+// scenario's order of boxes, a segment by its index in the scenario's order
+// of segments. No customer, cash or hidden quantity is reachable through it.
 type Game interface {
 	// Tick is the tick being processed.
 	Tick() int64
@@ -383,6 +409,9 @@ type Game interface {
 	// c.For later when c.For is above 0, and for a resize, metered, billed
 	// and brought up at c.Size.
 	Change(box int, c BoxChange)
+	// StartPush starts a marketing push on the segment from the current
+	// tick (MS v0.3 §8.2).
+	StartPush(segment int, p Push)
 }
 
 // BoxState is a box's state (MS §7.5).

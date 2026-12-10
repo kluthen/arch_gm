@@ -102,8 +102,8 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The briefing, as the first notice of the game.
 - `customers_lost`: Warning, in a minute in which customers left: how many, by reason.
   - A player sees: A sentence such as "2 customers cancelled their subscription: 1 unhappy with the service, 1 for other reasons."
-- `customers_won`: Info, in a minute in which customers joined: how many.
-  - A player sees: How many customers joined the segment.
+- `customers_won`: Info, in a minute in which customers joined: how many; in a scenario with a marketing push, also their source, acquisition or push (one notice per push and minute that won any).
+  - A player sees: How many customers joined the segment, and whether the marketing push brought them.
 - `billing`: Info, at each billing batch: revenue, charges, expenses and the balance.
   - A player sees: The batch's revenue, hosting charges, expenses and the balance after it.
 - `action_started`: Info, when a player action is applied: its kind, its target, and when the box is due up.
@@ -128,6 +128,10 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The segment, the account and its next renewal's date.
 - `account_lost`: Critical, when a contract account does not renew: it leaves, with its revenue.
   - A player sees: The segment, the account and the cause: unhappy with the service, or other reasons.
+- `marketing_push_announced`: Info, ahead before a marketing push announced ahead starts (at the game's start if that is earlier).
+  - A player sees: The segment the push targets and the instant it starts.
+- `marketing_push_started`: Info, when a marketing push announced at_start starts.
+  - A player sees: The segment the push targets and the instant its last prospects arrive.
 
 ## The player's advice
 

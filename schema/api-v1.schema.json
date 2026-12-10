@@ -1363,7 +1363,9 @@
                   "refund_requested",
                   "renewal_upcoming",
                   "account_renewed",
-                  "account_lost"
+                  "account_lost",
+                  "marketing_push_announced",
+                  "marketing_push_started"
                 ]
               },
               "severity": {
@@ -1494,9 +1496,17 @@
                         }
                       }
                     ],
-                    "items": false,
+                    "items": {
+                      "properties": {
+                        "name": {
+                          "enum": [
+                            "source"
+                          ]
+                        }
+                      }
+                    },
                     "minItems": 2,
-                    "maxItems": 2
+                    "maxItems": 3
                   }
                 }
               },
@@ -1903,6 +1913,64 @@
                     "items": false,
                     "minItems": 3,
                     "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "marketing_push_announced: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "marketing_push_announced"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "segment"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "starts"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "marketing_push_started: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "marketing_push_started"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "segment"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "ends"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
                   }
                 }
               }
@@ -2119,7 +2187,9 @@
                   "refund_requested",
                   "renewal_upcoming",
                   "account_renewed",
-                  "account_lost"
+                  "account_lost",
+                  "marketing_push_announced",
+                  "marketing_push_started"
                 ]
               },
               "severity": {
@@ -2250,9 +2320,17 @@
                         }
                       }
                     ],
-                    "items": false,
+                    "items": {
+                      "properties": {
+                        "name": {
+                          "enum": [
+                            "source"
+                          ]
+                        }
+                      }
+                    },
                     "minItems": 2,
-                    "maxItems": 2
+                    "maxItems": 3
                   }
                 }
               },
@@ -2659,6 +2737,64 @@
                     "items": false,
                     "minItems": 3,
                     "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "marketing_push_announced: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "marketing_push_announced"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "segment"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "starts"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "marketing_push_started: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "marketing_push_started"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "segment"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "ends"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
                   }
                 }
               }

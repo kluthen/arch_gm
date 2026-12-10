@@ -23,7 +23,7 @@ func Register(s *registry.Set) error {
 			journeyMixEntry(), noSignalsEntry(), peakEndEntry(), rememberedHazardEntry(), bassEntry(),
 			delayedSignalsEntry(), logisticRenewalEntry()),
 		registerAll(s.Actions, restartEntry(), resizeEntry()),
-		registerAll(s.EventKinds, crashEntry()),
+		registerAll(s.EventKinds, crashEntry(), marketingPushEntry()),
 		registerAll(s.EventTimings, timingEntries()...),
 		registerAll(s.Objectives, surviveEntry(), customerCountEntry(), keepCashAboveEntry()),
 		registerAll(s.Sensors, hostMetricsBasicEntry()),

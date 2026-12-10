@@ -354,6 +354,25 @@ The box stops: from the event's tick it is down and serves nothing, until it rec
 | `recovery` | enum |  | one of: auto, manual |  | yes | auto: the provider or a watchdog brings the box back; manual: it stays down until the player restarts or resizes it. |
 | `recover_after` | duration | s | 1m to 7d |  | no | With auto recovery, and only then (required): how long after the crash the box is back up. |
 
+### marketing_push
+
+A burst of prospects tries the segment's service for a while and signs up by the Apdex they met: each minute's arrivals convert at conversion × q, q rising from 0 at min_apdex to 1 at the segment's adequacy.
+
+- **Teaches:** A campaign, a talk or a forum post is a flash crowd on servers sized for normal days, and a launch is wasted by an outage: prospects judge the service while they try it.
+- **When to use:** To bring load from outside the customers and reward a service that holds under it. Target a self_serve segment that is active, never a contract one; expect felt. Announce it ahead to let the player prepare, none to make it a surprise met through load and sign-ups.
+- **Typical values:** 6,000 prospects over a day with 10-minute visits (about 4.2 arrivals and 42 visitors at a time); conversion 0.1; min_apdex 0.5; announce ahead 2d.
+- **A player sees:** The announcement, if any; then the load on the boxes, and the customers_won notices from the marketing push. The visitors are not customers: they change no segment's satisfaction, and the prospects not won show only in the result.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `prospects` | integer | prospects | 1 to 100000 |  | yes | How many prospects come over the push. |
+| `duration` | duration | s | 10m to 30d |  | yes | Over how long they arrive, evenly, from the event's tick. |
+| `visit_length` | duration | s | 1m to 4h | 10m | no | How long each trial visit lasts, at full activity whatever the hour, on the segment's journeys at its per-customer rates. |
+| `conversion` | decimal |  | 0 to 1 | 0.1 | no | The share of prospects who sign up if the service held up during their visit. |
+| `min_apdex` | decimal |  | 0 to 0.95 | 0.5 | no | The Apdex at or below which nobody signs up; below the target segment's adequacy. |
+| `announce` | enum |  | one of: none, at_start, ahead | none | no | The notice the player gets: none, at_start (marketing_push_started at the start) or ahead (marketing_push_announced ahead before it). |
+| `ahead` | duration | s | 1h to 30d |  | no | With announce ahead, and only then (required): how long before the start the push is announced; at the game's start if that is earlier. |
+
 ## Event timings
 
 ### at
@@ -489,12 +508,12 @@ Takes no parameter.
 
 ### customers_won
 
-Info, in a minute in which customers joined: how many.
+Info, in a minute in which customers joined: how many; in a scenario with a marketing push, also their source, acquisition or push (one notice per push and minute that won any).
 
 - **Teaches:** Growth follows a service customers are happy with.
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
-- **A player sees:** How many customers joined the segment.
+- **A player sees:** How many customers joined the segment, and whether the marketing push brought them.
 
 Takes no parameter.
 
@@ -627,6 +646,28 @@ Critical, when a contract account does not renew: it leaves, with its revenue.
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** The segment, the account and the cause: unhappy with the service, or other reasons.
+
+Takes no parameter.
+
+### marketing_push_announced
+
+Info, ahead before a marketing push announced ahead starts (at the game's start if that is earlier).
+
+- **Teaches:** A push announced is a flash crowd the player can prepare for.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment the push targets and the instant it starts.
+
+Takes no parameter.
+
+### marketing_push_started
+
+Info, when a marketing push announced at_start starts.
+
+- **Teaches:** Prospects are arriving now: the boxes carry their load on top of the customers'.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The segment the push targets and the instant its last prospects arrive.
 
 Takes no parameter.
 

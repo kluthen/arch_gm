@@ -232,8 +232,8 @@ func TestRTermAccumulatesOverMinutesWithTraffic(t *testing.T) {
 // @test-link [[specification_contract_account_state]]
 // @test-link [[rule_state_encoded_only_when_present]]
 func TestAccountsRestore(t *testing.T) {
-	if i := slices.Index(optionalSections, accountsSection); i != len(optionalSections)-1 {
-		t.Errorf("the accounts' section at %d of %d", i, len(optionalSections))
+	if i := slices.Index(optionalSections, accountsSection); i != slices.Index(optionalSections, signalsSection)+1 {
+		t.Errorf("the accounts' section at %d of %d, not right after the signals'", i, len(optionalSections))
 	}
 	sc, g := loadContract(t, contractDefaults())
 	runTo(t, g, 2*3600)

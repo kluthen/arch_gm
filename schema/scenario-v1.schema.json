@@ -2315,7 +2315,8 @@
           "kind": {
             "type": "string",
             "enum": [
-              "crash"
+              "crash",
+              "marketing_push"
             ]
           },
           "target": {
@@ -2530,6 +2531,101 @@
                   },
                   "required": [
                     "recovery"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "marketing_push"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "prospects": {
+                      "description": "How many prospects come over the push.",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "duration": {
+                      "description": "Over how long they arrive, evenly, from the event's tick.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "10m",
+                        "maximum": "30d"
+                      }
+                    },
+                    "visit_length": {
+                      "description": "How long each trial visit lasts, at full activity whatever the hour, on the segment's journeys at its per-customer rates.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "1m",
+                        "maximum": "4h"
+                      },
+                      "default": "10m"
+                    },
+                    "conversion": {
+                      "description": "The share of prospects who sign up if the service held up during their visit.",
+                      "type": [
+                        "number",
+                        "string"
+                      ],
+                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                      "minimum": 0,
+                      "maximum": 1,
+                      "default": "0.1"
+                    },
+                    "min_apdex": {
+                      "description": "The Apdex at or below which nobody signs up; below the target segment's adequacy.",
+                      "type": [
+                        "number",
+                        "string"
+                      ],
+                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                      "minimum": 0,
+                      "maximum": 0.95,
+                      "default": "0.5"
+                    },
+                    "announce": {
+                      "description": "The notice the player gets: none, at_start (marketing_push_started at the start) or ahead (marketing_push_announced ahead before it).",
+                      "type": "string",
+                      "enum": [
+                        "none",
+                        "at_start",
+                        "ahead"
+                      ],
+                      "default": "none"
+                    },
+                    "ahead": {
+                      "description": "With announce ahead, and only then (required): how long before the start the push is announced; at the game's start if that is earlier.",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "1h",
+                        "maximum": "30d"
+                      }
+                    }
+                  },
+                  "required": [
+                    "prospects",
+                    "duration"
                   ],
                   "additionalProperties": false
                 }
