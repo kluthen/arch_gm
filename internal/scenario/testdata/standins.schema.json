@@ -862,6 +862,70 @@
                         }
                       ],
                       "unevaluatedProperties": false
+                    },
+                    "signals": {
+                      "type": "object",
+                      "properties": {
+                        "model": {
+                          "type": "string",
+                          "enum": [
+                            "delayed_signals"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "model"
+                      ],
+                      "description": "Optional: delayed_signals with its defaults when omitted.",
+                      "allOf": [
+                        {
+                          "if": {
+                            "properties": {
+                              "model": {
+                                "const": "delayed_signals"
+                              }
+                            }
+                          },
+                          "then": {
+                            "properties": {
+                              "ticket_delay": {
+                                "description": "The tickets' delay.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "24h"
+                                },
+                                "default": "10m"
+                              },
+                              "social_delay": {
+                                "description": "The mentions' delay.",
+                                "type": "string",
+                                "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                                "minLength": 2,
+                                "x-range": {
+                                  "minimum": "1m",
+                                  "maximum": "6h"
+                                },
+                                "default": "5m"
+                              },
+                              "refund_share": {
+                                "description": "The leavers asking for a refund.",
+                                "type": [
+                                  "number",
+                                  "string"
+                                ],
+                                "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                                "minimum": 0,
+                                "maximum": 1,
+                                "default": "0"
+                              }
+                            }
+                          }
+                        }
+                      ],
+                      "unevaluatedProperties": false
                     }
                   },
                   "required": [

@@ -60,6 +60,11 @@ func (k standInKind) Traits() []registry.TraitRule { return k.traits }
 
 func (standInKind) Segment(registry.Block) registry.SegmentSpec { return registry.SegmentSpec{} }
 
+// standInAccountKind is a kind whose customers are accounts, as contract's.
+type standInAccountKind struct{ standInKind }
+
+func (standInAccountKind) Accounts(registry.Block) []registry.Account { return nil }
+
 // standInModel is a model of any trait: it implements every trait's
 // interface, with no behaviour.
 type standInModel struct{ trait string }
@@ -146,12 +151,16 @@ func standIns(t testing.TB) *registry.Set {
 				{Name: "payment_terms_days", Type: registry.Integer, Min: "0", Max: "120", Default: "30", Doc: "Days to pay."},
 			}},
 		},
-		Impl: standInKind{traits: []registry.TraitRule{
+		Impl: standInAccountKind{standInKind{traits: []registry.TraitRule{
 			{Trait: registry.TraitActivity, Required: true, Models: []string{"weekly_table"}},
 			{Trait: registry.TraitJourney, Required: true, Models: []string{"request_response", "journey_mix"}},
 			{Trait: registry.TraitSatisfaction, Models: []string{"asymmetric_stock", "peak_end"}, Default: "peak_end"},
 			{Trait: registry.TraitRenewal, Models: []string{"logistic_renewal"}, Default: "logistic_renewal"},
-		}},
+			{Trait: registry.TraitSignals, Models: []string{"delayed_signals"}, Default: "delayed_signals", ParamDefaults: []registry.ParamDefault{
+				{Model: "delayed_signals", Param: "ticket_delay", Default: "10m"},
+				{Model: "delayed_signals", Param: "refund_share", Default: "0"},
+			}},
+		}}},
 		Doc: doc("Business customers under contract."),
 	}))
 

@@ -46,6 +46,7 @@ const (
 	CodeTargetRefused    = "target_refused"                      // a target on an event whose kind acts on nothing
 	CodeExpectNotForKind = "expect_not_for_kind"                 // an expect value the event's kind does not accept
 	CodeAccountNotInTerm = "account_not_in_term"                 // a file account started after start, or renewing at or before it (MS v0.3 §7.3)
+	CodeRefundOnContract = "refund_on_contract"                  // refund_share above 0 on a contract segment (MS v0.3 §7.5)
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a
@@ -70,6 +71,7 @@ const (
 	paramMarketSize   = "market_size"
 	paramTicketDelay  = "ticket_delay" // delayed_signals' delays, whole minutes
 	paramSocialDelay  = "social_delay"
+	paramRefundShare  = "refund_share" // delayed_signals' refunds, self_serve only
 	paramInitialCust  = "initial_customers"
 	paramJourneys     = "journeys" // journey_mix's list of journeys, each with a journey's parameters
 	paramJourneyID    = "id"
@@ -441,6 +443,9 @@ func (c *semantics) parameters() {
 					c.add(join(base, name), CodeNotWholeMin, fmt.Sprintf("%s %s is not a whole number of minutes: a signal's delay line has one slot per minute", name, canonicalDuration(d.Duration)))
 				}
 			}
+			if share, ok := p[paramRefundShare]; ok && share.Type == registry.Decimal && share.Decimal > 0 && c.accountKind(g.Kind) {
+				c.add(join(base, paramRefundShare), CodeRefundOnContract, fmt.Sprintf("refund_share %s on a %s segment: refunds are self_serve only, an account leaves at its renewal", canonicalDecimal(share.Decimal), g.Kind))
+			}
 			if rise, ok := p[paramRiseTime]; ok {
 				if fall, ok := p[paramFallTime]; ok && rise.Duration < fall.Duration {
 					c.add(join(base, paramRiseTime), CodeRiseBelowFall, fmt.Sprintf("rise_time %s is below fall_time %s: satisfaction rises at least as slowly as it falls", canonicalDuration(rise.Duration), canonicalDuration(fall.Duration)))
@@ -657,6 +662,17 @@ func (c *semantics) topology() {
 // the start: its started after start, or its renewal (started plus
 // term_months calendar months) at or before start (MS v0.3 §7.3), so no
 // renewal falls at the start itself.
+// accountKind tells whether a segment kind's customers are accounts under
+// contract.
+func (c *semantics) accountKind(kind string) bool {
+	k, err := c.reg.SegmentKinds.Lookup(kind)
+	if err != nil {
+		return false
+	}
+	_, ok := k.Impl.(registry.AccountKind)
+	return ok
+}
+
 func (c *semantics) accountTerms(base string, g Segment) {
 	for k, a := range g.Params[paramAccounts].Blocks {
 		started, ok := a[paramStarted]

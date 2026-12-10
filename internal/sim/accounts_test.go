@@ -145,9 +145,13 @@ func TestContractSegmentFigures(t *testing.T) {
 	if v := g.value(g.obsByName["customers"], 0); v.Int != 12 {
 		t.Errorf("customers %d, want 2 accounts and 10 customers", v.Int)
 	}
-	// peak_end by default keeps its memories, then the accounts.
-	if !slices.Equal(g.optional, []*optionalSection{memoriesSection, accountsSection}) {
-		t.Errorf("sections %v, want the memories' and the accounts'", g.optional)
+	// peak_end by default keeps its memories, delayed_signals by default the
+	// reputation and its delay lines, then the accounts.
+	if !slices.Equal(g.optional, []*optionalSection{memoriesSection, reputationSection, signalsSection, accountsSection}) {
+		t.Errorf("sections %v, want the memories', the reputation's, the signals' and the accounts'", g.optional)
+	}
+	if firms.signals == nil || len(firms.signals.Tickets) != 10 {
+		t.Errorf("firms' signals %+v, want delayed_signals with the contract kind's 10-minute ticket delay line", firms.signals)
 	}
 
 	// The users raise its signals, the customers the self-serve one's.
