@@ -772,3 +772,14 @@ autonomous work), for the owner's end review with v0.4's specimens.
   (the player character's rule OW, its audit's A1 and A2). Delegated
   call. Now in:
   [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording).
+
+- **D173 (2026-12-10): the Site and Box tabs as drawn** (fixes from the
+  specimens): "More info" keeps its words when open, a ▸/▾ glyph
+  marking it (label-in-name, WCAG 2.5.3; the CSS alt-text form needs
+  Firefox 128 or later); a row's refusal under its actions, a form's
+  under its buttons; the order count checked by the server only; a
+  free power supply bay is its own row after the power supplies; the
+  new classes `.part-row-title`, `.panel-head-state`, `.group-head`,
+  `.block-head`, `.wait-left`. Delegated call. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#part-row),
+  [ui_common.css](ui_common.css).

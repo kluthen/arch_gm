@@ -1209,7 +1209,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
 .table-scroll thead tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--color-canvas); }
 
 /* v0.4 new -- from here to "end v0.4 new": the components of sites and
-   hardware (4.23 to 4.33). Game words on these components are the
+   hardware (4.23 to 4.36). Game words on these components are the
    lexicon's ("repair ticket", never "ticket"; "shop"). Every date, delay,
    cost and status they show is the server's; none computes one.        */
 
@@ -1240,7 +1240,8 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
    .cluster: .chip .chip-neutral "◉ ATTENDED" and its reason in
    .text-sm .ink-2 ("You are here", "Remote hands on site"). No power
    here: the site's power is its Power part's (screens/site, Power),
-   "● Power on" as quiet text, the other states as chips.              */
+   in a .panel-head-state (4.34) after that panel's h3: "● Power on" as
+   quiet text, the other states as chips.                              */
 .site-head { display: flex; flex-direction: column; gap: var(--space-1); }
 .site-head-time { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-2); }
 
@@ -1279,26 +1280,40 @@ button.location-chip:active { background: var(--color-track); }
 button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
 
 /* ---- 4.26 Part row (the asset inventory) -------------------------------
-   A part installed at a site or in a box: .part-row-head (a .spread:
-   .part-row-name, ink-1, then .part-row-model in data type, ink-2; the
-   status chip at the right: .chip-ok "● WORKING", .chip-crit "◆ FAILED",
-   .chip-unknown "? NOT KNOWN", and a .kind-tag "LANDLORD'S" on the
-   landlord's gear), then .part-row-actions (the listing's actions for
-   this part, .btn .btn-sm, wrapping; absent when the listing offers
-   none), then .part-more-toggle and, when open, .part-more-body (a
-   dl.facts.data: Installed, Expected retirement, and any disclosed data
-   such as the failure curve, 4.27). A repair form (4.29) opens under
-   the head, in place of the actions.
+   A part installed at a site or in a box: .part-row-head (a wrapping
+   row: .part-row-title at the left, holding .part-row-name, ink-1, then
+   .part-row-model in data type, ink-2, and a .kind-tag "LANDLORD'S" on
+   the landlord's gear, wrapping among themselves; the status chip at
+   the right: .chip-ok "● WORKING", .chip-crit "◆ FAILED", .chip-unknown
+   "? NOT KNOWN", wrapping under the title when the line is too
+   narrow), then the repair ticket line, then .part-row-actions (the
+   listing's actions for this part, .btn .btn-sm, wrapping; absent when
+   the listing offers none) and the refusal under them, then
+   .part-more-toggle and, when open, .part-more-body (a dl.facts.data:
+   Installed, Expected retirement, and any disclosed data such as the
+   failure curve, 4.27). A repair form (4.29) opens as the row's last
+   child, under the More info; the actions stay, the button that opened
+   it [aria-expanded="true"]. A free place or free bay is a .part-row
+   of its own: a name, no model, no chip, its "Install a part…".
+   Inside a .panel the rows take the panel's inset, not a second one
+   (the same for 4.30 to 4.32).
    States of the row: default; static (its buttons carry their own
-   states: busy, refused with a .field-error under the actions).
+   states: busy, expanded, refused with a .field-error under
+   .part-row-actions).
    .part-more-toggle (and .shop-more-toggle, 4.32): a text-like button,
-   "More info" / "Less info", [aria-expanded] and [aria-controls] on
-   its body. States: default (info words), hover (ink-1 words, raised
+   its words fixed ("More info"; the accessible name keeps them), a
+   "▸" before them, [aria-expanded] and [aria-controls] on its body.
+   States: default (info words), hover (ink-1 words, raised
    background), focus-visible (the focus ring), active (track
-   background), expanded ([aria-expanded="true"]: its words change; no
-   other mark). --hit-min high. Opens and closes at once (motion.md). */
+   background), expanded ([aria-expanded="true"]: the "▸" turns "▾";
+   the words do not change). The glyph is generated with empty
+   alternative text, so it is not in the accessible name. --hit-min
+   high. Opens and closes at once (motion.md).                        */
 .part-row { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-4); border-bottom: var(--stroke-hair) solid var(--color-rule); }
+.panel .part-row, .panel .stock-row, .panel .repair-ticket, .panel .shop-item { padding-left: 0; padding-right: 0; }
 .part-row-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); }
+.part-row-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); flex: 1 1 auto; min-width: 0; }
+.part-row-head > .chip { flex-shrink: 0; }
 .part-row-name { font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--color-ink-1); }
 .part-row-model { font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-2); }
 .part-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
@@ -1313,6 +1328,8 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .part-more-toggle:hover, .shop-more-toggle:hover { color: var(--color-ink-1); background: var(--color-raised); }
 .part-more-toggle:active, .shop-more-toggle:active { background: var(--color-track); }
 .part-more-toggle:focus-visible, .shop-more-toggle:focus-visible { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+.part-more-toggle::before, .shop-more-toggle::before { content: "▸" / ""; margin-right: var(--space-1); }
+.part-more-toggle[aria-expanded="true"]::before, .shop-more-toggle[aria-expanded="true"]::before { content: "▾" / ""; }
 .part-more-body { padding: var(--space-1) 0 var(--space-2); }
 
 /* ---- 4.27 Failure curve ------------------------------------------------
@@ -1320,12 +1337,16 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    table, with .data-table, of age bands (th scope="row") and their rate
    (td.num), in the server's words and units. Its own width, not the
    column's; a caption names it. Shown only when the player view
-   discloses it.                                                        */
+   discloses it. When narrow (compact), an age band may wrap; its rate
+   stays on one line.                                                   */
 .failure-curve { width: auto; }
+.failure-curve td.num { white-space: nowrap; }
 
 /* ---- 4.28 Array summary ------------------------------------------------
    States: default; rebuilding (the .progress row shown, with
-   .array-summary-end "ends 18:20" from the server); static. A .spread
+   .array-summary-end "ends 18:20:00 UTC · 7 h 38 min left", the
+   server's end in the rail's wait wording (screens/game, Formats:
+   Wait), its time left a .wait-left, 4.36); static. A .spread
    line (the level and disk count, in data type, ink-1; the state chip:
    .chip-ok "● OK", .chip-warn "△ DEGRADED", .chip-info "○ REBUILDING",
    .chip-crit "◆ LOST", .chip-unknown "? NOT KNOWN"), then, while
@@ -1342,10 +1363,12 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    choice, in the server's figures), then a .cluster: the confirm
    .btn-primary and "Cancel" .btn. Text on the tint is ink-1 (13.8:1) or
    ink-2 (7.4:1); never ink-3 (.field-hint is not used inside it).
+   Its heading an h4.block-head (4.35). The replacement .select takes
+   the form's full width.
    States: default; sending ([aria-busy="true"] on the form: its
    controls aria-disabled, the confirm's own [aria-busy]); refused (a
-   .field-error under the buttons, the form kept as it was); error on a
-   field ([aria-invalid] on it, 4.9).
+   .field-error under the buttons, the form kept as it was). No
+   client-side field error: the server checks the choice.
    .doer-list: a fieldset of radios, its legend a .field-label, the
    options stacked in the listing's order, the default checked.
    .doer-option: a label holding the native radio and three parts,
@@ -1357,7 +1380,8 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    medium weight on the who), disabled (while sending, when the form
    makes its radios aria-disabled="true", or a radio :disabled:
    disabled ink, not-allowed cursor; the progress cursor wins while
-   the form is aria-busy).                                              */
+   the form is aria-busy). At compact an option takes two lines: the
+   who on the first, the when and the cost on the second.             */
 .repair-form {
   display: flex; flex-direction: column; gap: var(--space-3);
   padding: var(--space-3);
@@ -1390,6 +1414,14 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .doer-option:has(input:disabled) .doer-when,
 .doer-option:has(input[aria-disabled="true"]) .doer-when { color: var(--color-ink-disabled); }
 .repair-form[aria-busy="true"] .doer-option { cursor: progress; }
+.repair-form .select { width: 100%; max-width: 100%; }
+@media (max-width: 1439.98px) {   /* compact */
+  .doer-option { grid-template-columns: var(--space-4) minmax(0, 1fr) max-content; }
+  .doer-option input { grid-column: 1; grid-row: 1 / span 2; }
+  .doer-who { grid-column: 2 / -1; grid-row: 1; }
+  .doer-when { grid-column: 2; grid-row: 2; }
+  .doer-cost { grid-column: 3; grid-row: 2; }
+}
 .repair-summary { max-width: var(--prose-w); font-size: var(--text-md); color: var(--color-ink-1); }
 
 /* ---- 4.30 Stock row, 4.31 Repair ticket --------------------------------
@@ -1397,7 +1429,8 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    or an order in transit (its model, count and its arrival from the
    server, in .countdown type: replaced at each clock update, no tween).
    A .spread: the words at the left, the figures (data type, ink-2) at
-   the right; wraps when narrow.
+   the right; wraps when narrow: the figures go under the words, and a
+   wait's line breaks before its .wait-left (4.36), never inside it.
    4.31 Repair ticket (same shape): a repair ticket the player opened, a
    .kind-tag "REPAIR TICKET", the supplier, the part, and its expected
    time from the server. States: default; static.                     */
@@ -1407,13 +1440,14 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
   font-size: var(--text-sm); color: var(--color-ink-1);
   border-bottom: var(--stroke-hair) solid var(--color-rule);
 }
-.stock-row-figures, .repair-ticket-due { font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--color-ink-2); white-space: nowrap; }
+.stock-row-figures, .repair-ticket-due { min-width: 0; font-family: var(--font-data); font-variant-numeric: tabular-nums; color: var(--color-ink-2); }
 
 /* ---- 4.32 Shop item ----------------------------------------------------
-   A model the shop lists. .shop-item: the model's name (ink-1) and
-   .kind-tag, then .shop-item-figures (price, lead time and its kind's
-   figures, a dl.facts.data or a data-type line, ink-2), then its "Order"
-   .btn .btn-sm, or the order form (4.33) in its place.
+   A model the shop lists, under its kind's h4.group-head (4.35), so it
+   carries no kind tag. .shop-item: the model's name (ink-1), then
+   .shop-item-figures (price, lead time and its kind's figures, a
+   dl.facts.data or a data-type line, ink-2), then its "Order…" .btn
+   .btn-sm, and, while ordering, the order form (4.33) under it.
    States: default (orderable); ordering (the order form open);
    not available now ([data-mark="more"], inside .shop-more-list: the
    name in ink-2 and .shop-reason, the server's reason in words, ink-2;
@@ -1429,16 +1463,18 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .shop-item > .btn { align-self: flex-start; }
 
 /* ---- 4.33 Order form ---------------------------------------------------
-   The inline form that replaces a shop item's Order button, on the info
-   tint as .repair-form: a .field with the count (.input, type number,
-   1 to 10, --count-input-w wide), .order-line "2 × $110.00 each" (the
-   count and the server's unit price; the UI multiplies nothing), the
-   lead time in an .order-line, then a .cluster: "Order" .btn-primary
-   and "Cancel" .btn.
-   States: default; error (a count out of 1 to 10: [aria-invalid] on the
-   input and its .field-error, 4.9; Order aria-disabled); sending
-   ([aria-busy="true"] on the form and on Order); refused (a .field-error
-   under the buttons). Focus-visible and disabled: those of 4.1 and 4.9. */
+   The inline form under a shop item's "Order…" button, which stays,
+   [aria-expanded="true"] while the form is open; on the info tint as
+   .repair-form: a .field with the count (.input, type number, its min
+   and max the listing's bounds, 1 to 10, --count-input-w wide), one
+   .order-line "2 × $110.00 each · arrives in about 3 days" (the count,
+   the server's unit price and lead time; the UI multiplies nothing),
+   then a .cluster: "Order" .btn-primary and "Cancel" .btn.
+   States: default; sending ([aria-busy="true"] on the form and on
+   Order); refused (a .field-error under the buttons, the form kept; a
+   count out of bounds is the server's refusal, worded the same, with
+   no mark on the input: the UI checks no count). Focus-visible and
+   disabled: those of 4.1 and 4.9.                                     */
 .order-form {
   display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-3);
   padding: var(--space-3);
@@ -1449,6 +1485,35 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .order-form .input { width: var(--count-input-w); }
 .order-line { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-1); }
 .order-form > .field-error, .order-form > .cluster { flex-basis: 100%; }
+
+/* ---- 4.34 Panel head state ---------------------------------------------
+   States: default; static. A state shown in a .panel-head beside its h3
+   and outside it (the Site tab's Power: "● Power on" as quiet text, or
+   a chip, 4.4 and 4.23), so the heading's name stays its words. It
+   drops the head's caps, tracking and weight: quiet text in text-sm,
+   ink-2; a chip inside keeps its own.                                  */
+.panel-head-state { font-size: var(--text-sm); font-weight: var(--weight-regular); letter-spacing: 0; text-transform: none; color: var(--color-ink-2); }
+
+/* ---- 4.35 Group head, block head ---------------------------------------
+   States: default; static (headings, never controls).
+   h4.group-head: a group's label inside a panel ("On the shelf",
+   "Orders in transit", the shop's "Disks", "Power supplies"…): text-sm,
+   medium, ink-2.
+   h4.block-head: the heading naming one block's object (a box in the
+   Site tab's "Boxes on this site", "App server"; a repair form's
+   heading, "Swap Disk d1"): text-md, medium, ink-1. Focusable only
+   where the document gives it tabindex="-1" (the repair form's, a
+   focus target); the base focus rule applies, nothing of its own.    */
+.group-head { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-ink-2); }
+.block-head { font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--color-ink-1); }
+
+/* ---- 4.36 Wait's time left ---------------------------------------------
+   States: default; static. In a wait in the rail ("arrives Thu
+   2027-02-11 10:00 UTC · 2 d 23 h 18 min left", screens/game, Formats:
+   Wait), the " · " and the time left in one span.wait-left, kept on one
+   line: a narrow line (a stock row, a repair ticket at compact) breaks
+   before it, never inside it. It goes once the instant is past.       */
+.wait-left { white-space: nowrap; }
 
 /* end v0.4 new */
 

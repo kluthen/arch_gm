@@ -48,8 +48,8 @@ tabpanel "Box"                    (rail-tabs; scrolls in .layout-rail-scroll)
    │  ├─ site-line                (.cluster: p "Site: The office · office" + Open site .btn .btn-quiet .btn-sm)
    │  ├─ .array-summary           (level, disk count, state chip; rebuild .progress and its end when the view gives them)
    │  ├─ part rows                (.part-row each: the disks, then the power supplies; screens/site Part Row)
-   │  ├─ rebuild                  (.stack: .btn + .field-hint; only when the listing offers rebuild_array on this box)
-   │  └─ install-part             (.stack; only when the listing offers install_part on this box)
+   │  ├─ free bay row             (.part-row of its own, after the power supplies; only when the listing offers install_part on this box)
+   │  └─ rebuild                  (.stack: .btn + .field-hint; only when the listing offers rebuild_array on this box)
    ├─ box-actions                 (.panel .stack-lg; absent in Watching, Ended, Game left)
    │  ├─ .panel-head "Actions"
    │  ├─ reconnect-hint           (.field-hint; while reconnecting or unreachable "Reconnecting…"; while connecting, with a failed listing shown, "Connecting…")
@@ -192,6 +192,15 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     it, with the same listing entries and the same repair form
     ([screens/site](../site/handoff.md#repair-form)). This tab adds
     nothing to a part row and changes nothing in it.
+  - **Install a part.** For the listing's `install_part` entry
+    targeting this box (a power supply into a free bay): the free bay
+    is a `.part-row` of its own, "Free power supply bay in App server",
+    right after the power supplies' rows and before Rebuild array, with
+    its "Install a part…" button and its repair form ("Install a part
+    in App server") as [screens/site](../site/handoff.md#part-row)
+    (Part Row: Install a part) specifies them, the form the row's last
+    part. Without the entry, no row. This item stands alone, so a game
+    without installing during play drops it and nothing else.
   - **Rebuild array.** For the listing's `rebuild_array` entry targeting
     this box: one `.btn` with the entry's `label` ("Rebuild array"),
     and under it `.field-hint` "A rebuild takes hours and reads every
@@ -205,13 +214,6 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     `no_replacement`); this panel words neither. A refusal is worded
     under the button (Action refusal). Without the entry, no button and
     no hint.
-  - **Install a part.** For the listing's `install_part` entry
-    targeting this box (a power supply into a free bay), after the
-    rebuild: the control and the repair form
-    [screens/site](../site/handoff.md#part-row) (Part Row: Install a
-    part) specifies, the form's place under this control. Without the
-    entry, nothing. This item stands alone, so a game without
-    installing during play drops it and nothing else.
 - **Actions heading.** `.panel-head` "Actions", "Actions" marked as a term
   (action).
 - **[v0.4 changed]** **Restart.** For a listing entry of kind `restart`: one `.btn` with the
@@ -240,7 +242,9 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   - **More sizes.** For a cloud box, only when the player view's shop
     gives `more` sizes (proposed field): under the select, a
     `.shop-more-toggle` "More: 2 sizes not available now"
-    (`aria-expanded`, closed by default) opening a `.shop-more-list`,
+    (`aria-expanded`, closed by default) opening a `.shop-more-list`
+    under the select, in this panel, never in the
+    [Resize Confirmation](#resize-confirmation),
     one `.shop-item[data-mark="more"]` per size, "vm-4 · 4 vCPU · 8 GB
     · $60.00/mo", and its `.shop-reason` (the server's reason, as
     sent). Text only: not an option of the select, no control, no
@@ -600,8 +604,8 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   [Repair Form](../site/handoff.md#repair-form)). Escape inside an open
   repair form acts on the form (its Cancel), not on the selection.
 - **[v0.4 new]** **Tab order.** Header, the gauges' parts, then the
-  Hardware part (Open site, each part row, Rebuild array, Install a
-  part), then the actions, in the layout tree's order.
+  Hardware part (Open site, each part row, the free bay row's Install
+  a part, Rebuild array), then the actions, in the layout tree's order.
 
 ## Responsive Behavior
 
