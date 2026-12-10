@@ -20,6 +20,7 @@ dependents:
   - [[rule_objective_keep_cash_above]]
   - [[rule_objective_mrr_at_least]]
   - [[rule_objective_on_or_during]]
+  - [[rule_objective_push_prospects_lost_at_most]]
   - [[rule_objective_status]]
   - [[rule_objective_survive]]
   - [[rule_objectives_added_by_offers]]

@@ -2,7 +2,7 @@
 id: specification_state_optional_sections
 status: REVIEW
 dependents: []
-version: 0.3
+version: 0.4
 priority: 2
 human_name: Optional sections of the state encoding
 tags: [v0.3, determinism, replay, compatibility, state-encoding]
@@ -15,7 +15,7 @@ layer: ARCHITECTURE
 # Optional sections of the state encoding
 
 ## INTENT
-State that only some scenarios have is added to the encoding without changing a byte of the encoding of a game that does not have it, so earlier saves and golden replays keep their checkpoints.
+State that only some scenarios have is added to the encoding without changing a byte of the encoding of a game that does not have it. This is kept on its merits: an earlier save or golden replay that still reaches its checkpoints is a cheap proof the new state did not touch it. It is not owed to earlier saves: until v1.0 a change that finds it costly may re-record or replace them, with its reason logged.
 
 ## THE RULE / LOGIC
 - The encoding keeps its header, its encoding version (1) and its ten sections, unchanged in content and order. State that only some scenarios have is written in optional sections.
@@ -29,6 +29,6 @@ State that only some scenarios have is added to the encoding without changing a 
 internal/sim/encode.go and internal/sim/decode.go: the registration list of optional sections, each with its presence condition, encoder and decoder, shared by every v0.3 change that adds state; internal/sim/state.go; internal/session/snapshot.go.
 
 ## EXPECTATION
-- A game whose scenario has no optional section encodes byte for byte as before; the golden replays reach their committed checkpoints.
+- A game whose scenario has no optional section encodes byte for byte as before; the golden replays reach their committed checkpoints, unless a logged re-recording replaced them.
 - A game with an optional section present encodes it after section 10, and restores from that encoding, directly and through a snapshot, to a state that re-encodes to the same bytes.
 - An encoding whose present optional section is truncated, or followed by other bytes, is refused.
