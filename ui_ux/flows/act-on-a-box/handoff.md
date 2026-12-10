@@ -1,5 +1,13 @@
 # Act on a box: handoff
 
+> **Changes since v0.3**
+> - *New:* a site selected in place of a box ([Selecting a Box](#selecting-a-box): A site instead; [Routing Rules](#routing-rules): Site head activated)
+> - *New:* a restart from afar that could not reach the box ([Restarting](#restarting): Could not reach; [Routing Rules](#routing-rules): Restart could not reach)
+> - *New:* no resize for a site box ([Resizing](#resizing): Not for a site box)
+> - *Changed:* selecting opens the first tab, labelled "Box" ([Selecting a Box](#selecting-a-box): What selecting does)
+> - *Changed:* selecting a box replaces a site's selection too ([Selecting a Box](#selecting-a-box): Another box; [Routing Rules](#routing-rules): Box clicked or activated)
+> - *Removed:* nothing
+
 Select a box, read it, restart or resize it, follow the action to its
 end, deselect. Screens: [screens/game](../../screens/game/handoff.md)
 (the map, the rail's tabs, the notices strip) and
@@ -19,7 +27,13 @@ flowchart TD
   refused["Refused: words under the action"]
   rules["alert-rules: Alerts tab, new-rule form prefilled"]
 
+  site["site: site selected (v0.4 new)<br/>(first tab 'Site'; see flows/repair-hardware)"]
+  failed["action_failed notice: 'Could not reach …' (v0.4 new; a site box from afar)"]
   none -->|"click a box, or Enter / Space on a focused box"| sel
+  sel -->|"site head activated (v0.4 new)"| site
+  site -->|"click a box (v0.4 new)"| sel
+  progress -->|"restart from afar fails (v0.4 new)"| failed
+  failed -->|"state and listing re-read"| sel
   sel -->|"click another box"| sel
   sel -->|"Deselect, Escape, or click the same box"| none
   sel -->|"Restart (one click)"| restart
@@ -40,12 +54,22 @@ flowchart TD
 - **By pointer.** A click on a box on the map selects it.
 - **By keyboard.** Enter or Space on the focused box selects it; how
   focus moves between boxes is the map's ([screens/game](../../screens/game/handoff.md)).
-- **What selecting does.** At once and without motion: the box gets
-  `data-selected` on the map, its hosting row in the Costs tab gets
-  `data-selected`, its share-bar segment is marked, and the rail switches
-  to the Box tab showing it. Focus stays on the map box.
-- **Another box.** Selecting a different box replaces the selection; any
-  refusal shown for the previous box is cleared.
+- **[v0.4 changed]** **What selecting does.** At once and without
+  motion: the box gets `data-selected` on the map, its hosting row in
+  the Costs tab gets `data-selected`, its share-bar segment is marked,
+  and the rail shows its first tab, labelled "Box", showing it
+  ([screens/game](../../screens/game/handoff.md#tab-switching), Tab
+  Switching). Focus stays on the map box.
+- **[v0.4 changed]** **Another box.** Selecting a different box
+  replaces the selection, a box's or a site's; any refusal shown for
+  the previous box is cleared.
+- **[v0.4 new]** **A site instead.** The selection holds a box or a
+  site, one at a time. A click, Enter or Space on a site frame's head
+  (`.map-site-hit`) selects the site: the box loses its marks, and the
+  first tab, labelled "Site", shows the site
+  ([screens/site](../../screens/site/handoff.md)). What follows is
+  [flows/repair-hardware](../repair-hardware/handoff.md); deselecting a
+  site works as deselecting a box.
 - **On entry.** No box is selected when the game screen opens, resumed
   games included.
 - **In every mode.** Selecting works in Watching, Ended and Game left, and
@@ -72,8 +96,22 @@ flowchart TD
   progress line and bar appear in the Box tab and on the map box, and
   focus moves to the progress line.
 - **Refused.** See [Refusals](#refusals).
+- **[v0.4 new]** **Could not reach.** On a site box, a restart sent
+  while the player is not on its site is accepted, and may then end
+  with the `action_failed` notice (`△ WARNING`): "Could not reach App
+  server." ([screens/game](../../screens/game/handoff.md#notice-wording),
+  Notice Wording: action_failed), whatever the reason (the box
+  unreachable, unpowered, without a working power supply, or its array
+  lost). Nothing on screen says which. The progress, if shown, leaves;
+  the state and the listing are re-read; the box stays as it was. On
+  its site, the player restarts it by hand: a box down for a failed
+  part boots and goes back down.
 
 ## Resizing
+
+- **[v0.4 new]** **Not for a site box.** Resize is never offered for a
+  site box: the listing has no `resize` for it, so the "New size"
+  select and "Review resize…" are absent.
 
 - **Choose.** The player chooses a size in the "New size" select (the
   listing's sizes for this box; the first chosen by default).
@@ -147,8 +185,12 @@ flowchart TD
 
 ## Routing Rules
 
-- **Box clicked or activated.** No box selected, or another selected:
-  select it and open the Box tab.
+- **[v0.4 changed]** **Box clicked or activated.** Nothing selected,
+  another box or a site selected: select it and show the first tab,
+  labelled "Box".
+- **[v0.4 new]** **Site head activated.** Select the site; the first
+  tab reads "Site"; see [flows/repair-hardware](../repair-hardware/handoff.md#routing-rules)
+  (Routing Rules).
 - **Selected box clicked again.** Deselect; the Box tab stays open.
 - **Escape.** Closes the innermost open thing first (select, term tip,
   dialog); with none open and a box selected, deselects.
@@ -164,6 +206,9 @@ flowchart TD
   sent it, or to "Review resize…" for a resize; to the words when the
   re-read listing removes that control, and back to the control if a
   later re-read returns it while focus is on the words.
+- **[v0.4 new]** **Restart could not reach.** On `action_failed` for
+  the box, remove any progress and re-read the state and the listing;
+  the notice is the outcome, nothing is shown under the button.
 - **Action started or completed.** On the `action` message, show the
   progress from its fields; on it or the `action_started` notice,
   re-read the listing (and the state, for a resize); on the

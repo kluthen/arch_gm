@@ -1,0 +1,338 @@
+# Repair hardware: handoff
+
+> **New in v0.4.**
+
+From a cause seen to a box serving again: select the site or the box,
+read what is known, go on site, get a part, swap it with a doer, rebuild
+a disk's array, open a repair ticket, install a part, and read each
+outcome in the notices. Screens:
+[screens/game](../../screens/game/handoff.md) (the map's site frames and
+location chip, the rail's first tab, the notices strip),
+[screens/site](../../screens/site/handoff.md) (the Site tab: where you
+are, the parts, the repair form, spares and orders, repair tickets, the
+shop), [screens/box-details](../../screens/box-details/handoff.md) (a
+site box's Hardware part) and
+[screens/alert-rules](../../screens/alert-rules/handoff.md) (the
+hardware observables). Restart and resize stay in
+[flows/act-on-a-box](../act-on-a-box/handoff.md). Reasoning:
+[intent.md](intent.md).
+
+The API: the player view's sites (travel time and cost, remote hands
+and contractor with their cost, attended), the player's location
+(`site` or null, travelling to whom and arriving when), the asset
+inventory per site (parts with `status` `working`, `failed` or null;
+each site box's array; the site's `power`; spares; orders; tickets) and
+the shop; the listing's entries with `target_kind` `site`, `part` and
+`box` for `go_on_site`, `order_part`, `swap_part`, `install_part`,
+`rebuild_array` and `open_ticket`, each option carrying, per `by`
+value, the server's `delay` and `cost`, and per `model` its price and
+lead time; actions sent as `POST /v1/games/{id}/actions` `{kind,
+target, params}` (`model`, `count`, `by` as the action takes them), as
+a box action is ([flows/act-on-a-box](../act-on-a-box/handoff.md#restarting),
+Restarting: Send); the notices `arrived_on_site`, `parts_delivered`,
+`part_swapped`, `part_installed`, `line_installed`, `rebuild_started`,
+`rebuild_finished`, `rebuild_failed`, `reinstall_finished`,
+`ticket_opened`, `ticket_resolved` and `action_failed`. The UI computes
+no delay, cost, total, status or end: it shows the server's.
+
+## Flow
+
+```mermaid
+flowchart TD
+  cause["a cause seen: a firing alert on a hardware observable,<br/>a box with 'no data', a notice, a known failure on the map"]
+  sel["select the site (frame head, location chip, 'Open site')<br/>or the box (map box, 'Open box')"]
+  read["site: part rows ● WORKING / ◆ FAILED / ? NOT KNOWN<br/>box-details: Hardware part"]
+  go["site: Go on site (one press)"]
+  trip["location chip: travelling · arrives …"]
+  here["arrived_on_site notice; chip 'You: at The office';<br/>site attended: statuses known on re-read"]
+  spare{"a spare of the kind on the shelf?"}
+  order["site: Shop: Order form (count, lead time)"]
+  transit["site: order in transit · arriving …"]
+  deliv["parts_delivered notice; spare on the shelf"]
+  ticket["site: Open repair ticket (one press)"]
+  topen["ticket_opened; repair ticket row · expected by …"]
+  tres["ticket_resolved: fixed / no fault found"]
+  form["site: Repair Form<br/>(replacement, doers, summary, confirm)"]
+  now["part_swapped (at once: on site, remote hands, contractor)"]
+  wait["you, after travelling: trip, then the swap on arrival"]
+  kind{"part swapped"}
+  psu["power supply: the box boots, then up"]
+  rebuild["box-details: Rebuild array (one press)"]
+  rbing["array ○ REBUILDING · ends …"]
+  rok["rebuild_finished: array ● OK"]
+  rlost["rebuild_failed: array ◆ LOST, box down"]
+  reinst["every failed member swapped; Rebuild array<br/>starts the reinstall"]
+  rdone["reinstall_finished: the box boots, then up"]
+  install["site / box-details: Install a part → Repair Form"]
+  inst["part_installed, or line_installed after the ISP's lead time"]
+  refused["refused: words under the control; listing re-read"]
+
+  cause --> sel --> read
+  read -->|"not known, or hands needed and none at the site"| go
+  go --> trip --> here --> read
+  read -->|"failed part, Swap offered"| spare
+  spare -->|yes| form
+  spare -->|"no: Order offered"| order --> transit --> deliv --> form
+  spare -->|"no: Open repair ticket offered"| ticket
+  read -->|"line, landlord's gear, part under a support contract"| ticket
+  ticket --> topen --> tres --> read
+  form -->|"doer on site, remote hands or contractor"| now --> kind
+  form -->|"you, after travelling"| wait --> here
+  wait -->|"on arrival"| now
+  kind -->|disk| rebuild
+  kind -->|"power supply"| psu
+  rebuild --> rbing
+  rbing --> rok
+  rbing --> rlost --> reinst --> rdone
+  read -->|"free place, Install a part offered"| install --> form
+  form -->|"line: no doer"| inst
+  form --> refused
+  go --> refused
+  rebuild --> refused
+  ticket --> refused
+```
+
+## Seeing the Cause
+
+- **A firing alert.** A rule on a hardware observable (a part's
+  status, a box's array, a site's power: the rule form's Hardware
+  group, [screens/alert-rules](../../screens/alert-rules/handoff.md))
+  fires like any rule: the alert strip, the drop to x1 the player's
+  rule asks for, Acknowledge. The rule's row names its part, box or
+  site; the player selects it on the map.
+- **No data.** A site box with "no data" gauges is down or unreachable,
+  and nothing on screen says which: no glyph, tint or word differs. The
+  player reads the box's Hardware part and its site, or goes there.
+- **A notice.** Each v0.4 notice names its site or box and carries
+  "Open site" or "Open box" ([screens/game](../../screens/game/handoff.md#notice-wording),
+  Notice Wording); the link selects it.
+- **A known failure on the map.** A failed switch, line or UPS colours
+  its gear chip in the site frame's head; a degraded, rebuilding or lost
+  array and a site on battery or off show on the map only when known
+  ([screens/game](../../screens/game/handoff.md#map), Map: Site frame
+  head). Working and not known stay in the rail.
+- **Select the site.** A click, Enter or Space on the site frame's head
+  (`.map-site-hit`), the location chip when it names a site, or "Open
+  site" selects the site; the rail's first tab shows it, labelled
+  "Site" ([screens/game](../../screens/game/handoff.md#tab-switching),
+  Tab Switching). One thing is selected at a time, a box or a site.
+- **Select the box.** As in [flows/act-on-a-box](../act-on-a-box/handoff.md#selecting-a-box)
+  (Selecting a Box); a site box's Box tab adds its Hardware part: its
+  array and its own part rows, the same rows and actions as in the Site
+  tab ([screens/box-details](../../screens/box-details/handoff.md)), so
+  a repair starts from either.
+- **Read the status.** Each part row shows "● WORKING", "◆ FAILED" or
+  "? NOT KNOWN" ([screens/site](../../screens/site/handoff.md#part-row),
+  Part Row); a null status is never filled. Not known means the site is
+  not attended and no hardware sensor reaches it: going on site, or
+  remote hands, makes it known.
+- **Speed.** Nothing in this flow changes the speed; only the player's
+  own alert rules drop it.
+
+## Going on Site
+
+- **Go on site.** In the Site tab's Where You Are group
+  ([screens/site](../../screens/site/handoff.md#components-and-content),
+  Components and Content: Where You Are), "Go on site" sends
+  `go_on_site` for the site at once, with no confirmation; its travel
+  time and cost, the site's own fields, are written under the button.
+  The button shows only when the listing offers it (not travelling, not
+  on that site); busy until the answer.
+- **Accepted.** The state and the listing are re-read; the travel cost
+  is in the ledger; the location chip reads "You: travelling to The
+  office · arrives 11:22" ([screens/game](../../screens/game/handoff.md#map),
+  Map: Location chip); Where You Are says the same with the time left.
+  Focus moves to Where You Are's line.
+- **Travelling.** No "Go on site" is offered anywhere while the trip
+  runs; the statuses stay as known before it, since the player is not
+  there yet.
+- **Arrival.** The `arrived_on_site` notice (`○ INFO`, "Open site")
+  enters the strip; the state and the listing are re-read; the chip
+  reads "You: at The office", the frame's head shows "◉ YOU ARE HERE",
+  the site's head shows "◉ ATTENDED", and the part statuses become known
+  as the state gives them. The doers offered now include the player on
+  site.
+- **Staying.** The player stays on the site until they go to another:
+  no action sends them back elsewhere.
+
+## Getting a Part
+
+- **A spare on the shelf.** The Site tab's Spares and Orders group
+  lists the site's spares by model
+  ([screens/site](../../screens/site/handoff.md#components-and-content),
+  Components and Content: Spares and Orders); a swap offers the spares
+  the listing names for that part.
+- **Order.** In the shop, "Order" on a shown model opens its order form
+  ([screens/site](../../screens/site/handoff.md#shop), Shop: Order;
+  Order form): a count from 1 to 10, the server's price per part ("2 ×
+  $110.00 each"), the lead time, Order and Cancel. Order sends
+  `order_part` with `model` and `count`, once; busy until the answer.
+- **Ordered.** The state and the listing are re-read; the order is a
+  row in Spares and Orders with its model, count and arriving instant
+  and time left; the price is in the ledger.
+- **Delivered.** The `parts_delivered` notice (`○ INFO`, "Open site");
+  the order row leaves and the spares grow, on the re-read.
+- **Not available now.** Models the shop lists under "More: n not
+  available now" show their reason and no order control
+  ([screens/site](../../screens/site/handoff.md#shop), Shop: More).
+- **Prices move.** A parts shortage changes a shown model's price or
+  lead time from the re-read on; an order already placed keeps its own.
+- **Order limit.** Order shows only while the listing offers
+  `order_part` for that model.
+
+## Swapping
+
+- **Open the form.** "Swap" on a failed part's row
+  ([screens/site](../../screens/site/handoff.md#part-row), Part Row:
+  Swap), in the Site tab or the box's Hardware part, opens the repair
+  form under the row ([screens/site](../../screens/site/handoff.md#repair-form),
+  Repair Form). Swap shows only when the listing offers it: a spare of
+  the kind on the site, no swap of this part in progress.
+- **Replacement.** The spares the listing names for the part, its
+  first preselected (Repair Form: Replacement).
+- **Doers.** The doers the listing gives, in its order, its default
+  checked, each with the server's delay and cost (Repair Form: Doers):
+  the player on site, remote hands, the player after travelling, the
+  contractor. A doer the listing does not give is absent.
+- **Summary.** One sentence restating the replacement, the doer, when
+  and what it costs (Repair Form: Summary).
+- **Confirm.** Sends `swap_part` with `model` and `by`, once (Repair
+  Form: Confirm; Sending). Cancel or Escape closes the form and sends
+  nothing; focus returns to Swap (Repair Form: Cancel).
+- **At once.** By the player on site, remote hands or the contractor,
+  the swap applies at the tick it lands on: the `part_swapped` notice
+  (`○ INFO`), the state and the listing re-read, the row "● WORKING"
+  with its new install date, the doer's cost in the ledger.
+- **After travelling.** By the player while elsewhere, the trip starts
+  as Going on Site does (chip, travel cost) and the swap applies on
+  arrival: `arrived_on_site`, then `part_swapped`. A line on the part's
+  row saying the swap waits for the player's arrival shows only when
+  the player view gives it (proposed field); the location chip says
+  the trip in any case.
+- **A disk.** The swapped-in disk leaves the array degraded (or lost)
+  until the player rebuilds: see [Rebuilding](#rebuilding).
+- **A power supply.** A power supply swapped into a box that was down
+  for want of one boots it: the box restarts for its boot time, then
+  serves; its gauges show data again from the first sample.
+
+## Rebuilding
+
+- **Rebuild array.** In the box's Hardware part, "Rebuild array" sends
+  `rebuild_array` for the box at once, with no confirmation and a hint
+  under it ([screens/box-details](../../screens/box-details/handoff.md),
+  Hardware: Rebuild array). It shows only when the listing offers it;
+  no hands are needed.
+- **Started.** The `rebuild_started` notice (`○ INFO`, "Open box"); the
+  array reads "○ REBUILDING" with its progress and end, and the map box
+  "Rebuilding · ends 18:20", when known.
+- **Runs to its end.** A rebuild cannot be stopped; it counts as in
+  progress until its scheduled end, whatever happens to the array.
+- **Finished.** The `rebuild_finished` notice (`○ INFO`); the array
+  reads "● OK" on the re-read.
+- **Failed.** The `rebuild_failed` notice (`◆ CRITICAL`): the array was
+  lost to an unreadable sector, or to a further member failing. The
+  array reads "◆ LOST" and the box is down.
+- **Lost array.** The player swaps every failed member (each through
+  Swapping), then presses "Rebuild array" again, which starts the
+  reinstall. The reinstall's progress and end show only when the player
+  view gives them (proposed field). The `reinstall_finished` notice
+  (`○ INFO`); the box boots, then serves.
+- **Nothing to rebuild.** A rebuild with no replaced member, or on an
+  array that is fine, ends with the `action_failed` notice (`△
+  WARNING`, worded from its reason: no replacement, array ok).
+
+## Repair Tickets
+
+- **Open repair ticket.** On a line, a part of the landlord's, or a
+  part of a box under a support contract, "Open repair ticket"
+  ([screens/site](../../screens/site/handoff.md#part-row), Part Row:
+  Open repair ticket) sends `open_ticket` at once, with no confirmation;
+  the hint under it names the supplier and its expected time only when
+  the listing gives them (proposed field). It shows only while no
+  repair ticket is open on the part.
+- **Opened.** The `ticket_opened` notice (`○ INFO`, "Open site"); a
+  row in the Site tab's Repair Tickets group
+  ([screens/site](../../screens/site/handoff.md#components-and-content),
+  Components and Content: Repair Tickets): "REPAIR TICKET", the
+  supplier, the part, and the expected instant with the time left.
+- **Waiting.** The row keeps its instant; it reads overdue only if the
+  server says so.
+- **Resolved.** The `ticket_resolved` notice (`○ INFO`), fixed or no
+  fault found; the row leaves and the part's row follows the state. A
+  disk the vendor replaced leaves its array degraded until Rebuild
+  array.
+
+## Installing
+
+Installing during play is proposed, the owner to confirm; its items
+stand apart, so a "no" removes this section and the "Install a part"
+controls alone.
+
+- **Install a part.** "Install a part" in the box's Hardware part (a
+  power supply into a free bay) or in the Site tab (a switch, a UPS, a
+  line) ([screens/site](../../screens/site/handoff.md#part-row), Part
+  Row: Install a part) opens the repair form with the models the
+  listing offers as its Replacement. It shows only when the listing
+  offers `install_part`.
+- **With a doer.** A power supply, a switch or a UPS takes a doer, as
+  Swapping does; on confirm, `install_part` with `model` and `by`; the
+  `part_installed` notice (`○ INFO`) and a new part row.
+- **A line.** A line has no doer: the form shows its monthly fee and
+  the ISP's lead time instead (Repair Form: Line subscription); on
+  confirm, `install_part` with `model`; the service fee joins the next
+  30 days from the next 1st; the `line_installed` notice (`○ INFO`)
+  when the ISP has installed it.
+
+## Routing Rules
+
+- **Cause notice.** "Open site" or "Open box" in a notice row selects
+  that site or box and shows the rail's first tab on it.
+- **Site head or location chip activated.** Select the site; the
+  first tab reads "Site"; a box selection is replaced.
+- **Not known.** A part, an array or the power the player cannot see
+  reads "? NOT KNOWN"; the way to know is Go on site, or the site's
+  remote hands, or a hardware sensor the scenario grants.
+- **Go on site pressed.** Send `go_on_site`; on acceptance, re-read
+  the state and the listing; the chip reads travelling.
+- **Arrived.** On `arrived_on_site`, re-read the state and the
+  listing; switch no tab.
+- **No spare.** Swap is absent; the player orders (Order), or opens a
+  repair ticket where the listing offers one.
+- **Not on site and no remote hands.** The doers are the player after
+  travelling and, when the site has one, the contractor; the default
+  is the listing's.
+- **Shared premises.** The landlord's switch and line carry
+  "LANDLORD'S" and only the "Open repair ticket" the listing gives:
+  never Swap or Install.
+- **Swap or install confirmed.** Send the action with the form's
+  choices; on acceptance, close the form, re-read the state and the
+  listing; focus to the part's row.
+- **Disk swapped.** The array stays degraded (or lost) until "Rebuild
+  array".
+- **Rebuild pressed.** Send `rebuild_array`; on acceptance, re-read;
+  focus to the array's state.
+- **Rebuild failed.** On `rebuild_failed`, re-read: the array is lost;
+  the way back is a swap of every failed member, then "Rebuild array".
+- **Repair ticket opened or resolved.** On `ticket_opened` or
+  `ticket_resolved`, re-read the state and the listing.
+- **Order placed or delivered.** On acceptance and on
+  `parts_delivered`, re-read the state and the listing.
+- **Action failed.** On `action_failed`, re-read the state and the
+  listing; the notice is the outcome, nothing is shown under a control.
+- **Action refused.** Its words under the control that sent it, per
+  [flows/connection](../connection/handoff.md#refusals-in-words)
+  (Refusals in Words); the listing is re-read and nothing is resent; a
+  repair form stays open with its words (Repair Form: Refused).
+- **Site becomes unreachable mid-repair.** A rebuild, an order, a trip
+  or a repair ticket runs on: the server's instants stay shown; a
+  status, array or power the player can no longer see turns "? NOT
+  KNOWN" on the re-read, and the progress shows only while known; the
+  outcome notices arrive as scheduled.
+- **Watching or ended.** No Go on site, Swap, Order, Rebuild array,
+  Open repair ticket, Install a part or repair form; the location, the
+  parts, the spares, the orders and the repair tickets read as for the
+  player.
+- **Reconnecting or server unreachable.** Every control that changes
+  the game is `aria-disabled` with "Reconnecting…"; reading works on
+  the last data.
+- **Game ends.** An open repair or order form closes without sending.
