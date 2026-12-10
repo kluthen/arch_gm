@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V42, B1–B2; D231, D240 unused). "MS v0.3" is the
+V1–V43, B1–B2; D231, D240 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -671,3 +671,13 @@ V1–V42, B1–B2; D231, D240 unused). "MS v0.3" is the
   `add_account` there. Chunk 14 builds it. Spec-writer's call under
   the owner's delegation (owner unavailable). Call V42. Now in: MS v0.3
   §8.1; plan v13 chunk 14.
+- **D249 (2026-12-10): chunk 15's JSON shapes confirmed:** business
+  figures as top-level frame keys named by the observable, inactive
+  segments' left out; an effect one object with its fields inline and
+  `text`; `upcoming[].date` the batch's 00:00 UTC instant; the
+  listing's objectives with their mode; the omniscient additions in
+  `omniscient.segments` and `omniscient.reputation`; a segment's
+  `kind` a plain string; the billing notice v0.1's with
+  `invoice_payments` after `revenue` when present. Spec-writer's call
+  under the owner's delegation (owner unavailable). Call V43. Now in:
+  MS v0.3 §11.1 items 2, 3, 4, 5, 6.

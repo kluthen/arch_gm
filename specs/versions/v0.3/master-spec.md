@@ -1140,7 +1140,7 @@ beside the decimal string); instants are RFC 3339.
 
    | Kind | Fields |
    |---|---|
-   | `billing` | v0.1's parts and names kept: `revenue` (subscription revenue, monthly and anniversary), `charges` (hosting), `expenses` (recurring expenses, payroll included), `balance`; plus `invoice_payments` when the scenario has day-level cash (present in each of its batch notices, zero when nothing), absent otherwise, so a v0.1-shaped game's notice is v0.1's exactly |
+   | `billing` | v0.1's parts and names kept: `revenue` (subscription revenue, monthly and anniversary), `charges` (hosting), `expenses` (recurring expenses, payroll included), `balance`; plus `invoice_payments`, placed right after `revenue`, when the scenario has day-level cash (present in each of its batch notices, zero when nothing), absent otherwise, so a v0.1-shaped game's notice is v0.1's exactly |
    | `customers_won` | v0.1's; plus `source` (`acquisition`, `push`) only in a scenario with a `marketing_push` event or a `start_push` effect, so every other game's notice is exactly v0.1's |
    | `offer_received` | `offer`, `title`, `deadline` |
    | `offer_accepted`, `offer_declined`, `offer_lapsed` | `offer`, `title` |
