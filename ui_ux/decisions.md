@@ -721,3 +721,29 @@ autonomous work), for the owner's end review with v0.4's specimens.
   from the Box tab only; the Site tab's array summary links to it.
   Delegated call. Now in:
   [screens/site/handoff.md](screens/site/handoff.md#power).
+
+- **D167 (2026-12-10): the owner confirmed O24, O25 and O26 as
+  recommended** (spec's register): the shop's three marks, installing
+  a part during play, shared premises lean. The designs D153, D161 and
+  D162 stand as written; their items stay apart, as any design's do.
+  Now in: [screens/site/intent.md](screens/site/intent.md).
+
+- **D168 (2026-12-10): a "Suppliers" drawer is where the player sends
+  and follows repair tickets** (the owner's new requirement): one card
+  per supplier the game has (the landlord, an ISP, a hardware vendor
+  under a support contract), its open repair tickets with their status
+  and expected time, its resolved ones (fixed, no fault found), and
+  "New repair ticket" with a short form and one confirm. Shaped to
+  grow: a supplier is a kind, a ticket a thread of dated events, so a
+  cloud provider's support case is one more kind later. A non-modal
+  drawer, as the briefing and glossary, opened from the top bar, the
+  Site tab and the ticket notices. Rejected: a sixth rail tab (no
+  room); keeping tickets only in the Site tab (a cloud provider has no
+  site). Delegated call. Now in:
+  [screens/suppliers/handoff.md](screens/suppliers/handoff.md).
+
+- **D169 (2026-12-10): "Open repair ticket" on a part row opens the
+  Suppliers drawer's form on that part,** replacing D151's one press
+  for tickets: sending a ticket happens in one place, where it is then
+  followed. Rebuild stays one press. Delegated call. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#part-row).

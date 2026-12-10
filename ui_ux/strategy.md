@@ -1,12 +1,12 @@
 # Strategy: arch_gm's interface
 
 > **Changes since v0.3**
-> - *New:* what v0.4 must make visible ([Problem Alignment](#problem-alignment): v0.4, sites and hardware)
+> - *New:* the player character as the screens' "you", and what v0.4 must make visible ([Problem Alignment](#problem-alignment): v0.4, sites and hardware)
 > - *New:* a repair at speed ([Context of Use](#context-of-use): Repairs at speed)
 > - *New:* the map holds places ([Mental Models](#mental-models): The map has places; Not known is not working)
-> - *New:* the v0.4 trade-offs ([Trade-off Analysis](#trade-off-analysis): The first tab follows the selection; The inventory in the Site tab; Repairs inline; A quiet map for hardware)
+> - *New:* the v0.4 trade-offs ([Trade-off Analysis](#trade-off-analysis): Suppliers in a drawer; The first tab follows the selection; The inventory in the Site tab; Repairs inline; A quiet map for hardware)
 > - *New:* the Not known and Waiting on a supplier states ([Edge-case Mapping](#edge-case-mapping): Not known; Waiting on a supplier)
-> - *New:* the Repair hardware flow and the Site screen ([Flow Index](#flow-index))
+> - *New:* the Repair hardware flow, the Site screen and the Suppliers drawer ([Flow Index](#flow-index))
 > - *Changed:* the Box tab's scope, a site box's hardware ([Flow Index](#flow-index))
 > - *Removed:* nothing
 
@@ -41,6 +41,12 @@ and the lesson is invisible in one.** A crash shows up in v0.1 as a
 `null` in a JSON frame; in the UI it has to show up as a gauge that went
 blank on a box, an alert the player set firing over it, and a notice
 that two customers left "unhappy with the service" an hour later.
+
+**[v0.4 new]** Who the player *plays*, whoever plays, is the player
+character ([specs/player-character.md](../specs/player-character.md)):
+the technical co-founder of a small software company, who owns the
+platform and its hardware, its spending and its repairs, and decides
+who carries them out. The screens' "you" is that character.
 
 Designed for, in the order of the personas document
 ([specs/personas.md](../specs/personas.md)):
@@ -291,6 +297,13 @@ Each persona's context of use, and what it forces on the design:
   the server, with one "not monitored" tag. Straight lines from eight
   nodes into one point would be steep and their tags would collide.
   Tickets and MRR stay off the map: the map is the architecture.
+- **[v0.4 new]** **Suppliers in a drawer.** Repair tickets are sent
+  and followed in a Suppliers drawer, one card per supplier, never in
+  the Customers tab where support tickets live. A drawer, as the
+  briefing and the glossary, because the rail has no room for a sixth
+  tab and a supplier need not belong to a site (a cloud provider's
+  support desk, later). The Site tab keeps its site's repair tickets
+  as rows that open the drawer.
 - **[v0.4 new]** **The first tab follows the selection.** The first
   rail tab shows what is selected on the map, a box or a site, and is
   labelled "Box" or "Site" accordingly. Rejected: a sixth tab (five
@@ -408,6 +421,7 @@ states below that it can be in, with the same names.
 | Briefing | A scenario's briefing and objectives, and the start; also the in-game briefing drawer | [screens/briefing/](screens/briefing/intent.md) |
 | Game | The game screen: top bar, clock, speed control, alert strip, banners, map, notices, the rail | [screens/game/](screens/game/intent.md) |
 | **[v0.4 changed]** Box details | The rail's Box tab: specs, price, gauges, history, actions, the resize confirmation; a site box's hardware (array, parts, rebuild) | [screens/box-details/](screens/box-details/intent.md) |
+| **[v0.4 new]** Suppliers | The Suppliers drawer: each supplier, its repair tickets open and resolved, and a new repair ticket | [screens/suppliers/](screens/suppliers/intent.md) |
 | **[v0.4 new]** Site | The rail's first tab when a site is selected: where the player is, power, network gear, the asset inventory, spares, orders, repair tickets, the shop | [screens/site/](screens/site/intent.md) |
 | Costs | The rail's Costs tab: monthly cost, hosting, expenses, unbilled hosting, ledger | [screens/costs/](screens/costs/intent.md) |
 | Customers and cash | The rail's Customers tab: customers, segments and accounts, signals, MRR, cash, overdraft, the next 30 days, receivables, their history | [screens/customers-and-cash/](screens/customers-and-cash/intent.md) |

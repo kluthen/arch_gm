@@ -71,3 +71,9 @@ reworks a screen.
   unreadable sector and a member failing during the rebuild (a cause
   field?); a part model's display label; the supplier values. See
   screens/game/handoff.md, Notice Wording.
+- **Q61** The supplier interface's data: the player view's suppliers
+  (id, kind, label, what each repairs, its response clock), and each
+  repair ticket's id, supplier, part, opened at, expected by, status,
+  outcome (fixed, no fault found) and resolved at, kept after it
+  resolves. Spec-writer is adding the interface to §16. See
+  screens/suppliers/handoff.md.
