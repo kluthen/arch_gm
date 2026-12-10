@@ -354,3 +354,36 @@ Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
   unresolved. first-server's report: identical.
 - **M1** (`make bench`, AMD Ryzen 5 PRO 8640HS, Go 1.27.5): 232.6 ns/tick,
   0 allocations (wave 2: 233.4).
+
+### Wave 3 sync and report
+
+- **Sync** (documentalist, 0df9fc9; follow-up 784437e): the chunks'
+  STABLE ARCHITECTURE revisions applied (`api_registry_entry_interfaces`,
+  `entity_scenario`, `module_customer_segment`, `module_simulation`,
+  `module_ledger`, `specification_alert_conditions`,
+  `specification_author_stop_conditions`, `specification_observable_names`);
+  unexpected drift revised, kept STABLE for G11 (`entity_scenario_finding`
+  with five earlier unrecorded codes, `api_entry_state_access`,
+  `api_game_reads`, `entity_ledger_entry`, `entity_parameter_specification`,
+  `module_content`, `module_registry`, `module_rng`,
+  `specification_scenario_canonical_json`, `specification_state_encoding`,
+  `specification_generated_references_layout`); seven captures DRAFT →
+  REVIEW (`specification_segment_activation` stays DRAFT, chunk 12b); three
+  tags placed. Bloated atoms flagged by the audit, not split (six).
+- **Spec D245** (a355d2f) on the sync's points: refunds are not day-level
+  cash (the code right, records fixed); author money stop conditions
+  judged after every cash check — **fix 768d52c** (coding-executor:
+  `Game.CashChecked()`, `Game.NextCashBatch()`; the refund kind's doc
+  reworded); `not_whole_minute` one rule at stages 2 and 3.
+- **For chunk 12 (wave 4 preflight):** an offer payment booked inside a
+  minute is seen by `run --until` only at the minute's end — either a
+  stride ends after an offer's acceptance, or D245 accepts it.
+- **For G11:** nine STABLE BUSINESS proposals; five on the Contract's
+  surface (`rule_alert_condition_forms`, `rule_objective_keep_cash_above`,
+  `rule_objective_survive`, `rule_objective_customer_count`,
+  `rule_segment_traits_are_models`), so `contract_arch_gm` 0.1.2 → 0.1.3
+  with them; four not (`rule_objective_status`, `req_winning_and_losing`,
+  `rule_customers_not_won_tracked`, `rule_tick_processing_order`). Spec
+  calls D238–D245.
+- No dependency changed: no security check.
+- **Merged into `main`** by the driver (spec D186).
