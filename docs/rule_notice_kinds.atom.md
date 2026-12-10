@@ -5,6 +5,7 @@ parents:
   - [[req_visibility_and_availability]]
 dependents:
   - [[entity_notice]]
+  - [[specification_v03_stream_additions]]
 type: RULE
 version: 0.1
 layer: BUSINESS

@@ -7,6 +7,7 @@ tags: [v0.1, api, author]
 dependents:
   - [[api_author_commands]]
   - [[specification_author_stop_conditions]]
+  - [[specification_offer_speed_wait_and_strides]]
 version: 0.1
 priority: 2
 human_name: Stop conditions for author run

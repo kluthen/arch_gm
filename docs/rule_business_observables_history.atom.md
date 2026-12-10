@@ -9,6 +9,7 @@ dependents:
   - [[specification_added_observable_names]]
   - [[specification_segment_activation]]
   - [[specification_signal_observables]]
+  - [[specification_v03_stream_additions]]
 layer: BUSINESS
 priority: 2
 human_name: The business figures have a history

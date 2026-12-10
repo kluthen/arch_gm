@@ -7,7 +7,9 @@ tags: [v0.3, winning-losing, objectives, offers]
 parents:
   - [[req_offer_effects]]
   - [[req_winning_and_losing]]
-dependents: []
+dependents:
+  - [[specification_offer_effects_registry]]
+  - [[specification_offer_state]]
 type: RULE
 priority: 2
 human_name: Objectives added by offers

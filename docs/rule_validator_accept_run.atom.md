@@ -9,7 +9,8 @@ tags: [v0.3, validator, offers]
 parents:
   - [[req_offers]]
   - [[req_validator]]
-dependents: []
+dependents:
+  - [[specification_accept_run_entry_point]]
 type: RULE
 ---
 

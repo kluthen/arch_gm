@@ -4,7 +4,8 @@ status: DRAFT
 version: 0.3
 human_name: Accepted, declined or lapsed
 tags: [v0.3, offers, notices]
-dependents: []
+dependents:
+  - [[specification_offer_state]]
 type: RULE
 layer: BUSINESS
 priority: 2

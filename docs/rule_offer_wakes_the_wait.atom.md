@@ -5,7 +5,8 @@ tags: [v0.3, offers, live-play, wait]
 parents:
   - [[req_blocking_wait]]
   - [[req_offers]]
-dependents: []
+dependents:
+  - [[specification_offer_speed_wait_and_strides]]
 priority: 2
 human_name: An offer wakes the wait
 type: RULE

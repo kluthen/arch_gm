@@ -1,7 +1,9 @@
 ---
 id: rule_availability_widened_by_offers
 status: DRAFT
-dependents: []
+dependents:
+  - [[specification_availability_state]]
+  - [[specification_offer_effects_registry]]
 layer: BUSINESS
 version: 0.3
 priority: 2

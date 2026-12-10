@@ -16,6 +16,7 @@ dependents:
   - [[rule_signals_are_business_observables]]
   - [[rule_state_carries_scenario_text]]
   - [[specification_observable_names]]
+  - [[specification_v03_view_documents]]
 layer: BUSINESS
 human_name: What the player view shows and hides
 ---

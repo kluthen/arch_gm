@@ -11,6 +11,7 @@ priority: 2
 human_name: The scenarios a player can start are listed
 dependents:
   - [[api_http_server]]
+  - [[specification_v03_view_documents]]
 ---
 
 # The scenarios a player can start are listed

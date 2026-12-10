@@ -5,7 +5,9 @@ type: RULE
 layer: BUSINESS
 priority: 2
 human_name: An offer drops the speed to x1, once
-dependents: []
+dependents:
+  - [[specification_offer_speed_wait_and_strides]]
+  - [[specification_v03_stream_additions]]
 version: 0.3
 tags: [v0.3, offers, live-play, speed]
 parents:
