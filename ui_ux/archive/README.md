@@ -10,3 +10,4 @@ were written from `ui_ux/`.
 | [2026-12-08-spec-answers/](2026-12-08-spec-answers/README.md) | The data and behaviour questions the v0.2 spec answered (Q8 to Q17) |
 | [2026-12-08-specimen-review/](2026-12-08-specimen-review/README.md) | The design questions drawing the specimens raised (Q19 to Q22) |
 | [v0.2/](v0.2/README.md) | v0.2's release: decisions D1 to D82, Q18, the v0.2 status record |
+| [v0.3/](v0.3/README.md) | v0.3's release gate: Q26 to Q45, the v0.3 status record; its decisions stay live for the owner's reviews |

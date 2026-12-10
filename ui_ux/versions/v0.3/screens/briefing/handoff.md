@@ -1,0 +1,399 @@
+# Briefing: handoff
+
+> **Changes since v0.2**
+> - *New:* the Customers part, the active segments with their kind and local time ([Layout Tree](#layout-tree); [Page](#page): Customers heading; Customers lead; Segment list; [The Customers Part](#the-customers-part))
+> - *New:* the new objective kinds ([Objective Wording](#objective-wording): MRR at least; Customers lost at most; Account renews; Names)
+> - *New:* every objective says when it is judged ([Objective Wording](#objective-wording): Instant or period)
+> - *Changed:* a customer count may name its segment ([Objective Wording](#objective-wording): Customer count); keep cash above says its period ([Objective Wording](#objective-wording): Keep cash above); unreadable parameters fall back as an unknown kind ([Objective Wording](#objective-wording): Unknown kind)
+> - *Changed:* the drawer shows the Customers part, from the game's state ([In-game Drawer](#in-game-drawer): Content; Source); the loading skeletons ([States](#states): Loading); the drawer while the server cannot be reached ([States](#states): Server unreachable)
+> - *Removed:* the customer count's own instant rules, now every kind's ([v0.2's Customer count: On the end; Time of day](../../../v0.2/screens/briefing/handoff.md#objective-wording))
+
+Route `/scenarios/{id}`: a scenario's briefing and objectives, and the
+start of a game. The same content opens in game as `drawer-briefing`, a
+non-modal drawer over the map column. The reasoning is in
+[intent.md](intent.md); the flow is
+[flows/home-to-game](../../flows/home-to-game/handoff.md).
+
+## Layout Tree
+
+```
+div  banner slot                              (Server unreachable only: the connection flow's banner;
+                                               full page width, before main; role=region,
+                                               aria-label "Connection"; present only with a banner)
+main.layout-page                              (route /scenarios/{id})
+  header.stack
+    p.caps.ink-3  "Scenario"                  (.term: scenario)
+    h1.page-title  title                      (tabindex -1)
+    p.ink-2  dates                            (in .data)
+  section.stack  briefing-section
+    h2.caps.ink-3  "Briefing"                 (.term: briefing)
+    div.prose  briefing-text                  (one p per paragraph)
+  section.stack  customers-section            (v0.3 new; the Customers part)
+    h2.caps.ink-3  "Customers"                (.term: customer)
+    p.ink-2  customers lead                   (.term: segment; .term: local time)
+    ul.stack  segment-list                    (one li per active segment)
+  section.stack  objectives-section
+    h2.caps.ink-3  "Objectives"               (.term: objective)
+    ol.stack.list-numbered  objective-list    (numbered from 1, in the scenario's order)
+  section.stack-lg  start-section
+    p  start sentence
+    div.cluster
+      button.btn.btn-primary  "Start the game"
+      a.btn  "Back"                           (href /)
+    p.field-error  start error                (role=alert; only when the start failed)
+
+div.drawer  drawer-briefing                   (in game: inside .layout-game-body, over the map column;
+                                               role=dialog, aria-modal=false, aria-labelledby its h2)
+  .drawer-head
+    h2.section-title  "Briefing"              (.term: briefing; tabindex -1)
+    button.btn.btn-quiet.btn-sm  "Close"
+  div.stack-lg.drawer-body  drawer-body
+    p.ink-2  running note                     (only while the game's status is running)
+    div.stack
+      h3.section-title  title
+      p.ink-2  dates
+    div.prose  briefing-text
+    h3.caps.ink-3  "Customers"                (v0.3 new; .term: customer)
+    p.ink-2  customers lead                   (v0.3 new)
+    ul.stack  segment-list                    (v0.3 new; from the game's state)
+    h3.caps.ink-3  "Objectives"               (.term: objective)
+    ol.stack.list-numbered  objective-list    (an offer's objectives appended)
+```
+
+- **Page title.** The document title is "Ten customers, one server · Briefing ·
+  arch_gm" (the scenario's title first).
+- **No start in game.** The drawer has no start section: the game has
+  started. Everything else is the page's content, in the page's order.
+- **Drawer place.** `drawer-briefing` is a `.drawer`, anchored in
+  `.layout-game-body` at `--z-drawer`: it covers the left part of the
+  map column and never the top bar, the banners or the alert strip,
+  which stay above it and usable. It is `--drawer-w` wide and scrolls
+  on its own; its head stays at the top (`.drawer-head` is sticky).
+
+## Components and Content
+
+### Page
+
+- **Eyebrow.** `p.caps.ink-3` "Scenario", marked as a `.term`
+  (scenario).
+- **Title.** `h1.page-title`, the scenario's `title` ("Ten customers, one server").
+- **Dates.** `p.ink-2` holding "Mon 2027-01-04 → Mon 2027-02-15" in
+  `.data` (weekday and date of `start` and `end`, UTC; the arrow
+  `aria-hidden`, followed by a `.visually-hidden` " to "). No company
+  name: a scenario has none, and its briefing names the company.
+- **Briefing heading.** `h2.caps.ink-3` "Briefing", marked as a `.term`.
+- **Briefing body.** The scenario's `briefing`, per
+  [Briefing Text](#briefing-text).
+- **[v0.3 new]** **Customers heading.** `h2.caps.ink-3` "Customers",
+  marked as a `.term` (customer).
+- **[v0.3 new]** **Customers lead.** `p.ink-2` "Each segment keeps its
+  own local time.", "segment" marked as a `.term` (segment) and "local
+  time" as a `.term` (local time).
+- **[v0.3 new]** **Segment list.** A `ul.stack`, one `li` per active
+  segment, each worded per [The Customers Part](#the-customers-part).
+- **Objectives heading.** `h2.caps.ink-3` "Objectives", marked as a
+  `.term` (objective).
+- **Objective list.** An `ol.stack.list-numbered`, one `li` per
+  objective in the scenario's order, each worded per [Objective
+  Wording](#objective-wording), in `--color-ink-1`. The numbers are the
+  list's own markers and match the result screen's "Objective 2" and
+  the rail's numbered objectives.
+- **Start sentence.** `p` "The clock starts at x1 as soon as you start.
+  There is no pause: leaving the game stops the clock, and you can
+  resume it later from your games."
+- **Start button.** `button.btn.btn-primary` "Start the game", the
+  page's one primary button. See [Starting a Game](#starting-a-game).
+- **Back.** `a.btn` "Back" → `/`. While a start is in progress it is
+  `aria-disabled`, so the player cannot leave between the
+  create and the join.
+
+### In-game Drawer
+
+- **Opener.** Two openers, both on the game screen (its handoff places
+  them): the top bar's title button (the scenario title, `screens/game`,
+  Top Bar: Title button), which toggles the drawer and carries
+  `aria-expanded` and `aria-controls="drawer-briefing"`; and the "Read
+  the briefing" link of the `game_started` notice. There is no separate
+  "Briefing" button.
+- **Drawer role.** `role="dialog"` with `aria-modal="false"` and
+  `aria-labelledby` its heading, as the glossary drawer: non-modal, so
+  the map, the rail, the top bar and the alert strip stay usable while
+  it is open.
+- **Drawer heading.** `h2.section-title` "Briefing", marked as a `.term`.
+- **Close.** `button.btn.btn-quiet.btn-sm` "Close", accessible name
+  "Close the briefing".
+- **Running note.** `p.ink-2` "The game keeps running while you read.",
+  shown only while the game's status is running, whether this tab plays
+  it or watches it; not while the drawer is loading (the status is not
+  known yet).
+- **[v0.3 changed]** **Content.** The title (`h3`), the dates, the
+  briefing text, then "Customers" (`h3.caps.ink-3`, marked as a
+  `.term`) with its lead and the segment list, then "Objectives"
+  (`h3.caps.ink-3`, marked as a `.term`) and the objective list,
+  exactly as on the page. No objective status: the rail's objectives
+  show it.
+- **[v0.3 changed]** **Source.** The briefing of the game's own
+  scenario, from the player view's state, which carries the scenario's
+  text (see [Briefing Text](#briefing-text)), its active segments (see
+  [The Customers Part](#the-customers-part): Source in game) and its
+  objectives, those an accepted offer added included, after the
+  scenario's own and numbered on from them.
+- **[v0.3 new]** **Content follows the state.** The segment list and
+  the objective list follow the game's state while the drawer is open:
+  a segment an offer activates, or an objective an offer adds, appears
+  at the end of its list in one step, without motion.
+- **One drawer at a time.** Opening the glossary drawer closes this one,
+  and the reverse; the opener of the one that closed gets no focus.
+
+## Briefing Text
+
+- **Plain text.** The `briefing` is plain text and is shown by
+  interpolation only, never parsed as markup (scenario text is
+  untrusted, so no `v-html`). Characters such as `*` or `#` show as
+  written.
+- **Paragraphs.** One or more blank lines separate paragraphs; each
+  paragraph is a `p`. A single line break inside a paragraph is a soft
+  wrap from the author's editor: it and the spaces around it become one
+  space, so the text wraps to its column, the drawer's included.
+- **Prose.** The text is a `.prose` block, on the page and in the
+  drawer: its paragraph spacing, type, leading and ink are `.prose`'s.
+- **Line length.** The text runs at most `--prose-w` wide (`.prose`'s
+  measure); in the drawer the narrower drawer bounds it.
+- **Source in game.** The game's state: its `title`, `start`, `end`,
+  `briefing` and objectives, so a game never depends on
+  its scenario file still being there or still loading. The scenarios
+  listing is read on the page only.
+
+## The Customers Part
+
+**[v0.3 new]** Who the scenario's customers are: its active segments,
+each with its kind and its local time. The same part on the page and in
+the drawer.
+
+- **Segment line.** An `li` holding the segment's label in
+  `span.ink-1`, then a `span.ink-2` with ": ", its kind and its local
+  time: "Bakeries: self-serve, local time UTC+01:00", "Accounting
+  firms: contract, local time UTC+10:00".
+- **Kind words.** `self_serve` reads "self-serve", `contract` reads
+  "contract", as the map's segment node names them (in capitals
+  there). A kind this version does not know shows as given, in
+  `.data`.
+- **Offset.** "local time UTC" followed by the segment's UTC offset as
+  the server gives it: "+01:00" reads "local time UTC+01:00", "+00:00"
+  reads "local time UTC+00:00" (the offset as in the game screen's
+  [Formats](../game/handoff.md#formats): Local time). No clock: the
+  briefing has no "now".
+- **Order.** The order the source gives, which is the scenario's.
+- **Active only.** A segment the scenario declares inactive is not
+  listed: it exists only once an offer activates it, and listing it
+  would announce the offer.
+- **Source on the page.** The scenarios listing's entry for this
+  scenario: its `segments`, each segment active at the start with
+  `id`, `label`, `kind` and `utc_offset`; and its `accounts`, each
+  account present at the start with `segment`, `id` and `label`, for
+  the objectives that name one.
+- **Source in game.** The game's state, whose `segments` are the
+  active ones (`id`, `label`, `kind`, `utc_offset`): a segment an offer
+  activates joins the list at its end.
+- **No segments.** When the source gives no segment, the part (its
+  heading, lead and list) is not shown.
+- **No figures.** No customer count, price or MRR: the rail shows them
+  from the first minute, and the briefing text introduces the company.
+
+## Objective Wording
+
+The UI words each objective from its kind and parameters, as the
+scenarios listing and the game's state give it. The same words are
+used wherever an objective is named: this screen, the drawer, the
+result screen and the home list's reasons.
+
+- **[v0.3 new]** **Instant or period.** Every objective but `survive`
+  and `account_renews` ends with when it is judged, from its `on` (an
+  instant) or its `during` (a period, `from` and `to`), as the source
+  gives them, the kind's default already filled in by the server.
+  - **On an instant.** `on`: " on Mon 2027-02-15" (game screen
+    [Formats](../game/handoff.md#formats): Date). An instant that is
+    not midnight UTC adds its time: " on Wed 2027-01-20 12:00 UTC"
+    (Formats: Minute instant).
+  - **Over a period.** `during`: " from Mon 2027-02-01 to Mon
+    2027-02-15", each bound written as an instant above.
+  - **The whole game.** A `during` from the game's start to its end:
+    " throughout the game".
+  - **Judged.** `survive` and `account_renews` carry `judged` instead:
+    `whole_game` and `renewal`, which their own words below say. An
+    objective with none of `on`, `during` and `judged` reads as an
+    Unknown kind: the UI applies no default itself.
+  - **An offer's instants.** An objective an offer added carries its
+    instants resolved in the game's state (an offset such as "+30d"
+    in the scenario arrives as an instant), and is worded as any
+    other.
+- **Survive.** `survive`: "Survive to the end without going bankrupt"
+- **[v0.3 changed]** **Customer count.** `customer_count`, `at_least`
+  n, `segment` optional: "At least 8 customers on Mon 2027-02-15";
+  with a segment, "At least 8 customers in Bakeries on Mon
+  2027-02-15"; over a period, "At least 8 customers in Bakeries from
+  Mon 2027-02-01 to Mon 2027-02-15".
+  - **Singular.** n = 1: "At least 1 customer on Mon 2027-02-15".
+  - **[v0.3 new]** **Accounts.** With a segment whose kind is contract,
+    the noun is "account", since a contract segment's customers are
+    its accounts: "At least 3 accounts in Accounting firms on Mon
+    2027-02-15".
+- **[v0.3 changed]** **Keep cash above.** `keep_cash_above`, `amount`:
+  "Keep cash above $100.00 throughout the game" (its default); with an
+  `on`, "Keep cash above $100.00 on Mon 2027-02-01". The amount in the
+  scenario's currency, formatted as money is everywhere in the UI.
+- **[v0.3 new]** **MRR at least.** `mrr_at_least`, `amount`, `segment`
+  optional: "MRR of at least $1,000.00 on Mon 2027-02-15"; with a
+  segment, "MRR of at least $1,000.00 in Bakeries on Mon 2027-02-15".
+- **[v0.3 new]** **Customers lost at most.** `customers_lost_at_most`,
+  `count`, `segment` optional, `cause`: "At most 2 customers lost,
+  unhappy with the service, throughout the game".
+  - **Segment.** After "lost": "At most 2 customers lost in Bakeries,
+    unhappy with the service, throughout the game"; with a contract
+    segment the noun is "account", as for a customer count ("At most
+    1 account lost in Accounting firms, unhappy with the service,
+    throughout the game").
+  - **Cause.** `unhappy`, or no cause: ", unhappy with the service";
+    `other`: ", for other reasons"; `any`: nothing.
+  - **Singular and none.** `count` 1: "At most 1 customer lost,
+    unhappy with the service, throughout the game";
+    `count` 0: "No customer lost, unhappy with the service,
+    throughout the game".
+  - **By an instant.** With an `on`, " by Mon 2027-02-15" takes the
+    place of " on …": the losses counted up to that instant.
+- **[v0.3 new]** **Account renews.** `account_renews`, `segment`,
+  `account`: "Hartley Group in Accounting firms renews". It is judged
+  at the account's renewal, which the words do not date: the
+  Customers tab's account list shows it.
+- **[v0.3 new]** **Names.** A segment or an account is named by its
+  `label`: on the page, from the scenarios listing's `segments` and
+  `accounts`; in game, from the game's state, whose segments keep
+  every account the game has had, lost ones included; on the result,
+  from the result's segment `accounts` first, then the game's state.
+  The noun "account" follows the segment's `kind` from the same
+  source. An account the source does not hold (on the page, one an
+  offer adds later) is named by its id in `.data` ("Objective 4:
+  `hartley` in Accounting firms renews").
+- **[v0.3 changed]** **Unknown kind.** A kind this version does not
+  know, or a known kind whose parameters the words cannot use (an
+  amount missing, a period without its end): "Objective: " followed by
+  the kind in `.data` ("Objective: `uptime_above`").
+
+## Starting a Game
+
+- **One step.** "Start the game" sends `POST /v1/games {scenario: id}`,
+  then `POST /v1/games/{new id}/join {lease: true}`, keeps the lease for
+  the tab's session (where: the leave-and-watch flow), and opens
+  `/games/{new id}`. The game screen opens at x1.
+- **Busy.** From the press until the game screen opens, the button has
+  `aria-busy="true"` (its label gains "…") and sends nothing more; Back
+  is `aria-disabled`.
+- **Create refused.** The refusal's words show in the start error, from
+  its code, per the connection flow's
+  [Refusals in Words](../../flows/connection/handoff.md#refusals-in-words);
+  nothing was created, the button returns to its default.
+  - **Scenario gone or broken.** A refusal `invalid_params` with `path`
+    `scenario` (the scenario was removed after the listing was read) or
+    `internal_error` (it no longer loads): the page also re-reads the
+    scenarios listing, a read and not a retry. When the listing no
+    longer has the scenario, the page shows its Scenario not found
+    state, with the start error's words kept as its first line; when
+    it still has it, the page stays as it is, with the start error.
+- **Join refused.** The UI deletes the game it has just created
+  (`DELETE /v1/games/{new id}`), then shows the join's refusal in the
+  start error. No game is left behind.
+  - **Joined first by another.** A refusal `already_joined` is the one
+    exception: another client joined the new game first, and the game is
+    theirs, so nothing is deleted. The start error says: "Someone else
+    joined the game first-server-3 before you could, so it is theirs.
+    You can watch it from your games." The button returns to its
+    default.
+- **Left behind.** If the join fails without an answer (the server
+  could not be reached), or the delete after a refused join fails, the
+  start error says: "The game first-server-3 was created but could not
+  be started. It waits in your games list, where you can resume or
+  delete it." followed by the reason's words when there is one.
+
+## Focus and Keyboard
+
+- **On entering.** After an in-app move, focus goes to the `h1`.
+- **Tab order.** The briefing's term tips (each `.term` is a tab stop),
+  then Start the game, then Back.
+- **Start failed.** Focus stays on Start the game; the start error has
+  `role="alert"` and is announced.
+- **Start failed, scenario gone.** When the page turns to Scenario not
+  found after a refused start, focus goes to its "Back to games"; the
+  start error's words, already announced, open the `.empty-state`.
+- **Drawer opens.** Focus moves to the drawer's heading
+  (`tabindex="-1"`), so a screen reader starts reading the briefing.
+- **Drawer is not a trap.** Tab moves through the drawer's term tips
+  and Close, then on into the rest of the game screen, in document
+  order.
+- **Drawer closes.** Escape (while focus is in the drawer), Close, or
+  the opener pressed again: the drawer closes and focus returns to the
+  control that opened it (the top bar's title button or the notice's
+  link). If that control is gone (the notice scrolled out of the
+  strip), focus goes to the top bar's title button.
+- **Escape order.** Escape first closes an open term tip inside the
+  drawer; the next Escape closes the drawer.
+
+## Responsive Behavior
+
+- **Compact.** Page: as standard (the column keeps `--page-w`, which
+  fits at `bp-min` with its padding). Drawer: `--drawer-w` takes its
+  compact value from the tokens.
+- **Standard.** Page: the column is `--page-w` wide, centred. Drawer:
+  `--drawer-w`. The design size.
+- **Wide.** Page: as standard, extra width is margin. Drawer: as
+  standard; it covers less of the map.
+- **Short.** Page: scrolls as a whole; the start section may sit below
+  the fold, after the objectives, by design. Drawer: unchanged; it
+  scrolls under its sticky head.
+- **Projection mode.** Tokens only: larger type and heavier strokes on
+  the page and in the drawer; the drawer keeps its width, so its text
+  wraps more.
+
+## States
+
+- **[v0.3 changed]** **Loading:** Page: the header with a `.skeleton`
+  title line, three `.skeleton` paragraph blocks, two `.skeleton`
+  segment lines and two `.skeleton` objective lines;
+  a `p.loading-line` "Loading…" after `--skeleton-label-after`; the start section is not
+  shown until the scenario is loaded. Drawer: the same skeletons in the
+  drawer body until the game's state is first read. When the page is
+  reached from home, the scenario already read there is shown at once,
+  with no skeleton.
+- **Error:** Page only: a `.load-error`, "Could not load the briefing."
+  with a `.btn` "Try again", in place of the content. The drawer has no error of its
+  own: its content is the game's state, which the game screen already
+  holds.
+- **Scenario not found:** The listing loaded but has no scenario with
+  this id: `.empty-state` "No scenario first-server here. It may have
+  been removed, or it no longer loads." and an `a.btn` "Back to games"
+  → `/`. Reached from a refused start, the `.empty-state` opens with
+  the start error's words ("This scenario could not be loaded on the
+  server. Its error is on the server's console.").
+- **Refused:** A start refused shows its words in the start error, per
+  [Starting a Game](#starting-a-game).
+- **Starting:** Start the game busy, Back `aria-disabled`, per
+  [Starting a Game](#starting-a-game).
+- **[v0.3 changed]** **Server unreachable:** Page: the connection flow's banner above the
+  column; the briefing stays if it was loaded; Start the game is
+  `aria-disabled` and, when activated, says "The server cannot be
+  reached right now." in the start error. Attempts follow the connection
+  flow's schedule
+  ([Reconnecting](../../flows/connection/handoff.md#reconnecting): the
+  failed read is the first; then after 1, 2, 4 and 8 seconds, then
+  every 10 seconds), each attempt a read of the scenarios listing, and
+  "Retry now" runs one at once; when the server answers, the banner
+  goes. Drawer: the game screen's own connection banner applies; the
+  drawer's content stays as last read, and follows the state again
+  once it is read.
+- **Watching:** Drawer only: the same content; the running note shows
+  while the game runs, since it runs for its player.
+- **Ended:** Drawer only: the running note is hidden; the content
+  stays.
+- **Reconnecting:** Drawer only: the content stays as it is; the
+  running note follows the last known status.
+- **Game left:** Drawer only: the running note is hidden (nobody plays,
+  the clock is stopped).

@@ -18,6 +18,13 @@ unavailable. They wait for the owner's end review (G11,
 [specs/versions/v0.2/review.md](../specs/versions/v0.2/review.md));
 archive them once that review closes.
 
+D110 to D143 stay here too: v0.3's design, frozen in
+[versions/v0.3/](versions/v0.3/README.md). Nearly all are delegated
+calls waiting for the owner's end review of v0.3 (G6,
+[specs/versions/v0.3/review.md](../specs/versions/v0.3/review.md));
+archive them once that review closes. The questions they closed are
+archived in [archive/v0.3/](archive/v0.3/README.md).
+
 - **D83 (2026-12-09): a journal's `since` is inclusive** (wave 2
   preflight; spec D177, master spec §8). The server reads the entries at
   or after `since`; the design said exclusive (D51), so Apply would have
@@ -266,7 +273,7 @@ archive them once that review closes.
 Every entry below is a **delegated call (owner unavailable), for the
 owner's end review**: the recommended option taken in the owner's stead,
 its question closed by delegation in
-[open-questions.md](open-questions.md). Sources: master spec v0.3 §14
+[open-questions.md](archive/v0.3/open-questions-Q26-Q45.md). Sources: master spec v0.3 §14
 ([specs/versions/v0.3/master-spec.md](../specs/versions/v0.3/master-spec.md)),
 and the wave driver's relay of spec-writer's amendment (an account's
 outlook is a player-view field; a lost renewal counts as `unhappy`;

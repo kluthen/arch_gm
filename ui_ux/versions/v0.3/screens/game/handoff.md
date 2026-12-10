@@ -1,0 +1,1314 @@
+# Game screen: handoff
+
+> **Changes since v0.2**
+> - *New:* several segments fan in to the server, and a segment an offer activates appears in one step ([Map](#map): Fan-in; Segment appearing)
+> - *New:* the Offers tab's badge ([Rail](#rail): Offers tab badge)
+> - *New:* the offer notice's link to its offer ([Notices Strip](#notices-strip): Offer link)
+> - *New:* offer arrivals and lapses are read aloud ([Notices Strip](#notices-strip): Offer notices announced)
+> - *New:* "Read the offer" opens the Offers tab ([Tab Switching](#tab-switching): Offer opens Offers)
+> - *New:* the listing's entries by target, and its re-read ([Stream to Screen](#stream-to-screen): Listing entries; Listing re-read)
+> - *New:* the time left and invoicing ([Formats](#formats): Time left; Invoicing)
+> - *New:* the wording of every v0.3 notice kind ([Notice Wording](#notice-wording))
+> - *New:* the Offers tab's failed read follows the same Try again ([A Failed Part's Try Again](#a-failed-parts-try-again))
+> - *Changed:* the clock's "+n" names itself first, then the hidden local times; its tip is for sight only ([Top Bar](#top-bar): Clock)
+> - *Changed:* the critical notices' announcer also reads the offer notices ([Notices Strip](#notices-strip): Critical notices announced)
+> - *Changed:* the tab panels and flows this screen holds, and the example data (the introduction)
+> - *Changed:* the map's first column holds every active segment; a segment shows its kind and its customers or accounts; the line description lists every line ([Map](#map): Columns; Segment; Line; Line description)
+> - *Changed:* the rail's objectives list scrolls and takes an offer's objectives; five tabs ([Rail](#rail): Objectives; Tab bar)
+> - *Changed:* the initial tab and the player's choice with offers ([Tab Switching](#tab-switching): Initial tab; The player's choice stays)
+> - *Changed:* Accept and Decline are controls that change the game ([Controls by Mode](#controls-by-mode))
+> - *Changed:* what the frames carry, the speed message's offer reason, the state re-read ([Stream to Screen](#stream-to-screen): Frame; Speed message; State re-read)
+> - *Changed:* counts of accounts, users, tickets, mentions, refunds ([Formats](#formats): Counts)
+> - *Changed:* customers won from a push, billing on any day with invoice payments where cash moves by the day, the names notices use, the fallback ([Notice Wording](#notice-wording): customers_won; billing; Fallback to the text)
+> - *New:* focus after "Read the offer", and the objectives list's keys ([Focus and Keyboard](#focus-and-keyboard): Read the offer focus; Objectives list keys)
+> - *Changed:* the not monitored state on a fan-in ([States](#states): Not monitored)
+> - *Removed:* nothing
+
+The game screen at `/games/{id}`: the top bar, the banners, the alert
+strip, the map over the notices strip, and the rail's frame.
+
+**[v0.3 changed]** The rail's
+tab panels are specified in their own screens: `screens/box-details`
+(Box), `screens/costs` (Costs), `screens/customers-and-cash`
+(Customers), `screens/offers` (Offers), `screens/alert-rules` (Alerts). The drawers are specified
+in `screens/briefing` ("In game" variant) and `screens/glossary`. The
+flows that drive this screen are `flows/control-speed`,
+`flows/leave-and-watch`, `flows/connection`, `flows/act-on-a-box`,
+`flows/alerts`, `flows/offers` and `flows/game-end`. Why it is shaped this way:
+[intent.md](intent.md).
+
+Every visual value is a token or class of
+[ui_common.css](../../ui_common.css); every string below is given
+verbatim and goes into the message file. Example data is v0.1's first
+scenario, "Ten customers, one server".
+
+**[v0.3 new]** Examples of what v0.3 adds use its "two time zones"
+shape, at the same clock (14:20 UTC): the segment "Bakeries"
+(self-serve, UTC+01:00, 10 customers) and the segment "Accounting
+firms" (contract, UTC+10:00), with the account "Acme & Co" (120 users,
+$12,000.00 a year, quarterly, net 60) and the offer "Hartley Group
+wants a pilot" (business, 400 users, $36,000.00 a year, answer within
+3 days).
+
+## Layout Tree
+
+```
+div.layout-game                                  (whole viewport)
+  header.layout-game-topbar.topbar               region "topbar"
+    a.brand.topbar-unfolded  product mark "arch_gm" (link to /; hidden while folded)
+    h1                     holds the title button
+      button.topbar-title  b title / span.data.ink-2.text-sm.topbar-detail game id; opens drawer-briefing
+    div.clock              clock-main / clock-sub (local times) / clock-sub (dates) + .progress.progress-neutral
+    div.topbar-speed       speed group: .seg-control (x1 … x10,000, Run until) + readout column
+      div                  .speed-readout (two lines: target / achieved) / .speed-reason.topbar-detail
+    div.topbar-actions     Terms, Projection (.topbar-unfolded) · View (.topbar-folded) · Leave game
+  div.layout-game-banners                         region "banners" (0 to 2 .banner)
+  section.layout-game-alerts.alert-strip          region "alert-strip" (absent when no row)
+    div.alert-row × up to --alert-rows-max
+    div.alert-more         holds the "+n more firing" button
+    div.visually-hidden    polite live region (firing alerts)
+  div.layout-game-body
+    div.drawer             first child: drawer-briefing or drawer-glossary (one at a time,
+                           over the stage; role=dialog, aria-modal=false, aria-labelledby its heading)
+    main.layout-stage                             region "stage"
+      section              region "map"
+        svg.map-canvas     segments (g.map-segment-hit, then their words), lines,
+                           boxes (g[data-box]: g.map-box-hit, then the box's words)
+                           (v0.3 changed: 1 to 8 segments stacked in the first column;
+                           with two or more, their lines fan in to one trunk)
+        p map-key          one line under the SVG (.text-sm .ink-2 .nowrap): the map's glyphs
+                           and their terms, then the dots toggle (.btn .btn-quiet .btn-sm, aria-pressed)
+      section.notices      region "notices-strip"
+        div.notices-head   h2.caps "Notices" · span.text-sm.ink-2 "Game time, UTC" · Collapse
+        div.notices-body
+          ol.notices-list  .notice-row, newest first
+          button.btn.btn-sm.notices-new   "↑ 3 new notices" (only while new rows wait above)
+    aside.layout-rail                             region "rail"
+      section rail-summary     .panel > div.stat-grid of 4 div.stat
+      section rail-objectives  .panel: head "Objectives" + ol.stack.list-numbered.rail-objectives-list
+                               of objectives (v0.3 changed: scrolls past --rail-objectives-max-h)
+      div.tabs                 rail-tabs: Box · Costs · Customers · Offers · Alerts
+                               (v0.3 changed: the Offers tab)
+      div.layout-rail-scroll   the selected tab's panel (sibling screens)
+    div.popover            run-until popover, held explanation (anchored to the speed group);
+                           the View menu (anchored to its button, only while the bar is folded)
+```
+
+- **Region names.** The regions are named exactly `topbar`, `banners`,
+  `alert-strip`, `stage` (the `map` over the `notices-strip`) and `rail`
+  (`rail-summary`, `rail-objectives`, `rail-tabs`); other documents cite
+  them by these names. In the DOM they are `data-region` attributes.
+- **Landmarks and headings.** The top bar is the page's `header`; the
+  stage is `main`; the rail is an `aside` labelled "Business and
+  details". The `h1` holding the title button is the page's only `h1`. The map, the
+  notices strip, the summary and the objectives each have an `h2`: "Map"
+  and "Business" are `.visually-hidden`; "Notices" and "Objectives" are
+  visible.
+- **Scrolling.** The page never scrolls at or above `bp-min`. Only the
+  notices list, the rail's tab panel (`.layout-rail-scroll`) and, when
+  it cannot fit at `--map-scale-min`, the map region scroll.
+- **Drawers.** A drawer opens inside `.layout-game-body`, over the stage
+  and never over the top bar or the alert strip (`--z-drawer` is below
+  both). Only one drawer is open at a time: opening one closes the other.
+  Both follow one pattern: a `div.drawer` with `role="dialog"`,
+  `aria-modal="false"` and `aria-labelledby` its heading; non-modal, so
+  the rest of the screen stays usable while it is open
+  (`screens/briefing`, In-game Drawer; `screens/glossary`, Glossary
+  Drawer).
+
+## Components and Content
+
+### Top Bar
+
+- **Product mark.** `a.brand.topbar-unfolded` linking to `/`, holding
+  "arch_gm". Hidden while the bar is folded (Order and fit, below).
+  While this tab plays the game,
+  following it sends leave first (`flows/leave-and-watch`, Leaving), and
+  its accessible name is "arch_gm, games list. Leaves the game."; in
+  every other mode it is "arch_gm, games list".
+- **Title button.** The scenario title is the button that opens the
+  briefing: an `h1` holding `button.topbar-title`, which shows the
+  scenario's title in a `b` ("Ten customers, one server") and under it the game id
+  in a `span.data.ink-2.text-sm.topbar-detail` ("first-server-1"). It
+  has the hover and `:focus-visible` treatment of `.btn-quiet`, with the
+  title kept in ink-1.
+  - **Opens the briefing.** Pressing it opens `drawer-briefing`, or
+    closes it when open; it has `aria-expanded` and `aria-controls` the
+    briefing drawer. There is no other briefing button on the top bar;
+    the game-started notice's "Read the briefing" also opens the drawer
+    ([Notices Strip](#notices-strip): Notice row).
+  - **Accessible text.** Its accessible name is the title and the game
+    id, "Ten customers, one server, game first-server-1", whether or not the game id
+    line is shown; its accessible description is "Opens the briefing."
+  - **Truncation.** The title and the game id truncate with an
+    ellipsis, never below `--topbar-title-min`; the full text stays in
+    the accessible name.
+- **Clock.** `.clock`, three lines, with no tween on any figure:
+  - **Main line.** `.clock-main`: the game instant, "Tue 2027-01-12 ·
+    14:20:05 UTC" ([Formats](#formats): Game instant). It is set at
+    `--text-lg` below `bp-wide` and at `--text-xl` at wide, where the
+    bar is taller to hold it (`--topbar-h` at wide).
+  - **[v0.3 changed]** **Local times.** `.clock-sub`: each segment's local time from its
+    UTC offset, "Bakeries 15:20 (UTC+01:00)", two segments at
+    most, separated by " · ", then "+n" (`.data`) for the others, in the
+    segments' order in the player view. The "+n" is a button
+    (`.btn .btn-quiet .clock-more`, set in the line's own type so the
+    line keeps its height; its hit area is still `--hit-min` square)
+    whose accessible name starts with its visible text, then lists every
+    hidden segment's local time, as the line writes it, several joined
+    by ", ": with the example's two segments in Projection mode below
+    wide, where the line keeps one, "+1, other segments' local times:
+    Accounting firms 00:20 (UTC+10:00)". Its tip (`.tip`, opened like a term tip) shows them
+    one per line, for sight only (`aria-hidden="true"`): the button has
+    no accessible description, since its name already says them.
+  - **Dates.** `.clock-sub`: "Mon 2027-01-04 → Mon 2027-02-15", the
+    game's start and end dates, with a `.progress .progress-neutral`
+    line under it whose `.progress-fill` runs from start to end as the
+    game time moves.
+  - **Accessible text.** The clock is a `role="group"` labelled "Game
+    clock"; it is not a live region (it changes ten times a second).
+- **Speed control.** `.seg-control` (`role="group"`, labelled "Speed")
+  holding six `.seg-option` buttons: "x1", "x10", "x100", "x1000",
+  "x10,000", "Run until". The option of the current target has
+  `aria-pressed="true"` ("Run until" while the target is run until).
+  "Run until" has `aria-haspopup="dialog"` and `aria-expanded`. What
+  each option does, held options and the popovers:
+  `flows/control-speed`.
+- **Speed readout.** `.speed-readout`, the first two lines of the column
+  to the right of the control: "target x100" over "achieved x100". The
+  word "achieved" is a `.term` (the glossary's "speed"). Run until reads
+  "target run until" over "achieved x41,200". When the achieved speed is
+  behind (`flows/control-speed`, Target and Achieved), the readout has
+  `data-behind="true"` and the second line, in `.speed-achieved`, reads
+  "achieved x612 · behind". With the game's status `stopped` it reads
+  "clock stopped" on one line.
+- **Speed reason.** `.speed-reason.topbar-detail`, the column's last
+  line: the latest reason line (`flows/control-speed`, Reason Lines), or
+  empty. It is cut with an ellipsis at `--speed-reason-w`; its full text
+  is the speed group's accessible description (`aria-describedby`) and
+  shows in a `.tip` on hover or focus of the readout column. A refusal of a speed change
+  replaces it with a `.field-error` line until the next speed change.
+  In Projection mode below wide the reason line is not shown
+  ([Responsive Behavior](#responsive-behavior): Projection mode), but a
+  refusal still is: the `.field-error` line takes the reason line's
+  place until the next speed change.
+- **Terms button.** `.btn .btn-quiet .topbar-unfolded` "Terms",
+  `aria-expanded` and `aria-controls` the glossary drawer; toggles
+  `drawer-glossary`. Replaced by the View menu while the bar is folded.
+- **Projection toggle.** `.btn .btn-sm .topbar-unfolded` "Projection", with
+  `aria-pressed`. Pressing it sets `data-display="projection"` on
+  `<html>` (unpressing removes it) and stores the choice in
+  `localStorage` under `archgm.display` (`projection` or `default`). The
+  app applies the stored value on every page at load, before the first
+  paint; the toggle itself is only on this top bar. Replaced by the
+  View menu while the bar is folded.
+- **View menu.** While the bar is folded, "Terms" and "Projection" fold
+  into one `.btn .btn-sm .topbar-folded` "View", with
+  `aria-haspopup="menu"` and `aria-expanded`. It opens a `.popover` with
+  `role="menu"`, anchored under the button, holding two `.menu-item`s
+  (their labels aligned on the same mark slot):
+  - **Terms item.** `role="menuitem"` "Terms": closes the menu and
+    opens `drawer-glossary` (or closes it when open).
+  - **Projection item.** `role="menuitemcheckbox"` "Projection display",
+    `aria-checked` reflecting the display mode; activating it does what
+    the Projection toggle does and closes the menu.
+- **Leave game.** `.btn` "Leave game", with the accessible description
+  "Stops the clock. The game resumes from the games list." shown in a
+  `.tip` on hover or focus. No confirmation. What it sends:
+  `flows/leave-and-watch`, Leaving.
+- **Order and fit.** Left to right: product mark, title button, clock,
+  `div.topbar-speed` (speed control, readout column), then
+  `div.topbar-actions` pushed to the right edge: "Terms", "Projection"
+  and "Leave game" ("View" and "Leave game" while folded). The bar
+  never wraps and fits by folding, never by type smaller than this
+  section states: the title gives way first (down to
+  `--topbar-title-min`), and the speed reason is cut at
+  `--speed-reason-w`.
+  - **Folded.** At compact, and in Projection mode below wide: the
+    product mark is hidden and "Terms" and "Projection" become "View"
+    (`.topbar-unfolded` / `.topbar-folded`, ui_common.css 4.18). The
+    rules per range are in [Responsive Behavior](#responsive-behavior).
+  - **Leave game stays.** "Leave game" is visible at every width and in
+    both display modes.
+  - **Acceptance.** At `bp-min` (short), at `bp-standard` and at
+    `bp-wide`, in the default and the Projection display modes, the
+    bar's content fits on one line without overlap, the title shows
+    at least `--topbar-title-min`, and the clock's three lines and its
+    progress line stay inside the bar's height (`--topbar-h`).
+
+### Banners
+
+The `banners` region holds at most two `.banner`s: a connection banner
+(Reconnecting, Server unreachable or Game left) above a mode banner
+(Watching, Waiting for its player or Ended). Each opens with its glyph
+and a `.banner-lead` word; actions sit in `.banner-actions`. A banner
+appears and disappears at once, without motion. The banners region is
+a polite live region, so a banner's lead and text are read when it
+appears.
+
+- **Watching banner.** `.banner .banner-info`: "○" + lead "Watching."
+  + "This game is being played elsewhere: from the command line, by an
+  agent or in another tab. You see what its player sees; you cannot
+  change anything." Action: "Back to games" (`.btn .btn-quiet
+  .btn-sm`, to `/`). The lead's word "Watching" is a `.term` (the
+  glossary's "watching").
+- **Waiting banner.** `.banner .banner-info`, when the game has no
+  player and has not ended: "○" + lead "Waiting for its player." +
+  "Nobody is playing this game: its clock is stopped." When it follows
+  the watched game's player leaving, the text is instead "Its player
+  left. The clock is stopped; you can join the game and play it from
+  here." Actions: "Join game" (`.btn .btn-primary .btn-sm`) and "Back to
+  games" (`.btn .btn-quiet .btn-sm`). What Join game does:
+  `flows/leave-and-watch`, Joining a Watched Game.
+- **Ended banner.** `.banner .banner-ended`: "●" + lead "Ended: won." or
+  "◆" + lead "Ended: lost." + "This is the game's final screen,
+  read-only." Action: "See the result" (`.btn .btn-quiet .btn-sm`, to
+  `/games/{id}/result`).
+- **Reconnecting banner.** `.banner .banner-warn`: a `.spinner` (static
+  "…" under reduced motion) + lead "Reconnecting." + "The connection to
+  the server dropped." While this tab plays the game, it adds "The game
+  keeps running on the server. If the connection is not back within 30
+  seconds, the server leaves the game." Once the shown data is marked
+  not current, it adds "What you see is from Tue 2027-01-12 · 14:20:05
+  UTC." (the last game instant received). No action.
+- **Unreachable banner.** `.banner .banner-crit`: "◆" + lead "Server
+  unreachable." + "Cannot reach the server at 127.0.0.1:8765. Is the
+  game server still running? Next try in 8 s." The address is the
+  page's own host; the count is whole seconds, updated each second.
+  During an attempt the last sentence reads "Trying again…". Action:
+  "Retry now" (`.btn .btn-sm`).
+- **Game left banner.** `.banner .banner-info`: "○" + lead "Game left."
+  + "The game stopped without you leaving it: the server restarted, the
+  connection was down for more than 30 seconds, or another client left
+  it. Its clock is stopped where it was." Actions: "Join again" (`.btn
+  .btn-primary .btn-sm`) and "Back to games" (`.btn .btn-quiet
+  .btn-sm`).
+- **Banner refusal.** A refusal of Join game or Join again shows as a
+  `.field-error` line inside the banner, after its text, worded from
+  `flows/connection` (Refusals in Words).
+
+### Alert Strip
+
+The `alert-strip` region (`.alert-strip`), present only while at least
+one alert is firing and unacknowledged. It shows those alerts and no
+other: a resolved alert, or one the player acknowledged, leaves the
+strip at once.
+
+- **Alert row.** `.alert-row`, one per firing, unacknowledged alert,
+  newest firing first (alerts that fired on the same tick by rule id,
+  in code-point order, as the rules list sorts them), up to
+  `--alert-rows-max` rows. Its content is one line at every width and in
+  both display modes (a refusal adds a second line, below): every part
+  keeps its width and the condition takes what is
+  left, cut with an ellipsis (its full words stay in the DOM, and the
+  "Rules" button leads to the whole rule). Its content, left to right,
+  each part a direct child of the row:
+  - **Tag.** `.chip .chip-alert` "▲ ALERT".
+  - **Rule id.** The rule id in `.data` at `--weight-bold`
+    ("app-nodata").
+  - **Condition.** A `span.alert-row-condition`: the condition in
+    words, then the raw condition in a `span.alert-row-meta`: "App
+    server CPU has no data (app.cpu=nodata)",
+    "App server CPU is above 80% (app.cpu>80)", "There are fewer than
+    9 customers (customers<9)", "Cash is below $100.00 (cash<100.00)".
+    The wording is
+    the rules list's (`screens/alert-rules`, Composing the Condition:
+    Wording a listed rule).
+  - **Observed.** In `.alert-row-meta`: "observed 92%", "observed 7",
+    "observed $84.20", or "observed ⊘ no data".
+  - **Fired.** In `.alert-row-meta`: "fired 14:12:00 UTC", or "fired
+    Mon 01-11 14:12:00 UTC" when it fired on an earlier game day
+    ([Formats](#formats): Short time).
+  - **Hold.** In `.alert-row-meta`: "‖ Holds speed at x1". On the
+    first row only, "Holds" is a `.term` (the glossary's "held"); on
+    the others it is plain text.
+  - **Actions.** In `.alert-row-actions`: "Acknowledge" (`.btn
+    .btn-alert .btn-sm`) and "Rules" (`.btn .btn-quiet .btn-sm`, opens
+    the Alerts tab). Their accessible names add the rule id,
+    "Acknowledge app-nodata" and "Rules for app-nodata" (`aria-label`),
+    since two rows repeat the same words.
+- **Acknowledge.** Sends `POST /v1/games/{id}/alerts/{rule}/ack`; the
+  button has `aria-busy="true"` until the answer (the row itself is not
+  marked). Accepted: the row
+  leaves when the alert's `acknowledged` message arrives. Refused: a
+  `.field-error` as the row's last child, which the row shows as its
+  second line, worded from `flows/connection` (Refusals in Words). No
+  confirmation (acknowledging is safe).
+- **More firing.** A `div.alert-more` holding one `.btn .btn-quiet
+  .btn-sm`, "+1 more firing" or "+3 more firing", that opens the Alerts
+  tab. Rows counted here have no attention animation.
+- **Row attention.** A row for an alert that fires while this screen is
+  open, received as a live `alert` message, enters with
+  `data-new="true"` (slide, then `--attention-cycles` attention cycles,
+  per [motion.md](../../motion.md), Alert Attention). A row learned
+  from a read (on entry, after a reload or a reconnection) appears
+  steady.
+- **Announcement.** A `.visually-hidden` polite live region in the strip
+  reads, once per firing: "Alert app-nodata firing: App server CPU has
+  no data. The speed is held at x1." It is not repeated on a reload
+  or a reconnection.
+- **Tab title.** While the page is hidden (`document.visibilityState`
+  is `hidden`) and alerts are firing and unacknowledged, the document
+  title is "(2) ▲ Ten customers, one server — arch_gm" (the count of firing,
+  unacknowledged alerts, then the scenario title). Otherwise, and when
+  the page becomes visible again, it is "Ten customers, one server — arch_gm". It
+  never alternates or blinks.
+
+### Map
+
+The `map` region: one `svg.map-canvas` filling the region above the map
+key, with the canvas's dot grid (`.map-grid-dot`, a dot every
+`--space-6` across and down). It is a
+`role="group"` labelled "Map", described by a `.visually-hidden` text
+listing the lines.
+
+- **[v0.3 changed]** **Columns.** The segments form the first column,
+  every segment the player view lists (one to eight), in its order,
+  stacked with `--map-row-gap` between them; the boxes follow in
+  the order requests reach them (the journey's order), one column per
+  step: v0.1's map is "Bakeries", then `app`, then `db`; the "two time
+  zones" map is "Bakeries" over "Accounting firms", then `app`. Boxes
+  in one column stack with `--map-row-gap` between them; columns are
+  `--map-col-gap` apart; every node is `--map-box-w` wide; the drawing
+  has `--map-pad` around it and is centred in the region. The layout
+  depends only on the architecture, so a game always draws the same
+  map.
+- **Map key.** `map-key`, a `p.text-sm.ink-2.nowrap` under the SVG
+  inside the `map` region, one line: "⊘ no data · ⊘ not
+  monitored · ▲ firing · △ acknowledged". The words "no data", "not
+  monitored", "firing" and "acknowledged" are each a `.term` (the
+  glossary's "no data", "not monitored", "firing", "acknowledge"); the
+  glyphs and separators are not. It is the map's only place for
+  definitions: nothing inside the SVG is a term trigger. It shows
+  whatever the map holds, from entry on. The line has `--space-4` of
+  padding left and right and `--space-1` above and below.
+  - **Dots toggle.** At the line's end, `--space-2` after the last
+    word, a `.btn .btn-quiet .btn-sm`
+    with a fixed label, "Moving dots", and `aria-pressed` (`"true"`
+    while the player's choice is that they move, `"false"` while the
+    player has stopped them); a screen reader reads "Moving dots,
+    toggle button, pressed". The pressed state follows
+    the player's choice, not whether the dots move at that moment (they
+    also stand still when the game is not running). The choice is
+    stored in `localStorage` under `archgm.dots` (`moving` or
+    `stopped`); with nothing stored, it is pressed. The system wins:
+    while `prefers-reduced-motion: reduce` holds, the dots never move,
+    and the toggle is unpressed and `aria-disabled="true"`, with the
+    `.tip` "Dots stay still while your system asks for reduced
+    motion.", which is also its accessible description
+    (`aria-describedby`). The stored choice applies again when the system stops
+    asking. It changes nothing in the game, so it is present in every
+    mode, Watching and Ended included.
+- **Fit.** The drawing scales down uniformly to fit the region, never
+  below `--map-scale-min`; below that the region scrolls. It never
+  scales above 1. No pan, no zoom.
+- **Box.** A `g[data-box]` (the box's id) holding two groups. First the
+  button: a `g.map-box-hit`, `role="button"`, `aria-pressed` for
+  selection, holding the shapes only, in order: `rect.map-attention`,
+  `rect.map-focus`, `path.map-select` (corner brackets), `rect.map-box`
+  (`--radius-sm`), the header band `rect.map-box-head`. Then the box's
+  words: a `g` with `aria-hidden="true"` and `pointer-events="none"`
+  holding the content below, drawn over the shapes; a pointer on the
+  words reaches the button under them. The button holds no visible
+  text, so its accessible name is the only label a screen reader or
+  speech input meets (WCAG 2.5.3, Label in Name, counts text inside a
+  named button against its name). Its geometry
+  (band height, paddings, the gaps between lines, and the offsets of
+  the focus ring, attention outline and selection brackets) is
+  ui_common.css 5.1's, from the `--map-*` tokens of 1.9.
+  - **Kind tag.** `text.map-kind`: "SERVER" or "DATABASE", from the
+    box's kind, upper-cased.
+  - **Label.** `text.map-name`: the box's label ("App server").
+  - **Alert glyph.** `text.map-glyph-alert` at the header's right end:
+    "▲" while a rule on one of the box's metrics is firing and
+    unacknowledged, "△" while its firing rules are all acknowledged,
+    nothing otherwise.
+  - **Size line.** `text.map-sub`: "vm-1 · 1 vCPU · 2 GB" (size id ·
+    vCPU · RAM, [Formats](#formats): Memory).
+  - **Gauges.** One `.gauge` per metric the box's sensors grant, in the
+    player view's order (in v0.2, CPU then MEM), inside a
+    `foreignObject` in the box's words group, in a `.stack`. A box whose
+    sensors grant no metric shows, in their place, one `text.map-sub`
+    "⊘ not monitored", and its accessible name says "Not monitored."
+    where the gauges would be. `.gauge-label` "CPU" or "MEM";
+    the track with `.gauge-fill` from 0 to the last value and
+    `.gauge-whisker` from the span's minimum to its maximum;
+    `.gauge-value` "23%". Values and marks: [Gauge Values](#gauge-values).
+  - **Progress row.** While the player's own action runs on the box
+    (`data-busy="true"`): a `div.map-progress` after the gauges, in
+    the same `.stack`, holding the action's word in
+    `.map-progress-label`, "Restarting" or "Resizing to vm-2" (one line,
+    cut with an ellipsis), and a `.progress` under it whose fill runs
+    from the action's start to its "up at" instant as game time moves.
+    The "up at" time is not on the map: a box is too narrow for it at
+    compact and in Projection mode. It is in the box's accessible name
+    and in the Box tab (`screens/box-details`).
+- **Box attributes.** On the `g.map-box-hit`, where the CSS hooks of
+  ui_common.css 5.1 read them: `data-selected="true"` when selected;
+  `data-alert="firing"` or `"acknowledged"` as for the alert glyph;
+  `data-new="true"` for the attention pulse, set only by a live `alert`
+  message and only for `--attention-cycles` cycles, in step with the
+  strip's row; `data-busy="true"` during the player's action;
+  `data-stale="true"` while the data is not current.
+- **Box accessible name.** Its `aria-label`, rebuilt as values change
+  (it is not a live region): label, kind, size, each gauge, then the
+  alert and the action. "App server, server, size vm-1, 1 vCPU, 2 GB.
+  CPU 23%, range 18 to 31%. MEM 41%, range 41 to 41%. No alert." With
+  no data: "CPU no data". With a gap in the span: "CPU 23%, range 18 to
+  31%, with minutes of no data". Alert: "Alert firing: app-nodata." or
+  "Alert acknowledged: app-nodata." Action: "Restarting, up at
+  10:42:30 UTC." Not current: each gauge's sentence opens with "Last
+  known" and keeps its range: "Last known CPU 23%, range 18 to 31%.",
+  "Last known CPU no data."
+- **[v0.3 changed]** **Segment.** Built as the box: a `g.map-segment-hit`, `role="button"`,
+  no `aria-pressed`, holding the shapes only, in order: `rect.map-focus`
+  (drawn outside the segment on `:focus-visible`, as on the box) and
+  `rect.map-segment` (dashed); then, at the same place, a sibling `g`
+  with `aria-hidden="true"` and `pointer-events="none"` holding the
+  words:
+  - **Segment kind.** `text.map-kind`, the segment's kind from the
+    player view: `self_serve` "SELF-SERVE", `contract` "CONTRACT"; any
+    other kind shows its id, upper-cased.
+  - **Segment label.** `text.map-name` "Bakeries".
+  - **Segment count.** `text.map-sub`, the segment's customers: "10
+    customers" for a self-serve segment, its accounts for a contract
+    segment, "3 accounts" ([Formats](#formats): Counts). From the latest
+    frame's `segments` entry, the state's `customers` until a frame
+    carries the segment (one just activated has none until the next
+    frame), so the count is never unknown. The map shows no signal and
+    no MRR, so it has no Not yet known state.
+  - **Segment local time.** `text.map-sub` "15:20 local (UTC+01:00)",
+    as in v0.2.
+  - **Segment activation.** Activating it opens the
+    Customers tab at that segment ([Tab Switching](#tab-switching)); a
+    segment is never selected.
+  - **Segment accessible name.** Label, kind, count, local time, then
+    what it does: "Bakeries, self-serve segment, 10 customers, local
+    time 15:20. Opens the Customers tab." / "Accounting firms, contract
+    segment, 3 accounts, local time 00:20. Opens the Customers tab."
+    Tickets and MRR are not on the map: they are in the Customers tab.
+- **[v0.3 new]** **Segment appearing.** A segment absent from the player
+  view (declared inactive) is not drawn, and the map is laid out
+  without it. When it is activated, the next state read lists it, and
+  the map is laid out again at once, the new segment in its place in
+  the first column and the other nodes in their new places in one step
+  ([motion.md](../../motion.md#never-animated): A segment appearing).
+  Nothing marks it on the map: the `segment_activated` notice says it
+  ([Notice Wording](#notice-wording): segment_activated). Focus on a
+  map node stays on that node.
+- **[v0.3 changed]** **Line.** `path.map-line` from the right edge's middle of the node a
+  request leaves to the left edge's middle of the node it reaches,
+  ending in `path.map-line-arrow` at the receiving end, a triangle
+  `--space-2` long and `--space-1` either side of the line. Above its
+  midpoint, centred on it, a `rect.map-line-tag-bg` behind
+  `text.map-line-tag` "⊘ not monitored", the background's bottom
+  `--map-tag-lift` above the line, so the tag never covers the line,
+  its arrow or its dots; `--map-col-gap` is sized to hold the tag
+  between the columns in every range and display mode. Lines are not
+  interactive and not focusable. With one segment,
+  its line into the server is exactly this straight line; with two or
+  more, the segments' lines fan in ([Map](#map): Fan-in).
+- **[v0.3 new]** **Fan-in.** With two or more segments, each segment's
+  `path.map-line` (`data-fan="true"`) leaves its right edge's middle
+  horizontally, turns `--map-fan-x` right of the segment column into
+  one shared vertical trunk, and the trunk's last stretch runs
+  horizontally to the server's left edge's middle, as ui_common.css 5.3
+  draws it. Each segment's line is still its own path, carrying its own
+  dots; where the paths overlap they draw as one. There is one
+  `path.map-line-arrow`, at the server, and one "⊘ not monitored" tag
+  (`rect.map-line-tag-bg` and `text.map-line-tag`), above the last
+  stretch's midpoint, `--map-tag-lift` above it. The gap between the
+  segment column and the server's column is then `--map-col-gap-fan`
+  instead of `--map-col-gap`, so the last stretch holds the tag with
+  the trunk clear of it; the other columns keep `--map-col-gap`.
+- **[v0.3 changed]** **Line description.** The map's `.visually-hidden`
+  description lists each line, one per segment, in the segments'
+  order: "Lines, in the direction of requests: Bakeries to App server,
+  not monitored. Accounting firms to App server, not monitored." The
+  v0.2 map reads "Lines, in the direction of requests: Bakeries to App
+  server, not monitored. App server to Database, not monitored."
+- **Dots.** `circle.map-dot` along each line, `--flow-dot-r`, spaced
+  `--flow-dot-gap`, travelling at `--flow-dot-speed` from the customers'
+  end towards the database, by one shared animation-frame loop. These
+  are the drawing's units: when the map scales down to fit, the dots,
+  their spacing and their speed scale with it. They
+  move only while the game's status is running, this tab is visible,
+  the system does not ask for reduced motion, and the map key's dots
+  toggle is pressed ([Map](#map): Map key); otherwise they stand still,
+  evenly spaced. They are `aria-hidden`. Rules:
+  [motion.md](../../motion.md), Decorative Dots.
+- **Selection.** Activating a box selects it (`data-selected`,
+  `aria-pressed="true"`) and opens the Box tab; activating the selected
+  box, or Escape, deselects it. At most one box is selected. No box is
+  selected on entry, and the selection is not kept across a reload.
+  The selection marks the box's cost row at once (`screens/costs`).
+  Selection: `flows/act-on-a-box`.
+
+### Notices Strip
+
+The `notices-strip` region: a `section.notices` at `--notices-h` under
+the map, with a head (`.notices-head`) and a body (`.notices-body`)
+holding the scrolling list (`ol.notices-list`). It is not a live
+region.
+
+- **Head.** One line: an `h2.caps` "Notices" whose word is a `.term`
+  (the glossary's "notice"); then `span.text-sm.ink-2` "Game time, UTC",
+  which gives the rows' times their zone ([Formats](#formats): Row
+  time); then, at the right, a `.btn .btn-quiet .btn-sm` toggle,
+  "Collapse" when open, "Expand" when collapsed, with `aria-expanded`
+  and `aria-controls` the list.
+- **Collapsed.** The stage gets `data-notices="collapsed"`: the strip
+  shrinks to its head and the newest notice's row; the list does not
+  scroll. The choice lasts for the tab's session, in `sessionStorage`
+  under `archgm.notices` (`collapsed` or `open`).
+- **Notice row.** An `ol` of `.notice-row`, newest first, each:
+  - **Time.** `.notice-time`: the notice's game time, "01-12 14:20:05"
+    ([Formats](#formats): Row time), with the full instant in a
+    `.visually-hidden` span.
+  - **Severity.** An outline chip, never `.chip-alert`: `.chip
+    .chip-info` "○ INFO", `.chip .chip-warn` "△ WARNING", `.chip
+    .chip-crit` "◆ CRITICAL".
+  - **Words.** `.notice-text`: the notice worded by the UI from its
+    `kind` and `fields`, per [Notice Wording](#notice-wording), by
+    interpolation (never as markup). A customers-lost notice carries
+    its reasons: "2 customers in Architecture practices cancelled their
+    subscription: 1 unhappy with the service, 1 for other reasons."
+  - **Briefing link.** The game-started row adds, after its words, a
+    `.link` button "Read the briefing" that opens `drawer-briefing`.
+  - **[v0.3 new]** **Offer link.** An `offer_received` row adds, after
+    its words, a `.link` button "Read the offer", whose accessible name
+    adds the offer's title ("Read the offer: Hartley Group wants a
+    pilot"). It opens the Offers tab on that offer, open or answered
+    ([Tab Switching](#tab-switching): Offer opens Offers). It reads
+    only, so it is present in every mode.
+- **New notices.** A new notice is added at the top without motion.
+  When the list is scrolled away from its top, new rows get
+  `data-new="true"` and a `.btn .btn-sm .notices-new` "↑ 3 new notices"
+  ("↑ 1 new notice") appears, floating over the list's top, centred,
+  opaque; activating it scrolls to the top. Rows lose `data-new` once
+  the list is back at its top, and the button goes.
+- **Long lists.** The list renders the newest 200 rows; a
+  `.btn .btn-quiet .btn-sm` "Show older notices" at its end renders 200
+  more. The notices are kept in memory for the whole game.
+- **[v0.3 changed]** **Critical notices announced.** A separate `.visually-hidden` polite
+  live region reads each critical notice as it arrives: "Critical
+  notice: " then its words. Info and warning notices are not
+  announced, except the offer notices below.
+- **[v0.3 new]** **Offer notices announced.** The same live region
+  reads `offer_received` and `offer_lapsed` as they arrive: "Offer: "
+  then the notice's words. An offer's deadline runs in game time, so a
+  player who cannot see the strip must still hear that one arrived and
+  that one lapsed; the answers the player gives are announced by the
+  Offers tab itself (`screens/offers`, The Panel: Answer results
+  announced).
+
+### Rail
+
+The `rail` region (`.layout-rail`): the summary and the objectives are
+fixed; the tabs and the selected tab's panel follow, and only the panel
+scrolls.
+
+- **Summary.** `rail-summary`: a `.panel` whose `h2` "Business" is
+  `.visually-hidden`, holding four `div.stat` in a 2×2 `.stat-grid`, each with
+  `.stat-label`, `.stat-value` and, for cash, `.stat-sub`. The stats are
+  figures, not buttons: the tabs just below are the way into each panel.
+  Each `.stat-label` is a `.term`:
+  - **Customers stat.** "Customers" (the glossary's "customer"), "10".
+  - **MRR stat.** "MRR" (the glossary's "MRR"), "$490.00".
+  - **Cash stat.** "Cash" (the glossary's "cash"), "$800.00", sub-line
+    "overdraft $0.00", whose word "overdraft" is also a `.term` (the
+    glossary's "overdraft").
+  - **Monthly cost stat.** "Monthly cost" (the glossary's "monthly
+    cost"), "$80.00" (the costs block's total monthly cost).
+  - **Stat names.** Each stat reads in order as its label, value and
+    sub-line: "Cash $800.00, overdraft $0.00". A term's definition is its
+    trigger's description (`screens/glossary`, Term Tip: Term trigger).
+  - **Stat values.** Every figure is the server's, formatted
+    ([Formats](#formats): Amount); the UI adds nothing up.
+- **[v0.3 changed]** **Objectives.** `rail-objectives`: a `.panel` whose `.panel-head` is
+  an `h2` "Objectives" (a `.term`, the glossary's "objective"), then an
+  `ol.stack.list-numbered.rail-objectives-list`, one `li` per objective in the scenario's
+  order, numbered as on the briefing; each `li` holds a `div.spread`
+  row: the objective in words (`span.text-sm.ink-1`), and its status
+  chip.
+  - **[v0.3 new]** **Objectives list scroll.** Past
+    `--rail-objectives-max-h` (about four rows) the list scrolls on its
+    own, so the tabs stay on a 1280×720 screen. While it overflows it
+    is focusable (`tabindex="0"`, labelled "Objectives") so the keyboard
+    can scroll it, with the focus ring of ui_common.css 4.22; while it
+    fits it takes no Tab stop.
+  - **[v0.3 new]** **Objectives an offer adds.** An objective an
+    accepted offer adds is appended after the scenario's, in the
+    player view's order, numbered after them (the first one added to a
+    three-objective scenario is 4), worded and chipped as the others.
+    It appears with the state read that follows the acceptance, without
+    motion; the list does not scroll to it.
+  - **[v0.3 changed]** **Objective words.** As
+    [screens/briefing/handoff.md](../briefing/handoff.md#objective-wording)
+    (Objective Wording) words them; this screen has no wording of its
+    own: an objective's instant or period, and v0.3's kinds
+    (`mrr_at_least`, `customers_lost_at_most`, `account_renews`), are
+    worded there. No progress figure is shown.
+  - **Status chip.** `.chip .chip-neutral` "○ PENDING", `.chip
+    .chip-ok` "● MET", `.chip .chip-crit` "◆ FAILED", `.chip
+    .chip-neutral` "– UNRESOLVED".
+  - **Objective names.** Each item reads "Objective 1: at least 8
+    customers on Mon 2027-02-15. Pending."
+- **[v0.3 changed]** **Tab bar.** `rail-tabs`: `.tabs` (`role="tablist"`, labelled
+  "Details") with five `.tab`s (`role="tab"`), exactly "Box", "Costs",
+  "Customers", "Offers", "Alerts", each controlling one `role="tabpanel"` in
+  `.layout-rail-scroll`. The panels' contents: `screens/box-details`,
+  `screens/costs`, `screens/customers-and-cash`, `screens/offers`,
+  `screens/alert-rules`. The tabs share the rail's width as
+  ui_common.css 4.3 lays them out, both badges included, at every
+  range. The Offers tab is present in every game, with or without an
+  offer.
+- **Alerts tab badge.** While alerts are firing and unacknowledged, the
+  Alerts tab carries `.tab-badge .tab-badge-alert` "▲ 2" (their count);
+  while alerts fire but all are acknowledged, a plain `.tab-badge` "△ 1"
+  (the count of firing alerts). The tab's accessible name adds "2
+  firing" or "1 firing, acknowledged".
+- **[v0.3 new]** **Offers tab badge.** While offers are open, the
+  Offers tab carries `.tab-badge .tab-badge-offer` "◇ 1" (the count of
+  the state's `offers` whose `status` is `open`), outlined, never filled; with none open,
+  no badge. The tab's accessible name adds "1 open offer" or "2 open
+  offers". The badge appears and goes without motion, and does not
+  pulse.
+
+## Tab Switching
+
+The game screen owns which tab is shown. A switch selects the tab at
+once (no transition beyond `--ease-out-fast` on the tab itself).
+
+- **Box opens Box.** Selecting a box on the map shows the Box tab with
+  that box. Deselecting leaves the Box tab shown, with its empty state.
+- **Segment opens Customers.** Activating a segment shows the Customers
+  tab, scrolled to that segment's part (the panel receives the segment
+  id, and whether a click or the map's keys activated it: focus follows
+  `screens/customers-and-cash`, Opening at a Segment).
+
+- **Rules open Alerts.** "Rules" in an alert row shows the Alerts tab on
+  that rule; "+n more firing" and the held explanation's "See rules"
+  show it on the firing rules; the Box tab's "New rule on this box"
+  shows it with the form open. What each request does inside the tab:
+  `screens/alert-rules`, Opening the Tab.
+- **[v0.3 new]** **Offer opens Offers.** "Read the offer" in an
+  `offer_received` notice row shows the Offers tab on that offer
+  ([screens/offers](../offers/handoff.md#opening-the-tab): Open on an
+  offer), whether it is still open or already answered or lapsed.
+- **[v0.3 changed]** **The player's choice stays.** A tab the player chose stays shown
+  until another switch; a firing alert never switches the tab, and
+  neither does an arriving offer: its notice, its badge and the speed's
+  reason line say it.
+- **[v0.3 changed]** **Initial tab.** On entering a game in this tab:
+  the Offers tab while an offer is open; otherwise the Alerts tab while
+  the game has no alert rule, the Customers tab otherwise. The shown
+  tab is kept for the tab's session in `sessionStorage` under
+  `archgm.tab.<game id>` and restored on a reload, before these rules:
+  a reload keeps the player's choice. Entering with an offer open does
+  not replay the drop's reason line. The summary switches no tab.
+
+## Controls by Mode
+
+Every part of the game screen, the sibling tab panels included, honours
+the mode the screen is in.
+
+**[v0.3 changed]** "Controls that change the game" are: the
+speed control and its popovers, Leave game, the alert strip's
+Acknowledge, the box actions, the rule form, Acknowledge and Delete on
+rules, and an offer's Accept and Decline (the Offers tab, with their
+inline confirmations).
+
+- **Playing.** This tab holds the game's lease: every control is
+  present and enabled.
+- **Watching.** Another client plays the game. Every control that
+  changes the game is absent from the DOM, not disabled. The speed
+  readout and reason line stay; the alert strip shows its rows with
+  "Rules" and without "Acknowledge". The title button, Terms,
+  Projection (the View menu while the bar is folded), the map key's dots toggle, the
+  tabs, box selection and every read stay.
+- **Waiting for its player.** The game has no player (and this tab
+  holds no lease): as Watching, with the Waiting banner and its Join
+  game.
+- **Game left.** As Waiting for its player, with the Game left banner
+  and its Join again.
+- **Ended.** As Watching, and the speed group (control, readout and
+  reason) is absent; the clock shows the final instant.
+- **Reconnecting.** The controls that change the game stay in place
+  with `aria-disabled="true"` and the accessible description
+  "Reconnecting…"; activating one does nothing. This applies on top of
+  Playing. A failed part's "Try again" follows [A Failed Part's Try
+  Again](#a-failed-parts-try-again), in every mode.
+
+## A Failed Part's Try Again
+
+The "Try again" of a part whose read failed, wherever that part is
+shown: the notices strip, the Box tab's actions, the ledger, the rules
+and the alert log, and a history chart; and the game's state, whose
+map region Error comes only from the opening read (Opening read,
+below). It waits only while a connection is on its way or not yet
+made; with none to come, it reads.
+
+**[v0.3 new]** The Offers tab's answers (its read of the listing,
+`screens/offers`, States: Error) follow the same rules.
+
+- **Opening read.** On the first load the state is read before any
+  stream opens (`flows/leave-and-watch`, Opening a Game: Read first).
+  When that read fails, no connection is on its way: the map region's
+  "Try again" is enabled, with no hint, and reads the state again as
+  the opening read.
+- **Connecting.** The screen's connection is being made, from the
+  stream's opening until every read of that connection has answered:
+  on the first load, after Join game or Join again, or when a left
+  game is found played and followed again. A part that failed before this connection waits because
+  the connection reads it anyway; a part that failed in this
+  connection's own reads waits because the connection is made, and the
+  screen Connected, only once every read has answered. Either way the
+  "Try again" is `aria-disabled="true"`, described by the hint
+  "Connecting…"; activating it does nothing; it is enabled when the
+  screen is Connected (or reads, in Ended).
+- **Reconnecting.** As Connecting, the hint "Reconnecting…".
+- **Server unreachable.** As Reconnecting, the hint "Reconnecting…":
+  the banner says the server is unreachable and when the next attempt
+  is.
+- **Game left.** The "Try again" is enabled, with no hint: no
+  connection comes until the player joins again, and the banner says
+  why. It reads the part once, with no stream to buffer against; an
+  answer still in flight when Join again opens a connection is
+  ignored, and that connection reads the part.
+- **Ended.** As Game left: the game no longer changes, and no
+  connection comes. This applies whatever the connection's status.
+- **Connected.** Enabled, with no hint
+  (`flows/connection`, Connecting: A read fails).
+- **Hint.** A `.field-hint` holding the words, the button's
+  `aria-describedby`, shown only while the button is disabled. Where it
+  sits: last in the part's `.load-error` (the notices strip; the
+  ledger); in a chart's
+  `div.chart-message`, under its "Try again"; for the Box tab's actions,
+  the shared `reconnect-hint` under the "Actions" head
+  (`screens/box-details`); for the rules and the log, the shared
+  `reconnect-hint` under the shown view's heading
+  (`screens/alert-rules`).
+
+## Gauge Values
+
+What a gauge on the map shows, from the stream's frames. The history
+chart (`screens/box-details`, History Chart) shows every minute instead.
+
+- **Value.** `.gauge-value` shows the observable's `last` as a whole
+  percent, "23%"; the fill runs 0 to `last`.
+- **Range.** `.gauge-whisker` runs from `min` to `max` of the frame's
+  span, with end ticks; when they are equal it is a single tick. The
+  range is not written on the map; it is in the box's accessible name.
+- **No data.** A value of `null` sets `data-state="nodata"`: hatched
+  track, no fill, no whisker, `.gauge-value` "⊘ no data". Never 0%.
+- **Held value.** A frame whose span holds no new minute sample for the
+  observable (its `samples` is 0, as in most live frames at x100 and
+  below)
+  repeats the latest sample, so it leaves the gauge as it was: its value,
+  its range and its gap mark stay until a frame with `samples` above 0
+  replaces them. Only `null` means no data: the latest sample is "no
+  data", whether or not the frame has a new one.
+- **Gap in span.** `data-gap="true"` when the frame's `nodata_minutes`
+  for the observable is above 0 and its value is not `null`: some
+  minutes of the span had no data though the latest has a value. A
+  value of `null` shows No data instead.
+- **Alert.** `data-state="alert"` while a rule on this observable is
+  firing, acknowledged or not: amber fill, and before the value "▲"
+  while the alert is unacknowledged ("▲ 92%"), "△" once it is
+  acknowledged ("△ 92%"), as on the box's header and in the map key.
+  When the observable has no data, `nodata` wins: the hatched
+  track and "⊘ no data" show, and the box's edge and header glyph carry
+  the alert.
+- **No-data alert.** When the rule firing on this observable is a "no
+  data" rule (its condition `=nodata`), acknowledged or not, the gauge
+  has `data-state="nodata"` and `data-alert="true"`: the hatched track
+  and "⊘ no data" in amber at `--weight-bold`.
+- **Not current.** `data-stale="true"` while the screen marks data as
+  not current ([States](#states): Reconnecting).
+
+## Stream to Screen
+
+Which stream message updates which part, once the connection's reads
+are applied (`flows/connection`, Connecting).
+
+- **[v0.3 changed]** **Frame.** Clock, status, speed readout (`speed.target`,
+  `speed.achieved`), gauges, summary figures, each segment's customer
+  count, the count of accounts for a contract segment (`segments`,
+  counts only: the map segments and the Customers tab's segment heads;
+  the accounts themselves, their fields and outlook, come from the
+  state, State re-read), each segment's MRR (the business figure
+  `<segment>.mrr`), the signals (`<segment>.tickets` and `social`, for
+  the Customers tab's figures and charts), the objectives' statuses,
+  the clock's progress line, the action progress rows. A business
+  figure is a top-level key of the frame named by its observable; one
+  no frame has carried yet is as
+  [screens/customers-and-cash](../customers-and-cash/handoff.md#states)
+  (States: Not yet known) says. No tween: each value is replaced.
+- **Notice message.** A new row at the top of the notices strip; a
+  critical one is announced.
+- **Alert message.** Firing: a strip row with attention, the box mark,
+  the tab badge, the announcement, the tab title, and a re-read of the
+  state (State re-read, below). Acknowledged,
+  resolved or rule deleted: the row leaves, the marks update, and, when
+  that alert was holding the speed, it stops holding at once, whether
+  this message or the `speed` message of the same tick comes first:
+  the speed options lose `data-held` once no alert holds, the held
+  explanation drops the alert's row, and once the last holding alert
+  has ended (while another still holds, the line is as
+  `flows/control-speed`, Reason Lines, says: the Held line naming the
+  ones left, or its drop line) the
+  reason line takes the released or the hold-ended line, its wording
+  from this message (`flows/control-speed`, Reason Lines; Drop to x1:
+  Hold ended by resolution).
+- **[v0.3 changed]** **Speed message.** Status, target speed, the run-until bound
+  (`until`), the rule ids holding the speed, and the reason line
+  (`flows/control-speed`, Reason Lines), the reason `offer` included:
+  an offer opened and the speed dropped to x1, once, with nothing
+  holding it. When an alert fires on the tick an offer opens, the
+  reason is `alert`, never `offer`. A status of `stopped` while
+  this tab plays: Game left; while watching: Waiting for its player.
+- **Action message.** The box's progress row starts from the message's
+  action in progress (`kind`, `started_tick`, `done_tick`, and `size`
+  for a resize); the actions listing is re-read, and for a resize the
+  state too, since the costs block changes on a resize
+  (`flows/act-on-a-box`).
+- **Ledger message.** Passed to the Costs and Customers panels.
+- **End message.** The game-end flow (`flows/game-end`): the result
+  replaces this screen.
+- **[v0.3 new]** **Listing entries.** Each entry of the actions
+  listing carries its `target_kind`: entries targeting a box (`box`)
+  feed the Box tab (`screens/box-details`), entries targeting an offer
+  (`offer`, the accept and decline actions, once per open offer) feed
+  the Offers tab (`screens/offers`). An entry of another target kind is
+  shown nowhere. `more_locked` is the Box tab's.
+- **[v0.3 new]** **Listing re-read.** The actions listing is re-read,
+  with the state, on the notices `offer_received`, `offer_accepted`,
+  `offer_declined`, `offer_lapsed`, `segment_activated`,
+  `account_renewed` and `account_lost`: an offer's answers come and go
+  with it, and an accepted offer may unlock actions and sizes, which
+  then appear in the Box tab in place.
+- **[v0.3 changed]** **State re-read.** The state is re-read when an action completed
+  (`action_completed`) or a billing batch notice arrives, on any day: the costs
+  block, the boxes' sizes and the actions in progress come from it.
+  It is re-read too, with the listing, on the notices Listing re-read
+  names: the offers (`offers`, each with its `status`), the active
+  segments, each contract segment's accounts with their outlook, the
+  objectives (an accepted offer may add some), `receivables` and
+  `upcoming` come from it. The state alone is re-read on
+  `renewal_upcoming` (the account's outlook changes), and on
+  `customers_won` and `customers_lost` (a segment's `won_push` and the
+  next 30 days' revenue move with its customers).
+  It is re-read on a `ledger` message (a refund or an offer's payment
+  is booked outside a batch), and when the game clock passes 00:00 UTC
+  (the daily batch may issue invoices and move the next 30 days
+  without booking anything, so without a billing notice).
+  It is re-read too on every alert message that reports a firing
+  alert, whatever the speed: an alert firing while the speed is
+  already x1 changes no speed, so no `speed` message lists the rules
+  now holding it, and the state, which lists them, gives the held
+  options and the held explanation their alerts (`flows/control-speed`,
+  Held).
+  Segment customers and objective statuses need no re-read: the frames
+  carry them. The unbilled hosting follows the frames too
+  (`screens/costs`).
+
+## Formats
+
+How the game screen writes the server's values. The sibling screens use
+the same formats.
+
+- **Game instant.** Weekday (three letters, English), ISO date, " · ",
+  time to the second, " UTC": "Tue 2027-01-12 · 14:20:05 UTC".
+- **Date.** Weekday and ISO date: "Mon 2027-02-15".
+- **Short time.** Time to the second with " UTC": "14:12:00 UTC"; when
+  the instant is on another game day than the clock's (an earlier one
+  for a past event, a later one for an "up at" time), prefixed with
+  weekday and month-day: "Mon 01-11 14:12:00 UTC".
+- **Row time.** Month-day and time, no zone: "01-12 14:20:05": the
+  notices strip, whose head says "Game time, UTC", and the alert log,
+  whose column header says "Time (UTC)".
+- **Minute instant.** Weekday, ISO date, hours and minutes, " UTC":
+  "Wed 2027-01-20 14:32 UTC". For instants a player reads away from
+  the clock: the games list's game time, an objective's instant when it
+  is not midnight, the result's instants.
+- **Local time.** Hours and minutes: "15:20", the offset as the server
+  gives it: "(UTC+01:00)".
+- **Speed.** "x1", "x10", "x100", "x1000", "x10,000". An achieved speed
+  is rounded to a whole number with thousands separators: "x612",
+  "x41,200".
+- **Amount.** The server's decimal string with the scenario's currency
+  symbol and thousands separators, two decimals: "$1,234.50"; negative
+  as "−$12.00". No arithmetic.
+- **Percentage.** A whole percent: "23%". A range: "18 to 31%" in words.
+- **Memory.** A size's RAM in GB when it is a whole number of GB ("2
+  GB"), otherwise in MB ("512 MB").
+- **[v0.3 changed]** **Counts.** "1 customer", "10 customers"; "1
+  account", "3 accounts"; "1 user", "120 users"; "1 ticket", "3
+  tickets"; "1 mention", "4 mentions"; "1 refund", "2 refunds".
+  Thousands separators as in Amount.
+- **[v0.3 new]** **Time left.** Game time until an instant, following
+  the clock: as [screens/offers](../offers/handoff.md#time-left) (Time
+  Left) writes it, "2 d 23 h 14 min left". It is the one figure the UI
+  computes, from the deadline and the clock, as it does a local time.
+- **[v0.3 new]** **Invoicing.** An account's invoicing and payment
+  terms: `annual` "Annual", `quarterly` "Quarterly", `monthly`
+  "Monthly" (an unknown period as sent), then ", net" and the payment
+  terms in days: "Quarterly, net 60"; "Monthly, net 0".
+
+## Notice Wording
+
+The UI words each notice itself, from its `kind` and its `fields` (a
+list of name and value pairs, each value in its canonical form), in
+this screen's [Formats](#formats); the notice's `text` is the server's
+sentence for the command line and the agents. Every wording below goes
+into the message file. Boxes and segments are named by their labels
+from the game's state; objectives as the briefing words them
+([screens/briefing](../briefing/handoff.md), Objective Wording),
+numbered from 1 (the field's index plus 1).
+
+**[v0.3 new]** Accounts are named by their labels from their contract
+segment's accounts in the state; offers by the notice's `title`, in
+curly quotes (“Hartley Group wants a pilot”). Each v0.3 kind below
+lists its fields by their API names; every field listed is always
+present. The severity chip is the notice's own; the expected one is
+given for each kind.
+
+- **game_started.** "The game has started." followed by the Read the
+  briefing link. The `briefing` field is not shown in the row: the
+  drawer holds it.
+- **customers_lost.** `segment`, `unhappy`, `other`: "{n customers} in
+  {segment} cancelled their subscription: {unhappy} unhappy with the
+  service, {other} for other reasons." (n is unhappy plus other,
+  worded per Formats: Counts). When one of the two is 0, its part goes
+  and the colon with it: "1 customer in Architecture practices
+  cancelled their subscription, unhappy with the service." or "…, for
+  other reasons."
+- **[v0.3 changed]** **customers_won.** `segment`, `count`, `source`:
+  `acquisition` "{n customers} in {segment} subscribed."; `push` "12
+  customers in Bakeries subscribed, from the marketing push."
+- **[v0.3 changed]** **billing.** `revenue`, `charges`, `expenses`,
+  `balance`, and `invoice_payments` only in a scenario with day-level
+  cash, each per Formats: Amount: "Billing: revenue $490.00, hosting
+  $60.00, expenses $30.00; cash now $400.00." A batch now comes on any
+  day and books only what falls due that day; every part it carries is
+  sent, zero when nothing of it was due. `invoice_payments` is in every
+  batch of a scenario with day-level cash and absent from every batch
+  of any other; an absent part reads as zero. The row shows the parts
+  that are not zero, in this order: `revenue` "revenue" (subscription
+  revenue), `invoice_payments` "invoice payments", `charges` "hosting",
+  `expenses` "expenses" (recurring expenses, payroll included):
+  "Billing: invoice payments $3,000.00; cash now
+  $3,400.00." / "Billing: expenses $4,000.00; cash now −$600.00." With
+  every part zero: "Billing: nothing due; cash now $400.00."
+- **action_started.** `kind`, `target`, then `size` for a resize and
+  `up_at` when the box is due up: "Restart of App server started." or
+  "Resize of App server to vm-2 started.", followed, with `up_at`, by
+  " It is due up at 10:42:30 UTC." (Formats: Short time).
+- **action_completed.** `kind`, `target`: "Restart of App server
+  completed; it is up." / "Resize of App server completed; it is up."
+- **objective_met.** `index`, `kind`: "Objective 2 met: At least 8
+  customers on Mon 2027-02-15." Without the objective's words:
+  "Objective 2 met."
+- **objective_failed.** `index`, `kind`: "Objective 2 failed: At least
+  8 customers on Mon 2027-02-15." Without the objective's words:
+  "Objective 2 failed."
+- **[v0.3 new]** **offer_received.** `offer`, `title`, `deadline`
+  (info): "Offer: “Hartley Group wants a pilot”. Answer by Thu
+  2027-02-04 09:00 UTC." (Formats: Minute instant), followed by the
+  Read the offer link, which opens the offer by its `offer` id
+  ([Notices Strip](#notices-strip): Notice row).
+- **[v0.3 new]** **offer_accepted.** `offer`, `title` (info): "You
+  accepted the offer “Hartley Group wants a pilot”."
+- **[v0.3 new]** **offer_declined.** `offer`, `title` (info): "You
+  declined the offer “Hartley Group wants a pilot”."
+- **[v0.3 new]** **offer_lapsed.** `offer`, `title` (warning): "The
+  offer “Hartley Group wants a pilot” lapsed: it was not answered in
+  time."
+- **[v0.3 new]** **marketing_push_announced.** `segment`, `starts`
+  (info): "A marketing push for Bakeries starts Wed 2027-01-20 14:32
+  UTC." (Formats: Minute instant).
+- **[v0.3 new]** **marketing_push_started.** `segment`, `ends` (info):
+  "A marketing push for Bakeries has started; it runs until Sat
+  2027-01-23 14:32 UTC." (Formats: Minute instant).
+- **[v0.3 new]** **support_tickets.** `segment`, `count`, `since`
+  (warning): "3 tickets from Accounting firms since 14:12:00 UTC." /
+  "1 ticket from Bakeries since Mon 01-11 22:40:00 UTC." (Formats:
+  Counts; Short time).
+- **[v0.3 new]** **social_spike.** `mentions`, those of the last 15
+  minutes (warning): "A spike of social mentions: 9 mentions in 15
+  minutes."
+- **[v0.3 new]** **refund_requested.** `segment`, `count`, `amount`
+  (warning): "2 refunds requested in Bakeries: $98.00." / "1 refund
+  requested in Bakeries: $49.00."
+- **[v0.3 new]** **renewal_upcoming.** `segment`, `account`,
+  `renewal` (a date), `outlook`: `on_track` (info) "Acme & Co in
+  Accounting firms renews on Mon 2027-03-01. The account manager
+  expects it to renew."; `at_risk` (warning) "Acme & Co in Accounting
+  firms renews on Mon 2027-03-01. The account manager thinks it is at
+  risk." (Formats: Date). An outlook not listed here falls back to the
+  text.
+- **[v0.3 new]** **account_renewed.** `segment`, `account`,
+  `next_renewal` (info): "Acme & Co in Accounting firms renewed its
+  contract. Next renewal Wed 2028-03-01." (Formats: Date).
+- **[v0.3 new]** **account_lost.** `segment`, `account`, `cause`
+  (critical, so announced): `unhappy` "Acme & Co in Accounting firms
+  did not renew, unhappy with the service. It leaves; invoices already
+  sent will still be paid."; `other` "…did not renew, for other
+  reasons. It leaves; …".
+- **[v0.3 new]** **segment_activated.** `segment` (info): "Accounting
+  firms is now a customer segment." The segment's label comes from the
+  state read the notice triggers ([Stream to Screen](#stream-to-screen):
+  Listing re-read); until that read lands, the row shows the notice's
+  text, then its wording.
+- **game_ended.** `outcome`, `reason`: "The game has ended: won." or
+  "The game has ended: lost.", then the reason's short form from the
+  result's [Outcome Wording](../result/handoff.md#outcome-wording):
+  "The game has ended: lost. Bankrupt: cash fell below the overdraft."
+- **Action kinds.** `restart` reads "Restart", `resize` "Resize".
+- **[v0.3 changed]** **Fallback to the text.** A kind not in this list, or a notice whose
+  fields the wording cannot use (a field it needs is missing, a field
+  it does not know is present, a box, segment, account or offer id the
+  state does not have, an action kind not listed above, an outlook, a
+  customers-won source or a lost account's cause not listed above, an
+  outcome or end reason the
+  result's Outcome Wording does not know), shows the notice's `text` as
+  the server words it, by interpolation. Its severity chip and time
+  are shown as for any notice.
+
+## Without a Game
+
+What the screen shows when it has no game to show: Game not found, and
+the opening read's Error ([States](#states)). Nothing on it may look
+like a game: "⊘ no data" says a live game has no reading, a skeleton
+says a read is on its way, and neither is true here.
+
+- **Body.** `.layout-game-body` gets `data-frame="bare"`: one column,
+  the stage alone. The `rail` region (`aside.layout-rail`: summary,
+  objectives, tab bar, panel) is not rendered, nor is the
+  `notices-strip`; the stage is the `map` region alone, holding only its
+  message. No skeleton, no "no data", no stat, objective, tab or notice.
+- **Top bar.** The product mark only, where shown (while the bar is
+  folded it holds nothing; the way home is in the region). No title,
+  clock, speed group or actions.
+- **Banners and alert strip.** None.
+- **Heading.** The message's first line is the page's only `h1`
+  (`tabindex="-1"`; headings inherit their type, so it looks as the line
+  around it): "Game not found." in Game not found; inside the
+  `.load-error`, "Could not load the game." in Error. The map's
+  `.visually-hidden` `h2` "Map" is not rendered.
+- **Document title.** "Game not found · arch_gm"; "Could not load the
+  game · arch_gm". No alert count.
+- **Open things close.** Reached while the game was shown (Game not
+  found on a later read), every drawer, popover, the View menu and any
+  term tip close with it, without returning focus to their opener.
+- **Focus.** When this state follows the Loading of a full page load
+  (the address typed, a reload), the browser's default; nothing is
+  focused. In every other case focus moves to the `h1`, so the message
+  is read out: after a page change inside the app, after Error's "Try
+  again" (its Loading removed the button), and when the state replaces
+  a game that was shown.
+- **Leaving it.** Error's "Try again" takes the screen back to Loading,
+  which draws the whole frame with its skeletons; a read that succeeds
+  then fills it. Game not found has no way back but "Back to games".
+
+## Focus and Keyboard
+
+No single-key shortcuts. Every control is reachable by Tab in reading
+order: top bar, banners, alert strip, map, notices strip, rail.
+
+- **On entry.** Focus starts at the top of the page, as for any page
+  load; nothing is focused programmatically. After a page change inside
+  the app, focus moves to the `h1` (the scenario title, `tabindex="-1"`;
+  with no game, the message's, per [Without a Game](#without-a-game):
+  Focus).
+- **Speed control keys.** The control is one Tab stop (roving
+  tabindex, on the pressed option); Left and Right move between
+  options, Home and End to the first and last; Enter or Space activates.
+  Held options stay focusable.
+- **Map keys.** The map is one Tab stop (roving tabindex over its
+  segments and boxes, starting on the selected box, else the first
+  segment). Left and Right move between columns (to the node nearest in
+  height), Up and Down within a column, Home and End to the first and
+  last node. Enter or Space activates: a box toggles its selection, a
+  segment opens the Customers tab. Escape deselects the selected box.
+  Focus stays on the map after any of these keys, so the player can
+  keep moving across it; the segment's accessible name says it opens
+  the Customers tab, and Tab reaches the panel past the notices strip
+  and the tab bar. A pointer click on a segment moves focus to the
+  segment's heading instead
+  ([screens/customers-and-cash](../customers-and-cash/handoff.md#opening-at-a-segment)).
+- **Map focus ring.** `rect.map-focus` drawn outside the box (or
+  segment) on `:focus-visible`; the selection brackets and the focus
+  ring can show together.
+- **Dots toggle keys.** The map key's dots toggle is one Tab stop, after
+  the map key's terms; Enter or Space toggles it, and focus stays on it.
+- **Tab bar keys.** The tab bar is one Tab stop; Left and Right move and
+  select (automatic activation), Home and End to the first and last;
+  Tab moves into the panel.
+- **Switches from the rail and strip.** When "Rules", "+n more
+  firing", "See rules" or "New rule on this box" switches to Alerts, the
+  Alerts panel places focus (`screens/alert-rules`, Opening the Tab). A
+  switch from the map leaves focus on the map, except a click on a
+  segment, which moves it to the segment's heading
+  ([screens/customers-and-cash](../customers-and-cash/handoff.md#opening-at-a-segment)).
+- **[v0.3 new]** **Read the offer focus.** When a notice row's "Read the
+  offer" switches to Offers, the Offers panel places focus on that
+  offer ([screens/offers](../offers/handoff.md#opening-the-tab): Open
+  on an offer).
+- **[v0.3 new]** **Objectives list keys.** While the objectives list
+  overflows, it is one Tab stop between the objectives' heading and
+  the tab bar; Up and Down, Page Up and Page Down scroll it.
+- **After acknowledging.** When an alert row leaves after its
+  Acknowledge, focus moves to the next row's Acknowledge; when the strip
+  is gone, to the speed control's pressed option (x1), since choosing a
+  speed is what the player does next.
+- **Drawers.** The title button moves focus to the briefing drawer's
+  heading; Terms moves focus to the glossary drawer's filter input (it
+  is a text filter, `screens/glossary`); Escape closes either and returns focus to the control that
+  opened it: the title button, "Terms", or "View" when the drawer was
+  opened from the View menu. Opening the briefing from a notice row
+  returns focus to that row's link.
+- **View menu keys.** "View" opens the menu with Enter, Space or Down,
+  focus on its first item; Up and Down move between the items, Enter or
+  Space activates one, Escape or Tab closes the menu. On closing without
+  opening a drawer, focus returns to "View".
+- **Popovers.** The run-until popover and the held explanation move
+  focus into themselves and close on Escape, returning focus to their
+  option (`flows/control-speed`).
+- **Escape order.** Escape closes the innermost open thing first: a
+  term tip, then a popover, then a drawer, then deselects the box (only
+  when focus is on the map).
+- **New notices button.** After it scrolls the list to the top, focus
+  moves to the newest row (each row is focusable, `tabindex="-1"`).
+- **Banner actions.** A banner that appears does not take focus; its
+  actions are next in Tab order after the top bar. When the screen
+  changes mode (to Watching, Game left or Ended) while focus was on a
+  control that is now absent, focus moves to the new banner's first
+  action.
+
+## Responsive Behavior
+
+The page needs at least `bp-min` wide; below it, it scrolls sideways.
+Ranges are those of [ui_common.css](../../ui_common.css) (1.10); the
+token overrides of 1.12 apply on their own.
+
+- **Compact.** Rail at its compact `--rail-w`; map nodes at the compact
+  `--map-box-w`. Top bar folded ([Top Bar](#top-bar): Order and fit):
+  the product mark is hidden; "Terms" and "Projection" fold into the
+  View menu; "Leave game" stays visible, as `.btn-sm`; the clock's main
+  line is at `--text-lg`; the title gives way first.
+- **Standard.** As specified above: the design size. The clock's main
+  line is at `--text-lg`.
+- **Wide.** Wider rail and nodes, taller notices strip (`--notices-h`),
+  taller top bar (`--topbar-h`), from the tokens. The clock's main line
+  is at `--text-xl`, and the taller bar holds it; the clock
+  shows two segments' local times, as at standard. The map's scale
+  stays at most 1, so extra width is margin.
+- **Short.** Notices strip at the short `--notices-h`; one alert row
+  before "+n more firing" (`--alert-rows-max`). When two banners show,
+  both stay; the map region gives up the height.
+- **Map key.** One line at every range and in both display modes, the
+  dots toggle at its end; its type is never reduced at short (the map
+  region gives up the height).
+- **Projection mode.** `data-display="projection"`: the tokens of 1.13
+  apply (larger type, heavier strokes, taller top bar and alert rows,
+  no tertiary ink). The range rules above apply as well; the
+  right-hand buttons are `.btn-sm`. State stays carried by glyph and
+  word as well as hue.
+  - **Below wide.** The top bar is folded at standard as well as at
+    compact (product mark hidden, the View menu). The game id line
+    under the title is hidden (`.topbar-detail`; it stays in the title
+    button's accessible name); the clock shows one segment's local
+    time, then "+n"; the speed reason line is not shown
+    (`.topbar-detail`) and its text moves into a `.tip` on the readout
+    column, opened on hover or focus. Its text stays the speed group's
+    accessible description, so assistive technology still reads it.
+  - **At wide.** The top bar is not folded and shows the game id, two
+    segments' local times and the speed reason line, as in the default
+    display mode.
+  - **Alert rows.** One line, as at every width: the condition is cut
+    first ([Alert Strip](#alert-strip): Alert row).
+
+## States
+
+Each state's name is the strategy's ([Edge-case
+Mapping](../../strategy.md#edge-case-mapping)) or this screen's own.
+Limit reached does not apply here (`screens/alert-rules`).
+
+- **Playing:** this tab holds the lease and the stream is live. Every
+  control per [Controls by Mode](#controls-by-mode): Playing.
+- **Loading:** on the first load, the layout's frame with `.skeleton`
+  blocks: the title, the clock's three lines, the four stats, two
+  objective rows, three notice rows (each a `.notice-row` whose three
+  columns each hold a `.skeleton` line; the head and its Collapse are
+  shown); the map region shows no node. After
+  `--skeleton-label-after` without data, a `p.loading-line` "Loading
+  the game…" in the map region. No control that changes the game is
+  shown until the state is read. A refresh of shown data marks nothing.
+- **Error:** the game's state cannot be read on the opening read (an
+  error answer that is not a refusal): the map region shows a
+  `.load-error`, "Could not load the game." with a "Try again" `.btn`
+  and a "Back to games" `.btn-quiet` (the product mark is hidden while
+  the bar is folded, so the way home is in the region itself); the
+  rest of the screen is [Without a Game](#without-a-game). "Try again"
+  goes back to Loading, its skeletons included. A journal that fails to load shows its error inside
+  its own part: the notices strip's body holds a `.load-error`, "Could
+  not load the notices." with "Try again" (`.btn .btn-sm`); the rest
+  keeps working. Each "Try again" follows [A Failed Part's Try
+  Again](#a-failed-parts-try-again).
+- **Empty:** the notices strip with no notice yet: `.empty-state` "No
+  notices yet. The game's messages appear here, newest first: customers
+  won or lost, bills, actions finished." The alert strip with no row is
+  absent, not empty.
+- **Refused:** a refusal shows next to its control, worded from
+  `flows/connection` (Refusals in Words): under the speed group, in an
+  alert row, in a banner. The UI never retries it.
+- **No data:** a gauge per [Gauge Values](#gauge-values): No data.
+- **[v0.3 changed]** **Not monitored:** every line's "⊘ not monitored"
+  tag; on a fan-in, the one tag on its last stretch.
+- **Action in progress:** the box's progress row and
+  `data-busy="true"`; the box's details say the same
+  (`screens/box-details`).
+- **Held:** the faster speeds and Run until shown held, the reason line
+  naming the alerts (`flows/control-speed`, Held).
+- **Watching:** the Watching banner; controls per [Controls by
+  Mode](#controls-by-mode): Watching.
+- **Waiting for its player:** the Waiting banner with Join game;
+  controls as Watching. The dots stand still.
+- **Ended:** the Ended banner with See the result; controls per
+  [Controls by Mode](#controls-by-mode): Ended; a failed part's "Try
+  again" enabled ([A Failed Part's Try Again](#a-failed-parts-try-again):
+  Ended). Reached from the result or from home's review
+  (`flows/game-end`).
+- **Connecting:** a failed part's "Try again" per [A Failed Part's Try
+  Again](#a-failed-parts-try-again): Connecting; no banner of its own
+  (on the first load, the Loading state shows).
+- **Reconnecting:** the Reconnecting banner at once; controls
+  `aria-disabled` per [Controls by Mode](#controls-by-mode):
+  Reconnecting, and a failed part's "Try again" in every mode per [A
+  Failed Part's Try Again](#a-failed-parts-try-again): Reconnecting;
+  dots still. After `--stale-after` without a frame,
+  shown data is marked not current: `data-stale="true"` on the stats
+  (" · last known" follows the label's term: "Cash · last known";
+  wherever it wraps, the compact `--rail-w` included, the label takes
+  two lines and only that stat's value and sub-line move down, so the
+  grid's rows go uneven), the gauges and the
+  boxes, and the banner gains its "What you see is from…" sentence.
+- **Server unreachable:** the Unreachable banner in place of
+  Reconnecting, with its countdown and Retry now; controls and a failed
+  part's "Try again" stay disabled as in Reconnecting; shown data
+  stays, marked not current.
+- **Game left:** the Game left banner with Join again; controls as
+  Watching; a failed part's "Try again" enabled ([A Failed Part's Try
+  Again](#a-failed-parts-try-again): Game left); dots still. Its
+  causes: `flows/connection`, Game Left.
+- **Game not found:** the game id names no game on this server, on the
+  opening read or on a later one (the game deleted while shown): in the
+  map region, "Game not found." and "There is no game first-server-1
+  on this server. It may have been deleted." with "Back to games"
+  (`.btn .btn-primary`); the rest of the screen is [Without a
+  Game](#without-a-game), whatever was shown before.
+- **Background tab:** while the page is hidden, the tab title counts
+  firing, unacknowledged alerts ([Alert Strip](#alert-strip): Tab
+  title); the dots stop.
