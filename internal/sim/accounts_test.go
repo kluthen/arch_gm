@@ -22,6 +22,7 @@ type contractSpec struct {
 	satisfaction string // the satisfaction trait's block, or empty for the default
 	cpuMS        string // the server's CPU per request
 	bakeries     bool   // a self_serve segment beside it
+	objectives   string // the objectives list's items after survive
 }
 
 func contractDefaults() contractSpec {
@@ -99,8 +100,8 @@ availability:
   sizes: {app: [vm-1], db: [db-1]}
 objectives:
   - {kind: survive}
-events: []
-`, s.start, s.end, lines, s.accounts, s.activity, s.activity, s.cpuMS, traits, bakeries)
+%sevents: []
+`, s.start, s.end, lines, s.accounts, s.activity, s.activity, s.cpuMS, traits, bakeries, s.objectives)
 }
 
 func loadContract(t testing.TB, s contractSpec) (*scenario.Scenario, *Game) {
@@ -228,8 +229,8 @@ func TestRTermAccumulatesOverMinutesWithTraffic(t *testing.T) {
 // @test-link [[specification_contract_account_state]]
 // @test-link [[rule_state_encoded_only_when_present]]
 func TestAccountsRestore(t *testing.T) {
-	if i := slices.Index(optionalSections, accountsSection); i != len(optionalSections)-1 {
-		t.Errorf("the accounts' section at %d of %d", i, len(optionalSections))
+	if i := slices.Index(optionalSections, accountsSection); i < 0 || optionalSections[i+1] != sinceSection {
+		t.Errorf("the accounts' section at %d of %d, not just before the objective counts' (chunk 11)", i, len(optionalSections))
 	}
 	sc, g := loadContract(t, contractDefaults())
 	runTo(t, g, 2*3600)

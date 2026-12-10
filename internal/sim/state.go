@@ -214,7 +214,14 @@ type objective struct {
 	due         int64
 	first, last int64
 	cash        bool // held during a period on the cash checks' result
-	status      ObjectiveStatus
+	// counter is a kind counting over its period, and since its count at
+	// the period's first tick, taken before that tick ran (0 for a period
+	// from the start).
+	counter registry.ObjectiveCounter
+	since   int64
+	// seg and acc are a renewal objective's segment and account, by index.
+	seg, acc int
+	status   ObjectiveStatus
 }
 
 // sensor is one sensor on every box.
@@ -309,6 +316,9 @@ type Game struct {
 	nextBatch int64
 	// cash is what the cash checks found in the tick being processed.
 	cash tickCash
+	// renewals are the renewals decided in the tick being processed, which
+	// the renewal objectives are judged on.
+	renewals []decidedRenewal
 	// nextContract is the tick the contract step is next due at, −1 for
 	// none: derived from the accounts (planContract), never encoded.
 	nextContract int64
@@ -517,13 +527,21 @@ func (g *Game) buildObjectives() error {
 			return fmt.Errorf("sim: objective %d: %w", i, err)
 		}
 		ob := objective{kind: o.Kind, impl: e.Impl, params: o.Params, mode: o.Mode.Mode}
+		ob.counter, _ = e.Impl.(registry.ObjectiveCounter)
 		switch o.Mode.Mode {
 		case registry.ModeOn:
 			ob.due = max(g.clock.ticksTo(o.Mode.On)-1, 0)
 		case registry.ModeDuring:
-			ob.first, ob.last = g.clock.ticksTo(o.Mode.From), g.clock.ticksTo(o.Mode.To)-1
+			// A period from the start to the start, judged on tick 0.
+			ob.first = g.clock.ticksTo(o.Mode.From)
+			ob.last = max(g.clock.ticksTo(o.Mode.To)-1, ob.first)
 			_, ob.cash = e.Impl.CashFloor(o.Params)
 		case registry.ModeWholeGame:
+		case registry.ModeRenewal:
+			var ok bool
+			if ob.seg, ob.acc, ok = g.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
+				return fmt.Errorf("sim: objective %d: no account %q in segment %q", i, o.Params[paramAccount].Text, o.Params[paramSegment].Text)
+			}
 		default:
 			return fmt.Errorf("sim: objective %d: mode %v", i, o.Mode.Mode)
 		}

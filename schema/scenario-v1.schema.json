@@ -2102,8 +2102,11 @@
           "kind": {
             "type": "string",
             "enum": [
+              "account_renews",
               "customer_count",
+              "customers_lost_at_most",
               "keep_cash_above",
+              "mrr_at_least",
               "survive"
             ]
           },
@@ -2116,6 +2119,42 @@
         ],
         "additionalProperties": false,
         "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "account_renews"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "segment": {
+                      "description": "The contract segment the account is in, by its id.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "account": {
+                      "description": "The account, by its id in the segment. In the scenario file its renewal falls inside the game.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    }
+                  },
+                  "required": [
+                    "segment",
+                    "account"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           {
             "if": {
               "properties": {
@@ -2180,6 +2219,76 @@
             "if": {
               "properties": {
                 "kind": {
+                  "const": "customers_lost_at_most"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "count": {
+                      "description": "The most customers that may be lost inside the period for the cause; contract accounts lost at renewal count, by their cause.",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "segment": {
+                      "description": "The segment whose losses count, by its id. Every segment's by default.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "cause": {
+                      "description": "Which losses count: unhappy with the service, other reasons, or any.",
+                      "type": "string",
+                      "enum": [
+                        "unhappy",
+                        "other",
+                        "any"
+                      ],
+                      "default": "unhappy"
+                    },
+                    "on": {
+                      "description": "The end of its period, which then runs from the start to this instant (it may be the end). Not with during.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                    },
+                    "during": {
+                      "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. By default, the whole game.",
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "count"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
                   "const": "keep_cash_above"
                 }
               },
@@ -2208,6 +2317,69 @@
                     },
                     "during": {
                       "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. By default, the whole game.",
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        },
+                        "to": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "amount"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "mrr_at_least"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "description": "The monthly recurring revenue to reach: the segment's when segment is given, else all segments together.",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                      "x-range": {
+                        "minimum": "0",
+                        "maximum": "1000000000"
+                      }
+                    },
+                    "segment": {
+                      "description": "The segment whose MRR counts, by its id. Every segment's by default.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "on": {
+                      "description": "When it is judged: the state after the last tick before this instant, which may be the end. Not with during. By default, on the scenario's end.",
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                    },
+                    "during": {
+                      "description": "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on.",
                       "type": "object",
                       "properties": {
                         "from": {

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+
+	"github.com/kluthen/arch_gm/internal/registry"
 )
 
 // objectiveNotices are the objective_met and objective_failed notices, as
@@ -105,5 +107,92 @@ func TestDefaultModes(t *testing.T) {
 	}
 	if got := objectiveNotices(g); len(got) != 0 {
 		t.Errorf("notices %v, want none: every objective is judged on the last tick", got)
+	}
+}
+
+// An account_renews is judged at its account's renewal: met if it renews,
+// failed, the game lost, if it is lost.
+//
+// @test-link [[rule_objective_account_renews]]
+// @test-link [[specification_objective_mode]]
+func TestAccountRenewsAtTheRenewal(t *testing.T) {
+	for _, c := range []struct {
+		cpu  string
+		want []string
+	}{
+		{"2", []string{"objective_met@86400:1"}},
+		{"400", []string{"objective_failed@86400:1"}},
+	} {
+		s := renewing("elm", c.cpu, "")
+		s.objectives = "  - {kind: account_renews, params: {segment: firms, account: elm}}\n"
+		_, g := loadContract(t, s)
+		runTo(t, g, 86400)
+		if got := objectiveNotices(g); len(got) != 0 {
+			t.Fatalf("cpu %s: judged before the renewal: %v", c.cpu, got)
+		}
+		step(t, g, 1)
+		if got := objectiveNotices(g); !slices.Equal(got, c.want) {
+			t.Errorf("cpu %s: notices %v, want %v", c.cpu, got, c.want)
+		}
+	}
+}
+
+// A customers_lost_at_most with on counts the losses from the start to on;
+// held during a later period, the losses before it do not count: its
+// count at the period's first tick, taken before the tick ran, is kept in
+// the state and restored.
+//
+// @test-link [[rule_objective_customers_lost_at_most]]
+// @test-link [[specification_objective_mode]]
+func TestCustomersLostInsideThePeriod(t *testing.T) {
+	s := defaults()
+	s.end = "2027-01-04T03:00:00Z"
+	s.customers, s.rate, s.perMonth = 10000, "0.001", "1"
+	s.churn = "{model: linear_hazard, base_per_month: 0.5}"
+	s.objectives = "  - {kind: survive}\n" +
+		"  - {kind: customers_lost_at_most, params: {count: 100000, cause: any, on: \"2027-01-04T01:00:00Z\"}}\n" +
+		"  - {kind: customers_lost_at_most, params: {count: 100000, cause: any, during: {from: \"2027-01-04T01:00:00Z\", to: \"2027-01-04T02:00:00Z\"}}}\n"
+	g := newGame(t, s, Options{})
+	if o := g.objectives[1]; o.mode != registry.ModeDuring || o.first != 0 || o.last != 3599 {
+		t.Fatalf("with on: mode %v over [%d, %d], want during [0, 3599]", o.mode, o.first, o.last)
+	}
+	if !slices.Contains(g.optional, sinceSection) {
+		t.Fatal("no objective counts section with a period starting after the start")
+	}
+	if i := slices.Index(optionalSections, sinceSection); i != len(optionalSections)-1 {
+		t.Errorf("the objective counts' section at %d of %d, not after the sections before it", i, len(optionalSections))
+	}
+	stepTo(t, g, 3600)
+	lost := g.segments[0].LostUnhappy + g.segments[0].LostOther
+	if lost == 0 {
+		t.Fatal("no customer lost in the first hour: the test needs some")
+	}
+	step(t, g, 1)
+	if g.objectives[2].since != lost {
+		t.Fatalf("count at the period's start %d, want %d", g.objectives[2].since, lost)
+	}
+	r, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.objectives[2].since != lost {
+		t.Errorf("restored count %d, want %d", r.objectives[2].since, lost)
+	}
+
+	// The bound: with on, every loss from the start counts; held during the
+	// later period with count 0, it fails at its first loss, not at its start.
+	s.objectives = "  - {kind: survive}\n" +
+		"  - {kind: customers_lost_at_most, params: {count: 0, cause: any, during: {from: \"2027-01-04T01:00:00Z\", to: \"2027-01-04T02:00:00Z\"}}}\n"
+	g = newGame(t, s, Options{})
+	step(t, g, 100000)
+	if r, _ := g.Result(); r.Reason != "objective_failed:1" || g.Tick() <= 3600 || g.Tick()%60 != 0 {
+		t.Errorf("%s at tick %d, want objective_failed:1 at a minute's end after the period's start", r.Reason, g.Tick())
+	}
+	s.objectives = "  - {kind: survive}\n" +
+		fmt.Sprintf("  - {kind: customers_lost_at_most, params: {count: %d, cause: any, on: \"2027-01-04T01:00:00Z\"}}\n", lost-1)
+	g = newGame(t, s, Options{})
+	step(t, g, 100000)
+	if r, _ := g.Result(); r.Reason != "objective_failed:1" || g.Tick() > 3600 {
+		t.Errorf("%s at tick %d, want objective_failed:1 by tick 3600: %d lost from the start", r.Reason, g.Tick(), lost)
 	}
 }

@@ -48,6 +48,7 @@ const (
 	CodeAccountNotInTerm = "account_not_in_term"                 // a file account started after start, or renewing at or before it (MS v0.3 §7.3)
 	CodeOnWithDuring     = "on_with_during"                      // an objective with both on and during (MS v0.3 §10)
 	CodeModeNotForKind   = "mode_not_for_kind"                   // on or during on an objective kind taking neither (MS v0.3 §10)
+	CodeRenewalOutside   = "renewal_outside_game"                // an account_renews whose account does not renew in [start, end) (MS v0.3 §10)
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a

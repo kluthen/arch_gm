@@ -1701,6 +1701,7 @@
           "kind": {
             "type": "string",
             "enum": [
+              "account_renews",
               "customer_count",
               "keep_cash_above",
               "survive"
@@ -1715,6 +1716,42 @@
         ],
         "additionalProperties": false,
         "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "account_renews"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "segment": {
+                      "description": "The contract segment.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    },
+                    "account": {
+                      "description": "The account.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    }
+                  },
+                  "required": [
+                    "segment",
+                    "account"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           {
             "if": {
               "properties": {

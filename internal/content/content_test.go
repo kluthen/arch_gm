@@ -81,7 +81,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"actions", s.Actions.Names(), "resize restart"},
 		{"event kinds", s.EventKinds.Names(), "crash"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
-		{"objectives", s.Objectives.Names(), "customer_count keep_cash_above survive"},
+		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least survive"},
 	} {
 		if got := strings.Join(c.names, " "); got != c.want {
 			t.Errorf("%s: %s, want %s", c.what, got, c.want)
@@ -667,6 +667,74 @@ func TestObjectives(t *testing.T) {
 		if got := c.o.Holds(c.in, c.p); got != c.want {
 			t.Errorf("%s: holds %v, want %v", c.what, got, c.want)
 		}
+	}
+}
+
+// The three kinds v0.3 adds: their modes, and whether each figure holds.
+//
+// @test-link [[rule_objective_mrr_at_least]]
+// @test-link [[rule_objective_customers_lost_at_most]]
+// @test-link [[rule_objective_account_renews]]
+func TestNewObjectiveKinds(t *testing.T) {
+	s := set(t)
+	lookup := func(name string, raw map[string]registry.Raw) (registry.Objective, registry.Block) {
+		e, err := s.Objectives.Lookup(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return e.Impl, check(t, e.Params, block(raw))
+	}
+	mrr, mp := lookup("mrr_at_least", map[string]registry.Raw{"amount": str("1000.00")})
+	firmsMRR, fp := lookup("mrr_at_least", map[string]registry.Raw{"amount": str("1000.00"), "segment": str("firms")})
+	lost, lp := lookup("customers_lost_at_most", map[string]registry.Raw{"count": num("2")})
+	other, op := lookup("customers_lost_at_most", map[string]registry.Raw{"count": num("2"), "cause": str("other"), "segment": str("firms")})
+	anyLost, ap := lookup("customers_lost_at_most", map[string]registry.Raw{"count": num("2"), "cause": str("any")})
+	renews, rp := lookup("account_renews", map[string]registry.Raw{"segment": str("firms"), "account": str("elm")})
+
+	for _, c := range []struct {
+		what string
+		o    registry.Objective
+		want registry.ObjectiveModes
+	}{
+		{"mrr_at_least", mrr, registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeOn}},
+		{"customers_lost_at_most", lost, registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeDuring, OnFromStart: true}},
+		{"account_renews", renews, registry.ObjectiveModes{Default: registry.ModeRenewal}},
+	} {
+		if got := c.o.Modes(); got != c.want {
+			t.Errorf("%s: modes %+v, want %+v", c.what, got, c.want)
+		}
+	}
+
+	const unit = money.MicrosPerUnit
+	segs := []registry.ObjectiveSegment{
+		{ID: "shops", MRR: 2000 * unit, LostUnhappy: 1, LostOther: 5},
+		{ID: "firms", MRR: 999*unit + 990000, LostUnhappy: 2, LostOther: 1},
+	}
+	type in = registry.ObjectiveInputs
+	for _, c := range []struct {
+		what string
+		o    registry.Objective
+		p    registry.Block
+		in   in
+		want bool
+	}{
+		{"mrr 999.99", mrr, mp, in{MRR: 999*unit + 990000}, false},
+		{"mrr 1000.00", mrr, mp, in{MRR: 1000 * unit}, true},
+		{"mrr on a segment, its own below", firmsMRR, fp, in{MRR: 2999 * unit, Segments: segs}, false},
+		{"lost unhappy, 3 over all segments", lost, lp, in{Segments: segs}, false},
+		{"lost unhappy, 3 of which 1 before the period", lost, lp, in{Segments: segs, Since: 1}, true},
+		{"lost for other reasons on firms, 1", other, op, in{Segments: segs}, true},
+		{"lost for any cause, 9", anyLost, ap, in{Segments: segs}, false},
+		{"lost for any cause, 9 of which 7 before", anyLost, ap, in{Segments: segs, Since: 7}, true},
+		{"renewed", renews, rp, in{Renewals: []registry.ObjectiveRenewal{{Segment: "firms", Account: "oak"}, {Segment: "firms", Account: "elm", Renewed: true}}}, true},
+		{"lost at renewal", renews, rp, in{Renewals: []registry.ObjectiveRenewal{{Segment: "firms", Account: "elm"}}}, false},
+	} {
+		if got := c.o.Holds(c.in, c.p); got != c.want {
+			t.Errorf("%s: holds %v, want %v", c.what, got, c.want)
+		}
+	}
+	if n := lost.(registry.ObjectiveCounter).Count(in{Segments: segs}, lp); n != 3 {
+		t.Errorf("unhappy losses counted %d, want 3", n)
 	}
 }
 

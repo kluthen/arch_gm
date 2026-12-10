@@ -361,6 +361,16 @@ const (
 type ObjectiveModes struct {
 	OnOrDuring bool
 	Default    ObjectiveMode
+	// OnFromStart: on: T is held as during [start, T), a count over the
+	// period up to T (customers_lost_at_most).
+	OnFromStart bool
+}
+
+// ObjectiveCounter is an objective that counts over its period: Count is
+// its count since the start, and a judgment's Since its count at the
+// period's first tick, taken before that tick ran.
+type ObjectiveCounter interface {
+	Count(in ObjectiveInputs, p Block) int64
 }
 
 // ModeParams are the parameters on and during as a kind taking them
@@ -370,6 +380,9 @@ func (m ObjectiveModes) ModeParams() Spec {
 		return nil
 	}
 	onDoc := "When it is judged: the state after the last tick before this instant, which may be the end. Not with during."
+	if m.OnFromStart {
+		onDoc = "The end of its period, which then runs from the start to this instant (it may be the end). Not with during."
+	}
 	duringDoc := "The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on."
 	if m.Default == ModeOn {
 		onDoc += " By default, on the scenario's end."
@@ -399,13 +412,25 @@ type ObjectiveInputs struct {
 	Balance   money.Amount
 	Bankrupt  bool // the tick's cash checks found bankruptcy
 	Segments  []ObjectiveSegment
+	Renewals  []ObjectiveRenewal // the renewals decided at this tick, in the contract step's order
+	// Since is, for an ObjectiveCounter, its count at its period's first
+	// tick, taken before that tick ran: 0 for a period from the start.
+	Since int64
 }
 
 // ObjectiveSegment is one segment's figures in a judgment's inputs.
 type ObjectiveSegment struct {
-	ID        string
-	Customers int64
-	MRR       money.Amount
+	ID          string
+	Customers   int64
+	MRR         money.Amount
+	LostUnhappy int64 // since the start: churn's, and accounts lost at renewal
+	LostOther   int64
+}
+
+// ObjectiveRenewal is a contract account's renewal decided at a tick.
+type ObjectiveRenewal struct {
+	Segment, Account string
+	Renewed          bool
 }
 
 // Segment is the segment id's figures, and whether it is one.

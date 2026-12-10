@@ -103,6 +103,8 @@ var invalidFixtures = map[string][]fixture{
 	"mode-not-for-kind-survive.yaml":            {{3, CodeModeNotForKind, 58, "objectives[0].params.on"}},
 	"window-reversed-objective.yaml":            {{3, CodeWindowReversed, 59, "objectives[1].params.during"}},
 	"unknown-reference-objective-segment.yaml":  {{3, CodeUnknownReference, 59, "objectives[1].params.segment"}},
+	"renewal-outside-game.yaml":                 {{3, CodeRenewalOutside, 58, "objectives[1].params.account"}},
+	"mode-not-for-kind-account-renews.yaml":     {{3, CodeModeNotForKind, 59, "objectives[1].params.during"}},
 }
 
 func checkFindings(t *testing.T, got Findings, want []fixture) {

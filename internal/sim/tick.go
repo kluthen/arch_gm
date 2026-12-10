@@ -125,6 +125,8 @@ func (g *Game) step() (fired bool, err error) {
 	t := g.tick
 
 	g.cash = tickCash{}
+	g.renewals = g.renewals[:0]
+	g.sinceStep(t)
 	g.begin(LayerQueue)
 	g.queuePhase(t)
 	g.end(LayerQueue)

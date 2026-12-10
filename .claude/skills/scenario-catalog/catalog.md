@@ -444,6 +444,53 @@ Keep a cash cushion: failed after any cash batch in its period (the whole game b
 | `on` | instant |  |  |  | no | When it is judged: the state after the last tick before this instant, which may be the end. Not with during. |
 | `during` | period |  |  |  | no | The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. By default, the whole game. |
 
+### mrr_at_least
+
+Reach a level of recurring revenue: met if the MRR is at least amount at the instant on (the end by default), or throughout a period during; failed otherwise, when seen.
+
+- **Teaches:** Revenue that recurs is what a subscription business lives on: growth is kept customers, not one good month.
+- **When to use:** When the lesson is growth: set amount above the starting MRR, so the player has to win customers (or keep a contract) without losing the ones they have.
+- **Typical values:** amount a little above the starting MRR, such as "600.00" for ten customers at 49.00; on left out, to judge at the end.
+- **A player sees:** The objective in the briefing and the result; the objective_met or objective_failed notice when it is judged.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `amount` | money |  | 0 to 1000000000 |  | yes | The monthly recurring revenue to reach: the segment's when segment is given, else all segments together. |
+| `segment` | identifier |  |  |  | no | The segment whose MRR counts, by its id. Every segment's by default. |
+| `on` | instant |  |  |  | no | When it is judged: the state after the last tick before this instant, which may be the end. Not with during. By default, on the scenario's end. |
+| `during` | period |  |  |  | no | The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. |
+
+### customers_lost_at_most
+
+Keep the customers lost within a bound: failed as soon as more than count are lost inside its period for the cause (the whole game by default; with on, from the start to on), met when the period ends with at most count lost.
+
+- **Teaches:** Every customer lost to bad service is a cost the business feels long after the outage: reliability is kept customers.
+- **When to use:** When the lesson is what an outage costs in customers, whatever is won meanwhile: a bound on the losses cannot be offset by acquisition, as a customer_count can.
+- **Typical values:** count 2 with cause unhappy over the whole game, for ten customers; during a hard week for a sharper lesson.
+- **A player sees:** The objective in the briefing and the result; the objective_met or objective_failed notice when it is judged.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `count` | integer | customers | 0 to 100000000 |  | yes | The most customers that may be lost inside the period for the cause; contract accounts lost at renewal count, by their cause. |
+| `segment` | identifier |  |  |  | no | The segment whose losses count, by its id. Every segment's by default. |
+| `cause` | enum |  | one of: unhappy, other, any | unhappy | no | Which losses count: unhappy with the service, other reasons, or any. |
+| `on` | instant |  |  |  | no | The end of its period, which then runs from the start to this instant (it may be the end). Not with during. |
+| `during` | period |  |  |  | no | The period it is held over, {from, to}: judged at every minute's end and after every cash batch in [from, to), met if it held throughout. Not with on. By default, the whole game. |
+
+### account_renews
+
+Keep an account: judged at its renewal, met if it renews, failed if it is lost. It takes neither on nor during; in the file its account renews inside the game, added by an offer it judges the first renewal after the acceptance.
+
+- **Teaches:** A contract customer decides once a term, on everything the service did in it: the renewal is the reckoning.
+- **When to use:** When the stake is one big account: an offer's obligation, or a scenario's key customer whose renewal falls late in the game.
+- **Typical values:** segment and account of a contract account renewing in the game's second half.
+- **A player sees:** The objective in the briefing and the result; the renewal_upcoming notice, then objective_met or objective_failed at the renewal.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `segment` | identifier |  |  |  | yes | The contract segment the account is in, by its id. |
+| `account` | identifier |  |  |  | yes | The account, by its id in the segment. In the scenario file its renewal falls inside the game. |
+
 ## Sensors
 
 ### host_metrics_basic

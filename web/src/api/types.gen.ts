@@ -2412,17 +2412,41 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
    */
   objectives: [
     {
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     } & {
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     },
     ...({
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     } & {
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     })[],
   ];
@@ -3615,17 +3639,41 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
    */
   objectives: [
     {
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     } & {
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     },
     ...({
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     } & {
-      kind: "customer_count" | "keep_cash_above" | "survive";
+      kind:
+        | "account_renews"
+        | "customer_count"
+        | "customers_lost_at_most"
+        | "keep_cash_above"
+        | "mrr_at_least"
+        | "survive";
       params?: {};
     })[],
   ];

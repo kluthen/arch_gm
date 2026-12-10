@@ -52,7 +52,9 @@ func (g *Game) checks(t int64, cash tickCash) {
 		if in == nil {
 			in = g.objectiveInputs(bankrupt)
 		}
-		return o.impl.Holds(*in, o.params)
+		own := *in
+		own.Since = o.since
+		return o.impl.Holds(own, o.params)
 	}
 
 	var failures []Failure
@@ -89,6 +91,12 @@ func (g *Game) checks(t int64, cash tickCash) {
 				judged = true
 				failed = !holds(o)
 				met = !failed && last
+			}
+		case registry.ModeRenewal:
+			if g.decided(o) {
+				judged = true
+				met = holds(o)
+				failed = !met
 			}
 		}
 		if !judged {
@@ -132,9 +140,12 @@ func (g *Game) checks(t int64, cash tickCash) {
 // objectiveInputs are a judgment's inputs on the state after the tick.
 func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
 	in := &registry.ObjectiveInputs{Balance: g.ledger.Balance(), Bankrupt: bankrupt}
+	for _, r := range g.renewals {
+		in.Renewals = append(in.Renewals, r.ObjectiveRenewal)
+	}
 	for i := range g.segments {
 		s := &g.segments[i]
-		seg := registry.ObjectiveSegment{ID: s.ID, Customers: s.Customers, MRR: s.mrr()}
+		seg := registry.ObjectiveSegment{ID: s.ID, Customers: s.Customers, MRR: s.mrr(), LostUnhappy: s.LostUnhappy, LostOther: s.LostOther}
 		in.Customers += seg.Customers
 		in.MRR += seg.MRR
 		in.Segments = append(in.Segments, seg)
