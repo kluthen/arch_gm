@@ -354,8 +354,10 @@ func (d *decoder) clockTime(n *Node, v registry.Value) int {
 		d.addAt(n, CodeBadValue, fmt.Sprintf("%q is not a local time of day such as 09:00", v.Text))
 		return 0
 	}
-	var h, m int
-	fmt.Sscanf(v.Text, "%d:%d", &h, &m)
+	// The syntax holds two digits, a colon and two digits.
+	t := v.Text
+	h := int(t[0]-'0')*10 + int(t[1]-'0')
+	m := int(t[3]-'0')*10 + int(t[4]-'0')
 	return h*60 + m
 }
 
