@@ -1,0 +1,35 @@
+version: "2"
+run:
+  tests: true
+output:
+  formats:
+    text:
+      path: stderr
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - gocyclo
+    - dupl
+  settings:
+    gocyclo:
+      min-complexity: 15
+    dupl:
+      threshold: 150
+    errcheck:
+      exclude-functions:
+        - fmt.Fprint
+        - fmt.Fprintf
+        - fmt.Fprintln
+  exclusions:
+    generated: lax
+    rules:
+      - path: _test\.go
+        linters: [gocyclo, dupl]
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

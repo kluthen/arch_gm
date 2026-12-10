@@ -45,6 +45,9 @@ and after any dependency change.
   included); both need Docker and Playwright's browsers. The game
   image's `web` stage builds the UI on the pinned `node` image, and its
   build stage runs `build-go`, `build`'s Go half.
+- `make quality` is the quality gate, a ratchet against the committed
+  `quality-baseline.json`; `make quality-baseline` moves the baseline,
+  only with a logged decision ([docs/quality.md](docs/quality.md)).
 - `.devcontainer/` describes the one toolchain (Go 1.27.5, linux/amd64,
   `GOAMD64=v1`; Node from `.node-version`, npm from `web/package.json`'s
   `engines.npm`, Playwright's browsers); `make check-env` holds the host

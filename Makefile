@@ -22,7 +22,7 @@ MODULE := github.com/kluthen/arch_gm
 # well as in internal/detmath's rules test.
 NO_RACE_PKGS := sim detmath rng money flow customers ledger content validate
 
-.PHONY: check-env check-env-go web web-deps build build-go test test-go test-web lint lint-go lint-web e2e check-lockfile generate bench golden whole-game image-check
+.PHONY: check-env check-env-go web web-deps build build-go test test-go test-web lint lint-go lint-web quality quality-baseline e2e check-lockfile generate bench golden whole-game image-check
 
 check-env:
 	@tools/check-env.sh
@@ -87,6 +87,17 @@ lint-go: check-env-go
 		echo "lint: a build at GOAMD64=v3 failed without the platform requirement's message:" >&2; echo "$$out" >&2; exit 1; \
 	fi; \
 	echo "lint: a build at GOAMD64=v3 fails, as required"
+
+# The quality gate (docs/quality.md): golangci-lint, deadcode, the Go tests'
+# coverage, ESLint's stricter config, knip, the UI's unit tests' coverage
+# and jscpd, each at its pinned version, into quality-report.json; it fails
+# when a figure is worse than the committed quality-baseline.json.
+# quality-baseline writes the baseline, only with a logged decision.
+quality: web-deps
+	tools/quality/quality.sh
+
+quality-baseline: web-deps
+	tools/quality/quality.sh --baseline
 
 # The browser tests (MS §12): Playwright against a freshly built archgm with
 # the UI, which each test starts on the test scenarios of

@@ -1,0 +1,264 @@
+// make quality's report and ratchet (docs/quality.md), Node alone, no
+// package:
+//   node tools/quality/report.mjs report <raw dir> <golangci-lint> <deadcode>
+//     prints quality-report.json from the raw outputs quality.sh wrote;
+//   node tools/quality/report.mjs compare <baseline> <report>
+//     fails, naming each one, when a figure is worse than the baseline's.
+// Every list is sorted and every path relative to the root: the same
+// commit gives the same report, byte for byte.
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+
+const root = process.cwd();
+const rel = (p) => relative(root, p).split("\\").join("/");
+const readJSON = (p) => JSON.parse(readFileSync(p, "utf8"));
+const round = (x) => Math.round(x * 100) / 100;
+const byKey = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+const COMPLEXITY = 15;
+
+function tracked(pattern) {
+  return execFileSync("git", ["ls-files", "-z", "--", ...pattern], { encoding: "utf8" })
+    .split("\0")
+    .filter((f) => f !== "" && existsSync(f));
+}
+
+function lines(files) {
+  let n = 0;
+  for (const f of files) n += readFileSync(f, "utf8").split("\n").filter((l) => l.trim() !== "").length;
+  return n;
+}
+
+function loc() {
+  const generated = (f) => /^\/\/ Code generated .* DO NOT EDIT\.$/m.test(readFileSync(f, "utf8").slice(0, 2000));
+  const go = tracked(["*.go"]).filter((f) => !f.startsWith("web/") && !/(^|\/)testdata\//.test(f) && !generated(f));
+  const webSrc = tracked(["web/src/*.ts", "web/src/*.vue"]).filter((f) => f !== "web/src/api/types.gen.ts");
+  const webTests = tracked(["web/tests/*.ts"]);
+  const goCode = lines(go.filter((f) => !f.endsWith("_test.go")));
+  const goTest = lines(go.filter((f) => f.endsWith("_test.go")));
+  const webCode = lines(webSrc);
+  const webUnit = lines(webTests.filter((f) => f.endsWith(".test.ts")));
+  const webE2e = lines(webTests.filter((f) => !f.endsWith(".test.ts")));
+  return {
+    go_code: goCode,
+    go_test: goTest,
+    web_code: webCode,
+    web_unit_test: webUnit,
+    web_e2e_test: webE2e,
+    code: goCode + webCode,
+    test: goTest + webUnit + webE2e,
+  };
+}
+
+function golang(dir) {
+  const issues = readJSON(join(dir, "golangci.json")).Issues ?? [];
+  const lint = {};
+  const complex = [];
+  for (const i of issues) {
+    if (i.FromLinter === "gocyclo") {
+      const m = /cyclomatic complexity (\d+) of func `(.+)` is high/.exec(i.Text);
+      complex.push({ file: i.Pos.Filename, line: i.Pos.Line, name: m[2], complexity: Number(m[1]) });
+    } else {
+      lint[i.FromLinter] = (lint[i.FromLinter] ?? 0) + 1;
+    }
+  }
+  for (const l of ["errcheck", "govet", "ineffassign", "staticcheck", "unused", "dupl"]) lint[l] ??= 0;
+
+  const dead = readFileSync(join(dir, "deadcode.txt"), "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => {
+      const m = /^(.+?):(\d+):\d+: unreachable func: (.+)$/.exec(l);
+      return { file: m[1], line: Number(m[2]), name: m[3] };
+    });
+
+  const coverage = {};
+  const failed = new Set();
+  let tests = 0;
+  for (const l of readFileSync(join(dir, "go-test.json"), "utf8").split("\n")) {
+    if (!l.startsWith("{")) continue;
+    const e = JSON.parse(l);
+    const pkg = e.Package?.replace(/^github\.com\/kluthen\/arch_gm\//, "");
+    if (e.Action === "output" && !e.Test) {
+      const m = /coverage: ([\d.]+)% of statements/.exec(e.Output);
+      if (m) coverage[pkg] = Number(m[1]);
+    }
+    if (e.Test && e.Action === "pass") tests++;
+    if (e.Action === "fail") failed.add(e.Test ? `${pkg} ${e.Test}` : pkg);
+  }
+  const total = /^total:\s+\(statements\)\s+([\d.]+)%/m.exec(readFileSync(join(dir, "go-cover-func.txt"), "utf8"));
+  return {
+    lint: byKey(lint),
+    complexity_over_15: complex.sort((a, b) => cmp(a.file, b.file) || a.line - b.line),
+    dead_functions: dead.sort((a, b) => cmp(a.file, b.file) || a.line - b.line),
+    tests_passed: tests,
+    tests_failed: [...failed].sort(),
+    coverage: byKey(coverage),
+    coverage_total: total ? Number(total[1]) : null,
+  };
+}
+
+function web(dir) {
+  const lint = {};
+  const complex = [];
+  for (const f of readJSON(join(dir, "eslint.json"))) {
+    for (const m of f.messages) {
+      const rule = m.ruleId ?? "parse-error";
+      if (rule === "complexity") {
+        const c = /^(.*?) has a complexity of (\d+)/.exec(m.message);
+        complex.push({ file: rel(f.filePath), line: m.line, name: c[1], complexity: Number(c[2]) });
+      } else {
+        lint[rule] = (lint[rule] ?? 0) + 1;
+      }
+    }
+  }
+
+  const dead = { files: [], exports: [], types: [], dependencies: [] };
+  for (const it of readJSON(join(dir, "knip.json")).issues) {
+    const file = `web/${it.file}`;
+    if (it.files === true || (Array.isArray(it.files) && it.files.length)) dead.files.push(file);
+    for (const k of ["exports", "nsExports", "classMembers", "enumMembers"])
+      for (const x of it[k] ?? []) dead.exports.push(`${file}:${x.name}`);
+    for (const k of ["types", "nsTypes"]) for (const x of it[k] ?? []) dead.types.push(`${file}:${x.name}`);
+    for (const k of ["dependencies", "devDependencies", "optionalPeerDependencies", "unlisted", "unresolved", "binaries"])
+      for (const x of it[k] ?? []) dead.dependencies.push(`${k}:${x.name}`);
+  }
+  for (const k of Object.keys(dead)) dead[k].sort();
+
+  const vitest = readJSON(join(dir, "vitest.json"));
+  const total = readJSON(join(dir, "web-coverage", "coverage-summary.json")).total;
+  return {
+    lint: byKey(lint),
+    complexity_over_15: complex.sort((a, b) => cmp(a.file, b.file) || a.line - b.line),
+    dead,
+    tests_passed: vitest.numPassedTests,
+    tests_failed: vitest.numFailedTests,
+    coverage: {
+      lines: total.lines.pct,
+      statements: total.statements.pct,
+      branches: total.branches.pct,
+      functions: total.functions.pct,
+    },
+  };
+}
+
+function duplication(dir) {
+  const r = readJSON(join(dir, "jscpd", "jscpd-report.json"));
+  const t = r.statistics.total;
+  const at = (f) => `${rel(f.name)}:${f.start}-${f.end}`;
+  return {
+    percentage: round(t.percentage),
+    clones: t.clones,
+    duplicated_lines: t.duplicatedLines,
+    lines: t.lines,
+    by_format: byKey(
+      Object.fromEntries(
+        Object.entries(r.statistics.formats).map(([k, v]) => [
+          k,
+          { percentage: round(v.percentage), clones: v.clones },
+        ]),
+      ),
+    ),
+    clone_list: r.duplicates.map((d) => [at(d.firstFile), at(d.secondFile)].sort().join(" = ")).sort(),
+  };
+}
+
+// The figures the ratchet compares: lower is better unless named higher.
+// The Go tests' coverage moves by 0.1 point from run to run on one commit
+// (httpapi, live: paths that depend on timing), so it may drop by up to
+// GO_COVERAGE_TOLERANCE before it counts as worse.
+const GO_COVERAGE_TOLERANCE = 0.5;
+function figures(r) {
+  const f = {};
+  const low = (k, v) => (f[k] = { value: v, better: "lower" });
+  const high = (k, v, tolerance) => (f[k] = { value: v, better: "higher", ...(tolerance && { tolerance }) });
+  for (const [k, v] of Object.entries(r.go.lint)) low(`go.lint.${k}`, v);
+  low("go.complexity_over_15", r.go.complexity_over_15.length);
+  low("go.dead_functions", r.go.dead_functions.length);
+  low("go.tests_failed", r.go.tests_failed.length);
+  for (const [k, v] of Object.entries(r.go.coverage)) high(`go.coverage.${k}`, v, GO_COVERAGE_TOLERANCE);
+  if (r.go.coverage_total !== null) high("go.coverage_total", r.go.coverage_total, GO_COVERAGE_TOLERANCE);
+  for (const [k, v] of Object.entries(r.web.lint)) low(`web.lint.${k}`, v);
+  low("web.complexity_over_15", r.web.complexity_over_15.length);
+  for (const [k, v] of Object.entries(r.web.dead)) low(`web.dead_${k}`, v.length);
+  low("web.tests_failed", r.web.tests_failed);
+  for (const [k, v] of Object.entries(r.web.coverage)) high(`web.coverage.${k}`, v);
+  // The clone count grows with any code added, so the share of duplicated
+  // lines is the figure; the count and the list stay in the report.
+  low("duplication.percentage", r.duplication.percentage);
+  return byKey(f);
+}
+
+function report(dir, golangci, deadcode) {
+  const version = (cmd, args, re) => re.exec(execFileSync(cmd, args, { encoding: "utf8" }))[1];
+  const web_ = (p) => readJSON(join("web/node_modules", p, "package.json")).version;
+  const r = {
+    schema: 1,
+    tools: {
+      go: execFileSync("go", ["env", "GOVERSION"], { encoding: "utf8" }).trim(),
+      "golangci-lint": version(golangci, ["version"], /version (\S+)/),
+      deadcode: version("go", ["version", "-m", deadcode], /golang\.org\/x\/tools\s+(\S+)/),
+      eslint: web_("eslint"),
+      "eslint-plugin-vue": web_("eslint-plugin-vue"),
+      jscpd: web_("jscpd"),
+      knip: web_("knip"),
+      vitest: web_("vitest"),
+      "@vitest/coverage-v8": web_("@vitest/coverage-v8"),
+    },
+    loc: loc(),
+    go: golang(dir),
+    web: web(dir),
+    duplication: duplication(dir),
+  };
+  r.figures = figures(r);
+  return JSON.stringify(r, null, 2) + "\n";
+}
+
+function compare(basePath, curPath) {
+  const base = readJSON(basePath).figures;
+  const cur = readJSON(curPath).figures;
+  const worse = [];
+  for (const [k, { value, better, tolerance = 0 }] of Object.entries(cur)) {
+    const b = base[k]?.value;
+    if (b === undefined) {
+      // A count the baseline lacks was zero there; a coverage figure the
+      // baseline lacks (a new package) has nothing to hold to.
+      if (better === "lower" && value > 0) worse.push(`${k}: ${value} (none in the baseline)`);
+      continue;
+    }
+    if (better === "lower" ? value > b + tolerance : value < b - tolerance) worse.push(`${k}: ${value}, baseline ${b}`);
+  }
+  const listed = (path, side) =>
+    new Set(path.split(".").reduce((o, k) => o[k], side).map((x) => (typeof x === "string" ? x : `${x.file} ${x.name}`)));
+  const baseR = readJSON(basePath);
+  const curR = readJSON(curPath);
+  const lists = ["go.complexity_over_15", "go.dead_functions", "web.complexity_over_15", "web.dead.files", "web.dead.exports", "web.dead.types"];
+  const added = [];
+  for (const p of lists) {
+    const before = listed(p, baseR);
+    for (const x of listed(p, curR)) if (!before.has(x)) added.push(`${p}: ${x}`);
+  }
+  if (worse.length === 0) {
+    console.log("quality: no figure is worse than quality-baseline.json");
+    return 0;
+  }
+  console.error("quality: worse than quality-baseline.json:");
+  for (const w of worse) console.error(`  ${w}`);
+  if (added.length) {
+    console.error("quality: new entries in the lists:");
+    for (const a of added) console.error(`  ${a}`);
+  }
+  console.error("quality: fix them, or log the decision that accepts them and run make quality-baseline (docs/quality.md)");
+  return 1;
+}
+
+const [mode, ...args] = process.argv.slice(2);
+if (mode === "report" && args.length === 3) {
+  process.stdout.write(report(...args));
+} else if (mode === "compare" && args.length === 2) {
+  process.exit(compare(...args));
+} else {
+  console.error("usage: report.mjs report <raw dir> <golangci-lint> <deadcode> | compare <baseline> <report>");
+  process.exit(2);
+}
