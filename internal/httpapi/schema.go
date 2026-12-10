@@ -5,6 +5,7 @@ package httpapi
 // @spec-link [[entity_actions_listing]]
 // @spec-link [[rule_api_errors_have_stable_codes]]
 // @spec-link [[specification_v03_view_documents]]
+// @spec-link [[rule_open_box_state_and_upcoming_kind]]
 
 import (
 	"bytes"
@@ -275,7 +276,7 @@ var docs = map[string]string{
 	"view.Invoice.issued":             "The instant it was issued.",
 	"view.Invoice.due":                "The instant it is due.",
 	"view.Upcoming.date":              "The batch's instant, a 00:00 UTC.",
-	"view.Upcoming.kind":              "The movement's kind.",
+	"view.Upcoming.kind":              "The movement's kind. Known values: subscription_revenue, invoice_payment, recurring_expense, hosting_charge; a later version may add others.",
 	"view.Upcoming.subject":           "Its subject: a segment, account, expense line or box, by its id.",
 	"view.Upcoming.label":             "The server's words for it.",
 	"view.Upcoming.amount":            "Its amount, signed: positive in, negative out.",
@@ -354,7 +355,7 @@ var docs = map[string]string{
 	"view.OmniscientSegmentState.grievances": "Its grievances.",
 	"view.OmniscientSegmentState.not_won":    "Its customers not won since the start.",
 	"view.BoxStatus.id":                      "The box's id.",
-	"view.BoxStatus.state":                   "Its state.",
+	"view.BoxStatus.state":                   "Its state. Known values: up, down, restarting, resizing; a later version may add others.",
 	"view.BoxStatus.size":                    "The size it runs at.",
 	"view.BoxStatus.billed_size":             "The size it is billed at: the new one from a resize's start.",
 	"view.BoxStatus.own_action":              "The player's own restart or resize is in progress.",
@@ -538,7 +539,7 @@ var overrides = map[string][]any{
 	"view.Invoice.issued":    instant(),
 	"view.Invoice.due":       instant(),
 	"view.Upcoming.date":     instant(),
-	"view.Upcoming.kind":     oneOfStrings([]string{"subscription_revenue", "invoice_payment", "recurring_expense", "hosting_charge"}),
+	"view.Upcoming.kind":     {"type", "string"},
 	"view.Upcoming.amount":   amount(),
 	"view.Mode.on":           instant(),
 	"view.Mode.judged":       oneOfStrings([]string{"whole_game", "renewal"}),
@@ -571,7 +572,7 @@ var overrides = map[string][]any{
 	"view.AccountResult.outcome":         oneOfStrings([]string{"renewed", "lost", "pending", "in_term"}),
 	"view.AccountResult.cause":           oneOfStrings([]string{"unhappy", "other"}),
 
-	"view.BoxStatus.state": oneOfStrings([]string{"up", "down", "restarting", "resizing"}),
+	"view.BoxStatus.state": {"type", "string"},
 	"view.Event.tick":      tick(),
 	"view.Event.time":      instant(),
 	"view.Event.outcome":   oneOfStrings([]string{"not_fired", "fired_with_effect", "fired_without_effect", "left_out"}),

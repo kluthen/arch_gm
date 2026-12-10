@@ -1356,9 +1356,9 @@ export interface State {
        */
       id: string;
       /**
-       * Its state.
+       * Its state. Known values: up, down, restarting, resizing; a later version may add others.
        */
-      state: "up" | "down" | "restarting" | "resizing";
+      state: string;
       /**
        * The size it runs at.
        */
@@ -1566,9 +1566,9 @@ export interface State {
      */
     date: string;
     /**
-     * The movement's kind.
+     * The movement's kind. Known values: subscription_revenue, invoice_payment, recurring_expense, hosting_charge; a later version may add others.
      */
-    kind: "subscription_revenue" | "invoice_payment" | "recurring_expense" | "hosting_charge";
+    kind: string;
     /**
      * Its subject: a segment, account, expense line or box, by its id.
      */
@@ -3888,9 +3888,9 @@ export interface FrameMessage {
        */
       id: string;
       /**
-       * Its state.
+       * Its state. Known values: up, down, restarting, resizing; a later version may add others.
        */
-      state: "up" | "down" | "restarting" | "resizing";
+      state: string;
       /**
        * The size it runs at.
        */
@@ -4010,9 +4010,9 @@ export interface FrameMessage {
            */
           id: string;
           /**
-           * Its state.
+           * Its state. Known values: up, down, restarting, resizing; a later version may add others.
            */
-          state: "up" | "down" | "restarting" | "resizing";
+          state: string;
           /**
            * The size it runs at.
            */

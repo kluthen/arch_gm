@@ -1173,14 +1173,8 @@
                     "type": "string"
                   },
                   "state": {
-                    "description": "Its state.",
-                    "type": "string",
-                    "enum": [
-                      "up",
-                      "down",
-                      "restarting",
-                      "resizing"
-                    ]
+                    "description": "Its state. Known values: up, down, restarting, resizing; a later version may add others.",
+                    "type": "string"
                   },
                   "size": {
                     "description": "The size it runs at.",
@@ -1534,14 +1528,8 @@
                 "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
               },
               "kind": {
-                "description": "The movement's kind.",
-                "type": "string",
-                "enum": [
-                  "subscription_revenue",
-                  "invoice_payment",
-                  "recurring_expense",
-                  "hosting_charge"
-                ]
+                "description": "The movement's kind. Known values: subscription_revenue, invoice_payment, recurring_expense, hosting_charge; a later version may add others.",
+                "type": "string"
               },
               "subject": {
                 "description": "Its subject: a segment, account, expense line or box, by its id.",

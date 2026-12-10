@@ -134,3 +134,63 @@ func fieldPaths(s any, path string, out map[string]bool) {
 		}
 	}
 }
+
+// A box's state and an upcoming movement's kind are strings whose known
+// values the description lists, not enums.
+//
+// @test-link [[rule_open_box_state_and_upcoming_kind]]
+func TestBoxStateAndUpcomingKindAreOpenStrings(t *testing.T) {
+	generated, err := Schema()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var sch any
+	if err := json.Unmarshal(generated, &sch); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name, sibling string
+		known         []string
+	}{
+		{"state", "billed_size", []string{"up", "down", "restarting", "resizing"}},
+		{"kind", "estimate", []string{"subscription_revenue", "invoice_payment", "recurring_expense", "hosting_charge"}},
+	} {
+		found := openStringProperties(sch, c.name, c.sibling)
+		if len(found) == 0 {
+			t.Fatalf("no %s beside a %s in the schema", c.name, c.sibling)
+		}
+		for _, p := range found {
+			if p["type"] != "string" || p["enum"] != nil {
+				t.Errorf("%s: type %v, enum %v; want a string without an enum", c.name, p["type"], p["enum"])
+			}
+			desc, _ := p["description"].(string)
+			for _, v := range c.known {
+				if !strings.Contains(desc, v) {
+					t.Errorf("%s: the description %q does not list %s", c.name, desc, v)
+				}
+			}
+		}
+	}
+}
+
+// openStringProperties returns, for every object schema under node whose
+// properties have both name and sibling, its name property.
+func openStringProperties(node any, name, sibling string) []map[string]any {
+	var out []map[string]any
+	switch n := node.(type) {
+	case map[string]any:
+		if props, ok := n["properties"].(map[string]any); ok && props[sibling] != nil {
+			if p, ok := props[name].(map[string]any); ok {
+				out = append(out, p)
+			}
+		}
+		for _, v := range n {
+			out = append(out, openStringProperties(v, name, sibling)...)
+		}
+	case []any:
+		for _, v := range n {
+			out = append(out, openStringProperties(v, name, sibling)...)
+		}
+	}
+	return out
+}
