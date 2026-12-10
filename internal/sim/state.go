@@ -408,9 +408,22 @@ type queuedAction struct {
 // set it was checked against: the boxes in scenario order, each up at its
 // size; the segments with their trait models; the ledger; each event's
 // tick, drawn once through its timing; the objectives; and the
-// game_started notice. A scenario the v0.1 engine cannot play (outside the
-// topology rule, beyond 366 days) is an error.
+// game_started notice; then tick 0's start-time work (opening), so that
+// its notices are journaled with game_started, before any player joins. A
+// scenario the v0.1 engine cannot play (outside the topology rule, beyond
+// 366 days) is an error.
 func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
+	g, err := build(s, set, opt)
+	if err != nil {
+		return nil, err
+	}
+	g.opening()
+	return g, nil
+}
+
+// build is New without tick 0's start-time work: the state a restore
+// overwrites.
+func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 	c, err := newClock(s.Start, s.End)
 	if err != nil {
 		return nil, err

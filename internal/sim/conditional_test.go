@@ -148,6 +148,7 @@ func TestConditionalEncoding(t *testing.T) {
 		"a count beside a due one": func(c *Game) { c.events[0].when.count, c.events[0].tick = 1, 7000 },
 	} {
 		c := newGame(t, s, Options{})
+		stepTo(t, c, 1) // a state at tick 0 restores only as the start
 		corrupt(c)
 		if _, err := Restore(c.sc, c.set, c.Encode(), c.EncodeOutputs()); err == nil {
 			t.Errorf("%s: restored", name)
