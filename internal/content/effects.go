@@ -7,10 +7,10 @@ package content
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
@@ -102,59 +102,141 @@ func (addObjectiveEffect) Apply(g registry.EffectGame, p registry.Block) {
 	g.AddObjective(*value(p, paramObjective, registry.ObjectiveDef).Objective)
 }
 
-// Text names the objective's kind and its parameters as written, a
-// segment and an account by their labels, an offset from the acceptance.
+// Text words the objective as the player view words objectives (MS v0.3
+// §11.1 item 3): "A new objective: " then the kind's phrase, segments and
+// accounts by their labels, amounts as the notices write them, then when
+// it is judged, an offset from the acceptance in words.
 func (addObjectiveEffect) Text(p registry.Block, names registry.Names) string {
 	o := value(p, paramObjective, registry.ObjectiveDef).Objective
-	keys := make([]string, 0, len(o.Params))
-	for k := range o.Params {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	var parts []string
-	for _, k := range keys {
-		parts = append(parts, k+" "+objectiveValueText(k, o.Params, names))
-	}
-	if len(parts) == 0 {
-		return fmt.Sprintf("Adds the objective %s.", o.Kind)
-	}
-	return fmt.Sprintf("Adds the objective %s: %s.", o.Kind, strings.Join(parts, ", "))
+	return "A new objective: " + objectiveWords(o.Kind, o.Params, names) + "."
 }
 
-// objectiveValueText is one of an added objective's parameters in words.
-func objectiveValueText(name string, params registry.Block, names registry.Names) string {
-	v := params[name]
-	instant := func(rel bool, off time.Duration, t time.Time) string {
-		if rel {
-			return durationWords(off) + " after the acceptance"
+// objectiveWords is an added objective's phrase and its instant or period.
+func objectiveWords(kind string, params registry.Block, names registry.Names) string {
+	in := ""
+	if s, ok := params[paramSegmentID]; ok {
+		in = " in " + names.Segment(s.Text)
+	}
+	switch kind {
+	case surviveEntry().Name:
+		return "survive to the end without going bankrupt"
+	case accountRenewsEntry().Name:
+		seg := params[paramSegmentID].Text
+		return names.Account(seg, params[paramAccount].Text) + in + " renews"
+	case customerCountEntry().Name:
+		n := params["at_least"].Int
+		return fmt.Sprintf("at least %d %s%s", n, customerNoun(params, names, n), in) +
+			objectiveWhen(params, customerCount{}.Modes(), "on", "")
+	case keepCashAboveEntry().Name:
+		return "keep cash above " + params[paramAmount].Money.Display() +
+			objectiveWhen(params, keepCashAbove{}.Modes(), "on", "")
+	case mrrAtLeastEntry().Name:
+		return "MRR of at least " + params[paramAmount].Money.Display() + in +
+			objectiveWhen(params, mrrAtLeast{}.Modes(), "on", "")
+	case customersLostAtMostEntry().Name:
+		n := params["count"].Int
+		words := fmt.Sprintf("at most %d %s lost%s", n, customerNoun(params, names, n), in)
+		if n == 0 {
+			words = "no " + customerNoun(params, names, 1) + " lost" + in
 		}
-		return t.UTC().Format(time.RFC3339)
-	}
-	switch {
-	case name == paramSegmentID:
-		return names.Segment(v.Text)
-	case name == paramAccount:
-		if s, ok := params[paramSegmentID]; ok {
-			return names.Account(s.Text, v.Text)
+		sep := ""
+		switch params["cause"].Text {
+		case lostOther:
+			words, sep = words+", for other reasons", ","
+		case lostAny:
+		default:
+			words, sep = words+", unhappy with the service", ","
 		}
-		return v.Text
+		return words + objectiveWhen(params, customersLostAtMost{}.Modes(), "by", sep)
 	}
-	switch v.Type {
-	case registry.Integer:
-		return fmt.Sprint(v.Int)
-	case registry.Decimal:
-		return decimalText(v.Decimal)
-	case registry.Money:
-		return v.Money.Display()
-	case registry.Duration:
-		return durationWords(v.Duration)
-	case registry.Instant:
-		return instant(v.Relative, v.Offset, v.Instant)
-	case registry.Period:
-		return "from " + instant(v.Period.FromRel, v.Period.FromOffset, v.Period.From) +
-			" to " + instant(v.Period.ToRel, v.Period.ToOffset, v.Period.To)
+	return kind + objectiveWhen(params, registry.ObjectiveModes{}, "on", "")
+}
+
+// customerNoun is "customer" or "account" (a contract segment's customers
+// are its accounts), plural unless n is 1.
+func customerNoun(params registry.Block, names registry.Names, n int64) string {
+	noun := "customer"
+	if s, ok := params[paramSegmentID]; ok && names.SegmentKind(s.Text) == customers.KindContract {
+		noun = "account"
 	}
-	return v.Text
+	if n != 1 {
+		noun += "s"
+	}
+	return noun
+}
+
+// objectiveWhen is when an added objective is judged, after a space and
+// after sep: its on as "<onWord> <date>" or "by <offset> after accepting",
+// its during as "from … to …", or the kind's default, "at the end of the
+// game" or "throughout the game"; nothing for a kind taking neither.
+func objectiveWhen(params registry.Block, modes registry.ObjectiveModes, onWord, sep string) string {
+	var when string
+	if v, ok := params[registry.ParamOn]; ok {
+		if v.Relative {
+			when = "by " + offsetWords(v.Offset, true)
+		} else {
+			when = onWord + " " + dateWords(v.Instant)
+		}
+	} else if v, ok := params[registry.ParamDuring]; ok {
+		from, to := dateWords(v.Period.From), dateWords(v.Period.To)
+		if v.Period.FromRel {
+			from = offsetWords(v.Period.FromOffset, true)
+		}
+		if v.Period.ToRel {
+			to = offsetWords(v.Period.ToOffset, !v.Period.FromRel)
+		}
+		when = "from " + from + " to " + to
+	} else if modes.OnOrDuring && modes.Default == registry.ModeOn {
+		when = "at the end of the game"
+	} else if modes.OnOrDuring {
+		when = "throughout the game"
+	}
+	if when == "" {
+		return ""
+	}
+	return sep + " " + when
+}
+
+// offsetWords is an offset from the acceptance: "accepting" for none, else
+// "30 days after accepting", or "30 days after" when the acceptance was
+// named just before.
+func offsetWords(d time.Duration, naming bool) string {
+	if d == 0 {
+		return "accepting"
+	}
+	if naming {
+		return durationPhrase(d) + " after accepting"
+	}
+	return durationPhrase(d) + " after"
+}
+
+// durationPhrase is a duration in words: "30 days", "1 day 12 hours".
+func durationPhrase(d time.Duration) string {
+	var parts []string
+	for _, u := range []struct {
+		name string
+		size time.Duration
+	}{{"day", 24 * time.Hour}, {"hour", time.Hour}, {"minute", time.Minute}, {"second", time.Second}} {
+		if n := d / u.size; n > 0 {
+			w := fmt.Sprintf("%d %s", n, u.name)
+			if n != 1 {
+				w += "s"
+			}
+			parts = append(parts, w)
+			d -= n * u.size
+		}
+	}
+	return strings.Join(parts, " ")
+}
+
+// dateWords is an absolute instant as a date, "2027-02-15", with its time
+// when it is not 00:00 UTC, "2027-01-20 12:00 UTC".
+func dateWords(t time.Time) string {
+	t = t.UTC()
+	if t.Hour() == 0 && t.Minute() == 0 && t.Second() == 0 {
+		return t.Format(time.DateOnly)
+	}
+	return t.Format("2006-01-02 15:04 UTC")
 }
 
 // durationWords is a duration as a scenario writes it, "0s" for none.

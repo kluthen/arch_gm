@@ -300,6 +300,15 @@ func (n gameNames) Segment(id string) string {
 	return id
 }
 
+func (n gameNames) SegmentKind(id string) string {
+	for _, s := range n.g.sc.Customers.Segments {
+		if s.ID == id {
+			return s.Kind
+		}
+	}
+	return ""
+}
+
 func (n gameNames) Box(id string) string {
 	for _, b := range n.g.sc.Architecture.Boxes {
 		if b.ID == id {
