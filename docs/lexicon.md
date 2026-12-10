@@ -283,6 +283,9 @@ term of the engine's code and its API, not shown to the player;
 | part model | One entry of the hardware catalogue, e.g. "4 TB NAS hard drive": a kind and its numbers. | reference, SKU (fine in conversation) |
 | part | One piece of hardware actually installed: a disk, a power supply, a switch, an internet line, a UPS. | component (a *component* is a box's kind) |
 | part kind **(engine)** | What a part does in the game (disk, power supply, switch, internet line, UPS): a registry entry, with its effect. | |
+| array level **(engine)** | How an array arranges its disks: *single*, *RAID 1* or *RAID 5*; a registry entry, with its number of disks and its tolerance. | RAID type, RAID mode (fine in conversation) |
+| site kind **(engine)** | What a site is: an *office* or *shared premises*; a registry entry, saying whose network it is. | site type |
+| supplier kind **(engine)** | What a supplier is: the *landlord*, an *ISP* or a hardware *vendor*; a registry entry, saying what it covers and on which clock. | supplier type |
 | asset inventory | The parts a company has, site by site, with their install dates: what the player owns. | parts list |
 | shop **(game)** | The part models and sizes the player can buy now; more are listed under "more", with the reason they cannot be bought yet. | catalogue (the hardware catalogue is the game master's) |
 | spare (spare part) | A part kept on the shelf at a site, to swap in at once. Costs money while it waits. | |

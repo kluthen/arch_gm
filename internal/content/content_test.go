@@ -82,6 +82,10 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"event kinds", s.EventKinds.Names(), "crash marketing_push opportunity"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least survive"},
+		{"part kinds", s.PartKinds.Names(), "disk isp_line psu support_contract switch ups"},
+		{"array levels", s.ArrayLevels.Names(), "raid1 raid5 single"},
+		{"site kinds", s.SiteKinds.Names(), "office shared"},
+		{"supplier kinds", s.SupplierKinds.Names(), "isp landlord vendor"},
 	} {
 		if got := strings.Join(c.names, " "); got != c.want {
 			t.Errorf("%s: %s, want %s", c.what, got, c.want)

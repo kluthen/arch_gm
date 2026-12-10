@@ -31,6 +31,10 @@ func Register(s *registry.Set) error {
 		registerAll(s.NoticeKinds, noticeKindEntries()...),
 		registerAll(s.LedgerEntryKinds, ledgerEntryKindEntries()...),
 		registerAll(s.Effects, effectEntries()...),
+		registerAll(s.PartKinds, partKindEntries()...),
+		registerAll(s.ArrayLevels, arrayLevelEntries()...),
+		registerAll(s.SiteKinds, siteKindEntries()...),
+		registerAll(s.SupplierKinds, supplierKindEntries()...),
 	)
 }
 

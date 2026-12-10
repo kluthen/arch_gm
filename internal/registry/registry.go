@@ -1,5 +1,5 @@
 // Package registry is the registry framework (MS §10.5): every type a
-// scenario can name is an entry in one of ten registries, with its parameter
+// scenario can name is an entry in one of its registries, with its parameter
 // specification, its implementation and its documentation, from which the
 // scenario schema, the game master's catalogue and the player reference are
 // generated. The framework holds no entry; the content package registers
@@ -12,6 +12,7 @@ package registry
 // @spec-link [[rule_unknown_rejected_with_known_list]]
 // @spec-link [[rule_incompatible_change_means_new_entry]]
 // @spec-link [[rule_segment_traits_are_models]]
+// @spec-link [[specification_hardware_kind_registries]]
 
 import (
 	"errors"
@@ -163,8 +164,9 @@ func (r TraitRule) paramSpec(model string, spec Spec) Spec {
 	return out
 }
 
-// Set is the engine's eleven registries (MS §10.5; the offer effects, MS
-// v0.3 §8.1).
+// Set is the engine's fifteen registries (MS §10.5; the offer effects, MS
+// v0.3 §8.1; the part kinds, array levels, site kinds and supplier kinds,
+// MS v0.4 §6.1, §8.1, §8.3, §12.2).
 type Set struct {
 	Components       *Registry[Component]
 	SegmentKinds     *Registry[SegmentKind]
@@ -177,9 +179,13 @@ type Set struct {
 	NoticeKinds      *Registry[NoticeKind]
 	LedgerEntryKinds *Registry[LedgerEntryKind]
 	Effects          *Registry[Effect]
+	PartKinds        *Registry[PartKind]
+	ArrayLevels      *Registry[ArrayLevel]
+	SiteKinds        *Registry[SiteKind]
+	SupplierKinds    *Registry[SupplierKind]
 }
 
-// NewSet makes the eleven registries, empty.
+// NewSet makes the fifteen registries, empty.
 func NewSet() *Set {
 	return &Set{
 		Components:       New[Component]("component"),
@@ -193,6 +199,10 @@ func NewSet() *Set {
 		NoticeKinds:      New[NoticeKind]("notice kind"),
 		LedgerEntryKinds: New[LedgerEntryKind]("ledger entry kind"),
 		Effects:          New[Effect]("offer effect"),
+		PartKinds:        New[PartKind]("part kind"),
+		ArrayLevels:      New[ArrayLevel]("array level"),
+		SiteKinds:        New[SiteKind]("site kind"),
+		SupplierKinds:    New[SupplierKind]("supplier kind"),
 	}
 }
 
@@ -226,7 +236,7 @@ func (s *Set) TraitModel(kind, trait, model string) (Entry[TraitModel], error) {
 	return e, nil
 }
 
-// CheckComplete checks every registered entry of the eleven registries: its
+// CheckComplete checks every registered entry of the fifteen registries: its
 // parameter specification declared and valid, its implementation present,
 // every documentation field written; and each segment kind's trait rules
 // against the trait models, each of which implements its trait's interface.
@@ -244,6 +254,10 @@ func (s *Set) CheckComplete() error {
 	errs = append(errs, checkEntries(s.NoticeKinds)...)
 	errs = append(errs, checkEntries(s.LedgerEntryKinds)...)
 	errs = append(errs, checkEntries(s.Effects)...)
+	errs = append(errs, checkEntries(s.PartKinds)...)
+	errs = append(errs, checkEntries(s.ArrayLevels)...)
+	errs = append(errs, checkEntries(s.SiteKinds)...)
+	errs = append(errs, checkEntries(s.SupplierKinds)...)
 	errs = append(errs, s.checkTraits()...)
 	errs = append(errs, s.checkObjectiveModes()...)
 	return errors.Join(errs...)

@@ -113,14 +113,17 @@ func TestRegisterRefusesReusedOrMalformedName(t *testing.T) {
 }
 
 // @test-link [[module_registry]]
-func TestSetHasTheTenRegistries(t *testing.T) {
+// @test-link [[specification_hardware_kind_registries]]
+func TestSetHasTheFifteenRegistries(t *testing.T) {
 	s := NewSet()
 	whats := []string{
 		s.Components.What(), s.SegmentKinds.What(), s.TraitModels.What(), s.Actions.What(),
 		s.EventKinds.What(), s.EventTimings.What(), s.Objectives.What(), s.Sensors.What(),
-		s.NoticeKinds.What(), s.LedgerEntryKinds.What(),
+		s.NoticeKinds.What(), s.LedgerEntryKinds.What(), s.Effects.What(),
+		s.PartKinds.What(), s.ArrayLevels.What(), s.SiteKinds.What(), s.SupplierKinds.What(),
 	}
-	want := "component,segment kind,trait model,action,event kind,event timing,objective,sensor,notice kind,ledger entry kind"
+	want := "component,segment kind,trait model,action,event kind,event timing,objective,sensor,notice kind,ledger entry kind,offer effect," +
+		"part kind,array level,site kind,supplier kind"
 	if strings.Join(whats, ",") != want {
 		t.Fatalf("registries %v", whats)
 	}
@@ -323,5 +326,36 @@ func TestKindParamDefaultsOverrideTheModels(t *testing.T) {
 	twice := ParamDefault{Model: "delayed_signals", Param: "ticket_delay", Default: "10m"}
 	if err := signalsSet(t, []ParamDefault{twice, twice}).CheckComplete(); err == nil || !strings.Contains(err.Error(), "given twice") {
 		t.Errorf("twice: error %v", err)
+	}
+}
+
+// The completeness check covers the four hardware registries as the others:
+// an entry without its implementation fails it, naming the entry.
+//
+// @test-link [[module_registry]]
+// @test-link [[specification_hardware_kind_registries]]
+func TestCompletenessCoversTheHardwareRegistries(t *testing.T) {
+	for what, register := range map[string]func(s *Set) error{
+		`part kind "disk"`: func(s *Set) error {
+			return s.PartKinds.Register(Entry[PartKind]{Name: "disk", Params: NoParams, Doc: fullDoc()})
+		},
+		`array level "raid1"`: func(s *Set) error {
+			return s.ArrayLevels.Register(Entry[ArrayLevel]{Name: "raid1", Params: NoParams, Doc: fullDoc()})
+		},
+		`site kind "office"`: func(s *Set) error {
+			return s.SiteKinds.Register(Entry[SiteKind]{Name: "office", Params: NoParams, Doc: fullDoc()})
+		},
+		`supplier kind "isp"`: func(s *Set) error {
+			return s.SupplierKinds.Register(Entry[SupplierKind]{Name: "isp", Params: NoParams, Doc: fullDoc()})
+		},
+	} {
+		s := NewSet()
+		if err := register(s); err != nil {
+			t.Fatal(err)
+		}
+		err := s.CheckComplete()
+		if err == nil || !strings.Contains(err.Error(), what+": no implementation") {
+			t.Errorf("%s without an implementation: error %v", what, err)
+		}
 	}
 }
