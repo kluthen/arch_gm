@@ -349,3 +349,25 @@ D358); 11 waits on 9a, 12 on 9b. Possibly for ux-writer at chunk 13: a
 supplier covering several sites in the Suppliers drawer.
 
 **Dispatched:** 9a and 10 side by side (κ=2).
+
+- **10** merged (a4dc5cc, merge cc245ee): `rebuild_array` (URE draw on
+  `rebuild:<box>:<n>`, the loss at the rebuild's scheduled end with
+  `unreadable_sector` or `member_failed`), reinstall then boot, a site
+  box's remote restart failing `unreachable` alike for a dead PSU and a
+  dead switch; `ArrayLevel.Reads`, the `ArrayAction` marker, five
+  notice kinds in the view's list. Re-recorded the `offers` golden's
+  four checkpoint hashes only (result and stream unchanged) with the
+  single-case `-update-golden`, not `make golden`: the availability
+  section encodes an action as its index among sorted names, so every
+  new action sorting before `resize` moves them (9a will again). Calls
+  for the gate: no array action counted locked without a `hardware`
+  block (`more_locked` false in v0.1 scenarios); a reinstall announced
+  by `action_started` with `up_at`; `rebuild_started` fields `box`,
+  `ends`; a rebuild reads the first in-sync members and lasts the
+  longest member's sync; "powered" from afar is the site's power and
+  a working PSU; a reinstall ending on a box that can't run stays
+  down; an on-site restart during a reinstall boots then drops. For
+  spec-writer: encode actions by a stable order (would stop the
+  re-records); `rebuild_failed` on an attended or sensed site (chunk
+  12). `web/src/notices.ts` wording for the new kinds is chunk 13's.
+  1 agents, 93 tool calls, 11.1M tokens in / 73k out, max context 196k, $4.62 at API prices.

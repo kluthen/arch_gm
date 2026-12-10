@@ -1198,7 +1198,8 @@ count and work in progress; tickets; `hardware_rev`), which chunks 9,
 
 ### Chunk 10 — Rebuilds, reinstalls and a site box's restart
 
-Status: planned
+Status: merged (w3, a4dc5cc)
+Record: a4dc5cc, merge cc245ee. `offers` golden re-recorded (checkpoint hashes only: actions encode by sorted-name index). Calls for the gate in the wave log.
 Wave: 3
 Depends on: chunks 5, 6
 Architecture capture: none beyond W2-a (the array's `rebuilding`
