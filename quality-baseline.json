@@ -13,12 +13,12 @@
   },
   "loc": {
     "go_code": 33641,
-    "go_test": 27978,
-    "web_code": 15577,
+    "go_test": 27981,
+    "web_code": 15578,
     "web_unit_test": 8696,
-    "web_e2e_test": 4361,
-    "code": 49218,
-    "test": 41035
+    "web_e2e_test": 4682,
+    "code": 49219,
+    "test": 41359
   },
   "go": {
     "lint": {
@@ -360,9 +360,9 @@
       "internal/customers": 61.8,
       "internal/detmath": 100,
       "internal/flow": 96.4,
-      "internal/httpapi": 88.3,
+      "internal/httpapi": 88.2,
       "internal/ledger": 94.2,
-      "internal/live": 86.8,
+      "internal/live": 86.6,
       "internal/money": 100,
       "internal/registry": 82,
       "internal/rng": 94.9,
@@ -422,7 +422,7 @@
       },
       {
         "file": "web/src/components/rail/OffersTab.vue",
-        "line": 166,
+        "line": 167,
         "name": "Arrow function",
         "complexity": 17
       },
@@ -531,7 +531,7 @@
     "percentage": 1.3,
     "clones": 58,
     "duplicated_lines": 791,
-    "lines": 60626,
+    "lines": 60627,
     "by_format": {
       "go": {
         "percentage": 1.74,
@@ -661,7 +661,7 @@
       "tolerance": 0.5
     },
     "go.coverage.internal/httpapi": {
-      "value": 88.3,
+      "value": 88.2,
       "better": "higher",
       "tolerance": 0.5
     },
@@ -671,7 +671,7 @@
       "tolerance": 0.5
     },
     "go.coverage.internal/live": {
-      "value": 86.8,
+      "value": 86.6,
       "better": "higher",
       "tolerance": 0.5
     },
