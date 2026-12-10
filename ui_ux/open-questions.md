@@ -78,3 +78,7 @@ reworks a screen.
   and its tickets stay in the view; the instant a ticket became a
   known incident; the `ticket_resolved` wording for `known_incident`.
   See screens/suppliers/handoff.md.
+- **** A customer count objective's "of your M": whether the
+  scenarios listing and the game's state give a segment's customers at
+  the start, so the words can say "keep 8 of your 10" without the UI
+  counting. See screens/briefing/handoff.md, Objective Wording.

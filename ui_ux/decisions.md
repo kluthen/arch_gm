@@ -765,3 +765,10 @@ autonomous work), for the owner's end review with v0.4's specimens.
   in Suppliers", never a bare "ticket"; focus goes to the heading, the
   ticket or the form's part, by opener. Delegated call. Now in:
   [screens/suppliers/handoff.md](screens/suppliers/handoff.md).
+
+- **D172 (2026-12-10): objectives worded as the player character's:**
+  "Keep at least 8 customers …" ("of your 10" when the source gives
+  the start), "Keep Hartley Group (Accounting firms) at its renewal"
+  (the player character's rule OW, its audit's A1 and A2). Delegated
+  call. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording).

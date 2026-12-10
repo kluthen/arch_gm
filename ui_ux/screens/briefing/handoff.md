@@ -10,6 +10,7 @@ non-modal drawer over the map column. The reasoning is in
 > - *New:* the Sites part, after the Customers part, when the scenario has sites ([The Sites Part](#the-sites-part))
 > - *New:* its heading, lead, site list and start place on the page ([Page](#page): Sites heading; Sites lead; Site list; Start place)
 > - *Changed:* the drawer's content gains the Sites part ([In-game Drawer](#in-game-drawer): Content)
+> - *Changed:* a customer count and an account's renewal are worded as the player character's to keep ([Objective Wording](#objective-wording): Customer count; Account renews)
 > - *Removed:* nothing
 
 ## Layout Tree
@@ -309,15 +310,22 @@ result screen and the home list's reasons.
     in the scenario arrives as an instant), and is worded as any
     other.
 - **Survive.** `survive`: "Survive to the end without going bankrupt"
-- **Customer count.** `customer_count`, `at_least`
-  n, `segment` optional: "At least 8 customers on Mon 2027-02-15";
-  with a segment, "At least 8 customers in Bakeries on Mon
-  2027-02-15"; over a period, "At least 8 customers in Bakeries from
-  Mon 2027-02-01 to Mon 2027-02-15".
-  - **Singular.** n = 1: "At least 1 customer on Mon 2027-02-15".
+- **[v0.4 changed]** **Customer count.** `customer_count`, `at_least`
+  n, `segment` optional, worded as a floor the player keeps (the
+  player character's rule on objectives,
+  [specs/player-character.md](../../../specs/player-character.md)
+  §6): "Keep at least 8 customers on Mon 2027-02-15"; with a segment,
+  "Keep at least 8 customers in Bakeries on Mon 2027-02-15"; over a
+  period, "Keep at least 8 customers in Bakeries from Mon 2027-02-01
+  to Mon 2027-02-15".
+  - **Of your start.** When the source gives the segment's customers
+    at the start (proposed field), the count names it: "Keep at least
+    8 of your 10 customers in Bakeries on Mon 2027-02-15". The UI
+    never counts the start itself.
+  - **Singular.** n = 1: "Keep at least 1 customer on Mon 2027-02-15".
   - **Accounts.** With a segment whose kind is contract,
     the noun is "account", since a contract segment's customers are
-    its accounts: "At least 3 accounts in Accounting firms on Mon
+    its accounts: "Keep at least 3 accounts in Accounting firms on Mon
     2027-02-15".
 - **Keep cash above.** `keep_cash_above`, `amount`:
   "Keep cash above $100.00 throughout the game" (its default); with an
@@ -342,8 +350,9 @@ result screen and the home list's reasons.
     throughout the game".
   - **By an instant.** With an `on`, " by Mon 2027-02-15" takes the
     place of " on …": the losses counted up to that instant.
-- **Account renews.** `account_renews`, `segment`,
-  `account`: "Hartley Group in Accounting firms renews". It is judged
+- **[v0.4 changed]** **Account renews.** `account_renews`, `segment`,
+  `account`: "Keep Hartley Group (Accounting firms) at its renewal",
+  as the briefings say it. It is judged
   at the account's renewal, which the words do not date: the
   Customers tab's account list shows it.
 - **Names.** A segment or an account is named by its
@@ -354,7 +363,7 @@ result screen and the home list's reasons.
   The noun "account" follows the segment's `kind` from the same
   source. An account the source does not hold (on the page, one an
   offer adds later) is named by its id in `.data` ("Objective 4:
-  `hartley` in Accounting firms renews").
+  `hartley` (Accounting firms) at its renewal").
 - **Unknown kind.** A kind this version does not
   know, or a known kind whose parameters the words cannot use (an
   amount missing, a period without its end): "Objective: " followed by
