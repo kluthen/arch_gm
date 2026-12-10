@@ -1,10 +1,10 @@
 # v0.3 — Build plan
 
-Status: v6 (2026-12-10): approved under the owner's delegation after
+Status: v7 (2026-12-10): approved under the owner's delegation after
 the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
 kept in the state (spec D233, chunks 7, 15, 19); wave 1's and wave 2's
 preflight corrections (captures, atoms and revisions of chunks 1–6;
-spec D235) applied.
+spec D235) applied; chunk 5's W2-b atoms named.
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -450,8 +450,9 @@ Architecture capture: W2-b: an event kind's target kind (box, segment,
 none) and allowed `expect` values; background occurrences drawn at load
 (stream `background:<id>`); a conditional's evaluation at the minute's
 end on omniscient observables and its queue entry. Atoms:
-`specification_event_target_kind`; documentalist names the atoms of
-the background occurrences and the conditional's evaluation.
+`specification_event_target_kind`,
+`specification_background_occurrences`,
+`specification_conditional_event_state`.
 
 - Goal: events whose target and `expect` depend on their kind, and the
   two new timings.
@@ -467,6 +468,7 @@ the background occurrences and the conditional's evaluation.
   `internal/scenario/semantics.go`, `internal/sim/state.go`
   (`buildEvents`), `internal/sim/queue.go`,
   `internal/sim/conditions.go`, `internal/sim/encode.go`,
+  `internal/sim/decode.go`,
   `internal/validate/validate.go`, `internal/validate/warnings.go`;
   tests and invalid fixtures.
 - Spec sections: [8](master-spec.md#8-offers-marketing-pushes-event-timings),
@@ -476,7 +478,10 @@ the background occurrences and the conditional's evaluation.
   `rule_seeded_random_streams`, `rule_validator_events_fire_by_timing`,
   `rule_validator_customer_warnings`.
 - Revisions: STABLE architecture `api_registry_entry_interfaces` (the
-  `Fire` signature); expected business drift
+  `EventTiming` change, a timing yielding a list of ticks at load, and
+  the `Fire` signature) and `specification_state_encoding` (two
+  optional sections, `background_occurrences` and
+  `conditional_events`); expected business drift
   `rule_seeded_random_streams`, `rule_event_declares_felt_or_unnoticed`,
   `rule_event_timing_fixed_or_windowed`, `rule_validator_warnings`,
   `rule_tick_processing_order` (until v0.2's G11).
