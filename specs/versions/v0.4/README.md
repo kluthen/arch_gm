@@ -24,7 +24,10 @@ it, no service fee (D349); wave 2's two meaning changes signed off
 (W37, D353–D359; fixes in chunks 9, 12, 13, 14); chunk 12's stop
 settled (W39, D366–D369); wave 3's chunk owners' calls confirmed or
 corrected (W40, D371–D376; actions encoded by name in chunk 14, three
-fixes in chunk 13).
+fixes in chunk 13). Wave 4's preflight cleared G3 (ATD e46bb88); its
+corrections are in chunks 13–15, its capture's calls ratified, MS
+§12.3 items 4, 6, 11 worded as built, the contract kept at 0.2.0
+(W41, D377–D380).
 
 **The build plan's prerequisites are gates now:** the player
 character document ingested as atoms before any rewording is built

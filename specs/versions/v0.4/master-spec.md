@@ -917,15 +917,19 @@ Everything below comes from the server; the UI derives none of it.
      it (the player, remote hands or a contractor);
    - a boot the player did not start (power returning) shows only
      where the site's state is known.
-4. **A swap waiting for the player's arrival** shows on the player's
-   trip, as `then` (the action, its target, applying at arrival), and
-   on the part as `pending` with the same instant.
+4. **Work waiting for the player's arrival** (each action needing
+   hands asked of them from afar, a swap or an install) shows on the
+   player's trip, as `then` (each action, its target, applying at
+   arrival); a swap among it also shows on the part as `pending` with
+   the same instant.
 5. **The player stays on a site until they go to another.** No action
    returns them "elsewhere": being on a site costs nothing.
-6. **A hardware change the player can know** (a status, an array state,
-   power, an order delivered, a ticket's status) raises the frame's
-   `hardware_rev`, a counter; the UI reads the state again when it
-   moves. A change the player cannot know does not move it. The
+6. **A hardware change the player can know** (anything of the hardware
+   the view shows: the player's place and trip, a status, an array
+   state, power and `battery_ends`, a part swapped or installed,
+   spares, an order placed or delivered, a line subscribed, a ticket's
+   status) raises the frame's `hardware_rev`, a counter; the UI reads
+   the state again when it moves. A change the player cannot know does not move it. The
    counter is kept with the game's state. It also
    moves whenever a box `action` the view shows starts or ends (a
    rebuild, a reinstall, a boot), so the end of every boot the player
@@ -965,7 +969,8 @@ Everything below comes from the server; the UI derives none of it.
       labelled `owned`);
     - each internet line and support contract is a monthly cost row (a
       service fee), except a line on a `shared` site: the landlord's,
-      covered by the rent, it has no row (§13).
+      covered by the rent, it has no row (§13);
+    - the total monthly cost counts the service fees.
 12. **The result's money totals:** hardware purchases, travel,
     interventions (remote hands and contractors together), service
     fees; absent without a `hardware` block.

@@ -1439,3 +1439,29 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   label** ("Swap_part Disk d1 of App server"), not its id (chunk 9a),
   as its notices do. Fix in chunk 13. Call W40. Now in: MS §10; build
   plan chunk 13.
+- **D377 (2026-12-10): wave 4's preflight corrections written into
+  chunks 13–15;** G3 done (ATD e46bb88). `req_player_view`,
+  `rule_scenarios_listing` and `rule_player_view_costs_block` forced
+  STABLE at the preflight, `req_headless_tools` and the ARCH atoms at
+  the sync, under the owner's go for v0.4 (as D365), listed for G8. No
+  chunk's work or wave 4's order changes. Call W41. Now in: build plan
+  chunks 13–15, gates.
+- **D378 (2026-12-10): W4-a's own calls ratified:** a boot's
+  `started_tick` is the tick the box began restarting; `costs.service_fees`
+  is present only with a hardware block (a hardware-free game unchanged
+  byte for byte); the omniscient view shows whether a rebuild's URE draw
+  hit (MS §12: the omniscient view adds every draw). Call W41. Now in:
+  atom `specification_v04_view_documents`; build plan chunk 13 (R13.5).
+- **D379 (2026-12-10): MS §12.3 items 4, 6 and 11 worded as built and
+  designed:** `then` holds every action waiting for arrival, only a swap
+  marking `pending`; `hardware_rev` moves on anything of the hardware
+  the view shows (the projection, open-ended); the total monthly cost
+  counts the service fees (the design's reading). Call W41. Now in: MS
+  §12.3.
+- **D380 (2026-12-10): the contract stays 0.2.0** for `req_player_view`'s
+  narrowed Hidden clause. 0.2.x is the v0.4 set, unreleased; the
+  clause opens only on a site box, which exists only under 0.2.x, so
+  every guarantee a 0.1.x client relied on holds word for word, and
+  nothing released under 0.2.0 promised otherwise (as D365). Rejected:
+  PATCH 0.2.1 (marks no released boundary); a MINOR (nothing breaks).
+  Call W41, for G8. Now in: atom `contract_arch_gm` (unchanged).
