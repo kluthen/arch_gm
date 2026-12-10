@@ -662,3 +662,18 @@ errcheck 40 > 39 (14); fixed in 4137068, fa44ef2, 422242e, 37e57c4,
 session 88.0, Go coverage 87.3, duplication 1.14 %, staticcheck 6.
 Baseline not moved. M1: a tick 213.7–217.5 ns, six-week idle run
 0.775–0.789 s (a little faster than wave 3).
+
+**Calls** (spec-writer, c244f92, plan v13): D381 confirms 14's, 13a's,
+13b's, 15a's (the player reference's wording, W42 for the owner) and
+15b's calls into MS §12, §12.3, §14, §15.2; no CLI scenarios listing in
+v0.4; `decodeTickets` stays lenient (D302). Corrected: D382 (chunk 16b:
+the runway at zero customers counts cloud hosting, recurring expenses
+and service fees, never a site box's size price; the seven hardware
+fixtures' reports rewritten, every `scenarios/*/validation.json`
+unchanged; `module_validate` and `rule_validator_report_contents`
+forced at 16's sync), D383 (chunk 16: the CLI's actions text prints
+each option's figures and `open_ticket`'s supplier, expected-by, cost),
+D384 (chunk 17: `ui-hardware`'s office gains remote hands), D385 (16: a
+Go test that the skill's three YAML files validate; 23: the tuning
+files' cross-reference). New in-wave edge 16 → 24 (wave 6). Call W42
+(G8).
