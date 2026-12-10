@@ -10,7 +10,7 @@ lexicon, which every spec change keeps current.
 Phase: **v0.4 ("Sites and hardware") prepared on branch `v0.4-prep`:
 its [master spec](versions/v0.4/master-spec.md) is a draft for the
 owner's approval** (owner's rulings D260–D267; calls in the owner's
-stead D268–D288, in its [review register](versions/v0.4/review.md);
+stead D268–D289, in its [review register](versions/v0.4/review.md);
 owner's questions O24–O27). The build plan waits for the approval and
 for ux-writer's design set. **v0.3 built; its release gate passed on `v0.3-rg` on
 2026-12-10 under the owner's delegation** (spec D258,

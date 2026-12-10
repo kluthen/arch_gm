@@ -7,7 +7,7 @@ location, and repairs: go on site, swap a part, rebuild an array, open
 a repair ticket. A GM-owned hardware catalogue and the player's asset
 inventory. Prepared 2026-12-10 on branch `v0.4-prep` from the owner's
 rulings (spec D260–D267) and calls taken in the owner's stead
-(D268–D288).
+(D268–D289).
 
 Status: **master spec drafted, for the owner's approval.** The build
 plan waits for that approval and for ux-writer's design set (master

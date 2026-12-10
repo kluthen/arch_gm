@@ -195,7 +195,7 @@ Site kinds are a registry; v0.4 has two:
 | Kind | Network | Repaired by |
 |---|---|---|
 | `office` | the company's own switches and internet lines | the player (a swap) and the ISP (a repair ticket) |
-| `shared` | shared premises: the landlord's switch and line, listed in the site but not the player's | the landlord, on a repair ticket only; the player cannot swap, order or install network gear there |
+| `shared` | shared premises: every switch and line listed on the site is the landlord's, not in the player's asset inventory as owned | the landlord, on a repair ticket only; the player cannot swap, order or install network gear there. A UPS on shared premises is the player's own, for the player's boxes |
 
 ### 6.2 Traits
 
@@ -272,11 +272,11 @@ is engine work, a registry entry.
 | `kind` | `disk`, `psu`, `switch`, `isp_line`, `ups`, `support_contract` | |
 | `label` | what the player sees | ≤ 80 characters |
 | `price` | money: at order for a part; per month for `isp_line` and `support_contract` | ≥ 0 |
-| `lead_time` | order to delivery (a part), or to installation (a line) | 0–365 d |
+| `lead_time` | order to delivery (a part), or to installation (a line); absent for contracts | 0–365 d |
 | `life` | service life; absent for lines and contracts | 1 month–30 y |
-| `failure` | `{modern: bands, harsh: bands}`; each band `{from, afr}`: `from` an age (first `0`, increasing), `afr` percent per year; absent for contracts | 1–8 bands; afr 0–100 (exclusive of 100) |
+| `failure` | `{modern: bands, harsh: bands}`; each band `{from, afr}`: `from` an age (first `0`, increasing), `afr` percent per year; for an `isp_line`, each band `{from, per_year}` instead: outages a year needing a ticket, used directly as the hazard; absent for contracts | 1–8 bands; afr 0–100 (exclusive of 100); per_year 0–52 |
 | `sources` | the research note's references for its numbers | |
-| `assumption` | text: what was assumed, for any number without a source | required when a rate has no source |
+| `assumption` | text: what was assumed, for any number without a source | required when a number has no source |
 | `notes` | for the GM | |
 
 By kind: `disk`: `capacity_gb` (1–100,000), `medium` (`hdd`, `ssd`),
@@ -284,6 +284,8 @@ By kind: `disk`: `capacity_gb` (1–100,000), `medium` (`hdd`, `ssd`),
 (`consumer`, `pro`, `enterprise`, for the text), `repair` `{clock,
 hours}`, its curve read as outages per year needing a ticket; `ups`:
 `runtime` (1 min–24 h); `support_contract`: `response` `{clock, hours}`.
+An internet line's curve is in outages a year (`per_year`), not a
+percentage: a line "fails" each time it goes down until restored.
 
 Kinds and their fields are generated into the GM's reference from the
 registry; a model file is checked against them.
@@ -361,9 +363,9 @@ are game prices.
 | `psu-550w` | psu | 80.00 | 3 d | 7 y | 1% | 2% | assumption (no primary source) |
 | `switch-8p` | switch | 60.00 | 2 d | 8 y | 2% | 5% | datacenter switches about 5%; office rate an assumption |
 | `ups-1500va` | ups, 50 min | 450.00 | 5 d | 4 y | 2% to 3 y, 10% to 5 y, 30% after | 5% to 2 y, 20% to 4 y, 40% after | battery life 3–5 years, runtime from a datasheet; curve an assumption |
-| `isp-consumer` | line, best effort, 27 business hours | 35.00 /mo | 10 d | — | 1 a year | 2 a year | Arcep's guide; rates an assumption |
-| `isp-pro` | line, next business day | 70.00 /mo | 10 d | — | 1 | 2 | same |
-| `isp-enterprise` | line, 4 h, any time | 400.00 /mo | 30 d | — | 0.5 | 1 | same |
+| `isp-consumer` | line, best effort, 27 business hours | 35.00 /mo | 10 d | — | 1 outage a year (`per_year`) | 2 a year | Arcep's guide; rates an assumption |
+| `isp-pro` | line, next business day | 70.00 /mo | 10 d | — | 1 a year | 2 a year | same |
+| `isp-enterprise` | line, 4 h, any time | 400.00 /mo | 30 d | — | 0.5 a year | 1 a year | same |
 | `support-nbd` | contract, next business day | 25.00 /mo | — | — | — | — | Dell's support offers; price an assumption |
 
 ## 8. Parts and failures
@@ -395,13 +397,29 @@ tickets.
   draw.
 - One uniform `u` gives `E = −ln(1 − u)`; the engine walks the model's
   curve for the preset from the part's age at install, each band's
-  hazard `h = −ln(1 − afr/100)` per year, until the accumulated hazard
-  reaches `E`; that instant is the failure (none if past the game's
-  end). Arithmetic as the background timing's, under the engine's
-  determinism rules.
+  hazard `h = −ln(1 − afr/100)` per year (for a line, `h = per_year`),
+  until the accumulated hazard reaches `E`; that instant is the failure
+  (none if past the game's end). Arithmetic as the background timing's,
+  under the engine's determinism rules.
+- **Every repair starts a new generation with a new draw:** a swap, an
+  install, and every resolved ticket that fixes something (the ISP
+  restoring a line, the landlord their gear, the vendor replacing a
+  part). A replaced part is installed at that instant (age 0); a
+  restored line or landlord's device keeps its install date, its draw
+  starting from its current age. A disk the vendor replaces leaves the
+  array degraded until `rebuild_array`, like a swap.
 - Each tick compares the clock with the earliest pending hardware
   instant (failures, deliveries, arrivals, rebuild ends, ticket
-  resolutions): one comparison on a quiet tick.
+  resolutions, power returning, outages ending): one comparison on a
+  quiet tick.
+- **Order within a tick:** hardware instants are completions (v0.1's
+  class order: billing, completions, events, actions). Among them:
+  power returning and outages ending, then ticket resolutions, then
+  deliveries, then arrivals (and a travel-then-act repair applying on
+  arrival), then rebuild and reinstall ends, then failures; ties in the
+  order the scenario lists sites, boxes and parts. A power cut or a
+  scripted failure is an event (after completions); a player's action
+  comes last.
 - No hazard changes during play in v0.4, so no redraw.
 - **Scripted failures:** event kind `part_failure`, target a part,
   fails it at its timing, with `expect` felt or unnoticed; a part
@@ -421,19 +439,24 @@ tickets.
   (beyond tolerance): the box goes down.
 - A swapped-in disk leaves the array degraded until the player starts
   `rebuild_array`, remotely possible (the box reachable from the
-  player, or someone on site). Duration: capacity ÷ rebuild rate, of
-  the replacement's model (4,000 GB at 150 MB/s ≈ 7.4 h).
+  player, or the player on site; no hands needed). Duration: capacity ÷
+  rebuild rate, of the replacement's model (4,000 GB at 150 MB/s ≈
+  7.4 h).
 - At a rebuild's start, one draw on `rebuild:<box>:<n>`: an
   unrecoverable read error hits with `p = 1 − exp(−bits · 10^−k)`,
   `bits` the bits read (8 × 10⁹ per GB, over the disks the level
   reads), `k` the lowest URE class among them. A hit loses the array at
   the rebuild's end. A further member failing during the rebuild beyond
-  tolerance loses it at once (from the members' own draws). (4 TB at
-  class 14 read once: p ≈ 27%; a 4-disk RAID 5 of them: p ≈ 62%.)
+  tolerance loses it at once (from the members' own draws), but the
+  player hears of it, by `rebuild_failed`, only at the rebuild's
+  scheduled end (unless the site is attended or sensed); the rebuild
+  counts as in progress until then. (4 TB at class 14 read once:
+  p ≈ 27%; a 4-disk RAID 5 of them: p ≈ 62%.)
 - **A lost array is an outage only** (owner's ruling): no data-loss
   cost. It needs every failed member swapped, then `rebuild_array`
-  reinstalls: the box's `reinstall_time`, then its boot time, then up.
-  A `single` disk that fails is a lost array.
+  reinstalls: the box's `reinstall_time` (the box `down`, cause
+  `array_lost`), then its boot time (`restarting`), then up. A `single`
+  disk that fails is a lost array.
 
 ### 8.4 Power cuts and network outages
 
@@ -441,8 +464,10 @@ tickets.
 d), or `{from, to}` drawn uniformly per occurrence on
 `power:<event id>:<n>`. A background timing gives a rate of cuts.
 
-- Everything on a site runs through its UPS, if it has one: boxes,
-  switches, internet lines.
+- Everything on an office runs through its UPS, if it has one: boxes,
+  switches, internet lines. On shared premises, the player's UPS
+  covers the player's boxes only; the landlord's switch and line are
+  off for the whole cut and back when power returns.
 - No UPS, or a failed UPS: the whole site is off from the cut's start.
   A working UPS: on battery for its runtime; off at start + runtime if
   the cut lasts longer.
@@ -519,16 +544,20 @@ gains `site` and `part`).
 | Action | Target | Parameters | Available when | Effect |
 |---|---|---|---|---|
 | `go_on_site` | a site | — | not travelling, not on that site | travel cost booked; travelling; on site after the travel time |
-| `order_part` | a site | `model` (shop: `shown`, of a kind the site can hold), `count` 1–10 | the site's spares stay ≤ 20 per model | price × count booked; the parts join the site's spares after the lead time |
+| `order_part` | a site | `model` (shop: `shown`; a part kind, never a line or a contract), `count` 1–10 | the site's spares plus its orders in transit stay ≤ 20 per model | price × count booked; the parts join the site's spares after the lead time |
 | `swap_part` | a part the player owns | `model` (a spare at the site of the same kind; a disk at least as large), `by` | such a spare exists; no swap of this part in progress | the spare replaces the part: new generation, installed now, a new draw; a PSU swap boots a box that was down for want of one; a disk swap leaves the array degraded (or lost) until a rebuild |
 | `install_part` (proposed; owner's question) | a box (a PSU into a free bay) or a site (a switch, a UPS, a line) | `model`, `by` (none for a line) | a free place; a spare of the model (a line: shown in the shop) | adds the part; a line is a subscription: `service_fee` from the next 1st, installed by the ISP after its lead time |
-| `rebuild_array` | a site box | — | no rebuild in progress | starts a rebuild (8.3) if a replaced member awaits it, or a reinstall if the array is lost and every failed member replaced; otherwise nothing, with a notice saying why |
+| `rebuild_array` | a site box | — | no rebuild or reinstall of the player's in progress (it runs to its scheduled end, whatever happens to the array) | starts a rebuild (8.3) if a replaced member awaits it, or a reinstall if the array is lost and every failed member replaced; otherwise nothing, with a notice saying why |
 | `open_ticket` | a line, a part of the landlord's, or a part of a box under a support contract | — | no ticket open on it | the supplier fixes it on its clock: the ISP restores the line, the landlord their gear, the vendor replaces the part (part and labour included); a part found working: "no fault found" |
 
-- `restart` on a site box needs the box reachable from the player, or
-  someone on site; otherwise it is accepted and fails, with a notice
-  ("could not reach App server"). A box down for a failed part boots and
-  goes back down: a restart clears a crash, not its cause.
+- `restart` on a site box, from afar, needs the box reachable from the
+  player **and able to answer**: powered, with a working PSU, its array
+  not lost. Otherwise it is accepted and fails with the notice "could
+  not reach App server" (`action_failed`, `unreachable`), whichever the
+  reason, so a remote restart never tells a dead server from a dead
+  switch. The player on site restarts by hand: a box down for a failed
+  part boots and goes back down (a restart clears a crash, not its
+  cause). Remote hands do not restart boxes in v0.4.
 - `resize` is never offered for a site box.
 - One action per target per tick, as before; v0.1's refusal codes.
 
@@ -786,8 +815,9 @@ data.
 1. Every v0.1–v0.3 golden replay passes unchanged; format, `api` and
    saves stay at 1.
 2. Sites, parts, arrays, power cuts, outages, reachability, location,
-   doers, repair clocks and the six actions behave as sections 6–10
-   say, each covered by a golden case or a unit test.
+   doers, repair clocks and the actions (five, or six if the owner
+   keeps `install_part`) behave as sections 6–10 say, each covered by
+   a golden case or a unit test.
 3. The catalogue under `hardware/` holds the ten starting models; the
    check passes; the scenario's canonical JSON writes them resolved.
 4. The shop's marks, `unlock_models` and `catalogue_change` work, for

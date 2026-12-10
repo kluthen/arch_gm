@@ -140,7 +140,13 @@ then, or when installed or swapped in during play):
   clock with the earliest pending hardware instant only (one
   comparison).
 - Nothing in v0.4 changes a hazard during play (no heat), so nothing
-  redraws.
+  redraws. **Every repair starts a new generation with a new draw:** a
+  swap, an install, and every resolved ticket that fixes something
+  (a replaced part at age 0; a restored line or landlord device from
+  its current age). An internet line's curve is in outages a year
+  (`per_year`), used directly as the hazard.
+- Within a tick, hardware instants are completions; their order is in
+  the master spec (§8.2).
 
 **The preset** (owner's ruling D262): every model carries a curve for
 each preset, `modern` (Backblaze 2025, the default) and `harsh` (the
@@ -178,8 +184,10 @@ addition to the background draw; a part already failed is unaffected
 A background timing gives a rate of cuts (the research's about one a
 year, two hours on average).
 
-- Everything at a site runs through its UPS, if it has one: boxes,
-  switches, internet lines.
+- Everything at an office runs through its UPS, if it has one: boxes,
+  switches, internet lines. On shared premises the player's UPS covers
+  the player's boxes only; the landlord's gear is off for the whole
+  cut.
 - No UPS, or a failed UPS: everything at the site is off from the cut's
   start. A working UPS: on battery for its model's runtime; off at
   `start + runtime` if the cut lasts longer.
@@ -260,10 +268,14 @@ whose effect depends on hidden state reports its outcome in a notice.
 | `rebuild_array` | a box on a site | — | §5; on a healthy array, nothing (a notice says so); on a degraded array with no replaced member, nothing (a notice says a disk is needed) |
 | `open_ticket` | a part | — | for an internet line: the ISP restores it on the line model's repair clock; for the landlord's gear on shared premises: the landlord, on the site's landlord clock; for a part of a box with a support contract: the vendor replaces it on the contract's clock, part and labour included. A part found working: "no fault found", nothing changes |
 
-`restart` on a site box: needs the box reachable from the player, or
-someone on site (a hand on the power button); otherwise it fails with a
-notice ("could not reach"). A box down for a failed part boots and goes
-back down: a restart clears a crash, not its cause.
+`restart` on a site box, from afar: needs the box reachable and able to
+answer (powered, a working PSU, its array not lost); otherwise it fails
+with "could not reach", whatever the reason, so it never tells a dead
+server from a dead switch. The player on site restarts by hand: a box
+down for a failed part boots and goes back down. `rebuild_array` is
+available while no rebuild of the player's is in progress, which runs
+to its scheduled end; a loss during it is reported then.
+`order_part` never orders a line or a contract.
 
 v0.4 keeps an array's level fixed (the GM's choice at start): changing
 RAID level during play is deferred.

@@ -52,8 +52,8 @@ Every model:
 | `lead_time` | from order to delivery at the site (a part), or to installation (a line) |
 | `life` | expected service life: install date + life = expected retirement date |
 | `failure` | `{modern: [...], harsh: [...]}`: each a list of `{from, afr}` age bands, `from` a duration of age (the first `0`), `afr` an annual failure rate in percent; absent for a contract |
-| `sources` | the research references the numbers come from, or |
-| `assumption` | `true` and a line saying what was assumed: an unsourced number is a **tuning assumption**, marked as such (owner's ruling D265) |
+| `sources` | the research references the numbers come from |
+| `assumption` | text saying what was assumed, required for any unsourced number: a **tuning assumption**, marked as such (owner's ruling D265) |
 | `notes` | for the GM: when to use it |
 
 By kind:
@@ -63,9 +63,10 @@ By kind:
 | `disk` | `capacity_gb`, `medium` (`hdd`, `ssd`), `ure_class` (14 or 15: one unreadable bit per 10^k read), `rebuild_mb_s` |
 | `psu` | none beyond the common ones |
 | `switch` | none beyond the common ones |
-| `isp_line` | `repair` `{clock, hours}`; `class` (`consumer`, `pro`, `enterprise`), for the text; its `failure` curve is the rate of outages needing a ticket |
+| `isp_line` | `repair` `{clock, hours}`; `class` (`consumer`, `pro`, `enterprise`), for the text; its `failure` bands are `{from, per_year}`: outages a year needing a ticket, not a percentage |
+
 | `ups` | `runtime` (minutes the battery holds the site's load; one figure in v0.4) |
-| `support_contract` | `response` `{clock, hours}`; covers every part of the box it is attached to |
+| `support_contract` | `response` `{clock, hours}`; covers every part of the box it is attached to; no `lead_time`, `life` or `failure` |
 
 A failure curve's bands are whole: a part older than the last band's
 `from` keeps that band's rate.

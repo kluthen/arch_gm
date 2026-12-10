@@ -57,6 +57,7 @@ the code, expensive after the first build waves.
 | W19 | **Budget and scenarios:** a v0.4 reference within 5 µs a tick; three new scenarios (the office server, the power cut, the coworking space) | — | low | D286, MS §15, §17.3 |
 | W20 | **Personas unchanged,** one tension added (a disk failing by a draw); **v0.2's access model stands** | — | low | D287, MS §3, §18 |
 | W21 | **The UI's v0.4 additions,** designed by ux-writer before any build chunk | — | low | D288, MS §16 |
+| W22 | **The independent review's fixes** (REJECT on two gaps, two rule breaks, all fixed): an internet line's failures counted in outages a year; every repair, including a resolved ticket, draws anew; a rebuild counts as running to its scheduled end, so the listing never reveals a loss; **a remote restart of a box that cannot answer says "could not reach" whatever the reason**, keeping dead and unreachable alike; the order of hardware events within a tick; on shared premises the network is the landlord's and a UPS the player's | a restart telling a dead box from an unreachable one | low | D289, MS §6.1, §7.3, §8.2–§8.4, §10 |
 
 ## 3. Where the spec departs from `docs/`
 

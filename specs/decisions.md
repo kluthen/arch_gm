@@ -918,3 +918,11 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   repairs with their doer, delay and cost from the server, orders and
   tickets; ux-writer designs them before any chunk builds them. Call
   W21. Now in: MS v0.4 §16.
+- **D289 (2026-12-10): the independent review's fixes to the master
+  spec draft:** a line's curve in outages a year; every repair (swap,
+  install, resolved ticket) a new generation and draw; a rebuild "in
+  progress" until its scheduled end, a loss reported then; a remote
+  restart of a box that cannot answer fails as "could not reach",
+  whatever the reason; hardware instants' order within a tick; shared
+  premises' gear the landlord's, a UPS there the player's. Call W22.
+  Now in: MS v0.4 §6.1, §7.3, §8.2–§8.4, §10.
