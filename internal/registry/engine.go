@@ -604,6 +604,8 @@ type EffectGame interface {
 type Names interface {
 	// Segment is the segment's label.
 	Segment(id string) string
+	// SegmentKind is the segment's kind.
+	SegmentKind(id string) string
 	// Box is the box's label.
 	Box(id string) string
 	// Account is the label of an account of a contract segment, from the
