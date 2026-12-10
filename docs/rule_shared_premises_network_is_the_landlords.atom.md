@@ -18,7 +18,7 @@ human_name: On shared premises the network is the landlord's
 On shared premises the landlord's network is not the player's: when it fails, the player opens a ticket and waits.
 
 ## THE RULE / LOGIC
-On a shared site every switch and internet line listed on the site is the landlord's: not in the player's asset inventory as owned, and the player cannot swap, order or install network gear there. They are repaired by the landlord, on a repair ticket only, on the site's landlord_repair clock. A UPS on shared premises is the player's own, for the player's boxes.
+On a shared site every switch and internet line listed on the site is the landlord's: not in the player's asset inventory as owned, and the player cannot swap, order or install network gear there. They are repaired by the landlord, on a repair ticket only, the landlord being the site's supplier, on the landlord's repair clock. A UPS on shared premises is the player's own, for the player's boxes.
 
 ## TECHNICAL INTERFACE
 Site kind shared; open_ticket on a landlord's part.

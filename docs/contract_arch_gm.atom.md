@@ -1,7 +1,7 @@
 ---
 id: contract_arch_gm
 status: STABLE
-version: 0.1.3
+version: 0.1.4
 priority: 1
 human_name: arch_gm Contract
 tags: [governance, contract, v0.1]
@@ -40,7 +40,7 @@ Outside the surface (internal; changing them never touches this contract):
 
 ## TECHNICAL INTERFACE
 - **Governance role.** Read whenever a change would remove, alter or add an atom listed in the surface above, or change a format version or the API version. Never listed in any atom's parents or dependents; exactly one CONTRACT atom exists in the project.
-- **Versioning.** Before 1.0 the scheme follows semantic versioning's 0.x convention: an additive change (an atom newly added to the surface, a guarantee widened) takes a PATCH bump; a breaking change (a surface atom removed, or altered so that a guarantee above no longer holds) takes a MINOR bump and needs the owner's explicit confirmation. The MINOR number therefore names the product version whose breaking change set it: 0.1.x is the contract product v0.1 set, kept by every later product version that only adds to it. The bump lands in the same change as the atom it concerns.
+- **Versioning.** Before 1.0 the scheme follows semantic versioning's 0.x convention: an additive change (an atom newly added to the surface, a guarantee widened) takes a PATCH bump, and so does a closed set of values (an enum) opened into a string whose known values stay; a breaking change (a surface atom removed, or altered so that a guarantee above no longer holds) takes a MINOR bump and needs the owner's explicit confirmation. The MINOR number therefore names the product version whose breaking change set it: 0.1.x is the contract product v0.1 set, kept by every later product version that only adds to it. The bump lands in the same change as the atom it concerns.
 - **Status of the listed atoms.** A listed atom binds once it is STABLE. Promoting an atom already listed here to STABLE does not bump the version: it is already part of this enumeration.
 - **Formats this contract pins:** scenario format archgm/scenario version 1; save format archgm/save version 1; API documents "api": 1 and HTTP routes under /v1.
 

@@ -20,10 +20,10 @@ parents:
 Each event kind says what it acts on and what the game master may declare of it, so a scenario cannot be written half-meaningfully.
 
 ## THE RULE / LOGIC
-An event's target is required or refused by its kind: a crash targets a box, a marketing push a segment, an opportunity nothing, a part_failure a part, a power_cut and a network_outage a site. Its expect takes only the values its kind allows: felt or unnoticed for a crash, a part_failure, a power_cut and a network_outage; felt for a marketing push; offered for an opportunity. Events fire in the queue phase's event class, in file order; so does each occurrence of a background event.
+An event's target is required or refused by its kind: a crash targets a box, a marketing push a segment, an opportunity nothing, a part_failure a part, a power_cut and a network_outage a site, a catalogue_change nothing. Its expect takes only the values its kind allows: felt or unnoticed for a crash, a part_failure, a power_cut and a network_outage; felt for a marketing push; offered for an opportunity; unnoticed for a catalogue_change. Events fire in the queue phase's event class, in file order; so does each occurrence of a background event.
 
 ## TECHNICAL INTERFACE
 Scenario event fields target and expect.
 
 ## EXPECTATION
-An opportunity with a target, a marketing push without one, a push declared unnoticed, a crash declared offered, a part_failure targeting a box, or a power_cut targeting a part, is refused.
+An opportunity with a target, a marketing push without one, a push declared unnoticed, a crash declared offered, a part_failure targeting a box, a power_cut targeting a part, or a catalogue_change with a target or declared felt, is refused.

@@ -3,6 +3,7 @@ id: rule_event_declares_felt_or_unnoticed
 status: STABLE
 dependents:
   - [[module_validate]]
+  - [[rule_catalogue_change_event]]
   - [[rule_event_target_and_expect_by_kind]]
   - [[rule_network_outage_event]]
   - [[rule_part_failure_event]]

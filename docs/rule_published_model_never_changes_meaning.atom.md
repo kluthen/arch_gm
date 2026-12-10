@@ -7,18 +7,18 @@ parents:
 type: RULE
 version: 0.4
 priority: 2
-human_name: A published part model never changes meaning
+human_name: A part model keeps its identity
 dependents: []
 layer: BUSINESS
 ---
 
-# A published part model never changes meaning
+# A part model keeps its identity
 
 ## INTENT
-A scenario already written keeps the hardware it was tuned for.
+A scenario's hardware stays what it was written with, while a wrong number can still be put right.
 
 ## THE RULE / LOGIC
-A part model, once published, never changes meaning: a correction, or a new price for everyone, is a new model id. The catalogue check lists which scenarios use each model, since a change to a model a committed scenario uses changes that scenario's hash.
+A part model's id keeps its identity: what it is (its kind, and for a disk its capacity and class) never changes, and a different part is a new model id. Its numbers (price, lead time, life, failure rates) may be corrected in place. The catalogue check lists the scenarios that use each model, so that those a correction touches are validated again; their saves are re-recorded as needed.
 
 ## TECHNICAL INTERFACE
 archgm hardware check, listing the scenarios using each model.

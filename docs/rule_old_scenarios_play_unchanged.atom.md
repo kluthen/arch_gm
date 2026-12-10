@@ -25,4 +25,4 @@ A scenario that names only the simplest models (one segment, request_response, a
 archgm validate; the golden replays; first-server.
 
 ## EXPECTATION
-first-server validates with the same report as before, and its golden and whole-game saves replay unchanged.
+first-server validates with the same report as before; its golden and whole-game saves are expected to replay to their committed checkpoints, kept as a proof rather than owed, and re-recorded with a logged reason when a change needs it.

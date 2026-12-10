@@ -8,6 +8,7 @@ parents:
   - [[req_hardware_repairs]]
 dependents:
   - [[rule_open_ticket_action]]
+  - [[rule_supplier_kinds]]
 type: RULE
 version: 0.4
 priority: 2

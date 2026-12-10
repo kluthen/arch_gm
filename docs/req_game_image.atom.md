@@ -2,7 +2,7 @@
 id: req_game_image
 status: STABLE
 type: REQUIREMENT
-version: 0.1
+version: 0.4
 priority: 2
 human_name: The game image
 dependents:
@@ -20,7 +20,7 @@ parents:
 Each release can be run as the whole game, set up and ready inside one image, started with one command.
 
 ## THE RULE / LOGIC
-- The release delivers a Dockerfile that builds the whole game into an image: the archgm binary, the scenarios, the generated references and schemas, and a /data volume for saves.
+- The release delivers a Dockerfile that builds the whole game into an image: the archgm binary, the scenarios, the hardware catalogue (hardware/, beside the scenarios), the generated references and schemas, and a /data volume for saves.
 - The image is built locally and never published.
 - One command starts it, docker run --rm -p 127.0.0.1:8765:8765 -v archgm-data:/data arch_gm, serving the game for the client on the host or inside the container, and the browser UI at the address it prints, on the host's loopback.
 - Author mode is off by default; the agents and the playtest launcher stay outside.
