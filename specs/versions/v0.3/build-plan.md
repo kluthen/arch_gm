@@ -104,7 +104,7 @@ machine `armenelos`).
 | 2 | 4, 5, 6 | wave 1 | merged (2026-12-10) |
 | 3 | 7, 8, 9, 10, 11 | wave 2 | merged (2026-12-10) |
 | 4 | 12, 14, 15 | wave 3 | merged (2026-12-10) |
-| 5 | 16, 17, 18, 19, 20 | wave 4, G3, G4 | planned |
+| 5 | 16, 17, 18, 19, 20 | wave 4, G3, G4 | gate |
 | 6 | 21, 22, 23 | wave 5 (chunk 23: chunk 22 and wave 4's validator) | planned |
 
 There is no chunk 13: the offers' effects are chunk 12's second half
@@ -1143,7 +1143,8 @@ Architecture capture: none beyond W5-a.
 
 ### Chunk 20 — Briefing, objectives, result and the rule form
 
-Status: planned
+Status: merged (w5, 8640ac5)
+Record: 20a ba3da24 (the briefing's customers part, objectives worded with their instant or period, glossary per ux D141, fixture `testdata/scenarios/ui/ui-renewal`), 20b 072bb4c (the result's per-segment columns and accounts, the rule form's signals and segment MRR); d7754f6 home.spec's scenario list.
 Wave: 5
 Depends on: chunk 16 (in-wave, W5-a)
 Architecture capture: none beyond W5-a.

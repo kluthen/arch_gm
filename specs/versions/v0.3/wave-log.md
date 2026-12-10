@@ -604,3 +604,12 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   (`money.Amount.RoundsToZero`). Goldens byte-identical; go 1089,
   web 489, customers e2e pass. For the sync: `api_session` says `New`
   journals `game_started` — also tick 0's start-time notices.
+- **Chunk 20** merged (8640ac5; 20a ba3da24, 20b 072bb4c; d7754f6 the
+  home spec's scenario list after chunks 19 and 20): a two-segment
+  briefing with objectives worded by their period; the `during`
+  objective's status on the rail and the result; the result with a lost
+  account matching `archgm game result --json`; a rule on tickets and on
+  a segment's MRR. The UI applies no default mode (an objective without
+  one reads as an unknown kind). Noted for ux-writer: the rule form's
+  customers now line reads "Now: 10" where the design says "Now: 10
+  customers" (v0.2's text, outside the chunk).
