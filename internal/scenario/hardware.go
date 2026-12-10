@@ -298,36 +298,12 @@ func (d *decoder) site(n *Node) Site {
 	if x := f["utc_offset"]; x != nil {
 		s.UTCOffset = d.value(x, pUTCOffset).UTCOffset
 	}
-	s.BusinessHours = DefaultBusinessHours
-	if x := f["business_hours"]; x != nil {
-		if g := d.mapping(x); g != nil {
-			b := d.block(hoursSpec, x, x.Path(), g)
-			s.BusinessHours.From = d.clockTime(g["from"], b["from"])
-			s.BusinessHours.To = d.clockTime(g["to"], b["to"])
-		}
-	}
-	if x := f["travel"]; x != nil {
-		if g := d.mapping(x); g != nil {
-			b := d.block(travelSpec, x, x.Path(), g)
-			s.Travel = Travel{Time: b["time"].Duration, Cost: b["cost"].Money}
-		}
-	}
+	s.BusinessHours = d.businessHours(f["business_hours"])
+	s.Travel = d.travel(f["travel"])
 	s.RemoteHands = d.cost(f["remote_hands"])
 	s.Contractor = d.cost(f["contractor"])
 	if !owns {
-		l := defaultLandlord(s.Label)
-		if x := f["landlord"]; x != nil {
-			if g := d.mapping(x); g != nil {
-				b := d.block(landlordSpec, x, x.Path(), g)
-				if v, ok := b["label"]; ok {
-					l.Label = v.Text
-				}
-				if v, ok := b["repair"]; ok {
-					l.Repair = hardware.Clock{Clock: v.Record["clock"].Text, Hours: v.Record["hours"].Int}
-				}
-			}
-		}
-		s.Landlord = &l
+		s.Landlord = d.landlord(f["landlord"], s.Label)
 	} else if x := f["landlord"]; x != nil && s.Kind != "" {
 		d.addAt(x, CodeBadValue, fmt.Sprintf("a landlord goes with a site whose network is the landlord's, and a %s site's is its own", s.Kind))
 	}
@@ -343,6 +319,52 @@ func (d *decoder) site(n *Node) Site {
 		slices.SortFunc(s.Spares, func(a, b Spare) int { return strings.Compare(a.Model, b.Model) })
 	}
 	return s
+}
+
+// businessHours reads a site's business hours, the default when absent.
+func (d *decoder) businessHours(x *Node) Hours {
+	h := DefaultBusinessHours
+	if x == nil {
+		return h
+	}
+	if g := d.mapping(x); g != nil {
+		b := d.block(hoursSpec, x, x.Path(), g)
+		h.From = d.clockTime(g["from"], b["from"])
+		h.To = d.clockTime(g["to"], b["to"])
+	}
+	return h
+}
+
+// travel reads a site's travel block, the zero Travel when absent.
+func (d *decoder) travel(x *Node) Travel {
+	if x == nil {
+		return Travel{}
+	}
+	g := d.mapping(x)
+	if g == nil {
+		return Travel{}
+	}
+	b := d.block(travelSpec, x, x.Path(), g)
+	return Travel{Time: b["time"].Duration, Cost: b["cost"].Money}
+}
+
+// landlord reads the landlord of a site whose network is the landlord's:
+// the default for the site's label, with the fields x gives.
+func (d *decoder) landlord(x *Node, label string) *Landlord {
+	l := defaultLandlord(label)
+	if x == nil {
+		return &l
+	}
+	if g := d.mapping(x); g != nil {
+		b := d.block(landlordSpec, x, x.Path(), g)
+		if v, ok := b["label"]; ok {
+			l.Label = v.Text
+		}
+		if v, ok := b["repair"]; ok {
+			l.Repair = hardware.Clock{Clock: v.Record["clock"].Text, Hours: v.Record["hours"].Int}
+		}
+	}
+	return &l
 }
 
 // clockTime reads a local HH:MM, in minutes after midnight.

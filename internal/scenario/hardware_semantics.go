@@ -107,33 +107,38 @@ func (c *semantics) hardware(cat *hardware.Catalogue) {
 		if b.Site != "" {
 			resolve(c, join(path, "site"), "site", b.Site, sites)
 		}
-		if b.Hardware == nil {
-			continue
+		if b.Hardware != nil {
+			c.boxHardware(join(path, "hardware"), b, listed, resolved, part)
 		}
-		hw := join(path, "hardware")
-		a := b.Hardware.Array
-		if lv, err := c.reg.ArrayLevels.Lookup(a.Level); err == nil && lv.Impl != nil {
-			if n := lv.Impl.Disks(); len(a.Disks) < n.Min || len(a.Disks) > n.Max {
-				c.add(join(hw, "array.disks"), CodeArrayDisks,
-					fmt.Sprintf("a %s array holds %s disks, not %d", a.Level, countText(n), len(a.Disks)))
-			}
-		}
-		for j, p := range a.Disks {
-			part(fmt.Sprintf("%s.array.disks[%d]", hw, j), "a box's array", p, registry.PlaceArray)
-		}
-		for j, p := range b.Hardware.PSUs {
-			part(fmt.Sprintf("%s.psus[%d]", hw, j), "a box's power supplies", p, registry.PlaceBox)
-		}
-		if s := b.Hardware.Support; s != "" {
-			if resolve(c, join(hw, "support"), "model in hardware.models", s, listed) {
-				c.placed(join(hw, "support"), "a box's support", s, resolved, registry.PlaceNone)
-			}
-		}
-		c.siteBoxSizes(b)
 	}
 	if h != nil && c.fs == nil {
 		c.reachability()
 	}
+}
+
+// boxHardware checks a site box's hardware: its array's disk count, its
+// disks, power supplies and support, and its sizes in availability.
+func (c *semantics) boxHardware(hw string, b Box, listed map[string]bool, resolved map[string]hardware.Model,
+	part func(path, place string, p Part, want registry.PartPlace)) {
+	a := b.Hardware.Array
+	if lv, err := c.reg.ArrayLevels.Lookup(a.Level); err == nil && lv.Impl != nil {
+		if n := lv.Impl.Disks(); len(a.Disks) < n.Min || len(a.Disks) > n.Max {
+			c.add(join(hw, "array.disks"), CodeArrayDisks,
+				fmt.Sprintf("a %s array holds %s disks, not %d", a.Level, countText(n), len(a.Disks)))
+		}
+	}
+	for j, p := range a.Disks {
+		part(fmt.Sprintf("%s.array.disks[%d]", hw, j), "a box's array", p, registry.PlaceArray)
+	}
+	for j, p := range b.Hardware.PSUs {
+		part(fmt.Sprintf("%s.psus[%d]", hw, j), "a box's power supplies", p, registry.PlaceBox)
+	}
+	if s := b.Hardware.Support; s != "" {
+		if resolve(c, join(hw, "support"), "model in hardware.models", s, listed) {
+			c.placed(join(hw, "support"), "a box's support", s, resolved, registry.PlaceNone)
+		}
+	}
+	c.siteBoxSizes(b)
 }
 
 // models resolves and checks every entry of hardware.models (MS v0.4
@@ -161,21 +166,10 @@ func (c *semantics) models(cat *hardware.Catalogue) map[string]hardware.Model {
 		idPath := join(path, "id")
 		if _, use := raw.Fields["use"]; use {
 			idPath = join(path, "use")
-			var cm hardware.Model
-			ok := false
-			if cat != nil {
-				cm, ok = cat.Lookup(h.Models[i].ID)
-			}
-			if !ok {
-				c.notInCatalogue(idPath, h.Models[i].ID, cat)
+			var ok bool
+			if base, ok = c.useBase(path, idPath, h.Models[i].ID, n, fields, cat); !ok {
 				continue
 			}
-			if base, err = c.modelRaw(cm); err != nil {
-				c.add(path, CodeInvalidModel, err.Error())
-				continue
-			}
-			base.Line = n.Line
-			maps.Copy(base.Fields, fields)
 		}
 		ids, paths = append(ids, h.Models[i].ID), append(paths, idPath)
 		m, faults := hardware.Check(c.reg.PartKinds, base)
@@ -208,6 +202,29 @@ func (c *semantics) models(cat *hardware.Catalogue) map[string]hardware.Model {
 		seen[id] = paths[i]
 	}
 	return out
+}
+
+// useBase is the model an entry with use names: the catalogue's model as a
+// block of fields, each field the entry gives replacing the catalogue's;
+// false after a finding.
+func (c *semantics) useBase(path, idPath, id string, n *Node, fields map[string]registry.Raw, cat *hardware.Catalogue) (registry.Raw, bool) {
+	var cm hardware.Model
+	ok := false
+	if cat != nil {
+		cm, ok = cat.Lookup(id)
+	}
+	if !ok {
+		c.notInCatalogue(idPath, id, cat)
+		return registry.Raw{}, false
+	}
+	base, err := c.modelRaw(cm)
+	if err != nil {
+		c.add(path, CodeInvalidModel, err.Error())
+		return registry.Raw{}, false
+	}
+	base.Line = n.Line
+	maps.Copy(base.Fields, fields)
+	return base, true
 }
 
 // notInCatalogue refuses a use naming no model of the catalogue.
@@ -305,6 +322,13 @@ func (c *semantics) siteParts(k int, st Site, listed map[string]bool, resolved m
 			c.add(join(path, "parts"), CodeLimitExceeded, fmt.Sprintf("%d parts of kind %s on the site %q; a site has at most %d", count[kind], kind, st.ID, max))
 		}
 	}
+	c.spares(path, st, listed, resolved)
+}
+
+// spares checks a site's spares: of models listed, of kinds the player
+// keeps as spares, and no network gear on a site whose network is the
+// landlord's.
+func (c *semantics) spares(path string, st Site, listed map[string]bool, resolved map[string]hardware.Model) {
 	owns := true
 	if e, err := c.reg.SiteKinds.Lookup(st.Kind); err == nil && e.Impl != nil {
 		owns = e.Impl.OwnsNetwork()

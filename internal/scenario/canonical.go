@@ -131,24 +131,7 @@ func (e *encoder) scenario(s *Scenario) {
 	o.key("gm_notes").str(s.GMNotes)
 
 	c := o.key("catalogue").open()
-	c.key("sizes").list(len(s.Catalogue.Sizes), func(i int) {
-		z := s.Catalogue.Sizes[i]
-		x := e.open()
-		x.key("id").str(z.ID)
-		x.key("for").str(z.For)
-		x.key("vcpu").int(z.VCPU)
-		x.key("ram_mb").int(z.RAMMB)
-		x.key("disk_gb").int(z.DiskGB)
-		x.key("price_per_month").str(canonicalMoney(z.PricePerMonth))
-		// The shop's mark and reason, written only when given (MS v0.4 §5).
-		if z.Shop != "" {
-			x.key("shop").str(z.Shop)
-		}
-		if z.Reason != "" {
-			x.key("reason").str(z.Reason)
-		}
-		x.close()
-	})
+	c.key("sizes").list(len(s.Catalogue.Sizes), func(i int) { e.size(s.Catalogue.Sizes[i]) })
 	c.close()
 
 	// Written only when the file has it, so that a scenario without one
@@ -158,23 +141,7 @@ func (e *encoder) scenario(s *Scenario) {
 	}
 
 	a := o.key("architecture").open()
-	a.key("boxes").list(len(s.Architecture.Boxes), func(i int) {
-		b := s.Architecture.Boxes[i]
-		x := e.open()
-		x.key("id").str(b.ID)
-		x.key("kind").str(b.Kind)
-		x.key("label").str(b.Label)
-		x.key("size").str(b.Size)
-		// A box's site and hardware, written only when given (MS v0.4 §5).
-		if b.Site != "" {
-			x.key("site").str(b.Site)
-		}
-		if b.Hardware != nil {
-			x.key("hardware").boxHardware(s, b.Hardware)
-		}
-		x.key("params").params(spec(e, e.reg.Components, b.Kind), b.Params)
-		x.close()
-	})
+	a.key("boxes").list(len(s.Architecture.Boxes), func(i int) { e.box(s, s.Architecture.Boxes[i]) })
 	a.key("lines").list(len(s.Architecture.Lines), func(i int) {
 		l := s.Architecture.Lines[i]
 		x := e.open()
@@ -290,6 +257,43 @@ func (e *encoder) scenario(s *Scenario) {
 		x.close()
 	})
 	o.close()
+}
+
+// size writes a size of the catalogue.
+func (e *encoder) size(z Size) {
+	x := e.open()
+	x.key("id").str(z.ID)
+	x.key("for").str(z.For)
+	x.key("vcpu").int(z.VCPU)
+	x.key("ram_mb").int(z.RAMMB)
+	x.key("disk_gb").int(z.DiskGB)
+	x.key("price_per_month").str(canonicalMoney(z.PricePerMonth))
+	// The shop's mark and reason, written only when given (MS v0.4 §5).
+	if z.Shop != "" {
+		x.key("shop").str(z.Shop)
+	}
+	if z.Reason != "" {
+		x.key("reason").str(z.Reason)
+	}
+	x.close()
+}
+
+// box writes a box of the architecture.
+func (e *encoder) box(s *Scenario, b Box) {
+	x := e.open()
+	x.key("id").str(b.ID)
+	x.key("kind").str(b.Kind)
+	x.key("label").str(b.Label)
+	x.key("size").str(b.Size)
+	// A box's site and hardware, written only when given (MS v0.4 §5).
+	if b.Site != "" {
+		x.key("site").str(b.Site)
+	}
+	if b.Hardware != nil {
+		x.key("hardware").boxHardware(s, b.Hardware)
+	}
+	x.key("params").params(spec(e, e.reg.Components, b.Kind), b.Params)
+	x.close()
 }
 
 // canonicalRelative is an instant, or an offset written "+30d".
