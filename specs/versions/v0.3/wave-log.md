@@ -727,3 +727,14 @@ after 22 and wave 4's validator); κ = 2. No captures.
   v0.3's fields; to be shown to be only those). Teaching notes:
   `two-time-zones` crash seen first as `app.cpu` no data, not tickets;
   `launch-week`'s flash crowd unfelt by a player who resizes at once.
+- **`first-server` whole-game diagnosis** (coding-executor, no commit):
+  the only differences are added fields; every value the committed
+  files held is unchanged (same end, same notices, 1028 and 1042 stream
+  lines). Added: the result's `segments[].kind`, `won_acquisition`,
+  `won_push`, `won_offer`, `omniscient.reputation`,
+  `omniscient.segments[].remembered`; each frame's `<segment>.mrr`,
+  `<segment>.tickets`, `social` and four omniscient observables;
+  `hello`'s observables 42 → 49, appended. Failing since chunk 15 (wave
+  4, 72ab6dc): the wave gates do not run the whole-game set (by hand
+  only), so it went unseen. The release gate re-records it; its check
+  `gainsOnlyTheAddedFields` against v0.1's hashes then decides.
