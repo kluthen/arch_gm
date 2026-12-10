@@ -29,7 +29,6 @@ reworks a screen.
 - **Q48** A site on battery: no instant when the battery runs out (a
   real UPS reports its remaining runtime). See screens/site/handoff.md,
   Power.
-
 - **Q50** A reinstall after a lost array, and a swap waiting for the
   player's arrival: where the player view shows each in progress, and
   its end. See screens/box-details/handoff.md, Hardware.

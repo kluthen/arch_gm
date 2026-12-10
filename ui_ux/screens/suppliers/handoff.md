@@ -216,7 +216,8 @@ expected Wed 2027-02-10 17:00.
     close compared with its clock.
   - **Known incident.** On a `known_incident` ticket only: "Known
     incident: a network outage at The office; this repair ticket
-    closes when the outage ends." (the part's site by its label) It carries no instant of its own (the view
+    closes when the outage ends.", the part's site named by its label.
+    It carries no instant of its own (the view
     gives none); it follows Expected by.
   - **Closed.** On a ticket with a `closed` instant: "Wed 2027-02-10
     14:31 UTC · Closed: fixed", "· Closed: no fault found", or "·
