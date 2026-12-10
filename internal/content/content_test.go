@@ -79,7 +79,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "accept_offer decline_offer resize restart"},
-		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push opportunity part_failure power_cut"},
+		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push network_outage opportunity part_failure power_cut"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
 		{"part kinds", s.PartKinds.Names(), "disk isp_line psu support_contract switch ups"},
@@ -469,6 +469,8 @@ type fakeGame struct {
 	// cuts are the power cuts CutPower was given; cutEffect what it says.
 	cuts      []fakeCut
 	cutEffect bool
+	// outages are the outages StartOutage was given, as cuts.
+	outages []fakeCut
 }
 
 type fakeCut struct {
@@ -511,6 +513,10 @@ func (g *fakeGame) RestorePart(int)                                         { pa
 func (g *fakeGame) InstallPart(string, registry.PartPlace, int, string) int { panic("not used") }
 func (g *fakeGame) CutPower(site int, d registry.DurationRange) bool {
 	g.cuts = append(g.cuts, fakeCut{site, d})
+	return g.cutEffect
+}
+func (g *fakeGame) StartOutage(site int, d registry.DurationRange) bool {
+	g.outages = append(g.outages, fakeCut{site, d})
 	return g.cutEffect
 }
 
@@ -714,6 +720,44 @@ func TestPowerCut(t *testing.T) {
 	}
 	if _, errs := e.Params.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{}}); errs == nil {
 		t.Errorf("no duration: no error")
+	}
+}
+
+// A network_outage targets a site, declares felt or unnoticed, and starts
+// its site's outage for its duration, fixed or drawn, through the game,
+// which says whether it had an effect.
+//
+// @test-link [[rule_network_outage_event]]
+// @test-link [[rule_event_target_and_expect_by_kind]]
+// @test-link [[api_hardware_game_surface]]
+func TestNetworkOutage(t *testing.T) {
+	e, err := set(t).EventKinds.Lookup("network_outage")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Impl.Target() != registry.TargetSite || !slices.Equal(e.Impl.Expects(), []string{"felt", "unnoticed"}) {
+		t.Fatalf("target %v, expects %v", e.Impl.Target(), e.Impl.Expects())
+	}
+	b, errs := e.Params.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{
+		"duration": {Kind: registry.RawString, Text: "45m"},
+	}})
+	if errs != nil {
+		t.Fatal(errs)
+	}
+	d := registry.DurationRange{From: 45 * time.Minute, To: 45 * time.Minute}
+	g := &fakeGame{cutEffect: true}
+	if !e.Impl.Fire(g, 1, b) || !slices.Equal(g.outages, []fakeCut{{1, d}}) || g.cuts != nil {
+		t.Errorf("Fire: outages %+v, cuts %+v; want site 1 for %+v, with effect, no cut", g.outages, g.cuts, d)
+	}
+	g.cutEffect = false
+	if e.Impl.Fire(g, 0, b) {
+		t.Errorf("an outage the game says has no effect: fired with effect")
+	}
+	for _, bad := range []string{"30s", "8d"} {
+		if _, errs := e.Params.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{
+			"duration": {Kind: registry.RawString, Text: bad}}}); errs == nil {
+			t.Errorf("duration %s: no error", bad)
+		}
 	}
 }
 

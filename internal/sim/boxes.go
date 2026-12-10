@@ -70,6 +70,12 @@ func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
 	return e.g.cutPower(site, e.g.drawDuration(e.origin, d))
 }
 
+// StartOutage starts a network outage at the site, a drawn duration drawn
+// on the stream of the event being fired and its occurrence.
+func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
+	return e.g.startOutage(site, e.g.drawDuration(e.origin, d))
+}
+
 // change puts box in c.To from tick from: its backlog dropped, its
 // generation bumped so that every completion scheduled before is ignored,
 // a completion queued c.For later when c.For is above 0, and for a resize,

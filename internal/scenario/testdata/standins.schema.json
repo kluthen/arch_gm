@@ -3382,7 +3382,7 @@
             ]
           },
           "target": {
-            "description": "What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut; absent for a kind without target.",
+            "description": "What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage; absent for a kind without target.",
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]{0,39}$"
           },

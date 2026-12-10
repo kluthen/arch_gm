@@ -465,6 +465,19 @@ The site's power goes out for the duration. On an office everything runs on its 
 |---|---|---|---|---|---|---|
 | `duration` | duration_range | s | 1m to 7d |  | yes | How long the power is out: a duration, or {from, to}, drawn uniformly in whole seconds at each occurrence, both ends included; from may not be after to. |
 
+### network_outage
+
+The site is offline for the duration: its line may work, but the network beyond it is down (the landlord's router rebooting, the provider's incident). Its boxes keep running and reach one another through the site's switch; nothing outside reaches them: the segments' requests through them fail, and a player elsewhere sees no data. An outage during an outage has an effect only when it ends later.
+
+- **Teaches:** A running server nobody can reach serves nobody: from outside, an unreachable box looks exactly like a dead one.
+- **When to use:** To cut a site off without touching its gear: expect felt when a segment's requests go through it during its business hours, unnoticed at night. Use a background timing for a rate of outages, and {from, to} for outages of varying length.
+- **Typical values:** A 10-minute router reboot; a 1- to 3-hour provider incident; a few outages a year in the background, {from: 5m, to: 3h}.
+- **A player sees:** Nothing announces it: the site's boxes show no data from elsewhere, and their requests fail, until the outage ends.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `duration` | duration_range | s | 1m to 7d |  | yes | How long the site is offline: a duration, or {from, to}, drawn uniformly in whole seconds at each occurrence, both ends included; from may not be after to. |
+
 ## Event timings
 
 ### at

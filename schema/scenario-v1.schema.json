@@ -3890,13 +3890,14 @@
               "catalogue_change",
               "crash",
               "marketing_push",
+              "network_outage",
               "opportunity",
               "part_failure",
               "power_cut"
             ]
           },
           "target": {
-            "description": "What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut; absent for a kind without target.",
+            "description": "What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage; absent for a kind without target.",
             "type": "string",
             "pattern": "^[a-z][a-z0-9-]{0,39}$"
           },
@@ -4263,6 +4264,73 @@
                   },
                   "required": [
                     "prospects",
+                    "duration"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "network_outage"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "description": "How long the site is offline: a duration, or {from, to}, drawn uniformly in whole seconds at each occurrence, both ends included; from may not be after to.",
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                          "minLength": 2,
+                          "x-range": {
+                            "minimum": "1m",
+                            "maximum": "7d"
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                              "minLength": 2,
+                              "x-range": {
+                                "minimum": "1m",
+                                "maximum": "7d"
+                              }
+                            },
+                            "to": {
+                              "type": "string",
+                              "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                              "minLength": 2,
+                              "x-range": {
+                                "minimum": "1m",
+                                "maximum": "7d"
+                              }
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
                     "duration"
                   ],
                   "additionalProperties": false

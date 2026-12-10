@@ -4038,11 +4038,12 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
       | "catalogue_change"
       | "crash"
       | "marketing_push"
+      | "network_outage"
       | "opportunity"
       | "part_failure"
       | "power_cut";
     /**
-     * What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut; absent for a kind without target.
+     * What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage; absent for a kind without target.
      */
     target?: string;
     /**
@@ -6350,11 +6351,12 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
       | "catalogue_change"
       | "crash"
       | "marketing_push"
+      | "network_outage"
       | "opportunity"
       | "part_failure"
       | "power_cut";
     /**
-     * What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut; absent for a kind without target.
+     * What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage; absent for a kind without target.
      */
     target?: string;
     /**

@@ -461,6 +461,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err := g.buildSegments(); err != nil {
 		return nil, err
 	}
+	g.buildReach()
 	g.buildReputation()
 	g.planContract()
 	g.buildMeterOrder()
