@@ -1,5 +1,10 @@
 # arch_gm: UI/UX
 
+> **Changes since v0.3**
+> - *New:* v0.4's design at the root, prepared under delegation, and its specimens ([The Root](#the-root): v0.4 in progress; v0.4's specimens)
+> - *Changed:* the root's version (the introduction)
+> - *Removed:* nothing
+
 The interface design for arch_gm's browser UI, which v0.2 adds to the
 game: a dark operations console (direction A, "Control Room") where the
 player runs a service on a map of boxes and lines, with gauges, a speed
@@ -21,10 +26,10 @@ section 14), is frozen at its release gate in
 made in the owner's stead and of the specimens is still to come; a
 change it asks for becomes a correction.
 
-The root states the whole interface through v0.3, and is where v0.4's
-design starts
+**[v0.4 changed]** The root works toward v0.4, "Sites and hardware"
 ([specs/versions/v0.4/master-spec.md](../specs/versions/v0.4/master-spec.md),
-a draft).
+a draft for the owner's approval; section 16 for the UI), marked
+against v0.3.
 
 ## The Root
 
@@ -46,6 +51,16 @@ What the root holds, and how its changes are found.
   the root until the owner's review of them (gate G7 of
   [v0.3's build plan](../specs/versions/v0.3/build-plan.md)); a change it asks for
   becomes a correction to the design and the build.
+- **[v0.4 new]** **v0.4 in progress.** Sites as frames on the map
+  with their network gear, the player's location, the Site tab (the
+  asset inventory, power, spares, orders, repair tickets, the shop), a
+  site box's hardware in the Box tab, the Repair hardware flow, and the
+  new notices, ledger kinds, observables and terms. Every call taken
+  in the owner's stead is logged as a delegated call for the owner's
+  review.
+- **[v0.4 new]** **v0.4's specimens.** Drawn beside v0.3's in
+  [specimens/](specimens/index.html), their pages suffixed `-v04`; the
+  index lists v0.4's first. Review material, not design source.
 
 | Frozen version | What |
 |---|---|

@@ -16,8 +16,11 @@ Read this first. Then [open-questions.md](open-questions.md).
   not a tab stop) are the design's. Its working record (Q26 to Q45, the
   status record and Tier 3 progress) is in
   [archive/v0.3/](archive/v0.3/README.md).
-- **The root still carries v0.3's marks** against v0.2. Clear them in
-  one pass when design work on v0.4 starts, before its first edit.
+- **v0.4, "Sites and hardware": design in progress** (branch
+  `v0.4-prep`, from the master spec draft, section 16). v0.3's marks
+  cleared at the root; v0.4's marked against `versions/v0.3/`.
+  Delegated calls D144 to D163; spec questions Q47 to Q51 for
+  spec-writer.
 - **Waiting on the owner, under the delegation:**
   - **G11**, v0.2's end review: D83 to D108
     ([specs/versions/v0.2/review.md](../specs/versions/v0.2/review.md),
@@ -39,6 +42,20 @@ Read this first. Then [open-questions.md](open-questions.md).
   the build's corrections, the freeze. Record in
   [archive/v0.3/todo.md](archive/v0.3/todo.md).
 
+## v0.4 Units
+
+| Unit | Documents | State |
+|---|---|---|
+| Strategy | strategy.md | written |
+| Design system | ui_common.css, motion.md | in progress |
+| Game screen: map, tabs, notices | screens/game | in progress |
+| Site tab (new) | screens/site | in progress |
+| Box tab: hardware | screens/box-details | in progress |
+| Repair hardware flow (new); act on a box | flows/repair-hardware, flows/act-on-a-box | in progress |
+| Business screens | costs, customers-and-cash, result, briefing, alert-rules, glossary | in progress |
+| Specimens | specimens/*-v04.html | to do |
+| ux-critic validation | all of the above | to do |
+
 ## Next Unit of Work
 
 1. When G11 closes: apply any call the owner changes (at the root, and
@@ -51,6 +68,7 @@ Read this first. Then [open-questions.md](open-questions.md).
    the design and the build; then move `specimens/` into
    `versions/v0.3/specimens/`, as v0.2's were, recorded in
    `versions/v0.3/README.md`.
-4. When v0.4's design starts: clear v0.3's change marks at the root,
-   then mark v0.4's.
+4. v0.4: finish the units above, then ux-critic, then the owner's
+   review of the specimens and the delegated calls. When spec-writer
+   answers Q47 to Q51, turn the "(proposed)" fields into facts.
 5. Before v0.6 / v0.7: the strategy's Growth Ahead section.
