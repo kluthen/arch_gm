@@ -34,7 +34,12 @@ Read this first. Then [open-questions.md](open-questions.md).
   (spec D246; D135); spec D249's shapes confirmed, two wordings made
   explicit (D136). Wave 5 preflight: a signal not yet known (D137),
   re-reads coalesced (D138), the frame's `segments` counts only and
-  spec D252's objective sentence (D139; Q45 closed).
+  spec D252's objective sentence (D139; Q45 closed). After chunk 16:
+  the glossary handoff matches v0.2's shipped glossary (D140, a
+  recorded correction to `versions/v0.2/`), and six rows take v0.3's
+  money timing, lexicon included (D141); `web/src/glossary.json`'s
+  rows to apply in chunk 20 or a follow-up. ux-critic: ALIGNED after
+  fixing its finding (a sign-up pays at the next batch).
 
 ## Complete
 

@@ -509,3 +509,20 @@ refunds are self-serve only).
   added objective's effect sentence follows spec D252 (closes ux Q45).
   Now in: [screens/game/handoff.md](screens/game/handoff.md#stream-to-screen),
   [screens/offers/handoff.md](screens/offers/handoff.md#open-offers).
+
+- **D140 (2026-12-10): recorded correction to `versions/v0.2/`: its
+  glossary handoff matches the glossary v0.2 shipped** (spec D198's
+  release gate): run until and recurring expense as shipped, and the
+  18 terms shipped without a row (behind, billing, bound, CPU, …, local
+  time) added with their forms. The root takes the same rows. Now in:
+  [versions/v0.2/screens/glossary/handoff.md](versions/v0.2/screens/glossary/handoff.md#glossary-entries).
+
+- **D141 (2026-12-10): billing, billing date, recurring expense,
+  subscription and subscription revenue reworded for v0.3's daily
+  batch, billing dates (a sign-up pays at the next batch) and
+  payroll,** in the lexicon and the glossary; local time takes
+  v0.3's wording. Rejected: keeping v0.2's "paid on the 1st" (false for
+  payroll, `last_working_day`). Delegated call (owner unavailable), for
+  the owner's end review. Now in:
+  [screens/glossary/handoff.md](screens/glossary/handoff.md#glossary-entries),
+  [docs/lexicon.md](../docs/lexicon.md).
