@@ -761,4 +761,29 @@ after 22 and wave 4's validator); κ = 2. No captures.
   **M1** 233.3 ns/tick, 0.846 s (BenchmarkTick 225.3 ns, 0 allocs).
   **M2** `v03-reference` 1291.9 ns/tick, eight weeks 6.251 s
   (BenchmarkTickV03Reference 1290 ns, 7 allocs). **M3** 125,840 B gzip
-  (−31 on wave 5). Sync: documentalist (running).
+  (−31 on wave 5).
+
+### Wave 6 sync and report
+
+- **Sync** (documentalist, 1328f13): STABLE ARCHITECTURE revised and
+  kept STABLE for G11 (`specification_golden_layout`,
+  `specification_generated_references_layout`, `module_view`); D255–D257
+  applied to DRAFT and REVIEW atoms (`req_player_view`,
+  `entity_state_document`, `rule_validator_report_per_segment`,
+  `req_performance_budget_customers_in_depth`,
+  `specification_v03_view_documents`). G11 proposals:
+  `user_story_game_master_writes_a_scenario` by billing model (off the
+  Contract); a sentence added to wave 4's `rule_validator_report_contents`
+  proposal (inside PATCH 0.1.3). DRAFT atoms the owner could confirm:
+  `rule_playtester_answers_offers`, `req_customer_scenarios`,
+  `req_performance_budget_customers_in_depth`.
+- **Drift found and fixed:** the CLI text follow-up (94f845b) broke
+  `req_player_cli` (Contract §5: one HTTP request per command) by
+  reading tickets and `social` from history. The driver ruled option
+  (a), keeping the Contract: 713d38c (7bed78f) drops them from the state
+  text (read with `history`); one request again, tested. Documentalist
+  667e816 aligned `specification_v03_view_documents`. The driver's
+  follow-up brief caused it: a brief that adds output to a player
+  command checks `req_player_cli` first.
+- **Cost:** 14 agents, 667 tool calls, 67.5M tokens in / 413k out, max context 364k, $32.15 at API prices
+- **Merged into `main`** by the driver (spec D186).

@@ -106,7 +106,7 @@ machine `armenelos`).
 | 3 | 7, 8, 9, 10, 11 | wave 2 | merged (2026-12-10) |
 | 4 | 12, 14, 15 | wave 3 | merged (2026-12-10) |
 | 5 | 16, 17, 18, 19, 20 | wave 4, G3, G4 | merged (2026-12-10) |
-| 6 | 21, 22, 23 | wave 5 (chunk 23: chunk 22 and wave 4's validator) | planned |
+| 6 | 21, 22, 23 | wave 5 (chunk 23: chunk 22 and wave 4's validator) | merged (2026-12-10) |
 
 There is no chunk 13: the offers' effects are chunk 12's second half
 (12b), kept in its wave by the split rule.
