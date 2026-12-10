@@ -748,3 +748,15 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   cause: handoff "adds nothing" vs R17.4's fallback (built per the
   handoff); (4) `ticket_updated` for a known incident falls back to the
   server's text when the inventory lacks the part. 1 agents, 143 tool calls, 25.4M tokens in / 86k out, max context 282k, $8.16 at API prices.
+
+- **ux** (ux-writer, 173e757): 17a's four gaps settled, built wording
+  stands in each: ux D189 (the reinstall's start words; Action kinds maps
+  `rebuild_array` and `reinstall` to "Reinstall"), D190 (the Customers
+  tab's "Support tickets in the last hour: not yet known"), D191 (an
+  unknown `rebuild_failed` cause adds nothing; R17.4's fallback wording
+  is wrong on the cause and on ticket statuses (shown as sent): for the
+  sync), D192 (a known-incident `ticket_updated` falls back to the
+  server's text when the inventory lacks the part). Added to the owner's
+  end review.
+
+**Dispatched:** 17b and 18 side by side.
