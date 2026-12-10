@@ -264,7 +264,7 @@ func (s *Set) CheckComplete() error {
 }
 
 // checkObjectiveModes checks each objective kind's modes: on and during
-// with the default on or during, or a fixed mode, whole_game or renewal;
+// with the default on or during, or a fixed mode, whole_game, renewal or push;
 // and that no kind declares on or during among its own parameters.
 func (s *Set) checkObjectiveModes() []error {
 	var errs []error
@@ -274,7 +274,7 @@ func (s *Set) checkObjectiveModes() []error {
 		}
 		m := e.Impl.Modes()
 		onOrDuring := m.Default == ModeOn || m.Default == ModeDuring
-		fixed := m.Default == ModeWholeGame || m.Default == ModeRenewal
+		fixed := m.Default.Fixed()
 		if (m.OnOrDuring && !onOrDuring) || (!m.OnOrDuring && !fixed) {
 			errs = append(errs, fmt.Errorf("objective %q: default mode %v with on and during %t", e.Name, m.Default, m.OnOrDuring))
 		}

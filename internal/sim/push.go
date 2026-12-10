@@ -5,6 +5,7 @@ package sim
 // @spec-link [[rule_push_announcement]]
 // @spec-link [[rule_push_conversion_by_service_quality]]
 // @spec-link [[rule_push_visitors_are_not_customers]]
+// @spec-link [[specification_push_prospects_lost_count]]
 
 import (
 	"cmp"
@@ -190,8 +191,8 @@ func (g *Game) resetPushMinute() {
 // conversion × q add to the push's accumulator, whose whole part joins the
 // segment now, paying at the next daily batch under anniversary billing,
 // with customers_won from the push; arrivals × conversion × (1 − q) add to
-// the segment's customers not won. A minute without arrivals converts
-// nothing.
+// the segment's customers not won, and to the push's own count when an
+// objective names it. A minute without arrivals converts nothing.
 func conversionStage(g *Game, s *segment, t int64, _ customers.MinuteInputs) {
 	for i := range g.pushes {
 		p := &g.pushes[i]
@@ -208,6 +209,7 @@ func conversionStage(g *Game, s *segment, t int64, _ customers.MinuteInputs) {
 		}
 		p.acc += a * p.p.Conversion * q
 		s.NotWon += a * p.p.Conversion * (1 - q)
+		g.countPushLost(p, a*p.p.Conversion*(1-q))
 		won := int64(math.Floor(p.acc))
 		if won <= 0 {
 			continue

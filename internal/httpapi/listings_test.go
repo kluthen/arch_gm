@@ -101,12 +101,12 @@ func TestScenariosListing(t *testing.T) {
 		t.Fatalf("few-days: %v", sc)
 	}
 	objectives, _ := json.Marshal(sc["objectives"])
-	if string(objectives) != `[{"index":0,"judged":"whole_game","kind":"survive","params":{}},{"index":1,"kind":"customer_count","on":"2027-01-07T00:00:00Z","params":{"at_least":8}}]` {
+	if string(objectives) != `[{"index":0,"judged":"whole_game","kind":"survive","params":{}},{"floor":true,"index":1,"kind":"customer_count","of":10,"on":"2027-01-07T00:00:00Z","params":{"at_least":8}}]` {
 		t.Fatalf("few-days's objectives: %s", objectives)
 	}
 	segments, _ := json.Marshal(sc["segments"])
 	accounts, _ := json.Marshal(sc["accounts"])
-	if string(segments) != `[{"id":"bakeries","kind":"self_serve","label":"Bakeries","utc_offset":"+01:00"}]` || string(accounts) != `[]` {
+	if string(segments) != `[{"customers_start":10,"id":"bakeries","kind":"self_serve","label":"Bakeries","utc_offset":"+01:00"}]` || string(accounts) != `[]` {
 		t.Fatalf("few-days's segments %s, accounts %s", segments, accounts)
 	}
 	if !h.logged("does not load") {

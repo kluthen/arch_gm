@@ -3,6 +3,8 @@ package scenario
 // @spec-link [[specification_objective_mode]]
 // @spec-link [[rule_objective_on_or_during]]
 // @spec-link [[rule_objective_customer_count_per_segment]]
+// @spec-link [[rule_objective_push_prospects_lost_at_most]]
+// @spec-link [[rule_customer_count_objective_is_a_floor]]
 
 import (
 	"fmt"
@@ -14,6 +16,10 @@ import (
 
 // paramAccount is account_renews' account, by its id in its segment.
 const paramAccount = "account"
+
+// paramPush is the marketing push an objective judged over a push names, by
+// its event's id.
+const paramPush = "push"
 
 // objectives is stage 3 on the objectives (MS v0.3 §10): on and during
 // not both, neither on a kind taking neither, a segment named one of the
@@ -27,6 +33,7 @@ func (c *semantics) objectives() {
 		}
 		c.objective(fmt.Sprintf("objectives[%d].params", i), e, o.Params, false)
 		o.Mode = ResolveMode(e.Impl.Modes(), o.Params, c.s.Start, c.s.End)
+		_, o.Counts = e.Impl.(registry.ObjectiveCounter)
 	}
 }
 
@@ -62,6 +69,52 @@ func (c *semantics) objective(base string, e registry.Entry[registry.Objective],
 			c.renewalInGame(join(base, paramAccount), id.Text, acc.Text)
 		}
 	}
+	if p, ok := o.Params[paramPush]; ok && modes.Default == registry.ModePush {
+		c.pushTiming(join(base, paramPush), p.Text)
+	}
+}
+
+// pushTiming refuses an objective judged over a push whose push is no event
+// starting a push (marketing_push), or one whose timing is not fixed or
+// windowed: a background or conditional push has no one period known at
+// load.
+func (c *semantics) pushTiming(path, id string) {
+	for _, ev := range c.s.Events {
+		if ev.ID != id {
+			continue
+		}
+		k, err := c.reg.EventKinds.Lookup(ev.Kind)
+		if err != nil {
+			return // stage 2 refused the kind
+		}
+		if _, ok := k.Impl.(registry.PushKind); !ok {
+			break
+		}
+		if ev.Timing.Kind != TimingAt && ev.Timing.Kind != TimingWindow {
+			c.add(path, CodePushObjective, fmt.Sprintf("the marketing push %q has a %s timing: an objective judged over a push names one with a fixed or windowed timing, whose period is known at load", id, ev.Timing.Kind))
+		}
+		return
+	}
+	c.add(path, CodeUnknownReference, fmt.Sprintf("no marketing_push event %q", id))
+}
+
+// StartingCustomers are the segment's customers at the start, every
+// segment's together for an empty id: a self-serve segment's
+// initial_customers, a contract segment's accounts, none for a segment
+// declared inactive.
+func (s *Scenario) StartingCustomers(segment string) int64 {
+	var n int64
+	for _, g := range s.Customers.Segments {
+		if (segment != "" && g.ID != segment) || !g.Active {
+			continue
+		}
+		if accounts, ok := g.Params[paramAccounts]; ok {
+			n += int64(len(accounts.Blocks))
+		} else {
+			n += g.Params[paramInitialCust].Int
+		}
+	}
+	return n
 }
 
 // ResolveMode is an objective's mode from its on or during, whose offsets
@@ -124,8 +177,11 @@ func (c *semantics) isSegment(id string) bool {
 
 // fixedModeText is how a kind taking neither on nor during is judged.
 func fixedModeText(m registry.ObjectiveMode) string {
-	if m == registry.ModeRenewal {
+	switch m {
+	case registry.ModeRenewal:
 		return "at its account's renewal"
+	case registry.ModePush:
+		return "over its push, from its start to its end"
 	}
 	return "over the whole game"
 }

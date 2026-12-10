@@ -76,7 +76,9 @@ func (g *Game) checks(t int64, cash tickCash) {
 				met = holds(o)
 				failed = !met
 			}
-		case registry.ModeDuring:
+		case registry.ModeDuring, registry.ModePush:
+			// Over a push: its period is the push's, its count moving only
+			// at a minute's end.
 			if t < o.first || t > o.last {
 				break
 			}
@@ -141,7 +143,7 @@ func (g *Game) checks(t int64, cash tickCash) {
 
 // objectiveInputs are a judgment's inputs on the state after the tick.
 func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
-	in := &registry.ObjectiveInputs{Balance: g.ledger.Balance(), Bankrupt: bankrupt}
+	in := &registry.ObjectiveInputs{Balance: g.ledger.Balance(), Bankrupt: bankrupt, Pushes: g.objectivePushes()}
 	for _, r := range g.renewals {
 		in.Renewals = append(in.Renewals, r.ObjectiveRenewal)
 	}

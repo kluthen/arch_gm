@@ -204,11 +204,13 @@ type BoxSizes struct {
 
 // Objective is a condition the game is won or lost on. Params is its kind's
 // parameter block, on and during included as written; Mode is resolved
-// from them and the kind's default by stage 3.
+// from them and the kind's default by stage 3, as is Counts: whether its
+// kind counts over its period (a registry.ObjectiveCounter).
 type Objective struct {
 	Kind   string
 	Params registry.Block
 	Mode   ObjectiveMode
+	Counts bool
 }
 
 // ObjectiveMode is an objective's resolved mode

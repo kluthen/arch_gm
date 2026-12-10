@@ -392,7 +392,7 @@ The box stops: from the event's tick it is down and serves nothing, until it rec
 A burst of prospects tries the segment's service for a while and signs up by the Apdex they met: each minute's arrivals convert at conversion × q, q rising from 0 at min_apdex to 1 at the segment's adequacy.
 
 - **Teaches:** A campaign, a talk or a forum post is a flash crowd on servers sized for normal days, and a launch is wasted by an outage: prospects judge the service while they try it.
-- **When to use:** To bring load from outside the customers and reward a service that holds under it. Target a self_serve segment that is active, never a contract one; expect felt. Announce it ahead to let the player prepare, none to make it a surprise met through load and sign-ups.
+- **When to use:** To bring load from outside the customers and reward a service that holds under it. Target a self_serve segment that is active, never a contract one; expect felt. Announce it ahead to let the player prepare, none to make it a surprise met through load and sign-ups. The push is marketing's: announce it as theirs, or put it as an offer asking whether the platform is ready; never as the player's campaign, and never with a customer target reached through it alone (push_prospects_lost_at_most judges the player's part).
 - **Typical values:** 6,000 prospects over a day with 10-minute visits (about 4.2 arrivals and 42 visitors at a time); conversion 0.1; min_apdex 0.5; announce ahead 2d.
 - **A player sees:** The announcement, if any; then the load on the boxes, and the customers_won notices from the marketing push. The visitors are not customers: they change no segment's satisfaction, and the prospects not won show only in the result.
 
@@ -411,7 +411,7 @@ A burst of prospects tries the segment's service for a while and signs up by the
 An offer opens: the player accepts it, declines it, or lets it lapse at its deadline. Opening it drops a live game's speed to x1 once, and wakes the player's wait.
 
 - **Teaches:** A deal is a trade-off: a big account brings revenue and obligations, a tool or a discount a cost or a constraint. Saying yes is a decision about what the service can carry.
-- **When to use:** To put a business or tech decision to the player at a time of the scenario's choosing. List accept_offer and decline_offer in availability.actions; expect offered. Write the requirements as words, and attach what holds the player to them as an objective.
+- **When to use:** To put a business or tech decision to the player at a time of the scenario's choosing. List accept_offer and decline_offer in availability.actions; expect offered. Write the requirements as words, and attach what holds the player to them as an objective. Say in the offer's text who brings it (sales, the customer, a vendor, marketing): the player approves, they never negotiate.
 - **Typical values:** answer_within 1d to 3d: game time passes in seconds at x10,000, so the speed drop is what lets a player meet it.
 - **A player sees:** The offer_received notice and the open offer with its terms and deadline; accept_offer and decline_offer on it in the actions listing; then offer_accepted, offer_declined or offer_lapsed.
 
@@ -498,7 +498,7 @@ Takes no parameter.
 Keep enough customers: met if the customers at the instant on are at least at_least, failed if fewer; held during a period, failed at the first minute's end in it with fewer.
 
 - **Teaches:** Customers lost to bad service are the real cost of an outage, and they do not come back on their own.
-- **When to use:** When the lesson is what failures cost in customers: set at_least a little below the starting customers, so that one badly handled outage loses the game.
+- **When to use:** When the lesson is what failures cost in customers: set at_least a little below the starting customers, so that one badly handled outage loses the game. Never above the starting customers, unless an offer in the scenario can bring them (an objective the offer adds, or a deal the briefing names): a count above the start is otherwise growth the player has no lever for.
 - **Typical values:** at_least 8 for 10 starting customers; on and during left out, to count at the end.
 - **A player sees:** The objective in the briefing and the result; the objective_met or objective_failed notice when it is judged.
 
@@ -529,8 +529,8 @@ Keep a cash cushion: failed after any cash batch in its period (the whole game b
 Reach a level of recurring revenue: met if the MRR is at least amount at the instant on (the end by default), or throughout a period during; failed otherwise, when seen.
 
 - **Teaches:** Revenue that recurs is what a subscription business lives on: growth is kept customers, not one good month.
-- **When to use:** When the lesson is growth: set amount above the starting MRR, so the player has to win customers (or keep a contract) without losing the ones they have.
-- **Typical values:** amount a little above the starting MRR, such as "600.00" for ten customers at 49.00; on left out, to judge at the end.
+- **When to use:** At or below the starting MRR, a floor on revenue kept. Above it only when an offer in the scenario can bring it, the briefing saying who brings such deals: the lesson is whether to take the deal and carry it.
+- **Typical values:** amount a little below the starting MRR, such as "450.00" for ten customers at 49.00; on left out, to judge at the end.
 - **A player sees:** The objective in the briefing and the result; the objective_met or objective_failed notice when it is judged.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
@@ -570,6 +570,20 @@ Keep an account: judged at its renewal, met if it renews, failed if it is lost. 
 |---|---|---|---|---|---|---|
 | `segment` | identifier |  |  |  | yes | The contract segment the account is in, by its id. |
 | `account` | identifier |  |  |  | yes | The account, by its id in the segment. In the scenario file its renewal falls inside the game. |
+
+### push_prospects_lost_at_most
+
+Meet a launch's visitors well: over its push, from the push's start to its end, failed as soon as more than at_most of the push's prospects are not won (each minute's arrivals × conversion × (1 − q), summed and rounded down), met at the push's end otherwise. Takes neither on nor during: the push sets its period.
+
+- **Teaches:** A launch is judged on how the service met its visitors, not on how many marketing brought: a prospect who meets a slow service does not sign up.
+- **When to use:** When marketing runs a push and the lesson is whether the platform holds under it: the player owns the service the visitors meet, never how many come. Name the target as marketing's in the briefing, and the player's part as this objective.
+- **Typical values:** at_most about a tenth of what the push converts with the service holding: 60 for a push of 6,000 prospects converting 10%.
+- **A player sees:** The objective in the briefing and the result, over the push with its start and end once announced; the objective_met or objective_failed notice when it is judged.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `push` | identifier |  |  |  | yes | The marketing_push event whose prospects count, by its id: its timing fixed (at) or windowed, never background or conditional (when). |
+| `at_most` | integer | prospects | 0 to 1000000 |  | yes | The most of the push's prospects that may go unwon to poor service. |
 
 ## Sensors
 

@@ -483,6 +483,7 @@ const bakeries: Seg = {
   won_offer: 0,
   lost_unhappy: 0,
   lost_other: 0,
+  customers_start: 10,
 };
 
 const firms = (accounts: Acc[], over: Partial<Seg> = {}): Seg => ({
@@ -500,6 +501,7 @@ const firms = (accounts: Acc[], over: Partial<Seg> = {}): Seg => ({
   won_offer: 0,
   lost_unhappy: 0,
   lost_other: 0,
+  customers_start: accounts.length,
   accounts,
   ...over,
 });

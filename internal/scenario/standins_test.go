@@ -332,6 +332,11 @@ func standIns(t testing.TB) *registry.Set {
 			{Name: "segment", Type: registry.Identifier, Required: true, Doc: "The contract segment."},
 			{Name: "account", Type: registry.Identifier, Required: true, Doc: "The account."},
 		}}))
+	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "push_prospects_lost_at_most",
+		Impl: standInObjective{registry.ObjectiveModes{Default: registry.ModePush}}, Doc: doc("Lose few of a push's prospects."), Params: registry.Spec{
+			{Name: "push", Type: registry.Identifier, Required: true, Doc: "The marketing push."},
+			{Name: "at_most", Type: registry.Integer, Min: "0", Max: "1000000", Required: true, Doc: "The most prospects not won."},
+		}}))
 	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "keep_cash_above",
 		Impl: standInObjective{registry.ObjectiveModes{OnOrDuring: true, Default: registry.ModeDuring}}, Doc: doc("Never let cash fall below an amount."), Params: registry.Spec{
 			{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The floor."},
