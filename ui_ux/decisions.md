@@ -643,7 +643,7 @@ autonomous work), for the owner's end review with v0.4's specimens.
 - **D155 (2026-12-10): power in the site's head:** "Power on" as
   quiet text, "△ ON BATTERY" (warn), "◆ POWER OFF" (crit), "? NOT
   KNOWN"; a UPS is a part row with its runtime. The battery's end
-  shows only if the server gives it (ux Q49). Delegated call. Now in:
+  shows only if the server gives it (ux Q48). Delegated call. Now in:
   [screens/site/handoff.md](screens/site/handoff.md),
   [screens/game/handoff.md](screens/game/handoff.md#map).
 
