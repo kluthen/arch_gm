@@ -26,7 +26,12 @@ const CHIP = {
 const rows = computed(() => {
   const state = model.state;
   if (state === null) return null;
-  const scenario = { end: state.end, currency: state.scenario.currency };
+  const scenario = {
+    start: state.start,
+    end: state.end,
+    currency: state.scenario.currency,
+    segments: state.segments,
+  };
   return state.objectives.map((o, i) => {
     const words = objectiveWords(o, scenario);
     return {

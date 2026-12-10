@@ -23,7 +23,12 @@ import {
   wholeField,
 } from "./format";
 import { fill, messages } from "./messages";
-import { objectiveWords, outcomeShort, type ObjectiveSpec } from "./objectives";
+import {
+  objectiveWords,
+  outcomeShort,
+  type ObjectiveScenario,
+  type ObjectiveSpec,
+} from "./objectives";
 
 /** A notice as the journal or the stream gives it. */
 export interface NoticeLike {
@@ -44,12 +49,16 @@ interface Named {
  */
 export interface NoticeContext {
   readonly boxes: readonly Named[];
-  readonly segments: readonly (Named & { readonly accounts?: readonly Named[] })[];
+  readonly segments: readonly (Named & {
+    readonly kind?: string;
+    readonly accounts?: readonly Named[];
+  })[];
   /** The state's offers: a notice naming one the state does not hold shows its text. */
   readonly offers?: readonly { readonly id: string }[];
   readonly currency: string;
   /** The clock's instant: an "up at" on another day says its day. */
   readonly clock: string;
+  readonly start: string;
   readonly end: string;
   readonly objectives: readonly ObjectiveSpec[];
 }
@@ -172,12 +181,16 @@ function actionWord(kind: string): string {
 
 const customers = (k: number) => count(k, n.customer, n.customers);
 
+/** The game an objective in a notice belongs to, as the objective's words read it. */
+function objectiveScenario(ctx: NoticeContext): ObjectiveScenario {
+  return { start: ctx.start, end: ctx.end, currency: ctx.currency, segments: ctx.segments };
+}
+
 function objective(fields: Map<string, string>, ctx: NoticeContext, met: boolean): string {
   const index = whole(fields, "index");
   const number = index + 1;
   const spec = ctx.objectives.find((o) => o.index === index);
-  const words =
-    spec === undefined ? null : objectiveWords(spec, { end: ctx.end, currency: ctx.currency });
+  const words = spec === undefined ? null : objectiveWords(spec, objectiveScenario(ctx));
   if (words === null || words.data !== undefined) {
     return fill(met ? n.objectiveMetBare : n.objectiveFailedBare, { n: number });
   }
@@ -255,7 +268,7 @@ function word(notice: NoticeLike, ctx: NoticeContext): string {
       if (outcome !== "won" && outcome !== "lost") throw new Unworded();
       const reason = outcomeShort(outcome, field(fields, "reason"), {
         list: ctx.objectives,
-        scenario: { end: ctx.end, currency: ctx.currency },
+        scenario: objectiveScenario(ctx),
       });
       if (reason.data !== undefined) throw new Unworded();
       return fill(n.gameEnded, { outcome: n.outcomes[outcome], reason: reason.text });

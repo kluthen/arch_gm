@@ -112,7 +112,14 @@ const server = new ServerWatch(
 // --- What the page shows --------------------------------------------------------
 
 const scenario = computed(() =>
-  state.value === null ? null : { end: state.value.end, currency: state.value.scenario.currency },
+  state.value === null
+    ? null
+    : {
+        start: state.value.start,
+        end: state.value.end,
+        currency: state.value.scenario.currency,
+        segments: state.value.segments,
+      },
 );
 
 const reason = computed(() => {

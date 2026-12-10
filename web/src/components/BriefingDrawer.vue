@@ -25,7 +25,14 @@ const b = messages.briefing;
 const headingId = useId();
 const heading = useTemplateRef<HTMLHeadingElement>("heading");
 const scenario = computed(() =>
-  props.game === null ? null : { end: props.game.end, currency: props.game.scenario.currency },
+  props.game === null
+    ? null
+    : {
+        start: props.game.start,
+        end: props.game.end,
+        currency: props.game.scenario.currency,
+        segments: props.game.segments,
+      },
 );
 
 onMounted(() => heading.value?.focus());
@@ -63,6 +70,8 @@ onMounted(() => heading.value?.focus());
       <div class="skeleton"></div>
       <div class="skeleton"></div>
       <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
     </div>
     <div v-else class="stack-lg drawer-body">
       <p v-if="running === true" class="ink-2">{{ b.running }}</p>
@@ -76,6 +85,18 @@ onMounted(() => heading.value?.focus());
         :objectives="game.objectives"
         :scenario="scenario"
       />
+      <template v-if="game.segments.length > 0">
+        <h3 class="caps ink-3">
+          <TermTip term="customer">{{ b.customersHeading }}</TermTip>
+        </h3>
+        <BriefingBody
+          part="customers"
+          :briefing="game.scenario.briefing"
+          :objectives="game.objectives"
+          :scenario="scenario"
+          :segments="game.segments"
+        />
+      </template>
       <h3 class="caps ink-3">
         <TermTip term="objective">{{ b.objectivesHeading }}</TermTip>
       </h3>

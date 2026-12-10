@@ -229,10 +229,8 @@ export function timeLeft(deadline: string, clock: string): string {
 /**
  * An objective's instant (screens/briefing, Objective Wording): its date,
  * "Mon 2027-02-15", or the minute instant when it is not midnight UTC.
- * Absent, it is the scenario's end.
  */
-export function objectiveInstant(on: string | undefined, end: string): string {
-  const at = on ?? end;
+export function objectiveInstant(at: string): string {
   const p = parts(at);
   return p.second === "00:00:00" ? gameDate(at) : minuteInstant(at);
 }

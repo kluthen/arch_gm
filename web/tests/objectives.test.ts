@@ -1,49 +1,161 @@
 // Objectives and outcomes in words (screens/briefing, Objective Wording;
-// screens/result, Outcome Wording, short form).
+// screens/result, Outcome Wording, short form): each kind with when it is
+// judged, from its mode as the source gives it, segments and accounts by
+// their labels.
 // @test-link [[module_ui_words]]
+// @test-link [[rule_objective_on_or_during]]
 import { describe, expect, it } from "vitest";
-import { objectiveWords, outcomeShort } from "../src/objectives";
+import {
+  listingSegments,
+  objectiveWords,
+  outcomeShort,
+  type ObjectiveSpec,
+} from "../src/objectives";
 
-const scenario = { end: "2027-02-15T00:00:00Z", currency: "USD" };
-const objective = (kind: string, params: object = {}, index = 0) => ({ index, kind, params });
+const START = "2027-01-04T00:00:00Z";
+const END = "2027-02-15T00:00:00Z";
+const scenario = {
+  start: START,
+  end: END,
+  currency: "USD",
+  segments: listingSegments(
+    [
+      { id: "bakeries", label: "Bakeries", kind: "self_serve" },
+      { id: "firms", label: "Accounting firms", kind: "contract" },
+    ],
+    [
+      { segment: "firms", id: "acme", label: "Acme & Co" },
+      { segment: "firms", id: "hartley", label: "Hartley Group" },
+    ],
+  ),
+};
+const objective = (
+  kind: string,
+  params: object = {},
+  mode: Partial<ObjectiveSpec> = { on: END },
+  index = 0,
+): ObjectiveSpec => ({ index, kind, params, ...mode });
+const whole = { during: { from: START, to: END } };
+const text = (o: ObjectiveSpec) => objectiveWords(o, scenario).text;
 
 describe("an objective in words", () => {
-  it("words survive", () => {
-    expect(objectiveWords(objective("survive"), scenario)).toEqual({
+  it("words survive, judged over the whole game", () => {
+    expect(objectiveWords(objective("survive", {}, { judged: "whole_game" }), scenario)).toEqual({
       text: "Survive to the end without going bankrupt",
     });
   });
 
-  it("words a customer count on the end, on a day, and at a time of day", () => {
-    const words = (params: object) => objectiveWords(objective("customer_count", params), scenario);
-    expect(words({ at_least: 8 }).text).toBe("At least 8 customers on Mon 2027-02-15");
-    expect(words({ at_least: 8, on: "2027-02-15T00:00:00Z" }).text).toBe(
-      "At least 8 customers on Mon 2027-02-15",
-    );
-    expect(words({ at_least: 1, on: "2027-01-20T00:00:00Z" }).text).toBe(
+  it("words a customer count on a day, at a time of day, in a segment, over a period", () => {
+    const words = (params: object, mode?: Partial<ObjectiveSpec>) =>
+      text(objective("customer_count", params, mode));
+    expect(words({ at_least: 8 })).toBe("At least 8 customers on Mon 2027-02-15");
+    expect(words({ at_least: 1 }, { on: "2027-01-20T00:00:00Z" })).toBe(
       "At least 1 customer on Wed 2027-01-20",
     );
-    expect(words({ at_least: 8, on: "2027-01-20T12:00:00Z" }).text).toBe(
+    expect(words({ at_least: 8 }, { on: "2027-01-20T12:00:00Z" })).toBe(
       "At least 8 customers on Wed 2027-01-20 12:00 UTC",
     );
+    expect(words({ at_least: 8, segment: "bakeries" })).toBe(
+      "At least 8 customers in Bakeries on Mon 2027-02-15",
+    );
+    expect(
+      words(
+        { at_least: 8, segment: "bakeries" },
+        { during: { from: "2027-02-01T00:00:00Z", to: END } },
+      ),
+    ).toBe("At least 8 customers in Bakeries from Mon 2027-02-01 to Mon 2027-02-15");
+    expect(words({ at_least: 3, segment: "firms" })).toBe(
+      "At least 3 accounts in Accounting firms on Mon 2027-02-15",
+    );
+    expect(words({ at_least: 8 }, whole)).toBe("At least 8 customers throughout the game");
   });
 
-  it("words a cash floor in the scenario's currency", () => {
-    expect(objectiveWords(objective("keep_cash_above", { amount: "100.00" }), scenario).text).toBe(
-      "Keep cash above $100.00",
+  it("words a cash floor in the scenario's currency, over its period or on an instant", () => {
+    expect(text(objective("keep_cash_above", { amount: "100.00" }, whole))).toBe(
+      "Keep cash above $100.00 throughout the game",
+    );
+    expect(
+      text(objective("keep_cash_above", { amount: "100.00" }, { on: "2027-02-01T00:00:00Z" })),
+    ).toBe("Keep cash above $100.00 on Mon 2027-02-01");
+  });
+
+  it("words an MRR floor, in a segment or for the whole company", () => {
+    expect(text(objective("mrr_at_least", { amount: "1000.00" }))).toBe(
+      "MRR of at least $1,000.00 on Mon 2027-02-15",
+    );
+    expect(text(objective("mrr_at_least", { amount: "1000.00", segment: "bakeries" }))).toBe(
+      "MRR of at least $1,000.00 in Bakeries on Mon 2027-02-15",
     );
   });
 
-  it("names a kind it does not know", () => {
-    expect(objectiveWords(objective("uptime_above", { percent: 99 }), scenario)).toEqual({
-      text: "Objective: ",
-      data: "uptime_above",
+  it("words a count of losses with its cause, its segment, singular, none, and by an instant", () => {
+    const lost = (params: object, mode: Partial<ObjectiveSpec> = whole) =>
+      text(objective("customers_lost_at_most", params, mode));
+    expect(lost({ count: 2, cause: "unhappy" })).toBe(
+      "At most 2 customers lost, unhappy with the service, throughout the game",
+    );
+    expect(lost({ count: 2 })).toBe(
+      "At most 2 customers lost, unhappy with the service, throughout the game",
+    );
+    expect(lost({ count: 2, segment: "bakeries", cause: "unhappy" })).toBe(
+      "At most 2 customers lost in Bakeries, unhappy with the service, throughout the game",
+    );
+    expect(lost({ count: 1, segment: "firms", cause: "unhappy" })).toBe(
+      "At most 1 account lost in Accounting firms, unhappy with the service, throughout the game",
+    );
+    expect(lost({ count: 1, cause: "other" })).toBe(
+      "At most 1 customer lost, for other reasons, throughout the game",
+    );
+    expect(lost({ count: 2, cause: "any" })).toBe("At most 2 customers lost throughout the game");
+    expect(lost({ count: 0, cause: "unhappy" })).toBe(
+      "No customer lost, unhappy with the service, throughout the game",
+    );
+    expect(lost({ count: 2, cause: "any" }, { on: END })).toBe(
+      "At most 2 customers lost by Mon 2027-02-15",
+    );
+  });
+
+  it("words an account's renewal by its labels, an account the source lacks by its id", () => {
+    const renews = (account: string) =>
+      objectiveWords(
+        objective("account_renews", { segment: "firms", account }, { judged: "renewal" }),
+        scenario,
+      );
+    expect(renews("hartley")).toEqual({ text: "Hartley Group in Accounting firms renews" });
+    expect(renews("northwind")).toEqual({
+      text: "",
+      data: "northwind",
+      tail: " in Accounting firms renews",
     });
+  });
+
+  it("names a segment the source lacks by its id, in .data", () => {
+    expect(
+      objectiveWords(objective("customer_count", { at_least: 8, segment: "clinics" }), scenario),
+    ).toEqual({ text: "At least 8 customers in ", data: "clinics", tail: " on Mon 2027-02-15" });
+  });
+
+  it("names a kind it does not know, or one whose mode or parameters it cannot word", () => {
+    const unknown = (kind: string) => ({ text: "Objective: ", data: kind });
+    expect(objectiveWords(objective("uptime_above", { percent: 99 }), scenario)).toEqual(
+      unknown("uptime_above"),
+    );
+    // No mode: the UI fills in no default.
+    expect(objectiveWords(objective("customer_count", { at_least: 8 }, {}), scenario)).toEqual(
+      unknown("customer_count"),
+    );
+    expect(objectiveWords(objective("survive", {}, {}), scenario)).toEqual(unknown("survive"));
+    expect(objectiveWords(objective("mrr_at_least", {}), scenario)).toEqual(
+      unknown("mrr_at_least"),
+    );
   });
 });
 
 describe("an outcome in words, short form", () => {
-  const list = [objective("survive", {}, 0), objective("customer_count", { at_least: 8 }, 1)];
+  const list = [
+    objective("survive", {}, { judged: "whole_game" }, 0),
+    objective("customer_count", { at_least: 8 }, { on: END }, 1),
+  ];
 
   it("words the end, won or lost, and bankruptcy", () => {
     expect(outcomeShort("won", "end").text).toBe("All objectives met.");
@@ -62,7 +174,7 @@ describe("an outcome in words, short form", () => {
   });
 
   it("keeps an unknown objective kind's name in .data", () => {
-    const odd = [objective("uptime_above", {}, 0)];
+    const odd = [objective("uptime_above", {}, { on: END }, 0)];
     expect(outcomeShort("lost", "objective_failed:0", { list: odd, scenario })).toEqual({
       text: "Objective 1 failed: Objective: ",
       data: "uptime_above",

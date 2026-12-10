@@ -11,12 +11,17 @@ import type { GameResult } from "../src/api/client";
 import { handResult, outcomeLong, type ResultGame } from "../src/outcome";
 import ResultView from "../src/views/ResultView.vue";
 
-const scenario = { end: "2027-02-15T00:00:00Z", currency: "USD" };
+const scenario = { start: "2027-01-04T00:00:00Z", end: "2027-02-15T00:00:00Z", currency: "USD" };
 const objectives = {
   list: [
-    { index: 0, kind: "survive", params: {} },
-    { index: 1, kind: "customer_count", params: { at_least: 8 } },
-    { index: 2, kind: "keep_cash_above", params: { amount: "100.00" } },
+    { index: 0, kind: "survive", params: {}, judged: "whole_game" as const },
+    { index: 1, kind: "customer_count", params: { at_least: 8 }, on: scenario.end },
+    {
+      index: 2,
+      kind: "keep_cash_above",
+      params: { amount: "100.00" },
+      during: { from: scenario.start, to: scenario.end },
+    },
   ],
   scenario,
 };
@@ -106,6 +111,7 @@ describe("the outcome in words, long form", () => {
 });
 
 const game: ResultGame = {
+  start: scenario.start,
   end: scenario.end,
   scenario: {
     id: "first-server",

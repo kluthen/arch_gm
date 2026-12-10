@@ -5,6 +5,7 @@
 // line shows. The same words wherever an objective is named.
 // @spec-link [[module_ui_words]]
 // @spec-link [[rule_ui_reads_player_view_only]]
+// @spec-link [[rule_objective_on_or_during]]
 import { amount, count, failedObjective, objectiveInstant } from "./format";
 import { fill, messages } from "./messages";
 
@@ -15,46 +16,176 @@ export interface Words {
   readonly tail?: string;
 }
 
-/** An objective as the scenarios listing and the game's state give it. */
+/**
+ * An objective as the scenarios listing and the game's state give it: its
+ * kind, its parameters and its mode, the kind's default filled in by the
+ * server (an instant, a period, or how a kind taking neither is judged).
+ */
 export interface ObjectiveSpec {
   readonly index: number;
   readonly kind: string;
   readonly params: object;
+  readonly on?: string;
+  readonly during?: { readonly from: string; readonly to: string };
+  readonly judged?: string;
 }
 
-/** The scenario an objective belongs to: its end, and its currency for amounts. */
+/** A segment an objective may name: its label, its kind and its accounts' labels. */
+export interface ObjectiveSegment {
+  readonly id: string;
+  readonly label: string;
+  readonly kind?: string;
+  readonly accounts?: readonly { readonly id: string; readonly label: string }[];
+}
+
+/**
+ * The scenario an objective belongs to: its start and end (a period over
+ * both is the whole game), its currency for amounts, and the segments
+ * and accounts its objectives may name, from the screen's source.
+ */
 export interface ObjectiveScenario {
+  readonly start: string;
   readonly end: string;
   readonly currency: string;
+  readonly segments?: readonly ObjectiveSegment[];
+}
+
+/**
+ * The segments of the scenarios listing, each with the accounts present at
+ * the start (the listing gives them apart, each naming its segment).
+ */
+export function listingSegments(
+  segments: readonly { readonly id: string; readonly label: string; readonly kind: string }[],
+  accounts: readonly { readonly segment: string; readonly id: string; readonly label: string }[],
+): ObjectiveSegment[] {
+  return segments.map((s) => ({
+    id: s.id,
+    label: s.label,
+    kind: s.kind,
+    accounts: accounts.filter((a) => a.segment === s.id),
+  }));
 }
 
 const o = messages.objectives;
+
+/** A count of losses' cause in words; unhappy when the objective names none. */
+const CAUSES: Readonly<Record<string, string>> = {
+  unhappy: o.causeUnhappy,
+  other: o.causeOther,
+  any: "",
+};
+
+/** Marks where the one part in .data goes in words being filled. */
+const DATA = "\u0000";
 
 function param<T>(params: object, name: string, type: "string" | "number"): T | undefined {
   const value = (params as Record<string, unknown>)[name];
   return typeof value === type ? (value as T) : undefined;
 }
 
+function same(a: string, b: string): boolean {
+  return Date.parse(a) === Date.parse(b);
+}
+
+/**
+ * When an objective is judged, from its mode as the source gives it: null
+ * when it carries neither an instant nor a period (the UI fills in no
+ * default). With an instant, "by" in place of "on" for a count of losses.
+ */
+function when(objective: ObjectiveSpec, scenario: ObjectiveScenario, by = false): string | null {
+  if (objective.on !== undefined) {
+    return fill(by ? o.by : o.on, { instant: objectiveInstant(objective.on) });
+  }
+  const period = objective.during;
+  if (period !== undefined) {
+    if (same(period.from, scenario.start) && same(period.to, scenario.end)) return o.wholeGame;
+    return fill(o.during, { from: objectiveInstant(period.from), to: objectiveInstant(period.to) });
+  }
+  return null;
+}
+
+/** A segment named by its label, or by its id in .data when the source does not hold it. */
+function segmentOf(
+  id: string,
+  scenario: ObjectiveScenario,
+): { name: string; data?: string; contract: boolean; segment?: ObjectiveSegment } {
+  const segment = scenario.segments?.find((s) => s.id === id);
+  if (segment === undefined) return { name: DATA, data: id, contract: false };
+  return { name: segment.label, contract: segment.kind === "contract", segment };
+}
+
+/** Words whose text may hold the .data mark, split around it. */
+function split(text: string, data: string | undefined): Words {
+  if (data === undefined) return { text };
+  const at = text.indexOf(DATA);
+  return { text: text.slice(0, at), data, tail: text.slice(at + DATA.length) };
+}
+
 /** An objective in words. */
 export function objectiveWords(objective: ObjectiveSpec, scenario: ObjectiveScenario): Words {
   const { kind, params } = objective;
+  const segmentId = param<string>(params, "segment", "string");
+  const named = segmentId === undefined ? undefined : segmentOf(segmentId, scenario);
+  const inSegment = named === undefined ? "" : fill(o.inSegment, { segment: named.name });
+  const contract = named?.contract ?? false;
+  const noun = (n: number) =>
+    contract ? count(n, o.account, o.accounts) : count(n, o.customer, o.customers);
   switch (kind) {
     case "survive":
+      if (objective.judged !== "whole_game") break;
       return { text: o.survive };
     case "customer_count": {
       const atLeast = param<number>(params, "at_least", "number");
-      if (atLeast === undefined) break;
-      return {
-        text: fill(o.customerCount, {
-          customers: count(atLeast, o.customer, o.customers),
-          on: objectiveInstant(param<string>(params, "on", "string"), scenario.end),
-        }),
-      };
+      const at = when(objective, scenario);
+      if (atLeast === undefined || at === null) break;
+      return split(
+        fill(o.customerCount, { customers: noun(atLeast), segment: inSegment, when: at }),
+        named?.data,
+      );
     }
     case "keep_cash_above": {
       const floor = param<string>(params, "amount", "string");
-      if (floor === undefined) break;
-      return { text: fill(o.keepCashAbove, { amount: amount(floor, scenario.currency) }) };
+      const at = when(objective, scenario);
+      if (floor === undefined || at === null) break;
+      return {
+        text: fill(o.keepCashAbove, { amount: amount(floor, scenario.currency), when: at }),
+      };
+    }
+    case "mrr_at_least": {
+      const floor = param<string>(params, "amount", "string");
+      const at = when(objective, scenario);
+      if (floor === undefined || at === null) break;
+      return split(
+        fill(o.mrrAtLeast, {
+          amount: amount(floor, scenario.currency),
+          segment: inSegment,
+          when: at,
+        }),
+        named?.data,
+      );
+    }
+    case "customers_lost_at_most": {
+      const most = param<number>(params, "count", "number");
+      const at = when(objective, scenario, true);
+      const cause = param<string>(params, "cause", "string") ?? "unhappy";
+      const causeWords = CAUSES[cause];
+      if (most === undefined || at === null || causeWords === undefined) break;
+      const parts = { segment: inSegment, cause: causeWords, when: at };
+      const text =
+        most === 0
+          ? fill(o.lostNone, { noun: contract ? o.account : o.customer, ...parts })
+          : fill(o.lostAtMost, { customers: noun(most), ...parts });
+      return split(text, named?.data);
+    }
+    case "account_renews": {
+      const accountId = param<string>(params, "account", "string");
+      if (objective.judged !== "renewal" || accountId === undefined || named === undefined) break;
+      const account = named.segment?.accounts?.find((a) => a.id === accountId);
+      if (account === undefined && named.data !== undefined) break;
+      return split(
+        fill(o.accountRenews, { account: account?.label ?? DATA, segment: named.name }),
+        named.data ?? (account === undefined ? accountId : undefined),
+      );
     }
   }
   return { text: o.unknown, data: kind };
