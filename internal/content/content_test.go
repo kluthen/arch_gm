@@ -78,7 +78,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"segment kinds", s.SegmentKinds.Names(), "contract self_serve"},
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
-		{"actions", s.Actions.Names(), "accept_offer decline_offer go_on_site rebuild_array resize restart"},
+		{"actions", s.Actions.Names(), "accept_offer decline_offer go_on_site open_ticket rebuild_array resize restart"},
 		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push network_outage opportunity part_failure power_cut"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
@@ -123,7 +123,8 @@ func TestNoticeKinds(t *testing.T) {
 		"game_ended", "game_started", "marketing_push_announced", "marketing_push_started", "objective_failed", "objective_met",
 		"offer_accepted", "offer_declined", "offer_lapsed", "offer_received",
 		"refund_requested", "renewal_upcoming", "segment_activated", "social_spike", "support_tickets",
-		"action_failed", "rebuild_failed", "rebuild_finished", "rebuild_started", "reinstall_finished"}
+		"action_failed", "rebuild_failed", "rebuild_finished", "rebuild_started", "reinstall_finished",
+		"ticket_opened", "ticket_resolved", "ticket_updated"}
 	slices.Sort(want)
 	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
 		t.Fatalf("notice kinds %v, want %v", got, want)
@@ -484,6 +485,17 @@ type fakeGame struct {
 	rebuilds   []int
 	// trips are the sites GoOnSite was given.
 	trips []int
+	// tickets are the parts and abouts OpenTicket was given.
+	tickets []fakeTicket
+}
+
+type fakeTicket struct {
+	part  int
+	about string
+}
+
+func (g *fakeGame) OpenTicket(part int, about string) {
+	g.tickets = append(g.tickets, fakeTicket{part, about})
 }
 
 func (g *fakeGame) Answers(box int) bool                { return !g.unanswered[box] }
@@ -539,14 +551,60 @@ func (g *fakeGame) StartOutage(site int, d registry.DurationRange) bool {
 func (g *fakeGame) GoOnSite(site int) { g.trips = append(g.trips, site) }
 
 // fakeView is a hardware view: the player on site at, −1 for none, and
-// travelling to dest when travelling.
+// travelling to dest when travelling; part 0 supplied when supplied, with
+// a ticket open when open.
 type fakeView struct {
-	at, dest   int
-	travelling bool
+	at, dest       int
+	travelling     bool
+	supplied, open bool
 }
 
-func (v fakeView) PlayerSite() int   { return v.at }
-func (v fakeView) Trip() (int, bool) { return v.dest, v.travelling }
+func (v fakeView) PlayerSite() int          { return v.at }
+func (v fakeView) Trip() (int, bool)        { return v.dest, v.travelling }
+func (v fakeView) Supplied(part int) bool   { return part == 0 && v.supplied }
+func (v fakeView) TicketOpen(part int) bool { return part == 0 && v.open }
+
+// open_ticket targets a part, offered on a part with a supplier and no
+// ticket open on it; its effect opens a ticket, about recorded when given.
+//
+// @test-link [[rule_open_ticket_action]]
+// @test-link [[api_hardware_action_entries]]
+// @test-link [[rule_listing_target_kind]]
+func TestOpenTicket(t *testing.T) {
+	s := set(t)
+	e, err := s.Actions.Lookup("open_ticket")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h, ok := e.Impl.(registry.HardwareAction)
+	if !ok || !slices.Equal(h.Targets(), []registry.TargetKind{registry.TargetPart}) || h.Available(false) {
+		t.Fatalf("open_ticket: a hardware action %v, targets %v", ok, h.Targets())
+	}
+	for _, c := range []struct {
+		v    fakeView
+		part int
+		want bool
+	}{
+		{fakeView{at: -1, supplied: true}, 0, true},
+		{fakeView{at: 0, supplied: true, travelling: true}, 0, true},
+		{fakeView{at: -1, supplied: true, open: true}, 0, false},
+		{fakeView{at: -1}, 0, false},
+		{fakeView{at: -1, supplied: true}, 1, false},
+	} {
+		if got := h.AvailableOn(c.v, registry.TargetPart, c.part); got != c.want {
+			t.Errorf("%+v on part %d: available %v, want %v", c.v, c.part, got, c.want)
+		}
+	}
+	g := &fakeGame{}
+	h.ApplyOn(g, registry.TargetPart, 2, check(t, e.Params, block(nil)))
+	h.ApplyOn(g, registry.TargetPart, 3, check(t, e.Params, block(map[string]registry.Raw{"about": str("slow")})))
+	if want := []fakeTicket{{2, ""}, {3, "slow"}}; !slices.Equal(g.tickets, want) {
+		t.Errorf("tickets %v, want %v", g.tickets, want)
+	}
+	if _, errs := e.Params.Check(block(map[string]registry.Raw{"about": str("broken")})); len(errs) == 0 {
+		t.Error("about broken accepted")
+	}
+}
 
 // go_on_site targets a site, offered when the player is neither travelling
 // nor on it, and its effect is the trip there.
@@ -603,7 +661,7 @@ var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.B
 // @test-link [[api_entry_state_access]]
 func TestActions(t *testing.T) {
 	s := set(t)
-	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer go_on_site rebuild_array resize restart" {
+	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer go_on_site open_ticket rebuild_array resize restart" {
 		t.Fatalf("actions %q", got)
 	}
 	r, _ := s.Actions.Lookup("restart")

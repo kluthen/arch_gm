@@ -393,6 +393,19 @@ Rebuild a site box's disk array onto a swapped-in disk, or reinstall a lost arra
 
 Takes no parameter.
 
+### open_ticket
+
+Open a repair ticket on a part with its supplier: the internet service provider for a line, the landlord for a shared site's switch or line, the vendor for a part of a box under a support contract. At the supplier's clock's end a failed part is fixed; a working one closes as no fault found, or as a known incident while a network outage runs at its site, closing when the outage ends.
+
+- **Teaches:** Some repairs are someone else's: the ticket costs nothing, but the wait runs on the supplier's clock, in business hours.
+- **When to use:** List it in availability.actions in a scenario with an internet line, a shared site or a support contract.
+- **Typical values:** about: down, slow or other, or left out. The wait is the supplier's clock: next business day is {business, 9}, best effort {business, 27}.
+- **A player sees:** An Open ticket action on each part a supplier covers while no ticket is open on it, naming the supplier, the expected-by instant and its cost, 0.00, included; the ticket_opened notice, then ticket_resolved, or ticket_updated for a known incident.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `about` | enum |  | one of: down, slow, other |  | no | What the player says is wrong, recorded on the ticket: down, slow or other; optional, with no effect on the outcome. |
+
 ## Event kinds
 
 ### crash
@@ -981,6 +994,39 @@ Warning, when an accepted action changed nothing, with its reason: unreachable (
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** The action, its target and the reason.
+
+Takes no parameter.
+
+### ticket_opened
+
+Info, when the player's open_ticket opens a repair ticket: the ticket, its supplier, the part and the instant it is expected by.
+
+- **Teaches:** A supplier's repair runs on their clock, in business hours, not on the player's.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The supplier, the part and the expected-by instant.
+
+Takes no parameter.
+
+### ticket_updated
+
+Info, when a repair ticket's clock ends on a working part while a network outage runs at its site: status known_incident, the ticket closing when the outage ends.
+
+- **Teaches:** An outage is the provider's own incident: it ends on its own, whoever calls.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The supplier, the part and the status, known_incident.
+
+Takes no parameter.
+
+### ticket_resolved
+
+Info, when a repair ticket closes, with its final status: resolved (the part fixed), no_fault_found (the part was working) or known_incident (the outage it met has ended).
+
+- **Teaches:** A ticket says how it ended: fixed, nothing to fix, or the supplier's own incident.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The supplier, the part and how the ticket ended.
 
 Takes no parameter.
 

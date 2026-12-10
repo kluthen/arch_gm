@@ -111,6 +111,11 @@ type hardwareState struct {
 	// work is each site box's rebuild count and the player's work on its
 	// array, by its array's index (rebuild.go).
 	work []hwWork
+	// suppliers are derived from the scenario and the part list, never
+	// encoded; tickets are every repair ticket, in opening order
+	// (tickets.go).
+	suppliers []hwSupplier
+	tickets   []hwTicket
 }
 
 // The hardware instants' kinds, by rank: the order they apply in within a
@@ -141,6 +146,7 @@ type hardwareKind struct {
 // kind's row at its rank.
 var hardwareKinds = []hardwareKind{
 	{rank: rankPower, due: duePower, apply: applyPower, next: nextPower},
+	{rank: rankTicket, due: dueTickets, apply: applyTicket, next: nextTickets},
 	{rank: rankArrival, due: dueArrival, apply: applyArrival, next: nextArrival},
 	{rank: rankRebuild, due: dueWork, apply: applyWork, next: nextWork},
 	{rank: rankFailure, due: dueFailures, apply: applyFailure, next: nextFailure},
@@ -187,6 +193,12 @@ func (g *Game) buildHardware(noDraws bool) error {
 	}
 	hw.fixed = len(hw.parts)
 	hw.work = make([]hwWork, len(hw.arrays))
+	for _, kind := range []string{SupplierLandlord, SupplierISP, SupplierVendor} {
+		if _, err := g.set.SupplierKinds.Lookup(kind); err != nil {
+			return fmt.Errorf("sim: %w", err)
+		}
+	}
+	g.deriveSuppliers()
 	for i := range hw.parts {
 		g.drawFailure(i)
 	}
@@ -354,10 +366,18 @@ func (g *Game) failPart(i int) bool {
 	return true
 }
 
-// replacePart puts a new part of model in part i's slot: installed now,
-// working, its generation one more, its failure drawn from age 0; a disk
-// swapped in is not in sync.
+// replacePart puts a new part of model in part i's slot, then sets the
+// earliest pending instant again.
 func (g *Game) replacePart(i int, model string) {
+	g.replaceInSlot(i, model)
+	g.planHardware()
+}
+
+// replaceInSlot puts a new part of model in part i's slot: installed now,
+// working, its generation one more, its failure drawn from age 0; a disk
+// swapped in is not in sync. Its caller sets the earliest pending instant
+// again.
+func (g *Game) replaceInSlot(i int, model string) {
 	hw := g.hw
 	m, ok := hw.modelAt[model]
 	if !ok || hw.models[m].Kind != hw.parts[i].kind {
@@ -378,12 +398,19 @@ func (g *Game) replacePart(i int, model string) {
 	if p.place != registry.PlaceSite {
 		g.settleBox(p.at, unpowered)
 	}
+}
+
+// restorePart repairs part i in place, then sets the earliest pending
+// instant again.
+func (g *Game) restorePart(i int) {
+	g.repairInPlace(i)
 	g.planHardware()
 }
 
-// restorePart repairs part i in place: working, its generation one more,
-// its install instant kept, its failure drawn from its current age.
-func (g *Game) restorePart(i int) {
+// repairInPlace repairs part i in place: working, its generation one more,
+// its install instant kept, its failure drawn from its current age. Its
+// caller sets the earliest pending instant again.
+func (g *Game) repairInPlace(i int) {
 	p := &g.hw.parts[i]
 	unpowered := g.unpowered(p)
 	p.gen, p.failed = p.gen+1, false
@@ -391,7 +418,6 @@ func (g *Game) restorePart(i int) {
 	if p.place != registry.PlaceSite {
 		g.settleBox(p.at, unpowered)
 	}
-	g.planHardware()
 }
 
 // installPart adds a part of model at a place, a box or a site: installed
@@ -414,6 +440,9 @@ func (g *Game) installPart(id string, place registry.PartPlace, at int, model st
 		panic(fmt.Sprintf("sim: InstallPart: %v", err))
 	}
 	g.drawFailure(i)
+	if hw.parts[i].kind == kindLine {
+		g.addISP(m)
+	}
 	if place == registry.PlaceBox {
 		g.settleBox(at, unpowered)
 	}
@@ -589,7 +618,8 @@ func (g *Game) ArrayState(i int) ArrayState {
 // lost and per disk whether it is in sync; then the sites' power state
 // (encodePower); then the shop's models; then the player's location and
 // trip (encodeLocation); then per site box its rebuild count and its work
-// in progress (encodeWork). Later state is appended after.
+// in progress (encodeWork); then the tickets (encodeTickets). Later state
+// is appended after.
 var hardwareSection = &optionalSection{
 	name:    "hardware",
 	present: func(s *scenario.Scenario) bool { return s.Hardware != nil },
@@ -624,6 +654,7 @@ var hardwareSection = &optionalSection{
 		hw.encodeShop(e)
 		g.encodeLocation(e)
 		g.encodeWork(e)
+		g.encodeTickets(e)
 	},
 	decode: func(g *Game, d *decoder) { g.decodeHardware(d) },
 }
@@ -644,6 +675,7 @@ func (g *Game) decodeHardware(d *decoder) {
 	hw.decodeShop(d)
 	g.decodeLocation(d)
 	g.decodeWork(d)
+	g.decodeTickets(d)
 	for i := range g.boxes {
 		if d.err == nil && g.boxes[i].state == registry.BoxUp && !g.runs(i) {
 			d.fail("box %s up and unable to run", g.boxes[i].id)

@@ -49,4 +49,7 @@ var NoticeKinds = []NoticeKind{
 	{Kind: "rebuild_failed", Fields: []string{"box", "cause"}},
 	{Kind: "reinstall_finished", Fields: []string{"box"}},
 	{Kind: "action_failed", Fields: []string{"kind", "target", "reason"}},
+	{Kind: "ticket_opened", Fields: []string{"ticket", "supplier", "supplier_kind", "supplier_label", "part", "part_label", "status", "expected_by"}},
+	{Kind: "ticket_updated", Fields: []string{"ticket", "supplier", "supplier_kind", "supplier_label", "part", "part_label", "status"}},
+	{Kind: "ticket_resolved", Fields: []string{"ticket", "supplier", "supplier_kind", "supplier_label", "part", "part_label", "status"}},
 }

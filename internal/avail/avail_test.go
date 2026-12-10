@@ -229,8 +229,8 @@ func (handsAction) AvailableOn(registry.HardwareView, registry.TargetKind, int) 
 func (handsAction) ApplyOn(registry.Game, registry.TargetKind, int, registry.Block) {}
 
 // hardwareGame builds a game of the first scenario with hardware, the
-// office with remote hands at 60.00 and a contractor at 90.00, go_on_site
-// and handsAction (as hands) available.
+// office with remote hands at 60.00 and a contractor at 90.00, go_on_site,
+// handsAction (as hands) and open_ticket available.
 func hardwareGame(t *testing.T) (*sim.Game, *scenario.Scenario, *registry.Set) {
 	t.Helper()
 	set := registry.NewSet()
@@ -251,7 +251,7 @@ func hardwareGame(t *testing.T) (*sim.Game, *scenario.Scenario, *registry.Set) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := strings.Replace(string(data), "  actions: [restart]\n", "  actions: [restart, go_on_site, hands]\n", 1)
+	text := strings.Replace(string(data), "  actions: [restart]\n", "  actions: [restart, go_on_site, hands, open_ticket]\n", 1)
 	text = strings.Replace(text, "      travel: {time: 40m, cost: \"6.00\"}\n",
 		"      travel: {time: 40m, cost: \"6.00\"}\n      remote_hands: {cost: \"60.00\"}\n      contractor: {cost: \"90.00\"}\n", 1)
 	sc, err := scenario.Load(set, []byte(text), scenario.Input{Hardware: cat})
@@ -282,7 +282,7 @@ func TestHardwareListing(t *testing.T) {
 		got = append(got, a.Kind+" "+a.Target+" "+a.TargetKind)
 	}
 	want := []string{"restart app box", "restart db box", "go_on_site office site",
-		"hands line1 part", "hands d1 part", "hands d2 part", "hands p1 part"}
+		"hands line1 part", "open_ticket line1 part", "hands d1 part", "hands d2 part", "hands p1 part"}
 	if strings.Join(got, ", ") != strings.Join(want, ", ") {
 		t.Errorf("entries %v, want %v", got, want)
 	}
@@ -304,5 +304,47 @@ func TestHardwareListing(t *testing.T) {
 	if w := `[{"id":"remote_hands","delay":0,"cost":"60.00"},{"id":"self","delay":2400,"cost":"0.00"},` +
 		`{"id":"contractor","delay":0,"cost":"90.00"}]`; string(b) != w {
 		t.Errorf("hands' doers on the way:\n got %s\nwant %s", b, w)
+	}
+}
+
+// open_ticket is listed on each part a supplier covers while no ticket is
+// open on it: the line, whose isp is next business day, and not the app
+// server's parts, under no support contract. Opened Friday 17:00 at the
+// office (+01:00, 09:00 to 18:00), it names its supplier, expects the
+// ticket on Monday 17:00 local and costs 0.00, included; about is an
+// optional enum.
+//
+// @test-link [[api_hardware_listing_options]]
+// @test-link [[rule_open_ticket_action]]
+// @test-link [[req_supplier_interface]]
+func TestOpenTicketListing(t *testing.T) {
+	g, sc, set := hardwareGame(t)
+	const fridayFive = 4*86400 + 16*3600
+	if _, err := g.Step(fridayFive, false); err != nil {
+		t.Fatal(err)
+	}
+	l := List(g, sc, set)
+	for _, p := range []string{"d1", "d2", "p1"} {
+		if _, ok := l.Find("open_ticket", p); ok {
+			t.Errorf("open_ticket listed on %s, which no supplier covers", p)
+		}
+	}
+	a, ok := l.Find("open_ticket", "line1")
+	if !ok {
+		t.Fatal("open_ticket not listed on line1")
+	}
+	b, _ := json.Marshal(a)
+	if w := `{"kind":"open_ticket","target":"line1","target_kind":"part","label":"Open_ticket line1",` +
+		`"params":{"about":{"type":"enum","values":[{"id":"down"},{"id":"slow"},{"id":"other"}],"optional":true}},` +
+		`"supplier":{"id":"isp:isp-pro","kind":"isp","label":"Pro internet line"},` +
+		`"expected_by":"2027-01-11T16:00:00Z","cost":"0.00","cost_note":"included"}`; string(b) != w {
+		t.Errorf("open_ticket's entry:\n got %s\nwant %s", b, w)
+	}
+	g.Queue(sim.Action{Kind: "open_ticket", Target: "line1", Params: registry.Block{}})
+	if _, err := g.Step(1, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := List(g, sc, set).Find("open_ticket", "line1"); ok {
+		t.Error("open_ticket listed on line1 with a ticket open")
 	}
 }

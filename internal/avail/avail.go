@@ -20,11 +20,14 @@ package avail
 // @spec-link [[api_hardware_listing_options]]
 // @spec-link [[rule_who_acts_on_a_repair]]
 // @spec-link [[req_hardware_repairs]]
+// @spec-link [[rule_open_ticket_action]]
 
 import (
 	"slices"
 	"strings"
+	"time"
 
+	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
@@ -55,7 +58,24 @@ type ListedAction struct {
 	TargetKind string                 `json:"target_kind"`
 	Label      string                 `json:"label"`
 	Params     map[string]ParamChoice `json:"params"`
+	// A repair ticket's (open_ticket): the part's supplier, the instant the
+	// ticket would be expected by, opened now, and its cost with its note.
+	Supplier   *Supplier `json:"supplier,omitempty"`
+	ExpectedBy string    `json:"expected_by,omitempty"`
+	Cost       string    `json:"cost,omitempty"`
+	CostNote   string    `json:"cost_note,omitempty"`
 }
+
+// Supplier names a supplier: its id, kind and label.
+type Supplier struct {
+	ID    string `json:"id"`
+	Kind  string `json:"kind"`
+	Label string `json:"label"`
+}
+
+// costIncluded is a repair ticket's cost note: the line's and the
+// contract's fees, and the landlord's rent, cover it.
+const costIncluded = "included"
 
 // The target kinds of a listed action (MS v0.3 §11, MS v0.4 §10).
 const (
@@ -100,7 +120,7 @@ type Option struct {
 // array action: their own rebuild or reinstall, on site boxes only), the
 // box's current size, which offers are open and, for a hardware action,
 // what the player can see of the hardware (the location and trip, the
-// sites' doers).
+// sites' doers, the parts' suppliers and open tickets).
 func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 	l := Listing{API: API, Tick: g.Tick(), Actions: []ListedAction{}}
 	kinds := g.AvailableActions()
@@ -211,18 +231,39 @@ func hardwareEntry(g *sim.Game, entry registry.Entry[registry.Action], h registr
 	}
 	a := ListedAction{Kind: entry.Name, Target: id, TargetKind: tk.String(), Label: label(entry.Name, targetLabel),
 		Params: map[string]ParamChoice{}}
+	if _, ok := h.(registry.TicketAction); ok {
+		s, by, supplied := g.TicketTerms(i)
+		if !supplied {
+			return ListedAction{}, false
+		}
+		a.Supplier = &Supplier{ID: s.ID, Kind: s.Kind, Label: s.Label}
+		a.ExpectedBy = by.Format(time.RFC3339)
+		a.Cost, a.CostNote = money.Amount(0).Display(), costIncluded
+	}
 	for _, p := range entry.Params {
-		if p.Name == registry.ParamBy {
+		switch {
+		case p.Name == registry.ParamBy:
 			doers := g.Doers(g.SiteOf(tk, i))
 			if len(doers) == 0 {
 				return ListedAction{}, false
 			}
 			a.Params[p.Name] = ParamChoice{Type: registry.Enum.String(), Values: doerOptions(doers), Optional: !p.Required}
-			continue
+		case p.Type == registry.Enum && len(p.Values) > 0:
+			a.Params[p.Name] = ParamChoice{Type: registry.Enum.String(), Values: enumOptions(p.Values), Optional: !p.Required}
+		default:
+			a.Params[p.Name] = ParamChoice{Type: p.Type.String(), Optional: !p.Required}
 		}
-		a.Params[p.Name] = ParamChoice{Type: p.Type.String(), Optional: !p.Required}
 	}
 	return a, true
+}
+
+// enumOptions are a registry enum's values as the listing's.
+func enumOptions(values []string) []Option {
+	out := make([]Option, len(values))
+	for k, v := range values {
+		out[k] = Option{ID: v}
+	}
+	return out
 }
 
 // doerOptions are the doers as a by enum's values.
