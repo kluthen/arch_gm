@@ -10,6 +10,8 @@ package stream
 // @spec-link [[req_state_stream]]
 // @spec-link [[rule_frames_carry_span_aggregates]]
 // @spec-link [[specification_v03_stream_additions]]
+// @spec-link [[specification_v04_view_documents]]
+// @spec-link [[rule_hardware_rev_moves_on_known_change]]
 
 import (
 	"bytes"
@@ -99,6 +101,11 @@ type Frame struct {
 	// Objectives are each objective's status at the span's end, in file
 	// order.
 	Objectives []ObjectiveStatus `json:"objectives"`
+	// HardwareRev is a game with a hardware block's counter of the
+	// hardware changes the player can know, at the span's end, the same in
+	// both views; a client reads the state again when it moves. Left out
+	// without a hardware block.
+	HardwareRev *int64 `json:"hardware_rev,omitempty"`
 	// Speed is a live game's, left out of a headless stream.
 	Speed *FrameSpeed `json:"speed,omitempty"`
 	// Omniscient is what the omniscient view adds.
@@ -215,7 +222,8 @@ type NoticeField struct {
 // entry, its tick the one it applied at. A box action that put the box in
 // the player's own action in progress carries it as the state document
 // has it (view.BoxAction): the new size for a resize, the instant the box
-// is due up, the ticks it started and completes at.
+// is due up, the ticks it started and completes at; a rebuild_array, the
+// rebuild or the reinstall it started.
 type Action struct {
 	Header
 	Kind        string                     `json:"kind"`

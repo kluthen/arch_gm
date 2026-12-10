@@ -272,7 +272,7 @@ func hardwareGame(t *testing.T) (*sim.Game, *scenario.Scenario, *registry.Set) {
 }
 
 // The listing gives the boxes' entries, then the sites', then the parts',
-// each with its target kind; an action needing hands lists its doers, the
+// each with its target kind, a part's labelled with its part label; an action needing hands lists its doers, the
 // default first, each with its delay and cost, by being optional. While
 // the player travels, go_on_site is not offered and the player is offered
 // toward the trip's destination only, at 0.00.
@@ -281,6 +281,7 @@ func hardwareGame(t *testing.T) (*sim.Game, *scenario.Scenario, *registry.Set) {
 // @test-link [[api_hardware_listing_options]]
 // @test-link [[rule_who_acts_on_a_repair]]
 // @test-link [[rule_go_on_site_action]]
+// @test-link [[specification_v04_view_documents]]
 func TestHardwareListing(t *testing.T) {
 	g, sc, set := hardwareGame(t)
 	var got []string
@@ -294,6 +295,9 @@ func TestHardwareListing(t *testing.T) {
 	}
 	l := List(g, sc, set)
 	d1, _ := l.Find("hands", "d1")
+	if d1.Label != "Hands Disk d1 of App server" {
+		t.Errorf("d1's entry labelled %q, want its part label", d1.Label)
+	}
 	b, _ := json.Marshal(d1.Params)
 	if w := `{"by":{"type":"enum","values":[{"id":"remote_hands","delay":0,"cost":"60.00"},` +
 		`{"id":"self","delay":2400,"cost":"6.00"},{"id":"contractor","delay":0,"cost":"90.00"}],"optional":true}}`; string(b) != w {
@@ -340,7 +344,7 @@ func TestOpenTicketListing(t *testing.T) {
 		t.Fatal("open_ticket not listed on line1")
 	}
 	b, _ := json.Marshal(a)
-	if w := `{"kind":"open_ticket","target":"line1","target_kind":"part","label":"Open_ticket line1",` +
+	if w := `{"kind":"open_ticket","target":"line1","target_kind":"part","label":"Open_ticket Internet line line1 at The office",` +
 		`"params":{"about":{"type":"enum","values":[{"id":"down"},{"id":"slow"},{"id":"other"}],"optional":true}},` +
 		`"supplier":{"id":"isp:isp-pro","kind":"isp","label":"Pro internet line"},` +
 		`"expected_by":"2027-01-11T16:00:00Z","cost":"0.00","cost_note":"included"}`; string(b) != w {

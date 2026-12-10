@@ -445,7 +445,7 @@ Add a part: a spare power supply into a box's free bay, or a spare switch or UPS
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `model` | identifier |  |  |  | yes | The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it. |
+| `model` | identifier |  |  |  | yes | The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, given without by: a line with a by is refused, on every site. |
 | `by` | enum |  | one of: self, remote_hands, contractor |  | no | Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer. |
 
 ## Event kinds

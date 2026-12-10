@@ -4,6 +4,7 @@ package httpapi
 // @spec-link [[rule_scenarios_listing]]
 // @spec-link [[rule_playtest_mode_server]]
 // @spec-link [[specification_v03_view_documents]]
+// @spec-link [[specification_v04_view_documents]]
 
 import (
 	"errors"
@@ -36,14 +37,22 @@ type ScenarioEntry struct {
 	// the accounts present then.
 	Segments []view.ListedSegment `json:"segments"`
 	Accounts []view.ListedAccount `json:"accounts"`
+	// v0.4's (MS v0.4 §12.3 item 17), only with a hardware block: its
+	// sites, and the site the player starts on, null for elsewhere.
+	Sites    []view.ListedSite `json:"sites,omitempty"`
+	PlayerAt **string          `json:"player_at,omitempty"`
 }
 
 // ScenarioEntryOf is scenario sc as the scenarios listing gives it.
 func ScenarioEntryOf(sc *scenario.Scenario) ScenarioEntry {
 	segments, accounts := view.ScenarioSegments(sc)
-	return ScenarioEntry{ID: sc.ID, Title: sc.Title, Start: sc.Start.UTC().Format(time.RFC3339),
+	e := ScenarioEntry{ID: sc.ID, Title: sc.Title, Start: sc.Start.UTC().Format(time.RFC3339),
 		End: sc.End.UTC().Format(time.RFC3339), Currency: sc.Currency, Briefing: sc.Briefing,
 		Objectives: view.ScenarioObjectives(sc), Segments: segments, Accounts: accounts}
+	if sites, at, ok := view.ScenarioSites(sc); ok {
+		e.Sites, e.PlayerAt = sites, &at
+	}
+	return e
 }
 
 // scenarios answers the scenarios that load under the scenarios root, a

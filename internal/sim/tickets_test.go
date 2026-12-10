@@ -298,6 +298,36 @@ func TestKnownIncidentClosesWithTheOutage(t *testing.T) {
 	}
 }
 
+// During a network outage at an office, the ISP's ticket on its working
+// line becomes a known incident at its clock's end, while the vendor's
+// ticket on a working disk of a box there closes no_fault_found: a vendor
+// knows nothing of the network (spec D375).
+//
+// @test-link [[rule_repair_ticket_statuses]]
+func TestOnlyNetworkSuppliersKnowAnIncident(t *testing.T) {
+	g := ticketGame(t, withSupport...)
+	step(t, g, 9*3600)
+	if !outage(g, 0, 30*time.Hour) {
+		t.Fatal("no outage")
+	}
+	only(t, act(t, g, openTicketOn("line1", "")))
+	only(t, act(t, g, openTicketOn("d1", "")))
+	end := int64(86400 + 9*3600)
+	stepTo(t, g, end+2)
+	got := map[string]string{}
+	for _, n := range ticketNotices(g) {
+		got[field(n, "part")] = n.Kind + " " + field(n, "status")
+	}
+	want := map[string]string{"line1": NoticeTicketUpdated + " known_incident", "d1": NoticeTicketResolved + " no_fault_found"}
+	if !sameFields(got, want) {
+		t.Fatalf("at the clocks' end: %v, want %v", got, want)
+	}
+	tk := g.Tickets()
+	if tk[0].Status != "known_incident" || tk[0].Closed != -1 || tk[1].Status != "no_fault_found" || tk[1].Closed != end+1 {
+		t.Errorf("tickets %+v", tk)
+	}
+}
+
 // A game restored with an open ticket resolves it at the same tick; a
 // decoded ticket out of range is refused.
 //

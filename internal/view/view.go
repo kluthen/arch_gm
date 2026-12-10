@@ -106,12 +106,14 @@ type Document struct {
 	Receivables Receivables `json:"receivables"`
 	Upcoming    []Upcoming  `json:"upcoming"`
 	// v0.4's (specification_v04_view_documents), only with a hardware
-	// block: the sites, the player's place, each site's asset inventory
-	// and the shop.
+	// block: the sites, the player's place, each site's asset inventory,
+	// the shop, the suppliers and every repair ticket.
 	Sites     []Site       `json:"sites,omitempty"`
 	Player    *PlayerPlace `json:"player,omitempty"`
 	Inventory []Inventory  `json:"inventory,omitempty"`
 	Shop      *Shop        `json:"shop,omitempty"`
+	Suppliers *[]Supplier  `json:"suppliers,omitempty"`
+	Tickets   *[]Ticket    `json:"tickets,omitempty"`
 }
 
 // ScenarioInfo is what the document tells of the scenario. The briefing

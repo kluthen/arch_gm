@@ -424,3 +424,35 @@ func TestRunUntilTheEnd(t *testing.T) {
 		}
 	}
 }
+
+// A scenario with a hardware block lists its sites, each with its travel,
+// remote hands and contractor, and where the player starts: ui-hardware's
+// office and shared colo, the player elsewhere (null), then on the office.
+//
+// @test-link [[rule_scenarios_listing]]
+// @test-link [[specification_v04_view_documents]]
+func TestScenariosListingSites(t *testing.T) {
+	set := registries(t)
+	cat, faults, err := scenario.ReadCatalogue(set, "../../hardware")
+	if err != nil || faults != nil {
+		t.Fatalf("the catalogue: %v %v", err, faults)
+	}
+	data, err := os.ReadFile("../../testdata/scenarios/ui/ui-hardware/scenario.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sites := `"sites":[{"id":"office","label":"The office","kind":"office","travel":{"time":2400,"cost":"6.00"},` +
+		`"remote_hands":null,"contractor":{"cost":"90.00"}},{"id":"colo","label":"The colo","kind":"shared",` +
+		`"travel":{"time":7200,"cost":"20.00"},"remote_hands":null,"contractor":{"cost":"120.00"}}],"player_at":`
+	for _, c := range []struct{ edit, at string }{{"", "null"}, {"  player_at: office\n", `"office"`}} {
+		text := strings.Replace(string(data), "hardware:\n  models:\n", "hardware:\n"+c.edit+"  models:\n", 1)
+		sc, err := scenario.Load(set, []byte(text), scenario.Input{Hardware: cat})
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := json.Marshal(ScenarioEntryOf(sc))
+		if !strings.HasSuffix(string(b), sites+c.at+"}") {
+			t.Errorf("ui-hardware's entry ends %s, want %s%s}", b[max(0, len(b)-400):], sites, c.at)
+		}
+	}
+}
