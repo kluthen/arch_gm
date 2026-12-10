@@ -244,3 +244,28 @@ after 4).
   decision.
 - No dependency changed: no security check.
 - **Merged into `main`** by the driver (spec D186).
+
+## Wave 3 (started 2026-12-10)
+
+Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
+(8 and 11 after 7); κ = 2.
+
+- **Preflight** (documentalist, da1cb17): all five chunks
+  PROCEED-WITH-SIGNOFF-PENDING. Captures (DRAFT):
+  `specification_contract_account_state`, `specification_contract_renewal_step`
+  (W3-a), `specification_contract_invoices_state` (chunk 8),
+  `specification_signal_delay_lines`, `specification_signal_observables`
+  (W3-b), `specification_objective_mode` (W3-c),
+  `specification_marketing_push_state` (chunk 10),
+  `specification_segment_activation` (moved to chunk 12b). Thirteen
+  capture calls, confirmed by spec D238.
+- **Plan v8 and spec D238** (spec-writer, 0017e2f, 5ad59ba): captures,
+  Revisions and Files on chunks 7–11; activation to chunk 12b; three
+  wave-3 shared lists (`tick.go`'s phase calls; `result.go`'s checks;
+  `billing.go`'s booking). Rulings: an unresolved offer obligation never
+  costs the win; result outcomes `renewed`/`lost`/`pending` (notice given,
+  renewal at or after `end`)/`in_term`; the 13 calls confirmed; stage 3
+  refuses `add_account` on a background offer. Of this wave's STABLE
+  BUSINESS drift, `rule_alert_condition_forms`,
+  `rule_objective_keep_cash_above`, `rule_objective_survive` are on the
+  Contract's surface.
