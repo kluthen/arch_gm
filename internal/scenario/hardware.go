@@ -313,6 +313,13 @@ func (d *decoder) site(n *Node) Site {
 	} else if x := f["landlord"]; x != nil && s.Kind != "" {
 		d.addAt(x, CodeBadValue, fmt.Sprintf("a landlord goes with a site whose network is the landlord's, and a %s site's is its own", s.Kind))
 	}
+	d.siteContents(f, &s)
+	return s
+}
+
+// siteContents reads a site's parts, its spares (by model) and its
+// sensors.
+func (d *decoder) siteContents(f map[string]*Node, s *Site) {
 	if x := f["parts"]; x != nil {
 		for _, item := range d.list(x) {
 			s.Parts = append(s.Parts, d.part(item))
@@ -331,7 +338,6 @@ func (d *decoder) site(n *Node) Site {
 			}
 		}
 	}
-	return s
 }
 
 // businessHours reads a site's business hours, the default when absent.
