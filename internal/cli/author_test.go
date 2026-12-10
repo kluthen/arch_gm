@@ -492,38 +492,21 @@ func TestAuthorLocalTimes(t *testing.T) {
 	}
 }
 
-// state prints each segment's MRR and tickets on its line and social
-// once, read from the history's last minute sample: nodata before the
-// first minute has ended.
+// state prints each segment's MRR on its line, from the state document;
+// the signals (tickets, social) are not in it: they are read with
+// history.
 //
 // @test-link [[api_author_commands]]
 // @test-link [[specification_v03_view_documents]]
-func TestAuthorStateSignals(t *testing.T) {
+func TestAuthorStateSegmentMRR(t *testing.T) {
 	path := newGame(t, fewDaysYAML) // bakeries: 10 customers at 49.00
-	out := author(t, 0, "state", path)
-	for _, want := range []string{
-		"segment bakeries (UTC+01:00): 10 customers at 49.00 a month, MRR 490.00, tickets nodata\n",
-		"\nsocial nodata\n",
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("state at tick 0: %q lacks %q", out, want)
-		}
-	}
 	author(t, 0, "advance", path, "2m")
-	out = author(t, 0, "state", path)
-	for _, want := range []string{
-		"segment bakeries (UTC+01:00): 10 customers at 49.00 a month, MRR 490.00, tickets 0\n",
-		"\nsocial 0\n",
-	} {
-		if !strings.Contains(out, want) {
-			t.Errorf("state at 2m: %q lacks %q", out, want)
-		}
+	out := author(t, 0, "state", path)
+	if want := "segment bakeries (UTC+01:00): 10 customers at 49.00 a month, MRR 490.00\n"; !strings.Contains(out, want) {
+		t.Errorf("state: %q lacks %q", out, want)
 	}
-	if strings.Count(out, "social ") != 1 {
-		t.Errorf("state prints social more than once: %q", out)
-	}
-	if out = author(t, 0, "state", path, "--json"); strings.Contains(out, "tickets") || strings.Contains(out, "social") {
-		t.Errorf("state --json carries the signals: %q", out)
+	if strings.Contains(out, "tickets") || strings.Contains(out, "\nsocial ") {
+		t.Errorf("state prints the signals: %q", out)
 	}
 }
 
@@ -536,8 +519,8 @@ func TestAuthorStateContractSegment(t *testing.T) {
 	path := newGame(t, "../../testdata/scenarios/valid/account-not-renewed-in-healthy-run/scenario.yaml")
 	out := author(t, 0, "state", path)
 	for _, want := range []string{
-		"segment bakeries (UTC+01:00): 10 customers at 49.00 a month, MRR 490.00, tickets nodata\n",
-		"segment cafes (UTC+01:00): accounts under contract, 1 active, MRR 500.00, tickets nodata\n",
+		"segment bakeries (UTC+01:00): 10 customers at 49.00 a month, MRR 490.00\n",
+		"segment cafes (UTC+01:00): accounts under contract, 1 active, MRR 500.00\n",
 		"account cafes/crumb (Crumb & Co): 40 users, 6000.00 a year,",
 	} {
 		if !strings.Contains(out, want) {

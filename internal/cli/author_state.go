@@ -8,9 +8,7 @@ import (
 	"io"
 	"slices"
 	"strings"
-	"time"
 
-	"github.com/kluthen/arch_gm/internal/httpapi"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
@@ -40,63 +38,15 @@ func runAuthorState(c command, args []string, e *env) int {
 		if *asJSON {
 			return printJSON(c, e, d)
 		}
-		sig, err := readSignals(d, func(name string, from, to time.Time) (httpapi.History, error) {
-			series, err := a.s.History(view.Player, name, from, to)
-			return httpapi.HistoryOf(series), err
-		})
-		if err != nil {
-			return a.refusal(c, e, false, err)
-		}
-		writeState(e.stdout, a.times, d, sig)
+		writeState(e.stdout, a.times, d)
 		return exitOK
 	})
 }
 
-// signals are the business signals the short text prints with the
-// segments, by observable name: each active segment's
-// <segment>.tickets, and social. The state document does not carry
-// them; they are read from the history, its last minute sample, nil
-// before the first minute has ended.
-type signals map[string]any
-
-// readSignals reads state d's signals through history, which gives an
-// observable's samples whose minute starts in [from, to).
-func readSignals(d view.Document, history func(name string, from, to time.Time) (httpapi.History, error)) (signals, error) {
-	now, err := time.Parse(time.RFC3339, d.Time)
-	if err != nil {
-		return nil, fmt.Errorf("the state's time: %w", err)
-	}
-	names := []string{}
-	for _, s := range d.Segments {
-		if s.Active {
-			names = append(names, s.ID+".tickets")
-		}
-	}
-	sig := signals{}
-	for _, name := range append(names, "social") {
-		h, err := history(name, now.Add(-2*time.Minute), now)
-		if err != nil {
-			return nil, err
-		}
-		sig[name] = nil
-		if n := len(h.Samples); n > 0 {
-			sig[name] = h.Samples[n-1].Value
-		}
-	}
-	return sig, nil
-}
-
-// figure is a signal's value in short text: nodata for none.
-func (sig signals) figure(name string) string {
-	if v := sig[name]; v != nil {
-		return fmt.Sprint(v)
-	}
-	return "nodata"
-}
-
 // writeState prints the state document in short text, its times in UTC
-// and in the segments' local times, with the signals sig.
-func writeState(w io.Writer, z localTimes, d view.Document, sig signals) {
+// and in the segments' local times. It prints only what the document
+// carries: the business signals (tickets, social) are read with history.
+func writeState(w io.Writer, z localTimes, d view.Document) {
 	fmt.Fprintf(w, "tick %d, %s: %s (ends %s)\n", d.Tick, z.at(d.Time), d.Status, z.at(d.End))
 	fmt.Fprintf(w, "customers %d, MRR %s, cash %s, unbilled %s\n", d.Customers, d.MRR, d.Cash, d.Unbilled)
 	for _, s := range d.Segments {
@@ -107,16 +57,10 @@ func writeState(w io.Writer, z localTimes, d view.Document, sig signals) {
 		} else {
 			fmt.Fprintf(w, "segment %s (UTC%s): %d customers at %s a month, MRR %s", s.ID, s.UTCOffset, s.Customers, s.PricePerMonth, s.MRR)
 		}
-		if _, ok := sig[s.ID+".tickets"]; ok {
-			fmt.Fprintf(w, ", tickets %s", sig.figure(s.ID+".tickets"))
-		}
 		fmt.Fprintln(w)
 		if s.Accounts != nil {
 			writeAccounts(w, z, s.ID, *s.Accounts)
 		}
-	}
-	if _, ok := sig["social"]; ok {
-		fmt.Fprintf(w, "social %s\n", sig.figure("social"))
 	}
 	for _, b := range d.Boxes {
 		fmt.Fprintf(w, "box %s (%s, %s):", b.ID, b.Kind, b.Size.ID)
