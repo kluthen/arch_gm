@@ -221,3 +221,13 @@ upcoming row, `monthly` null), G6 done; D350 signs off G14 (R7.10,
 R8.8); D351 chunk 8 runs whole (the split existed only for G6). Both
 open to revision by the owner. ux-writer dispatched for ux Q66, G12
 and the README's stale line.
+
+- **7** merged (8869e8a, merge 74ae7fe): the shop inside the hardware
+  section (`internal/sim/shop.go`), `unlock_models`, `catalogue_change`,
+  marked sizes off the lists, D340's `shown` fix. Calls for the gate:
+  mark bytes shown 0 / more 1 / hidden 2; a size's `shop: shown` acts
+  unmarked; `catalogue_change` takes `lead_time` and `reason` on any
+  kind; `unlock_models` text names model ids. For chunk 13: the
+  player's catalogue still shows a hidden size no offer names.
+  Report wording "catalogue_change on , at tick …" for targetless
+  events (also opportunities; pre-existing). 1 agents, 107 tool calls, 13.7M tokens in / 56k out, max context 203k, $4.81 at API prices.
