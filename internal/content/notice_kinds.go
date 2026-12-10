@@ -92,5 +92,22 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 			"segment's accounts at the next 00:00 UTC.",
 			"A new market brings its load with its revenue: the boxes carry its customers from then on.",
 			"The segment opened."),
+		entry("rebuild_started", "Info, when the player's rebuild_array starts a rebuild: the box and the rebuild's scheduled end.",
+			"Making an array whole again takes hours, and the array is at risk until it ends.",
+			"The box and the instant its rebuild ends."),
+		entry("rebuild_finished", "Info, at a rebuild's scheduled end when the array came through: whole again.",
+			"A rebuild that ends well gives the array its margin back.",
+			"The box whose array is whole again."),
+		entry("rebuild_failed", "Critical, at a rebuild's scheduled end when the array was lost, with its cause: "+
+			"unreadable_sector (an unrecoverable read error) or member_failed (another disk failed during the rebuild).",
+			"A rebuild reads the other disks, and on big disks an unreadable sector or a second failure loses the array.",
+			"The box and the cause; the box is down until its array is reinstalled."),
+		entry("reinstall_finished", "Info, when a lost array's reinstall ends: the box then boots.",
+			"A lost array costs the time to swap every failed disk, reinstall the system and boot.",
+			"The box, now booting."),
+		entry("action_failed", "Warning, when an accepted action changed nothing, with its reason: unreachable (the box "+
+			"could not be reached, whatever the cause), no_replacement or array_ok (a rebuild with nothing to rebuild from or for).",
+			"From afar, a dead server and a dead switch look the same: the player cannot tell which.",
+			"The action, its target and the reason."),
 	}
 }

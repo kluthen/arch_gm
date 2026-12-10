@@ -488,7 +488,12 @@
             "offer_accepted",
             "offer_declined",
             "offer_lapsed",
-            "segment_activated"
+            "segment_activated",
+            "rebuild_started",
+            "rebuild_finished",
+            "rebuild_failed",
+            "reinstall_finished",
+            "action_failed"
           ]
         },
         "severity": {
@@ -1285,6 +1290,144 @@
               "items": false,
               "minItems": 1,
               "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "rebuild_started: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "rebuild_started"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "ends"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "rebuild_finished: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "rebuild_finished"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "rebuild_failed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "rebuild_failed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "cause"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "reinstall_finished: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "reinstall_finished"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "action_failed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "action_failed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "kind"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "target"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "reason"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
             }
           }
         }

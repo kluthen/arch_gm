@@ -1,0 +1,45 @@
+package content
+
+// @spec-link [[rule_rebuild_array_action]]
+// @spec-link [[rule_lost_array_is_an_outage_only]]
+// @spec-link [[api_registry_entry_interfaces]]
+
+import "github.com/kluthen/arch_gm/internal/registry"
+
+// rebuildArray is the action `rebuild_array` (MS v0.4 §10): the player
+// opens the window of risk when they choose.
+type rebuildArray struct{}
+
+var _ registry.ArrayAction = rebuildArray{}
+
+// OnArray marks it an action on a site box's array.
+func (rebuildArray) OnArray() {}
+
+// Available when no rebuild or reinstall of the player's is in progress on
+// the box: one in progress runs to its scheduled end.
+func (rebuildArray) Available(ownWorkInProgress bool) bool { return !ownWorkInProgress }
+
+// Apply starts a rebuild or a reinstall, or fails with the reason: what
+// the array needs is hidden state, so it is the outcome, never the
+// precondition.
+func (rebuildArray) Apply(g registry.Game, box int, _ registry.Block) { g.RebuildArray(box) }
+
+func rebuildArrayEntry() registry.Entry[registry.Action] {
+	return registry.Entry[registry.Action]{
+		Name:   "rebuild_array",
+		Params: registry.NoParams,
+		Impl:   rebuildArray{},
+		Doc: registry.Doc{
+			Summary: "Rebuild a site box's disk array onto a swapped-in disk, or reinstall a lost array once every failed disk is swapped: " +
+				"from afar when the box's console answers, or on site.",
+			Teaches: "Making an array whole again takes hours and reads the other disks, and on big disks an unreadable sector " +
+				"can lose the array: the window of risk is the player's to open.",
+			WhenToUse: "List it in availability.actions in a scenario whose boxes have disk arrays, whenever the player may swap a disk.",
+			TypicalValues: "None: it takes no parameter. A rebuild lasts the new disk's capacity over its rebuild rate " +
+				"(4,000 GB at 150 MB/s is about 7.4 hours); a reinstall the box's reinstall_time, then its boot time.",
+			PlayerSees: "A Rebuild array action on each site box while no rebuild or reinstall of theirs is in progress there; " +
+				"the rebuild_started, rebuild_finished, rebuild_failed and reinstall_finished notices, " +
+				"or action_failed with unreachable, no_replacement or array_ok.",
+		},
+	}
+}

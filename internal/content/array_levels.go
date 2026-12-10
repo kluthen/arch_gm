@@ -24,6 +24,18 @@ func (l arrayLevel) Tolerates(disks int) int {
 	return l.tolerates
 }
 
+// Reads is the disks a rebuild reads: one of a mirror, every other disk
+// with parity; a lone disk has nothing to rebuild from.
+func (l arrayLevel) Reads(disks int) int {
+	switch {
+	case disks < 2:
+		return 0
+	case l.mirror:
+		return 1
+	}
+	return disks - 1
+}
+
 // arrayLevelEntries are v0.4's array levels, in the order of MS v0.4 §8.3.
 func arrayLevelEntries() []registry.Entry[registry.ArrayLevel] {
 	const values = "None: it takes no parameter; the array lists its disks."

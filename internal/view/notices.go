@@ -43,4 +43,9 @@ var NoticeKinds = []NoticeKind{
 	{Kind: "offer_declined", Fields: []string{"offer", "title"}},
 	{Kind: "offer_lapsed", Fields: []string{"offer", "title"}},
 	{Kind: "segment_activated", Fields: []string{"segment"}},
+	{Kind: "rebuild_started", Fields: []string{"box", "ends"}},
+	{Kind: "rebuild_finished", Fields: []string{"box"}},
+	{Kind: "rebuild_failed", Fields: []string{"box", "cause"}},
+	{Kind: "reinstall_finished", Fields: []string{"box"}},
+	{Kind: "action_failed", Fields: []string{"kind", "target", "reason"}},
 }

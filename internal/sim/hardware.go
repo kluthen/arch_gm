@@ -103,6 +103,9 @@ type hardwareState struct {
 	callers  [][]int
 	reached  []bool
 	playerAt int
+	// work is each site box's rebuild count and the player's work on its
+	// array, by its array's index (rebuild.go).
+	work []hwWork
 }
 
 // The hardware instants' kinds, by rank: the order they apply in within a
@@ -133,6 +136,7 @@ type hardwareKind struct {
 // kind's row at its rank.
 var hardwareKinds = []hardwareKind{
 	{rank: rankPower, due: duePower, apply: applyPower, next: nextPower},
+	{rank: rankRebuild, due: dueWork, apply: applyWork, next: nextWork},
 	{rank: rankFailure, due: dueFailures, apply: applyFailure, next: nextFailure},
 }
 
@@ -175,6 +179,7 @@ func (g *Game) buildHardware(noDraws bool) error {
 		}
 	}
 	hw.fixed = len(hw.parts)
+	hw.work = make([]hwWork, len(hw.arrays))
 	for i := range hw.parts {
 		g.drawFailure(i)
 	}
@@ -555,12 +560,17 @@ func (g *Game) Parts() []PartStatus {
 	return out
 }
 
-// ArrayState is box i's array state, empty for a box with no site.
+// ArrayState is box i's array state, empty for a box with no site:
+// rebuilding while the player's rebuild runs on an array not lost.
 func (g *Game) ArrayState(i int) ArrayState {
 	if g.hw == nil || g.hw.array[i] < 0 {
 		return ""
 	}
-	return g.hw.arrays[g.hw.array[i]].state(g.hw)
+	s := g.hw.arrays[g.hw.array[i]].state(g.hw)
+	if s != ArrayLost && g.work(i).kind == workRebuild {
+		return ArrayRebuilding
+	}
+	return s
 }
 
 // hardwareSection is the hardware's optional state section
@@ -570,7 +580,9 @@ func (g *Game) ArrayState(i int) ArrayState {
 // during play, length-prefixed, each with its id, place and where, then
 // the same; then per site box, in scenario order, whether its array is
 // lost and per disk whether it is in sync; then the sites' power state
-// (encodePower); then the shop's models. Later state is appended after.
+// (encodePower); then the shop's models; then per site box its rebuild
+// count and its work in progress (encodeWork). Later state is appended
+// after.
 var hardwareSection = &optionalSection{
 	name:    "hardware",
 	present: func(s *scenario.Scenario) bool { return s.Hardware != nil },
@@ -603,6 +615,7 @@ var hardwareSection = &optionalSection{
 		}
 		g.encodePower(e)
 		hw.encodeShop(e)
+		g.encodeWork(e)
 	},
 	decode: func(g *Game, d *decoder) { g.decodeHardware(d) },
 }
@@ -621,6 +634,7 @@ func (g *Game) decodeHardware(d *decoder) {
 	g.decodeArrays(d)
 	g.decodePower(d)
 	hw.decodeShop(d)
+	g.decodeWork(d)
 	for i := range g.boxes {
 		if d.err == nil && g.boxes[i].state == registry.BoxUp && !g.runs(i) {
 			d.fail("box %s up and unable to run", g.boxes[i].id)
