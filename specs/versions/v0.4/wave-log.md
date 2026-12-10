@@ -231,3 +231,15 @@ and the README's stale line.
   player's catalogue still shows a hidden size no offer names.
   Report wording "catalogue_change on , at tick …" for targetless
   events (also opportunities; pre-existing). 1 agents, 107 tool calls, 13.7M tokens in / 56k out, max context 203k, $4.81 at API prices.
+
+- **ux** (ux-writer, 53b1fd6): ux D186 closes ux Q66 against D349; ux
+  D187 clears G12 (the "Reach at least" words); the README's stale
+  line fixed.
+- **6a** merged (35bdd07, merge 163fb9f; conflicts with 7 in shared
+  lists only, generated files regenerated): `power_cut`, the UPS,
+  power's return and boots, `registry.DurationRange` with the parameter
+  type `DurationOrRange` ("duration_range", for R6.5), the reversed-range
+  check in stage 3 for any such parameter. Calls for the gate: the
+  battery's tick set at every cut's start; boxes boot on power's return
+  only if the site was off; a UPS replaced during a cut acts at power's
+  return; equal ends written as a plain duration. 1 agents, 113 tool calls, 14.4M tokens in / 69k out, max context 197k, $5.18 at API prices.
