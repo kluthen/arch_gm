@@ -726,6 +726,22 @@ func (g *Game) EndTick() int64 { return g.clock.endTick }
 // Ended reports whether the game has ended.
 func (g *Game) Ended() bool { return g.status == ended }
 
+// CashChecked reports whether the last tick run ran its cash checks: its
+// batch booked entries, or an entry was booked outside a batch in it. The
+// cash objectives are judged after such a tick (MS v0.3 §9.1). It is
+// false before a tick has run in this process: what the cash checks found
+// is not game state.
+func (g *Game) CashChecked() bool { return g.cash.checked }
+
+// NextCashBatch is the tick the next cash batch is due at: the daily batch
+// with day-level cash, else the month's billing.
+func (g *Game) NextCashBatch() int64 {
+	if g.dayCash {
+		return g.nextBatch
+	}
+	return g.nextBilling
+}
+
 // Checkpoints lists the daily checkpoints recorded so far, in order.
 func (g *Game) Checkpoints() []Checkpoint {
 	return append([]Checkpoint(nil), g.checkpoints...)

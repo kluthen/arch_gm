@@ -422,6 +422,18 @@ func TestAuthorRunOnObservables(t *testing.T) {
 		t.Fatalf("customers<100000 over the billing tick: tick %d, want 86460", tick(path))
 	}
 
+	// With day-level cash, a money condition is judged after every daily
+	// batch too, not only the 1st's (spec D245): a payroll on the last
+	// working day, Friday 2027-01-29, tick 345600 of a game started on
+	// Monday 2027-01-25, takes the cash below 100.00 at that batch.
+	payroll := scenarioWith(t, lean, `start: "2027-01-31T00:00:00Z"`, `start: "2027-01-25T00:00:00Z"`,
+		`amount: "600.00"}`, `amount: "600.00"}`+"\n"+`    - {id: salaries, label: "Salaries", amount: "100.00", due: last_working_day}`)
+	path = newGame(t, payroll)
+	out = author(t, 0, "run", path, "--until", "cash<100.00", "--json")
+	if tick(path) != 345601 || !strings.Contains(out, `"reason": "cash<100.00"`) || !strings.Contains(out, `"kind": "billing"`) {
+		t.Fatalf("cash<100.00 at the last working day's batch: tick %d: %q", tick(path), out)
+	}
+
 	// app.cpu>80 and app.cpu=nodata, at the minute's end they first hold.
 	path = newGame(t, saturation)
 	want = firstMinuteEnd(t, saturation, 0, view.Player, "app.cpu", func(f float64, data bool) bool { return data && f > 80 })

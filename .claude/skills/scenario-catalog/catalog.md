@@ -781,12 +781,12 @@ Takes no parameter.
 
 ### refund
 
-Negative, when a refund request arrives: one month's price, booked at once, outside the daily batch.
+Negative, one per segment per minute when refund requests fall due: a month's price for each request, booked outside any batch at the first minute end at or after its due tick, with one refund_requested notice.
 
 - **Teaches:** Unhappy customers cost more than their lost subscription: some ask for their money back.
 - **When to use:** The engine books it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
-- **A player sees:** A line of the ledger for each refund, the moment the request arrives.
+- **A player sees:** A line of the ledger for each segment's refund requests of a minute, booked the minute they fall due.
 
 Takes no parameter.
 
