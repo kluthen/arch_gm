@@ -82,3 +82,41 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   validating strictly against the old enum could call it MINOR. Sign
   off (with the master spec's approval), and rule PATCH or MINOR.
   Owner, before v0.4's build plan.
+
+- **O30 (2026-12-10) — where the player character lives.** Proposed
+  (D291): a standing document,
+  [player-character.md](player-character.md), outside versions like the
+  personas, cited by one line in each master spec's §3 from the next
+  consolidation; v0.4's draft is left as it is. Alternative: a section
+  of the v0.4 master spec, consolidated per version. Owner.
+- **O31 (2026-12-10) — is pricing the player character's?** Proposed:
+  no; the price per month is the company's, and a change could reach
+  the player only as an offer (approve or decline). Alternative: a
+  pricing action, which makes revenue a lever and growth objectives
+  fair game. Owner, any later version.
+- **O32 (2026-12-10) — should some offers only consult the player?**
+  Today every offer binds (the player is the approver, a founder's
+  agreement). A *consulted* category (the player's answer is advice; a
+  deal may go through despite a decline, by a draw or the scenario's
+  say) would teach living with a decision you advised against, and
+  warning upward in terms the business reads. A new mechanic: which
+  category (business deals, campaign requests), and in which version?
+  Owner.
+- **O33 (2026-12-10) — launch-week's growth objective.** It asks 75
+  customers from 50, reachable only through marketing's push: growth
+  the player does not own (rule OW3). Options: (1) a new objective kind
+  bounding the push's prospects not won to the service ("lose at most N
+  of the launch's prospects"), an engine change; (2) keep the count,
+  attributed to marketing in the briefing, as an accepted exception;
+  (3) a floor and a bound on customers lost only, which loses the
+  conversion lesson. Proposed: (1), with (2)'s wording until it is
+  built. Owner.
+- **O34 (2026-12-10) — the player's capacity claim as a mechanic.**
+  The player character may tell the business the platform has headroom
+  (D291), and marketing answers with a push offer or a push on its own
+  terms and timing. Sketch: a player action "declare headroom", or an
+  answer to a periodic "can we grow?" from marketing, that makes a push
+  offer likely; over-claiming brings prospects to a failing service.
+  Teaches capacity planning as a promise to the business, and that
+  over-promising costs customers not won. Whether, and in which
+  version. Owner.

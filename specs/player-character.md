@@ -1,0 +1,148 @@
+# The player character
+
+Status: draft v1 (2026-12-10), calls in the owner's stead (spec D291,
+D292), for the owner's review; owner's questions O30–O34.
+
+Who the player *plays*: the character inside the fiction, as opposed to
+who plays (the personas, [personas.md](personas.md)). A student (U1), a
+teacher (U2) or a curious player (U3) all play the same character. This
+page says what that character owns and decides, what is someone else's,
+and what they are judged on, so that briefings, offers and objectives
+put to the player only what is theirs. Standing document, never
+archived; every change is a decision in the log.
+
+The term is *player character*, not *persona* (a real user of the game)
+nor *player role* (the access model's roles are its actors, `player`
+and `author`); see [docs/lexicon.md](../docs/lexicon.md).
+
+## 1. Who they are
+
+The **technical co-founder of a small software company** that sells a
+service by subscription (and, from v0.3, under contract): a handful of
+people, the player among them, often "the three of you" on the payroll.
+Unnamed and described by job only; the briefing's "you". They built the
+platform and run it, and, the company being small, they also hold the
+purse for what it costs. As a founder and shareholder, a deal that
+binds the company needs their agreement.
+
+From v0.4 they have a place: at the office, on shared premises, or
+travelling between them (the player's location, spec D263). Their own
+time costs nothing (D263; *player time cost* is later).
+
+## 2. What they own and decide
+
+They are *responsible* and *accountable* (see RACI in the lexicon) for:
+
+- **The platform:** the boxes, their sizes, restarts, alert rules; from
+  v0.4 the hardware, its spares, repairs and who carries them out.
+- **What the platform costs:** hosting, hardware, support contracts and
+  interventions are their spending, judged against the company's cash.
+- **Whether the company takes on what the platform must carry:** a
+  deal, a tool, a discount, a campaign's load. They say yes or no.
+- **The capacity claim:** what the platform can carry is theirs to
+  know and to tell the business. They may *inform* the company that
+  the platform has headroom for more customers; marketing then decides
+  whether, when and how to run a push. The claim and its consequences
+  are theirs: a push run on an over-claim brings prospects to a service
+  that fails them. No action carries the claim yet (O34).
+
+## 3. What is not theirs
+
+- **Sales.** Someone else (a co-founder, a salesperson, or the customer
+  itself) finds and negotiates deals; the player meets them as offers.
+- **Marketing.** Campaigns, launches and talks are marketing's
+  (*accountable*); the player never designs or starts one. What reaches
+  the player is the consequence: a campaign announced (they are
+  informed), or a request put to them as an offer ("Marketing wants a
+  campaign on Tuesday: can the platform take it?"), where they decide
+  readiness only. The other way, they may tell marketing the platform
+  has room (§2); what marketing does with it is marketing's.
+- **Pricing and the product** (proposed, O31): the price per month and
+  what the service does are set by the company, never by a player
+  action. A change could come only as an offer.
+- **Customers' choices:** who signs up, renews or leaves. The player
+  changes the odds, by how the service holds; never the choice.
+
+## 4. Decision rights, by what reaches them
+
+In RACI terms. In the current engine every offer is decisive:
+`accept_offer` and `decline_offer` bind, so on every offer the player
+is the approver (*accountable*). Whether some offers should instead
+only *consult* them is the owner's question (O32).
+
+| What reaches the player | Who brings it (*responsible*) | The player |
+|---|---|---|
+| A business offer (a deal: an account, a segment) | Sales, or the customer | Approver: their agreement as a founder and shareholder is required; accept or decline binds |
+| A tech offer (a tool, a discount, a commitment) | A vendor, the cloud provider, the landlord | Approver, and the one who acts on it |
+| A campaign request (an offer whose effect is a marketing push) | Marketing | Approver of the platform's readiness, never of the campaign's design |
+| A marketing push announced ahead or at its start | Marketing | Informed |
+| A marketing push not announced | Marketing | Not informed: they meet it as load and sign-ups |
+| An event (a crash, a power cut, an outage) | Nobody: it happens | Responsible for the response |
+| The platform's actions (restart, resize, alerts, repairs) | The player | Responsible and accountable |
+| The capacity claim to the business (no action yet, O34) | The player | Responsible; marketing is informed and stays accountable for any push it brings |
+
+## 5. What they are judged on
+
+What a technical co-founder answers for: the company **staying in
+business** (survive, a cash floor), the **customers kept** (a floor on
+customers, a bound on customers lost, an account renewed), and the
+**revenue kept**. Growth counts only when it comes from a decision they
+own: a deal they chose to approve, or a launch their platform carried
+(O33 for how that is measured).
+
+## 6. Wording objectives (rule OW)
+
+Every objective, in the scenario's briefing, in the catalogue's guidance
+to the game master and in the UI's words, follows these rules.
+
+- **OW1. Only what is theirs.** An objective judges something the
+  player character owns (§2, §5): staying in business, cash, customers
+  kept, accounts renewed, revenue kept or a deal they approved carried.
+- **OW2. A customer count is a floor.** `customer_count`'s `at_least`
+  is at most the segment's customers at the start, and is worded
+  "keep N of your M". Losses are better bounded with
+  `customers_lost_at_most`, which acquisition cannot offset.
+- **OW3. Growth only through a lever they hold.** An objective above
+  the start (an MRR above the starting MRR, a count above the starting
+  customers) is set only when an offer in the scenario can bring it,
+  and the briefing says who brings such deals. Growth from acquisition
+  or a push's reach alone is never an objective (O33 for launches).
+- **OW4. Others' targets are attributed.** A target that is
+  marketing's, the investors' or sales' is named as theirs ("your
+  investors want…"), and the player's part in it is stated.
+- **OW5. The player's verbs.** Keep, stay, hold, renew; "reach",
+  "grow", "win N customers" only under OW3.
+- **OW6. The briefing never makes the player someone else.** No "your
+  engineer estimates" (they are the engineer); offers name who brings
+  them (§4).
+
+## 7. Where the game departs from it (audit, 2026-12-10)
+
+Audited: the objective kinds' guidance in `internal/content` (from which
+the game master's generated catalogue comes), the UI's objective words
+in `web/src/messages.ts`, the four scenarios' briefings, offers and
+objectives, and the game master's template. Nothing is edited here: the
+engine and UI items go to a build plan, the scenario and game-master
+items to a game-master brief. Each row leaves this section when it is
+fixed.
+
+| # | Where | Now | Proposed | Rule |
+|---|---|---|---|---|
+| A1 | UI, `objectives.customerCount` | "At least {customers}{segment}{when}" (reads as a reach line) | "Keep at least {customers}{segment}{when}"; with "of your {start}" if the game's data gives the segment's starting customers (to check at build) | OW2, OW5 |
+| A2 | UI, `objectives.accountRenews` | "{account} in {segment} renews" | "Keep {account} ({segment}) at its renewal", as the briefings say | OW5 |
+| A3 | Catalogue, `customer_count` WhenToUse | "set at_least a little below the starting customers" (advice, not a limit) | add: "never above the starting customers: a count above the start is growth the player has no lever for; for a deal's growth use `mrr_at_least` with the offer" | OW2, OW3 |
+| A4 | Catalogue, `mrr_at_least` WhenToUse | "When the lesson is growth: set amount above the starting MRR, so the player has to win customers (or keep a contract)" | "At or below the starting MRR, a floor on revenue kept. Above it only when an offer in the scenario can bring it, the briefing saying who brings such deals: the lesson is whether to take the deal and carry it" | OW3 |
+| A5 | Catalogue, `opportunity` WhenToUse | silent on who brings the offer | add: "Say in the offer's text who brings it (sales, the customer, a vendor, marketing): the player approves, they never negotiate" | OW6, §4 |
+| A6 | Catalogue, `marketing_push` WhenToUse | silent on whose campaign it is | add: "The push is marketing's: announce it as theirs, or put it as an offer asking whether the platform is ready; never as the player's campaign, and never with a customer target reached through it alone" | OW3, OW4 |
+| A7 | Validator (engine) | no check | a teaching warning when a `customer_count` asks more than the segment's starting customers and no offer can add customers to it | OW2 |
+| A8 | `first-server` briefing | "have at least eight customers then" | "keep at least eight of your ten practices" | OW2, OW5 |
+| A9 | `launch-week` briefing and objective | "This is the quarter Stockroom grows. … have at least 75 customers then" (`customer_count` 75 from 50, reachable only through marketing's push) | depends on O33; at least, attributed: "Marketing launches Stockroom nationally this quarter and aims at 75 shops by 15 March; shops sign up only if Stockroom holds while they try it" | OW3, OW4 |
+| A10 | `big-deal` briefing | "Your investors want to see the business grow beyond the shops: at least $7,500 of MRR by 8 May. Keep at least 66 shops…" | "Your co-founder is chasing bigger accounts: your investors want $7,500 of MRR by 8 May. Any deal is yours to approve, and the platform yours to make carry it. Keep at least 66 of your 70 shops…" | OW3, OW4, OW2 |
+| A11 | `big-deal`, `kestrel-deal` requirements | "your engineer estimates that their staff will keep about 9 vCPUs busy" | "From their two-store pilot, Kestrel's IT team estimates that their staff will keep about 9 vCPUs busy" | OW6 |
+| A12 | Game master's `template.yaml` briefing | "Keep the business going until 12 April with at least eight customers" | "Keep the business going until 12 April, and keep at least eight of your ten shops" | OW2 |
+| A13 | Game master's `scenario-writing` skill, step 4 | the briefing names the business, its customers and the objectives | add: the briefing speaks to the player character (§1), says who brings offers, and words objectives by rule OW | OW, §4 |
+
+Consistent already: `survive`, `keep_cash_above`, `customers_lost_at_most`
+and their UI words; `two-time-zones` ("keep Harbourside Facilities");
+the game master's v0.3 example ("keep Ledger Lane"). Big-deal's
+`customer_count` (66 of 70) is a floor; only its wording is off (A10).

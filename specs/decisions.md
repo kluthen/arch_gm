@@ -933,3 +933,21 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   its own); service fees skip the start's month, as recurring expenses
   do; a call crosses only the caller's and the callee's sites. Call
   W23. Now in: MS v0.4 §6.1, §8.5, §9.2, §13.
+- **D291 (2026-12-10): the player character is written down,** apart
+  from the personas: the technical co-founder of a small software
+  company, who runs the platform, pays for it, approves the deals it
+  must carry (a founder-shareholder's agreement) and may tell the
+  business it has headroom; sales, marketing, pricing (O31) and
+  customers' choices are not theirs. Approver on every offer, as the
+  engine's binding accept/decline already is (consulted: O32; the
+  headroom claim as a mechanic: O34). Term *player character*, not
+  *persona* nor *player role* (the access model's roles). Owner's
+  request; calls W24. Now in: [player-character.md](player-character.md)
+  §1–§5; [lexicon](../docs/lexicon.md).
+- **D292 (2026-12-10): objectives are worded by rule OW** (only what
+  is the player character's; a customer count is a floor, "keep N of
+  your M"; growth only through an offer they approve; others' targets
+  attributed). The audit's 13 mismatches go to a game-master brief
+  (scenarios, template, skill) and to a build plan (catalogue guidance,
+  UI words, a validator warning); launch-week waits on O33. Call W25.
+  Now in: [player-character.md](player-character.md) §6–§7.

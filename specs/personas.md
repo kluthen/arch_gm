@@ -128,6 +128,11 @@ explain itself on screen.
 
 ## 5. Actor mapping
 
+Whoever plays, they play the same character in the fiction, the
+*player character* (a technical co-founder), described apart in
+[player-character.md](player-character.md): a persona is who plays,
+the player character who they play.
+
 U1 and U3 act as `player`. U2 acts as `author` (writes and validates
 scenarios, uses the omniscient view, runs playtests) and as `player` when
 trying or projecting a scenario. The playtester and the game master are
