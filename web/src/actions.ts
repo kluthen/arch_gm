@@ -37,10 +37,14 @@ export type ActionControl =
   | { readonly kind: "resize"; readonly entry: ActionEntry; readonly sizes: readonly Size[] }
   | { readonly kind: "unsettable"; readonly entry: ActionEntry };
 
-/** The listing's entries for a box, in the listing's order; null before the listing is read. */
+/**
+ * The listing's entries for a box, in the listing's order; null before the
+ * listing is read. Only entries targeting a box: an offer's answers are the
+ * Offers tab's.
+ */
 export function actionsFor(listing: Actions | null, box: string): ActionEntry[] | null {
   if (listing === null) return null;
-  return listing.actions.filter((a) => a.target === box);
+  return listing.actions.filter((a) => a.target_kind === "box" && a.target === box);
 }
 
 /** The control an entry gets, by its kind and parameters. */

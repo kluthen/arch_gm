@@ -68,8 +68,8 @@ export function controlsPresent(mode: Mode): boolean {
   return mode === "playing" || mode === "reconnecting";
 }
 
-/** The rail's tabs, in order. */
-export const TABS = ["box", "costs", "customers", "alerts"] as const;
+/** The rail's tabs, in order: present in every game, with or without an offer. */
+export const TABS = ["box", "costs", "customers", "offers", "alerts"] as const;
 export type Tab = (typeof TABS)[number];
 
 /**
@@ -77,6 +77,7 @@ export type Tab = (typeof TABS)[number];
  * - box: the selected box (none: its empty state).
  * - customers: the segment to scroll to, and how the map activated it
  *   (a click moves focus to its heading; the map's keys leave it on the map).
+ * - offers: the offer to show, from a notice's Read the offer link.
  * - alerts: the rule to show, the firing rules, or a new rule on a box.
  */
 export type TabRequest =
@@ -87,6 +88,7 @@ export type TabRequest =
       readonly segment?: string;
       readonly activation?: "click" | "keys";
     }
+  | { readonly tab: "offers"; readonly offer?: string }
   | {
       readonly tab: "alerts";
       readonly rule?: string;

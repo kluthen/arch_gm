@@ -16,6 +16,7 @@ import AlertsTab from "./rail/AlertsTab.vue";
 import BoxTab from "./rail/BoxTab.vue";
 import CostsTab from "./rail/CostsTab.vue";
 import CustomersTab from "./rail/CustomersTab.vue";
+import OffersTab from "./rail/OffersTab.vue";
 import DataStat from "./Stat.vue";
 import TermTip from "./TermTip.vue";
 
@@ -162,6 +163,7 @@ function tabName(tab: Tab): string | undefined {
       <BoxTab v-if="request.tab === 'box'" :request="request" />
       <CostsTab v-else-if="request.tab === 'costs'" :request="request" />
       <CustomersTab v-else-if="request.tab === 'customers'" :request="request" />
+      <OffersTab v-else-if="request.tab === 'offers'" :request="request" />
       <AlertsTab v-else :request="request" />
     </div>
   </aside>
