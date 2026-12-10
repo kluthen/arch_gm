@@ -576,3 +576,10 @@ Branch `v0.3-w5`, cut from `main` at 72ab6dc. Chunks 16, 17, 18, 19, 20
   axe scan found a pre-existing `label-content-name-mismatch` on the
   "+n" button (three or more segments); its name now starts with the
   visible "+1" (for ux-writer to confirm at the design freeze).
+- **Chunk 17** merged (07aab2c; 35df554): the e2e accepts one offer and
+  lets one lapse on `ui-offers`; parity (answer buttons = the listing's
+  offer entries) in each state; axe and CSP pass; offers, parity and
+  speed specs pass on Chromium and Firefox. Bundle 342.34 kB (109.73 kB
+  gzipped). Two details the design leaves open: the listing-error line
+  only when an offer is open; answered-terms toggles kept per game
+  screen.

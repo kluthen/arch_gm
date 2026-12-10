@@ -1021,7 +1021,8 @@ revised: `specification_ui_connection_reads`, `ui_game_screen_regions`.
 
 ### Chunk 17 — The offers tab and the offers flow
 
-Status: planned
+Status: merged (w5, 07aab2c)
+Record: 35df554 (`offers.ts` helpers, the Offers tab per screens/offers, the badge, the initial tab while an offer is open, Read the offer, the `offer` speed reason, refusal words for answers, `sendAnswer`; fixture `testdata/scenarios/ui/ui-offers`).
 Wave: 5
 Depends on: chunk 16 (in-wave, W5-a)
 Architecture capture: none beyond W5-a.
