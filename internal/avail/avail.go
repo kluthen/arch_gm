@@ -250,38 +250,66 @@ func hardwareEntry(g *sim.Game, entry registry.Entry[registry.Action], h registr
 	ma, modelled := h.(registry.ModelAction)
 	var choices []registry.ModelChoice
 	if modelled {
-		hands = false
-		for _, c := range ma.ModelChoices(g, tk, i) {
-			needs := takesBy && !ma.HandsFree(g, registry.Block{registry.ParamModel: {Type: registry.Identifier, Text: c.Model}})
-			if needs && len(doers) == 0 {
-				continue
-			}
-			hands = hands || needs
-			choices = append(choices, c)
-		}
+		choices, hands = usableModels(g, ma, tk, i, takesBy, len(doers) > 0)
 		if len(choices) == 0 {
 			return ListedAction{}, false
 		}
 	}
 	a := ListedAction{Kind: entry.Name, Target: id, TargetKind: tk.String(), Label: label(entry.Name, targetLabel),
 		Params: map[string]ParamChoice{}}
-	if _, ok := h.(registry.TicketAction); ok {
-		s, by, supplied := g.TicketTerms(i)
-		if !supplied {
-			return ListedAction{}, false
-		}
-		a.Supplier = &Supplier{ID: s.ID, Kind: s.Kind, Label: s.Label}
-		a.ExpectedBy = by.Format(time.RFC3339)
-		a.Cost, a.CostNote = money.Amount(0).Display(), costIncluded
+	if _, ok := h.(registry.TicketAction); ok && !ticketTerms(g, i, &a) {
+		return ListedAction{}, false
 	}
-	for _, p := range entry.Params {
+	if !hardwareParams(g, entry.Params, &a, hands, doers, modelled, choices) {
+		return ListedAction{}, false
+	}
+	return a, true
+}
+
+// usableModels are the model choices a modelled action may use now,
+// without those needing hands when no doer is available, and whether one
+// of them needs hands (and so the action takes by).
+func usableModels(g *sim.Game, ma registry.ModelAction, tk registry.TargetKind, i int,
+	takesBy, anyDoer bool) ([]registry.ModelChoice, bool) {
+	var choices []registry.ModelChoice
+	hands := false
+	for _, c := range ma.ModelChoices(g, tk, i) {
+		needs := takesBy && !ma.HandsFree(g, registry.Block{registry.ParamModel: {Type: registry.Identifier, Text: c.Model}})
+		if needs && !anyDoer {
+			continue
+		}
+		hands = hands || needs
+		choices = append(choices, c)
+	}
+	return choices, hands
+}
+
+// ticketTerms gives a ticket action's entry its supplier, expected_by and
+// cost, 0.00 included; false when no supplier covers the part.
+func ticketTerms(g *sim.Game, i int, a *ListedAction) bool {
+	s, by, supplied := g.TicketTerms(i)
+	if !supplied {
+		return false
+	}
+	a.Supplier = &Supplier{ID: s.ID, Kind: s.Kind, Label: s.Label}
+	a.ExpectedBy = by.Format(time.RFC3339)
+	a.Cost, a.CostNote = money.Amount(0).Display(), costIncluded
+	return true
+}
+
+// hardwareParams fills a hardware entry's parameters: by when it takes
+// hands (false when it does and no doer is available), model from the
+// usable choices, an enum's values, any other by its type.
+func hardwareParams(g *sim.Game, params registry.Spec, a *ListedAction, hands bool, doers []sim.Doer,
+	modelled bool, choices []registry.ModelChoice) bool {
+	for _, p := range params {
 		switch {
 		case p.Name == registry.ParamBy:
 			if !hands {
 				continue
 			}
 			if len(doers) == 0 {
-				return ListedAction{}, false
+				return false
 			}
 			a.Params[p.Name] = ParamChoice{Type: registry.Enum.String(), Values: doerOptions(doers), Optional: !p.Required}
 		case p.Name == registry.ParamModel && modelled:
@@ -292,7 +320,7 @@ func hardwareEntry(g *sim.Game, entry registry.Entry[registry.Action], h registr
 			a.Params[p.Name] = ParamChoice{Type: p.Type.String(), Optional: !p.Required}
 		}
 	}
-	return a, true
+	return true
 }
 
 // enumOptions are a registry enum's values as the listing's.

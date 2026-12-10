@@ -228,6 +228,12 @@ func (handsAction) AvailableOn(registry.HardwareView, registry.TargetKind, int) 
 }
 func (handsAction) ApplyOn(registry.Game, registry.TargetKind, int, registry.Block) {}
 
+// anyTicket stands in for a ticket action available on any part, whether
+// a supplier covers it or not.
+type anyTicket struct{ handsAction }
+
+func (anyTicket) OpensTicket() {}
+
 // hardwareGame builds a game of the first scenario with hardware, the
 // office with remote hands at 60.00 and a contractor at 90.00, go_on_site,
 // handsAction (as hands) and open_ticket available.
@@ -346,5 +352,132 @@ func TestOpenTicketListing(t *testing.T) {
 	}
 	if _, ok := List(g, sc, set).Find("open_ticket", "line1"); ok {
 		t.Error("open_ticket listed on line1 with a ticket open")
+	}
+}
+
+// modelGame builds a game of the first scenario with hardware, order_part,
+// swap_part, install_part, rebuild_array, handsAction (as hands) and
+// anyTicket (as ticket) available, the office's shelf holding the
+// spares given (a flow mapping's body), no remote hands nor contractor,
+// and the annex, a second office an hour away.
+func modelGame(t *testing.T, spares string) (*sim.Game, *scenario.Scenario, *registry.Set) {
+	t.Helper()
+	set := registry.NewSet()
+	if err := content.Register(set); err != nil {
+		t.Fatal(err)
+	}
+	err := set.Actions.Register(registry.Entry[registry.Action]{Name: "hands", Impl: handsAction{},
+		Params: registry.Spec{{Name: registry.ParamBy, Type: registry.Enum, Doc: "Who.",
+			Values: []string{registry.DoerSelf, registry.DoerRemoteHands, registry.DoerContractor}}}})
+	if err == nil {
+		err = set.Actions.Register(registry.Entry[registry.Action]{Name: "ticket", Impl: anyTicket{}})
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	cat, faults, err := scenario.ReadCatalogue(set, "../../hardware")
+	if err != nil || faults != nil {
+		t.Fatalf("the catalogue: %v %v", err, faults)
+	}
+	data, err := os.ReadFile(hardwareScenario)
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	for _, e := range [][2]string{
+		{"  actions: [restart]\n", "  actions: [restart, rebuild_array, go_on_site, order_part, swap_part, install_part, hands, ticket]\n"},
+		{"        - {id: line1, model: isp-pro}\n", "        - {id: line1, model: isp-pro}\n      spares: {" + spares + "}\n" +
+			"    - id: annex\n      kind: office\n      label: \"The annex\"\n      utc_offset: \"+01:00\"\n" +
+			"      travel: {time: 1h, cost: \"8.00\"}\n      parts:\n        - {id: line2, model: isp-pro}\n"},
+	} {
+		if strings.Count(text, e[0]) != 1 {
+			t.Fatalf("%q is not in the fixture once", e[0])
+		}
+		text = strings.Replace(text, e[0], e[1], 1)
+	}
+	sc, err := scenario.Load(set, []byte(text), scenario.Input{Hardware: cat})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := sim.New(sc, set, sim.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g, sc, set
+}
+
+// paramsJSON is the entry's parameters as JSON, or "" when it is not
+// listed.
+func paramsJSON(t *testing.T, l Listing, kind, target string) string {
+	t.Helper()
+	a, ok := l.Find(kind, target)
+	if !ok {
+		return ""
+	}
+	b, err := json.Marshal(a.Params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// A model enum lists the models the action may use at its target, each
+// with the shop's label, price and lead time: order_part's with max_count,
+// the room left under 20 (2 for a disk with 18 on the shelf); install_part
+// of a line, which its provider installs, without by; swap_part, and
+// install_part of a power supply on the app server (a box entry), with the
+// spare and by. rebuild_array is listed on the site box. With no doer at
+// the site (the player on the way to the annex), an action needing hands
+// (a swap, an install, hands) is not listed and the line's install still
+// is.
+//
+// @test-link [[api_hardware_listing_options]]
+// @test-link [[rule_who_acts_on_a_repair]]
+func TestModelEntries(t *testing.T) {
+	g, sc, set := modelGame(t, "hdd-4tb-nas: 18, psu-550w: 1")
+	const (
+		disk  = `{"id":"hdd-4tb-nas","label":"4 TB NAS hard drive","price":"110.00","lead_time":259200`
+		line  = `{"model":{"type":"enum","values":[{"id":"isp-pro","label":"Pro internet line","price":"70.00","lead_time":864000}]}}`
+		order = `{"count":{"type":"integer"},"model":{"type":"enum","values":[` + disk + `,"max_count":2},` +
+			`{"id":"psu-550w","label":"550 W power supply","price":"80.00","lead_time":259200,"max_count":10}]}}`
+		self = `{"by":{"type":"enum","values":[{"id":"self","delay":2400,"cost":"6.00"}],"optional":true},`
+		swap = self + `"model":{"type":"enum","values":[` + disk + `}]}}`
+		psu  = self + `"model":{"type":"enum","values":[{"id":"psu-550w","label":"550 W power supply","price":"80.00","lead_time":259200}]}}`
+	)
+	l := List(g, sc, set)
+	want := map[[2]string]string{
+		{"order_part", "office"}:   order,
+		{"install_part", "office"}: line,
+		{"swap_part", "d1"}:        swap,
+		{"install_part", "app"}:    psu,
+		{"rebuild_array", "app"}:   `{}`,
+	}
+	for k, w := range want {
+		if got := paramsJSON(t, l, k[0], k[1]); got != w {
+			t.Errorf("%s %s's params:\n got %s\nwant %s", k[0], k[1], got, w)
+		}
+	}
+	if got := paramsJSON(t, l, "hands", "d1"); got == "" {
+		t.Error("hands not listed on d1 with a doer at the office")
+	}
+	if a, ok := l.Find("ticket", "line1"); !ok || a.Supplier == nil {
+		t.Errorf("a ticket action on the line: %+v %v, want listed with its supplier", a, ok)
+	}
+	if _, ok := l.Find("ticket", "d1"); ok {
+		t.Error("a ticket action listed on d1, which no supplier covers")
+	}
+
+	g.Queue(sim.Action{Kind: "go_on_site", Target: "annex", Params: registry.Block{}})
+	if _, err := g.Step(600, false); err != nil {
+		t.Fatal(err)
+	}
+	l = List(g, sc, set)
+	for _, k := range [][2]string{{"swap_part", "d1"}, {"install_part", "app"}, {"hands", "d1"}} {
+		if got := paramsJSON(t, l, k[0], k[1]); got != "" {
+			t.Errorf("%s listed on %s with no doer at the office: %s", k[0], k[1], got)
+		}
+	}
+	if got := paramsJSON(t, l, "install_part", "office"); got != line {
+		t.Errorf("install_part on the office while away:\n got %s\nwant %s", got, line)
 	}
 }
