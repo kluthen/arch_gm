@@ -74,12 +74,11 @@ Customers who are badly served write in and talk about it, late:
 `<segment>.tickets` is the support tickets a segment's customers wrote
 in the last 60 minutes, `social` the company's mentions on social media,
 every segment's. They are business figures, not monitoring: no sensor
-grants them, and they always have a reading. `archgm game state` shows
-them at the last minute's end (`nodata` before the first minute has
-ended): each segment's line gives its customers, its MRR and its
-tickets, and `social` has a line of its own. Their past is in
-`archgm game history <segment>.tickets` or `archgm game history social`;
-the `support_tickets` and `social_spike` notices tell of them too.
+grants them, and they always have a reading. Read them with
+`archgm game history <segment>.tickets` or `archgm game history social`,
+not with `state`: `archgm game state` gives each segment's customers and
+its MRR, but not its tickets nor `social`. The `support_tickets` and
+`social_spike` notices tell of them too.
 
 Alert rules may watch them, as integers: `archgm game alert set
 complaints <segment>.tickets>=3`, `archgm game alert set buzz
