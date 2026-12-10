@@ -26,7 +26,9 @@ plan v11: wave 3's chunk owners' calls D371–D376, actions encoded by
 name in the state (chunk 14), three fixes in chunk 13; plan v12: wave
 4's preflight corrections in chunks 13–15, G3 done, the capture's
 calls ratified, MS §12.3 items 4, 6, 11 worded as built, the contract
-kept at 0.2.0, D377–D380). **A new milestone
+kept at 0.2.0, D377–D380; plan v13: wave 4's chunk owners' calls
+D381–D385, the runway, the CLI's actions text and a skill test in
+chunk 16, the edge 16 → 24, fixes in chunks 17 and 23). **A new milestone
 joins the roadmap at v0.7,** "The world around the company" (random
 events, competitors, the news feed: D318, D328), the versions after it
 moved up by one (D319); roadmap-level only, its questions O37–O42
@@ -107,7 +109,7 @@ master spec (and to its draft, while the drafts are kept).
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-10 (D319) | draft v6, feeds master §19 |
 | [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O36 open; v0.7's O37–O42 closed by D327–D333; O24–O28 closed by D296–D300; O31–O35 by D303–D307; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D380 (D318–D320, D322 and D327–D335 the roadmap's v0.7), the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D385 (D318–D320, D322 and D327–D335 the roadmap's v0.7), the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved
@@ -124,8 +126,10 @@ tuning notes by topic (D321). Wave 1's preflight corrections
 sign-off (G13). Open: the player character's
 atoms (G2, D308) and the GM brief for the audit's rewordings (G7,
 D307), each gating only its chunks; the owner's end review of ux
-D144–D183 and W26–W41 (G8, the release gate only). Plan v12 (D377–D380):
+D144–D183 and W26–W42 (G8, the release gate only). Plan v12 (D377–D380):
 wave 4's preflight cleared G3 (ATD e46bb88); the contract stays 0.2.0.
+Plan v13 (D381–D385): wave 4's chunk owners' calls; the runway counts
+only what the start charges (chunk 16).
 
 - Saves owe nothing to earlier versions until v1.0 (D302).
 - The shop's marks (D296); `install_part` (D297); a supplier interface

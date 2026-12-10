@@ -27,7 +27,10 @@ corrected (W40, D371–D376; actions encoded by name in chunk 14, three
 fixes in chunk 13). Wave 4's preflight cleared G3 (ATD e46bb88); its
 corrections are in chunks 13–15, its capture's calls ratified, MS
 §12.3 items 4, 6, 11 worded as built, the contract kept at 0.2.0
-(W41, D377–D380).
+(W41, D377–D380). Wave 4's chunk owners' calls are confirmed or
+corrected (W42, D381–D385; the runway, the CLI's actions text and a
+skill test in chunk 16, which chunk 24 now waits for; `ui-hardware`'s
+office remote hands in chunk 17; a tuning cross-reference in chunk 23).
 
 **The build plan's prerequisites are gates now:** the player
 character document ingested as atoms before any rewording is built

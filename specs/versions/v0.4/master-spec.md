@@ -815,7 +815,9 @@ keys is open for later (error counts, temperatures).
 
 **Hidden:** every failure instant and URE draw; why a box does not
 serve. **The omniscient view adds** them, each part's status, the
-next failure instants, each box's `cause`.
+next failure instants, each box's `cause`, under its own `hardware`
+key (the frames' boxes unchanged); its shop lists every model, hidden
+ones too.
 
 **Notices** (outcomes of the player's actions, worded by the UI from
 their fields, as in v0.2): `arrived_on_site`, `parts_delivered`,
@@ -834,6 +836,15 @@ the player).
 
 **The wait** returns, beside its earlier reasons, on `arrived` (the
 player reached a site), so the playtester and the CLI need not poll.
+
+**The CLI's text** prints what the listing carries, as the UI shows it
+(12.1 item 1): each option's figures (a size's, a model's price, lead
+time and the most an order may take, a doer's delay and cost) and
+`open_ticket`'s supplier, expected-by instant and cost; `--json` gives
+the documents themselves. It has no command for the scenarios listing
+in v0.4: `archgm game state` names the sites (travel, remote hands,
+contractor) from the game's creation, before it is joined, and the
+playtester has its brief.
 
 ### 12.1 Field-level additions (the UI reads, never derives)
 
@@ -1079,7 +1090,20 @@ recurring expense.
   site box's size has a price that is not charged; a part is past its
   expected retirement at the start (for the GM to confirm the intent);
   a `hidden` model nothing unlocks; a site with background power cuts
-  and no UPS.
+  and no UPS. Their codes: `hw_unrepairable`, `hw_priced_size`,
+  `hw_past_retirement`, `hw_hidden_model`, `hw_cuts_no_ups`.
+  Unrepairable reads the scenario's routes, not whether the actions
+  are available (an offer may unlock them); past retirement is
+  strictly before the start; a model counts as unlocked by an offer's
+  `unlock_models` or a `catalogue_change`; the cuts are background
+  `power_cut` events.
+- **The report** gives `hardware` (each drawn failure's time, part and
+  effect) after `renewals`, absent without a `hardware` block.
+- **The runway at zero customers** divides the starting cash by what
+  the start charges each month: the cloud boxes' hosting at their
+  starting sizes, the recurring expenses and the service fees (the
+  costs block's monthly total). A site box's size price is never
+  counted, since it is never charged.
 
 ## 15. Scenarios, the game master and the playtester
 
@@ -1148,8 +1172,18 @@ the launch's prospects to poor service").
   travel and repair delays, and an example; **`scenario-catalog`** the
   new registries, by generation.
 - **The player reference** gains the hardware actions, the sensor's
-  observables and the notices; **the playtester** learns that "no data"
-  may mean unreachable, and to go on site.
+  observables and the notices: an action acts on a box, a site or a
+  part; a technical observable's no data may mean the box is down or
+  unreachable, which look the same; the alert form "hardware code"
+  (`<part>.status`, `<box>.array` or `<site>.power` against an integer
+  code, or no data). **The playtester** learns that "no data" may mean
+  unreachable, and to go on site.
+- **`scenario-writing`'s tuning notes** are one file per topic
+  (capacity, money, customers, hardware) behind an index, each opening
+  with a three-line header; its v0.4 example puts a watched office
+  beside an unwatched shared rack. A Go test keeps the skill's YAML
+  files (the template, each example) passing `archgm validate`, as the
+  hardware template passes `archgm hardware check`.
 - **Three new scenarios** from the game master's briefs: *the office
   server* (an aging mirrored pair, the first degraded array nobody
   sees without the sensor, spares against a support contract); *the
