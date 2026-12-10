@@ -792,3 +792,12 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   `--hardware` (told to 19). 1 agents, 118 tool calls, 17.1M tokens in / 84k out, max context 232k, $6.19 at API prices.
 
 **Dispatched:** 20 beside 19 (18 blocked doesn't count against κ).
+
+- **ux** (ux-writer, b504e18): ux D193 clears 18's design gate: the
+  frame head's words in a sibling group after the button (shapes only
+  inside it, as the box), the stale rule `.map-site-hit[data-stale="true"]
+  ~ g …` in ui_common.css 5.4; the chip's names start with its visible
+  words ("You: at The office. Opens the Site tab.", ", last known"
+  after the words when not current); the specimen `map-v04.html`
+  updated. Added to the owner's end review (ux D188–D193). 18 resumes
+  when a slot frees.

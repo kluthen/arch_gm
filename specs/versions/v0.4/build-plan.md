@@ -2128,7 +2128,7 @@ chunks 19 and 20 place).
 
 ### Chunk 18 — Sites on the map and the player's location
 
-Status: blocked (design gate: the frame head's and location chip's accessible names; WIP 1912980 on v0.4-c18-map)
+Status: blocked, ready to resume (ux D193, b504e18; waits for a free slot; WIP 1912980)
 Wave: 5
 Depends on: chunk 17 (in-wave, W5-a)
 Architecture capture: none beyond W5-a (`specification_ui_v04_store_slices`,
