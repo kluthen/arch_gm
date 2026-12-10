@@ -477,3 +477,18 @@ sync. A fresh owner resumes chunk 12 from 718880c.
   box's boot. For the gate: `scenarios/launch-week/validation.json` is
   stale on the wave branch (regenerating adds chunk 4's
   `customer_count_above_start` warning; not from 12). 2 agents, 195 tool calls, 20.3M tokens in / 110k out, max context 194k, $7.82 at API prices.
+
+**Gate** (2026-12-10, `armenelos`, AMD Ryzen 5 PRO 8640HS, go1.27.5,
+GOAMD64=v1): passed on dcc80db. `make lint test` (517 web tests),
+`make generate` clean, the 13 golden replays, `doc-ids lint` spec/ux
+and `doc-get lint plan` clean, the first-server validation diff
+identical, `archgm hardware check` (10 models). `make quality` first
+failed: ten functions over complexity 15 (9a, 9b, 10, 12) and
+`internal/avail` coverage 76.8 < 97.8 (9b); fixed in b3205dc, 69f7f2f,
+e717763, 2fa8010, 7981649, 9dc26bf, 58a29e9, 2f47e22, dcc80db (splits
+and `TestModelEntries`), no stated behaviour changed; then complexity
+51, avail 98.6, Go coverage 87.2, staticcheck 6, duplication 1.18.
+Baseline not moved. `launch-week`'s `validation.json` regenerated
+(4db7aea: chunk 4's `customer_count_above_start` warning only; the other
+scenarios identical). M1: a tick 230.2–230.4 ns, six-week idle run
+0.835–0.836 s (unchanged from wave 2).
