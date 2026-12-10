@@ -136,7 +136,7 @@ machine `armenelos`).
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 3, 4 | G1, G5; chunk 4: G2 | merged |
-| 2 | 5, 6, 7, 8 | wave 1 | planned |
+| 2 | 5, 6, 7, 8 | wave 1 | merged |
 | 3 | 9, 10, 11, 12 | wave 2 | planned |
 | 4 | 13, 14, 15 | wave 3, G3 | planned |
 | 5 | 17, 18, 19, 20, 21, 22 | wave 4, G3, G4; chunk 22: G2, G12 | planned |
@@ -639,7 +639,8 @@ state document's side is revision P8 below.
 
 ### Chunk 5 — Hardware state, failure draws, arrays and power supplies
 
-Status: planned
+Status: merged (w2, 1c05fb9)
+Record: 1c05fb9, merge 149f5c7; gate fix cfbe26f. Calls confirmed by D353; `InstallPart(id, place, at, model)`; part ids in play D354 (chunk 9).
 Wave: 2
 Depends on: chunk 2
 Architecture capture: W2-a (captured in the wave 2 preflight:
@@ -746,7 +747,8 @@ validator's healthy run). Atoms:
 
 ### Chunk 6 — Power cuts, network outages, the UPS and reachability
 
-Status: planned
+Status: merged (w2, 35bdd07 + 6e8f3ee)
+Record: 6a 35bdd07, merge 163fb9f; 6b 6e8f3ee, merge 8e10884; gate fixes b146fb8, cfbe26f. Calls confirmed by D353; 6b's reach corrected by D355, D356 (chunk 12).
 Wave: 2
 Depends on: chunk 2, chunk 5 (in-wave, W2-a)
 Architecture capture: W2-a (above), plus a site's power state
@@ -830,7 +832,8 @@ chunk 12's player reach.
 
 ### Chunk 7 — The shop: marks, `unlock_models`, `catalogue_change`
 
-Status: planned
+Status: merged (w2, 8869e8a)
+Record: 8869e8a, merge 74ae7fe. Calls confirmed by D353; a size's `shown` D358 (chunk 9); offer words D359 (chunks 13, 14).
 Wave: 2
 Depends on: chunk 2, chunk 5 (in-wave, W2-a)
 Architecture capture: W2-b (`specification_shop_state`, captured in
@@ -927,7 +930,8 @@ spec D342); a size's mark is scenario data, never state;
 
 ### Chunk 8 — Money: hardware's ledger kinds, service fees, owned boxes
 
-Status: planned
+Status: merged (w2, 9ee6a3d)
+Record: 9ee6a3d, merge b9fe9e5; gate fix 0b0c995. Fee price corrected by D357 (chunks 9, 13).
 Wave: 2
 Depends on: chunk 2, chunk 5 (in-wave, W2-a: the part list the
 service fees read)
