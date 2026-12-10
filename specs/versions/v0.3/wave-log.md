@@ -343,3 +343,5 @@ Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
   "due at or before the start" versus §9.3 for a start not at 00:00).
   Risk for chunk 12: the decoder's issued-invoice check must extend to
   activated segments and offer accounts.
+- **Spec D244** (099e358, plan v11): chunk 8's six calls confirmed
+  (§9.3, §9.6); chunk 12b's line extends the issued-invoice check.
