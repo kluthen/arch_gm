@@ -10,6 +10,7 @@ import {
   decimalPosition,
   estimateMark,
   invoicing,
+  invoicingParts,
   isZeroAmount,
   signedAmount,
   timeLeft,
@@ -123,6 +124,20 @@ describe("the formats", () => {
     expect(invoicing("monthly", 0)).toBe("Monthly, net 0");
     expect(invoicing("annual", 30)).toBe("Annual, net 30");
     expect(invoicing("biennial", 30)).toBe("biennial, net 30");
+    // In parts, for a screen marking the payment terms or an unknown period.
+    expect(invoicingParts("quarterly", 60)).toEqual({
+      lead: "",
+      invoicing: "Quarterly",
+      known: true,
+      between: ", ",
+      terms: "net 60",
+      tail: "",
+    });
+    expect(invoicingParts("biennial", 1200)).toMatchObject({
+      invoicing: "biennial",
+      known: false,
+      terms: "net 1,200",
+    });
   });
 
   it("write the time left before a deadline, following the clock, rounded down", () => {

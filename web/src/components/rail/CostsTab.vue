@@ -102,6 +102,23 @@ const expenseColumns: DataColumn[] = [
   { key: "amount", label: c.perMonth, num: true },
 ];
 
+/**
+ * When each expense line is paid, by its row's key, once a line is not
+ * due on the 1st (when every line is, no row says it); an unknown rule
+ * shows its code.
+ */
+const expenseDues = computed(() => {
+  const lines = state.value?.costs.recurring_expenses ?? [];
+  if (lines.every((e) => e.due === "first_of_month"))
+    return new Map<string, { words: string; known: boolean }>();
+  return new Map(
+    lines.map((e) => {
+      const words = c.dues[e.due];
+      return [`expense-${e.id}`, { words: words ?? e.due, known: words !== undefined }];
+    }),
+  );
+});
+
 const expenseRows = computed<DataRow[]>(() => {
   const s = state.value;
   if (s === null) return [];
@@ -217,6 +234,17 @@ function retryLedger(): void {
       <DataTable :columns="expenseColumns" :rows="expenseRows" data-table="expenses">
         <template #caption
           ><TermTip term="recurring expense">{{ c.expenses }}</TermTip></template
+        >
+        <template #cell-expense="{ row, value }"
+          >{{ value
+          }}<template v-if="expenseDues.get(row.key) !== undefined"
+            ><span class="block text-sm ink-2" data-part="due"
+              ><span v-if="!expenseDues.get(row.key)?.known" class="data">{{
+                expenseDues.get(row.key)?.words
+              }}</span
+              ><template v-else>{{ expenseDues.get(row.key)?.words }}</template></span
+            ></template
+          ></template
         >
       </DataTable>
     </section>
