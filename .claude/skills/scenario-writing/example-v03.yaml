@@ -5,7 +5,9 @@
 # (archgm validate .claude/skills/scenario-writing/example-v03.yaml), with
 # the warnings its gm_notes explain.
 #
-# What it shows, block by block, each with its note in tuning.md:
+# What it shows, block by block, each with its note in the topic file
+# tuning.md names for it (tuning-capacity.md, tuning-money.md,
+# tuning-customers.md):
 #   - two segments in two time zones, one self-serve, one under contract
 #     ("Segments and time zones");
 #   - a journey mix with a cheap journey and a heavy export ("A heavy
@@ -91,7 +93,7 @@ customers:
                       weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
                       weekend:  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
       # Two journeys meet at the same boxes: browsing is most requests,
-      # the export most of the CPU. tuning.md "A heavy journey".
+      # the export most of the CPU. tuning-capacity.md "A heavy journey".
       journey:       {model: journey_mix, journeys: [
                        {id: browse, label: "Browse invoices", weight: 1,
                         requests_per_customer_per_second: 0.4, apdex_t: "300ms", timeout: "10s",
@@ -153,7 +155,7 @@ events:
     target: bakeries
     timing: {at: "2027-03-10T09:00:00Z"}             # 10:00 in Europe, a Wednesday
     # About 70 visitors at a time: vm-1 saturates, vm-2 holds them and the
-    # customers they bring. tuning.md "Marketing pushes".
+    # customers they bring. tuning-customers.md "Marketing pushes".
     params: {prospects: 1200, duration: "3h", conversion: 0.02, announce: ahead, ahead: "2d"}
     expect: felt
   - id: hartley

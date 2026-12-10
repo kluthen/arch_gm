@@ -1,7 +1,9 @@
 # The template scenario. Copy it to scenarios/<id>/scenario.yaml, then
 # change every value to fit the brief: the comments say what each block
-# is for and where its tuning note is (tuning.md). It validates as it
-# stands (archgm validate .claude/skills/scenario-writing/template.yaml);
+# is for and where its tuning note is (the topic files tuning.md lists:
+# tuning-capacity.md, tuning-money.md, tuning-customers.md). It
+# validates as it stands
+# (archgm validate .claude/skills/scenario-writing/template.yaml);
 # a scenario copied from it must validate again once its values change.
 #
 # The format: master spec section 10; every kind and model, with its
@@ -19,7 +21,7 @@ id: example-scenario             # the folder's name: scenarios/<id>/scenario.ya
 title: "A first outage"          # shown to the player first, then the briefing
 seed: 1234                       # fixes every random draw (a window's tick)
 start: "2027-03-01T00:00:00Z"    # UTC, on a whole minute
-end:   "2027-04-12T00:00:00Z"    # at most 366 days after start; tuning.md "Ending after a 1st"
+end:   "2027-04-12T00:00:00Z"    # at most 366 days after start; tuning-money.md "Ending after a 1st"
 currency: USD
 
 # Shown to the player when the game starts, after the title: the business
@@ -46,8 +48,8 @@ catalogue:                       # the sizes that exist, with their prices
     - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
 
 # One server and one database, a line from every segment (1 to 8) to the
-# server and one from the server to the database. tuning.md "Segments
-# and time zones".
+# server and one from the server to the database. tuning-capacity.md
+# "Segments and time zones".
 architecture:
   boxes:
     - {id: app, kind: server,   label: "App server", size: vm-1}   # params: {boot_time, base_mem_mb, mem_per_inflight_mb, max_queue}
@@ -64,22 +66,22 @@ customers:
       initial_customers: 10
       price_per_month: "49.00"
       utc_offset: "+01:00"       # the activity table is read at this local time
-      # Share of customers active in each local hour, 00 to 23. tuning.md "Capacity".
+      # Share of customers active in each local hour, 00 to 23. tuning-capacity.md "Capacity".
       activity:      {model: weekly_table,
                       weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
                       weekend:  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
-      # The request's path and its CPU per call. tuning.md "Capacity" and
-      # "The Apdex threshold".
+      # The request's path and its CPU per call. tuning-capacity.md
+      # "Capacity" and "The Apdex threshold".
       journey:       {model: request_response, requests_per_customer_per_second: 0.5,
                       apdex_t: "500ms", timeout: "30s",
                       steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
-      # The customer model, every parameter at its default. tuning.md
-      # "What outages cost".
+      # The customer model, every parameter at its default.
+      # tuning-customers.md "What outages cost".
       satisfaction:  {model: asymmetric_stock}
       churn:         {model: linear_hazard}
       acquisition:   {model: steady_rate, per_month: 4}
 
-# tuning.md "The reference P&L".
+# tuning-money.md "The reference P&L".
 economy:
   starting_cash: "800.00"
   overdraft: "0.00"
