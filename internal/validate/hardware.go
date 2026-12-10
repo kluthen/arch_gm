@@ -93,6 +93,17 @@ func (o *Outcome) hardwareWarnings(add func(code, format string, args ...any)) {
 		return
 	}
 	parts := scenarioParts(s)
+	o.unrepairableWarnings(parts, add)
+	pricedSizeWarnings(s, add)
+	pastRetirementWarnings(s, parts, add)
+	hiddenModelWarnings(s, add)
+	cutsWithoutUPSWarnings(s, add)
+}
+
+// unrepairableWarnings warns of each part that fails in the idle run with
+// no route to replace or repair it.
+func (o *Outcome) unrepairableWarnings(parts []placedPart, add func(code, format string, args ...any)) {
+	s := o.Scenario
 	byID := map[string]placedPart{}
 	for _, p := range parts {
 		byID[p.ID] = p
@@ -105,6 +116,11 @@ func (o *Outcome) hardwareWarnings(add func(code, format string, args ...any)) {
 		add(WarnUnrepairable, "the %s %s fails at %s in the idle run, and nothing can replace it: no spare of its kind on %s, no %s model the shop sells, no supplier to open a ticket with",
 			p.kind, p.ID, When(s, o.Facts, f.Tick), p.site, p.kind)
 	}
+}
+
+// pricedSizeWarnings warns of each site box whose size has a price that is
+// never charged.
+func pricedSizeWarnings(s *scenario.Scenario, add func(code, format string, args ...any)) {
 	for _, b := range s.Architecture.Boxes {
 		if b.Site == "" {
 			continue
@@ -116,10 +132,21 @@ func (o *Outcome) hardwareWarnings(add func(code, format string, args ...any)) {
 			}
 		}
 	}
+}
+
+// hardwareModels indexes the scenario's part models by id.
+func hardwareModels(s *scenario.Scenario) map[string]scenario.PartModel {
 	models := map[string]scenario.PartModel{}
 	for _, m := range s.Hardware.Models {
 		models[m.ID] = m
 	}
+	return models
+}
+
+// pastRetirementWarnings warns of each part already past its expected
+// retirement at the start.
+func pastRetirementWarnings(s *scenario.Scenario, parts []placedPart, add func(code, format string, args ...any)) {
+	models := hardwareModels(s)
 	for _, p := range parts {
 		life := models[p.Model].Life
 		if retire := p.Installed.Add(life); life > 0 && retire.Before(s.Start) {
@@ -127,11 +154,21 @@ func (o *Outcome) hardwareWarnings(add func(code, format string, args ...any)) {
 				p.kind, p.ID, instant(p.Installed), instant(retire))
 		}
 	}
+}
+
+// hiddenModelWarnings warns of each hidden model nothing ever shows.
+func hiddenModelWarnings(s *scenario.Scenario, add func(code, format string, args ...any)) {
 	for _, m := range s.Hardware.Models {
 		if m.Shop == scenario.ShopHidden && !unlocked(s, m.ID) {
 			add(WarnHiddenModel, "the model %s is hidden, and no offer's unlock_models nor any catalogue_change shows it: the player never sees it", m.ID)
 		}
 	}
+}
+
+// cutsWithoutUPSWarnings warns of each site with background power cuts and
+// no UPS.
+func cutsWithoutUPSWarnings(s *scenario.Scenario, add func(code, format string, args ...any)) {
+	models := hardwareModels(s)
 	for _, st := range s.Hardware.Sites {
 		if !backgroundCuts(s, st.ID) || slices.ContainsFunc(st.Parts, func(p scenario.Part) bool { return models[p.Model].Kind == partKindUPS }) {
 			continue
@@ -163,16 +200,8 @@ func (o *Outcome) repairable(p placedPart) bool {
 	for _, m := range s.Hardware.Models {
 		kinds[m.ID] = m.Kind
 	}
-	for _, st := range s.Hardware.Sites {
-		if st.ID != p.site {
-			continue
-		}
-		if slices.ContainsFunc(st.Spares, func(sp scenario.Spare) bool { return sp.Count > 0 && kinds[sp.Model] == p.kind }) {
-			return true
-		}
-		if st.Landlord != nil && (p.kind == partKindSwitch || p.kind == partKindLine) {
-			return true
-		}
+	if siteRepairs(s, p, kinds) {
+		return true
 	}
 	switch {
 	case p.kind == partKindLine:
@@ -182,6 +211,24 @@ func (o *Outcome) repairable(p placedPart) bool {
 	}
 	for _, m := range s.Hardware.Models {
 		if m.Kind == p.kind && (m.Shop == "" || shownLater(s, m.ID)) {
+			return true
+		}
+	}
+	return false
+}
+
+// siteRepairs reports whether part p's site can replace or repair it: a
+// spare of its kind there, or a shared site's landlord for its switches
+// and lines.
+func siteRepairs(s *scenario.Scenario, p placedPart, kinds map[string]string) bool {
+	for _, st := range s.Hardware.Sites {
+		if st.ID != p.site {
+			continue
+		}
+		if slices.ContainsFunc(st.Spares, func(sp scenario.Spare) bool { return sp.Count > 0 && kinds[sp.Model] == p.kind }) {
+			return true
+		}
+		if st.Landlord != nil && (p.kind == partKindSwitch || p.kind == partKindLine) {
 			return true
 		}
 	}
