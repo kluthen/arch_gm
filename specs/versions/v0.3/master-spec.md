@@ -1110,9 +1110,25 @@ beside the decimal string); instants are RFC 3339.
    absent while open), `effects`: each one object with its `kind`, its
    fields inline as the scenario writes them (no `params` key), and
    `text`, the server's English sentence describing it ("Adds the
-   account Hartley Group, 400 users, 36000.00 a year, invoiced
-   quarterly at net 60": amounts written as the notices write them).
+   account Hartley Group to Accounting firms, 400 users, 36000.00 a
+   year for 12 months, invoiced quarterly at net 60.": amounts written
+   as the notices write them, segments and accounts by their labels).
    The UI shows `text`; it words no effect.
+   An `add_objective` effect's sentence words the objective as the
+   player sees objectives worded (the design's objective wording),
+   never by its kind id: "A new objective: " then, per kind,
+   `survive` "survive to the end without going bankrupt";
+   `customer_count` "at least 8 customers in Bakeries" (accounts for a
+   contract segment); `keep_cash_above` "keep cash above 100.00";
+   `mrr_at_least` "MRR of at least 1000.00 in Bakeries";
+   `customers_lost_at_most` "at most 2 customers lost in Bakeries,
+   unhappy with the service" (", for other reasons" for `other`,
+   nothing for `any`; "no customer lost" for 0);
+   `account_renews` "Hartley Group in Accounting firms renews"; then
+   its instant or period, an offset written from the acceptance ("by
+   30 days after accepting", "from accepting to 30 days after"), an
+   absolute instant as a date ("on 2027-02-15"), a whole-game period
+   "throughout the game"; ending with a full stop.
 4. **Cash timing in the state:** `receivables`: `total` and `invoices`
    (each `segment`, `account`, `amount`, `issued`, `due`); `upcoming`:
    rows in date order, each `date` (the batch's 00:00 UTC instant, RFC
