@@ -24,6 +24,8 @@ Read this first. Then [open-questions.md](open-questions.md).
   onward. Spec questions Q47 to Q62 answered by master spec §12.3
   (spec D310 to spec D312) and folded in (D179 to D182); Q63 to Q65 by
   spec D313 (D183); Q66 open for spec-writer and the owner.
+  **Specimens approved by the owner** (2026-12-10, D185), no change
+  asked; they move to `versions/v0.4/specimens/` at v0.4's freeze.
 - **Waiting on the owner, under the delegation:**
   - **G11**, v0.2's end review: D83 to D108
     ([specs/versions/v0.2/review.md](../specs/versions/v0.2/review.md),
@@ -34,6 +36,9 @@ Read this first. Then [open-questions.md](open-questions.md).
     carried (D137; [strategy.md](strategy.md#edge-case-mapping)).
   - **G7**, the review of v0.3's specimens in
     [specimens/](specimens/index.html).
+  - **v0.4's delegated calls**, D144 to D183: the owner's end review
+    is still to come; approving the specimens (D185) did not cover
+    them.
 
 ## Complete
 
@@ -60,7 +65,7 @@ Read this first. Then [open-questions.md](open-questions.md).
 | Spec §12.3 fold-in | all of the above | written; specimens in line |
 | Specimens | specimens/*-v04.html, index | drawn (six pages), touched up after the corrections |
 | ux-critic validation | all of the above | three passes before §12.3; after the fold-in, DRIFT twice (fixed), then ALIGNED |
-| Owner's review | specimens, delegated calls | waiting |
+| Owner's review | specimens, delegated calls | specimens approved (D185), no change asked; delegated calls D144 to D183 waiting |
 
 Small follow-ups met drawing the specimens, not yet settled:
 
@@ -83,7 +88,10 @@ Small follow-ups met drawing the specimens, not yet settled:
    the design and the build; then move `specimens/` into
    `versions/v0.3/specimens/`, as v0.2's were, recorded in
    `versions/v0.3/README.md`.
-4. v0.4: finish the units above, then ux-critic, then the owner's
-   review of the specimens and the delegated calls. When spec-writer
-   answers Q47 to Q51, turn the "(proposed)" fields into facts.
+4. v0.4: the owner's end review of the delegated calls D144 to D183
+   (the specimens are approved, D185); apply any call the owner
+   changes, in the design and the specimens. Then Q66 when spec-writer
+   and the owner answer it, and the two small follow-ups above. At
+   v0.4's freeze, the `-v04` pages and the index's v0.4 part move to
+   `versions/v0.4/specimens/` (D185).
 5. Before v0.6 / v0.7: the strategy's Growth Ahead section.

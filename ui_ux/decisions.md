@@ -860,3 +860,14 @@ autonomous work), for the owner's end review with v0.4's specimens.
   close keeps `known_incident`; a boot's end is read through
   `hardware_rev`, with no notice. Now in:
   [screens/briefing/handoff.md](screens/briefing/handoff.md#the-sites-part).
+
+- **D185 (2026-12-10): the owner approves v0.4's specimens,** with no
+  change asked: "i've reviewed specimens for v0.4 and approve them"
+  (the six `specimens/*-v04.html` pages and the index's v0.4 part).
+  The owner's ruling. It approves the specimens only: the delegated
+  calls D144 to D183, v0.3's specimens (G7) and Q66 stay open. The
+  pages stay in `specimens/` until v0.4's freeze and move then to
+  `versions/v0.4/specimens/` with the index's v0.4 part, as v0.2's
+  moved at its freeze (D82), not at its approval (D68): until then
+  they draw with the root's stylesheet and follow the build's
+  corrections. Refines D144's "once reviewed". Now in: [todo.md](todo.md).
