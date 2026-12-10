@@ -1,0 +1,32 @@
+# arch_gm on the shared VPS (~/arch_gm/compose.yaml there), installed by
+# deploy/vps/deploy.sh. The game image is built on the developer's host,
+# carried over with docker save | docker load, never pushed to a registry.
+# Shared Caddy rules: ~/README_SHARED_CADDY.md on the VPS.
+name: archgm
+
+services:
+  web:
+    image: arch_gm:${ARCHGM_TAG:?ARCHGM_TAG names the image tag}
+    container_name: archgm-web
+    restart: unless-stopped
+    # The address the browser reaches the server at, behind Caddy: the
+    # server checks Host against it (and Origin against its http form, which
+    # the site file maps the https origin onto).
+    environment:
+      ARCHGM_PUBLIC_ADDR: arch.upsilon-hub.com
+    # No host port: Caddy reaches 8765 over caddy_archgm. Never 8080 nor
+    # 3000 (the host firewall drops them).
+    expose: ["8765"]
+    volumes:
+      - archgm-data:/data
+    networks: [caddy_archgm]
+    # SIGTERM lets the server write its saves (shutdownGrace is 30 s).
+    stop_grace_period: 40s
+
+volumes:
+  archgm-data:
+    name: archgm-data
+
+networks:
+  caddy_archgm:
+    external: true
