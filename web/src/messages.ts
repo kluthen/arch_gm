@@ -602,6 +602,20 @@ export const messages = {
     timeLeftMinutes: "{m} min {s} s left",
     timeLeftSeconds: "{s} s left",
     deadlineReached: "deadline reached",
+    // A span of game time, read in minutes (Formats: Wait): a wait's time
+    // left, a doer's delay; a lead time in whole days.
+    spanDays: "{d} d {h} h {m} min",
+    spanHours: "{h} h {m} min",
+    spanMinutes: "{m} min",
+    spanUnder: "under 1 min",
+    waitLeft: "{span} left",
+    wholeDays: ["day", "days"],
+    // A date's distance from the clock (screens/site, Part Row: More info).
+    distanceAgo: "{span} ago",
+    distanceIn: "in {span}",
+    today: "today",
+    years: ["year", "years"],
+    months: ["month", "months"],
   },
 
   // The Offers tab (screens/offers): the open offers, their terms and
@@ -786,6 +800,110 @@ export const messages = {
     title: "Suppliers",
     close: "Close",
     closeLabel: "Close suppliers",
+  },
+
+  // A part row (screens/site, Part Row), the Site tab's and the Box tab's:
+  // a part's name, model facts, status, waits, More info and actions.
+  parts: {
+    kinds: {
+      disk: "Disk",
+      psu: "Power supply",
+      switch: "Switch",
+      isp_line: "Internet line",
+      ups: "UPS",
+    } as Readonly<Record<string, string>>,
+    name: "{kind} {id}",
+    freePlace: "Free place on {site}",
+    freeBay: "Free power supply bay in {box}",
+    landlords: "LANDLORD'S",
+    media: { hdd: "HDD", ssd: "SSD" } as Readonly<Record<string, string>>,
+    classes: { consumer: "Consumer", pro: "Pro", enterprise: "Enterprise" } as Readonly<
+      Record<string, string>
+    >,
+    capacity: "{gb} GB",
+    runtime: "{span} runtime",
+    monthly: "{amount} a month",
+    figures: " · ",
+    status: {
+      working: "● WORKING",
+      failed: "◆ FAILED",
+    } as Readonly<Record<string, string>>,
+    statusUnknown: "? NOT KNOWN",
+    ticketLine: "Repair ticket open · expected by {at}",
+    pendingLine: "{action} on arrival · arrives {at}",
+    pendingActions: { swap_part: "Swap" } as Readonly<Record<string, string>>,
+    moreInfo: "More info",
+    moreInfoLabel: "More info: {part}",
+    installed: "Installed",
+    repairClock: "Repair clock",
+    retires: "Expected retirement",
+    dated: "{date} · {distance}",
+    failureCurve: "Failure curve",
+    curveCaption: "Failure curve of {part}",
+    curveAge: "Age {from}–{to} years",
+    curveAgeFrom: "Age {from} years and over",
+    curveAfr: "{rate}% a year",
+    curvePerYear: ["outage a year", "outages a year"],
+    swap: "Swap…",
+    swapLabel: "Swap {part}…",
+    openTicket: "Open repair ticket",
+    openTicketLabel: "Open repair ticket: {part}",
+    openTicketHint: "{supplier} repairs it · expected by {at}",
+    openTicketClock: "{supplier} repairs it {clock}",
+    install: "Install a part…",
+  },
+
+  // The repair form (screens/site, Repair Form): a swap or an install, its
+  // doers with the server's delay and cost, the summary and one confirm.
+  repair: {
+    swapHeading: "Swap {part}",
+    installOnSite: "Install a part on {site}",
+    installInBox: "Install a part in {box}",
+    replacement: "Replacement",
+    partToInstallBefore: "",
+    partToInstallTerm: "Part",
+    partToInstallAfter: " to install",
+    doers: "Who does it",
+    selfOnSite: "You, on site",
+    selfAway: "You, after travelling",
+    who: { remote_hands: "Remote hands", contractor: "Contractor" } as Readonly<
+      Record<string, string>
+    >,
+    now: "now",
+    inSpan: "in {span}",
+    noCost: "no cost",
+    noSpare: "no spare",
+    // The summary: who, the verb, what and where, when, at what cost.
+    subject: {
+      self: "You",
+      remote_hands: "Remote hands",
+      contractor: "The contractor",
+    } as Readonly<Record<string, string>>,
+    // The verb's form for each subject: plural ("swap") or singular ("swaps").
+    plural: ["self", "remote_hands"] as readonly string[],
+    swapVerb: ["swap", "swaps"],
+    installVerb: ["install", "installs"],
+    // A model in a sentence, with its article: "an" before a vowel's sound.
+    a: "a {model}",
+    an: "an {model}",
+    swapWhat: "{part} for {model}",
+    installWhat: "{model} {place}",
+    onSite: "on {site}",
+    inBox: "in {box}",
+    travel: "You travel to {site} and {verb} {what} on arrival, {when}, {cost}.",
+    act: "{who} {verb} {what} {when}, {cost}.",
+    forCost: "for {amount}",
+    atNoCost: "at no cost",
+    afterDiskSwap:
+      "After the swap, the array stays degraded, or lost, until you start a rebuild of {box}.",
+    lineData: "{monthly} · installed in {lead}",
+    lineSummary: "The ISP installs it in {lead}; billed monthly from the next 1st.",
+    confirmSwap: "Swap {part}",
+    confirmInstall: "Install {model}",
+    confirmLine: "Subscribe to {model}",
+    cancel: "Cancel",
+    sentSwap: "Swap of {part} sent.",
+    sentInstall: "Install sent.",
   },
 
   // The data components (ui_common.css 4.6, 4.7, 4.10): a figure the

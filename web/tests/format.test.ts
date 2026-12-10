@@ -8,7 +8,11 @@ import {
   count,
   countOf,
   decimalPosition,
+  distance,
   estimateMark,
+  leadTime,
+  span,
+  wait,
   invoicing,
   invoicingParts,
   isZeroAmount,
@@ -158,5 +162,45 @@ describe("the formats", () => {
     expect(decimalPosition("1262.87")).toBe(1262.87);
     expect(decimalPosition("-12.00")).toBe(-12);
     expect(() => decimalPosition("4e3")).toThrow(RangeError);
+  });
+});
+
+describe("the v0.4 waits and distances (Formats: Wait; screens/site, Part Row)", () => {
+  // The Formats' examples' clock.
+  const clock = "2027-02-08T10:42:00Z";
+
+  it("writes a span of game time in minutes, and a lead time in whole days", () => {
+    expect(span(2400)).toBe("40 min");
+    expect(span(22_680)).toBe("6 h 18 min");
+    expect(span(195_480)).toBe("2 d 6 h 18 min");
+    expect(span(30)).toBe("under 1 min");
+    expect(leadTime(864_000)).toBe("10 days");
+    expect(leadTime(86_400)).toBe("1 day");
+    expect(leadTime(3600)).toBe("1 h 0 min");
+  });
+
+  it("writes a wait in the rail, the time left gone once the instant is past", () => {
+    expect(wait("2027-02-08T11:22:00Z", clock)).toEqual({
+      at: "11:22:00 UTC",
+      left: " · 40 min left",
+    });
+    expect(wait("2027-02-08T18:20:00Z", clock).left).toBe(" · 7 h 38 min left");
+    expect(wait("2027-02-11T10:00:00Z", clock)).toEqual({
+      at: "Thu 2027-02-11 10:00 UTC",
+      left: " · 2 d 23 h 18 min left",
+    });
+    expect(wait("2027-02-10T17:00:00Z", clock).left).toBe(" · 2 d 6 h 18 min left");
+    expect(wait("2027-02-08T10:42:30Z", clock).left).toBe(" · under 1 min left");
+    expect(wait("2027-02-08T10:00:00Z", clock)).toEqual({ at: "10:00:00 UTC", left: null });
+  });
+
+  it("writes a date's distance from the clock in years, else months, else days", () => {
+    expect(distance("2022-03-01T00:00:00Z", clock)).toBe("4 years ago");
+    expect(distance("2027-03-01T00:00:00Z", clock)).toBe("in 21 days");
+    expect(distance("2030-03-01T00:00:00Z", clock)).toBe("in 3 years");
+    expect(distance("2026-12-01T00:00:00Z", clock)).toBe("2 months ago");
+    expect(distance("2027-02-08T00:00:00Z", clock)).toBe("today");
+    expect(distance("2027-02-08T23:59:00Z", clock)).toBe("today");
+    expect(distance("2027-02-09T00:00:00Z", clock)).toBe("in 1 day");
   });
 });

@@ -287,3 +287,75 @@ export function failedObjective(reason: string): { index: number; number: string
 export function wholeField(value: string): number | null {
   return /^\d+$/.test(value) ? Number(value) : null;
 }
+
+/**
+ * A span of game time in seconds, read in minutes (Formats: Wait): "2 d 6
+ * h 18 min", "6 h 18 min", "40 min", "under 1 min" (above zero).
+ */
+export function span(seconds: number): string {
+  const f = messages.formats;
+  const total = Math.floor(seconds);
+  const d = Math.floor(total / 86_400);
+  const h = Math.floor((total % 86_400) / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  if (d > 0) return fill(f.spanDays, { d, h, m });
+  if (h > 0) return fill(f.spanHours, { h, m });
+  if (m > 0) return fill(f.spanMinutes, { m });
+  return f.spanUnder;
+}
+
+/** A lead time in seconds: "10 days", "1 day" when whole days, else as a span. */
+export function leadTime(seconds: number): string {
+  if (seconds > 0 && seconds % 86_400 === 0) {
+    const [one, many] = messages.formats.wholeDays;
+    return count(seconds / 86_400, one, many);
+  }
+  return span(seconds);
+}
+
+/**
+ * A wait in the rail (Formats: Wait): the server's instant, as a Short time
+ * on the clock's game day and a Minute instant otherwise, and the time left
+ * to it, " · 40 min left", recomputed from the clock (display only); no
+ * time left once the instant is past.
+ */
+export function wait(instant: string, clock: string): { at: string; left: string | null } {
+  const at =
+    parts(instant).date === parts(clock).date ? shortTime(instant, clock) : minuteInstant(instant);
+  const ms = Date.parse(instant) - Date.parse(clock);
+  if (Number.isNaN(ms)) throw new RangeError(`not an instant: ${instant} or ${clock}`);
+  if (ms <= 0) return { at, left: null };
+  return { at, left: ` · ${fill(messages.formats.waitLeft, { span: span(ms / 1000) })}` };
+}
+
+/** Adds whole calendar months, in UTC. */
+function addMonths(ms: number, months: number): number {
+  const at = new Date(ms);
+  at.setUTCMonth(at.getUTCMonth() + months);
+  return at.getTime();
+}
+
+/**
+ * A date's distance from the clock (screens/site, Part Row: More info), in
+ * whole years, else whole months, else days, counted between game days:
+ * "4 years ago", "in 21 days", "2 months ago", "today" on the clock's game
+ * day. Display of two instants: no mark, no judgement.
+ */
+export function distance(instant: string, clock: string): string {
+  const f = messages.formats;
+  const day = (ms: number) => ms - (((ms % 86_400_000) + 86_400_000) % 86_400_000);
+  const a = day(Date.parse(instant));
+  const b = day(Date.parse(clock));
+  if (Number.isNaN(a) || Number.isNaN(b))
+    throw new RangeError(`not an instant: ${instant} or ${clock}`);
+  const from = Math.min(a, b);
+  const to = Math.max(a, b);
+  if (to === from) return f.today;
+  let months = 0;
+  while (addMonths(from, months + 1) <= to) months += 1;
+  let words: string;
+  if (months >= 12) words = count(Math.floor(months / 12), f.years[0], f.years[1]);
+  else if (months > 0) words = count(months, f.months[0], f.months[1]);
+  else words = count(Math.floor((to - from) / 86_400_000), f.wholeDays[0], f.wholeDays[1]);
+  return fill(a < b ? f.distanceAgo : f.distanceIn, { span: words });
+}
