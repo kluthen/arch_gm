@@ -1388,7 +1388,11 @@ than 64 events or 32 objectives `limit_exceeded`; every segment
   three segments, one `contract` with 10 accounts, seven journeys, two
   offers, a push, a background event, eight weeks): a tick at most 5 µs
   on average (ceiling 20 µs), an eight-week idle run at most 30 s, its
-  full validation at most 3 minutes with the runs in parallel.
+  full validation at most 3 minutes with the runs in parallel. Its
+  models are those the fuzz seeding's stand-in registry knows
+  (`peak_end`, `linear_hazard`, `steady_rate`, monthly billing,
+  `delayed_signals`); `anniversary` and `contract_invoice` are timed
+  by their golden case. The richest model set is a v0.4 question.
 - Cost per tick grows with call classes (at most 96) and stays one
   Erlang C per box; per minute, with segments and accounts.
   `archgm bench` and `make bench` run both scenarios; checked on the

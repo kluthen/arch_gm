@@ -73,6 +73,7 @@ the code, expensive after the first build waves.
 | V46 | **The UI's v0.3 reading rules:** time left and local time computed for display only; signals "not yet known" until the first figure; a repeated refresh waits for the one in flight and reads once more (v0.2 restarted it) | treating display arithmetic as a rule the UI may not hold | low | spec D253, MS §11.1 |
 | V47 | **Notices due at the start are recorded when the game is created,** so a player connecting sees them; upcoming rows of 0.00 dropped; an upcoming invoice payment named by its account | changing the UI's reading rule instead | low | spec D254, MS §9.6, §11 |
 | V48 | **The playtester answers offers** as one more reason the wait returns; the tuning notes cover v0.3's cash timing; the player reference lists v0.3's business figures | — | low | spec D255, MS §13 |
+| V49 | **The v0.3 reference scenario stands** for the time budget (1.3 µs a tick, within 5 µs) though it does not use every new model; the test coupling that kept them out is a v0.4 question (O22) | growing the test registry now | low | spec D256, MS §15.3 |
 
 ## 1b. Build plan calls
 
@@ -102,4 +103,5 @@ the code, expensive after the first build waves.
 ## 3. Questions still open
 
 - O21: newcomer cohorts and a churned-customer pool (any later version).
+- O22: the reference scenario's model set and the fuzz seeding's test registry (v0.4).
 - Carried, not in v0.3: O6 (v0.6), O7 (v1.0), O12 (by v1.0), O13.

@@ -40,6 +40,14 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   (D209): converts join the segment's stock. Revisit if v0.3's
   playtests show pushes teaching the wrong lesson. Owner, any later
   version.
+- **O22 (2026-12-10) — the v0.3 reference scenario's model set.** The
+  reference uses `peak_end`, `linear_hazard`, `steady_rate`, monthly
+  billing and `delayed_signals`, not `bass`, `remembered_hazard`,
+  anniversary billing or offer `requirements`, because every valid
+  fixture also seeds `FuzzCanonicalRoundTrip` against the scenario
+  package's stand-in registry, which lacks them (D256). Decide whether
+  the stand-in registry grows (or the fuzz seeding stops depending on
+  it) and the reference takes the richest models. Spec-writer, v0.4.
 - **O13 (2026-12-08) — watching a playtest live.** The playtest server
   serves no UI in v0.2 (D87). A read-only UI there would let the owner
   watch the playtester play; it must then offer nothing that changes a

@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V48, B1–B2; D231, D240 unused). "MS v0.3" is the
+V1–V49, B1–B2; D231, D240 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -732,3 +732,12 @@ V1–V48, B1–B2; D231, D240 unused). "MS v0.3" is the
   chunks 21–23's files, atoms and the whole-game recording command.
   Spec-writer's call under the owner's delegation (owner unavailable).
   Call V48. Now in: MS v0.3 §13; plan v15.
+- **D256 (2026-12-10): chunk 21's reference scenario meets MS §15.1;**
+  M2 (1315.6 ns/tick) stands. It does not use the richest models
+  (`bass`, `remembered_hazard`, anniversary billing, offer
+  `requirements`): every valid fixture seeds `FuzzCanonicalRoundTrip`
+  against the scenario package's stand-in registry, which lacks them;
+  anniversary and invoices are timed by their golden case. The
+  coupling is carried as O22 for v0.4. Spec-writer's call under the
+  owner's delegation (owner unavailable). Call V49. Now in: MS v0.3
+  §15.3.
