@@ -17,7 +17,19 @@
     "lowest_balance": "800.00",
     "lowest_balance_at": "2027-01-04T00:00:00Z",
     "customers": 13,
-    "bad_service_customer_minutes": 1080
+    "bad_service_customer_minutes": 1080,
+    "segments": [
+      {
+        "id": "bakeries",
+        "customers": 7,
+        "bad_service_customer_minutes": 1080
+      },
+      {
+        "id": "cafes",
+        "customers": 6,
+        "bad_service_customer_minutes": 0
+      }
+    ]
   },
   "runway_months": 10,
   "healthy": {
@@ -26,7 +38,23 @@
     "customers": 18,
     "lowest_active_apdex": null,
     "mean_response_time": null,
-    "settle_level": 0.982186744103372
+    "settle_level": 0.982186744103372,
+    "segments": [
+      {
+        "id": "bakeries",
+        "customers": 12,
+        "lowest_active_apdex": 0.9995078269202335,
+        "mean_response_time": 0.0767996437980145,
+        "settle_level": 0.982186744103372
+      },
+      {
+        "id": "cafes",
+        "customers": 6,
+        "lowest_active_apdex": 0.9999912960088102,
+        "mean_response_time": 0.037221003096577866,
+        "settle_level": 0.981976765827773
+      }
+    ]
   },
   "events": [
     {

@@ -49,6 +49,14 @@ func Schema() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	idleSegment, err := closedObject(reflect.TypeFor[IdleSegment](), "", map[string]*obj{
+		"id":                           str("The segment's id."),
+		"customers":                    count("Its customers at the end."),
+		"bad_service_customer_minutes": number("Its customer-minutes of bad service."),
+	})
+	if err != nil {
+		return nil, err
+	}
 	idle, err := closedObject(reflect.TypeFor[IdleSummary](), "The idle run's summary: every event, no player action; null unless valid.", map[string]*obj{
 		"outcome":                      outcome("How the run ended."),
 		"reason":                       str("Why: end, bankrupt or objective_failed:<index>."),
@@ -58,6 +66,17 @@ func Schema() ([]byte, error) {
 		"lowest_balance_at":            at("The first instant the lowest balance was reached."),
 		"customers":                    count("The customers at the end, every segment."),
 		"bad_service_customer_minutes": number("The customer-minutes of bad service, every segment."),
+		"segments":                     describe("The same per segment, in scenario order; absent for one segment with one journey whose remembered satisfaction is its stock.", "type", "array", "items", idleSegment),
+	})
+	if err != nil {
+		return nil, err
+	}
+	healthySegment, err := closedObject(reflect.TypeFor[HealthySegment](), "", map[string]*obj{
+		"id":                  str("The segment's id."),
+		"customers":           count("Its customers at the end."),
+		"lowest_active_apdex": describe("Its lowest minute Apdex, as it felt it, in its active time; null without an active minute.", "type", []string{"number", "null"}),
+		"mean_response_time":  describe("Its journeys' mean response time, in seconds, weighted by arrivals; null without traffic.", "type", []string{"number", "null"}),
+		"settle_level":        number("The settle level of its remembered satisfaction: the mean over the run's last seven days."),
 	})
 	if err != nil {
 		return nil, err
@@ -66,9 +85,38 @@ func Schema() ([]byte, error) {
 		"outcome":             outcome("How the run ended."),
 		"reason":              str("Why: end, bankrupt or objective_failed:<index>."),
 		"customers":           count("The customers at the end, every segment."),
-		"lowest_active_apdex": describe("The lowest minute Apdex in active time; null without an active minute.", "type", []string{"number", "null"}),
-		"mean_response_time":  describe("The mean response time, in seconds, weighted by arrivals; null without traffic.", "type", []string{"number", "null"}),
-		"settle_level":        number("The settle level: the mean satisfaction over the run's last seven days."),
+		"lowest_active_apdex": describe("The lowest minute Apdex in active time; null without an active minute, and beyond one segment with one journey.", "type", []string{"number", "null"}),
+		"mean_response_time":  describe("The mean response time, in seconds, weighted by arrivals; null without traffic, and beyond one segment with one journey.", "type", []string{"number", "null"}),
+		"settle_level":        number("The settle level: the mean satisfaction over the run's last seven days, the first segment's."),
+		"segments":            describe("The figures per segment, in scenario order, for every shape; absent for one segment with one journey whose remembered satisfaction is its stock.", "type", "array", "items", healthySegment),
+	})
+	if err != nil {
+		return nil, err
+	}
+	accept, err := closedObject(reflect.TypeFor[ReportAccept](), "An offered event's accept run: the idle run with the offer accepted as it opens, every occurrence for a background offer.", map[string]*obj{
+		"outcome":   outcome("How the accept run ended."),
+		"reason":    str("Why: end, bankrupt or objective_failed:<index>."),
+		"end":       at("The instant it ended."),
+		"customers": count("The customers at its end, every segment."),
+	})
+	if err != nil {
+		return nil, err
+	}
+	draw, err := closedObject(reflect.TypeFor[RenewalDraw](), "The renewal as one run decided it; null when that run did not decide it.", map[string]*obj{
+		"time":        at("The renewal's instant."),
+		"drawn":       describe("The value drawn from the account's stream, u.", "type", "number", "minimum", 0, "exclusiveMaximum", 1),
+		"probability": describe("The probability of renewing, p.", "type", "number", "minimum", 0, "maximum", 1),
+		"renewed":     describe("Whether it renewed: drawn below probability.", "type", "boolean"),
+	})
+	if err != nil {
+		return nil, err
+	}
+	renewal, err := closedObject(reflect.TypeFor[ReportRenewal](), "", map[string]*obj{
+		"segment": str("The contract segment's id."),
+		"account": str("The account's id."),
+		"renewal": describe("Which of its renewals, from 1.", "type", "integer", "minimum", 1),
+		"healthy": nullable(draw),
+		"idle":    nullable(draw),
 	})
 	if err != nil {
 		return nil, err
@@ -77,22 +125,21 @@ func Schema() ([]byte, error) {
 		"id":                          str("The event's id."),
 		"kind":                        str("The event's kind."),
 		"target":                      str("The box it acts on."),
-		"expect":                      describe("What the game master declared.", "type", "string", "enum", []string{expectFelt, expectUnnoticed}),
+		"expect":                      describe("What the game master declared.", "type", "string", "enum", []string{expectFelt, expectUnnoticed, expectOffered}),
 		"windowed":                    describe("Whether the tick was drawn in a window.", "type", "boolean"),
 		"tick":                        count("The event's tick, drawn at load for a windowed event."),
 		"time":                        at("The event's instant."),
 		"outcome":                     describe("Its fired status in the idle run.", "type", "string", "enum", []string{"fired_with_effect"}),
-		"measured":                    describe("What the ablation measured.", "type", "string", "enum", []string{expectFelt, expectUnnoticed}),
-		"max_satisfaction_difference": describe("The largest satisfaction difference at a minute's end, with and without the event.", "type", "number", "minimum", 0),
+		"measured":                    describe("What the ablation measured; barely_felt only for an offered event, which its accept run judges.", "type", "string", "enum", []string{expectFelt, expectUnnoticed, BarelyFelt.String()}),
+		"max_satisfaction_difference": describe("The largest remembered satisfaction difference at a minute's end, with and without the event.", "type", "number", "minimum", 0),
 		"customers_lost":              integer("The customers lost to it: the run without it minus the idle run, at the earlier end."),
+		"accept":                      accept,
 	})
 	if err != nil {
 		return nil, err
 	}
 	warning, err := closedObject(reflect.TypeFor[Warning](), "", map[string]*obj{
-		"code": describe("The warning.", "type", "string", "enum", []string{
-			WarnIdleRunWon, WarnObjectiveMetAtStart, WarnResizePointless, WarnHealthyApdex,
-			WarnHealthySettles, WarnApdexT, WarnRunway, WarnFeltAfterBilling, WarnPeakEndSimplest, WarnConditionalNotFired}),
+		"code":    describe("The warning.", "type", "string", "enum", warningCodes),
 		"message": str("What the scenario does, for the game master."),
 	})
 	if err != nil {
@@ -110,6 +157,7 @@ func Schema() ([]byte, error) {
 		"runway_months": describe("The runway at zero customers, in months: the starting cash over the monthly costs at the start; null when those costs are zero or the scenario is invalid.", "type", []string{"number", "null"}),
 		"healthy":       nullable(healthy),
 		"events":        describe("Each event in file order; null unless valid.", "type", []string{"array", "null"}, "items", event),
+		"renewals":      describe("Each contract renewal decided in the healthy or the idle run, paired by account and rank; absent without one.", "type", "array", "items", renewal),
 		"warnings":      describe("What is probably a mistake; warnings do not fail validation. [] when none.", "type", "array", "items", warning),
 	})
 	if err != nil {
@@ -187,19 +235,22 @@ func nullable(o *obj) *obj { return o.set("type", []string{"object", "null"}) }
 
 // closedObject is the schema of struct type t, described by doc when it is
 // not empty: its fields' schemas from props, by JSON name, in the type's
-// order; every field required; no other property. A field without a
-// schema, or a schema naming no field, is an error.
+// order; every field required but those omitted when empty; no other
+// property. A field without a schema, or a schema naming no field, is an
+// error.
 func closedObject(t reflect.Type, doc string, props map[string]*obj) (*obj, error) {
 	properties := newObj()
 	var required []string
 	for i := range t.NumField() {
-		name, _, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
+		name, opts, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
 		p, ok := props[name]
 		if !ok {
 			return nil, fmt.Errorf("validate: schema: %s.%s has no schema", t.Name(), name)
 		}
 		properties.set(name, p)
-		required = append(required, name)
+		if opts != "omitempty" {
+			required = append(required, name)
+		}
 	}
 	if len(properties.keys) != len(props) {
 		return nil, fmt.Errorf("validate: schema: %s has schemas for fields it does not have", t.Name())

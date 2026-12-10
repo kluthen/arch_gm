@@ -2,15 +2,19 @@ package validate
 
 // @spec-link [[module_validate]]
 // @spec-link [[rule_felt_or_unnoticed_by_ablation]]
+// @spec-link [[rule_felt_on_whole_customer_state]]
 // @spec-link [[api_game_reads]]
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"math"
 	"math/big"
 	"strings"
 
+	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
 )
@@ -20,6 +24,7 @@ const (
 	runIdle    = "idle"
 	runHealthy = "healthy"
 	runRepeat  = "repeated idle"
+	runAccept  = "accept"
 )
 
 // What a run watches beyond its minute series.
@@ -34,16 +39,24 @@ const (
 const (
 	obsCash         = "cash"
 	obsSatisfaction = ".satisfaction"
+	obsRemembered   = ".remembered"
+	obsNotWon       = ".not_won"
 	obsCustomers    = ".customers"
+	obsTickets      = ".tickets"
+	obsSocial       = "social"
 	obsCPU          = ".cpu"
 	obsApdex        = "journey.apdex"
 	obsArrivals     = "journey.arrivals"
 	obsResponse     = "journey.response_time"
 	componentServer = "server"
 	ticksPerMinute  = 60
+	// notWonDelta is the difference in customers not won that is felt
+	// (MS v0.3 §12, spec D242).
+	notWonDelta = 1
 )
 
-// Run is one full run of stage 4 and what was measured in it.
+// Run is one full run of stage 4, or an accept run, and what was measured
+// in it.
 type Run struct {
 	Result sim.Result
 	Events []sim.EventStatus
@@ -62,7 +75,8 @@ type Run struct {
 	ObjectiveMetAtStart bool
 
 	// ActiveMinutes counts the minutes with traffic, and LowestActiveApdex
-	// is the lowest journey Apdex among them.
+	// is the lowest journey Apdex among them, for one segment with one
+	// journey (v0.1's figures).
 	ActiveMinutes     int64
 	LowestActiveApdex float64
 	// Traffic reports a tick with requests, and MeanResponseTime is the
@@ -70,29 +84,66 @@ type Run struct {
 	// arrivals.
 	Traffic          bool
 	MeanResponseTime float64
+	// Segments are the same figures per segment, in scenario order, for
+	// every shape (MS v0.3 §12).
+	Segments []SegmentRun
+
+	// Renewals are the contract renewals decided, in the order decided.
+	Renewals []sim.RenewalDraw
+	// PushWon is, per event in file order, the customers its marketing
+	// push won; 0 for an event that is not a push.
+	PushWon []int64
+	// ActiveEver reports, per segment, whether it was active at the start
+	// or at some minute's end.
+	ActiveEver []bool
 
 	// The series, per segment in scenario order, at the start and at every
 	// minute's end: index m holds tick 60·m, segment k at m·segments+k.
 	segments     int
 	satisfaction []float64
+	remembered   []float64
+	notWon       []float64
 	customers    []int64
-	cash         []money.Amount
+	// Per minute: the cash, the customers' whole state's hash, the
+	// accounts' outcomes (with contract segments only), and each segment's
+	// tickets then the mentions (with delayed_signals only, segments+1 per
+	// minute).
+	cash     []money.Amount
+	state    [][sha256.Size]byte
+	accounts []string
+	heard    []int64
+}
+
+// SegmentRun is a segment's figures in a run.
+type SegmentRun struct {
+	ActiveMinutes     int64
+	LowestActiveApdex float64
+	Traffic           bool
+	MeanResponseTime  float64
+
+	weighted, arrivals float64
 }
 
 // SettleLevel is segment k's mean satisfaction over the minute ends of the
 // run's last seven days, or of the whole run when shorter (MS §8.2).
-func (r *Run) SettleLevel(k int) float64 {
+func (r *Run) SettleLevel(k int) float64 { return r.settle(r.satisfaction, k) }
+
+// RememberedSettleLevel is the settle level of segment k's remembered
+// satisfaction R (MS v0.3 §12); the stock's for v0.1's models.
+func (r *Run) RememberedSettleLevel(k int) float64 { return r.settle(r.remembered, k) }
+
+func (r *Run) settle(series []float64, k int) float64 {
 	from := r.End - 7*86400
 	var sum float64
 	var n int
-	for m := 1; m*r.segments < len(r.satisfaction); m++ {
+	for m := 1; m*r.segments < len(series); m++ {
 		if int64(m)*ticksPerMinute > from {
-			sum += r.satisfaction[m*r.segments+k]
+			sum += series[m*r.segments+k]
 			n++
 		}
 	}
 	if n == 0 {
-		return r.satisfaction[len(r.satisfaction)-r.segments+k]
+		return series[len(series)-r.segments+k]
 	}
 	return sum / float64(n)
 }
@@ -101,6 +152,9 @@ func (r *Run) SettleLevel(k int) float64 {
 type reads struct {
 	cash                    int
 	satisfaction, customers []int
+	remembered, notWon      []int
+	tickets                 []int // none without delayed_signals
+	social                  int
 	cpu                     int // −1 without a server's cpu
 	apdex, arrivals, resp   int
 }
@@ -119,10 +173,17 @@ func (v *validator) resolve(g game) (reads, error) {
 	for _, sg := range v.s.Customers.Segments {
 		r.satisfaction = append(r.satisfaction, look(sg.ID+obsSatisfaction))
 		r.customers = append(r.customers, look(sg.ID+obsCustomers))
+		r.remembered = append(r.remembered, look(sg.ID+obsRemembered))
+		r.notWon = append(r.notWon, look(sg.ID+obsNotWon))
+		if v.delayedSignals {
+			r.tickets = append(r.tickets, look(sg.ID+obsTickets))
+		}
+	}
+	if v.delayedSignals {
+		r.social = look(obsSocial)
 	}
 	// The journey's figures exist for one segment with one journey only;
-	// with several, the healthy run reads none of them until the report
-	// is per segment (MS v0.3 §12).
+	// the per-segment figures cover every shape.
 	r.apdex, r.arrivals, r.resp = -1, -1, -1
 	if _, ok := g.Lookup(obsApdex); ok {
 		r.apdex, r.arrivals, r.resp = look(obsApdex), look(obsArrivals), look(obsResponse)
@@ -176,15 +237,43 @@ func play(g game, h hooks) error {
 	return nil
 }
 
-// record runs the scenario to its end without the events listed, and
-// records the run's series and what w asks for. A run that cannot be
-// built, or whose Step fails, is the finding engine_error.
-func (v *validator) record(name string, without []int, w watchKind) (*Run, *scenario.Finding) {
+// accountsSignature writes every contract account's outcome, which differs
+// between two runs when an account does.
+func accountsSignature(g game) string {
+	var b strings.Builder
+	for _, a := range g.AccountOutcomes() {
+		b.WriteString(a.Outcome)
+		b.WriteByte('/')
+		b.WriteString(a.Cause)
+		b.WriteByte(';')
+	}
+	return b.String()
+}
+
+// sample is a run's customers at a minute's end: what the ablation compares.
+type sample struct {
+	state    [sha256.Size]byte
+	accounts string
+}
+
+func (v *validator) sample(g game) sample {
+	var s sample
+	s.state = g.CustomerStateHash()
+	if v.contract {
+		s.accounts = accountsSignature(g)
+	}
+	return s
+}
+
+// record runs the scenario as opt builds it to its end, and records the
+// run's series and what w asks for. A run that cannot be built, or whose
+// Step fails, is the finding engine_error at stage.
+func (v *validator) record(stage int, name string, opt sim.Options, w watchKind) (*Run, *scenario.Finding) {
 	fail := func(err error) (*Run, *scenario.Finding) {
-		f := engineError(StageRuns, name, err)
+		f := engineError(stage, name, err)
 		return nil, &f
 	}
-	g, err := newGame(v.s, v.set, sim.Options{Without: without})
+	g, err := newGame(v.s, v.set, opt)
 	if err != nil {
 		return fail(err)
 	}
@@ -192,7 +281,14 @@ func (v *validator) record(name string, without []int, w watchKind) (*Run, *scen
 	if err != nil {
 		return fail(err)
 	}
-	r := &Run{segments: len(rd.satisfaction), ServerCPUMax: -1, LowestActiveApdex: math.Inf(1)}
+	n := len(rd.satisfaction)
+	r := &Run{segments: n, ServerCPUMax: -1, LowestActiveApdex: math.Inf(1), Segments: make([]SegmentRun, n)}
+	for k := range r.Segments {
+		r.Segments[k].LowestActiveApdex = math.Inf(1)
+	}
+	if v.inactive {
+		r.ActiveEver = make([]bool, n)
+	}
 	var weighted, arrivals float64
 	h := hooks{stop: g.EndTick()}
 	h.minute = func(t int64) {
@@ -200,13 +296,31 @@ func (v *validator) record(name string, without []int, w watchKind) (*Run, *scen
 		if t == 0 || cash < r.LowestBalance {
 			r.LowestBalance, r.LowestBalanceTick = cash, t
 		}
+		if r.ActiveEver != nil {
+			for k, sg := range g.Segments() {
+				r.ActiveEver[k] = r.ActiveEver[k] || sg.Active
+			}
+		}
 		if t%ticksPerMinute != 0 {
 			return
 		}
 		r.cash = append(r.cash, cash)
-		for k := range rd.satisfaction {
+		for k := range n {
 			r.satisfaction = append(r.satisfaction, g.Value(rd.satisfaction[k]).Float)
+			r.remembered = append(r.remembered, g.Value(rd.remembered[k]).Float)
+			r.notWon = append(r.notWon, g.Value(rd.notWon[k]).Float)
 			r.customers = append(r.customers, g.Value(rd.customers[k]).Int)
+		}
+		s := v.sample(g)
+		r.state = append(r.state, s.state)
+		if v.contract {
+			r.accounts = append(r.accounts, s.accounts)
+		}
+		if v.delayedSignals {
+			for _, i := range rd.tickets {
+				r.heard = append(r.heard, g.Value(i).Int)
+			}
+			r.heard = append(r.heard, g.Value(rd.social).Int)
 		}
 		if t == 0 {
 			return
@@ -219,6 +333,13 @@ func (v *validator) record(name string, without []int, w watchKind) (*Run, *scen
 				}
 			}
 		case watchHealthy:
+			for k := range r.Segments {
+				if a, ok := g.SegmentMinuteApdex(k); ok {
+					sr := &r.Segments[k]
+					sr.ActiveMinutes++
+					sr.LowestActiveApdex = min(sr.LowestActiveApdex, a)
+				}
+			}
 			if rd.apdex < 0 {
 				break
 			}
@@ -239,6 +360,12 @@ func (v *validator) record(name string, without []int, w watchKind) (*Run, *scen
 		}
 	case watchHealthy:
 		h.tick = func() {
+			for k := range r.Segments {
+				sr := &r.Segments[k]
+				wt, a := g.SegmentTickResponse(k)
+				sr.weighted += wt
+				sr.arrivals += a
+			}
 			if rd.arrivals < 0 {
 				return
 			}
@@ -258,11 +385,25 @@ func (v *validator) record(name string, without []int, w watchKind) (*Run, *scen
 	if r.ActiveMinutes == 0 {
 		r.LowestActiveApdex = 0
 	}
+	for k := range r.Segments {
+		sr := &r.Segments[k]
+		if sr.arrivals > 0 {
+			sr.Traffic, sr.MeanResponseTime = true, sr.weighted/sr.arrivals
+		}
+		if sr.ActiveMinutes == 0 {
+			sr.LowestActiveApdex = 0
+		}
+	}
 	res, ok := g.Result()
 	if !ok {
 		return fail(fmt.Errorf("the run stopped at tick %d without a result", g.Tick()))
 	}
 	r.Result, r.Events, r.End, r.Hash = res, g.Events(), g.Tick(), g.Hash()
+	r.Renewals = g.RenewalDraws()
+	r.PushWon = make([]int64, len(v.s.Events))
+	for i := range v.s.Events {
+		r.PushWon[i] = g.PushWon(i)
+	}
 	return r, nil
 }
 
@@ -271,8 +412,8 @@ type Measured int
 
 // The measures, as the report writes them.
 const (
-	Unnoticed  Measured = iota // satisfaction bit for bit, customers and cash all equal
-	Felt                       // satisfaction 0.01 apart, or customers apart, at some minute
+	Unnoticed  Measured = iota // the customers' whole state bit for bit, and cash, equal at every minute
+	Felt                       // remembered satisfaction 0.01 apart, customers, not won, an account or cash apart
 	BarelyFelt                 // neither: the validator refuses it
 )
 
@@ -286,30 +427,61 @@ func (m Measured) String() string {
 	return "barely_felt"
 }
 
-// EventResult is one event's ablation, against the idle run.
+// EventResult is one event's ablation, against the idle run, and for an
+// offer its accept run.
 type EventResult struct {
 	Measured Measured
-	// MaxSatisfactionDifference is the largest satisfaction difference at
-	// a minute's end, over every segment.
+	// MaxSatisfactionDifference is the largest remembered satisfaction
+	// difference at a minute's end, over every segment.
 	MaxSatisfactionDifference float64
 	// CustomersLost is the ablation run's customers minus the idle run's,
 	// at the earlier of their ends.
 	CustomersLost int64
+	// Heard reports whether the event changed some segment's tickets or
+	// the mentions at some minute (with delayed_signals only).
+	Heard bool
+	// Accept is the accept run of an event declared offered that opened
+	// in the idle run; nil otherwise.
+	Accept *Run
 }
 
 // ablations is stage 6: per event, the idle run without it, compared with
-// the idle run against the event's expect.
+// the idle run against the event's expect, and per offer that opened its
+// accept run; the runs in parallel.
 func (v *validator) ablations(idle *Run) ([]EventResult, scenario.Findings) {
-	var out []EventResult
+	n := len(v.s.Events)
+	out := make([]EventResult, n)
+	ablErr := make([]error, n)
+	accept := make([]*Run, n)
+	acceptF := make([]*scenario.Finding, n)
+	var jobs []func()
+	for i := range v.s.Events {
+		jobs = append(jobs, func() { out[i], ablErr[i] = v.ablate(idle, i) })
+		if v.s.Events[i].Expect == expectOffered && idle.Events[i].Outcome != sim.EventNotFired {
+			jobs = append(jobs, func() {
+				accept[i], acceptF[i] = v.record(StageFelt, runAccept, sim.Options{Accept: []int{i}}, watchIdle)
+				if acceptF[i] != nil {
+					acceptF[i].Path = fmt.Sprintf("events[%d]", i)
+				}
+			})
+		}
+	}
+	parallel(jobs)
+	for i := range out {
+		out[i].Accept = accept[i]
+	}
+
 	var fs scenario.Findings
 	for i, e := range v.s.Events {
 		path := fmt.Sprintf("events[%d]", i)
-		res, err := v.ablate(idle, i)
-		if err != nil {
-			fs = append(fs, engineError(StageFelt, "ablation of "+e.ID, err))
+		if ablErr[i] != nil {
+			fs = append(fs, engineError(StageFelt, "ablation of "+e.ID, ablErr[i]))
 			continue
 		}
-		out = append(out, res)
+		if acceptF[i] != nil {
+			fs = append(fs, *acceptF[i])
+		}
+		res := out[i]
 		status := idle.Events[i]
 		if e.Timing.Kind == scenario.TimingWhen && status.Outcome == sim.EventNotFired {
 			// not fired in the idle run: nothing to measure; its expect is
@@ -318,6 +490,8 @@ func (v *validator) ablations(idle *Run) ([]EventResult, scenario.Findings) {
 		}
 		at := v.when(status.Tick)
 		switch {
+		case e.Expect == expectOffered:
+			// judged by its accept run, not by its measure
 		case res.Measured == BarelyFelt:
 			fs = append(fs, finding(StageFelt, CodeBarelyFelt, path, fmt.Sprintf(
 				"the %s %s at %s is barely felt (largest satisfaction difference %s, no customer lost): move it, or declare it unnoticed and move it out of active hours",
@@ -337,8 +511,10 @@ func (v *validator) ablations(idle *Run) ([]EventResult, scenario.Findings) {
 
 // ablate runs the scenario without event i, up to the idle run's end, and
 // compares it with the idle run at every minute's end up to the earlier of
-// their ends. Customers move only at a minute's end, so the idle run's
-// customers at a run's end are those of the last minute's end before it.
+// their ends, on each segment's whole customer state
+// (rule_felt_on_whole_customer_state). Customers move only at a minute's
+// end, so the idle run's customers at a run's end are those of the last
+// minute's end before it.
 func (v *validator) ablate(idle *Run, i int) (EventResult, error) {
 	g, err := newGame(v.s, v.set, sim.Options{Without: []int{i}})
 	if err != nil {
@@ -350,7 +526,8 @@ func (v *validator) ablate(idle *Run, i int) (EventResult, error) {
 	}
 	n := idle.segments
 	var maxDiff float64
-	satEqual, custEqual, cashEqual := true, true, true
+	stateEqual, custEqual, cashEqual, accountsEqual, heardEqual := true, true, true, true, true
+	notWonFelt := false
 	last := make([]int64, n)
 	h := hooks{stop: idle.End, minute: func(t int64) {
 		for k := range n {
@@ -361,13 +538,32 @@ func (v *validator) ablate(idle *Run, i int) (EventResult, error) {
 		}
 		m := int(t / ticksPerMinute)
 		for k := range n {
-			s, ref := g.Value(rd.satisfaction[k]).Float, idle.satisfaction[m*n+k]
-			if math.Float64bits(s) != math.Float64bits(ref) {
-				satEqual = false
-				maxDiff = max(maxDiff, math.Abs(s-ref))
+			r, ref := g.Value(rd.remembered[k]).Float, idle.remembered[m*n+k]
+			if math.Float64bits(r) != math.Float64bits(ref) {
+				maxDiff = max(maxDiff, math.Abs(r-ref))
 			}
 			if last[k] != idle.customers[m*n+k] {
 				custEqual = false
+			}
+			if math.Abs(g.Value(rd.notWon[k]).Float-idle.notWon[m*n+k]) >= notWonDelta {
+				notWonFelt = true
+			}
+		}
+		s := v.sample(g)
+		if s.state != idle.state[m] {
+			stateEqual = false
+		}
+		if v.contract && s.accounts != idle.accounts[m] {
+			accountsEqual = false
+		}
+		if v.delayedSignals {
+			for k, x := range rd.tickets {
+				if g.Value(x).Int != idle.heard[m*(n+1)+k] {
+					heardEqual = false
+				}
+			}
+			if g.Value(rd.social).Int != idle.heard[m*(n+1)+n] {
+				heardEqual = false
 			}
 		}
 		if money.Amount(g.Value(rd.cash).Int) != idle.cash[m] {
@@ -387,16 +583,34 @@ func (v *validator) ablate(idle *Run, i int) (EventResult, error) {
 		}
 		lost += last[k] - ref
 	}
-	res := EventResult{MaxSatisfactionDifference: maxDiff, CustomersLost: lost}
+	res := EventResult{MaxSatisfactionDifference: maxDiff, CustomersLost: lost, Heard: !heardEqual}
 	switch {
-	case maxDiff >= feltSatisfactionDelta || !custEqual:
+	case maxDiff >= feltSatisfactionDelta || !custEqual || notWonFelt || !accountsEqual || !cashEqual:
 		res.Measured = Felt
-	case satEqual && cashEqual:
+	case stateEqual:
 		res.Measured = Unnoticed
 	default:
 		res.Measured = BarelyFelt
 	}
 	return res, nil
+}
+
+// scenarioShape is what the runs record beyond v0.1's series, read from
+// the scenario once.
+func (v *validator) scenarioShape() {
+	for _, g := range v.s.Customers.Segments {
+		if !g.Active {
+			v.inactive = true
+		}
+		if g.Kind == customers.KindContract {
+			v.contract = true
+		}
+		for _, t := range g.Traits {
+			if t.Trait == registry.TraitSignals && t.Model == customers.ModelDelayedSignals {
+				v.delayedSignals = true
+			}
+		}
+	}
 }
 
 // decimals is how many decimals a measure prints with in the text report

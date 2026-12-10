@@ -20,6 +20,7 @@ const (
 	CodeActivatedTwice       = "segment_activated_twice"         // a segment that more than one offer activates
 	CodeAddAccountSegment    = "add_account_segment_not_active"  // add_account on a segment neither active at the start nor activated earlier in its offer
 	CodeAddAccountBackground = "add_account_in_background_offer" // add_account in an offer with a background timing (spec D238)
+	CodeAddExpenseBackground = "add_expense_in_background_offer" // add_expense in an offer with a background timing (each occurrence would add the same line id)
 )
 
 // The effect kinds and fields stage 3 relates to the scenario.
@@ -125,6 +126,10 @@ func (c *semantics) effects() {
 			}
 			switch ev.Kind {
 			case effectAddExpense:
+				if e.Timing.Kind == TimingBackground {
+					c.add(base, CodeAddExpenseBackground, "an offer with a background timing cannot add an expense line: each occurrence would add the same line")
+					continue
+				}
 				path := join(join(base, fieldExpense), paramAccountID)
 				id := p[fieldExpense].Record[paramAccountID].Text
 				if first, dup := expenses[id]; dup {

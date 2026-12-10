@@ -9,13 +9,20 @@ package validate
 // @spec-link [[req_validator]]
 // @spec-link [[rule_felt_or_unnoticed_by_ablation]]
 // @spec-link [[rule_event_declares_felt_or_unnoticed]]
+// @spec-link [[rule_validator_accept_run]]
+// @spec-link [[rule_validator_runs_in_parallel]]
+// @spec-link [[specification_accept_run_entry_point]]
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
+	"runtime"
 	"strings"
+	"sync"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
@@ -41,6 +48,7 @@ const (
 	CodeNotDeterministic  = "not_deterministic"    // the idle run, repeated, ended on another state hash
 	expectFelt            = "felt"
 	expectUnnoticed       = "unnoticed"
+	expectOffered         = "offered"
 	feltSatisfactionDelta = 0.01 // the satisfaction difference that is felt (MS §12.2)
 )
 
@@ -58,6 +66,13 @@ type game interface {
 	Hash() string
 	Lookup(name string) (int, bool)
 	Value(i int) sim.Value
+	Segments() []sim.SegmentStatus
+	AccountOutcomes() []sim.AccountOutcome
+	CustomerStateHash() [sha256.Size]byte
+	SegmentMinuteApdex(i int) (float64, bool)
+	SegmentTickResponse(i int) (weighted, arrivals float64)
+	RenewalDraws() []sim.RenewalDraw
+	PushWon(i int) int64
 }
 
 // newGame builds a run; the tests replace it.
@@ -95,6 +110,13 @@ type Outcome struct {
 	Events []EventResult
 	// Facts are the segment parameters the measures and warnings read.
 	Facts []SegmentFacts
+	// PerSegment reports whether the report gives the per-segment figures:
+	// unless the scenario has one segment with one journey whose
+	// remembered satisfaction is its stock, which v0.1's figures say whole.
+	PerSegment bool
+	// pushes reports, per event in file order, whether its kind starts a
+	// marketing push.
+	pushes []bool
 }
 
 // Valid reports whether every stage passed.
@@ -110,6 +132,11 @@ type SegmentFacts struct {
 	Adequacy       float64
 	ApdexT         time.Duration // its first journey's
 	ChurnThreshold float64
+	// RenewalThreshold is a contract segment's renewal threshold, 0
+	// without a renewal model.
+	RenewalThreshold float64
+	// Active is whether it is active at the start.
+	Active bool
 }
 
 // File validates the scenario file at path: as JSON when its name ends in
@@ -140,14 +167,76 @@ func Scenario(set *registry.Set, s *scenario.Scenario) (*Outcome, error) {
 	}
 	o := &Outcome{Scenario: s, Hash: hash, Facts: facts}
 	v := &validator{set: set, s: s, o: o}
+	v.scenarioShape()
+	o.PerSegment = perSegment(s)
+	for _, e := range s.Events {
+		k, err := set.EventKinds.Lookup(e.Kind)
+		if err != nil {
+			return nil, fmt.Errorf("validate: event %s: %w", e.ID, err)
+		}
+		_, push := k.Impl.(registry.PushKind)
+		o.pushes = append(o.pushes, push)
+	}
 	v.stages()
 	return o, nil
 }
+
+// perSegment reports whether a scenario's report gives per-segment
+// figures: more than one segment, more than one journey, or a remembered
+// satisfaction that is not the stock.
+func perSegment(s *scenario.Scenario) bool {
+	segs := s.Customers.Segments
+	if len(segs) != 1 {
+		return true
+	}
+	for _, t := range segs[0].Traits {
+		switch {
+		case t.Trait == registry.TraitSatisfaction && t.Model == customers.ModelPeakEnd,
+			t.Trait == registry.TraitJourney && t.Model != modelRequestResponse,
+			t.Trait == registry.TraitRenewal:
+			return true
+		}
+	}
+	return false
+}
+
+// modelRequestResponse is v0.1's one-journey model.
+const modelRequestResponse = "request_response"
 
 type validator struct {
 	set *registry.Set
 	s   *scenario.Scenario
 	o   *Outcome
+	// What the scenario has that the runs record more for.
+	inactive, contract, delayedSignals bool
+}
+
+// sequential runs the validator's runs one after another; the tests set it
+// to compare with the runs in parallel.
+var sequential = false
+
+// parallel runs jobs, each on its own goroutine, at most GOMAXPROCS at a
+// time, and returns when all have finished. Runs share nothing, so each
+// result is the same as run alone (rule_validator_runs_in_parallel).
+func parallel(jobs []func()) {
+	if sequential {
+		for _, j := range jobs {
+			j()
+		}
+		return
+	}
+	sem := make(chan struct{}, runtime.GOMAXPROCS(0))
+	var wg sync.WaitGroup
+	for _, j := range jobs {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func() {
+			defer wg.Done()
+			defer func() { <-sem }()
+			j()
+		}()
+	}
+	wg.Wait()
 }
 
 func (v *validator) stages() {
@@ -157,17 +246,20 @@ func (v *validator) stages() {
 		return
 	}
 	o.Stage = StageRuns
-	idle, f := v.record(runIdle, nil, watchIdle)
-	if f != nil {
-		o.Findings = append(o.Findings, *f)
-	}
 	all := make([]int, len(v.s.Events))
 	for i := range all {
 		all[i] = i
 	}
-	healthy, f := v.record(runHealthy, all, watchHealthy)
-	if f != nil {
-		o.Findings = append(o.Findings, *f)
+	var idle, healthy *Run
+	var idleF, healthyF *scenario.Finding
+	parallel([]func(){
+		func() { idle, idleF = v.record(StageRuns, runIdle, sim.Options{}, watchIdle) },
+		func() { healthy, healthyF = v.record(StageRuns, runHealthy, sim.Options{Without: all}, watchHealthy) },
+	})
+	for _, f := range []*scenario.Finding{idleF, healthyF} {
+		if f != nil {
+			o.Findings = append(o.Findings, *f)
+		}
 	}
 	if o.Findings != nil {
 		return
@@ -291,7 +383,7 @@ func segmentFacts(set *registry.Set, s *scenario.Scenario) ([]SegmentFacts, erro
 		if err != nil {
 			return nil, fmt.Errorf("validate: segment %s: %w", sg.ID, err)
 		}
-		f := SegmentFacts{ID: sg.ID, UTCOffset: kind.Impl.Segment(sg.Params).UTCOffset}
+		f := SegmentFacts{ID: sg.ID, UTCOffset: kind.Impl.Segment(sg.Params).UTCOffset, Active: sg.Active}
 		for _, tr := range sg.Traits {
 			e, err := set.TraitModel(sg.Kind, tr.Trait, tr.Model)
 			if err != nil {
@@ -304,6 +396,8 @@ func segmentFacts(set *registry.Set, s *scenario.Scenario) ([]SegmentFacts, erro
 				f.ApdexT = impl.Journeys(tr.Params)[0].ApdexT
 			case registry.ChurnModel:
 				f.ChurnThreshold = tr.Params[paramChurnThreshold].Decimal
+			case registry.RenewalModel:
+				f.RenewalThreshold = impl.Renewal(tr.Params).Threshold()
 			}
 		}
 		out = append(out, f)

@@ -47,6 +47,9 @@ type journeyMinute struct {
 	traffic   bool
 	apdex     float64
 	errorRate float64
+	// e and xe are the minute's integrals, which the validator's
+	// per-segment figures weigh (SegmentMinuteApdex).
+	e, xe float64
 }
 
 // segmentStage is one stage of a segment's minute: it reads the segment's
@@ -164,7 +167,7 @@ func (g *Game) recordMinute() {
 	for i := range g.segments {
 		for k := range g.segments[i].journeys {
 			j := &g.segments[i].journeys[k]
-			j.last = journeyMinute{traffic: j.e >= customers.MinTraffic}
+			j.last = journeyMinute{traffic: j.e >= customers.MinTraffic, e: j.e, xe: j.xe}
 			if j.last.traffic {
 				j.last.apdex = j.xe / j.e
 				j.last.errorRate = j.errE / j.e

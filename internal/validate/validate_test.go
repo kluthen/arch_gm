@@ -2,6 +2,8 @@ package validate
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"math"
@@ -158,38 +160,43 @@ func TestFeltOrUnnoticed(t *testing.T) {
 	})
 }
 
-// The comparison itself: unnoticed only when satisfaction is bit for bit
-// the same and customers and cash equal at every minute; felt at a
-// satisfaction difference of 0.01 or a customer count apart; anything
-// between is barely felt.
+// The comparison itself: unnoticed only when the customers' whole state is
+// bit for bit the same and cash equal at every minute; felt at a
+// remembered satisfaction difference of 0.01, a customer count apart,
+// customers not won one apart or cash apart; anything between is barely
+// felt (MS v0.3 §12).
 //
 // @test-link [[rule_felt_or_unnoticed_by_ablation]]
+// @test-link [[rule_felt_on_whole_customer_state]]
 func TestAblationThresholds(t *testing.T) {
 	const ticks = 3 * ticksPerMinute
 	idle := fakeRun(ticks, func(m int) (float64, int64, int64) { return 0.9, 10, 100 })
 	cases := []struct {
-		name string
-		sat  func(m int) float64
-		cust func(m int) int64
-		cash func(m int) int64
-		want Measured
+		name   string
+		sat    func(m int) float64
+		cust   func(m int) int64
+		cash   func(m int) int64
+		notWon func(m int) float64
+		want   Measured
 	}{
-		{"identical", nil, nil, nil, Unnoticed},
-		{"satisfaction one ulp apart", func(m int) float64 { return math.Nextafter(0.9, 1) }, nil, nil, BarelyFelt},
-		{"satisfaction just under 0.01 apart", func(m int) float64 { return 0.9 - 0.0099 }, nil, nil, BarelyFelt},
+		{"customers not won one apart", nil, nil, nil, func(m int) float64 { return float64(m) }, Felt},
+		{"customers not won half apart", nil, nil, nil, func(m int) float64 { return 0.5 }, BarelyFelt},
+		{"identical", nil, nil, nil, nil, Unnoticed},
+		{"satisfaction one ulp apart", func(m int) float64 { return math.Nextafter(0.9, 1) }, nil, nil, nil, BarelyFelt},
+		{"satisfaction just under 0.01 apart", func(m int) float64 { return 0.9 - 0.0099 }, nil, nil, nil, BarelyFelt},
 		{"satisfaction 0.01 apart", func(m int) float64 {
 			if m == 2 {
 				return 0.9 + 0.01
 			}
 			return 0.9
-		}, nil, nil, Felt},
+		}, nil, nil, nil, Felt},
 		{"a customer apart at one minute", nil, func(m int) int64 {
 			if m == 1 {
 				return 9
 			}
 			return 10
-		}, nil, Felt},
-		{"cash apart only", nil, nil, func(m int) int64 { return 101 }, BarelyFelt},
+		}, nil, nil, Felt},
+		{"cash apart only", nil, nil, func(m int) int64 { return 101 }, nil, Felt},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -197,7 +204,7 @@ func TestAblationThresholds(t *testing.T) {
 			t.Cleanup(func() { newGame = restore })
 			newGame = func(*scenario.Scenario, *registry.Set, sim.Options) (game, error) {
 				return &fakeGame{end: ticks, value: func(m int, what string) sim.Value {
-					s, n, cash := 0.9, int64(10), int64(100)
+					s, n, cash, notWon := 0.9, int64(10), int64(100), 0.0
 					switch {
 					case what == "sat" && c.sat != nil:
 						s = c.sat(m)
@@ -205,8 +212,10 @@ func TestAblationThresholds(t *testing.T) {
 						n = c.cust(m)
 					case what == "cash" && c.cash != nil:
 						cash = c.cash(m)
+					case what == "notwon" && c.notWon != nil:
+						notWon = c.notWon(m)
 					}
-					return sim.Value{Data: true, Float: s, Int: map[string]int64{"cust": n, "cash": cash}[what]}
+					return sim.Value{Data: true, Float: map[string]float64{"sat": s, "notwon": notWon}[what], Int: map[string]int64{"cust": n, "cash": cash}[what]}
 				}}, nil
 			}
 			v := &validator{s: fakeScenario(), o: &Outcome{}}
@@ -349,8 +358,11 @@ func fakeRun(ticks int64, f func(m int) (float64, int64, int64)) *Run {
 	for m := 0; int64(m)*ticksPerMinute <= ticks; m++ {
 		s, n, cash := f(m)
 		r.satisfaction = append(r.satisfaction, s)
+		r.remembered = append(r.remembered, s)
+		r.notWon = append(r.notWon, 0)
 		r.customers = append(r.customers, n)
 		r.cash = append(r.cash, money.Amount(cash))
+		r.state = append(r.state, fakeState(s, n, 0))
 	}
 	return r
 }
@@ -370,7 +382,8 @@ type fakeGame struct {
 	value     func(m int, what string) sim.Value
 }
 
-var fakeNames = map[string]int{"cash": 0, "seg.satisfaction": 1, "seg.customers": 2, "journey.apdex": 3, "journey.arrivals": 4, "journey.response_time": 5}
+var fakeNames = map[string]int{"cash": 0, "seg.satisfaction": 1, "seg.customers": 2, "journey.apdex": 3, "journey.arrivals": 4, "journey.response_time": 5,
+	"seg.remembered": 1, "seg.not_won": 6}
 
 func (g *fakeGame) step(n int64) error                { g.tick = min(g.tick+n, g.end); return nil }
 func (g *fakeGame) Tick() int64                       { return g.tick }
@@ -385,7 +398,29 @@ func (g *fakeGame) Lookup(name string) (int, bool) {
 	return i, ok
 }
 func (g *fakeGame) Value(i int) sim.Value {
-	return g.value(int(g.tick/ticksPerMinute), []string{"cash", "sat", "cust", "apdex", "arrivals", "response"}[i])
+	return g.value(int(g.tick/ticksPerMinute), []string{"cash", "sat", "cust", "apdex", "arrivals", "response", "notwon"}[i])
+}
+func (g *fakeGame) Segments() []sim.SegmentStatus          { return nil }
+func (g *fakeGame) AccountOutcomes() []sim.AccountOutcome  { return nil }
+func (g *fakeGame) SegmentMinuteApdex(int) (float64, bool) { return 0, false }
+func (g *fakeGame) SegmentTickResponse(int) (float64, float64) {
+	return 0, 0
+}
+func (g *fakeGame) RenewalDraws() []sim.RenewalDraw { return nil }
+func (g *fakeGame) PushWon(int) int64               { return 0 }
+
+// CustomerStateHash is the hash of the satisfaction's bits, the customers
+// and the customers not won.
+func (g *fakeGame) CustomerStateHash() [sha256.Size]byte {
+	m := int(g.tick / ticksPerMinute)
+	return fakeState(g.value(m, "sat").Float, g.value(m, "cust").Int, g.value(m, "notwon").Float)
+}
+
+func fakeState(sat float64, cust int64, notWon float64) [sha256.Size]byte {
+	b := binary.LittleEndian.AppendUint64(nil, math.Float64bits(sat))
+	b = binary.LittleEndian.AppendUint64(b, uint64(cust))
+	b = binary.LittleEndian.AppendUint64(b, math.Float64bits(notWon))
+	return sha256.Sum256(b)
 }
 
 // failing is a run whose Step fails at tick 7, as on a NaN.
@@ -402,3 +437,88 @@ func (g failing) step(n int64) error {
 type otherHash struct{ game }
 
 func (g otherHash) Hash() string { return "sha256:" + strings.Repeat("0", 64) }
+
+// An offer declared offered has an accept run, the idle run with the offer
+// accepted as it opens, whose outcome and customers the report gives
+// beside the idle run's; an engine error in it is the event's finding at
+// stage 6.
+//
+// @test-link [[rule_validator_accept_run]]
+// @test-link [[specification_accept_run_entry_point]]
+func TestAcceptRun(t *testing.T) {
+	const offerLost = validDir + "/offer-accept-run-lost/scenario.yaml"
+	reg := entries(t)
+	t.Run("lost where the idle run is won", func(t *testing.T) {
+		o, err := File(reg, offerLost)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !o.Valid() {
+			t.Fatalf("stage %d, findings %v; want valid", o.Stage, o.Findings)
+		}
+		i := len(o.Scenario.Events) - 1
+		a := o.Events[i].Accept
+		if a == nil || a.Result.Outcome != sim.OutcomeLost || o.Idle.Result.Outcome != sim.OutcomeWon {
+			t.Fatalf("accept run %+v, idle %s; want lost beside a won idle run", a, o.Idle.Result.Outcome)
+		}
+		for k := range i {
+			if o.Events[k].Accept != nil {
+				t.Errorf("event %d is no offer and has an accept run", k)
+			}
+		}
+		e := o.Report().Events[i]
+		if e.Accept == nil || e.Accept.Outcome != sim.OutcomeLost || e.Accept.Customers != customersEnd(a) {
+			t.Errorf("report event %+v", e)
+		}
+	})
+	t.Run("engine error", func(t *testing.T) {
+		restore := newGame
+		t.Cleanup(func() { newGame = restore })
+		newGame = func(s *scenario.Scenario, set *registry.Set, opt sim.Options) (game, error) {
+			g, err := restore(s, set, opt)
+			if err != nil || opt.Accept == nil {
+				return g, err
+			}
+			return failing{g}, nil
+		}
+		o, err := File(reg, offerLost)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := refused(t, o, StageFelt, CodeEngineError, fmt.Sprintf("events[%d]", len(o.Scenario.Events)-1))
+		if !strings.Contains(f.Message, "accept run") {
+			t.Errorf("message %q", f.Message)
+		}
+	})
+}
+
+// The runs in parallel give the report the runs one after another give,
+// and the same idle state hash (rule_validator_runs_in_parallel).
+//
+// @test-link [[rule_validator_runs_in_parallel]]
+func TestRunsInParallel(t *testing.T) {
+	reg := entries(t)
+	for _, name := range []string{"offer-accept-run-lost", "account-not-renewed-in-healthy-run", "two-segments"} {
+		t.Run(name, func(t *testing.T) {
+			path := validDir + "/" + name + "/scenario.yaml"
+			report := func(seq bool) ([]byte, string) {
+				t.Cleanup(func() { sequential = false })
+				sequential = seq
+				o, err := File(reg, path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				b, err := Encode(o.Report())
+				if err != nil {
+					t.Fatal(err)
+				}
+				return b, o.Idle.Hash
+			}
+			par, parHash := report(false)
+			seq, seqHash := report(true)
+			if !bytes.Equal(par, seq) || parHash != seqHash {
+				t.Errorf("the runs in parallel and in sequence differ:\n%s\n%s", par, seq)
+			}
+		})
+	}
+}

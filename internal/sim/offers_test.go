@@ -145,7 +145,7 @@ func TestOfferStopSubsumedByAlert(t *testing.T) {
 // @test-link [[req_offers]]
 func TestBackgroundOfferIDs(t *testing.T) {
 	g := newGame(t, offerSpec("  - {id: leads, kind: opportunity, timing: {background: {mean_interval: \"5d\"}}, "+
-		"params: {category: tech, title: \"A tool\", offer: \"Cheaper.\", answer_within: \"1h\", effects: [{kind: add_expense, expense: {id: deal, label: Deal, amount: \"1.00\"}}]}, expect: offered}\n"), Options{})
+		"params: {category: tech, title: \"A tool\", offer: \"Cheaper.\", answer_within: \"1h\", effects: [{kind: unlock_actions, actions: [resize]}]}, expect: offered}\n"), Options{})
 	ticks := drawn(t, g, 0)
 	if len(ticks) < 2 {
 		t.Fatalf("the fixture draws %d occurrences; it needs two", len(ticks))
@@ -171,6 +171,30 @@ func TestAcceptRun(t *testing.T) {
 	}
 	if _, err := New(g.sc, g.set, Options{Accept: []int{5}}); err == nil {
 		t.Fatal("Accept of no opportunity: no error")
+	}
+}
+
+// An accept run of a background offer accepts each occurrence at its
+// opening tick.
+//
+// @test-link [[specification_accept_run_entry_point]]
+func TestAcceptRunBackground(t *testing.T) {
+	g := newGame(t, offerSpec("  - {id: leads, kind: opportunity, timing: {background: {mean_interval: \"5d\"}}, "+
+		"params: {category: tech, title: \"A tool\", offer: \"Cheaper.\", answer_within: \"1h\", effects: [{kind: unlock_actions, actions: [resize]}]}, expect: offered}\n"),
+		Options{Accept: []int{0}})
+	ticks := drawn(t, g, 0)
+	if len(ticks) < 2 {
+		t.Fatalf("the fixture draws %d occurrences; it needs two", len(ticks))
+	}
+	stepTo(t, g, ticks[1]+1)
+	o := g.Offers()
+	if len(o) != 2 || o[0].Status != OfferAccepted || o[1].Status != OfferAccepted || o[0].OpenedTick != ticks[0] || o[1].OpenedTick != ticks[1] {
+		t.Fatalf("offers %+v", o)
+	}
+	for i, x := range g.offers {
+		if x.answered != ticks[i] {
+			t.Errorf("offer %d answered at %d, opened at %d", i, x.answered, ticks[i])
+		}
 	}
 }
 

@@ -82,6 +82,24 @@ func (g *Game) buildOptional() {
 	}
 }
 
+// encodeSegments writes section 4: each segment's figures, in scenario
+// order.
+func (g *Game) encodeSegments(e *encoder) {
+	for i := range g.segments {
+		s := &g.segments[i]
+		e.int(s.Customers)
+		e.float(s.Satisfaction)
+		e.float(s.BaseChurnAcc)
+		e.float(s.DissatisfactionChurnAcc)
+		e.float(s.AcquisitionAcc)
+		e.float(s.NotWon)
+		e.int(s.Won)
+		e.int(s.LostUnhappy)
+		e.int(s.LostOther)
+		e.float(s.badMinutes)
+	}
+}
+
 // boxStateCode numbers a box state from 0 in its declared order: up, down,
 // restarting, resizing.
 func boxStateCode(s registry.BoxState) uint8 {
@@ -137,19 +155,7 @@ func (g *Game) encode() {
 	}
 
 	// 4. Segments, in scenario order.
-	for i := range g.segments {
-		s := &g.segments[i]
-		e.int(s.Customers)
-		e.float(s.Satisfaction)
-		e.float(s.BaseChurnAcc)
-		e.float(s.DissatisfactionChurnAcc)
-		e.float(s.AcquisitionAcc)
-		e.float(s.NotWon)
-		e.int(s.Won)
-		e.int(s.LostUnhappy)
-		e.int(s.LostOther)
-		e.float(s.badMinutes)
-	}
+	g.encodeSegments(e)
 
 	// 5. The minute integrals: per segment in scenario order, each of its
 	// journeys' E, XE and ErrE in file order, then its Asum; then per box
