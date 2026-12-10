@@ -70,6 +70,7 @@ Site traits, set by the game master per site:
 | `travel` | `{time, cost}`: how long the player takes to get there, from wherever they are, and what the trip costs | required |
 | `remote_hands` | an on-site technician who acts for the player: absent, or `{cost}` per intervention | absent |
 | `contractor` | a break-fix contractor the player may hire: absent, or `{cost}` per intervention | absent |
+| `landlord_repair` | `shared` only: the landlord's repair clock (§8) | 9 business hours |
 | `parts` | the site's own gear: switches, internet lines, a UPS | none |
 | `spares` | spare parts on the shelf, by model | none |
 

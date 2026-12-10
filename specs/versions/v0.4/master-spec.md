@@ -1,0 +1,827 @@
+# arch_gm v0.4 — master spec: sites and hardware
+
+**Draft for the owner's approval** (consolidated 2026-12-10 on branch
+`v0.4-prep`). Written from the owner's rulings of 2026-12-10 and,
+for everything they leave open, from calls taken in the owner's stead
+on the owner's instruction to work autonomously; every such call is
+listed in the [review register](review.md) for the owner's review, and
+the questions that remain the owner's are named in section 21.
+Companions: the standing [personas document](../../personas.md);
+v0.2's [access model](../v0.2/access-model.md), which v0.4 keeps
+(section 18); the UI/UX design set in [`ui_ux/`](../../../ui_ux/README.md),
+which ux-writer extends for v0.4 from section 16. The build plan waits
+for the owner's approval of this document and for ux-writer's design
+set.
+
+**This document adds to the [v0.1](../v0.1/master-spec.md),
+[v0.2](../v0.2/master-spec.md) and [v0.3](../v0.3/master-spec.md)
+master specs, which stay authoritative for everything this document
+does not change.** "v0.1 §n" means that section of v0.1's document,
+and so on. Every earlier model, kind and rule keeps its meaning: v0.4
+adds entries beside them. It carries no reference into the spec tree's
+registers.
+
+## 1. Purpose and objective
+
+arch_gm is a teaching game about service architecture and site
+reliability engineering. Up to v0.3 every box is rented from a
+provider: it can crash, but no part of it ever breaks. A ten-customer
+business, though, often starts on a server in its office, and failing
+hardware is its first real incident. **v0.4 puts boxes on sites, made
+of parts that wear out and fail, and makes the player the one who goes
+there to fix them.**
+
+The objective: **a player runs a service from an office or a shared
+workspace, keeps it up through dying disks, a dead power supply, a
+failed switch, an internet line down and power cuts, and chooses what
+to pay for in advance (spares, redundancy, a UPS, a support contract)
+against what it costs to repair without.** A teacher-author gets
+hardware, sites, failure presets and repair routes as levers, and a
+game master can grow the hardware catalogue without engine work.
+
+What the player learns:
+
+- **Hardware fails, and failure rates rise with age.** Old disks die
+  more often; every part shows when it was installed and when it
+  should be retired.
+- **You are the remote hands.** A server in the office is repaired by
+  whoever goes there: travel time, a part, the work.
+- **Repair time is the real cost of owning hardware:** a spare on the
+  shelf is immediate, a support contract answers the next business day,
+  an order takes days (weeks in a shortage).
+- **Redundancy buys time, not immunity.** A mirrored disk keeps the
+  server up; if nobody watches the array, the second failure is the
+  first anyone hears of it. A rebuild is a window of risk, and on big
+  disks an unreadable sector can lose the array.
+- **Every box behind one switch or one internet line shares its fate**
+  (a failure domain); from afar, an unreachable server looks exactly
+  like a dead one.
+- **The power goes out;** a UPS covers short cuts, and its battery
+  wears out silently.
+- **The landlord's network is not yours:** on shared premises, when it
+  fails, you open a ticket and wait.
+
+## 2. Scope
+
+**In v0.4** (the owner's lean scope, built roomy):
+
+- **Sites:** the office and shared premises (an incubator or coworking
+  space), with their traits (local time, business hours, travel,
+  remote hands, a contractor).
+- **Parts:** disks, alone or in an array (RAID 1, RAID 5); power
+  supplies (one or two per server); switches; internet lines; a UPS.
+  **Power cuts.** Network outages (the landlord's, the provider's).
+- **Repairs:** go on site; swap a part (from spares, from an order,
+  or by the vendor under a support contract); rebuild an array; open a
+  repair ticket. Buying protection during play (a second power supply,
+  a UPS, a second switch or line) is proposed, the owner to confirm.
+- **The hardware catalogue,** GM-owned data, with a dedicated game
+  master skill and generated references; **the asset inventory,** the
+  player's; **the shop,** what the player may buy now.
+- **The failure-rate presets** `modern` and `harsh`, the GM's choice.
+- **Carry-overs:** v0.3's reference model set (the richest customer
+  models in a reference scenario), the removal of dead flow code, and a
+  correction to the recorded intent on canonical JSON (section 5).
+
+**Not in v0.4:**
+
+- Air conditioning and heat, correlated disk failures, theft and fire
+  (owner's ruling: later).
+- Memory, RAID controllers and the machine itself as failing parts;
+  RAID 6 and RAID 10; changing an array's RAID level during play.
+- Data loss as a cost: a lost array is an outage only (owner's
+  ruling); v0.5 (backups) prices data loss.
+- On shared premises: carrier-grade NAT and the static IP add-on,
+  contended bandwidth, a blocklisted shared IP (deferred; the owner to
+  confirm).
+- Colocation, rented dedicated servers and the move between sites
+  (v0.9); travel times between pairs of sites; travel longer at night.
+- Depreciation and a P&L view; the player's own time as a cost (an
+  extension point).
+- A degraded array's slower input/output; a `diagnose` action.
+
+v0.4 does not wait for v0.3's open owner items; a reversal there
+becomes a ruling applied to v0.4 then.
+
+## 3. Personas and goals served
+
+The personas are unchanged (U1 Learner, U2 Teacher-Author, U3 Curious
+Player).
+
+| Goal | What v0.4 brings |
+|---|---|
+| U1.G1 see why a service fails | the cause is physical and local: a part, a switch, a line, the power; unreachable and dead look alike from afar, so the player learns to tell them apart by going there or by watching the hardware |
+| U1.G2 practise trade-offs | spares, a support contract, redundancy and a UPS cost money now; repairs without them cost time and customers later |
+| U1.G3 learn from a finished game | the result and the ledger show what was bought and what was spent on repairs; the post-mortem stays v1.0's |
+| U2.G1 a scenario by describing it | a game master writes sites and hardware from the catalogue, and adds models to it by a dedicated skill, without engine code |
+| U2.G2 trust a scenario | the validator lists every hardware failure the idle run draws and warns of failures nobody can repair |
+| U3.G1 stakes that explain themselves | every new term on screen, from the lexicon |
+
+One tension, added to the personas document: a disk failing by a draw
+against randomness that feels unfair. Resolution: failures are fixed
+by the scenario's seed and rise with age; each part's install date and
+expected retirement are available to the player; the GM chooses the
+preset and sees every drawn failure before students do.
+
+## 4. Glossary (additions)
+
+The [lexicon](../../../docs/lexicon.md) is authoritative; its section
+"Sites and hardware" holds every v0.4 term. The main ones:
+
+- **site**: where hardware stands: **office** or **shared premises**.
+  A box with no site is rented from a provider (the cloud).
+- **hardware catalogue** (the GM's list of **part models**) and
+  **asset inventory** (the **parts** a company has installed, per
+  site); the **shop** (what the player can buy now).
+- **remote hands** (a technician on site acting for the player);
+  **contractor** (break-fix, hired per repair).
+- **spare**, **lead time**, **parts shortage** (never "availability",
+  which is the service's).
+- **failure rate (AFR)**, **failure curve**, **failure-rate preset**;
+  **install date**, **expected retirement date**.
+- **RAID**, **array**, **degraded**, **rebuild**, **unrecoverable read
+  error (URE)**, **lost array**.
+- **power supply (PSU)**, **switch**, **internet line**, **UPS**,
+  **runtime**, **power cut**, **network outage**, **offline**,
+  **unreachable**.
+- **repair ticket** (to a supplier; not a customer's support ticket),
+  **support contract**, **next business day**, **business hours**.
+- **attended** site (the game's): the player is there, or it has
+  remote hands.
+
+## 5. What v0.4 builds on, and what stays identical
+
+- **Additions only.** Scenario format 1, `api` 1, save format 1. v0.1's
+  to v0.3's golden replays keep their checkpoints: every v0.4 state
+  lives in one optional state section, present only when the scenario
+  has a `hardware` block; the box section of the state is unchanged.
+  The engine reports version 0.4.0 from the release gate.
+- **Two enumerations open up** (the extension points' warning against
+  a closed set of box states): the box `state` in the API, the stream
+  and the UI's types becomes a string whose known values are listed in
+  the schema's description, not an enum; likewise the upcoming payment
+  `kind`. v0.4 adds no box state: a site box down for a failed part or
+  a power cut is `down`, then `restarting` when it boots. The
+  omniscient view gains, per box, why it is down or not serving (a
+  `cause`: `crash`, `part`, `power`, `unreachable`, `array_lost`).
+- **The engine core assumes no box is a cloud machine.** A box with no
+  site is exactly v0.1's rented box (billed by size, in every state). A
+  box on a site is owned hardware: not billed hosting, capacity still
+  from its `size`.
+- **The flow model is unchanged.** A box serves or does not; a site box
+  that is down, unpowered or unreachable does not serve, and every
+  request through it fails, as in v0.1.
+- **Canonical JSON.** The code's rule stands: a field the format
+  gained after scenarios could be written without it is written only
+  when the scenario departs from its default (v0.3's `active: false`, a
+  signals trait other than `none`, an expense's `due` other than
+  `first_of_month`, the `reputation` block when given), so earlier
+  scenarios keep their hash. The recorded intent's specification of
+  canonical JSON says every omitted optional trait is written with its
+  default model; it is corrected to name these exceptions (the owner's
+  sign-off, section 21), and the code does not change. Every v0.4 field
+  follows the same rule; the models a scenario uses are written
+  resolved, in full (section 7.2).
+- **Dead code removed:** the flow package's unused minute integral type
+  goes; the intent links it carries move to the simulation's minute
+  sums, which do that work.
+
+## 6. Sites
+
+### 6.1 Kinds
+
+Site kinds are a registry; v0.4 has two:
+
+| Kind | Network | Repaired by |
+|---|---|---|
+| `office` | the company's own switches and internet lines | the player (a swap) and the ISP (a repair ticket) |
+| `shared` | shared premises: the landlord's switch and line, listed in the site but not the player's | the landlord, on a repair ticket only; the player cannot swap, order or install network gear there |
+
+### 6.2 Traits
+
+| Trait | Values | Default |
+|---|---|---|
+| `id`, `label` | as for boxes | required |
+| `kind` | `office`, `shared` | required |
+| `utc_offset` | `±HH:MM` | required |
+| `business_hours` | `{from, to}`, local `HH:MM`, Monday–Friday | `{09:00, 18:00}` |
+| `travel` | `{time, cost}`: from wherever the player is to this site; `time` 1 min–7 d | required |
+| `remote_hands` | absent, or `{cost}` per intervention (money, may be 0) | absent |
+| `contractor` | absent, or `{cost}` per intervention | absent |
+| `landlord_repair` | `shared` only: `{clock, hours}` (section 9.3) | `{business, 9}` |
+| `parts` | the site's switches (0–2), internet lines (0–2), UPS (0–1) | none |
+| `spares` | model → count (0–20) | none |
+
+One travel time per site, from anywhere, is v0.4's simplification;
+distances between sites are a later addition.
+
+### 6.3 Boxes on sites
+
+A box gains an optional `site`. With it comes an optional `hardware`
+block:
+
+| Field | Values | Default |
+|---|---|---|
+| `array` | `{level, disks: [part]}`: level `single` (1 disk), `raid1` (2–4), `raid5` (3–8) | required with `site` |
+| `psus` | 1–2 parts | required with `site` |
+| `support` | a `support_contract` model, or absent | absent |
+| `reinstall_time` | duration, 10 min–7 d: reinstalling after a lost array | 4 h |
+
+A part is `{id, model, installed}`; `installed` is an instant at or
+before the start, default the start (new). Part ids are unique across
+the scenario, beside box and segment ids.
+
+A site box is not billed hosting; a size it uses should carry price 0
+(a warning otherwise, since the price is not charged); it cannot be
+resized in v0.4 (`availability.sizes` may list only its own size for
+it). The topology rule stays v0.3's (one server, one database); the two
+may stand on different sites, or one in the cloud.
+
+## 7. The hardware catalogue
+
+### 7.1 What it is
+
+Every part model the game knows, with its data. **The game master owns
+it.** A scenario picks models from it and may change them for itself.
+A model is data: adding one needs a file, a check and a regenerated
+reference, no engine change. A *part kind* (what a kind of part does)
+is engine work, a registry entry.
+
+### 7.2 Where it lives
+
+- One YAML file per model under `hardware/` at the repository root,
+  `hardware/<id>.yaml`, the id lowercase kebab-case.
+- Read from disk at load, wherever scenarios are read (the validator,
+  the server, the author path): a new model is usable without
+  rebuilding. The game image carries `hardware/` beside `scenarios/`.
+- **A scenario's canonical JSON writes every model it uses in full,
+  resolved** (the catalogue's data, then the scenario's overrides): a
+  save never depends on the catalogue, and a scenario's hash names the
+  hardware it plays.
+- **A published model never changes meaning:** a correction or a new
+  price for everyone is a new id. A change to a model a committed
+  scenario uses changes that scenario's hash; the catalogue check lists
+  which scenarios use each model.
+- Limits: at most 1,000 model files, each at most 64 KiB.
+
+### 7.3 A model's fields
+
+| Field | Meaning | Range |
+|---|---|---|
+| `id` | the file name | kebab-case, ≤ 64 characters |
+| `kind` | `disk`, `psu`, `switch`, `isp_line`, `ups`, `support_contract` | |
+| `label` | what the player sees | ≤ 80 characters |
+| `price` | money: at order for a part; per month for `isp_line` and `support_contract` | ≥ 0 |
+| `lead_time` | order to delivery (a part), or to installation (a line) | 0–365 d |
+| `life` | service life; absent for lines and contracts | 1 month–30 y |
+| `failure` | `{modern: bands, harsh: bands}`; each band `{from, afr}`: `from` an age (first `0`, increasing), `afr` percent per year; absent for contracts | 1–8 bands; afr 0–100 (exclusive of 100) |
+| `sources` | the research note's references for its numbers | |
+| `assumption` | text: what was assumed, for any number without a source | required when a rate has no source |
+| `notes` | for the GM | |
+
+By kind: `disk`: `capacity_gb` (1–100,000), `medium` (`hdd`, `ssd`),
+`ure_class` (14 or 15), `rebuild_mb_s` (1–10,000); `isp_line`: `class`
+(`consumer`, `pro`, `enterprise`, for the text), `repair` `{clock,
+hours}`, its curve read as outages per year needing a ticket; `ups`:
+`runtime` (1 min–24 h); `support_contract`: `response` `{clock, hours}`.
+
+Kinds and their fields are generated into the GM's reference from the
+registry; a model file is checked against them.
+
+### 7.4 In a scenario
+
+```yaml
+hardware:
+  preset: modern                       # or harsh
+  disclose: [failure_curve]            # optional
+  player_at: elsewhere                 # or a site id
+  models:
+    - {use: hdd-4tb-nas}
+    - {use: psu-550w}
+    - {use: switch-8p}
+    - {use: isp-pro}
+    - {use: ups-1500va, price: "390.00", lead_time: 21d,
+       shop: more, reason: "Out of stock at your supplier"}
+    - {use: support-nbd, shop: hidden}
+  sites:
+    - id: office
+      kind: office
+      label: "The office"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "6.00"}
+      contractor: {cost: "180.00"}
+      parts:
+        - {id: sw1, model: switch-8p, installed: "2023-09-01T00:00:00Z"}
+        - {id: line1, model: isp-pro}
+      spares: {hdd-4tb-nas: 1}
+
+architecture:
+  boxes:
+    - id: app
+      kind: server
+      label: "App server"
+      size: tower-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d1, model: hdd-4tb-nas, installed: "2022-03-01T00:00:00Z"}
+            - {id: d2, model: hdd-4tb-nas, installed: "2022-03-01T00:00:00Z"}
+        psus: [{id: p1, model: psu-550w}]
+```
+
+- `use` names a catalogue model; any field may be overridden for this
+  scenario (`price`, `lead_time`, `life`, `failure`, kind fields, and
+  the shop's `shop` and `reason`). A model without `use` is defined
+  inline, in full, and checked as a catalogue file is.
+- Every model a part, a spare, an offer or an event names is listed in
+  `models`; every listed model covers the scenario's preset.
+- At most 64 models per scenario, 4 sites, 8 disks and 2 power supplies
+  per box.
+
+### 7.5 Presets and parts shortages
+
+The preset (`modern`, default; `harsh`) picks which curve every model
+uses, for the whole game. A parts shortage is data: the scenario raises
+a model's price and lead time, marks another `more` ("none in stock"),
+and an event ends it (section 11).
+
+### 7.6 The starting catalogue
+
+Ten models, numbers from the research note on on-prem hardware, every
+unsourced rate marked as a tuning assumption (owner's ruling). Prices
+are game prices.
+
+| Model | Kind | Price | Lead | Life | modern AFR | harsh AFR | Basis |
+|---|---|---|---|---|---|---|---|
+| `hdd-4tb-nas` | disk 4,000 GB, URE 14, 150 MB/s | 110.00 | 3 d | 5 y | 1.3% to 8 y, 2.5% to 10 y, 4.25% after | 3% year 1, 6% to 3 y, 9% after | Backblaze 2025, its bathtub revisit; Schroeder & Gibson, Pinheiro et al. 2007; datasheet URE |
+| `hdd-4tb-pro` | disk 4,000 GB, URE 15, 180 MB/s | 160.00 | 3 d | 5 y | as above | as above | same |
+| `ssd-1tb` | disk 1,000 GB, SSD, URE 15, 400 MB/s | 120.00 | 3 d | 5 y | 1% | 2.5% | Google's flash study (replacements over 4 years); rates an assumption |
+| `psu-550w` | psu | 80.00 | 3 d | 7 y | 1% | 2% | assumption (no primary source) |
+| `switch-8p` | switch | 60.00 | 2 d | 8 y | 2% | 5% | datacenter switches about 5%; office rate an assumption |
+| `ups-1500va` | ups, 50 min | 450.00 | 5 d | 4 y | 2% to 3 y, 10% to 5 y, 30% after | 5% to 2 y, 20% to 4 y, 40% after | battery life 3–5 years, runtime from a datasheet; curve an assumption |
+| `isp-consumer` | line, best effort, 27 business hours | 35.00 /mo | 10 d | — | 1 a year | 2 a year | Arcep's guide; rates an assumption |
+| `isp-pro` | line, next business day | 70.00 /mo | 10 d | — | 1 | 2 | same |
+| `isp-enterprise` | line, 4 h, any time | 400.00 /mo | 30 d | — | 0.5 | 1 | same |
+| `support-nbd` | contract, next business day | 25.00 /mo | — | — | — | — | Dell's support offers; price an assumption |
+
+## 8. Parts and failures
+
+### 8.1 Part kinds and the asset inventory
+
+Part kinds are a registry (each with its effect); array levels another.
+
+| Kind | Installed in | When failed |
+|---|---|---|
+| `disk` | a box's array | the array is degraded, or lost beyond its tolerance (8.3) |
+| `psu` | a box (1–2) | the box goes down when every one of its PSUs has failed |
+| `switch` | a site (0–2) | every box on the site is unreachable when every switch has failed |
+| `isp_line` | a site (0–2) | the site is offline when every line has failed |
+| `ups` | a site (0–1) | nothing at once; the next power cut is not covered |
+
+The **asset inventory** is every installed part, per site: id, model,
+kind, where installed (a box or the site), install date, expected
+retirement date (install date plus the model's life), and its status
+where known (section 12); plus spares, orders in transit and open
+tickets.
+
+### 8.2 Failure draws
+
+- Each part draws its failure instant **once**, when installed (at the
+  start for the parts present then; when swapped or installed during
+  play), on its own stream `part:<id>:<generation>`; the generation
+  counts that slot's replacements, so a swap never shifts another
+  draw.
+- One uniform `u` gives `E = −ln(1 − u)`; the engine walks the model's
+  curve for the preset from the part's age at install, each band's
+  hazard `h = −ln(1 − afr/100)` per year, until the accumulated hazard
+  reaches `E`; that instant is the failure (none if past the game's
+  end). Arithmetic as the background timing's, under the engine's
+  determinism rules.
+- Each tick compares the clock with the earliest pending hardware
+  instant (failures, deliveries, arrivals, rebuild ends, ticket
+  resolutions): one comparison on a quiet tick.
+- No hazard changes during play in v0.4, so no redraw.
+- **Scripted failures:** event kind `part_failure`, target a part,
+  fails it at its timing, with `expect` felt or unnoticed; a part
+  already failed is unaffected (fired without effect). It adds to the
+  background draw, which continues.
+
+### 8.3 Arrays, rebuilds and lost arrays
+
+| Level | Disks | Tolerates | A rebuild reads |
+|---|---|---|---|
+| `single` | 1 | 0 | — |
+| `raid1` | 2–4 | n − 1 | one disk |
+| `raid5` | 3–8 | 1 | n − 1 disks |
+
+- Array states: `ok`, `degraded` (failed members within tolerance; the
+  box serves as before, no slowdown in v0.4), `rebuilding`, `lost`
+  (beyond tolerance): the box goes down.
+- A swapped-in disk leaves the array degraded until the player starts
+  `rebuild_array`, remotely possible (the box reachable from the
+  player, or someone on site). Duration: capacity ÷ rebuild rate, of
+  the replacement's model (4,000 GB at 150 MB/s ≈ 7.4 h).
+- At a rebuild's start, one draw on `rebuild:<box>:<n>`: an
+  unrecoverable read error hits with `p = 1 − exp(−bits · 10^−k)`,
+  `bits` the bits read (8 × 10⁹ per GB, over the disks the level
+  reads), `k` the lowest URE class among them. A hit loses the array at
+  the rebuild's end. A further member failing during the rebuild beyond
+  tolerance loses it at once (from the members' own draws). (4 TB at
+  class 14 read once: p ≈ 27%; a 4-disk RAID 5 of them: p ≈ 62%.)
+- **A lost array is an outage only** (owner's ruling): no data-loss
+  cost. It needs every failed member swapped, then `rebuild_array`
+  reinstalls: the box's `reinstall_time`, then its boot time, then up.
+  A `single` disk that fails is a lost array.
+
+### 8.4 Power cuts and network outages
+
+**Event kind `power_cut`**, target a site; `duration` fixed (1 min–7
+d), or `{from, to}` drawn uniformly per occurrence on
+`power:<event id>:<n>`. A background timing gives a rate of cuts.
+
+- Everything on a site runs through its UPS, if it has one: boxes,
+  switches, internet lines.
+- No UPS, or a failed UPS: the whole site is off from the cut's start.
+  A working UPS: on battery for its runtime; off at start + runtime if
+  the cut lasts longer.
+- When power returns: switches and lines at once; each box boots
+  (`restarting`, its boot time), and goes back down if a part it needs
+  has failed.
+
+**Event kind `network_outage`**, target a site, `duration` as above:
+the site is offline for the duration (the landlord's router reboot,
+the provider's incident).
+
+Both are judged felt or unnoticed by ablation, like a crash.
+
+### 8.5 Reachability
+
+- `internal(S)`: site S is powered and has a working switch, or has no
+  switch at all.
+- `online(S)`: `internal(S)`, a working line, no network outage at S.
+- **A site box serves** when it is up, its site powered, and its
+  callers reach it: segments need `online(S)`; a box on the same site
+  `internal(S)`; a box on another site, or in the cloud, needs every
+  site on the way online.
+- **A cloud box** reaches and is reached as before; a site box calling
+  it needs its own site online.
+- **The player reaches a site box** (its metrics, a remote action):
+  on its site, `internal(S)`; elsewhere, `online(S)`; on another site
+  T, `online(S)` and `online(T)`. A box the player cannot reach shows
+  **no data**, as a crashed box does.
+
+## 9. The player's location, and who acts
+
+### 9.1 Location
+
+The player is on one site, travelling to one, or elsewhere; at the
+start, `player_at` (default elsewhere). Travelling is the player's own
+action in progress; it ends on arrival. The player's time costs nothing
+(owner's ruling; an extension point).
+
+### 9.2 Who acts on a repair
+
+A repair needing hands (a swap, an install) is done, in the owner's
+order:
+
+1. by the player on site: at once;
+2. else by the site's remote hands: at once, at their cost;
+3. else by the player, who travels (the site's time and cost) and acts
+   on arrival, then stays on site;
+4. or, the player's choice, by the site's contractor: at once, at its
+   cost.
+
+The action's `by` parameter (`self`, `remote_hands`, `contractor`)
+names the doer; the listing offers the doers available for that site,
+each with its delay and cost computed by the server; the default
+follows the owner's order. "At once" means the action applies at the
+tick it lands on; what follows (a boot, a rebuild) takes its own time.
+
+### 9.3 Repair clocks
+
+A wait on a supplier is `{clock, hours}`: `business` counts the site's
+business hours, Monday to Friday (no public holidays); `always` counts
+every hour. Next business day is `{business, 9}`. The landlord's, the
+ISP's (by line model) and the vendor's (by contract model) clocks are
+set by the GM.
+
+## 10. Actions
+
+Registry entries, made available per scenario through
+`availability.actions` as before. **A precondition depends only on what
+the player can see** (v0.1's rule): no listing change reveals a
+failure; outcomes that depend on hidden state come back as notices.
+Each new action targets a site or a part (the listing's `target_kind`
+gains `site` and `part`).
+
+| Action | Target | Parameters | Available when | Effect |
+|---|---|---|---|---|
+| `go_on_site` | a site | — | not travelling, not on that site | travel cost booked; travelling; on site after the travel time |
+| `order_part` | a site | `model` (shop: `shown`, of a kind the site can hold), `count` 1–10 | the site's spares stay ≤ 20 per model | price × count booked; the parts join the site's spares after the lead time |
+| `swap_part` | a part the player owns | `model` (a spare at the site of the same kind; a disk at least as large), `by` | such a spare exists; no swap of this part in progress | the spare replaces the part: new generation, installed now, a new draw; a PSU swap boots a box that was down for want of one; a disk swap leaves the array degraded (or lost) until a rebuild |
+| `install_part` (proposed; owner's question) | a box (a PSU into a free bay) or a site (a switch, a UPS, a line) | `model`, `by` (none for a line) | a free place; a spare of the model (a line: shown in the shop) | adds the part; a line is a subscription: `service_fee` from the next 1st, installed by the ISP after its lead time |
+| `rebuild_array` | a site box | — | no rebuild in progress | starts a rebuild (8.3) if a replaced member awaits it, or a reinstall if the array is lost and every failed member replaced; otherwise nothing, with a notice saying why |
+| `open_ticket` | a line, a part of the landlord's, or a part of a box under a support contract | — | no ticket open on it | the supplier fixes it on its clock: the ISP restores the line, the landlord their gear, the vendor replaces the part (part and labour included); a part found working: "no fault found" |
+
+- `restart` on a site box needs the box reachable from the player, or
+  someone on site; otherwise it is accepted and fails, with a notice
+  ("could not reach App server"). A box down for a failed part boots and
+  goes back down: a restart clears a crash, not its cause.
+- `resize` is never offered for a site box.
+- One action per target per tick, as before; v0.1's refusal codes.
+
+## 11. The shop: what the player may buy
+
+The owner ruled the narrow reading: the player's catalogue lists what
+can be bought or used now; a "more" control reveals further options,
+under conditions. **Proposed, the owner to confirm:** the GM marks each
+entry:
+
+| Mark | The player sees |
+|---|---|
+| `shown` (default) | the model, its price and lead time; orderable |
+| `more` | under "more", with the GM's `reason` it cannot be bought; not orderable |
+| `hidden` | nothing until unlocked |
+
+- **Offer effect `unlock_models`** (models → `shown`).
+- **Event kind `catalogue_change`**, no target, `expect: unnoticed`:
+  from its timing, sets a model's `price`, `lead_time`, `shop` or
+  `reason` (a shortage starting or ending). Orders already placed keep
+  their price and delivery.
+- **Sizes** gain the same optional `shop` and `reason`. Without a mark,
+  a size keeps v0.3's behaviour (one an offer unlocks hidden until
+  accepted; the others listed).
+
+## 12. The player view, observables and the API
+
+**The player view gains:**
+
+- **Sites:** id, label, kind, local time and offset, business hours,
+  travel time and cost, remote hands and contractor (with cost) or
+  none; whether the site is attended.
+- **The player:** where they are (`site` or null), travelling to whom
+  and arriving when.
+- **The asset inventory,** per site: each part (id, model, label,
+  kind, `box` or null, `installed`, `retires` or null) and its
+  `status` (`working`, `failed`, or null: not known); each site box's
+  array (`level`, `state` or null, rebuild progress and end when
+  known); the site's `power` (`on`, `battery`, `off`, or null); spares
+  by model; orders (model, count, arriving); tickets (part, supplier,
+  expected by).
+- **The shop:** `shown` models with price, lead time and kind fields;
+  `more` ones with their reason; the failure curve when disclosed.
+- **Known** means: the site is attended (the player there, or remote
+  hands), or the sensor `hardware_health` covers it and the player
+  reaches it. **Never shown as working when not known.**
+
+**Sensor `hardware_health`** (the RAID controller's and the UPS's own
+alerts), granted by the GM per scenario: observables `<part>.status`
+(0 working, 1 failed), `<box>.array` (0 ok, 1 degraded, 2 rebuilding,
+3 lost), `<site>.power` (0 on, 1 on battery, 2 off), with no data while
+unreachable; alert rules may watch them.
+
+**Disclosure** (`disclose`): `failure_curve` adds each model's curve
+for the preset to the shop and the inventory; the set of disclosure
+keys is open for later (error counts, temperatures).
+
+**Hidden:** every failure instant and URE draw; why a box does not
+serve. **The omniscient view adds** them, each part's status, the
+next failure instants, each box's `cause`.
+
+**Notices** (outcomes of the player's actions, worded by the UI from
+their fields, as in v0.2): `arrived_on_site`, `parts_delivered`,
+`part_swapped`, `part_installed`, `line_installed`, `rebuild_started`,
+`rebuild_finished`, `rebuild_failed` (the array lost to an unreadable
+sector), `reinstall_finished`, `ticket_opened`, `ticket_resolved`
+(fixed, or no fault found), `action_failed` (`unreachable`,
+`no_replacement`, `array_ok`). A failure itself produces no notice:
+nothing that happens to a box unprompted does (v0.1).
+
+**The wait** returns, beside its earlier reasons, on `arrived` (the
+player reached a site), so the playtester and the CLI need not poll.
+
+### 12.1 Field-level additions (the UI reads, never derives)
+
+1. Each action option in the listing carries, per `by` value, the
+   server's `delay` (seconds) and `cost`, and per `model` its price and
+   lead time; the UI shows them and computes nothing.
+2. Every date (installed, retires, arriving, expected by) is an
+   instant from the server; "in 3 days" wording is display only.
+3. A part's `status: null` is "not known"; the UI never fills it.
+4. The upcoming 30 days gain `service_fee` rows.
+5. Every new notice's fields are listed in the API schema.
+
+## 13. Money
+
+| Ledger kind | When |
+|---|---|
+| `hardware_purchase` | an order placed: price × count, in full (no depreciation) |
+| `travel` | a trip started |
+| `remote_hands_fee`, `contractor_fee` | an intervention |
+| `service_fee` | internet lines and support contracts, monthly on the 1st for the month starting, with the recurring expenses |
+
+Site boxes are not billed hosting. The GM may still set rent or
+electricity as recurring expenses.
+
+## 14. Validator
+
+- **Stage 3** (references and semantics) gains: every model resolved
+  and valid, covering the preset; every part, site, spare, offer and
+  event naming known models, parts and sites; part ids unique; kinds in
+  the right places (a disk in an array, a switch on a site), counts and
+  levels consistent; network gear never on a `shared` site's player
+  side; a site box's sizes (only its own); a segment reaching a box on
+  a site with no internet line is a finding.
+- **The healthy run** has no hardware failure and no power cut or
+  outage (nothing goes wrong). **The idle run** has the background
+  failures; the report lists each one drawn (instant, part, effect).
+- **Felt or unnoticed** for `part_failure`, `power_cut`,
+  `network_outage` by ablation, as for a crash; `catalogue_change` is
+  `unnoticed` and judged only to fire.
+- **New warnings:** a part fails in the idle run and no route can
+  replace it (no spare, nothing orderable of its kind, no ticket); a
+  site box's size has a price that is not charged; a part is past its
+  expected retirement at the start (for the GM to confirm the intent);
+  a `hidden` model nothing unlocks; a site with background power cuts
+  and no UPS.
+
+## 15. Scenarios, the game master and the playtester
+
+- **The game master's skill `hardware-catalogue`,** dedicated to adding
+  catalogue entries, beside `scenario-catalog` and `scenario-writing`:
+  `SKILL.md` (the procedure: start from a need, reuse a model if one
+  fits, else copy the template, fill every field, cite the research's
+  references or mark the assumption, never change a model a committed
+  scenario uses, run the check, regenerate, revalidate the scenarios
+  that use it), `template.yaml`, and two generated files, `models.md`
+  (every model by kind, with its numbers) and `kinds.md` (every kind's
+  fields, units and ranges), from `archgm catalog --audience hardware`.
+  `archgm hardware check` validates every file and lists the scenarios
+  using each model. The game master may write `hardware/`, still never
+  engine code. The generated files join CLAUDE.md's list.
+- **`scenario-writing`** gains the hardware block, how to tune presets,
+  travel and repair delays, and an example; **`scenario-catalog`** the
+  new registries, by generation.
+- **The player reference** gains the hardware actions, the sensor's
+  observables and the notices; **the playtester** learns that "no data"
+  may mean unreachable, and to go on site.
+- **Three new scenarios** from the game master's briefs: *the office
+  server* (an aging mirrored pair, the first degraded array nobody
+  sees without the sensor, spares against a support contract); *the
+  power cut* (a UPS whose battery is past its life); *the coworking
+  space* (the landlord's outage and ticket, a second site).
+
+## 16. The UI: what v0.4 adds (for ux-writer)
+
+The UI holds no rule: every date, delay, cost and status comes from the
+server. **ux-writer designs these before any build chunk implements
+them**, extending direction A (Control Room), with component specimens
+for the owner's review:
+
+1. **Sites on the map:** boxes grouped by site (and the cloud), each
+   site's network gear (switches, lines, a UPS) shown as part of the
+   site, not as boxes; the site's kind, local time, power when known.
+2. **The player's location:** where the player is, a trip in progress
+   and its arrival; going on site.
+3. **The asset inventory,** per site: parts with model, kind and status
+   ("not known" distinct from "working"); install date and expected
+   retirement behind a "more info" control, not on display by default
+   (owner's ruling); the failure curve when the GM discloses it;
+   spares, orders in transit, open tickets.
+4. **Repairs:** swap, rebuild, ticket, install, each offering the doers
+   with the server's delay and cost, the default first; the outcome
+   notices.
+5. **The shop:** what can be bought now, and a "more" control revealing
+   the rest with each reason; ordering with a count; price changes
+   from a shortage.
+6. **Arrays:** degraded, rebuilding (progress, end), lost; the hardware
+   sensor's observables in the alert rule form.
+7. **Unreachable vs down:** both "no data" to the player; the design
+   must not hint at which.
+8. **Money:** the new ledger kinds; service fees in the upcoming 30
+   days.
+9. **The briefing and the result** naming sites; the result's ledger
+   totals for hardware, travel and interventions.
+10. **Every new notice** worded from its fields, **every new term** in
+    the on-screen glossary, from the lexicon.
+
+The E2E parity tests extend to the new actions and their doers. No new
+runtime dependency is expected.
+
+## 17. Quality, performance and limits
+
+### 17.1 Tests
+
+- Golden replays: v0.1's to v0.3's unchanged byte for byte; new golden
+  cases for a degraded array and its rebuild (with and without a URE),
+  a power cut with and without a UPS, a switch failure, an internet
+  line's ticket, travel and each doer, an order's delivery, a shortage
+  event.
+- Unit tests for the failure draw (the curve walk against hand-worked
+  instants), reachability (every combination of power, switch, line,
+  outage, site), the repair clocks across weekends.
+- The catalogue: every starting model checked; a catalogue change
+  test (a scenario's hash moves only with a model it uses).
+- **The fuzz of canonical JSON is seeded against the real registry**
+  (the content package's registration, which the scenario package's
+  tests can import without a cycle); the stand-in registry stays for
+  the unit tests. The **v0.4 reference scenario** uses `bass`,
+  `remembered_hazard`, anniversary billing and an offer with
+  `requirements`, plus sites and hardware.
+
+### 17.2 Limits (input)
+
+As in sections 6–7: 4 sites, 64 models per scenario, 8 disks and 2
+PSUs per box, 2 switches and 2 lines and 1 UPS per site, 20 spares per
+model per site, orders of 1–10, 1,000 catalogue files of 64 KiB.
+
+### 17.3 Performance budget
+
+`first-server` keeps v0.1's budget; the v0.4 reference ticks in ≤ 5 µs
+on average and validates in ≤ 3 minutes, as v0.3's. A quiet tick adds
+one comparison.
+
+## 18. Kinds of user, access and data
+
+No new kind of user, no new permission: every hardware action is a
+player action under v0.2's rules, refused to a watcher and to an ended
+game with v0.2's codes; the omniscient view stays the author's. The
+game master's new skill writes catalogue files in the repository, an
+author-side capability, not a role in the application. v0.2's access
+model stands. The project has no data register; v0.4 adds no personal
+data.
+
+## 19. Architectural decisions and their reasoning
+
+- **Models are data, kinds are code.** A GM grows the catalogue without
+  an engine change; only a new behaviour needs one. Rejected: every
+  model a registry entry (each would need a build).
+- **On disk, resolved into the scenario.** Reading `hardware/` at load
+  spares the GM a rebuild; writing resolved models into canonical JSON
+  keeps saves self-contained and hashes honest. Rejected: embedding the
+  catalogue in the binary.
+- **Reachability as "does not serve".** The flow already fails every
+  request through a box that does not serve; network gear decides that,
+  so the flow code does not change. Rejected: switches and lines as
+  boxes on the map (the topology rule and the flow would widen for
+  little).
+- **One draw per part at install.** A tick costs one comparison;
+  failures stay reproducible and independent. Rejected: a per-tick
+  Bernoulli draw; integer hazard tables (float suffices on one
+  platform, as the background timing does).
+- **Status known only where someone looks.** The player's location and
+  the hardware sensor decide what is known; the listing never changes
+  with a hidden failure. Rejected: statuses always shown (no lesson in
+  watching the hardware).
+- **Rebuilds started by the player.** Makes the window of risk a
+  decision and keeps the URE lesson visible. Rejected: automatic
+  rebuilds on a swap.
+- **Power and outages as events.** The background timing already gives
+  rates; a site power profile would duplicate it.
+
+## 20. Definition of done
+
+1. Every v0.1–v0.3 golden replay passes unchanged; format, `api` and
+   saves stay at 1.
+2. Sites, parts, arrays, power cuts, outages, reachability, location,
+   doers, repair clocks and the six actions behave as sections 6–10
+   say, each covered by a golden case or a unit test.
+3. The catalogue under `hardware/` holds the ten starting models; the
+   check passes; the scenario's canonical JSON writes them resolved.
+4. The shop's marks, `unlock_models` and `catalogue_change` work, for
+   models and sizes (as the owner confirms them).
+5. The player view, the stream and the API schema carry section 12's
+   fields; the box state and upcoming kind are open strings.
+6. The validator's additions (section 14) with a fixture per finding.
+7. The skill `hardware-catalogue`, its generated references, the GM's
+   and the playtester's skills updated; CI's generated check covers the
+   new files.
+8. The UI's additions (section 16) built from ux-writer's design,
+   specimens reviewed by the owner; E2E parity extended.
+9. The three scenarios validated and playtested; the v0.4 reference
+   within budget, with the richest customer models.
+10. The canonical-JSON intent corrected (on the owner's sign-off); the
+    dead minute type removed with its links moved.
+
+## 21. Known limits, deferred items and open questions
+
+- **The owner's to decide before the build plan:**
+  - the shop's three marks (section 11), as proposed;
+  - whether the player may buy protection during play
+    (`install_part`, section 10), or only the GM's setup and offers
+    install hardware;
+  - how much of shared premises v0.4 carries: the proposal defers
+    carrier-grade NAT and the static IP add-on, contended bandwidth and
+    the blocklisted shared IP;
+  - the sign-off on correcting the recorded intent's sentence on
+    canonical JSON (section 5).
+- **Deferred:** cooling and heat, correlated failures, theft and fire;
+  memory, RAID controllers, the machine; RAID 6/10 and changing levels;
+  slower degraded arrays; data loss (v0.5); other sites and moving
+  between them (v0.9); a travel matrix; night and weekend travel; the
+  player's time cost; depreciation and a P&L.
+- **Carried, not v0.4's:** newcomer cohorts and a churned-customer pool;
+  free basic alerts in v0.6; keeping scenarios from students (v1.0);
+  the omniscient view in the UI; watching a playtest live.

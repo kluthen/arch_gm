@@ -1,0 +1,84 @@
+# v0.4 — owner review register
+
+Status: for the owner, opened 2026-12-10 on branch `v0.4-prep` with the
+[master spec draft](master-spec.md). Stays live until you have reviewed
+it.
+
+You gave eight rulings on 2026-12-10 (spec D260–D267) and asked for the
+rest to be decided autonomously: "take the recommended option on
+anything not ruled, log each such call". This page lists every such
+call, ranked by how much it matters and how costly it is to undo once
+code exists, then the questions that stay yours.
+
+**How to answer.** For each item: *agree*, *change to …*, or *discuss*.
+Each item names its decision (`spec D#` in
+[../../decisions.md](../../decisions.md)) and where the master spec
+(MS) states it.
+
+**Reversal cost** — *low*: a parameter or a paragraph; *medium*: a
+module or a screen reworked, tests regenerated; *high*: pervasive in
+the code, expensive after the first build waves.
+
+## 1. Your rulings, as recorded
+
+| Ruling | Decision | MS |
+|---|---|---|
+| Lean scope, built roomy; a GM skill for hardware entries | D260 | §2, §7, §15 |
+| A lost disk without RAID is an outage only | D261 | §8.3 |
+| Preset `modern` by default, `harsh` available; the cost table easy to tweak per scenario | D262 | §7.4, §7.5 |
+| The player's time is free; location tracked; remote hands per site; who acts, in order | D263 | §9 |
+| Install and retirement dates on demand; the hardware catalogue and the asset inventory | D264 | §7, §8.1, §12 |
+| Unsourced rates as marked tuning assumptions | D265 | §7.6 |
+| O22: the richest models in v0.4's reference; plumbing mine | D266 | §17.1 |
+| O23: the narrow reading, a "more" control | D267 | §11 |
+
+## 2. Calls made in your stead, ranked
+
+| # | Call | Rejected | Reversal | Ref |
+|---|---|---|---|---|
+| W1 | **Everything is an addition:** format 1, `api` 1, saves 1, golden replays unchanged (v0.4's state in one optional section); the API's box `state` and upcoming `kind` become open strings, as the extension points asked; engine 0.4.0. v0.4 does not wait for v0.3's open items | a format 2; new box states | high | D268, MS §5 |
+| W4 | **Network gear is part of a site, not boxes on the map;** an unreachable box is one that does not serve, so the flow model does not change, and it shows the player **no data**, like a crashed box: from afar you cannot tell a dead server from a dead switch | switches and lines as boxes (widens the topology and the flow) | high | D271, MS §8 |
+| W3 | **The hardware catalogue is data on disk,** one file per model under `hardware/`, read at load (a GM needs no rebuild); a scenario's canonical JSON writes the models it uses in full, so saves never depend on the catalogue; a published model never changes meaning (new id instead) | embedding it in the binary; scenarios naming models without copying them into the save | high | D270, MS §7.2 |
+| W2 | **Sites:** `office` and `shared`; one travel time and cost per site, from anywhere; remote hands and a contractor per site, each with a cost or absent. **A box with no site stays a rented cloud box**; a site box is owned: no hosting charge, capacity from its size, no resize in v0.4 | a travel matrix between sites | medium | D269, MS §6 |
+| W9 | **A part's status is known only on an attended site** (you there, or remote hands) **or through a hardware sensor** the GM grants (the RAID controller's and UPS's own alerts), never shown as "working" when not known. Install and retirement dates always in the data, behind "more info" in the UI | statuses always shown | medium | D276, MS §12 |
+| W8 | **Six actions:** go on site, order a part (into the site's spares), swap a part (from the spares), install a part (O25), rebuild an array, open a repair ticket (ISP, landlord, or the vendor under a support contract); a `by` parameter names who acts, the server giving each option's delay and cost; repair clocks in business or all hours. A remote restart of an unreachable box fails with a notice; a restart does not fix a dead part | a `diagnose` action; swapping straight from an order | medium | D275, MS §9–§10 |
+| W5 | **One failure draw per part, at install,** walked over the model's failure rate by age band; a swap draws anew on its own stream; nothing redraws in v0.4; a GM may also script a failure | a draw every tick; integer hazard tables | medium | D272, MS §8.2 |
+| W6 | **Rebuilds are yours to start** (remotely possible); they last capacity ÷ rate (a 4 TB disk ≈ 7.4 h); one draw for an unreadable sector at the start (4 TB read once ≈ 27% at the NAS class; a 4-disk RAID 5 ≈ 62%); a lost array needs its disks swapped then a reinstall (4 h by default); a degraded array is not slower | automatic rebuilds; no URE | medium | D273, MS §8.3 |
+| W7 | **Power cuts and network outages are events on a site** (fixed or drawn duration; the background timing gives the rate); everything on the site runs through its UPS; boxes boot when power returns | a site power profile | low | D274, MS §8.4 |
+| W10 | **The shop's marks** `shown` / `more` + reason / `hidden`, for models and sizes; an offer effect unlocking models, an event changing a model's price, lead time or mark (a shortage) | — | low | D277, MS §11 (O24) |
+| W11 | **Shared premises, lean:** the landlord's network repaired only by ticket; landlord outages as events; carrier-grade NAT, static IP, contended bandwidth and blocklisting deferred | carrying them now | low | D278, MS §2, §6.1 (O26) |
+| W12 | **Money:** hardware paid in full at order, no depreciation; travel and interventions when taken; lines and support contracts monthly on the 1st | depreciation over 60 months (no P&L view yet) | low | D279, MS §13 |
+| W13 | **Validator:** models resolved, preset covered; the healthy run without hardware failures; every failure the idle run draws listed in the report; warnings (an unrepairable failure, an uncharged size price, a part past retirement, a never-unlocked model, power cuts with no UPS) | — | low | D280, MS §14 |
+| W14 | **The GM skill `hardware-catalogue`** with generated `models.md` and `kinds.md`, a template and `archgm hardware check`; the game master may write `hardware/` | — | low | D281, MS §15 |
+| W15 | **The starting catalogue:** ten models (three disks, a PSU, a switch, a UPS, three internet lines, a support contract), numbers from the research, unsourced rates marked | — | low | D282, MS §7.6 |
+| W16 | **O22's plumbing:** the canonical-JSON fuzz is seeded against the real registry; the stand-ins stay for unit tests | growing the stand-ins | low | D283, MS §17.1 |
+| W17 | **The canonical-JSON drift:** the code is right (fields added after v0.1 written only away from their default, so old hashes hold, as the parent rule atom says); the specification atom's sentence is corrected (O27) | changing the code (every committed save would fail its hash) | low | D284, MS §5 |
+| W18 | **`flow.Minute` removed** (dead code); its two intent links move to the sim's minute sums | — | low | D285, MS §5 |
+| W19 | **Budget and scenarios:** a v0.4 reference within 5 µs a tick; three new scenarios (the office server, the power cut, the coworking space) | — | low | D286, MS §15, §17.3 |
+| W20 | **Personas unchanged,** one tension added (a disk failing by a draw); **v0.2's access model stands** | — | low | D287, MS §3, §18 |
+| W21 | **The UI's v0.4 additions,** designed by ux-writer before any build chunk | — | low | D288, MS §16 |
+
+## 3. Where the spec departs from `docs/`
+
+- The roadmap's per-site traits "cooling" and "physical risk", and its
+  parts memory, RAID controller and air conditioning, wait (your
+  ruling D260); so do theft, fire and correlated failures.
+- The research's site `power_profile` is not taken: power cuts are
+  events with a background timing (W7).
+- The research's `diagnose` and `restore_from_backup` actions are not
+  taken (W8; restore is v0.5's); `remote_hands` is a doer, not an
+  action.
+- The research's integer ppm hazards and fixed-point logarithm are not
+  taken (W5).
+- The roadmap's shared-premises items beyond the landlord's network
+  wait (W11, O26).
+
+## 4. Questions that stay yours
+
+- **O24:** the shop's three marks, as proposed (W10).
+- **O25:** buying protection during play (`install_part`), or only the
+  GM's setup and offers (W8).
+- **O26:** how much of shared premises v0.4 carries (W11).
+- **O27:** your sign-off on correcting a STABLE atom's sentence on
+  canonical JSON (W17).
+- Carried, not v0.4's: O6 (v0.6), O7 (v1.0), O12, O13, O21.
