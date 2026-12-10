@@ -549,3 +549,152 @@ refunds are self-serve only).
   Reason: "4 tickets" beside "10" would read as two kinds of figure.
   Delegated call (owner unavailable), for the owner's end review. Now
   in: [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#new-rule-form).
+
+D144 onward: v0.4's design, "Sites and hardware"
+([specs/versions/v0.4/master-spec.md](../specs/versions/v0.4/master-spec.md),
+section 16), drafted 2026-12-10 while the master spec awaits the
+owner's approval. Every call here is delegated (the owner asked for
+autonomous work), for the owner's end review with v0.4's specimens.
+
+- **D144 (2026-12-10): v0.4's specimens sit beside v0.3's** in
+  `specimens/`, pages suffixed `-v04`, the index listing v0.4 first:
+  v0.3's still wait for the owner's review (G7). Each set moves to its
+  `versions/` folder once reviewed. Delegated call. Now in:
+  [specimens/index.html](specimens/index.html).
+
+- **D145 (2026-12-10): sites are frames on the map;** each site box
+  sits inside its site's frame, cloud boxes in a "Cloud" frame, and a
+  game without sites draws no frame (v0.3's map). The site's network
+  gear and UPS are chips in the frame's head, never nodes (spec D271).
+  A site with no box is a head-only frame under the last column.
+  Delegated call. Now in: [screens/game/handoff.md](screens/game/handoff.md#map).
+
+- **D146 (2026-12-10): the first rail tab shows the map's selection,
+  "Box" or "Site";** one thing selected at a time, the tab's label
+  following its kind. Rejected: a sixth "Site" tab (five tabs and two
+  badges already fill the compact rail); a site's parts repeated in
+  every box's tab (a site may have no box). Delegated call. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#tab-switching),
+  [screens/site/handoff.md](screens/site/handoff.md).
+
+- **D147 (2026-12-10): where the player is, always on the map:** a
+  location chip at the map's top left ("You: elsewhere", "You: at The
+  office", "You: travelling to The office · arrives 11:22") and a "You
+  are here" mark on that site's frame. Go on site is one press in the
+  Site tab, its time and cost under the button, as restart (no
+  confirmation; the ledger records it). Delegated call. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#map),
+  [screens/site/handoff.md](screens/site/handoff.md).
+
+- **D148 (2026-12-10): three part statuses, never two:** "● WORKING",
+  "◆ FAILED", "? NOT KNOWN" (a dashed neutral chip, `.chip-unknown`);
+  not known never reads as working (spec §12.1). The map stays quiet:
+  only known failed, degraded, lost, rebuilding, on battery and power
+  off show there. A box with no data looks the same whatever the cause.
+  Delegated call. Now in: [ui_common.css](ui_common.css),
+  [screens/site/handoff.md](screens/site/handoff.md#part-row).
+
+- **D149 (2026-12-10): the asset inventory lives in the Site tab,**
+  grouped by where each part is installed (the site, then each box);
+  a site box's Box tab shows the same part rows for that box. Install
+  date, expected retirement and any disclosed data sit behind each
+  part's "More info" disclosure, closed by default (owner's ruling,
+  spec D264). Delegated call. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#part-row).
+
+- **D150 (2026-12-10): a repair needing hands opens an inline repair
+  form** on the part row: the replacement, the doers as a radio group
+  in the listing's order with its default checked, each with the
+  server's delay and cost, one sentence restating the choice, and one
+  confirm button. Rejected: a modal (the game runs; the alert strip
+  and the map stay in view); a second confirmation. Delegated call.
+  Now in: [screens/site/handoff.md](screens/site/handoff.md#repair-form).
+
+- **D151 (2026-12-10): rebuild and open a repair ticket are one
+  press,** a hint under the button, as restart: neither books money
+  and both are the incident response. Delegated call. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md),
+  [screens/site/handoff.md](screens/site/handoff.md#part-row).
+
+- **D152 (2026-12-10): repair tickets and support tickets never
+  meet.** Repair tickets live only in the Site tab, as "Repair ticket"
+  rows naming supplier, part and expected time; the customers' signal
+  reads "Support tickets" on screen in every game; neither is ever a
+  bare "ticket". Delegated call. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md),
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md).
+
+- **D153 (2026-12-10): the shop is the Site tab's "Buy parts" part:**
+  shown models by kind with price, lead time and their kind's figures,
+  each orderable with a count (1 to 10, "2 × $110.00 each": the UI
+  multiplies nothing); a "More: n not available now" disclosure lists
+  the `more` models with their reason and no order control; hidden
+  models are never hinted. The `more` items stand apart, so O24
+  answered otherwise removes them alone. Delegated call. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#shop).
+
+- **D154 (2026-12-10): an array's state and rebuild show where the box
+  shows,** in the Box tab's Hardware part and, when not ok, on the map
+  box (its progress row: "Rebuilding · ends 18:20"), only when known.
+  Delegated call. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md),
+  [screens/game/handoff.md](screens/game/handoff.md#map).
+
+- **D155 (2026-12-10): power in the site's head:** "Power on" as
+  quiet text, "△ ON BATTERY" (warn), "◆ POWER OFF" (crit), "? NOT
+  KNOWN"; a UPS is a part row with its runtime. The battery's end
+  shows only if the server gives it (ux Q49). Delegated call. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md),
+  [screens/game/handoff.md](screens/game/handoff.md#map).
+
+- **D156 (2026-12-10): the hardware sensor's observables form a
+  "Hardware" group in the rule form,** each named by its part, box or
+  site, with its values' words beside the threshold ("0 working, 1
+  failed"). Delegated call. Now in:
+  [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md).
+
+- **D157 (2026-12-10): the v0.4 notices' wording and severities:**
+  `rebuild_failed` critical, `action_failed` warning, the rest info;
+  each names its site or box and carries "Open site" or "Open box";
+  "could not reach" never says why. Delegated call. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#notice-wording).
+
+- **D158 (2026-12-10): money:** the five ledger kinds' labels, service
+  fees in the next 30 days, a site box's cost row "Owned, no hosting
+  charge", the result's totals for hardware, travel and interventions.
+  Delegated call. Now in:
+  [screens/costs/handoff.md](screens/costs/handoff.md),
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md),
+  [screens/result/handoff.md](screens/result/handoff.md).
+
+- **D159 (2026-12-10): the briefing's Sites part and the glossary's
+  v0.4 terms,** every term the lexicon's "Sites and hardware" section
+  holds that a screen shows. Delegated call. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md),
+  [screens/glossary/handoff.md](screens/glossary/handoff.md).
+
+- **D160 (2026-12-10): a new flow, "Repair hardware":** go on site,
+  order, swap with a doer, rebuild, open a repair ticket, install, and
+  their notices. Act on a box keeps restart and resize, and gains the
+  site box's limits (no resize; a remote restart may fail "could not
+  reach"). Delegated call. Now in:
+  [flows/repair-hardware/intent.md](flows/repair-hardware/intent.md).
+
+- **D161 (2026-12-10): shared premises as the spec's lean scope:** the
+  landlord's switch and line show a "LANDLORD'S" chip and only the
+  repair-ticket action the listing gives; no carrier-grade NAT or
+  static IP anywhere, so O26 answered otherwise adds a part without
+  reworking one. Delegated call. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md).
+
+- **D162 (2026-12-10): installing a part (O25) uses the repair form,**
+  from "Install a part" in the Box tab's Hardware part (a power supply
+  into a free bay) and the Site tab (a switch, a UPS, a line; a line
+  with its monthly fee and no doer). The items stand apart, so O25
+  answered "no" removes them alone. Delegated call. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#repair-form).
+
+- **D163 (2026-12-10): v0.4 opens with v0.3's marks cleared** at the
+  root in one pass, and marks its own changes "v0.4 new" / "v0.4
+  changed" against [versions/v0.3/](versions/v0.3/README.md).
+  Now in: [README.md](README.md).

@@ -13,4 +13,27 @@ Q45 in [archive/v0.3/](archive/v0.3/open-questions-Q26-Q45.md)
 (Q23 to Q25 and Q43 were never issued). The decisions that closed
 Q26 to Q45 stay live in [decisions.md](decisions.md).
 
-No question is open.
+v0.3 left no question open.
+
+## For spec-writer (v0.4)
+
+Fields the v0.4 design reads that the master spec draft does not give.
+Each design shows the item only when the field is there, so no answer
+reworks a screen.
+
+- **Q47** An installed part's model figures (a disk's capacity, a UPS's
+  runtime) are not in the asset inventory's part fields; the shop
+  carries them only for `shown` and `more` models. See
+  screens/site/handoff.md, Part Row.
+- **Q48** A site on battery: no instant when the battery runs out (a
+  real UPS reports its remaining runtime). See screens/site/handoff.md,
+  Power.
+- **Q49** An `open_ticket` listing entry names no supplier and no
+  expected time before it is opened. See screens/site/handoff.md,
+  Part Row.
+- **Q50** A reinstall after a lost array, and a swap waiting for the
+  player's arrival: where the player view shows each in progress, and
+  its end. See screens/box-details/handoff.md, Hardware.
+- **Q51** The costs block for a site box (owned, not billed) and for
+  service fees (a monthly cost row or not). See
+  screens/costs/handoff.md.
