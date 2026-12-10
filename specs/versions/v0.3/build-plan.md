@@ -375,7 +375,8 @@ every batch and every out-of-batch entry. Atom:
 
 ### Chunk 4 — Several segments and journeys
 
-Status: planned
+Status: merged (w2, 990da89)
+Record: 4a fcbee20 (format, `journey_mix`, topology, limits), 4b 9531ec6 (segments, the pipeline `segmentPipeline` in `internal/sim/segments.go`, `func(g *Game, s *segment, t int64, in customers.MinuteInputs)`, integrals, observables marked not streamed); `JourneyModel.Journeys(p) []Journey`; inactive segments hold 0 customers, out of billing, flow and the player state (optional section `segments_active`).
 Wave: 2
 Depends on: chunks 1, 2
 Architecture capture: W2-a: the per-segment minute pipeline (its order,

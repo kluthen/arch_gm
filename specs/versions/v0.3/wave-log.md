@@ -160,3 +160,22 @@ after 4).
   per-journey rate's meaning) to spec-writer; the rest of W2-b
   (background occurrences, the conditional's evaluation and state) to
   documentalist, before chunk 5.
+- **Plan v6** (32648a4, spec D235: the minute segment by segment; an
+  unreached database metered idle; per-journey observables keep
+  journey.*'s meaning) and **v7** (324acbc: chunk 5's W2-b atoms
+  `specification_background_occurrences`, `specification_conditional_event_state`,
+  documentalist 06570ea, with six capture calls for G6).
+- **Chunk 4** merged (990da89; 4a fcbee20, 4b 9531ec6): a two-segment,
+  three-journey fixture validates and runs; segments in different
+  offsets feel a crash at their own local hours; golden replays,
+  streams and first-server unchanged; one-segment encodings
+  byte-identical; ten invalid fixtures. Choices sent to spec-writer to
+  confirm: finding codes `no_active_segment`, `limit_exceeded`; box
+  observables summing classes (`<box>.response` the calls-weighted
+  mean); validator's healthy-run figures null beyond one journey until
+  chunk 14; `request_response` segments get no journey observables in
+  multi-segment games. Drift for the sync: `JourneyModel.Journeys`
+  (STABLE `api_registry_entry_interfaces`); a `Text` parameter type.
+  **For chunk 10:** activation sets customers to `initial_customers`,
+  calls `g.layoutFlow()`, and must make the session's history list pick
+  up the segment's observables (fixed at session start).
