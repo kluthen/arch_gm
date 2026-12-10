@@ -411,3 +411,12 @@ Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
   written; `hello` lists inactive segments' names). Alerts keep their
   minute-end evaluation — judging them at every cash movement is listed
   for G11 as the owner's choice.
+- **Chunk 12a** committed on its branch (d8c7b76; not merged until 12b):
+  an offer opens and drops to x1 once (an alert on the same tick wins);
+  accepted at the next tick; lapses at its deadline tick, then
+  `action_unavailable`; `<id>:2`; `Options.Accept` for chunk 14; the
+  `offers` section; stage-3 `offer_answers_not_available`. Calls:
+  `more_locked` ignores the two answer actions; the `offer` reason added
+  to the API's wait enum, `live.Reasons` and the player reference. Paused
+  on context (287k); 12b resumed by a fresh owner with the effects, the
+  availability section, `NextCashCheck()`, activation.
