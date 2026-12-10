@@ -17,6 +17,7 @@ import (
 	"strconv"
 
 	"github.com/kluthen/arch_gm/internal/hardware"
+	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/rng"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -52,6 +53,9 @@ type hwPart struct {
 	installed int64 // seconds from the start, negative before it
 	failed    bool
 	pending   int64 // its drawn failure's tick, −1 for none
+	// fee is a part installed in play's monthly fee: a line's, fixed when
+	// subscribed; 0 for any other part, and unused for the scenario's.
+	fee money.Amount
 }
 
 // hwArray is a site box's disk array.
@@ -108,6 +112,13 @@ type hardwareState struct {
 	playerAt    int
 	trip        *trip
 	lastArrival int64
+	// spares are each site's spares, per model by its index; orders are
+	// the orders in transit, in placing order; lines are the lines
+	// subscribed in play and not yet installed, in subscribing order
+	// (specification_spares_and_orders_state).
+	spares [][]int64
+	orders []order
+	lines  []subscription
 	// work is each site box's rebuild count and the player's work on its
 	// array, by its array's index (rebuild.go).
 	work []hwWork
@@ -147,6 +158,7 @@ type hardwareKind struct {
 var hardwareKinds = []hardwareKind{
 	{rank: rankPower, due: duePower, apply: applyPower, next: nextPower},
 	{rank: rankTicket, due: dueTickets, apply: applyTicket, next: nextTickets},
+	{rank: rankDelivery, due: dueDeliveries, apply: applyDeliveries, next: nextDelivery},
 	{rank: rankArrival, due: dueArrival, apply: applyArrival, next: nextArrival},
 	{rank: rankRebuild, due: dueWork, apply: applyWork, next: nextWork},
 	{rank: rankFailure, due: dueFailures, apply: applyFailure, next: nextFailure},
@@ -199,6 +211,7 @@ func (g *Game) buildHardware(noDraws bool) error {
 		}
 	}
 	g.deriveSuppliers()
+	g.buildSpares()
 	for i := range hw.parts {
 		g.drawFailure(i)
 	}
@@ -614,12 +627,13 @@ func (g *Game) ArrayState(i int) ArrayState {
 // list order, its model's index, its generation, its install instant,
 // whether it failed and its pending failure tick; the parts installed
 // during play, length-prefixed, each with its id, place and where, then
-// the same; then per site box, in scenario order, whether its array is
-// lost and per disk whether it is in sync; then the sites' power state
-// (encodePower); then the shop's models; then the player's location and
-// trip (encodeLocation); then per site box its rebuild count and its work
-// in progress (encodeWork); then the tickets (encodeTickets). Later state
-// is appended after.
+// the same, then its fee; then per site box, in scenario order, whether
+// its array is lost and per disk whether it is in sync; then the sites'
+// power state (encodePower); then the shop's models; then the player's
+// location and trip (encodeLocation); then the shelves, the orders in
+// transit and the lines subscribed (encodeOrders); then per site box its
+// rebuild count and its work in progress (encodeWork); then the tickets
+// (encodeTickets). Later state is appended after.
 var hardwareSection = &optionalSection{
 	name:    "hardware",
 	present: func(s *scenario.Scenario) bool { return s.Hardware != nil },
@@ -642,6 +656,7 @@ var hardwareSection = &optionalSection{
 			e.byte(uint8(p.place))
 			e.int(int64(p.at))
 			encodePart(p)
+			e.int(int64(p.fee))
 		}
 		for k := range hw.arrays {
 			a := &hw.arrays[k]
@@ -653,6 +668,7 @@ var hardwareSection = &optionalSection{
 		g.encodePower(e)
 		hw.encodeShop(e)
 		g.encodeLocation(e)
+		g.encodeOrders(e)
 		g.encodeWork(e)
 		g.encodeTickets(e)
 	},
@@ -674,6 +690,7 @@ func (g *Game) decodeHardware(d *decoder) {
 	g.decodePower(d)
 	hw.decodeShop(d)
 	g.decodeLocation(d)
+	g.decodeOrders(d)
 	g.decodeWork(d)
 	g.decodeTickets(d)
 	for i := range g.boxes {
@@ -728,6 +745,10 @@ func (g *Game) decodeInstalledParts(d *decoder) bool {
 		}
 		p.kind = hw.models[m].Kind
 		g.decodePart(d, &p, m)
+		p.fee = money.Amount(d.int())
+		if d.err == nil && (p.fee < 0 || (p.fee > 0 && p.kind != kindLine)) {
+			d.fail("part %s: a fee of %d", p.id, p.fee)
+		}
 		i := len(hw.parts)
 		hw.parts = append(hw.parts, p)
 		hw.partByID[p.id] = i

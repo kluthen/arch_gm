@@ -13,10 +13,11 @@ func shopEvents(t *testing.T, events string) []byte {
 	return bytes.Replace(data, []byte("  actions: [restart]\n"), []byte("  actions: [restart, accept_offer, decline_offer]\n"), 1)
 }
 
-// A model given shop: shown loads with no mark, and so has the canonical
-// JSON and hash of a model with none; a size's shown is kept and written.
+// A model or a size given shop: shown loads with no mark, and so has the
+// canonical JSON and hash of one with none; a size's more is written.
 //
 // @test-link [[specification_scenario_canonical_json]]
+// @test-link [[rule_scenario_canonical_json]]
 // @test-link [[rule_shop_lists_what_can_be_bought_now]]
 func TestModelShownIsNoMark(t *testing.T) {
 	reg := realEntries(t)
@@ -35,8 +36,16 @@ func TestModelShownIsNoMark(t *testing.T) {
 		t.Errorf("hashes %s, %s (%v, %v); want equal", h1, h2, err1, err2)
 	}
 	size := mustLoad(t, reg, editHardware(t, `price_per_month: "0.00"}`, `price_per_month: "0.00", shop: shown}`), Input{Hardware: cat})
-	if c := canonical(t, reg, size); !bytes.Contains(c, []byte(`"price_per_month":"0.00","shop":"shown"}`)) {
-		t.Errorf("a size's shown is not written:\n%s", c)
+	if size.Catalogue.Sizes[0].Shop != "" {
+		t.Errorf("a size marked shown loads with mark %q, want none", size.Catalogue.Sizes[0].Shop)
+	}
+	h3, err3 := Hash(reg, size)
+	if a, b := canonical(t, reg, plain), canonical(t, reg, size); !bytes.Equal(a, b) || err3 != nil || h3 != h1 {
+		t.Errorf("a size's shown changes the canonical JSON or the hash (%v):\n%s\n%s", err3, a, b)
+	}
+	more := mustLoad(t, reg, editHardware(t, `price_per_month: "0.00"}`, `price_per_month: "0.00", shop: more, reason: "Sold out"}`), Input{Hardware: cat})
+	if c := canonical(t, reg, more); !bytes.Contains(c, []byte(`"price_per_month":"0.00","shop":"more","reason":"Sold out"}`)) {
+		t.Errorf("a size's more is not written:\n%s", c)
 	}
 }
 

@@ -268,8 +268,9 @@ func (e *encoder) size(z Size) {
 	x.key("ram_mb").int(z.RAMMB)
 	x.key("disk_gb").int(z.DiskGB)
 	x.key("price_per_month").str(canonicalMoney(z.PricePerMonth))
-	// The shop's mark and reason, written only when given (MS v0.4 §5).
-	if z.Shop != "" {
+	// The shop's mark, written only when more or hidden (shown reads as no
+	// mark), and its reason when given (MS v0.4 §5).
+	if z.Shop != "" && z.Shop != ShopShown {
 		x.key("shop").str(z.Shop)
 	}
 	if z.Reason != "" {

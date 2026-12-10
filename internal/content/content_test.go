@@ -78,7 +78,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"segment kinds", s.SegmentKinds.Names(), "contract self_serve"},
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
-		{"actions", s.Actions.Names(), "accept_offer decline_offer go_on_site open_ticket rebuild_array resize restart"},
+		{"actions", s.Actions.Names(), "accept_offer decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart swap_part"},
 		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push network_outage opportunity part_failure power_cut"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
@@ -124,7 +124,8 @@ func TestNoticeKinds(t *testing.T) {
 		"offer_accepted", "offer_declined", "offer_lapsed", "offer_received",
 		"refund_requested", "renewal_upcoming", "segment_activated", "social_spike", "support_tickets",
 		"action_failed", "rebuild_failed", "rebuild_finished", "rebuild_started", "reinstall_finished",
-		"ticket_opened", "ticket_resolved", "ticket_updated"}
+		"ticket_opened", "ticket_resolved", "ticket_updated",
+		"parts_delivered", "part_swapped", "part_installed", "line_installed"}
 	slices.Sort(want)
 	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
 		t.Fatalf("notice kinds %v, want %v", got, want)
@@ -462,6 +463,8 @@ func TestDurationText(t *testing.T) {
 
 // fakeGame is a game of boxes in given states, recording the changes made.
 type fakeGame struct {
+	// hw are the orders, swaps, installs and subscriptions made, in words.
+	hw      []string
 	states  []registry.BoxState
 	changes []registry.BoxChange
 	pushes  []fakePush
@@ -549,18 +552,55 @@ func (g *fakeGame) StartOutage(site int, d registry.DurationRange) bool {
 	return g.cutEffect
 }
 func (g *fakeGame) GoOnSite(site int) { g.trips = append(g.trips, site) }
+func (g *fakeGame) OrderPart(site int, model string, count int64) {
+	g.hw = append(g.hw, fmt.Sprintf("order %d %s %d", site, model, count))
+}
+func (g *fakeGame) SwapPart(part int, model, by string) {
+	g.hw = append(g.hw, fmt.Sprintf("swap %d %s %s", part, model, by))
+}
+func (g *fakeGame) InstallSpare(place registry.PartPlace, at int, model, by string) {
+	g.hw = append(g.hw, fmt.Sprintf("install %v %d %s %s", place, at, model, by))
+}
+func (g *fakeGame) SubscribeLine(site int, model string) {
+	g.hw = append(g.hw, fmt.Sprintf("subscribe %d %s", site, model))
+}
 
 // fakeView is a hardware view: the player on site at, −1 for none, and
-// travelling to dest when travelling; part 0 supplied when supplied, with
-// a ticket open when open.
+// travelling to dest when travelling; the models, the site's shelf and
+// stock per model, the free places per part kind, the part's model, and
+// whether network gear is held (an office) and an action awaits; part 0
+// supplied when supplied, with a ticket open when open.
 type fakeView struct {
 	at, dest       int
 	travelling     bool
+	models         []registry.ModelFacts
+	spares         map[string]int64
+	stock          map[string]int64
+	free           map[string]int
+	partModel      string
+	shared         bool
+	awaiting       bool
 	supplied, open bool
 }
 
-func (v fakeView) PlayerSite() int          { return v.at }
-func (v fakeView) Trip() (int, bool)        { return v.dest, v.travelling }
+func (v fakeView) PlayerSite() int                                 { return v.at }
+func (v fakeView) Trip() (int, bool)                               { return v.dest, v.travelling }
+func (v fakeView) SiteOf(registry.TargetKind, int) int             { return 0 }
+func (v fakeView) Models() []registry.ModelFacts                   { return v.models }
+func (v fakeView) PartModel(int) string                            { return v.partModel }
+func (v fakeView) Spares(_ int, model string) int64                { return v.spares[model] }
+func (v fakeView) Stock(_ int, model string) int64                 { return v.stock[model] }
+func (v fakeView) Free(_ registry.TargetKind, _ int, k string) int { return v.free[k] }
+func (v fakeView) Awaiting(registry.TargetKind, int) bool          { return v.awaiting }
+func (v fakeView) Holds(_ int, model string) bool {
+	for _, m := range v.models {
+		if m.ID == model {
+			return !v.shared || (m.Kind != "switch" && m.Kind != "isp_line")
+		}
+	}
+	return false
+}
+
 func (v fakeView) Supplied(part int) bool   { return part == 0 && v.supplied }
 func (v fakeView) TicketOpen(part int) bool { return part == 0 && v.open }
 
@@ -661,7 +701,7 @@ var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.B
 // @test-link [[api_entry_state_access]]
 func TestActions(t *testing.T) {
 	s := set(t)
-	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer go_on_site open_ticket rebuild_array resize restart" {
+	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart swap_part" {
 		t.Fatalf("actions %q", got)
 	}
 	r, _ := s.Actions.Lookup("restart")

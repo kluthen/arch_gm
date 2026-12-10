@@ -15,7 +15,7 @@ import "github.com/kluthen/arch_gm/internal/ledger"
 // lines in use and the support contracts, and the next 1st's hosting (an
 // estimate).
 func (g *Game) Upcoming() []ledger.Upcoming {
-	c := ledger.Coming{At: g.tick, DayCash: g.dayCash, Expenses: g.expenses, Payroll: g.payroll, Fees: g.serviceFees()}
+	c := ledger.Coming{At: g.tick, DayCash: g.dayCash, Expenses: g.expenses, Payroll: g.payroll, Fees: g.comingFees(true)}
 	for _, b := range g.sc.Architecture.Boxes {
 		c.BoxLabels = append(c.BoxLabels, b.Label)
 	}

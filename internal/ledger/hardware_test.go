@@ -124,9 +124,10 @@ func TestUpcomingServiceFees(t *testing.T) {
 	l := ownedFixture(t)
 	next := l.NextBilling(0)
 	c := Coming{
-		At:        next - 10*day,
-		Expenses:  []ExpenseLine{{ID: "rent", Label: "Rent", Amount: units(500)}},
-		Fees:      []ServiceFee{{Subject: "line-1", Label: "Fibre 1 Gb/s", Amount: units(60)}, {Subject: "line-2", Label: "Backup line"}},
+		At:       next - 10*day,
+		Expenses: []ExpenseLine{{ID: "rent", Label: "Rent", Amount: units(500)}},
+		Fees: []ComingFee{{ServiceFee: ServiceFee{Subject: "line-1", Label: "Fibre 1 Gb/s", Amount: units(60)}},
+			{ServiceFee: ServiceFee{Subject: "line-2", Label: "Backup line"}}},
 		BoxLabels: []string{"App", "Office server"},
 	}
 	rows := l.Upcoming(c)
@@ -194,4 +195,27 @@ func TestInterventionKindChecked(t *testing.T) {
 		}
 	}()
 	l.Intervention(1, KindTravel, "office", "Office", units(1))
+}
+
+// A line subscribed in play has its upcoming row from the first 1st after
+// its installation tick, none before: installed just before a 1st, it pays
+// that 1st; installed at the 1st's tick, the next.
+//
+// @test-link [[rule_install_part_action]]
+// @test-link [[specification_contract_invoices_state]]
+func TestUpcomingServiceFeeFromItsInstallation(t *testing.T) {
+	l := ownedFixture(t)
+	next := l.NextBilling(0)
+	c := Coming{
+		At: next - 10*day,
+		Fees: []ComingFee{
+			{ServiceFee: ServiceFee{Subject: "part-1", Label: "Pro internet line, The office", Amount: units(70)}, From: next - 1},
+			{ServiceFee: ServiceFee{Subject: "part-2", Label: "Pro internet line, The office", Amount: units(55)}, From: next},
+		},
+		BoxLabels: []string{"App", "Office server"},
+	}
+	want := []Upcoming{{Tick: next, Kind: KindServiceFee, Subject: "part-1", Label: "Pro internet line, The office", Amount: -units(70)}}
+	if rows := l.Upcoming(c); !slices.Equal(rows, want) {
+		t.Errorf("upcoming:\n got %+v\nwant %+v", rows, want)
+	}
 }

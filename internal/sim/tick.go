@@ -361,15 +361,30 @@ func (g *Game) monthlyBills() []ledger.SegmentBill {
 // each line in use in the part list's order (a line installed during play
 // included, a failed one too), but none on a site whose network is the
 // landlord's, the rent covering it; then each site box's support contract,
-// in the boxes' order. Each pays its model's monthly price. Nil without
-// hardware.
+// in the boxes' order. Nil without hardware.
 func (g *Game) serviceFees() []ledger.ServiceFee {
+	var fees []ledger.ServiceFee
+	for _, f := range g.comingFees(false) {
+		fees = append(fees, f.ServiceFee)
+	}
+	return fees
+}
+
+// comingFees are the service fees, each from the tick after which its 1sts
+// pay it: those serviceFees gives, from 0, and, with subscribed, the lines
+// subscribed and not yet installed, from their installation tick, in that
+// order, after the lines in use. Each pays the price fixed when subscribed
+// (specification_spares_and_orders_state): the scenario's model's for a
+// line or a contract there at the start, the shop's on its day for a line
+// subscribed in play. A line's fee is labelled with its model's label and
+// its site's, a contract's with its model's and its box's.
+func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
 	hw := g.hw
 	if hw == nil {
 		return nil
 	}
-	var fees []ledger.ServiceFee
-	for _, p := range hw.parts {
+	var fees []ledger.ComingFee
+	for i, p := range hw.parts {
 		k, err := g.set.PartKinds.Lookup(p.kind)
 		if err != nil {
 			panic(fmt.Sprintf("sim: part %s: %v", p.id, err))
@@ -388,14 +403,29 @@ func (g *Game) serviceFees() []ledger.ServiceFee {
 			}
 		}
 		m := &hw.models[p.model]
-		fees = append(fees, ledger.ServiceFee{Subject: p.id, Label: m.Label, Amount: m.Price})
+		fee := m.Price
+		if i >= hw.fixed {
+			fee = p.fee
+		}
+		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: p.id,
+			Label: m.Label + ", " + g.sc.Hardware.Sites[p.at].Label, Amount: fee}})
+	}
+	if subscribed {
+		lines := slices.Clone(hw.lines)
+		slices.SortStableFunc(lines, func(a, b subscription) int { return cmp.Compare(a.at, b.at) })
+		for _, l := range lines {
+			// Its part has no id until the provider installs it: the row's
+			// subject is its site.
+			fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: g.sc.Hardware.Sites[l.site].ID,
+				Label: hw.models[l.model].Label + ", " + g.sc.Hardware.Sites[l.site].Label, Amount: l.fee}, From: l.at})
+		}
 	}
 	for _, b := range g.sc.Architecture.Boxes {
 		if b.Hardware == nil || b.Hardware.Support == "" {
 			continue
 		}
 		m := &hw.models[hw.modelAt[b.Hardware.Support]]
-		fees = append(fees, ledger.ServiceFee{Subject: b.ID, Label: m.Label + ", " + b.Label, Amount: m.Price})
+		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: b.ID, Label: m.Label + ", " + b.Label, Amount: m.Price}})
 	}
 	return fees
 }

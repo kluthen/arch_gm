@@ -45,7 +45,7 @@ func TestLineFeeOnTheSecondFirst(t *testing.T) {
 	if u := g.ledger.Meters().Usage(0); len(u) != 0 {
 		t.Errorf("the app server is metered: %v", u)
 	}
-	want := []ledger.Upcoming{{Tick: feb, Kind: ledger.KindServiceFee, Subject: "line1", Label: "Pro internet line", Amount: -money.Amount(70 * money.MicrosPerUnit)}}
+	want := []ledger.Upcoming{{Tick: feb, Kind: ledger.KindServiceFee, Subject: "line1", Label: "Pro internet line, The office", Amount: -money.Amount(70 * money.MicrosPerUnit)}}
 	if rows := serviceFeeRows(g); !slices.Equal(rows, want) {
 		t.Errorf("upcoming service fees %+v, want %+v", rows, want)
 	}
@@ -103,8 +103,8 @@ func TestSharedSiteLineNotBilled(t *testing.T) {
 }
 
 // A line installed during play is in the upcoming rows from the next 1st,
-// after the lines before it; a support contract pays after every line, its
-// subject the box it covers.
+// after the lines before it, at the fee kept with it; a support contract
+// pays after every line, its subject the box it covers.
 //
 // @test-link [[rule_hardware_ledger_entry_kinds]]
 // @test-link [[rule_cash_timing_in_view]]
@@ -115,11 +115,12 @@ func TestLineSubscribedInPlay(t *testing.T) {
 	step(t, g, 3600)
 	feb := tickOf(t, g, "2027-02-01T00:00:00Z")
 	contract := ledger.Upcoming{Tick: feb, Kind: ledger.KindServiceFee, Subject: "app", Label: "Next-business-day hardware support, App server", Amount: -25 * money.MicrosPerUnit}
-	line1 := ledger.Upcoming{Tick: feb, Kind: ledger.KindServiceFee, Subject: "line1", Label: "Pro internet line", Amount: -70 * money.MicrosPerUnit}
+	line1 := ledger.Upcoming{Tick: feb, Kind: ledger.KindServiceFee, Subject: "line1", Label: "Pro internet line, The office", Amount: -70 * money.MicrosPerUnit}
 	if rows := serviceFeeRows(g); !slices.Equal(rows, []ledger.Upcoming{line1, contract}) {
 		t.Errorf("before: %+v", rows)
 	}
-	g.installPart("line2", registry.PlaceSite, 0, "isp-pro")
+	i := g.installPart("line2", registry.PlaceSite, 0, "isp-pro")
+	g.hw.parts[i].fee = 70 * money.MicrosPerUnit
 	line2 := line1
 	line2.Subject = "line2"
 	if rows := serviceFeeRows(g); !slices.Equal(rows, []ledger.Upcoming{line1, line2, contract}) {

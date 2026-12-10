@@ -98,6 +98,21 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 			"they go to another; any swap or install they set out to do applies then.",
 			"Going there takes time: hands on site are worth what the trip costs and how long it takes.",
 			"The site the player is now on."),
+		entry("parts_delivered", "Info, when an order arrives: its parts join the site's spares.",
+			"A part not on the shelf takes days to come: a spare bought ahead turns a failure into a short repair.",
+			"The site, the model and how many."),
+		entry("part_swapped", "Info, when a spare replaces a part, by the player, the site's remote hands or its "+
+			"contractor: a new part, which a disk's array must then rebuild onto.",
+			"A spare on the shelf and hands on site make a failure a short repair.",
+			"The part, its box or site, the model put in and who did it."),
+		entry("part_installed", "Info, when a spare is installed as a new part: a power supply into a box's free bay, "+
+			"a switch or a UPS on a site.",
+			"Protection can be bought during play: a second power supply, a UPS, a second switch.",
+			"The new part, its box or site, its model and who installed it."),
+		entry("line_installed", "Info, when the internet service provider installs a line subscribed during play, "+
+			"its lead time after; its monthly fee is paid from the next 1st.",
+			"A second internet line takes the provider's time to come, and costs every month.",
+			"The new line and its site."),
 		entry("rebuild_started", "Info, when the player's rebuild_array starts a rebuild: the box and the rebuild's scheduled end.",
 			"Making an array whole again takes hours, and the array is at risk until it ends.",
 			"The box and the instant its rebuild ends."),

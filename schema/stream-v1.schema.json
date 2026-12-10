@@ -490,6 +490,10 @@
             "offer_lapsed",
             "segment_activated",
             "arrived_on_site",
+            "parts_delivered",
+            "part_swapped",
+            "part_installed",
+            "line_installed",
             "rebuild_started",
             "rebuild_finished",
             "rebuild_failed",
@@ -1316,6 +1320,217 @@
               "items": false,
               "minItems": 1,
               "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "parts_delivered: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "parts_delivered"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "site"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "count"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 4,
+              "maxItems": 4
+            }
+          }
+        },
+        {
+          "description": "part_swapped: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "part_swapped"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "by"
+                    }
+                  }
+                }
+              ],
+              "items": {
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "site",
+                      "box"
+                    ]
+                  }
+                }
+              },
+              "minItems": 5,
+              "maxItems": 7
+            }
+          }
+        },
+        {
+          "description": "part_installed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "part_installed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "by"
+                    }
+                  }
+                }
+              ],
+              "items": {
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "site",
+                      "box"
+                    ]
+                  }
+                }
+              },
+              "minItems": 5,
+              "maxItems": 7
+            }
+          }
+        },
+        {
+          "description": "line_installed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "line_installed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "part_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "model_label"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "site"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 5,
+              "maxItems": 5
             }
           }
         },

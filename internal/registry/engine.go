@@ -142,6 +142,24 @@ type (
 		// OpensTicket marks the action as opening a repair ticket.
 		OpensTicket()
 	}
+	// ModelAction is a hardware action with a ParamModel parameter whose
+	// values depend on its target (`order_part`, `swap_part`,
+	// `install_part`; api_hardware_listing_options): the listing gives
+	// them, and lists the action only when it has one. One with a ParamBy
+	// parameter takes a spare of its model from its target's site, unless
+	// HandsFree says the model needs no hands; one on a box or a site with
+	// hands installs a part of its model there.
+	ModelAction interface {
+		HardwareAction
+		// ModelChoices are the models the action may use on the target
+		// now, in the hardware block's order.
+		ModelChoices(v HardwareView, kind TargetKind, target int) []ModelChoice
+		// HandsFree tells whether the action with these parameters needs
+		// no doer, though it takes ParamBy: an internet line, which its
+		// provider installs. ApplyOn then gets its parameters without
+		// ParamBy.
+		HandsFree(v HardwareView, p Block) bool
+	}
 	// HardwareView is what a hardware action's precondition reads: only
 	// what the player can see, never a part's status.
 	HardwareView interface {
@@ -157,6 +175,34 @@ type (
 		// TicketOpen tells whether a repair ticket on the part is not
 		// closed yet.
 		TicketOpen(part int) bool
+		// SiteOf is the site of a target, its index among the sites: the
+		// site itself, a part's site or its box's, a box's; −1 for a box
+		// with no site.
+		SiteOf(kind TargetKind, target int) int
+		// Models are the scenario's hardware models, in the block's
+		// order, as the shop marks them now.
+		Models() []ModelFacts
+		// Holds tells whether the site may hold a part of the model: never
+		// network gear where the network is the landlord's.
+		Holds(site int, model string) bool
+		// PartModel is the id of the part's current model.
+		PartModel(part int) string
+		// Spares is how many spares of the model the site has for a new
+		// action: those on its shelf less those the actions accepted for
+		// this tick, or waiting for the player's arrival, will take.
+		Spares(site int, model string) int64
+		// Stock is the site's spares of the model plus those on order for
+		// it: what the order limit counts.
+		Stock(site int, model string) int64
+		// Free is how many more parts of the part kind fit at the target,
+		// a box (its power supplies) or a site (its switches, lines and
+		// UPS): the most the kind allows there, less the parts there, the
+		// lines subscribed there and not yet installed, and the installs
+		// waiting for the player's arrival.
+		Free(kind TargetKind, target int, partKind string) int
+		// Awaiting tells whether an action on the target waits for the
+		// player's arrival.
+		Awaiting(kind TargetKind, target int) bool
 	}
 	// Effect is an offer effect (MS v0.3 §8.1), applied when its offer is
 	// accepted (specification_offer_effects_registry).
@@ -403,6 +449,38 @@ const (
 	DoerRemoteHands = "remote_hands"
 	DoerContractor  = "contractor"
 )
+
+// The parameters naming a hardware action's part model and its count
+// (MS v0.4 §10).
+const (
+	ParamModel = "model"
+	ParamCount = "count"
+)
+
+// ModelFacts is a hardware model as a hardware action's precondition
+// reads it: its kind, where a part of its kind goes, whether it is kept as
+// a spare or rented by the month, its shop mark now and, for a disk, its
+// capacity.
+type ModelFacts struct {
+	ID, Kind string
+	Place    PartPlace // PlaceSite, PlaceBox, PlaceArray, or PlaceNone for a support contract
+	// Spare tells whether a part of the model is kept on a site's shelf:
+	// installed somewhere, and not rented by the month.
+	Spare bool
+	// Monthly tells whether the model is rented by the month: an internet
+	// line or a support contract.
+	Monthly    bool
+	Shown      bool  // marked shown in the shop now
+	CapacityGB int64 // a disk's; 0 for any other kind
+}
+
+// ModelChoice is one model a hardware action may use on its target now:
+// MaxCount is the most the action may take of it, for an action with a
+// count (order_part), 0 otherwise.
+type ModelChoice struct {
+	Model    string
+	MaxCount int64
+}
 
 // TargetKind is what an event kind acts on (specification_event_target_kind).
 type TargetKind int
@@ -816,6 +894,24 @@ type Game interface {
 	// current tick, about recorded ("" for none), resolved on the
 	// supplier's clock (specification_suppliers_and_tickets_state).
 	OpenTicket(part int, about string)
+	// OrderPart places an order of count parts of the model for the site
+	// (specification_spares_and_orders_state): the shop's price × count
+	// booked now, the parts on the site's shelf after the shop's lead
+	// time, both read now.
+	OrderPart(site int, model string, count int64)
+	// SwapPart replaces the part (ReplacePart) by a spare of the model
+	// taken from its site's shelf, done by the doer, with the notice
+	// part_swapped.
+	SwapPart(part int, model, by string)
+	// InstallSpare installs a spare of the model, taken from the site's
+	// shelf, at a place (InstallPart, under a new id): a box's power
+	// supply bay or a site; done by the doer, with the notice
+	// part_installed.
+	InstallSpare(place PartPlace, at int, model, by string)
+	// SubscribeLine subscribes an internet line of the model at the site:
+	// its fee, the shop's price now, and its installation by the provider
+	// after the shop's lead time, with the notice line_installed.
+	SubscribeLine(site int, model string)
 	// StartOutage starts a network outage at the site from the current
 	// tick for the duration, drawn by the simulation when it is a range,
 	// and says whether it had an effect: an outage during an outage has
