@@ -166,7 +166,7 @@ machine `armenelos`).
 | 1 | 1, 2, 3, 4 | G1, G5; chunk 4: G2 | merged |
 | 2 | 5, 6, 7, 8 | wave 1 | merged |
 | 3 | 9, 10, 11, 12 | wave 2 | merged |
-| 4 | 13, 14, 15 | wave 3, G3 | planned |
+| 4 | 13, 14, 15 | wave 3, G3 | merged |
 | 5 | 17, 18, 19, 20, 21, 22 | wave 4, G3, G4; chunk 22: G2, G12 | planned |
 | 6 | 16, 23, 24 | wave 4 (chunk 23: G7) | planned |
 

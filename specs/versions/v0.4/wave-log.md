@@ -677,3 +677,24 @@ D384 (chunk 17: `ui-hardware`'s office gains remote hands), D385 (16: a
 Go test that the skill's three YAML files validate; 23: the tuning
 files' cross-reference). New in-wave edge 16 → 24 (wave 6). Call W42
 (G8).
+
+**Sync** (documentalist, ca150b1): R13.1–R13.5, chunk 14's and 15's
+Revisions applied; W4-a, the action entries, the listing options, the
+suppliers and tickets, and the known-hardware projection DRAFT →
+REVIEW as built; `specification_run_without_drawn_failures` REVIEW; tags
+for `customers_start`, the box's shown work, the costs block, the
+failure curve, the validator's hardware warnings. STABLE forced or
+revised, for G8: `entity_state_document`, `module_view`,
+`specification_state_stream`, `module_validate`,
+`entity_validation_report`, `specification_playtest_launch`,
+`specification_generated_references_layout`, `req_headless_tools`
+(BUSINESS); two beyond the named Revisions: `req_headless_tools`'s
+catalog line (`--audience gm|player|hardware … --out`) and
+`entity_state_document`'s hidden sizes. Drift reported: the runway
+(already ruled by D382, chunk 16) and `decodeTickets`' leniency (ruled
+by D381, D302). Contract 0.2.0, format 1.
+
+**Figures:** 11 agents, 842 tool calls, 106.2M tokens in / 508k out, max context 285k, $39.74.
+
+**Merge:** into `main` by the driver, under the owner's go for the
+full v0.4.
