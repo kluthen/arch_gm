@@ -1,13 +1,14 @@
 # v0.3 — Build plan
 
-Status: v10 (2026-12-10): approved under the owner's delegation after
+Status: v11 (2026-12-10): approved under the owner's delegation after
 the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
 kept in the state (spec D233, chunks 7, 15, 19); wave 1's and wave 2's
 preflight corrections (captures, atoms and revisions of chunks 1–6;
 spec D235) applied; chunk 5's W2-b atoms named; wave 3's preflight
 corrections (chunks 7–12; spec D238) applied; chunk 9's follow-up 9c
 (a kind's trait defaults, spec D239); the objectives' mode in the view
-owned by chunk 15 (spec D243).
+owned by chunk 15 (spec D243); chunk 12's issued-invoice check (spec
+D244).
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -806,7 +807,9 @@ run's entry point for chunk 14.
   starting at the next 00:00 UTC, `g.layoutFlow()` again, the session's
   history list covering the segment's observables, no data while
   inactive, spec D238); stage-3 references of effects, and the refusal
-  of `add_account` in a `background` offer (spec D238).
+  of `add_account` in a `background` offer (spec D238); the decoder's
+  issued-invoice count check extended to activated segments' accounts
+  and accounts added by offers (chunk 8's check, spec D244).
   Out: the view's JSON of offers (chunk 15), the validator's accept run
   (chunk 14), the UI (chunk 17).
 - Files: 12a: `internal/content/opportunity.go` (new),

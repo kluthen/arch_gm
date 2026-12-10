@@ -913,7 +913,9 @@ after its issue instant plus `payment_terms_days` days**, as an
 `invoice_payment` entry; since renewals and their invoices come before
 the batch (section 9.1), a net-0 invoice issued at 00:00 is paid that
 same day. Until paid it is a **receivable**, not cash. Invoices issued
-before `start` and paid strictly after it are receivables at `start`. An account that does not renew still pays what it was
+before `start` and paid strictly after it (at a batch after the start
+instant) are receivables at `start`: when `start` is not 00:00, an
+invoice due between the previous midnight and `start` is one. An account that does not renew still pays what it was
 invoiced. No late payers.
 
 ### 9.4 Expense schedules: payroll
@@ -945,7 +947,16 @@ change every existing scenario's hash); loading fills it back.
   hosting (the unbilled hosting so far, an estimate). Computed by the
   view, not stored, not hashed. Invoice payments include the current
   term's invoices not yet issued whose payment falls in the window,
-  never a next term's (its renewal is not known).
+  never a next term's (its renewal is not known). Also listed: each
+  `monthly_calendar` segment's revenue on the next 1st, an estimate
+  ("Bakeries, billing day 1"); hosting, one row per box labelled by the
+  box, for the next 1st only. The window holds the batches from the
+  current tick (a batch due now and not yet applied counts) to 30 days
+  after, both ends included, and does not stop at `end`. A movement of
+  0 gets no row. Labels: monthly anniversary groups "<segment>, billing
+  day 14", yearly ones "<segment>, billing date 3 February"; an invoice
+  payment "<account>, invoice of 2027-03-01", its subject the account
+  id.
 - **Open invoices due at one batch** are paid in issue order, ties by
   segment then account (the file's order).
 - The ledger with the new kinds; the overdraft and the expense lines in
