@@ -1,0 +1,18 @@
+# 2026-12-10: the spec's answers for v0.4
+
+The milestone that closed the fields the v0.4 design ("Sites and
+hardware") had asked spec-writer for. Spec-writer settled them in spec
+D310 to spec D312, stated in the master spec v0.4 §12.3 ("What the view
+gives the design"), and the design set took them in (ux D179).
+
+| File | What |
+|---|---|
+| [open-questions-Q47-Q62.md](open-questions-Q47-Q62.md) | Q47, Q48 and Q50 to Q62 verbatim, as they stood when closed |
+
+## Where It Now Lives
+
+| Question | Answered by | Now in |
+|---|---|---|
+| Q47, Q48, Q50, Q53, Q54, Q57, Q59, Q62 | spec D310 | master spec v0.4 §12.3 items 1–6, 17–19; screens/site, screens/box-details, screens/game, screens/briefing |
+| Q52, Q55, Q56, Q58, Q60 | spec D311 | §12.3 items 7–10; flows/repair-hardware, screens/box-details, screens/site, screens/game, screens/alert-rules |
+| Q51, Q61 | spec D312 | §12.3 items 11–16; screens/costs, screens/result, screens/suppliers |

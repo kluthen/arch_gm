@@ -817,3 +817,12 @@ autonomous work), for the owner's end review with v0.4's specimens.
   specimens). A wait breaks before its time left, never inside the
   instant. Delegated call. Now in:
   [screens/game/handoff.md](screens/game/handoff.md#top-bar).
+
+- **D179 (2026-12-10): closes ux Q47, Q48, Q50 to Q62 against spec D310,
+  D311 and D312** (master spec v0.4 §12.3): every "(proposed)" field
+  in the design set becomes the settled field. The shop reads each
+  model's `sites`, not the site's kind; tickets read `ticket` from
+  their notices; known incidents come with `ticket_updated`. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md),
+  [screens/suppliers/handoff.md](screens/suppliers/handoff.md),
+  [archive/2026-12-10-v0.4-spec-answers/](archive/2026-12-10-v0.4-spec-answers/README.md).
