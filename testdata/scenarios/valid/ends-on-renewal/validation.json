@@ -1,0 +1,112 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.1.0",
+  "scenario": {
+    "id": "ends-on-renewal",
+    "sha256": "1e463daf6607f9acb588a5a6fc550161262a28fab630f8e2f0a65baeebe823e5"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "end": "2027-01-29T00:00:01Z",
+    "cash": "5.00",
+    "lowest_balance": "5.00",
+    "lowest_balance_at": "2027-01-22T00:00:00Z",
+    "customers": 10,
+    "bad_service_customer_minutes": 4209.200000000001,
+    "segments": [
+      {
+        "id": "bakeries",
+        "customers": 10,
+        "bad_service_customer_minutes": 3853.6
+      },
+      {
+        "id": "cafes",
+        "customers": 0,
+        "bad_service_customer_minutes": 355.60000000000065
+      }
+    ]
+  },
+  "runway_months": 0.0625,
+  "healthy": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "customers": 11,
+    "lowest_active_apdex": null,
+    "mean_response_time": null,
+    "settle_level": 0.961096651706888,
+    "segments": [
+      {
+        "id": "bakeries",
+        "customers": 11,
+        "lowest_active_apdex": 0.9997706047024716,
+        "mean_response_time": 0.0636276754086628,
+        "settle_level": 0.961096651706888
+      },
+      {
+        "id": "cafes",
+        "customers": 0,
+        "lowest_active_apdex": 0.9998573093843244,
+        "mean_response_time": 0.035333342151034064,
+        "settle_level": 0.9727810544908911
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "weekend-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "unnoticed",
+      "windowed": false,
+      "tick": 129600,
+      "time": "2027-01-23T12:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0
+    },
+    {
+      "id": "day-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 558827,
+      "time": "2027-01-28T11:13:47Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.9791884435038964,
+      "customers_lost": 1
+    }
+  ],
+  "renewals": [
+    {
+      "segment": "cafes",
+      "account": "crumb",
+      "renewal": 1,
+      "healthy": {
+        "time": "2027-01-29T00:00:00Z",
+        "drawn": 0.3890654122028194,
+        "probability": 0.09847838453555698,
+        "renewed": false
+      },
+      "idle": {
+        "time": "2027-01-29T00:00:00Z",
+        "drawn": 0.3890654122028194,
+        "probability": 0.001961230722139972,
+        "renewed": false
+      }
+    }
+  ],
+  "warnings": [
+    {
+      "code": "account_not_renewed_in_healthy_run",
+      "message": "the account crumb of cafes does not renew at 2027-01-29T00:00:00Z (bakeries Fri 01:00, cafes Fri 01:00 local) in the healthy run, with no incident at all (drawn 0.3891 against a probability of 0.0985)"
+    }
+  ]
+}

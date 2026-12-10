@@ -4,7 +4,7 @@
 **Ref:** `ISS-002`
 **Date:** 2026-12-10
 **Severity:** Medium
-**Status:** Open
+**Status:** Resolved
 **Component:** `internal/validate/ablation.go`
 **Affects:** `ablate` (the felt/unnoticed check of each event, stage 7), `unnoticed_event_felt` findings, the per-event "customers lost" figure in validation reports; scenarios whose game ends on an `account_renews` objective judged at a renewal
 **Seen on:** v0.3 wave 6, chunk 23 (branch v0.3-c23-scenarios), drafting `scenarios/two-time-zones/`
@@ -111,6 +111,14 @@ from the ablation.
 in an inactive window; it validates, and a felt event's lost count includes
 the renewal.
 
+**Fix (done):** the idle run records each segment's customers at its end
+tick (`Run.endCustomers`); `ablate` compares the ablation run's customers
+at its end with the idle run's at that same tick (`idleCustomersAt`: the
+end, a minute's end, or the idle run replayed to an off-minute tick when
+the ablation run ends first). Covered by `TestAblationAtARenewalEnd` and
+the fixture `testdata/scenarios/valid/ends-on-renewal/` (a weekend crash,
+unnoticed, in a game ending on a lost renewal).
+
 ---
 
 ## References
@@ -123,3 +131,6 @@ the renewal.
 ## Change log
 
 - **2026-12-10**: filed.
+- **2026-12-10**: resolved on branch v0.3-w6-fixes (commit "v0.3 wave 6
+  fixes: ISS-002, the ablation at a renewal end"); `two-time-zones`'
+  `sydney-morning` now reports 1 customer lost (`validation.json`).
