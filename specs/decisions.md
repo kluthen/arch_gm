@@ -1072,3 +1072,11 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   set at the clock's end (`ticket_updated`), closed with
   `ticket_resolved` when the outage ends; ticket notices' fields. Call
   W28. Now in: MS v0.4 §12.3 items 11–16.
+- **D313 (2026-12-10): three more design questions (ux Q63–Q65):**
+  the scenarios listing gives each site's travel, remote hands and
+  contractor; `ticket_opened` carries `expected_by`, and a known
+  incident's final status stays `known_incident`; `hardware_rev` moves
+  whenever a box action the view shows starts or ends, so every visible
+  boot's end is followed by a read. Ux Q66 (the landlord's line billed
+  or not) left to the owner. Call W29. Now in: MS v0.4 §12.3 items 6,
+  16, 17.

@@ -774,7 +774,11 @@ Everything below comes from the server; the UI derives none of it.
 6. **A hardware change the player can know** (a status, an array state,
    power, an order delivered, a ticket's status) raises the frame's
    `hardware_rev`, a counter; the UI reads the state again when it
-   moves. A change the player cannot know does not move it.
+   moves. A change the player cannot know does not move it. It also
+   moves whenever a box `action` the view shows starts or ends (a
+   rebuild, a reinstall, a boot), so the end of every boot the player
+   can see is followed by a state read; a boot the view does not show
+   moves nothing.
 
 **Actions and notices**
 
@@ -826,12 +830,18 @@ Everything below comes from the server; the UI derives none of it.
     outage ends, with `ticket_resolved`.
 16. **Ticket notices** (`ticket_opened`, `ticket_updated`,
     `ticket_resolved`) carry `ticket` (its id), the supplier's three
-    fields, `part`, `part_label` and `status`.
+    fields, `part`, `part_label` and `status`; `ticket_opened` also
+    carries `expected_by`. A known incident's `ticket_resolved` keeps
+    status `known_incident`: a ticket's final status says how it ended
+    (`resolved`, `no_fault_found`, `known_incident`), and `closed`
+    gives when.
 
 **The briefing and objectives**
 
 17. **The scenarios listing** names each scenario's sites (id, label,
-    kind) and where the player starts.
+    kind, travel time and cost, remote hands and contractor each with
+    its cost or null) and where the player starts, so the briefing
+    shows them before the game.
 18. **The game's state** names where the player started
     (`player.started_at`).
 19. **Every segment, in the listing and the state,** carries its
