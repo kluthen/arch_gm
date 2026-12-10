@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V45, B1–B2; D231, D240 unused). "MS v0.3" is the
+V1–V46, B1–B2; D231, D240 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -702,3 +702,14 @@ V1–V45, B1–B2; D231, D240 unused). "MS v0.3" is the
   §11.1 item 3's example sentence updated to the engine's. From ux Q45.
   Spec-writer's call under the owner's delegation (owner unavailable).
   Call V45. Now in: MS v0.3 §11.1 item 3.
+- **D253 (2026-12-10): wave 5's preflight calls.** Display arithmetic
+  on server instants (time left, local time) is presentation, not a
+  rule (`rule_ui_holds_no_rule` reworded at the sync). Confirmed:
+  signals read "not yet known" until a frame carries them, never 0;
+  histories read by the charts, not the store; names offered in the
+  rule form limited to boxes and segments in the state; a re-read
+  asked during a read of the same part reads once more after it lands,
+  no restart (v0.2's "newest supersedes" changed); chunk 16 creates
+  the Offers stub. `rule_end_of_game_result` aligned to D238/D241 at
+  the sync. Spec-writer's call under the owner's delegation (owner
+  unavailable). Call V46. Now in: MS v0.3 §11.1; plan v14 chunks 16–20.

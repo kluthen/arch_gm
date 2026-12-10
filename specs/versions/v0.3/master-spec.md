@@ -1071,7 +1071,9 @@ each segment's final remembered satisfaction and reputation.
 
 Settled from the design's questions. The rule throughout: the server
 gives every figure, label, default and status the UI shows; the UI
-computes nothing but layout and the wording of fields. Names below are
+computes nothing but layout and the wording of fields. Arithmetic on
+the server's instants for display (the time left before a deadline, a
+segment's local time) is presentation, not a rule. Names below are
 the JSON names; amounts are money as everywhere (exact micro-units
 beside the decimal string); instants are RFC 3339.
 
