@@ -1,0 +1,22 @@
+# A part model of the game master's catalogue (MS v0.4 §7.6). What it is
+# (its kind) never changes; its numbers may be corrected in place.
+id: ups-1500va
+kind: ups
+label: "1500 VA UPS"
+price: "450.00"
+lead_time: 5d
+life: 1460d
+runtime: 50m
+failure:
+  modern:
+    - {from: 0d, afr: 2}
+    - {from: 1095d, afr: 10}
+    - {from: 1825d, afr: 30}
+  harsh:
+    - {from: 0d, afr: 5}
+    - {from: 730d, afr: 20}
+    - {from: 1460d, afr: 40}
+sources:
+  - "HW-14: Schneider Electric / APC, UPS battery life (3 to 5 years, replace before about 5)"
+  - "HW-15: APC Smart-UPS SMT1500C specifications (about 51 minutes at 300 W)"
+assumption: "The curve's shape follows the battery's 3 to 5 years; its rates and the price are tuning assumptions."

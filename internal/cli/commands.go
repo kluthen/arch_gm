@@ -16,6 +16,7 @@ var commands = []command{
 	validateCommand.as(classHeadless),
 	replayCommand.as(classHeadless),
 	serveCommand.as(classHeadless),
+	hardwareCheckCommand.as(classHeadless),
 	authorNewCommand.as(classAuthor),
 	authorStateCommand.as(classAuthor),
 	authorActionsCommand.as(classAuthor),

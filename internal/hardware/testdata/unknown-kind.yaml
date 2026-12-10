@@ -1,0 +1,5 @@
+id: unknown-kind
+kind: raid_controller
+label: "RAID controller"
+price: "80.00"
+assumption: "A test model."

@@ -1,0 +1,10 @@
+# A part model of the game master's catalogue (MS v0.4 §7.6). What it is
+# (its kind) never changes; its numbers may be corrected in place.
+id: support-nbd
+kind: support_contract
+label: "Next-business-day hardware support"
+price: "25.00"
+response: {clock: business, hours: 9}
+sources:
+  - "HW-27: Dell PowerEdge T160 configurator (Basic next-business-day support)"
+assumption: "The monthly price is a tuning assumption; next business day is 9 business hours."

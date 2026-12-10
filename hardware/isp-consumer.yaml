@@ -1,0 +1,18 @@
+# A part model of the game master's catalogue (MS v0.4 §7.6). What it is
+# (its kind and class) never changes; its numbers may be corrected in
+# place.
+id: isp-consumer
+kind: isp_line
+label: "Consumer internet line"
+price: "35.00"
+lead_time: 10d
+class: consumer
+repair: {clock: business, hours: 27}
+failure:
+  modern:
+    - {from: 0d, per_year: 1}
+  harsh:
+    - {from: 0d, per_year: 2}
+sources:
+  - "HW-17: Arcep, Guide numérique des entreprises 2026, fiche 23 (best effort, no guaranteed repair time)"
+assumption: "Best effort is read as repaired within 27 business hours (three business days); the outage rates and the monthly price are tuning assumptions."
