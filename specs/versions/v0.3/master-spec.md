@@ -479,7 +479,11 @@ the way, each decides at its **renewal**.
   `start` allowed: the current term's start; required in the file,
   absent in an offer), `invoicing` (`annual`, `quarterly`, `monthly`),
   `payment_terms_days` (0–120, default 30). 0 to 100 accounts per
-  segment, those offers add included.
+  segment, those offers add included. Stage 3 refuses a file account
+  whose `started` is after `start` or whose next renewal is not
+  strictly after `start`. Renewals and their invoices happen at any
+  instant through the contract step, not only at a batch. A contract
+  segment's bad-service customer-minutes count accounts, not users.
 - **Traits:** `activity` and `journey` required; `satisfaction`
   (default `peak_end`), `renewal` (default `logistic_renewal`),
   `billing` (default `contract_invoice`), `signals` (default
@@ -776,7 +780,12 @@ who try the service, and sign up by how it held up while they tried.
 - New customers join the segment's stock (no satisfaction of their
   own); customers who leave go back to the market (`bass`) or simply
   leave (`steady_rate`).
-- A push may not target a `contract` segment.
+- A push may not target a `contract` segment. Stage 3 also refuses a
+  push targeting an `active: false` segment, `announce: ahead` with a
+  `when` timing, and `min_apdex` at or above the target's adequacy.
+- Visitors ramp at the push's edges (a partial first and last
+  minute); `q = 0` when `E_p < 1e-9`. An `ahead` announcement that
+  would fall before `start` is given at tick 0.
 
 ### 8.3 Timings: background and conditional
 
@@ -900,7 +909,7 @@ change every existing scenario's hash); loading fills it back.
 | Kind | Sign | Booked |
 |---|---|---|
 | `invoice_payment` | + | the day an account's invoice is paid |
-| `refund` | − | when a refund request arrives: one month's price |
+| `refund` | − | when refund requests arrive: one month's price each, one entry (and one `refund_requested` notice) per segment per minute |
 | `offer_payment` | ± | at the accepting tick, an accepted offer's `cash` effect |
 
 ### 9.6 Cash timing in the player view
@@ -911,7 +920,11 @@ change every existing scenario's hash); loading fills it back.
   day (the customers now in each group × the price, an estimate),
   invoice payments, recurring expenses and payroll, the next 1st's
   hosting (the unbilled hosting so far, an estimate). Computed by the
-  view, not stored, not hashed.
+  view, not stored, not hashed. Invoice payments include the current
+  term's invoices not yet issued whose payment falls in the window,
+  never a next term's (its renewal is not known).
+- **Open invoices due at one batch** are paid in issue order, ties by
+  segment then account (the file's order).
 - The ledger with the new kinds; the overdraft and the expense lines in
   `costs`, as v0.2.
 
@@ -934,7 +947,11 @@ period ends unbroken.
 | `account_renews` | `segment`, `account`; **neither `on` nor `during`** (refused) | the renewal | the account renews | it does not |
 
 - An objective whose period had not ended when the game ended (lost) is
-  `unresolved`, as v0.1; at `end` every other resolves.
+  `unresolved`, as v0.1; at `end` every other resolves, with one
+  exception: an `account_renews` added by an offer whose renewal falls
+  at or after `end` stays `unresolved`. **An unresolved objective never
+  costs the win:** a game reaching `end` is won when no objective
+  failed; the result lists the unresolved one as such.
 - `account_renews` in the file requires a renewal in `[start, end)`;
   added by an offer, it judges the first renewal after acceptance and
   is unresolved if none falls before `end`.
