@@ -7,6 +7,7 @@
 // holds the speed.
 // @spec-link [[rule_held_speeds_shown_held]]
 // @spec-link [[rule_speed_ladder]]
+// @spec-link [[rule_offer_drops_speed_to_x1]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import { reactive, readonly } from "vue";
 import type { StreamMessage } from "./api/types.gen";
@@ -50,7 +51,8 @@ export type ReasonLine =
   | { kind: "released-ack"; rule: string }
   | { kind: "released-deleted"; rule: string }
   | { kind: "resolved"; rule: string; fired: string | null; resolved: string }
-  | { kind: "bound"; until: string | null };
+  | { kind: "bound"; until: string | null }
+  | { kind: "offer" };
 
 interface Tracked {
   /** The target speed the server last reported: "1" … "10000" or "max"; null while unknown. */
@@ -201,6 +203,11 @@ export class SpeedTracker {
       case "until_reached":
         this.model.line = { kind: "bound", until: boundBefore };
         break;
+      case "offer":
+        // An offer's arrival drops the speed once and holds nothing; at
+        // x1 it changes no speed and writes no line.
+        if (before !== null && before !== "1") this.model.line = { kind: "offer" };
+        break;
       default:
         // leave, lease_expired, shutdown, ended, or a reason the UI does not know
         this.model.line = null;
@@ -282,6 +289,8 @@ export function reasonWords(line: ReasonLine, now: string | null): string {
         fired: short(line.fired ?? line.resolved),
         resolved: short(line.resolved),
       });
+    case "offer":
+      return s.offer;
     case "bound":
       if (line.until === null) return s.boundUnknown;
       return isMonthEnd(line.until, now)

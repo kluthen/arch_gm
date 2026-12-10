@@ -4,7 +4,9 @@
 // colour (an outline chip, never the alert's tag) and its words, worded by
 // the UI from its kind and fields (notices.ts). A notice never interrupts
 // play and never changes the speed: new rows arrive without motion and
-// take no focus; only a critical one is read out, politely.
+// take no focus; only a critical one is read out, politely, and an
+// offer's arrival or lapse, whose deadline runs in game time. An offer's
+// arrival links to the offer in the Offers tab.
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[rule_alerts_and_notices_never_look_alike]]
 // @spec-link [[rule_ui_reads_player_view_only]]
@@ -141,8 +143,11 @@ const unlisten = store.listen({
       freshCount.value++;
     }
     const ctx = context.value;
-    if (row.severity === "critical" && ctx !== null) {
+    if (ctx === null) return;
+    if (row.severity === "critical") {
       announcement.value = fill(n.critical, { words: noticeWords(row, ctx).text });
+    } else if (row.kind === "offer_received" || row.kind === "offer_lapsed") {
+      announcement.value = fill(n.offerAnnounced, { words: noticeWords(row, ctx).text });
     }
   },
 });
@@ -157,6 +162,16 @@ function toTop(): void {
 
 function openBriefing(event: MouseEvent): void {
   screen.toggleDrawer("briefing", event.currentTarget as HTMLElement);
+}
+
+/** "Read the offer"'s accessible name, with the offer's title. */
+function offerLabel(offer: string): string {
+  const title = model.state?.offers.find((o) => o.id === offer)?.title ?? offer;
+  return fill(n.readOfferLabel, { title });
+}
+
+function readOffer(offer: string): void {
+  screen.showTab({ tab: "offers", offer });
 }
 
 onMounted(markStage);
@@ -228,6 +243,16 @@ onBeforeUnmount(() => {
                 >{{ " "
                 }}<button type="button" class="link" @click="openBriefing">
                   {{ n.readBriefing }}
+                </button></template
+              ><template v-if="r.words.offer !== undefined"
+                >{{ " "
+                }}<button
+                  type="button"
+                  class="link"
+                  :aria-label="offerLabel(r.words.offer)"
+                  @click="readOffer(r.words.offer)"
+                >
+                  {{ n.readOffer }}
                 </button></template
               ></span
             >

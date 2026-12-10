@@ -40,6 +40,7 @@ import {
 } from "../gameScreen";
 import { useLateLoading } from "../loading";
 import { fill, messages } from "../messages";
+import { openCount } from "../offers";
 import { handResult } from "../outcome";
 import { leaveGame, takeJoined } from "../play";
 import { followLink, navigate, pathOf, setLeaveGuard, shell, showWrongAddress } from "../router";
@@ -81,8 +82,10 @@ function closeDrawer(): void {
 // --- Tabs ------------------------------------------------------------------------
 
 // The shown tab is kept for the tab's session and restored on a reload;
-// on entering a game, the Alerts tab while it has no alert rule, the
-// Customers tab otherwise (screens/game, Tab Switching: Initial tab).
+// on entering a game, the Offers tab while an offer is open, otherwise
+// the Alerts tab while it has no alert rule, the Customers tab otherwise
+// (screens/game, Tab Switching: Initial tab). An open offer is known from
+// the state, so the choice waits for it, unless its read failed.
 const tabKey = `archgm.tab.${props.game}`;
 
 function storedTab(): Tab | null {
@@ -110,9 +113,15 @@ function showTab(request: TabRequest): void {
 }
 
 watch(
-  () => model.alerts,
-  (alerts) => {
-    if (chosen || alerts === null) return;
+  [() => model.state, () => model.alerts, () => model.parts.state.status],
+  ([state, alerts, stateRead]) => {
+    if (chosen) return;
+    if (openCount(state) > 0) {
+      chosen = true;
+      tabRequest.value = { tab: "offers" };
+      return;
+    }
+    if (alerts === null || (state === null && stateRead !== "failed")) return;
     chosen = true;
     tabRequest.value = { tab: alerts.alerts.length === 0 ? "alerts" : "customers" };
   },
