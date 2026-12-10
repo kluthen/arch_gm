@@ -771,3 +771,150 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   v0.3's review register, its rulings (D200–D258) and every v0.3
   document stay live until G6, for a later `v0.3` archive. Now in:
   [archive/v0.3-built/README.md](archive/v0.3-built/README.md).
+
+**v0.4's preparation (2026-12-10, branch `v0.4-prep`).** D260–D267
+are the owner's rulings of 2026-12-10. From D268, each entry is a call
+made in the owner's stead under the owner's instruction to work
+autonomously (owner available, "take the recommended option"), listed
+for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
+"MS v0.4" is the [v0.4 master spec](versions/v0.4/master-spec.md).
+
+- **D260 (2026-12-10): v0.4 starts lean, built roomy.** Owner's ruling.
+  Sites: office and shared premises. Parts: disk (RAID or not), power
+  supply, switch, internet line, UPS; power cuts. Repairs: go on site,
+  swap a part (spares, support contract, order), rebuild an array, open
+  a ticket. Later: cooling and heat, correlated disk failures, theft and
+  fire. A GM adds hardware entries easily, with a dedicated GM skill and
+  generated references. Now in: MS v0.4 §2, §4, §13.
+- **D261 (2026-12-10): a lost disk without RAID is an outage only in
+  v0.4,** no data-loss cost; v0.5 (backups) prices data loss. Owner's
+  ruling. Now in: MS v0.4 §6.3.
+- **D262 (2026-12-10): the failure-rate preset is the GM's choice,**
+  `modern` (Backblaze 2025) by default, `harsh` (2007 studies)
+  available; the hardware cost table is easy for a GM to reach and
+  tweak per scenario (a parts shortage). Owner's ruling. Now in: MS
+  v0.4 §4.3, §4.5.
+- **D263 (2026-12-10): the player's time costs nothing; the engine
+  tracks where the player is; remote hands per site are the GM's
+  choice.** Who acts: the player on site at once; else remote hands at
+  once; else the player travels (time and cost set by the GM) then
+  acts; or a contractor at once, at a cost. Player cost later: an
+  extension point. Owner's ruling. Now in: MS v0.4 §8.
+- **D264 (2026-12-10): each installed part shows its install date and
+  expected retirement date on demand,** not by default; further data at
+  the GM's discretion. A GM-owned **hardware catalogue** of part models
+  starts now; the player's side is the **asset inventory**. Owner's
+  ruling. Now in: MS v0.4 §4, §11.
+- **D265 (2026-12-10): unsourced failure rates (power supply, office
+  switch, consumer router, theft and fire) are accepted as tuning
+  assumptions,** marked as such in the catalogue. Owner's ruling. Now
+  in: MS v0.4 §4.6; [hardware-catalogue.md](hardware-catalogue.md) §7.
+- **D266 (2026-12-10): O22 closed:** v0.4's test and reference
+  scenarios use the models v0.3's reference left out (`bass`,
+  `remembered_hazard`, anniversary billing, offer `requirements`); the
+  test plumbing is spec-writer's call (D283). Owner's ruling. Now in:
+  MS v0.4 §15.
+- **D267 (2026-12-10): O23 closed, narrow reading:** the player's
+  catalogue lists only what can be bought or used now; a "more" control
+  reveals further options under conditions. The GM's three marks
+  (shown, more with a reason, hidden until unlocked) recommended, the
+  owner to confirm (O24). Owner's ruling. Now in: MS v0.4 §10.
+- **D268 (2026-12-10): everything v0.4 adds is an addition** (format
+  1, `api` 1, saves 1, golden replays unchanged, engine 0.4.0); the box
+  state and upcoming-kind enums open to strings with known values; v0.4
+  does not wait for v0.3's owner items (G6–G9, H2). Rejected: a format
+  2. Call W1. Now in: MS v0.4 §3, §5.
+- **D269 (2026-12-10): sites:** `office` and `shared` (a registry);
+  traits local time, business hours, travel `{time, cost}` from
+  anywhere, remote hands and contractor `{cost}` or absent. A box
+  without a site stays provider-hosted; a site box is owned (no hosting
+  charge, no resize). Rejected: a travel matrix. Call W2. Now in: MS
+  v0.4 §5.
+- **D270 (2026-12-10): the catalogue is data on disk,** one file per
+  model under `hardware/`, read at load; scenarios `use` models with
+  overrides or define them inline; canonical JSON writes resolved
+  models, so saves never depend on the catalogue; a published model
+  never changes meaning. Rejected: embedding in the binary. Call W3.
+  Now in: MS v0.4 §4.
+- **D271 (2026-12-10): part kinds and array levels are registries;**
+  kinds `disk`, `psu`, `switch`, `isp_line`, `ups` (+ service
+  `support_contract`); levels `single`, `raid1`, `raid5`. Unreachable
+  boxes do not serve (no flow change) and show the player no data.
+  Rejected: network gear as boxes on the map. Call W4. Now in: MS v0.4
+  §6, §7.
+- **D272 (2026-12-10): one failure draw per part at install,** on
+  `part:<id>:<gen>`, walked over the model's AFR age bands; nothing
+  redraws in v0.4; event kind `part_failure` adds a scripted one.
+  Rejected: integer ppm hazards (float under the arithmetic rules, as
+  the background timing). Call W5. Now in: MS v0.4 §6.2.
+- **D273 (2026-12-10): rebuilds are started by the player, remotely
+  possible,** last capacity ÷ rate, with one URE draw at start; a lost
+  array needs its disks swapped then a reinstall (default 4 h); no
+  degraded-performance penalty. Rejected: automatic rebuilds. Call W6.
+  Now in: MS v0.4 §6.3.
+- **D274 (2026-12-10): power cuts and network outages are event
+  kinds** on a site (fixed or drawn duration); everything on the site
+  runs through its UPS; boxes boot when power returns. Rejected: a
+  per-site power profile (the background timing gives the rate). Call
+  W7. Now in: MS v0.4 §6.4.
+- **D275 (2026-12-10): six actions:** `go_on_site`, `order_part`,
+  `swap_part`, `install_part` (O25), `rebuild_array`, `open_ticket`;
+  `by` names the doer; repair clocks `{business|always, hours}`; a
+  remote action on an unreachable box fails with a notice. Rejected: a
+  `diagnose` action. Call W8. Now in: MS v0.4 §9.
+- **D276 (2026-12-10): a part's status is known only on an attended
+  site** (the player there, or remote hands) **or through the
+  `hardware_health` sensor** the GM grants; install and retirement
+  dates always in the data; the failure curve disclosed at the GM's
+  choice. Rejected: statuses always shown. Call W9. Now in: MS v0.4 §11.
+- **D277 (2026-12-10): the shop's marks** `shown`, `more` (+ reason),
+  `hidden`, for models and sizes; offer effect `unlock_models`, event
+  kind `catalogue_change`. Proposed pending O24. Call W10. Now in: MS
+  v0.4 §10.
+- **D278 (2026-12-10): shared premises, lean:** the landlord's switch
+  and line, repaired on the landlord's ticket clock; landlord events
+  as `network_outage`. Deferred: carrier-grade NAT, static IP,
+  contended bandwidth, blocklisted shared IP (O26). Call W11. Now in:
+  MS v0.4 §2, §5.
+- **D279 (2026-12-10): money:** `hardware_purchase` at order (no
+  depreciation), `travel`, `remote_hands_fee`, `contractor_fee` when
+  taken, `service_fee` monthly on the 1st. Call W12. Now in: MS v0.4
+  §12.
+- **D280 (2026-12-10): the validator:** models resolved, preset
+  covered, the healthy run without hazards, the idle run's hardware
+  failures listed, new warnings; the new event kinds judged felt by
+  ablation. Call W13. Now in: MS v0.4 §14.
+- **D281 (2026-12-10): the GM skill `hardware-catalogue`,** with
+  generated `models.md` and `kinds.md`, a template and `archgm hardware
+  check`; the game master may write `hardware/`. Call W14. Now in: MS
+  v0.4 §13.
+- **D282 (2026-12-10): the starting catalogue:** ten models with their
+  numbers and sources, unsourced ones marked. Call W15. Now in:
+  [hardware-catalogue.md](hardware-catalogue.md) §7; MS v0.4 §4.6.
+- **D283 (2026-12-10): O22's plumbing: the fuzz is seeded against the
+  real registry** (`content.Register`, no import cycle); the stand-ins
+  stay for unit tests; the v0.4 reference scenario uses `bass`,
+  `remembered_hazard`, anniversary billing and `requirements`.
+  Rejected: growing the stand-ins. Call W16. Now in: MS v0.4 §15.
+- **D284 (2026-12-10): the canonical-JSON drift: the code is right,**
+  as its parent rule atom says (fields added after v0.1 written only
+  away from their default, so old hashes hold); the specification
+  atom's sentence is corrected, pending the owner's sign-off on a
+  STABLE atom (O27). v0.4's fields follow the same rule. Call W17. Now
+  in: MS v0.4 §5.
+- **D285 (2026-12-10): `flow.Minute` is removed** (dead code); its two
+  intent links move to the sim's minute sums. Call W18. Now in: MS
+  v0.4 §5.
+- **D286 (2026-12-10): budget and scenarios:** a v0.4 reference ticks
+  in ≤ 5 µs; three new GM scenarios (the office server, the power cut,
+  the coworking space). Call W19. Now in: MS v0.4 §13, §15.
+- **D287 (2026-12-10): personas unchanged, one tension added; v0.2's
+  access model stands** (no new kind of user; the game master's new
+  skill is an author-side capability). Call W20. Now in:
+  [personas.md](personas.md) §6; MS v0.4 §3, §17.
+- **D288 (2026-12-10): the UI shows v0.4 through the same rule-free
+  client:** sites and the player's location, the asset inventory with
+  "more info", statuses where known, the shop with its "more" control,
+  repairs with their doer, delay and cost from the server, orders and
+  tickets; ux-writer designs them before any chunk builds them. Call
+  W21. Now in: MS v0.4 §16.

@@ -9,7 +9,10 @@ at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 (by D179) and O19 (by D177), one file each in
 [archive/v0.2-built/](archive/v0.2-built/README.md). Closed on branch
 `v0.3-prep` by D216 and archived once v0.3 was built: O5, in
-[archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md). Concept-note
+[archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md).
+Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
+(by D266) and O23 (by D267). O28 and O29 were reserved there and never
+used. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -35,22 +38,37 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   (D209): converts join the segment's stock. Revisit if v0.3's
   playtests show pushes teaching the wrong lesson. Owner, any later
   version.
-- **O22 (2026-12-10) — the v0.3 reference scenario's model set.** The
-  reference uses `peak_end`, `linear_hazard`, `steady_rate`, monthly
-  billing and `delayed_signals`, not `bass`, `remembered_hazard`,
-  anniversary billing or offer `requirements`, because every valid
-  fixture also seeds `FuzzCanonicalRoundTrip` against the scenario
-  package's stand-in registry, which lacks them (D256). Decide whether
-  the stand-in registry grows (or the fuzz seeding stops depending on
-  it) and the reference takes the richest models. Spec-writer, v0.4.
-- **O23 (2026-12-10) — which sizes the player view's catalogue lists.**
-  v0.3 reads `req_player_view`'s "the catalogue entries the scenario
-  makes available" narrowly (D257): a size an offer unlocks appears only
-  once accepted, but a size no box may ever use (`resize` unavailable)
-  stays listed. The broader reading lists only sizes some box can
-  reach now. Owner, at v0.2's G11 or v0.4.
 - **O13 (2026-12-08) — watching a playtest live.** The playtest server
   serves no UI in v0.2 (D87). A read-only UI there would let the owner
   watch the playtester play; it must then offer nothing that changes a
   game. Owner, any later version.
 
+- **O24 (2026-12-10) — the shop's three marks.** The owner ruled the
+  narrow reading of O23 (D267): the player's catalogue lists what can
+  be bought or used now, and "more" reveals the rest. Proposed (D277):
+  the GM marks each hardware model and each size `shown`, `more` (with
+  the reason it cannot be bought) or `hidden` until an offer or an event
+  unlocks it; unmarked sizes keep v0.3's behaviour. Confirm, or change.
+  Owner, before v0.4's build plan.
+- **O25 (2026-12-10) — buying protection during play (`install_part`).**
+  The owner's lean list (D260) names repairs, not installs; the
+  roadmap's counters (UPS, a second switch, a second internet line, a
+  second power supply) and the shop of D267 imply buying hardware in
+  play. Proposed (D275): `install_part` adds a PSU, a switch, a UPS or
+  a line from the spares (a line by subscription); the RAID level stays
+  the GM's, fixed. Alternative: only the GM's starting setup and offers
+  install hardware. Owner, before v0.4's build plan.
+- **O26 (2026-12-10) — how much of shared premises v0.4 carries.**
+  Proposed (D278): the landlord's network repaired only on a ticket,
+  and landlord outages as events; deferred: carrier-grade NAT (no
+  inbound port without a paid static IP), contended bandwidth at office
+  hours, a blocklisted shared IP. The first is the strongest lesson
+  ("a public service from someone else's network") and costs one site
+  trait and one add-on. Owner, before v0.4's build plan.
+- **O27 (2026-12-10) — correcting a STABLE atom's sentence on canonical
+  JSON.** `specification_scenario_canonical_json` says every omitted
+  optional segment trait is written with its default model; the code
+  (and its parent rule atom) leave out the fields added after v0.1
+  when at their default, so v0.1's hashes hold (D284). Proposed: the
+  specification atom names those exceptions; nothing in the code
+  changes. A STABLE atom's revision needs your sign-off. Owner.
