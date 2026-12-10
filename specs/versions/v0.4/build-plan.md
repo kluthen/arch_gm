@@ -1,7 +1,9 @@
 # v0.4 — Build plan
 
-Status: v1 (2026-12-10): first draft, for the owner's approval (G1).
-Not approved; no wave has started.
+Status: v2 (2026-12-10): approved by the owner (spec D314); writes in
+D315–D317 (chunk 4 gains audit row A14 and the objective's `floor`;
+chunk 22 waits on the design's "reach" words, G12). No wave has
+started.
 
 Written from: [master-spec.md](master-spec.md) as approved by the owner
 (spec D300) and settled with the design set (spec D310–D313), the
@@ -91,7 +93,7 @@ machine `armenelos`).
 
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
-| G1 | **This plan's approval.** The owner reads and approves it (recorded in `decisions.md`); an independent `reviewer` pass first if the owner wants one, as v0.3's G1 had. | owner (reviewer optional) | wave 1 | open |
+| G1 | **This plan's approval.** The owner reads and approves it (recorded in `decisions.md`). | owner | wave 1 | done (2026-12-10, spec D314) |
 | G2 | **The player character as declared intent** (spec D308): `documentalist` ingests [player-character.md](../../player-character.md) as atoms, rule OW and the audit's engine rows among them, before any rewording is built. Best done before wave 1's preflight, which then reads it. | documentalist | chunks 4, 22, 23 | open |
 | G3 | **Intent refined over §12.1–§12.3** (spec D310–D313: the view's fields settled with the design set, ingested after the master spec): the player view's, the listing's, the notices' and the frames' fields as atoms. At the latest in wave 4's preflight. | documentalist | chunk 13; wave 5 | open |
 | G4 | **The design set validated and its specimens approved:** ux-critic ALIGNED after the §12.3 fold-in; the owner approved v0.4's specimens with no change (ux D185, 032be88). The build cites the root documents; the freeze into `ui_ux/versions/v0.4/` is ux-writer's at the release gate. | ux-writer, ux-critic, owner | wave 5 | done (2026-12-10, ux D185) |
@@ -101,6 +103,7 @@ machine `armenelos`).
 | G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W29 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. | owner | the release gate (recorded) | open |
 | G9 | **Earlier versions' owner items:** v0.3's G6–G9 and H2, v0.2's G9–G13, H1 and H2. Not v0.4's to clear; the release gate records their state. | owner | nothing in v0.4's waves | open |
 | G10 | **CI on GitHub** for v0.4's merges, once the owner pushes `main`. | owner | the release gate (recorded) | open |
+| G12 | **The objectives' "reach" words** (spec D316): ux-writer adds to the design's customer-count words (briefing, rail, result) the case `floor` false, "Reach at least 8 customers in Bakeries…", and an offer's added objective as the server words it (row A14). | ux-writer | chunk 22 | open |
 | G11 | **The design set's two small follow-ups** ([ui_ux/todo.md](../../../ui_ux/todo.md)): the View menu and run-until popover under a firing alert's strip (a v0.2 layering), and the map specimen's scaling (review page only). Neither is v0.4's design; a change to the layering becomes a correction. | ux-writer | nothing in v0.4's waves | open |
 
 ## Waves
@@ -111,7 +114,7 @@ machine `armenelos`).
 | 2 | 5, 6, 7, 8 | wave 1; chunk 8: G6 | planned |
 | 3 | 9, 10, 11, 12 | wave 2 | planned |
 | 4 | 13, 14, 15 | wave 3, G3; chunk 13: G6 | planned |
-| 5 | 17, 18, 19, 20, 21, 22 | wave 4, G3, G4; chunk 22: G2 | planned |
+| 5 | 17, 18, 19, 20, 21, 22 | wave 4, G3, G4; chunk 22: G2, G12 | planned |
 | 6 | 16, 23, 24 | wave 4 (chunk 23: G7) | planned |
 
 Wave 6 depends on wave 4 only; it runs after wave 5 so that the
@@ -158,7 +161,7 @@ w5   17 UI data layer, notices, glossary, part row, repair form ← 13, G3 ─�
                                                                       ├─→ 19 the Site tab
                                                                       ├─→ 20 the Box tab's hardware, repairs
                                                                       ├─→ 21 the Suppliers drawer
-                                                                      └─→ 22 money, briefing, result, rules, objective words ← G2
+                                                                      └─→ 22 money, briefing, result, rules, objective words ← G2, G12
 w6   16 golden cases, v0.4 reference, budget ← 13,14
      23 the audit's rewordings (game master) ← 4,14,15, G7 ──→ 24 the three new scenarios ← 14,15
 release gate ← every wave, G8–G10 recorded
@@ -483,10 +486,12 @@ every existing save stay as they are); the counting objective's
   (`push_objective_timing`); the per-push count; the player view's
   mode "over {push}" with the push's start and end once announced
   (the view field, the UI words in chunk 22); a customer-count
-  objective's `of` and every segment's customers at the start, in the
-  listing and the state (MS §12.3 item 19); the `WhenToUse` texts of
-  `customer_count`, `mrr_at_least`, `opportunity` and
-  `marketing_push` (rows A3–A6); the warnings: a `customer_count`
+  objective's `of` and `floor` and every segment's customers at the
+  start, in the listing and the state (MS §12.3 item 19); the
+  `WhenToUse` texts of `customer_count`, `mrr_at_least`, `opportunity`
+  and `marketing_push` (rows A3–A6, A3 as D315 corrected it); the
+  offer effect `add_objective`'s text with its verb, "keep at least"
+  or "reach at least" (row A14); the warnings: a `customer_count`
   above the segment's starting customers with no offer to add them
   (A7), and the new kind met by the idle run. Out: the UI's words
   (chunk 22); launch-week's rewording (chunk 23).
@@ -499,6 +504,8 @@ every existing save stay as they are); the counting objective's
   `conversionStage`), `internal/scenario/objectives.go`,
   `internal/content/customer_count.go`, `internal/content/mrr_at_least.go`,
   `internal/content/opportunity.go`, `internal/content/marketing_push.go`,
+  `internal/content/effects.go` (`objectiveWords`),
+  `internal/content/effects_test.go`,
   `internal/view/view.go`, `internal/view/scenario.go`,
   `internal/view/view_test.go`; `.claude/skills/scenario-catalog/catalog.md`,
   `schema/api-v1.schema.json`, `schema/validation-report-v1.schema.json`,
@@ -513,13 +520,19 @@ every existing save stay as they are); the counting objective's
 - Spec sections: [15.1](master-spec.md#151-objective-kind-push_prospects_lost_at_most-owners-ruling),
   [12.3](master-spec.md#123-what-the-view-gives-the-design-settled-with-the-design-set),
   [3](master-spec.md#3-personas-and-goals-served); items 11, 12, 13.
-- Atoms: `rule_objective_push_prospects_lost_at_most`, and the player
-  character's atoms G2 creates (rule OW, the audit's rows A3–A7).
+- Atoms: `rule_objective_push_prospects_lost_at_most`,
+  `rule_customer_count_objective_is_a_floor`,
+  `rule_objective_mrr_at_least`, `rule_objectives_added_by_offers`,
+  and the player character's other atoms from G2 (rule OW, the audit's
+  rows A3–A7, A14).
 - Revisions: none known.
 - Done when: a unit test counts a fixed push's prospects not won by
   hand and judges each outcome; a background push refuses; the four
-  `WhenToUse` texts say what rows A3–A6 propose; a scenario asking 75
-  of 50 warns, one asking 8 of 10 does not; every existing scenario's
+  `WhenToUse` texts say what rows A3–A6 propose; an offer's added
+  objective of 8 customers in a segment that starts with none reads
+  "A new objective: reach at least 8 customers in Bakeries…", and one
+  at or below the start "keep at least"; a scenario asking 75 of 50
+  warns, one asking 8 of 10 does not; every existing scenario's
   validation report is unchanged (first-server's checked; launch-week's
   gains A7's warning, expected until chunk 23).
 - Verification: chunk checks.
@@ -1349,8 +1362,9 @@ Architecture capture: none beyond W5-a.
   owned hardware totals; the briefing's sites part (before a game,
   from the scenarios listing); the alert rule form's hardware
   observables; the objectives' words: A1 ("Keep at least … of your
-  …"), A2, and `push_prospects_lost_at_most`'s words and mode "over
-  {push}". Out: the briefings' texts (chunk 23).
+  …", or "Reach at least …" when `floor` is false, G12), A2, and
+  `push_prospects_lost_at_most`'s words and mode "over {push}". Out:
+  the briefings' texts (chunk 23).
 - Creates: `web/tests/e2e/hardware-money.spec.ts`.
 - Changes: `web/src/components/rail/CostsTab.vue`,
   `web/src/components/rail/CustomersTab.vue`,

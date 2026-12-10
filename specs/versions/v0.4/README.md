@@ -11,12 +11,12 @@ rulings (spec D260–D267) and calls taken in the owner's stead
 
 Status: **master spec approved by the owner on 2026-12-10** (D300;
 rulings D296–D302). The design set for master spec §16 is validated
-and its specimens approved by the owner (ux D185). **The build plan
-v1 is written and awaits the owner's approval** (its gate G1): 24
-chunks in six waves. Every owner's question on the master spec is
+and its specimens approved by the owner (ux D185). **The build plan is
+approved by the owner** (D314): 24 chunks in six waves. Every owner's question on the master spec is
 ruled (O24–O28, O31–O35: D296–D300, D303–D307); every call of the
 review register up to W25 is reviewed (D309); W26–W29 (D310–D313)
-wait for the owner's end review with ux D144–D183 (the plan's G8).
+and W30 (D315–D317) wait for the owner's end review with ux
+D144–D183 (the plan's G8).
 One new owner's question, O36 (ux Q66, the landlord's internet line
 billed or not), gates chunk 8.
 
@@ -29,7 +29,7 @@ the audit's rewordings (D307) is G7, gating chunk 23.
 |---|---|
 | [master-spec.md](master-spec.md) | The v0.4 master spec, approved (adds to v0.1's, v0.2's and v0.3's) |
 | [review.md](review.md) | Every call made in the owner's stead, and the owner's questions |
-| [build-plan.md](build-plan.md) | The build plan: chunks, waves, gates; v1, awaiting the owner's approval |
+| [build-plan.md](build-plan.md) | The build plan: chunks, waves, gates; approved (D314) |
 
 **Topic drafts** feeding it: [../../sites-and-hardware.md](../../sites-and-hardware.md),
 [../../hardware-catalogue.md](../../hardware-catalogue.md); v0.4

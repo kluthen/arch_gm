@@ -1080,3 +1080,24 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   boot's end is followed by a read. Ux Q66 (the landlord's line billed
   or not) left to the owner. Call W29. Now in: MS v0.4 §12.3 items 6,
   16, 17.
+- **D314 (2026-12-10): v0.4's build plan v1 approved by the owner**
+  ("it's approved"); its G1 met. D186's per-wave merge delegation is
+  not renewed: each wave merges on the owner's word. Owner's ruling.
+  Now in: [versions/v0.4/build-plan.md](versions/v0.4/build-plan.md)
+  header, G1.
+- **D315 (2026-12-10): OW3 is the exception to OW2:** a customer count
+  above the start is set only when an offer can bring it; A3's
+  guidance says so instead of "never", which would forbid the deal
+  objectives offers already add (A7 already reads this way). Call W30,
+  for the owner's review (G8). Now in: [player-character.md](player-character.md)
+  §6 OW2, §7 A3.
+- **D316 (2026-12-10): an offer's added objective gets its verb:**
+  audit row A14 ("keep at least" at or below the segment's start,
+  "reach at least" above); a customer-count objective carries `floor`
+  so the UI words it without comparing (A1). Call W30. Now in: MS v0.4
+  §12.3 item 19; [player-character.md](player-character.md) §7 A1, A14;
+  build plan chunks 4, 22, gate G12.
+- **D317 (2026-12-10): `rule_objective_mrr_at_least`'s intent reads
+  "Keep a level of recurring revenue, or reach one through a deal"**
+  (OW5), documentalist's proposal; applied to the DRAFT atom by
+  documentalist. Call W30. Now in: the atom.

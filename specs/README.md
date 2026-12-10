@@ -14,9 +14,8 @@ D302; calls in the owner's stead D268–D292, D301, in its
 [review register](versions/v0.4/review.md), all agreed, W24–W25 ratified (D309);
 owner's rulings D303–D308). The design set is validated and its
 specimens approved by the owner (ux D185); the
-[build plan](versions/v0.4/build-plan.md) v1 is written and awaits
-the owner's approval (its G1); one owner's question, O36 (ux Q66),
-gates its chunk 8. **v0.3 built; its release gate passed on `v0.3-rg` on
+[build plan](versions/v0.4/build-plan.md) is approved by the owner
+(D314); one owner's question, O36 (ux Q66), gates its chunk 8. **v0.3 built; its release gate passed on `v0.3-rg` on
 2026-12-10 under the owner's delegation** (spec D258,
 [release notes](versions/v0.3/release-notes.md)); not released until
 the owner's items close: G6 (the end review of every delegated call in
@@ -96,14 +95,15 @@ master spec (and to its draft, while the drafts are kept).
 | [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D294, the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10 |
 
-## Status snapshot — v0.4 (sites and hardware), master spec approved, build plan written
+## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved
 
 Prepared on `v0.4-prep` (2026-12-10); every call in
 [versions/v0.4/review.md](versions/v0.4/review.md); approved by the
 owner the same day (D300). The design set validated and its
 specimens approved (ux D185). The
-[build plan](versions/v0.4/build-plan.md) v1: 24 chunks in six
-waves, awaiting the owner's approval (G1). Open: O36 (the landlord's
+[build plan](versions/v0.4/build-plan.md) v2: 24 chunks in six
+waves, approved by the owner (D314); OW2/OW3 reconciled and audit row
+A14 added (D315–D317, W30). Open: O36 (the landlord's
 line billed or not, ux Q66; gates chunk 8); the player character's
 atoms (G2, D308) and the GM brief for the audit's rewordings (G7,
 D307), each gating only its chunks; the owner's end review of ux

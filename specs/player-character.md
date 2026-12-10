@@ -126,8 +126,8 @@ to the game master and in the UI's words, follows these rules.
   kept, accounts renewed, revenue kept or a deal they approved carried.
 - **OW2. A customer count is a floor.** `customer_count`'s `at_least`
   is at most the segment's customers at the start, and is worded
-  "keep N of your M". Losses are better bounded with
-  `customers_lost_at_most`, which acquisition cannot offset.
+  "keep N of your M", except under OW3. Losses are better bounded
+  with `customers_lost_at_most`, which acquisition cannot offset.
 - **OW3. Growth only through a lever they hold.** An objective above
   the start (an MRR above the starting MRR, a count above the starting
   customers) is set only when an offer in the scenario can bring it,
@@ -155,9 +155,9 @@ fixed.
 
 | # | Where | Now | Proposed | Rule |
 |---|---|---|---|---|
-| A1 | UI, `objectives.customerCount` | "At least {customers}{segment}{when}" (reads as a reach line) | "Keep at least {customers}{segment}{when}"; with "of your {start}" if the game's data gives the segment's starting customers (to check at build) | OW2, OW5 |
+| A1 | UI, `objectives.customerCount` | "At least {customers}{segment}{when}" (reads as a reach line) | "Keep at least {customers}{segment}{when}", with "of your {start}" from the objective's `of`; a count above the start (OW3, the objective's `floor` false) "Reach at least {customers}{segment}{when}" | OW2, OW3, OW5 |
 | A2 | UI, `objectives.accountRenews` | "{account} in {segment} renews" | "Keep {account} ({segment}) at its renewal", as the briefings say | OW5 |
-| A3 | Catalogue, `customer_count` WhenToUse | "set at_least a little below the starting customers" (advice, not a limit) | add: "never above the starting customers: a count above the start is growth the player has no lever for; for a deal's growth use `mrr_at_least` with the offer" | OW2, OW3 |
+| A3 | Catalogue, `customer_count` WhenToUse | "set at_least a little below the starting customers" (advice, not a limit) | add: "never above the starting customers, unless an offer in the scenario can bring them (an objective the offer adds, or a deal the briefing names, OW3): a count above the start is otherwise growth the player has no lever for" | OW2, OW3 |
 | A4 | Catalogue, `mrr_at_least` WhenToUse | "When the lesson is growth: set amount above the starting MRR, so the player has to win customers (or keep a contract)" | "At or below the starting MRR, a floor on revenue kept. Above it only when an offer in the scenario can bring it, the briefing saying who brings such deals: the lesson is whether to take the deal and carry it" | OW3 |
 | A5 | Catalogue, `opportunity` WhenToUse | silent on who brings the offer | add: "Say in the offer's text who brings it (sales, the customer, a vendor, marketing): the player approves, they never negotiate" | OW6, §4 |
 | A6 | Catalogue, `marketing_push` WhenToUse | silent on whose campaign it is | add: "The push is marketing's: announce it as theirs, or put it as an offer asking whether the platform is ready; never as the player's campaign, and never with a customer target reached through it alone" | OW3, OW4 |
@@ -167,6 +167,7 @@ fixed.
 | A10 | `big-deal` briefing | "Your investors want to see the business grow beyond the shops: at least $7,500 of MRR by 8 May. Keep at least 66 shops…" | "Your co-founder is chasing bigger accounts: your investors want $7,500 of MRR by 8 May. Any deal is yours to approve, and the platform yours to make carry it. Keep at least 66 of your 70 shops…" | OW3, OW4, OW2 |
 | A11 | `big-deal`, `kestrel-deal` requirements | "your engineer estimates that their staff will keep about 9 vCPUs busy" | "From their two-store pilot, Kestrel's IT team estimates that their staff will keep about 9 vCPUs busy" | OW6 |
 | A12 | Game master's `template.yaml` briefing | "Keep the business going until 12 April with at least eight customers" | "Keep the business going until 12 April, and keep at least eight of your ten shops" | OW2 |
+| A14 | Engine, the offer effect `add_objective`'s text (`internal/content/effects.go`) | "A new objective: at least 8 customers in Bakeries by 30 days after accepting." (no verb) | "A new objective: keep at least …" when `at_least` is at most the segment's customers at the start, "reach at least …" above it (a deal's growth, OW3) | OW3, OW5 |
 | A13 | Game master's `scenario-writing` skill, step 4 | the briefing names the business, its customers and the objectives | add: the briefing speaks to the player character (§1), says who brings offers, and words objectives by rule OW | OW, §4 |
 
 Consistent already: `survive`, `keep_cash_above`, `customers_lost_at_most`
@@ -182,3 +183,4 @@ the game master's v0.3 example ("keep Ledger Lane"). Big-deal's
 | v0.4 | 2026-12-10 | Owner's rulings: pricing not theirs and not consulted on; every offer binds, no consulted-only offers; the capacity estimate arrives with v0.6's monitoring; consultation and pricing wait for the board meeting milestone. O33 still open | D303, D304, D305 |
 | v0.4 | 2026-12-10 | Owner's rulings: a launch is judged by the prospects its service lost (a new objective kind), marketing's target named as theirs (O33); this document becomes declared intent with the v0.4 build plan | D307, D308 |
 | v0.4 | 2026-12-10 | Ratified by the owner as it stands (the character, rule OW) | D309 |
+| v0.4 | 2026-12-10 | OW2 and OW3 reconciled (OW3 the exception to OW2; A3 and A1 follow); audit row A14 added (an offer's added objective's words); calls for the owner's review (W30) | D315, D316 |

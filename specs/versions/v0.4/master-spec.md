@@ -847,7 +847,10 @@ Everything below comes from the server; the UI derives none of it.
 19. **Every segment, in the listing and the state,** carries its
     customers at the start (accounts, for a contract segment), and a
     customer-count objective carries `of`, that figure, so the words
-    "keep 8 of your 10" need no counting.
+    "keep 8 of your 10" need no counting, and `floor`, whether its
+    count is at most `of`: a count above the start (a deal's growth,
+    the player character's rule OW3) reads "reach at least 8", never
+    "keep".
 
 ## 13. Money
 
