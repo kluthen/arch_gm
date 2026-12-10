@@ -10,6 +10,7 @@ dependents:
   - [[rule_hardware_rev_moves_on_known_change]]
   - [[rule_hardware_work_shown_on_box]]
   - [[specification_known_hardware_projection]]
+  - [[specification_ui_v04_store_slices]]
 priority: 2
 parents:
   - [[req_hardware_player_view]]

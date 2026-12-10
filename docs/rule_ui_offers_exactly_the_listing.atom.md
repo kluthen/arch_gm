@@ -8,7 +8,8 @@ human_name: The UI offers exactly the listed actions
 tags: [v0.2, ui, availability]
 parents:
   - [[req_browser_ui]]
-dependents: []
+dependents:
+  - [[specification_ui_v04_screen_slots]]
 type: RULE
 ---
 

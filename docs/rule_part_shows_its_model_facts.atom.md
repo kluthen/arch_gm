@@ -5,6 +5,7 @@ tags: [v0.4, visibility, hardware]
 parents:
   - [[req_hardware_player_view]]
 dependents:
+  - [[specification_ui_v04_screen_slots]]
   - [[specification_v04_view_documents]]
 type: RULE
 layer: BUSINESS

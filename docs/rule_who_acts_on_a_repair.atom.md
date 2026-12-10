@@ -10,6 +10,7 @@ dependents:
   - [[api_hardware_listing_options]]
   - [[rule_swap_part_action]]
   - [[specification_player_location_state]]
+  - [[specification_ui_v04_screen_slots]]
 type: RULE
 priority: 2
 human_name: Who acts on a repair

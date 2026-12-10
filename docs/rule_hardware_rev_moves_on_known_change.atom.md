@@ -12,6 +12,7 @@ parents:
   - [[rule_hardware_status_known_only_where_someone_looks]]
 dependents:
   - [[specification_known_hardware_projection]]
+  - [[specification_ui_v04_store_slices]]
   - [[specification_v04_view_documents]]
 ---
 

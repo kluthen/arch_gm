@@ -3,7 +3,8 @@ id: ui_game_screen_regions
 status: STABLE
 parents:
   - [[req_ui_game_screen]]
-dependents: []
+dependents:
+  - [[specification_ui_v04_screen_slots]]
 type: UI
 layer: ARCHITECTURE
 version: 0.3
