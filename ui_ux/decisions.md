@@ -893,3 +893,31 @@ autonomous work), for the owner's end review with v0.4's specimens.
   state and the listing; after that, a frame whose `hardware_rev`
   differs from the latest one the connection received does. Now in:
   [screens/game/handoff.md](screens/game/handoff.md#stream-to-screen).
+
+- **D189 (2026-12-11): a reinstall's start is worded "Reinstall of App
+  server started. It is due up at 22:40:00 UTC."** (chunk 17a's words,
+  kept). The server announces it by `action_started` with kind
+  `rebuild_array` (spec D371); that kind, and `reinstall` should the
+  server use it, reads "Reinstall". Info, no link, like any
+  `action_started`. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#notice-wording).
+
+- **D190 (2026-12-11): the Customers tab's unknown support tickets are
+  read out "Support tickets in the last hour: not yet known"** (chunk
+  17a's words, kept): never a bare "tickets" (spec D387). Now in:
+  [screens/customers-and-cash/handoff.md](screens/customers-and-cash/handoff.md#states).
+
+- **D191 (2026-12-11): a `rebuild_failed` cause the UI does not know
+  adds nothing; the row keeps its words** (chunk 17a's build, kept).
+  The array lost and the box to open do not depend on the cause. A
+  repair ticket's unknown status likewise keeps its row (shown as
+  sent). Plan revision R17.4's "the fallback covers a rebuild_failed
+  cause … a ticket status" is wrong on both; an `action_failed` reason
+  does fall back. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#notice-wording).
+
+- **D192 (2026-12-11): a known incident's `ticket_updated` whose part
+  the inventory does not hold falls back to the server's text**
+  (chunk 17a's build, kept): the site comes from the inventory, and
+  the server words the notice the same way. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#notice-wording).

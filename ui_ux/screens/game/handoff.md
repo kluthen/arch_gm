@@ -37,6 +37,7 @@
 > - *Changed:* "support tickets" in the notice ([Notice Wording](#notice-wording): support_tickets)
 > - *New:* the v0.4 notices, suppliers named by their label ([Notice Wording](#notice-wording): Hardware notices)
 > - *New:* a repair ticket's notices link "Open in Suppliers", and each status worded ([Notice Wording](#notice-wording): Repair ticket notices; ticket_opened; ticket_updated; ticket_resolved)
+> - *New:* a reinstall's start ([Notice Wording](#notice-wording): Reinstall started; Action kinds)
 > - *Changed:* the fallback covers the v0.4 fields ([Notice Wording](#notice-wording): Fallback to the text)
 > - *New:* the location chip's keys ([Focus and Keyboard](#focus-and-keyboard): Location chip keys)
 > - *Changed:* frame heads in the map's keys ([Focus and Keyboard](#focus-and-keyboard): Map keys)
@@ -1402,6 +1403,13 @@ given for each kind.
   `up_at` when the box is due up: "Restart of App server started." or
   "Resize of App server to vm-2 started.", followed, with `up_at`, by
   " It is due up at 10:42:30 UTC." (Formats: Short time).
+- **[v0.4 new]** **Reinstall started.** A reinstall, the
+  `rebuild_array` that a lost array calls for, is announced by
+  `action_started` (its `kind` per Action kinds) with `up_at`, and
+  worded as any `action_started`, with no link: "Reinstall of App
+  server started. It is due up at 22:40:00 UTC." Without `up_at`, the
+  first sentence alone. A rebuild of a degraded array never comes this
+  way: it has `rebuild_started`.
 - **action_completed.** `kind`, `target`: "Restart of App server
   completed; it is up." / "Resize of App server completed; it is up."
 - **objective_met.** `index`, `kind`: "Objective 2 met: At least 8
@@ -1515,7 +1523,10 @@ given for each kind.
     read a sector back (an unrecoverable read error)."
   - **Member failed.** `member_failed` adds " Another disk of the
     array failed during the rebuild."
-  - **Other cause.** Any other cause adds nothing.
+  - **Other cause.** Any other cause adds nothing, and the row keeps
+    its words: what the player must know, the array lost and the box
+    to open, does not depend on the cause, so an unlisted cause never
+    sends the row to the fallback.
 - **[v0.4 new]** **reinstall_finished.** `box` (info), "Open box":
   "Reinstall of App server finished."
 - **[v0.4 new]** **Repair ticket notices.** `ticket_opened`,
@@ -1534,7 +1545,10 @@ given for each kind.
   `status` (info), "Open in Suppliers", worded by status:
   - **Known incident update.** `known_incident`: "Repair ticket for
     Internet line line1 at The office: known incident, a network
-    outage at The office. It closes when the outage ends."
+    outage at The office. It closes when the outage ends." The outage's
+    site is the part's site in the inventory; when the inventory does
+    not hold the part, the row falls back to the text, which the
+    server words the same way.
   - **Any other update.** "Repair ticket for Internet line line1 at
     The office: " then the status as sent, underscores as spaces, then
     ".".
@@ -1564,7 +1578,10 @@ given for each kind.
   `array_ok` "Rebuild of App server's array did not start: the array
   is ok.", "Open box". A reason not listed here falls back to the
   text.
-- **Action kinds.** `restart` reads "Restart", `resize` "Resize".
+- **[v0.4 changed]** **Action kinds.** `restart` reads "Restart",
+  `resize` "Resize", `rebuild_array` "Reinstall" (its only
+  `action_started` is a reinstall), and `reinstall` "Reinstall" too,
+  should the server name the action so.
 - **[v0.4 changed]** **Fallback to the text.** A kind not in this list, or a notice whose
   fields the wording cannot use (a field it needs is missing, a field
   it does not know is present, a box, segment, account, offer or site
@@ -1573,9 +1590,12 @@ given for each kind.
   listed above, an action kind not listed above, an outlook, a
   customers-won source or a lost account's cause not listed above, an
   outcome or end reason the
-  result's Outcome Wording does not know), shows the notice's `text` as
+  result's Outcome Wording does not know, a known incident's part the
+  inventory does not hold), shows the notice's `text` as
   the server words it, by interpolation. Its severity chip and time
-  are shown as for any notice.
+  are shown as for any notice. Two unlisted values keep the row's
+  words instead: a `rebuild_failed` cause (it adds nothing) and a
+  repair ticket's status (shown as sent).
 
 ## Without a Game
 
