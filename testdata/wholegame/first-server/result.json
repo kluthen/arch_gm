@@ -30,7 +30,11 @@
       "lost_other": 0,
       "not_won": 1.7,
       "mrr_start": "390.00",
-      "mrr_end": "78.00"
+      "mrr_end": "78.00",
+      "kind": "self_serve",
+      "won_acquisition": 1,
+      "won_push": 0,
+      "won_offer": 0
     }
   ],
   "mrr": "78.00",
@@ -39,8 +43,10 @@
       {
         "id": "practices",
         "satisfaction": 2.389709724733115e-63,
-        "bad_service_customer_minutes": 44669.899999999325
+        "bad_service_customer_minutes": 44669.899999999325,
+        "remembered": 2.389709724733115e-63
       }
-    ]
+    ],
+    "reputation": 1
   }
 }

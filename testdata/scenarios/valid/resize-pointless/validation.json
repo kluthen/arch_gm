@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.1.0",
+  "engine": "0.3.0",
   "scenario": {
     "id": "resize-pointless",
     "sha256": "fbd4f87a853a83a48d27fa4baf89a3c16139ca4ba4708ee47603e3de197c035d"

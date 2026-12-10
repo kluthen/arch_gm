@@ -232,6 +232,9 @@ func TestInvalidFixtures(t *testing.T) {
 		CodeBaseMemAboveRAM, CodeRecoverAfter, CodeMarketSize,
 		CodeStartedInactive, CodeActivateNotInactive, CodeActivatedTwice, CodeAddAccountSegment, CodeAddAccountBackground,
 		CodeAddExpenseBackground, CodeTargetRefused, CodeExpectNotForKind,
+		CodeAccountNotInTerm, CodeAheadOnly, CodeAheadWithWhen, CodeLimitExceeded, CodeMinApdex,
+		CodeModeNotForKind, CodeNoActiveSegment, CodeOfferAnswers, CodeOnWithDuring, CodePushInactive,
+		CodePushTargetKind, CodeRefundOnContract, CodeRenewalOutside, CodeTargetRequired,
 	} {
 		if !codes[code] {
 			t.Errorf("no fixture is refused with %s", code)

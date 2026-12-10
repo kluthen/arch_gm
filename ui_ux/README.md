@@ -18,10 +18,15 @@ v0.2, the UI's first version, is frozen as built in
 reviewed, and released. v0.2's working record is in
 [archive/v0.2/](archive/v0.2/README.md).
 
-**[v0.3 changed]** The root is the work towards v0.3, "Customers and
-business, in depth"
+**[v0.3 changed]** The root states v0.3, "Customers and business, in
+depth"
 ([specs/versions/v0.3/master-spec.md](../specs/versions/v0.3/master-spec.md),
-section 14), marked against v0.2 (see below).
+section 14), marked against v0.2 (see below). v0.3's design is frozen at
+its release gate in [versions/v0.3/](versions/v0.3/README.md), its
+working record in [archive/v0.3/](archive/v0.3/README.md). The owner's
+review of the calls made in the owner's stead and of the specimens is
+still to come; a change it asks for becomes a correction. Work on the
+next version has not started.
 
 ## v0.3 at the Root
 
@@ -50,6 +55,7 @@ section 14), marked against v0.2 (see below).
 | Frozen version | What |
 |---|---|
 | [v0.2](versions/v0.2/README.md) | The first browser UI: game screen, home, briefing, result, alert rules, glossary |
+| [v0.3](versions/v0.3/README.md) | Offers, several segments, contract accounts, signals, cash timing; its specimens still at the root for the owner's review |
 
 ## How to Read It
 
@@ -68,7 +74,7 @@ then the flow or screen you need.
 | [todo.md](todo.md) | Where the work stands and what comes next. Read first when resuming |
 | [open-questions.md](open-questions.md) | Questions still open, with stable IDs |
 | [decisions.md](decisions.md) | Append-only log of design decisions |
-| [versions/](versions/v0.2/README.md) | Approved versions' designs, frozen, each with a README of its decisions worth keeping; v0.2's holds the specimens the owner reviewed |
+| `versions/` | Approved versions' designs, frozen, each with a README of its decisions worth keeping: [v0.2](versions/v0.2/README.md) (with the specimens the owner reviewed), [v0.3](versions/v0.3/README.md) |
 | [explorations/](explorations/README.md) | The three style directions mocked up before the choice; A is the one taken |
 | [archive/](archive/README.md) | Closed milestones' working records, kept verbatim |
 

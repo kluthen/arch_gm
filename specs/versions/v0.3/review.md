@@ -1,9 +1,8 @@
 # v0.3 — owner review register
 
-Status: for the owner, opened 2026-12-09 during the delegated
-preparation of v0.3; items are added as the preparation goes on (the
-spec now; the UI/UX design set, the dependency check and the build plan
-next).
+Status: for the owner (G6), opened 2026-12-09 during the delegated
+preparation of v0.3, complete through the release gate (2026-12-10:
+B3). Stays live until you have reviewed it.
 
 You delegated v0.3's preparation and build ("Build v0.3, 'Customers and
 business, in depth' … under my delegation as for v0.2: default every
@@ -82,6 +81,7 @@ the code, expensive after the first build waves.
 |---|---|---|---|---|
 | B1 | **The build plan v1:** 22 chunks in six waves; the golden-replay compatibility first (the state encoded only when present, the flow's single-class reduction), each mechanic its own chunk, the view and API in one chunk after them, the UI in wave 5 after the design follow-up, the skills and the three scenarios last; κ 2; the wave driver merges each gated wave into `main`, nobody pushes; your items (end review, specimen review, CI, v0.2's items) recorded as not done in this run | the view built inside each mechanic chunk (every chunk on the same view files); the UI per mechanic (UI chunks waiting on single mechanics, thin waves) | low | spec D227, [build-plan.md](build-plan.md) |
 | B2 | **The build plan v2, after the review's REJECT:** the engine says 0.3.0 only from the release gate, which rewrites the `engine` field alone in the committed saves and reports; new observables reach the stream only in chunk 15, which re-records the streams once; a runnable first-server check; approved as v3 after the reviewer's OKAY (spec D232); in-wave file overlaps given an edge or a shared list; split rules for the larger chunks | bumping the engine in chunk 1 (every golden save and fixture report rewritten mid-build); re-recording streams in chunks 4, 6, 9 | low | spec D228, D229, D232, [build-plan.md](build-plan.md) |
+| B3 | **The release gate's calls:** the nine playtest saves keep `engine` 0.1.0 (records, not references; `replay --verify` passes on them); the two tests spelling the engine version follow it to 0.3.0; M4 rerun on the v0.3 reference scenario (wave 5 used a stand-in), speed raised back after each offer's drop; H1 by a keyboard-only Playwright script kept opt-in (pass everywhere, both browsers); `flow.Minute` kept for two atoms' links, its removal left to v0.4; the invalid-fixture test's code list completed (14 of 67 codes); G10's calibration record is the driver's reading, no default changed | rewriting the playtest saves to 0.3.0; removing `flow.Minute` at the gate; changing a customer default on three blind playtests | low | spec D258, [release-notes.md](release-notes.md) |
 
 ## 2. Where the spec departs from `docs/`
 

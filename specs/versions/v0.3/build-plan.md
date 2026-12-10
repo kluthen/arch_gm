@@ -1,17 +1,10 @@
 # v0.3 — Build plan
 
-Status: v15 (2026-12-10): approved under the owner's delegation after
-the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
-kept in the state (spec D233, chunks 7, 15, 19); wave 1's and wave 2's
-preflight corrections (captures, atoms and revisions of chunks 1–6;
-spec D235) applied; chunk 5's W2-b atoms named; wave 3's preflight
-corrections (chunks 7–12; spec D238) applied; chunk 9's follow-up 9c
-(a kind's trait defaults, spec D239); the objectives' mode in the view
-owned by chunk 15 (spec D243); chunk 12's issued-invoice check (spec
-D244); wave 4's preflight corrections (chunks 12, 14, 15; spec D246);
-chunk 14's `add_expense_in_background_offer` (spec D248); wave 5's
-preflight corrections (chunks 16–20; spec D253); wave 6's preflight
-corrections (chunks 21–23; spec D255).
+Status: v16 (2026-12-10): the release gate's calls written in (spec
+D258): G10 done as the driver's delegated reading, the release gate
+passed under the delegation, G6–G9 and H2 not done. Approved under the
+owner's delegation after the reviewer's OKAY at G1 (spec D232); every
+wave merged.
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -91,11 +84,11 @@ machine `armenelos`).
 | G3 | **The design set validated:** ux-critic ALIGNED (round 3, 6267ede). The build cites the root documents at the commit G4 leaves; the freeze into `ui_ux/versions/v0.3/` is ux-writer's at the release gate. | ux-writer, ux-critic | wave 5 | done (2026-12-09, 6267ede) |
 | G4 | **The design follow-up to spec D225 and D226:** ux Q41 and Q42 closed against MS §11.1; the field names the handoffs assume aligned with §11.1 (the result's and segments' kept v0.1 names, `won_push`, an effect's `text`, offers' `status`, `upcoming` rows, objectives' explicit mode, the notice fields); *self-serve*, *outlook* and *estimate* marked as glossary terms now that the lexicon has them; a ux-critic check of the changed sections. A docs step on the wave branch, in no chunk. | ux-writer, ux-critic | wave 5 | done (8463ebf, ux D126–D130, ALIGNED) |
 | G5 | **`v0.3-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (d8cc3b9) |
-| G6 | **The owner's end review of the delegated calls:** spec V1–V27 in [review.md](review.md), ux D110–D125, this plan's calls, and the atoms' STABLE promotions. A call the owner changes becomes a ruling and a plan revision; nothing in this run waits on it. Not done in this run. | owner | the release gate (recorded as not done) | open |
+| G6 | **The owner's end review of the delegated calls:** spec V1–V50 and B1–B3 in [review.md](review.md), ux D110–D143, this plan's and the release gate's calls, and the atoms' STABLE promotions. A call the owner changes becomes a ruling and a plan revision; nothing in this run waits on it. Not done in this run. | owner | the release gate (recorded as not done) | open |
 | G7 | **The owner's review of v0.3's specimens** ([`ui_ux/specimens/`](../../../ui_ux/specimens/index.html); ux D124). Follows the build; a change becomes a correction. Not done in this run. | owner | the release gate (recorded as not done) | open |
 | G8 | **v0.2's owner items** (its G9 CI on GitHub, G10 a first-time player, G11 the end review, G13 the Node patch, H1, H2). Not v0.3's to clear; listed so the release gate records their state. v0.2's G11 also holds the STABLE atoms' revisions (Workflow deltas). | owner | nothing in v0.3's waves; the release gate records them | open |
 | G9 | **CI on GitHub** for v0.3's merges, once the owner pushes `main`. Not done in this run. | owner | the release gate (recorded as not done) | open |
-| G10 | **The calibration record** (item 9): from chunk 23's playtest reports, what outages and incidents cost in customers and cash, and whether the customer defaults look plausible; the wave driver records it under the delegation; changing a default is a ruling. | wave driver | the release gate | open |
+| G10 | **The calibration record** (item 9): from chunk 23's playtest reports, what outages and incidents cost in customers and cash, and whether the customer defaults look plausible; the wave driver records it under the delegation; changing a default is a ruling. | wave driver | the release gate | done (2026-12-10, spec D258: the driver's delegated reading, no default changed; [release notes](release-notes.md) "G10, the calibration record") |
 
 ## Waves
 
@@ -1312,6 +1305,11 @@ Architecture capture: none.
   references.
 
 ## Release gate
+
+Status: passed under the owner's delegation (2026-12-10, `v0.3-rg`;
+spec D258; [release notes](release-notes.md)); H1 done (a keyboard-only
+script, pass on every screen in both browsers); G6, G7, G8, G9 and H2
+not done in this run (owner).
 
 On branch `v0.3-rg`, cut from `main` after wave 6's merge:
 

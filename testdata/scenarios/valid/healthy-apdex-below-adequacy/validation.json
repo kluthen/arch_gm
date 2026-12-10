@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.1.0",
+  "engine": "0.3.0",
   "scenario": {
     "id": "healthy-apdex-below-adequacy",
     "sha256": "e29d14d592d6d17e6e8aa95916a33d9be3ce83aa572eb481b7433679c16ecb5a"

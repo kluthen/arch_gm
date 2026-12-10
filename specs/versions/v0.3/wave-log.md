@@ -787,3 +787,91 @@ after 22 and wave 4's validator); κ = 2. No captures.
   command checks `req_player_cli` first.
 - **Cost:** 14 agents, 667 tool calls, 67.5M tokens in / 413k out, max context 364k, $32.15 at API prices
 - **Merged into `main`** by the driver (spec D186).
+
+## Release gate (2026-12-10)
+
+Branch `v0.3-rg`, cut from `main` at a9c08e6.
+
+- **Gate** (coding-leader; 962268e engine 0.3.0 in 41 files and nothing
+  else; 6bfbb85 the whole-game re-record, first-server's two cases
+  gaining only v0.3's fields, checked leaf by leaf and against v0.1's
+  hashes; f5cf766 M4 and H1; b3b079d release notes). `make whole-game`
+  passed (validate 4, replay --verify 9, golden 5, fuzz 2, bench 4, the
+  image 19 MB playing first-server to "Won" on Chromium and Firefox).
+  M1 218.7 ns/tick (0.793 s); M2 1,241.5 ns/tick (6.007 s; validation
+  22.9 s); M3 125,895 B; M4 on `v03-reference` 5 min at x10,000, no
+  backlog, no reconnect, longest frame gap 16.8 ms (Chromium) and
+  17.3 ms (Firefox). H1 keyboard-only: pass on every screen, both
+  browsers. MS §18: items 1–12 met (7's specimen review G7 not done);
+  G6–G9 and H2 not done in this run. Final checks: make lint test,
+  e2e 169/7, lockfile, generate clean.
+- **Spec D258** (the gate's calls) and **D259** (the archive,
+  `v0.3-built`, partial: G6 open), 1bf49a6; plan v16.
+- **Design freeze** (ux-writer, d7cf4ea): `ui_ux/versions/v0.3/`; ux
+  D142, D143 and H1's two notes checked against the build; the
+  specimens stay at the root for G7.
+- **Release sync** (documentalist, e2d4478): `req_ui_game_screen` and
+  `rule_ui_shows_result_at_end` carry v0.3 (DRAFT);
+  `specification_golden_layout` revised, kept STABLE.
+
+### For the owner: the consolidated G11 list (documentalist, e2d4478)
+
+41 STABLE BUSINESS revisions proposed, none applied (no `--force`);
+the exact wording is in each source report (the ingestion 25ad00c and
+the wave syncs, cited per wave above).
+
+**A. On the Contract's surface (21), all covered by the one PATCH
+0.1.2 → 0.1.3** (each widens a guarantee): `rule_supported_topology`,
+`req_scenario_structure`, `rule_scenario_canonical_json` (could be no
+bump), `req_simplest_catalogue`, `rule_segment_traits_are_models`,
+`rule_event_declares_felt_or_unnoticed`,
+`rule_event_timing_fixed_or_windowed`, `rule_objective_customer_count`,
+`rule_objective_keep_cash_above`, `rule_objective_survive` (refuses
+fields v0.1 never had), `rule_registry_entry_contract`,
+`req_validator`, `rule_felt_or_unnoticed_by_ablation` (v0.1 verdicts
+unchanged), `rule_validator_report_contents`,
+`rule_validator_reference_checks`,
+`rule_one_action_per_box_or_rule_per_tick`, `req_blocking_wait`,
+`req_live_play`, `rule_unavailable_actions_absent`,
+`rule_alert_condition_forms`, `rule_observables_granted_by_sensors`
+(optional). The same PATCH lists any v0.3 DRAFT surface atom promoted
+(`req_player_view`, `rule_notice_kinds`, `rule_end_of_game_result`).
+
+**B. Off the surface (20):** `req_run_an_online_service`,
+`req_customer_model`, `req_economy`, `req_flow_model`,
+`rule_seeded_random_streams`, `rule_whole_customers_through_accumulators`,
+`rule_availability_three_layers`, `rule_tick_processing_order`
+(cumulative over waves 1–5), `rule_customers_pay_in_advance`,
+`rule_billing_on_the_first` (optional), `rule_validator_warnings`,
+`req_performance_budget`, `rule_customers_not_won_tracked`,
+`rule_ledger_append_only`, `rule_slow_layers_read_minute_integrals`,
+`rule_objective_status`, `req_winning_and_losing`,
+`rule_absent_data_is_data`, `user_story_game_master_writes_a_scenario`,
+`user_story_playtester_plays_a_scenario`.
+
+**C. The owner's choices:** alerts judged at minute ends or at every
+cash movement (D246); O23, which sizes the player view lists (D257).
+
+**D. STABLE ARCHITECTURE revised under the delegation, kept STABLE
+(30), for ratification:** `specification_state_encoding`,
+`api_flow_step`, `module_ledger`, `entity_ledger_entry`,
+`module_simulation`, `module_content`, `api_registry_entry_interfaces`,
+`module_customer_segment`, `entity_customer_minute_inputs`,
+`specification_observable_names`, `entity_parameter_specification`,
+`module_validate`, `entity_flow_minute_integrals`, `entity_scenario`,
+`entity_validation_report`, `api_game_reads`, `module_view`,
+`module_rng`, `specification_alert_conditions`,
+`specification_author_stop_conditions`, `entity_scenario_finding`,
+`api_entry_state_access`, `module_registry`,
+`specification_scenario_canonical_json`,
+`specification_generated_references_layout`, `entity_actions_listing`,
+`module_availability`, `module_live_driver`,
+`specification_snapshot_validity`, `specification_golden_layout`.
+
+**E. DRAFT atoms ready to confirm:** `rule_golden_replays`,
+`req_performance_budget_customers_in_depth`, `req_customer_scenarios`,
+`rule_playtester_answers_offers`, `req_ui_game_screen`,
+`rule_ui_shows_result_at_end`.
+
+- **Merged into `main`** by the driver (spec D186). Not released: G6–G9
+  and H2 are the owner's.
