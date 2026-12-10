@@ -1,11 +1,12 @@
 # v0.3 — Build plan
 
-Status: v8 (2026-12-10): approved under the owner's delegation after
+Status: v9 (2026-12-10): approved under the owner's delegation after
 the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
 kept in the state (spec D233, chunks 7, 15, 19); wave 1's and wave 2's
 preflight corrections (captures, atoms and revisions of chunks 1–6;
 spec D235) applied; chunk 5's W2-b atoms named; wave 3's preflight
-corrections (chunks 7–12; spec D238) applied.
+corrections (chunks 7–12; spec D238) applied; chunk 9's follow-up 9c
+(a kind's trait defaults, spec D239).
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -676,6 +677,15 @@ and `social` as business observables with history. Atoms:
 - Verification: chunk checks.
 - Split rule: 9a delay lines, tickets, social and spikes with
   reputation's damage; 9b refunds and the alert conditions.
+- Follow-up 9c, on the wave branch after chunk 7 merges (chunk 7
+  creates the `contract` kind): a segment kind's defaults for a trait
+  model's parameters (spec D239: on the kind's registry entry, applied
+  at load before range checks, in the catalogue, written resolved in
+  the canonical form); `contract`'s `delayed_signals` defaults; stage 3
+  refusing `refund_share > 0` on a contract segment. Files:
+  `internal/registry/registry.go`, `internal/registry/engine.go`,
+  `internal/scenario/semantics.go`, `internal/content/contract.go`,
+  `internal/content/delayed_signals.go`; tests and an invalid fixture.
 
 ### Chunk 10 — Marketing pushes
 

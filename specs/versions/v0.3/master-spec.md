@@ -597,7 +597,15 @@ Each due amount waits in a **delay line** (one slot per minute up to
 the delay, part of the game state); at its minute it adds to an
 accumulator (one per signal per segment, starting at one half), and
 whole tickets and mentions arrive. Delays are whole minutes; stage 3
-refuses any other.
+refuses any other (`not_whole_minute`).
+
+**Defaults by segment kind:** a segment kind may supply its own
+defaults for a trait model's parameters, overriding the model's (on
+the kind's registry entry, per trait and parameter); they apply at
+load, before the range checks, and the catalogue shows both. The
+canonical form writes the defaults so resolved (no scenario before
+v0.3 has these traits, so no hash moves). `contract` overrides
+`delayed_signals` as the table's second column says.
 
 | Parameter | Default (`self_serve`; `contract`) | Range |
 |---|---|---|
@@ -615,7 +623,11 @@ refuses any other.
   segments, in the last 60 minutes.
 - **Notices:** `support_tickets` (warning) at the first minute tickets
   arrive after an hour without any, then at most once an hour while
-  they keep arriving, with the count since the last such notice;
+  they keep arriving, with the count since the last such notice and
+  its `since` (the minute after the previous notice, or the game's
+  start for the first); tickets that arrive within the hour after a
+  notice wait for the next one, so the notices' counts plus the
+  tickets still waiting equal the tickets that arrived;
   `social_spike` (warning) when the company's mentions of the last 15
   minutes are at least 3 and at least three times the company's
   baseline for 15 minutes, `Σ_s n_s · baseline_mentions_per_hour / 4`

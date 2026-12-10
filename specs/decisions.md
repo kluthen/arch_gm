@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V34, B1–B2; D231 unused). "MS v0.3" is the
+V1–V35, B1–B2; D231 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -586,3 +586,14 @@ V1–V34, B1–B2; D231 unused). "MS v0.3" is the
   announcements, activation). Spec-writer's call under the owner's
   delegation (owner unavailable). Call V34. Now in: MS v0.3 §7.3,
   §7.5, §8.1, §8.2, §9.5, §9.6, §10, §11.1 item 8; plan v8.
+- **D239 (2026-12-10): a segment kind may override a trait model's
+  parameter defaults** (per trait and parameter on the kind's registry
+  entry, applied at load before range checks, both shown in the
+  catalogue, the canonical form writing the resolved values; no
+  existing hash moves). `contract` so overrides `delayed_signals`;
+  stage 3 refuses `refund_share > 0` there. Chunk 9's choices
+  confirmed: `not_whole_minute` for a delay; tickets notices' counts
+  plus waiting tickets equal arrivals; `since` the minute after the
+  previous notice or the start. Built as follow-up 9c on the wave
+  branch after chunk 7. Spec-writer's call under the owner's delegation
+  (owner unavailable). Call V35. Now in: MS v0.3 §7.5.

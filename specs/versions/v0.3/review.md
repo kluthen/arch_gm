@@ -59,6 +59,7 @@ the code, expensive after the first build waves.
 | V32 | **Chunk 4's choices confirmed:** the findings for limits and an all-inactive game; a shared box's figures summed or calls-weighted; v0.1's single apdex and response figures null beyond one segment with one journey; per-journey figures for `journey_mix` journeys only; a free-text parameter type | giving a `request_response` segment per-journey figures in a multi-segment game | low | spec D236, MS §6.2, §12, §15.2 |
 | V33 | **Chunk 5's choices confirmed:** a conditional's trigger checked when the game is built; the background limit counts occurrences drawn; a conditional that never fires is named by a warning, not listed among firings | listing unfired conditionals with no tick | low | spec D237, MS §8.3 |
 | V34 | **Wave 3's preflight rulings:** an unresolved objective never costs the win; a result account is pending once its renewal was announced; a background offer may not add an account; thirteen detail rules (file accounts, renewals, refunds, delays, pushes, activation) confirmed | an unresolved objective counting as failed; suffixing a repeated offer's account ids | low | spec D238, MS §7.3–§11.1 |
+| V35 | **A segment kind may set its own defaults for a trait's parameters** (contract segments' quieter signals and no refunds); tickets notices count every ticket once | one default per parameter whatever the kind | low | spec D239, MS §7.5 |
 
 ## 1b. Build plan calls
 
