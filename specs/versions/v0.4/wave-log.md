@@ -311,3 +311,27 @@ max context 276k, $45.39.
 
 **Merge:** into `main` by the driver, under the owner's go for the
 full v0.4.
+
+## Wave 3 (chunks 9, 10, 11, 12)
+
+Branch `v0.4-w3`, worktree `/home/bastien/work/arch_gm-wt/v0.4-w3`, cut
+from main eada696 (wave 2's merge), 2026-12-10. In-wave edges 9 → 11,
+9 → 12.
+
+**Preflight** (documentalist, 42aa5cc): no chunk halted. 9
+PROCEED-WITH-SIGNOFF-PENDING (R9.3, R9.5 add to STABLE Contract atoms),
+10 PROCEED, 11 PROCEED, 12 PROCEED-WITH-SIGNOFF-PENDING (R12.1 words
+D356 into a STABLE rule; R12.3 adds `hardware_rev` to
+`req_state_stream`). Captures, DRAFT: W3-a
+(`specification_player_location_state`,
+`specification_spares_and_orders_state`, `api_hardware_action_entries`,
+`api_hardware_listing_options`, `specification_suppliers_and_tickets_state`),
+W3-b (`specification_known_hardware_projection`); new BUSINESS DRAFT
+`rule_hardware_rev_moves_on_known_change` (MS §12.3 item 6);
+`specification_hardware_state_section` revised with wave 3's append
+order. The full report: scratchpad `w3-preflight.md`. Sent to
+spec-writer: R9.1–R12.3 and the Atoms lines, spec gaps S1–S4, the id
+forms and the capture's unsettled choices. Driver's reading: the
+STABLE revisions (R9.3, R9.5, R12.1, R12.3) are forced at the sync under
+the owner's go for the full v0.4 (D348/D350 precedent) and listed for
+G8; contract stays 0.2.0.
