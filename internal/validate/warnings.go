@@ -6,6 +6,7 @@ package validate
 // @spec-link [[rule_validator_events_fire_by_timing]]
 // @spec-link [[rule_validator_warns_customer_count_above_start]]
 // @spec-link [[rule_objective_push_prospects_lost_at_most]]
+// @spec-link [[rule_validator_hardware_warnings]]
 
 import (
 	"fmt"
@@ -41,6 +42,12 @@ const (
 	// v0.4's (MS §15.1, the player character's audit row A7).
 	WarnCustomerCountAboveStart = "customer_count_above_start"
 	WarnPushObjectiveIdleMet    = "push_objective_met_in_idle_run"
+	// v0.4's hardware warnings (MS v0.4 §14), hardware.go's checks.
+	WarnUnrepairable   = "hw_unrepairable"    // a part fails in the idle run and no route replaces it
+	WarnPricedSize     = "hw_priced_size"     // a site box's size has a price, never charged
+	WarnPastRetirement = "hw_past_retirement" // a part past its expected retirement at the start
+	WarnHiddenModel    = "hw_hidden_model"    // a hidden model nothing unlocks
+	WarnCutsWithoutUPS = "hw_cuts_no_ups"     // background power cuts on a site with no UPS
 )
 
 // warningCodes are every warning code, in the order Warnings gives them.
@@ -49,6 +56,7 @@ var warningCodes = []string{
 	WarnHealthySettles, WarnApdexT, WarnRunway, WarnFeltAfterBilling, WarnPeakEndSimplest, WarnConditionalNotFired,
 	WarnFeltUnheard, WarnAccountNotRenewed, WarnPushConvertsNobody, WarnSegmentNeverActive, WarnOfferAcceptLost,
 	WarnCustomerCountAboveStart, WarnPushObjectiveIdleMet,
+	WarnUnrepairable, WarnPricedSize, WarnPastRetirement, WarnHiddenModel, WarnCutsWithoutUPS,
 }
 
 // The objective kind and the offer effects the customer-count warning reads.
@@ -222,6 +230,7 @@ func (o *Outcome) Warnings() []Warning {
 				r.Index, s.Objectives[r.Index].Params["push"].Text)
 		}
 	}
+	o.hardwareWarnings(add)
 	return ws
 }
 

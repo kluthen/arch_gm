@@ -9,6 +9,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/registry"
 )
 
 // effectsOffer is an opportunity opening at offerTick with these effects.
@@ -193,5 +194,49 @@ func TestOfferDelayedPush(t *testing.T) {
 	stepTo(t, r, at+9000)
 	if g.Hash() != r.Hash() {
 		t.Fatal("diverged")
+	}
+}
+
+// standinAction is an action no scenario names, registered to move every
+// later name's index among the registry's sorted names.
+type standinAction struct{}
+
+func (standinAction) Available(bool) bool                      { return true }
+func (standinAction) Apply(registry.Game, int, registry.Block) {}
+
+// The availability section names each action, so a registry with one more
+// action, sorted before every other, encodes a game the same bytes and
+// restores it; a name the registry lacks is refused.
+//
+// @test-link [[specification_availability_state]]
+func TestAvailabilityEncodesActionsByName(t *testing.T) {
+	g := newGame(t, effectsSpec(allEffects), Options{})
+	stepTo(t, g, offerTick+1)
+	g.Queue(answer("accept_offer", "deal"))
+	stepTo(t, g, offerTick+100)
+	state := g.Encode()
+
+	sc, set := load(t, effectsSpec(allEffects))
+	if err := set.Actions.Register(registry.Entry[registry.Action]{Name: "aaa_standin", Impl: standinAction{}}); err != nil {
+		t.Fatal(err)
+	}
+	r, err := Restore(sc, set, state, g.EncodeOutputs())
+	if err != nil {
+		t.Fatalf("restored against the registry with a stand-in action: %v", err)
+	}
+	if !bytes.Equal(r.Encode(), state) {
+		t.Fatal("the registry with a stand-in action encodes other bytes")
+	}
+
+	// The section's first action, restart, renamed to a name of its length
+	// that no registry has.
+	bad := bytes.Clone(state)
+	i := bytes.LastIndex(bad, []byte("restart"))
+	if i < 0 {
+		t.Fatal("no action name in the state")
+	}
+	copy(bad[i:], "rexxart")
+	if _, err := Restore(g.sc, g.set, bad, g.EncodeOutputs()); err == nil || !strings.Contains(err.Error(), "rexxart") {
+		t.Errorf("an action the registry lacks: %v", err)
 	}
 }

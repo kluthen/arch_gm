@@ -421,3 +421,59 @@ func TestUsageErrors(t *testing.T) {
 		t.Errorf("the defaults: %+v, %v", o, ok)
 	}
 }
+
+// The launcher reads a hardware scenario's briefing with the catalogue and
+// starts archgm serve with it: the server answers, and a game of the
+// scenario starts on it.
+//
+// @test-link [[specification_playtest_launch]]
+// @test-link [[specification_hardware_directory]]
+func TestServerStartsOnAHardwareScenario(t *testing.T) {
+	if testing.Short() {
+		t.Skip("builds archgm and runs a server")
+	}
+	root := t.TempDir()
+	archgm := buildArchgm(t, root)
+	text, err := os.ReadFile("../../testdata/scenarios/valid/hardware-minimal/scenario.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{"scenarios/hardware-minimal/scenario.yaml": string(text)}
+	models, err := filepath.Glob("../../hardware/*.yaml")
+	if err != nil || len(models) == 0 {
+		t.Fatalf("the catalogue's files: %v, %v", models, err)
+	}
+	for _, m := range models {
+		data, err := os.ReadFile(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files[filepath.Join("hardware", filepath.Base(m))] = string(data)
+	}
+	writeFiles(t, root, files)
+	o := launchOptions{ID: "hardware-minimal", Games: 1, Root: root, Scenarios: filepath.Join(root, "scenarios"),
+		Hardware: filepath.Join(root, "hardware"), Archgm: archgm}
+
+	if text, err := briefing(o.Scenarios, o.Hardware, o.ID); err != nil || !strings.HasPrefix(text, "# A server in the office\n") {
+		t.Fatalf("the briefing %q: %v", text, err)
+	}
+	l, err := makeLayout(o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(l.sandbox) })
+	server, url, err := startServer(o, l)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := stopServer(server); err != nil {
+			t.Error(err)
+		}
+	}()
+	cmd := exec.Command(archgm, "game", "new", "--json")
+	cmd.Env = append(os.Environ(), "ARCHGM_SERVER="+url)
+	if out, err := cmd.CombinedOutput(); err != nil || !strings.Contains(string(out), `"hardware-minimal-1"`) {
+		t.Errorf("archgm game new on the hardware scenario: %v\n%s", err, out)
+	}
+}

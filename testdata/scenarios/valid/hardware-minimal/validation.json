@@ -1,0 +1,45 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.3.0",
+  "scenario": {
+    "id": "hardware-minimal",
+    "sha256": "e098b897bd81297e0594afe39c906341560b6b39a82b4b44fff0656800b2d4bd"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "won",
+    "reason": "end",
+    "end": "2027-02-15T00:00:00Z",
+    "cash": "1353.42",
+    "lowest_balance": "800.00",
+    "lowest_balance_at": "2027-01-04T00:00:00Z",
+    "customers": 14,
+    "bad_service_customer_minutes": 0
+  },
+  "runway_months": 12.307692307692308,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 14,
+    "lowest_active_apdex": 0.999958650786821,
+    "mean_response_time": 0.052933859823122396,
+    "settle_level": 0.9986699397811154
+  },
+  "events": [],
+  "hardware": {
+    "failures": []
+  },
+  "warnings": [
+    {
+      "code": "idle_run_won",
+      "message": "the idle run is won: the scenario may need no player action"
+    },
+    {
+      "code": "runway_longer_than_game",
+      "message": "the runway at zero customers, 12.3 months, is longer than the game, 1.4 months: bankruptcy cannot happen"
+    }
+  ]
+}

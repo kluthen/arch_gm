@@ -48,6 +48,9 @@ type Report struct {
 	// Renewals are every contract renewal decided in the healthy or the
 	// idle run; absent without one (MS v0.3 §12).
 	Renewals []ReportRenewal `json:"renewals,omitempty"`
+	// Hardware is the idle run's drawn failures, for a scenario with a
+	// hardware block; absent without one (MS v0.4 §14).
+	Hardware *ReportHardware `json:"hardware,omitempty"`
 	Warnings []Warning       `json:"warnings"`
 }
 
@@ -246,6 +249,7 @@ func (o *Outcome) Report() *Report {
 		r.Events = append(r.Events, re)
 	}
 	r.Renewals = o.renewals()
+	r.Hardware = o.hardwareReport()
 	return r
 }
 
@@ -424,7 +428,13 @@ func (o *Outcome) WriteText(w io.Writer) error {
 		if e.Windowed {
 			drawn = "drawn at"
 		}
-		line("  %s: %s on %s, %s tick %d, %s; %s", e.ID, e.Kind, e.Target, drawn, e.Tick, when(e.Tick), e.Outcome)
+		// A kind without a target (an opportunity, a catalogue_change) has
+		// no "on".
+		on := ""
+		if e.Target != "" {
+			on = " on " + e.Target
+		}
+		line("  %s: %s%s, %s tick %d, %s; %s", e.ID, e.Kind, on, drawn, e.Tick, when(e.Tick), e.Outcome)
 		if e.Accept != nil {
 			line("    offered: accepted at once, %s (%s) with %d customer(s); the idle run %s (%s) with %d",
 				e.Accept.Outcome, e.Accept.Reason, e.Accept.Customers, r.Idle.Outcome, r.Idle.Reason, r.Idle.Customers)
@@ -432,6 +442,17 @@ func (o *Outcome) WriteText(w io.Writer) error {
 		}
 		line("    %s, as declared: largest satisfaction difference %s, %d customer(s) lost",
 			e.Measured, measure(e.MaxSatisfactionDifference, fractionOfOne), e.CustomersLost)
+	}
+	if r.Hardware != nil {
+		line("")
+		if len(r.Hardware.Failures) == 0 {
+			line("hardware failures drawn in the idle run: none")
+		} else {
+			line("hardware failures drawn in the idle run")
+		}
+		for _, f := range o.Idle.Failures {
+			line("  %s fails at %s: %s", f.Part, when(f.Tick), f.Effect)
+		}
 	}
 	line("")
 	if len(r.Warnings) == 0 {

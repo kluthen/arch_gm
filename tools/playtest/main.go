@@ -63,6 +63,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if err == nil {
 		o.Root = root
 		o.Scenarios = filepath.Join(root, "scenarios")
+		o.Hardware = filepath.Join(root, "hardware")
 		var exe string
 		if exe, err = os.Executable(); err == nil {
 			o.Archgm = filepath.Join(filepath.Dir(exe), "archgm")
@@ -72,7 +73,7 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "playtest: %v\n", err)
 		return exitFailure
 	}
-	if _, err := briefing(o.Scenarios, o.ID); err != nil {
+	if _, err := briefing(o.Scenarios, o.Hardware, o.ID); err != nil {
 		fmt.Fprintf(stderr, "playtest: %q names no scenario: %v\n", o.ID, err)
 		return exitUsage
 	}

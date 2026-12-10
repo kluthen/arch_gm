@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+
+	"github.com/kluthen/arch_gm/internal/sim"
 )
 
 // The value syntaxes the schema states.
@@ -124,7 +126,7 @@ func Schema() ([]byte, error) {
 	event, err := closedObject(reflect.TypeFor[ReportEvent](), "", map[string]*obj{
 		"id":                          str("The event's id."),
 		"kind":                        str("The event's kind."),
-		"target":                      str("The box it acts on."),
+		"target":                      str("What it acts on, by its kind: a box, a segment, a site or a part; empty for a kind without a target."),
 		"expect":                      describe("What the game master declared.", "type", "string", "enum", []string{expectFelt, expectUnnoticed, expectOffered}),
 		"windowed":                    describe("Whether the tick was drawn in a window.", "type", "boolean"),
 		"tick":                        count("The event's tick, drawn at load for a windowed event."),
@@ -134,6 +136,22 @@ func Schema() ([]byte, error) {
 		"max_satisfaction_difference": describe("The largest remembered satisfaction difference at a minute's end, with and without the event.", "type", "number", "minimum", 0),
 		"customers_lost":              integer("The customers lost to it: the run without it minus the idle run, at the earlier end."),
 		"accept":                      accept,
+	})
+	if err != nil {
+		return nil, err
+	}
+	failure, err := closedObject(reflect.TypeFor[ReportFailure](), "", map[string]*obj{
+		"time": at("The failure's instant."),
+		"part": str("The part's id."),
+		"effect": describe("What failing did then: the array degraded or lost, the box down, the site unreachable or offline, the UPS down, or none for a part with another of its kind working.",
+			"type", "string", "enum", []string{sim.FailureArrayDegraded, sim.FailureArrayLost, sim.FailureBoxDown, sim.FailureSiteUnreachable,
+				sim.FailureSiteOffline, sim.FailureUPSDown, sim.FailureNone}),
+	})
+	if err != nil {
+		return nil, err
+	}
+	hardware, err := closedObject(reflect.TypeFor[ReportHardware](), "What a scenario with a hardware block adds; absent without one.", map[string]*obj{
+		"failures": describe("Each hardware failure the idle run draws, in the order they happen; [] when none.", "type", "array", "items", failure),
 	})
 	if err != nil {
 		return nil, err
@@ -158,6 +176,7 @@ func Schema() ([]byte, error) {
 		"healthy":       nullable(healthy),
 		"events":        describe("Each event in file order; null unless valid.", "type", []string{"array", "null"}, "items", event),
 		"renewals":      describe("Each contract renewal decided in the healthy or the idle run, paired by account and rank; absent without one.", "type", "array", "items", renewal),
+		"hardware":      hardware,
 		"warnings":      describe("What is probably a mistake; warnings do not fail validation. [] when none.", "type", "array", "items", warning),
 	})
 	if err != nil {

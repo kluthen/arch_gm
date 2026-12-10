@@ -24,16 +24,6 @@ const firstServer = "first-server"
 // eight weeks, measured as M2 like first-server, never validated in a test.
 const v03Reference = "v03-reference"
 
-// hardwareMinimal is the smallest scenario with hardware (MS v0.4 §7.4), a
-// loader fixture: its validator runs, with the hardware in play, come with
-// the hardware's behaviour (v0.4 chunk 14), and its report with them.
-const hardwareMinimal = "hardware-minimal"
-
-// firstServerHardware is first-server with its app server in the office,
-// M4's scenario and the hardware state's tests' (v0.4 chunk 5): its report
-// comes with the validator's hardware runs, as hardware-minimal's.
-const firstServerHardware = "first-server-hardware"
-
 // warningFolders are the valid fixtures that each raise one warning, named
 // for it; no-warnings raises none.
 var warningFolders = []string{
@@ -43,6 +33,7 @@ var warningFolders = []string{
 	"felt-event-after-last-billing", "peak-end-with-simplest-models", "conditional-event-not-fired",
 	"felt-event-unheard", "account-not-renewed-in-healthy-run", "push-converts-nobody", "segment-never-active",
 	"offer-accept-run-lost", "customer-count-above-start", "push-objective-met-in-idle-run",
+	"hw-unrepairable", "hw-priced-size", "hw-past-retirement", "hw-hidden-model", "hw-cuts-no-ups",
 }
 
 // alsoWarned are the warnings a warning fixture cannot help raising beside
@@ -69,14 +60,16 @@ func TestValidFixtureReports(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	set := entries(t)
+	cat := catalogue(t, set)
 	raised := map[string]bool{}
 	for _, path := range dirs {
 		folder := filepath.Base(filepath.Dir(path))
-		if folder == firstServer || folder == v03Reference || folder == hardwareMinimal || folder == firstServerHardware {
+		if folder == firstServer || folder == v03Reference {
 			continue
 		}
 		t.Run(folder, func(t *testing.T) {
-			o, err := File(entries(t), nil, path)
+			o, err := File(set, cat, path)
 			if err != nil {
 				t.Fatal(err)
 			}
