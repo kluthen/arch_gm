@@ -5,11 +5,18 @@
 // ever dropped (the stream requests the page opens and any that end), and
 // the main thread's longest task (Long Tasks API where the browser has it,
 // Chromium; the longest gap between animation frames in every browser).
-// M2_SECONDS shortens the run for a dry run. Not part of make e2e: see
+// M2_SECONDS shortens the run for a dry run. M2_SCENARIO names the
+// scenario followed (ui-quiet by default, from the test scenarios); with
+// ARCHGM_E2E_URL set, the run is against that server, started by hand, so
+// it can serve another root (v0.3's reference scenario, among the
+// validator's fixtures). Not part of make e2e: see
 // playwright.config.ts beside it.
 // @test-link [[req_ui_performance_targets]]
 import type { Page } from "@playwright/test";
-import { expect, test } from "../e2e/fixtures";
+import { expect, externalTest, test as localTest } from "../e2e/fixtures";
+
+const test = process.env.ARCHGM_E2E_URL === undefined ? localTest : externalTest;
+const scenario = process.env.M2_SCENARIO ?? "ui-quiet";
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -90,9 +97,10 @@ test("M2: a live stream followed at x10,000 for 5 minutes", async ({ page, brows
     if (isStream(r.url())) streamsEnded++;
   });
 
-  await page.goto("/scenarios/ui-quiet");
+  await page.goto(`/scenarios/${scenario}`);
   await page.getByRole("button", { name: "Start the game" }).click();
-  await expect(page).toHaveURL(/\/games\/ui-quiet-1$/);
+  await expect(page).toHaveURL(new RegExp(`/games/${scenario}-\\d+$`));
+  const game = new URL(page.url()).pathname.split("/").at(-1) ?? "";
   const speed = page.getByRole("group", { name: "Speed" });
   await speed.getByRole("button", { name: "x10,000", exact: true }).click();
   await expect(speed.getByRole("button", { name: "x10,000", exact: true })).toHaveAttribute(
@@ -109,9 +117,20 @@ test("M2: a live stream followed at x10,000 for 5 minutes", async ({ page, brows
 
   const start = Date.now();
   const samples: Sample[] = [];
+  // An offer opening drops the speed to x1 without holding it (v0.3 MS
+  // §8.1): the run raises it back to x10,000 at once and counts the drops.
+  const fastest = speed.getByRole("button", { name: "x10,000", exact: true });
+  const drops: number[] = [];
   while (Date.now() - start < followFor) {
-    await page.waitForTimeout(sampleEvery);
-    samples.push(await sample(page, "ui-quiet-1", start));
+    const until = Date.now() + sampleEvery;
+    while (Date.now() < until) {
+      await page.waitForTimeout(250);
+      if ((await fastest.getAttribute("aria-pressed")) !== "true") {
+        drops.push(Date.now() - start);
+        await fastest.click();
+      }
+    }
+    samples.push(await sample(page, game, start));
   }
   const probe = await page.evaluate(() => (window as unknown as { __m2: Probe }).__m2);
 
@@ -131,6 +150,7 @@ test("M2: a live stream followed at x10,000 for 5 minutes", async ({ page, brows
       firstMinuteMean: mean(lags.slice(0, minute)),
       lastMinuteMean: mean(lags.slice(-minute)),
     },
+    speedDrops: drops,
     streamsOpened,
     streamsEnded,
     reconnectingSamples: samples.filter((s) => s.reconnecting).length,
