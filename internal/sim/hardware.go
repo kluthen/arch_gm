@@ -747,19 +747,8 @@ func (g *Game) decodeInstalledParts(d *decoder) bool {
 			d.fail("installed part %q", p.id)
 			return false
 		}
-		// An installed part's kind is its model's.
-		m := d.int()
-		if d.err == nil && (m < 0 || m >= int64(len(hw.models))) {
-			d.fail("part %s: model %d", p.id, m)
-		}
-		if d.err != nil {
+		if !g.decodeInstalledPart(d, &p) {
 			return false
-		}
-		p.kind = hw.models[m].Kind
-		g.decodePart(d, &p, m)
-		p.fee = money.Amount(d.int())
-		if d.err == nil && (p.fee < 0 || (p.fee > 0 && p.kind != kindLine)) {
-			d.fail("part %s: a fee of %d", p.id, p.fee)
 		}
 		i := len(hw.parts)
 		hw.parts = append(hw.parts, p)
@@ -767,6 +756,27 @@ func (g *Game) decodeInstalledParts(d *decoder) bool {
 		if err := hw.placePart(i, len(g.boxes), len(g.sc.Hardware.Sites)); err != nil && d.err == nil {
 			d.fail("%v", err)
 		}
+	}
+	return true
+}
+
+// decodeInstalledPart reads an installed part's model, which gives its
+// kind, its state and its fee, only a line's above zero. It reports false
+// when the model is out of range or decoding failed before it.
+func (g *Game) decodeInstalledPart(d *decoder, p *hwPart) bool {
+	hw := g.hw
+	m := d.int()
+	if d.err == nil && (m < 0 || m >= int64(len(hw.models))) {
+		d.fail("part %s: model %d", p.id, m)
+	}
+	if d.err != nil {
+		return false
+	}
+	p.kind = hw.models[m].Kind
+	g.decodePart(d, p, m)
+	p.fee = money.Amount(d.int())
+	if d.err == nil && (p.fee < 0 || (p.fee > 0 && p.kind != kindLine)) {
+		d.fail("part %s: a fee of %d", p.id, p.fee)
 	}
 	return true
 }
