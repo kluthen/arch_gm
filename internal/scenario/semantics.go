@@ -3,6 +3,7 @@ package scenario
 // @spec-link [[rule_validator_reference_checks]]
 // @spec-link [[rule_topology_several_segments]]
 // @spec-link [[specification_event_target_kind]]
+// @spec-link [[api_hardware_game_surface]]
 // @spec-link [[rule_supported_topology]]
 // @spec-link [[rule_scenario_folder_layout]]
 // @spec-link [[rule_real_utc_calendar]]
@@ -129,6 +130,7 @@ func checkSemantics(reg *registry.Set, s *Scenario, root *Node, in Input) Findin
 	c.availability()
 	c.objectives()
 	c.effects()
+	c.catalogueChanges()
 	if len(s.Objectives) == 0 {
 		c.add("objectives", CodeNoObjective, "a scenario has at least one objective; survive is the usual first")
 	}
@@ -314,8 +316,17 @@ func (c *semantics) references() {
 	for _, g := range s.Customers.Segments {
 		segments[g.ID] = true
 	}
+	parts := map[string]bool{}
+	c.eachPart(func(_ string, p Part) { parts[p.ID] = true })
+	sites := map[string]bool{}
+	if s.Hardware != nil {
+		for _, st := range s.Hardware.Sites {
+			sites[st.ID] = true
+		}
+	}
 	for i, e := range s.Events {
-		c.eventTarget(i, e, boxes, segments)
+		c.eventTarget(i, e, boxes, segments, parts, sites)
+		c.drawnDurations(i, e)
 	}
 	for _, bs := range s.Availability.Sizes {
 		path := join("availability.sizes", bs.Box)
@@ -333,10 +344,11 @@ func (c *semantics) references() {
 }
 
 // eventTarget checks an event against its kind (specification_event_target_kind):
-// a target required and resolved among the boxes or the segments for a kind
-// acting on one, refused for a kind acting on nothing, and an expect value
-// the kind accepts. A kind stage 2 refused is left alone.
-func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments map[string]bool) {
+// a target required and resolved among the boxes, the segments, or the
+// hardware block's parts or sites for a kind acting on one, refused for a
+// kind acting on nothing, and an expect value the kind accepts. A kind
+// stage 2 refused is left alone.
+func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments, parts, sites map[string]bool) {
 	k, err := c.reg.EventKinds.Lookup(e.Kind)
 	if err != nil || k.Impl == nil {
 		return
@@ -355,6 +367,10 @@ func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments m
 			resolve(c, path, "box", e.Target, boxes)
 		case tk == registry.TargetSegment:
 			resolve(c, path, "segment", e.Target, segments)
+		case tk == registry.TargetPart:
+			resolve(c, path, "part", e.Target, parts)
+		case tk == registry.TargetSite:
+			resolve(c, path, "site", e.Target, sites)
 		}
 	}
 	if accepted := k.Impl.Expects(); !slices.Contains(accepted, e.Expect) {
@@ -438,6 +454,17 @@ func (c *semantics) span() {
 		c.accountStarted(base, g)
 		for _, tr := range g.Traits {
 			instants(join(base, tr.Trait), tr.Params, func(path, _ string, t time.Time) { within(path, t, false) })
+		}
+	}
+}
+
+// drawnDurations refuses a drawn duration among an event's parameters
+// whose from is after its to; equal ends are a fixed duration.
+func (c *semantics) drawnDurations(i int, e Event) {
+	for _, name := range slices.Sorted(maps.Keys(e.Params)) {
+		if r := e.Params[name].Range; e.Params[name].Type == registry.DurationOrRange && r.From > r.To {
+			c.add(fmt.Sprintf("events[%d].params.%s", i, name), CodeWindowReversed,
+				fmt.Sprintf("the duration is drawn from %s, which is after %s", canonicalDuration(r.From), canonicalDuration(r.To)))
 		}
 	}
 }
@@ -684,6 +711,48 @@ func (c *semantics) pushes() {
 			if adequacy, ok := t.Params[paramAdequacy]; ok && minApdex.Decimal >= adequacy.Decimal {
 				c.add(join(base+".params", paramMinApdex), CodeMinApdex, fmt.Sprintf("min_apdex %s is not below the segment %s's adequacy %s: nobody could ever sign up", canonicalDecimal(minApdex.Decimal), g.ID, canonicalDecimal(adequacy.Decimal)))
 			}
+		}
+	}
+}
+
+// The event kind that changes the shop, and the fields it may set (MS v0.4
+// §11).
+const (
+	kindCatalogueChange = "catalogue_change"
+	paramModel          = "model"
+)
+
+var catalogueChangeFields = []string{"price", "lead_time", "shop", "reason"}
+
+// modelIDs are the hardware block's models, by id; none without one.
+func (c *semantics) modelIDs() map[string]PartModel {
+	m := map[string]PartModel{}
+	if c.s.Hardware != nil {
+		for _, pm := range c.s.Hardware.Models {
+			if _, dup := m[pm.ID]; !dup && pm.ID != "" {
+				m[pm.ID] = pm
+			}
+		}
+	}
+	return m
+}
+
+// catalogueChanges checks each catalogue_change: its model listed in the
+// hardware block, and at least one field it sets.
+//
+// @spec-link [[rule_catalogue_change_event]]
+func (c *semantics) catalogueChanges() {
+	models := c.modelIDs()
+	for i, e := range c.s.Events {
+		if e.Kind != kindCatalogueChange {
+			continue
+		}
+		base := fmt.Sprintf("events[%d].params", i)
+		if m, ok := e.Params[paramModel]; ok {
+			resolve(c, join(base, paramModel), "model", m.Text, models)
+		}
+		if !slices.ContainsFunc(catalogueChangeFields, func(f string) bool { _, ok := e.Params[f]; return ok }) {
+			c.add(base, CodeMissingField, "a catalogue_change sets at least one of "+strings.Join(catalogueChangeFields, ", ")+" on its model")
 		}
 	}
 }

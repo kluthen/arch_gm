@@ -167,3 +167,147 @@ $48.14.
 
 **Merge:** into `main` by the driver, under the owner's go for the
 full v0.4.
+
+## Wave 2 (chunks 5, 6, 7, 8)
+
+Started 2026-12-10 from `main` 026b22a (wave 1 merged; its branches
+removed).
+
+**Preflight** (documentalist, 3f39e91): chunks 5, 6, 7 PROCEED WITH
+NOTES; chunk 8 HALT on G6 only (O36). Captures (DRAFT): W2-a
+`specification_hardware_state_section`,
+`specification_hardware_instants_queue`,
+`specification_part_failure_draw`, `specification_box_cause`,
+`api_hardware_game_surface`, `specification_run_without_drawn_failures`,
+`specification_site_power_state`, `specification_site_reachability`;
+W2-b `specification_shop_state` (the shop inside the hardware section,
+per MS §5, against the plan's own-section wording). 17 readings, the
+Revisions R5.1–R8.8 (wave 1's stale enumerations carried), 7 plan
+corrections and spec gaps S1 (unlocking a `hidden` size) and S2 (the
+billing notice's service fees) sent to spec-writer before any chunk
+(full report kept at the driver's scratchpad, w2-preflight.md).
+
+**Plan v6** (spec-writer, 8683bcf), before any chunk: D342 the shop
+inside the hardware section (the plan's own-section wording was v1's,
+not a ruling); D343 (S1) a `hidden` or `more` size starts off every
+resize list, `unlock_sizes` adds a `hidden` one; D344 (S2) service fees
+count in the billing notice's `expenses`; D345 the 17 readings
+confirmed into the master spec; D346 chunk 8 reads the lines in use
+from the part list (5 → 8 in-wave); D347 corrections, M4 on chunk 5's
+own test scenario; D348 the Revisions, all additive except R7.10
+(`rule_resize_action`) and R8.8 (`rule_notice_kinds`), which wait for
+the owner (new gate G14, blocking no chunk). Call W36. Chunk 8 split
+8a (ledger kinds, booking, totals) / 8b (service fees, waits on G6).
+
+**Dispatch:** 5 alone (6, 7, 8a depend on it in-wave); then 6 and 7;
+then 8a; 8b when G6 clears, else it moves to wave 3.
+
+- **5** merged (1c05fb9, merge 149f5c7): hardware state section,
+  curve walk, arrays, PSUs, `part_failure`, `BoxCause`; M4 by the
+  chunk: 216–221 ns/tick with hardware vs 216–218 without (noise), 0
+  allocations. Deviation: `InstallPart(id, place, at, model)` instead
+  of the captured `InstallPart(place, model)` (a place enum can't name
+  the box or site; a new part needs an id for its stream); parts
+  installed in play encoded in a sub-list. Correct
+  `api_hardware_game_surface` at the sync, before wave 3. Added
+  `ArrayLevel.Tolerates`. Risk until chunk 14: the validator's healthy
+  run doesn't set `WithoutFailureDraws`. 1 agents, 110 tool calls, 13.9M tokens in / 76k out, max context 197k, $5.24 at API prices.
+
+**The owner's answers** (2026-12-10): "i'll bow to your recomendations
+for now, if needed we will alter these revisions afterward". Recorded
+by spec-writer (c740ed5, plan v7): D349 rules O36 as recommended (the
+rent covers the landlord's line: no `service_fee`, no Costs or
+upcoming row, `monthly` null), G6 done; D350 signs off G14 (R7.10,
+R8.8); D351 chunk 8 runs whole (the split existed only for G6). Both
+open to revision by the owner. ux-writer dispatched for ux Q66, G12
+and the README's stale line.
+
+- **7** merged (8869e8a, merge 74ae7fe): the shop inside the hardware
+  section (`internal/sim/shop.go`), `unlock_models`, `catalogue_change`,
+  marked sizes off the lists, D340's `shown` fix. Calls for the gate:
+  mark bytes shown 0 / more 1 / hidden 2; a size's `shop: shown` acts
+  unmarked; `catalogue_change` takes `lead_time` and `reason` on any
+  kind; `unlock_models` text names model ids. For chunk 13: the
+  player's catalogue still shows a hidden size no offer names.
+  Report wording "catalogue_change on , at tick …" for targetless
+  events (also opportunities; pre-existing). 1 agents, 107 tool calls, 13.7M tokens in / 56k out, max context 203k, $4.81 at API prices.
+
+- **ux** (ux-writer, 53b1fd6): ux D186 closes ux Q66 against D349; ux
+  D187 clears G12 (the "Reach at least" words); the README's stale
+  line fixed.
+- **6a** merged (35bdd07, merge 163fb9f; conflicts with 7 in shared
+  lists only, generated files regenerated): `power_cut`, the UPS,
+  power's return and boots, `registry.DurationRange` with the parameter
+  type `DurationOrRange` ("duration_range", for R6.5), the reversed-range
+  check in stage 3 for any such parameter. Calls for the gate: the
+  battery's tick set at every cut's start; boxes boot on power's return
+  only if the site was off; a UPS replaced during a cut acts at power's
+  return; equal ends written as a plain duration. 1 agents, 113 tool calls, 14.4M tokens in / 69k out, max context 197k, $5.18 at API prices.
+
+- **8** merged (9ee6a3d, merge b9fe9e5): the five ledger kinds, booking
+  functions for chunk 9 (`Purchase`, `Travel`, `Intervention`, each
+  running the cash checks), service fees after the recurring expenses
+  (a shared site's lines exempt), site boxes never metered (`Config.Owned`),
+  the result's `hardware_costs` (absent without hardware). Calls for
+  the gate: a fee's amount is the scenario's resolved price, not the
+  shop's (a `catalogue_change` doesn't reprice a running line); fee
+  labels; a mid-month start bills the first 1st as expenses do. To
+  check at the gate: `TestSchemaScenarioIsTheCommittedFile` (cli)
+  reported failing on the branch before 6a's merge, which says it
+  fixed it. 1 agents, 81 tool calls, 7.8M tokens in / 49k out, max context 142k, $3.19 at API prices.
+
+- **6b** merged (6e8f3ee, merge 8e10884): `network_outage`,
+  `StartOutage`, `reach.go` (`internal`, `online`, reach flags per box,
+  `PlayerReaches`), `Serves` from the reach flags, `BoxCause`
+  `unreachable`; flow untouched. Calls for the gate: a cloud box called
+  from an offline site stops serving with no cause; an unreachable up
+  box no longer counts as up in its minute meters (chunk 12's "no data"
+  to confirm); a site with no switch counts as `internal` even
+  unpowered; a box serves only if every caller reaches it. 1 agents, 47 tool calls, 3.4M tokens in / 39k out, max context 106k, $1.94 at API prices.
+
+**Gate** (2026-12-10, `armenelos`, AMD Ryzen 5 PRO 8640HS, go1.27.5,
+GOAMD64=v1): passed on cfbe26f. `make lint test` (517 web tests),
+`make generate` clean, the 13 golden replays, `doc-ids lint` and
+`doc-get lint plan` clean, the first-server validation diff identical,
+`archgm hardware check` (10 models). `make quality` first failed on
+the dead `ledger.NewMeters` (8) and three functions over complexity 15
+(6a's canonical `value`, 5/6a's `buildHardware`/`decodeHardware`);
+fixed in 0b0c995, b146fb8, cfbe26f, no stated behaviour changed;
+then duplication 1.25 %, staticcheck 6, Go coverage 87. Baseline not
+moved. M1: a tick 230.5–231.0 ns (≤ 2 µs), six-week idle run 0.837 s
+(≤ 10). M4: a quiet tick with hardware 224.6–226.9 ns against
+225.9–227.1 without, 0 allocations.
+
+**Calls** (spec-writer, 5709362, plan v8): D353 confirms 5's
+`InstallPart(id, place, at, model)`, 7's mark bytes and
+`catalogue_change` fields, 6a's UPS and boot rules, 6b's switchless
+site, 8's mid-month start; D354 names parts installed in play
+`part-<n>` (chunk 9). Corrected, each carried by a later chunk: D355
+(reach checks only the callee's site; a cloud box always serves when
+up; chunk 12), D356 (host metrics count an up box; "no data" only from
+the player's reach; chunk 12), D357 (a fee is the price at
+subscription, its label names the site; chunks 9, 13), D358 (a size's
+`shop: shown` read as no mark and not written; chunk 9), D359 (offer
+text names models by label, a hidden size out of the shop, the
+report's targetless "on"; chunks 13, 14). Call W37 (G8). Relayed to
+the sync: D355, D356 and the `InstallPart` correction.
+
+**Sync** (documentalist, 576ce88): R5.1–R8.8 applied (six STABLE
+business rules forced under D348 and G14), wave 1's pending
+enumerations applied under the same go, the captures corrected as
+built (`InstallPart`, the sub-list, `Tolerates`, D343, D353), seven
+captures DRAFT → REVIEW; D355 and D356 recorded now, the code drift
+(`reach.go` `updateReach`, `tick.go`'s minute `Up`) carried by chunk
+12, whose Revisions line the wave 3 preflight words by pointing at
+those atoms. Left DRAFT: `specification_site_reachability` (until 12),
+`specification_run_without_drawn_failures` (until 14 sets
+`Options.WithoutFailureDraws`). D354 and D357 recorded with chunk 9.
+For the owner's end review (G8): the six forced rules; the contract
+left 0.2.0 (a MINOR bump to 0.3.0 for `hardware_costs` and the
+narrowed resize is the owner's call).
+
+**Figures:** 13 agents, 923 tool calls, 115.7M tokens in / 610k out,
+max context 276k, $45.39.
+
+**Merge:** into `main` by the driver, under the owner's go for the
+full v0.4.

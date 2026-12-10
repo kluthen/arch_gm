@@ -5,6 +5,7 @@ layer: BUSINESS
 version: 0.4
 priority: 2
 dependents:
+  - [[api_hardware_game_surface]]
   - [[specification_event_target_kind]]
 type: RULE
 human_name: Event targets and expect by kind

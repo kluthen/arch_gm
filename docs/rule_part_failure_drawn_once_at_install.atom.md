@@ -6,7 +6,11 @@ priority: 2
 parents:
   - [[req_deterministic_simulation]]
   - [[req_parts_and_failures]]
-dependents: []
+dependents:
+  - [[specification_hardware_instants_queue]]
+  - [[specification_hardware_state_section]]
+  - [[specification_part_failure_draw]]
+  - [[specification_run_without_drawn_failures]]
 layer: BUSINESS
 human_name: A part draws its failure once per generation
 tags: [v0.4, hardware, failures, determinism]

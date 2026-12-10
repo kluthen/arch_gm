@@ -299,7 +299,9 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     internet line's or a support contract's monthly fee on the 1st,
     reads as any movement: "Service fee", a colon, the label the
     server gives ("Service fee: Office internet line", "Service fee:
-    App server support contract"), its amount signed ("−$45.00").
+    App server support contract"), its amount signed ("−$45.00"). A
+    line on shared premises has none: the rent covers it, and the
+    server lists no service fee for it.
   - **Upcoming amount.** `td.num`, the row's `amount`, signed as the
     ledger's amounts are: "+$490.00", "−$40.00".
   - **Estimate mark.** A row whose `estimate` is true has, after its

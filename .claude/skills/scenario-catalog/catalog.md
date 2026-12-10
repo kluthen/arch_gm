@@ -424,6 +424,60 @@ An offer opens: the player accepts it, declines it, or lets it lapse at its dead
 | `answer_within` | duration | s | 1h to 30d |  | yes | How long the player has to answer, in game time, from the opening; unanswered by then, the offer lapses. |
 | `effects` | effects |  | 1 to 16 items, each an offer effect's kind and fields |  | yes | What accepting the offer does, applied in order at the accepting tick: each {kind, ...fields}, a kind of the offer effects. |
 
+### part_failure
+
+A part fails at the event's tick: a disk, a power supply, a switch, an internet line or a UPS, with what failing does for its kind. A part already failed is unaffected, and the event fires without effect.
+
+- **Teaches:** Hardware fails, and what it costs depends on what covers for it: a mirrored disk failing is felt by nobody, a box's only power supply failing takes the box down.
+- **When to use:** To make a hardware lesson land at a chosen moment on a chosen part, on top of the parts' own drawn failures, which continue. Declare expect: felt for a failure meant to be noticed, unnoticed for one something covers for.
+- **Typical values:** One disk of a RAID 1 in the second week, expect unnoticed; the only power supply of the app server in business hours, expect felt.
+- **A player sees:** Nothing announces it: the player learns of it through what they watch, a box going down or a site going quiet, and what they find when someone looks.
+
+Takes no parameter.
+
+### catalogue_change
+
+At its timing, sets on one model of the scenario each of price, lead_time, shop and reason it gives; at least one is given. Orders already placed keep their price and delivery. It always fires with effect.
+
+- **Teaches:** Prices and stock move: a parts shortage starts and ends, a model comes to market.
+- **When to use:** To start a parts shortage (a higher price, a longer lead time, a model marked more with its reason) and a later one to end it; or to bring a hidden model to the shop. Declare expect: unnoticed.
+- **Typical values:** price twice the usual and lead_time 21d, or shop: more with reason "None in stock"; a second event weeks later setting them back.
+- **A player sees:** The shop as it is now: the new price and lead time, the model under more with its reason, or the model appearing. Nothing announces the change.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `model` | text |  |  |  | yes | A model listed in hardware.models. |
+| `price` | money |  | at least 0 |  | no | The model's new price: at order, or per month for a line or a contract. |
+| `lead_time` | duration | s | 0s to 365d |  | no | The model's new lead time. |
+| `shop` | enum |  | one of: shown, more, hidden |  | no | The model's new shop mark: shown (orderable), more (under more, with the reason, not orderable) or hidden. |
+| `reason` | text |  |  |  | no | Why it cannot be bought, shown under more. |
+
+### power_cut
+
+The site's power goes out for the duration. On an office everything runs on its UPS, if it has a working one, for the UPS's runtime; on shared premises the player's UPS feeds the player's boxes only, the landlord's switch and line being off for the whole cut. Without a working UPS, or once its battery runs out, the site is off and every box on it goes down. When the power returns, the switches and lines work at once and each box that is not up boots. A cut during a cut has an effect only when it ends later.
+
+- **Teaches:** A UPS covers short cuts, and only those: a cut longer than its runtime takes the site down anyway, and a UPS whose battery has worn out covers nothing.
+- **When to use:** To test a site's power: a short cut a working UPS covers, expect unnoticed; a long cut, or one on a site whose UPS has failed, expect felt. Use a background timing for a rate of cuts, and {from, to} for cuts of varying length.
+- **Typical values:** A 20-minute cut a 50-minute UPS covers; a 2- to 4-hour cut in business hours; a few cuts a year in the background, {from: 5m, to: 2h}.
+- **A player sees:** Nothing announces it: boxes go quiet when the site goes off, and boot when the power returns.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `duration` | duration_range | s | 1m to 7d |  | yes | How long the power is out: a duration, or {from, to}, drawn uniformly in whole seconds at each occurrence, both ends included; from may not be after to. |
+
+### network_outage
+
+The site is offline for the duration: its line may work, but the network beyond it is down (the landlord's router rebooting, the provider's incident). Its boxes keep running and reach one another through the site's switch; nothing outside reaches them: the segments' requests through them fail, and a player elsewhere sees no data. An outage during an outage has an effect only when it ends later.
+
+- **Teaches:** A running server nobody can reach serves nobody: from outside, an unreachable box looks exactly like a dead one.
+- **When to use:** To cut a site off without touching its gear: expect felt when a segment's requests go through it during its business hours, unnoticed at night. Use a background timing for a rate of outages, and {from, to} for outages of varying length.
+- **Typical values:** A 10-minute router reboot; a 1- to 3-hour provider incident; a few outages a year in the background, {from: 5m, to: 3h}.
+- **A player sees:** Nothing announces it: the site's boxes show no data from elsewhere, and their requests fail, until the outage ends.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `duration` | duration_range | s | 1m to 7d |  | yes | How long the site is offline: a duration, or {from, to}, drawn uniformly in whole seconds at each occurrence, both ends included; from may not be after to. |
+
 ## Event timings
 
 ### at
@@ -910,6 +964,61 @@ Positive or negative, at the tick an offer is accepted: the offer's cash effect,
 
 Takes no parameter.
 
+### hardware_purchase
+
+Negative, at the tick an order of parts is placed: the price times the count, paid in full, booked at once.
+
+- **Teaches:** Owned hardware is paid for up front: the money leaves the day it is ordered, not month by month.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each order, the parts it bought.
+
+Takes no parameter.
+
+### travel
+
+Negative, at the tick a trip to a site starts: the site's travel cost, booked at once.
+
+- **Teaches:** Going on site costs money as well as time: a trip is a decision, not a reflex.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each trip, the site travelled to.
+
+Takes no parameter.
+
+### remote_hands_fee
+
+Negative, at the tick a site's remote hands intervene: their cost per intervention, booked at once.
+
+- **Teaches:** Paying someone already on site is quick and costs a fee each time.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each remote hands intervention, the site it was at.
+
+Takes no parameter.
+
+### contractor_fee
+
+Negative, at the tick a contractor intervenes on a site: their cost per intervention, booked at once.
+
+- **Teaches:** A contractor can do what remote hands cannot, at a higher price.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each contractor's intervention, the site it was at.
+
+Takes no parameter.
+
+### service_fee
+
+Negative, one per internet line in use (none on a shared site, whose landlord's line the rent covers) then one per support contract on each 1st, for the month starting, after the recurring expenses; the start's month is not charged.
+
+- **Teaches:** Lines and support contracts are subscriptions: they cost every month, whether the part works that month or not.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each internet line and support contract, the part or box it is for.
+
+Takes no parameter.
+
 ## Offer effects
 
 ### cash
@@ -1015,6 +1124,19 @@ Adds sizes to the box's resize list, in order, each one not already there.
 |---|---|---|---|---|---|---|
 | `box` | identifier |  |  |  | yes | The box whose resize list grows. |
 | `sizes` | list of identifier |  | 1 to 16 items |  | yes | Catalogue sizes for the box's component, added to its resize list. |
+
+### unlock_models
+
+Marks each model shown in the shop from the accepting tick: listed with its price and lead time, and orderable.
+
+- **Teaches:** A deal can open hardware the company could not buy before: a vendor's partnership, a new supplier.
+- **When to use:** A tech offer that brings a supplier or a model: mark the models hidden or more in hardware.models and let the offer show them.
+- **Typical values:** One to three models.
+- **A player sees:** The models in the shop from the acceptance, orderable.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `models` | list of text |  | 1 to 16 items |  | yes | Part models listed in hardware.models, marked shown in the shop. |
 
 ### start_push
 

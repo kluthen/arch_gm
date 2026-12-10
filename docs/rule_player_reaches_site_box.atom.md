@@ -6,7 +6,8 @@ priority: 2
 parents:
   - [[req_sites]]
   - [[req_visibility_and_availability]]
-dependents: []
+dependents:
+  - [[specification_site_reachability]]
 human_name: What the player can reach of a site box
 tags: [v0.4, sites, network, visibility]
 type: RULE

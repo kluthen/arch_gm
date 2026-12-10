@@ -206,6 +206,9 @@ func (e *effectGame) UnlockActions(kinds []string) {
 	}
 }
 
+// UnlockSizes adds each size not already listed, but never one marked more;
+// decoding rebuilds the same lists, which the availability section is
+// checked against.
 func (e *effectGame) UnlockSizes(boxID string, sizes []string) {
 	g := e.g
 	i := slices.IndexFunc(g.boxes, func(b box) bool { return b.id == boxID })
@@ -213,7 +216,7 @@ func (e *effectGame) UnlockSizes(boxID string, sizes []string) {
 		panic(fmt.Sprintf("sim: unlock_sizes on no box %q", boxID))
 	}
 	for _, z := range sizes {
-		if !slices.Contains(g.avail.sizes[i], z) {
+		if g.unlockable(z) && !slices.Contains(g.avail.sizes[i], z) {
 			g.avail.sizes[i] = append(g.avail.sizes[i], z)
 		}
 	}

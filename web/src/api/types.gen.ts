@@ -60,6 +60,27 @@ export type Result = {
    */
   unbilled: string;
   /**
+   * What owned hardware cost over the game; absent without a hardware block.
+   */
+  hardware_costs?: {
+    /**
+     * The parts bought.
+     */
+    purchases: string;
+    /**
+     * The trips to sites.
+     */
+    travel: string;
+    /**
+     * The interventions, remote hands and contractors together.
+     */
+    interventions: string;
+    /**
+     * The internet lines' and support contracts' monthly fees.
+     */
+    service_fees: string;
+  };
+  /**
    * Each objective's status at the end.
    */
   objectives: {
@@ -217,6 +238,7 @@ export type Effect = {
     | "cash"
     | "start_push"
     | "unlock_actions"
+    | "unlock_models"
     | "unlock_sizes";
 };
 /**
@@ -1249,6 +1271,27 @@ export interface State {
      */
     unbilled: string;
     /**
+     * What owned hardware cost over the game; absent without a hardware block.
+     */
+    hardware_costs?: {
+      /**
+       * The parts bought.
+       */
+      purchases: string;
+      /**
+       * The trips to sites.
+       */
+      travel: string;
+      /**
+       * The interventions, remote hands and contractors together.
+       */
+      interventions: string;
+      /**
+       * The internet lines' and support contracts' monthly fees.
+       */
+      service_fees: string;
+    };
+    /**
      * Each objective's status at the end.
      */
     objectives: {
@@ -1591,11 +1634,11 @@ export interface State {
      */
     date: string;
     /**
-     * The movement's kind. Known values: subscription_revenue, invoice_payment, recurring_expense, hosting_charge; a later version may add others.
+     * The movement's kind. Known values: subscription_revenue, invoice_payment, recurring_expense, service_fee, hosting_charge; a later version may add others.
      */
     kind: string;
     /**
-     * Its subject: a segment, account, expense line or box, by its id.
+     * Its subject: a segment, account, expense line, part or box, by its id.
      */
     subject: string;
     /**
@@ -4033,9 +4076,16 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
      * The id, unique in its block; boxes and segments share one namespace.
      */
     id: string;
-    kind: "crash" | "marketing_push" | "opportunity";
+    kind:
+      | "catalogue_change"
+      | "crash"
+      | "marketing_push"
+      | "network_outage"
+      | "opportunity"
+      | "part_failure"
+      | "power_cut";
     /**
-     * What the event acts on, by its kind: a box for a crash; absent for a kind without target.
+     * What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage; absent for a kind without target.
      */
     target?: string;
     /**
@@ -4101,7 +4151,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
     /**
      * What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.
      */
-    expect: "felt" | "unnoticed" | "offered";
+    expect: "unnoticed" | "felt" | "offered";
   }[];
 }
 /**
@@ -4325,6 +4375,27 @@ export interface ErrorDocument {
      * The usage not yet billed at the end.
      */
     unbilled: string;
+    /**
+     * What owned hardware cost over the game; absent without a hardware block.
+     */
+    hardware_costs?: {
+      /**
+       * The parts bought.
+       */
+      purchases: string;
+      /**
+       * The trips to sites.
+       */
+      travel: string;
+      /**
+       * The interventions, remote hands and contractors together.
+       */
+      interventions: string;
+      /**
+       * The internet lines' and support contracts' monthly fees.
+       */
+      service_fees: string;
+    };
     /**
      * Each objective's status at the end.
      */
@@ -5146,6 +5217,27 @@ export interface EndMessage {
      * The usage not yet billed at the end.
      */
     unbilled: string;
+    /**
+     * What owned hardware cost over the game; absent without a hardware block.
+     */
+    hardware_costs?: {
+      /**
+       * The parts bought.
+       */
+      purchases: string;
+      /**
+       * The trips to sites.
+       */
+      travel: string;
+      /**
+       * The interventions, remote hands and contractors together.
+       */
+      interventions: string;
+      /**
+       * The internet lines' and support contracts' monthly fees.
+       */
+      service_fees: string;
+    };
     /**
      * Each objective's status at the end.
      */
@@ -6339,9 +6431,16 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
      * The id, unique in its block; boxes and segments share one namespace.
      */
     id: string;
-    kind: "crash" | "marketing_push" | "opportunity";
+    kind:
+      | "catalogue_change"
+      | "crash"
+      | "marketing_push"
+      | "network_outage"
+      | "opportunity"
+      | "part_failure"
+      | "power_cut";
     /**
-     * What the event acts on, by its kind: a box for a crash; absent for a kind without target.
+     * What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage; absent for a kind without target.
      */
     target?: string;
     /**
@@ -6407,7 +6506,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
     /**
      * What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.
      */
-    expect: "felt" | "unnoticed" | "offered";
+    expect: "unnoticed" | "felt" | "offered";
   }[];
 }
 /**

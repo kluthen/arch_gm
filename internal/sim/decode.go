@@ -302,6 +302,9 @@ func (g *Game) decodeState(state []byte) error {
 				}
 			}
 		}
+		if d.err == nil && len(usage) > 0 && meters.Owned(i) {
+			d.fail("box %s stands on a site and is metered", g.boxes[i].id)
+		}
 		if d.err == nil {
 			meters.Restore(i, usage)
 		}

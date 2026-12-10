@@ -10,6 +10,7 @@ dependents:
   - [[module_rng]]
   - [[rule_background_timing]]
   - [[specification_background_occurrences]]
+  - [[specification_part_failure_draw]]
 priority: 2
 human_name: Seeded random streams per source
 type: RULE

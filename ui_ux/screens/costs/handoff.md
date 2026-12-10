@@ -103,6 +103,11 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     or the support contract's: "Office internet line", "App server
     support contract") and its monthly amount in `td.num` ("$45.00").
     No due day: service fees are paid on the 1st, as the hosting.
+  - **Landlord's line.** A line on shared premises has no row: the
+    rent covers it, and the costs block books no service fee for it.
+    The UI adds no row of its own for it, priced or "not billed".
+    When the landlord's lines are a game's only lines and it has no
+    support contract, the table is not shown.
   - **No service fees total.** The table has no total row: the UI adds
     nothing up. The total monthly cost, which includes the service
     fees, stays the expenses table's last row, the block's own figure.

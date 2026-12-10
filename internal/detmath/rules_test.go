@@ -18,7 +18,7 @@ import (
 // change (and a simulation package in the Makefile's NO_RACE_PKGS too).
 var (
 	// Compute game state.
-	simulationPackages = []string{"sim", "detmath", "rng", "money", "flow", "customers", "ledger", "content"}
+	simulationPackages = []string{"sim", "detmath", "rng", "money", "flow", "customers", "ledger", "content", "hardware"}
 	// Compute what a client is shown, or the validator's report, from it.
 	presentationPackages = []string{"validate", "view", "avail", "session", "stream"}
 )

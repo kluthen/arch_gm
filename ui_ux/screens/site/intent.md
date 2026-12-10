@@ -132,6 +132,11 @@ The game has one shop, and each model says where it may go; the tab
 lists the models meant for this site. So a shared premises' shop holds
 no switch and no line because the server says so, not because the
 interface reads the site's kind and draws a conclusion of its own.
+The same holds for what the landlord's line costs: the rent covers it,
+as it covers its repair tickets, so the server sends no monthly fee
+for it, and its row shows none while the bill has no row for it. The
+interface leaves the fee out because none was sent, never because the
+line is tagged the landlord's.
 
 An order states "2 × $110.00 each" and its lead time, and no total: the
 interface multiplies nothing, and the ledger shows what was charged.

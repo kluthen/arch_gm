@@ -1,7 +1,7 @@
 ---
 id: module_availability
 status: STABLE
-version: 0.1
+version: 0.4
 priority: 2
 human_name: avail: the actions listing
 parents:
@@ -25,7 +25,7 @@ The player is offered exactly what they can do now, computed one way for every c
 - List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing gives the actions listing (entity_actions_listing) at the tick the game is at.
 - The three layers: an action kind is offered on a box only if the build's action registry has it, the game's availability lists it (Game.AvailableActions: the scenario's availability.actions, widened by accepted offers), and its precondition, Available(g.OwnActionInProgress(box)), holds. Nothing else of the state is read, so a box that is up, down, or restarting after running out of memory is listed alike.
 - Order: boxes in scenario order; on each box, the box kinds in the game's availability order; then the open offers in opening order, each with the answer kinds (the entries implementing registry.OfferAction) in the availability's order, their precondition the offer's being open (specification_offer_answer_actions).
-- Parameters are recognised by their names. A parameter named size, an identifier, is the enum of the sizes the game's availability allows for that box (Game.AvailableSizes: availability.sizes, widened by accepted offers), in that list's order, without the box's current size; an action whose size enum would be empty is absent. Any other parameter is described by its registry type's name. resize's size, the one parameter of the current box actions, is found by its name, as the scenario loader's checks find theirs.
+- Parameters are recognised by their names. A parameter named size, an identifier, is the enum of the sizes the game's availability allows for that box (Game.AvailableSizes: availability.sizes, widened by accepted offers), in that list's order, without the box's current size; a size marked more or hidden in the catalogue is not in a box's list unless an accepted unlock_sizes added a hidden one for that box, and a more one never is (specification_availability_state); an action whose size enum would be empty is absent. Any other parameter is described by its registry type's name. resize's size, the one parameter of the current box actions, is found by its name, as the scenario loader's checks find theirs.
 - The label: the kind's name with its first letter in upper case, a space, then the target's label, a box's label (Restart App server) or an offer's title.
 - more_locked is true when the build's action registry has a kind, other than an answer to an offer, that the game's availability does not list.
 - Availability is game state, initialised from the scenario and only widened by accepted offers; a scenario that no offer can widen keeps it as the file's and encodes nothing for it (specification_availability_state).

@@ -1,6 +1,8 @@
 package content
 
 import (
+	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -201,5 +203,49 @@ func TestAddObjectiveText(t *testing.T) {
 				t.Errorf("Text = %q,\n want %q", got, c.want)
 			}
 		})
+	}
+}
+
+// fakeEffectGame records the models an unlock_models unlocks.
+type fakeEffectGame struct {
+	registry.EffectGame
+	unlocked [][]string
+}
+
+func (g *fakeEffectGame) UnlockModels(models []string) { g.unlocked = append(g.unlocked, models) }
+
+// unlock_models takes 1 to 16 model ids and marks them shown through the
+// game, in order; its sentence names them.
+//
+// @test-link [[rule_unlock_models_offer_effect]]
+// @test-link [[req_offer_effects]]
+// @test-link [[specification_offer_effects_registry]]
+func TestUnlockModels(t *testing.T) {
+	e, err := set(t).Effects.Lookup("unlock_models")
+	if err != nil {
+		t.Fatal(err)
+	}
+	list := func(n int) registry.Raw {
+		r := registry.Raw{Kind: registry.RawList}
+		for i := range n {
+			r.Items = append(r.Items, str(fmt.Sprintf("model-%d", i)))
+		}
+		return r
+	}
+	p := check(t, e.Params, block(map[string]registry.Raw{"models": {Kind: registry.RawList,
+		Items: []registry.Raw{str("hdd-8tb-nas"), str("switch-16p")}}}))
+	g := &fakeEffectGame{}
+	e.Impl.Apply(g, p)
+	if len(g.unlocked) != 1 || !slices.Equal(g.unlocked[0], []string{"hdd-8tb-nas", "switch-16p"}) {
+		t.Errorf("unlocked %v", g.unlocked)
+	}
+	if got, want := e.Impl.Text(p, testNames{}), "Makes hdd-8tb-nas, switch-16p available to buy."; got != want {
+		t.Errorf("text %q, want %q", got, want)
+	}
+	check(t, e.Params, block(map[string]registry.Raw{"models": list(16)}))
+	for _, n := range []int{0, 17} {
+		if _, errs := e.Params.Check(block(map[string]registry.Raw{"models": list(n)})); errs == nil {
+			t.Errorf("%d models accepted", n)
+		}
 	}
 }

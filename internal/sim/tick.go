@@ -14,6 +14,7 @@ package sim
 // @spec-link [[rule_payroll_last_working_day]]
 // @spec-link [[rule_cash_checks_on_any_day]]
 // @spec-link [[rule_anniversary_billing]]
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 
 import (
 	"cmp"
@@ -241,7 +242,11 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 				g.bill(t)
 			}
 		case classCompletion:
-			g.complete(int(e.seq), e.gen)
+			if g.isHardware(e) {
+				g.applyHardware(e)
+			} else {
+				g.complete(int(e.seq), e.gen)
+			}
 		case classEvent:
 			if e.offerPush {
 				g.startOfferPush(int(e.seq)-len(g.events), int(e.gen))
@@ -259,7 +264,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 // bill books the month's batch, then runs its cash checks once, and queues
 // the next month's: a scenario without day-level cash.
 func (g *Game) bill(t int64) {
-	entries, failures := g.ledger.Bill(t, g.monthlyBills(), g.expenses)
+	entries, failures := g.ledger.Bill(t, g.monthlyBills(), g.expenses, g.serviceFees())
 	g.nextBilling = g.ledger.NextBilling(t)
 	var revenue, charges, expenses money.Amount
 	for _, e := range entries {
@@ -268,7 +273,7 @@ func (g *Game) bill(t int64) {
 			revenue += e.Amount
 		case ledger.KindHostingCharge:
 			charges -= e.Amount
-		case ledger.KindRecurringExpense:
+		case ledger.KindRecurringExpense, ledger.KindServiceFee:
 			expenses -= e.Amount
 		}
 	}
@@ -287,6 +292,7 @@ func (g *Game) batch(t int64) {
 	if b.First {
 		b.Segments = g.monthlyBills()
 		b.Expenses = g.expenses
+		b.Fees = g.serviceFees()
 		g.nextBilling = g.ledger.NextBilling(t)
 	}
 	at := g.clock.instant(t)
@@ -319,7 +325,7 @@ func (g *Game) batch(t int64) {
 			payments += e.Amount
 		case ledger.KindHostingCharge:
 			charges -= e.Amount
-		case ledger.KindRecurringExpense:
+		case ledger.KindRecurringExpense, ledger.KindServiceFee:
 			expenses -= e.Amount
 		}
 	}
@@ -340,6 +346,49 @@ func (g *Game) monthlyBills() []ledger.SegmentBill {
 	return bills
 }
 
+// serviceFees is what the 1st's service fees are for, in booking order:
+// each line in use in the part list's order (a line installed during play
+// included, a failed one too), but none on a site whose network is the
+// landlord's, the rent covering it; then each site box's support contract,
+// in the boxes' order. Each pays its model's monthly price. Nil without
+// hardware.
+func (g *Game) serviceFees() []ledger.ServiceFee {
+	hw := g.hw
+	if hw == nil {
+		return nil
+	}
+	var fees []ledger.ServiceFee
+	for _, p := range hw.parts {
+		k, err := g.set.PartKinds.Lookup(p.kind)
+		if err != nil {
+			panic(fmt.Sprintf("sim: part %s: %v", p.id, err))
+		}
+		if !k.Impl.Terms().Monthly {
+			continue
+		}
+		if p.place == registry.PlaceSite {
+			kind := g.sc.Hardware.Sites[p.at].Kind
+			site, err := g.set.SiteKinds.Lookup(kind)
+			if err != nil {
+				panic(fmt.Sprintf("sim: part %s: %v", p.id, err))
+			}
+			if !site.Impl.OwnsNetwork() {
+				continue
+			}
+		}
+		m := &hw.models[p.model]
+		fees = append(fees, ledger.ServiceFee{Subject: p.id, Label: m.Label, Amount: m.Price})
+	}
+	for _, b := range g.sc.Architecture.Boxes {
+		if b.Hardware == nil || b.Hardware.Support == "" {
+			continue
+		}
+		m := &hw.models[hw.modelAt[b.Hardware.Support]]
+		fees = append(fees, ledger.ServiceFee{Subject: b.ID, Label: m.Label + ", " + b.Label, Amount: m.Price})
+	}
+	return fees
+}
+
 // bookOutside books one entry outside a batch at the tick being processed
 // (a refund, an offer's payment) and runs the cash checks at once; what
 // they find is taken to the tick's game checks.
@@ -352,8 +401,9 @@ func (g *Game) bookOutside(kind, subject, description string, amount money.Amoun
 // flowPhase runs the flow for tick t (specification_flow_call_classes_from_journeys):
 // one call to the flow with every active segment's journeys, each box's
 // backlog carried from the previous tick's output, the minute integrals
-// advanced, and every box metered at the size it is billed at, whatever
-// its state. A box whose memory passed its RAM is killed: restarting from
+// advanced, and every box with no site metered at the size it is billed
+// at, whatever its state (the ledger meters no box on a site). A box whose
+// memory passed its RAM is killed: restarting from
 // the next tick.
 func (g *Game) flowPhase(t int64) error {
 	now := g.clock.instant(t)
@@ -384,7 +434,7 @@ func (g *Game) flowPhase(t int64) error {
 		bx := &g.boxes[b]
 		z := g.sizeOf(bx.size)
 		g.in.Boxes[k] = flow.Box{
-			Serves:         bx.state == registry.BoxUp,
+			Serves:         g.serves(b),
 			VCPUs:          int(z.VCPU),
 			RAM:            float64(z.RAMMB),
 			BaseMem:        float64(bx.spec.BaseMemMB),

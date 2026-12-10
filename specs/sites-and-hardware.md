@@ -311,14 +311,16 @@ RAID level during play is deferred.
 - `travel`, `remote_hands_fee`, `contractor_fee`: booked when the
   action is taken.
 - `service_fee`: internet lines and support contracts, monthly, on the
-  1st for the month starting, beside the recurring expenses.
+  1st for the month starting, beside the recurring expenses. A line on
+  a `shared` site is the landlord's and the rent covers it: no
+  `service_fee`, no cost row, its `monthly` null (D349).
 - Site boxes are not billed hosting.
 
 ## 12. Determinism and state
 
 - Every v0.4 state (sites, parts and their generations and failure
   instants, arrays, spares, orders, tickets, the player's location,
-  power) lives in one optional state section, present only in a
+  power, the shop's models) lives in one optional state section, present only in a
   scenario with a `hardware` block: v0.1–v0.3 games hash as before.
 - Box section unchanged; why a site box does not serve is derived from
   the hardware section.

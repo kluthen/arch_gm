@@ -10,7 +10,9 @@ parents:
   - [[rule_event_declares_felt_or_unnoticed]]
 version: 0.4
 tags: [v0.4, sites, network, events]
-dependents: []
+dependents:
+  - [[api_hardware_game_surface]]
+  - [[specification_site_power_state]]
 ---
 
 # Event: a network outage

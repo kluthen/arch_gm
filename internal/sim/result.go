@@ -8,12 +8,14 @@ package sim
 // @spec-link [[rule_unbilled_hosting_reported]]
 // @spec-link [[rule_customers_not_won_tracked]]
 // @spec-link [[rule_cash_checks_on_any_day]]
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 
 import (
 	"math"
 	"slices"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -181,9 +183,12 @@ type Result struct {
 	// balance after an entry.
 	LowestBalance money.Amount
 	Unbilled      money.Amount // the current month's hosting, not booked
-	Objectives    []ObjectiveResult
-	Segments      []SegmentResult
-	Omniscient    OmniscientResult
+	// Hardware is what owned hardware cost over the game: purchases,
+	// travel, interventions and service fees; nil without a hardware block.
+	Hardware   *ledger.HardwareTotals
+	Objectives []ObjectiveResult
+	Segments   []SegmentResult
+	Omniscient OmniscientResult
 }
 
 // ObjectiveResult is one objective's status at the end.
@@ -240,6 +245,10 @@ func (g *Game) Result() (r Result, ok bool) {
 		r.Outcome, r.Reason = OutcomeLost, g.failures[0].String()
 	}
 	journal := g.ledger.Journal()
+	if g.hw != nil {
+		totals := journal.HardwareTotals()
+		r.Hardware = &totals
+	}
 	r.LowestBalance = journal.StartingCash()
 	for _, e := range journal.Entries(0) {
 		r.LowestBalance = min(r.LowestBalance, e.BalanceAfter)

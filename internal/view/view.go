@@ -391,18 +391,30 @@ type Alert struct {
 
 // Result is the player's end-of-game result.
 type Result struct {
-	Outcome       string            `json:"outcome"`
-	Reason        string            `json:"reason"`
-	Failures      []string          `json:"failures"`
-	End           string            `json:"end"`
-	Cash          string            `json:"cash"`
-	LowestBalance string            `json:"lowest_balance"`
-	Unbilled      string            `json:"unbilled"`
+	Outcome       string   `json:"outcome"`
+	Reason        string   `json:"reason"`
+	Failures      []string `json:"failures"`
+	End           string   `json:"end"`
+	Cash          string   `json:"cash"`
+	LowestBalance string   `json:"lowest_balance"`
+	Unbilled      string   `json:"unbilled"`
+	// HardwareCosts is what owned hardware cost over the game; absent
+	// without a hardware block.
+	HardwareCosts *HardwareCosts    `json:"hardware_costs,omitempty"`
 	Objectives    []ObjectiveResult `json:"objectives"`
 	Segments      []SegmentResult   `json:"segments"`
 	// MRR is the monthly recurring revenue at the end, in total: the sum of
 	// the segments' mrr_end.
 	MRR string `json:"mrr"`
+}
+
+// HardwareCosts are the result's money totals of owned hardware (MS v0.4
+// §12.3 item 12), each what it cost.
+type HardwareCosts struct {
+	Purchases     string `json:"purchases"`
+	Travel        string `json:"travel"`
+	Interventions string `json:"interventions"`
+	ServiceFees   string `json:"service_fees"`
 }
 
 // ObjectiveResult is an objective's status at the end.
@@ -768,6 +780,12 @@ func playerResult(r sim.Result, segments []sim.SegmentStatus, sc *scenario.Scena
 		Cash: r.Cash.Display(), LowestBalance: r.LowestBalance.Display(), Unbilled: r.Unbilled.Display(),
 		Objectives: []ObjectiveResult{}, Segments: []SegmentResult{},
 	}
+	if h := r.Hardware; h != nil {
+		out.HardwareCosts = &HardwareCosts{
+			Purchases: h.Purchases.Display(), Travel: h.Travel.Display(),
+			Interventions: h.Interventions.Display(), ServiceFees: h.ServiceFees.Display(),
+		}
+	}
 	for _, f := range r.Failures {
 		out.Failures = append(out.Failures, f.String())
 	}
@@ -911,6 +929,11 @@ func paramValue(v registry.Value) any {
 		return v.Text
 	case registry.UTCOffset:
 		return registry.FormatUTCOffset(v.UTCOffset)
+	case registry.DurationOrRange:
+		if v.Range.From == v.Range.To {
+			return duration(v.Range.From)
+		}
+		return map[string]any{"from": duration(v.Range.From), "to": duration(v.Range.To)}
 	case registry.Period:
 		from, to := instant(v.Period.From), instant(v.Period.To)
 		if v.Period.FromRel {

@@ -10,7 +10,8 @@ parents:
 version: 0.4
 human_name: Validator runs with hardware
 tags: [v0.4, validator, hardware, failures]
-dependents: []
+dependents:
+  - [[specification_run_without_drawn_failures]]
 ---
 
 # Validator runs with hardware

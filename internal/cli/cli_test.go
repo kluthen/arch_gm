@@ -141,8 +141,8 @@ func TestSchemaScenarioIsTheCommittedFile(t *testing.T) {
 	if err := json.Unmarshal(committed, &sch); err != nil {
 		t.Fatal(err)
 	}
-	if kinds := sch.Properties.Events.Items.Properties.Kind.Enum; !slices.Equal(kinds, []string{"crash", "marketing_push", "opportunity"}) {
-		t.Fatalf("event kinds admitted: %v, want [crash marketing_push opportunity]", kinds)
+	if kinds := sch.Properties.Events.Items.Properties.Kind.Enum; !slices.Equal(kinds, []string{"catalogue_change", "crash", "marketing_push", "network_outage", "opportunity", "part_failure", "power_cut"}) {
+		t.Fatalf("event kinds admitted: %v, want [catalogue_change crash marketing_push network_outage opportunity part_failure power_cut]", kinds)
 	}
 }
 

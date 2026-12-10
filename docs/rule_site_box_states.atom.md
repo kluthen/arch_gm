@@ -8,7 +8,8 @@ type: RULE
 version: 0.4
 human_name: A site box uses the existing box states
 tags: [v0.4, hardware, box-states]
-dependents: []
+dependents:
+  - [[specification_box_cause]]
 layer: BUSINESS
 priority: 2
 ---

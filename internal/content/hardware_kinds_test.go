@@ -104,7 +104,8 @@ func TestUnknownPartKind(t *testing.T) {
 	}
 }
 
-// The array levels are MS v0.4 §6.3's, with their disk counts.
+// The array levels are MS v0.4 §6.3's, with their disk counts and their
+// tolerance at their fewest and most disks (MS v0.4 §8.3).
 //
 // @test-link [[specification_hardware_kind_registries]]
 // @test-link [[rule_array_levels_and_states]]
@@ -113,9 +114,9 @@ func TestArrayLevels(t *testing.T) {
 	var got []string
 	for _, e := range s.ArrayLevels.Registered() {
 		d := e.Impl.Disks()
-		got = append(got, fmt.Sprintf("%s %d-%d", e.Name, d.Min, d.Max))
+		got = append(got, fmt.Sprintf("%s %d-%d tolerates %d-%d", e.Name, d.Min, d.Max, e.Impl.Tolerates(d.Min), e.Impl.Tolerates(d.Max)))
 	}
-	if want := "single 1-1, raid1 2-4, raid5 3-8"; strings.Join(got, ", ") != want {
+	if want := "single 1-1 tolerates 0-0, raid1 2-4 tolerates 1-3, raid5 3-8 tolerates 1-1"; strings.Join(got, ", ") != want {
 		t.Fatalf("array levels %s, want %s", strings.Join(got, ", "), want)
 	}
 }

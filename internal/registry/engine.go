@@ -7,6 +7,7 @@ package registry
 // @spec-link [[specification_offer_effects_registry]]
 // @spec-link [[specification_offer_answer_actions]]
 // @spec-link [[specification_hardware_kind_registries]]
+// @spec-link [[specification_shop_state]]
 
 import (
 	"fmt"
@@ -173,11 +174,14 @@ type (
 	}
 
 	// ArrayLevel is a level of a box's disk array (`single`, `raid1`,
-	// `raid5`; MS v0.4 §6.3, §8.3). Its tolerance and rebuild are added by
-	// the change that builds them.
+	// `raid5`; MS v0.4 §6.3, §8.3). Its rebuild is added by the change that
+	// builds it.
 	ArrayLevel interface {
 		// Disks is the number of disks an array of the level holds.
 		Disks() Count
+		// Tolerates is how many of an array's disks, of the level and that
+		// many disks, may be failed with the array not lost.
+		Tolerates(disks int) int
 	}
 
 	// SiteKind is a kind of site (`office`, `shared`; MS v0.4 §6.1).
@@ -328,9 +332,13 @@ const (
 	TargetBox     TargetKind = iota + 1 // a box, among the boxes
 	TargetSegment                       // a segment, among the segments
 	TargetNone                          // nothing: the event has no target
+	TargetPart                          // a part, among the game's parts (its part list's order)
+	TargetSite                          // a site, among the hardware block's sites
 )
 
-var targetKindNames = map[TargetKind]string{TargetBox: "box", TargetSegment: "segment", TargetNone: "none"}
+var targetKindNames = map[TargetKind]string{
+	TargetBox: "box", TargetSegment: "segment", TargetNone: "none", TargetPart: "part", TargetSite: "site",
+}
 
 func (k TargetKind) String() string {
 	if n, ok := targetKindNames[k]; ok {
@@ -692,6 +700,53 @@ type Game interface {
 	// OpenOffer opens the offer of the event being fired at the current
 	// tick (MS v0.3 §8.1).
 	OpenOffer()
+
+	// The hardware (api_hardware_game_surface): a part is its index in the
+	// game's part list. After each, in the same tick, the arrays, the
+	// boxes and the earliest pending hardware instant follow; none emits a
+	// notice.
+
+	// FailPart fails a working part at the current tick, its pending
+	// failure dropped, and says so; a part already failed is left as it
+	// is, false.
+	FailPart(part int) (effect bool)
+	// ReplacePart puts a new part of the model in the part's slot,
+	// installed now, working, its generation one more and its failure
+	// drawn from age 0; a disk swapped in is not in sync.
+	ReplacePart(part int, model string)
+	// RestorePart repairs the part in place: working, its generation one
+	// more, its install instant kept and its failure drawn from its
+	// current age.
+	RestorePart(part int)
+	// InstallPart adds a part of the model, with its id, at a place: a box
+	// (PlaceBox, at its index among the boxes) or a site (PlaceSite, at
+	// its index among the sites); installed now, generation 0, its failure
+	// drawn from age 0. It returns the new part's index.
+	InstallPart(id string, place PartPlace, at int, model string) (part int)
+	// CutPower cuts the site's power from the current tick for the
+	// duration, drawn by the simulation when it is a range, and says
+	// whether it had an effect: a cut during a cut has one only when it
+	// ends later (specification_site_power_state).
+	CutPower(site int, d DurationRange) (effect bool)
+	// StartOutage starts a network outage at the site from the current
+	// tick for the duration, drawn by the simulation when it is a range,
+	// and says whether it had an effect: an outage during an outage has
+	// one only when it ends later (specification_site_power_state).
+	StartOutage(site int, d DurationRange) (effect bool)
+
+	// ChangeModel sets, from the current tick, each field c gives on the
+	// shop's model of that id (specification_shop_state); an order already
+	// placed keeps its own price and delivery.
+	ChangeModel(model string, c ModelChange)
+}
+
+// ModelChange is what a catalogue change sets on a model of the shop: each
+// field nil, or empty for Shop, is left as it is.
+type ModelChange struct {
+	Price    *money.Amount
+	LeadTime *time.Duration
+	Shop     string // a shop mark, shown, more or hidden; empty for none
+	Reason   *string
 }
 
 // EffectGame is the only way an offer effect changes the game
@@ -716,6 +771,8 @@ type EffectGame interface {
 	UnlockActions(kinds []string)
 	// UnlockSizes adds sizes to a box's resize list.
 	UnlockSizes(box string, sizes []string)
+	// UnlockModels marks the scenario's part models shown in the shop.
+	UnlockModels(models []string)
 	// StartPush starts a marketing push on a self-serve segment at the
 	// accepting tick plus delay.
 	StartPush(segment string, p Push, delay time.Duration)

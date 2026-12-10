@@ -9,7 +9,8 @@ parents:
   - [[req_offer_effects]]
 type: RULE
 tags: [v0.4, offers, hardware, catalogue]
-dependents: []
+dependents:
+  - [[specification_shop_state]]
 layer: BUSINESS
 ---
 

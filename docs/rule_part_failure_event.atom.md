@@ -8,7 +8,8 @@ tags: [v0.4, hardware, failures, events]
 parents:
   - [[req_parts_and_failures]]
   - [[rule_event_declares_felt_or_unnoticed]]
-dependents: []
+dependents:
+  - [[api_hardware_game_surface]]
 type: RULE
 version: 0.4
 ---

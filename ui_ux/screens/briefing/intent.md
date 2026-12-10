@@ -5,6 +5,7 @@ drawer. The buildable structure is in [handoff.md](handoff.md).
 
 > **Changes since v0.3**
 > - *New:* the scenario's sites, before the objectives ([Where the Hardware Stands](#where-the-hardware-stands))
+> - *New:* a customer count above the start reads "Reach at least" ([Objectives in Words](#objectives-in-words))
 > - *Removed:* nothing
 
 ## The Focal Point
@@ -58,6 +59,15 @@ objective by its number and the student should find the same number
 here. The same words are used on every screen that names an objective,
 so a student reading "Objective 2 failed" on the result recognises the
 line they read before starting.
+
+**[v0.4 new]** A customer count is a floor the player keeps, "Keep at
+least 8 of your 10 customers", because most lessons are about not
+losing what the company has. When a deal brings growth, the count sits
+above the start, and "keep" would ask the player to hold customers
+they never had: those read "Reach at least 12 customers", without the
+start. The server says which case it is; the UI does not compare the
+two figures, so a count and its verb can never disagree with the
+judging.
 
 From v0.3 an objective is judged either at an instant
 or over a period, and the difference is the lesson: "MRR of at least

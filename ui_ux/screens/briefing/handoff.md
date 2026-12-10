@@ -10,7 +10,7 @@ non-modal drawer over the map column. The reasoning is in
 > - *New:* the Sites part, after the Customers part, when the scenario has sites ([The Sites Part](#the-sites-part))
 > - *New:* its heading, lead, site list and start place on the page ([Page](#page): Sites heading; Sites lead; Site list; Start place)
 > - *Changed:* the drawer's content gains the Sites part ([In-game Drawer](#in-game-drawer): Content)
-> - *Changed:* a customer count and an account's renewal are worded as the player character's to keep ([Objective Wording](#objective-wording): Customer count; Account renews)
+> - *Changed:* a customer count and an account's renewal are worded as the player character's to keep, a count above the start as one to reach ([Objective Wording](#objective-wording): Customer count; Account renews)
 > - *Changed:* the Suppliers drawer among the drawers one at a time ([In-game Drawer](#in-game-drawer): One drawer at a time)
 > - *Removed:* nothing
 
@@ -331,8 +331,21 @@ result screen and the home list's reasons.
     least 8 of your 10 customers in Bakeries on Mon
     2027-02-15", "Keep at least 3 of your 4 accounts in Accounting
     firms on Mon 2027-02-15". The UI never counts the start itself;
-    an objective without `of` reads as above.
-  - **Singular.** n = 1: "Keep at least 1 customer on Mon 2027-02-15".
+    an objective without `of` reads as above, and one to reach (Reach,
+    below) never names it.
+  - **Reach.** The objective carries `floor`, whether its count is at
+    most the start (master spec v0.4 §12.3 item 19). With `floor`
+    false, a count above the start (a deal's growth, the player
+    character's rule OW3), "Reach at least" takes the place of "Keep
+    at least", and the words never name the start: "Reach at least 12
+    customers in Bakeries on Mon 2027-02-15", "Reach at least 5
+    accounts in Accounting firms on Mon 2027-02-15". With `floor` true
+    or absent, the words are "Keep at least" as above. The UI never
+    compares the count with the start itself. An objective an offer
+    added carries `floor` in the game's state and is worded the same
+    way on the rail and the result.
+  - **Singular.** n = 1: "Keep at least 1 customer on Mon 2027-02-15"
+    ("Reach at least 1 customer …" with `floor` false).
   - **Accounts.** With a segment whose kind is contract,
     the noun is "account", since a contract segment's customers are
     its accounts: "Keep at least 3 accounts in Accounting firms on Mon

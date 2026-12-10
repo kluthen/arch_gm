@@ -79,7 +79,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "accept_offer decline_offer resize restart"},
-		{"event kinds", s.EventKinds.Names(), "crash marketing_push opportunity"},
+		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push network_outage opportunity part_failure power_cut"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
 		{"part kinds", s.PartKinds.Names(), "disk isp_line psu support_contract switch ups"},
@@ -102,9 +102,11 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 // @test-link [[module_content]]
 // @test-link [[rule_ledger_append_only]]
 // @test-link [[rule_new_ledger_entry_kinds]]
+// @test-link [[rule_hardware_ledger_entry_kinds]]
 func TestLedgerEntryKindsAreTheLedgersConstants(t *testing.T) {
 	constants := []string{ledger.KindSubscriptionRevenue, ledger.KindHostingCharge, ledger.KindRecurringExpense,
-		ledger.KindInvoicePayment, ledger.KindRefund, ledger.KindOfferPayment}
+		ledger.KindInvoicePayment, ledger.KindRefund, ledger.KindOfferPayment,
+		ledger.KindHardwarePurchase, ledger.KindTravel, ledger.KindRemoteHandsFee, ledger.KindContractorFee, ledger.KindServiceFee}
 	slices.Sort(constants)
 	if got := set(t).LedgerEntryKinds.Names(); !slices.Equal(got, constants) {
 		t.Fatalf("ledger entry kinds %v, the ledger's constants %v", got, constants)
@@ -460,6 +462,31 @@ type fakeGame struct {
 	changes []registry.BoxChange
 	pushes  []fakePush
 	offers  int
+	// failed are the parts' failed flags; fails the parts FailPart was
+	// called on.
+	failed []bool
+	fails  []int
+	// models are the shop changes ChangeModel was called with.
+	models []fakeModelChange
+	// cuts are the power cuts CutPower was given; cutEffect what it says.
+	cuts      []fakeCut
+	cutEffect bool
+	// outages are the outages StartOutage was given, as cuts.
+	outages []fakeCut
+}
+
+type fakeCut struct {
+	site int
+	d    registry.DurationRange
+}
+
+type fakeModelChange struct {
+	model string
+	c     registry.ModelChange
+}
+
+func (g *fakeGame) ChangeModel(model string, c registry.ModelChange) {
+	g.models = append(g.models, fakeModelChange{model, c})
 }
 
 type fakePush struct {
@@ -477,6 +504,23 @@ func (g *fakeGame) BoxSize(int) string                   { return "vm-1" }
 func (g *fakeGame) BootTime(int) time.Duration           { return 90 * time.Second }
 func (g *fakeGame) Change(box int, c registry.BoxChange) { g.changes = append(g.changes, c) }
 func (g *fakeGame) OpenOffer()                           { g.offers++ }
+func (g *fakeGame) FailPart(part int) bool {
+	g.fails = append(g.fails, part)
+	was := g.failed[part]
+	g.failed[part] = true
+	return !was
+}
+func (g *fakeGame) ReplacePart(int, string)                                 { panic("not used") }
+func (g *fakeGame) RestorePart(int)                                         { panic("not used") }
+func (g *fakeGame) InstallPart(string, registry.PartPlace, int, string) int { panic("not used") }
+func (g *fakeGame) CutPower(site int, d registry.DurationRange) bool {
+	g.cuts = append(g.cuts, fakeCut{site, d})
+	return g.cutEffect
+}
+func (g *fakeGame) StartOutage(site int, d registry.DurationRange) bool {
+	g.outages = append(g.outages, fakeCut{site, d})
+	return g.cutEffect
+}
 
 var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.BoxRestarting, registry.BoxResizing}
 
@@ -559,6 +603,162 @@ func TestCrash(t *testing.T) {
 		g := &fakeGame{states: []registry.BoxState{st}}
 		if e.Impl.Fire(g, 0, auto) || g.changes != nil {
 			t.Errorf("crash on a box %v: effect, or changes %+v", st, g.changes)
+		}
+	}
+}
+
+// A part_failure targets a part, declares felt or unnoticed, and fails its
+// part through the game; on a part already failed it fires without effect.
+//
+// @test-link [[rule_part_failure_event]]
+// @test-link [[rule_event_target_and_expect_by_kind]]
+// @test-link [[api_hardware_game_surface]]
+func TestPartFailure(t *testing.T) {
+	e, err := set(t).EventKinds.Lookup("part_failure")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Impl.Target() != registry.TargetPart || !slices.Equal(e.Impl.Expects(), []string{"felt", "unnoticed"}) {
+		t.Fatalf("target %v, expects %v", e.Impl.Target(), e.Impl.Expects())
+	}
+	g := &fakeGame{failed: []bool{false, true}}
+	if !e.Impl.Fire(g, 0, nil) || !g.failed[0] {
+		t.Errorf("on a working part: no effect, or not failed")
+	}
+	if e.Impl.Fire(g, 1, nil) {
+		t.Errorf("on a failed part: fired with effect")
+	}
+	if !slices.Equal(g.fails, []int{0, 1}) || g.changes != nil {
+		t.Errorf("FailPart called on %v, changes %+v; want 0 then 1, no change", g.fails, g.changes)
+	}
+}
+
+// A catalogue_change acts on nothing, is expected unnoticed, and sets on
+// its model each of price, lead_time, shop and reason it gives, the others
+// left as they are; it fires with effect whatever it sets. Its model is
+// required; its fields are each optional, stage 3 requiring one.
+//
+// @test-link [[rule_catalogue_change_event]]
+// @test-link [[rule_event_declares_felt_or_unnoticed]]
+// @test-link [[specification_shop_state]]
+func TestCatalogueChange(t *testing.T) {
+	e, err := set(t).EventKinds.Lookup("catalogue_change")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Impl.Target() != registry.TargetNone || !slices.Equal(e.Impl.Expects(), []string{"unnoticed"}) {
+		t.Fatalf("target %v, expects %v", e.Impl.Target(), e.Impl.Expects())
+	}
+	g := &fakeGame{}
+	all := check(t, e.Params, block(map[string]registry.Raw{"model": str("hdd-4tb-nas"), "price": str("180.00"),
+		"lead_time": str("21d"), "shop": str("more"), "reason": str("None in stock")}))
+	if !e.Impl.Fire(g, -1, all) {
+		t.Fatal("a catalogue_change fired without effect")
+	}
+	price := check(t, e.Params, block(map[string]registry.Raw{"model": str("psu-550w"), "price": str("0.00")}))
+	if !e.Impl.Fire(g, -1, price) {
+		t.Fatal("a catalogue_change setting only a price fired without effect")
+	}
+	if len(g.models) != 2 || g.changes != nil {
+		t.Fatalf("changes %+v, box changes %+v; want two shop changes", g.models, g.changes)
+	}
+	c := g.models[0].c
+	if g.models[0].model != "hdd-4tb-nas" || c.Price == nil || *c.Price != 180*money.MicrosPerUnit ||
+		c.LeadTime == nil || *c.LeadTime != 21*24*time.Hour || c.Shop != "more" || c.Reason == nil || *c.Reason != "None in stock" {
+		t.Errorf("every field: %s %+v", g.models[0].model, c)
+	}
+	c = g.models[1].c
+	if g.models[1].model != "psu-550w" || c.Price == nil || *c.Price != 0 || c.LeadTime != nil || c.Shop != "" || c.Reason != nil {
+		t.Errorf("a price only: %s %+v", g.models[1].model, c)
+	}
+	for _, raw := range []map[string]registry.Raw{
+		{"price": str("1.00")},
+		{"model": str("x"), "price": str("-1.00")},
+		{"model": str("x"), "lead_time": str("366d")},
+		{"model": str("x"), "shop": str("gone")},
+	} {
+		if _, errs := e.Params.Check(block(raw)); errs == nil {
+			t.Errorf("%v accepted", raw)
+		}
+	}
+}
+
+// A power_cut targets a site, declares felt or unnoticed, and cuts its
+// site's power for its duration, fixed or drawn, through the game, which
+// says whether it had an effect.
+//
+// @test-link [[rule_power_cut_event]]
+// @test-link [[rule_event_target_and_expect_by_kind]]
+// @test-link [[api_hardware_game_surface]]
+func TestPowerCut(t *testing.T) {
+	e, err := set(t).EventKinds.Lookup("power_cut")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Impl.Target() != registry.TargetSite || !slices.Equal(e.Impl.Expects(), []string{"felt", "unnoticed"}) {
+		t.Fatalf("target %v, expects %v", e.Impl.Target(), e.Impl.Expects())
+	}
+	b, errs := e.Params.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{
+		"duration": {Kind: registry.RawBlock, Fields: map[string]registry.Raw{
+			"from": {Kind: registry.RawString, Text: "10m"}, "to": {Kind: registry.RawString, Text: "2h"}}},
+	}})
+	if errs != nil {
+		t.Fatal(errs)
+	}
+	d := registry.DurationRange{From: 10 * time.Minute, To: 2 * time.Hour}
+	g := &fakeGame{cutEffect: true}
+	if !e.Impl.Fire(g, 1, b) || !slices.Equal(g.cuts, []fakeCut{{1, d}}) {
+		t.Errorf("Fire: cuts %+v, want site 1 for %+v, with effect", g.cuts, d)
+	}
+	g.cutEffect = false
+	if e.Impl.Fire(g, 0, b) {
+		t.Errorf("a cut the game says has no effect: fired with effect")
+	}
+	for _, bad := range []string{"30s", "8d"} {
+		if _, errs := e.Params.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{
+			"duration": {Kind: registry.RawString, Text: bad}}}); errs == nil {
+			t.Errorf("duration %s: no error", bad)
+		}
+	}
+	if _, errs := e.Params.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{}}); errs == nil {
+		t.Errorf("no duration: no error")
+	}
+}
+
+// A network_outage targets a site, declares felt or unnoticed, and starts
+// its site's outage for its duration, fixed or drawn, through the game,
+// which says whether it had an effect.
+//
+// @test-link [[rule_network_outage_event]]
+// @test-link [[rule_event_target_and_expect_by_kind]]
+// @test-link [[api_hardware_game_surface]]
+func TestNetworkOutage(t *testing.T) {
+	e, err := set(t).EventKinds.Lookup("network_outage")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.Impl.Target() != registry.TargetSite || !slices.Equal(e.Impl.Expects(), []string{"felt", "unnoticed"}) {
+		t.Fatalf("target %v, expects %v", e.Impl.Target(), e.Impl.Expects())
+	}
+	b, errs := e.Params.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{
+		"duration": {Kind: registry.RawString, Text: "45m"},
+	}})
+	if errs != nil {
+		t.Fatal(errs)
+	}
+	d := registry.DurationRange{From: 45 * time.Minute, To: 45 * time.Minute}
+	g := &fakeGame{cutEffect: true}
+	if !e.Impl.Fire(g, 1, b) || !slices.Equal(g.outages, []fakeCut{{1, d}}) || g.cuts != nil {
+		t.Errorf("Fire: outages %+v, cuts %+v; want site 1 for %+v, with effect, no cut", g.outages, g.cuts, d)
+	}
+	g.cutEffect = false
+	if e.Impl.Fire(g, 0, b) {
+		t.Errorf("an outage the game says has no effect: fired with effect")
+	}
+	for _, bad := range []string{"30s", "8d"} {
+		if _, errs := e.Params.Check(registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{
+			"duration": {Kind: registry.RawString, Text: bad}}}); errs == nil {
+			t.Errorf("duration %s: no error", bad)
 		}
 	}
 }

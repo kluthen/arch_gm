@@ -9,6 +9,8 @@ package ledger
 // @spec-link [[rule_payroll_last_working_day]]
 // @spec-link [[rule_cash_checks_on_any_day]]
 // @spec-link [[specification_daily_batch_queue_entry]]
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
+// @spec-link [[rule_site_box_not_billed_hosting]]
 
 import (
 	"fmt"
@@ -98,15 +100,15 @@ func (l *Ledger) LastWorkingDay(tick int64) bool {
 // Bill books the batch of the month starting at tick, a tick NextBilling
 // gave, then runs the cash checks once on the resulting balance. In order:
 // one subscription_revenue entry per segment, one hosting_charge entry per
-// box for the month just ended, one recurring_expense entry per expense
-// line, each kind in the order given (the scenario's); zero amounts are
-// booked. The meters then restart for the new month. It returns the
-// batch's entries and the checks' failures, in order; none means the
-// balance passed. It panics on a tick that does not start a month after
-// the start.
-func (l *Ledger) Bill(tick int64, segments []SegmentBill, expenses []ExpenseLine) ([]Entry, []Failure) {
+// box with no site for the month just ended (an owned box books none), one
+// recurring_expense entry per expense line, then one service_fee entry per
+// fee, each kind in the order given; zero amounts are booked. The meters
+// then restart for the new month. It returns the batch's entries and the
+// checks' failures, in order; none means the balance passed. It panics on
+// a tick that does not start a month after the start.
+func (l *Ledger) Bill(tick int64, segments []SegmentBill, expenses []ExpenseLine, fees []ServiceFee) ([]Entry, []Failure) {
 	from := l.journal.Len()
-	l.billFirst(tick, segments, expenses)
+	l.billFirst(tick, segments, expenses, fees)
 	return l.journal.Entries(from), CheckCash(l.journal.Balance(), l.overdraft, l.objectives)
 }
 
@@ -114,11 +116,12 @@ func (l *Ledger) Bill(tick int64, segments []SegmentBill, expenses []ExpenseLine
 // meters itself (MS v0.3 §9.1).
 type Batch struct {
 	// First says the batch's day is a 1st: the month's billing is booked
-	// first, as Bill books it, for Segments (the monthly_calendar ones) and
-	// Expenses (the first_of_month lines).
+	// first, as Bill books it, for Segments (the monthly_calendar ones),
+	// Expenses (the first_of_month lines) and Fees (the service fees).
 	First    bool
 	Segments []SegmentBill
 	Expenses []ExpenseLine
+	Fees     []ServiceFee
 	// Anniversary is the anniversary segments' revenue due that day, one
 	// per segment with customers paying, in scenario order.
 	Anniversary []AnniversaryBill
@@ -155,7 +158,7 @@ func (l *Ledger) Batch(tick int64, b Batch) ([]Entry, []Failure) {
 	}
 	from := l.journal.Len()
 	if b.First {
-		l.billFirst(tick, b.Segments, b.Expenses)
+		l.billFirst(tick, b.Segments, b.Expenses, b.Fees)
 	}
 	for _, a := range b.Anniversary {
 		s := SegmentBill{ID: a.ID, Customers: a.Customers, PricePerMonth: a.Price}
@@ -181,7 +184,7 @@ func (l *Ledger) Book(tick int64, kind, subject, description string, amount mone
 }
 
 // billFirst books the month's billing of Bill, without its cash checks.
-func (l *Ledger) billFirst(tick int64, segments []SegmentBill, expenses []ExpenseLine) {
+func (l *Ledger) billFirst(tick int64, segments []SegmentBill, expenses []ExpenseLine, fees []ServiceFee) {
 	at := l.instant(tick)
 	if tick <= 0 || at.Day() != 1 || at.Hour() != 0 || at.Minute() != 0 || at.Second() != 0 {
 		panic(fmt.Sprintf("ledger: tick %d (%s) does not start a month after the start", tick, at.Format(time.RFC3339)))
@@ -193,10 +196,13 @@ func (l *Ledger) billFirst(tick int64, segments []SegmentBill, expenses []Expens
 
 	ended := l.monthSeconds(tick - 1)
 	for i, b := range l.meters.boxes {
-		l.journal.Append(tick, KindHostingCharge, b.id, hostingDescription(b.sizes, ended), -l.hosting(i, ended))
+		if !b.owned {
+			l.journal.Append(tick, KindHostingCharge, b.id, hostingDescription(b.sizes, ended), -l.hosting(i, ended))
+		}
 	}
 
 	l.expenses(tick, expenses)
+	l.serviceFees(tick, fees)
 	l.meters.reset()
 }
 

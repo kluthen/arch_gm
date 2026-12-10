@@ -230,7 +230,8 @@ description names the billing day).
 New ledger kinds: `hardware_purchase` (an order, at once, in full),
 `travel`, `remote_hands_fee`, `contractor_fee` (when taken),
 `service_fee` (internet lines and support contracts, monthly on the 1st
-with the recurring expenses; in the upcoming 30 days). Site boxes are
+with the recurring expenses; in the upcoming 30 days; a `shared` site's
+line is the landlord's, covered by the rent, never billed: D349). Site boxes are
 not billed hosting. No depreciation: the game is lost on cash, and a
 P&L view is not in the game yet. The player's own time costs nothing
 (owner's ruling D263; an extension point).

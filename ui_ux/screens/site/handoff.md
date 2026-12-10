@@ -244,9 +244,14 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
   ticket" only.
 - **Line fee.** A line's row shows its model's monthly fee, from the
   part's `monthly`, "$70.00 a month", in its figures
-  ([Part Row](#part-row): Model), as the server gives it; a missing or
-  zero `monthly` shows no fee. The tab never drops a fee by reading a
-  tag.
+  ([Part Row](#part-row): Model), as the server gives it; a null,
+  missing or zero `monthly` shows no fee, and nothing in its place
+  (no "$0.00", no dash). The tab never drops a fee by reading a tag.
+- **Landlord's line.** On shared premises the rent covers the
+  landlord's line, as it covers its repair tickets: the server sends
+  its `monthly` null, so its row shows no fee, and it has no row in
+  the Costs tab's service fees or in the next 30 days. Where a word
+  is needed for it, it is "not billed".
 - **Free place.** When the listing offers an install on this site with
   any switch or line model: the free place row ([Part Row](#part-row):
   Install a part) after the rows.
@@ -364,7 +369,8 @@ info toggle and its body, then the repair form when it is open.
   figures from the same facts, by kind: a disk its capacity and medium,
   "4,000 GB · HDD"; a UPS its runtime, "50 min runtime"; an internet
   line its class, its provider and its monthly fee (`monthly`), "Pro ·
-  Fibrelink · $70.00 a month" ([Network](#network): Line fee); a power
+  Fibrelink · $70.00 a month" ([Network](#network): Line fee; none
+  when `monthly` is null, as on a landlord's line); a power
   supply and a switch none. On a line tagged "LANDLORD'S" the provider
   is left out: the landlord repairs it, and the Suppliers drawer names
   their clock. A line's repair clock is in its More info (Repair

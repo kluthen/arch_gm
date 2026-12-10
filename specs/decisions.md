@@ -1248,3 +1248,99 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   earliest chunk before them that loads scenarios; the generated
   schema's and UI types' growth (~1,300 and ~1,500 lines) watched at
   M3. Wave driver's request. Now in: build plan chunk 14, M3.
+- **D342 (2026-12-10): the shop's state lives inside the hardware
+  section** (W2-b corrected), present with the `hardware` block; a
+  size's mark is scenario data, not state. The plan's own section "or a
+  marked size" was plan v1's wording, not an owner ruling, and
+  contradicted MS §5's one section. Wave 2 preflight correction 1.
+  Call W36. Now in: MS §5; build plan Read first, chunk 7.
+- **D343 (2026-12-10): S1, a `hidden` size is unlocked by
+  `unlock_sizes`:** a marked size starts out of every resize list; an
+  accepted `unlock_sizes` adds a `hidden` one for its box, a `more` one
+  never (MS §12.3 item 10). The existing size unlock, so no new effect.
+  Rejected: `hidden` permanent for sizes. Call W36. Now in: MS §11;
+  build plan chunk 7.
+- **D344 (2026-12-10): S2, service fees count in the billing notice's
+  `expenses`;** booked with the recurring expenses (MS §13), so the
+  notice still tallies its batch. Rejected: a `service_fees` field (an
+  API, design and wording change for a split the ledger already shows).
+  Call W36. Now in: MS §13; build plan chunk 8.
+- **D345 (2026-12-10): wave 2 preflight's 17 readings confirmed as
+  read** (part list order, generation 0, 365-day year, the cause's
+  precedence, the UPS and overlaps, drawn durations, `shown` read as no
+  mark, `catalogue_change` always with effect, site boxes never
+  metered, service fees' order and subject, totals absent without
+  hardware). Call W36. Now in: MS §5, §8.2, §8.4, §11, §12.3, §13, §14.
+- **D346 (2026-12-10): chunk 8's service fees read the game's part
+  list** (an in-wave edge 5 → 8 under W2-a), so chunk 9's installed
+  lines bill with no change to chunk 8; split rule 8a (kinds, bookings,
+  no hosting for site boxes) / 8b (service fees, G6), so 8a can run
+  while G6 is open and chunk 9 needs 8a only. Rejected: reading the
+  scenario and switching in chunk 9. Now in: build plan chunks 8, 9, G6.
+- **D347 (2026-12-10): wave 2 preflight corrections 2–5 and 7, and the
+  Atoms lines:** part and site targets in `semantics.go` with their
+  fixtures (5, 6), the duration-range parameter type (6), M4 on chunk
+  5's `first-server-hardware` (the reference comes in wave 6),
+  `unlock_models` in `effects.go` (7), chunk 8's `Config` files,
+  chunks 13–14's later Revisions. Now in: build plan chunks 5–8, 13, 14, M4.
+- **D348 (2026-12-10): wave 2's Revisions R5.1–R8.8 (with wave 1's
+  carry-overs R5.7, R5.8, R5.10) written into chunks 5–8.** All are
+  additive enumeration updates covered by the owner's go for v0.4,
+  except two that change a STABLE business atom's meaning: R7.10
+  (`rule_resize_action`, D343) and R8.8 (`rule_notice_kinds`, D344);
+  those wait for the owner at the wave sync. Now in: build plan chunks 5–8, G14.
+- **D349 (2026-12-10): O36 ruled, the rent covers the landlord's
+  line:** a line on a `shared` site books no `service_fee`, has no
+  upcoming or Costs row, its `monthly` null; a GM who wants it paid
+  sets a recurring expense. Owner's ruling, the recommended option
+  taken ("i'll bow to your recomendations for now, if needed we will
+  alter these revisions afterward"), open to revision. Closes O36 (ux
+  Q66, ux-writer's), G6. Now in: MS §12.3 items 1, 11, §13; build plan chunks 8, 13.
+- **D350 (2026-12-10): G14 signed off:** R7.10 (`rule_resize_action`:
+  sizes marked in the shop kept off the resize list) and R8.8
+  (`rule_notice_kinds`: billing's `expenses` include the service fees)
+  apply at wave 2's sync. Owner's ruling, same words as D349. Now in:
+  build plan G14, chunks 7, 8.
+- **D351 (2026-12-10): chunk 8 runs whole;** its 8a/8b split (D346)
+  existed only to run around G6, cleared by D349, and the chunk is
+  sized as one. D346's in-wave edge 5 → 8 stays. Now in: build plan
+  chunks 8, 9, waves table.
+- **D353 (2026-12-10): wave 2's chunk owners' calls confirmed as
+  built (chunks 5, 6a, 6b, 7, 8):** `InstallPart(id, place, at, model)`,
+  parts installed in play in a sub-list; mark bytes; `catalogue_change`'s
+  fields on any kind; the battery set on a cut from mains; boots only
+  where the site was off; a UPS replaced in a cut acting at power's
+  return; equal ends a plain duration; a switchless site internal;
+  every caller must reach. Call W37. Now in: MS §5, §8.4, §8.5, §11.
+- **D354 (2026-12-10): a part `install_part` adds is `part-<n>`,** `n`
+  the smallest from 1 free in the shared namespace (MS §10 named none;
+  chunk 5 takes the id as given). Deterministic, a valid identifier,
+  short enough for an observable's name. Rejected: `<place>-<kind>-<n>`
+  (over 40 characters, kinds hold `_`). Call W37. Now in: MS §10;
+  build plan chunk 9.
+- **D355 (2026-12-10): a box's reach checks the callee's site only;
+  a cloud box always serves when up.** Chunk 6b also checked the
+  caller's site, so a cloud box called from a site cut off stopped
+  serving every journey, with no cause. Such a request never exists
+  (its site's first box is unreached). Fix in chunk 12. Call W37. Now
+  in: MS §8.5; build plan chunk 12.
+- **D356 (2026-12-10): host metrics count an up box that does not
+  serve, as idle;** the player's reach, not serving, gives "no data".
+  Chunk 6b's code blanked a box behind a dead line even for a player
+  on site, and showed one only its own site calls from afar. Apdex and
+  error rate unchanged. Fix in chunk 12. Call W37. Now in: MS §8.5;
+  build plan chunk 12.
+- **D357 (2026-12-10): a fee is the price when subscribed** (chunk 8
+  read the scenario's, so a line installed in play after a
+  `catalogue_change` would pay the old price); a line's fee label names
+  its site too, a contract's its box. Fix in chunk 9. Call W37. Now
+  in: MS §10, §12.3 item 1, §13; build plan chunks 9, 13.
+- **D358 (2026-12-10): a size's `shop: shown` reads as no mark and is
+  not written,** as a model's (D340): chunk 7 made it act unmarked, so
+  writing it gave one scenario two hashes. Corrects D340's size half.
+  Fix in chunk 9. Call W37. Now in: MS §5, §11; build plan chunk 9.
+- **D359 (2026-12-10): the player's words:** `unlock_models`' offer
+  text names models by label (chunk 7 gave ids); a `hidden` size is in
+  the shop only once in a box's list (chunk 13); the validation report
+  drops "on" for a targetless event (chunk 14). Call W37. Now in: MS
+  §11, §12.3 item 10; build plan chunks 13, 14.

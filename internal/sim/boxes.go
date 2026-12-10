@@ -6,6 +6,9 @@ package sim
 // @spec-link [[rule_out_of_memory_kill]]
 // @spec-link [[rule_box_changes_unannounced]]
 // @spec-link [[rule_action_stamped_with_current_tick]]
+// @spec-link [[specification_box_cause]]
+// @spec-link [[api_hardware_game_surface]]
+// @spec-link [[rule_site_box_states]]
 
 import (
 	"fmt"
@@ -48,6 +51,31 @@ func (e *entryGame) Change(box int, c registry.BoxChange) {
 	e.last, e.changed = c, true
 }
 
+// The hardware surface (api_hardware_game_surface): no one's change, and
+// no notice.
+func (e *entryGame) FailPart(part int) bool {
+	effect := e.g.failPart(part)
+	e.g.planHardware()
+	return effect
+}
+func (e *entryGame) ReplacePart(part int, model string) { e.g.replacePart(part, model) }
+func (e *entryGame) RestorePart(part int)               { e.g.restorePart(part) }
+func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
+	return e.g.installPart(id, place, at, model)
+}
+
+// CutPower cuts the site's power, a drawn duration drawn on the stream of
+// the event being fired and its occurrence.
+func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
+	return e.g.cutPower(site, e.g.drawDuration(e.origin, d))
+}
+
+// StartOutage starts a network outage at the site, a drawn duration drawn
+// on the stream of the event being fired and its occurrence.
+func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
+	return e.g.startOutage(site, e.g.drawDuration(e.origin, d))
+}
+
 // change puts box in c.To from tick from: its backlog dropped, its
 // generation bumped so that every completion scheduled before is ignored,
 // a completion queued c.For later when c.For is above 0, and for a resize,
@@ -77,10 +105,16 @@ func (g *Game) change(i int, c registry.BoxChange, from int64, player bool) {
 
 // complete applies box i's completion: the box up, at the size it is billed
 // at, and the player's own restart or resize announced. A completion whose
-// generation is no longer the box's is dropped unapplied.
+// generation is no longer the box's is dropped unapplied. A site box that
+// cannot run, for a failed part, goes back down instead, with no return
+// and nothing announced.
 func (g *Game) complete(i int, gen int64) {
 	b := &g.boxes[i]
 	if gen != b.gen || b.pending != g.tick {
+		return
+	}
+	if !g.runs(i) {
+		g.change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 		return
 	}
 	was, own := b.state, b.own
@@ -240,7 +274,7 @@ func (g *Game) sample() {
 type EventStatus struct {
 	ID      string
 	Kind    string
-	Target  string // the box's or the segment's id; empty for a kind without target
+	Target  string // the box's, the segment's, the part's or the site's id; empty for a kind without target
 	Tick    int64  // drawn once, at New
 	Outcome EventOutcome
 	// Occurrences are a background event's, in time order; nil for
@@ -293,6 +327,10 @@ func (g *Game) targetID(e *event) string {
 		return ""
 	case e.impl.Target() == registry.TargetSegment:
 		return g.segments[e.target].ID
+	case e.impl.Target() == registry.TargetPart:
+		return g.hw.parts[e.target].id
+	case e.impl.Target() == registry.TargetSite:
+		return g.sc.Hardware.Sites[e.target].ID
 	}
 	return g.boxes[e.target].id
 }

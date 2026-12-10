@@ -3,8 +3,12 @@ package ledger
 // @spec-link [[module_ledger]]
 // @spec-link [[rule_hosting_prorated_to_the_second]]
 // @spec-link [[rule_box_billed_in_every_state]]
+// @spec-link [[rule_site_box_not_billed_hosting]]
 
-import "slices"
+import (
+	"fmt"
+	"slices"
+)
 
 // SizeSeconds is the seconds a box was billed at one size this month.
 type SizeSeconds struct {
@@ -13,9 +17,11 @@ type SizeSeconds struct {
 }
 
 // boxMeter is one box's meters, its sizes in the order of first use this
-// month, and the one used last, which is nearly always the next.
+// month, and the one used last, which is nearly always the next. An owned
+// box, on a site, is never metered: its sizes stay empty.
 type boxMeter struct {
 	id    string
+	owned bool
 	sizes []SizeSeconds
 	last  int
 }
@@ -26,21 +32,32 @@ type Meters struct {
 	boxes []boxMeter
 }
 
-// NewMeters makes empty meters for the boxes, in scenario order; a box is
-// named by its index in that order.
-func NewMeters(boxIDs []string) *Meters {
+// newMeters makes empty meters for the boxes, in scenario order; a box is
+// named by its index in that order. owned[i] says box i stands on a site;
+// nil owned means none does.
+func newMeters(boxIDs []string, owned []bool) *Meters {
+	if owned != nil && len(owned) != len(boxIDs) {
+		panic(fmt.Sprintf("ledger: %d boxes, %d owned flags", len(boxIDs), len(owned)))
+	}
 	m := &Meters{boxes: make([]boxMeter, len(boxIDs))}
 	for i, id := range boxIDs {
-		m.boxes[i] = boxMeter{id: id, last: -1}
+		m.boxes[i] = boxMeter{id: id, owned: owned != nil && owned[i], last: -1}
 	}
 	return m
 }
 
+// Owned reports whether box stands on a site: it is never metered.
+func (m *Meters) Owned(box int) bool { return m.boxes[box].owned }
+
 // Add counts one second for box at size, the size it is billed at in this
 // tick: its current size, or during a resize the new one, whatever its
-// state. The flow phase calls it once per box per tick.
+// state. The flow phase calls it once per box per tick; for an owned box
+// it counts nothing.
 func (m *Meters) Add(box int, size string) {
 	b := &m.boxes[box]
+	if b.owned {
+		return
+	}
 	if b.last >= 0 && b.sizes[b.last].Size == size {
 		b.sizes[b.last].Seconds++
 		return
@@ -73,9 +90,13 @@ func (m *Meters) Usage(box int) []SizeSeconds {
 
 // Restore sets box's meters this month to usage, its sizes in the order of
 // first use, as Usage gave them: a restored game's (sim.Restore). The
-// caller checks the sizes are distinct and their seconds positive.
+// caller checks the sizes are distinct, their seconds positive, and an
+// owned box's usage empty; Restore panics on an owned box with usage.
 func (m *Meters) Restore(box int, usage []SizeSeconds) {
 	b := &m.boxes[box]
+	if b.owned && len(usage) > 0 {
+		panic(fmt.Sprintf("ledger: box %s is owned and metered %v", b.id, usage))
+	}
 	b.sizes = append(b.sizes[:0], usage...)
 	b.last = len(b.sizes) - 1
 }
