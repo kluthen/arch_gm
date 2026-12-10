@@ -1,12 +1,13 @@
 # v0.3 — Build plan
 
-Status: v9 (2026-12-10): approved under the owner's delegation after
+Status: v10 (2026-12-10): approved under the owner's delegation after
 the reviewer's OKAY at G1 (spec D232); G2 and G4 done; lost accounts
 kept in the state (spec D233, chunks 7, 15, 19); wave 1's and wave 2's
 preflight corrections (captures, atoms and revisions of chunks 1–6;
 spec D235) applied; chunk 5's W2-b atoms named; wave 3's preflight
 corrections (chunks 7–12; spec D238) applied; chunk 9's follow-up 9c
-(a kind's trait defaults, spec D239).
+(a kind's trait defaults, spec D239); the objectives' mode in the view
+owned by chunk 15 (spec D243).
 
 Written from: [master-spec.md](master-spec.md) as consolidated and
 amended 2026-12-09 (spec D200–D226), v0.2's
@@ -893,7 +894,9 @@ stays 1).
   accounts with their `status` (lost ones kept, spec D233), and the kept
   v0.1 names, customers not won left out of the state (result only,
   spec D230); offers with status and each effect's `text`; receivables
-  and upcoming; objectives' explicit mode; notice fields; the result);
+  and upcoming; objectives' explicit mode, `on`, `during` or `judged`
+  with the defaults filled in, which chunk 11 left unbuilt (spec
+  D243); notice fields; the result);
   the hidden list kept hidden; the omniscient additions; every
   observable added since chunk 4 entering the stream (`hello`'s list
   and frames: `<segment>.tickets`, `social`, `<segment>.mrr`, the
@@ -905,7 +908,8 @@ stays 1).
   (`TestGoldenFilesGainOnlyTheAddedFields`) extended to added
   observables (new names in `hello.observables`, new dotted keys in
   frames). Out: the UI (wave 5).
-- Files: `internal/view/view.go`, `internal/view/scenario.go`,
+- Files: `internal/view/view.go` (objectives' mode among the rest),
+  `internal/view/scenario.go`,
   `internal/view/notices.go`, `internal/view/observables.go`,
   `internal/httpapi/scenarios.go`, `internal/httpapi/documents.go`,
   `internal/httpapi/schema.go`, `internal/stream/messages.go`,
@@ -922,7 +926,8 @@ stays 1).
   [9.6](master-spec.md#96-cash-timing-in-the-player-view); items 2, 6.
 - Atoms: `req_player_view`, `rule_business_observables_history`,
   `rule_notice_kinds`, `rule_end_of_game_result`, `rule_two_views`,
-  `req_visibility_and_availability`.
+  `req_visibility_and_availability`, `rule_objective_on_or_during`
+  (the view's half; chunk 20 shows it).
 - Revisions: `req_player_view`, `rule_notice_kinds` and
   `rule_end_of_game_result` (STABLE) gain v0.3's fields once v0.2's
   G11 allows (expected drift until then); the documentalist bumps the

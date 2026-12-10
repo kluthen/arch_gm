@@ -958,7 +958,9 @@ Every objective may take **`on: <instant>`** (judged at an instant) or
 default. "At the instant" keeps v0.1's meaning (the state after the
 last tick before it). A `during` objective is judged at every minute's
 end and after every cash batch in `[from, to)`, and is met when the
-period ends unbroken.
+period ends unbroken. Nothing is judged between those points: an
+account lost at a renewal inside a minute counts at that minute's end,
+not on the renewal's tick.
 
 | Objective | Parameters | Default | Met | Failed |
 |---|---|---|---|---|

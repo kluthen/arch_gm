@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V37, B1–B2; D231, D240 unused). "MS v0.3" is the
+V1–V38, B1–B2; D231, D240 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -617,3 +617,10 @@ V1–V37, B1–B2; D231, D240 unused). "MS v0.3" is the
   (rejected: exempting pushes). Spec-writer's call under the owner's
   delegation (owner unavailable). Call V37. Now in: MS v0.3 §7.5,
   §8.2, §11.1 item 6, §12.
+- **D243 (2026-12-10): chunk 15 builds the objectives' mode in the
+  player view** (`on`, `during` or `judged`, defaults filled in),
+  which chunk 11 left out; chunk 20 shows it. Objectives are judged
+  only at minute ends, cash batches and the period's end, so an account
+  lost at a mid-minute renewal counts at that minute's end. Spec-writer's
+  call under the owner's delegation (owner unavailable). Call V38. Now
+  in: MS v0.3 §10; plan v10 chunk 15.

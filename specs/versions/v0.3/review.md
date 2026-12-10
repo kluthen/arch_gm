@@ -62,6 +62,7 @@ the code, expensive after the first build waves.
 | V35 | **A segment kind may set its own defaults for a trait's parameters** (contract segments' quieter signals and no refunds); tickets notices count every ticket once | one default per parameter whatever the kind | low | spec D239, MS §7.5 |
 | V36 | **Chunk 7's choices confirmed:** a short term's renewal notice at its start; an account's result outcome by precedence (lost, renewed, pending, in term); one refusal code for a file account out of term; an inactive contract segment holds nobody | — | low | spec D241, MS §7.3, §11.1 |
 | V37 | **Pushes:** the win notice names its source only in games that have pushes; their refusal codes named; their wins in the segment's total; a push that wins nobody still counts as felt, by the customers it failed to win | exempting pushes from the felt-or-unnoticed check | low | spec D242, MS §8.2, §12 |
+| V38 | **Objectives are judged only at minute ends and cash batches** (a loss inside a minute counts at its end); the view's statement of each objective's mode is built with the rest of the view | — | low | spec D243, MS §10 |
 
 ## 1b. Build plan calls
 
