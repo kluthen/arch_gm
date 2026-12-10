@@ -95,3 +95,14 @@ W34).
   denominator (clones unchanged); M2a's flow-step benchmark no longer
   includes the minute sum. To check at the gate: the UI's fallback on
   an unknown box state or upcoming kind. 1 agents, 67 tool calls, 4.2M tokens in / 30k out, max context 97k, $1.92 at API prices.
+
+- **1b** merged (9b7cda0, merge 11a9fe9): `internal/hardware`, the ten
+  models, `archgm hardware check`, the image's `/game/hardware`. The
+  image's server cannot start until chunk 2 gives `serve` its
+  `--hardware` (no image check before then). Uncaptured detail settled
+  by the driver and sent to documentalist: `hardware` takes the reader
+  as an argument (`scenario.ReadRaw`, passed by `cli`'s
+  `loadCatalogue`), so `scenario` may import `hardware`. Calls for
+  spec-writer at the gate: presets each optional (one required), lives
+  in days (1 y = 365d, 1 month = 30d), "source or assumption" per model,
+  a missing `hardware/` an I/O error. 1 agents, 56 tool calls, 5.1M tokens in / 54k out, max context 139k, $2.74 at API prices.
