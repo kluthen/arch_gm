@@ -57,8 +57,26 @@ if rd.apdex < 0 {
 
 ## Spec and intent
 
-- Specs: v0.3 MS §5 (v0.1 scenarios report as before), validator report.
-- Verdict: **code bug** (a report figure missing), low impact.
+- Specs: v0.3 MS §5 (v0.1 scenarios report as before); v0.3 MS §12,
+  validator, **Report**: "the healthy run's top-level
+  `lowest_active_apdex` and `mean_response_time` keep v0.1's meaning for
+  one segment with one journey and are null otherwise; the per-segment
+  figures carry them for every shape". The generated
+  `schema/validation-report-v1.schema.json` says the same ("null ...
+  beyond one segment with one journey").
+- Verdict: **spec gap**, not a code bug. The JSON is as the spec states:
+  the spec defines no overall figure for several segments or a
+  `journey_mix` segment. What misleads is the text report, which prints
+  that null with v0.1's reasons, "none (no active minute)" and "none (no
+  traffic)", though there were active minutes and traffic; the spec does
+  not say what the text prints then.
+- Open for spec-writer (owner's call): either (a) the text report prints
+  the null beyond one segment with one journey as "none (see each
+  segment below)" (recommended: text only, JSON and v0.1 reports
+  unchanged), or (b) the spec defines an overall figure (for example the
+  lowest over the segments' minute Apdex, and the arrival-weighted mean
+  response time over every segment), which changes the JSON of v0.3
+  reports.
 
 ---
 
@@ -96,3 +114,7 @@ carries a figure; `first-server`'s report unchanged.
 ## Change log
 
 - **2026-12-10**: filed.
+- **2026-12-10**: v0.3 wave 6 fixes: not fixed. The spec defines the
+  top-level figures as null beyond one segment with one journey, so the
+  JSON is right; the text wording needs a spec decision (options a and b
+  under Spec and intent). Verdict changed to spec gap.
