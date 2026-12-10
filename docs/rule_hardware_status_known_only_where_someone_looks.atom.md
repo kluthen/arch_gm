@@ -6,7 +6,9 @@ layer: BUSINESS
 version: 0.4
 human_name: A part's status is known only where someone looks
 tags: [v0.4, visibility, hardware]
-dependents: []
+dependents:
+  - [[rule_hardware_rev_moves_on_known_change]]
+  - [[specification_known_hardware_projection]]
 priority: 2
 parents:
   - [[req_hardware_player_view]]

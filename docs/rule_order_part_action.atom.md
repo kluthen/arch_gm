@@ -1,7 +1,8 @@
 ---
 id: rule_order_part_action
 status: DRAFT
-dependents: []
+dependents:
+  - [[specification_spares_and_orders_state]]
 type: RULE
 version: 0.4
 priority: 2

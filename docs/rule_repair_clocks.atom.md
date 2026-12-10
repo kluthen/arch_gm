@@ -9,6 +9,7 @@ parents:
 dependents:
   - [[rule_open_ticket_action]]
   - [[rule_supplier_kinds]]
+  - [[specification_suppliers_and_tickets_state]]
 type: RULE
 version: 0.4
 priority: 2

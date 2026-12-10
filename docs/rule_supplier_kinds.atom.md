@@ -8,6 +8,7 @@ parents:
 type: RULE
 dependents:
   - [[specification_hardware_kind_registries]]
+  - [[specification_suppliers_and_tickets_state]]
 layer: BUSINESS
 version: 0.4
 priority: 2

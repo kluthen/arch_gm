@@ -5,7 +5,8 @@ tags: [v0.4, economy, ledger, hardware]
 parents:
   - [[req_economy]]
   - [[req_sites_and_hardware]]
-dependents: []
+dependents:
+  - [[specification_spares_and_orders_state]]
 type: RULE
 layer: BUSINESS
 priority: 2

@@ -9,7 +9,8 @@ layer: BUSINESS
 priority: 2
 parents:
   - [[req_hardware_repairs]]
-dependents: []
+dependents:
+  - [[specification_spares_and_orders_state]]
 ---
 
 # Action: install a part

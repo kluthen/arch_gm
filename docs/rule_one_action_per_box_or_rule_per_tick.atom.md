@@ -8,6 +8,7 @@ human_name: One action per box or rule per tick
 parents:
   - [[req_deterministic_simulation]]
 dependents:
+  - [[api_hardware_action_entries]]
   - [[api_session]]
 layer: BUSINESS
 tags: [v0.1, determinism, actions]

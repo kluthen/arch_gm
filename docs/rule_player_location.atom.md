@@ -12,6 +12,7 @@ parents:
 dependents:
   - [[rule_go_on_site_action]]
   - [[rule_wait_returns_on_arrival]]
+  - [[specification_player_location_state]]
 ---
 
 # Where the player is

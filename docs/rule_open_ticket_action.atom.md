@@ -12,6 +12,7 @@ parents:
   - [[rule_repair_clocks]]
 dependents:
   - [[rule_repair_ticket_statuses]]
+  - [[specification_suppliers_and_tickets_state]]
 ---
 
 # Action: open a repair ticket

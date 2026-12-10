@@ -6,7 +6,10 @@ version: 0.4
 parents:
   - [[req_hardware_repairs]]
 dependents:
+  - [[api_hardware_action_entries]]
+  - [[api_hardware_listing_options]]
   - [[rule_swap_part_action]]
+  - [[specification_player_location_state]]
 type: RULE
 priority: 2
 human_name: Who acts on a repair

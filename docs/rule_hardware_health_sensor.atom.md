@@ -10,7 +10,8 @@ version: 0.4
 priority: 2
 human_name: Sensor: hardware health
 tags: [v0.4, sensors, hardware, alerts]
-dependents: []
+dependents:
+  - [[specification_known_hardware_projection]]
 ---
 
 # Sensor: hardware health

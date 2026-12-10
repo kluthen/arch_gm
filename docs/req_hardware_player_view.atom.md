@@ -11,6 +11,7 @@ dependents:
   - [[rule_failure_curve_disclosure]]
   - [[rule_hardware_health_sensor]]
   - [[rule_hardware_notice_kinds]]
+  - [[rule_hardware_rev_moves_on_known_change]]
   - [[rule_hardware_status_known_only_where_someone_looks]]
 type: REQUIREMENT
 layer: BUSINESS

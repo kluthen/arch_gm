@@ -1,7 +1,8 @@
 ---
 id: rule_repair_ticket_statuses
 status: DRAFT
-dependents: []
+dependents:
+  - [[specification_suppliers_and_tickets_state]]
 version: 0.4
 priority: 2
 type: RULE
