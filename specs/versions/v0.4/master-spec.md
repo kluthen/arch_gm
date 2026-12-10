@@ -813,7 +813,8 @@ Everything below comes from the server; the UI derives none of it.
 1. **A part's model facts:** each part in the inventory carries its
    model's label, kind fields (a disk's capacity and medium, a UPS's
    runtime, a line's class, provider and repair clock in words) and
-   price (`monthly` for lines and contracts), whatever the model's
+   price (`monthly` for lines and contracts; null for a line on a
+   `shared` site, which the rent covers, §13), whatever the model's
    shop mark.
 2. **A site on battery** gives `battery_ends`, the instant its UPS's
    runtime runs out if the cut lasts, wherever its power is known.
@@ -868,7 +869,8 @@ Everything below comes from the server; the UI derives none of it.
     - a site box shows in the costs block as owned (its hosting 0,
       labelled `owned`);
     - each internet line and support contract is a monthly cost row (a
-      service fee).
+      service fee), except a line on a `shared` site: the landlord's,
+      covered by the rent, it has no row (§13).
 12. **The result's money totals:** hardware purchases, travel,
     interventions (remote hands and contractors together), service
     fees; absent without a `hardware` block.
@@ -918,7 +920,7 @@ Everything below comes from the server; the UI derives none of it.
 | `hardware_purchase` | an order placed: price × count, in full (no depreciation) |
 | `travel` | a trip started |
 | `remote_hands_fee`, `contractor_fee` | an intervention |
-| `service_fee` | internet lines and support contracts, monthly on the 1st for the month starting, with the recurring expenses |
+| `service_fee` | internet lines (not a `shared` site's) and support contracts, monthly on the 1st for the month starting, with the recurring expenses |
 
 Site boxes are not billed hosting: never metered, they book no
 `hosting_charge` at all. The GM may still set rent or
@@ -929,6 +931,13 @@ play pays from the next 1st. They are booked after the recurring
 expenses, one per line in use, then one per support contract, whether
 the part works or not; the subject is the line, or the box a contract
 covers. The billing notice counts them in its `expenses`.
+
+The landlord's line is not billed: on a `shared` site every line is
+the landlord's (§6.1), and the rent covers it as it covers the
+landlord's repair tickets. It books no `service_fee`, has no row in
+the upcoming 30 days nor in the costs block, and its part's `monthly`
+is null. A game master who wants the player to pay for it sets a
+recurring expense.
 
 ## 14. Validator
 

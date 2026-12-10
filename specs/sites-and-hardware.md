@@ -311,7 +311,9 @@ RAID level during play is deferred.
 - `travel`, `remote_hands_fee`, `contractor_fee`: booked when the
   action is taken.
 - `service_fee`: internet lines and support contracts, monthly, on the
-  1st for the month starting, beside the recurring expenses.
+  1st for the month starting, beside the recurring expenses. A line on
+  a `shared` site is the landlord's and the rent covers it: no
+  `service_fee`, no cost row, its `monthly` null (D349).
 - Site boxes are not billed hosting.
 
 ## 12. Determinism and state

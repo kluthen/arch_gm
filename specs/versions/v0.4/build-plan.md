@@ -1,6 +1,9 @@
 # v0.4 — Build plan
 
-Status: v6 (2026-12-10): wave 2's preflight corrections and Revisions,
+Status: v7 (2026-12-10): G6 cleared, O36 ruled by the owner (spec
+D349: the rent covers the landlord's line, no service fee); chunk 8
+runs whole, its split rule dropped (D351); G14 signed off (D350). v6:
+wave 2's preflight corrections and Revisions,
 D342–D348 (the shop's state inside the hardware section; S1, S2 and
 the 17 readings confirmed into the master spec; chunk 8's service fees
 read the part list and split around G6; chunks 5–8's Revisions, two
@@ -114,14 +117,14 @@ machine `armenelos`).
 | G3 | **Intent refined over §12.1–§12.3** (spec D310–D313: the view's fields settled with the design set, ingested after the master spec): the player view's, the listing's, the notices' and the frames' fields as atoms, chunk 4's (§12.3 item 19, the push mode; built in wave 1, spec D325) among them. At the latest in wave 4's preflight. | documentalist | chunk 13; wave 5 | open |
 | G4 | **The design set validated and its specimens approved:** ux-critic ALIGNED after the §12.3 fold-in; the owner approved v0.4's specimens with no change (ux D185, 032be88). The build cites the root documents; the freeze into `ui_ux/versions/v0.4/` is ux-writer's at the release gate. | ux-writer, ux-critic, owner | wave 5 | done (2026-12-10, ux D185) |
 | G5 | **`v0.4-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (2026-12-10, 493a054) |
-| G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Proposed: no, the rent covers it. | owner | chunk 8 (8b when split, spec D346); chunk 13 (a line's `monthly`) | open |
+| G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Ruled no: the rent covers it; no `service_fee`, no Costs row, its `monthly` null (spec D349). | owner | chunk 8; chunk 13 (a line's `monthly`) | done (2026-12-10, spec D349, the owner: "i'll bow to your recomendations for now, if needed we will alter these revisions afterward") |
 | G7 | **The game master's brief for the audit's rewordings** ([player-character.md §7](../../player-character.md), rows A8–A13; launch-week with `push_prospects_lost_at_most`, spec D307): the four scenarios' briefings, offers and objectives, the template and `scenario-writing`'s step 4, written for the `game-master` agent. | spec-writer | chunk 23 | open |
 | G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. | owner | the release gate (recorded) | open |
 | G9 | **Earlier versions' owner items:** v0.3's G6–G9 and H2, v0.2's G9–G13, H1 and H2. Not v0.4's to clear; the release gate records their state. | owner | nothing in v0.4's waves | open |
 | G10 | **CI on GitHub** for v0.4's merges, once the owner pushes `main`. | owner | the release gate (recorded) | open |
 | G12 | **The objectives' "reach" words** (spec D316): ux-writer adds to the design's customer-count words (briefing, rail, result) the case `floor` false, "Reach at least 8 customers in Bakeries…", and an offer's added objective as the server words it (row A14). | ux-writer | chunk 22 | open |
 | G13 | **The owner's sign-off on wave 1's revisions** (spec D323): the wave 1 preflight's P1–P6 and P8–P13, written into chunks 1–4's Revisions lines after the plan's approval. P7 needs none (approved with D300). No chunk waits; the wave 1 sync applies only those signed off and reports the rest as pending. | owner | wave 1's sync (those revisions) | done (2026-12-10, the owner: "i agree with current plan, you may proceed for the full v0.4") |
-| G14 | **The owner's sign-off on wave 2's two meaning changes** (spec D348): of chunks 5–8's Revisions, the two that change a STABLE business atom's meaning: R7.10 (`rule_resize_action`: a size marked `more` or `hidden` not offered, spec D343) and R8.8 (`rule_notice_kinds`: billing's `expenses` include the service fees, spec D344). Every other wave 2 Revision is an additive enumeration update, covered by the owner's go for the whole of v0.4. No chunk waits; the wave 2 sync applies those two only once signed off and reports them as pending otherwise. | owner | wave 2's sync (R7.10, R8.8) | open |
+| G14 | **The owner's sign-off on wave 2's two meaning changes** (spec D348): of chunks 5–8's Revisions, the two that change a STABLE business atom's meaning: R7.10 (`rule_resize_action`: a size marked `more` or `hidden` not offered, spec D343) and R8.8 (`rule_notice_kinds`: billing's `expenses` include the service fees, spec D344). Every other wave 2 Revision is an additive enumeration update, covered by the owner's go for the whole of v0.4. No chunk waits; the wave 2 sync applies those two only once signed off and reports them as pending otherwise. | owner | wave 2's sync (R7.10, R8.8) | done (2026-12-10, spec D350, the owner: "i'll bow to your recomendations for now, if needed we will alter these revisions afterward") |
 | G11 | **The design set's two small follow-ups** ([ui_ux/todo.md](../../../ui_ux/todo.md)): the View menu and run-until popover under a firing alert's strip (a v0.2 layering), and the map specimen's scaling (review page only). Neither is v0.4's design; a change to the layering becomes a correction. | ux-writer | nothing in v0.4's waves | open |
 
 ## Waves
@@ -129,9 +132,9 @@ machine `armenelos`).
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 3, 4 | G1, G5; chunk 4: G2 | merged |
-| 2 | 5, 6, 7, 8 | wave 1; chunk 8 (8b when split): G6 | planned |
+| 2 | 5, 6, 7, 8 | wave 1 | planned |
 | 3 | 9, 10, 11, 12 | wave 2 | planned |
-| 4 | 13, 14, 15 | wave 3, G3; chunk 13: G6 | planned |
+| 4 | 13, 14, 15 | wave 3, G3 | planned |
 | 5 | 17, 18, 19, 20, 21, 22 | wave 4, G3, G4; chunk 22: G2, G12 | planned |
 | 6 | 16, 23, 24 | wave 4 (chunk 23: G7) | planned |
 
@@ -169,11 +172,11 @@ w1   1 catalogue: kinds, models, hardware/, check ──→ 2 scenario's hardwar
      4 push_prospects_lost_at_most, the audit's engine rows ← G2
 w2   5 hardware state, failure draws, arrays, PSUs ← 2 ──→ 6 power cuts, outages, UPS, reachability ← 5
                                                    ├──→ 7 the shop: marks, unlock_models, catalogue_change ← 2
-                                                   └──→ 8 money: ledger kinds, owned boxes ← 2; 8b service fees ← 5, G6
+                                                   └──→ 8 money: ledger kinds, service fees, owned boxes ← 2, 5
 w3   9 location, travel, doers, orders, swap, install ← 5,6,7,8 ──→ 11 suppliers, clocks, tickets ← 5,6
                                                            └──→ 12 the hardware sensor, what is known, hardware_rev ← 5,6
      10 rebuilds, reinstalls, restart on a site box ← 5,6
-w4   13 view, API, stream, CLI ← 3,4,5–12, G3, G6
+w4   13 view, API, stream, CLI ← 3,4,5–12, G3
      14 validator ← 4,5–11
      15 skills and generated references ← 1,2,9–12
 w5   17 UI data layer, notices, glossary, part row, repair form ← 13, G3 ──→ 18 sites on the map, location
@@ -882,8 +885,8 @@ spec D342); a size's mark is scenario data, never state;
   `specification_scenario_canonical_json`,
   `rule_event_declares_felt_or_unnoticed`.
 - Revisions (wave 2's preflight; spec D348: additive, covered by the
-  owner's go for v0.4, except R7.10, which waits for the owner's
-  sign-off, G14): `specification_offer_effects_registry`:
+  owner's go for v0.4; R7.10 signed off by the owner, G14, spec
+  D350): `specification_offer_effects_registry`:
   `EffectGame.UnlockModels`, `unlock_models`' effect and stage 3
   check, nine entries (R7.1); `api_registry_entry_interfaces`: nine
   effects, `catalogue_change`'s Fire, value type `ModelChange`
@@ -923,7 +926,7 @@ spec D342); a size's mark is scenario data, never state;
 Status: planned
 Wave: 2
 Depends on: chunk 2, chunk 5 (in-wave, W2-a: the part list the
-service fees read), G6 (8b only when split)
+service fees read)
 Architecture capture: none beyond W2-a (booking functions follow
 v0.3's `internal/ledger/billing.go` pattern). The lines in use are
 read from the game's part list (W2-a), so a line chunk 9 installs in
@@ -941,8 +944,10 @@ from the scenario's boxes, fixed in v0.4 (spec D346).
   works or not, subject the
   line's part id or the box's id for a contract, counted in the
   billing notice's `expenses` (the start's month not charged; a line
-  subscribed in play from the next 1st; the landlord's line as G6
-  rules); a site box never metered, booking no `hosting_charge` at
+  subscribed in play from the next 1st; a line on a `shared` site, the
+  landlord's, never billed: the rent covers it, so no `service_fee`
+  and no upcoming row, spec D349); a site box never metered, booking
+  no `hosting_charge` at
   all; the upcoming 30 days' `service_fee` rows; the result's four
   totals (hardware purchases, travel, interventions, service fees),
   absent without a `hardware` block, their field names the chunk's
@@ -969,8 +974,8 @@ from the scenario's boxes, fixed in v0.4 (spec D346).
   `req_economy`, `rule_ledger_append_only`, `rule_billing_on_the_first`,
   `rule_end_of_game_result`, `rule_hosting_prorated_to_the_second`.
 - Revisions (wave 2's preflight; spec D348: additive, covered by the
-  owner's go for v0.4, except R8.8, which waits for the owner's
-  sign-off, G14): `rule_ledger_append_only`: the kinds
+  owner's go for v0.4; R8.8 signed off by the owner, G14, spec
+  D350): `rule_ledger_append_only`: the kinds
   `hardware_purchase`, `travel`, `remote_hands_fee`, `contractor_fee`,
   `service_fee` (R8.1); `entity_ledger_entry`: the five kinds and
   their subjects (R8.2); `module_ledger`: a box on a site never
@@ -985,32 +990,24 @@ from the scenario's boxes, fixed in v0.4 (spec D346).
   the meter advanced for every box with no site (R8.7);
   `rule_notice_kinds` and `entity_notice`: billing's `expenses` the
   recurring expenses, payroll and service fees included (R8.8, G14).
-  When split, R8.1, R8.2, R8.7 and R8.3's meters go with 8a, the rest
-  with 8b.
 - Done when: a site box's month bills no hosting and books no
   `hosting_charge`; an office line's fee is booked on the second 1st
   and not the first, after the recurring expenses, and counted in
   that billing notice's `expenses`; a failed line is still billed; a
   line subscribed mid-month appears in the next 30 days from the next
   1st; the result carries the four totals with a `hardware` block and
-  none without (every golden `result.json` byte-identical); the
-  landlord's line follows G6's ruling.
+  none without (every golden `result.json` byte-identical); a
+  `shared` site's line books no `service_fee`, has no upcoming row,
+  and leaves the billing notice's `expenses` unchanged.
 - Verification: chunk checks.
-- Split rule: 8a the five ledger kinds and the booking functions
-  chunk 9 calls, a site box never metered, the result's totals for
-  purchases, travel and interventions (nothing G6 touches; depends on
-  chunk 2 only); 8b the service fees: their booking on the 1st, the
-  billing notice, the upcoming rows, the result's service-fee total
-  (depends on 8a, chunk 5 and G6). While G6 is open the driver may
-  split at once and run 8a in wave 2; 8b still blocked at wave 2's
-  end moves to wave 3 alone, where nothing depends on it in-wave
-  (chunk 9 needs 8a's booking functions only; spec D346).
+- Split rule: none; chunk 8 runs whole (spec D351: the split existed
+  only to run around G6, now cleared).
 
 ### Chunk 9 — The player's location, doers, orders, swaps and installs
 
 Status: planned
 Wave: 3
-Depends on: chunks 5, 6, 7, 8 (8a when split)
+Depends on: chunks 5, 6, 7, 8
 Architecture capture: W3-a: the player's location in the state
 (`site`, travelling to, arriving, `then`); the listing's target kinds
 `site` and `part`; each action option's `by` values with the server's `delay`
@@ -1218,7 +1215,7 @@ hook.
 
 Status: planned
 Wave: 4
-Depends on: chunks 3, 4, 5–12, G3, G6
+Depends on: chunks 3, 4, 5–12, G3
 Architecture capture: W4-a: the player view's v0.4 fields as §12–§12.3
 name them (sites, player, inventory, shop, suppliers, tickets, the
 box `action` kinds, the costs rows, the result totals), the listing's
@@ -1266,10 +1263,12 @@ the names the UI and the golden streams use.
   `rule_api_grows_by_addition`, and G3's atoms.
 - Revisions: `rule_player_view_costs_block` (from wave 2's
   preflight): a site box shown as owned, a service fee row per line
-  and support contract; the wave 4 preflight words it and says
+  and support contract, none for a `shared` site's line (spec D349);
+  the wave 4 preflight words it and says
   whether it is additive.
 - Done when: `ui-hardware`'s view carries every field of §12.3 items
-  1–19; a hardware-free scenario's view, listing and frames are
+  1–19, a `shared` site's line with `monthly` null and no cost row;
+  a hardware-free scenario's view, listing and frames are
   unchanged byte for byte (the golden streams); the omniscient view
   shows a dead box's `cause`, the player view nothing.
 - Verification: chunk checks.

@@ -1289,3 +1289,19 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   except two that change a STABLE business atom's meaning: R7.10
   (`rule_resize_action`, D343) and R8.8 (`rule_notice_kinds`, D344);
   those wait for the owner at the wave sync. Now in: build plan chunks 5–8, G14.
+- **D349 (2026-12-10): O36 ruled, the rent covers the landlord's
+  line:** a line on a `shared` site books no `service_fee`, has no
+  upcoming or Costs row, its `monthly` null; a GM who wants it paid
+  sets a recurring expense. Owner's ruling, the recommended option
+  taken ("i'll bow to your recomendations for now, if needed we will
+  alter these revisions afterward"), open to revision. Closes O36 (ux
+  Q66, ux-writer's), G6. Now in: MS §12.3 items 1, 11, §13; build plan chunks 8, 13.
+- **D350 (2026-12-10): G14 signed off:** R7.10 (`rule_resize_action`:
+  sizes marked in the shop kept off the resize list) and R8.8
+  (`rule_notice_kinds`: billing's `expenses` include the service fees)
+  apply at wave 2's sync. Owner's ruling, same words as D349. Now in:
+  build plan G14, chunks 7, 8.
+- **D351 (2026-12-10): chunk 8 runs whole;** its 8a/8b split (D346)
+  existed only to run around G6, cleared by D349, and the chunk is
+  sized as one. D346's in-wave edge 5 → 8 stays. Now in: build plan
+  chunks 8, 9, waves table.
