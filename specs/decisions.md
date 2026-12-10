@@ -1138,3 +1138,41 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   an internet exchange point losing capacity is a candidate event for
   then. Owner's ruling. Now in: [roadmap](../docs/roadmap.md) v0.7,
   v0.11, eras; [lexicon](../docs/lexicon.md) *network delay*.
+- **D328 (2026-12-10): O37 ruled: v0.7 is "The world around the
+  company";** the lexicon's terms stay (*random event*, *minor
+  incident*, *minor offer*, *competitor*, *news feed*). Owner's ruling,
+  on spec-writer's proposal. Now in: [roadmap](../docs/roadmap.md) v0.7;
+  [lexicon](../docs/lexicon.md).
+- **D329 (2026-12-10): O38 ruled: a random event lands on the player's
+  company on a 1 in 6 chance (a d6), otherwise on a competitor;** one
+  picked for the player that does not apply falls to a competitor.
+  Owner's ruling. Now in: [roadmap](../docs/roadmap.md) v0.7;
+  [extension-points.md](extension-points.md) v0.7 row.
+- **D330 (2026-12-10): O40 ruled in part: a random event is rolled
+  every 2 to 3 days,** the gap to the next roll drawn at random between
+  2 and 3 days (not v0.3's exponential background gap); with D329's
+  d6, about one event on the player every 15 days, the rest news about
+  competitors (2 to 3 items a week). The draw's shape is for v0.7's
+  spec. Owner's ruling (amending a first "once a week" the same day).
+  Now in: [roadmap](../docs/roadmap.md) v0.7.
+- **D331 (2026-12-10): O39: a competitor's incident is news only in
+  v0.7;** its customers looking elsewhere stays a later lever. Simplest,
+  and it keeps the player's result moved only by what lands on them.
+  Call in the owner's stead (W32). Now in: [roadmap](../docs/roadmap.md) v0.7.
+- **D332 (2026-12-10): O40's rest: quiet periods and spacing:** no
+  random event within 48 h before or after an event the game master
+  declares felt (after only, for one whose moment is known only in
+  play), nor inside a quiet window the scenario sets; a roll that falls
+  there is dropped whole, news included, not moved, so later rolls
+  stay the same. At D330's rate that drops one or two rolls around
+  each felt event and keeps the feed quiet while the lesson plays. A
+  scenario may lengthen the gaps (D318's scaling), never shorten them.
+  The 48 h is a tuning assumption for the spec.
+  Call in the owner's stead (W32). Now in: [roadmap](../docs/roadmap.md) v0.7.
+- **D333 (2026-12-10): O41: an entry's wording uses placeholders from
+  a closed list** (competitor, part, amount, site, segment), checked by
+  the library's check and filled by the engine when the event lands
+  (its target is known only then); the canonical JSON holds the
+  entry's text, and a replay reproduces the words. Rejected: one whole
+  text per variant (the library multiplies). Call in the owner's stead
+  (W32). Now in: [roadmap](../docs/roadmap.md) v0.7.

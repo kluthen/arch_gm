@@ -12,7 +12,7 @@ at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 [archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md).
 Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
 (by D266) and O23 (by D267). O29 was reserved there and never used.
-O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306; O42 by D327. Concept-note
+O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306; O37–O41 by D328–D333; O42 by D327. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -55,41 +55,6 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   (the service fees) and the view's `monthly` (chunk 13), gate G6.
   Owner.
 
-v0.7's (random events, competitors and the news feed: D318; the
-roadmap's numbers from D319), for its spec:
-
-- **O37 (2026-12-10) — the milestone's name, and the library's.**
-  Working title "Random events, competitors and the news feed"; the
-  library's working name *random events*, the alternative *everyday
-  events*. Proposed: keep *random events* for the library (it says how
-  they come) and call the milestone "The world around the company".
-  Owner.
-- **O38 (2026-12-10) — how a roll picks its target.** Proposed: each
-  roll first picks a target, the player's company or a competitor, by
-  a weight the game master may tune; if the player's company is picked
-  and the event does not apply to it (a dead disk where it has no
-  disks), it falls to a competitor and lands as news. The draws then
-  do not depend on the scenario's content. Alternative: draw only
-  among the events that apply, which moves every later draw when the
-  architecture changes. Owner.
-- **O39 (2026-12-10) — does a competitor's incident ever touch the
-  player?** Proposed: news only at first. Later, or in this milestone:
-  a competitor's outage sends some of its customers looking elsewhere
-  (prospects for the player's segments). Owner.
-- **O40 (2026-12-10) — the frequency budget and quiet periods.** How
-  many random events a game month may hold at most, and whether they
-  keep away from the game master's major events (a quiet window before
-  and after each, so the lesson is not muddied). Proposed: a budget
-  per scenario with a default, and a quiet window around every event
-  the game master declares felt, both the game master's to tune.
-  Owner.
-- **O41 (2026-12-10) — placeholders in an entry's wording.** Does an
-  entry's text carry placeholders filled at load (the competitor, the
-  part, the amount), or is each variant written whole? Proposed:
-  placeholders from a closed list, filled when the scenario is
-  resolved, so its canonical JSON (and a save) holds the final words.
-  Owner.
-
 ## Closed on `v0.4-prep`, kept here for their IDs until v0.4's archive
 
 - **O24 (2026-12-10) — the shop's three marks.** Closed by D296.
@@ -102,4 +67,9 @@ roadmap's numbers from D319), for its spec:
 - **O34 (2026-12-10) — the capacity claim.** Closed by D305.
 - **O33 (2026-12-10) — launch-week's growth objective.** Closed by D307.
 - **O35 (2026-12-10) — the contract's save guarantee.** Closed by D306.
+- **O37 (2026-12-10) — v0.7's name.** Closed by D328.
+- **O38 (2026-12-10) — how a roll picks its target.** Closed by D329.
+- **O39 (2026-12-10) — a competitor's incident and the player.** Closed by D331.
+- **O40 (2026-12-10) — the frequency budget and quiet periods.** Closed by D330, D332.
+- **O41 (2026-12-10) — placeholders in an entry's wording.** Closed by D333.
 - **O42 (2026-12-10) — a network delay for internet-wide events.** Closed by D327.

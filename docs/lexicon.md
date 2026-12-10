@@ -320,14 +320,14 @@ term of the engine's code and its API, not shown to the player;
 | player time cost **(later)** | What the player's own time costs the company; nothing in v0.4. | |
 | board meeting **(later)** | The company's recurring meeting of its founders and investors, where pricing, growth targets, hiring and campaigns are decided; a candidate milestone would seat the player character there. | |
 
-## The market around the company (v0.7, later)
+## The world around the company (v0.7, later)
 
-The roadmap's v0.7 (spec D318); working terms (D322), the milestone's
-and the library's names still open (spec O37).
+The roadmap's v0.7, "The world around the company" (spec D318, D328);
+its terms (D322).
 
 | Term | Meaning | Instead of |
 |---|---|---|
-| random event **(game)** **(later)** | A small event from the game master's shared library, valid in any scenario that opts in, coming at random at a background rate: a minor incident or a minor offer, kept minor by caps. Working name; *everyday event* is the alternative (spec O37). | |
+| random event **(game)** **(later)** | A small event from the game master's shared library, valid in any scenario that opts in, rolled every 2 to 3 days, to the player's company on a 1 in 6 chance, otherwise to a competitor as news: a minor incident or a minor offer, kept minor by caps (spec D329, D330). | everyday event |
 | minor incident **(later)** | An incident of low severity: a dead disk, a small breakage that costs little and passes. In the game, a random event; at a competitor, news. | mishap (fine in conversation) |
 | minor offer **(game)** **(later)** | A small offer from the random events: a discount on a catalogue product, a small customer contract. Capped like every random event. | business opportunity (*opportunity* is the event kind; on screen it is an offer) |
 | competitor | Another company selling to the same customers. In the game, a fictional one, never a real company: a small shared list the game master keeps, which a scenario may override. | concurrent (in English *concurrent* means "happening at the same time"; it is French for competitor) |

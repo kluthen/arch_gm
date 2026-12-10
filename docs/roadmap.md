@@ -39,7 +39,7 @@ where they first fit, as material for that version's events.
 | v0.4 | **Sites and hardware:** office, shared premises, local network | That hardware fails, that you are the remote hands, and that the landlord's network is not yours |
 | v0.5 | Data durability: backups and restore | That replication (and RAID) is not a backup; RPO/RTO; off-site copies; tested restores |
 | v0.6 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
-| v0.7 | **Random events, competitors and the news feed** (working title, spec O37) | That small things go wrong and small chances come by all the time, to you and to others; that the company has competitors; that the news can foreshadow what is coming |
+| v0.7 | **The world around the company:** random events, competitors, the news feed | That small things go wrong and small chances come by all the time, to you and to others; that the company has competitors; that the news can foreshadow what is coming |
 | v0.8 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances |
 | v0.9 | Change management and maintenance | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback; maintenance windows vs zero-downtime |
 | v0.10 | Hosting models: leaving the office | Colocation, dedicated, cloud, managed; upfront payment vs running cost; lead times; commitments |
@@ -69,8 +69,8 @@ where they first fit, as material for that version's events.
   global presupposes leaving the office for colocation or cloud regions.
 
 **Inserted at v0.7** (2026-12-10, the owner's ruling, spec D318):
-random events, competitors and the news feed, right after
-observability and alerting. The versions after it move up by one
+the world around the company (random events, competitors, the news
+feed), right after observability and alerting. The versions after it move up by one
 (spec D319); the numbers on this page are the new ones. Records written
 before that date (the decisions log, the archives, v0.1 to v0.3's
 version folders, the concept notes, the UI/UX tree's frozen versions)
@@ -78,7 +78,7 @@ keep the old numbers; read them through this table:
 
 | Theme | Before 2026-12-10 | From 2026-12-10 |
 |---|---|---|
-| Random events, competitors and the news feed | — | v0.7 |
+| The world around the company | — | v0.7 |
 | Scaling out | v0.7 | v0.8 |
 | Change management and maintenance | v0.8 | v0.9 |
 | Hosting models | v0.9 | v0.10 |
@@ -305,13 +305,14 @@ P19).
 - Incident material: AWS S3 2017 (status page down), Facebook 2021.
 
 
-### v0.7: random events, competitors and the news feed
+### v0.7: the world around the company
 
-Added 2026-12-10 on the owner's ruling (spec D318); working title, the
-name to choose (spec O37). One milestone, three parts. A roadmap-level
-plan: its master spec comes when it is prepared.
+Added 2026-12-10 on the owner's ruling (spec D318), named by the owner
+(spec D328). One milestone, three parts: random events, competitors,
+the news feed. A roadmap-level plan: its master spec comes when it is
+prepared.
 
-- **Random events** (working name, spec O37): a library of minor events
+- **Random events:** a library of minor events
   valid in any scenario. **The game master owns it,** as it owns the
   hardware catalogue (v0.4): one file per entry, a check, a generated
   reference and a game master's skill of its own (spec D320).
@@ -319,13 +320,22 @@ plan: its master spec comes when it is prepared.
   - **Minor offers:** a discount on a catalogue product (there whether
     the player uses it or not), a small customer contract, good or bad
     publicity (press coverage, a news leak).
+  - **A roll every 2 to 3 days,** the gap drawn at random between the
+    two, not v0.3's background rate (a Poisson process): about one
+    event on the player every 15 days, 2 to 3 news items a week in
+    all; how it is drawn deterministically is the spec's (spec D330).
   - **Each scenario opts in;** the game master chooses entries,
-    excludes some, scales their rates, overrides them, and keeps quiet
-    periods (spec O40).
+    excludes some, overrides them, may lengthen the gaps (never
+    shorten them) and keeps quiet periods: no random event within 48
+    hours of an event the game master declares felt, nor inside a
+    quiet window it sets; a roll that falls there is dropped whole,
+    news included, not moved (spec D332).
   - **Resolved into the scenario's canonical JSON,** as hardware models
     are, so a save replays the events it was played with. Built on
-    v0.3's background timing and its offers (event kind
-    `opportunity`).
+    v0.3's offers (event kind `opportunity`) for minor offers.
+  - **Wording with placeholders** from a closed list (the competitor,
+    the part, the amount, the site, the segment), filled by the engine
+    when the event lands (spec D333).
   - **"Minor" is enforced, not hoped for:** caps per entry (money,
     customers, duration), and the validator checks that turning the
     library off leaves the idle run's result unchanged, as the
@@ -337,18 +347,18 @@ plan: its master spec comes when it is prepared.
   playtester sees it too.
   - A random event that does not apply to the player's company (a dead
     disk where the company has no disks) still lands: as news about a
-    competitor. How a roll picks its target is spec O38.
-  - Whether a competitor's incident ever touches the player (its
-    customers looking elsewhere) or stays news is spec O39.
+    competitor. Each event lands on the player's company on a 1 in 6
+    chance (a d6), otherwise on a competitor; one picked for the
+    player that does not apply falls to a competitor (spec D329).
+  - A competitor's incident is news only in v0.7; its customers
+    looking elsewhere is a lever for later (spec D331).
   - The game master's own events may use the feed too: news
     foreshadowing a parts shortage, or a provider's outage to come.
   - Large-scale network events (an internet exchange point losing
     capacity) are news only here: the engine gains no network delay in
     v0.7; networking comes with going global and the eras (spec D327).
-- To decide when it is specified: the name (O37), the target of a roll
-  (O38), competitors' effect on the player (O39), the frequency budget
-  and quiet periods around the game master's major events (O40), and
-  placeholders in an entry's wording (O41).
+- Every question raised with it is settled (spec D327–D333); the rest
+  is for its master spec.
 
 
 ### v0.8: scaling out
