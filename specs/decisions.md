@@ -294,7 +294,7 @@ everything v0.2 does not change), and "plan" is the
 from D200 is a call made in the owner's stead under the owner's
 delegation of this run (owner unavailable), listed for the owner's end
 review in [versions/v0.3/review.md](versions/v0.3/review.md) (calls
-V1–V35, B1–B2; D231 unused). "MS v0.3" is the
+V1–V36, B1–B2; D231, D240 unused). "MS v0.3" is the
 [v0.3 master spec](versions/v0.3/master-spec.md).
 
 - **D200 (2026-12-09): v0.3's scope is the roadmap's whole section,
@@ -597,3 +597,13 @@ V1–V35, B1–B2; D231 unused). "MS v0.3" is the
   previous notice or the start. Built as follow-up 9c on the wave
   branch after chunk 7. Spec-writer's call under the owner's delegation
   (owner unavailable). Call V35. Now in: MS v0.3 §7.5.
+- **D241 (2026-12-10): chunk 7's choices confirmed:** a term shorter
+  than `notice_ahead` gets its `renewal_upcoming` at the term's start;
+  result outcomes take `lost`, `renewed`, `pending`, `in_term` in that
+  order (agrees with D238: `renewed` means renewed in the game, whatever
+  comes next); `account_not_in_term` for both file-account refusals;
+  an invoices-issued count in the accounts' state (an encoding detail);
+  an inactive contract segment holds 0 customers, accounts unstepped.
+  §7.3's `p` at 0.70 corrected to 0.475. Spec-writer's call under the
+  owner's delegation (owner unavailable). Call V36. Now in: MS v0.3
+  §7.3, §11.1 item 8.

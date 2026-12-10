@@ -481,7 +481,9 @@ the way, each decides at its **renewal**.
   `payment_terms_days` (0–120, default 30). 0 to 100 accounts per
   segment, those offers add included. Stage 3 refuses a file account
   whose `started` is after `start` or whose next renewal is not
-  strictly after `start`. Renewals and their invoices happen at any
+  strictly after `start` (both `account_not_in_term`). An inactive
+  contract segment has 0 customers and its accounts are not stepped
+  until it is activated. Renewals and their invoices happen at any
   instant through the contract step, not only at a batch. A contract
   segment's bad-service customer-minutes count accounts, not users.
 - **Traits:** `activity` and `journey` required; `satisfaction`
@@ -515,7 +517,8 @@ the account renews if u < p
 | `threshold` | 0.70 | 0.05–0.95 |
 | `notice_ahead` | 30d | 0–90d |
 
-`p` is about 0.86 at `R̄` = 0.85, 0.45 at 0.70, 0.05 at 0.50.
+`p` is about 0.86 at `R̄` = 0.85, 0.475 (half of `renew_base`) at 0.70,
+0.05 at 0.50.
 
 - **The draw is the account's own stream**, one value per renewal in
   order: the same scenario draws the same `u`, and what the player
@@ -532,7 +535,9 @@ the account renews if u < p
   when `R̄` is below `threshold`, *other reasons* otherwise (a draw
   that went against good odds: budgets, a merger).
 - **The account manager's read:** at `notice_ahead` before the renewal
-  (or at `start` if that is later), notice `renewal_upcoming` with the
+  (or at `start`, or at the term's start, whichever is latest: a term
+  shorter than `notice_ahead` gets its notice right after
+  `account_renewed`), notice `renewal_upcoming` with the
   account, the date and an outlook, `at_risk` when `p`, computed then,
   is below 0.5, else `on_track`. The one hint of a hidden figure, and a
   realistic one.
@@ -1107,7 +1112,8 @@ beside the decimal string); instants are RFC 3339.
    (`renewed`: renewed in the game and not lost since; `lost`;
    `pending`: its next renewal at or after `end`, its
    `renewal_upcoming` notice given in the game; `in_term`: no notice
-   yet), with `cause` for `lost`, and the counts
+   yet; when several apply, the first of `lost`, `renewed`, `pending`,
+   `in_term` wins), with `cause` for `lost`, and the counts
    `renewed`, `lost_accounts`, `pending`. A segment never activated is
    not listed.
 
