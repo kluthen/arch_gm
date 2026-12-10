@@ -31,11 +31,13 @@ The views, the alert rules and the validator read a game through one surface of 
   - AccountOutcomes() []AccountOutcome: each contract account, segments in scenario order and accounts in list order, with its segment, ID, Label, Outcome (lost, renewed, pending or in_term) and a lost account's Cause (unhappy or other).
   - Receivables() []Receivable: the open contract invoices in the open list's order, each with its Segment, Account, Label, Amount, Issued and Due.
   - Upcoming() []ledger.Upcoming: the cash movements of the next 30 days, computed from the state (specification_contract_invoices_state).
+  - CashChecked() bool: whether the last tick run ran the cash checks (its batch booked anything, or an entry was booked outside a batch in it); false before a tick has run in this process, since what the checks found is not game state.
+  - NextCashBatch() int64: the tick the next cash batch is due at, the daily batch with day-level cash, else the month's billing.
 - Every read returns a value or a copy and changes neither the game nor its outputs.
 - sim gains no read for the journals' indexes or the alerts listing's fields: they are derived above sim from LedgerEntries (an entry's place in the journal), Alerts, the alert changes the session journals, and Value.
 
 ## TECHNICAL INTERFACE
-internal/sim/observables.go: ObservableInfo, Unit and its four values, Value, Game.Observables, Game.Lookup, Game.Value, Game.InPlayerView, SegmentStatus and Game.Segments, OwnAction and Game.OwnAction, BoxStatus and Game.BoxStatus. internal/sim/state.go: Game.LedgerEntries. Read by internal/view, internal/avail, internal/validate, internal/session and the alert engine.
+internal/sim/observables.go: ObservableInfo, Unit and its four values, Value, Game.Observables, Game.Lookup, Game.Value, Game.InPlayerView, SegmentStatus and Game.Segments, OwnAction and Game.OwnAction, BoxStatus and Game.BoxStatus. internal/sim/state.go: Game.LedgerEntries, Game.CashChecked, Game.NextCashBatch. Read by internal/view, internal/avail, internal/validate, internal/session and the alert engine.
 
 ## EXPECTATION
 - Lookup finds every name Observables lists, and nothing else.
