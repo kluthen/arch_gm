@@ -364,6 +364,9 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		d.Lines = append(d.Lines, Line{From: l.From, To: l.To})
 	}
 	for i, s := range g.Segments() {
+		if v == Player && !s.Active {
+			continue // out of the player view until activated
+		}
 		spec := sc.Customers.Segments[i]
 		d.Segments = append(d.Segments, Segment{
 			ID: s.ID, Label: spec.Label, PricePerMonth: s.PricePerMonth.Display(),

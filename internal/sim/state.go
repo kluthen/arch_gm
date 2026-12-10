@@ -6,7 +6,6 @@ package sim
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -96,9 +95,19 @@ type box struct {
 // segment is one customer segment.
 type segment struct {
 	*customers.Segment
-	spec     registry.SegmentSpec
-	journey  registry.Journey
+	spec registry.SegmentSpec
+	// active is false for a segment declared active: false until it is
+	// activated: it has no customers, no call class and no minute.
+	active bool
+	// mix is a journey_mix segment's: its journeys have their own
+	// observables.
+	mix      bool
+	journeys []journey // in file order
 	adequacy float64
+	// asum is Σ A_s(t) over the minute's ticks, the minute integral of
+	// its own activity; activity is the last tick's A_s(t), an output.
+	asum     float64
+	activity float64
 	// badMinutes is the customer-minutes of bad service: per minute whose
 	// Apdex was below adequacy, the customers active in it.
 	badMinutes float64
@@ -190,7 +199,7 @@ type sensor struct {
 	n    int // its observables
 }
 
-// pathStep is one step of the journey's path.
+// pathStep is one step of a journey's path: a box by its scenario index.
 type pathStep struct {
 	box   int
 	cpu   float64 // seconds per call
@@ -236,13 +245,20 @@ type Game struct {
 	sensors []sensor
 
 	segments []segment
-	path     []pathStep
-	stepOf   []int // per box, its step on the path, −1 when none
 
-	in     flow.Input
-	outs   []flow.Output // one per journey of in; the single journey's is out
-	out    flow.Output
-	minute flow.Minute
+	// The flow's input, laid out from the active segments' journeys
+	// (layoutFlow), and its outputs, one per journey of in. meterOrder is
+	// the boxes' order for their minute sums: the server before the
+	// database; inBox is each box's index in in.Boxes, −1 when no journey
+	// reaches it; boxAt is where its own fields are in outs.
+	in         flow.Input
+	outs       []flow.Output
+	meterOrder []int
+	inBox      []int
+	boxAt      []boxRef
+	// boxMinute is each box's sums over the minute's ticks it was up, by
+	// scenario index: state.
+	boxMinute []flow.BoxMinute
 
 	// The observables (specification_observable_names), and what the
 	// last tick and the last minute left for the omniscient ones: outputs,
@@ -250,7 +266,7 @@ type Game struct {
 	observables []observable
 	obsByName   map[string]int // lookup only, never iterated
 	flowRan     bool           // a tick has run since the game was built
-	lastMinute  lastMinute
+	minuteRan   bool           // a minute has ended since the game was built
 
 	ledger      *ledger.Ledger
 	nextBilling int64
@@ -318,9 +334,8 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 	if err := g.buildSegments(); err != nil {
 		return nil, err
 	}
-	if err := g.buildPath(); err != nil {
-		return nil, err
-	}
+	g.buildMeterOrder()
+	g.layoutFlow()
 	if err := g.buildObjectives(); err != nil {
 		return nil, err
 	}
@@ -371,18 +386,22 @@ func (g *Game) buildBoxes() error {
 	return nil
 }
 
+// buildSegments builds the segments in scenario order, each with its trait
+// models and its journeys. A segment declared active: false starts with
+// no customers: it has them once activated.
 func (g *Game) buildSegments() error {
-	if len(g.sc.Customers.Segments) != 1 {
-		return fmt.Errorf("sim: %d segments: the v0.1 engine plays exactly one", len(g.sc.Customers.Segments))
+	if n := len(g.sc.Customers.Segments); n < 1 || n > scenario.MaxSegments {
+		return fmt.Errorf("sim: %d segments: this engine plays 1 to %d", n, scenario.MaxSegments)
 	}
 	for _, sg := range g.sc.Customers.Segments {
 		kind, err := g.set.SegmentKinds.Lookup(sg.Kind)
 		if err != nil {
 			return fmt.Errorf("sim: segment %s: %w", sg.ID, err)
 		}
-		seg := segment{spec: kind.Impl.Segment(sg.Params)}
+		seg := segment{spec: kind.Impl.Segment(sg.Params), active: sg.Active}
 		var m customers.Models
-		var haveJourney, anniversary bool
+		var journeys []registry.Journey
+		var anniversary bool
 		for _, tr := range sg.Traits {
 			e, err := g.set.TraitModel(sg.Kind, tr.Trait, tr.Model)
 			if err != nil {
@@ -392,7 +411,8 @@ func (g *Game) buildSegments() error {
 			case registry.ActivityModel:
 				m.Activity = impl.Activity(tr.Params)
 			case registry.JourneyModel:
-				seg.journey, haveJourney = impl.Journeys(tr.Params)[0], true
+				journeys = impl.Journeys(tr.Params)
+				seg.mix = tr.Model == modelJourneyMix
 			case registry.SatisfactionModel:
 				m.Satisfaction, seg.adequacy = impl.Satisfaction(tr.Params)
 			case registry.ChurnModel:
@@ -409,56 +429,28 @@ func (g *Game) buildSegments() error {
 				return fmt.Errorf("sim: segment %s: trait model %q implements no trait interface", sg.ID, tr.Model)
 			}
 		}
-		if m.Activity == nil || m.Satisfaction == nil || m.Churn == nil || m.Acquisition == nil || !haveJourney {
+		if m.Activity == nil || m.Satisfaction == nil || m.Churn == nil || m.Acquisition == nil || journeys == nil {
 			return fmt.Errorf("sim: segment %s: a trait without a model", sg.ID)
 		}
-		seg.Segment = customers.New(sg.ID, seg.spec.InitialCustomers, seg.spec.UTCOffset, m)
+		if err := g.buildJourneys(&seg, sg.ID, journeys); err != nil {
+			return err
+		}
+		initial := seg.spec.InitialCustomers
+		if !seg.active {
+			initial = 0
+		}
+		seg.Segment = customers.New(sg.ID, initial, seg.spec.UTCOffset, m)
 		if anniversary {
-			seg.groups = ledger.NewGroups(seg.plan.Yearly, g.sc.Start, seg.spec.InitialCustomers)
+			seg.groups = ledger.NewGroups(seg.plan.Yearly, g.sc.Start, initial)
 		}
 		g.segments = append(g.segments, seg)
 	}
 	return nil
 }
 
-// buildPath builds the flow's path from the segment's journey; its step
-// order is fixed for the whole game, so the minute integrals' per-step
-// sums always belong to the same box.
-func (g *Game) buildPath() error {
-	j := g.segments[0].journey
-	g.stepOf = make([]int, len(g.boxes))
-	for i := range g.stepOf {
-		g.stepOf[i] = -1
-	}
-	for i, st := range j.Steps {
-		b, ok := g.boxByID[st.Box]
-		if !ok {
-			return fmt.Errorf("sim: journey step %d: unknown box %q", i+1, st.Box)
-		}
-		if g.stepOf[b] >= 0 {
-			return fmt.Errorf("sim: journey step %d: box %s is already on the path", i+1, st.Box)
-		}
-		g.stepOf[b] = i
-		calls := float64(st.Calls)
-		if i == 0 {
-			calls = 1
-		}
-		g.path = append(g.path, pathStep{box: b, cpu: st.CPUms / 1000, calls: calls})
-	}
-	if len(g.path) == 0 {
-		return errors.New("sim: the journey has no step")
-	}
-	g.in.Boxes = make([]flow.Box, len(g.path))
-	g.in.Journeys = []flow.Journey{{
-		ApdexT:  j.ApdexT.Seconds(),
-		Timeout: j.Timeout.Seconds(),
-		Path:    make([]flow.Class, len(g.path)),
-	}}
-	g.out.Boxes = make([]flow.BoxOutput, len(g.path))
-	g.outs = []flow.Output{{Boxes: g.out.Boxes}}
-	g.minute.Boxes = make([]flow.BoxMinute, len(g.path))
-	return nil
-}
+// modelJourneyMix is the journey model whose journeys have their own
+// observables (MS v0.3 §6.2).
+const modelJourneyMix = "journey_mix"
 
 func (g *Game) buildObjectives() error {
 	for i, o := range g.sc.Objectives {

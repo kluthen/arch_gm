@@ -8,7 +8,6 @@ package sim
 import (
 	"fmt"
 
-	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
@@ -44,6 +43,10 @@ type ObservableInfo struct {
 	Name  string
 	Unit  Unit
 	Grant string
+	// NotStreamed marks a name v0.3 adds (spec D229): the stream's hello
+	// and frames leave it out; conditions, the listing and the omniscient
+	// view read it.
+	NotStreamed bool
 }
 
 // Value is an observable's value: a reading in its unit, or no data (Data
@@ -90,15 +93,23 @@ const (
 	obsSegWon
 	obsSegLostUnhappy
 	obsSegLostOther
+	obsSegMRR
+	obsSegJourneyApdex
+	obsSegJourneyRate
+	obsSegJourneyErrorRate
 )
 
 // observable is one observable and where its value lives: idx is a box's
-// or a segment's index, at a reading's index in its box's readings.
+// or a segment's index, at a reading's index in its box's readings or a
+// journey's in its segment's. seg is the segment whose business
+// observable it is, −1 for any other: out of the player view while that
+// segment is not active.
 type observable struct {
 	info ObservableInfo
 	kind obsKind
 	idx  int
 	at   int
+	seg  int
 }
 
 type obsSuffix struct {
@@ -149,13 +160,14 @@ func (g *Game) buildObservables() {
 		}
 		g.obsByName[name] = len(g.observables)
 		g.observables = append(g.observables, observable{
-			info: ObservableInfo{Name: name, Unit: unit, Grant: grant}, kind: kind, idx: idx, at: at,
+			info: ObservableInfo{Name: name, Unit: unit, Grant: grant}, kind: kind, idx: idx, at: at, seg: -1,
 		})
 	}
 	g.obsByName = map[string]int{}
 	add("customers", UnitCount, GrantGame, obsCustomers, 0, 0)
 	for i := range g.segments {
 		add(g.segments[i].ID+".customers", UnitCount, GrantGame, obsSegCustomers, i, 0)
+		g.observables[len(g.observables)-1].seg = i
 	}
 	add("mrr", UnitMoney, GrantGame, obsMRR, 0, 0)
 	add("cash", UnitMoney, GrantGame, obsCash, 0, 0)
@@ -174,14 +186,46 @@ func (g *Game) buildObservables() {
 			add(g.boxes[i].id+"."+o.suffix, o.unit, "", o.kind, i, 0)
 		}
 	}
-	for _, o := range journeyObservables {
-		add(journeyPrefix+"."+o.suffix, o.unit, "", o.kind, 0, 0)
+	// journey.* exist for one segment with one journey only.
+	if len(g.segments) == 1 && len(g.segments[0].journeys) == 1 {
+		for _, o := range journeyObservables {
+			add(journeyPrefix+"."+o.suffix, o.unit, "", o.kind, 0, 0)
+		}
 	}
 	for i := range g.segments {
 		for _, o := range segmentObservables {
 			add(g.segments[i].ID+"."+o.suffix, o.unit, "", o.kind, i, 0)
 		}
 	}
+	// v0.3's names, after every existing one, not yet streamed
+	// (specification_added_observable_names).
+	added := len(g.observables)
+	for i := range g.segments {
+		add(g.segments[i].ID+".mrr", UnitMoney, GrantGame, obsSegMRR, i, 0)
+		g.observables[len(g.observables)-1].seg = i
+	}
+	for i := range g.segments {
+		s := &g.segments[i]
+		if !s.mix {
+			continue
+		}
+		for k, j := range s.journeys {
+			prefix := s.ID + "." + j.id + "."
+			add(prefix+"apdex", UnitNumber, "", obsSegJourneyApdex, i, k)
+			add(prefix+"rate", UnitNumber, "", obsSegJourneyRate, i, k)
+			add(prefix+"error_rate", UnitNumber, "", obsSegJourneyErrorRate, i, k)
+		}
+	}
+	for i := added; i < len(g.observables); i++ {
+		g.observables[i].info.NotStreamed = true
+	}
+}
+
+// InPlayerView reports whether observable i is in the player view now: it
+// has a grant, and is not a business observable of a segment not active.
+func (g *Game) InPlayerView(i int) bool {
+	o := &g.observables[i]
+	return o.info.Grant != "" && (o.seg < 0 || g.segments[o.seg].active)
 }
 
 // Observables lists the game's observables in their fixed order: a
@@ -203,15 +247,6 @@ func (g *Game) Lookup(name string) (int, bool) {
 // Value is observable i's value now, between two ticks.
 func (g *Game) Value(i int) Value { return g.value(i, g.tick) }
 
-// lastMinute is what the last minute's end left of the minute integrals
-// for the journey's minute observables. It is an output, not state.
-type lastMinute struct {
-	ran       bool // a minute has ended since the game was built
-	traffic   bool
-	apdex     float64
-	errorRate float64
-}
-
 func intValue(v int64) Value          { return Value{Data: true, Int: v} }
 func moneyValue(a money.Amount) Value { return Value{Data: true, Int: int64(a)} }
 func floatValue(f float64) Value      { return Value{Data: true, Float: f} }
@@ -231,6 +266,24 @@ func (g *Game) value(i int, at int64) Value {
 			mrr += money.Amount(s.Customers) * s.monthlyValue()
 		}
 		return moneyValue(mrr)
+	case obsSegMRR:
+		s := &g.segments[o.idx]
+		return moneyValue(money.Amount(s.Customers) * s.monthlyValue())
+	case obsSegJourneyApdex, obsSegJourneyErrorRate:
+		j := &g.segments[o.idx].journeys[o.at]
+		if !g.minuteRan || !j.last.traffic {
+			return Value{}
+		}
+		if o.kind == obsSegJourneyApdex {
+			return floatValue(j.last.apdex)
+		}
+		return floatValue(j.last.errorRate)
+	case obsSegJourneyRate:
+		j := &g.segments[o.idx].journeys[o.at]
+		if !g.flowRan || j.out < 0 {
+			return Value{}
+		}
+		return floatValue(g.outs[j.out].Arrivals)
 	case obsCash:
 		return moneyValue(g.ledger.Balance())
 	case obsUnbilled:
@@ -251,24 +304,23 @@ func (g *Game) value(i int, at int64) Value {
 }
 
 // boxFlowValue is a box's quantity from the last tick's flow: no data
-// before a tick has run, and for a box on no step of the path.
+// before a tick has run, and for a box no journey reaches. Its calls and
+// admitted calls are its classes' summed, its response their
+// calls-weighted mean (the class's own with one class); the other
+// quantities are the box's own.
 func (g *Game) boxFlowValue(o *observable) Value {
-	s := g.stepOf[o.idx]
-	if !g.flowRan || s < 0 {
+	ref := g.boxAt[o.idx]
+	if !g.flowRan || ref.out < 0 {
 		return Value{}
 	}
-	b := &g.out.Boxes[s]
+	b := &g.outs[ref.out].Boxes[ref.step]
 	switch o.kind {
-	case obsBoxCalls:
-		return floatValue(b.Arrivals)
-	case obsBoxAdmitted:
-		return floatValue(b.Admitted)
+	case obsBoxCalls, obsBoxAdmitted, obsBoxResponse:
+		return floatValue(g.boxClassValue(o.idx, o.kind))
 	case obsBoxUtilisation:
 		return floatValue(b.Utilisation)
 	case obsBoxBusy:
 		return floatValue(b.Busy)
-	case obsBoxResponse:
-		return floatValue(b.Response)
 	case obsBoxInFlight:
 		return floatValue(b.InFlight)
 	case obsBoxMem:
@@ -277,41 +329,86 @@ func (g *Game) boxFlowValue(o *observable) Value {
 	panic(fmt.Sprintf("sim: observable kind %d is not a box's", o.kind))
 }
 
-// journeyValue is a journey quantity: the last tick's flow, no data before
-// a tick has run, its Apdex and error rate no data in a tick without
-// exposure; or the last minute's, no data before a minute has ended and
-// for a minute without traffic.
+// boxClassValue is a quantity summed over the classes at box b (calls,
+// admitted calls), or their response's calls-weighted mean, the one
+// class's own with one class.
+func (g *Game) boxClassValue(b int, k obsKind) float64 {
+	var sum, calls, weighted float64
+	n := 0
+	var only float64
+	for i := range g.segments {
+		for _, j := range g.segments[i].journeys {
+			if j.out < 0 {
+				continue
+			}
+			for step, st := range j.path {
+				if st.box != b {
+					continue
+				}
+				c := &g.outs[j.out].Boxes[step]
+				n++
+				switch k {
+				case obsBoxCalls:
+					only, sum = c.Arrivals, sum+c.Arrivals
+				case obsBoxAdmitted:
+					only, sum = c.Admitted, sum+c.Admitted
+				case obsBoxResponse:
+					only = c.Response
+					calls += c.Arrivals
+					weighted += c.Arrivals * c.Response
+					sum += c.Response
+				}
+			}
+		}
+	}
+	switch {
+	case n == 1:
+		return only
+	case k != obsBoxResponse:
+		return sum
+	case calls > 0:
+		return weighted / calls
+	}
+	return sum / float64(n)
+}
+
+// journeyValue is a quantity of the one journey of a game of one segment
+// with one journey: the last tick's flow, no data before a tick has run,
+// its Apdex and error rate no data in a tick without exposure; or the last
+// minute's, no data before a minute has ended and for a minute without
+// traffic.
 func (g *Game) journeyValue(k obsKind) Value {
+	j := &g.segments[0].journeys[0]
 	if k == obsJourneyApdex || k == obsJourneyErrorRate {
-		m := &g.lastMinute
-		if !m.ran || !m.traffic {
+		if !g.minuteRan || !j.last.traffic {
 			return Value{}
 		}
 		if k == obsJourneyApdex {
-			return floatValue(m.apdex)
+			return floatValue(j.last.apdex)
 		}
-		return floatValue(m.errorRate)
+		return floatValue(j.last.errorRate)
 	}
-	if !g.flowRan {
+	if !g.flowRan || j.out < 0 {
 		return Value{}
 	}
+	out := &g.outs[j.out]
 	switch k {
 	case obsJourneyArrivals:
-		return floatValue(g.out.Arrivals)
+		return floatValue(out.Arrivals)
 	case obsJourneyAdmittedShare:
-		return floatValue(g.out.PAdmit)
+		return floatValue(out.PAdmit)
 	case obsJourneyResponseTime:
-		return floatValue(g.out.RTot)
+		return floatValue(out.RTot)
 	case obsJourneyActivity:
-		return floatValue(g.out.Activity)
+		return floatValue(out.Activity)
 	case obsJourneyTickApdex, obsJourneyTickErrorRate:
-		if !g.out.Exposure {
+		if !out.Exposure {
 			return Value{}
 		}
 		if k == obsJourneyTickApdex {
-			return floatValue(g.out.Apdex)
+			return floatValue(out.Apdex)
 		}
-		return floatValue(g.out.ErrorRate)
+		return floatValue(out.ErrorRate)
 	}
 	panic(fmt.Sprintf("sim: observable kind %d is not the journey's", k))
 }
@@ -341,22 +438,12 @@ func (g *Game) segmentValue(o *observable) Value {
 	panic(fmt.Sprintf("sim: observable kind %d is not a segment's", o.kind))
 }
 
-// recordMinute keeps the minute integrals' Apdex and error rate before the
-// minute layer empties them.
-func (g *Game) recordMinute() {
-	in := customers.MinuteInputs{E: g.minute.E, XE: g.minute.XE, Asum: g.minute.Asum}
-	g.lastMinute = lastMinute{ran: true, traffic: in.HasTraffic()}
-	if g.lastMinute.traffic {
-		g.lastMinute.apdex = in.Apdex()
-		g.lastMinute.errorRate = g.minute.ErrE / g.minute.E
-	}
-}
-
 // SegmentStatus is one segment as a view shows it.
 type SegmentStatus struct {
 	ID            string
 	Customers     int64
 	PricePerMonth money.Amount
+	Active        bool // false: out of the player view until activated
 }
 
 // Segments lists the segments, in scenario order.
@@ -364,7 +451,7 @@ func (g *Game) Segments() []SegmentStatus {
 	out := make([]SegmentStatus, len(g.segments))
 	for i := range g.segments {
 		s := &g.segments[i]
-		out[i] = SegmentStatus{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth}
+		out[i] = SegmentStatus{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth, Active: s.active}
 	}
 	return out
 }

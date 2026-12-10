@@ -278,7 +278,7 @@ func TestPlayerObservables(t *testing.T) {
 			t.Errorf("%s has no grant", o.Name)
 		}
 	}
-	want := []string{"customers", "bakeries.customers", "mrr", "cash", "unbilled", "app.cpu", "app.mem", "db.cpu", "db.mem"}
+	want := []string{"customers", "bakeries.customers", "mrr", "cash", "unbilled", "app.cpu", "app.mem", "db.cpu", "db.mem", "bakeries.mrr"}
 	if !slices.Equal(names, want) {
 		t.Errorf("player observables %v, want %v", names, want)
 	}

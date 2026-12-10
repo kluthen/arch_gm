@@ -130,35 +130,41 @@ func (g *Game) EncodeOutputs() []byte {
 	e.buf = append(e.buf, outputsMagic...)
 	e.int(outputsVersion)
 	e.bool(g.flowRan)
-	o := &g.out
-	e.int(o.Tick)
-	e.float(o.Arrivals)
-	e.float(o.Activity)
-	e.bool(o.Exposure)
-	e.float(o.PAdmit)
-	e.float(o.RTot)
-	e.float(o.Apdex)
-	e.float(o.ErrorRate)
-	for i := range o.Boxes {
-		b := &o.Boxes[i]
-		e.bool(b.Serves)
-		e.float(b.Arrivals)
-		e.float(b.Admitted)
-		e.float(b.Backlog)
-		e.float(b.Utilisation)
-		e.float(b.Response)
-		e.float(b.Busy)
-		e.float(b.Hold)
-		e.float(b.InFlight)
-		e.float(b.Mem)
-		e.float(b.RAM)
-		e.bool(b.OOM)
+	for k := range g.outs {
+		o := &g.outs[k]
+		e.int(o.Tick)
+		e.float(o.Arrivals)
+		e.float(o.Activity)
+		e.bool(o.Exposure)
+		e.float(o.PAdmit)
+		e.float(o.RTot)
+		e.float(o.Apdex)
+		e.float(o.ErrorRate)
+		for i := range o.Boxes {
+			b := &o.Boxes[i]
+			e.bool(b.Serves)
+			e.float(b.Arrivals)
+			e.float(b.Admitted)
+			e.float(b.Backlog)
+			e.float(b.Utilisation)
+			e.float(b.Response)
+			e.float(b.Busy)
+			e.float(b.Hold)
+			e.float(b.InFlight)
+			e.float(b.Mem)
+			e.float(b.RAM)
+			e.bool(b.OOM)
+		}
 	}
-	m := &g.lastMinute
-	e.bool(m.ran)
-	e.bool(m.traffic)
-	e.float(m.apdex)
-	e.float(m.errorRate)
+	e.bool(g.minuteRan)
+	for i := range g.segments {
+		for k := range g.segments[i].journeys {
+			m := &g.segments[i].journeys[k].last
+			e.bool(m.traffic)
+			e.float(m.apdex)
+			e.float(m.errorRate)
+		}
+	}
 	return e.buf
 }
 
@@ -237,12 +243,18 @@ func (g *Game) decodeState(state []byte) error {
 	}
 
 	// 5. The minute integrals.
-	g.minute.E = d.float()
-	g.minute.XE = d.float()
-	g.minute.ErrE = d.float()
-	g.minute.Asum = d.float()
-	for i := range g.minute.Boxes {
-		bm := &g.minute.Boxes[i]
+	for i := range g.segments {
+		s := &g.segments[i]
+		for k := range s.journeys {
+			j := &s.journeys[k]
+			j.e = d.float()
+			j.xe = d.float()
+			j.errE = d.float()
+		}
+		s.asum = d.float()
+	}
+	for _, b := range g.meterOrder {
+		bm := &g.boxMinute[b]
 		bm.Up = d.int()
 		bm.BusySum = d.float()
 		bm.MemShareSum = d.float()
@@ -355,34 +367,40 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 		d.fail("outputs version %d, not %d", v, outputsVersion)
 	}
 	g.flowRan = d.bool()
-	o := &g.out
-	o.Tick = d.int()
-	o.Arrivals = d.float()
-	o.Activity = d.float()
-	o.Exposure = d.bool()
-	o.PAdmit = d.float()
-	o.RTot = d.float()
-	o.Apdex = d.float()
-	o.ErrorRate = d.float()
-	for i := range o.Boxes {
-		b := &o.Boxes[i]
-		b.Serves = d.bool()
-		b.Arrivals = d.float()
-		b.Admitted = d.float()
-		b.Backlog = d.float()
-		b.Utilisation = d.float()
-		b.Response = d.float()
-		b.Busy = d.float()
-		b.Hold = d.float()
-		b.InFlight = d.float()
-		b.Mem = d.float()
-		b.RAM = d.float()
-		b.OOM = d.bool()
+	for k := range g.outs {
+		o := &g.outs[k]
+		o.Tick = d.int()
+		o.Arrivals = d.float()
+		o.Activity = d.float()
+		o.Exposure = d.bool()
+		o.PAdmit = d.float()
+		o.RTot = d.float()
+		o.Apdex = d.float()
+		o.ErrorRate = d.float()
+		for i := range o.Boxes {
+			b := &o.Boxes[i]
+			b.Serves = d.bool()
+			b.Arrivals = d.float()
+			b.Admitted = d.float()
+			b.Backlog = d.float()
+			b.Utilisation = d.float()
+			b.Response = d.float()
+			b.Busy = d.float()
+			b.Hold = d.float()
+			b.InFlight = d.float()
+			b.Mem = d.float()
+			b.RAM = d.float()
+			b.OOM = d.bool()
+		}
 	}
-	m := &g.lastMinute
-	m.ran = d.bool()
-	m.traffic = d.bool()
-	m.apdex = d.float()
-	m.errorRate = d.float()
+	g.minuteRan = d.bool()
+	for i := range g.segments {
+		for k := range g.segments[i].journeys {
+			m := &g.segments[i].journeys[k].last
+			m.traffic = d.bool()
+			m.apdex = d.float()
+			m.errorRate = d.float()
+		}
+	}
 	return d.done()
 }

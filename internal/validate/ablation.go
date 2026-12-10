@@ -120,7 +120,13 @@ func (v *validator) resolve(g game) (reads, error) {
 		r.satisfaction = append(r.satisfaction, look(sg.ID+obsSatisfaction))
 		r.customers = append(r.customers, look(sg.ID+obsCustomers))
 	}
-	r.apdex, r.arrivals, r.resp = look(obsApdex), look(obsArrivals), look(obsResponse)
+	// The journey's figures exist for one segment with one journey only;
+	// with several, the healthy run reads none of them until the report
+	// is per segment (MS v0.3 §12).
+	r.apdex, r.arrivals, r.resp = -1, -1, -1
+	if _, ok := g.Lookup(obsApdex); ok {
+		r.apdex, r.arrivals, r.resp = look(obsApdex), look(obsArrivals), look(obsResponse)
+	}
 	r.cpu = -1
 	for _, b := range v.s.Architecture.Boxes {
 		if b.Kind == componentServer {
@@ -213,6 +219,9 @@ func (v *validator) record(name string, without []int, w watchKind) (*Run, *scen
 				}
 			}
 		case watchHealthy:
+			if rd.apdex < 0 {
+				break
+			}
 			if a := g.Value(rd.apdex); a.Data {
 				r.ActiveMinutes++
 				r.LowestActiveApdex = min(r.LowestActiveApdex, a.Float)
@@ -230,6 +239,9 @@ func (v *validator) record(name string, without []int, w watchKind) (*Run, *scen
 		}
 	case watchHealthy:
 		h.tick = func() {
+			if rd.arrivals < 0 {
+				return
+			}
 			a, rt := g.Value(rd.arrivals), g.Value(rd.resp)
 			if a.Data && rt.Data && a.Float > 0 {
 				weighted += rt.Float * a.Float

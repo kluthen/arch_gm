@@ -196,11 +196,8 @@ type SensorObservables struct {
 func (g *Game) sample() {
 	for i := range g.boxes {
 		b := &g.boxes[i]
-		var m registry.BoxMinute
-		if s := g.stepOf[i]; s >= 0 {
-			bm := g.minute.Boxes[s]
-			m = registry.BoxMinute{Up: bm.Up, BusySum: bm.BusySum, MemShareSum: bm.MemShareSum}
-		}
+		bm := g.boxMinute[i]
+		m := registry.BoxMinute{Up: bm.Up, BusySum: bm.BusySum, MemShareSum: bm.MemShareSum}
 		at := 0
 		for _, s := range g.sensors {
 			r := s.impl.Sample(m)

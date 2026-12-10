@@ -24,7 +24,10 @@ type Observable struct {
 	// figure, a sensor's registry name for a box's reading sampled each
 	// minute, empty for an omniscient-only quantity.
 	Grant string
-	index int // its index in the game's observables
+	// NotStreamed marks a name v0.3 adds that the stream leaves out until
+	// chunk 15 (spec D229).
+	NotStreamed bool
+	index       int // its index in the game's observables
 }
 
 // Observables lists the observables view v holds, in the game's order
@@ -34,7 +37,7 @@ func (s *Session) Observables(v view.View) []Observable {
 	out := make([]Observable, 0, len(infos))
 	for _, o := range infos {
 		i, _ := s.g.Lookup(o.Name)
-		out = append(out, Observable{Name: o.Name, Unit: o.Unit.String(), Grant: o.Grant, index: i})
+		out = append(out, Observable{Name: o.Name, Unit: o.Unit.String(), Grant: o.Grant, NotStreamed: o.NotStreamed, index: i})
 	}
 	return out
 }

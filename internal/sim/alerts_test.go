@@ -37,8 +37,23 @@ func TestPlayerObservables(t *testing.T) {
 		}
 	}
 	want := []string{"customers", "bakeries.customers", "mrr", "cash", "unbilled", "app.cpu", "app.mem", "db.cpu", "db.mem"}
-	if !slices.Equal(player, want) {
-		t.Errorf("player observables = %v, want %v", player, want)
+	// v0.3's added names come after every existing one, marked not yet
+	// streamed: here the segment's MRR.
+	added := []string{"bakeries.mrr"}
+	if !slices.Equal(player, append(slices.Clone(want), added...)) {
+		t.Errorf("player observables = %v, want %v then %v", player, want, added)
+	}
+	for _, o := range g.Observables() {
+		if o.NotStreamed != slices.Contains(added, o.Name) {
+			t.Errorf("%s: not streamed %v", o.Name, o.NotStreamed)
+		}
+		if o.Name == "bakeries.mrr" && (o.Grant != GrantGame || o.Unit != UnitMoney) {
+			t.Errorf("%s: grant %q, unit %v; want game, money", o.Name, o.Grant, o.Unit)
+		}
+	}
+	all, tail := all[:len(all)-len(added)], all[len(all)-len(added):]
+	if !slices.Equal(tail, added) {
+		t.Errorf("the table ends with %v, want %v", tail, added)
 	}
 	if !slices.Equal(all[:len(want)], want) {
 		t.Errorf("the player observables do not come first: %v", all[:len(want)])
@@ -74,6 +89,7 @@ func TestPlayerObservables(t *testing.T) {
 	}
 
 	// Lookup finds every name Observables lists, and nothing else.
+	all = append(all, tail...)
 	for i, name := range all {
 		if j, ok := g.Lookup(name); !ok || j != i {
 			t.Errorf("Lookup(%s) = %d, %v; want %d", name, j, ok, i)

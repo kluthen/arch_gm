@@ -336,12 +336,17 @@ func TestEncodingHeaderAndSensitivity(t *testing.T) {
 	base := g.Hash()
 	// Each encoded field changes the hash; restored, the hash comes back.
 	for name, poke := range map[string]func(g *Game) func(){
-		"tick":         func(g *Game) func() { g.tick++; return func() { g.tick-- } },
-		"backlog":      func(g *Game) func() { g.boxes[0].backlog += 0.5; return func() { g.boxes[0].backlog -= 0.5 } },
-		"billed size":  func(g *Game) func() { g.boxes[0].billed = "vm-2"; return func() { g.boxes[0].billed = "vm-1" } },
-		"customers":    func(g *Game) func() { g.segments[0].Customers++; return func() { g.segments[0].Customers-- } },
-		"bad minutes":  func(g *Game) func() { g.segments[0].badMinutes = 1; return func() { g.segments[0].badMinutes = 0 } },
-		"minute E":     func(g *Game) func() { e := g.minute.E; g.minute.E++; return func() { g.minute.E = e } },
+		"tick":        func(g *Game) func() { g.tick++; return func() { g.tick-- } },
+		"backlog":     func(g *Game) func() { g.boxes[0].backlog += 0.5; return func() { g.boxes[0].backlog -= 0.5 } },
+		"billed size": func(g *Game) func() { g.boxes[0].billed = "vm-2"; return func() { g.boxes[0].billed = "vm-1" } },
+		"customers":   func(g *Game) func() { g.segments[0].Customers++; return func() { g.segments[0].Customers-- } },
+		"bad minutes": func(g *Game) func() { g.segments[0].badMinutes = 1; return func() { g.segments[0].badMinutes = 0 } },
+		"minute E": func(g *Game) func() {
+			j := &g.segments[0].journeys[0]
+			e := j.e
+			j.e++
+			return func() { j.e = e }
+		},
 		"next billing": func(g *Game) func() { g.nextBilling++; return func() { g.nextBilling-- } },
 		"reading": func(g *Game) func() {
 			old := g.boxes[1].readings[1]
@@ -710,7 +715,7 @@ func oomGame(t *testing.T) (*Game, int64) {
 // @test-link [[rule_box_changes_unannounced]]
 func TestOutOfMemoryRestart(t *testing.T) {
 	g, k := oomGame(t)
-	o := g.out.Boxes[0]
+	o := g.outs[0].Boxes[0]
 	if !o.OOM || o.Mem <= o.RAM {
 		t.Fatalf("tick %d: memory %v of %v, OOM %v", k, o.Mem, o.RAM, o.OOM)
 	}
@@ -723,8 +728,8 @@ func TestOutOfMemoryRestart(t *testing.T) {
 	stepTo(t, g, k+1+boot)
 	wantBox(t, g, app, registry.BoxRestarting, "vm-1")
 	step(t, g, 1)
-	if g.boxes[app].state != registry.BoxUp || g.out.Boxes[0].Backlog > 75 {
-		t.Fatalf("after the boot time: %v with a backlog of %v, want up and empty", g.boxes[app].state, g.out.Boxes[0].Backlog)
+	if g.boxes[app].state != registry.BoxUp || g.outs[0].Boxes[0].Backlog > 75 {
+		t.Fatalf("after the boot time: %v with a backlog of %v, want up and empty", g.boxes[app].state, g.outs[0].Boxes[0].Backlog)
 	}
 	if n := boxNotices(g); len(n) != 0 {
 		t.Errorf("an out-of-memory restart emitted %v", n)

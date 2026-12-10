@@ -162,6 +162,31 @@ func TestSelfServeSegment(t *testing.T) {
 	}
 }
 
+// self_serve takes the signals trait, none by default, and no renewal;
+// its journey is request_response or journey_mix.
+//
+// @test-link [[rule_traits_renewal_and_signals]]
+// @test-link [[rule_segment_traits_are_models]]
+func TestSelfServeTraits(t *testing.T) {
+	k, err := set(t).SegmentKinds.Lookup("self_serve")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := map[string]registry.TraitRule{}
+	for _, r := range k.Impl.Traits() {
+		rules[r.Trait] = r
+	}
+	if r, ok := rules[registry.TraitSignals]; !ok || r.Required || r.Default != "none" || !slices.Equal(r.Models, []string{"none"}) {
+		t.Errorf("signals: %+v, want optional, none by default", r)
+	}
+	if _, ok := rules[registry.TraitRenewal]; ok {
+		t.Error("self_serve takes a renewal trait")
+	}
+	if r := rules[registry.TraitJourney]; !slices.Equal(r.Models, []string{"request_response", "journey_mix"}) {
+		t.Errorf("journey models %v", r.Models)
+	}
+}
+
 // Each trait model entry builds the model's parameter struct from its
 // registry values, its defaults equal to customers' own; a segment without
 // market_size gets NoMarketSize.
