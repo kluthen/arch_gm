@@ -526,3 +526,19 @@ refunds are self-serve only).
   the owner's end review. Now in:
   [screens/glossary/handoff.md](screens/glossary/handoff.md#glossary-entries),
   [docs/lexicon.md](../docs/lexicon.md).
+
+- **D142 (2026-12-10): the clock's "+n" is named its visible text
+  first, then the hidden local times** ("+1, other segments' local
+  times: Accounting firms 00:20 (UTC+10:00)", several joined by ", "),
+  confirming chunk 18's fix for axe `label-content-name-mismatch` (WCAG
+  2.5.3); its tip is for sight only, with no accessible description, so
+  the list is not read twice (a code follow-up).
+  Delegated call (owner unavailable), for the owner's end review. Now
+  in: [screens/game/handoff.md](screens/game/handoff.md#top-bar).
+
+- **D143 (2026-12-10): the alert form's now line always carries the
+  unit,** "Now: 10 customers", as the handoff has said since v0.2; the
+  UI's "Now: 10" (chunk 20) is a code defect, a follow-up applies it.
+  Reason: "4 tickets" beside "10" would read as two kinds of figure.
+  Delegated call (owner unavailable), for the owner's end review. Now
+  in: [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#new-rule-form).

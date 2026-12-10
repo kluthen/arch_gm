@@ -10,6 +10,7 @@
 > - *New:* the time left and invoicing ([Formats](#formats): Time left; Invoicing)
 > - *New:* the wording of every v0.3 notice kind ([Notice Wording](#notice-wording))
 > - *New:* the Offers tab's failed read follows the same Try again ([A Failed Part's Try Again](#a-failed-parts-try-again))
+> - *Changed:* the clock's "+n" names itself first, then the hidden local times; its tip is for sight only ([Top Bar](#top-bar): Clock)
 > - *Changed:* the critical notices' announcer also reads the offer notices ([Notices Strip](#notices-strip): Critical notices announced)
 > - *Changed:* the tab panels and flows this screen holds, and the example data (the introduction)
 > - *Changed:* the map's first column holds every active segment; a segment shows its kind and its customers or accounts; the line description lists every line ([Map](#map): Columns; Segment; Line; Line description)
@@ -147,15 +148,19 @@ div.layout-game                                  (whole viewport)
     14:20:05 UTC" ([Formats](#formats): Game instant). It is set at
     `--text-lg` below `bp-wide` and at `--text-xl` at wide, where the
     bar is taller to hold it (`--topbar-h` at wide).
-  - **Local times.** `.clock-sub`: each segment's local time from its
+  - **[v0.3 changed]** **Local times.** `.clock-sub`: each segment's local time from its
     UTC offset, "Bakeries 15:20 (UTC+01:00)", two segments at
     most, separated by " · ", then "+n" (`.data`) for the others, in the
     segments' order in the player view. The "+n" is a button
     (`.btn .btn-quiet .clock-more`, set in the line's own type so the
     line keeps its height; its hit area is still `--hit-min` square)
-    whose accessible name lists every hidden
-    segment's local time, and whose tip (`.tip`, opened like a term tip)
-    shows them one per line.
+    whose accessible name starts with its visible text, then lists every
+    hidden segment's local time, as the line writes it, several joined
+    by ", ": with the example's two segments in Projection mode below
+    wide, where the line keeps one, "+1, other segments' local times:
+    Accounting firms 00:20 (UTC+10:00)". Its tip (`.tip`, opened like a term tip) shows them
+    one per line, for sight only (`aria-hidden="true"`): the button has
+    no accessible description, since its name already says them.
   - **Dates.** `.clock-sub`: "Mon 2027-01-04 → Mon 2027-02-15", the
     game's start and end dates, with a `.progress .progress-neutral`
     line under it whose `.progress-fill` runs from start to end as the

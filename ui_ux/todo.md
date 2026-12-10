@@ -39,7 +39,9 @@ Read this first. Then [open-questions.md](open-questions.md).
   recorded correction to `versions/v0.2/`), and six rows take v0.3's
   money timing, lexicon included (D141); `web/src/glossary.json`'s
   rows to apply in chunk 20 or a follow-up. ux-critic: ALIGNED after
-  fixing its finding (a sign-up pays at the next batch).
+  fixing its finding (a sign-up pays at the next batch). Wave 5 gate:
+  the clock's "+n" name confirmed (D142); the now line keeps its unit,
+  code to follow (D143).
 
 ## Complete
 
