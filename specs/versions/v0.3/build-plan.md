@@ -99,7 +99,7 @@ machine `armenelos`).
 |---|---|---|---|
 | 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-10) |
 | 2 | 4, 5, 6 | wave 1 | merged (2026-12-10) |
-| 3 | 7, 8, 9, 10, 11 | wave 2 | planned |
+| 3 | 7, 8, 9, 10, 11 | wave 2 | gate |
 | 4 | 12, 14, 15 | wave 3 | planned |
 | 5 | 16, 17, 18, 19, 20 | wave 4, G3, G4 | planned |
 | 6 | 21, 22, 23 | wave 5 (chunk 23: chunk 22 and wave 4's validator) | planned |
@@ -600,7 +600,8 @@ account. Atoms: `specification_contract_account_state`,
 
 ### Chunk 8 — Contract invoices, receivables and the next 30 days
 
-Status: planned
+Status: merged (w3, c4c2648)
+Record: 91e5d75 (term invoices and their schedule, the open list paid by the batch between anniversary revenue and payroll, receivables at start, `Game.Upcoming()` and `Game.Receivables()` for chunk 15, `contract_invoice` as contract's billing model; section `contract_invoices`).
 Wave: 3
 Depends on: chunks 3, 7 (in-wave, W3-a)
 Architecture capture: W3-a, atom `specification_contract_invoices_state`

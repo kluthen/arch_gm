@@ -333,3 +333,13 @@ Branch `v0.3-w3`, cut from `main` at c6e3376. Chunks 7, 8, 9, 10, 11
   the player view goes to chunk 15 (`internal/view/view.go`), shown by
   chunk 20; judging only at minute ends, cash batches and the period's
   end confirmed in §10.
+- **Chunk 8** merged (c4c2648; 91e5d75): a 14-month annual term gives
+  invoices of 12 and 2 months; a net-0 renewal invoice is paid the same
+  day; a net-60 quarterly account's first payment lands 60 days after
+  its term starts; the next 30 days match a hand-worked fixture;
+  goldens and first-server unchanged. Calls sent to spec-writer (the
+  next-1st estimate for `monthly_calendar` revenue, the window's ends,
+  hosting rows per box, zero rows dropped, labels; the invoices atom's
+  "due at or before the start" versus §9.3 for a start not at 00:00).
+  Risk for chunk 12: the decoder's issued-invoice check must extend to
+  activated segments and offer accounts.
