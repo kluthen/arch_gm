@@ -577,3 +577,23 @@ skills; 15b `scenario-writing`), 14 whole (no split rule).
   ready for REVIEW at the sync. 1 agents, 113 tool calls, 15.9M tokens in / 62k out, max context 215k, $5.45 at API prices.
 
 **Dispatched:** 15a beside 13a.
+
+- **13a** merged (c5e4538, merge 52873b2): the player and omniscient
+  views' v0.4 fields (§12.3 items 1–4, 10–12, 18, 19), costs with owned
+  rows and service fees, the result, the CLI's state text; the omniscient
+  view and stream read `OmniscientValue()`; a dead box's cause only in
+  the omniscient view; read accessors in `internal/sim/hardware_view.go`
+  (`PartLabel` exported for 13b); `Names.Model(id)`. Calls for the
+  gate: a part's `price` only for a part bought once (shop price now),
+  `monthly` only for a line, `null` on a shared site; support contracts
+  not inventory parts (fee rows; the shop model gives `provider`,
+  `response`); `orders[]` includes lines pending, after parts orders;
+  `failure_curve` {unit, bands}; rebuild `progress` a whole percent;
+  supplier clocks in words; omniscient additions under
+  `omniscient.hardware` (frames' `boxes` unchanged); the omniscient shop
+  lists hidden models; open strings for part status, power, array state,
+  site kind, box action kind; the schema's shared-name list gains
+  `parts`, `status`, `box`, `target`, `cause`. Left: a
+  `rebuild_array` action message carries no `up_at` (frames match by
+  kind, `rebuild_array` ≠ `rebuild`); `ui-hardware`'s colo has a
+  contractor, not remote hands (keeps it unwatched). 1 agents, 125 tool calls, 23.0M tokens in / 95k out, max context 285k, $7.87 at API prices.
