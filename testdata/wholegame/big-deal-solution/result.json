@@ -1,0 +1,86 @@
+{
+  "outcome": "won",
+  "reason": "end",
+  "failures": [],
+  "end": "2027-05-08T00:00:00Z",
+  "cash": "19131.85",
+  "lowest_balance": "212.85",
+  "unbilled": "99.35",
+  "objectives": [
+    {
+      "index": 0,
+      "kind": "survive",
+      "status": "met"
+    },
+    {
+      "index": 1,
+      "kind": "customer_count",
+      "status": "met"
+    },
+    {
+      "index": 2,
+      "kind": "mrr_at_least",
+      "status": "met"
+    }
+  ],
+  "segments": [
+    {
+      "id": "shops",
+      "customers_start": 70,
+      "customers_end": 72,
+      "won": 7,
+      "lost_unhappy": 0,
+      "lost_other": 5,
+      "not_won": 0.1,
+      "mrr_start": "3430.00",
+      "mrr_end": "3528.00",
+      "kind": "self_serve",
+      "won_acquisition": 7,
+      "won_push": 0,
+      "won_offer": 0
+    },
+    {
+      "id": "chains",
+      "customers_start": 0,
+      "customers_end": 1,
+      "won": 1,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "0.00",
+      "mrr_end": "6000.00",
+      "kind": "contract",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 1,
+      "accounts": [
+        {
+          "id": "kestrel",
+          "label": "Kestrel Foods",
+          "outcome": "in_term"
+        }
+      ],
+      "renewed": 0,
+      "lost_accounts": 0,
+      "pending": 0
+    }
+  ],
+  "mrr": "9528.00",
+  "omniscient": {
+    "segments": [
+      {
+        "id": "shops",
+        "satisfaction": 0.9999335245594912,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.9999335245594912
+      },
+      {
+        "id": "chains",
+        "satisfaction": 0.9997890010761755,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.9998523007533229
+      }
+    ],
+    "reputation": 1
+  }
+}

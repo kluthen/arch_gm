@@ -210,6 +210,7 @@ term of the engine's code and its API, not shown to the player;
 | receivable (accounts receivable) | Money invoiced and not paid yet: owed, not cash. | |
 | billing date | The day a customer pays each period: in the game, the day after their sign-up (they pay at the next daily batch; customers present at the start get days spread from the 1st to the 28th), then the same day each month or year (anniversary billing); or the 1st. | |
 | annual plan | A self-serve subscription paid for a year up front, usually at a discount. | |
+| committed-use discount | A cloud provider's lower price for a size in exchange for committing to it, for a term, sometimes with a fee up front. In the game, a tech offer that unlocks a discounted size; the commitment exists only in the offer's words (the engine bills no committed size after a resize away from it). | reserved instance (AWS's name for one form) |
 | payroll | Salaries; in the game a recurring expense paid on the last working day of the month. | |
 | refund | Money paid back to a customer, here one month's price to a customer who left unhappy. | |
 | support ticket | A customer's request for help, e.g. "I can't save my invoice". Tickets arrive some time after customers suffer: a signal without monitoring. | complaint |
