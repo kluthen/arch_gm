@@ -117,6 +117,8 @@ const baseState = {
   },
   alerts: [],
   offers: [],
+  receivables: { total: "0.00", invoices: [] },
+  upcoming: [],
 } as unknown as State;
 
 const json = (body: unknown, status = 200) =>
