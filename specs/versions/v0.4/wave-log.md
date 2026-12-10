@@ -335,3 +335,17 @@ forms and the capture's unsettled choices. Driver's reading: the
 STABLE revisions (R9.3, R9.5, R12.1, R12.3) are forced at the sync under
 the owner's go for the full v0.4 (D348/D350 precedent) and listed for
 G8; contract stays 0.2.0.
+
+**Plan v9** (spec-writer, 5a804c8): R9.1–R12.3 and the Atoms lines
+written in; D360 (a line bought in play pays from the first 1st after
+it is installed, at the subscribing day's price), D361 (`by: self`
+while travelling only toward the trip's destination), D362 (a ticket's
+clock in its part's site's hours; the view gives a supplier's hours
+per site, chunk 13), D363 (wording), D364 (the captures' choices
+ratified), D365 (the driver's reading on the forced STABLE revisions);
+W38 for G8. Chunk 9 runs split: 9a (location, doers, `go_on_site`, the
+wait, target kinds), then 9b (orders, swaps, installs, fees, D339,
+D358); 11 waits on 9a, 12 on 9b. Possibly for ux-writer at chunk 13: a
+supplier covering several sites in the Suppliers drawer.
+
+**Dispatched:** 9a and 10 side by side (κ=2).
