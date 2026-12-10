@@ -964,3 +964,9 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   growth targets, hiring and campaigns; it may answer O31, O32 and O34
   together. Owner's input. Now in:
   [roadmap](../docs/roadmap.md); [player-character.md](player-character.md) §3.
+- **D295 (2026-12-10): reworded scenarios' saves are re-recorded,
+  not preserved:** the v0.4 build may reword the existing scenarios'
+  briefings and offers freely; committed saves embedding the old words
+  are re-recorded or replaced. Scoped to those saves; the saves
+  format's versioning is unchanged. Owner's ruling ("past is done for
+  anyway"). Now in: MS v0.4 §2, §20 item 11.

@@ -91,10 +91,11 @@ What the player learns:
   above the start, and the briefings and offer texts of the existing
   scenarios and the game master's template (the player character
   document's audit). Launch-week's growth objective waits for the
-  owner (section 21). Rewording a committed scenario's briefing
-  changes the scenario its saves carry: the build checks its golden
-  replays and reference solutions against the rule for reference
-  solutions following a change.
+  owner (section 21). The existing scenarios' briefings and offers may
+  be reworded freely: the committed saves that carry the old words
+  (whole-game test saves, playtest saves, reference solutions) are
+  re-recorded or replaced, with no compatibility kept for them
+  (owner's ruling).
 
 **Not in v0.4:**
 
@@ -877,7 +878,9 @@ data.
     words, the catalogue's guidance and the validator's warning in the
     build; the four scenarios' briefings and offers and the game
     master's template and skill by the game master, each scenario
-    validated again (launch-week as the owner rules).
+    validated again (launch-week as the owner rules); every committed
+    save carrying a reworded scenario re-recorded or replaced, not
+    preserved.
 
 ## 21. Known limits, deferred items and open questions
 

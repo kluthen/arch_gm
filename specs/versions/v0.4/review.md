@@ -32,6 +32,7 @@ the code, expensive after the first build waves.
 | O22: the richest models in v0.4's reference; plumbing mine | D266 | §17.1 |
 | O23: the narrow reading, a "more" control | D267 | §11 |
 | O30: the player character is part of v0.4, a versioned document cited from both trees; a board meeting milestone on the roadmap, candidate and unscheduled | D293, D294 | §2, §3, §20, §21 |
+| Reworded scenarios: committed saves carrying the old words are re-recorded, not preserved | D295 | §2, §20 |
 
 ## 2. Calls made in your stead, ranked
 
