@@ -1340,7 +1340,7 @@ D364; tickets encoded after chunk 10's rebuilds). Atom:
 
 ### Chunk 12 — The hardware sensor, what is known, and `hardware_rev`
 
-Status: planned
+Status: blocked (on the sensor's grant in the scenario format; WIP 718880c on v0.4-c12-known)
 Wave: 3
 Depends on: chunks 5, 6, chunk 9 (in-wave, W3-a)
 Architecture capture: W3-b: the known-state projection (a site

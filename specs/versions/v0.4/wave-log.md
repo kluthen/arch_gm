@@ -433,3 +433,16 @@ one merging second re-records `offers` after merging the wave branch.
   then site); one instant applies a tick's deliveries, orders then
   lines; the limits 20 and 10 in content and sim both. 1 agents, 140 tool calls, 23.3M tokens in / 102k out, max context 267k, $7.96 at API prices.
   Chunk 9 whole: 2 agents, 283 tool calls, $15.54.
+
+- **12** stopped (WIP 718880c on `v0.4-c12-known`, worktree kept):
+  nothing in the scenario format grants `hardware_health` (the spec
+  says "granted by the GM per scenario"; §7.4 and §6.2 have no field).
+  Built and tested meanwhile: D355 in `updateReach`, D356 in
+  `addMinute`, `Value()` now the player's reading with
+  `OmniscientValue()` the real one, the `hardware_health` sensor and
+  its observables, `internal/sim/known.go` (the projection,
+  `hardware_rev` encoded last). Routed to spec-writer: the grant's
+  shape (a block-wide `hardware.sensors` or a per-site trait), plus the
+  validator reading `Value()`, the omniscient view's switch (chunk 13),
+  a contractor's boot always showing, observables for parts installed
+  in play. Then documentalist records it and a fresh owner resumes.
