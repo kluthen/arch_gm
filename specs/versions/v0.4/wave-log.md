@@ -411,3 +411,25 @@ one merging second re-records `offers` after merging the wave branch.
   model meanwhile (decode doesn't check). For the gate: `make quality`
   on the new functions; `already_pending` for `swap_part` with
   `open_ticket` on one part (asked of 9b). 1 agents, 106 tool calls, 13.3M tokens in / 69k out, max context 196k, $4.96 at API prices.
+
+- **9b** merged (474dbe4, merge 51beaef; rebased onto 11's merge):
+  `order_part` (max 20 a model, count 1–10), deliveries after the
+  shop's lead time, `swap_part` and `install_part` by every doer, lines
+  subscribed in play installed through `InstallPart` as `part-<n>`
+  (D354) and feeding 11's ISP list, the fee fixed at subscription and
+  carried by the part (D357), first `service_fee` on the first 1st
+  after installation (D360), site ids in the shared namespace (D339,
+  fixture `duplicate-id-site.yaml`), a size's `shown` not written
+  (D358). `already_pending` for `swap_part` with `open_ticket` on one
+  part tested. `offers` golden re-recorded (checkpoint hashes only).
+  Calls for the gate: the `ModelAction` interface and the registry's
+  new view and game methods; `by` on `install_part` listed only when a
+  model needs hands, dropped for a line (a client sending it there gets
+  `invalid_params`); spares and places held by actions accepted or
+  waiting for arrival; a pending line's upcoming row has the site as
+  subject, rows ordered lines in use, lines pending, contracts; notice
+  fields for `parts_delivered`, `part_swapped`, `part_installed`,
+  `line_installed` (part labels by 11's `partLabel`, fee labels model
+  then site); one instant applies a tick's deliveries, orders then
+  lines; the limits 20 and 10 in content and sim both. 1 agents, 140 tool calls, 23.3M tokens in / 102k out, max context 267k, $7.96 at API prices.
+  Chunk 9 whole: 2 agents, 283 tool calls, $15.54.

@@ -1020,8 +1020,8 @@ from the scenario's boxes, fixed in v0.4 (spec D346).
 
 ### Chunk 9 — The player's location, doers, orders, swaps and installs
 
-Status: in progress (9a merged, 9b running)
-Record: 9a 9531fb0, merge 50df284; `offers` golden re-recorded (checkpoint hashes only).
+Status: merged (w3, 9531fb0 + 474dbe4)
+Record: 9a 9531fb0, merge 50df284; 9b 474dbe4, merge 51beaef; `offers` golden re-recorded by each (checkpoint hashes only). Calls for the gate in the wave log.
 Wave: 3
 Depends on: chunks 5, 6, 7, 8
 Architecture capture: W3-a: the player's location in the state
