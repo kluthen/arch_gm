@@ -3,12 +3,14 @@ package content
 // @spec-link [[rule_event_timing_fixed_or_windowed]]
 // @spec-link [[rule_seeded_random_streams]]
 // @spec-link [[api_registry_entry_interfaces]]
+// @spec-link [[rule_background_timing]]
+// @spec-link [[specification_background_occurrences]]
 
 import (
+	"math"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
-	"github.com/kluthen/arch_gm/internal/rng"
 )
 
 // seconds is the tick of instant t: the whole seconds from start to it.
@@ -19,17 +21,59 @@ func seconds(start, t time.Time) int64 {
 // atTiming is the event timing `at` (MS §11.4): a fixed instant.
 type atTiming struct{}
 
-// Tick is the instant's tick; it never draws.
-func (atTiming) Tick(start, at, _, _ time.Time, _ *rng.Stream) int64 { return seconds(start, at) }
+// Ticks is the instant's tick; it never draws.
+func (atTiming) Ticks(in registry.TimingInput) []int64 { return []int64{seconds(in.Start, in.At)} }
 
 // windowTiming is the event timing `window` (MS §11.4): a tick drawn once,
 // at load, uniformly over the window's whole seconds, both ends included,
 // from the event's own stream.
 type windowTiming struct{}
 
-// Tick draws the event's tick in [from, to] from s.
-func (windowTiming) Tick(start, _, from, to time.Time, s *rng.Stream) int64 {
-	return s.Between(seconds(start, from), seconds(start, to))
+// Ticks draws the event's tick in [from, to] from its stream event:<id>.
+func (windowTiming) Ticks(in registry.TimingInput) []int64 {
+	s := in.NewStream("event:" + in.ID)
+	return []int64{s.Between(seconds(in.Start, in.From), seconds(in.Start, in.To))}
+}
+
+// The background timing's parameters (MS v0.3 §8.3).
+const (
+	paramMeanInterval = "mean_interval"
+	paramFrom         = "from"
+	paramTo           = "to"
+	paramMax          = "max"
+)
+
+// backgroundTiming is the event timing `background` (MS v0.3 §8.3): a
+// Poisson process drawn at load from the event's stream background:<id>
+// (specification_background_occurrences).
+type backgroundTiming struct{}
+
+// Ticks draws the occurrences: from from (the game's start by default),
+// each gap floor(-mean_interval · ln(1 - u)) seconds and at least 1, u
+// uniform in [0, 1); drawing stops at the first instant at or after to (the
+// game's end by default), which is not an occurrence, or at max
+// occurrences.
+func (backgroundTiming) Ticks(in registry.TimingInput) []int64 {
+	mean := float64(value(in.Params, paramMeanInterval, registry.Duration).Duration / time.Second)
+	limit := value(in.Params, paramMax, registry.Integer).Int
+	from, to := int64(0), seconds(in.Start, in.End)
+	if v, ok := in.Params[paramFrom]; ok {
+		from = seconds(in.Start, v.Instant)
+	}
+	if v, ok := in.Params[paramTo]; ok {
+		to = seconds(in.Start, v.Instant)
+	}
+	s := in.NewStream("background:" + in.ID)
+	var ticks []int64
+	for t := from; int64(len(ticks)) < limit; {
+		gap := int64(math.Floor(-mean * math.Log(1-s.Float64())))
+		t += max(gap, 1)
+		if t >= to {
+			break
+		}
+		ticks = append(ticks, t)
+	}
+	return ticks
 }
 
 func timingEntries() []registry.Entry[registry.EventTiming] {
@@ -53,6 +97,31 @@ func timingEntries() []registry.Entry[registry.EventTiming] {
 					"and a replayed game draws the same one.",
 				TypicalValues: "A few hours of one day, such as from \"2027-01-20T09:00:00Z\" to \"2027-01-20T14:00:00Z\"; both ends included.",
 				PlayerSees:    "Nothing of the timing: only the event's consequences.",
+			},
+		},
+		{
+			Name: "background",
+			Params: registry.Spec{
+				{Name: paramMeanInterval, Type: registry.Duration, Unit: "s", Min: "1h", Max: "365d", Required: true,
+					Doc: "The mean time between two occurrences."},
+				{Name: paramFrom, Type: registry.Instant,
+					Doc: "The instant the occurrences start after (none falls on it); the game's start when absent."},
+				{Name: paramTo, Type: registry.Instant,
+					Doc: "The instant before which every occurrence falls; the game's end when absent."},
+				{Name: paramMax, Type: registry.Integer, Min: "1", Max: "1000", Default: "100",
+					Doc: "The most occurrences drawn; a scenario draws at most 1,000 in all."},
+			},
+			Impl: backgroundTiming{},
+			Doc: registry.Doc{
+				Summary: "The event recurs at random, a mean interval apart: timing: {background: {mean_interval, from, to, max}}. " +
+					"Its occurrences are drawn once, at load, from the seed; occurrence n of event e is e:n.",
+				Teaches: "Some things happen every so often rather than on a date: the player prepares for a rate, " +
+					"not for a moment, and a replayed game draws the same occurrences.",
+				WhenToUse: "For a recurring source of trouble or opportunity, such as a crash every few weeks or an offer every month. " +
+					"Each occurrence fires the event's kind with the same target and parameters.",
+				TypicalValues: "mean_interval 14d over a three-month game gives about six occurrences; " +
+					"the validator requires at least one in the idle run.",
+				PlayerSees: "Nothing of the timing: only each occurrence's consequences.",
 			},
 		},
 	}

@@ -7,6 +7,7 @@ package scenario
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -58,8 +59,26 @@ var (
 	pAmount    = registry.Param{Name: "amount", Type: registry.Money, Min: "-1000000000", Max: "1000000000", Required: true, Doc: "The monthly amount."}
 	pDue       = registry.Param{Name: "due", Type: registry.Enum, Values: []string{DueFirstOfMonth, DueLastWorkingDay}, Default: DueFirstOfMonth, Doc: "When the expense is paid: first_of_month, on each 1st for the month starting; last_working_day, on the month's last Monday to Friday (UTC, no public holidays), for the month (payroll)."}
 	pInstant   = registry.Param{Name: "instant", Type: registry.Instant, Required: true, Doc: "An instant within the game."}
-	pExpect    = registry.Param{Name: "expect", Type: registry.Enum, Values: []string{"felt", "unnoticed"}, Required: true, Doc: "Whether customers are meant to feel the event; the validator checks it."}
 )
+
+// expectParam is an event's expect field: one of the values some event
+// kind accepts, in the kinds' registration order; stage 3 checks it
+// against the event's own kind (specification_event_target_kind).
+func expectParam(reg *registry.Set) registry.Param {
+	values := []string{}
+	for _, e := range reg.EventKinds.Entries() {
+		if e.Impl == nil {
+			continue
+		}
+		for _, v := range e.Impl.Expects() {
+			if !slices.Contains(values, v) {
+				values = append(values, v)
+			}
+		}
+	}
+	return registry.Param{Name: "expect", Type: registry.Enum, Values: values, Required: true,
+		Doc: "What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it."}
+}
 
 // The canonical texts (specification_scenario_canonical_json).
 

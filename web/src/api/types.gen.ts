@@ -2092,9 +2092,9 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
     id: string;
     kind: "crash";
     /**
-     * The id of what it refers to.
+     * What the event acts on, by its kind: a box for a crash; absent for a kind without target.
      */
-    target: string;
+    target?: string;
     /**
      * One timing.
      */
@@ -2103,6 +2103,24 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        * The instant the event happens.
        */
       at?: string;
+      background?: {
+        /**
+         * The mean time between two occurrences.
+         */
+        mean_interval: string;
+        /**
+         * The instant the occurrences start after (none falls on it); the game's start when absent.
+         */
+        from?: string;
+        /**
+         * The instant before which every occurrence falls; the game's end when absent.
+         */
+        to?: string;
+        /**
+         * The most occurrences drawn; a scenario draws at most 1,000 in all.
+         */
+        max?: number;
+      };
       window?: {
         /**
          * The window's first instant.
@@ -2116,7 +2134,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
     };
     params?: {};
     /**
-     * Whether customers are meant to feel the event; the validator checks it.
+     * What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.
      */
     expect: "felt" | "unnoticed";
   }[];
@@ -3235,9 +3253,9 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
     id: string;
     kind: "crash";
     /**
-     * The id of what it refers to.
+     * What the event acts on, by its kind: a box for a crash; absent for a kind without target.
      */
-    target: string;
+    target?: string;
     /**
      * One timing.
      */
@@ -3246,6 +3264,24 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        * The instant the event happens.
        */
       at?: string;
+      background?: {
+        /**
+         * The mean time between two occurrences.
+         */
+        mean_interval: string;
+        /**
+         * The instant the occurrences start after (none falls on it); the game's start when absent.
+         */
+        from?: string;
+        /**
+         * The instant before which every occurrence falls; the game's end when absent.
+         */
+        to?: string;
+        /**
+         * The most occurrences drawn; a scenario draws at most 1,000 in all.
+         */
+        max?: number;
+      };
       window?: {
         /**
          * The window's first instant.
@@ -3259,7 +3295,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
     };
     params?: {};
     /**
-     * Whether customers are meant to feel the event; the validator checks it.
+     * What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.
      */
     expect: "felt" | "unnoticed";
   }[];

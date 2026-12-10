@@ -260,6 +260,22 @@ The event happens somewhere in a window: timing: {window: {from: <instant>, to: 
 
 Takes no parameter.
 
+### background
+
+The event recurs at random, a mean interval apart: timing: {background: {mean_interval, from, to, max}}. Its occurrences are drawn once, at load, from the seed; occurrence n of event e is e:n.
+
+- **Teaches:** Some things happen every so often rather than on a date: the player prepares for a rate, not for a moment, and a replayed game draws the same occurrences.
+- **When to use:** For a recurring source of trouble or opportunity, such as a crash every few weeks or an offer every month. Each occurrence fires the event's kind with the same target and parameters.
+- **Typical values:** mean_interval 14d over a three-month game gives about six occurrences; the validator requires at least one in the idle run.
+- **A player sees:** Nothing of the timing: only each occurrence's consequences.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `mean_interval` | duration | s | 1h to 365d |  | yes | The mean time between two occurrences. |
+| `from` | instant |  |  |  | no | The instant the occurrences start after (none falls on it); the game's start when absent. |
+| `to` | instant |  |  |  | no | The instant before which every occurrence falls; the game's end when absent. |
+| `max` | integer |  | 1 to 1000 | 100 | no | The most occurrences drawn; a scenario draws at most 1,000 in all. |
+
 ## Objectives
 
 ### survive

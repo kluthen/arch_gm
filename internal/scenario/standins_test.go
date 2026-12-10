@@ -7,7 +7,6 @@ import (
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
-	"github.com/kluthen/arch_gm/internal/rng"
 )
 
 // The stand-in registry entries: what the tests load scenarios against
@@ -19,11 +18,32 @@ import (
 // the trait models', with no behaviour: the loader calls none of them.
 type standIn struct{}
 
-func (standIn) Box(registry.Block) registry.BoxSpec            { return registry.BoxSpec{} }
-func (standIn) Available(bool) bool                            { return false }
-func (standIn) Apply(registry.Game, int, registry.Block)       {}
-func (standIn) Fire(registry.Game, int, registry.Block) bool   { return false }
-func (standIn) Tick(_, _, _, _ time.Time, _ *rng.Stream) int64 { return 0 }
+func (standIn) Box(registry.Block) registry.BoxSpec          { return registry.BoxSpec{} }
+func (standIn) Available(bool) bool                          { return false }
+func (standIn) Apply(registry.Game, int, registry.Block)     {}
+func (standIn) Fire(registry.Game, int, registry.Block) bool { return false }
+func (standIn) Target() registry.TargetKind                  { return registry.TargetBox }
+func (standIn) Expects() []string                            { return []string{"felt", "unnoticed"} }
+
+// Ticks gives one tick, or for a block with max, max of them: a stand-in
+// background timing draws its max.
+func (standIn) Ticks(in registry.TimingInput) []int64 {
+	if v, ok := in.Params["max"]; ok {
+		return make([]int64, v.Int)
+	}
+	return []int64{0}
+}
+
+// standInEvent is an event kind of a given target kind and expect values,
+// standing in for the kinds that act on a segment or on nothing.
+type standInEvent struct {
+	target  registry.TargetKind
+	expects []string
+}
+
+func (standInEvent) Fire(registry.Game, int, registry.Block) bool { return false }
+func (k standInEvent) Target() registry.TargetKind                { return k.target }
+func (k standInEvent) Expects() []string                          { return k.expects }
 func (standIn) Due(_, _ time.Time, _ registry.Block) (int64, bool) {
 	return 0, false
 }
@@ -177,9 +197,23 @@ func standIns(t testing.TB) *registry.Set {
 		Impl: standIn{},
 		Doc:  doc("The box stops."),
 	}))
+	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
+		Name: "segment_standin", Params: registry.NoParams,
+		Impl: standInEvent{target: registry.TargetSegment, expects: []string{"felt"}}, Doc: doc("Acts on a segment."),
+	}))
+	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
+		Name: "none_standin", Params: registry.NoParams,
+		Impl: standInEvent{target: registry.TargetNone, expects: []string{"offered"}}, Doc: doc("Acts on nothing."),
+	}))
 	for _, name := range []string{TimingAt, TimingWindow} {
 		must(s.EventTimings.Register(registry.Entry[registry.EventTiming]{Name: name, Params: registry.NoParams, Impl: standIn{}, Doc: doc("The " + name + " timing.")}))
 	}
+	must(s.EventTimings.Register(registry.Entry[registry.EventTiming]{Name: TimingBackground, Impl: standIn{}, Doc: doc("Occurrences at random."), Params: registry.Spec{
+		{Name: "mean_interval", Type: registry.Duration, Unit: "s", Min: "1h", Max: "365d", Required: true, Doc: "The mean gap."},
+		{Name: "from", Type: registry.Instant, Doc: "After."},
+		{Name: "to", Type: registry.Instant, Doc: "Before."},
+		{Name: "max", Type: registry.Integer, Min: "1", Max: "1000", Default: "100", Doc: "The most."},
+	}}))
 	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "survive", Params: registry.NoParams, Impl: standIn{}, Doc: doc("Do not go bankrupt.")}))
 	must(s.Objectives.Register(registry.Entry[registry.Objective]{Name: "customer_count", Impl: standIn{}, Doc: doc("Keep enough customers."), Params: registry.Spec{
 		{Name: "at_least", Type: registry.Integer, Min: "0", Max: "100000000", Required: true, Doc: "The customers to have."},

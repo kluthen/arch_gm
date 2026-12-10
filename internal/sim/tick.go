@@ -190,7 +190,7 @@ func (g *Game) queuePhase(t int64) {
 		case classCompletion:
 			g.complete(int(e.seq), e.gen)
 		case classEvent:
-			g.fire(int(e.seq))
+			g.fire(int(e.seq), int(e.gen))
 		case classAction:
 			g.apply(int(e.seq))
 		}

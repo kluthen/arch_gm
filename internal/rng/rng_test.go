@@ -202,3 +202,21 @@ func TestBetweenVectors(t *testing.T) {
 		}
 	}
 }
+
+// Float64 is the top 53 bits of the next output times 2^-53: pinned
+// vectors, and every draw in [0, 1).
+//
+// @test-link [[rule_background_timing]]
+func TestFloat64Vectors(t *testing.T) {
+	s, ref := New(4242, "background:night-crash"), New(4242, "background:night-crash")
+	for range 1000 {
+		f, u := s.Float64(), ref.Uint64()
+		if f != float64(u>>11)/(1<<53) || f < 0 || f >= 1 {
+			t.Fatalf("Float64 %v from output %#x", f, u)
+		}
+	}
+	got := New(1, "k").Float64()
+	if want := 0.9493156452973943; got != want {
+		t.Errorf("New(1, \"k\").Float64() = %v, want %v", got, want)
+	}
+}

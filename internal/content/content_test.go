@@ -80,7 +80,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"sensors", s.Sensors.Names(), "host_metrics_basic"},
 		{"actions", s.Actions.Names(), "resize restart"},
 		{"event kinds", s.EventKinds.Names(), "crash"},
-		{"event timings", s.EventTimings.Names(), "at window"},
+		{"event timings", s.EventTimings.Names(), "at background window"},
 		{"objectives", s.Objectives.Names(), "customer_count keep_cash_above survive"},
 	} {
 		if got := strings.Join(c.names, " "); got != c.want {
@@ -497,14 +497,21 @@ func TestTimings(t *testing.T) {
 	window, _ := s.EventTimings.Lookup("window")
 	start := time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC)
 	instant := time.Date(2027, 1, 12, 2, 0, 0, 0, time.UTC)
-	if got := at.Impl.Tick(start, instant, time.Time{}, time.Time{}, nil); got != 8*86400+2*3600 {
-		t.Errorf("at: tick %d", got)
+	if got := at.Impl.Ticks(registry.TimingInput{Seed: 4242, ID: "night-crash", Start: start, At: instant}); !slices.Equal(got, []int64{8*86400 + 2*3600}) {
+		t.Errorf("at: ticks %v", got)
 	}
 
 	from, to := time.Date(2027, 1, 20, 9, 0, 0, 0, time.UTC), time.Date(2027, 1, 20, 14, 0, 0, 0, time.UTC)
 	lo, hi := int64(16*86400+9*3600), int64(16*86400+14*3600)
 	draw := func(seed uint64, id string, from, to time.Time) int64 {
-		return window.Impl.Tick(start, time.Time{}, from, to, rng.New(seed, "event:"+id))
+		ticks := window.Impl.Ticks(registry.TimingInput{Seed: seed, ID: id, Start: start, From: from, To: to})
+		if len(ticks) != 1 {
+			t.Fatalf("window: ticks %v", ticks)
+		}
+		if want := rng.New(seed, "event:"+id).Between(seconds(start, from), seconds(start, to)); ticks[0] != want {
+			t.Fatalf("window: tick %d, not the draw from event:%s, %d", ticks[0], id, want)
+		}
+		return ticks[0]
 	}
 	first := draw(4242, "day-crash", from, to)
 	if first < lo || first > hi {

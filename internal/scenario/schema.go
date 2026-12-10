@@ -355,11 +355,21 @@ func (g *schemaGen) event() *obj {
 			timings.set(TimingWindow, closed([]string{"from", "to"},
 				"from", param(registry.Param{Type: registry.Instant, Doc: "The window's first instant."}),
 				"to", param(registry.Param{Type: registry.Instant, Doc: "The window's last instant (included)."})))
+		case TimingBackground:
+			if e, err := g.reg.EventTimings.Lookup(name); err == nil {
+				props := newObj()
+				o := newObj("type", "object", "properties", props, "additionalProperties", false)
+				if required := properties(props, e.Params); len(required) > 0 {
+					o.set("required", required)
+				}
+				timings.set(TimingBackground, o)
+			}
 		}
 	}
 	timing := newObj("description", "One timing.", "type", "object", "properties", timings,
 		"minProperties", 1, "maxProperties", 1, "additionalProperties", false)
-	return withParams(g.reg.EventKinds, closed([]string{"id", "kind", "target", "timing", "expect"},
-		"id", param(pID), "kind", names(g.reg.EventKinds), "target", param(pRef),
-		"timing", timing, "params", newObj("type", "object"), "expect", param(pExpect)))
+	return withParams(g.reg.EventKinds, closed([]string{"id", "kind", "timing", "expect"},
+		"id", param(pID), "kind", names(g.reg.EventKinds),
+		"target", param(registry.Param{Type: registry.Identifier, Doc: "What the event acts on, by its kind: a box for a crash; absent for a kind without target."}),
+		"timing", timing, "params", newObj("type", "object"), "expect", param(expectParam(g.reg))))
 }

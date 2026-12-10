@@ -39,6 +39,9 @@ const (
 	CodeBaseMemAboveRAM  = "base_mem_above_ram"                  // a box's base_mem_mb above the RAM of one of its sizes
 	CodeRecoverAfter     = "recover_after_with_auto_only"        // recover_after missing with recovery auto, or given without it
 	CodeMarketSize       = "market_size_below_initial_customers" // a segment's market_size below its initial_customers
+	CodeTargetRequired   = "target_required"                     // no target on an event whose kind acts on a box or a segment
+	CodeTargetRefused    = "target_refused"                      // a target on an event whose kind acts on nothing
+	CodeExpectNotForKind = "expect_not_for_kind"                 // an expect value the event's kind does not accept
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a
@@ -64,6 +67,8 @@ const (
 	paramInitialCust  = "initial_customers"
 	paramJourneys     = "journeys" // journey_mix's list of journeys, each with a journey's parameters
 	paramJourneyID    = "id"
+	paramFrom         = "from" // a background timing's first bound
+	paramTo           = "to"   // and its last
 )
 
 // The components the topology rule names (MS v0.3 §6.1).
@@ -76,8 +81,8 @@ const (
 // references, the game's span and instants, the parameters' relations, the
 // currency, the sizes available, an objective, the v0.1 topology and, for
 // a folder's scenario.yaml, the id against the folder's name.
-func checkSemantics(s *Scenario, root *Node, folder string) Findings {
-	c := &semantics{s: s, root: root}
+func checkSemantics(reg *registry.Set, s *Scenario, root *Node, folder string) Findings {
+	c := &semantics{reg: reg, s: s, root: root}
 	c.ids()
 	c.references()
 	c.span()
@@ -104,6 +109,7 @@ func checkSemantics(s *Scenario, root *Node, folder string) Findings {
 }
 
 type semantics struct {
+	reg  *registry.Set
 	s    *Scenario
 	root *Node
 	fs   Findings
@@ -243,8 +249,12 @@ func (c *semantics) references() {
 			}
 		}
 	}
+	segments := map[string]bool{}
+	for _, g := range s.Customers.Segments {
+		segments[g.ID] = true
+	}
 	for i, e := range s.Events {
-		resolve(c, fmt.Sprintf("events[%d].target", i), "box", e.Target, boxes)
+		c.eventTarget(i, e, boxes, segments)
 	}
 	for _, bs := range s.Availability.Sizes {
 		path := join("availability.sizes", bs.Box)
@@ -261,6 +271,37 @@ func (c *semantics) references() {
 	}
 }
 
+// eventTarget checks an event against its kind (specification_event_target_kind):
+// a target required and resolved among the boxes or the segments for a kind
+// acting on one, refused for a kind acting on nothing, and an expect value
+// the kind accepts. A kind stage 2 refused is left alone.
+func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments map[string]bool) {
+	k, err := c.reg.EventKinds.Lookup(e.Kind)
+	if err != nil || k.Impl == nil {
+		return
+	}
+	path := fmt.Sprintf("events[%d].target", i)
+	switch tk := k.Impl.Target(); tk {
+	case registry.TargetNone:
+		if e.Target != "" {
+			c.add(path, CodeTargetRefused, fmt.Sprintf("a %s acts on nothing, so it takes no target", e.Kind))
+		}
+	default:
+		switch {
+		case e.Target == "":
+			c.add(fmt.Sprintf("events[%d]", i), CodeTargetRequired, fmt.Sprintf("a %s acts on a %s: give its target", e.Kind, tk))
+		case tk == registry.TargetBox:
+			resolve(c, path, "box", e.Target, boxes)
+		case tk == registry.TargetSegment:
+			resolve(c, path, "segment", e.Target, segments)
+		}
+	}
+	if accepted := k.Impl.Expects(); !slices.Contains(accepted, e.Expect) {
+		c.add(fmt.Sprintf("events[%d].expect", i), CodeExpectNotForKind,
+			fmt.Sprintf("a %s is expected %s, not %s", e.Kind, strings.Join(accepted, " or "), e.Expect))
+	}
+}
+
 // span checks start before end, at most 366 days apart, and every instant
 // within [start, end): event timings and instant parameters, an objective's
 // on being allowed to equal end.
@@ -273,14 +314,16 @@ func (c *semantics) span() {
 	if s.End.Sub(s.Start) > MaxSpan {
 		c.add("end", CodeSpanTooLong, fmt.Sprintf("the game spans %d days; a scenario spans at most 366", int(s.End.Sub(s.Start)/(24*time.Hour))))
 	}
-	within := func(path string, t time.Time, endIncluded bool) {
+	within := func(path string, t time.Time, endIncluded bool) bool {
 		if t.Before(s.Start) || t.After(s.End) || (t.Equal(s.End) && !endIncluded) {
 			bound := "[start, end)"
 			if endIncluded {
 				bound = "[start, end]"
 			}
 			c.add(path, CodeInstantOutside, fmt.Sprintf("%s is outside the game, %s = [%s, %s)", canonicalInstant(t), bound, canonicalInstant(s.Start), canonicalInstant(s.End)))
+			return false
 		}
+		return true
 	}
 	for i, e := range s.Events {
 		base := fmt.Sprintf("events[%d].timing", i)
@@ -293,6 +336,20 @@ func (c *semantics) span() {
 			within(base+".window.to", w.To, false)
 			if w.From.After(w.To) {
 				c.add(base+".window", CodeWindowReversed, fmt.Sprintf("the window opens at %s, after it closes at %s", canonicalInstant(w.From), canonicalInstant(w.To)))
+			}
+		case TimingBackground:
+			p := e.Timing.Params
+			from, to, inside := s.Start, s.End, true
+			if v, ok := p[paramFrom]; ok {
+				from = v.Instant
+				inside = within(base+".background.from", from, false)
+			}
+			if v, ok := p[paramTo]; ok {
+				to = v.Instant
+				inside = within(base+".background.to", to, true) && inside
+			}
+			if inside && !from.Before(to) {
+				c.add(base+".background", CodeWindowReversed, fmt.Sprintf("the occurrences start after %s, which is not before they stop at %s", canonicalInstant(from), canonicalInstant(to)))
 			}
 		}
 		instants(fmt.Sprintf("events[%d].params", i), e.Params, func(path, name string, t time.Time) { within(path, t, false) })
@@ -404,6 +461,27 @@ func (c *semantics) limits() {
 			c.add(l.path, CodeLimitExceeded, fmt.Sprintf("%d %s; a scenario has at most %d", l.n, l.what, l.max))
 		}
 	}
+	if n := c.backgroundOccurrences(); n > MaxBackgroundOccurrences {
+		c.add("events", CodeLimitExceeded, fmt.Sprintf("the background events draw %d occurrences; a scenario draws at most %d in all", n, MaxBackgroundOccurrences))
+	}
+}
+
+// backgroundOccurrences draws every background event's occurrences, as the
+// game does at load, and counts them: the limit is on occurrences drawn, not
+// on the events' max. An event whose timing stage 2 refused counts none.
+func (c *semantics) backgroundOccurrences() int {
+	n := 0
+	for _, e := range c.s.Events {
+		if e.Timing.Kind != TimingBackground || e.Timing.Params == nil {
+			continue
+		}
+		t, err := c.reg.EventTimings.Lookup(TimingBackground)
+		if err != nil || t.Impl == nil {
+			continue
+		}
+		n += len(t.Impl.Ticks(TimingInputOf(c.s, e)))
+	}
+	return n
 }
 
 // activeSegments refuses a scenario whose segments are all declared active:

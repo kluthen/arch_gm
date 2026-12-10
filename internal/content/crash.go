@@ -4,6 +4,8 @@ package content
 // @spec-link [[rule_event_declares_felt_or_unnoticed]]
 // @spec-link [[api_registry_entry_interfaces]]
 // @spec-link [[api_entry_state_access]]
+// @spec-link [[rule_event_target_and_expect_by_kind]]
+// @spec-link [[specification_event_target_kind]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -14,10 +16,18 @@ const (
 	paramRecoverAfter = "recover_after"
 	recoveryAuto      = "auto"
 	recoveryManual    = "manual"
+	expectFelt        = "felt"
+	expectUnnoticed   = "unnoticed"
 )
 
 // crash is the event kind `crash` (MS §11.4): the box stops.
 type crash struct{}
+
+// Target is a box: the crash stops it.
+func (crash) Target() registry.TargetKind { return registry.TargetBox }
+
+// Expects are felt and unnoticed: whether customers are meant to feel it.
+func (crash) Expects() []string { return []string{expectFelt, expectUnnoticed} }
 
 // Fire puts an up box down from the current tick, back up recover_after
 // later with auto recovery and never by itself with manual. A box that is

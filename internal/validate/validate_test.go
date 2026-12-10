@@ -282,6 +282,8 @@ func TestRunFailures(t *testing.T) {
 //
 // @test-link [[req_validator]]
 // @test-link [[module_validate]]
+//
+// @test-link [[rule_validator_events_fire_by_timing]]
 func TestEventsFire(t *testing.T) {
 	t.Run("without effect", func(t *testing.T) {
 		o := edited(t, "    expect: felt\n", "    expect: felt\n"+
@@ -289,6 +291,21 @@ func TestEventsFire(t *testing.T) {
 		f := refused(t, o, StageEvents, CodeEventWithout, "events[2]")
 		if !strings.Contains(f.Message, "late-crash") {
 			t.Errorf("message %q", f.Message)
+		}
+	})
+	t.Run("background without occurrence", func(t *testing.T) {
+		o := edited(t, "    expect: felt\n", "    expect: felt\n"+
+			"  - {id: rare, kind: crash, target: db, timing: {background: {mean_interval: \"365d\", from: \"2027-01-05T00:00:00Z\", to: \"2027-01-05T00:01:00Z\"}}, params: {recovery: auto, recover_after: \"25m\"}, expect: felt}\n")
+		f := refused(t, o, StageEvents, CodeEventAfterEnd, "events[2]")
+		if !strings.Contains(f.Message, "rare") || !strings.Contains(f.Message, "no occurrence") {
+			t.Errorf("message %q", f.Message)
+		}
+	})
+	t.Run("background firing", func(t *testing.T) {
+		o := edited(t, "    expect: felt\n", "    expect: felt\n"+
+			"  - {id: flaky, kind: crash, target: db, timing: {background: {mean_interval: \"12h\"}}, params: {recovery: auto, recover_after: \"25m\"}, expect: felt}\n")
+		if !o.Valid() && o.Stage <= StageEvents {
+			t.Fatalf("stage %d, findings %v; want past stage 5", o.Stage, o.Findings)
 		}
 	})
 	t.Run("after the end", func(t *testing.T) {

@@ -296,7 +296,11 @@ func (g *Game) decodeState(state []byte) error {
 
 	// 7. Events.
 	for i := range g.events {
-		g.events[i].outcome = EventOutcome(d.enum(uint8(EventLeftOut)+1, "event outcome"))
+		ev := &g.events[i]
+		ev.outcome = EventOutcome(d.enum(uint8(EventLeftOut)+1, "event outcome"))
+		if d.err == nil && ev.background && ev.outcome != EventNotFired && ev.outcome != EventLeftOut {
+			d.fail("event %s: a background event's outcome is %s; its firings are its occurrences'", ev.id, ev.outcome)
+		}
 	}
 
 	// 8. Objectives.

@@ -67,7 +67,7 @@ func Load(reg *registry.Set, data []byte, in Input) (*Scenario, error) {
 		sortFindings(d.fs)
 		return nil, d.fs
 	}
-	if fs := checkSemantics(s, root, in.Folder); fs != nil {
+	if fs := checkSemantics(reg, s, root, in.Folder); fs != nil {
 		return nil, fs
 	}
 	return s, nil
@@ -797,7 +797,7 @@ func (d *decoder) event(n *Node) Event {
 	if f == nil {
 		return e
 	}
-	d.require(n, f, "id", "kind", "target", "timing", "expect")
+	d.require(n, f, "id", "kind", "timing", "expect")
 	if x := f["id"]; x != nil {
 		e.ID = d.value(x, pID).Text
 	}
@@ -812,10 +812,13 @@ func (d *decoder) event(n *Node) Event {
 		e.Timing = d.timing(x)
 	}
 	if x := f["expect"]; x != nil {
-		e.Expect = d.value(x, pExpect).Text
+		e.Expect = d.value(x, expectParam(d.reg)).Text
 	}
 	return e
 }
+
+// timings are the event timings the format has a shape for.
+var timings = []string{TimingAt, TimingWindow, TimingBackground}
 
 // timing reads an event's timing: one key, naming an event timing, and its
 // value: an instant for at, a from and a to for window.
@@ -835,16 +838,20 @@ func (d *decoder) timing(n *Node) Timing {
 	for i := 0; i+1 < len(n.Content); i += 2 {
 		k, v := n.Content[i], n.Content[i+1]
 		e, err := d.reg.EventTimings.Lookup(k.Value)
-		if err == nil && e.Name != TimingAt && e.Name != TimingWindow {
-			err = &registry.UnknownError{What: "event timing", Name: k.Value, Known: []string{TimingAt, TimingWindow}}
+		if err == nil && !slices.Contains(timings, e.Name) {
+			err = &registry.UnknownError{What: "event timing", Name: k.Value, Known: timings}
 		}
 		if err != nil {
 			d.addAt(v, CodeUnknownTiming, err.Error())
 			continue
 		}
 		t.Kind = e.Name
-		if e.Name == TimingAt {
+		switch e.Name {
+		case TimingAt:
 			t.At = d.value(v, pInstant).Instant
+			continue
+		case TimingBackground:
+			t.Params = d.params(e.Params, n, v)
 			continue
 		}
 		if g := d.mapping(v, "from", "to"); g != nil {

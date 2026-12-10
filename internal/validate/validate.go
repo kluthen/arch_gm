@@ -188,11 +188,17 @@ func (v *validator) stages() {
 	}
 }
 
-// fired is stage 5: in the idle run, each event fired, and with effect.
+// fired is stage 5: in the idle run, each event fired, and with effect; a
+// background event at least once, and with effect at least once
+// (rule_validator_events_fire_by_timing).
 func (v *validator) fired(idle *Run) scenario.Findings {
 	var fs scenario.Findings
 	for i, e := range idle.Events {
 		path := fmt.Sprintf("events[%d]", i)
+		if v.s.Events[i].Timing.Kind == scenario.TimingBackground {
+			fs = append(fs, v.firedBackground(idle, path, e)...)
+			continue
+		}
 		switch e.Outcome {
 		case sim.EventNotFired:
 			fs = append(fs, finding(StageEvents, CodeEventAfterEnd, path, fmt.Sprintf(
@@ -205,6 +211,27 @@ func (v *validator) fired(idle *Run) scenario.Findings {
 		}
 	}
 	return fs
+}
+
+// firedBackground is stage 5 for a background event, whose outcome sums its
+// occurrences': one at least fired before the idle run ended, and one at
+// least with effect.
+func (v *validator) firedBackground(idle *Run, path string, e sim.EventStatus) scenario.Findings {
+	switch {
+	case len(e.Occurrences) == 0:
+		return scenario.Findings{finding(StageEvents, CodeEventAfterEnd, path, fmt.Sprintf(
+			"the background %s %s draws no occurrence before its to: lower its mean_interval or widen from and to",
+			e.Kind, e.ID))}
+	case e.Outcome == sim.EventNotFired:
+		return scenario.Findings{finding(StageEvents, CodeEventAfterEnd, path, fmt.Sprintf(
+			"the background %s %s first occurs at %s, and the idle run ended at %s (%s) before it fired",
+			e.Kind, e.ID, v.when(e.Tick), v.when(idle.End), idle.Result.Reason))}
+	case e.Outcome == sim.EventFiredWithoutEffect:
+		return scenario.Findings{finding(StageEvents, CodeEventWithout, path, fmt.Sprintf(
+			"none of the background %s %s's occurrences had an effect: its target %s was never in a state it acts on",
+			e.Kind, e.ID, e.Target))}
+	}
+	return nil
 }
 
 // repeat is stage 7: the idle run, run again, ends on the same state hash.
