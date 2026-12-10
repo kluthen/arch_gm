@@ -446,3 +446,12 @@ Branch `v0.3-w4`, cut from `main` at d10df0f. Chunks 12 (12a, 12b), 14,
   refuses `add_expense` in a background offer (as D238 does
   `add_account`), built by chunk 14. For chunk 15: `WonOffer` and
   never-activated segments in the view and result JSON.
+- **Chunk 15** merged (e84abc9; 15a f4cff6e, 15b 4f29b26): schemas
+  describe every §11.1 field; a v0.1-shaped game's documents differ from
+  main's only by added fields; `archgm game act accept_offer` works
+  against a server; golden checkpoints unchanged (result.json and
+  stream.ndjson re-recorded by replay, saves byte-identical). Calls sent
+  to spec-writer and ux-writer (the JSON shapes wave 5 reads): business
+  figures as top-level frame keys named by the observable; an effect's
+  fields inline; `upcoming.date` an RFC 3339 instant; listing objectives
+  carry their mode; `omniscient.segments` and `omniscient.reputation`.

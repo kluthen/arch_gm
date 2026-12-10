@@ -906,7 +906,8 @@ Architecture capture: W4-a's `specification_accept_run_entry_point`
 
 ### Chunk 15 — The view, the API and the CLI for v0.3
 
-Status: planned
+Status: merged (w4, e84abc9)
+Record: 15a f4cff6e (state, listing and result documents and schemas: segments with accounts, offers with effects inline, receivables, upcoming, objective modes, omniscient additions), 15b 4f29b26 (notices' fields incl. the billing variant, observables in the stream as top-level frame keys, `hello` with every name, the CLI's state and result text); goldens' result.json and stream.ndjson re-recorded, saves byte-identical.
 Wave: 4
 Depends on: chunks 3, 6, 7, 8, 9, 10, 11, 12 (in-wave, W4-a)
 Architecture capture: W4-b: the player view's and the result's v0.3
