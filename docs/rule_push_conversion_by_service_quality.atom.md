@@ -6,6 +6,7 @@ parents:
   - [[req_marketing_pushes]]
 dependents:
   - [[specification_marketing_push_state]]
+  - [[specification_push_prospects_lost_count]]
 type: RULE
 layer: BUSINESS
 priority: 2

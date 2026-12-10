@@ -8,7 +8,8 @@ type: RULE
 version: 0.4
 priority: 2
 human_name: A part model keeps its identity
-dependents: []
+dependents:
+  - [[module_hardware_catalogue]]
 layer: BUSINESS
 ---
 

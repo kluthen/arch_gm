@@ -4,7 +4,8 @@ status: DRAFT
 type: RULE
 version: 0.4
 tags: [v0.4, hardware, catalogue, scenario-format]
-dependents: []
+dependents:
+  - [[specification_scenario_hardware_resolution]]
 layer: BUSINESS
 priority: 2
 human_name: A scenario lists the models it uses

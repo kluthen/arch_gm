@@ -5,7 +5,8 @@ layer: BUSINESS
 priority: 2
 parents:
   - [[req_hardware_catalogue]]
-dependents: []
+dependents:
+  - [[module_hardware_catalogue]]
 version: 0.4
 human_name: Failure-rate presets
 tags: [v0.4, hardware, catalogue, failures]

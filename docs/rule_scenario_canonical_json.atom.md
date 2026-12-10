@@ -6,6 +6,7 @@ priority: 2
 dependents:
   - [[rule_hardware_models_resolved_into_scenario]]
   - [[specification_scenario_canonical_json]]
+  - [[specification_scenario_hardware_resolution]]
 layer: BUSINESS
 version: 0.4
 human_name: A scenario has one canonical JSON form
