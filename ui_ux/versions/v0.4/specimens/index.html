@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: v0.4 components, as reviewed</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+</head>
+<body class="spec-body">
+<header class="spec-header">
+  <h1>arch_gm v0.4: component specimens</h1>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+
+<section class="spec-component" id="v04-about">
+  <h2>v0.4: what this is</h2>
+  <p class="spec-note"><b>Frozen with v0.4's design.</b> You reviewed these pages and approved them
+  with no change asked (<code>ux D185</code>, 2026-12-10); they moved here at v0.4's release gate
+  (2026-12-11) and now stay as the reference picture of v0.4's interface, drawn with this folder's
+  <code>ui_common.css</code>. The text below is as you reviewed it. v0.3's specimens, still awaiting
+  their own review, are at <code>ui_ux/specimens/</code>; v0.2's are in
+  <code>ui_ux/versions/v0.2/specimens/</code>.</p>
+  <p class="spec-lead">A sample of each component v0.4 adds or changes (sites and hardware), drawn with the real
+  design tokens and component classes (<code>ui_ux/ui_common.css</code>), in every state its handoff
+  specifies, side by side, for your review before it is built into the game. The content is the master
+  spec's §7.4 example: the site "The office" (office, UTC+01:00, travel 40 min and $6.00, a contractor at
+  $180.00) holding the App server, a RAID 1 of two "4 TB NAS hard drive" disks d1 and d2 installed
+  2022-03-01 and the power supply p1, with its switch sw1 and its internet line line1 ("Pro internet
+  line"); "Hartley incubator" (shared premises, the landlord's switch and line, remote hands at $40.00);
+  the segment Bakeries. The clock reads around Tue 2027-02-09 · 14:20 UTC.</p>
+  <p class="spec-note"><b>Review material, not the design.</b> The handoffs and <code>ui_ux/ui_common.css</code>
+  are authoritative; if a page and a handoff disagree, the handoff is right and the page is a bug. Each
+  state is labelled with the handoff section it comes from, and the pages say where the handoffs still
+  disagree among themselves. Fields the server does not send yet are drawn as the handoffs propose them,
+  marked "proposed". The v0.4 pages were touched up after the design's corrections (repair tickets now
+  followed in the Suppliers drawer, waits written "· 40 min left", the map's frames a column gap apart
+  with the line's tag outside them, the array row's end never cut, each repair ticket status worded), so
+  the points they reported earlier are fixed where the handoffs changed, and only the ones still open are
+  marked "(reported)". They now also follow the fields master spec §12.3 settled (a battery's end, a
+  boot, rebuild and reinstall from the box's action, a pending swap, the parts' model facts, the shop's
+  per-model sites, the known incident's update and close), with "(proposed)" left only where a handoff
+  still says it.</p>
+  <p class="spec-lead">Every page opens from disk with no network; the toolbar's <b>Projection mode</b> and
+  <b>Reduced motion</b> follow you from page to page.</p>
+</section>
+
+<section class="spec-component" id="v04-pages">
+  <h2>v0.4: the pages</h2>
+  <ul class="spec-index-list">
+    <li><a href="map-v04.html" data-spec-carry><b>Map</b></a>: the location chip (elsewhere, at a site,
+      travelling), site frames (one office holding both boxes; an office and shared premises side by side;
+      a site and the cloud's dotted frame; a site with no box), frame heads (power on, on battery, power off,
+      power not known; "you are here"; a failed gear chip and the "+n" overflow; selected, focus, hover, not
+      current; on battery with its end, and without room for it), a site box's array (degraded,
+      rebuilding, rebuilding with its state not known, a known loss over a rebuild, lost, reinstalling)
+      and a boot, a box with no data that looks
+      the same whether unreachable or down, the first rail tab reading "Box" or "Site", and the whole screen at
+      1280 × 720 with two sites.</li>
+    <li><a href="site-v04.html" data-spec-carry><b>Site tab</b></a>: the head, where you are and Go on site,
+      power and UPS, network gear, boxes with their arrays (a rebuild, a reinstall), part rows with their
+      model figures and More info, a pending swap, the repair form with its
+      doers, spares, orders, repair tickets, the shop with "More", the order form, the panel's states.</li>
+    <li><a href="box-hardware-v04.html" data-spec-carry><b>Box tab: a site box's hardware</b></a>: the
+      hardware part of a box on a site, the top progress line for a boot and a reinstall, the rebuild,
+      installing a part, the owned price, and resize's "More
+      sizes".</li>
+    <li><a href="notices-and-money-v04.html" data-spec-carry><b>Notices and money</b></a>: every hardware
+      notice with "Open site" or "Open box", the Costs tab's owned box row, service fees and the five new
+      ledger kinds, the Customers tab's "Support tickets" and service fees to come, the alert form's Hardware
+      group and an array alert firing, the briefing's Sites part, the result's owned hardware totals, and the
+      term tips for "repair ticket" and "unreachable".</li>
+    <li><a href="suppliers-v04.html" data-spec-carry><b>Suppliers drawer</b></a>: the drawer over the map at
+      1280 × 720 (non-modal, the alert strip visible), the top bar's "Suppliers" button and its place in the
+      View menu, the landlord's, the ISP's and the vendor's cards, a repair ticket in each status with its
+      wait and its thread (a known incident open and closed), "Show all", the New repair ticket form
+      (sending, refused, no answer, reconnecting, accepted), and the drawer's states (loading, watching,
+      reconnecting, not current).</li>
+  </ul>
+</section>
+
+<section class="spec-component" id="v04-checklist">
+  <h2>v0.4: what to look at</h2>
+  <table class="data-table spec-check">
+    <thead><tr><th>Component</th><th>Look at</th></tr></thead>
+    <tbody>
+      <tr><td><a href="site-v04.html" data-spec-carry>Part statuses</a></td><td>Is "? NOT KNOWN" (dashed, grey) distinct enough from "● WORKING" at a glance, in Projection too? It must never read as working.</td></tr>
+      <tr><td><a href="map-v04.html#first-tab">First rail tab</a></td><td>The first tab changes its label, "Box" or "Site", with what is selected on the map. Does that read well, or does it surprise?</td></tr>
+      <tr><td><a href="map-v04.html#frames">Map and hardware</a></td><td>The map shows only known trouble: a failed gear word, power on battery or off, an array's trouble. Working and not known look alike there. Quiet enough, or too quiet about hardware?</td></tr>
+      <tr><td><a href="map-v04.html#no-data">No data</a></td><td>An unreachable box and a down box are drawn identically. Is it clear enough that finding out is your job?</td></tr>
+      <tr><td><a href="map-v04.html#location">Location chip</a></td><td>"You: elsewhere", "You: at The office", "You: travelling to … · arrives 14:40" over the map's corner: noticed when it matters, ignored otherwise?</td></tr>
+      <tr><td><a href="site-v04.html" data-spec-carry>Repair form</a></td><td>Who does the repair (you, remote hands, the contractor), when, and at what cost: is the choice clear with its costs side by side?</td></tr>
+      <tr><td><a href="site-v04.html" data-spec-carry>More info</a></td><td>"More info" on each part row, against one switch that opens the details of the whole list: which would you rather use?</td></tr>
+      <tr><td><a href="notices-and-money-v04.html#terms">Two kinds of ticket</a></td><td>"Support tickets" (a customer's) and "Repair ticket" (yours, to a supplier): do the words and their tips keep them apart?</td></tr>
+      <tr><td><a href="notices-and-money-v04.html#notices">Hardware notices</a></td><td>Each names its site or box and carries "Open site" or "Open box". "Could not reach App server." never says why: fair, or frustrating?</td></tr>
+      <tr><td><a href="notices-and-money-v04.html#costs">Money</a></td><td>"Owned, no hosting charge" on a site box's row, the service fees table, the five new ledger kinds: does the bill still read at a glance?</td></tr>
+      <tr><td><a href="suppliers-v04.html" data-spec-carry>Suppliers drawer</a></td><td>Is the Suppliers drawer simple enough?</td></tr>
+      <tr><td><a href="suppliers-v04.html#tickets">Repair ticket</a></td><td>Does a repair ticket read clearly apart from a customer's support ticket?</td></tr>
+      <tr><td><a href="suppliers-v04.html#tickets">No fault found</a></td><td>Is "no fault found" in neutral right?</td></tr>
+      <tr><td><a href="notices-and-money-v04.html#alerts">Hardware alerts</a></td><td>A threshold followed by its values' words ("is at or above 1 (degraded, rebuilding or lost)"): readable for someone who is not an SRE?</td></tr>
+    </tbody>
+  </table>
+</section>
+
+</main>
+</body>
+</html>

@@ -25,6 +25,14 @@ calls waiting for the owner's end review of v0.3 (G6,
 archive them once that review closes. The questions they closed are
 archived in [archive/v0.3/](archive/v0.3/README.md).
 
+D144 to D209 stay here as well: v0.4's design and the build's calls,
+frozen in [versions/v0.4/](versions/v0.4/README.md). Nearly all are
+delegated calls waiting for the owner's end review of v0.4 (G8,
+[specs/versions/v0.4/review.md](../specs/versions/v0.4/review.md));
+archive them once that review closes. The questions they closed are
+archived in
+[archive/2026-12-10-v0.4-spec-answers/](archive/2026-12-10-v0.4-spec-answers/README.md).
+
 - **D83 (2026-12-09): a journal's `since` is inclusive** (wave 2
   preflight; spec D177, master spec §8). The server reads the entries at
   or after `since`; the design said exclusive (D51), so Apply would have
