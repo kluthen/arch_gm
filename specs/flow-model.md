@@ -98,7 +98,7 @@ W = C · D / (c − a)
 - Response time is treated as exponential with mean `R_tot` for the Apdex
   and timeout fractions (exact for M/M/1, an approximation for a path).
 - Timed-out requests still count as served work (no wasted work, no
-  retries); v0.8 adds retries, timeouts doing wasted work, and load
+  retries); v0.9 adds retries, timeouts doing wasted work, and load
   shedding.
 - Below saturation the formulas give the steady state instantly (no
   warm-up); the clamp at `ρ = 0.99` keeps Erlang C finite and the backlog
@@ -125,7 +125,7 @@ Per tick, for the minute integrals ([engine.md](engine.md) §2):
 |---|---|
 | `E = Σ λ_1` (offered requests) | customer model (exposure) |
 | `XE = Σ λ_1 · X` | customer model (minute Apdex `XE / E`) |
-| `ErrE = Σ λ_1 · err` | the omniscient view's minute error rate `ErrE / E`; later SLIs (v0.6, v0.12) |
+| `ErrE = Σ λ_1 · err` | the omniscient view's minute error rate `ErrE / E`; later SLIs (v0.6, v0.13) |
 | `Asum = Σ A(t)` | customer model (active time) |
 | per box, over the ticks it was up: count, `Σ busy_b`, `Σ mem_b / RAM_b` | sensor `host_metrics_basic` |
 

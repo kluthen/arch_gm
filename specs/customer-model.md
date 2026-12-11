@@ -245,7 +245,7 @@ customer-model research §7, simplified where noted.
   share of requests. The **read/write ratio** is written as journeys:
   a write journey (saving an invoice) costs more at the database than a
   read journey; v0.3 adds no write-specific mechanic (replicas that serve
-  reads are v0.8).
+  reads are v0.9).
 - **What a segment felt in a minute.** Per segment `s`, over the
   minute's ticks, with `λ_j` the arrivals of journey `j` and `X_j` its
   Apdex in the tick:

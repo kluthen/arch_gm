@@ -1189,3 +1189,54 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   then carries about 10 items a week; telling flavour from news that
   matters is left to ux-writer's v0.7 design. Call in the owner's
   stead (W33). Now in: [roadmap](../docs/roadmap.md) v0.7.
+- **D405 (2026-12-11): a milestone joins the roadmap at v0.8, the
+  service's architecture:** the software (modules, each with its
+  workload and load profile) apart from the hardware, linked by
+  placement; workloads per request, per active customer, on a schedule
+  or fed by another module; the player splits, places and connects
+  them; the starting shape the game master's; partial failure for
+  customers; a second map view. Named by D411. Owner's ruling.
+  Now in: [roadmap](../docs/roadmap.md) v0.8; [extension-points.md](extension-points.md) v0.8 row.
+- **D406 (2026-12-11): the versions after v0.7 move up by one again**
+  (scaling out v0.9 … security v0.15), as D319 did; the roadmap's
+  table gains a column per date. Owner's ruling. Now in:
+  [roadmap](../docs/roadmap.md), "Inserted at v0.7 and v0.8".
+- **D407 (2026-12-11): v0.5, v0.6 and v0.7 prepare for v0.8** without
+  building any of it: each names what it acts on by kind and id, never
+  "the box" where it means the data or the software. Owner's ruling;
+  the items per version are spec-writer's, from it. Now in:
+  [roadmap](../docs/roadmap.md) v0.5–v0.7 "Prepares for v0.8",
+  cross-cutting tracks.
+- **D408 (2026-12-11): from v0.8 the player character has a say in the
+  service's architecture,** how it is built; D303 stays (what the
+  service does and its price are the company's). Owner's ruling. Now
+  in: [player-character.md](player-character.md) §3 (a forward note),
+  §8; [roadmap](../docs/roadmap.md) v0.8.
+- **D409 (2026-12-11): O49 ruled: network and data traffic is part of
+  v0.8:** traffic attributed to the module that sends it on a line,
+  and several notification channels to one recipient; it complements
+  v0.6; its overlap with third parties (v0.14) kept as a note, not
+  merged. Owner's ruling (amending a first "candidate milestone,
+  unscheduled" the same day). Now in: [roadmap](../docs/roadmap.md) v0.8.
+- **D410 (2026-12-11): v0.8's working terms** in the lexicon: logical
+  and physical view, placement, workload, load profile, monolith,
+  scheduled and batch job, message queue, network hop, noisy
+  neighbour, shared fate, partial failure, deployable unit, traffic
+  attribution, notification channel;
+  *recipient* or *provider* for the owner's *partner*; *module* and
+  *deployable unit* by D411. Spec-writer's, by the lexicon rule. Now
+  in: [lexicon](../docs/lexicon.md), "The service's architecture".
+- **D411 (2026-12-11): O50 ruled: a unit of the service's software is
+  a *module*,** modules deployed together a *deployable unit*; v0.8 is
+  "The service's architecture: modules and where they run". *The
+  service* stays what the company sells, *component* a box's kind.
+  Owner's ruling, on spec-writer's proposal. Now in:
+  [roadmap](../docs/roadmap.md) v0.8; [lexicon](../docs/lexicon.md).
+- **D412 (2026-12-11): D327 revised: network delay arrives at v0.8,**
+  with the hop between machines, a cost of splitting modules across
+  machines; modules on one machine call each other without it.
+  Latency from distance, regions and the internet exchange point event
+  stay with going global (v0.12) and the eras. Owner's ruling. Now in:
+  [roadmap](../docs/roadmap.md) v0.7, v0.8, v0.12, eras;
+  [extension-points.md](extension-points.md) v0.8 and v0.12 rows;
+  [lexicon](../docs/lexicon.md) *network delay*.

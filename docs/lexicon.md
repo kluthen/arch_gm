@@ -335,4 +335,38 @@ its terms (D322).
 | flavour news **(game)** **(later)** | Feed items that only show the world going on, one a day, with no effect on the game whatsoever: text only, never about the player's company. From *flavour text*, game design's word for text that sets the scene without changing the rules. | random news, filler |
 | publicity, press coverage | What the press and the public say about the company without it paying: an article, a review, a news leak; good or bad. Moves reputation. | advertisement (advertising is paid for; publicity is not) |
 | internet exchange point (IXP) **(later)** | A place where many networks connect and exchange traffic. When one loses capacity, traffic is rerouted and response times rise for everyone who passes through it. | national connection point |
-| network delay **(later)** | The time a request spends crossing networks, apart from what the boxes take; part of the response time. Not in v0.7 (spec D327): it comes with going global and the eras, with latency from distance. | lag |
+| network delay **(later)** | The time a request spends crossing networks, apart from what the boxes take; part of the response time. Not in v0.7 (spec D327): it comes with v0.8, on the network hop between machines; latency from distance comes with going global and the eras (spec D412). | lag |
+
+## The service's architecture (v0.8, later)
+
+The roadmap's v0.8, "The service's architecture: modules and where
+they run" (spec D405, D411); its terms (D410, D411).
+
+| Term | Meaning | Instead of |
+|---|---|---|
+| module **(later)** | One unit of the service's software, with its own work to do: the front API, reservations, a weather watcher. Several can run in one program (a monolith) or each on its own (spec D411). | service (here *the service* is what the company sells; a module split out on its own is a *microservice* in the trade), component (a *component* is a box's kind) |
+| monolith **(later)** | The service built and deployed as one program holding all its modules. Not a fault in itself: many services run as one without trouble. | |
+| deployable unit **(later)** | What is deployed as one: one or more modules packaged together. A monolith is a single deployable unit; each added one is one more to deploy, patch and monitor. | |
+| placement **(later)** | Which module runs on which machine: the link between the logical view and the physical view. | mapping, hosting (fine in conversation) |
+| logical view (component view) **(later)** | The map of the service's software: its modules and how they call each other, whatever runs them. | software map |
+| physical view (deployment view) **(later)** | The map of the hardware: machines, sites, lines, and which modules are placed on each. The map of v0.2 to v0.7 is this view. | infrastructure map |
+| workload **(later)** | The work a module does and what drives it: requests (a journey), active customers, a schedule, or another module feeding it. | activity |
+| load profile **(later)** | How a module's load moves over time: a daily curve, a spike three times a day, steady per customer on a trip. | load curve (fine) |
+| scheduled job **(later)** | Work that runs at set times rather than on request, e.g. fetching event listings three times a day (*cron job*). | timed task |
+| batch job **(later)** | Work done on a large set at once rather than one request at a time, often a scheduled job: a nightly export, a month-end invoice run. | |
+| message queue **(later)** | A buffer between two modules: one puts messages in, the other takes them out at its own pace, so a slow or stopped receiver does not stop the sender. The other way is a *direct call*, which waits for the answer. | mailbox |
+| network hop **(later)** | One crossing of the network, between modules on two machines: a network delay added to the response time, and one more thing that can fail. Modules on one machine call each other without it (spec D412). | jump |
+| shared fate **(later)** | Things that fail together because they share something: two modules on one machine go down with it. | |
+| noisy neighbour **(later)** | A module (or tenant) that uses so much of a shared machine that the others on it slow down. | |
+| partial failure, degraded service **(later)** | Part of the service failing while the rest works: only the journeys through the failed module fail. Customers feel the service degraded, not down. | partial outage (fine) |
+
+## Network and data traffic (v0.8, later)
+
+Part of the roadmap's v0.8 (spec D409).
+
+| Term | Meaning | Instead of |
+|---|---|---|
+| traffic attribution (per-service metrics) **(later)** | Knowing which module sends what on a line, so the one hogging it shows. | |
+| notification channel **(later)** | A way to reach a customer with a message: push notification, SMS, e-mail. One recipient may be reachable by several. | |
+| recipient | Who receives a message: here, the customer. | partner (say *recipient* for the customer who gets it, *provider* for the third party that delivers it) |
+| provider (notification) **(later)** | The third party that delivers SMS, e-mail or push notifications for the company. | partner |

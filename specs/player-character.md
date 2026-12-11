@@ -3,7 +3,8 @@
 Status: **v0.4** (2026-12-10). Part of v0.4's scope by the owner's
 ruling (D293); its content, calls in the owner's stead (D291, D292),
 ratified by the owner as it stands (D309); the owner ruled O31, O32 and O34 on 2026-12-10
-(D303–D305) and O33 (D307). Change record: §8.
+(D303–D305) and O33 (D307); a forward note for v0.8 (D408, 2026-12-11).
+Change record: §8.
 
 Who the player *plays*: the character inside the fiction, as opposed to
 who plays (the personas, [personas.md](personas.md)). A student (U1), a
@@ -83,6 +84,10 @@ decided. Until then:
   month and what the service does are the company's, not the player's,
   in v0.4; the player is not consulted on them. A board meeting
   milestone is where the player may later take part in such questions.
+  From v0.8 (the roadmap's service's architecture, owner's ruling
+  D408), *how* the service is built becomes theirs too: they have a
+  say in its architecture (its modules, where each runs). What it does
+  and its price stay the company's.
 - **Customers' choices:** who signs up, renews or leaves. The player
   changes the odds, by how the service holds; never the choice.
 
@@ -184,3 +189,4 @@ the game master's v0.3 example ("keep Ledger Lane"). Big-deal's
 | v0.4 | 2026-12-10 | Owner's rulings: a launch is judged by the prospects its service lost (a new objective kind), marketing's target named as theirs (O33); this document becomes declared intent with the v0.4 build plan | D307, D308 |
 | v0.4 | 2026-12-10 | Ratified by the owner as it stands (the character, rule OW) | D309 |
 | v0.4 | 2026-12-10 | OW2 and OW3 reconciled (OW3 the exception to OW2; A3 and A1 follow); audit row A14 added (an offer's added objective's words); calls for the owner's review (W30) | D315, D316 |
+| v0.4 | 2026-12-11 | Owner's ruling, a forward note only (§3): from v0.8 the player has a say in the service's architecture; what it does and its price stay the company's. Changes nothing in v0.4; v0.8 writes it in | D408 |

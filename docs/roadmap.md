@@ -1,8 +1,10 @@
 # arch_gm: long-term roadmap
 
 Draft of 2026-12-07, reordered the same day; amended 2026-12-10 (a
-milestone inserted at v0.7, the versions after it renumbered: see
-"Inserted at v0.7" below). The order is the proposal.
+milestone inserted at v0.7, the versions after it renumbered) and
+2026-12-11 (a milestone inserted at v0.8, the versions after it
+renumbered again): see "Inserted at v0.7 and v0.8" below. The order is
+the proposal.
 Version contents will be refined into specs one version at a time, as
 db_audit_gm does. Everything up to v1.0 serves one goal: **show that the
 system works**, with one local player, no accounts and no hosting (C14).
@@ -40,17 +42,19 @@ where they first fit, as material for that version's events.
 | v0.5 | Data durability: backups and restore | That replication (and RAID) is not a backup; RPO/RTO; off-site copies; tested restores |
 | v0.6 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
 | v0.7 | **The world around the company:** random events, competitors, the news feed | That small things go wrong and small chances come by all the time, to you and to others; that the company has competitors; that the news can foreshadow what is coming |
-| v0.8 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances |
-| v0.9 | Change management and maintenance | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback; maintenance windows vs zero-downtime |
-| v0.10 | Hosting models: leaving the office | Colocation, dedicated, cloud, managed; upfront payment vs running cost; lead times; commitments |
-| v0.11 | Going global | Latency from distance, time zones, regions, CDN, DNS, regional outages, partitions |
-| v0.12 | Contracts: SLI/SLO/SLA | Error budgets, SLA credits, burn-rate alerts, segments under contract |
-| v0.13 | Third parties | Dependencies with their own outages: payment, e-mail, identity, CDN provider |
-| v0.14 | Security | DDoS, credential stuffing, ransomware and immutable backups |
+| v0.8 | **The service's architecture:** modules and where they run | That the software and the machines it runs on are separate choices; that a split has costs (a network hop and its delay, shared fate, noisy neighbours, more to deploy); that a module failing degrades the service rather than stopping it; which module sends what on a line |
+| v0.9 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances |
+| v0.10 | Change management and maintenance | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback; maintenance windows vs zero-downtime |
+| v0.11 | Hosting models: leaving the office | Colocation, dedicated, cloud, managed; upfront payment vs running cost; lead times; commitments |
+| v0.12 | Going global | Latency from distance, time zones, regions, CDN, DNS, regional outages, partitions |
+| v0.13 | Contracts: SLI/SLO/SLA | Error budgets, SLA credits, burn-rate alerts, segments under contract |
+| v0.14 | Third parties | Dependencies with their own outages: payment, e-mail, identity, CDN provider |
+| v0.15 | Security | DDoS, credential stuffing, ransomware and immutable backups |
 | v1.0 | First release: a campaign | A sequence of GM-generated scenarios from the office server to a global service |
 | v1.x | Product evolution | New features and requirements, new customer profiles, opportunities that change the product, open-ended scenarios |
 | v1.x | Online | Accounts, a public scenario library, saved games, observers, then a paid online GM |
 | (candidate, unscheduled) | Board meeting | That the platform is one voice among the company's: pricing, growth targets, hiring and campaigns decided with the player at the table, and the platform's capacity as a promise made to the board |
+
 
 **What moved, and why** (reorder of 2026-12-07):
 
@@ -65,27 +69,31 @@ where they first fit, as material for that version's events.
   business starts in an office, and failing hardware is its first real
   incident. It leads straight into backups (v0.5): a dead disk is where
   "RAID is not a backup" is learnt.
-- **Hosting models (v0.10) now come before going global (v0.11).** Going
+- **Hosting models (v0.11) now come before going global (v0.12).** Going
   global presupposes leaving the office for colocation or cloud regions.
 
-**Inserted at v0.7** (2026-12-10, the owner's ruling, spec D318):
-the world around the company (random events, competitors, the news
-feed), right after observability and alerting. The versions after it move up by one
-(spec D319); the numbers on this page are the new ones. Records written
-before that date (the decisions log, the archives, v0.1 to v0.3's
-version folders, the concept notes, the UI/UX tree's frozen versions)
-keep the old numbers; read them through this table:
+**Inserted at v0.7 and v0.8.** On 2026-12-10 (the owner's ruling, spec
+D318): the world around the company (random events, competitors, the
+news feed), right after observability and alerting; the versions after
+it moved up by one (spec D319). On 2026-12-11 (the owner's ruling, spec
+D405): the service's architecture, right after it; the versions after
+it moved up by one again (spec D406). The numbers on this page are the
+newest. Records written before each date (the decisions log, the
+archives, v0.1 to v0.3's version folders, the concept notes, the UI/UX
+tree's frozen versions) keep the numbers of their day; read them
+through this table:
 
-| Theme | Before 2026-12-10 | From 2026-12-10 |
-|---|---|---|
-| The world around the company | — | v0.7 |
-| Scaling out | v0.7 | v0.8 |
-| Change management and maintenance | v0.8 | v0.9 |
-| Hosting models | v0.9 | v0.10 |
-| Going global | v0.10 | v0.11 |
-| Contracts: SLI/SLO/SLA | v0.11 | v0.12 |
-| Third parties | v0.12 | v0.13 |
-| Security | v0.13 | v0.14 |
+| Theme | Before 2026-12-10 | 2026-12-10 | From 2026-12-11 |
+|---|---|---|---|
+| The world around the company | — | v0.7 | v0.7 |
+| The service's architecture | — | — | v0.8 |
+| Scaling out | v0.7 | v0.8 | v0.9 |
+| Change management and maintenance | v0.8 | v0.9 | v0.10 |
+| Hosting models | v0.9 | v0.10 | v0.11 |
+| Going global | v0.10 | v0.11 | v0.12 |
+| Contracts: SLI/SLO/SLA | v0.11 | v0.12 | v0.13 |
+| Third parties | v0.12 | v0.13 | v0.14 |
+| Security | v0.13 | v0.14 | v0.15 |
 
 ## Versions
 
@@ -227,7 +235,7 @@ P19).
   - repair: who fixes it, travel time, where parts come from.
 
   This version brings the office and shared premises (an incubator or
-  coworking space). The other sites come with v0.10.
+  coworking space). The other sites come with v0.11.
 - **Components with seeded, age-banded failure rates:**
   - disks, in RAID or not;
   - power supply, memory, RAID controller;
@@ -283,6 +291,11 @@ P19).
   replicas don't save you), silent backup failure, an unreachable off-site
   target.
 - Incident material: GitLab 2017, OVHcloud 2021, Atlassian 2022.
+- **Prepares for v0.8** (spec D407; nothing of v0.8 built here):
+  - a backup belongs to the data it copies (a database's data), not to
+    the machine the data sits on: the policy, the size, the restore
+    and the data lost name the data;
+  - nothing ties a restore to the machine the data came from.
 
 
 ### v0.6: observability and alerting
@@ -303,6 +316,13 @@ P19).
   measures at peak; the company proposes marketing pushes on it, and an
   over-estimate brings prospects to a failing service.
 - Incident material: AWS S3 2017 (status page down), Facebook 2021.
+- **Prepares for v0.8** (spec D407; nothing of v0.8 built here):
+  - a metric and an alert rule name what they watch by its kind and
+    id, so they can watch a machine today and a module later; host
+    metrics stay the machine's, request metrics the software's;
+  - monitoring is software that runs somewhere: "where monitoring runs
+    matters" is said of the machine it runs on, which v0.8 turns into
+    a placement.
 
 
 ### v0.7: the world around the company
@@ -356,7 +376,8 @@ prepared.
     foreshadowing a parts shortage, or a provider's outage to come.
   - Large-scale network events (an internet exchange point losing
     capacity) are news only here: the engine gains no network delay in
-    v0.7; networking comes with going global and the eras (spec D327).
+    v0.7 (spec D327); it comes with v0.8's hop between machines, and
+    latency from distance with going global and the eras (spec D412).
   - **Flavour news,** one item a day: the world going on, with no
     effect on the game whatsoever (spec D334). Text-only entries of
     their own kind in the same library, so no effect is possible;
@@ -367,12 +388,104 @@ prepared.
     items a week, plus the game master's own news. For the design
     (ux-writer): whether, and how, the feed tells flavour from news
     that matters.
+- **Prepares for v0.8** (spec D407; nothing of v0.8 built here):
+  - a random event's target names its kind (a machine, a part, a site;
+    later a module or a data store), so an incident in the software
+    (a memory leak, a stuck scheduled job) can join the library
+    without changing its shape;
+  - the closed list of placeholders (spec D333) can gain a module.
 - Every question raised with it is settled (spec D327–D335); the rest
   is for its master spec.
 
 
-### v0.8: scaling out
+### v0.8: the service's architecture
 
+Added 2026-12-11 on the owner's ruling (spec D405), with network and
+data traffic folded in (spec D409). Named by the owner: a unit of the
+service's software (the owner's "service") is a **module**, modules
+deployed together a **deployable unit** (spec D411). A roadmap-level
+plan: its master spec comes when it is prepared.
+
+- **The software apart from the hardware.** Until now a box is at once
+  the software and the machine. v0.8 separates:
+  - **the software:** the service's modules, units of its code, each
+    with its own workload and load profile;
+  - **the hardware:** the machines, sites and lines v0.4 brought;
+  - **placement,** which links them: which module runs on which
+    machine. The player manages both.
+- **Workloads drive load in different ways.** The game does not care
+  why a module exists, only what it does:
+  - per request: the customers' journeys, as today;
+  - per active customer: e.g. checking traffic for every family on a
+    trip, which grows with the customers using the service, not with
+    their requests;
+  - on a schedule (a scheduled job): e.g. local event listings checked
+    three times a day;
+  - fed by another module: e.g. an aggregator pulling what the others
+    produced and sending a flow of push notifications.
+- **The owner's worked example,** the first scenario candidate: a
+  family-vacation planner, for trips of 1 to 2 weeks:
+  - a front API, and behind it reservations, user management, admin
+    and finance;
+  - activity monitoring, split into one module per kind of data
+    gathered (traffic, strikes, EV charging availability, weather,
+    local events), each with its own load curve and needs;
+  - an aggregator sending push notifications;
+  - all of it runs as one monolith without trouble; scaling it is what
+    gets complicated.
+- **Splitting is the game,** with as many valid splits as CTOs. The
+  player decides which modules are deployed together, where each runs,
+  and whether one calls another directly or through a message queue.
+  Each choice has a cost:
+  - a network hop between machines: a **network delay** added to the
+    request's response time, and one more thing to fail (spec D412);
+    modules on one machine call each other without it;
+  - shared fate for modules on one machine, and noisy neighbours;
+  - a shared database coupling the modules that use it;
+  - each deployable unit added is one more to deploy, patch and
+    monitor.
+- **The starting shape is the game master's,** per scenario: not every
+  scenario starts as a monolith.
+- **Customers meet partial failure.** When one module fails, only the
+  journeys that go through it fail, and customers perceive a degraded
+  service rather than a full outage: the customer model changes here.
+  An observation for the spec, not a decision: a journey's **weight**
+  (how much it matters to the customer, v0.3) is the likely hook.
+- **The map gains a second view:** a logical view of the modules beside
+  the physical one (machines, sites, lines), linked by placement. Its
+  design is ux-writer's at v0.8.
+- **The player character gains a say in the service's architecture,**
+  how it is built (spec D408). What the service does and its price
+  stay the company's (spec D303).
+- **Its neighbours:** v0.9's scaling out scales one module rather than
+  the whole app, and brings the map's growth (load balancers, more
+  instances); editing the architecture is v0.8's. v1.x's product
+  evolution (features adding endpoints) is unchanged. v0.5 to v0.7
+  prepare for it (spec D407): each keeps the data, the software and
+  the machine apart where it touches them.
+- **Network and data traffic** (folded in by the owner's ruling, spec
+  D409). Today traffic comes as a single line; v0.6's monitoring shows
+  some data on it, and that is all.
+  - **Traffic attribution:** which module sends what on a line, so the
+    player sees which one hogs the system (one with ten times the
+    requests per second of another suggests a split). Not a full
+    classification by endpoint.
+  - **Several notification channels to the same recipient:** a push
+    notification, an SMS or an e-mail to the same customer; possibly
+    several links to the same third party.
+  - It complements v0.6's observability.
+  - A note: it overlaps third parties (v0.14), since the providers that
+    deliver SMS, e-mail or push notifications are third parties; v0.8
+    reaches the customer by several channels, v0.14 brings the
+    providers' own outages, prices and limits.
+- Every question raised with it is settled (spec D405–D412); the rest
+  is for its master spec.
+
+
+### v0.9: scaling out
+
+- **Scales one module, not the whole app** (spec D405): instances of
+  the module that needs them.
 - **Load balancer** on a line, with health checks.
 - **Several app instances; autoscaling policy.**
 - **Database:**
@@ -385,7 +498,7 @@ prepared.
 - Incident material: Slack 2021, Roblox 2021, Pokémon GO 2016.
 
 
-### v0.9: change management and maintenance
+### v0.10: change management and maintenance
 
 - **Deploys and config pushes** as events: the GM schedules them; some
   are bad.
@@ -397,17 +510,17 @@ prepared.
   - patches, version upgrades, schema migrations, hardware replacement,
     certificate renewals;
   - maintenance windows the player schedules and may announce;
-  - zero-downtime techniques now that v0.8 brought redundancy;
+  - zero-downtime techniques now that v0.9 brought redundancy;
   - maintenance debt growing when deferred.
-- **Coming after scaling out (v0.8) is deliberate.** Before redundancy, every maintenance
+- **Coming after scaling out (v0.9) is deliberate.** Before redundancy, every maintenance
   needs downtime, and that lesson can show up earlier as a single "patch
-  needs a reboot" event. After v0.8, the player can buy the downtime
+  needs a reboot" event. After v0.9, the player can buy the downtime
   away.
 - Incident material: Knight 2012, CrowdStrike 2024, Cloudflare 2019 and
   2025, Fastly 2021.
 
 
-### v0.10: hosting models: leaving the office
+### v0.11: hosting models: leaving the office
 
 - **Builds on v0.4's sites.** Moving out is a lesson: each step hands a set
   of risks to someone else, for a price (shared responsibility).
@@ -428,7 +541,7 @@ prepared.
 - Material: 37signals cloud exit, Dropbox, a16z.
 
 
-### v0.11: going global
+### v0.12: going global
 
 - **Geography:** customer segments in regions; latency from distance;
   handshake round trips.
@@ -444,14 +557,14 @@ prepared.
     its capacity, raising response times for a few days while the
     servers look healthy, announced in the news feed (v0.7).
 - **Networking is worked on here together with the eras** (v1.x)
-  (spec D327): network delay as part of a request's response time,
-  latency from distance on top of it.
+  (spec D327, D412): latency from distance on top of v0.8's network
+  delay between machines.
 - **"Unnoticed at night" ends:** some region is always awake.
 - Incident material: AWS us-east-1 2021 and 2025, GitHub 2018, Google
   Cloud 2019 and 2025.
 
 
-### v0.12: contracts: SLI, SLO, SLA
+### v0.13: contracts: SLI, SLO, SLA
 
 - **SLIs and SLOs:** the player defines them per journey and segment.
 - **Error budgets and burn-rate alerts.**
@@ -463,7 +576,7 @@ prepared.
 - **Optional status page:** incident communication affects trust.
 
 
-### v0.13: third parties
+### v0.14: third parties
 
 - **External dependencies the service needs:** payment, e-mail, identity,
   maps, and so on. Each has its own availability, latency, price and
@@ -476,7 +589,7 @@ prepared.
   2020, Teams certificate 2020.
 
 
-### v0.14: security
+### v0.15: security
 
 - **Attacks:**
   - DDoS (capacity, CDN, rate limiting);
@@ -518,7 +631,7 @@ order above.
 
 - **The service changes during a game** (C19):
   - feature releases bring new endpoints, journeys and resource
-    profiles, and ship as deploys (v0.9's risks apply);
+    profiles, and ship as deploys (v0.10's risks apply);
   - new customer profiles appear;
   - opportunities, in place since v0.3, can now change the product
     itself, not only bring customers and unlocks.
@@ -536,9 +649,10 @@ order above.
 - **An era is mostly data:** a dated catalogue (what exists, at what
   price) and the world's parameters (network latency and bandwidth,
   hardware lead times). The per-scenario availability already in place
-  carries most of it. Network delay is designed with going global
-  (v0.11) to serve both (spec D327); an internet exchange point's lost
-  capacity is a candidate event.
+  carries most of it. Network delay arrives with v0.8's hop between
+  machines; latency from distance is designed with going global
+  (v0.12) to serve both (spec D327, D412); an internet exchange point's
+  lost capacity is a candidate event.
 - To decide when it is specified: whether an era can advance during a
   game (a technology arriving as a scenario event), and a research note
   on the history of web infrastructure.
@@ -573,8 +687,14 @@ These run through every version rather than belonging to one.
   own folder, its own check, a generated reference and its own skill;
   what lives in one scenario stays in `scenario-writing` (spec D320).
   The hardware catalogue (v0.4) is the first; candidates: v0.7's random
-  events and competitors, v0.10's hosting providers, v0.13's third
+  events and competitors, v0.11's hosting providers, v0.14's third
   parties.
+- **The software apart from the hardware** (spec D405, D407): from
+  v0.8 a machine and the modules it runs are separate things. Until
+  then, every version names what a mechanic acts on by its kind and id
+  (the data, a machine, a part), never "the box" where it means the
+  software or the data it holds, so v0.8 adds a kind instead of
+  untangling one.
 - **Teaching layer:**
   - each mechanic explains itself (why a request failed, why a customer
     left), as Server Survival's failure badges do;
@@ -588,8 +708,9 @@ These run through every version rather than belonging to one.
     prices;
   - customer parameters tuned with LLM playtests.
 - **Research:** one note per new theme before its version is specified
-  (done: customer model, time model, on-prem hardware; to do: security,
-  change management, global networking).
+  (done: customer model, time model, on-prem hardware; to do: the
+  service's architecture, security, change management, global
+  networking).
 
 ## Risks
 

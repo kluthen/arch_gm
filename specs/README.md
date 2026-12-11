@@ -19,7 +19,13 @@ specimens approved by the owner (ux D185); the
 joins the roadmap at v0.7,** "The world around the company" (random
 events, competitors, the news feed: D318, D328), the versions after it
 moved up by one (D319); roadmap-level only, its questions O37–O42
-closed (D327–D333). **v0.3 built; its release gate passed on `v0.3-rg` on
+closed (D327–D333). **A second milestone joins the roadmap at v0.8,**
+the service's architecture (modules and where they run: D405), the
+versions after it moved up by one again (D406); roadmap-level only,
+with v0.5–v0.7 preparing for it (D407), network and data traffic
+folded in (D409), named "modules and where they run" (D411), network
+delay between machines brought forward from going global (D412);
+O49, O50 closed. **v0.3 built; its release gate passed on `v0.3-rg` on
 2026-12-10 under the owner's delegation** (spec D258,
 [release notes](versions/v0.3/release-notes.md)); not released until
 the owner's items close: G6 (the end review of every delegated call in
@@ -77,7 +83,7 @@ master spec (and to its draft, while the drafts are kept).
 |---|---|---|
 | [versions/](versions/README.md) | One page per version; v0.1's [master spec](versions/v0.1/master-spec.md) (authoritative), [access model](versions/v0.1/access-model.md), [first scenario](versions/v0.1/first-scenario.md), [release notes](versions/v0.1/release-notes.md), [build plan](versions/v0.1/build-plan.md) and [wave log](versions/v0.1/wave-log.md); v0.2's [master spec](versions/v0.2/master-spec.md), [access model](versions/v0.2/access-model.md), [review register](versions/v0.2/review.md), [build plan](versions/v0.2/build-plan.md), [wave log](versions/v0.2/wave-log.md) and [release notes](versions/v0.2/release-notes.md); v0.3's [master spec](versions/v0.3/master-spec.md), [review register](versions/v0.3/review.md), [build plan](versions/v0.3/build-plan.md), [wave log](versions/v0.3/wave-log.md) and [release notes](versions/v0.3/release-notes.md) | v0.3 built, release gate passed under delegation 2026-12-10; not released: owner items G6–G9, H2 open; build plan v16. v0.1 released 2026-12-09 (gate passed, G6 cleared: D171–D174); build plan v26, closed. v0.2 built and merged, release gate's automated items passed; not released: owner items G9, G10, G11, G13, H1, H2 open; build plan v17 |
 | [personas.md](personas.md) | Who arch_gm is for: U1 Learner, U2 Teacher-Author, U3 Curious Player | settled v2 (O1, D94) |
-| [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293, D303–D305, D307, D308); versioned, change record per version, never archived |
+| [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293, D303–D305, D307, D308; a forward note for v0.8, D408); versioned, change record per version, never archived |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [sites-and-hardware.md](sites-and-hardware.md) | v0.4: sites, parts, failures, arrays, power, reachability, the player's location and who acts, actions, what the player sees | draft v1, feeds the v0.4 master spec §6–§13 |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
@@ -94,9 +100,9 @@ master spec (and to its draft, while the drafts are kept).
 | [saves-and-replay.md](saves-and-replay.md) | Save format, who writes it, replay, golden replays, reference solutions, snapshots | draft v8, feeds master §15 |
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references; shared game-master data (§8, D320) | draft v9, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
-| [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-10 (D319) | draft v6, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O36 open; v0.7's O37–O42 closed by D327–D333; O24–O28 closed by D296–D300; O31–O35 by D303–D307; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D322 (D318–D320, D322 the roadmap's v0.7; D327–D335 too), the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
+| [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-11 (D406) | draft v7, feeds master §19 |
+| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O36 open; O49, O50, the roadmap's v0.8's, closed by D409, D411; v0.7's O37–O42 closed by D327–D333; O24–O28 closed by D296–D300; O31–O35 by D303–D307; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D322 (D318–D320, D322 the roadmap's v0.7; D327–D335 too; D405–D412 the roadmap's v0.8), the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved
@@ -168,6 +174,32 @@ no master spec yet; no question open.
 - Working terms in the lexicon (D322, call W31). No network delay in
   v0.7: large-scale network events are news only; networking comes
   with going global and the eras (D327, closes O42).
+
+## Status snapshot — the roadmap's v0.8 (the service's architecture), planned at roadmap level
+
+Added 2026-12-11 on `roadmap-v0.8-architecture`
+([roadmap](../docs/roadmap.md) v0.8); no master spec yet; no question
+open (O49, O50 closed by D409, D411).
+
+- The software (modules, each with a workload and a load profile)
+  apart from the hardware, linked by placement; the player splits,
+  places and connects them; the starting shape the game master's;
+  partial failure for customers; a second map view, ux-writer's
+  (D405). Versions after it moved up by one again (D406).
+- v0.5–v0.7 prepare for it without building it: backups name the
+  data, metrics and alert rules a kind and id, random events a target
+  kind (D407).
+- The player character gains a say in how the service is built; what
+  it does and its price stay the company's (D408, D303).
+- Network and data traffic is part of it: traffic on a line attributed
+  to the module sending it, several notification channels to one
+  recipient; third parties (v0.14) overlap, kept apart (D409).
+- A network hop between machines adds a network delay (revising D327);
+  latency from distance, regions and the IXP event stay with going
+  global and the eras (D412).
+- A unit of the service's software is a *module*, modules deployed
+  together a *deployable unit*; named "The service's architecture:
+  modules and where they run" (D411); terms in the lexicon (D410).
 
 ## Status snapshot — v0.3 (customers and business), built; not released
 
