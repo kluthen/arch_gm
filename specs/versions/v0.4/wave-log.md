@@ -854,3 +854,17 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   URE. 1 agents, 138 tool calls, 21.8M tokens in / 84k out, max context 251k, $7.22 at API prices.
 
 **Dispatched:** 22a beside 21.
+
+- **21** merged (22b1e1a, merge 6179a68): the Suppliers drawer (cards,
+  the repair ticket form, open and closed tickets with their threads,
+  Show all), `web/src/suppliers.ts`, focus to the Suppliers button when
+  the drawer closes with its opener gone (`GameView.vue`); suppliers.spec
+  on Chromium (a landlord's repair ticket opened, seen open, closed
+  "NO FAULT FOUND" at x1000, times against the server's); a UI scenario
+  `ui-suppliers` (a 1-hour landlord clock). Calls for the gate (for
+  ux-writer): a multi-site supplier's hours joined per site with "; ";
+  the form's summary for a box part "… Disk d1 in App server"; the stale
+  chip's hidden "Last known: " giving "Last known: OPEN"; the wait and
+  expected-by times with seconds (`format.wait`); focus to the card's
+  heading when the listing drops the form's last part. Risk: the E2E
+  relies on seed 4343 not failing the colo's line in the first hour. 1 agents, 89 tool calls, 9.3M tokens in / 69k out, max context 169k, $4.03 at API prices.

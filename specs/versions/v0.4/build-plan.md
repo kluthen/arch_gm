@@ -2266,7 +2266,8 @@ Architecture capture: none beyond W5-a (`specification_ui_v04_store_slices`,
 
 ### Chunk 21 — The Suppliers drawer and repair tickets
 
-Status: planned
+Status: merged (w5, 22b1e1a)
+Record: 22b1e1a, merge 6179a68. Calls for the gate in the wave log.
 Wave: 5
 Depends on: chunk 17 (in-wave, W5-a)
 Architecture capture: none beyond W5-a (`specification_ui_v04_store_slices`,
