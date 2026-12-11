@@ -20,4 +20,4 @@ and required to still win. One that no longer wins is reported with its
 new end (tick, instant, outcome, reason), and its scenario goes back to a
 playtest.
 
-The first entries come with the first scenario's playtest.
+Each scenario's reference solution joins when its playtest is viable; the idle case is first-server's.
