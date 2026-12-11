@@ -1,0 +1,86 @@
+# hw-order: an order's delivery (MS v0.4 §10): two NAS disks ordered
+# for the office on Monday at 11:00 office time, booked at the shop's
+# price, delivered to its shelf three days later.
+format: archgm/scenario
+version: 1
+id: hw-order
+title: "Two disks ordered and delivered, four days"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-01-08T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly, invoicing for small bakeries; its app server stands in the office.
+gm_notes: |
+  A golden replay of the short set (MS v0.4 §17.1): the player orders two disks for the office's shelf on Monday; they arrive after the model's 3-day lead time.
+
+catalogue:
+  sizes:
+    - {id: tower-1, for: server,   vcpu: 4, ram_mb: 16384, disk_gb: 4000, price_per_month: "0.00"}
+    - {id: db-1,    for: database, vcpu: 1, ram_mb: 2048,  disk_gb: 20,   price_per_month: "25.00"}
+
+hardware:
+  models:
+    - {use: hdd-4tb-nas}
+    - {use: psu-550w}
+    - {use: switch-8p}
+    - {use: isp-pro}
+  sites:
+    - id: office
+      kind: office
+      label: "The office"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "6.00"}
+      parts:
+        - {id: sw1, model: switch-8p, installed: "2025-09-01T00:00:00Z"}
+        - {id: line1, model: isp-pro}
+
+architecture:
+  boxes:
+    - id: app
+      kind: server
+      label: "App server"
+      size: tower-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d1, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+            - {id: d2, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+        psus: [{id: p1, model: psu-550w}]
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: bakeries, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 4}
+
+economy:
+  starting_cash: "2000.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, order_part]
+  sizes: {app: [tower-1], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+
+events: []

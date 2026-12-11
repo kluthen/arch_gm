@@ -1,0 +1,3 @@
+[
+  {"tick": 36000, "kind": "order_part", "target": "office", "params": {"model": "hdd-4tb-nas", "count": 2}}
+]
