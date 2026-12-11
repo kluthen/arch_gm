@@ -960,3 +960,18 @@ game-screen.test.ts), b64c71e (21: the suppliers test's body under 15).
   page's last listing, re-read only on events, so on a running game it
   can lag the server's by seconds to minutes (as 21 built it; design
   question for ux-writer).
+
+- **spec** (spec-writer, 74734db, plan v15): D390 the chunk owners'
+  spec-level calls confirmed, R17.4 corrected per ux D191; D391 the
+  reinstall's `action_started` kind is `reinstall` (server wrong; chunk
+  16a); D392 listing labels are words, never ids, offers included
+  ("Rebuild array of App server", "Accept offer: {title}"; chunk 16a);
+  D393 a push objective gains `segment`, `account_renews` gains
+  `account_label` (ux Q67; words under new gate G15, ux-writer); D394
+  `marketing_push_announced`/`_started` re-read the state; D395 a form
+  showing a listing-computed instant re-reads the listing on open (the
+  ticket form); D396 parity covers the Site tab; D397 plan v15: chunk
+  16's split rule "16a the server fixes, then the golden cases"; new
+  chunk 25 in wave 6 (25a the objectives' fields, words and push read;
+  25b the ticket form's read, Site tab parity, the tests' labels),
+  needs G15 and an intent peek before it starts. W44 added to G8.
