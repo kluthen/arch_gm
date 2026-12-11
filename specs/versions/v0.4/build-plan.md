@@ -6,7 +6,8 @@ its spec points ruled (spec D390–D397): chunk 16 sends a reinstall's
 D392); a new chunk 25 in wave 6 carries wave 5's UI carry-overs (the
 objectives' push segment and account label, the push notices' state
 read, the ticket form's listing read, the Site tab's parity; D393–D397)
-behind design gate G15; R17.4's fallback corrected (D390).
+behind design gate G15; R17.4 and R22.4 corrected to what was built
+(D390, D398–D400).
 v14 (2026-12-11): wave 5's preflight corrections written into
 chunks 17–22 (spec D386): each chunk's atoms and W5-a's two captures
 named, R17.1–R17.4, R18.1, R22.1–R22.4 (six STABLE, forced under the
@@ -168,7 +169,7 @@ machine `armenelos`).
 | G5 | **`v0.4-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (2026-12-10, 493a054) |
 | G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Ruled no: the rent covers it; no `service_fee`, no Costs row, its `monthly` null (spec D349). | owner | chunk 8; chunk 13 (a line's `monthly`) | done (2026-12-10, spec D349, the owner: "i'll bow to your recomendations for now, if needed we will alter these revisions afterward") |
 | G7 | **The game master's brief for the audit's rewordings** ([player-character.md §7](../../player-character.md), rows A8–A13; launch-week with `push_prospects_lost_at_most`, spec D307): the four scenarios' briefings, offers and objectives, the template and `scenario-writing`'s step 4, written for the `game-master` agent. | spec-writer | chunk 23 | open |
-| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W41, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) and wave 4's (`req_player_view`, `rule_scenarios_listing`, `rule_player_view_costs_block` at the preflight; `req_headless_tools` and the ARCH atoms of chunks 13–15's Revisions at the sync; spec D377) among them, and the contract's version (spec D380). W42, wave 4's chunk owners' calls, with chunk 16's forced STABLE revisions (`module_validate`, `rule_validator_report_contents`, the runway, spec D382). W43, wave 5's preflight: its forced STABLE revisions (R17.1–R17.3, R18.1, R22.1, R22.2, spec D386), the support tickets' words in one chunk (D387), the office known even offline (D388), the first frame's read (D389). W44, wave 5's chunk owners' calls and spec points (spec D390–D397): the reinstall's kind, the listing's labels in words, objectives named by segment and account, the push's read, the ticket form's read, the Site tab's parity, chunk 25; with ux D188–D206. | owner | the release gate (recorded) | open |
+| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W41, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) and wave 4's (`req_player_view`, `rule_scenarios_listing`, `rule_player_view_costs_block` at the preflight; `req_headless_tools` and the ARCH atoms of chunks 13–15's Revisions at the sync; spec D377) among them, and the contract's version (spec D380). W42, wave 4's chunk owners' calls, with chunk 16's forced STABLE revisions (`module_validate`, `rule_validator_report_contents`, the runway, spec D382). W43, wave 5's preflight: its forced STABLE revisions (R17.1–R17.3, R18.1, R22.1, R22.2, spec D386), the support tickets' words in one chunk (D387), the office known even offline (D388), the first frame's read (D389). W44, wave 5's chunk owners' calls and spec points (spec D390–D400): the reinstall's kind, the listing's labels in words, objectives named by segment and account, the push's read, the ticket form's read, the Site tab's parity, chunk 25; with ux D188–D206. | owner | the release gate (recorded) | open |
 | G9 | **Earlier versions' owner items:** v0.3's G6–G9 and H2, v0.2's G9–G13, H1 and H2. Not v0.4's to clear; the release gate records their state. | owner | nothing in v0.4's waves | open |
 | G10 | **CI on GitHub** for v0.4's merges, once the owner pushes `main`. | owner | the release gate (recorded) | open |
 | G12 | **The objectives' "reach" words** (spec D316): ux-writer adds to the design's customer-count words (briefing, rail, result) the case `floor` false, "Reach at least 8 customers in Bakeries…", and an offer's added objective as the server words it (row A14). | ux-writer | chunk 22 | done (2026-12-10, ux D187, 53b1fd6) |
@@ -2140,13 +2141,16 @@ chunks 19 and 20 place).
     lets through, and then when a frame's `hardware_rev` differs from
     the latest one the connection received (D389).
   - R17.4 `specification_ui_notice_wording` (REVIEW): the table
-    covers `rule_hardware_notice_kinds`' kinds too; parts, sites and
-    suppliers are named by their labels from the state;
+    covers `rule_hardware_notice_kinds`' kinds too; a part is named by
+    its label in the inventory, else the notice's `part_label`; a
+    supplier and a model by the notice's `supplier_label` and
+    `model_label`; sites and boxes by their labels from the state;
     `ticket_opened`, `ticket_updated` and `ticket_resolved` add the
     Open in Suppliers link, which asks the screen for the suppliers
-    drawer at the notice's ticket; the fallback covers an
-    `action_failed` reason and the ids (part, site, supplier, ticket)
-    the state does not hold; an unknown `rebuild_failed` cause adds
+    drawer at the notice's ticket; the fallback (the server's text)
+    covers an `action_failed` reason, a doer (`by`) the UI does not
+    know, and the site and box ids the state does not hold (spec
+    D398); an unknown `rebuild_failed` cause adds
     nothing and an unknown ticket status shows as sent (ux D191, spec
     D390); the `support_tickets` notice says "support tickets" (D387).
   - W5-a's `specification_ui_v04_store_slices` gains the first frame's
@@ -2414,9 +2418,10 @@ Architecture capture: none beyond W5-a (`specification_ui_v04_store_slices`,
     states it is judged over its push: with the push's start and end
     once the push is announced, without them before." And
     `rule_objective_push_prospects_lost_at_most` (DRAFT): "Its period
-    is worded 'over {push}' once the push is announced and 'over the
-    launch' before, never a period the UI computes." (MS §15.1, which
-    no atom carried.)
+    is worded 'from {from} to {to}', the push's start and end from the
+    server, once the push is announced, and 'over the launch' before,
+    never a period the UI computes." (MS §15.1, which no atom carried;
+    ux D205; spec D399.)
 - Done when: the E2E spec shows the costs tab's owned box and a line's
   fee, the briefing's sites before a game, and an objective worded
   "Keep at least 8 of your 10"; a rule on `<box>.array` composes.

@@ -1578,3 +1578,19 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   6,** not part of chunk 16: 16 is the Go chunk the playtests wait on,
   and 25 waits on wave 5 and a design gate 16 must not. 25 needs a
   peek before it starts. Call W44. Now in: build plan chunk 25, waves.
+- **D398 (2026-12-11): a hardware notice names parts, suppliers and
+  models from its own label fields, as built** (R17.4 corrected): a
+  part by its inventory label, else `part_label`; a supplier and a
+  model by `supplier_label`, `model_label` (MS §12.3 item 8 sends them
+  for that). Only an unknown site or box id falls back to the
+  server's text; a part, supplier or ticket id never needs to. Call
+  W44. Now in: build plan chunk 17 (R17.4).
+- **D399 (2026-12-11): the push objective's period reads "from {from}
+  to {to}" once announced, "over the launch" before** (ux D205, as
+  built); "over {push}" in MS §15.1 and R22.4 was the mode's name, not
+  its words. Call W44. Now in: MS §15.1; build plan chunk 22 (R22.4).
+- **D400 (2026-12-11): an unknown doer in a notice falls back to the
+  server's text, as built** (`part_swapped`, `part_installed`): the
+  notices' fallback rule, words either way. D390's "doers shown as
+  sent" holds for the part row and the repair form (ux D194) only. No
+  fix. Call W44. Now in: build plan chunk 17 (R17.4).

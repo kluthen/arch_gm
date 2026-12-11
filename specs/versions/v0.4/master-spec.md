@@ -1153,10 +1153,11 @@ the launch's prospects to poor service").
   the end of the minute that converts its last arrivals. In a validator
   run that leaves the push out, it is met at the push's planned end.
   It refuses `on` and `during` (the push sets its period); the player
-  view states its mode as "over {push}" (`judged: "push"`, with
-  `over: {from, to}`, the push's start and end instants from the
-  server) once the push is announced, and "over the launch" before,
-  never a period the UI computes. Announced means: after the
+  view states its mode as `judged: "push"`, with `over: {from, to}`,
+  the push's start and end instants from the server, once the push is
+  announced, and without `over` before; the UI words it "from {from} to
+  {to}", and "over the launch" before (ux D205), never a period it
+  computes. Announced means: after the
   announcement's tick for a push announced `ahead`; once it fires for
   `at_start`; never for `none`, which reads "over the launch"
   throughout.
