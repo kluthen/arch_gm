@@ -149,7 +149,7 @@ describe("home's games", () => {
     );
     expect(row(wrapper, "first-server-6")).toMatchObject({
       chip: "◆ Ended · lost",
-      line: "Objective 2 failed: At least 8 customers on Mon 2027-02-15.",
+      line: "Objective 2 failed: Keep at least 8 customers on Mon 2027-02-15.",
     });
     wrapper.unmount();
   });

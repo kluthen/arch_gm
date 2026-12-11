@@ -188,7 +188,7 @@ describe("each v0.1 kind", () => {
 
   it("objective_met and objective_failed: numbered from 1, worded as the briefing words them", () => {
     expect(words(notice("objective_met", { index: "1", kind: "customer_count" }))).toBe(
-      "Objective 2 met: At least 8 customers on Wed 2027-01-06.",
+      "Objective 2 met: Keep at least 8 customers on Wed 2027-01-06.",
     );
     expect(words(notice("objective_failed", { index: "0", kind: "survive" }))).toBe(
       "Objective 1 failed: Survive to the end without going bankrupt.",

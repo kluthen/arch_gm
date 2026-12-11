@@ -209,7 +209,7 @@ test("a renewal's result: each segment's column, its accounts, the period's obje
   // The period's objective, worded with its period, met.
   const objectives = page.locator("[data-region=result-objectives] li");
   await expect(objectives.nth(1)).toContainText(
-    "At least 8 customers in Bakeries from Tue 2027-01-05 to Wed 2027-01-06",
+    "Keep at least 8 of your 10 customers in Bakeries from Tue 2027-01-05 to Wed 2027-01-06",
   );
   await expect(objectives.nth(1).locator(".chip")).toHaveText("● Met", { ignoreCase: true });
 

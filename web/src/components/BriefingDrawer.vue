@@ -6,6 +6,7 @@
 // Close or Escape in it emits close, and the game screen gives focus back
 // to the opener. An Escape a term tip takes first does not reach it.
 // @spec-link [[rule_ui_reads_player_view_only]]
+// @spec-link [[specification_ui_v04_store_slices]]
 import { computed, onMounted, useId, useTemplateRef } from "vue";
 import type { State } from "../api/types.gen";
 import { messages } from "../messages";
@@ -95,6 +96,19 @@ onMounted(() => heading.value?.focus());
           :objectives="game.objectives"
           :scenario="scenario"
           :segments="game.segments"
+        />
+      </template>
+      <template v-if="(game.sites ?? []).length > 0">
+        <h3 class="caps ink-3">
+          <TermTip term="site">{{ b.sitesHeading }}</TermTip>
+        </h3>
+        <BriefingBody
+          part="sites"
+          :briefing="game.scenario.briefing"
+          :objectives="game.objectives"
+          :scenario="scenario"
+          :sites="game.sites ?? []"
+          :started-at="game.player?.started_at ?? null"
         />
       </template>
       <h3 class="caps ink-3">

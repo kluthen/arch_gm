@@ -51,6 +51,7 @@ test.describe("home", () => {
       "Three segments",
       "Two short days",
       "A server in the office, a database in the cloud",
+      "A server in the office, a database in the colo",
     ]);
     await expect(
       page.locator("article.panel", { hasText: "A quiet month" }).locator("p.ink-2"),
@@ -383,7 +384,7 @@ test.describe("the briefing", () => {
     await expect(page.getByRole("heading", { level: 1, name: "A quiet month" })).toBeFocused();
     await expect(page.locator("ol.list-numbered li")).toHaveText([
       "Survive to the end without going bankrupt",
-      "At least 8 customers on Mon 2027-02-15",
+      "Keep at least 8 of your 10 customers on Mon 2027-02-15",
     ]);
     await expect(page.getByRole("button", { name: "Start the game" })).toBeVisible();
     await expectAccessible(page);
@@ -417,7 +418,7 @@ test.describe("the briefing", () => {
     ]);
     const objectives = [
       "Survive to the end without going bankrupt",
-      "At least 8 customers in Bakeries from Tue 2027-01-05 to Wed 2027-01-06",
+      "Keep at least 8 of your 10 customers in Bakeries from Tue 2027-01-05 to Wed 2027-01-06",
       "At most 1 account lost in Accounting firms throughout the game",
     ];
     await expect(page.locator("ol.list-numbered li")).toHaveText(objectives);

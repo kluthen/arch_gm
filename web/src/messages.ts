@@ -127,7 +127,9 @@ export const messages = {
   // Objectives in words (screens/briefing, Objective Wording).
   objectives: {
     survive: "Survive to the end without going bankrupt",
-    customerCount: "At least {customers}{segment}{when}",
+    customerCount: "Keep at least {customers}{segment}{when}",
+    customerCountOf: "Keep at least {n} of your {customers}{segment}{when}",
+    customerCountReach: "Reach at least {customers}{segment}{when}",
     customer: "customer",
     customers: "customers",
     account: "account",
@@ -138,7 +140,7 @@ export const messages = {
     lostNone: "No {noun} lost{segment}{cause}{when}",
     causeUnhappy: ", unhappy with the service,",
     causeOther: ", for other reasons,",
-    accountRenews: "{account} in {segment} renews",
+    accountRenews: "Keep {account} ({segment}) at its renewal",
     inSegment: " in {segment}",
     on: " on {instant}",
     by: " by {instant}",
@@ -1345,8 +1347,17 @@ export const messages = {
       segmentMrr: "MRR: {segment}",
       cash: "Cash",
       unbilled: "Unbilled hosting",
+      status: "{part} status ({place})",
+      array: "{box} array",
+      power: "{site} power",
     },
-    group: { customers: "Customers", signals: "Signals", money: "Money", other: "Other" },
+    group: {
+      hardware: "Hardware",
+      customers: "Customers",
+      signals: "Signals",
+      money: "Money",
+      other: "Other",
+    },
     ops: {
       ">": "is above",
       ">=": "is at or above",
@@ -1384,6 +1395,17 @@ export const messages = {
       "<=": "there are at most {value} social mentions in the last hour",
     },
     segmentMoney: "MRR in {segment}",
+    // The hardware sensor's values in words, by value (rule_hardware_health_sensor).
+    hardwareWords: {
+      status: ["working", "failed"],
+      array: ["ok", "degraded", "rebuilding", "lost"],
+      power: ["on", "on battery", "off"],
+    },
+    hardwareValue: "{value} ({words})",
+    hardwareValueWord: "{value}, {word}",
+    hardwareHint: "{list}.",
+    orList: "{list} or {last}",
+    noValue: "no value",
   },
 
   // The Alerts tab (screens/alert-rules): the rules, the new rule form and

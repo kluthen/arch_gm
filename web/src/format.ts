@@ -179,6 +179,17 @@ export function decimalPosition(decimal: string): number {
   return Number.parseFloat(decimal);
 }
 
+/**
+ * A threshold as the player typed it, read as a number only to list which
+ * of an observable's worded values a comparison takes in (screens/
+ * alert-rules, Value words); null when it is not a decimal. Never sent,
+ * written or judged: the server reads the condition as typed.
+ */
+export function typedThreshold(value: string): number | null {
+  const v = value.trim();
+  return /^-?\d+(?:\.\d+)?$/.test(v) ? Number.parseFloat(v) : null;
+}
+
 /** A figure the server gives to one decimal, written with it: "2.4", "0.0". */
 export function oneDecimal(n: number): string {
   return n.toFixed(1);
