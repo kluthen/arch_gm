@@ -634,7 +634,8 @@ each order control is the listing's `order_part` entry for this site.
 - **Deselect.** Moves focus to the site's head on the map.
 - **Escape.** Escape closes, in this order, an open term tip, an open
   select, an open repair or order form; with none open, the game
-  screen's deselection.
+  screen's deselection, and focus moves to the site's head on the map,
+  as Deselect.
 - **More info toggle.** Toggling keeps focus on the toggle; the body
   follows it in the tab order.
 - **Repair form opens.** Focus moves to its first control, the

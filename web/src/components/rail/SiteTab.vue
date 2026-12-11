@@ -104,10 +104,11 @@ function deselect(): void {
 }
 
 // Escape in the panel deselects, unless something open in it took it first
-// (a term tip, a select, a repair or order form).
+// (a term tip, a select, a repair or order form); focus moves to the map as
+// with Deselect, the panel being replaced.
 function onEscape(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.target instanceof HTMLSelectElement) return;
-  clearSelection();
+  deselect();
 }
 
 // A re-read view that no longer holds the site: the selection clears and
@@ -470,7 +471,9 @@ const orderEntry = computed(() => siteEntry(listing.value, props.site, "order_pa
             data-part="kind"
             >{{ kindWords }}</span
           >
-          <h2 :id="ids.title" class="panel-figure">{{ shown.label }}</h2>
+          <h2 :id="ids.title" class="panel-figure" tabindex="-1" data-part="panel-title">
+            {{ shown.label }}
+          </h2>
           <span class="data ink-2" data-part="site-id">{{ shown.id }}</span>
         </div>
         <button

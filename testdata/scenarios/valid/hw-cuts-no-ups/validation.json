@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.3.0",
+  "engine": "0.4.0",
   "scenario": {
     "id": "hw-cuts-no-ups",
     "sha256": "6a6697881346ccb003dacfcbed389214520a78c52ae72ba34f458c27cdbfe0da"

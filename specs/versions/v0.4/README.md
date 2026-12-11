@@ -9,7 +9,13 @@ inventory. Prepared 2026-12-10 on branch `v0.4-prep` from the owner's
 rulings (spec D260–D267) and calls taken in the owner's stead
 (D268–D290).
 
-Status: **master spec approved by the owner on 2026-12-10** (D300;
+Status: **built: all six waves merged into `main` (5dac27c,
+2026-12-11); the release gate under way on `v0.4-rg`.** What was
+already closed is archived in
+[../../archive/v0.4-built/](../../archive/v0.4-built/README.md)
+(D259–D309, O24–O28, O31–O36; D414); the review register, D310
+onwards and every document here stay live for G8. The
+**master spec was approved by the owner on 2026-12-10** (D300;
 rulings D296–D302). The design set for master spec §16 is validated
 and its specimens approved by the owner (ux D185). **The build plan is
 approved by the owner** (D314): 24 chunks in six waves. Every owner's question on the master spec is
@@ -50,6 +56,7 @@ the audit's rewordings (D307) is G7, gating chunk 23.
 | [master-spec.md](master-spec.md) | The v0.4 master spec, approved (adds to v0.1's, v0.2's and v0.3's) |
 | [review.md](review.md) | Every call made in the owner's stead, and the owner's questions |
 | [build-plan.md](build-plan.md) | The build plan: chunks, waves, gates; approved (D314) |
+| [release-notes.md](release-notes.md) | What v0.4 does, its figures, what is not done (the release gate, 2026-12-11) |
 | [gm-brief-player-character.md](gm-brief-player-character.md) | G7: the game master's brief for the player character's rewordings, chunk 23's input (D402, D404) |
 
 **Topic drafts** feeding it: [../../sites-and-hardware.md](../../sites-and-hardware.md),

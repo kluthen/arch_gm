@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.3.0",
+  "engine": "0.4.0",
   "scenario": {
     "id": "hw-doers",
     "sha256": "676c48bed72271f5073f196c2ba8e4b7a0b1307e65862d32c170ee05d1a71aa9",

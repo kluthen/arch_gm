@@ -12,7 +12,16 @@
 // @spec-link [[rule_alerts_and_notices_never_look_alike]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[specification_ui_notice_wording]]
-import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useId,
+  useTemplateRef,
+  watch,
+} from "vue";
 import { gameInstant, rowTime } from "../format";
 import { useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";
@@ -191,16 +200,28 @@ function linkWords(link: NoticeLink): { text: string; label: string } {
   }
 }
 
-/** Open site selects the site, Open box the box, each showing its tab; Open in Suppliers opens the drawer at the ticket. */
+/** Focus to the shown panel's heading: the Site tab's site title or the Box tab's box title. */
+function focusPanelHeading(): void {
+  void nextTick(() =>
+    document.querySelector<HTMLElement>('[role="tabpanel"] h2[data-part="panel-title"]')?.focus(),
+  );
+}
+
+/**
+ * Open site selects the site, Open box the box, each showing its tab with
+ * focus on its heading; Open in Suppliers opens the drawer at the ticket.
+ */
 function follow(link: NoticeLink, event: MouseEvent): void {
   switch (link.kind) {
     case "site":
       store.selectSite(link.id);
       screen.showTab({ tab: "box", site: link.id });
+      focusPanelHeading();
       return;
     case "box":
       store.selectBox(link.id);
       screen.showTab({ tab: "box", box: link.id });
+      focusPanelHeading();
       return;
     case "ticket":
       screen.openSuppliers(

@@ -1242,3 +1242,31 @@ Figures (agent-stats wave 6):
 | game-master | GM: coworking-space scenario v2 | 51 | 162k | $2.77 |
 | chunk-builder | Chunk 25b UI carry-overs | 88 | 149k | $3.04 |
 | driver (top level) | driver session ed3c107a | 31 | 145k | $2.80 |
+
+## Release gate (2026-12-11)
+
+Branch `v0.4-rg` from main 5dac27c. Step 1, engine 0.4.0 (01fc500: 66
+data files' engine field and two tests, nothing else; playtest records
+keep their engine). Step 2, the definition of done: all 13 items of MS
+§20 met (coding-executor, checklist in the driver's scratchpad); G8,
+G9, G10 open (the owner's), G11 done (ux D212, D213, 1c22f2a, 857a823).
+Step 3, `make whole-game` green after `make golden` (no re-recording
+needed): 7 scenarios validate, 16 saves replay, 8 whole-game cases,
+fuzz, bench, image with `hardware/`, first-server to its end in
+Chromium and Firefox. Step 4: M1 first-server 211.4–214.8 ns a tick,
+0.767–0.780 s; M2 v04-reference 1193.0–1214.5 ns a tick, 5.77–5.88 s,
+full validation 24.4 s (armenelos, go1.27.5, idle). H1 passes on the
+four screens after 0ad181a (a notice's Open site / Open box focuses the
+tab's heading) and ux D210/D211 (ac26486, built d1be4d8: Escape in the
+Site/Box tab returns focus to the map; an accepted join focuses x1);
+H2 passes. Final e2e 196/0/8, vitest 722, quality at baseline. Step 5:
+ux-writer froze the design set into ui_ux/versions/v0.4/ (35ec0e3);
+spec-writer archived D259–D309 and O24–O36 (502c6fe, D414). Step 6:
+release notes b46bcc0 (build cost of the six waves $303.15). Intent
+sync ac104f3: no atom changed, one tag; documentalist's proposal of a
+DRAFT focus atom (`specification_ui_game_screen_focus`) not applied:
+UI focus detail lives in the design set (ATD holds business intent),
+left to the owner at G8.
+
+Merged into main and `main` pushed to origin, as the owner asked
+("push when the last wave has concluded").

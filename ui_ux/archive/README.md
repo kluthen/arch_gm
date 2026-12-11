@@ -12,3 +12,4 @@ were written from `ui_ux/`.
 | [2026-12-08-specimen-review/](2026-12-08-specimen-review/README.md) | The design questions drawing the specimens raised (Q19 to Q22) |
 | [v0.2/](v0.2/README.md) | v0.2's release: decisions D1 to D82, Q18, the v0.2 status record |
 | [v0.3/](v0.3/README.md) | v0.3's release gate: Q26 to Q45, the v0.3 status record; its decisions stay live for the owner's reviews |
+| [v0.4/](v0.4/README.md) | v0.4's release gate: the v0.4 status record and unit table; its decisions stay live for the owner's end review, its questions were archived as they closed |

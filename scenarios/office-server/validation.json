@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.3.0",
+  "engine": "0.4.0",
   "scenario": {
     "id": "office-server",
     "sha256": "a69c79c75934e271c8e7ef32607299a588c9e39dcaf81e0c5e33972428985492"

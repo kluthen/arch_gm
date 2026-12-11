@@ -4,7 +4,7 @@
 > - *New:* a site box's Hardware part: its site, its array, its parts, rebuild and install a part ([Components and Content](#components-and-content): Hardware)
 > - *New:* the sizes not available now, under the resize select ([Components and Content](#components-and-content): Resize)
 > - *New:* focus for Open site, Rebuild array and the part rows ([Focus and Keyboard](#focus-and-keyboard): Open site; Rebuild accepted; Rebuild refused; Part rows; Tab order)
-> - *Changed:* Escape closes an open repair form first; a restart with no progress line keeps focus ([Focus and Keyboard](#focus-and-keyboard): Escape; Restart accepted)
+> - *Changed:* Escape closes an open repair form first, and its deselection moves focus to the box on the map; a restart with no progress line keeps focus ([Focus and Keyboard](#focus-and-keyboard): Escape; Restart accepted)
 > - *New:* a site box's states ([States](#states): Not known; Waiting on a supplier; No data on a site box)
 > - *Changed:* at compact, the site line and the array summary wrap ([Responsive Behavior](#responsive-behavior): Compact)
 > - *Changed:* the layout tree gains the Hardware part, between the gauges and the actions ([Layout Tree](#layout-tree): Order)
@@ -593,7 +593,9 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   that was selected.
 - **[v0.4 changed]** **Escape.** Escape in the panel deselects (the game screen's rule),
   except when a select is open, a term tip is open, the dialog is
-  open, or focus is in an open repair form: those close first.
+  open, or focus is in an open repair form: those close first. Its
+  deselection moves focus to the box on the map, as Deselect: the
+  panel it was in is replaced by `box-none`.
 - **[v0.4 changed]** **Restart accepted.** Focus moves to `progress-text`, since the restart
   button leaves with the re-read listing.
   - **No progress line.** When the state carries no action in progress

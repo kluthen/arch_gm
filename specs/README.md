@@ -7,7 +7,13 @@ roadmap, concept notes, research, the [lexicon](../docs/lexicon.md)) is
 [../docs/](../docs/overview.md); it is not rewritten (D1), except the
 lexicon, which every spec change keeps current.
 
-Phase: **v0.4 ("Sites and hardware") prepared on branch `v0.4-prep`:
+Phase: **v0.4 built: all six waves merged into `main` (5dac27c,
+2026-12-11); its release gate under way on `v0.4-rg`;** not released
+until the owner's items close (G8, the end review of W26–W46; G9–G11).
+What was already closed is archived in
+[archive/v0.4-built/](archive/v0.4-built/README.md) (D259–D309,
+O24–O28, O31–O36; D414); v0.4's review register, D310 onwards and its
+documents stay live for G8. **v0.4 ("Sites and hardware") prepared on branch `v0.4-prep`:
 its [master spec](versions/v0.4/master-spec.md) is approved by the
 owner (2026-12-10)** (owner's rulings D260–D267, D293, D295–D300,
 D302; calls in the owner's stead D268–D292, D301, in its
@@ -113,9 +119,9 @@ master spec (and to its draft, while the drafts are kept).
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references; shared game-master data (§8, D320) | draft v9, feeds master §16 |
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-10 (D319) | draft v6, feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O45, O51–O55 open; v0.7's O37–O42 closed by D327–D333; O24–O28 closed by D296–D300; O31–O35 by D303–D307; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.4's D260–D385 (D318–D320, D322 and D327–D335 the roadmap's v0.7), the owner's rulings and the calls for the owner's review; v0.3's D200–D259, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 archived) | live |
-| [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10 |
+| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O45, O51–O55 open; v0.7's O37–O42 closed by D327–D333; O24–O28 closed by D296–D300, O31–O35 by D303–D307 and O36 by D349, archived once v0.4 was built; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.4's D310 onwards (D318–D320, D322 and D327–D335 the roadmap's v0.7), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 and D259–D309 archived) | live |
+| [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md) and [v0.4-built](archive/v0.4-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10; v0.4-built 2026-12-11 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved
 
@@ -341,4 +347,7 @@ the rest kept live for the owner's items. v0.3 prepared and built in 6
 waves under delegation, its release gate passed 2026-12-10, not
 released until the owner's items close; what was already closed
 archived ([archive/v0.3-built/](archive/v0.3-built/README.md)), the
-rest kept live for G6.
+rest kept live for G6. v0.4 prepared on 2026-12-10 and built in 6
+waves by 2026-12-11; what was already closed archived
+([archive/v0.4-built/](archive/v0.4-built/README.md)), the rest kept
+live for G8.

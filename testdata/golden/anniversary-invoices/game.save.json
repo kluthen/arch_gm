@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.3.0",
+  "engine": "0.4.0",
   "scenario": {
     "id": "anniversary-invoices",
     "sha256": "9a7d0bab6abaaf8d24059c1837a2fc970bbd39141f38d7471574e249e5719653",

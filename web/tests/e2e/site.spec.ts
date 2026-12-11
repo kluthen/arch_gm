@@ -14,6 +14,7 @@
 // @test-link [[rule_swap_part_action]]
 // @test-link [[rule_who_acts_on_a_repair]]
 // @test-link [[rule_ui_offers_exactly_the_listing]]
+// @test-link [[specification_ui_v04_screen_slots]]
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test, type Cli, type CliResult } from "./fixtures";
 
@@ -47,13 +48,14 @@ async function travel(page: Page, cli: Cli, site: string, label: string): Promis
   json(await cli("speed", "1", "--game", game, "--json"));
 }
 
-/** Opens a site's tab from its notice's link. */
+/** Opens a site's tab from its notice's link, which moves focus to the tab's heading. */
 async function openSite(page: Page, label: string): Promise<void> {
   await page
     .getByRole("button", { name: `Open site: ${label}` })
     .first()
     .click();
   await expect(tab(page).locator("h2")).toHaveText(label);
+  await expect(tab(page).locator("h2")).toBeFocused();
 }
 
 const tab = (page: Page) => page.locator('[data-panel="site"]');
@@ -111,6 +113,14 @@ test.describe("the Site tab", () => {
     );
     await expect(tab(page).locator('[data-part="where-line"]')).toBeFocused();
     await expect(go).toHaveCount(0);
+
+    // Escape in the panel deselects and moves focus to the site's head on
+    // the map, as Deselect (ux D210).
+    await page.keyboard.press("Escape");
+    await expect(tab(page)).toHaveCount(0);
+    const head = page.locator('[data-region="map"] [data-site="colo"] .map-site-hit');
+    await expect(head).toBeFocused();
+    await expect(head).toHaveAttribute("aria-pressed", "false");
   });
 
   test("orders a spare, and swaps a disk by each doer offered with the server's delay and cost", async ({
@@ -179,5 +189,19 @@ test.describe("the Site tab", () => {
           : "No spare on the shelf. Parts you order arrive here.",
       );
     }
+
+    // A swap's notice opens the box's tab, focus on its heading.
+    await page.getByRole("button", { name: "Open box: App server" }).first().click();
+    const heading = page.getByRole("tabpanel").locator('h2[data-part="panel-title"]');
+    await expect(heading).toHaveText("App server");
+    await expect(heading).toBeFocused();
+
+    // Escape in the panel deselects and moves focus to the box on the map,
+    // as Deselect (ux D210).
+    await page.keyboard.press("Escape");
+    await expect(heading).toHaveCount(0);
+    const app = page.locator('[data-region="map"] [data-box="app"] .map-box-hit');
+    await expect(app).toBeFocused();
+    await expect(app).toHaveAttribute("aria-pressed", "false");
   });
 });

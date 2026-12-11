@@ -8,6 +8,7 @@
 > - *New:* the Not known and Waiting on a supplier states ([Edge-case Mapping](#edge-case-mapping): Not known; Waiting on a supplier)
 > - *New:* the Repair hardware flow, the Site screen and the Suppliers drawer ([Flow Index](#flow-index))
 > - *Changed:* the Box tab's scope, a site box's hardware ([Flow Index](#flow-index))
+> - *Changed:* a menu, popover or term tip may draw over the alert strip while open ([Trade-off Analysis](#trade-off-analysis): Overlays never cover the alert strip)
 > - *Changed:* the later versions' numbers follow the roadmap's, which inserted random events at v0.7 ([Growth Ahead](#growth-ahead): v0.8, more boxes and architecture editing; v0.11, regions)
 > - *Removed:* nothing
 
@@ -274,6 +275,14 @@ Each persona's context of use, and what it forces on the design:
   over the map, below the top bar and the alert strip; the one modal
   dialog on the game screen (the resize confirmation) carries the firing
   alert inside it.
+  - **[v0.4 changed]** **Menus, popovers and tips.** A menu, a popover or a term tip
+    (the View menu, run until, the held explanation, any tip) is the
+    exception: the player opens it for a moment, and Escape, a choice
+    or a click outside closes it. It is drawn from the page's top
+    layer, at `--z-popover` or `--z-tip`, so it draws over the alert
+    strip while open, never under it: under the strip, its items would
+    be hidden and unreachable to the pointer. The strip is whole again
+    as soon as it closes.
 - **Definitions on labels, not on every word.** Every game term must be
   one action from its definition, and every definition trigger is a tab
   stop. Terms are marked once per panel, on headings and labels (the
