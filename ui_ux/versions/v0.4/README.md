@@ -52,7 +52,13 @@ at the freeze, with the index's v0.4 part; v0.3's stay at the root for
 their own review. The pages were touched up after the design's
 corrections up to the specimen review; the handoffs and `ui_common.css`
 here are authoritative where the two differ, the build's later calls
-among them.
+among them. A known flaw, left as drawn: in Chromium, the map page's
+whole-screen frame, scaled to 0.75, draws its boxes at the drawing's
+origin. Only the review page scales the screen that way; the build does
+not. The
+pages also draw the View menu inside the top bar, under a firing
+alert's strip; the design and the build draw it over the strip (see
+the corrections below).
 
 ## Decisions Worth Keeping
 
@@ -173,3 +179,8 @@ Each makes the design match what v0.4 ships, at the root and here alike.
   release gate's keyboard pass): an accepted Join game or Join again
   moves focus to the speed control's pressed option, "x1".
   [screens/game](screens/game/handoff.md#focus-and-keyboard).
+- **Menus, popovers and tips draw over the alert strip while open**
+  (2026-12-11), drawn from the page's top layer, as the build does;
+  drawers and the dialog still never cover it.
+  [strategy.md](strategy.md#trade-off-analysis),
+  [ui_common.css](ui_common.css) (1.8).

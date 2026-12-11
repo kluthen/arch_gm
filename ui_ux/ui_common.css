@@ -170,7 +170,12 @@
   --z-drawer: 30;       /* below the top bar and the alert strip */
   --z-topbar: 40;
   --z-alert-strip: 41;
-  --z-popover: 50;      /* run-until menu, held explanation */
+  /* v0.4 changed: a popover, the View menu and a tip are drawn from the
+     document's root (a portal), never inside the region that opens
+     them, so their layer is compared with the top bar's and the alert
+     strip's: they draw over the strip while open. Inside the top bar
+     they would sit in its layer (--z-topbar) and under the strip. */
+  --z-popover: 50;      /* run-until menu, View menu, held explanation */
   --z-dialog: 60;
   --z-tip: 70;          /* term tips sit above everything */
 

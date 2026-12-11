@@ -25,7 +25,7 @@ calls waiting for the owner's end review of v0.3 (G6,
 archive them once that review closes. The questions they closed are
 archived in [archive/v0.3/](archive/v0.3/README.md).
 
-D144 to D211 stay here as well: v0.4's design, the build's calls and
+D144 to D213 stay here as well: v0.4's design, the build's calls and
 the release gate's corrections,
 frozen in [versions/v0.4/](versions/v0.4/README.md). Nearly all are
 delegated calls waiting for the owner's end review of v0.4 (G8,
@@ -1086,3 +1086,24 @@ autonomous work), for the owner's end review with v0.4's specimens.
   Delegated call, for G8; a correction to the frozen v0.4. Now in:
   [screens/game/handoff.md](screens/game/handoff.md#focus-and-keyboard)
   (Banner actions: Joined from a banner).
+
+- **D212 (2026-12-11): a menu, popover or term tip draws over the alert
+  strip while open; no token value changes** (G11's first follow-up).
+  The build already draws them from the document root (`Teleport to
+  body`) at `--z-popover` and `--z-tip`, above `--z-alert-strip`; only
+  the specimens drew the View menu inside the top bar's layer, under
+  the strip. "Overlays never cover the alert strip" keeps its drawers
+  and dialog; a moment's menu, hidden under the strip, could not be
+  used. Rejected: raising `--z-topbar` above the strip (any future
+  overflow of the strip upward would hide). Delegated call, for G8; a
+  correction to the frozen v0.4. Now in:
+  [strategy.md](strategy.md#trade-off-analysis) (Overlays never cover
+  the alert strip: Menus, popovers and tips), [ui_common.css](ui_common.css) (1.8).
+
+- **D213 (2026-12-11): the map specimen's scaled whole-screen frame
+  stays as drawn, a known flaw of review material** (G11's second
+  follow-up). In Chromium the 0.75-scaled frame draws the boxes at the
+  origin; only the review page scales the screen that way (a CSS
+  transform on its frame), not the build. A frozen page is edited only to match
+  what shipped, and this one is approved review material. Now in:
+  [versions/v0.4/README.md](versions/v0.4/README.md) (The specimens).

@@ -36,9 +36,9 @@ Read this first. Then [open-questions.md](open-questions.md).
     carried (D137; [strategy.md](strategy.md#edge-case-mapping)).
   - **G7**, the review of v0.3's specimens in
     [specimens/](specimens/index.html).
-  - **G8**, v0.4's end review: D144 to D211, the delegated calls, the
-    build's calls and the release gate's two focus corrections
-    (D210, D211)
+  - **G8**, v0.4's end review: D144 to D213, the delegated calls, the
+    build's calls, the release gate's two focus corrections
+    (D210, D211) and G11's two follow-ups (D212, D213)
     ([specs/versions/v0.4/review.md](../specs/versions/v0.4/review.md));
     approving the specimens (D185) did not cover them.
 
@@ -58,18 +58,11 @@ Read this first. Then [open-questions.md](open-questions.md).
 
 ## Small Follow-ups
 
-Met drawing v0.4's specimens, not yet settled (gate G11 of v0.4's
-build plan; neither is v0.4's design):
-
-- The View menu and the run-until popover draw under a firing alert's
-  strip (`--z-topbar` below `--z-alert-strip`), hiding their items: a
-  v0.2 layering to revisit with "overlays never cover the alert strip".
-  A change becomes a correction to the design and the build.
-
-- The map specimen's whole-screen frame draws boxes at the origin when
-  scaled in Chromium (review page only). The page is now frozen in
-  `versions/v0.4/specimens/`: a fix there is a recorded correction, or
-  is left as a known flaw of review material.
+The two met drawing v0.4's specimens (gate G11 of v0.4's build plan)
+are settled (2026-12-11): a menu, popover or tip draws over the alert
+strip while open, as the build already does (D212); the map
+specimen's scaled frame stays a known flaw of review material (D213).
+None is left.
 
 ## Next Unit of Work
 
@@ -86,10 +79,9 @@ build plan; neither is v0.4's design):
 4. When v0.4's end review (G8) closes: apply any call the owner
    changes, at the root and as a recorded correction in
    `versions/v0.4/` (its specimens included) if v0.4 ships it, then
-   archive D144 to D211. A ruling on the release gate's keyboard pass
+   archive D144 to D213. A ruling on the release gate's keyboard pass
    or hand checks that changes the design is handled the same way.
-5. The two small follow-ups above.
-6. When design work on the next version starts: clear v0.4's marks at
+5. When design work on the next version starts: clear v0.4's marks at
    the root in one pass, then mark the new version's against
    `versions/v0.4/`. Before v0.6 / v0.8: the strategy's Growth Ahead
    section.
