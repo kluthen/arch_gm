@@ -31,7 +31,7 @@ archgm validate runs a scenario the way the game will, with no player, and turns
 - A finding of stages 4 to 7 has its stage, its code, its path (empty for a run as a whole), its message, and line and column 0.
 - Measurements:
   - the lowest balance: the lowest cash at the start, at any minute's end or at the run's last tick, and the first instant it was reached;
-  - the runway at zero customers: the starting cash divided by the monthly costs at the start (each box's monthly price at its starting size, plus the recurring expenses), in months; none when those costs are zero or less;
+  - the runway at zero customers: the starting cash divided by what the start charges each month, the costs block's monthly total: each cloud box's monthly price at its starting size, the recurring expenses and the service fees (each internet line's and support contract's monthly fee as the idle run's game gives them at the start, none for a line on a shared site); a site box's size price is never counted, as it is never charged; in months; none when those costs are zero or less;
   - an active minute is a minute with traffic; the lowest active Apdex is the lowest journey.apdex over the healthy run's active minutes;
   - the mean response time: the healthy run's journey.response_time at every tick, weighted by that tick's journey.arrivals, in seconds; none without traffic;
   - the journey.* names exist only for one segment with one journey: in any other scenario the healthy run reads none of them, so it has no active minute, no lowest active Apdex and no mean response time, and the report's top-level figures are null;

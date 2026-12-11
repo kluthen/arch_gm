@@ -5,6 +5,7 @@
 // caller may have the omniscient view is decided above this package.
 package view
 
+// @spec-link [[specification_v04_view_documents]]
 // @spec-link [[module_view]]
 // @spec-link [[entity_state_document]]
 // @spec-link [[rule_two_views]]

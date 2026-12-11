@@ -1,5 +1,6 @@
 package validate
 
+// @spec-link [[rule_validator_report_contents]]
 // @spec-link [[rule_validator_warnings]]
 // @spec-link [[module_validate]]
 // @spec-link [[rule_validator_customer_warnings]]
