@@ -484,3 +484,61 @@ func TestSuppliersAndTickets(t *testing.T) {
 		t.Errorf("the ticket closed: %s", b)
 	}
 }
+
+// An objective names what it judges without an id: a push objective
+// carries its push's target segment, an account_renews objective its
+// account's label from the scenario, held or not yet, in the scenarios
+// listing and in both views of the state; another kind carries neither.
+//
+// @test-link [[specification_v04_view_documents]]
+// @test-link [[rule_objective_push_prospects_lost_at_most]]
+// @test-link [[rule_objective_account_renews]]
+func TestObjectiveNames(t *testing.T) {
+	set := registries(t)
+	src := strings.Replace(v03Scenario,
+		"        - {kind: add_objective, objective: {kind: mrr_at_least, params: {amount: \"1.00\", on: \"+30d\"}}}\n",
+		"        - {kind: add_objective, objective: {kind: account_renews, params: {segment: firms, account: hartley}}}\n", 1)
+	src = strings.Replace(src, "  - {kind: account_renews, params: {segment: firms, account: brill}}\n",
+		"  - {kind: account_renews, params: {segment: firms, account: brill}}\n"+
+			"  - {kind: push_prospects_lost_at_most, params: {push: launch, at_most: 30}}\n", 1)
+	src += "  - {id: launch, kind: marketing_push, target: bakeries, timing: {at: \"2027-01-05T10:00:00Z\"}, " +
+		"params: {prospects: 600, duration: \"2h\", announce: ahead, ahead: \"12h\"}, expect: felt}\n"
+	sc, err := scenario.Load(set, []byte(src), scenario.Input{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Names{{}, {}, {}, {}, {AccountLabel: "Brill LLP"}, {Segment: "bakeries"}}
+	listed := ScenarioObjectives(sc)
+	if len(listed) != len(want) {
+		t.Fatalf("listed objectives %+v", listed)
+	}
+	for i, o := range listed {
+		if o.Names != want[i] {
+			t.Errorf("listed objective %d (%s): names %+v, want %+v", i, o.Kind, o.Names, want[i])
+		}
+	}
+	b, err := json.Marshal(listed[5])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"segment":"bakeries"`) || strings.Contains(string(b), "account_label") {
+		t.Errorf("listed push objective %s", b)
+	}
+
+	g := newGame(t, sc, set, sim.Options{})
+	step(t, g, 3601) // the offer opens an hour in
+	g.Queue(sim.Action{Kind: "accept_offer", Target: "deal"})
+	step(t, g, 1)
+	want = append(want, Names{AccountLabel: "Hartley Group"})
+	for _, v := range []View{Player, Omniscient} {
+		d := State(g, sc, v)
+		if len(d.Objectives) != len(want) {
+			t.Fatalf("%s: objectives %+v", v, d.Objectives)
+		}
+		for i, o := range d.Objectives {
+			if o.Names != want[i] {
+				t.Errorf("%s: objective %d (%s): names %+v, want %+v", v, i, o.Kind, o.Names, want[i])
+			}
+		}
+	}
+}

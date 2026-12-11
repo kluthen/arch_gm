@@ -21,16 +21,17 @@ type ObjectiveSpec struct {
 	Params map[string]any `json:"params"`
 	Mode
 	Count
+	Names
 }
 
 // ScenarioObjectives are scenario sc's objectives in file order, indexed
 // from 0, their parameters written as the state document writes them,
-// each with its mode as the state shows it.
+// each with its mode and its names as the state shows them.
 func ScenarioObjectives(sc *scenario.Scenario) []ObjectiveSpec {
 	out := make([]ObjectiveSpec, 0, len(sc.Objectives))
 	for i, o := range sc.Objectives {
 		out = append(out, ObjectiveSpec{Index: i, Kind: o.Kind, Params: params(o.Params), Mode: scenarioMode(o),
-			Count: countOf(o.Kind, o.Params, sc)})
+			Count: countOf(o.Kind, o.Params, sc), Names: namesOf(o.Kind, o.Params, sc)})
 	}
 	return out
 }

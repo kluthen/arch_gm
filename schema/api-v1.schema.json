@@ -362,6 +362,14 @@
               "floor": {
                 "description": "A customer_count's: true when its at_least is at most of, a floor to keep; false when it asks more than the start, growth to reach. Left out for any other kind.",
                 "type": "boolean"
+              },
+              "segment": {
+                "description": "A push_prospects_lost_at_most's: its push's target segment, by its id, which names the push (a push has no label); left out for any other kind.",
+                "type": "string"
+              },
+              "account_label": {
+                "description": "An account_renews': its account's label from the scenario, whether the account is held or not yet; left out for any other kind.",
+                "type": "string"
               }
             },
             "required": [
@@ -6832,6 +6840,14 @@
                     "floor": {
                       "description": "A customer_count's: true when its at_least is at most of, a floor to keep; false when it asks more than the start, growth to reach. Left out for any other kind.",
                       "type": "boolean"
+                    },
+                    "segment": {
+                      "description": "A push_prospects_lost_at_most's: its push's target segment, by its id, which names the push (a push has no label); left out for any other kind.",
+                      "type": "string"
+                    },
+                    "account_label": {
+                      "description": "An account_renews': its account's label from the scenario, whether the account is held or not yet; left out for any other kind.",
+                      "type": "string"
                     }
                   },
                   "required": [

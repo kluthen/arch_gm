@@ -10,6 +10,8 @@
 // @test-link [[rule_tab_holds_its_game_by_lease]]
 // @test-link [[rule_ui_shows_refusals_in_words]]
 // @test-link [[rule_objective_on_or_during]]
+// @test-link [[rule_objective_push_prospects_lost_at_most]]
+// @test-link [[specification_ui_connection_reads]]
 import type { APIRequestContext, Page } from "@playwright/test";
 import { expect, expectAccessible, test, type CliResult } from "./fixtures";
 
@@ -44,6 +46,7 @@ test.describe("home", () => {
       "A locked month",
       "Two offices gone quiet",
       "Two offers",
+      "A launch for the bakeries",
       "A quiet month",
       "Repairs in the office",
       "Two segments, one renewal",
@@ -431,6 +434,40 @@ test.describe("the briefing", () => {
     await expect(rail).toHaveCount(3);
     await expect(rail.nth(1)).toContainText(objectives[1]!);
     await expect(rail.nth(1).locator(".chip")).toHaveText("○ Pending", { ignoreCase: true });
+  });
+
+  test("names a push by its segment, over the launch until it is announced, then its dates", async ({
+    page,
+  }) => {
+    await page.goto("/scenarios/ui-push");
+    const before =
+      "Lose at most 10 of the Bakeries marketing push's prospects to poor service over the launch";
+    await expect(page.locator("ol.list-numbered li").nth(1)).toHaveText(before);
+
+    await page.getByRole("button", { name: "Start the game" }).click();
+    await expect(page).toHaveURL(/\/games\/ui-push-1$/);
+    const push = page.locator("[data-region=rail-objectives] li").nth(1);
+    await expect(push).toContainText(before);
+    // Run until two hours past the announcement (Tue 10:00 UTC, a day ahead
+    // of the push), before the next 00:00 UTC read: the announcement's own
+    // state read dates the objective.
+    await page
+      .getByRole("group", { name: "Speed" })
+      .getByRole("button", { name: "Run until", exact: true })
+      .click();
+    const popover = page.getByRole("dialog", { name: "Run until" });
+    await popover.getByRole("radio", { name: "A chosen instant" }).check();
+    await popover.getByLabel("Date (UTC)").fill("2027-01-05");
+    await popover.getByLabel("Time (UTC)").fill("12:00");
+    await popover.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.locator(".speed-reason")).toHaveText(/^Run until reached /, {
+      timeout: 30_000,
+    });
+    await expect(push).toContainText(
+      "Lose at most 10 of the Bakeries marketing push's prospects to poor service " +
+        "from Wed 2027-01-06 10:00 UTC to Wed 2027-01-06 12:00 UTC",
+    );
+    await expect(push).not.toContainText("over the launch");
   });
 
   test("starts a game: created, joined with a lease, at x1", async ({ page, cli }) => {

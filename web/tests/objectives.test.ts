@@ -1,7 +1,7 @@
 // Objectives and outcomes in words (screens/briefing, Objective Wording;
 // screens/result, Outcome Wording, short form): each kind with when it is
-// judged, from its mode as the source gives it, segments and accounts by
-// their labels.
+// judged, from its mode as the source gives it, segments, accounts and
+// pushes named without an id.
 // @test-link [[module_ui_words]]
 // @test-link [[rule_objective_on_or_during]]
 // @test-link [[req_objective_wording]]
@@ -23,16 +23,10 @@ const scenario = {
   start: START,
   end: END,
   currency: "USD",
-  segments: listingSegments(
-    [
-      { id: "bakeries", label: "Bakeries", kind: "self_serve" },
-      { id: "firms", label: "Accounting firms", kind: "contract" },
-    ],
-    [
-      { segment: "firms", id: "acme", label: "Acme & Co" },
-      { segment: "firms", id: "hartley", label: "Hartley Group" },
-    ],
-  ),
+  segments: listingSegments([
+    { id: "bakeries", label: "Bakeries", kind: "self_serve" },
+    { id: "firms", label: "Accounting firms", kind: "contract" },
+  ]),
 };
 const objective = (
   kind: string,
@@ -152,74 +146,107 @@ describe("an objective in words", () => {
     );
   });
 
-  it("words an account's renewal by its labels, an account the source lacks by its id", () => {
-    const renews = (account: string) =>
-      objectiveWords(
-        objective("account_renews", { segment: "firms", account }, { judged: "renewal" }),
-        scenario,
-      );
-    expect(renews("hartley")).toEqual({
+  it("words an account's renewal by its label from the source, held or not, never by its id", () => {
+    const renews = (
+      mode: Partial<ObjectiveSpec>,
+      params: object = { segment: "firms", account: "northwind" },
+    ) =>
+      objectiveWords(objective("account_renews", params, { judged: "renewal", ...mode }), scenario);
+    expect(renews({ account_label: "Hartley Group" })).toEqual({
       text: "Keep Hartley Group (Accounting firms) at its renewal",
     });
-    expect(renews("northwind")).toEqual({
-      text: "Keep ",
-      data: "northwind",
-      tail: " (Accounting firms) at its renewal",
+    expect(renews({ account_label: "Northwind Books" })).toEqual({
+      text: "Keep Northwind Books (Accounting firms) at its renewal",
     });
+    expect(
+      renews({ account_label: "Northwind Books" }, { segment: "clinics", account: "northwind" }),
+    ).toEqual({ text: "Keep Northwind Books (", data: "clinics", tail: ") at its renewal" });
+  });
+
+  it("reads an account's renewal as an unknown kind without its label, its segment or its mode", () => {
+    const unknown = { text: "Objective: ", data: "account_renews" };
+    const renews = (
+      mode: Partial<ObjectiveSpec>,
+      params: object = { segment: "firms", account: "hartley" },
+    ) => objectiveWords(objective("account_renews", params, mode), scenario);
+    expect(renews({ judged: "renewal" })).toEqual(unknown);
+    expect(
+      renews({ judged: "renewal", account_label: "Hartley Group" }, { account: "hartley" }),
+    ).toEqual(unknown);
+    expect(renews({ judged: "whole_game", account_label: "Hartley Group" })).toEqual(unknown);
   });
 
   describe("a push's prospects lost at most", () => {
-    const push = (params: object, mode: Partial<ObjectiveSpec> = { judged: "push" }) =>
-      objectiveWords(objective("push_prospects_lost_at_most", params, mode), scenario);
+    const push = (
+      params: object,
+      mode: Partial<ObjectiveSpec> = { judged: "push", segment: "bakeries" },
+    ) => objectiveWords(objective("push_prospects_lost_at_most", params, mode), scenario);
     const announced = {
       judged: "push",
+      segment: "bakeries",
       over: { from: "2027-01-20T14:00:00Z", to: "2027-01-23T14:00:00Z" },
     };
 
-    it("words it over the launch before the push is announced", () => {
+    it("names the push by its segment, over the launch before the push is announced", () => {
       expect(push({ push: "launch", at_most: 10 })).toEqual({
-        text: "Lose at most 10 of ",
-        data: "launch",
-        tail: "'s prospects to poor service over the launch",
+        text: "Lose at most 10 of the Bakeries marketing push's prospects to poor service over the launch",
       });
     });
 
     it("words it over the push's period once announced, never as the whole game", () => {
       expect(push({ push: "launch", at_most: 10 }, announced)).toEqual({
-        text: "Lose at most 10 of ",
-        data: "launch",
-        tail: "'s prospects to poor service from Wed 2027-01-20 14:00 UTC to Sat 2027-01-23 14:00 UTC",
+        text:
+          "Lose at most 10 of the Bakeries marketing push's prospects to poor service " +
+          "from Wed 2027-01-20 14:00 UTC to Sat 2027-01-23 14:00 UTC",
       });
       expect(
-        push({ push: "launch", at_most: 10 }, { judged: "push", over: { from: START, to: END } })
-          .tail,
-      ).toBe("'s prospects to poor service from Mon 2027-01-04 to Mon 2027-02-15");
+        push(
+          { push: "launch", at_most: 10 },
+          { judged: "push", segment: "bakeries", over: { from: START, to: END } },
+        ).text,
+      ).toBe(
+        "Lose at most 10 of the Bakeries marketing push's prospects to poor service " +
+          "from Mon 2027-01-04 to Mon 2027-02-15",
+      );
     });
 
     it("words none for at most 0", () => {
       expect(push({ push: "launch", at_most: 0 })).toEqual({
-        text: "Lose none of ",
-        data: "launch",
-        tail: "'s prospects to poor service over the launch",
+        text: "Lose none of the Bakeries marketing push's prospects to poor service over the launch",
       });
-      expect(push({ push: "launch", at_most: 0 }, announced).text).toBe("Lose none of ");
+      expect(push({ push: "launch", at_most: 0 }, announced).text).toMatch(
+        /^Lose none of the Bakeries marketing push's prospects to poor service from /,
+      );
     });
 
     it("keeps prospects plural for at most 1", () => {
-      expect(push({ push: "launch", at_most: 1 })).toEqual({
-        text: "Lose at most 1 of ",
-        data: "launch",
-        tail: "'s prospects to poor service over the launch",
-      });
+      expect(push({ push: "launch", at_most: 1 }).text).toBe(
+        "Lose at most 1 of the Bakeries marketing push's prospects to poor service over the launch",
+      );
     });
 
-    it("reads as an unknown kind with a parameter missing or judged other than over its push", () => {
+    it("names a segment the source lacks by its id, in .data, never the push's id", () => {
+      expect(push({ push: "launch", at_most: 10 }, { judged: "push", segment: "clinics" })).toEqual(
+        {
+          text: "Lose at most 10 of the ",
+          data: "clinics",
+          tail: " marketing push's prospects to poor service over the launch",
+        },
+      );
+    });
+
+    it("reads as an unknown kind with a parameter or its segment missing or judged other than over its push", () => {
       const unknown = { text: "Objective: ", data: "push_prospects_lost_at_most" };
       expect(push({ at_most: 10 })).toEqual(unknown);
       expect(push({ push: "launch" })).toEqual(unknown);
       expect(push({ push: "launch", at_most: "10" })).toEqual(unknown);
-      expect(push({ push: "launch", at_most: 10 }, { judged: "whole_game" })).toEqual(unknown);
-      expect(push({ push: "launch", at_most: 10 }, { on: END })).toEqual(unknown);
+      expect(push({ push: "launch", at_most: 10 }, { judged: "push" })).toEqual(unknown);
+      expect(
+        push({ push: "launch", at_most: 10 }, { judged: "whole_game", segment: "bakeries" }),
+      ).toEqual(unknown);
+      expect(push({ push: "launch", at_most: 10 }, { on: END, segment: "bakeries" })).toEqual(
+        unknown,
+      );
       expect(push({ push: "launch", at_most: 10 }, {})).toEqual(unknown);
     });
   });
