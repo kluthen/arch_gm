@@ -1,0 +1,5 @@
+[
+  {"tick": 36000, "kind": "swap_part", "target": "d1", "params": {"model": "hdd-4tb-nas", "by": "self"}},
+  {"tick": 36060, "kind": "rebuild_array", "target": "app"},
+  {"tick": 72000, "kind": "rebuild_array", "target": "app"}
+]

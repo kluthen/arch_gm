@@ -19,6 +19,11 @@ const benchFixture = "../../testdata/scenarios/valid/first-server/scenario.yaml"
 // offers, a marketing push and a background event, over eight weeks.
 const v03BenchFixture = "../../testdata/scenarios/valid/v03-reference/scenario.yaml"
 
+// v04BenchFixture is the v0.4 reference scenario (MS v0.4 §17.3): the v0.3
+// reference's customers on its richest models, an office and a coworking
+// rack with their hardware, over eight weeks.
+const v04BenchFixture = "../../testdata/scenarios/valid/v04-reference/scenario.yaml"
+
 func loadBenchFixture(b testing.TB) (*scenario.Scenario, *registry.Set) {
 	return loadFixture(b, benchFixture)
 }
@@ -29,7 +34,11 @@ func loadFixture(b testing.TB, path string) (*scenario.Scenario, *registry.Set) 
 	if err := content.Register(set); err != nil {
 		b.Fatal(err)
 	}
-	s, err := scenario.LoadFile(set, nil, path)
+	cat, faults, err := scenario.ReadCatalogue(set, "../../hardware")
+	if err != nil || faults != nil {
+		b.Fatalf("the catalogue: %v %v", err, faults)
+	}
+	s, err := scenario.LoadFile(set, cat, path)
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -124,6 +133,14 @@ func BenchmarkTickV03Reference(b *testing.B) {
 	benchTicks(b, v03BenchFixture, Options{})
 }
 
+// BenchmarkTickV04Reference is M2 (MS v0.4 §17.3): one tick of the v0.4
+// reference scenario's idle run, at most 5 µs on average.
+//
+// @test-link [[req_performance_budget_sites_and_hardware]]
+func BenchmarkTickV04Reference(b *testing.B) {
+	benchTicks(b, v04BenchFixture, Options{})
+}
+
 // TestTickAllocsWithHardware pins first-server-hardware's idle run at no
 // allocation per tick either: the hardware instants ride the reused queue.
 //
@@ -175,6 +192,12 @@ func BenchmarkTickLayers(b *testing.B) {
 // @test-link [[req_performance_budget_customers_in_depth]]
 func BenchmarkTickLayersV03Reference(b *testing.B) {
 	benchLayers(b, v03BenchFixture)
+}
+
+// BenchmarkTickLayersV04Reference is BenchmarkTickLayers on the v0.4
+// reference scenario.
+func BenchmarkTickLayersV04Reference(b *testing.B) {
+	benchLayers(b, v04BenchFixture)
 }
 
 // benchLayers runs benchTicks on fixture through the layer hook and

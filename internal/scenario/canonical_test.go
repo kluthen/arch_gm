@@ -16,15 +16,16 @@ const shippedDir = "../../scenarios"
 
 // The canonical round trip: whatever loads, its canonical JSON loads back to
 // the same value and encodes to the same bytes. The seed corpus is every
-// valid fixture, as YAML and as its canonical JSON, and variants of the
-// example that change its values, against the stand-in registry.
+// valid fixture the stand-ins know, as YAML and as its canonical JSON, and
+// variants of the example that change its values, against the stand-in
+// registry.
 //
 // @test-link [[rule_scenario_canonical_json]]
 // @test-link [[specification_scenario_canonical_json]]
 func FuzzCanonicalRoundTrip(f *testing.F) {
 	reg := standIns(f)
 	cat := testCatalogue(f, reg)
-	seedCanonical(f, reg, cat, validDir)
+	seedCanonical(f, reg, cat, beyondStandIns, validDir)
 	f.Fuzz(func(t *testing.T, data []byte, json bool) {
 		checkCanonicalRoundTrip(t, reg, cat, data, json)
 	})
@@ -43,15 +44,22 @@ func FuzzCanonicalRoundTripRegistered(f *testing.F) {
 		f.Fatal(err)
 	}
 	cat := testCatalogue(f, reg)
-	seedCanonical(f, reg, cat, validDir, shippedDir)
+	seedCanonical(f, reg, cat, nil, validDir, shippedDir)
 	f.Fuzz(func(t *testing.T, data []byte, json bool) {
 		checkCanonicalRoundTrip(t, reg, cat, data, json)
 	})
 }
 
-// seedCanonical adds every scenario under dirs, as YAML and as its canonical
-// JSON, and variants of the example to the fuzz's seed corpus.
-func seedCanonical(f *testing.F, reg *registry.Set, cat *hardware.Catalogue, dirs ...string) {
+// beyondStandIns are the valid fixtures that use models the stand-in
+// registry does not know: the v0.4 reference scenario's bass acquisition,
+// remembered_hazard churn, anniversary billing and network outage (MS v0.4
+// §17.1). The fuzz against the real registry seeds them.
+var beyondStandIns = map[string]bool{"v04-reference": true}
+
+// seedCanonical adds every scenario under dirs but the folders in skip, as
+// YAML and as its canonical JSON, and variants of the example to the fuzz's
+// seed corpus.
+func seedCanonical(f *testing.F, reg *registry.Set, cat *hardware.Catalogue, skip map[string]bool, dirs ...string) {
 	f.Helper()
 	for _, dir := range dirs {
 		files, err := filepath.Glob(filepath.Join(dir, "*", FolderFile))
@@ -59,6 +67,9 @@ func seedCanonical(f *testing.F, reg *registry.Set, cat *hardware.Catalogue, dir
 			f.Fatalf("no scenario under %s: %v", dir, err)
 		}
 		for _, name := range files {
+			if skip[filepath.Base(filepath.Dir(name))] {
+				continue
+			}
 			data := readFile(f, name)
 			f.Add(data, false)
 			f.Add(canonical(f, reg, mustLoad(f, reg, data, Input{Hardware: cat})), true)

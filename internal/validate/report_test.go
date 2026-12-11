@@ -24,6 +24,10 @@ const firstServer = "first-server"
 // eight weeks, measured as M2 like first-server, never validated in a test.
 const v03Reference = "v03-reference"
 
+// v04Reference is the v0.4 reference scenario's folder (MS v0.4 §17.3):
+// measured as M2 like the two above, never validated in a test.
+const v04Reference = "v04-reference"
+
 // warningFolders are the valid fixtures that each raise one warning, named
 // for it; no-warnings raises none.
 var warningFolders = []string{
@@ -66,7 +70,7 @@ func TestValidFixtureReports(t *testing.T) {
 	raised := map[string]bool{}
 	for _, path := range dirs {
 		folder := filepath.Base(filepath.Dir(path))
-		if folder == firstServer || folder == v03Reference {
+		if folder == firstServer || folder == v03Reference || folder == v04Reference {
 			continue
 		}
 		t.Run(folder, func(t *testing.T) {

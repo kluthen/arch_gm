@@ -1,0 +1,445 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.3.0",
+  "scenario": {
+    "id": "hw-rebuild",
+    "sha256": "29e3516a57d5af0f9482c006e25fe04b30fcde2b98cea494c585f672ebabbcee",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "hw-rebuild",
+      "title": "A failed disk swapped and its array rebuilt, two days",
+      "seed": 4242,
+      "start": "2027-01-04T00:00:00Z",
+      "end": "2027-01-06T00:00:00Z",
+      "currency": "USD",
+      "briefing": "You run Ledgerly, invoicing for small bakeries; its app server stands in the office.\n",
+      "gm_notes": "A golden replay of the short set (MS v0.4 §17.1): one disk of the mirror fails, the player on site swaps in the spare and rebuilds; no read error.\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "tower-1",
+            "for": "server",
+            "vcpu": 4,
+            "ram_mb": 16384,
+            "disk_gb": 4000,
+            "price_per_month": "0.00"
+          },
+          {
+            "id": "db-1",
+            "for": "database",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 20,
+            "price_per_month": "25.00"
+          }
+        ]
+      },
+      "hardware": {
+        "player_at": "office",
+        "models": [
+          {
+            "id": "hdd-4tb-nas",
+            "kind": "disk",
+            "label": "4 TB NAS hard drive",
+            "price": "110.00",
+            "lead_time": "3d",
+            "life": "1825d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "1.3"
+                },
+                {
+                  "from": "2920d",
+                  "afr": "2.5"
+                },
+                {
+                  "from": "3650d",
+                  "afr": "4.25"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "afr": "3"
+                },
+                {
+                  "from": "365d",
+                  "afr": "6"
+                },
+                {
+                  "from": "1095d",
+                  "afr": "9"
+                }
+              ]
+            },
+            "sources": [
+              "HW-01: Backblaze Drive Stats for 2025 (lifetime AFR 1.30%)",
+              "HW-02: Backblaze, the bathtub curve revisited (about 1.3% until late life, 4.25% at 10 years)",
+              "HW-03: Schroeder & Gibson, FAST '07 (replacement rates most often about 3%, early wear-out)",
+              "HW-04: Pinheiro et al., FAST '07 (1.7% in year 1, over 8.6% at 3 years)",
+              "HW-08: Seagate IronWolf datasheet (one unrecoverable read error per 10^14 bits)"
+            ],
+            "assumption": "The price is a game price; the 150 MB/s rebuild rate is a typical NAS drive's sustained write.",
+            "notes": "The NAS-class drive: cheaper, URE class 14, so a RAID 5 rebuild reading 12 TB more likely meets a read error.",
+            "capacity_gb": 4000,
+            "medium": "hdd",
+            "ure_class": 14,
+            "rebuild_mb_s": 150
+          },
+          {
+            "id": "psu-550w",
+            "kind": "psu",
+            "label": "550 W power supply",
+            "price": "80.00",
+            "lead_time": "3d",
+            "life": "2555d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "1"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "afr": "2"
+                }
+              ]
+            },
+            "assumption": "No primary source gives power supply failure rates alone (they sit in the 2.4% a year of HW-07's other parts): the rates, the 7-year life and the price are tuning assumptions."
+          },
+          {
+            "id": "switch-8p",
+            "kind": "switch",
+            "label": "8-port switch",
+            "price": "60.00",
+            "lead_time": "2d",
+            "life": "2920d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "2"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "afr": "5"
+                }
+              ]
+            },
+            "sources": [
+              "HW-19: Gill, Jain & Nagappan, SIGCOMM '11 (top-of-rack switches fail about 5% a year)"
+            ],
+            "assumption": "The harsh rate is the datacenter top-of-rack figure; the modern office rate, the 8-year life and the price are tuning assumptions."
+          },
+          {
+            "id": "isp-pro",
+            "kind": "isp_line",
+            "label": "Pro internet line",
+            "price": "70.00",
+            "lead_time": "10d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "per_year": "1"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "per_year": "2"
+                }
+              ]
+            },
+            "sources": [
+              "HW-17: Arcep, Guide numérique des entreprises 2026, fiche 23 (guaranteed intervention time)"
+            ],
+            "assumption": "Next business day is 9 business hours; the outage rates and the monthly price are tuning assumptions.",
+            "provider": "Pro internet line",
+            "class": "pro",
+            "repair": {
+              "clock": "business",
+              "hours": 9
+            }
+          }
+        ],
+        "sites": [
+          {
+            "id": "office",
+            "kind": "office",
+            "label": "The office",
+            "utc_offset": "+01:00",
+            "travel": {
+              "time": "40m",
+              "cost": "6.00"
+            },
+            "parts": [
+              {
+                "id": "sw1",
+                "model": "switch-8p",
+                "installed": "2025-09-01T00:00:00Z"
+              },
+              {
+                "id": "line1",
+                "model": "isp-pro"
+              }
+            ],
+            "spares": {
+              "hdd-4tb-nas": 1
+            }
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "app",
+            "kind": "server",
+            "label": "App server",
+            "size": "tower-1",
+            "site": "office",
+            "hardware": {
+              "array": {
+                "level": "raid1",
+                "disks": [
+                  {
+                    "id": "d1",
+                    "model": "hdd-4tb-nas",
+                    "installed": "2025-03-01T00:00:00Z"
+                  },
+                  {
+                    "id": "d2",
+                    "model": "hdd-4tb-nas",
+                    "installed": "2025-03-01T00:00:00Z"
+                  }
+                ]
+              },
+              "psus": [
+                {
+                  "id": "p1",
+                  "model": "psu-550w"
+                }
+              ]
+            },
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "size": "db-1",
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "bakeries",
+            "to": "app"
+          },
+          {
+            "from": "app",
+            "to": "db"
+          }
+        ]
+      },
+      "customers": {
+        "segments": [
+          {
+            "id": "bakeries",
+            "kind": "self_serve",
+            "label": "Bakeries",
+            "initial_customers": 10,
+            "price_per_month": "49.00",
+            "utc_offset": "+01:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.5",
+              "apdex_t": "500ms",
+              "timeout": "30s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "40",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "4",
+                  "calls": 3
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "asymmetric_stock",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d"
+            },
+            "churn": {
+              "model": "linear_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "steady_rate",
+              "per_month": "4",
+              "threshold": "0.7",
+              "independent_share": "0.05"
+            },
+            "billing": {
+              "model": "monthly_calendar"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "2000.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting",
+            "amount": "40.00"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart",
+          "swap_part",
+          "rebuild_array"
+        ],
+        "sizes": {
+          "app": [
+            "tower-1"
+          ],
+          "db": [
+            "db-1"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        }
+      ],
+      "events": [
+        {
+          "id": "d1-fails",
+          "kind": "part_failure",
+          "target": "d1",
+          "timing": {
+            "at": "2027-01-04T09:00:00Z"
+          },
+          "params": {},
+          "expect": "unnoticed"
+        }
+      ]
+    }
+  },
+  "tick": 172800,
+  "status": "ended",
+  "actions": [
+    {
+      "tick": 36000,
+      "kind": "swap_part",
+      "target": "d1",
+      "params": {
+        "by": "self",
+        "model": "hdd-4tb-nas"
+      }
+    },
+    {
+      "tick": 36060,
+      "kind": "rebuild_array",
+      "target": "app",
+      "params": {}
+    }
+  ],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:77df1cf6d76a04bf85646880c02a7fe4862c5878fb99d66709f57ecf837c97af"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:31a8fb85315bc2a182c172db32fc16cd535dff85b62ce273595067d418562d42"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+# hw-shortage: a shortage event (MS v0.4 §7.5): the player orders a UPS at
+# its catalogue price on Monday morning; it goes out of stock that day
+# (shop more) and comes back on Wednesday at a higher price, ordered again.
+format: archgm/scenario
+version: 1
+id: hw-shortage
+title: "A UPS out of stock, then back dearer, three days"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-01-07T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly, invoicing for small bakeries; its app server stands in the office.
+gm_notes: |
+  A golden replay of the short set (MS v0.4 §17.1): a UPS ordered at its price, then out of stock until Wednesday, back at a higher price and ordered again.
+
+catalogue:
+  sizes:
+    - {id: tower-1, for: server,   vcpu: 4, ram_mb: 16384, disk_gb: 4000, price_per_month: "0.00"}
+    - {id: db-1,    for: database, vcpu: 1, ram_mb: 2048,  disk_gb: 20,   price_per_month: "25.00"}
+
+hardware:
+  models:
+    - {use: hdd-4tb-nas}
+    - {use: psu-550w}
+    - {use: switch-8p}
+    - {use: isp-pro}
+    - {use: ups-1500va}
+  sites:
+    - id: office
+      kind: office
+      label: "The office"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "6.00"}
+      parts:
+        - {id: sw1, model: switch-8p, installed: "2025-09-01T00:00:00Z"}
+        - {id: line1, model: isp-pro}
+
+architecture:
+  boxes:
+    - id: app
+      kind: server
+      label: "App server"
+      size: tower-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d1, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+            - {id: d2, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+        psus: [{id: p1, model: psu-550w}]
+    - {id: db,  kind: database, label: "Database",   size: db-1}
+  lines:
+    - {from: bakeries, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 4}
+
+economy:
+  starting_cash: "2000.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, order_part]
+  sizes: {app: [tower-1], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+
+events:
+  - id: ups-shortage
+    kind: catalogue_change
+    timing: {at: "2027-01-04T06:00:00Z"}
+    params: {model: ups-1500va, shop: more, reason: "Out of stock at your supplier"}
+    expect: unnoticed
+  - id: ups-back
+    kind: catalogue_change
+    timing: {at: "2027-01-06T00:00:00Z"}
+    params: {model: ups-1500va, shop: shown, price: "520.00"}
+    expect: unnoticed
