@@ -29,8 +29,13 @@ briefing: |
   You start with GBP 2,000 in the bank. Hosting is billed on the 1st of
   the month; the shops pay on their own dates through the month.
 
-  This is the quarter Stockroom grows. Objectives: stay in business
-  until 15 March 2027, and have at least 75 customers then.
+  Marketing launches Stockroom nationally this quarter and aims at 75
+  shops by 15 March. The campaign is theirs; the service the shops try
+  is yours.
+
+  Objectives: stay in business until 15 March 2027; lose at most five of
+  the launch's prospects to poor service; and lose at most fifteen shops
+  unhappy with the service.
 
 gm_notes: |
   Lesson: a marketing push is a flash crowd on a server sized for normal
@@ -52,16 +57,23 @@ gm_notes: |
   hours of bad service (tickets, churn, bad word of mouth). On vm-2 it
   holds and the push wins about 50 shops; those shops then need vm-2 on
   ordinary days (about 100 shops at the peak saturate vm-1). conversion
-  0.015 is set so the push's winnings, not organic growth, decide the
-  objective.
+  0.015 is set so the push's lost prospects, not organic growth, decide
+  the launch's objective.
 
-  customer_count 75: the healthy run (no push) cannot reach it, by design:
-  the objective is the launch's target. On the author path: resized to
-  vm-2 (or vm-4) before 09:00 on the push day, won with 106; resized at
-  09:35, won with 92; at 10:40, lost with 74; idle, lost with 46 (24 lost
-  unhappy); resized for the push and back to vm-1 the night after, lost
-  with 53 (53 lost unhappy, three social spikes). An alert rule on
-  app.cpu>80 fires at 09:01 on the push day; resizing then wins with 106.
+  Objectives (v0.4, rule OW): marketing's 75 shops is theirs, in the
+  briefing only. push_prospects_lost_at_most 5 judges the player's part
+  in the launch: the prospects the push would have converted (at most
+  54) but did not, for poor service. customers_lost_at_most 15 (shops,
+  unhappy, the whole game) keeps "stay sized for the customers it
+  brings". On the author path (prospects not won, shops lost unhappy):
+  resized to vm-2 the night before or on the announcement, won (0, 0);
+  alert rule app.cpu>80, fires 09:01 on the push day, resized then, won
+  (0, 0); resized at 09:35, won (2, 11); at 09:50 or later, lost by the
+  shops lost; at 10:40, lost at 10:20 when the 6th prospect goes unwon,
+  before the resize (7 and 24 with no objective to stop it); sized for
+  the push and back to vm-1 the night after, lost on 19 Feb at the 16th
+  shop lost (0, 53 with no stop); idle, lost at 10:20 on the push day
+  (36, 24 with no stop). The healthy run (no push) wins.
 
   Customer model at its v0.3 defaults (peak_end, remembered_hazard, bass,
   delayed_signals); market_size 1,000, required by bass.
@@ -126,7 +138,8 @@ availability:
 
 objectives:
   - {kind: survive}
-  - {kind: customer_count, params: {at_least: 75}}
+  - {kind: push_prospects_lost_at_most, params: {push: launch, at_most: 5}}
+  - {kind: customers_lost_at_most, params: {segment: shops, cause: unhappy, count: 15}}
 
 events:
   - id: launch

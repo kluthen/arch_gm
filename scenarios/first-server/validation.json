@@ -4,7 +4,7 @@
   "engine": "0.3.0",
   "scenario": {
     "id": "first-server",
-    "sha256": "515e8d35cb6e5afec552165ad4bb26369e096650a65bbfc79dabb9503a3d8ff2"
+    "sha256": "26c6fff2d347a6c0419a6d5b43d7a43de3ea6c3e6eee0ec696eb982ad0aa70b1"
   },
   "valid": true,
   "stage": 7,

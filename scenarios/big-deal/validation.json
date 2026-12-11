@@ -4,7 +4,7 @@
   "engine": "0.3.0",
   "scenario": {
     "id": "big-deal",
-    "sha256": "6912209c7b89fd0822be88cc9090316d6546e952cbb78cd2b89a35c52cad4ecf"
+    "sha256": "b4d21fb46bb276c795e82cf9707bcf4a697b5469ce100a84003f9f406948cbe0"
   },
   "valid": true,
   "stage": 7,

@@ -151,6 +151,11 @@ on a server sized for the bakeries.
   makes the crowd a surprise met through load and sign-ups.
 - The validator warns when a push converts nobody in the idle run
   (`push_converts_nobody`); a push started by an offer is not judged.
+- The launch's objective is the player's part in it,
+  `push_prospects_lost_at_most`, `at_most` about a tenth of what the
+  push converts with the service holding (`prospects × conversion`);
+  marketing's own target goes in the briefing as theirs. A customer
+  count reached through the push is never an objective (rule OW3).
 
 ## Offers
 
@@ -167,7 +172,7 @@ List `accept_offer` and `decline_offer` in `availability.actions`.
   `on: "+30d"`), or nothing holds the player to them.
 - A deal's cost is what it loads and what it delays: an account's users
   add to the server's load from the next 00:00 UTC, its invoices pay
-  `payment_terms_days` later ("Cash timing").
+  `payment_terms_days` later (`tuning-money.md` "Cash timing").
 - The validator plays an accept run (the idle run with the offer
   accepted when it opens) and reports its outcome beside the idle run's;
   it warns when the accept run is lost while the idle run is not

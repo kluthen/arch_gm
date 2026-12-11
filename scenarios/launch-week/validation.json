@@ -4,7 +4,7 @@
   "engine": "0.3.0",
   "scenario": {
     "id": "launch-week",
-    "sha256": "84ed6727306969568bf1a43f14c16ca3606c7926cb26c22c0b46f4959784b1ac"
+    "sha256": "c45439d47208732ccc2f3b92d3f37257c9bfd70df08460b6bf5b381e0c4af40b"
   },
   "valid": true,
   "stage": 7,
@@ -12,24 +12,24 @@
   "idle": {
     "outcome": "lost",
     "reason": "objective_failed:1",
-    "end": "2027-03-15T00:00:00Z",
-    "cash": "4133.00",
+    "end": "2027-02-17T10:20:00Z",
+    "cash": "2899.00",
     "lowest_balance": "2000.00",
     "lowest_balance_at": "2027-02-01T00:00:00Z",
-    "customers": 46,
-    "bad_service_customer_minutes": 25214.600000000042,
+    "customers": 55,
+    "bad_service_customer_minutes": 4400,
     "segments": [
       {
         "id": "shops",
-        "customers": 46,
-        "bad_service_customer_minutes": 25214.600000000042
+        "customers": 55,
+        "bad_service_customer_minutes": 4400
       }
     ]
   },
   "runway_months": 20,
   "healthy": {
-    "outcome": "lost",
-    "reason": "objective_failed:1",
+    "outcome": "won",
+    "reason": "end",
     "customers": 53,
     "lowest_active_apdex": null,
     "mean_response_time": null,
@@ -55,18 +55,14 @@
       "time": "2027-02-17T08:00:00Z",
       "outcome": "fired_with_effect",
       "measured": "felt",
-      "max_satisfaction_difference": 0.9239353210257049,
-      "customers_lost": 7
+      "max_satisfaction_difference": 0.7543851492982947,
+      "customers_lost": -4
     }
   ],
   "warnings": [
     {
       "code": "runway_longer_than_game",
       "message": "the runway at zero customers, 20.0 months, is longer than the game, 1.4 months: bankruptcy cannot happen"
-    },
-    {
-      "code": "customer_count_above_start",
-      "message": "the customer_count objective 1 asks at least 75 customers, above the 50 at the start, and no offer in the scenario adds customers there: growth the player has no lever for"
     }
   ]
 }

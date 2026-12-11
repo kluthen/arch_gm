@@ -31,7 +31,8 @@ briefing: |
   You run Shopnote, a stock-keeping service for small florists. Ten
   shops pay $49 a month and use it on weekdays, in office hours. The
   service runs on one cloud server in front of one managed database.
-  Keep the business going until 12 April with at least eight customers.
+  Keep the business going until 12 April, and keep at least eight of
+  your ten shops.
 
 # Never shown to the player: the lesson, each event and why it is there,
 # what a good player does. The validator and the post-mortem read it.
