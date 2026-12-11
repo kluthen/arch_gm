@@ -91,8 +91,8 @@ and never has to type it.
   grants the hardware sensor, the RAID controller's and the UPS's own
   alerts become watchable: each part's status, each box's array, each
   site's power. They get their own "Hardware" group after the boxes,
-  each named by the part, box or site it watches ("Disk d1 status (App
-  server)", "App server array", "The office power"), because the
+  each named by the part, box or site it watches ("Disk d1 of App
+  server status", "App server array", "The office power"), because the
   player thinks "the App server's disk", not `d1.status`. A rule on an
   array going degraded is the alert that turns a failed disk into a
   calm swap instead of a lost array on the second failure, which is

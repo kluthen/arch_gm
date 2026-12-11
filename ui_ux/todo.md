@@ -70,6 +70,7 @@ Read this first. Then [open-questions.md](open-questions.md).
 | Owner's review | specimens, delegated calls | specimens approved (D185), no change asked; delegated calls D144 to D183 waiting |
 | Build gaps, wave 5 (chunk 17a) | screens/game, customers-and-cash | settled D188 to D192, the built words kept |
 | Build calls, wave 5 (chunks 17b to 22a) | screens/site, box-details, game, suppliers, briefing | settled D194 to D203: confirmed, but for "Rebuild array" (D198) and the Box tab's "Open site" focus (D201), corrected for the wave gate or chunk 22b |
+| Build gaps, wave 5 (chunk 22b) | screens/briefing, alert-rules | settled D205 (a push's objective words), D206 (a part's Watch option); Q67 (a push has no label) sent to spec-writer |
 
 Small follow-ups met drawing the specimens, not yet settled:
 

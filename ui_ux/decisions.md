@@ -1012,3 +1012,19 @@ autonomous work), for the owner's end review with v0.4's specimens.
   h" example was wrong. Now in:
   [screens/briefing/handoff.md](screens/briefing/handoff.md#the-sites-part)
   (Site facts: Travel).
+
+- **D205 (2026-12-11): a push's objective, "Lose at most {N} of
+  {push}'s prospects to poor service", then " over the launch" without
+  `over`, " from {over.from} to {over.to}" with it** (chunk 22b's gap;
+  spec §15.1, R22.4). The push named once, by its id in `.data`: the
+  view gives a push no label (ux Q67). `at_most` 0 "Lose none of …".
+  Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording)
+  (Push prospects lost; Names: A push).
+
+- **D206 (2026-12-11): a part's Watch option is "{part label} status"**
+  ("Disk d1 of App server status"; corrects chunk 22b): the server's
+  part label already names its box or site (spec D376), so the UI adds
+  none. Now in:
+  [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#composing-the-condition)
+  (Hardware observables; Observable words); specimens in line.

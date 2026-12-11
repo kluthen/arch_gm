@@ -11,6 +11,8 @@ non-modal drawer over the map column. The reasoning is in
 > - *New:* its heading, lead, site list and start place on the page ([Page](#page): Sites heading; Sites lead; Site list; Start place)
 > - *Changed:* the drawer's content gains the Sites part ([In-game Drawer](#in-game-drawer): Content)
 > - *Changed:* a customer count and an account's renewal are worded as the player character's to keep, a count above the start as one to reach ([Objective Wording](#objective-wording): Customer count; Account renews)
+> - *New:* a marketing push's prospects lost at most, before and once the push is announced ([Objective Wording](#objective-wording): Push prospects lost)
+> - *Changed:* a push's objective judged over its push, and a push named by its id ([Objective Wording](#objective-wording): Instant or period; Names)
 > - *Changed:* the Suppliers drawer among the drawers one at a time ([In-game Drawer](#in-game-drawer): One drawer at a time)
 > - *Removed:* nothing
 
@@ -297,8 +299,9 @@ scenarios listing and the game's state give it. The same words are
 used wherever an objective is named: this screen, the drawer, the
 result screen and the home list's reasons.
 
-- **Instant or period.** Every objective but `survive`
-  and `account_renews` ends with when it is judged, from its `on` (an
+- **[v0.4 changed]** **Instant or period.** Every objective but
+  `survive`, `account_renews` and `push_prospects_lost_at_most` ends
+  with when it is judged, from its `on` (an
   instant) or its `during` (a period, `from` and `to`), as the source
   gives them, the kind's default already filled in by the server.
   - **On an instant.** `on`: " on Mon 2027-02-15" (game screen
@@ -309,8 +312,10 @@ result screen and the home list's reasons.
     2027-02-15", each bound written as an instant above.
   - **The whole game.** A `during` from the game's start to its end:
     " throughout the game".
-  - **Judged.** `survive` and `account_renews` carry `judged` instead:
-    `whole_game` and `renewal`, which their own words below say. An
+  - **[v0.4 changed]** **Judged.** `survive`, `account_renews` and
+    `push_prospects_lost_at_most` carry `judged` instead:
+    `whole_game`, `renewal` and `push`, which their own words below
+    say. An
     objective with none of `on`, `during` and `judged` reads as an
     Unknown kind: the UI applies no default itself.
   - **An offer's instants.** An objective an offer added carries its
@@ -379,6 +384,35 @@ result screen and the home list's reasons.
   as the briefings say it. It is judged
   at the account's renewal, which the words do not date: the
   Customers tab's account list shows it.
+- **[v0.4 new]** **Push prospects lost.** `push_prospects_lost_at_most`,
+  `push`, `at_most`, `judged` `push`: "Lose at most 10 of `launch`'s
+  prospects to poor service", followed by when, from `over`. The push
+  is named once, by its id in `.data` (Names), the "'s" after it in
+  plain text. The words are the same on this page, in the drawer, on
+  the rail, in a notice and on the result; only the source's `over`
+  changes them.
+  - **Before the announcement.** No `over`: " over the launch".
+    "Lose at most 10 of `launch`'s prospects to poor service over the
+    launch". This page always reads so (no push is announced before
+    a game), as does a game until the push is announced, and
+    throughout for a push marketing never announces.
+  - **Announced.** With `over`, " from {over.from} to {over.to}" takes
+    the place of " over the launch", each bound written as an instant
+    (On an instant: a date, its time added when not midnight UTC):
+    "Lose at most 10 of `launch`'s prospects to poor service from
+    Wed 2027-01-20 14:00 UTC to Sat 2027-01-23 14:00 UTC". The push is
+    not named a second time; the period is the server's, never one the
+    UI computes, and never shortened to " throughout the game".
+  - **Over.** Once the push has ended, the words stay those of
+    Announced while the source gives `over`; the objective's status
+    says whether it was met.
+  - **None.** `at_most` 0: "Lose none of `launch`'s prospects to poor
+    service", then when as above.
+  - **Singular.** `at_most` 1: "Lose at most 1 of `launch`'s prospects
+    to poor service …": "prospects" stays plural, the count being of
+    the push's prospects.
+  - **Not usable.** A `push` or an `at_most` missing, or a `judged`
+    other than `push`: Unknown kind.
 - **Names.** A segment or an account is named by its
   `label`: on the page, from the scenarios listing's `segments` and
   `accounts`; in game, from the game's state, whose segments keep
@@ -388,6 +422,9 @@ result screen and the home list's reasons.
   source. An account the source does not hold (on the page, one an
   offer adds later) is named by its id in `.data` ("Objective 4:
   `hartley` (Accounting firms) at its renewal").
+  - **[v0.4 new]** **A push.** A marketing push is always named by its
+    id in `.data`: neither the scenarios listing nor the game's state
+    gives a push a label.
 - **Unknown kind.** A kind this version does not
   know, or a known kind whose parameters the words cannot use (an
   amount missing, a period without its end): "Objective: " followed by
