@@ -1270,3 +1270,18 @@ left to the owner at G8.
 
 Merged into main and `main` pushed to origin, as the owner asked
 ("push when the last wave has concluded").
+
+## After the release (2026-12-11)
+
+- CI on the pushed main (run 48761857756): `web` failed once on an npm
+  registry fetch error (a re-run passed); `test` hit Go's 10-minute
+  timeout in `internal/cli` (`TestScenarioWritingFilesValidate`, 9m18s
+  under race). Fixed in 0e076cb (merge c3bf0d2): the full validations
+  move to `internal/validate`, run without race; `internal/cli` 364s to
+  97s locally. Next at risk as golden cases grow: `internal/save`
+  `TestGolden` (about 115 s under race locally).
+- The owner asked to merge `roadmap-v0.8-architecture` (roadmap v0.8
+  inserted, spec D405-D412): merged as 41c29c5, conflicts resolved by
+  spec-writer (specs), ux-writer (ui_ux, ux D215) and the game master
+  (coworking-space brief). For G8: O45's rewording, ux D215's marks.
+- The owner asked to push main and redeploy the VPS once both were in.
