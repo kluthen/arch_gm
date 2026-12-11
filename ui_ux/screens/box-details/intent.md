@@ -3,7 +3,7 @@
 > **Changes since v0.3**
 > - *New:* why a site box's hardware is here, why rebuild is one press, why the box never hints at unreachable or down ([A Site Box's Hardware](#a-site-boxs-hardware))
 > - *Changed:* a site box's Hardware part comes before the actions ([The Focal Point](#the-focal-point))
-> - *Changed:* architecture editing is now v0.8's, after the roadmap inserted a version at v0.7 ([What Was Left Out](#what-was-left-out): No configuration)
+> - *Changed:* architecture editing is now v0.8's, the service's software architecture, after the roadmap inserted versions at v0.7 and v0.8 ([What Was Left Out](#what-was-left-out): No configuration)
 > - *Removed:* nothing
 
 The rail's "Box" tab: everything about the one box the player selected on

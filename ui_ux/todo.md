@@ -94,4 +94,4 @@ Small follow-ups met drawing the specimens, not yet settled:
    and the owner answer it, and the two small follow-ups above. At
    v0.4's freeze, the `-v04` pages and the index's v0.4 part move to
    `versions/v0.4/specimens/` (D185).
-5. Before v0.6 / v0.8: the strategy's Growth Ahead section.
+5. Before v0.6 / v0.8 / v0.9: the strategy's Growth Ahead section.

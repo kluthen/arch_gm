@@ -3,7 +3,7 @@
 > **Changes since v0.3**
 > - *New:* why a site box's restart from afar may fail without saying why, and why it has no resize ([A Site Box From Afar](#a-site-box-from-afar))
 > - *New:* a site selected in place of a box ([Selection Opens the Box Tab](#selection-opens-the-box-tab))
-> - *Changed:* architecture editing is now v0.8's, after the roadmap inserted a version at v0.7 ([Branches Considered](#branches-considered): Actions on the map box itself)
+> - *Changed:* architecture editing is now v0.8's, the service's software architecture, after the roadmap inserted versions at v0.7 and v0.8 ([Branches Considered](#branches-considered): Actions on the map box itself)
 > - *Removed:* nothing
 
 The player selects a box, reads its details and history, restarts it or
