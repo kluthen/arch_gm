@@ -879,3 +879,17 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   Sites part (`BriefingDrawer.vue`, in no chunk's list): given to 22b. 1 agents, 76 tool calls, 7.0M tokens in / 35k out, max context 137k, $2.74 at API prices.
 
 **Dispatched:** 22b (with the briefing drawer's Sites part).
+
+- **ux** (ux-writer, b93503c): the design calls of 17b, 18, 19, 20, 21,
+  22a confirmed into the design set (ux D194–D203; `refused(words)`,
+  `hardware-status`, the curve, date distances in game days, "an",
+  head-only frames, a multi-site supplier's hours, "Last known: OPEN",
+  waits with seconds, `span()`'s "2 h 0 min" kept). Corrected, for the
+  gate to fix in `web/src/components/rail/BoxTab.vue`: the Rebuild
+  array button reads the fixed words "Rebuild array" (aria-label
+  "Rebuild array of {box}") instead of the entry's label; `openSite()`
+  moves focus to the rail's tab panel. For spec-writer and a Go fix
+  (ux D198): the server's labels leak ids ("Rebuild_array App server",
+  D376 as built); suggested "Rebuild array of App server", "Install a
+  part in App server", "Swap Disk d1 of App server". D194–D203 on the
+  owner's end review.
