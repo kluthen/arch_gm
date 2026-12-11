@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.3.0",
+  "engine": "0.4.0",
   "scenario": {
     "id": "coworking-space",
     "sha256": "e60128f5eb64219ade353356e3fd1544ea004a6d28e93334ca152a2adb0a775c"

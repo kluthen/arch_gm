@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.3.0",
+  "engine": "0.4.0",
   "scenario": {
     "id": "offer-accept-run-lost",
     "sha256": "c94bb3966bb0b046c31f791999e5d89f44919652cc1164d1bead56828638ab29"

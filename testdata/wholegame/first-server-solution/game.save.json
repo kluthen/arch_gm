@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.3.0",
+  "engine": "0.4.0",
   "scenario": {
     "id": "first-server",
     "sha256": "26c6fff2d347a6c0419a6d5b43d7a43de3ea6c3e6eee0ec696eb982ad0aa70b1",

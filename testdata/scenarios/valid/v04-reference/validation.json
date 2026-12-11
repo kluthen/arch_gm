@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.3.0",
+  "engine": "0.4.0",
   "scenario": {
     "id": "v04-reference",
     "sha256": "8ff512ad04bc4fca942032f9aa521ff9f4b5777e95d270a2a8f0334517ba4625"

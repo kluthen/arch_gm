@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.3.0",
+  "engine": "0.4.0",
   "scenario": {
     "id": "hw-rebuild",
     "sha256": "29e3516a57d5af0f9482c006e25fe04b30fcde2b98cea494c585f672ebabbcee",
