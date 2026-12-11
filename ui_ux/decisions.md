@@ -930,3 +930,85 @@ autonomous work), for the owner's end review with v0.4's specimens.
   starts with its visible words; "last known" follows them. Now in:
   [screens/game/handoff.md](screens/game/handoff.md#map) (Frame head;
   Location chip) and [ui_common.css](ui_common.css) 5.4.
+
+- **D194 (2026-12-11): chunk 17b's part row and repair form interface
+  confirmed as built.** The panel holds the open form (one at a time,
+  the Box tab's Hardware part too); the form reports `sent`,
+  `refused` and `cancelled`, so the row keeps a refusal's words once
+  the form closes; the first row of a kind marks its term; unknown
+  statuses, kinds and doers show as sent. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#components-and-content)
+  (Hardware: Parts).
+
+- **D195 (2026-12-11): a failure curve of one band from age 0 shows
+  its rate alone; the failure curve is the only disclosure** (chunk
+  17b, kept). The view's `disclose` holds `failure_curve` alone, so
+  "Other keys" gives way to a later version's own design. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#part-row)
+  (Disclosed data).
+
+- **D196 (2026-12-11): a date's distance counts game days (UTC
+  dates), not instants** (chunk 17b, kept): "today" on the clock's
+  game day, "in 1 day" on the next whatever the hour. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#part-row)
+  (More info: Distance).
+
+- **D197 (2026-12-11): the repair form's words as built** (chunk 17b):
+  a disk's option names its capacity alone; "an" before a vowel letter
+  or 8, 11, 18 as a number, else "a" (a label the rule misreads is the
+  game master's to word); a line's data line "$70.00 a month ·
+  installed in 10 days". Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#repair-form).
+
+- **D198 (2026-12-11): "Rebuild array" is the UI's own words, not the
+  entry's `label`** (corrects chunk 20). The server's labels read
+  "Rebuild_array App server" (spec D376 as built); the UI words its
+  hardware buttons itself ("Swap…", "Install a part…"), so the button
+  reads "Rebuild array", named "Rebuild array of App server". The
+  label leaking an id is still a server defect, sent to spec-writer:
+  no underscore in a label. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#components-and-content)
+  (Rebuild array).
+
+- **D199 (2026-12-11): the Box tab's Hardware part announces an
+  accepted swap or install in its own `hardware-status`** (chunk 20,
+  kept), as the Site tab's `site-status`. The free bay row stays in
+  Watching, name only; the disks are the box's disk parts, in the
+  inventory's order (the view's array lists none), counted for the
+  summary. Now in:
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#components-and-content)
+  (Hardware).
+
+- **D200 (2026-12-11): chunk 18's map calls confirmed.** A trip's
+  `then` is not on the map (its part row says it); head-only frames
+  stand under the last box column, in a column of their own only when
+  no box is drawn. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#map) (Site with no
+  box; Location chip: Swap on arrival).
+
+- **D201 (2026-12-11): a cross-tab link focuses the rail's tab panel**
+  (chunk 19's "Open box", kept; the Box tab's "Open site" corrected to
+  match: it left focus on a removed button). Also kept from 19: the
+  order count's `max` is the listing's `max_count`; a spare at 0 has
+  no row. Now in:
+  [screens/site/handoff.md](screens/site/handoff.md#focus-and-keyboard)
+  (Open box),
+  [screens/box-details/handoff.md](screens/box-details/handoff.md#focus-and-keyboard)
+  (Open site).
+
+- **D202 (2026-12-11): chunk 21's Suppliers drawer calls confirmed.**
+  A multi-site supplier's hours per site joined with "; "; a box
+  part's summary "… Disk d1 in App server"; a stale chip reads "Last
+  known: OPEN" (the hidden lead inside the chip); waits follow Formats:
+  Wait, so to the second on the clock's day; Part gone moves focus in
+  the form to the card's name. Now in:
+  [screens/suppliers/handoff.md](screens/suppliers/handoff.md#supplier-card)
+  (Business hours), its New Repair Ticket (Summary; Part gone),
+  Repair Ticket (Wait) and States (Reconnecting: Not current).
+
+- **D203 (2026-12-11): a travel time writes every unit once the
+  largest is, "2 h 0 min", "1 d 4 h 0 min"** (chunk 22a's `span()`,
+  kept), as every duration in the game screen; the briefing's "1 d 4
+  h" example was wrong. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#the-sites-part)
+  (Site facts: Travel).

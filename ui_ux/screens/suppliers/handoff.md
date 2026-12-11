@@ -152,7 +152,10 @@ div.drawer  drawer-suppliers                  (inside .layout-game-body, over th
   hours" a `.term` on the first card): the supplier's business hours as
   the Site tab's head writes a site's ("09:00–18:00, Mon–Fri", then "
   (UTC+01:00)"), when the view gives them: it does when the supplier's
-  clock counts business hours, and gives none otherwise.
+  clock counts business hours, and gives none otherwise. A supplier
+  covering several sites gives each site's hours: each is named before
+  its own, joined with "; ": "The office: 09:00–18:00, Mon–Fri
+  (UTC+01:00); The colo: 08:00–17:00, Mon–Fri (UTC+00:00)".
 - **New repair ticket.** `button.btn.btn-sm` "New repair ticket",
   accessible name "New repair ticket to Fibrelink", `aria-expanded`
   and `aria-controls` its form. Present only when the action listing
@@ -210,7 +213,9 @@ expected Wed 2027-02-10 17:00.
     sent in capitals, underscores as spaces, no glyph.
 - **Wait.** `p.repair-ticket-due`, on a ticket whose `closed` is null
   only: "expected by Wed 2027-02-10 17:00 UTC · 2 d 6 h 18 min left",
-  per [screens/game](../game/handoff.md#formats) (Formats: Wait). The
+  per [screens/game](../game/handoff.md#formats) (Formats: Wait): on
+  the clock's game day the instant is a Short time, to the second
+  ("expected by 17:00:00 UTC · 6 h 18 min left"), as in the Site tab. The
   time left is clock time, never business hours. Once the instant is
   past, the time left goes and the instant stays; "overdue" shows only
   when the server says so.
@@ -292,7 +297,10 @@ Fibrelink, the entry `open_ticket` on `line1`.
   will look at Internet line line1 at The office, expected by Wed
   2027-02-10 17:00 UTC. A notice says when the repair ticket closes."
   Without an expected-by instant, the clause from ", expected by" to
-  the full stop goes. It follows the chosen part.
+  the full stop goes. It follows the chosen part. A part in a box is
+  placed by its box, as the ticket's Part is: "Serverline will look at
+  Disk d1 in App server, expected by …". The instant here is always a
+  Minute instant, with no time left (Expected by gives it).
 - **Send.** `button.btn.btn-primary` "Send repair ticket", accessible
   name "Send repair ticket to Fibrelink". It sends `POST
   /v1/games/{id}/actions` `{kind: "open_ticket", target: "line1",
@@ -314,8 +322,9 @@ Fibrelink, the entry `open_ticket` on `line1`.
   stays open with the player's choices. Never retried.
 - **Part gone.** When the re-read listing no longer offers the chosen
   part, the select drops it and chooses the first remaining entry; with
-  none left the form closes and `suppliers-status` says "Fibrelink has
-  no part to take a repair ticket on now."
+  none left the form closes, `suppliers-status` says "Fibrelink has
+  no part to take a repair ticket on now.", and focus, if it was in the
+  form, moves to the card's name (`h3`, `tabindex="-1"`).
 - **One form at a time.** At most one `.ticket-form` is open in the
   drawer: opening another closes the first, its choices dropped.
 - **Later slots.** No free text and no severity in v0.4. A later
@@ -438,8 +447,9 @@ Fibrelink, the entry `open_ticket` on `line1`.
   - **Time left.** Each wait's time left stops with the clock.
   - **Not current.** After `--stale-after` without a frame, as the
     map's frame heads: each repair ticket's status chip carries
-    `data-stale="true"` and its accessible name opens with "Last
-    known: " ("Last known: open"). The content otherwise stays as last
+    `data-stale="true"` and opens with a `.visually-hidden` "Last
+    known: " inside the chip, before its glyph and word, which read as
+    shown: "Last known: OPEN". The content otherwise stays as last
     read.
 - **Server unreachable.** As Reconnecting, under the game screen's own
   Unreachable banner.

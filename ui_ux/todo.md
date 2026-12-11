@@ -69,6 +69,7 @@ Read this first. Then [open-questions.md](open-questions.md).
 | ux-critic validation | all of the above | three passes before §12.3; after the fold-in, DRIFT twice (fixed), then ALIGNED |
 | Owner's review | specimens, delegated calls | specimens approved (D185), no change asked; delegated calls D144 to D183 waiting |
 | Build gaps, wave 5 (chunk 17a) | screens/game, customers-and-cash | settled D188 to D192, the built words kept |
+| Build calls, wave 5 (chunks 17b to 22a) | screens/site, box-details, game, suppliers, briefing | settled D194 to D203: confirmed, but for "Rebuild array" (D198) and the Box tab's "Open site" focus (D201), corrected for the wave gate or chunk 22b |
 
 Small follow-ups met drawing the specimens, not yet settled:
 
@@ -92,7 +93,9 @@ Small follow-ups met drawing the specimens, not yet settled:
    `versions/v0.3/specimens/`, as v0.2's were, recorded in
    `versions/v0.3/README.md`.
 4. v0.4: the owner's end review of the delegated calls D144 to D183,
-   and of the build's calls D188 to D193
+   and of the build's calls D188 to D203 (D198 first: the server's
+   action labels leak ids, "Rebuild_array App server", sent to
+   spec-writer)
    (the specimens are approved, D185); apply any call the owner
    changes, in the design and the specimens. Then the two small
    follow-ups above. At

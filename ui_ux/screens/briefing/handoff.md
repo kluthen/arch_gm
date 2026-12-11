@@ -254,8 +254,9 @@ Every figure is the server's, written as sent.
 - **Site facts.** On the page and in the drawer, a `dl.facts.data`
   under the line, three rows:
   - **Travel.** "Travel": the site's travel time and cost, "40 min,
-    $6.00": the time as a duration in the game screen's style ("40
-    min", "2 h 30 min", "1 d 4 h"), the cost per
+    $6.00": the time as a duration in the game screen's style, every
+    unit shown once the largest is, as a time left writes it ("40
+    min", "2 h 30 min", "2 h 0 min", "1 d 4 h 0 min"), the cost per
     [screens/game](../game/handoff.md#formats) (Formats: Amount).
     From wherever the player is, as the game has one travel time per
     site.

@@ -515,8 +515,10 @@ listing the lines.
   draws no cloud frame.
 - **[v0.4 new]** **Site with no box.** A site the player view lists
   that holds no box is a head-only frame (the head band and its pad,
-  enclosing nothing), stacked under the last column, `--map-site-gap`
-  below what stands there, in the player view's site order. It is a
+  enclosing nothing), stacked under the last box column,
+  `--map-site-gap` below what stands there, in the player view's site
+  order. When the map draws no box, the head-only frames take a column
+  of their own after the segments, from the drawing's top pad. It is a
   full head: everything in [Map](#map): Frame head applies.
 - **[v0.4 new]** **Frame head.** The head band of a site's frame,
   and the frame's one pointer target. In the `g.map-site`, after
@@ -623,6 +625,10 @@ listing the lines.
     "You: travelling to The office · arrives 11:22 UTC, last known.
     Opens the Site tab." The span ("You: elsewhere") has no name of
     its own and changes only its colour.
+  - **Swap on arrival.** A swap waiting for the arrival (the trip's
+    `then`) is not on the map, in the chip or in its name: its part
+    row says it ([screens/site](../site/handoff.md#part-row): Pending
+    swap).
 - **Box.** A `g[data-box]` (the box's id) holding two groups. First the
   button: a `g.map-box-hit`, `role="button"`, `aria-pressed` for
   selection, holding the shapes only, in order: `rect.map-attention`,
@@ -1665,8 +1671,9 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   segments, frame heads and boxes, starting on the selected box or
   site head, else the first segment). A frame head is a node of its
   frame's first column, just above its boxes, so it comes before them
-  in the map's order; a head-only frame is a node of the last column,
-  under what stands there, in the player view's site order; the cloud
+  in the map's order; a head-only frame is a node of the column it
+  stands in (the last box column, or its own when the map draws no
+  box), under what stands there, in the player view's site order; the cloud
   frame is not a node. Left and Right move between columns (to the node nearest in
   height), Up and Down within a column, Home and End to the first and
   last node. Enter or Space activates: a box or a frame head toggles
