@@ -134,3 +134,4 @@ passed, 6 skipped.
 ## Change log
 
 - **2026-12-09**: filed at v0.2 wave 2's gate; workaround in 27fd1d8.
+- **2026-12-11**: seen again at v0.4 wave 5's gate, `web/tests/e2e/hardware-money.spec.ts`: a page-world `evaluateAll` under a named `getByRole("form")` crashed Firefox; the test now reads the option groups through a CSS locator, as `alerts.spec.ts` does.
