@@ -484,7 +484,12 @@ describe("the part row", () => {
     const row = mountRow(screen, { part: part(s, "d1"), entries: [ticketD1] });
     const button = row.get("[data-kind='open_ticket'] button");
     expect(button.attributes("aria-label")).toBe("Open repair ticket: Disk d1");
+    // The drawer is on the page only while open: it is referenced only then.
+    expect(button.attributes("aria-controls")).toBeUndefined();
+    (screen.drawer as { value: string | null }).value = "suppliers";
+    await nextTick();
     expect(button.attributes("aria-controls")).toBe("drawer-suppliers");
+    (screen.drawer as { value: string | null }).value = null;
     expect(row.get("[data-kind='open_ticket'] .field-hint").text()).toBe(
       "Next-business-day hardware support repairs it · expected by 17:00:00 UTC · 16 h 0 min left",
     );
