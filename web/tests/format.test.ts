@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   achievedSpeed,
   amount,
+  clockTime,
   count,
   countOf,
   decimalPosition,
@@ -42,6 +43,8 @@ describe("the formats", () => {
     expect(shortTime("2027-01-11T14:12:00Z", "2027-01-12T00:00:01Z")).toBe(
       "Mon 01-11 14:12:00 UTC",
     );
+    expect(clockTime("2027-02-08T18:20:00Z", "2027-02-08T10:42:00Z")).toBe("18:20");
+    expect(clockTime("2027-01-13T18:20:00Z", "2027-01-12T10:42:00Z")).toBe("Wed 01-13 18:20");
     expect(rowTime("2027-01-12T14:20:05Z")).toBe("01-12 14:20:05");
     expect(minuteInstant("2027-01-20T14:32:59Z")).toBe("Wed 2027-01-20 14:32 UTC");
     expect(localTime("2027-01-12T14:20:05Z", "+01:00")).toBe("15:20");

@@ -4,8 +4,12 @@
 // on it and the player's own action in progress, the segments, the lines
 // marked not monitored with their decorative dots, and the map key. A box
 // is selected by pointer or keyboard; the selection is the store's, and
-// selecting asks the screen for the Box tab (ui_game_screen_regions).
-// Everything it shows is the player view's: a box's state is never shown.
+// selecting asks the screen for the Box tab (ui_game_screen_regions). In a
+// game with sites, each site and the cloud is a frame around its boxes,
+// its head band selecting the site and asking for the Site tab, and the
+// location chip says where the player is (Map: Site frames; Location
+// chip). Everything it shows is the player view's: a box's state is never
+// shown.
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[rule_map_laid_out_from_architecture]]
 // @spec-link [[rule_dots_decorative_until_monitored]]
@@ -13,18 +17,30 @@
 // @spec-link [[rule_gauge_shows_last_and_band]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[req_ui_performance_targets]]
+// @spec-link [[req_ui_sites_and_hardware]]
+// @spec-link [[rule_player_location]]
 import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from "vue";
 import type { FrameMessage, StreamMessage } from "../../api/types.gen";
 import { display } from "../../display";
 import { countOf, localTime, utcOffset } from "../../format";
 import { useGameScreen } from "../../gameScreen";
+import {
+  arrayOf,
+  playerLocation,
+  siteInventory,
+  siteOf,
+  siteOfBox,
+  sites as sitesOf,
+} from "../../hardware";
 import { fill, messages } from "../../messages";
 import { tokenLength as length, tokenMs, tokenNumber as number, tokenPx } from "../../tokens";
 import { useCompact, useWide } from "../../viewport";
 import type { GaugeReading } from "../Gauge.vue";
-import MapBox, { type BoxAlerts, type NodeGeometry } from "./Box.vue";
+import MapBox, { type BoxAlerts, type BoxSite, type NodeGeometry } from "./Box.vue";
 import MapLine from "./Line.vue";
+import LocationChip from "./LocationChip.vue";
 import MapKey from "./MapKey.vue";
+import SiteFrame, { type SiteGeometry } from "./SiteFrame.vue";
 import { dotPhase, fitScale, layOut, nextNode, type MapMetrics } from "./layout";
 
 const m = messages.map;
@@ -37,6 +53,7 @@ const id = useId();
 interface Tokens {
   metrics: MapMetrics;
   geometry: NodeGeometry;
+  site: SiteGeometry;
   grid: number;
   lift: number;
   dotGap: number;
@@ -54,6 +71,9 @@ function readTokens(): Tokens {
       pad: tokenPx("--map-pad"),
       colGapFan: length("--map-col-gap-fan"),
       fanX: length("--map-fan-x"),
+      sitePad: length("--map-site-pad"),
+      siteHeadH: length("--map-site-head-h"),
+      siteGap: length("--map-site-gap"),
     },
     geometry: {
       headH: length("--map-head-h"),
@@ -69,6 +89,21 @@ function readTokens(): Tokens {
       selectArm: length("--map-select-arm"),
       radiusSm: tokenPx("--radius-sm"),
       radiusMd: tokenPx("--radius-md"),
+    },
+    site: {
+      s1: tokenPx("--space-1"),
+      s2: tokenPx("--space-2"),
+      s3: tokenPx("--space-3"),
+      md: tokenPx("--text-md"),
+      xs: tokenPx("--text-xs"),
+      lead: number("--leading-tight"),
+      focusOff: length("--map-focus-offset"),
+      selectOff: length("--map-select-offset"),
+      selectArm: length("--map-select-arm"),
+      radiusSm: tokenPx("--radius-sm"),
+      radiusMd: tokenPx("--radius-md"),
+      sitePad: length("--map-site-pad"),
+      siteHeadH: length("--map-site-head-h"),
     },
     grid: tokenPx("--space-6"),
     lift: length("--map-tag-lift"),
@@ -93,6 +128,9 @@ const geo = computed(() => tokens.value.geometry);
 const state = computed(() => model.state);
 const boxes = computed(() => state.value?.boxes ?? []);
 const segments = computed(() => state.value?.segments ?? []);
+/** The player view's sites: none in a game without sites, whose map is v0.3's. */
+const sites = computed(() => sitesOf(state.value));
+const player = computed(() => playerLocation(state.value));
 
 /** The gauges' stack's height at rest, as each box measured it. */
 const restStacks = ref<Record<string, number>>({});
@@ -115,13 +153,42 @@ const heights = computed(() => {
 // only with the architecture, the nodes' sizes and the tokens. A segment
 // an offer activates joins the state's segments at the next read, and the
 // map is laid out again at once, without motion (Map: Segment appearing).
+// In a game with sites, which site each box is on joins it: the frames
+// change only with the architecture and the sites.
 const architecture = computed(() => ({
   segments: segments.value.map((s) => ({ id: s.id })),
-  boxes: boxes.value.map((b) => ({ id: b.id })),
+  boxes: boxes.value.map((b) => ({ id: b.id, site: siteOfBox(state.value, b.id) ?? null })),
   lines: (state.value?.lines ?? []).map((l) => ({ from: l.from, to: l.to })),
+  sites: sites.value.map((s) => ({ id: s.id })),
 }));
 const layout = computed(() => layOut(architecture.value, heights.value, tokens.value.metrics));
-const placed = computed(() => new Map(layout.value.nodes.map((n) => [n.id, n])));
+const placed = computed(
+  () => new Map(layout.value.nodes.filter((n) => n.kind !== "site").map((n) => [n.id, n])),
+);
+
+/** Where each box stands, in a game with sites (Map: Site box accessible name). */
+const boxSites = computed(() => {
+  const out = new Map<string, BoxSite>();
+  if (sites.value.length === 0) return out;
+  for (const b of boxes.value) {
+    const id = siteOfBox(state.value, b.id);
+    const site = id === undefined ? undefined : siteOf(state.value, id);
+    out.set(b.id, {
+      where: site === undefined ? m.inTheCloud : fill(m.onSite, { site: site.label }),
+      onSite: site !== undefined,
+      array: arrayOf(state.value, b.id),
+    });
+  }
+  return out;
+});
+
+// The location chip stands over the region's top left; the fit leaves the
+// drawing clear of it.
+const clearOfChip = computed(() =>
+  player.value === undefined
+    ? undefined
+    : { paddingTop: "calc(var(--hit-min) + 2 * var(--map-overlay-inset))" },
+);
 
 const description = computed(() => {
   const labels = new Map<string, string>();
@@ -241,11 +308,12 @@ const unlisten = store.listen({ message: attend });
 // --- Selection and keys -------------------------------------------------------
 
 const selected = computed(() => model.selectedBox);
+const selectedSite = computed(() => model.selectedSite);
 const focusAt = ref<string | null>(null);
-/** The map's one Tab stop: the node last focused, else the selected box, else the first node. */
+/** The map's one Tab stop: the node last focused, else the selected box or site, else the first node. */
 const tabStop = computed(() => {
   const ids = layout.value.nodes.map((n) => n.id);
-  for (const candidate of [focusAt.value, selected.value]) {
+  for (const candidate of [focusAt.value, selected.value, selectedSite.value]) {
     if (candidate !== null && ids.includes(candidate)) return candidate;
   }
   return ids[0] ?? null;
@@ -260,6 +328,21 @@ function activateBox(box: string): void {
   screen.showTab({ tab: "box", box });
 }
 
+/** A frame head: selects its site and asks for the Site tab; the selected one deselects. */
+function activateSite(site: string): void {
+  if (selectedSite.value === site) {
+    store.selectSite(null);
+    return;
+  }
+  openSite(site);
+}
+
+/** The location chip: opens its site, selected, in the Site tab. */
+function openSite(site: string): void {
+  store.selectSite(site);
+  screen.showTab({ tab: "box", site });
+}
+
 function activateSegment(segment: string, activation: "click" | "keys"): void {
   screen.showTab({ tab: "customers", segment, activation });
 }
@@ -270,10 +353,11 @@ function focusNode(node: string): void {
   svg.value?.querySelector<SVGGElement>(`[data-node="${CSS.escape(node)}"]`)?.focus();
 }
 
-function onKey(event: KeyboardEvent, node: string, kind: "box" | "segment"): void {
+function onKey(event: KeyboardEvent, node: string, kind: "box" | "segment" | "site"): void {
   if (event.key === "Enter" || event.key === " ") {
     event.preventDefault();
     if (kind === "box") activateBox(node);
+    else if (kind === "site") activateSite(node);
     else activateSegment(node, "keys");
     return;
   }
@@ -281,6 +365,9 @@ function onKey(event: KeyboardEvent, node: string, kind: "box" | "segment"): voi
     if (selected.value !== null) {
       event.preventDefault();
       store.selectBox(null);
+    } else if (selectedSite.value !== null) {
+      event.preventDefault();
+      store.selectSite(null);
     }
     return;
   }
@@ -410,7 +497,15 @@ onBeforeUnmount(() => {
 <template>
   <section class="flex min-h-0 flex-col" data-region="map" aria-labelledby="map-heading">
     <h2 id="map-heading" class="visually-hidden">{{ messages.game.mapHeading }}</h2>
-    <div ref="region" class="flex min-h-0 flex-1 overflow-auto">
+    <LocationChip
+      v-if="player !== undefined"
+      :player="player"
+      :sites="sites"
+      :clock="state?.time ?? ''"
+      :stale="screen.stale.value"
+      @open="openSite"
+    />
+    <div ref="region" class="flex min-h-0 flex-1 overflow-auto" :style="clearOfChip">
       <svg
         ref="svg"
         class="map-canvas m-auto shrink-0"
@@ -440,6 +535,25 @@ onBeforeUnmount(() => {
           :fill="`url(#${id}-grid)`"
           aria-hidden="true"
         />
+        <g>
+          <SiteFrame
+            v-for="f in layout.frames"
+            :key="f.site ?? '(cloud)'"
+            :data-node="f.site ?? undefined"
+            :frame="f"
+            :site="f.site === null ? null : (siteOf(state, f.site) ?? null)"
+            :inventory="f.site === null ? undefined : siteInventory(state, f.site)"
+            :here="f.site !== null && player?.site === f.site"
+            :selected="f.site !== null && selectedSite === f.site"
+            :stale="screen.stale.value"
+            :clock="state?.time ?? ''"
+            :geometry="tokens.site"
+            :tabindex="tabStop === f.site ? 0 : -1"
+            @click="f.site !== null && activateSite(f.site)"
+            @keydown="f.site !== null && onKey($event, f.site, 'site')"
+            @focus="focusAt = f.site"
+          />
+        </g>
         <g>
           <g
             v-for="s in segments"
@@ -499,6 +613,7 @@ onBeforeUnmount(() => {
             :points="l.points"
             :fan="l.fan"
             :marked="l.marked"
+            :tag-x="l.tagX"
             :arrow="geo.s2"
             :half="geo.s1"
             :lift="tokens.lift"
@@ -526,6 +641,7 @@ onBeforeUnmount(() => {
             :clock="state?.time ?? ''"
             :tick="state?.tick ?? 0"
             :tabindex="tabStop === b.id ? 0 : -1"
+            :site="boxSites.get(b.id) ?? null"
             @measured="measured(b.id, $event)"
             @click="activateBox(b.id)"
             @keydown="onKey($event, b.id, 'box')"
