@@ -1,0 +1,835 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.3.0",
+  "scenario": {
+    "id": "office-server",
+    "sha256": "a69c79c75934e271c8e7ef32607299a588c9e39dcaf81e0c5e33972428985492",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "office-server",
+      "title": "The office server",
+      "seed": 20270302,
+      "start": "2027-03-01T00:00:00Z",
+      "end": "2027-04-12T00:00:00Z",
+      "currency": "EUR",
+      "briefing": "You are the technical co-founder of Kinebook, an online booking service\nfor physiotherapy practices in Belgium. Forty practices pay EUR 79 a\nmonth each, on the 1st. Their patients book, move and cancel\nappointments all day on weekdays and on weekend mornings, on Brussels\ntime (UTC+01:00), and a practice whose bookings stop working cancels its\nsubscription.\n\nYou built the platform and you run it. The application server is the\ntower in the closet of your office in Ghent: two 4 TB hard drives in a\nmirror (RAID 1), bought together in 2021, one power supply, the office's\npro internet line. The database is a small managed database at a cloud\nprovider. The tower's RAID controller reports the health of its disks\nand its power supply to you (the hardware sensor), and the tower is\nunder a next-business-day hardware support contract with its vendor,\nTessaro Systems, at EUR 25 a month. There is no spare part on the\noffice's shelf; the shop sells the same 4 TB drive. You work from home,\nforty minutes from the office.\n\nYou start with EUR 2,500 in the bank. Payroll for the three of you goes\nout on the month's last working day; the office's rent, your tools, the\ndatabase, the internet line and the support contract are paid on the\n1st.\n\nObjectives: stay in business until 12 April 2027, and lose no more than\nthree practices to poor service.\n",
+      "gm_notes": "Lesson: redundancy buys time, not immunity. The mirror's first disk\nfailure degrades the array and nobody feels it; only the hardware sensor\nshows it (d1.status 1, app.array 1), and only to a player who watches\n(an alert rule on app.array, or a look at the tower). The second disk,\nsame batch, same age, fails four days later: if the array is not whole\nagain by then, it is lost and the tower is down for the reinstall and\nthe restore. The rebuild is itself the window of risk: a player who\nstarts it too late is caught by the second failure in the middle of it.\n\nThe disks are past their expected retirement date on purpose\n(hw_past_retirement): installed 1 June 2021, five years' service life,\nharsh preset (worn parts, one batch), so their listed failure rate\nshows their age (9% a year, against 3% new). The scripted failures make\nthe lesson happen in every game; the background stays the preset's.\n\n- d1-fails: Friday 12 March, 14:00 to 17:00 local. Unnoticed when it\n  fires (the mirror covers it); felt by ablation, through d2-fails.\n- d2-fails: Tuesday 16 March, 11:00 to 15:00 local. Felt when the array\n  is not whole again (the idle run: lost, the tower down to the end).\n  Unnoticed for a player whose rebuild has finished.\n\nTwo repair routes, both viable for a player who reads the signal:\n- the support contract (already paid for): a repair ticket on d1 opened\n  on Friday afternoon resolves Monday afternoon (next business day, 9\n  business hours), then a rebuild of about 7.4 hours ends Monday night,\n  before d2 fails. Costs nothing more than the fee.\n- a spare on the shelf, bought up front (EUR 110, 3 days' lead time):\n  a swap by the player, forty minutes' travel, and the rebuild ends on\n  Saturday. Costs EUR 110 plus the trip, and leaves slack: a player who\n  only reacts on Monday morning still rebuilds in time.\nOrdering the drive only when d1 fails (Friday) also works: it arrives\nMonday afternoon, as the vendor would. The rebuild reads d2, a URE\nclass 14 drive: a 27% chance of an unreadable sector per rebuild. The\nseed (20270302) is chosen so that the first rebuild's draw passes,\nwhoever starts it and when; a different seed may lose the array at the\nend of a timely rebuild, with nothing the player could have done.\nA player who reacts on Monday morning by the ticket alone is caught\nmid-rebuild by d2 on Tuesday; one who reacts only to the outage (no\ndata from the tower) waits a ticket or an order, then the reinstall\n(12 hours). The idle run never repairs: bankruptcy on 1 April.\n\nThe support contract is placed by the scenario: v0.4 has no way for\nthe player to take one out or cancel it in play (request in brief.md).\nResize is not available: a site box keeps its size.\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "tower-1",
+            "for": "server",
+            "vcpu": 4,
+            "ram_mb": 16384,
+            "disk_gb": 4000,
+            "price_per_month": "0.00"
+          },
+          {
+            "id": "db-s1",
+            "for": "database",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 20,
+            "price_per_month": "25.00"
+          }
+        ]
+      },
+      "hardware": {
+        "preset": "harsh",
+        "models": [
+          {
+            "id": "hdd-4tb-nas",
+            "kind": "disk",
+            "label": "4 TB NAS hard drive",
+            "price": "110.00",
+            "lead_time": "3d",
+            "life": "1825d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "1.3"
+                },
+                {
+                  "from": "2920d",
+                  "afr": "2.5"
+                },
+                {
+                  "from": "3650d",
+                  "afr": "4.25"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "afr": "3"
+                },
+                {
+                  "from": "365d",
+                  "afr": "6"
+                },
+                {
+                  "from": "1095d",
+                  "afr": "9"
+                }
+              ]
+            },
+            "sources": [
+              "HW-01: Backblaze Drive Stats for 2025 (lifetime AFR 1.30%)",
+              "HW-02: Backblaze, the bathtub curve revisited (about 1.3% until late life, 4.25% at 10 years)",
+              "HW-03: Schroeder & Gibson, FAST '07 (replacement rates most often about 3%, early wear-out)",
+              "HW-04: Pinheiro et al., FAST '07 (1.7% in year 1, over 8.6% at 3 years)",
+              "HW-08: Seagate IronWolf datasheet (one unrecoverable read error per 10^14 bits)"
+            ],
+            "assumption": "The price is a game price; the 150 MB/s rebuild rate is a typical NAS drive's sustained write.",
+            "notes": "The NAS-class drive: cheaper, URE class 14, so a RAID 5 rebuild reading 12 TB more likely meets a read error.",
+            "capacity_gb": 4000,
+            "medium": "hdd",
+            "ure_class": 14,
+            "rebuild_mb_s": 150
+          },
+          {
+            "id": "psu-550w",
+            "kind": "psu",
+            "label": "550 W power supply",
+            "price": "80.00",
+            "lead_time": "3d",
+            "life": "2555d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "1"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "afr": "2"
+                }
+              ]
+            },
+            "assumption": "No primary source gives power supply failure rates alone (they sit in the 2.4% a year of HW-07's other parts): the rates, the 7-year life and the price are tuning assumptions."
+          },
+          {
+            "id": "isp-pro",
+            "kind": "isp_line",
+            "label": "Pro internet line",
+            "price": "70.00",
+            "lead_time": "10d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "per_year": "1"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "per_year": "2"
+                }
+              ]
+            },
+            "sources": [
+              "HW-17: Arcep, Guide numérique des entreprises 2026, fiche 23 (guaranteed intervention time)"
+            ],
+            "assumption": "Next business day is 9 business hours; the outage rates and the monthly price are tuning assumptions.",
+            "provider": "Pro internet line",
+            "class": "pro",
+            "repair": {
+              "clock": "business",
+              "hours": 9
+            }
+          },
+          {
+            "id": "support-nbd",
+            "kind": "support_contract",
+            "label": "Tessaro next-business-day support",
+            "price": "25.00",
+            "sources": [
+              "HW-27: Dell PowerEdge T160 configurator (Basic next-business-day support)"
+            ],
+            "assumption": "The monthly price is a tuning assumption; next business day is 9 business hours.",
+            "provider": "Tessaro Systems",
+            "response": {
+              "clock": "business",
+              "hours": 9
+            }
+          }
+        ],
+        "sites": [
+          {
+            "id": "office",
+            "kind": "office",
+            "label": "The office in Ghent",
+            "utc_offset": "+01:00",
+            "travel": {
+              "time": "40m",
+              "cost": "4.00"
+            },
+            "parts": [
+              {
+                "id": "line1",
+                "model": "isp-pro",
+                "installed": "2021-06-01T00:00:00Z"
+              }
+            ],
+            "sensors": [
+              "hardware_health"
+            ]
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "app",
+            "kind": "server",
+            "label": "Office server",
+            "size": "tower-1",
+            "site": "office",
+            "hardware": {
+              "array": {
+                "level": "raid1",
+                "disks": [
+                  {
+                    "id": "d1",
+                    "model": "hdd-4tb-nas",
+                    "installed": "2021-06-01T00:00:00Z"
+                  },
+                  {
+                    "id": "d2",
+                    "model": "hdd-4tb-nas",
+                    "installed": "2021-06-01T00:00:00Z"
+                  }
+                ]
+              },
+              "psus": [
+                {
+                  "id": "psu1",
+                  "model": "psu-550w",
+                  "installed": "2021-06-01T00:00:00Z"
+                }
+              ],
+              "support": "support-nbd",
+              "reinstall_time": "12h"
+            },
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Managed database",
+            "size": "db-s1",
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "practices",
+            "to": "app"
+          },
+          {
+            "from": "app",
+            "to": "db"
+          }
+        ]
+      },
+      "customers": {
+        "segments": [
+          {
+            "id": "practices",
+            "kind": "self_serve",
+            "label": "Physiotherapy practices",
+            "initial_customers": 40,
+            "price_per_month": "79.00",
+            "utc_offset": "+01:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.5",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "0.3",
+                "0.3",
+                "0.2",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.3",
+              "apdex_t": "300ms",
+              "timeout": "10s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "25",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "3",
+                  "calls": 2
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "asymmetric_stock",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d"
+            },
+            "churn": {
+              "model": "linear_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "steady_rate",
+              "per_month": "2",
+              "threshold": "0.7",
+              "independent_share": "0.05"
+            },
+            "billing": {
+              "model": "monthly_calendar"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "2500.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "rent",
+            "label": "Office rent",
+            "amount": "850.00"
+          },
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting",
+            "amount": "60.00"
+          },
+          {
+            "id": "payroll",
+            "label": "Payroll, three founders",
+            "amount": "2000.00",
+            "due": "last_working_day"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart",
+          "go_on_site",
+          "swap_part",
+          "rebuild_array",
+          "order_part",
+          "open_ticket"
+        ],
+        "sizes": {
+          "app": [
+            "tower-1"
+          ],
+          "db": [
+            "db-s1"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        },
+        {
+          "kind": "customers_lost_at_most",
+          "params": {
+            "count": 3,
+            "cause": "unhappy"
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "d1-fails",
+          "kind": "part_failure",
+          "target": "d1",
+          "timing": {
+            "window": {
+              "from": "2027-03-12T13:00:00Z",
+              "to": "2027-03-12T16:00:00Z"
+            }
+          },
+          "params": {},
+          "expect": "felt"
+        },
+        {
+          "id": "d2-fails",
+          "kind": "part_failure",
+          "target": "d2",
+          "timing": {
+            "window": {
+              "from": "2027-03-16T10:00:00Z",
+              "to": "2027-03-16T14:00:00Z"
+            }
+          },
+          "params": {},
+          "expect": "felt"
+        }
+      ]
+    }
+  },
+  "tick": 3628800,
+  "status": "ended",
+  "actions": [
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu=nodata",
+        "rule": "app-nodata"
+      }
+    },
+    {
+      "tick": 5,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.cpu=nodata",
+        "rule": "db-nodata"
+      }
+    },
+    {
+      "tick": 6,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu>80",
+        "rule": "app-cpu"
+      }
+    },
+    {
+      "tick": 6,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.mem>85",
+        "rule": "app-mem"
+      }
+    },
+    {
+      "tick": 6,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.cpu>80",
+        "rule": "db-cpu"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.mem>85",
+        "rule": "db-mem"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "customers<40",
+        "rule": "cust"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "cash<800.00",
+        "rule": "cash"
+      }
+    },
+    {
+      "tick": 8,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.array>=1",
+        "rule": "array"
+      }
+    },
+    {
+      "tick": 8,
+      "kind": "alert_set",
+      "params": {
+        "condition": "office.power>=1",
+        "rule": "power"
+      }
+    },
+    {
+      "tick": 9,
+      "kind": "alert_set",
+      "params": {
+        "condition": "psu1.status>=1",
+        "rule": "psu"
+      }
+    },
+    {
+      "tick": 9,
+      "kind": "alert_set",
+      "params": {
+        "condition": "line1.status>=1",
+        "rule": "line"
+      }
+    },
+    {
+      "tick": 9,
+      "kind": "alert_set",
+      "params": {
+        "condition": "practices.tickets>=2",
+        "rule": "tickets"
+      }
+    },
+    {
+      "tick": 10,
+      "kind": "alert_set",
+      "params": {
+        "condition": "d1.status>=1",
+        "rule": "d1"
+      }
+    },
+    {
+      "tick": 11,
+      "kind": "alert_set",
+      "params": {
+        "condition": "d2.status>=1",
+        "rule": "d2"
+      }
+    },
+    {
+      "tick": 11,
+      "kind": "order_part",
+      "target": "office",
+      "params": {
+        "count": 1,
+        "model": "hdd-4tb-nas"
+      }
+    },
+    {
+      "tick": 999364,
+      "kind": "swap_part",
+      "target": "d1",
+      "params": {
+        "by": "self",
+        "model": "hdd-4tb-nas"
+      }
+    },
+    {
+      "tick": 999364,
+      "kind": "order_part",
+      "target": "office",
+      "params": {
+        "count": 1,
+        "model": "hdd-4tb-nas"
+      }
+    },
+    {
+      "tick": 999365,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "array"
+      }
+    },
+    {
+      "tick": 999365,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "d1"
+      }
+    },
+    {
+      "tick": 1001785,
+      "kind": "rebuild_array",
+      "target": "app",
+      "params": {}
+    },
+    {
+      "tick": 1002125,
+      "kind": "alert_delete",
+      "params": {
+        "rule": "cash"
+      }
+    },
+    {
+      "tick": 1003226,
+      "kind": "alert_set",
+      "params": {
+        "condition": "cash<150.00",
+        "rule": "cash"
+      }
+    },
+    {
+      "tick": 1332842,
+      "kind": "swap_part",
+      "target": "d2",
+      "params": {
+        "by": "self",
+        "model": "hdd-4tb-nas"
+      }
+    },
+    {
+      "tick": 1332842,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "d2"
+      }
+    },
+    {
+      "tick": 1332842,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "array"
+      }
+    },
+    {
+      "tick": 1332844,
+      "kind": "rebuild_array",
+      "target": "app",
+      "params": {}
+    },
+    {
+      "tick": 1332845,
+      "kind": "order_part",
+      "target": "office",
+      "params": {
+        "count": 1,
+        "model": "hdd-4tb-nas"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:c2968c429be4fcd67a81271741e621c5a03728cb055cbf3448651ff9c47da965"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:0411b35d48c32dd885fcda4c7efe9bb7b975fc98754b52676edd4f477d91e640"
+    },
+    {
+      "tick": 259200,
+      "state": "sha256:c631301283f3e7de924543aa6f685fadc568e558642ff2f12c289f7048dc3c92"
+    },
+    {
+      "tick": 345600,
+      "state": "sha256:76b0db5f692fc42ced0400f7fd7adc89c18754f2aca4abe9e7e4b2c2907bf160"
+    },
+    {
+      "tick": 432000,
+      "state": "sha256:3cf1e31799efbe3e5ec4addc3829080bcfeb2d654a890916eaf284970c3e0873"
+    },
+    {
+      "tick": 518400,
+      "state": "sha256:43ba563261033604291843f6bfdaebb958c2260f08ff81f164de9aa601448f09"
+    },
+    {
+      "tick": 604800,
+      "state": "sha256:2a41c1a59c8dbfb39f007331e642f03c9345715c49ff08688ed56c7146df119d"
+    },
+    {
+      "tick": 691200,
+      "state": "sha256:192c1ef001928ddb98f3e78d15011f22532f16800c2a3a4b11d9ff560717ded3"
+    },
+    {
+      "tick": 777600,
+      "state": "sha256:29ed38f2b9cc655a266406b05afab6bdb7f48293cdfa231b3d5fdb5279910bf8"
+    },
+    {
+      "tick": 864000,
+      "state": "sha256:d8ab9387443349d181f68d89ca636077c9f44a82487e3ecfd296644452e1e459"
+    },
+    {
+      "tick": 950400,
+      "state": "sha256:4061557e3fa3b7a0361756d39c93bbc1339a1af4859ec03f01ebe102aca4fada"
+    },
+    {
+      "tick": 1036800,
+      "state": "sha256:cd44b036d64dbf5cdcd1137fa6921485555feef1ae461c36021c7c2a0ab6e9f8"
+    },
+    {
+      "tick": 1123200,
+      "state": "sha256:b11ba07fe74c88efe1052066b86fbcef6fa7a6bdc1aaaf67969815588323fce9"
+    },
+    {
+      "tick": 1209600,
+      "state": "sha256:234c5251aca1b06880a001326c5bad43173aeae59bb97870498c255a0fd8a4d4"
+    },
+    {
+      "tick": 1296000,
+      "state": "sha256:f8097121f6ce45b460b2462f563b4fcb1127b26de9ff66885b02bbdb976f689b"
+    },
+    {
+      "tick": 1382400,
+      "state": "sha256:1e61eebb306c33e6454a72ce2978e0ff10613314a9a386d50d896d5582013ae8"
+    },
+    {
+      "tick": 1468800,
+      "state": "sha256:e143262d25f74863c01f8dfb0f605bcb87513efef364d961a3ab701e0c43c8c8"
+    },
+    {
+      "tick": 1555200,
+      "state": "sha256:626dcd7422e9c82991a6d06b4e3ff738cbca0d0c614f5145f06a4faa32eaf3c1"
+    },
+    {
+      "tick": 1641600,
+      "state": "sha256:cbde37f0e0228b8f7a42afc49c3ce0d3b0f89053d5da8f081ea0c5709571c65b"
+    },
+    {
+      "tick": 1728000,
+      "state": "sha256:31a553b963460ba7fc3f70270abec019184a483e5b7bcfa284d24fb7431b7663"
+    },
+    {
+      "tick": 1814400,
+      "state": "sha256:edadac78acb9829ba8df67e394bcb04954dc85e3a6fae61bac9001319e474dad"
+    },
+    {
+      "tick": 1900800,
+      "state": "sha256:23fd95e2bb046153c99488a40e700a2e643b4d26af285292ffd7ad444672b645"
+    },
+    {
+      "tick": 1987200,
+      "state": "sha256:e8ba7ac16be5b43acbf9cfda5da349150b540b97ad74a1c73bb9f19ff85bdced"
+    },
+    {
+      "tick": 2073600,
+      "state": "sha256:52433289edd346bc6b4d392b7c8c7dd77202695a13f777943002ba168de429c6"
+    },
+    {
+      "tick": 2160000,
+      "state": "sha256:a6a39cbc58d03b4259eca7a978181f13fdc350312a5e9885cf2a252548567e88"
+    },
+    {
+      "tick": 2246400,
+      "state": "sha256:198f31cbee78a414c9b2c80d42375e44d0aa5f3967010194a3a0c3cd3e17d892"
+    },
+    {
+      "tick": 2332800,
+      "state": "sha256:cd0452f1c289954a273e3334d17945e081653583a679622ded15817cc82cb11c"
+    },
+    {
+      "tick": 2419200,
+      "state": "sha256:1f282c312ae46798b747f018da773f3b057cc921943a5751630ca1b598fcda3f"
+    },
+    {
+      "tick": 2505600,
+      "state": "sha256:d7cc7b108eeacd67862db27c84dcb2994427e3ee210e3f84b0a8013d23e87937"
+    },
+    {
+      "tick": 2592000,
+      "state": "sha256:2ed1ec4f2d52532c760f35f533f56623b742610fbcd287754372ac8414719e9a"
+    },
+    {
+      "tick": 2678400,
+      "state": "sha256:5589041cd9cf9516620bb181dfbc0d5137a0aab4845cd1c55026ba326ab5a937"
+    },
+    {
+      "tick": 2764800,
+      "state": "sha256:7c98661402a80804e7f1be136f51b34da2285dcfbf9bc2833af045d54678a8ab"
+    },
+    {
+      "tick": 2851200,
+      "state": "sha256:871d8b2ee3825ec83f93e9b8c74a090cb8b20b18af0b458d27e62481cf0955cb"
+    },
+    {
+      "tick": 2937600,
+      "state": "sha256:3c81c37813bebed96b794afdb051388dbe6c24e11a90ee5feb057cc2ecfccd49"
+    },
+    {
+      "tick": 3024000,
+      "state": "sha256:1640e8c3b9bf31d85fe560c5e99304ea3dec189f3fecc08b5771fc6b2efeab10"
+    },
+    {
+      "tick": 3110400,
+      "state": "sha256:c1b35cee2273d3980ea29874f3eaf7de03c53437fa6ea2a5c5523d7ab930f947"
+    },
+    {
+      "tick": 3196800,
+      "state": "sha256:4ea34d2de98a62e2c626a0842eff9cc95dcf21f7c448bf19011c6f58c5d2892c"
+    },
+    {
+      "tick": 3283200,
+      "state": "sha256:88bb852318a7665dcdcb3b7f5ff2b27e62723319e961039982b76cf95cdd50e7"
+    },
+    {
+      "tick": 3369600,
+      "state": "sha256:86c0dfb7029351a5d9feb7856ac644367f5c0cd5d96c10ed1fade9db18e94996"
+    },
+    {
+      "tick": 3456000,
+      "state": "sha256:1db782ace9f43500cf42f17d4b295e4c3063db473766c5b83f469ab26c937d54"
+    },
+    {
+      "tick": 3542400,
+      "state": "sha256:ec08892d50197e8a20b969b3870166a19dc1b28e90c81507b6af30044bb13721"
+    },
+    {
+      "tick": 3628800,
+      "state": "sha256:729b0c13afc00f7a5b287f0c552cff9f474c29f8110bac4534c15ad85b6bde92"
+    }
+  ]
+}

@@ -1,0 +1,876 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.3.0",
+  "scenario": {
+    "id": "coworking-space",
+    "sha256": "e60128f5eb64219ade353356e3fd1544ea004a6d28e93334ca152a2adb0a775c",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "coworking-space",
+      "title": "The coworking space",
+      "seed": 20270201,
+      "start": "2027-02-01T00:00:00Z",
+      "end": "2027-03-15T00:00:00Z",
+      "currency": "EUR",
+      "briefing": "You are the technical co-founder of Kiné Agenda, a booking and\ninvoicing service for independent physiotherapy practices around\nLyon. Forty practices pay EUR 49 a month each, billed on the 1st.\nThey work in office hours, Monday to Friday, on Lyon time\n(UTC+01:00); their patients also book online in the evening and at\nthe weekend. A practice that is unhappy with the service cancels its\nsubscription; a happy one tells its peers.\n\nYou work from the company's office, which has its own switch and\ninternet line. The service itself runs on two boxes of yours, an\napplication server in front of a database, in a small rack you rent\nat Canal Coworking, half an hour away by tram. The coworking space's\nswitch and internet line are the landlord's, not yours: Canal\nCoworking repairs its own network when you open a repair ticket with\nit, within one business day (its business hours are 09:00 to 18:00,\nMonday to Friday). Nothing at the rack reports the health of its\nhardware to you; from the office you see each box's cpu and mem\nevery minute.\n\nYou may restart a box, go to either site, open a repair ticket\nwith a supplier, and set alert rules. Practices write to support\nwhen the service lets them down.\n\nYou start with EUR 1,500 in the bank. Customers pay on the 1st of the\nmonth, and the rent, the office's internet line and your other\nexpenses are paid then too.\n\nObjectives: stay in business until 15 March 2027, and lose at most\nfive of your forty practices to poor service.\n",
+      "gm_notes": "Lesson: the landlord's network is not yours. On shared premises, when\nit fails, you open a ticket and wait, on the landlord's schedule;\nevery box behind that one line shares its fate (a failure domain);\nand from afar an unreachable server looks exactly like a dead one.\nThe office is the setting (the player's desk, its own line), not an\nescape: v0.4 has no move between sites.\n\n- router-reboot (Wed 3 Feb, 09:00-11:00 local, 20-40 min): the\n  landlord's network drops. Both boxes show no data from the office\n  at once; nothing to do but wait. A ticket opened during it closes\n  \"no fault found\" a business day later (the line was never broken,\n  and the outage had ended long before the landlord's clock did).\n  Felt, lightly: satisfaction dips by 0.03.\n- app-hang (Wed 10 Feb, 10:00-15:00 local): the app server alone\n  hangs; its hardware watchdog reboots it after 2 hours. Only the app\n  goes silent, the database keeps reporting: the box, not the line. A\n  remote restart works at once. The distractor: no data does not\n  always mean the line. Auto recovery so that the line's failure is\n  still felt by ablation in the idle run. Felt in satisfaction, no\n  practice leaves over it.\n- line-down (Thu 25 Feb, 14:00-17:00 local): the landlord's internet\n  line at the coworking space fails, for good until a ticket. Both\n  boxes silent; a remote restart fails (could not reach). A ticket\n  opened at once is resolved the next business day, Friday afternoon;\n  opened after Friday 09:00, Monday; never, never. Felt.\n\nCustomers are more forgiving than the default (fall_time 12h,\nrise_time 36h: patients can still phone the practice, so a day\nwithout online booking is an annoyance before it is a reason to\nleave), so that one business day down costs a few practices rather\nthan half; the gradient between the lines is the lesson. On the\nauthor path: ticket at once, 3 practices lost (won); after going on\nsite first, 3 (won); Thursday evening, 4 (won); Friday before 09:00,\n4 (won); Friday 10:00, 6 by 2 March (lost, the weekend and Monday\nmorning on the landlord's clock); Monday, or never, lost on 1 March.\nA ticket on the landlord's switch alone closes \"no fault found\" and\nloses; tickets on both, or a look on site first, win.\nNo payroll: the stake is the practices lost; the runway at zero\ncustomers is longer than the game (runway_longer_than_game expected).\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "tower-1",
+            "for": "server",
+            "vcpu": 4,
+            "ram_mb": 16384,
+            "disk_gb": 1000,
+            "price_per_month": "0.00"
+          },
+          {
+            "id": "tower-db",
+            "for": "database",
+            "vcpu": 4,
+            "ram_mb": 16384,
+            "disk_gb": 1000,
+            "price_per_month": "0.00"
+          }
+        ]
+      },
+      "hardware": {
+        "player_at": "office",
+        "models": [
+          {
+            "id": "ssd-1tb",
+            "kind": "disk",
+            "label": "1 TB SSD",
+            "price": "120.00",
+            "lead_time": "3d",
+            "life": "1825d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "1"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "afr": "2.5"
+                }
+              ]
+            },
+            "sources": [
+              "HW-05: Schroeder, Lagisetty & Merchant, FAST '16 (4 to 10% of flash drives replaced over four years)"
+            ],
+            "assumption": "The rates are a tuning assumption read from replacements over four years, not an annual rate; the price and the 400 MB/s rebuild rate are game figures.",
+            "capacity_gb": 1000,
+            "medium": "ssd",
+            "ure_class": 15,
+            "rebuild_mb_s": 400
+          },
+          {
+            "id": "psu-550w",
+            "kind": "psu",
+            "label": "550 W power supply",
+            "price": "80.00",
+            "lead_time": "3d",
+            "life": "2555d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "1"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "afr": "2"
+                }
+              ]
+            },
+            "assumption": "No primary source gives power supply failure rates alone (they sit in the 2.4% a year of HW-07's other parts): the rates, the 7-year life and the price are tuning assumptions."
+          },
+          {
+            "id": "switch-8p",
+            "kind": "switch",
+            "label": "8-port switch",
+            "price": "60.00",
+            "lead_time": "2d",
+            "life": "2920d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "2"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "afr": "5"
+                }
+              ]
+            },
+            "sources": [
+              "HW-19: Gill, Jain & Nagappan, SIGCOMM '11 (top-of-rack switches fail about 5% a year)"
+            ],
+            "assumption": "The harsh rate is the datacenter top-of-rack figure; the modern office rate, the 8-year life and the price are tuning assumptions."
+          },
+          {
+            "id": "isp-pro",
+            "kind": "isp_line",
+            "label": "Pro internet line",
+            "price": "70.00",
+            "lead_time": "10d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "per_year": "1"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "per_year": "2"
+                }
+              ]
+            },
+            "sources": [
+              "HW-17: Arcep, Guide numérique des entreprises 2026, fiche 23 (guaranteed intervention time)"
+            ],
+            "assumption": "Next business day is 9 business hours; the outage rates and the monthly price are tuning assumptions.",
+            "provider": "Pro internet line",
+            "class": "pro",
+            "repair": {
+              "clock": "business",
+              "hours": 9
+            }
+          }
+        ],
+        "sites": [
+          {
+            "id": "office",
+            "kind": "office",
+            "label": "The office",
+            "utc_offset": "+01:00",
+            "travel": {
+              "time": "30m",
+              "cost": "4.00"
+            },
+            "parts": [
+              {
+                "id": "sw1",
+                "model": "switch-8p",
+                "installed": "2025-09-01T00:00:00Z"
+              },
+              {
+                "id": "line1",
+                "model": "isp-pro"
+              }
+            ]
+          },
+          {
+            "id": "cowork",
+            "kind": "shared",
+            "label": "Canal Coworking",
+            "utc_offset": "+01:00",
+            "travel": {
+              "time": "30m",
+              "cost": "4.00"
+            },
+            "landlord": {
+              "label": "Canal Coworking",
+              "repair": {
+                "clock": "business",
+                "hours": 9
+              }
+            },
+            "parts": [
+              {
+                "id": "sw2",
+                "model": "switch-8p",
+                "installed": "2024-01-15T00:00:00Z"
+              },
+              {
+                "id": "line2",
+                "model": "isp-pro"
+              }
+            ]
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "app",
+            "kind": "server",
+            "label": "App server",
+            "size": "tower-1",
+            "site": "cowork",
+            "hardware": {
+              "array": {
+                "level": "raid1",
+                "disks": [
+                  {
+                    "id": "d1",
+                    "model": "ssd-1tb",
+                    "installed": "2025-09-01T00:00:00Z"
+                  },
+                  {
+                    "id": "d2",
+                    "model": "ssd-1tb",
+                    "installed": "2025-09-01T00:00:00Z"
+                  }
+                ]
+              },
+              "psus": [
+                {
+                  "id": "p1",
+                  "model": "psu-550w",
+                  "installed": "2025-09-01T00:00:00Z"
+                }
+              ]
+            },
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "size": "tower-db",
+            "site": "cowork",
+            "hardware": {
+              "array": {
+                "level": "raid1",
+                "disks": [
+                  {
+                    "id": "d3",
+                    "model": "ssd-1tb",
+                    "installed": "2025-09-01T00:00:00Z"
+                  },
+                  {
+                    "id": "d4",
+                    "model": "ssd-1tb",
+                    "installed": "2025-09-01T00:00:00Z"
+                  }
+                ]
+              },
+              "psus": [
+                {
+                  "id": "p2",
+                  "model": "psu-550w",
+                  "installed": "2025-09-01T00:00:00Z"
+                }
+              ]
+            },
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "practices",
+            "to": "app"
+          },
+          {
+            "from": "app",
+            "to": "db"
+          }
+        ]
+      },
+      "customers": {
+        "segments": [
+          {
+            "id": "practices",
+            "kind": "self_serve",
+            "label": "Physiotherapy practices",
+            "initial_customers": 40,
+            "price_per_month": "49.00",
+            "utc_offset": "+01:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.4",
+                "1",
+                "1",
+                "1",
+                "0.7",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.5",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.3",
+              "apdex_t": "400ms",
+              "timeout": "20s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "30",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "3",
+                  "calls": 3
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "asymmetric_stock",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "12h",
+              "rise_time": "1d12h"
+            },
+            "churn": {
+              "model": "linear_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "steady_rate",
+              "per_month": "2",
+              "threshold": "0.7",
+              "independent_share": "0.05"
+            },
+            "billing": {
+              "model": "monthly_calendar"
+            },
+            "signals": {
+              "model": "delayed_signals",
+              "ticket_delay": "30m",
+              "tickets_per_hour": "0.5",
+              "social_delay": "5m",
+              "mentions_per_hour": "0.1",
+              "baseline_mentions_per_hour": "0.002",
+              "refund_share": "0.5",
+              "refund_delay": "3d"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "1500.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "office-rent",
+            "label": "Office rent",
+            "amount": "450.00"
+          },
+          {
+            "id": "rack-rent",
+            "label": "Rack space at Canal Coworking",
+            "amount": "180.00"
+          },
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting",
+            "amount": "40.00"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart",
+          "go_on_site",
+          "open_ticket"
+        ],
+        "sizes": {
+          "app": [
+            "tower-1"
+          ],
+          "db": [
+            "tower-db"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        },
+        {
+          "kind": "customers_lost_at_most",
+          "params": {
+            "count": 5,
+            "cause": "unhappy"
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "router-reboot",
+          "kind": "network_outage",
+          "target": "cowork",
+          "timing": {
+            "window": {
+              "from": "2027-02-03T08:00:00Z",
+              "to": "2027-02-03T10:00:00Z"
+            }
+          },
+          "params": {
+            "duration": {
+              "from": "20m",
+              "to": "40m"
+            }
+          },
+          "expect": "felt"
+        },
+        {
+          "id": "app-hang",
+          "kind": "crash",
+          "target": "app",
+          "timing": {
+            "window": {
+              "from": "2027-02-10T09:00:00Z",
+              "to": "2027-02-10T14:00:00Z"
+            }
+          },
+          "params": {
+            "recovery": "auto",
+            "recover_after": "2h"
+          },
+          "expect": "felt"
+        },
+        {
+          "id": "line-down",
+          "kind": "part_failure",
+          "target": "line2",
+          "timing": {
+            "window": {
+              "from": "2027-02-25T13:00:00Z",
+              "to": "2027-02-25T16:00:00Z"
+            }
+          },
+          "params": {},
+          "expect": "felt"
+        }
+      ]
+    }
+  },
+  "tick": 3628800,
+  "status": "ended",
+  "actions": [
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu=nodata",
+        "rule": "app-nodata"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.cpu=nodata",
+        "rule": "db-nodata"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu>80",
+        "rule": "app-cpu"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.mem>85",
+        "rule": "app-mem"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.cpu>80",
+        "rule": "db-cpu"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.mem>85",
+        "rule": "db-mem"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "customers<40",
+        "rule": "cust"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "practices.tickets>=2",
+        "rule": "tix"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "cash<300.00",
+        "rule": "cash"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "social>=3",
+        "rule": "buzz"
+      }
+    },
+    {
+      "tick": 202861,
+      "kind": "go_on_site",
+      "target": "cowork",
+      "params": {}
+    },
+    {
+      "tick": 202864,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "app-nodata"
+      }
+    },
+    {
+      "tick": 202864,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "db-nodata"
+      }
+    },
+    {
+      "tick": 204901,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "tix"
+      }
+    },
+    {
+      "tick": 820324,
+      "kind": "restart",
+      "target": "app",
+      "params": {}
+    },
+    {
+      "tick": 820324,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "app-nodata"
+      }
+    },
+    {
+      "tick": 2129706,
+      "kind": "open_ticket",
+      "target": "line2",
+      "params": {
+        "about": "down"
+      }
+    },
+    {
+      "tick": 2129706,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "tix"
+      }
+    },
+    {
+      "tick": 2129706,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu<1",
+        "rule": "app-idle"
+      }
+    },
+    {
+      "tick": 2129711,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "app-idle"
+      }
+    },
+    {
+      "tick": 2129821,
+      "kind": "alert_delete",
+      "params": {
+        "rule": "buzz"
+      }
+    },
+    {
+      "tick": 2187481,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "tix"
+      }
+    },
+    {
+      "tick": 2235666,
+      "kind": "alert_delete",
+      "params": {
+        "rule": "app-idle"
+      }
+    },
+    {
+      "tick": 2235666,
+      "kind": "go_on_site",
+      "target": "office",
+      "params": {}
+    },
+    {
+      "tick": 2305321,
+      "kind": "alert_delete",
+      "params": {
+        "rule": "cust"
+      }
+    },
+    {
+      "tick": 2546926,
+      "kind": "alert_set",
+      "params": {
+        "condition": "customers<37",
+        "rule": "cust"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:9589f24b54af129bac459cec8b576e72430fec6600b3af78869795b59c373607"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:b39ea21165a2fd2584a426898a13b720b3cae129bbe2c3bd3e2bb1df2637fa15"
+    },
+    {
+      "tick": 259200,
+      "state": "sha256:7dcd57eb636be402c470466044727dec9a2796f9a01f3d7994b2c56ff33ae98b"
+    },
+    {
+      "tick": 345600,
+      "state": "sha256:ee663bc4f4f593d2bceeaacb7fbb0a8d14b11e220008b857925c97cd83f10cb2"
+    },
+    {
+      "tick": 432000,
+      "state": "sha256:f6b545d2df2a9bb0c99c54913cd3952f9df99641fd110e677a44ddd4362f8eb2"
+    },
+    {
+      "tick": 518400,
+      "state": "sha256:7811937080265ec96de0b0a0a55d20ad458a251a0b3981a27f761a982d43a1b0"
+    },
+    {
+      "tick": 604800,
+      "state": "sha256:fb6244741df9a6f4b322faee76cab9194b234412053a69dad67b299c5632134c"
+    },
+    {
+      "tick": 691200,
+      "state": "sha256:4c9a4a4ea3ddeb7fbfbdd17fcea3d96c6014a655f61050a1e4f64bd01f8a1a30"
+    },
+    {
+      "tick": 777600,
+      "state": "sha256:ca07820afdff1d174ceb88bd3052c1658c54a60a3a9190cc9b90d1d8a17a7eb5"
+    },
+    {
+      "tick": 864000,
+      "state": "sha256:92801de787135cfdfcc8025884f29675a8b40fde71f2b689b75ff7153b867ccd"
+    },
+    {
+      "tick": 950400,
+      "state": "sha256:1de1c14cb2c2612e5043ac334f656b4dc45786624ec0910d0ef1c048e4843685"
+    },
+    {
+      "tick": 1036800,
+      "state": "sha256:bfdeddc18c38760603e647bf0db54114d70608d823baea935dc6981e72c82dd4"
+    },
+    {
+      "tick": 1123200,
+      "state": "sha256:7d8ce9f362deeb19658d29dd43144a80b48bf3603d5071cae7f76f11c4d49c7b"
+    },
+    {
+      "tick": 1209600,
+      "state": "sha256:fe0203079c1c0a8bb01f7c933fc986bc1c330afef342dd30e7c7ff24430f9a48"
+    },
+    {
+      "tick": 1296000,
+      "state": "sha256:d4eb1b1c1825be222adcff3a7a2d006accf849beb00394854e7f0bc22f1831cf"
+    },
+    {
+      "tick": 1382400,
+      "state": "sha256:08a895d9c840733930d47f40c96deb1852378bdd773f2e442ef786e9d2ccfc76"
+    },
+    {
+      "tick": 1468800,
+      "state": "sha256:e5e4ec0bb31f531cde0c15d2f7381395f205a52ad040ada2b21085b938a4ab92"
+    },
+    {
+      "tick": 1555200,
+      "state": "sha256:0e61e7edcd6ff84f837ea9dd81d7a0dfa00b9dffcd3e7256b9eb459308c46a5c"
+    },
+    {
+      "tick": 1641600,
+      "state": "sha256:f205d534720997fe8b71f1e674a7343cac4908c7c19e869ea6f51266013909e4"
+    },
+    {
+      "tick": 1728000,
+      "state": "sha256:8d391b0534d8d544e370f292ce893c32275bc96ead97015fa4a2fc2b6b08099c"
+    },
+    {
+      "tick": 1814400,
+      "state": "sha256:417a6f6d73bbe479bd812ef9ab0705267a0644916016572963984b85aa940709"
+    },
+    {
+      "tick": 1900800,
+      "state": "sha256:f7f4cf116134a69b615979cb525f69f5dbe7aac2eb47ef4ec2adea481f70fa89"
+    },
+    {
+      "tick": 1987200,
+      "state": "sha256:5a37bc42944bc9522f2bf5f7dcc021ca27e5d5bd3f382d74e72323a3cf3fcb66"
+    },
+    {
+      "tick": 2073600,
+      "state": "sha256:401f1fd755058187c14bd687818ffe3fba9a4865b7ff77ab33fac59b1c2e0475"
+    },
+    {
+      "tick": 2160000,
+      "state": "sha256:b248891b1d188764c4b54a0280cde5d2490169d4bd7609f9482989ee1502a5fd"
+    },
+    {
+      "tick": 2246400,
+      "state": "sha256:d3b6d6781d702afd15ebb02a772a7636c38ef1ab6711454fb1525d0c912bcc42"
+    },
+    {
+      "tick": 2332800,
+      "state": "sha256:6cc176497ea40bce3ff6eed54ce7580e6f2a4bf0c88b2450908c377bc1158508"
+    },
+    {
+      "tick": 2419200,
+      "state": "sha256:ed984c81cb6092175c36d007a75319b8d1087eabdb746b3293a88e46dad7a3ca"
+    },
+    {
+      "tick": 2505600,
+      "state": "sha256:ec49005042bc5bfd2214943c18964da0dd3e020e8148e417b659fe9df466ca2e"
+    },
+    {
+      "tick": 2592000,
+      "state": "sha256:b9827c9b1614cefe768556e1d8e2e9caa74d229fc0e6c24e504a368f8962aa2c"
+    },
+    {
+      "tick": 2678400,
+      "state": "sha256:f811bda2756112dd700b6bf8be8aa7a4fb921b369d3d2107fd4f4e59b9fb9a4f"
+    },
+    {
+      "tick": 2764800,
+      "state": "sha256:05479c6ffedf85623b01292cdcfd09e4f0f5af0dd01ad2a52fe3774435015e9a"
+    },
+    {
+      "tick": 2851200,
+      "state": "sha256:7e453cf7e3d9f4d4141330900dd8bd0b1e551d213611ab3478b7fe3465c25b2d"
+    },
+    {
+      "tick": 2937600,
+      "state": "sha256:2f692c05411c42d68c0207a4020ca6aad09ad5756e9f1e1b8e4e6150449006c4"
+    },
+    {
+      "tick": 3024000,
+      "state": "sha256:5042b8fe1206feac6998938d579eb001531cf5df3868b24433a91df152237cad"
+    },
+    {
+      "tick": 3110400,
+      "state": "sha256:43462c4627d18ae6591171808be0323fd9157401d5f4eac96807a38370764dd4"
+    },
+    {
+      "tick": 3196800,
+      "state": "sha256:859a61010ca99f5d76a9cead5b1146bbaada28f6145f7bde5e177bbcfb55fc11"
+    },
+    {
+      "tick": 3283200,
+      "state": "sha256:eb7232cce9641f52a53092fb811860281b212a379dde73264ee721bc5fce30de"
+    },
+    {
+      "tick": 3369600,
+      "state": "sha256:4b8d82229e8d1a14d5f53066fbe6d0c2886841202e5e7aef1cb18cb75f0ec393"
+    },
+    {
+      "tick": 3456000,
+      "state": "sha256:33af2e86ec68f150ffd77204c019505739afcac406d4960d9daa2b7fe1a6f26a"
+    },
+    {
+      "tick": 3542400,
+      "state": "sha256:c52a76e5fd4d694c9177b96b31eaf826a89111acbf0102f6b503c7d33cce069e"
+    },
+    {
+      "tick": 3628800,
+      "state": "sha256:b2e11dfae2448486e201f99a04b57356680d9fac95ff505c9a6b313060f0243a"
+    }
+  ]
+}

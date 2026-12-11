@@ -8,7 +8,8 @@ import (
 )
 
 // archgm hardware check: every file of the committed catalogue is valid,
-// and each model is listed with the scenarios using it (none yet).
+// and each model is listed with the scenarios using it, each a committed
+// scenario's folder, or "no scenario".
 //
 // @test-link [[module_hardware_catalogue]]
 // @test-link [[req_starting_hardware_catalogue]]
@@ -23,8 +24,19 @@ func TestHardwareCheckCommittedCatalogue(t *testing.T) {
 		t.Fatalf("stdout:\n%s", stdout)
 	}
 	for _, l := range lines[1:] {
-		if !strings.HasSuffix(l, "no scenario") {
-			t.Errorf("%q: want no scenario using it yet", l)
+		fields := strings.Fields(l)
+		if len(fields) < 3 {
+			t.Errorf("%q: want a model, its kind and its users", l)
+			continue
+		}
+		users := strings.Join(fields[2:], " ")
+		if users == "no scenario" {
+			continue
+		}
+		for _, id := range strings.Split(users, ", ") {
+			if _, err := os.Stat(filepath.Join("../../scenarios", id, "scenario.yaml")); err != nil {
+				t.Errorf("%q: %s is not a committed scenario: %v", l, id, err)
+			}
 		}
 	}
 }

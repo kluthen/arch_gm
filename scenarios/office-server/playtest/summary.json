@@ -1,0 +1,181 @@
+{
+  "api": 1,
+  "scenario": "office-server",
+  "games_allowed": 5,
+  "time_limit": "3h",
+  "cut_by_limit": false,
+  "cost_usd": 1.0620501999999998,
+  "verdict": "viable",
+  "first_game": {
+    "outcome": "won",
+    "reason": "end"
+  },
+  "reference_solution": {
+    "n": 1,
+    "flagged": false
+  },
+  "games": [
+    {
+      "n": 1,
+      "id": "office-server-1",
+      "outcome": "won",
+      "reason": "end",
+      "result": {
+        "outcome": "won",
+        "reason": "end",
+        "failures": [],
+        "end": "2027-04-12T00:00:00Z",
+        "cash": "2375.00",
+        "lowest_balance": "166.00",
+        "unbilled": "9.17",
+        "hardware_costs": {
+          "purchases": "330.00",
+          "travel": "4.00",
+          "interventions": "0.00",
+          "service_fees": "95.00"
+        },
+        "objectives": [
+          {
+            "index": 0,
+            "kind": "survive",
+            "status": "met"
+          },
+          {
+            "index": 1,
+            "kind": "customers_lost_at_most",
+            "status": "met"
+          }
+        ],
+        "segments": [
+          {
+            "id": "practices",
+            "customers_start": 40,
+            "customers_end": 41,
+            "won": 3,
+            "lost_unhappy": 0,
+            "lost_other": 2,
+            "not_won": 0.1,
+            "mrr_start": "3160.00",
+            "mrr_end": "3239.00",
+            "kind": "self_serve",
+            "won_acquisition": 3,
+            "won_push": 0,
+            "won_offer": 0
+          }
+        ],
+        "mrr": "3239.00"
+      },
+      "played": true,
+      "left_mid_game": false,
+      "cut_by_limit": false,
+      "events": [
+        {
+          "kind": "part_failure",
+          "id": "d1-fails",
+          "tick": 999353,
+          "time": "2027-03-12T13:35:53Z",
+          "effect": true,
+          "dodged": false
+        },
+        {
+          "kind": "part_failure",
+          "id": "d2-fails",
+          "tick": 1332808,
+          "time": "2027-03-16T10:13:28Z",
+          "effect": true,
+          "dodged": false
+        }
+      ],
+      "real_time": 4367.737999999999,
+      "speeds": {
+        "1": 27.447,
+        "10": 276.063,
+        "100": 486.895,
+        "1000": 3577.3329999999996,
+        "10000": 0,
+        "max": 0
+      }
+    },
+    {
+      "n": 2,
+      "id": "office-server-2",
+      "outcome": "won",
+      "reason": "end",
+      "result": {
+        "outcome": "won",
+        "reason": "end",
+        "failures": [],
+        "end": "2027-04-12T00:00:00Z",
+        "cash": "2709.00",
+        "lowest_balance": "500.00",
+        "unbilled": "9.17",
+        "hardware_costs": {
+          "purchases": "0.00",
+          "travel": "0.00",
+          "interventions": "0.00",
+          "service_fees": "95.00"
+        },
+        "objectives": [
+          {
+            "index": 0,
+            "kind": "survive",
+            "status": "met"
+          },
+          {
+            "index": 1,
+            "kind": "customers_lost_at_most",
+            "status": "met"
+          }
+        ],
+        "segments": [
+          {
+            "id": "practices",
+            "customers_start": 40,
+            "customers_end": 41,
+            "won": 3,
+            "lost_unhappy": 0,
+            "lost_other": 2,
+            "not_won": 0.1,
+            "mrr_start": "3160.00",
+            "mrr_end": "3239.00",
+            "kind": "self_serve",
+            "won_acquisition": 3,
+            "won_push": 0,
+            "won_offer": 0
+          }
+        ],
+        "mrr": "3239.00"
+      },
+      "played": true,
+      "left_mid_game": false,
+      "cut_by_limit": false,
+      "events": [
+        {
+          "kind": "part_failure",
+          "id": "d1-fails",
+          "tick": 999353,
+          "time": "2027-03-12T13:35:53Z",
+          "effect": true,
+          "dodged": false
+        },
+        {
+          "kind": "part_failure",
+          "id": "d2-fails",
+          "tick": 1332808,
+          "time": "2027-03-16T10:13:28Z",
+          "effect": true,
+          "dodged": false
+        }
+      ],
+      "real_time": 1632.2410000000002,
+      "speeds": {
+        "1": 16.419,
+        "10": 0,
+        "100": 62.46,
+        "1000": 1552.275,
+        "10000": 0,
+        "max": 1.087
+      }
+    }
+  ]
+}

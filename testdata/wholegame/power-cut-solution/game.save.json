@@ -1,0 +1,977 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.3.0",
+  "scenario": {
+    "id": "power-cut",
+    "sha256": "f8603d2011747295e622b9d6cd6ea17323d03efec9f6f978050ef924f8dee568",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "power-cut",
+      "title": "The power cut",
+      "seed": 4438,
+      "start": "2027-03-01T00:00:00Z",
+      "end": "2027-04-12T00:00:00Z",
+      "currency": "EUR",
+      "briefing": "You are the technical co-founder of Kinebook, online booking and patient\nnotes for physiotherapy practices. Forty practices in France subscribe at\n€59 a month; their front desks and therapists use Kinebook all day, on\nweekdays, from 8 in the morning to 7 in the evening, and a practice that\ncannot see its day's appointments is a waiting room full of patients.\n\nYou built the platform and you run it: an application server and a\ndatabase server, both in the back room of your own office in Lyon, on\nthe office's network and its internet line, plugged into a UPS. You live\nacross town, 45 minutes from the office; a local IT contractor can be at\nthe office at once for a fee. The office's hardware reports its health\nto you. Kinebook pays its two founders' salaries at the end of each\nmonth, from what the practices pay at the start of it.\n\nKeep Kinebook in business until 12 April, and lose at most four of your\nforty practices to poor service.\n",
+      "gm_notes": "Lesson: a UPS covers short power cuts, and its battery wears out\nsilently; a UPS past its service life gives out, and the next short cut\nis an outage. Replace it before the cut, or at the latest right after\nthe first cut it no longer covers.\n\nThe UPS (ups1, ups-1500va, 50 minutes of runtime) was installed on\n1 September 2021: five and a half years old at the start, past its\nfour-year service life (expected retirement 31 August 2025). It is meant\nto be old: hw_past_retirement is expected and accepted.\n\nIts failure is the model's own draw, not a scripted part_failure: a\npart_failure targets the part's id, so it would also fail a new UPS\nswapped in before it fires, and punish the player who replaced it in\ntime. The model's curve is the catalogue's with its last band (from five\nyears) raised from 30% to 95% a year: a battery past five years is all\nbut sure to give out within the year. A new UPS starts at age 0, at 2%.\nSeed 4438 draws ups1's failure on Sunday 7 March, 23:45 local: after\ncut-1, ten days before cut-2. The seed also places the cuts' windows\nand draws their durations.\n\n- cut-1: 15 to 30 minutes (25 drawn) on Wednesday 3 March, 14:28 local.\n  The old UPS still works and carries the office: unnoticed. With the\n  sensor the player sees office.power at 1 (on battery): this office\n  has power cuts, and its UPS is all that stands between them and the\n  practices.\n- ups1 fails (background draw), Sunday 7 March: nothing at once; the\n  sensor shows ups1.status at 1 (failed). The signal before the\n  consequence, beside the age and retirement date in the inventory.\n- cut-2: 15 to 25 minutes on Wednesday 17 March, 10:29 local, well\n  within a working UPS's 50 minutes. With ups1 failed the office goes\n  dark: both boxes down for the cut, then their boot; about 37 minutes\n  of no service in the morning rush. Felt; 3 practices leave unhappy.\n- cut-3: 35 to 45 minutes on Tuesday 30 March, 10:23 local: the second\n  outage for a player who did nothing (the grievances add up: the idle\n  run passes its fifth unhappy loss that afternoon), covered for one who\n  replaced the UPS after cut-2 (ordered by 25 March: 5 days of lead\n  time). Felt.\n\nNo UPS spare on the shelf: the lesson is buying ahead. A replacement is\norder_part ups-1500va (450.00, 5 days), then swap_part on ups1 (a swap\nneeds no failure), by the player (45 minutes' travel, 8.00) or by the\ncontractor (120.00, at once). One spare NAS drive keeps a background\ndisk failure repairable (hw_unrepairable). The servers boot slower than\ncloud machines: 3 and 5 minutes, an office tower and a database server\ncoming back after losing power.\n\nLines checked on the author path: UPS replaced on day 1, or after it\nfails (7 March): won, no practice lost unhappy. Replaced after cut-2:\nwon, 3 lost unhappy (bound 4), lowest balance 112.00. Doing nothing, or\nreplacing after cut-3: lost on 30 March, 5 lost unhappy (11 by the end\nif the game ran on).\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "tower-4",
+            "for": "server",
+            "vcpu": 4,
+            "ram_mb": 16384,
+            "disk_gb": 4000,
+            "price_per_month": "0.00"
+          },
+          {
+            "id": "dbtower-2",
+            "for": "database",
+            "vcpu": 2,
+            "ram_mb": 8192,
+            "disk_gb": 1000,
+            "price_per_month": "0.00"
+          }
+        ]
+      },
+      "hardware": {
+        "models": [
+          {
+            "id": "hdd-4tb-nas",
+            "kind": "disk",
+            "label": "4 TB NAS hard drive",
+            "price": "110.00",
+            "lead_time": "3d",
+            "life": "1825d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "1.3"
+                },
+                {
+                  "from": "2920d",
+                  "afr": "2.5"
+                },
+                {
+                  "from": "3650d",
+                  "afr": "4.25"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "afr": "3"
+                },
+                {
+                  "from": "365d",
+                  "afr": "6"
+                },
+                {
+                  "from": "1095d",
+                  "afr": "9"
+                }
+              ]
+            },
+            "sources": [
+              "HW-01: Backblaze Drive Stats for 2025 (lifetime AFR 1.30%)",
+              "HW-02: Backblaze, the bathtub curve revisited (about 1.3% until late life, 4.25% at 10 years)",
+              "HW-03: Schroeder & Gibson, FAST '07 (replacement rates most often about 3%, early wear-out)",
+              "HW-04: Pinheiro et al., FAST '07 (1.7% in year 1, over 8.6% at 3 years)",
+              "HW-08: Seagate IronWolf datasheet (one unrecoverable read error per 10^14 bits)"
+            ],
+            "assumption": "The price is a game price; the 150 MB/s rebuild rate is a typical NAS drive's sustained write.",
+            "notes": "The NAS-class drive: cheaper, URE class 14, so a RAID 5 rebuild reading 12 TB more likely meets a read error.",
+            "capacity_gb": 4000,
+            "medium": "hdd",
+            "ure_class": 14,
+            "rebuild_mb_s": 150
+          },
+          {
+            "id": "ssd-1tb",
+            "kind": "disk",
+            "label": "1 TB SSD",
+            "price": "120.00",
+            "lead_time": "3d",
+            "life": "1825d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "1"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "afr": "2.5"
+                }
+              ]
+            },
+            "sources": [
+              "HW-05: Schroeder, Lagisetty & Merchant, FAST '16 (4 to 10% of flash drives replaced over four years)"
+            ],
+            "assumption": "The rates are a tuning assumption read from replacements over four years, not an annual rate; the price and the 400 MB/s rebuild rate are game figures.",
+            "capacity_gb": 1000,
+            "medium": "ssd",
+            "ure_class": 15,
+            "rebuild_mb_s": 400
+          },
+          {
+            "id": "psu-550w",
+            "kind": "psu",
+            "label": "550 W power supply",
+            "price": "80.00",
+            "lead_time": "3d",
+            "life": "2555d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "1"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "afr": "2"
+                }
+              ]
+            },
+            "assumption": "No primary source gives power supply failure rates alone (they sit in the 2.4% a year of HW-07's other parts): the rates, the 7-year life and the price are tuning assumptions."
+          },
+          {
+            "id": "switch-8p",
+            "kind": "switch",
+            "label": "8-port switch",
+            "price": "60.00",
+            "lead_time": "2d",
+            "life": "2920d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "2"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "afr": "5"
+                }
+              ]
+            },
+            "sources": [
+              "HW-19: Gill, Jain & Nagappan, SIGCOMM '11 (top-of-rack switches fail about 5% a year)"
+            ],
+            "assumption": "The harsh rate is the datacenter top-of-rack figure; the modern office rate, the 8-year life and the price are tuning assumptions."
+          },
+          {
+            "id": "isp-pro",
+            "kind": "isp_line",
+            "label": "Pro internet line",
+            "price": "70.00",
+            "lead_time": "10d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "per_year": "1"
+                }
+              ],
+              "harsh": [
+                {
+                  "from": "0s",
+                  "per_year": "2"
+                }
+              ]
+            },
+            "sources": [
+              "HW-17: Arcep, Guide numérique des entreprises 2026, fiche 23 (guaranteed intervention time)"
+            ],
+            "assumption": "Next business day is 9 business hours; the outage rates and the monthly price are tuning assumptions.",
+            "provider": "Pro internet line",
+            "class": "pro",
+            "repair": {
+              "clock": "business",
+              "hours": 9
+            }
+          },
+          {
+            "id": "ups-1500va",
+            "kind": "ups",
+            "label": "1500 VA UPS",
+            "price": "450.00",
+            "lead_time": "5d",
+            "life": "1460d",
+            "failure": {
+              "modern": [
+                {
+                  "from": "0s",
+                  "afr": "2"
+                },
+                {
+                  "from": "1095d",
+                  "afr": "10"
+                },
+                {
+                  "from": "1825d",
+                  "afr": "95"
+                }
+              ]
+            },
+            "sources": [
+              "HW-14: Schneider Electric / APC, UPS battery life (3 to 5 years, replace before about 5)",
+              "HW-15: APC Smart-UPS SMT1500C specifications (about 51 minutes at 300 W)"
+            ],
+            "assumption": "The curve's shape follows the battery's 3 to 5 years; its rates and the price are tuning assumptions.",
+            "runtime": "50m"
+          }
+        ],
+        "sites": [
+          {
+            "id": "office",
+            "kind": "office",
+            "label": "The Lyon office",
+            "utc_offset": "+01:00",
+            "travel": {
+              "time": "45m",
+              "cost": "8.00"
+            },
+            "contractor": {
+              "cost": "120.00"
+            },
+            "parts": [
+              {
+                "id": "sw1",
+                "model": "switch-8p",
+                "installed": "2024-04-01T00:00:00Z"
+              },
+              {
+                "id": "line1",
+                "model": "isp-pro"
+              },
+              {
+                "id": "ups1",
+                "model": "ups-1500va",
+                "installed": "2021-09-01T00:00:00Z"
+              }
+            ],
+            "spares": {
+              "hdd-4tb-nas": 1
+            },
+            "sensors": [
+              "hardware_health"
+            ]
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "app",
+            "kind": "server",
+            "label": "App server",
+            "size": "tower-4",
+            "site": "office",
+            "hardware": {
+              "array": {
+                "level": "raid1",
+                "disks": [
+                  {
+                    "id": "d1",
+                    "model": "hdd-4tb-nas",
+                    "installed": "2024-04-01T00:00:00Z"
+                  },
+                  {
+                    "id": "d2",
+                    "model": "hdd-4tb-nas",
+                    "installed": "2024-04-01T00:00:00Z"
+                  }
+                ]
+              },
+              "psus": [
+                {
+                  "id": "p1",
+                  "model": "psu-550w",
+                  "installed": "2024-04-01T00:00:00Z"
+                }
+              ]
+            },
+            "params": {
+              "boot_time": "3m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database server",
+            "size": "dbtower-2",
+            "site": "office",
+            "hardware": {
+              "array": {
+                "level": "raid1",
+                "disks": [
+                  {
+                    "id": "d3",
+                    "model": "ssd-1tb",
+                    "installed": "2024-04-01T00:00:00Z"
+                  },
+                  {
+                    "id": "d4",
+                    "model": "ssd-1tb",
+                    "installed": "2024-04-01T00:00:00Z"
+                  }
+                ]
+              },
+              "psus": [
+                {
+                  "id": "p2",
+                  "model": "psu-550w",
+                  "installed": "2024-04-01T00:00:00Z"
+                }
+              ]
+            },
+            "params": {
+              "boot_time": "5m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "practices",
+            "to": "app"
+          },
+          {
+            "from": "app",
+            "to": "db"
+          }
+        ]
+      },
+      "customers": {
+        "segments": [
+          {
+            "id": "practices",
+            "kind": "self_serve",
+            "label": "Physiotherapy practices",
+            "initial_customers": 40,
+            "price_per_month": "59.00",
+            "utc_offset": "+01:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.6",
+                "1",
+                "1",
+                "1",
+                "0.6",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.4",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.4",
+              "apdex_t": "300ms",
+              "timeout": "10s",
+              "steps": [
+                {
+                  "box": "app",
+                  "cpu_ms": "20",
+                  "calls": 1
+                },
+                {
+                  "box": "db",
+                  "cpu_ms": "3",
+                  "calls": 2
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "peak_end",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d",
+              "worst_weight": "0.3",
+              "worst_half_life": "7d",
+              "patience": 2,
+              "grievance_half_life": "30d",
+              "grievance_penalty": "0.1"
+            },
+            "churn": {
+              "model": "remembered_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "bass",
+              "market_size": 300,
+              "innovation": "0.03",
+              "imitation": "0.38"
+            },
+            "billing": {
+              "model": "monthly_calendar"
+            },
+            "signals": {
+              "model": "delayed_signals",
+              "ticket_delay": "30m",
+              "tickets_per_hour": "0.5",
+              "social_delay": "5m",
+              "mentions_per_hour": "0.1",
+              "baseline_mentions_per_hour": "0.002",
+              "refund_share": "0.5",
+              "refund_delay": "3d"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "2500.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting",
+            "amount": "60.00"
+          },
+          {
+            "id": "office",
+            "label": "Office rent and electricity",
+            "amount": "300.00"
+          },
+          {
+            "id": "payroll",
+            "label": "Founders' salaries",
+            "amount": "1700.00",
+            "due": "last_working_day"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart",
+          "go_on_site",
+          "swap_part",
+          "order_part",
+          "install_part",
+          "rebuild_array",
+          "open_ticket"
+        ],
+        "sizes": {
+          "app": [
+            "tower-4"
+          ],
+          "db": [
+            "dbtower-2"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        },
+        {
+          "kind": "customers_lost_at_most",
+          "params": {
+            "count": 4,
+            "cause": "unhappy"
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "cut-1",
+          "kind": "power_cut",
+          "target": "office",
+          "timing": {
+            "window": {
+              "from": "2027-03-03T08:00:00Z",
+              "to": "2027-03-03T15:00:00Z"
+            }
+          },
+          "params": {
+            "duration": {
+              "from": "15m",
+              "to": "30m"
+            }
+          },
+          "expect": "unnoticed"
+        },
+        {
+          "id": "cut-2",
+          "kind": "power_cut",
+          "target": "office",
+          "timing": {
+            "window": {
+              "from": "2027-03-17T08:00:00Z",
+              "to": "2027-03-17T14:00:00Z"
+            }
+          },
+          "params": {
+            "duration": {
+              "from": "15m",
+              "to": "25m"
+            }
+          },
+          "expect": "felt"
+        },
+        {
+          "id": "cut-3",
+          "kind": "power_cut",
+          "target": "office",
+          "timing": {
+            "window": {
+              "from": "2027-03-30T08:00:00Z",
+              "to": "2027-03-30T14:00:00Z"
+            }
+          },
+          "params": {
+            "duration": {
+              "from": "35m",
+              "to": "45m"
+            }
+          },
+          "expect": "felt"
+        }
+      ]
+    }
+  },
+  "tick": 3628800,
+  "status": "ended",
+  "actions": [
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu=nodata",
+        "rule": "app-nodata"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.cpu=nodata",
+        "rule": "db-nodata"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.cpu>80",
+        "rule": "app-cpu"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.mem>85",
+        "rule": "app-mem"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.cpu>80",
+        "rule": "db-cpu"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.mem>85",
+        "rule": "db-mem"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "customers<40",
+        "rule": "cust"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "cash<800.00",
+        "rule": "cash"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "app.array>=1",
+        "rule": "app-array"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db.array>=1",
+        "rule": "db-array"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "office.power>=1",
+        "rule": "power"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "office.power=nodata",
+        "rule": "power-nodata"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "practices.tickets>=1",
+        "rule": "tickets"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "ups1.status>=1",
+        "rule": "ups"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "line1.status>=1",
+        "rule": "line"
+      }
+    },
+    {
+      "tick": 7,
+      "kind": "alert_set",
+      "params": {
+        "condition": "sw1.status>=1",
+        "rule": "sw"
+      }
+    },
+    {
+      "tick": 221344,
+      "kind": "go_on_site",
+      "target": "office",
+      "params": {}
+    },
+    {
+      "tick": 221344,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "power"
+      }
+    },
+    {
+      "tick": 600366,
+      "kind": "order_part",
+      "target": "office",
+      "params": {
+        "count": 1,
+        "model": "ups-1500va"
+      }
+    },
+    {
+      "tick": 600366,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "ups"
+      }
+    },
+    {
+      "tick": 600366,
+      "kind": "alert_delete",
+      "params": {
+        "rule": "cash"
+      }
+    },
+    {
+      "tick": 600368,
+      "kind": "alert_set",
+      "params": {
+        "condition": "cash<300.00",
+        "rule": "cash"
+      }
+    },
+    {
+      "tick": 842435,
+      "kind": "alert_delete",
+      "params": {
+        "rule": "cust"
+      }
+    },
+    {
+      "tick": 1084083,
+      "kind": "alert_set",
+      "params": {
+        "condition": "customers<40",
+        "rule": "cust"
+      }
+    },
+    {
+      "tick": 1085966,
+      "kind": "swap_part",
+      "target": "ups1",
+      "params": {
+        "by": "self",
+        "model": "ups-1500va"
+      }
+    },
+    {
+      "tick": 1416602,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "power"
+      }
+    },
+    {
+      "tick": 2539442,
+      "kind": "alert_ack",
+      "params": {
+        "rule": "power"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:4a8829b04afae08bc9f884fd1fef71ee41e797d9570e8468d3a170187cc78967"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:58a78444f82b45687f3bd00eaf0c69957da61c1267a81edce74a6cc033e22c6f"
+    },
+    {
+      "tick": 259200,
+      "state": "sha256:d14f957985dfc788a7faa8d40bcf4b8c4ba14562173021b63dc8701f064a4a03"
+    },
+    {
+      "tick": 345600,
+      "state": "sha256:bda9dc784e6162d37be03f061c8254a28f99c65498969d7ef0b20a62410b1ad9"
+    },
+    {
+      "tick": 432000,
+      "state": "sha256:a377392207e9affe24744ab37a4ba7ab278add965dc52593293fcc2de0e195cc"
+    },
+    {
+      "tick": 518400,
+      "state": "sha256:c110e3b857c6a4e87ada726fee5dd50940104dda2ec0899c9e0bc794cc0e9c43"
+    },
+    {
+      "tick": 604800,
+      "state": "sha256:e5483974718dcec37fc2e6f73f366e41e126add600bf3a885d897bd8f422571e"
+    },
+    {
+      "tick": 691200,
+      "state": "sha256:84ff7dcde3b5d5a6c616b259ce5693fc16c84513c48a7aea30b805f2bc93a65a"
+    },
+    {
+      "tick": 777600,
+      "state": "sha256:17dfacfca3c4be972ee581b4702851d636caa292948f2e8ccd3dee218b919b97"
+    },
+    {
+      "tick": 864000,
+      "state": "sha256:56dd7c953435d8af90ca78147498597da40ccdf40b3b977b8d76daf744c0cfff"
+    },
+    {
+      "tick": 950400,
+      "state": "sha256:31e2974fb434861dd8830c8b62572c9859cc55b493af57712a69c5dfaa329440"
+    },
+    {
+      "tick": 1036800,
+      "state": "sha256:7766241d001d9b9bec225580c000cd36e492686c6265da47fd6f754158de29b9"
+    },
+    {
+      "tick": 1123200,
+      "state": "sha256:7c97d5b4236e296c8382d257eea1466baa52a6bded3995598279d214d313b872"
+    },
+    {
+      "tick": 1209600,
+      "state": "sha256:46ff397b377a5a6a921e764919342d4f2e21072c3ccf3cf6070ce79994af285b"
+    },
+    {
+      "tick": 1296000,
+      "state": "sha256:aa225f0006afc45571a8f24233e91cf7ef128ddd081a305f216c8e0a1b4dccdc"
+    },
+    {
+      "tick": 1382400,
+      "state": "sha256:bcf88620b7ff47a79294ce329a1375d228fe58909f22d43948915fcd757a956a"
+    },
+    {
+      "tick": 1468800,
+      "state": "sha256:1a0287e1ade378298972a3c89919b775f7badd780c069bf9d37df31c48fede5c"
+    },
+    {
+      "tick": 1555200,
+      "state": "sha256:152efed446b39823791adf1e25542bca6fdbd805c2889756406a25655d4f0dcd"
+    },
+    {
+      "tick": 1641600,
+      "state": "sha256:70ead2abcb92af77b131ac98cdb5949698d79f62ab8be2f12fdbfcb36817a869"
+    },
+    {
+      "tick": 1728000,
+      "state": "sha256:8aec3d27cdf24bad29181cd0ba0fe372de955b449eb111d500450414d2505ad9"
+    },
+    {
+      "tick": 1814400,
+      "state": "sha256:651a5375d39e0c8978c671f9f1d1145d9264ce2f7acfcae5e79570c6986525e4"
+    },
+    {
+      "tick": 1900800,
+      "state": "sha256:9c334a35a0a300c58d85770a5caa5477f65d201283b372a2128a6fcebf67d717"
+    },
+    {
+      "tick": 1987200,
+      "state": "sha256:559e6e35434ab23fc77d98d9b6b1de028a09f52e233d4970286035f4bb49ef1c"
+    },
+    {
+      "tick": 2073600,
+      "state": "sha256:afe5f90a56bbbfc29e1d8ff64841ab3babcda9a89ac667b86d55b0d0f8fc64cd"
+    },
+    {
+      "tick": 2160000,
+      "state": "sha256:8af4b92617f1c09b53a0934288bb1d82c9f5e3fd3d1a4dc6a40ca53e95667d00"
+    },
+    {
+      "tick": 2246400,
+      "state": "sha256:4bef7de998fde7a8d2d6dec290af9483b490696a61523612c74f7351ae67f67b"
+    },
+    {
+      "tick": 2332800,
+      "state": "sha256:3f93567baecd9249297ae6c05b82eaa9103433d5b2ad3d2f9b31247aeca0ce67"
+    },
+    {
+      "tick": 2419200,
+      "state": "sha256:e35f91c8de1594c6f1e3e344bc34cb6522e3e00aed1b6213afdba279db57e9d3"
+    },
+    {
+      "tick": 2505600,
+      "state": "sha256:36924108b540f5bef18fa9740166b6e813b4323fd945aeeb0472d0e4c829d534"
+    },
+    {
+      "tick": 2592000,
+      "state": "sha256:57661e768a981b79f06ae91c8f54d18ec7805fdc86b0be49a9bf06a9d5ebfd2a"
+    },
+    {
+      "tick": 2678400,
+      "state": "sha256:f6ad5b40d9c6c0dde5e500a55a9de477167a8913e89da8b148815a2c6a0cd31c"
+    },
+    {
+      "tick": 2764800,
+      "state": "sha256:8b4759775f05b6a4c54b989a13098236e4c0afff1df0b6f34c187ce826eda176"
+    },
+    {
+      "tick": 2851200,
+      "state": "sha256:205cd7c0259381af2b9bdbfbbefdee0d3ca12fb2d8ff4bd3f69e52b16dc11e69"
+    },
+    {
+      "tick": 2937600,
+      "state": "sha256:009049f6bf7914eaa2f5e8f8d68377c78e9ee0c86190fd5662cd8b33975742e5"
+    },
+    {
+      "tick": 3024000,
+      "state": "sha256:3dc8cd0750c010e515e170061c16ed128b0fd26b1b579226e3256633711d16e3"
+    },
+    {
+      "tick": 3110400,
+      "state": "sha256:6dd6f462e08da911fb7133ea6d01bea2470af3612b34c90677b031f9376379af"
+    },
+    {
+      "tick": 3196800,
+      "state": "sha256:b22cac8a7fd2d484ef870e96a342ee1d97bfcf9c049650136e9e06e5e5203730"
+    },
+    {
+      "tick": 3283200,
+      "state": "sha256:1cd60590880f250437fbbc7216466f5a244155e7d7de3f07935195f89b59f509"
+    },
+    {
+      "tick": 3369600,
+      "state": "sha256:9bc2f5805321a03243f667132b39fb8c6fe53df03f20643b8f6e1fc8a0886c62"
+    },
+    {
+      "tick": 3456000,
+      "state": "sha256:ff4ed2a05182ee189935595b17f2326bb8909165bb1aa5dd576487b5e088bd4a"
+    },
+    {
+      "tick": 3542400,
+      "state": "sha256:db4b54e78698c4afb6878a64a6e23b723dbee737d662f6624bed5cdd483afd51"
+    },
+    {
+      "tick": 3628800,
+      "state": "sha256:67418c3a328cafcdbfff3b209185c2d864356515ecf4df71c67117b53f8717a2"
+    }
+  ]
+}
