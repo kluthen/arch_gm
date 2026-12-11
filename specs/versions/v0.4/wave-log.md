@@ -925,3 +925,38 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   Chromium. Gap for spec-writer/ux-writer: `marketing_push_announced` is
   not in `STATE_REREADS`, so the push objective may keep "over the
   launch" until the next re-read. Chunk 22 whole: 2 agents, 179 tool calls, 19.4M tokens in / 83k out, max context 179k, $7.02 at API prices.
+
+### Wave 5 gate (2026-12-11, armenelos, coding-executor; gated at b64c71e)
+
+Passed, after six fixes (no behaviour or design change, baseline not
+moved): 26b4584 (22b: hardware-money.spec's page-world `evaluateAll`
+under a named form crashed Firefox, ISS-001; reads the selects by
+`data-part` now), c53c0ca (21: suppliers.spec compared the form's
+expected-by with a later CLI read, a second ahead at x1; compares with
+the page's own last listing now), 08613ed (18: `layOut` complexity 57
+split into helpers, `Box.vue`'s `arrayRow`, `SiteFrame.vue`'s head
+words; `GEAR_KINDS` unexported), e3e07d5 (17b: `modelFigures` split;
+`curveRate` unexported), c43b5b8 (17a: one component fewer in
+game-screen.test.ts), b64c71e (21: the suppliers test's body under 15).
+- `make lint test`: pass (693/693 UI unit tests). `make generate`: no
+  diff. Golden replays: 13 pass. `doc-ids lint spec|ux`, `doc-get lint
+  plan|ui`: clean (one older warning on the glossary handoff, 0558a52).
+- first-server validation diff: none. All 15 UI scenarios valid.
+  `archgm hardware check`: 10 models valid.
+- `make e2e`, Chromium and Firefox: 191 passed, 0 failed, 7 skipped
+  (the Chromium-only tests, by design); the two fixed specs 24/24 at
+  `--repeat-each=3`.
+- `make check-lockfile`: pass (368 packages). `make quality`: no figure
+  worse than the baseline (first run: complexity 22/15, dead exports
+  21/20, one-component-per-file 8/7; all fixed).
+- **M3** (bundle): JS 496.87 kB (153.30 kB gzipped), CSS 55.75 kB
+  (10.87 kB gzipped); main 41beaaa 371.68 kB (117.90 kB); v0.3 342.34 kB
+  (109.73 kB). +125 kB JS (+35 kB gzipped) for the wave's new drawers,
+  tabs and forms; ceiling 1 MiB.
+- **M1** (AMD Ryzen 5 PRO 8640HS, go1.27.5, GOAMD64=v1): 215.5–215.9 ns
+  per tick, six-week idle run 0.782–0.784 s (wave 4: 213.7–217.5 ns,
+  0.775–0.789 s).
+- For the sync's calls: the ticket form shows the expected-by of the
+  page's last listing, re-read only on events, so on a running game it
+  can lag the server's by seconds to minutes (as 21 built it; design
+  question for ux-writer).
