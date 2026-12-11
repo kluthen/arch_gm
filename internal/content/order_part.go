@@ -71,7 +71,8 @@ func orderPartEntry() registry.Entry[registry.Action] {
 			{Name: registry.ParamCount, Type: registry.Integer, Required: true, Min: "1", Max: "10",
 				Doc: "How many: 1 to 10, and at most the room left under 20 of the model at the site, spares and orders in transit counted."},
 		},
-		Impl: orderPart{},
+		Impl:  orderPart{},
+		Words: registry.Words{Default: "Order a part for"},
 		Doc: registry.Doc{
 			Summary: "Order parts for a site's shelf: price × count is booked at once, and the parts join the site's spares " +
 				"after the model's lead time, both the shop's when the order is placed.",

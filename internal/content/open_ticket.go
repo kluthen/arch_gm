@@ -48,7 +48,8 @@ func openTicketEntry() registry.Entry[registry.Action] {
 			{Name: paramAbout, Type: registry.Enum, Values: []string{"down", "slow", "other"},
 				Doc: "What the player says is wrong, recorded on the ticket: down, slow or other; optional, with no effect on the outcome."},
 		},
-		Impl: openTicket{},
+		Impl:  openTicket{},
+		Words: registry.Words{Default: "Open a repair ticket on"},
 		Doc: registry.Doc{
 			Summary: "Open a repair ticket on a part with its supplier: the internet service provider for a line, the landlord " +
 				"for a shared site's switch or line, the vendor for a part of a box under a support contract. At the supplier's " +

@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/avail"
 	"github.com/kluthen/arch_gm/internal/httpapi"
 	"github.com/kluthen/arch_gm/internal/live"
 )
@@ -360,5 +361,42 @@ func TestGameActAnswersAnOffer(t *testing.T) {
 	out, _ = game(t, 0, "state", "--json")
 	if !strings.Contains(out, `"status": "accepted"`) || !strings.Contains(out, `"kind": "cash"`) {
 		t.Fatalf("the state's offers: %s", out)
+	}
+}
+
+// The actions text prints what the listing carries: each entry's label in
+// words, each option's figures (a size's, a model's label, price, lead
+// time and most, a doer's delay and cost) and open_ticket's supplier,
+// expected-by instant and cost.
+//
+// @test-link [[req_player_cli]]
+// @test-link [[entity_actions_listing]]
+func TestActionsTextCarriesTheFigures(t *testing.T) {
+	n := func(v int64) *int64 { return &v }
+	l := avail.Listing{Tick: 60, Actions: []avail.ListedAction{
+		{Kind: "resize", Target: "app", Label: "Resize App server", Params: map[string]avail.ParamChoice{
+			"size": {Type: "enum", Values: []avail.Option{{ID: "vm-2", VCPU: 2, RAMMB: 4096, DiskGB: 40, PricePerMonth: "20.00"}}}}},
+		{Kind: "rebuild_array", Target: "app", Label: "Rebuild array of App server", Params: map[string]avail.ParamChoice{}},
+		{Kind: "order_part", Target: "office", Label: "Order a part for The office", Params: map[string]avail.ParamChoice{
+			"model": {Type: "enum", Values: []avail.Option{{ID: "hdd-4tb-nas", Label: "4 TB NAS disk", Price: "120.00", LeadTime: n(172800), MaxCount: n(10)}}},
+			"count": {Type: "integer"}}},
+		{Kind: "swap_part", Target: "d1", Label: "Swap Disk d1 of App server", Params: map[string]avail.ParamChoice{
+			"by": {Type: "enum", Optional: true, Values: []avail.Option{{ID: "remote_hands", Delay: n(0), Cost: "60.00"}, {ID: "self", Delay: n(2400), Cost: "6.00"}}}}},
+		{Kind: "open_ticket", Target: "line1", Label: "Open a repair ticket on Internet line line1 at The office",
+			Params:     map[string]avail.ParamChoice{"about": {Type: "enum", Optional: true, Values: []avail.Option{{ID: "down"}, {ID: "slow"}}}},
+			Supplier:   &avail.Supplier{ID: "isp:isp-pro", Kind: "isp", Label: "Pro internet line"},
+			ExpectedBy: "2027-01-11T16:00:00Z", Cost: "0.00", CostNote: "included"},
+	}}
+	var b strings.Builder
+	writeActions(&b, l)
+	want := "actions at tick 60:\n" +
+		"resize app: Resize App server; size: vm-2 (2 vCPU, 4096 MB RAM, 40 GB disk, 20.00 a month)\n" +
+		"rebuild_array app: Rebuild array of App server\n" +
+		"order_part office: Order a part for The office; count: integer; model: hdd-4tb-nas (4 TB NAS disk, 120.00, lead time 2d, at most 10)\n" +
+		"swap_part d1: Swap Disk d1 of App server; by (optional): remote_hands (at once, 60.00), self (in 40m, 6.00)\n" +
+		"open_ticket line1: Open a repair ticket on Internet line line1 at The office; about (optional): down, slow; " +
+		"supplier: Pro internet line (isp); expected by 2027-01-11T16:00:00Z; cost: 0.00 (included)\n"
+	if b.String() != want {
+		t.Errorf("the actions text:\n%s\nwant:\n%s", b.String(), want)
 	}
 }

@@ -44,6 +44,7 @@ func goOnSiteEntry() registry.Entry[registry.Action] {
 		Name:   "go_on_site",
 		Params: registry.NoParams,
 		Impl:   goOnSite{},
+		Words:  registry.Words{Default: "Go to"},
 		Doc: registry.Doc{
 			Summary: "Go to a site: its travel cost is booked at once, and the player is on the site after its travel time, " +
 				"staying there until they go to another.",

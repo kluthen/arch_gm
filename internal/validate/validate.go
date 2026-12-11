@@ -26,6 +26,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/hardware"
+	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
@@ -79,6 +80,7 @@ type game interface {
 	RenewalDraws() []sim.RenewalDraw
 	PushWon(i int) int64
 	DrawnFailures() []sim.PartFailure
+	ServiceFees() []ledger.ServiceFee
 }
 
 // newGame builds a run; the tests replace it.

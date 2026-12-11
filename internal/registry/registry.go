@@ -32,6 +32,39 @@ type Entry[T any] struct {
 	Params Spec // NoParams for an entry without parameters; nil is missing
 	Impl   T
 	Doc    Doc
+	Words  Words // an action's words in its listing entries; none for other entries
+}
+
+// Words are how a listing entry names its action, before the target's
+// label: "Rebuild array of" makes "Rebuild array of App server". On gives a
+// target kind its own words where they differ: install_part's "Install a
+// part at" on a site, "Install a part in" on a box. Words never hold an
+// action's id: an action's are required, without an underscore.
+type Words struct {
+	Default string
+	On      map[TargetKind]string
+}
+
+// For are the words naming the action on a target of kind k.
+func (w Words) For(k TargetKind) string {
+	if s, ok := w.On[k]; ok {
+		return s
+	}
+	return w.Default
+}
+
+// missing lists what is wrong with an action's words.
+func (w Words) missing() []error {
+	var errs []error
+	if strings.TrimSpace(w.Default) == "" {
+		errs = append(errs, errors.New("no words for its listing entries"))
+	}
+	for _, s := range append([]string{w.Default}, sorted(slices.Collect(maps.Values(w.On)))...) {
+		if strings.Contains(s, "_") {
+			errs = append(errs, fmt.Errorf("its words %q hold an underscore", s))
+		}
+	}
+	return errs
 }
 
 // Registry is a typed list of entries, looked up by name.
@@ -238,7 +271,7 @@ func (s *Set) TraitModel(kind, trait, model string) (Entry[TraitModel], error) {
 
 // CheckComplete checks every registered entry of the fifteen registries: its
 // parameter specification declared and valid, its implementation present,
-// every documentation field written; and each segment kind's trait rules
+// every documentation field written, an action's words too; and each segment kind's trait rules
 // against the trait models, each of which implements its trait's interface.
 // Any test can run it; it returns every problem.
 func (s *Set) CheckComplete() error {
@@ -247,6 +280,11 @@ func (s *Set) CheckComplete() error {
 	errs = append(errs, checkEntries(s.SegmentKinds)...)
 	errs = append(errs, checkEntries(s.TraitModels)...)
 	errs = append(errs, checkEntries(s.Actions)...)
+	for _, e := range s.Actions.Entries() {
+		for _, err := range e.Words.missing() {
+			errs = append(errs, fmt.Errorf("%s %q: %w", s.Actions.what, e.Name, err))
+		}
+	}
 	errs = append(errs, checkEntries(s.EventKinds)...)
 	errs = append(errs, checkEntries(s.EventTimings)...)
 	errs = append(errs, checkEntries(s.Objectives)...)

@@ -32,6 +32,7 @@ func restartEntry() registry.Entry[registry.Action] {
 		Name:   "restart",
 		Params: registry.NoParams,
 		Impl:   restart{},
+		Words:  registry.Words{Default: "Restart"},
 		Doc: registry.Doc{
 			Summary: "Turn a box off and on again: it serves nothing for its boot time, then comes back with an empty backlog.",
 			Teaches: "The first response to a box in trouble, and its price: a restart clears a stuck or crashed box, " +

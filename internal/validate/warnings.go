@@ -84,13 +84,20 @@ type Warning struct {
 }
 
 // RunwayMonths is the runway at zero customers: the starting cash divided
-// by the monthly costs at the start (each box's monthly price at its
-// starting size, plus the recurring expenses), in months; false when those
-// costs are not above zero.
+// by what the start charges each month, the costs block's monthly total
+// (each cloud box's hosting at its starting size, the recurring expenses
+// and the service fees; a site box's size price is never charged), in
+// months; false when that is not above zero.
 func (o *Outcome) RunwayMonths() (float64, bool) {
 	s := o.Scenario
 	var costs money.Amount
+	if o.Idle != nil {
+		costs = o.Idle.StartFees
+	}
 	for _, b := range s.Architecture.Boxes {
+		if b.Site != "" {
+			continue
+		}
 		for _, z := range s.Catalogue.Sizes {
 			if z.ID == b.Size {
 				costs += z.PricePerMonth

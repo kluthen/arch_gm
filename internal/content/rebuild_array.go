@@ -29,6 +29,7 @@ func rebuildArrayEntry() registry.Entry[registry.Action] {
 		Name:   "rebuild_array",
 		Params: registry.NoParams,
 		Impl:   rebuildArray{},
+		Words:  registry.Words{Default: "Rebuild array of"},
 		Doc: registry.Doc{
 			Summary: "Rebuild a site box's disk array onto a swapped-in disk, or reinstall a lost array once every failed disk is swapped: " +
 				"from afar when the box's console answers, or on site.",

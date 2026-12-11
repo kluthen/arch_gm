@@ -76,7 +76,8 @@ func swapPartEntry() registry.Entry[registry.Action] {
 				Doc: "The spare put in: a model on the part's site's shelf, of the part's kind; for a disk, at least as large."},
 			byParam,
 		},
-		Impl: swapPart{},
+		Impl:  swapPart{},
+		Words: registry.Words{Default: "Swap"},
 		Doc: registry.Doc{
 			Summary: "Replace a part by a spare from its site's shelf: a new part, installed now, by the player on site, " +
 				"the site's remote hands or contractor at their cost, or the player from afar on arrival.",

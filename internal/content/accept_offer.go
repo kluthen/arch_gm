@@ -30,6 +30,7 @@ func acceptOfferEntry() registry.Entry[registry.Action] {
 		Name:   "accept_offer",
 		Params: registry.NoParams,
 		Impl:   offerAnswer{accepts: true},
+		Words:  registry.Words{Default: "Accept offer:"},
 		Doc: registry.Doc{
 			Summary: "Accept an open offer: its effects apply, in order, at the action's tick.",
 			Teaches: "Saying yes to a deal binds the business to what it brings, the obligations included.",

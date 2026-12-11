@@ -9,6 +9,7 @@ package sim
 // @spec-link [[rule_array_levels_and_states]]
 // @spec-link [[rule_seeded_random_streams]]
 // @spec-link [[specification_hardware_state_section]]
+// @spec-link [[specification_v04_view_documents]]
 
 import (
 	"fmt"
@@ -217,7 +218,7 @@ func (g *Game) rebuildArray(kind string, i int) {
 	}
 	switch {
 	case a.lost && !failed:
-		g.startReinstall(kind, i)
+		g.startReinstall(i)
 	case !a.lost && waiting:
 		g.startRebuild(i)
 	case failed:
@@ -230,11 +231,14 @@ func (g *Game) rebuildArray(kind string, i int) {
 
 // startReinstall starts the reinstall of box i's lost array: the box down
 // for its reinstall_time, then booting. Its start is announced as the
-// action's, with the instant the box is due up.
-func (g *Game) startReinstall(kind string, i int) {
+// work's, a reinstall, not the action rebuild_array, with the instant the
+// box is due up, named by its label as the other hardware notices.
+func (g *Game) startReinstall(i int) {
 	w := g.work(i)
 	w.kind, w.end, w.hit = workReinstall, g.tick+seconds(g.sc.Architecture.Boxes[i].Hardware.ReinstallTime), false
-	g.actionStarted(kind, g.boxes[i].id, "", w.end+seconds(g.boxes[i].spec.BootTime))
+	label, upAt := g.sc.Architecture.Boxes[i].Label, instantText(g.clock.instant(w.end+seconds(g.boxes[i].spec.BootTime)))
+	g.notify(NoticeActionStarted, Info, fmt.Sprintf("Reinstall of %s started; %s is due up at %s.", label, label, upAt),
+		Field{"kind", actionReinstall}, Field{"target", g.boxes[i].id}, Field{"up_at", upAt})
 }
 
 // startRebuild starts a rebuild of box i's array onto its members out of

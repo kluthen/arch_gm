@@ -359,3 +359,42 @@ func TestCompletenessCoversTheHardwareRegistries(t *testing.T) {
 		}
 	}
 }
+
+type testAction struct{}
+
+func (testAction) Available(bool) bool    { return true }
+func (testAction) Apply(Game, int, Block) {}
+
+// An action's listing entries are named in words, never its id: an action
+// without words, or with an underscore in any of them, fails the
+// completeness check, naming it; a target kind's own words replace the
+// default on that kind.
+//
+// @test-link [[module_registry]]
+// @test-link [[entity_actions_listing]]
+func TestActionWords(t *testing.T) {
+	check := func(w Words) error {
+		s := NewSet()
+		if err := s.Actions.Register(Entry[Action]{Name: "install_part", Params: NoParams, Impl: testAction{}, Doc: fullDoc(), Words: w}); err != nil {
+			t.Fatal(err)
+		}
+		return s.CheckComplete()
+	}
+	install := Words{Default: "Install a part in", On: map[TargetKind]string{TargetSite: "Install a part at"}}
+	if err := check(install); err != nil {
+		t.Fatalf("words given: %v", err)
+	}
+	for what, w := range map[string]Words{
+		"none":                {},
+		"blank":               {Default: " "},
+		"an underscore":       {Default: "Install_part"},
+		"a kind's underscore": {Default: "Install a part in", On: map[TargetKind]string{TargetSite: "Install_part at"}},
+	} {
+		if err := check(w); err == nil || !strings.Contains(err.Error(), `action "install_part"`) {
+			t.Errorf("words %s: error %v", what, err)
+		}
+	}
+	if got := install.For(TargetBox) + "; " + install.For(TargetSite); got != "Install a part in; Install a part at" {
+		t.Errorf("the words on a box and a site: %q", got)
+	}
+}
