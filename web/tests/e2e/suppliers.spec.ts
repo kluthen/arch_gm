@@ -41,6 +41,13 @@ async function tickets(cli: Cli): Promise<Ticket[]> {
   return state.tickets ?? [];
 }
 
+/** The game's repair ticket that matches, failing the test when there is none. */
+async function ticket(cli: Cli, match: (t: Ticket) => boolean): Promise<Ticket> {
+  const found = (await tickets(cli)).find(match);
+  expect(found).toBeDefined();
+  return found as Ticket;
+}
+
 /** The listing's open_ticket entry on a part, as the server gives it. */
 async function ticketEntry(cli: Cli, part: string) {
   const listing = json(await cli("actions", "--game", game, "--json")) as {
@@ -52,11 +59,12 @@ async function ticketEntry(cli: Cli, part: string) {
 type Listing = { actions: { kind: string; target: string; expected_by?: string }[] };
 
 /**
- * The page's own reads of the listing, the last one kept: an open_ticket
- * entry's expected-by instant moves with the game's clock, so the form
- * shows the instant of the listing the page last read, not of a later one.
+ * The page's own reads of the listing, the last one kept, and a part's
+ * open_ticket expected-by instant in it: that instant moves with the
+ * game's clock, so the form shows the instant of the listing the page last
+ * read, not of a later one.
  */
-function pageListings(page: Page): () => Promise<Listing | null> {
+function pageListings(page: Page): (part: string) => Promise<string | undefined> {
   let last: Promise<Listing> | null = null;
   page.on("response", (r) => {
     const path = new URL(r.url()).pathname;
@@ -64,7 +72,10 @@ function pageListings(page: Page): () => Promise<Listing | null> {
       last = r.json() as Promise<Listing>;
     }
   });
-  return async () => (last === null ? null : await last);
+  return async (part) => {
+    const listing = last === null ? null : await last;
+    return listing?.actions.find((a) => a.kind === "open_ticket" && a.target === part)?.expected_by;
+  };
 }
 
 /** Starts a game of ui-suppliers from its briefing: created and joined with a lease. */
@@ -91,7 +102,7 @@ test.describe("the Suppliers drawer", () => {
     page,
     cli,
   }) => {
-    const lastListing = pageListings(page);
+    const listedExpectedBy = pageListings(page);
     await start(page);
     await page.getByRole("button", { name: "Suppliers", exact: true }).click();
     await expect(drawer(page)).toBeVisible();
@@ -124,13 +135,11 @@ test.describe("the Suppliers drawer", () => {
     await expect(part.locator("option")).toHaveText(["Internet line line2 · The colo"]);
     const entry = await ticketEntry(cli, "line2");
     expect(entry?.expected_by).toBeDefined();
-    const listed = (await lastListing())?.actions.find(
-      (a) => a.kind === "open_ticket" && a.target === "line2",
-    );
-    expect(listed?.expected_by).toBeDefined();
+    const listed = await listedExpectedBy("line2");
+    expect(listed).toBeDefined();
     await expect(form.locator('[data-part="ticket-expected"] time')).toHaveAttribute(
       "datetime",
-      listed?.expected_by ?? "",
+      listed ?? "",
     );
     await expect(form.locator('[data-part="ticket-cost"]')).toHaveText("$0.00 · included");
     await form.getByLabel("What is wrong").selectOption("down");
@@ -146,20 +155,20 @@ test.describe("the Suppliers drawer", () => {
     // instants in the thread.
     const row = landlord.locator('[data-part="open-tickets"] > li');
     await expect(row).toHaveCount(1);
-    const opened = (await tickets(cli)).find((t) => t.part === "line2");
-    expect(opened?.status).toBe("open");
-    await expect(row).toHaveAttribute("data-ticket", opened?.id ?? "");
+    const opened = await ticket(cli, (t) => t.part === "line2");
+    expect(opened.status).toBe("open");
+    await expect(row).toHaveAttribute("data-ticket", opened.id);
     await expect(row.locator('[data-part="ticket-status"]')).toHaveText("○ OPEN");
     await expect(row.locator(".repair-ticket-title")).toBeFocused();
     await expect(row.locator(".repair-ticket-title")).toHaveText("Internet line line2 · The colo");
     await expect(row.locator('[data-event="opened"] time')).toHaveAttribute(
       "datetime",
-      opened?.opened ?? "",
+      opened.opened,
     );
     await expect(row.locator('[data-event="opened"]')).toContainText("· Opened · reported down");
     await expect(row.locator('[data-event="expected"] time')).toHaveAttribute(
       "datetime",
-      opened?.expected_by ?? "",
+      opened.expected_by,
     );
     await expect(row.locator('[data-part="ticket-due"]')).toContainText("expected by");
     await expect(
@@ -174,14 +183,14 @@ test.describe("the Suppliers drawer", () => {
       timeout: 30_000,
     });
     json(await cli("speed", "1", "--game", game, "--json"));
-    const closed = (await tickets(cli)).find((t) => t.id === opened?.id);
-    expect(closed?.status).toBe("no_fault_found");
-    expect(closed?.closed).not.toBeNull();
-    await expect(done).toHaveAttribute("data-ticket", opened?.id ?? "");
+    const closed = await ticket(cli, (t) => t.id === opened.id);
+    expect(closed.status).toBe("no_fault_found");
+    expect(closed.closed).not.toBeNull();
+    await expect(done).toHaveAttribute("data-ticket", opened.id);
     await expect(row).toHaveCount(0);
     await expect(done.locator('[data-event="closed"] time')).toHaveAttribute(
       "datetime",
-      closed?.closed ?? "",
+      closed.closed ?? "",
     );
     await expect(done.locator('[data-event="closed"]')).toContainText("· Closed: no fault found");
     await expect(done.locator('[data-part="ticket-due"]')).toHaveCount(0);
