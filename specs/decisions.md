@@ -1594,3 +1594,9 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   notices' fallback rule, words either way. D390's "doers shown as
   sent" holds for the part row and the repair form (ux D194) only. No
   fix. Call W44. Now in: build plan chunk 17 (R17.4).
+- **D401 (2026-12-11): the scenarios listing's objectives carry
+  `segment` and `account_label` too,** through one struct the state's
+  `Objective` and the listing's `ObjectiveSpec` both embed (as `Mode`),
+  since the briefing page reads the listing before a game (ux-writer,
+  clearing G15). Chunk 25. Call W44. Now in: MS §12.3 item 20; build
+  plan chunk 25.

@@ -7,7 +7,8 @@ D392); a new chunk 25 in wave 6 carries wave 5's UI carry-overs (the
 objectives' push segment and account label, the push notices' state
 read, the ticket form's listing read, the Site tab's parity; D393–D397)
 behind design gate G15; R17.4 and R22.4 corrected to what was built
-(D390, D398–D400).
+(D390, D398–D400); chunk 25's listing objectives too, G15 cleared
+(D401).
 v14 (2026-12-11): wave 5's preflight corrections written into
 chunks 17–22 (spec D386): each chunk's atoms and W5-a's two captures
 named, R17.1–R17.4, R18.1, R22.1–R22.4 (six STABLE, forced under the
@@ -169,13 +170,13 @@ machine `armenelos`).
 | G5 | **`v0.4-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (2026-12-10, 493a054) |
 | G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Ruled no: the rent covers it; no `service_fee`, no Costs row, its `monthly` null (spec D349). | owner | chunk 8; chunk 13 (a line's `monthly`) | done (2026-12-10, spec D349, the owner: "i'll bow to your recomendations for now, if needed we will alter these revisions afterward") |
 | G7 | **The game master's brief for the audit's rewordings** ([player-character.md §7](../../player-character.md), rows A8–A13; launch-week with `push_prospects_lost_at_most`, spec D307): the four scenarios' briefings, offers and objectives, the template and `scenario-writing`'s step 4, written for the `game-master` agent. | spec-writer | chunk 23 | open |
-| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W41, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) and wave 4's (`req_player_view`, `rule_scenarios_listing`, `rule_player_view_costs_block` at the preflight; `req_headless_tools` and the ARCH atoms of chunks 13–15's Revisions at the sync; spec D377) among them, and the contract's version (spec D380). W42, wave 4's chunk owners' calls, with chunk 16's forced STABLE revisions (`module_validate`, `rule_validator_report_contents`, the runway, spec D382). W43, wave 5's preflight: its forced STABLE revisions (R17.1–R17.3, R18.1, R22.1, R22.2, spec D386), the support tickets' words in one chunk (D387), the office known even offline (D388), the first frame's read (D389). W44, wave 5's chunk owners' calls and spec points (spec D390–D400): the reinstall's kind, the listing's labels in words, objectives named by segment and account, the push's read, the ticket form's read, the Site tab's parity, chunk 25; with ux D188–D206. | owner | the release gate (recorded) | open |
+| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W41, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) and wave 4's (`req_player_view`, `rule_scenarios_listing`, `rule_player_view_costs_block` at the preflight; `req_headless_tools` and the ARCH atoms of chunks 13–15's Revisions at the sync; spec D377) among them, and the contract's version (spec D380). W42, wave 4's chunk owners' calls, with chunk 16's forced STABLE revisions (`module_validate`, `rule_validator_report_contents`, the runway, spec D382). W43, wave 5's preflight: its forced STABLE revisions (R17.1–R17.3, R18.1, R22.1, R22.2, spec D386), the support tickets' words in one chunk (D387), the office known even offline (D388), the first frame's read (D389). W44, wave 5's chunk owners' calls and spec points (spec D390–D401): the reinstall's kind, the listing's labels in words, objectives named by segment and account, the push's read, the ticket form's read, the Site tab's parity, chunk 25; with ux D188–D206. | owner | the release gate (recorded) | open |
 | G9 | **Earlier versions' owner items:** v0.3's G6–G9 and H2, v0.2's G9–G13, H1 and H2. Not v0.4's to clear; the release gate records their state. | owner | nothing in v0.4's waves | open |
 | G10 | **CI on GitHub** for v0.4's merges, once the owner pushes `main`. | owner | the release gate (recorded) | open |
 | G12 | **The objectives' "reach" words** (spec D316): ux-writer adds to the design's customer-count words (briefing, rail, result) the case `floor` false, "Reach at least 8 customers in Bakeries…", and an offer's added objective as the server words it (row A14). | ux-writer | chunk 22 | done (2026-12-10, ux D187, 53b1fd6) |
 | G13 | **The owner's sign-off on wave 1's revisions** (spec D323): the wave 1 preflight's P1–P6 and P8–P13, written into chunks 1–4's Revisions lines after the plan's approval. P7 needs none (approved with D300). No chunk waits; the wave 1 sync applies only those signed off and reports the rest as pending. | owner | wave 1's sync (those revisions) | done (2026-12-10, the owner: "i agree with current plan, you may proceed for the full v0.4") |
 | G14 | **The owner's sign-off on wave 2's two meaning changes** (spec D348): of chunks 5–8's Revisions, the two that change a STABLE business atom's meaning: R7.10 (`rule_resize_action`: a size marked `more` or `hidden` not offered, spec D343) and R8.8 (`rule_notice_kinds`: billing's `expenses` include the service fees, spec D344). Every other wave 2 Revision is an additive enumeration update, covered by the owner's go for the whole of v0.4. No chunk waits; the wave 2 sync applies those two only once signed off and reports them as pending otherwise. | owner | wave 2's sync (R7.10, R8.8) | done (2026-12-10, spec D350, the owner: "i'll bow to your recomendations for now, if needed we will alter these revisions afterward") |
-| G15 | **Wave 5's carry-overs' design** (spec D393, D395): ux-writer words a push objective by its segment and an account objective by `account_label` (ux D205 and the account words revised; ux Q67 closed), and the repair ticket form's state while its listing read is under way. | ux-writer | chunk 25 | open |
+| G15 | **Wave 5's carry-overs' design** (spec D393, D395): ux-writer words a push objective by its segment and an account objective by `account_label` (ux D205 and the account words revised; ux Q67 closed), and the repair ticket form's state while its listing read is under way. | ux-writer | chunk 25 | done (2026-12-11, ux D207–D209, 1b87911) |
 | G11 | **The design set's two small follow-ups** ([ui_ux/todo.md](../../../ui_ux/todo.md)): the View menu and run-until popover under a firing alert's strip (a v0.2 layering), and the map specimen's scaling (review page only). Neither is v0.4's design; a change to the layering becomes a correction. | ux-writer | nothing in v0.4's waves | open |
 
 ## Waves
@@ -2538,7 +2539,7 @@ Architecture capture: none.
 
 Status: planned
 Wave: 6
-Depends on: wave 5; G15
+Depends on: wave 5; G15 (done, 1b87911)
 Architecture capture: none (view fields fixed by MS §12.3 items 20, 21
 and §12.1 item 7).
 
@@ -2549,7 +2550,9 @@ and §12.1 item 7).
 - Scope: in: the state's objectives gain `segment` (a push
   objective's push's target) and `account_label` (an `account_renews`
   objective's account, from the scenario, held or not; spec D393), in
-  both views, with their schema docs; the objectives' words from them
+  both views, and so do the scenarios listing's objectives the briefing
+  page reads (`ObjectiveSpec`), through one struct both embed, as
+  `Mode` is (spec D401), with their schema docs; the objectives' words from them
   per G15 (briefing, rail, result); `marketing_push_announced` and
   `marketing_push_started` join `STATE_REREADS` (spec D394); the
   repair ticket form reads the listing when it opens and shows that
@@ -2562,7 +2565,8 @@ and §12.1 item 7).
   Out: the server's labels and the reinstall's kind (chunk 16).
 - Creates: none, unless no UI scenario has a push announced `ahead`
   with its objective: then `testdata/scenarios/ui/ui-push/scenario.yaml`.
-- Changes: `internal/view/view.go`, `internal/view/v04_test.go`,
+- Changes: `internal/view/view.go`, `internal/view/scenario.go`
+  (`ObjectiveSpec`, `ScenarioObjectives`), `internal/view/v04_test.go`,
   `internal/httpapi/schema.go` (`docs`); `web/src/objectives.ts`,
   `web/src/messages.ts`, `web/src/stores/game.ts`,
   `web/src/components/SupplierCard.vue`; `web/tests/objectives.test.ts`,
@@ -2575,6 +2579,7 @@ and §12.1 item 7).
   `web/tests/e2e/home.spec.ts` and `web/tests/e2e/harness.spec.ts`'
   scenario lists.
 - Interfaces: `Objective` and `Mode` — `internal/view/view.go`; the
+  scenarios listing's objectives — `ScenarioObjectives`; the
   push of an objective — `Game.ObjectivePush`; the store's `reread` —
   `web/src/stores/game.ts`; the listing's `open_ticket` — `web/src/actions.ts`.
 - Spec sections: [12.1](master-spec.md#121-field-level-additions-the-ui-reads-never-derives),
@@ -2596,8 +2601,9 @@ and §12.1 item 7).
   notices; `specification_objective_mode` (or the objective's view
   atom documentalist names) gains `segment` and `account_label`; both
   additive, at the preflight.
-- Done when: no objective's words in the briefing, rail or result
-  show a push's or an account's id; on a game whose push is announced
+- Done when: no objective's words in the briefing page (before a game,
+  from the scenarios listing), the briefing drawer, the rail or the
+  result show a push's or an account's id; on a game whose push is announced
   `ahead`, the push objective shows the push's dates once the notice
   arrives, with no other read; the ticket form's expected-by equals
   that of a listing read made as it opened; the parity spec covers the

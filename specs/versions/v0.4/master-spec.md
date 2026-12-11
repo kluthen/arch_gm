@@ -1045,8 +1045,9 @@ Everything below comes from the server; the UI derives none of it.
     `segment`, its push's target segment (the push itself has no
     label; the notices name it by its segment too), and an
     `account_renews` objective `account_label`, the account's label
-    from the scenario, held or not yet. The UI never shows the push's
-    or the account's id.
+    from the scenario, held or not yet; the scenarios listing's
+    objectives carry both too, for the briefing before a game. The UI
+    never shows the push's or the account's id.
 21. **The push's notices change the objective's mode:**
     `marketing_push_announced` and `marketing_push_started` call for a
     state read, as the notices that change the state do, so "over the
