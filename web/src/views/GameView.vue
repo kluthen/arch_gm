@@ -9,6 +9,7 @@
 // @spec-link [[specification_game_screen_modes]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[rule_ui_shows_result_at_end]]
+// @spec-link [[specification_ui_v04_screen_slots]]
 import {
   computed,
   nextTick,

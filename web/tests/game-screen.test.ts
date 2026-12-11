@@ -9,6 +9,8 @@
 // @test-link [[rule_held_speeds_shown_held]]
 // @test-link [[rule_ui_shows_refusals_in_words]]
 // @test-link [[rule_leave_is_the_only_stop]]
+// @test-link [[ui_game_screen_regions]]
+// @test-link [[specification_ui_notice_wording]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";

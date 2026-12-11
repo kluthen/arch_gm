@@ -5,6 +5,7 @@ layer: BUSINESS
 version: 0.4
 human_name: Notices of hardware actions
 dependents:
+  - [[specification_ui_notice_wording]]
   - [[specification_v04_view_documents]]
 type: RULE
 priority: 2

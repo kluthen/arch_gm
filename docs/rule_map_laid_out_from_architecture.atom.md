@@ -18,10 +18,10 @@ priority: 2
 The same game always draws the same map, without scenarios having to say where boxes go.
 
 ## THE RULE / LOGIC
-The UI lays out the map itself, left to right along the customers' journey: the segments first, then the boxes in the order requests reach them. The layout depends only on the architecture. Scenarios carry no map positions.
+The UI lays out the map itself, left to right along the customers' journey: the segments first, then the boxes in the order requests reach them. The layout depends only on the architecture and, in a game with sites, on which site each box is on: each site, and the cloud, is a frame around its boxes' columns, which keep the journey's order; a site with no box is a frame of its own. Scenarios carry no map positions.
 
 ## TECHNICAL INTERFACE
 The player view's segments, boxes and lines.
 
 ## EXPECTATION
-The same architecture always gives the same layout.
+The same architecture on the same sites always gives the same layout.
