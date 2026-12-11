@@ -2303,8 +2303,8 @@ Architecture capture: none beyond W5-a (`specification_ui_v04_store_slices`,
 
 ### Chunk 22 — Money, the briefing, the result, alert rules and the objectives' words
 
-Status: in progress (22a merged, 22b running)
-Record: 22a 2a7fac6, merge 7508470.
+Status: in progress (22a, 22b merged; the push objective's words wait on a design gate, then a follow-up commit)
+Record: 22a 2a7fac6, merge 7508470; 22b 4460f86, merge b48e912.
 Wave: 5
 Depends on: chunk 17 (in-wave, W5-a), G2
 Architecture capture: none beyond W5-a (`specification_ui_v04_store_slices`,

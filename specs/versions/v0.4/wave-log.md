@@ -893,3 +893,18 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   D376 as built); suggested "Rebuild array of App server", "Install a
   part in App server", "Swap Disk d1 of App server". D194–D203 on the
   owner's end review.
+
+- **22b** merged (4460f86, merge b48e912): the alert form's Hardware
+  group (`<part>.status`, `<box>.array`, `<site>.power`, "has no data",
+  value words "1, degraded", `valueHint`), the objectives' words ("Keep
+  at least 8 of your 10 …", "Reach at least …", an account's renewal),
+  the briefing drawer's Sites part (from `player.started_at`);
+  `ui-sites` gains a customer_count objective; `home.spec`/`harness.spec`
+  list `ui-suppliers` (21's miss). Not built: `push_prospects_lost_at_most`'s
+  words (no design entry; what names the push, the mode once announced)
+  and the part option repeating its box ("Disk d1 of App server status
+  (App server)"): both to ux-writer (a design gate), then a follow-up
+  commit. Calls for the gate: "Keep at least 1 of your 3 customers"; an
+  account not held reads "Keep `northwind` (…) at its renewal"; a
+  non-decimal threshold "(no value)"; `<box>.array` hardware for any
+  box; `typedThreshold` in format.ts. 1 agents, 103 tool calls, 12.4M tokens in / 48k out, max context 179k, $4.27 at API prices.
