@@ -1234,7 +1234,9 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   [roadmap](../docs/roadmap.md) v0.8; [lexicon](../docs/lexicon.md).
 - **D412 (2026-12-11): D327 revised: network delay arrives at v0.8,**
   with the hop between machines, a cost of splitting modules across
-  machines; modules on one machine call each other without it.
+  machines; modules on one machine call each other without it, and
+  only without the network delay: the call's own work and the called
+  module's failure still count (owner, same day).
   Latency from distance, regions and the internet exchange point event
   stay with going global (v0.12) and the eras. Owner's ruling. Now in:
   [roadmap](../docs/roadmap.md) v0.7, v0.8, v0.12, eras;

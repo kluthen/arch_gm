@@ -355,7 +355,7 @@ they run" (spec D405, D411); its terms (D410, D411).
 | scheduled job **(later)** | Work that runs at set times rather than on request, e.g. fetching event listings three times a day (*cron job*). | timed task |
 | batch job **(later)** | Work done on a large set at once rather than one request at a time, often a scheduled job: a nightly export, a month-end invoice run. | |
 | message queue **(later)** | A buffer between two modules: one puts messages in, the other takes them out at its own pace, so a slow or stopped receiver does not stop the sender. The other way is a *direct call*, which waits for the answer. | mailbox |
-| network hop **(later)** | One crossing of the network, between modules on two machines: a network delay added to the response time, and one more thing that can fail. Modules on one machine call each other without it (spec D412). | jump |
+| network hop **(later)** | One crossing of the network, between modules on two machines: a network delay added to the response time, and one more thing that can fail. Modules on one machine call each other without the network delay, and only that: the call still costs its work, and fails if the module called is down (spec D412). | jump |
 | shared fate **(later)** | Things that fail together because they share something: two modules on one machine go down with it. | |
 | noisy neighbour **(later)** | A module (or tenant) that uses so much of a shared machine that the others on it slow down. | |
 | partial failure, degraded service **(later)** | Part of the service failing while the rest works: only the journeys through the failed module fail. Customers feel the service degraded, not down. | partial outage (fine) |

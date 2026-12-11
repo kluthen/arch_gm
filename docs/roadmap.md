@@ -439,7 +439,9 @@ plan: its master spec comes when it is prepared.
   Each choice has a cost:
   - a network hop between machines: a **network delay** added to the
     request's response time, and one more thing to fail (spec D412);
-    modules on one machine call each other without it;
+    modules on one machine call each other without that delay, and
+    only that: the call still costs its work, and fails if the module
+    called is down;
   - shared fate for modules on one machine, and noisy neighbours;
   - a shared database coupling the modules that use it;
   - each deployable unit added is one more to deploy, patch and
