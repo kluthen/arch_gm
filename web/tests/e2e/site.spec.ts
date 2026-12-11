@@ -14,6 +14,7 @@
 // @test-link [[rule_swap_part_action]]
 // @test-link [[rule_who_acts_on_a_repair]]
 // @test-link [[rule_ui_offers_exactly_the_listing]]
+// @test-link [[specification_ui_v04_screen_slots]]
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test, type Cli, type CliResult } from "./fixtures";
 
