@@ -2525,7 +2525,7 @@ Architecture capture: none.
 
 ### Chunk 24 — The three v0.4 scenarios
 
-Status: planned
+Status: merged (w6, 62c0d57, merge 27a1ca6)
 Wave: 6
 Depends on: chunks 14, 15, chunks 16 and 23 (in-wave; 16: the runway
 and the CLI's actions text, spec D382, D383)

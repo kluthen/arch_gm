@@ -1123,3 +1123,20 @@ read's words, ux D209); parity.spec covers the Site tab (6/6); twelve
 hand-copied labels in MS §10's words; messages.ts's reinstall comment,
 the `rebuild_array: "Reinstall"` word dropped. vitest 720. Chromium only
 for the new e2e: Firefox at the gate. 1 agents, 88 tool calls, 7.5M tokens in / 42k out, max context 149k, $3.04 at API prices.
+
+**Chunk 24** merged (62c0d57, merge 27a1ca6; a coding-leader, the
+game-master agent and `bin/playtest`): office-server, power-cut,
+coworking-space; each validates (warnings explained in brief.md), each
+playtest viable, game 1 blind and won, the reference solution;
+whole-game cases `*-solution` recorded alone with -update-golden. Outside
+its lists: `internal/cli/hardware_test.go` (the catalogue now has users).
+coworking-space re-briefed: no move between sites in v0.4 (MS §2, v0.10);
+the second site is the setting. Game masters' requests (none blocks),
+sent to spec-writer to log: (1) no taking out or cancelling a support
+contract in play, the shop shows `support-nbd` "shown, 25.00" with no
+way to buy it; (2) no adding a `hardware_health` sensor in play; (3) a
+scripted `part_failure` strikes the replacement too (same slot id;
+tuning-hardware.md's advice flawed; power-cut uses seed 4438 and a
+use-level override instead); (4) a UPS's battery doesn't age; (5) a
+ticket names one part (the landlord checks only it); office-server
+sensitive to seed 20270302. 5 agents, 216 tool calls, 19.8M tokens in / 152k out, max context 162k, $11.89 at API prices.
