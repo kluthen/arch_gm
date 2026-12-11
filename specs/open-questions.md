@@ -85,22 +85,14 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   ticket cover its whole network on the site, as a real landlord's
   technician would look? Raised by chunk 24 (D413). Owner.
 
-## Closed on `v0.4-prep` (O36 on `v0.4-w2`), kept here for their IDs until v0.4's archive
+## v0.7's questions, closed on `v0.4-prep`, kept here for their IDs until v0.7's archive
 
-- **O24 (2026-12-10) — the shop's three marks.** Closed by D296.
-- **O25 (2026-12-10) — `install_part` during play.** Closed by D297.
-- **O26 (2026-12-10) — shared premises' scope.** Closed by D298.
-- **O27 (2026-12-10) — the canonical-JSON atom's wording.** Closed by D299.
-- **O28 (2026-12-10) — v0.4's STABLE revisions.** Closed by D300.
-- **O31 (2026-12-10) — pricing.** Closed by D303.
-- **O32 (2026-12-10) — consulted-only offers.** Closed by D304.
-- **O34 (2026-12-10) — the capacity claim.** Closed by D305.
-- **O33 (2026-12-10) — launch-week's growth objective.** Closed by D307.
-- **O35 (2026-12-10) — the contract's save guarantee.** Closed by D306.
+v0.4's closed questions O24–O28 and O31–O36 are archived in
+[archive/v0.4-built/open-questions-O24-O36.md](archive/v0.4-built/open-questions-O24-O36.md).
+
 - **O37 (2026-12-10) — v0.7's name.** Closed by D328.
 - **O38 (2026-12-10) — how a roll picks its target.** Closed by D329.
 - **O39 (2026-12-10) — a competitor's incident and the player.** Closed by D331.
 - **O40 (2026-12-10) — the frequency budget and quiet periods.** Closed by D330, D332.
 - **O41 (2026-12-10) — placeholders in an entry's wording.** Closed by D333.
 - **O42 (2026-12-10) — a network delay for internet-wide events.** Closed by D327.
-- **O36 (2026-12-10) — the landlord's line billed or not.** Closed by D349.

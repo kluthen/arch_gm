@@ -9,7 +9,13 @@ inventory. Prepared 2026-12-10 on branch `v0.4-prep` from the owner's
 rulings (spec D260–D267) and calls taken in the owner's stead
 (D268–D290).
 
-Status: **master spec approved by the owner on 2026-12-10** (D300;
+Status: **built: all six waves merged into `main` (5dac27c,
+2026-12-11); the release gate under way on `v0.4-rg`.** What was
+already closed is archived in
+[../../archive/v0.4-built/](../../archive/v0.4-built/README.md)
+(D259–D309, O24–O28, O31–O36; D414); the review register, D310
+onwards and every document here stay live for G8. The
+**master spec was approved by the owner on 2026-12-10** (D300;
 rulings D296–D302). The design set for master spec §16 is validated
 and its specimens approved by the owner (ux D185). **The build plan is
 approved by the owner** (D314): 24 chunks in six waves. Every owner's question on the master spec is
