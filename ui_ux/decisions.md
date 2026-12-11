@@ -34,6 +34,8 @@ archive them once that review closes. The questions they closed are
 archived in
 [archive/2026-12-10-v0.4-spec-answers/](archive/2026-12-10-v0.4-spec-answers/README.md).
 
+D215 on: after v0.4's freeze, the next version's (no D214 was issued).
+
 - **D83 (2026-12-09): a journal's `since` is inclusive** (wave 2
   preflight; spec D177, master spec §8). The server reads the entries at
   or after `since`; the design said exclusive (D51), so Apply would have
@@ -1107,3 +1109,13 @@ autonomous work), for the owner's end review with v0.4's specimens.
   transform on its frame), not the build. A frozen page is edited only to match
   what shipped, and this one is approved review material. Now in:
   [versions/v0.4/README.md](versions/v0.4/README.md) (The specimens).
+
+- **D215 (2026-12-11): the roadmap's v0.8 forward references, merged
+  after v0.4's freeze, are marked as v0.5 changes; `versions/v0.4/`
+  keeps the numbering v0.4 shipped with** (spec D406, the merge of
+  `roadmap-v0.8-architecture`). v0.4 shipped with the earlier roadmap,
+  so this is no correction to the frozen copy; marked against it, in a
+  "Changes since v0.4" block above v0.4's own, until the next
+  version's pass clears v0.4's marks. Now in:
+  [strategy.md](strategy.md#growth-ahead) (v0.8, the service's software
+  architecture; The map's logical view; v0.9, scaling out; v0.12, regions).

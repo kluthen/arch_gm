@@ -12,7 +12,7 @@ at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 [archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md).
 Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
 (by D266) and O23 (by D267). O29 was reserved there and never used.
-O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306; O37–O41 by D328–D333; O42 by D327. Concept-note
+O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306; O37–O41 by D328–D333; O42 by D327; O49 and O50 (the roadmap's v0.8) by D409 and D411. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -47,8 +47,9 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   installs (a second line, a UPS, a PSU) has no `<part>.status` to
   alert on (D369). Should the list grow in play (the stream's hello
   and the alert rule form following it), or stay fixed? With v0.8's
-  architecture editing at the latest, which raises the same question
-  for boxes. Owner.
+  architecture editing (modules placed in play) at the latest; v0.9's
+  scaling out (instances added in play) raises the same question for
+  boxes. Owner.
 - **O51 (2026-12-11) — taking out or cancelling a support contract in
   play.** v0.4 places a support contract from the scenario only (D390);
   office-server's brief wanted the trade-off "spares up front or a
@@ -85,7 +86,10 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   ticket cover its whole network on the site, as a real landlord's
   technician would look? Raised by chunk 24 (D413). Owner.
 
-## v0.7's questions, closed on `v0.4-prep`, kept here for their IDs until v0.7's archive
+## The roadmap's questions, closed, kept here for their IDs until their version's archive
+
+v0.7's (O37–O42) closed on `v0.4-prep`; v0.8's (O49, O50) on
+`roadmap-v0.8-architecture`.
 
 v0.4's closed questions O24–O28 and O31–O36 are archived in
 [archive/v0.4-built/open-questions-O24-O36.md](archive/v0.4-built/open-questions-O24-O36.md).
@@ -95,4 +99,6 @@ v0.4's closed questions O24–O28 and O31–O36 are archived in
 - **O39 (2026-12-10) — a competitor's incident and the player.** Closed by D331.
 - **O40 (2026-12-10) — the frequency budget and quiet periods.** Closed by D330, D332.
 - **O41 (2026-12-10) — placeholders in an entry's wording.** Closed by D333.
-- **O42 (2026-12-10) — a network delay for internet-wide events.** Closed by D327.
+- **O42 (2026-12-10) — a network delay for internet-wide events.** Closed by D327 (revised by D412: a hop between machines adds one from v0.8).
+- **O49 (2026-12-11) — where the network and data traffic milestone goes.** Closed by D409: folded into v0.8.
+- **O50 (2026-12-11) — the word for a unit of the service's software, and v0.8's name.** Closed by D411: *module*.

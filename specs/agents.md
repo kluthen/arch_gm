@@ -293,6 +293,6 @@ folder at the repository root, its own check (an `archgm` command, as
 its own game-master skill. What lives in one scenario stays in
 `scenario-writing`. The hardware catalogue (v0.4 MS §7, skill
 `hardware-catalogue`) is the first. Candidates, each decided when its
-version is specified: v0.7's random events and competitors, v0.10's
-hosting providers, v0.13's third parties (the roadmap's numbers from
-2026-12-10, D319).
+version is specified: v0.7's random events and competitors, v0.11's
+hosting providers, v0.14's third parties (the roadmap's numbers from
+2026-12-11, D406).

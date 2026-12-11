@@ -92,7 +92,7 @@ Each effect is a typed entry (`kind` plus its fields) of a new registry,
   `activate_segment`, `start_push`); **tech offers** bring tools,
   discounts or free tiers (`unlock_sizes`, `unlock_actions`, `cash`,
   `add_expense`). Providers and monitoring tools arrive with their own
-  versions (v0.6, v0.10), as more effects or more unlockable entries.
+  versions (v0.6, v0.11), as more effects or more unlockable entries.
 - **Availability becomes game state that changes** (v0.1 MS §13.3
   foresaw it): the unlocked actions and sizes are part of the state, its
   hash and the save's replay; `more_locked` keeps its meaning against

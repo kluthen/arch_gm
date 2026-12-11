@@ -10,7 +10,7 @@
 > `doc-get spec <section>`), and `docs/domain_hardware_lessons.atom.md`.
 >
 > A previous pass established that v0.4 has no way for the player to
-> move the service to another site (that is v0.10), so this brief does
+> move the service to another site (that is v0.11), so this brief does
 > NOT ask for one. The lesson is the spec's:
 >
 > - **The landlord's network is not yours:** on shared premises, when it
@@ -44,7 +44,7 @@
 > tests, other scenarios or generated files; a missing mechanic is a
 > request. In brief.md, record the brief as given, including that the
 > second site is the setting and why (no move between sites before
-> v0.10). Hand over only once `bin/archgm validate` passes and every
+> v0.11). Hand over only once `bin/archgm validate` passes and every
 > warning is fixed or understood. Check the lines of play on the author
 > path (idle, the ticket opened at once, the ticket opened late, a
 > restart-only line if you add a crash).
@@ -52,7 +52,7 @@
 ## Why the second site is the setting
 
 v0.4 has no action that moves a box from one site to another (no
-migration, no new box on a site): that arrives with v0.10. So the
+migration, no new box on a site): that arrives with v0.11. So the
 office cannot be the player's escape from the landlord's network. It is
 where the player sits: their desk, their own switch and internet line,
 half an hour from the rack. From there the coworking space is "afar":

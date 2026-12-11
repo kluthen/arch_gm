@@ -83,5 +83,8 @@ None is left.
    or hand checks that changes the design is handled the same way.
 5. When design work on the next version starts: clear v0.4's marks at
    the root in one pass, then mark the new version's against
-   `versions/v0.4/`. Before v0.6 / v0.8: the strategy's Growth Ahead
-   section.
+   `versions/v0.4/`. The strategy's Growth Ahead already carries v0.5
+   marks and a "Changes since v0.4" block: the forward references
+   follow the roadmap's v0.8 (spec D406), merged after v0.4's freeze
+   (ux D215); keep them in that pass. Before v0.6 / v0.8 / v0.9: the
+   strategy's Growth Ahead section.

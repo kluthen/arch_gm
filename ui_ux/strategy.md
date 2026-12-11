@@ -1,5 +1,10 @@
 # Strategy: arch_gm's interface
 
+> **Changes since v0.4**
+> - *New:* the map's logical view of the software beside its physical view, at v0.8 ([Growth Ahead](#growth-ahead): The map's logical view)
+> - *Changed:* the later versions' numbers follow the roadmap's, which inserted the service's software architecture at v0.8; architecture editing stays at v0.8, more boxes move to v0.9, regions to v0.12 ([Growth Ahead](#growth-ahead): v0.8, the service's software architecture; v0.9, scaling out; v0.12, regions)
+> - *Removed:* nothing
+
 > **Changes since v0.3**
 > - *New:* the player character as the screens' "you", and what v0.4 must make visible ([Problem Alignment](#problem-alignment): v0.4, sites and hardware)
 > - *New:* a repair at speed ([Context of Use](#context-of-use): Repairs at speed)
@@ -9,7 +14,7 @@
 > - *New:* the Repair hardware flow, the Site screen and the Suppliers drawer ([Flow Index](#flow-index))
 > - *Changed:* the Box tab's scope, a site box's hardware ([Flow Index](#flow-index))
 > - *Changed:* a menu, popover or term tip may draw over the alert strip while open ([Trade-off Analysis](#trade-off-analysis): Overlays never cover the alert strip)
-> - *Changed:* the later versions' numbers follow the roadmap's, which inserted random events at v0.7 ([Growth Ahead](#growth-ahead): v0.8, more boxes and architecture editing; v0.11, regions)
+> - *Changed:* the later versions' numbers follow the roadmap's, which inserted random events at v0.7 ([Growth Ahead](#growth-ahead))
 > - *Removed:* nothing
 
 The reasoning behind the browser UI that v0.2 adds to the game. The
@@ -455,14 +460,22 @@ paint them into a corner:
   move to the Box tab. Alert policies and silences join the Alerts tab.
   The notices feed will need grouping at speed ("customers lost ×14 in
   the last game hour").
-- **[v0.4 changed]** **v0.8, more boxes and architecture editing.** The map's automatic
-  left-to-right layout holds for a chain of a few boxes; branching
-  topologies and more than about eight boxes need either scenario-given
-  positions or a layered layout, plus pan and zoom, which v0.2 leaves
-  out. Editing needs an edit mode distinct from play, since the game
-  keeps running. The rail's Box tab is where a box's configuration will
-  grow.
-- **[v0.4 changed]** **v0.11, regions.** The Control Room direction's region frames and
+- **[v0.5 changed]** **v0.8, the service's software architecture.** The
+  service's modules are separated from the machines they run on,
+  linked by placement, and the player edits both. Editing needs an edit
+  mode distinct from play, since the game keeps running. The rail's Box
+  tab is where a box's configuration will grow.
+- **[v0.5 new]** **The map's logical view.** At v0.8 the map gains a
+  second tab: a logical (component) view of the software beside the
+  physical (deployment) view of machines, sites and lines, linked by
+  placement. Selecting a module shows its machine and the reverse, and a
+  machine's fault greys every module placed on it.
+- **[v0.5 changed]** **v0.9, scaling out.** A load balancer, more
+  instances, more boxes. The map's automatic left-to-right layout holds
+  for a chain of a few boxes; branching topologies and more than about
+  eight boxes need either scenario-given positions or a layered layout,
+  plus pan and zoom, which v0.2 leaves out.
+- **[v0.5 changed]** **v0.12, regions.** The Control Room direction's region frames and
   collapsible region tiles, with numbers hidden below a zoom threshold.
 - **v1.0, the post-mortem.** The result screen is designed as its first
   page: the post-mortem's timeline, causes and the hidden states revealed

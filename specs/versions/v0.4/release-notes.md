@@ -214,7 +214,7 @@ From master spec §21, and found while building:
 - **Not in v0.4:** cooling and heat, correlated failures, theft and
   fire; memory, RAID controllers and the machine as failing parts; RAID
   6 and 10, and changing an array's level; slower degraded arrays; data
-  loss (v0.5); other sites and moving between them (v0.10); a travel
+  loss (v0.5); other sites and moving between them (v0.11); a travel
   matrix, and travel at night or at weekends; the player's time as a
   cost; depreciation and a P&L.
 - **On shared premises:** no carrier-grade NAT or static IP add-on, no
