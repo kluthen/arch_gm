@@ -971,6 +971,22 @@ describe("the Box tab's hardware", () => {
     expect(shown).toContainEqual({ tab: "box", site: "office" });
   });
 
+  it("moves focus to the rail's tab panel once the site is open", async () => {
+    serve();
+    const { screen } = hardwareScreen();
+    const panel = document.createElement("div");
+    panel.className = "layout-rail-scroll";
+    panel.tabIndex = 0;
+    document.body.append(panel);
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    const open = hw(w).find('[data-part="site-line"] > .btn');
+    (open.element as HTMLElement).focus();
+    await open.trigger("click");
+    await flushPromises();
+    expect(document.activeElement).toBe(panel);
+  });
+
   it("words a site on shared premises, and a state nobody can see as not known", async () => {
     serve();
     const { screen } = hardwareScreen();
@@ -1082,7 +1098,8 @@ describe("the Box tab's hardware", () => {
     await flushPromises();
     const block = hw(w).find('[data-kind="rebuild_array"]');
     const button = block.find("button");
-    expect(button.text()).toBe("Rebuild_array App server");
+    expect(button.text()).toBe("Rebuild array");
+    expect(button.attributes("aria-label")).toBe("Rebuild array of App server");
     const hint = block.find(".field-hint");
     expect(hint.text()).toBe(
       "A rebuild takes hours and reads every other disk: a failure or an unreadable sector during it can lose the array.",

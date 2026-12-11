@@ -497,6 +497,8 @@ function openSite(): void {
   if (s === undefined) return;
   store.selectSite(s.id);
   screen.showTab({ tab: "box", site: s.id });
+  // The Site tab fills the link's place: focus stays in the tab's panel.
+  void nextTick(() => document.querySelector<HTMLElement>(".layout-rail-scroll")?.focus());
 }
 
 const PART_ORDER: Readonly<Record<string, number>> = { disk: 0, psu: 1 };
@@ -778,10 +780,11 @@ const charts = computed(() => {
           class="btn"
           :aria-busy="busy === 'rebuild_array' ? 'true' : undefined"
           :aria-disabled="reconnecting ? 'true' : undefined"
+          :aria-label="fill(b.rebuildArrayLabel, { box: box.label })"
           :aria-describedby="describedBy(rebuildEntry, ids.ownHint('rebuild_array'))"
           @click="send(rebuildEntry)"
         >
-          {{ rebuildEntry.label }}
+          {{ b.rebuildArray }}
         </button>
         <p :id="ids.ownHint('rebuild_array')" class="field-hint">{{ b.rebuildHint }}</p>
         <p v-if="refusalFor(rebuildEntry)" :id="ids.refusal('rebuild_array')" class="field-error">

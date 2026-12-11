@@ -94,6 +94,8 @@ test.describe("a site box's hardware", () => {
 
     // Rebuild array: sent at once, its bar and end the server's action's.
     const rebuild = hardware(page).locator('[data-kind="rebuild_array"] button');
+    await expect(rebuild).toHaveText("Rebuild array");
+    await expect(rebuild).toHaveAccessibleName("Rebuild array of App server");
     await expect(rebuild).toHaveAccessibleDescription(
       "A rebuild takes hours and reads every other disk: a failure or an unreadable sector during it can lose the array.",
     );

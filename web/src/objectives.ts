@@ -10,6 +10,7 @@
 // @spec-link [[rule_ui_customer_count_words]]
 // @spec-link [[rule_ui_account_renews_words]]
 // @spec-link [[rule_customer_count_objective_is_a_floor]]
+// @spec-link [[rule_objective_push_prospects_lost_at_most]]
 import { amount, count, failedObjective, objectiveInstant, wholeNumber } from "./format";
 import { fill, messages } from "./messages";
 
@@ -32,6 +33,8 @@ export interface ObjectiveSpec {
   readonly on?: string;
   readonly during?: { readonly from: string; readonly to: string };
   readonly judged?: string;
+  /** A push's period, once the push is announced, from the server. */
+  readonly over?: { readonly from: string; readonly to: string };
   /** A customer count's customers at the start it counts against, from the server. */
   readonly of?: number;
   /** A customer count's: a floor to keep (true or absent) or growth to reach (false). */
@@ -204,6 +207,21 @@ export function objectiveWords(objective: ObjectiveSpec, scenario: ObjectiveScen
         fill(o.accountRenews, { account: account?.label ?? DATA, segment: named.name }),
         named.data ?? (account === undefined ? accountId : undefined),
       );
+    }
+    case "push_prospects_lost_at_most": {
+      const push = param<string>(params, "push", "string");
+      const atMost = param<number>(params, "at_most", "number");
+      if (objective.judged !== "push" || push === undefined || atMost === undefined) break;
+      const over = objective.over;
+      const at =
+        over === undefined
+          ? o.overLaunch
+          : fill(o.during, { from: objectiveInstant(over.from), to: objectiveInstant(over.to) });
+      const text =
+        atMost === 0
+          ? fill(o.pushLostNone, { push: DATA, when: at })
+          : fill(o.pushLost, { n: wholeNumber(atMost), push: DATA, when: at });
+      return split(text, push);
     }
   }
   return { text: o.unknown, data: kind };

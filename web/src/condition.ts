@@ -39,17 +39,12 @@ export type HardwareFigure = "status" | "array" | "power";
 /**
  * The game's names the words are built from: boxes in the map's order,
  * segments in hello order; in a game with hardware, the asset inventory's
- * parts, each with the label of the box it sits in or of its site, and the
- * sites.
+ * parts and the sites.
  */
 export interface GameNames {
   readonly boxes: readonly { readonly id: string; readonly label: string }[];
   readonly segments: readonly { readonly id: string; readonly label: string }[];
-  readonly parts?: readonly {
-    readonly id: string;
-    readonly label: string;
-    readonly place: string;
-  }[];
+  readonly parts?: readonly { readonly id: string; readonly label: string }[];
   readonly sites?: readonly { readonly id: string; readonly label: string }[];
   readonly currency: string;
 }
@@ -73,8 +68,7 @@ export interface NamedGame {
 
 /**
  * The game's names: its boxes in the map's order (its box columns, each
- * top to bottom), its segments, and its sites and the inventory's parts,
- * a part placed by its box's label, or its site's when it sits in none.
+ * top to bottom), its segments, and its sites and the inventory's parts.
  */
 export function gameNames(game: NamedGame | null): GameNames {
   if (game === null) return { boxes: [], segments: [], currency: "USD" };
@@ -83,14 +77,8 @@ export function gameNames(game: NamedGame | null): GameNames {
     .flatMap((col) => col.ids);
   const boxes = order.flatMap((id) => game.boxes.filter((b) => b.id === id));
   const sites = (game.sites ?? []).map((s) => ({ id: s.id, label: s.label }));
-  const labelOf = (list: readonly { id: string; label: string }[], id: string) =>
-    list.find((x) => x.id === id)?.label ?? id;
   const parts = (game.inventory ?? []).flatMap((i) =>
-    i.parts.map((p) => ({
-      id: p.id,
-      label: p.label,
-      place: p.box === null ? labelOf(sites, i.site) : labelOf(game.boxes, p.box),
-    })),
+    i.parts.map((p) => ({ id: p.id, label: p.label })),
   );
   return {
     boxes: boxes.map((b) => ({ id: b.id, label: b.label })),
@@ -165,7 +153,7 @@ function hardwareObservable(
   if (tail === "status") {
     const part = names.parts?.find((p) => p.id === head);
     if (part === undefined) return null;
-    const subject = fill(w.option.status, { part: part.label, place: part.place });
+    const subject = fill(w.option.status, { part: part.label });
     return { name, kind: "hardware", hardware: "status", subject };
   }
   if (tail === "array") {

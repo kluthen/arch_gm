@@ -236,8 +236,8 @@ describe("the hardware observables", () => {
   const hw: GameNames = {
     ...names,
     parts: [
-      { id: "d1", label: "Disk d1", place: "App server" },
-      { id: "ups1", label: "UPS ups1", place: "The office" },
+      { id: "d1", label: "Disk d1 of App server" },
+      { id: "ups1", label: "UPS ups1 at The office" },
     ],
     sites: [{ id: "office", label: "The office" }],
   };
@@ -261,7 +261,7 @@ describe("the hardware observables", () => {
       "App server array is at or above 1 (degraded, rebuilding or lost)",
     );
     expect(words("d1.status", ">=", "1")).toBe(
-      "Disk d1 status (App server) is at or above 1 (failed)",
+      "Disk d1 of App server status is at or above 1 (failed)",
     );
     expect(words("office.power", ">", "0")).toBe("The office power is above 0 (on battery or off)");
     expect(words("office.power", "<", "0")).toBe("The office power is below 0 (no value)");
@@ -304,7 +304,7 @@ describe("the hardware observables", () => {
     );
     expect(groups.map((g) => [g.label, g.options.map((x) => x.text)])).toEqual([
       ["App server", ["App server: CPU"]],
-      ["Hardware", ["The office power", "Disk d1 status (App server)", "App server array"]],
+      ["Hardware", ["The office power", "Disk d1 of App server status", "App server array"]],
       ["Customers", ["Customers, all segments"]],
       ["Money", ["Cash"]],
       ["Other", ["d9.status"]],
@@ -315,7 +315,7 @@ describe("the hardware observables", () => {
     ]);
   });
 
-  it("are named from the player view: a part by its box, or its site when in none", () => {
+  it("are named from the player view: a part by its label, whole", () => {
     const named = gameNames({
       ...uiHardware,
       boxes: uiHardwareBoxes,
@@ -330,12 +330,10 @@ describe("the hardware observables", () => {
     expect(named.parts?.find((p) => p.id === "d1")).toEqual({
       id: "d1",
       label: "Disk d1 of App server",
-      place: "App server",
     });
     expect(named.parts?.find((p) => p.id === "ups1")).toEqual({
       id: "ups1",
       label: "UPS ups1 at The office",
-      place: "The office",
     });
   });
 });

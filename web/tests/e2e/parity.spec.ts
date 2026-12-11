@@ -6,7 +6,7 @@
 // action of the player's in progress, on a scenario that locks an action
 // and on one that locks none. On a site box (ui-rebuild), the box's
 // rebuild_array and install_part entries are its Hardware part's, not its
-// Actions': "Rebuild array" with the entry's label, the free bay's
+// Actions': "Rebuild array" when the listing offers the entry, the free bay's
 // install with the entry's models and doers; and each part row offers
 // exactly its part's entries, a swap with the entry's models and doers
 // (by: self, remote_hands, contractor) in the listing's order, a repair
@@ -160,7 +160,7 @@ async function expectHardwareParity(page: Page, game: string, box: string): Prom
   const rebuild = onBox.find((a) => a.kind === "rebuild_array");
   const button = hardware.locator('[data-kind="rebuild_array"] button');
   if (rebuild === undefined) await expect(button).toHaveCount(0);
-  else await expect(button).toHaveText(rebuild.label);
+  else await expect(button).toHaveText("Rebuild array");
 
   const install = onBox.find((a) => a.kind === "install_part");
   const bay = `[data-place="${box}"]`;

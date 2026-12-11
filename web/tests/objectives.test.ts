@@ -8,6 +8,7 @@
 // @test-link [[rule_ui_customer_count_words]]
 // @test-link [[rule_ui_account_renews_words]]
 // @test-link [[rule_customer_count_objective_is_a_floor]]
+// @test-link [[rule_objective_push_prospects_lost_at_most]]
 import { describe, expect, it } from "vitest";
 import {
   listingSegments,
@@ -164,6 +165,62 @@ describe("an objective in words", () => {
       text: "Keep ",
       data: "northwind",
       tail: " (Accounting firms) at its renewal",
+    });
+  });
+
+  describe("a push's prospects lost at most", () => {
+    const push = (params: object, mode: Partial<ObjectiveSpec> = { judged: "push" }) =>
+      objectiveWords(objective("push_prospects_lost_at_most", params, mode), scenario);
+    const announced = {
+      judged: "push",
+      over: { from: "2027-01-20T14:00:00Z", to: "2027-01-23T14:00:00Z" },
+    };
+
+    it("words it over the launch before the push is announced", () => {
+      expect(push({ push: "launch", at_most: 10 })).toEqual({
+        text: "Lose at most 10 of ",
+        data: "launch",
+        tail: "'s prospects to poor service over the launch",
+      });
+    });
+
+    it("words it over the push's period once announced, never as the whole game", () => {
+      expect(push({ push: "launch", at_most: 10 }, announced)).toEqual({
+        text: "Lose at most 10 of ",
+        data: "launch",
+        tail: "'s prospects to poor service from Wed 2027-01-20 14:00 UTC to Sat 2027-01-23 14:00 UTC",
+      });
+      expect(
+        push({ push: "launch", at_most: 10 }, { judged: "push", over: { from: START, to: END } })
+          .tail,
+      ).toBe("'s prospects to poor service from Mon 2027-01-04 to Mon 2027-02-15");
+    });
+
+    it("words none for at most 0", () => {
+      expect(push({ push: "launch", at_most: 0 })).toEqual({
+        text: "Lose none of ",
+        data: "launch",
+        tail: "'s prospects to poor service over the launch",
+      });
+      expect(push({ push: "launch", at_most: 0 }, announced).text).toBe("Lose none of ");
+    });
+
+    it("keeps prospects plural for at most 1", () => {
+      expect(push({ push: "launch", at_most: 1 })).toEqual({
+        text: "Lose at most 1 of ",
+        data: "launch",
+        tail: "'s prospects to poor service over the launch",
+      });
+    });
+
+    it("reads as an unknown kind with a parameter missing or judged other than over its push", () => {
+      const unknown = { text: "Objective: ", data: "push_prospects_lost_at_most" };
+      expect(push({ at_most: 10 })).toEqual(unknown);
+      expect(push({ push: "launch" })).toEqual(unknown);
+      expect(push({ push: "launch", at_most: "10" })).toEqual(unknown);
+      expect(push({ push: "launch", at_most: 10 }, { judged: "whole_game" })).toEqual(unknown);
+      expect(push({ push: "launch", at_most: 10 }, { on: END })).toEqual(unknown);
+      expect(push({ push: "launch", at_most: 10 }, {})).toEqual(unknown);
     });
   });
 
