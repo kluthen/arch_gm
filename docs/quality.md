@@ -6,8 +6,34 @@ the same commit gives the same report, and so the same verdict. It writes
 the committed `quality-baseline.json`. It is a ratchet, not a threshold:
 a figure may stay where it is or get better, never get worse.
 
-It runs by hand and in a wave's or a release's gate. It is not in
+It runs by hand and in a wave's or a release's gate; its chunk form,
+`make quality-chunk` (below), in every chunk's checks. It is not in
 `make lint` or `make test`, which it leaves unchanged.
+
+## The chunk form: make quality-chunk
+
+`make quality-chunk BASE=<branch>` checks one chunk against the same
+baseline, in seconds rather than minutes. `BASE` is the branch the chunk
+started from (its wave branch); the chunk's scope is every file changed
+since the merge base with it, committed or not.
+
+- The static tools (golangci-lint, deadcode, ESLint, knip, jscpd) still
+  run on the whole tree, and their figures are held to the baseline as in
+  `make quality`.
+- The Go tests run for the packages the chunk changed (a file or its
+  `testdata/`), each package's coverage held to its baseline figure; the
+  total is not computed.
+- vitest runs the unit tests that import a changed file
+  (`vitest --changed`), and each changed UI file's line coverage is held
+  to its own figure in the baseline's `web.coverage_files`; the UI's total
+  coverage is not computed.
+- The report goes to `.quality/chunk-report.json`; `quality-report.json`
+  and the baseline are left alone. A new list entry outside the chunk's
+  files is marked so: it was on the base branch already, or the chunk's
+  change made code elsewhere dead.
+
+It does not replace the wave gate's `make quality`: a coverage drop in a
+package the chunk didn't change, or the UI's total, shows only there.
 
 ## What runs
 
@@ -60,7 +86,9 @@ lacks counts as zero there; the coverage of a package the baseline lacks
 is not held to anything.
 
 When a change makes a figure better, run `make quality-baseline` and
-commit the new baseline with the change, so the gain is kept.
+commit the new baseline with the change, so the gain is kept. The
+baseline also holds each UI file's line coverage (`web.coverage_files`),
+which only the chunk form reads.
 
 A deliberate regression (a necessary complex function, a coverage drop
 the change justifies, a new tool version that finds more) needs a logged

@@ -22,7 +22,7 @@ MODULE := github.com/kluthen/arch_gm
 # well as in internal/detmath's rules test.
 NO_RACE_PKGS := sim detmath rng money flow customers ledger content validate hardware
 
-.PHONY: check-env check-env-go web web-deps build build-go test test-go test-web lint lint-go lint-web quality quality-baseline e2e check-lockfile generate bench golden whole-game image-check
+.PHONY: check-env check-env-go web web-deps build build-go test test-go test-web lint lint-go lint-web quality quality-baseline quality-chunk e2e check-lockfile generate bench golden whole-game image-check
 
 check-env:
 	@tools/check-env.sh
@@ -98,6 +98,12 @@ quality: web-deps
 
 quality-baseline: web-deps
 	tools/quality/quality.sh --baseline
+
+# A chunk's check (docs/quality.md): the same tools and ratchet, but only the
+# tests of what changed since the merge base with BASE, the branch the chunk
+# started from: make quality-chunk BASE=v0.5-w1
+quality-chunk: web-deps
+	tools/quality/quality.sh --chunk "$(BASE)"
 
 # The browser tests (MS §12): Playwright against a freshly built archgm with
 # the UI, which each test starts on the test scenarios of

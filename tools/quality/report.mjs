@@ -1,7 +1,8 @@
 // make quality's report and ratchet (docs/quality.md), Node alone, no
 // package:
-//   node tools/quality/report.mjs report <raw dir> <golangci-lint> <deadcode>
-//     prints quality-report.json from the raw outputs quality.sh wrote;
+//   node tools/quality/report.mjs report <raw dir> <golangci-lint> <deadcode> [<base> <merge base>]
+//     prints quality-report.json from the raw outputs quality.sh wrote, or
+//     with a base the chunk report, whose tests cover the chunk's scope only;
 //   node tools/quality/report.mjs compare <baseline> <report>
 //     fails, naming each one, when a figure is worse than the baseline's.
 // Every list is sorted and every path relative to the root: the same
@@ -76,7 +77,8 @@ function golang(dir) {
   const coverage = {};
   const failed = new Set();
   let tests = 0;
-  for (const l of readFileSync(join(dir, "go-test.json"), "utf8").split("\n")) {
+  const goTest = join(dir, "go-test.json");
+  for (const l of existsSync(goTest) ? readFileSync(goTest, "utf8").split("\n") : []) {
     if (!l.startsWith("{")) continue;
     const e = JSON.parse(l);
     const pkg = e.Package?.replace(/^github\.com\/kluthen\/arch_gm\//, "");
@@ -87,7 +89,8 @@ function golang(dir) {
     if (e.Test && e.Action === "pass") tests++;
     if (e.Action === "fail") failed.add(e.Test ? `${pkg} ${e.Test}` : pkg);
   }
-  const total = /^total:\s+\(statements\)\s+([\d.]+)%/m.exec(readFileSync(join(dir, "go-cover-func.txt"), "utf8"));
+  const coverFunc = join(dir, "go-cover-func.txt");
+  const total = existsSync(coverFunc) && /^total:\s+\(statements\)\s+([\d.]+)%/m.exec(readFileSync(coverFunc, "utf8"));
   return {
     lint: byKey(lint),
     complexity_over_15: complex.sort((a, b) => cmp(a.file, b.file) || a.line - b.line),
@@ -126,20 +129,26 @@ function web(dir) {
   }
   for (const k of Object.keys(dead)) dead[k].sort();
 
-  const vitest = readJSON(join(dir, "vitest.json"));
-  const total = readJSON(join(dir, "web-coverage", "coverage-summary.json")).total;
+  const vitestPath = join(dir, "vitest.json");
+  const vitest = existsSync(vitestPath) ? readJSON(vitestPath) : { numPassedTests: 0, numFailedTests: 0 };
+  const summaryPath = join(dir, "web-coverage", "coverage-summary.json");
+  const summary = existsSync(summaryPath) ? readJSON(summaryPath) : {};
+  const { total, ...files } = summary;
+  // Each file's line coverage, which the chunk check holds a changed file to.
+  const coverageFiles = byKey(Object.fromEntries(Object.entries(files).map(([f, c]) => [rel(f), c.lines.pct])));
   return {
     lint: byKey(lint),
     complexity_over_15: complex.sort((a, b) => cmp(a.file, b.file) || a.line - b.line),
     dead,
     tests_passed: vitest.numPassedTests,
     tests_failed: vitest.numFailedTests,
-    coverage: {
+    coverage: total && {
       lines: total.lines.pct,
       statements: total.statements.pct,
       branches: total.branches.pct,
       functions: total.functions.pct,
     },
+    coverage_files: coverageFiles,
   };
 }
 
@@ -183,18 +192,27 @@ function figures(r) {
   low("web.complexity_over_15", r.web.complexity_over_15.length);
   for (const [k, v] of Object.entries(r.web.dead)) low(`web.dead_${k}`, v.length);
   low("web.tests_failed", r.web.tests_failed);
-  for (const [k, v] of Object.entries(r.web.coverage)) high(`web.coverage.${k}`, v);
+  // A chunk report's UI coverage is the changed files' alone: compare() holds
+  // each to its own baseline figure instead of the total.
+  if (!r.chunk) for (const [k, v] of Object.entries(r.web.coverage)) high(`web.coverage.${k}`, v);
   // The clone count grows with any code added, so the share of duplicated
   // lines is the figure; the count and the list stay in the report.
   low("duplication.percentage", r.duplication.percentage);
   return byKey(f);
 }
 
-function report(dir, golangci, deadcode) {
+function report(dir, golangci, deadcode, base, mergeBase) {
   const version = (cmd, args, re) => re.exec(execFileSync(cmd, args, { encoding: "utf8" }))[1];
   const web_ = (p) => readJSON(join("web/node_modules", p, "package.json")).version;
   const r = {
     schema: 1,
+    ...(base && {
+      chunk: {
+        base,
+        merge_base: mergeBase,
+        changed: readFileSync(join(dir, "changed.txt"), "utf8").split("\n").filter(Boolean),
+      },
+    }),
     tools: {
       go: execFileSync("go", ["env", "GOVERSION"], { encoding: "utf8" }).trim(),
       "golangci-lint": version(golangci, ["version"], /version (\S+)/),
@@ -239,6 +257,14 @@ function compare(basePath, curPath) {
     const before = listed(p, baseR);
     for (const x of listed(p, curR)) if (!before.has(x)) added.push(`${p}: ${x}`);
   }
+  if (curR.chunk) {
+    // A changed UI file's line coverage against its own figure in the
+    // baseline; a file the baseline lacks has nothing to hold to.
+    const before = baseR.web.coverage_files;
+    if (!before) console.log("quality: the baseline has no per-file UI coverage; the changed files' coverage is not checked");
+    for (const [f, v] of Object.entries(curR.web.coverage_files))
+      if (before?.[f] !== undefined && v < before[f]) worse.push(`web.coverage_file ${f}: ${v}, baseline ${before[f]}`);
+  }
   if (worse.length === 0) {
     console.log("quality: no figure is worse than quality-baseline.json");
     return 0;
@@ -246,19 +272,22 @@ function compare(basePath, curPath) {
   console.error("quality: worse than quality-baseline.json:");
   for (const w of worse) console.error(`  ${w}`);
   if (added.length) {
+    // A chunk is answerable for its own files; an entry elsewhere was
+    // already on its base branch, or its change made code elsewhere dead.
+    const own = (a) => !curR.chunk || curR.chunk.changed.some((f) => a.includes(` ${f} `) || a.includes(` ${f}:`));
     console.error("quality: new entries in the lists:");
-    for (const a of added) console.error(`  ${a}`);
+    for (const a of added) console.error(`  ${a}${own(a) ? "" : "  (outside the chunk's files)"}`);
   }
   console.error("quality: fix them, or log the decision that accepts them and run make quality-baseline (docs/quality.md)");
   return 1;
 }
 
 const [mode, ...args] = process.argv.slice(2);
-if (mode === "report" && args.length === 3) {
+if (mode === "report" && (args.length === 3 || args.length === 5)) {
   process.stdout.write(report(...args));
 } else if (mode === "compare" && args.length === 2) {
   process.exit(compare(...args));
 } else {
-  console.error("usage: report.mjs report <raw dir> <golangci-lint> <deadcode> | compare <baseline> <report>");
+  console.error("usage: report.mjs report <raw dir> <golangci-lint> <deadcode> [<base> <merge base>] | compare <baseline> <report>");
   process.exit(2);
 }
