@@ -1029,3 +1029,32 @@ gzipped), M1 215.5–215.9 ns per tick. `doc-ids compare`: 0 collisions;
   D144–D209, ~33 DRAFT BUSINESS atoms to confirm), G9–G11 (release).
 - The wave preflight covers 16, 24, 25 (and 23 once G7 lands).
 - Then the release gate on the last wave's branch, archives, H1/H2.
+
+## Wave 6 (2026-12-11)
+
+Started by the driver under the owner's go (2026-12-11: "you may work on
+the last wave and solve the last issues. push when the last wave has
+concluded"): wave 6, the release gate, then one push of `main`. Branch
+`v0.4-w6` from `main` 68f4fd9, worktree `arch_gm-wt/v0.4-w6`.
+
+Correction to the wave 5 handoff: G7 is spec-writer's, not the owner's
+(gates table). Spec-writer wrote it: 5a66add, the brief
+`gm-brief-player-character.md`, D402 (Parts B and C to the chunk owner,
+the game master writing scenario files only), D404 (launch-week bounds
+the shops lost unhappy, 15), W45 for G8. G7 done.
+
+**Preflight** (documentalist, d0a3eb7, chunk 25's files in a full D2
+pass): 16 PROCEED-WITH-SIGNOFF-PENDING (the runway revisions, and the
+label revisions D2 found, forced at the sync, G8); 23 PROCEED; 24
+PROCEED; 25 PROCEED-WITH-SIGNOFF-PENDING (`specification_ui_connection_reads`
+STABLE ARCH, forced now, G8). Captures: none. Atoms revised at the
+preflight: specification_ui_connection_reads, specification_v04_view_documents,
+rule_objective_push_prospects_lost_at_most, rule_ui_account_renews_words,
+specification_ui_v04_store_slices, rule_scenarios_worded_for_the_player_character.
+Five plan corrections sent to spec-writer before any chunk starts.
+For the owner: the contract stays 0.2.0 by D380's reasoning (owner's
+call, with W42); `rule_ui_offers_exactly_the_listing` says "for the
+selected box" only (widening to sites is the owner's call).
+
+Chunk 23 needs the `game-master` agent (Part A): dispatched to a
+`coding-leader`, not a chunk-builder.
