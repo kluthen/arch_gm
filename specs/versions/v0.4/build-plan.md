@@ -2568,7 +2568,7 @@ Architecture capture: none.
 
 ### Chunk 25 — Wave 5's UI carry-overs: objectives' names, the push's read, the ticket form's read, the Site tab's parity
 
-Status: in progress (w6; 25a merged f491ca7)
+Status: merged (w6, 4233aae + f95636a; merges f491ca7, 394dd41)
 Wave: 6
 Depends on: wave 5; G15 (done, 1b87911)
 Architecture capture: none (view fields fixed by MS §12.3 items 20, 21

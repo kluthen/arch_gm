@@ -1113,3 +1113,13 @@ break; the separate fix told to drop if nothing remains); two web
 tests reading every golden. v04-reference's accepted warnings:
 idle_run_won, apdex_t_below_five_response_times, two
 felt_event_after_last_billing. 1 agents, 98 tool calls, 10.3M tokens in / 57k out, max context 163k, $3.96 at API prices.
+
+Fix for the stand-ins: nothing needed (16b had fixed them); `go test
+./...` passes on 28e9369.
+
+**Chunk 25b** merged (f95636a, merge 394dd41): `readListing()` in the
+store; the ticket form reads on open ("Loading…", Send held, a failed
+read's words, ux D209); parity.spec covers the Site tab (6/6); twelve
+hand-copied labels in MS §10's words; messages.ts's reinstall comment,
+the `rebuild_array: "Reinstall"` word dropped. vitest 720. Chromium only
+for the new e2e: Firefox at the gate. 1 agents, 88 tool calls, 7.5M tokens in / 42k out, max context 149k, $3.04 at API prices.
