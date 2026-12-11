@@ -1,8 +1,9 @@
 # ui-hardware: a test scenario of the browser tests (MS v0.4 §12), under
 # its own root so that a server pointed at testdata/scenarios lists none of
-# the validator's fixtures. An office the hardware_health sensor watches,
-# with the app server (RAID 1, a support contract), a switch, a line, a UPS
-# and a spare disk; a shared site nobody watches nor attends, with the
+# the validator's fixtures. An office the hardware_health sensor watches and
+# its remote hands attend, with the app server (RAID 1, a support
+# contract), a switch, a line, a UPS and a spare disk; a shared site nobody
+# watches nor attends, with a contractor only, the
 # database and the landlord's line; a model and a size the shop lists
 # under more. The UI chunks' fixture.
 format: archgm/scenario
@@ -40,6 +41,7 @@ hardware:
       label: "The office"
       utc_offset: "+01:00"
       travel: {time: 40m, cost: "6.00"}
+      remote_hands: {cost: "60.00"}
       contractor: {cost: "90.00"}
       parts:
         - {id: sw1, model: switch-8p, installed: "2025-09-01T00:00:00Z"}

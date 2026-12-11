@@ -12,6 +12,7 @@
 // @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[specification_whole_game_ui_step]]
 // @spec-link [[rule_alert_conditions_on_signals]]
+// @spec-link [[rule_hardware_health_sensor]]
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
 import { ApiError, Unreachable, requestError } from "../api/client";
@@ -26,6 +27,7 @@ import {
   opsFor,
   proposedRuleId,
   unitOf,
+  valueHint,
   valueWords,
   watchGroups,
 } from "../condition";
@@ -83,6 +85,9 @@ const valueShown = computed(() => draft.op !== "=nodata");
 const signal = computed(() => chosen.value?.signal);
 
 const hint = computed(() => {
+  // A hardware observable's hint is its values in words; it has no unit.
+  const values = chosen.value === null ? null : valueHint(chosen.value);
+  if (values !== null) return values;
   if (signal.value === "tickets") return a.hintTickets;
   if (signal.value === "mentions") return a.hintMentions;
   switch (unit.value) {

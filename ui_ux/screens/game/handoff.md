@@ -37,6 +37,7 @@
 > - *Changed:* "support tickets" in the notice ([Notice Wording](#notice-wording): support_tickets)
 > - *New:* the v0.4 notices, suppliers named by their label ([Notice Wording](#notice-wording): Hardware notices)
 > - *New:* a repair ticket's notices link "Open in Suppliers", and each status worded ([Notice Wording](#notice-wording): Repair ticket notices; ticket_opened; ticket_updated; ticket_resolved)
+> - *New:* a reinstall's start ([Notice Wording](#notice-wording): Reinstall started; Action kinds)
 > - *Changed:* the fallback covers the v0.4 fields ([Notice Wording](#notice-wording): Fallback to the text)
 > - *New:* the location chip's keys ([Focus and Keyboard](#focus-and-keyboard): Location chip keys)
 > - *Changed:* frame heads in the map's keys ([Focus and Keyboard](#focus-and-keyboard): Map keys)
@@ -119,11 +120,12 @@ div.layout-game                                  (whole viewport)
                              rect.map-site            the frame (takes no pointer)
                              g.map-site-hit           the head's button (role=button,
                                                       aria-pressed, aria-label; data-selected,
-                                                      data-stale), holding
+                                                      data-stale), holding the shapes only:
                                rect.map-focus         around the whole frame (no pointer)
                                path.map-select        brackets around the whole frame (no pointer)
                                rect.map-site-head     the head band: the hit area
-                               g aria-hidden          the head's words (pointer-events none):
+                             g aria-hidden            the head's words, after the button, its
+                                                      sibling (pointer-events none):
                                                       text.map-site-kind, text.map-site-here,
                                                       text.map-site-name, text.map-site-sub,
                                                       text.map-power, text.map-gear × n
@@ -513,8 +515,10 @@ listing the lines.
   draws no cloud frame.
 - **[v0.4 new]** **Site with no box.** A site the player view lists
   that holds no box is a head-only frame (the head band and its pad,
-  enclosing nothing), stacked under the last column, `--map-site-gap`
-  below what stands there, in the player view's site order. It is a
+  enclosing nothing), stacked under the last box column,
+  `--map-site-gap` below what stands there, in the player view's site
+  order. When the map draws no box, the head-only frames take a column
+  of their own after the segments, from the drawing's top pad. It is a
   full head: everything in [Map](#map): Frame head applies.
 - **[v0.4 new]** **Frame head.** The head band of a site's frame,
   and the frame's one pointer target. In the `g.map-site`, after
@@ -525,13 +529,19 @@ listing the lines.
   around the whole frame, `--map-focus-offset` and `--map-select-offset`
   outside it, taking no pointer), `rect.map-site-head` (the head band,
   `--map-site-head-h` high across the frame's top, transparent: the
-  hit area), then the head's words, a `g` with `aria-hidden="true"`
-  and `pointer-events="none"` over the band, so a pointer on the words
-  reaches the band under them. The words sit inside the button, so its
-  hooks reach them: hover draws the frame's stroke in `--color-ink-2`;
-  `.map-focus` shows on `:focus-visible`; `data-selected="true"` shows
-  `.map-select`; `data-stale="true"` while the data is not current
-  draws every word of the head in `--color-ink-2`, glyphs kept
+  hit area). The button holds the shapes only. After it, its sibling
+  in the `g.map-site`, the head's words: a `g` with
+  `aria-hidden="true"` and `pointer-events="none"` over the band, so a
+  pointer on the words reaches the band under them. The words stay
+  outside the button as the box's do ([Map](#map): Box): a button
+  holding visible text must have that text in its accessible name
+  (WCAG 2.5.3, Label in Name), and the head's name is worded for
+  listening, not read off its four lines. The button's hooks reach the
+  frame and the words from outside: hover draws the frame's stroke in
+  `--color-ink-2`; `.map-focus` shows on `:focus-visible`;
+  `data-selected="true"` shows `.map-select`; `data-stale="true"` on
+  the button while the data is not current draws every word of the
+  head in `--color-ink-2`, glyphs kept, through the sibling
   (ui_common.css 5.4). The words, in four lines, each cut with an
   ellipsis where it does not fit:
   - **Site kind.** Line 1, `text.map-site-kind`: the site's kind from
@@ -590,7 +600,10 @@ listing the lines.
 - **[v0.4 new]** **Location chip.** In a game with sites, a
   `.location-chip` over the `map` region's top left, where the player
   is, from the player view; the fit leaves the drawing clear of it.
-  Absent in a game without sites. `data-where`:
+  Absent in a game without sites. As a button, its `aria-label` starts
+  with its visible words, exactly as shown (WCAG 2.5.3, Label in
+  Name: a speech-input user says what they see), then adds what the
+  words leave out. `data-where`:
   - **Elsewhere.** `elsewhere`, a plain `span`, "You: elsewhere"; not
     focusable. Only before the player's first trip, in a game that
     starts them on no site: once on a site, the player stays there
@@ -598,16 +611,24 @@ listing the lines.
   - **At a site.** `site`, a `button`, "You: at The office";
     activating it selects that site and shows the Site tab on it
     ([Tab Switching](#tab-switching): Site opens Site). Accessible
-    name "You are at The office. Opens the Site tab."
+    name "You: at The office. Opens the Site tab."
   - **Travelling.** `travelling`, a `button`, "You: travelling to The
     office · arrives 11:22": the player view's arriving instant as the
     map writes a wait ([Formats](#formats): Wait), no time left (the
     Site tab's where line gives it). Activating it opens that site, as
-    above. Accessible name "You are travelling to The office, arriving
+    above. Accessible name "You: travelling to The office · arrives
     11:22 UTC. Opens the Site tab."
   - **Location not current.** While shown data is not current, the
-    chip carries `data-stale="true"` and its accessible name opens with
-    "Last known: ".
+    chip carries `data-stale="true"` and its accessible name gains
+    ", last known" right after the visible words, so it still starts
+    with them: "You: at The office, last known. Opens the Site tab." /
+    "You: travelling to The office · arrives 11:22 UTC, last known.
+    Opens the Site tab." The span ("You: elsewhere") has no name of
+    its own and changes only its colour.
+  - **Swap on arrival.** A swap waiting for the arrival (the trip's
+    `then`) is not on the map, in the chip or in its name: its part
+    row says it ([screens/site](../site/handoff.md#part-row): Pending
+    swap).
 - **Box.** A `g[data-box]` (the box's id) holding two groups. First the
   button: a `g.map-box-hit`, `role="button"`, `aria-pressed` for
   selection, holding the shapes only, in order: `rect.map-attention`,
@@ -1244,8 +1265,11 @@ are applied (`flows/connection`, Connecting).
   what the listing offers. A part's status, an array's state, a site's
   power, an order delivered or a repair ticket's status can also change
   with no notice (a failure produces none): every frame carries the
-  counter `hardware_rev`, and when it differs from the one the last
-  state read carried, the state and the listing are re-read. A change
+  counter `hardware_rev`, and when it differs from the latest one
+  received on the connection, the state and the listing are re-read;
+  the first frame of a connection after its opening read always calls
+  for that re-read, so a change between the opening read and that
+  frame is never missed. A change
   the player cannot know does not move the counter, so the re-read
   reveals nothing the player could not see.
 - **Listing re-read.** The actions listing is re-read,
@@ -1399,6 +1423,13 @@ given for each kind.
   `up_at` when the box is due up: "Restart of App server started." or
   "Resize of App server to vm-2 started.", followed, with `up_at`, by
   " It is due up at 10:42:30 UTC." (Formats: Short time).
+- **[v0.4 new]** **Reinstall started.** A reinstall, the
+  `rebuild_array` that a lost array calls for, is announced by
+  `action_started` (its `kind` per Action kinds) with `up_at`, and
+  worded as any `action_started`, with no link: "Reinstall of App
+  server started. It is due up at 22:40:00 UTC." Without `up_at`, the
+  first sentence alone. A rebuild of a degraded array never comes this
+  way: it has `rebuild_started`.
 - **action_completed.** `kind`, `target`: "Restart of App server
   completed; it is up." / "Resize of App server completed; it is up."
 - **objective_met.** `index`, `kind`: "Objective 2 met: At least 8
@@ -1512,7 +1543,10 @@ given for each kind.
     read a sector back (an unrecoverable read error)."
   - **Member failed.** `member_failed` adds " Another disk of the
     array failed during the rebuild."
-  - **Other cause.** Any other cause adds nothing.
+  - **Other cause.** Any other cause adds nothing, and the row keeps
+    its words: what the player must know, the array lost and the box
+    to open, does not depend on the cause, so an unlisted cause never
+    sends the row to the fallback.
 - **[v0.4 new]** **reinstall_finished.** `box` (info), "Open box":
   "Reinstall of App server finished."
 - **[v0.4 new]** **Repair ticket notices.** `ticket_opened`,
@@ -1531,7 +1565,10 @@ given for each kind.
   `status` (info), "Open in Suppliers", worded by status:
   - **Known incident update.** `known_incident`: "Repair ticket for
     Internet line line1 at The office: known incident, a network
-    outage at The office. It closes when the outage ends."
+    outage at The office. It closes when the outage ends." The outage's
+    site is the part's site in the inventory; when the inventory does
+    not hold the part, the row falls back to the text, which the
+    server words the same way.
   - **Any other update.** "Repair ticket for Internet line line1 at
     The office: " then the status as sent, underscores as spaces, then
     ".".
@@ -1561,7 +1598,10 @@ given for each kind.
   `array_ok` "Rebuild of App server's array did not start: the array
   is ok.", "Open box". A reason not listed here falls back to the
   text.
-- **Action kinds.** `restart` reads "Restart", `resize` "Resize".
+- **[v0.4 changed]** **Action kinds.** `restart` reads "Restart",
+  `resize` "Resize", `rebuild_array` "Reinstall" (its only
+  `action_started` is a reinstall), and `reinstall` "Reinstall" too,
+  should the server name the action so.
 - **[v0.4 changed]** **Fallback to the text.** A kind not in this list, or a notice whose
   fields the wording cannot use (a field it needs is missing, a field
   it does not know is present, a box, segment, account, offer or site
@@ -1570,9 +1610,12 @@ given for each kind.
   listed above, an action kind not listed above, an outlook, a
   customers-won source or a lost account's cause not listed above, an
   outcome or end reason the
-  result's Outcome Wording does not know), shows the notice's `text` as
+  result's Outcome Wording does not know, a known incident's part the
+  inventory does not hold), shows the notice's `text` as
   the server words it, by interpolation. Its severity chip and time
-  are shown as for any notice.
+  are shown as for any notice. Two unlisted values keep the row's
+  words instead: a `rebuild_failed` cause (it adds nothing) and a
+  repair ticket's status (shown as sent).
 
 ## Without a Game
 
@@ -1628,8 +1671,9 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   segments, frame heads and boxes, starting on the selected box or
   site head, else the first segment). A frame head is a node of its
   frame's first column, just above its boxes, so it comes before them
-  in the map's order; a head-only frame is a node of the last column,
-  under what stands there, in the player view's site order; the cloud
+  in the map's order; a head-only frame is a node of the column it
+  stands in (the last box column, or its own when the map draws no
+  box), under what stands there, in the player view's site order; the cloud
   frame is not a node. Left and Right move between columns (to the node nearest in
   height), Up and Down within a column, Home and End to the first and
   last node. Enter or Space activates: a box or a frame head toggles
@@ -1847,8 +1891,9 @@ Limit reached does not apply here (`screens/alert-rules`).
   boxes, and the banner gains its "What you see is from…" sentence.
   In a game with sites, the location chip and each frame head (its
   power and gear chips) are marked not current too: `data-stale="true"`
-  on `.location-chip` and on each `g.map-site-hit`, and their
-  accessible names open with "Last known: "
+  on `.location-chip` and on each `g.map-site-hit`; a frame head's
+  accessible name opens with "Last known: ", the chip's gains ", last
+  known" after its visible words
   ([Map](#map): Frame head; Location chip).
 - **Server unreachable:** the Unreachable banner in place of
   Reconnecting, with its countdown and Retry now; controls and a failed

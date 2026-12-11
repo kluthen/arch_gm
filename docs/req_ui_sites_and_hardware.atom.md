@@ -10,7 +10,9 @@ tags: [v0.4, ui, sites, hardware]
 parents:
   - [[req_browser_ui]]
   - [[req_sites_and_hardware]]
-dependents: []
+dependents:
+  - [[specification_ui_v04_screen_slots]]
+  - [[specification_ui_v04_store_slices]]
 ---
 
 # The UI for sites and hardware

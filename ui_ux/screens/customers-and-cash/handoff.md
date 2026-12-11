@@ -12,6 +12,7 @@ the segments; the next 30 days and the receivables follow the cash.
 
 > **Changes since v0.3**
 > - *Changed:* the segment's tickets read "Support tickets" in every game ([Components and Content](#components-and-content): Tickets)
+> - *Changed:* the unknown support tickets' spoken label ([States](#states): Not yet known)
 > - *New:* the next 30 days list service fees ([Components and Content](#components-and-content): Next 30 days: Service fee movement)
 > - *Removed:* nothing
 
@@ -417,13 +418,13 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 - **Error.** Each chart per its Error, the tickets
   and social charts included; the figures, the accounts and the cash
   timing are not read separately and cannot fail here.
-- **Not yet known.** A segment's tickets or the social
+- **[v0.4 changed]** **Not yet known.** A segment's tickets or the social
   mentions before any frame has carried them (a stopped game, joined or
   reloaded, sends none until it runs; a segment just activated has
   none until the next frame): the `.panel-figure` holds "not yet known"
-  with `data-unknown="true"`, its `aria-label` "Tickets in the last
-  hour: not yet known" or "Social mentions in the last hour: not yet
-  known". Never "0". It takes the value from the first frame that
+  with `data-unknown="true"`, its `aria-label` "Support tickets in the
+  last hour: not yet known" or "Social mentions in the last hour: not
+  yet known". Never "0". It takes the value from the first frame that
   carries the key, without motion. It gets neither `data-stale` nor
   " · last known" while Reconnecting: nothing was known. The chart
   beside it follows its own states. A segment's MRR and customers

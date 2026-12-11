@@ -9,6 +9,7 @@
 // @spec-link [[specification_game_screen_modes]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[rule_ui_shows_result_at_end]]
+// @spec-link [[specification_ui_v04_screen_slots]]
 import {
   computed,
   nextTick,
@@ -26,6 +27,7 @@ import GlossaryDrawer from "../components/GlossaryDrawer.vue";
 import MapView from "../components/map/MapView.vue";
 import NoticesStrip from "../components/NoticesStrip.vue";
 import GameRail from "../components/Rail.vue";
+import SuppliersDrawer from "../components/SuppliersDrawer.vue";
 import TopBar from "../components/TopBar.vue";
 import {
   TABS,
@@ -35,6 +37,7 @@ import {
   tryAgainWait,
   type Drawer,
   type GameScreen,
+  type SuppliersRequest,
   type Tab,
   type TabRequest,
 } from "../gameScreen";
@@ -63,20 +66,48 @@ const wait = computed(() => tryAgainWait(model));
 const drawer = ref<Drawer | null>(null);
 let opener: HTMLElement | null = null;
 
+// The Suppliers drawer's target: the button opens it at its top.
+const suppliers = ref<SuppliersRequest>({ at: "top" });
+
 function toggleDrawer(which: Drawer, from: HTMLElement | null): void {
   if (drawer.value === which) {
     closeDrawer();
     return;
   }
+  if (which === "suppliers") suppliers.value = { at: "top" };
   drawer.value = which;
   opener = from;
 }
 
+function openSuppliers(request: SuppliersRequest, from: HTMLElement | null): void {
+  suppliers.value = request;
+  if (drawer.value === "suppliers") return;
+  drawer.value = "suppliers";
+  opener = from;
+}
+
 function closeDrawer(): void {
+  const was = drawer.value;
   drawer.value = null;
   const back = opener;
   opener = null;
-  void nextTick(() => back?.focus());
+  void nextTick(() => {
+    if (back?.isConnected === true || was !== "suppliers") {
+      back?.focus();
+      return;
+    }
+    // The Suppliers drawer's opener is gone (a notice scrolled out, a part
+    // row no longer offering its action): the Suppliers button, or View
+    // while the top bar is folded (screens/suppliers, Focus and Keyboard).
+    const shown = (selector: string) => {
+      const el = document.querySelector<HTMLElement>(selector);
+      return el !== null && el.getClientRects().length > 0 ? el : null;
+    };
+    (
+      shown('.topbar-unfolded[aria-controls="drawer-suppliers"]') ??
+      shown('.topbar-folded[aria-haspopup="menu"]')
+    )?.focus();
+  });
 }
 
 // --- Tabs ------------------------------------------------------------------------
@@ -210,8 +241,10 @@ const screen: GameScreen = {
   stale,
   speed,
   drawer,
+  suppliers,
   showTab,
   toggleDrawer,
+  openSuppliers,
   leave,
 };
 provide(gameScreenKey, screen);
@@ -313,6 +346,11 @@ onUnmounted(() => {
         @close="closeDrawer"
       />
       <GlossaryDrawer v-else-if="drawer === 'glossary'" @close="closeDrawer" />
+      <SuppliersDrawer
+        v-else-if="drawer === 'suppliers'"
+        :request="suppliers"
+        @close="closeDrawer"
+      />
       <!-- One column no wider than the stage, as the body's: the drawing's
            width never widens it, so the map scales, then scrolls. -->
       <main class="layout-stage" data-region="stage">

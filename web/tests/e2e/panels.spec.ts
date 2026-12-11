@@ -214,9 +214,9 @@ test.describe("the Customers tab", () => {
       await expect(section.locator('[data-fact="local-time"]')).toHaveText(
         new RegExp(`^\\d\\d:\\d\\d \\(UTC\\${seg.utc_offset}\\)$`),
       );
-      // Its tickets' chart, then its customers' (hello lists the segment's tickets).
+      // Its support tickets' chart, then its customers' (hello lists the segment's tickets).
       await expect(section.locator('figcaption [data-part="caption"]')).toHaveText([
-        `Tickets from ${seg.label}, last hour`,
+        `Support tickets from ${seg.label}, last hour`,
         `Customers in ${seg.label}`,
       ]);
       await expect(section.getByRole("figure").last()).toHaveAccessibleName(
@@ -239,7 +239,7 @@ test.describe("the Customers tab", () => {
     await expect(panel(page).locator('figcaption [data-part="caption"]')).toHaveText([
       "Customers",
       ...state.segments.flatMap((s) => [
-        `Tickets from ${s.label}, last hour`,
+        `Support tickets from ${s.label}, last hour`,
         `Customers in ${s.label}`,
       ]),
       "Social mentions, last hour",

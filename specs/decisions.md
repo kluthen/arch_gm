@@ -1506,3 +1506,97 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   does), in chunk 16; `tuning-money.md`'s "section Capacity above"
   points at `tuning-capacity.md`, in chunk 23. The gate checked the
   files by hand only. Call W42. Now in: build plan chunks 16, 23.
+- **D386 (2026-12-11): wave 5's preflight corrections written into
+  chunks 17–22** (ATD 1eab768): each chunk's governing atoms and W5-a's
+  two captures named, R17.1–R17.4, R18.1, R22.1–R22.4, chunk 17's Go
+  tests moved by D384. Six STABLE atoms are revised, all additive,
+  forced at the sync under the owner's go (as D377); the contract
+  stays 0.2.0. Call W43. Now in: build plan chunks 17–22, G8.
+- **D387 (2026-12-11): the "Support tickets" words are chunk 17's,
+  whole:** the Counts noun, the notice, the glossary, the Customers
+  tab's and the alert rule form's words, with the tests reading them;
+  the map's segment names no ticket count. One string file and one
+  noun feed every screen, so one chunk keeps them consistent. Call
+  W43. Now in: build plan chunks 17, 18, 22.
+- **D388 (2026-12-11): `ui-hardware`'s office stays attended (D384
+  kept):** remote hands attend their site at all times (W23), so the
+  office is known even offline with the player away. The UI still
+  meets an unknown site in the colo (no hands, no sensor) and "no
+  data" readings on the offline office; the sensor-but-unreachable
+  case stays in Go tests, without the hands. Call W43. Now in: build
+  plan chunk 17.
+- **D389 (2026-12-11): a connection's first frame with a
+  `hardware_rev` past the opening read's cut-off calls for a state and
+  listing read;** later frames compare with the latest one received
+  (W5-a). The state document carries none; one read per connection
+  beats an API change in a UI wave. The game handoff's "Hardware
+  re-read" follows (ux-writer). Call W43. Now in: build plan chunk 17
+  (R17.3).
+- **D390 (2026-12-11): wave 5's chunk owners' calls confirmed** where
+  they touch the spec: unknown statuses, kinds and doers shown as sent
+  (open strings, W1); `failure_curve` the only disclosure; the shop
+  lists five kinds (a support contract is placed by the scenario
+  only); an order's count bounded by the listing's `max_count`; the
+  result's hardware totals only with a site and `hardware_costs`; the
+  UI's hand-copied test views kept (the E2E reads the server). The UI's
+  design calls are ux D188–D206. R17.4's fallback corrected to ux D191.
+  Call W44. Now in: build plan chunk 17 (R17.4).
+- **D391 (2026-12-11): a reinstall's `action_started` carries kind
+  `reinstall`,** the work started, as the box's `action` kind does;
+  the server sent the action, `rebuild_array`, and its text
+  "Rebuild_array of …". Fix in chunk 16, before its golden cases
+  record it. Call W44. Now in: MS §12; build plan chunk 16.
+- **D392 (2026-12-11): a listing entry's `label` is words, never an
+  action's id** ("Rebuild array of App server", "Swap Disk d1 of App
+  server", "Accept offer: …"; ux D198), offers' included though they
+  date from v0.2: the labels reach the CLI and every client, and no
+  replay records them. Fix in chunk 16. Call W44. Now in: MS §10;
+  build plan Read first, chunk 16.
+- **D393 (2026-12-11): an objective names its push by the push's
+  segment and its account by `account_label`** (ux Q67; 22b's account
+  not held showed its id too). Rejected: a GM-written push `label` (a
+  format field, a stage-3 rule and the skills, for a name the segment
+  already gives, as the push's notices do). Two pushes on one segment
+  differ by their dates once announced. Words: ux-writer, G15. Build
+  in chunk 25. Call W44. Now in: MS §12.3 item 20, §15.1; build plan
+  chunk 25, G15.
+- **D394 (2026-12-11): `marketing_push_announced` and
+  `marketing_push_started` call for a state read:** they change the
+  push objective's mode, and nothing else re-reads it in time. Chunk
+  25. Call W44. Now in: MS §12.3 item 21; build plan chunk 25.
+- **D395 (2026-12-11): the repair ticket form reads the listing when
+  it opens:** `expected_by` is computed from the time of asking, so a
+  listing read on the last event can be minutes old; durations need
+  no read. The state while it reads is ux-writer's (G15). Chunk 25.
+  Call W44. Now in: MS §12.1 item 7; build plan chunk 25, G15.
+- **D396 (2026-12-11): the Site tab's entries owe the parity spec too;
+  19's site.spec does not cover them** (it checks swap doers, not the
+  site's offer against the listing; install on a site and its models
+  untested). Chunk 25 adds them to `parity.spec`. Call W44. Now in: MS
+  §16; build plan chunk 25.
+- **D397 (2026-12-11): wave 5's UI carry-overs make chunk 25, in wave
+  6,** not part of chunk 16: 16 is the Go chunk the playtests wait on,
+  and 25 waits on wave 5 and a design gate 16 must not. 25 needs a
+  peek before it starts. Call W44. Now in: build plan chunk 25, waves.
+- **D398 (2026-12-11): a hardware notice names parts, suppliers and
+  models from its own label fields, as built** (R17.4 corrected): a
+  part by its inventory label, else `part_label`; a supplier and a
+  model by `supplier_label`, `model_label` (MS §12.3 item 8 sends them
+  for that). Only an unknown site or box id falls back to the
+  server's text; a part, supplier or ticket id never needs to. Call
+  W44. Now in: build plan chunk 17 (R17.4).
+- **D399 (2026-12-11): the push objective's period reads "from {from}
+  to {to}" once announced, "over the launch" before** (ux D205, as
+  built); "over {push}" in MS §15.1 and R22.4 was the mode's name, not
+  its words. Call W44. Now in: MS §15.1; build plan chunk 22 (R22.4).
+- **D400 (2026-12-11): an unknown doer in a notice falls back to the
+  server's text, as built** (`part_swapped`, `part_installed`): the
+  notices' fallback rule, words either way. D390's "doers shown as
+  sent" holds for the part row and the repair form (ux D194) only. No
+  fix. Call W44. Now in: build plan chunk 17 (R17.4).
+- **D401 (2026-12-11): the scenarios listing's objectives carry
+  `segment` and `account_label` too,** through one struct the state's
+  `Objective` and the listing's `ObjectiveSpec` both embed (as `Mode`),
+  since the briefing page reads the listing before a game (ux-writer,
+  clearing G15). Chunk 25. Call W44. Now in: MS §12.3 item 20; build
+  plan chunk 25.

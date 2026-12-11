@@ -350,8 +350,10 @@ words; it decides nothing about the condition. The server judges it.
   `.status` and its prefix is a part of the asset inventory, `.array`
   and a box of the architecture, or `.power` and a site of the game's
   state; any other such name is "Other". Labels come from the state:
-  the part's label and the label of the box it sits in, or of its site
-  when it sits in none; the box's label; the site's label.
+  the part's label, whole, which already names the box it sits in, or
+  its site when it sits in none ("Disk d1 of App server", "Internet
+  line line1 at The office"), so the UI adds no place of its own; the
+  box's label; the site's label.
 - **[v0.4 changed]** **Observable words.** Option text and condition
   words, from the game's box, part, site and segment labels:
 
@@ -361,7 +363,7 @@ words; it decides nothing about the condition. The server judges it.
   | `<box>.mem` | "{box label}: memory"; words "{box label} memory" | the box's group, after CPU |
   | `customers` | "Customers, all segments" | "Customers", the group's first option |
   | `<segment>.customers` | "Customers: {segment label}" | "Customers", in `hello` order |
-  | `<part>.status` | "{part label} status ({box or site label})", e.g. "Disk d1 status (App server)" | "Hardware", after the box groups, in `hello` order (v0.4 new) |
+  | `<part>.status` | "{part label} status", e.g. "Disk d1 of App server status", "Internet line line1 at The office status" | "Hardware", after the box groups, in `hello` order (v0.4 new) |
   | `<box>.array` | "{box label} array", e.g. "App server array" | "Hardware", in `hello` order (v0.4 new) |
   | `<site>.power` | "{site label} power", e.g. "The office power" | "Hardware", in `hello` order (v0.4 new) |
   | `<segment>.tickets` | "Support tickets: {segment label}" (v0.4 changed) | "Signals", after "Customers", in `hello` order |
@@ -377,7 +379,7 @@ words; it decides nothing about the condition. The server judges it.
   Example, a game with two segments that both have signals, Bakeries
   and Accounting firms, and a site, The office, holding App server:
   App server: CPU, App server: memory, Database: CPU, Database:
-  memory; Disk d1 status (App server), App server array, The office
+  memory; Disk d1 of App server status, App server array, The office
   power; Customers, all segments, Customers: Bakeries,
   Customers: Accounting firms; Support tickets: Bakeries, Support
   tickets: Accounting firms, Social mentions; MRR, MRR: Bakeries, MRR:
@@ -429,7 +431,7 @@ words; it decides nothing about the condition. The server judges it.
   - **[v0.4 new]** hardware: the option text, the operator in words,
     the threshold and its values' words (Value words): "App server
     array is at or above 1 (degraded, rebuilding or lost)", "Disk d1
-    status (App server) is at or above 1 (failed)", "The office power
+    of App server status is at or above 1 (failed)", "The office power
     is above 0 (on battery or off)"; "has no data" as on a box metric:
     "App server array has no data", "The office power has no data";
   - social mentions: the same with "social mentions" and no segment,

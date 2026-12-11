@@ -734,6 +734,13 @@ the sites', then the parts', then the offers'.
   (a line has no doer: its ISP installs it).
 - A part's entries in the listing carry the part's label ("Disk d1 of
   App server"), as its notices do (§12.3 item 8).
+- **An entry's `label` is words, never an action's id:** "Go to The
+  office", "Order a part for The office", "Install a part in App
+  server", "Install a part at The office", "Swap Disk d1 of App
+  server", "Rebuild array of App server", "Open a repair ticket on
+  Disk d1 of App server"; v0.1's "Restart App server" and "Resize App
+  server" unchanged; an offer's "Accept offer: {title}" and "Decline
+  offer: {title}". The CLI's text prints these labels.
 - A ticket that became a known incident still counts as open: no
   second ticket on its part until it closes. An outage ending at the
   very tick a clock ends leaves the part working with no outage
@@ -829,8 +836,10 @@ sector), `reinstall_finished`, `ticket_opened`, `ticket_updated`
 `no_replacement`, `array_ok`). A failure itself produces no notice:
 nothing that happens to a box unprompted does (v0.1). Of the work
 `rebuild_array` starts, a rebuild is announced by `rebuild_started`
-(`box`, `ends`), a reinstall by v0.2's `action_started` (action
-`reinstall`, with `up_at`); no other hardware action is announced by
+(`box`, `ends`), a reinstall by v0.2's `action_started` (its `kind`
+`reinstall`, the work started, not the action `rebuild_array`, with
+`up_at`; its text "Reinstall of App server started; …"); no other
+hardware action is announced by
 `action_started`, each having its own notices or none (a trip shows on
 the player).
 
@@ -859,6 +868,11 @@ playtester has its brief.
 5. Every new notice's fields are listed in the API schema.
 6. A supplier's clock comes in the server's words; the UI never
    computes an expected-by instant.
+7. **A form showing an instant the listing computes from the time of
+   asking** (`open_ticket`'s `expected_by`) reads the listing again
+   when it opens and shows that read's figures; a listing read earlier
+   may be minutes old on a running game. Durations (a delay, a lead
+   time) do not age and need no read.
 
 ### 12.2 The supplier interface
 
@@ -1026,6 +1040,18 @@ Everything below comes from the server; the UI derives none of it.
     count is at most `of`: a count above the start (a deal's growth,
     the player character's rule OW3) reads "reach at least 8", never
     "keep".
+20. **An objective names what it judges by words the state may not
+    hold:** a `push_prospects_lost_at_most` objective carries
+    `segment`, its push's target segment (the push itself has no
+    label; the notices name it by its segment too), and an
+    `account_renews` objective `account_label`, the account's label
+    from the scenario, held or not yet; the scenarios listing's
+    objectives carry both too, for the briefing before a game. The UI
+    never shows the push's or the account's id.
+21. **The push's notices change the objective's mode:**
+    `marketing_push_announced` and `marketing_push_started` call for a
+    state read, as the notices that change the state do, so "over the
+    launch" turns into the push's dates when the server's does.
 
 ## 13. Money
 
@@ -1128,10 +1154,11 @@ the launch's prospects to poor service").
   the end of the minute that converts its last arrivals. In a validator
   run that leaves the push out, it is met at the push's planned end.
   It refuses `on` and `during` (the push sets its period); the player
-  view states its mode as "over {push}" (`judged: "push"`, with
-  `over: {from, to}`, the push's start and end instants from the
-  server) once the push is announced, and "over the launch" before,
-  never a period the UI computes. Announced means: after the
+  view states its mode as `judged: "push"`, with `over: {from, to}`,
+  the push's start and end instants from the server, once the push is
+  announced, and without `over` before; the UI words it "from {from} to
+  {to}", and "over the launch" before (ux D205), never a period it
+  computes. Announced means: after the
   announcement's tick for a push announced `ahead`; once it fires for
   `at_start`; never for `none`, which reads "over the launch"
   throughout.
@@ -1140,7 +1167,8 @@ the launch's prospects to poor service").
 - An offer may add one (`add_objective`), its words then "lose at most
   {N} of {push}'s prospects to poor service".
 - Its words, by rule OW: "Lose at most {N} of {push}'s prospects to
-  poor service". The briefing names marketing's own target as theirs
+  poor service", {push} named by its segment (§12.3 item 20), never by
+  its id. The briefing names marketing's own target as theirs
   ("Marketing aims at 75 shops by 15 March").
 - Validator: an idle run in which it is met with no player action is a
   warning, `push_objective_met_in_idle_run`, as for any objective
@@ -1235,7 +1263,9 @@ for the owner's review:
 11. **Every new notice** worded from its fields, **every new term** in
     the on-screen glossary, from the lexicon.
 
-The E2E parity tests extend to the new actions and their doers. No new
+The E2E parity tests extend to the new actions and their doers, on
+each screen that offers them: the Box tab's and the Site tab's
+entries, a site's parts' included. No new
 runtime dependency is expected.
 
 ## 17. Quality, performance and limits

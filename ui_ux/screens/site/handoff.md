@@ -295,7 +295,8 @@ tabpanel "Site"                     (rail-tabs; scrolls in .layout-rail-scroll)
 
 - **On the shelf.** `h4.group-head` "On the shelf" ("spare" as the term on the
   section's heading), then one `.stock-row` per model in the view's
-  spares: "1 × 4 TB NAS hard drive". Empty: `.empty-state` "No spare on
+  spares: "1 × 4 TB NAS hard drive"; a model the view lists at 0 has
+  no row. Empty (no model above 0): `.empty-state` "No spare on
   the shelf. Parts you order arrive here."
 - **Orders in transit.** `h4.group-head` "Orders in transit", then one
   `.stock-row` per order: "2 × 4 TB NAS hard drive · arrives Thu
@@ -397,6 +398,9 @@ info toggle and its body, then the repair form when it is open.
     (Formats: Date), then its distance from the clock in words: "Tue
     2022-03-01 · 4 years ago"; on the clock's game day, "Mon
     2027-02-08 · today".
+  - **Distance.** Counted between game days (the UTC dates of the
+    instant and the clock), never between instants: "today" on the
+    clock's game day, "in 1 day" on the next, whatever the hour.
   - **Repair clock.** An internet line not tagged "LANDLORD'S" only:
     "Repair clock", the model's repair clock in the server's words,
     "within 9 business hours".
@@ -404,19 +408,20 @@ info toggle and its body, then the repair form when it is open.
     part's `retires`, then its distance: "Mon 2027-03-01 · in 21 days"
     for `d1`, "in 3 years", "2 months ago", "today"; absent when
     `retires` is null (a line). Distance in whole years, else whole
-    months, else days ("1 day", "21 days"), "today" under one day,
-    from the server's instant and the clock: no
+    months, else days ("1 day", "21 days"), "today" on the clock's
+    game day (Distance), from the server's instant and the clock: no
     "past retirement" mark, chip or colour.
 - **Disclosed data.** In `.part-more-body`, after the dates, only what
   the view discloses for this part's model:
   - **Failure curve.** For the `failure_curve` key: `dt` "Failure
     curve" (a term), `dd` a `.failure-curve` table of the preset's
     bands, one row per band: "Age 0–8 years: 1.3% a year", "Age 8–10
-    years: 2.5% a year", "Age 10 years and over: 4.25% a year"; for an
-    internet line, "1 outage a year".
-  - **Other keys.** Any other disclosure key: one `dt` with the key's
-    name as the view sends it and `dd` its value as text, never
-    interpreted.
+    years: 2.5% a year", "Age 10 years and over: 4.25% a year". A
+    curve of one band from age 0 shows its rate alone, with no age:
+    "1.3% a year"; for an internet line, "1 outage a year".
+  - **Later disclosures.** The view discloses the failure curve only
+    (`disclose` holds `failure_curve` alone); a field a later version
+    discloses gets its own row here, designed with it.
 - **Actions.** `.part-row-actions`, the listing's entries targeting
   this part, in the listing's order; an action the listing does not
   offer is absent, never disabled. Absent in Watching, Ended and Game
@@ -486,8 +491,9 @@ figures are the listing's for that entry; the form computes nothing.
 - **Replacement.** A `.field` with a `select`, labelled "Replacement"
   for a swap and "Part to install" for an install, its options the
   entry's `model` values in the listing's order, each the model's
-  label and figures from its model facts (the shop's `models` entry),
-  then its spares: "4 TB NAS hard drive · 4,000 GB · 1 spare" ("· 2
+  label and figures from its model facts (the shop's `models` entry;
+  a disk its capacity alone, the medium being the row's), then its
+  spares: "4 TB NAS hard drive · 4,000 GB · 1 spare" ("· 2
   spares", "· no spare"; the count from the view's spares, per
   [screens/game](../game/handoff.md#formats), Formats: Counts); a UPS
   "1,500 VA UPS · 50 min runtime · 1 spare"; a line its monthly fee
@@ -516,6 +522,11 @@ figures are the listing's for that entry; the form computes nothing.
   drive in 6 h 18 min, for $180.00."; "The contractor installs a 550 W
   power supply in App server now, for $180.00." The delay is the
   doer's When, worded the same.
+  - **Article.** The model's label takes "an" when it starts with a
+    vowel letter, or with 8, 11 or 18 as a number ("an 8 TB NAS hard
+    drive", "an 18 TB …"; "a 180 W …"), else "a". The labels are the
+    scenario's; one the rule reads wrongly ("a SSD") is worded by the
+    game master, not patched in the UI.
   - **After a disk swap.** For a disk, a second sentence: "After the
     swap, the array stays degraded, or lost, until you start a rebuild
     of App server."
@@ -543,7 +554,9 @@ figures are the listing's for that entry; the form computes nothing.
   to the form's heading when its control left.
 - **Line subscription.** Installing an internet line: no Doers
   fieldset (a line has no doer); under the select, `p .data` its
-  monthly fee and lead time from the listing, and `.repair-summary`
+  monthly fee and lead time from the listing, "$70.00 a month ·
+  installed in 10 days" (a lead time of whole days in days, else as
+  the panel's waits write a span), and `.repair-summary`
   "The ISP installs it in 10 days; billed monthly from the next 1st.";
   the confirm reads "Subscribe to Pro internet line" and sends
   `install_part` with `{model}` only.
@@ -580,8 +593,9 @@ each order control is the listing's `order_part` entry for this site.
   a line (a line is installed, from Network's free place) nor on a
   model the listing does not offer (its shelf full, say).
 - **Order form.** `.order-form` inside the item, under "Order…":
-  - **Count.** `input type="number"`, label "How many", its `min` and
-    `max` the listing's bounds (1 to 10), default 1. The UI checks no
+  - **Count.** `input type="number"`, label "How many", `min` 1 and
+    `max` the listing's `max_count` for the model (10 at most: the
+    room left under the site's limit), default 1. The UI checks no
     count: the server does (Refused).
   - **Each.** `p.order-line`, one line: "2 × $110.00 each · arrives in about 3 days",
     the price and lead time the listing gives for the model. No total:
@@ -648,8 +662,10 @@ each order control is the listing's `order_part` entry for this site.
   an accepted order returns it to "Order…".
 - **Shop more.** The toggle keeps focus; the revealed items hold no
   control except their terms.
-- **Open box.** "Open box" selects the box; focus stays on the link's
-  place in the tab, which the Box tab now fills, at its title.
+- **Open box.** "Open box" selects the box; the Box tab fills the
+  panel, and focus moves to the rail's tab panel (`tabindex="0"`,
+  named by its tab, "Box"), at the panel's top, so the box's title is
+  what reads next.
 - **Updates.** A clock tick, a re-read or a changed status never moves
   focus, and an open form or disclosure stays open across them.
 

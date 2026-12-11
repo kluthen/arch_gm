@@ -9,6 +9,7 @@
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[rule_watching_is_read_only]]
 // @spec-link [[rule_tab_holds_its_game_by_lease]]
+// @spec-link [[specification_ui_v04_screen_slots]]
 import { inject, type ComputedRef, type InjectionKey, type Ref } from "vue";
 import { messages } from "./messages";
 import type { SpeedTracker } from "./speed";
@@ -68,20 +69,25 @@ export function controlsPresent(mode: Mode): boolean {
   return mode === "playing" || mode === "reconnecting";
 }
 
-/** The rail's tabs, in order: present in every game, with or without an offer. */
+/**
+ * The rail's tabs, in order: present in every game, with or without an
+ * offer. The first one is labelled "Site" and shows the Site tab while a
+ * site is selected, "Box" otherwise: one tab, one stored value.
+ */
 export const TABS = ["box", "costs", "customers", "offers", "alerts"] as const;
 export type Tab = (typeof TABS)[number];
 
 /**
  * What opened a tab: the screen passes a tab only this.
- * - box: the selected box (none: its empty state).
+ * - box: the selected box (none: its empty state), or the selected site
+ *   (the first tab is then the Site tab).
  * - customers: the segment to scroll to, and how the map activated it
  *   (a click moves focus to its heading; the map's keys leave it on the map).
  * - offers: the offer to show, from a notice's Read the offer link.
  * - alerts: the rule to show, the firing rules, or a new rule on a box.
  */
 export type TabRequest =
-  | { readonly tab: "box"; readonly box?: string | null }
+  | { readonly tab: "box"; readonly box?: string | null; readonly site?: string | null }
   | { readonly tab: "costs" }
   | {
       readonly tab: "customers";
@@ -96,7 +102,19 @@ export type TabRequest =
       readonly newRuleOn?: string;
     };
 
-export type Drawer = "briefing" | "glossary";
+export type Drawer = "briefing" | "glossary" | "suppliers";
+
+/**
+ * Where the Suppliers drawer opens: its top (the Suppliers button); a
+ * repair ticket, shown and scrolled into view (a repair ticket row, a
+ * ticket notice's Open in Suppliers); or a new repair ticket on a
+ * supplier with a part chosen, its form open (a part row's Open repair
+ * ticket), which sends nothing.
+ */
+export type SuppliersRequest =
+  | { readonly at: "top" }
+  | { readonly at: "ticket"; readonly ticket: string }
+  | { readonly at: "new"; readonly supplier: string; readonly part: string };
 
 export interface GameScreen {
   readonly store: GameStore;
@@ -109,6 +127,8 @@ export interface GameScreen {
   readonly speed: SpeedTracker;
   /** The drawer open, if any. */
   readonly drawer: Readonly<Ref<Drawer | null>>;
+  /** Where the Suppliers drawer was last asked to open. */
+  readonly suppliers: Readonly<Ref<SuppliersRequest>>;
   /** Shows a tab: what a component asks instead of switching it itself. */
   showTab(request: TabRequest): void;
   /**
@@ -116,6 +136,12 @@ export interface GameScreen {
    * Close gives focus back to the opener.
    */
   toggleDrawer(drawer: Drawer, opener: HTMLElement | null): void;
+  /**
+   * Opens the Suppliers drawer at a target, or moves it there when it is
+   * open: only the Suppliers button closes it. A component asks; it never
+   * opens a drawer itself.
+   */
+  openSuppliers(request: SuppliersRequest, opener: HTMLElement | null): void;
   /** Leave game: sends leave once, then goes to the games list (or the result). */
   leave(): Promise<void>;
 }

@@ -6,6 +6,7 @@ drawer. The buildable structure is in [handoff.md](handoff.md).
 > **Changes since v0.3**
 > - *New:* the scenario's sites, before the objectives ([Where the Hardware Stands](#where-the-hardware-stands))
 > - *New:* a customer count above the start reads "Reach at least" ([Objectives in Words](#objectives-in-words))
+> - *New:* a launch's objective is dated only once marketing has announced the push, and names the push by its segment ([Objectives in Words](#objectives-in-words))
 > - *Removed:* nothing
 
 ## The Focal Point
@@ -68,6 +69,22 @@ they never had: those read "Reach at least 12 customers", without the
 start. The server says which case it is; the UI does not compare the
 two figures, so a count and its verb can never disagree with the
 judging.
+
+**[v0.4 new]** A launch's objective, "Lose at most 10 of the Bakeries
+marketing push's prospects to poor service", judges how the service met marketing's
+visitors, so it is judged over the push, and the push's dates are not
+the player's to know before marketing announces them. Until then it
+reads " over the launch", and the briefing page always does; once the
+push is announced, the server's start and end take that place,
+" from … to …", so the push is named once and the player learns its
+dates from the same announcement as the notice. A push has no label
+of its own, so it is named by the segment it targets, as its notices
+name it ("A marketing push for Bakeries"): the player meets the same
+push under the same name in the objective and in the strip, and no
+objective shows an id. An account's renewal reads the same way, by
+the account's label even before the account is the company's: an
+objective an offer will bring names "Northwind Books", not the
+scenario's id for it.
 
 From v0.3 an objective is judged either at an instant
 or over a period, and the difference is the lesson: "MRR of at least

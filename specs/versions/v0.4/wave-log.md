@@ -698,3 +698,334 @@ by D381, D302). Contract 0.2.0, format 1.
 
 **Merge:** into `main` by the driver, under the owner's go for the
 full v0.4.
+
+## Wave 5 (chunks 17, 18, 19, 20, 21, 22)
+
+Branch `v0.4-w5`, worktree `/home/bastien/work/arch_gm-wt/v0.4-w5`, cut
+from main 41beaaa (wave 4's merge), 2026-12-11. In-wave edges 17 → 18,
+19, 20, 21, 22 (W5-a). Gates G3, G4, G2, G12 all done. Wave 4's
+worktree and branches removed after its sync's audits ended.
+
+**Preflight** (documentalist, 1eab768): no chunk halted. 17, 18, 22
+PROCEED-WITH-SIGNOFF-PENDING (R17.1–R17.4, R18.1, R22.1–R22.4 widen
+STABLE atoms for sites and hardware: forced under the owner's go, G8);
+19, 20, 21 PROCEED. Captures W5-a, DRAFT:
+`specification_ui_v04_store_slices`, `specification_ui_v04_screen_slots`.
+Sent to spec-writer: the Revisions and Atoms lines; chunk 17's Changes
+missing the tests D384 breaks; the "Support tickets" rewording in no
+chunk; D384 making the office always known (attended); how the
+`hardware_rev` re-read starts (the state document carries none). The
+full report: scratchpad `w5-preflight.md`.
+
+**Plan v14** (spec-writer, a92b560): R17.1–R22.4, the Atoms and capture
+lines written in; D386 (corrections), D387 ("Support tickets" wholly in
+chunk 17), D388 (the office kept always known: remote hands attend it;
+the colo stays unknown; `TestOfflineSiteInBothViews` loads the fixture
+without remote hands), D389 (the first frame of a connection after the
+opening read always calls for a re-read); W43 for G8. ux-writer bcb1655
+(ux D188: the handoff's "Hardware re-read" wording), documentalist
+2be2960 (`specification_ui_v04_store_slices` gains D389). `chunk-cost`
+flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
+18 flagged listed > 8 only, runs whole.
+
+**Dispatched:** 17a alone (every other chunk builds on it).
+
+- **17a** merged (a2b9f90, merge 5510d31): the store's v0.4 slices
+  (`selectedSite` beside `selectedBox`, `HardwarePart` in
+  `web/src/hardware.ts`), the D389 re-read and the 13 notices' re-reads
+  (`HARDWARE_REREADS`), a `go_on_site` message re-reading the state,
+  the notices' words and row links ("Open site", "Open box", "Open in
+  Suppliers", in `NoticesStrip.vue`), 45 glossary entries, "Support
+  tickets" everywhere (D387), the Suppliers drawer and Site tab stubs,
+  `openSuppliers()`, the fixture's office remote hands at 60.00 and its
+  Go tests; `web/tests/ui-hardware.ts` a hand-copied player view for
+  17b (can drift). Design gaps, sent to ux-writer: (1) the reinstall's
+  start has no words (worded "Reinstall of App server started. It is
+  due up at …"; the server sends `action_started` with kind
+  `rebuild_array`, MS §11 says `reinstall`: for spec-writer at the
+  gate); (2) the Customers tab handoff's "Tickets in the last hour"
+  (built "Support tickets …"); (3) `rebuild_failed` with an unknown
+  cause: handoff "adds nothing" vs R17.4's fallback (built per the
+  handoff); (4) `ticket_updated` for a known incident falls back to the
+  server's text when the inventory lacks the part. 1 agents, 143 tool calls, 25.4M tokens in / 86k out, max context 282k, $8.16 at API prices.
+
+- **ux** (ux-writer, 173e757): 17a's four gaps settled, built wording
+  stands in each: ux D189 (the reinstall's start words; Action kinds maps
+  `rebuild_array` and `reinstall` to "Reinstall"), D190 (the Customers
+  tab's "Support tickets in the last hour: not yet known"), D191 (an
+  unknown `rebuild_failed` cause adds nothing; R17.4's fallback wording
+  is wrong on the cause and on ticket statuses (shown as sent): for the
+  sync), D192 (a known-incident `ticket_updated` falls back to the
+  server's text when the inventory lacks the part). Added to the owner's
+  end review.
+
+**Dispatched:** 17b and 18 side by side.
+
+- **17b** merged (db52ff8, merge 3e36650): `PartRow.vue` and
+  `RepairForm.vue` (not yet placed: 19, 20 place them), their words in
+  `web/src/partRow.ts`, formatters `span`, `leadTime`, `wait`,
+  `distance`; unit-tested on `ui-hardware`'s state (doers in the
+  listing's order with the server's delay and cost; not known never
+  working). Calls for the gate: the panel holds the open form
+  (`v-model:form`), `markKind`/`markMore` props, `sent(words)`; the
+  form also emits `refused(words)` (W5-a lists sent and cancelled);
+  `FreePlace = {site, box?}`; only `failure_curve` rendered from
+  `disclose`; a one-band curve shows its rate alone; date distances in
+  game days; a disk's option shows capacity only; "an" before 8, 11,
+  18; a line's data line "$70.00 a month · installed in 10 days";
+  unknown statuses, kinds and doers shown as sent. Risk: the test
+  listing is hand-copied from `author actions --json` on an edited
+  scratch `ui-hardware`. 1 agents, 93 tool calls, 9.2M tokens in / 72k out, max context 170k, $4.06 at API prices.
+  Chunk 17 whole: 2 agents, 236 tool calls, 34.6M tokens in / 158k out, max context 282k, $12.22 at API prices.
+
+**Dispatched:** 19 beside 18.
+
+- **18** stopped (WIP 1912980 on `v0.4-c18-map`, worktree kept): every
+  assertion passes, but the axe scan fails `label-content-name-mismatch`
+  (WCAG 2.5.3) on the frame head (its words inside the button, as the
+  handoff says) and the location chip (name "You are at …" vs visible
+  "You: at …"). Routed to ux-writer (design gate). Built meanwhile: the
+  site frames, the cloud frame, network gear in the heads, the chip and
+  "◉ YOU ARE HERE", the map's array and reinstall rows, `clockTime`, a
+  new UI scenario `ui-sites` (ui-hardware with the database in the
+  cloud and `go_on_site` offered), `web/tests/e2e/fixtures.ts` serving
+  `--hardware` (told to 19). 1 agents, 118 tool calls, 17.1M tokens in / 84k out, max context 232k, $6.19 at API prices.
+
+**Dispatched:** 20 beside 19 (18 blocked doesn't count against κ).
+
+- **ux** (ux-writer, b504e18): ux D193 clears 18's design gate: the
+  frame head's words in a sibling group after the button (shapes only
+  inside it, as the box), the stale rule `.map-site-hit[data-stale="true"]
+  ~ g …` in ui_common.css 5.4; the chip's names start with its visible
+  words ("You: at The office. Opens the Site tab.", ", last known"
+  after the words when not current); the specimen `map-v04.html`
+  updated. Added to the owner's end review (ux D188–D193). 18 resumes
+  when a slot frees.
+
+- **19** merged (b77d8c7, merge e88ac90): the Site tab (head, location,
+  go on site, power, network, boxes and parts, spares, orders, tickets'
+  rows, the shop and the order form), `site.spec.ts` on Chromium (go on
+  site, order, swap by each doer against `game actions --json`, not
+  known on the colo) with axe; a new UI scenario `ui-repair`
+  (ui-hardware with every hardware action, 1-minute trips, 3 spare
+  disks); `fixtures.ts` serves `--hardware` (same line as 18's);
+  PartRow's `aria-controls` names the drawer only while it is open (axe
+  critical otherwise). Calls for the gate: the E2E reaches the Site tab
+  through arrival notices' "Open site" (18 not merged); Deselect focus
+  targets 18's selector with a fallback; the count `min="1"`, `max` the
+  listing's `max_count`; the shop lists five kinds (no support
+  contracts); a 0 spare not shelved; the free place under Power when
+  every model is a UPS; "Open box" focuses the tab panel; array level
+  words. Gap: the plan gives 19 no edge on 18, so no E2E selects a site
+  on the map (for the gate or 18). 1 agents, 119 tool calls, 19.8M tokens in / 97k out, max context 262k, $7.14 at API prices.
+
+**Dispatched:** 18 resumed beside 20.
+
+- **18** merged (ea62cce, the WIP squashed; merge a8372a4): site frames
+  per D193 (words in a sibling group; the web imports ui_common.css
+  directly, so its rules apply as they are), the chip's names, the
+  cloud frame on `ui-sites`, the gear in the heads, the trip; sites.spec.ts
+  on Chromium and Firefox with axe; a frame head's click opens its Site
+  tab (19's gap closed). Calls for the gate: frames follow box columns,
+  head-only frames take their own column, the chip's padding by style
+  binding, a hidden text measures the head's words, a trip's `then` not
+  on the map, `frames: []` in the layout snapshot. Risks: word cuts
+  depend on fonts; the click-through check clicks a screen point. 2 agents, 151 tool calls, 18.5M tokens in / 98k out, max context 232k, $7.01 at API prices.
+
+**Dispatched:** 21 beside 20.
+
+- **20** merged (9acd5b1, merge aa0c898): the Box tab's hardware part,
+  rebuilds and repairs from a box; parity.spec on `ui-rebuild` (every
+  box action and doer against the listing; a site box never offered a
+  resize), H2 on `ui-no-data` (a box behind a failed switch and one
+  with a failed PSU look the same, names aside), a rebuild's progress
+  and end from the server; two new UI scenarios `ui-rebuild`,
+  `ui-no-data`. Fixed on the wave: `home.spec.ts` and `harness.spec.ts`
+  scenario lists (18 and 19 had broken them; all 14 listed now).
+  Calls for the gate: a visually-hidden `role="status"` in the Hardware
+  part announces an accepted swap or install (ux-writer to confirm); the
+  free bay row shows while `install_part` is offered, even watching;
+  disk count from the box's parts; parts ordered disks then PSUs. For
+  spec-writer/ux-writer: the server's entry labels read
+  "Rebuild_array App server", "Install_part App server" (D376 as built),
+  the design shows "Rebuild array". Parity of site-tab actions
+  (`go_on_site`, `order_part`, `install_part` on a site) rests on 19's
+  site.spec. Risk: the rebuild test relies on seed 2020 not hitting a
+  URE. 1 agents, 138 tool calls, 21.8M tokens in / 84k out, max context 251k, $7.22 at API prices.
+
+**Dispatched:** 22a beside 21.
+
+- **21** merged (22b1e1a, merge 6179a68): the Suppliers drawer (cards,
+  the repair ticket form, open and closed tickets with their threads,
+  Show all), `web/src/suppliers.ts`, focus to the Suppliers button when
+  the drawer closes with its opener gone (`GameView.vue`); suppliers.spec
+  on Chromium (a landlord's repair ticket opened, seen open, closed
+  "NO FAULT FOUND" at x1000, times against the server's); a UI scenario
+  `ui-suppliers` (a 1-hour landlord clock). Calls for the gate (for
+  ux-writer): a multi-site supplier's hours joined per site with "; ";
+  the form's summary for a box part "… Disk d1 in App server"; the stale
+  chip's hidden "Last known: " giving "Last known: OPEN"; the wait and
+  expected-by times with seconds (`format.wait`); focus to the card's
+  heading when the listing drops the form's last part. Risk: the E2E
+  relies on seed 4343 not failing the colo's line in the first hour. 1 agents, 89 tool calls, 9.3M tokens in / 69k out, max context 169k, $4.03 at API prices.
+
+- **22a** merged (2a7fac6, merge 7508470): the Costs tab's owned rows
+  and service fees table, the next 30 days' fees, the Travel ledger row,
+  the result's four hardware totals, the briefing page's Sites part;
+  hardware-money.spec on Chromium. Calls for the gate: travel times by
+  `span()` read "2 h 0 min" where the design shows "1 d 4 h" (sent to
+  ux-writer); fee segments keyed `fee-<i>`; the result's totals need a
+  site in the state and `hardware_costs`. Left: the briefing drawer's
+  Sites part (`BriefingDrawer.vue`, in no chunk's list): given to 22b. 1 agents, 76 tool calls, 7.0M tokens in / 35k out, max context 137k, $2.74 at API prices.
+
+**Dispatched:** 22b (with the briefing drawer's Sites part).
+
+- **ux** (ux-writer, b93503c): the design calls of 17b, 18, 19, 20, 21,
+  22a confirmed into the design set (ux D194–D203; `refused(words)`,
+  `hardware-status`, the curve, date distances in game days, "an",
+  head-only frames, a multi-site supplier's hours, "Last known: OPEN",
+  waits with seconds, `span()`'s "2 h 0 min" kept). Corrected, for the
+  gate to fix in `web/src/components/rail/BoxTab.vue`: the Rebuild
+  array button reads the fixed words "Rebuild array" (aria-label
+  "Rebuild array of {box}") instead of the entry's label; `openSite()`
+  moves focus to the rail's tab panel. For spec-writer and a Go fix
+  (ux D198): the server's labels leak ids ("Rebuild_array App server",
+  D376 as built); suggested "Rebuild array of App server", "Install a
+  part in App server", "Swap Disk d1 of App server". D194–D203 on the
+  owner's end review.
+
+- **22b** merged (4460f86, merge b48e912): the alert form's Hardware
+  group (`<part>.status`, `<box>.array`, `<site>.power`, "has no data",
+  value words "1, degraded", `valueHint`), the objectives' words ("Keep
+  at least 8 of your 10 …", "Reach at least …", an account's renewal),
+  the briefing drawer's Sites part (from `player.started_at`);
+  `ui-sites` gains a customer_count objective; `home.spec`/`harness.spec`
+  list `ui-suppliers` (21's miss). Not built: `push_prospects_lost_at_most`'s
+  words (no design entry; what names the push, the mode once announced)
+  and the part option repeating its box ("Disk d1 of App server status
+  (App server)"): both to ux-writer (a design gate), then a follow-up
+  commit. Calls for the gate: "Keep at least 1 of your 3 customers"; an
+  account not held reads "Keep `northwind` (…) at its renewal"; a
+  non-decimal threshold "(no value)"; `<box>.array` hardware for any
+  box; `typedThreshold` in format.ts. 1 agents, 103 tool calls, 12.4M tokens in / 48k out, max context 179k, $4.27 at API prices.
+
+- **ux** (ux-writer, ed6baa6): 22b's gate cleared: ux D205 (the push
+  objective: "Lose at most {N} of `{push id}`'s prospects to poor
+  service over the launch", then "from {from} to {to}" once `over` is
+  sent; "Lose none …" for 0; the push by its id, ux Q67 asks spec-writer
+  for a push label or segment), ux D206 (a part's Watch option "{part
+  label} status", the label whole). A follow-up commit on the wave
+  branch (coding-executor) builds D205, D206 and the Box tab's D198
+  (UI half) and D201.
+
+- **follow-up** (coding-executor, 846c08c, on the wave branch): the push
+  objective's words (D205), the part's Watch option (D206), the Box
+  tab's "Rebuild array" words with its aria-label (D198's UI half),
+  `openSite()`'s focus (D201); 693 unit tests, four E2E specs on
+  Chromium. Gap for spec-writer/ux-writer: `marketing_push_announced` is
+  not in `STATE_REREADS`, so the push objective may keep "over the
+  launch" until the next re-read. Chunk 22 whole: 2 agents, 179 tool calls, 19.4M tokens in / 83k out, max context 179k, $7.02 at API prices.
+
+### Wave 5 gate (2026-12-11, armenelos, coding-executor; gated at b64c71e)
+
+Passed, after six fixes (no behaviour or design change, baseline not
+moved): 26b4584 (22b: hardware-money.spec's page-world `evaluateAll`
+under a named form crashed Firefox, ISS-001; reads the selects by
+`data-part` now), c53c0ca (21: suppliers.spec compared the form's
+expected-by with a later CLI read, a second ahead at x1; compares with
+the page's own last listing now), 08613ed (18: `layOut` complexity 57
+split into helpers, `Box.vue`'s `arrayRow`, `SiteFrame.vue`'s head
+words; `GEAR_KINDS` unexported), e3e07d5 (17b: `modelFigures` split;
+`curveRate` unexported), c43b5b8 (17a: one component fewer in
+game-screen.test.ts), b64c71e (21: the suppliers test's body under 15).
+- `make lint test`: pass (693/693 UI unit tests). `make generate`: no
+  diff. Golden replays: 13 pass. `doc-ids lint spec|ux`, `doc-get lint
+  plan|ui`: clean (one older warning on the glossary handoff, 0558a52).
+- first-server validation diff: none. All 15 UI scenarios valid.
+  `archgm hardware check`: 10 models valid.
+- `make e2e`, Chromium and Firefox: 191 passed, 0 failed, 7 skipped
+  (the Chromium-only tests, by design); the two fixed specs 24/24 at
+  `--repeat-each=3`.
+- `make check-lockfile`: pass (368 packages). `make quality`: no figure
+  worse than the baseline (first run: complexity 22/15, dead exports
+  21/20, one-component-per-file 8/7; all fixed).
+- **M3** (bundle): JS 496.87 kB (153.30 kB gzipped), CSS 55.75 kB
+  (10.87 kB gzipped); main 41beaaa 371.68 kB (117.90 kB); v0.3 342.34 kB
+  (109.73 kB). +125 kB JS (+35 kB gzipped) for the wave's new drawers,
+  tabs and forms; ceiling 1 MiB.
+- **M1** (AMD Ryzen 5 PRO 8640HS, go1.27.5, GOAMD64=v1): 215.5–215.9 ns
+  per tick, six-week idle run 0.782–0.784 s (wave 4: 213.7–217.5 ns,
+  0.775–0.789 s).
+- For the sync's calls: the ticket form shows the expected-by of the
+  page's last listing, re-read only on events, so on a running game it
+  can lag the server's by seconds to minutes (as 21 built it; design
+  question for ux-writer).
+
+- **spec** (spec-writer, 74734db, plan v15): D390 the chunk owners'
+  spec-level calls confirmed, R17.4 corrected per ux D191; D391 the
+  reinstall's `action_started` kind is `reinstall` (server wrong; chunk
+  16a); D392 listing labels are words, never ids, offers included
+  ("Rebuild array of App server", "Accept offer: {title}"; chunk 16a);
+  D393 a push objective gains `segment`, `account_renews` gains
+  `account_label` (ux Q67; words under new gate G15, ux-writer); D394
+  `marketing_push_announced`/`_started` re-read the state; D395 a form
+  showing a listing-computed instant re-reads the listing on open (the
+  ticket form); D396 parity covers the Site tab; D397 plan v15: chunk
+  16's split rule "16a the server fixes, then the golden cases"; new
+  chunk 25 in wave 6 (25a the objectives' fields, words and push read;
+  25b the ticket form's read, Site tab parity, the tests' labels),
+  needs G15 and an intent peek before it starts. W44 added to G8.
+
+- **sync** (documentalist, e6ac6e7): R17.1–R17.3, R18.1, R22.1, R22.2
+  applied, STABLE, forced under the owner's go (D386), for G8 (W43);
+  R17.4 in its v15 form (REVIEW); R22.3, R22.4 applied; W5-a captures
+  brought to what was built, DRAFT → REVIEW; tags placed in GameView.vue
+  and game-screen.test.ts. Contract stays 0.2.0. Flagged: the reinstall
+  kind (D391, chunk 16; the notice-wording atom's caveat comes out
+  then); R17.4's and R22.4's text vs the build, and notices' unknown
+  doers (sent back to spec-writer); bloat flags on six atoms (the 7B
+  check, nothing split); ~33 DRAFT BUSINESS atoms now built and tested,
+  promotion the owner's call (G8).
+
+- **spec** (spec-writer, 6bc0512): the sync's three points ruled as
+  built, no code change: D398 R17.4 reworded to the build (notices carry
+  their own labels; only unknown site and box ids fall back); D399
+  R22.4's words "over the launch" / "from {from} to {to}"; D400 an
+  unknown doer in a notice falls back to the server's text. W44 covers
+  D390–D400.
+
+- **ux** (ux-writer, 1b87911): G15 cleared, ux D207 (the push named by
+  its segment: "Lose at most {N} of the {segment} marketing push's
+  prospects to poor service{when}"; revises D205, closes Q67), D208 (an
+  account by `account_label`), D209 (the ticket form reads the listing
+  on open: "Loading…" late, Send held; a failed read in words, Send
+  works). Its report gives chunk 25's code per file (objectives.ts,
+  messages.ts, stores/game.ts `readListing()`, SupplierCard.vue); the
+  design holds it all (briefing, suppliers, repair-hardware handoffs).
+- **spec** (spec-writer, 3726db1): D401, the scenarios listing's
+  objectives carry `segment` and `account_label` too (one embedded
+  struct, as `Mode`); chunk 25 lists `internal/view/scenario.go`.
+
+### Wave 5 closed (2026-12-11)
+
+Merged into main by the driver under the owner's go for the full v0.4
+(never pushed). Figures: 23 agents, 1,535 tool calls, 196.1M tokens in /
+947k out, max context 366k (the driver's own session, running since
+wave 1, marked over 300k; a fresh session for wave 6), $74.67 at API
+prices. Gate: e2e 191/0/7 on both browsers, M3 496.87 kB (153.30 kB
+gzipped), M1 215.5–215.9 ns per tick. `doc-ids compare`: 0 collisions;
+`main..v0.4-prep`: empty.
+
+**For wave 6's driver.** Chunks 16, 23, 24, 25; 16 → 24 in-wave edge.
+- 16 runs in halves (plan v15 split rule: 16a the server fixes, D391
+  the reinstall's kind, D392 labels in words, offers included, plus
+  D382, D383, D385; then 16b the golden cases).
+- 23 waits on **G7** (the GM brief, the owner's): not yet given.
+- 24 after 16 (D385's cross-reference).
+- 25 is an inserted chunk: an intent peek before it starts (documentalist),
+  G15 cleared; halves 25a (objectives' fields, words, the push read),
+  25b (the ticket form's read, Site tab parity, tests' labels).
+- Open gates: G7 (owner), G8 (owner's end review, W26–W44, ux
+  D144–D209, ~33 DRAFT BUSINESS atoms to confirm), G9–G11 (release).
+- The wave preflight covers 16, 24, 25 (and 23 once G7 lands).
+- Then the release gate on the last wave's branch, archives, H1/H2.

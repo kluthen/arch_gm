@@ -2,7 +2,8 @@
 id: specification_v04_view_documents
 status: REVIEW
 tags: [v0.4, visibility, api, stream, hardware]
-dependents: []
+dependents:
+  - [[specification_ui_v04_store_slices]]
 layer: ARCHITECTURE
 parents:
   - [[req_hardware_player_view]]

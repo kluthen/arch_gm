@@ -5,17 +5,39 @@
 // never resent (and focus following its words when the listing drops and
 // returns its control), the controls absent while watching; unlocked
 // actions and sizes appearing in place, and the locked entry following
-// the re-read listing; and the store's part of an action's progress.
+// the re-read listing; and the store's part of an action's progress. On
+// ui-hardware's state, a site box's Hardware part: its site line and Open
+// site, its array's level, disks and state chip (null as not known), the
+// rebuild's bar and end from the box's action or the array's own, gone
+// under a known loss; its part rows in order with their listing entries,
+// the free bay's row, and "Rebuild array" sent once with no parameters,
+// none of them under Actions; a reinstall's and a boot's progress line;
+// owned hardware's size and share; and nothing on a cloud box.
 // @test-link [[rule_ui_offers_exactly_the_listing]]
 // @test-link [[rule_availability_widened_by_offers]]
 // @test-link [[rule_resize_price_shown_first]]
 // @test-link [[rule_ui_shows_refusals_in_words]]
 // @test-link [[rule_ui_holds_no_rule]]
 // @test-link [[specification_game_screen_modes]]
+// @test-link [[req_ui_sites_and_hardware]]
+// @test-link [[rule_rebuild_array_action]]
+// @test-link [[rule_site_box_never_resized]]
+// @test-link [[rule_hardware_work_shown_on_box]]
+// @test-link [[rule_array_levels_and_states]]
+// @test-link [[rule_swap_part_action]]
+// @test-link [[rule_install_part_action]]
+// @test-link [[specification_ui_v04_screen_slots]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { actionsFor, controlOf, progressWords, sizeWords, type ActionEntry } from "../src/actions";
+import {
+  actionWord,
+  actionsFor,
+  controlOf,
+  progressWords,
+  sizeWords,
+  type ActionEntry,
+} from "../src/actions";
 import { ApiError } from "../src/api/client";
 import type { Actions, State } from "../src/api/types.gen";
 import BoxTab from "../src/components/rail/BoxTab.vue";
@@ -28,6 +50,7 @@ import {
 } from "../src/gameScreen";
 import { SpeedTracker } from "../src/speed";
 import { GameStore, type GameModel } from "../src/stores/game";
+import { uiHardware } from "./ui-hardware";
 
 const vm1 = { id: "vm-1", vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00" };
 const vm2 = { id: "vm-2", vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00" };
@@ -169,6 +192,8 @@ function screenFor(over: Partial<GameModel>) {
     drawer: ref(null),
     showTab: (r) => void shown.push(r),
     toggleDrawer: () => {},
+    suppliers: ref({ at: "top" as const }),
+    openSuppliers: () => {},
     leave: vi.fn(async () => {}),
   };
   return { screen, model, store, rereads, shown };
@@ -226,6 +251,17 @@ describe("the actions module", () => {
     expect(progressWords(resize, "2027-01-04T10:42:00Z")).toBe(
       "Resizing to vm-2 · up at Wed 01-06 00:12:00 UTC",
     );
+  });
+
+  it("words a site box's hardware work: a reinstall ends, a boot comes up", () => {
+    const at = { up_at: "2027-01-04T22:40:00Z", started_tick: 1, done_tick: 2 };
+    expect(progressWords({ ...at, kind: "reinstall" }, "2027-01-04T10:42:00Z")).toBe(
+      "Reinstalling · ends 22:40:00 UTC · 11 h 58 min left",
+    );
+    expect(progressWords({ ...at, kind: "boot" }, "2027-01-04T10:42:00Z")).toBe(
+      "Booting · up at 22:40:00 UTC",
+    );
+    expect(actionWord({ kind: "rebuild" })).toBe("Rebuilding");
   });
 });
 
@@ -776,5 +812,370 @@ describe("the store's progress", () => {
     });
     expect(store.model.state.boxes[0]!.action).toBeNull();
     expect(rereads).toEqual(["actions", "state"]);
+  });
+});
+
+// ui-hardware's state an hour in: the app server in the office (watched,
+// attended), the database in the colo (nobody looks: its statuses and its
+// array's state null).
+const tower1 = { id: "tower-1", vcpu: 4, ram_mb: 16384, disk_gb: 4000, price_per_month: "0.00" };
+const rack1 = { id: "rack-1", vcpu: 2, ram_mb: 8192, disk_gb: 1000, price_per_month: "0.00" };
+const hardwareState = {
+  ...state,
+  tick: 3600,
+  time: "2027-01-04T01:00:00Z",
+  scenario: { id: "ui-hardware", title: "", briefing: "", currency: "USD" },
+  boxes: [
+    {
+      id: "app",
+      kind: "server",
+      label: "App server",
+      size: tower1,
+      action: null,
+      metrics: { cpu: 3, mem: 20 },
+    },
+    {
+      id: "db",
+      kind: "database",
+      label: "Database",
+      size: rack1,
+      action: null,
+      metrics: { cpu: null, mem: null },
+    },
+  ],
+  costs: {
+    boxes: [
+      { id: "app", price_per_month: "0.00", owned: true },
+      { id: "db", price_per_month: "0.00", owned: true },
+    ],
+    hosting_per_month: "0.00",
+    expenses_per_month: "40.00",
+    total_per_month: "80.00",
+  },
+  ...structuredClone(uiHardware),
+} as unknown as State;
+
+const by = {
+  type: "enum" as const,
+  values: [
+    { id: "self", delay: 2400, cost: "6.00" },
+    { id: "remote_hands", delay: 0, cost: "60.00" },
+    { id: "contractor", delay: 0, cost: "90.00" },
+  ],
+  optional: true,
+};
+const rebuildApp: ActionEntry = {
+  kind: "rebuild_array",
+  target: "app",
+  target_kind: "box",
+  label: "Rebuild_array App server",
+  params: {},
+};
+const installApp: ActionEntry = {
+  kind: "install_part",
+  target: "app",
+  target_kind: "box",
+  label: "Install_part App server",
+  params: {
+    by,
+    model: {
+      type: "enum",
+      values: [{ id: "psu-550w", label: "550 W power supply", price: "80.00", lead_time: 259200 }],
+    },
+  },
+};
+const swapD1: ActionEntry = {
+  kind: "swap_part",
+  target: "d1",
+  target_kind: "part",
+  label: "Swap_part Disk d1 of App server",
+  params: {
+    by,
+    model: {
+      type: "enum",
+      values: [
+        { id: "hdd-4tb-nas", label: "4 TB NAS hard drive", price: "110.00", lead_time: 259200 },
+      ],
+    },
+  },
+};
+const restartSiteApp: ActionEntry = { ...restartApp };
+
+function hardwareScreen(over: Partial<GameModel> = {}) {
+  return screenFor({
+    state: structuredClone(hardwareState),
+    actions: listing([restartSiteApp, installApp, rebuildApp, swapD1]),
+    ...over,
+  });
+}
+
+const hw = (w: ReturnType<typeof mountTab>) => w.find('[data-part="hardware"]');
+
+describe("the Box tab's hardware", () => {
+  it("shows nothing of it on a box with no site", async () => {
+    serve();
+    const { screen } = screenFor({});
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    expect(w.find('[data-part="hardware"]').exists()).toBe(false);
+  });
+
+  it("shows the site, the array and the parts in order, between the gauges and the actions", async () => {
+    serve();
+    const { screen } = hardwareScreen();
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    const parts = w.findAll("[data-part]").map((p) => p.attributes("data-part"));
+    expect(parts.indexOf("gauges")).toBeLessThan(parts.indexOf("hardware"));
+    expect(parts.indexOf("hardware")).toBeLessThan(parts.indexOf("actions"));
+    expect(hw(w).find(".panel-head").text()).toBe("Hardware");
+    expect(hw(w).find('[data-part="site-line"] p').text()).toBe("Site: The office · office");
+    expect(hw(w).find('[data-part="site-line"] .term').text()).toBe("office");
+    const summary = hw(w).find(".array-summary");
+    expect(summary.find(".data").text()).toBe("RAID 1 · 2 disks");
+    expect(summary.find(".term").text()).toBe("RAID 1");
+    expect(summary.find('[data-part="array-state"]').text()).toBe("● OK");
+    expect(summary.find('[data-part="array-state"]').classes()).toContain("chip-ok");
+    expect(summary.find(".progress").exists()).toBe(false);
+    // The disks, then the power supply, then the free bay; then Rebuild array.
+    const rows = hw(w)
+      .findAll(".part-row")
+      .map((r) => r.attributes("data-part-id") ?? `place:${r.attributes("data-place")}`);
+    expect(rows).toEqual(["d1", "d2", "p1", "place:app"]);
+    expect(hw(w).findAll(".part-row")[3]!.find('[data-part="name"]').text()).toBe(
+      "Free power supply bay in App server",
+    );
+    const children = hw(w).element.children;
+    const rebuildIndex = [...children].findIndex(
+      (c) => c.getAttribute("data-kind") === "rebuild_array",
+    );
+    const bayIndex = [...children].findIndex((c) => c.getAttribute("data-place") === "app");
+    expect(bayIndex).toBeLessThan(rebuildIndex);
+    // The part's entries on its row; the box's hardware entries not under Actions.
+    expect(hw(w).find('[data-part-id="d1"] [data-kind="swap_part"]').exists()).toBe(true);
+    expect(hw(w).find('[data-part-id="d2"] [data-part="actions"]').exists()).toBe(false);
+    expect(offered(w)).toEqual([{ kind: "restart", label: "Restart App server", sizes: [] }]);
+  });
+
+  it("opens the site from its line", async () => {
+    serve();
+    const { screen, model, shown } = hardwareScreen();
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    const open = hw(w).find('[data-part="site-line"] > .btn');
+    expect(open.text()).toBe("Open site");
+    expect(open.attributes("aria-label")).toBe("Open site The office");
+    await open.trigger("click");
+    expect(model.selectedSite).toBe("office");
+    expect(model.selectedBox).toBeNull();
+    expect(shown).toContainEqual({ tab: "box", site: "office" });
+  });
+
+  it("moves focus to the rail's tab panel once the site is open", async () => {
+    serve();
+    const { screen } = hardwareScreen();
+    const panel = document.createElement("div");
+    panel.className = "layout-rail-scroll";
+    panel.tabIndex = 0;
+    document.body.append(panel);
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    const open = hw(w).find('[data-part="site-line"] > .btn');
+    (open.element as HTMLElement).focus();
+    await open.trigger("click");
+    await flushPromises();
+    expect(document.activeElement).toBe(panel);
+  });
+
+  it("words a site on shared premises, and a state nobody can see as not known", async () => {
+    serve();
+    const { screen } = hardwareScreen();
+    const w = mountTab(screen, "db");
+    await flushPromises();
+    expect(hw(w).find('[data-part="site-line"] p').text()).toBe("Site: The colo · shared premises");
+    expect(hw(w).find(".array-summary .data").text()).toBe("Single disk · 1 disk");
+    const chip = hw(w).find('[data-part="array-state"]');
+    expect(chip.text()).toBe("? NOT KNOWN");
+    expect(chip.classes()).toContain("chip-unknown");
+    for (const row of hw(w).findAll(".part-row")) {
+      expect(row.find('[data-part="status"]').text()).toBe("? NOT KNOWN");
+    }
+  });
+
+  it("words each array state with its chip", async () => {
+    serve();
+    const cases = [
+      ["degraded", "△ DEGRADED", "chip-warn"],
+      ["rebuilding", "○ REBUILDING", "chip-info"],
+      ["lost", "◆ LOST", "chip-crit"],
+    ] as const;
+    for (const [value, text, cls] of cases) {
+      const { screen, model } = hardwareScreen();
+      model.state!.inventory![0]!.arrays[0]!.state = value;
+      const w = mountTab(screen, "app");
+      await flushPromises();
+      const chip = hw(w).find('[data-part="array-state"]');
+      expect(chip.text()).toBe(text);
+      expect(chip.classes()).toContain(cls);
+      w.unmount();
+    }
+  });
+
+  it("shows the box's rebuild with its bar and end, even when not known, and no progress line", async () => {
+    serve();
+    const { screen, model } = hardwareScreen();
+    model.state!.boxes[1]!.action = {
+      kind: "rebuild",
+      up_at: "2027-01-04T08:38:00Z",
+      started_tick: 0,
+      done_tick: 27480,
+    };
+    const w = mountTab(screen, "db");
+    await flushPromises();
+    expect(w.find('[data-part="progress"]').exists()).toBe(false);
+    expect(hw(w).find('[data-part="array-state"]').text()).toBe("? NOT KNOWN");
+    const bar = hw(w).find(".array-summary .progress");
+    expect(bar.attributes("aria-valuetext")).toBe("Rebuild ends 08:38:00 UTC");
+    expect(bar.attributes("aria-valuenow")).toBe(String(Math.round((3600 / 27480) * 100)));
+    expect(hw(w).find('[data-part="rebuild-end"]').text()).toBe(
+      "Rebuilding · ends 08:38:00 UTC · 7 h 38 min left",
+    );
+  });
+
+  it("shows the array's own rebuild where the inventory gives it, and drops it under a known loss", async () => {
+    serve();
+    const { screen, model } = hardwareScreen();
+    const arr = model.state!.inventory![0]!.arrays[0]!;
+    arr.state = "rebuilding";
+    arr.rebuild = { progress: 40, ends: "2027-01-04T05:00:00Z" };
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    expect(hw(w).find(".array-summary .progress").attributes("aria-valuenow")).toBe("40");
+    expect(hw(w).find('[data-part="rebuild-end"]').text()).toBe(
+      "Rebuilding · ends 05:00:00 UTC · 4 h 0 min left",
+    );
+    model.state!.boxes[0]!.action = {
+      kind: "rebuild",
+      up_at: "2027-01-04T05:00:00Z",
+      started_tick: 0,
+      done_tick: 18000,
+    };
+    model.state!.inventory![0]!.arrays[0]!.state = "lost";
+    await flushPromises();
+    expect(hw(w).find(".array-summary .progress").exists()).toBe(false);
+    expect(hw(w).find('[data-part="rebuild-end"]').exists()).toBe(false);
+  });
+
+  it("shows a reinstall and a boot in the progress line at the top", async () => {
+    serve();
+    const { screen, model } = hardwareScreen();
+    model.state!.boxes[0]!.action = {
+      kind: "reinstall",
+      up_at: "2027-01-04T12:58:00Z",
+      started_tick: 0,
+      done_tick: 46680,
+    };
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    const line = w.find('[data-part="progress"]');
+    expect(line.find("p").text()).toBe("Reinstalling · ends 12:58:00 UTC · 11 h 58 min left");
+    expect(line.find(".progress").attributes("aria-valuetext")).toBe("Reinstall ends 12:58:00 UTC");
+    expect(hw(w).find(".array-summary .progress").exists()).toBe(false);
+    model.state!.boxes[0]!.action = {
+      kind: "boot",
+      up_at: "2027-01-04T01:02:00Z",
+      started_tick: 3600,
+      done_tick: 3720,
+    };
+    await flushPromises();
+    expect(w.find('[data-part="progress"] p').text()).toBe("Booting · up at 01:02:00 UTC");
+  });
+
+  it("sends Rebuild array at once with no parameters, with its hint, and keeps focus on it", async () => {
+    const { posts } = serve();
+    const { screen, rereads } = hardwareScreen();
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    const block = hw(w).find('[data-kind="rebuild_array"]');
+    const button = block.find("button");
+    expect(button.text()).toBe("Rebuild array");
+    expect(button.attributes("aria-label")).toBe("Rebuild array of App server");
+    const hint = block.find(".field-hint");
+    expect(hint.text()).toBe(
+      "A rebuild takes hours and reads every other disk: a failure or an unreadable sector during it can lose the array.",
+    );
+    expect(button.attributes("aria-describedby")).toBe(hint.attributes("id"));
+    (button.element as HTMLElement).focus();
+    await button.trigger("click");
+    await flushPromises();
+    expect(posts().map((p) => p.body)).toEqual([
+      { kind: "rebuild_array", target: "app", params: {} },
+    ]);
+    expect(rereads).toEqual(expect.arrayContaining(["state", "actions"]));
+    expect(document.activeElement).toBe(button.element);
+  });
+
+  it("moves focus to the array summary when the listing takes Rebuild array away", async () => {
+    serve();
+    const { screen, model } = hardwareScreen();
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    const button = hw(w).find('[data-kind="rebuild_array"] button');
+    (button.element as HTMLElement).focus();
+    model.actions = listing([restartSiteApp, swapD1]);
+    await flushPromises();
+    expect(hw(w).find('[data-kind="rebuild_array"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(hw(w).find(".array-summary").element);
+  });
+
+  it("shows a refused rebuild's words under its button", async () => {
+    serve(() =>
+      json({ api: 1, code: "action_unavailable", message: "rebuild_array is not available" }, 409),
+    );
+    const { screen } = hardwareScreen();
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    await hw(w).find('[data-kind="rebuild_array"] button').trigger("click");
+    await flushPromises();
+    const error = hw(w).find('[data-kind="rebuild_array"] .field-error');
+    expect(error.exists()).toBe(true);
+    expect(
+      hw(w).find('[data-kind="rebuild_array"] button').attributes("aria-describedby"),
+    ).toContain(error.attributes("id"));
+  });
+
+  it("keeps the Hardware part read-only while watching", async () => {
+    serve();
+    const { screen } = hardwareScreen({ lease: null });
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    expect(hw(w).exists()).toBe(true);
+    expect(hw(w).find('[data-kind="rebuild_array"]').exists()).toBe(false);
+    expect(hw(w).find('[data-part="actions"]').exists()).toBe(false);
+    expect(hw(w).find('[data-part="site-line"] > .btn').exists()).toBe(true);
+    expect(hw(w).find('[data-part="more-toggle"]').exists()).toBe(true);
+  });
+
+  it("opens one repair form at a time in the Hardware part", async () => {
+    serve();
+    const { screen } = hardwareScreen();
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    await hw(w).find('[data-part-id="d1"] [data-kind="swap_part"]').trigger("click");
+
+    expect(hw(w).find('[data-part-id="d1"] [data-part="doers"]').exists()).toBe(true);
+    await hw(w).find('[data-place="app"] [data-kind="install_part"]').trigger("click");
+    expect(hw(w).find('[data-part-id="d1"] [data-part="doers"]').exists()).toBe(false);
+    expect(hw(w).find('[data-place="app"] [data-part="doers"]').exists()).toBe(true);
+  });
+
+  it("words owned hardware's size and share without a hosting charge", async () => {
+    serve();
+    const { screen } = hardwareScreen();
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    expect(w.find('[data-part="size"] .panel-figure').text()).toBe("Owned, no hosting charge");
+    expect(w.find('[data-part="share"] p').text()).toBe("No hosting charge, of $80.00 a month");
+    expect(w.find('[data-part="size"] dl').text()).toContain("tower-1");
   });
 });

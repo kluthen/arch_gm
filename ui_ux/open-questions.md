@@ -17,7 +17,7 @@ v0.3 left no question open. v0.4's questions for spec-writer, Q47 to
 Q62, are closed (Q49 by D176, the rest by spec D310 to spec D312, ux D179)
 and archived in
 [archive/2026-12-10-v0.4-spec-answers/](archive/2026-12-10-v0.4-spec-answers/README.md),
-as are Q63 to Q65 (spec D313, ux D183) and Q66 (spec D349, ux D186).
+as are Q63 to Q65 (spec D313, ux D183), Q66 (spec D349, ux D186) and
+Q67 (spec D393, ux D207).
 
 No question is open.
-

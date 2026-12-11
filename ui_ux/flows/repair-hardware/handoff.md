@@ -316,12 +316,14 @@ followed there to its outcome.
 - **The form.** The part, from the listing's `open_ticket` entries
   naming that supplier; "What is wrong", optional, only when the entry
   offers `about` (`down`, `slow`, `other`; "Not said" by default,
-  sending none); the expected-by instant as the entry gives it, and its
+  sending none); the expected-by instant as the entry gives it in a
+  read of the listing made as the form opens, shown only once that
+  read has answered; and its
   cost, always `0.00` noted `included` (a repair ticket costs nothing);
   one sentence
   restating the choice
   ([screens/suppliers](../../screens/suppliers/handoff.md#new-repair-ticket),
-  New Repair Ticket: Part; What is wrong; Figures; Summary). No second
+  New Repair Ticket: Fresh read; Part; What is wrong; Figures; Summary). No second
   confirmation: the form is the review.
 - **Send.** "Send repair ticket" sends `open_ticket` on the part, with
   `about` when one is chosen, once; busy until the answer (New Repair

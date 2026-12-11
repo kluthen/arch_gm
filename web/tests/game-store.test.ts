@@ -6,9 +6,14 @@
 // start and completion, its progress cleared at completion; v0.3's slices
 // (business figures read by observable name, accounts, offers, the listing
 // by target kind), the re-reads v0.3's notices, ledger messages and 00:00
-// UTC call for, and a burst of them while a read is in flight coalesced.
+// UTC call for, and a burst of them while a read is in flight coalesced;
+// v0.4's (a selection of a box or a site, the listing's site and part
+// entries, the re-reads of the hardware notices, of a trip and of
+// hardware_rev).
 // @test-link [[entity_ui_game_store]]
 // @test-link [[specification_ui_v03_store_slices]]
+// @test-link [[specification_ui_v04_store_slices]]
+// @test-link [[rule_hardware_rev_moves_on_known_change]]
 // @test-link [[specification_ui_connection_reads]]
 // @test-link [[rule_ui_rereads_journals_on_connect]]
 // @test-link [[rule_ui_holds_no_rule]]
@@ -35,6 +40,7 @@ import type {
 } from "../src/api/types.gen";
 import {
   GameStore,
+  HARDWARE_REREADS,
   accountOf,
   frameFigure,
   listingEntries,
@@ -801,36 +807,36 @@ describe("money", () => {
 });
 
 // v0.3 (specification_ui_v03_store_slices, specification_ui_connection_reads).
+/** A store connected to the resize stream at tick 0, its reads counted. */
+async function connected() {
+  const server = new GoldenServer(golden("resize"));
+  const { reads, calls } = counted(server, () => "running");
+  const store = new GameStore("g1", {
+    reads,
+    follow: { open: server.open },
+    lease: () => null,
+    forget: () => {},
+  });
+  store.start();
+  await settle();
+  expect(store.model.connection).toBe("connected");
+  expect(calls).toMatchObject({ getGame: 1, getActions: 1 });
+  return { server, store, calls };
+}
+
+let seq = 1000;
+const notice = (kind: string, tick = 10): NoticeMessage =>
+  ({
+    type: "notice",
+    seq: seq++,
+    tick,
+    kind,
+    severity: "info",
+    text: kind,
+    fields: [],
+  }) as unknown as NoticeMessage;
+
 describe("v0.3's re-reads", () => {
-  /** A store connected to the resize stream at tick 0, its reads counted. */
-  async function connected() {
-    const server = new GoldenServer(golden("resize"));
-    const { reads, calls } = counted(server, () => "running");
-    const store = new GameStore("g1", {
-      reads,
-      follow: { open: server.open },
-      lease: () => null,
-      forget: () => {},
-    });
-    store.start();
-    await settle();
-    expect(store.model.connection).toBe("connected");
-    expect(calls).toMatchObject({ getGame: 1, getActions: 1 });
-    return { server, store, calls };
-  }
-
-  let seq = 1000;
-  const notice = (kind: string, tick = 10): NoticeMessage =>
-    ({
-      type: "notice",
-      seq: seq++,
-      tick,
-      kind,
-      severity: "info",
-      text: kind,
-      fields: [],
-    }) as unknown as NoticeMessage;
-
   it.each([
     "offer_received",
     "offer_accepted",
@@ -928,6 +934,156 @@ describe("v0.3's re-reads", () => {
     await settle();
     expect(getGame).toBe(3);
     expect(store.model.parts.state.status).toBe("loaded");
+  });
+});
+
+describe("v0.4's re-reads", () => {
+  /** The resize stream's frames after tick 0, each carrying a hardware_rev. */
+  const frames = (...revs: (number | undefined)[]): FrameMessage[] => {
+    const all = golden("resize").filter((m): m is FrameMessage => m.type === "frame");
+    const sameDay = all.filter((f) => f.tick > 0 && f.time.startsWith("2027-01-04"));
+    expect(sameDay.length).toBeGreaterThanOrEqual(revs.length);
+    return revs.map((rev, i) => {
+      const f = { ...sameDay[i]! };
+      if (rev === undefined) delete f.hardware_rev;
+      else f.hardware_rev = rev;
+      return f;
+    });
+  };
+
+  it.each([0, 7])(
+    "reads the state and the listing once on the connection's first frame with a hardware_rev, whatever its value (%i)",
+    async (rev) => {
+      const { server, calls } = await connected();
+      for (const f of frames(rev)) server.streams[0]!.push(f);
+      await settle();
+      expect(calls).toMatchObject({ getGame: 2, getActions: 2 });
+    },
+  );
+
+  it("then reads them again when a frame's hardware_rev moves, and not while it stays", async () => {
+    const { server, calls } = await connected();
+    const [first, same, moved, still] = frames(3, 3, 4, 4);
+    server.streams[0]!.push(first!);
+    await settle();
+    expect(calls).toMatchObject({ getGame: 2, getActions: 2 });
+    server.streams[0]!.push(same!);
+    await settle();
+    expect(calls).toMatchObject({ getGame: 2, getActions: 2 });
+    server.streams[0]!.push(moved!);
+    await settle();
+    expect(calls).toMatchObject({ getGame: 3, getActions: 3 });
+    server.streams[0]!.push(still!);
+    await settle();
+    expect(calls).toMatchObject({ getGame: 3, getActions: 3 });
+  });
+
+  it("reads nothing for frames without a hardware_rev: a game without a hardware block", async () => {
+    const { server, calls } = await connected();
+    for (const f of frames(undefined, undefined, undefined)) server.streams[0]!.push(f);
+    await settle();
+    expect(calls).toMatchObject({ getGame: 1, getActions: 1 });
+  });
+
+  it("keeps the hardware_rev of a frame the opening read's cut-off drops, and reads on the first frame past it", async () => {
+    const server = new GoldenServer(golden("resize"));
+    const [dropped, past, same] = frames(5, 5, 5);
+    server.tick = past!.tick; // the opening read holds the dropped frame's tick
+    const { reads, calls } = counted(server, () => "running");
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: server.open },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    server.streams[0]!.push({ ...dropped!, tick: past!.tick - 1 });
+    await settle();
+    expect(calls).toMatchObject({ getGame: 1, getActions: 1 });
+    server.streams[0]!.push(past!);
+    await settle();
+    expect(calls).toMatchObject({ getGame: 2, getActions: 2 });
+    server.streams[0]!.push({ ...same!, tick: past!.tick + 60 });
+    await settle();
+    expect(calls).toMatchObject({ getGame: 2, getActions: 2 });
+  });
+
+  it("names the 13 hardware notices", () => {
+    expect([...HARDWARE_REREADS]).toEqual([
+      "arrived_on_site",
+      "parts_delivered",
+      "part_swapped",
+      "part_installed",
+      "line_installed",
+      "rebuild_started",
+      "rebuild_finished",
+      "rebuild_failed",
+      "reinstall_finished",
+      "action_failed",
+      "ticket_opened",
+      "ticket_updated",
+      "ticket_resolved",
+    ]);
+  });
+
+  it.each([...HARDWARE_REREADS])("reads the state and the actions listing on %s", async (kind) => {
+    const { server, calls } = await connected();
+    server.streams[0]!.push(notice(kind));
+    await settle();
+    expect(calls).toMatchObject({ getGame: 2, getActions: 2 });
+  });
+
+  it("reads the state and the listing on a trip's action message", async () => {
+    const { server, calls } = await connected();
+    server.streams[0]!.push({
+      type: "action",
+      seq: 2000,
+      tick: 10,
+      kind: "go_on_site",
+      target: "office",
+      params: {},
+    } as unknown as StreamMessage);
+    await settle();
+    expect(calls).toMatchObject({ getGame: 2, getActions: 2 });
+  });
+});
+
+describe("v0.4's slices", () => {
+  it("selects a box or a site, one at a time", () => {
+    const store = storeOn(new GoldenServer(golden("resize")));
+    store.selectBox("app");
+    store.selectSite("office");
+    expect(store.model).toMatchObject({ selectedBox: null, selectedSite: "office" });
+    store.selectBox("app");
+    expect(store.model).toMatchObject({ selectedBox: "app", selectedSite: null });
+    store.selectSite(null);
+    expect(store.model).toMatchObject({ selectedBox: null, selectedSite: null });
+  });
+
+  it("routes the listing's site and part entries by their target kind", () => {
+    const entry = (kind: string, target: string, target_kind: string) => ({
+      kind,
+      target,
+      target_kind,
+      label: kind,
+      params: {},
+    });
+    const actions: Actions = {
+      api: 1,
+      tick: 0,
+      more_locked: false,
+      actions: [
+        entry("restart", "app", "box"),
+        entry("go_on_site", "office", "site"),
+        entry("swap_part", "d1", "part"),
+        entry("accept", "o1", "offer"),
+        entry("mystery", "x", "region"),
+      ],
+    };
+    expect(listingEntries(actions, "site").map((a) => a.target)).toEqual(["office"]);
+    expect(listingEntries(actions, "part").map((a) => a.target)).toEqual(["d1"]);
+    expect(listingEntries(actions, "box").map((a) => a.target)).toEqual(["app"]);
   });
 });
 

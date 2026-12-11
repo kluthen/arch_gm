@@ -1,0 +1,110 @@
+# ui-sites: a test scenario of the browser tests (MS v0.4 §12), under
+# its own root so that a server pointed at testdata/scenarios lists none of
+# the validator's fixtures. ui-hardware's office and colo with the database
+# in the cloud: the map's site frame, cloud frame and head-only frame (the
+# colo, holding no box), and a trip, go_on_site offered.
+format: archgm/scenario
+version: 1
+id: ui-sites
+title: "A server in the office, a database in the cloud"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-02-15T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly from a server in the office and a database in the cloud.
+gm_notes: |
+  The map's sites fixture: a site with a box, the cloud, a site with none.
+
+catalogue:
+  sizes:
+    - {id: tower-1, for: server,   vcpu: 4, ram_mb: 16384, disk_gb: 4000, price_per_month: "0.00"}
+    - {id: db-1,    for: database, vcpu: 2, ram_mb: 8192,  disk_gb: 100,  price_per_month: "40.00"}
+    - {id: vm-2,    for: server,   vcpu: 2, ram_mb: 4096,  disk_gb: 80,   price_per_month: "30.00", shop: more, reason: "Cloud servers come later"}
+
+hardware:
+  models:
+    - {use: hdd-4tb-nas}
+    - {use: ssd-1tb, shop: more, reason: "Out of stock at the supplier"}
+    - {use: psu-550w}
+    - {use: switch-8p}
+    - {use: isp-pro}
+    - {use: ups-1500va}
+    - {use: support-nbd}
+  sites:
+    - id: office
+      kind: office
+      label: "The office"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "6.00"}
+      remote_hands: {cost: "60.00"}
+      contractor: {cost: "90.00"}
+      parts:
+        - {id: sw1, model: switch-8p, installed: "2025-09-01T00:00:00Z"}
+        - {id: line1, model: isp-pro}
+        - {id: ups1, model: ups-1500va, installed: "2025-06-01T00:00:00Z"}
+      spares: {hdd-4tb-nas: 1}
+      sensors: [hardware_health]
+    - id: colo
+      kind: shared
+      label: "The colo"
+      utc_offset: "+01:00"
+      travel: {time: 2h, cost: "20.00"}
+      contractor: {cost: "120.00"}
+      parts:
+        - {id: line2, model: isp-pro}
+
+architecture:
+  boxes:
+    - id: app
+      kind: server
+      label: "App server"
+      size: tower-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d1, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+            - {id: d2, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+        psus: [{id: p1, model: psu-550w}]
+        support: support-nbd
+    - id: db
+      kind: database
+      label: "Database"
+      size: db-1
+  lines:
+    - {from: bakeries, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 4}
+
+economy:
+  starting_cash: "2000.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, go_on_site]
+  sizes: {app: [tower-1], db: [db-1]}
+
+objectives:
+  - {kind: survive}
+  - {kind: customer_count, params: {at_least: 8, segment: bakeries}}
+
+events: []

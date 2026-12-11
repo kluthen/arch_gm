@@ -8,6 +8,8 @@
 // @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[rule_ui_shows_connection_loss]]
 // @spec-link [[specification_ui_v03_store_slices]]
+// @spec-link [[specification_ui_v04_store_slices]]
+// @spec-link [[rule_hardware_rev_moves_on_known_change]]
 // @spec-link [[req_player_view]]
 import { reactive } from "vue";
 import * as api from "../api/client";
@@ -42,7 +44,10 @@ export type ConnectionStatus =
   | "ended"
   | "wrong_address";
 
-/** The parts the store reads on every connection. */
+/**
+ * The parts the store reads on every connection: its read parts, never
+ * the hardware parts of the asset inventory (hardware.ts's HardwarePart).
+ */
 export type Part = "state" | "alerts" | "actions" | "notices" | "alertLog" | "ledger";
 export const PARTS: readonly Part[] = [
   "state",
@@ -95,7 +100,9 @@ export interface GameModel {
   actions: Actions | null;
   result: EndMessage["result"] | null;
   parts: Record<Part, PartStatus>;
+  /** The selection, a box or a site, one at a time: at most one of the two is set. */
   selectedBox: string | null;
+  selectedSite: string | null;
 }
 
 /** The reads the store makes; the API client's by default. */
@@ -169,6 +176,27 @@ const STATE_REREADS: ReadonlySet<string> = new Set([
   "customers_lost",
 ]);
 
+/**
+ * v0.4's hardware notices, outcomes of the player's actions: each changes
+ * the inventory, the player's place or a repair ticket, and with them what
+ * the listing offers, so the state and the listing are read again.
+ */
+export const HARDWARE_REREADS: ReadonlySet<string> = new Set([
+  "arrived_on_site",
+  "parts_delivered",
+  "part_swapped",
+  "part_installed",
+  "line_installed",
+  "rebuild_started",
+  "rebuild_finished",
+  "rebuild_failed",
+  "reinstall_finished",
+  "action_failed",
+  "ticket_opened",
+  "ticket_updated",
+  "ticket_resolved",
+]);
+
 /** The game day of an instant, in UTC: frames that cross 00:00 UTC differ. */
 function utcDay(instant: string): number {
   return Math.floor(Date.parse(instant) / 86_400_000);
@@ -221,6 +249,12 @@ export class GameStore {
   private latestTick = new Map<number, number>();
   /** The connection on which each journal's read last succeeded. */
   private readOn: Partial<Record<Journal, number>> = {};
+  /** The hardware_rev of the latest frame received on the connection, frames its cut-off drops included. */
+  private latestRev: number | undefined = undefined;
+  /** Whether a frame carrying a hardware_rev has passed the state's cut-off on the connection. */
+  private revApplied = false;
+  /** The frames received whose hardware_rev differs from the frame received before them. */
+  private revMoved = new WeakSet<FrameMessage>();
 
   constructor(id: string, options: GameStoreOptions = {}) {
     this.reads = options.reads ?? api;
@@ -251,6 +285,7 @@ export class GameStore {
         ledger: { status: "idle" },
       },
       selectedBox: null,
+      selectedSite: null,
     }) as GameModel;
     this.resetRuns();
     this.follower = new StreamFollower(
@@ -313,9 +348,16 @@ export class GameStore {
     return () => this.listeners.delete(listener);
   }
 
-  /** selectBox selects a box of the map, or none. */
+  /** selectBox selects a box of the map, or none: any site is deselected. */
   selectBox(id: string | null): void {
     this.model.selectedBox = id;
+    this.model.selectedSite = null;
+  }
+
+  /** selectSite selects a site, or none: any box is deselected. */
+  selectSite(id: string | null): void {
+    this.model.selectedSite = id;
+    this.model.selectedBox = null;
   }
 
   /**
@@ -368,6 +410,8 @@ export class GameStore {
   private connected(connection: number): void {
     this.connection = connection;
     this.latestTick.set(connection, -1);
+    this.latestRev = undefined;
+    this.revApplied = false;
     this.resetRuns();
     const reads = PARTS.map((p) => this.read(p, connection));
     void Promise.all(reads).then(() => {
@@ -596,6 +640,12 @@ export class GameStore {
       this.ended();
       return;
     }
+    if (m.type === "frame" && m.hardware_rev !== undefined) {
+      // Compared on arrival, before the cut-off: a frame the state's read
+      // already holds still sets the latest hardware_rev received.
+      if (this.latestRev !== undefined && m.hardware_rev !== this.latestRev) this.revMoved.add(m);
+      this.latestRev = m.hardware_rev;
+    }
     for (const part of partsOf(m)) {
       const run = this.runs[part];
       if (run.reading !== 0) run.buffer.push(m);
@@ -679,6 +729,23 @@ export class GameStore {
     // The daily batch may issue invoices and move the next 30 days without
     // booking anything: the state is read again once the clock passes 00:00 UTC.
     if (before !== null && utcDay(m.time) > utcDay(before)) this.reread("state");
+    this.hardwareRev(m);
+  }
+
+  /**
+   * hardwareRev reads the state and the listing again when the hardware
+   * the player can know has changed: on the connection's first frame with
+   * a hardware_rev past the opening read's cut-off, whatever its value (a
+   * change between that read and the frame is never missed), then on each
+   * frame whose hardware_rev differs from the one received before it.
+   */
+  private hardwareRev(m: FrameMessage): void {
+    if (m.hardware_rev === undefined) return;
+    const first = !this.revApplied;
+    this.revApplied = true;
+    if (!first && !this.revMoved.has(m)) return;
+    this.reread("state");
+    this.reread("actions");
   }
 
   private applySpeed(m: SpeedMessage): void {
@@ -716,7 +783,9 @@ export class GameStore {
     // once: the rules are read again to list it (flows/alerts, Applied).
     if (m.kind === "alert_set") this.reread("alerts");
     this.reread("actions");
-    if (m.kind === "resize") this.reread("state");
+    // A resize changes the costs block; a trip says in the state where the
+    // player is travelling and when they arrive.
+    if (m.kind === "resize" || m.kind === "go_on_site") this.reread("state");
   }
 
   private time(tick: number): string {
@@ -734,7 +803,7 @@ export class GameStore {
     // before the state's read confirms it.
     if (m.kind === "action_started" || m.kind === "action_completed") this.reread("actions");
     if (m.kind === "action_completed") this.completed(m);
-    if (LISTING_REREADS.has(m.kind ?? "")) {
+    if (LISTING_REREADS.has(m.kind ?? "") || HARDWARE_REREADS.has(m.kind ?? "")) {
       this.reread("state");
       this.reread("actions");
     }
@@ -852,12 +921,13 @@ export type ActionEntry = Actions["actions"][number];
 
 /**
  * The actions listing's entries of one target kind: box entries feed the
- * Box tab, offer entries (accept and decline) the Offers tab; an entry of
- * another kind is shown nowhere.
+ * Box tab, offer entries (accept and decline) the Offers tab, site entries
+ * the Site tab, part entries the part's row; an entry of another kind is
+ * shown nowhere.
  */
 export function listingEntries(
   actions: Actions | null,
-  targetKind: "box" | "offer",
+  targetKind: "box" | "offer" | "site" | "part",
 ): ActionEntry[] {
   return (actions?.actions ?? []).filter((a) => a.target_kind === targetKind);
 }

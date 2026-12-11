@@ -152,7 +152,10 @@ div.drawer  drawer-suppliers                  (inside .layout-game-body, over th
   hours" a `.term` on the first card): the supplier's business hours as
   the Site tab's head writes a site's ("09:00–18:00, Mon–Fri", then "
   (UTC+01:00)"), when the view gives them: it does when the supplier's
-  clock counts business hours, and gives none otherwise.
+  clock counts business hours, and gives none otherwise. A supplier
+  covering several sites gives each site's hours: each is named before
+  its own, joined with "; ": "The office: 09:00–18:00, Mon–Fri
+  (UTC+01:00); The colo: 08:00–17:00, Mon–Fri (UTC+00:00)".
 - **New repair ticket.** `button.btn.btn-sm` "New repair ticket",
   accessible name "New repair ticket to Fibrelink", `aria-expanded`
   and `aria-controls` its form. Present only when the action listing
@@ -210,7 +213,9 @@ expected Wed 2027-02-10 17:00.
     sent in capitals, underscores as spaces, no glyph.
 - **Wait.** `p.repair-ticket-due`, on a ticket whose `closed` is null
   only: "expected by Wed 2027-02-10 17:00 UTC · 2 d 6 h 18 min left",
-  per [screens/game](../game/handoff.md#formats) (Formats: Wait). The
+  per [screens/game](../game/handoff.md#formats) (Formats: Wait): on
+  the clock's game day the instant is a Short time, to the second
+  ("expected by 17:00:00 UTC · 6 h 18 min left"), as in the Site tab. The
   time left is clock time, never business hours. Once the instant is
   past, the time left goes and the instant stays; "overdue" shows only
   when the server says so.
@@ -261,6 +266,16 @@ expected, then one confirm. No second confirmation: the form is the
 review. Its figures are the listing's; it computes nothing. Example:
 Fibrelink, the entry `open_ticket` on `line1`.
 
+- **Fresh read.** Each time the form opens (New repair ticket pressed,
+  or the drawer opened at the form from a part row), it reads the
+  listing again (`GET /v1/games/{id}/actions`): an entry's expected-by
+  instant is computed from the time of asking, and a listing read on
+  an earlier notice can be minutes old on a running game. Until a
+  read begun at the opening has answered, the form is Reading;
+  changing the part does not read again. Any later read of the listing
+  that answers while the form is open shows its figures in the same
+  way.
+
 - **Form frame.** `form.ticket-form`, the info tint and info left edge
   of the Site tab's repair form, `aria-label` "New repair ticket to
   Fibrelink".
@@ -280,8 +295,21 @@ Fibrelink, the entry `open_ticket` on `line1`.
   entry does.
 - **Figures.** `dl.facts.data` for the chosen entry:
   - **Expected by.** "Expected by": the entry's expected-by instant in
-    the Wait form: "Wed 2027-02-10 17:00 UTC · 2 d 6 h 18 min left".
-    Absent when the entry gives none.
+    the Wait form: "Wed 2027-02-10 17:00 UTC · 2 d 6 h 18 min left",
+    from the opening's read once it has answered. Absent when the
+    entry gives none.
+    - **Reading.** While the opening's read is under way, the row
+      stays ("Expected by" in its `dt`) but its `dd`, with
+      `aria-busy="true"`, shows no instant: never the instant of the
+      listing held before the form opened. It is empty until
+      `--skeleton-label-after`, then holds `span.ink-3` "Loading…".
+      The row is shown when the held entry has an expected-by instant.
+    - **Read failed.** The opening's read gets an error or no answer:
+      the `dd` holds `span.ink-2` "Could not load it. The repair
+      ticket will show it once sent." and still no instant. The form
+      stays usable; its next opening, or any later read of the listing,
+      reads it again. The game screen shows the listing's failure as
+      its own (the Box and Site tabs' actions).
   - **Cost.** "Cost": the entry's `cost`, an amount per
     [screens/game](../game/handoff.md#formats) (Formats: Amount), then
     " · " and the entry's note as sent: "$0.00 · included" (a repair
@@ -292,13 +320,24 @@ Fibrelink, the entry `open_ticket` on `line1`.
   will look at Internet line line1 at The office, expected by Wed
   2027-02-10 17:00 UTC. A notice says when the repair ticket closes."
   Without an expected-by instant, the clause from ", expected by" to
-  the full stop goes. It follows the chosen part.
+  the full stop goes, as it does while the form is Reading and after a
+  failed read: "Fibrelink will look at Internet line line1 at The
+  office. A notice says when the repair ticket closes." It follows the
+  chosen part. A part in a box is
+  placed by its box, as the ticket's Part is: "Serverline will look at
+  Disk d1 in App server, expected by …". The instant here is always a
+  Minute instant, with no time left (Expected by gives it).
 - **Send.** `button.btn.btn-primary` "Send repair ticket", accessible
   name "Send repair ticket to Fibrelink". It sends `POST
   /v1/games/{id}/actions` `{kind: "open_ticket", target: "line1",
   params: {}}`, or `params: {about: "slow"}` when a value is chosen.
   While the answer is awaited the form has `aria-busy="true"` and Send
   is `aria-disabled`.
+  - **While reading.** While the form is Reading, Send is
+    `aria-disabled="true"`, described by a `span.visually-hidden`
+    "Loading…" (its own id); pressing it, or Enter in the form, sends
+    nothing: the form is the review, and its instant is not yet shown.
+    After a failed read Send works again, without the instant.
 - **Cancel.** `button.btn` "Cancel": closes the form, nothing sent.
 - **Accepted.** The form closes; `suppliers-status` says "Repair ticket
   sent to Fibrelink for Internet line line1."; the re-read view adds
@@ -314,8 +353,9 @@ Fibrelink, the entry `open_ticket` on `line1`.
   stays open with the player's choices. Never retried.
 - **Part gone.** When the re-read listing no longer offers the chosen
   part, the select drops it and chooses the first remaining entry; with
-  none left the form closes and `suppliers-status` says "Fibrelink has
-  no part to take a repair ticket on now."
+  none left the form closes, `suppliers-status` says "Fibrelink has
+  no part to take a repair ticket on now.", and focus, if it was in the
+  form, moves to the card's name (`h3`, `tabindex="-1"`).
 - **One form at a time.** At most one `.ticket-form` is open in the
   drawer: opening another closes the first, its choices dropped.
 - **Later slots.** No free text and no severity in v0.4. A later
@@ -408,9 +448,17 @@ Fibrelink, the entry `open_ticket` on `line1`.
 - **Loading.** Until the game's view is first read: two `.skeleton`
   card blocks (a kind line, a name line, two text lines) in the drawer
   body, and a `p.loading-line` "Loading…" after
-  `--skeleton-label-after`. A re-read keeps what is shown.
+  `--skeleton-label-after`. A re-read keeps what is shown, but for the
+  form's expected-by instant (Reading, below).
+- **Reading.** The form's read of the listing as it opens, per [New
+  Repair Ticket](#new-repair-ticket): Fresh read; Figures: Expected by
+  (Reading; Read failed); Send (While reading). Under Reconnecting the
+  read waits for the connection, whose own read of the listing ends
+  it.
 - **Error.** None of its own: the drawer reads the view and the listing
-  the game screen holds, and their read errors are the game screen's.
+  the game screen holds, and their read errors are the game screen's;
+  the form's own read of the listing, failed, words its expected-by
+  instant as Read failed.
   A send that gets no answer from the server says "The server cannot
   be reached right now." in the form's `p.field-error`, and the form
   stays with the player's choices.
@@ -438,8 +486,9 @@ Fibrelink, the entry `open_ticket` on `line1`.
   - **Time left.** Each wait's time left stops with the clock.
   - **Not current.** After `--stale-after` without a frame, as the
     map's frame heads: each repair ticket's status chip carries
-    `data-stale="true"` and its accessible name opens with "Last
-    known: " ("Last known: open"). The content otherwise stays as last
+    `data-stale="true"` and opens with a `.visually-hidden` "Last
+    known: " inside the chip, before its glyph and word, which read as
+    shown: "Last known: OPEN". The content otherwise stays as last
     read.
 - **Server unreachable.** As Reconnecting, under the game screen's own
   Unreachable banner.

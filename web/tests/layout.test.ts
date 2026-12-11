@@ -4,7 +4,9 @@
 // map; the keys between nodes; the fit; and the dots' tempo, which takes
 // real time and never the game's speed. With two or more segments, their
 // lines fan in to one trunk (screens/game, Map: Fan-in), and up to eight
-// segments lay out without overlap at 1280×720.
+// segments lay out without overlap at 1280×720. In a game with sites, each
+// site and the cloud is a frame around its boxes' columns, and a site with
+// no box a head-only frame (screens/game, Map: Site frames).
 // @test-link [[rule_map_laid_out_from_architecture]]
 // @test-link [[rule_dots_decorative_until_monitored]]
 // @test-link [[rule_inactive_segment]]
@@ -24,6 +26,12 @@ import {
   type PlacedNode,
 } from "../src/components/map/layout";
 
+/** The value, failing the test when there is none. */
+function defined<T>(value: T | undefined): T {
+  expect(value).toBeDefined();
+  return value as T;
+}
+
 // v0.1's one topology, as the player view gives it.
 const v01: Architecture = {
   segments: [{ id: "bakeries" }],
@@ -34,7 +42,17 @@ const v01: Architecture = {
   ],
 };
 
-const metrics = { nodeW: 208, colGap: 120, rowGap: 32, pad: 48, colGapFan: 168, fanX: 16 };
+const metrics = {
+  nodeW: 208,
+  colGap: 120,
+  rowGap: 32,
+  pad: 48,
+  colGapFan: 168,
+  fanX: 16,
+  sitePad: 16,
+  siteHeadH: 80,
+  siteGap: 24,
+};
 const heights = { segment: 90, box: 130 };
 
 describe("columnsOf", () => {
@@ -136,6 +154,7 @@ describe("layOut", () => {
             },
           ],
         ],
+        "frames": [],
         "height": 226,
         "lines": [
           {
@@ -337,7 +356,7 @@ describe("several segments", () => {
     // --map-box-w 192px, --map-col-gap 120px, --map-col-gap-fan 168px,
     // --map-fan-x 16px; a segment node as the map measures it (four lines
     // in --map-node-pad), a box with its two gauges.
-    const compact = { nodeW: 192, colGap: 120, rowGap: 32, pad: 48, colGapFan: 168, fanX: 16 };
+    const compact = { ...metrics, nodeW: 192, colGap: 120, colGapFan: 168, fanX: 16 };
     const sized = { segment: 89, box: 140 };
     const l = layOut(segmentsArch(8), sized, compact);
     expect(l.columns[0]).toHaveLength(8);
@@ -405,6 +424,174 @@ describe("fitScale", () => {
     expect(fitScale(drawing, { width: 900, height: 2000 }, 0.75)).toBeCloseTo(0.9);
     expect(fitScale(drawing, { width: 2000, height: 340 }, 0.75)).toBeCloseTo(0.85);
     expect(fitScale(drawing, { width: 500, height: 400 }, 0.75)).toBe(0.75);
+  });
+});
+
+describe("sites", () => {
+  // ui-hardware: the app server in the office, the database in the colo.
+  const twoSites: Architecture = {
+    ...v01,
+    boxes: [
+      { id: "app", site: "office" },
+      { id: "db", site: "colo" },
+    ],
+    sites: [{ id: "office" }, { id: "colo" }],
+  };
+  const { pad, nodeW, colGap, sitePad, siteHeadH, siteGap } = metrics;
+
+  it("draws no frame in a game without sites, as v0.3", () => {
+    const l = layOut(v01, heights, metrics);
+    expect(l.frames).toEqual([]);
+    expect(l.nodes.map((n) => n.kind)).toEqual(["segment", "box", "box"]);
+  });
+
+  it("frames each site's boxes, adjacent frames a column gap apart, edge to edge", () => {
+    const l = layOut(twoSites, heights, metrics);
+    const office = defined(l.frames[0]);
+    const colo = defined(l.frames[1]);
+    const app = defined(l.nodes.find((n) => n.id === "app"));
+    const db = defined(l.nodes.find((n) => n.id === "db"));
+    expect(office.site).toBe("office");
+    expect(colo.site).toBe("colo");
+    // The segment column stands a column gap from the first frame's edge.
+    expect(office.x).toBe(pad + nodeW + colGap);
+    expect(app.x).toBe(pad + nodeW + colGap + sitePad);
+    expect(colo.x - (office.x + office.w)).toBe(colGap);
+    expect(db.x).toBe(colo.x + sitePad);
+    // One shared top edge, the head band and the pad above the boxes, level.
+    expect(office.y).toBe(pad);
+    expect(colo.y).toBe(pad);
+    expect(app.y).toBe(pad + siteHeadH + sitePad);
+    expect(db.y).toBe(app.y);
+    expect(office.h).toBe(siteHeadH + sitePad + heights.box + sitePad);
+    expect(l.width).toBe(colo.x + colo.w + pad);
+  });
+
+  it("makes both boxes on one site one frame across two columns", () => {
+    const l = layOut(
+      {
+        ...twoSites,
+        boxes: [
+          { id: "app", site: "office" },
+          { id: "db", site: "office" },
+        ],
+      },
+      heights,
+      metrics,
+    );
+    expect(l.frames.filter((f) => !f.headOnly).map((f) => f.site)).toEqual(["office"]);
+    const app = l.nodes.find((n) => n.id === "app");
+    const db = l.nodes.find((n) => n.id === "db");
+    expect((db?.x ?? 0) - ((app?.x ?? 0) + nodeW)).toBe(colGap);
+    expect(l.frames[0]?.w).toBe(2 * nodeW + colGap + 2 * sitePad);
+  });
+
+  it("puts a box on no site in the cloud frame, which is no node", () => {
+    const l = layOut(
+      {
+        ...twoSites,
+        boxes: [
+          { id: "app", site: "office" },
+          { id: "db", site: null },
+        ],
+      },
+      heights,
+      metrics,
+    );
+    expect(l.frames.map((f) => [f.site, f.headOnly])).toEqual([
+      ["office", false],
+      [null, false],
+      ["colo", true],
+    ]);
+    expect(l.nodes.filter((n) => n.kind === "site").map((n) => n.id)).toEqual(["office", "colo"]);
+  });
+
+  it("stacks a site with no box as a head-only frame under the last column, in the sites' order", () => {
+    const l = layOut(
+      {
+        ...twoSites,
+        boxes: [{ id: "app", site: "office" }, { id: "db" }],
+        sites: [{ id: "office" }, { id: "hartley" }, { id: "annex" }],
+      },
+      heights,
+      metrics,
+    );
+    const cloud = defined(l.frames.find((f) => f.site === null));
+    const heads = l.frames.filter((f) => f.headOnly);
+    const hartley = defined(heads[0]);
+    const annex = defined(heads[1]);
+    expect(hartley.site).toBe("hartley");
+    expect(annex.site).toBe("annex");
+    expect(hartley.x).toBe(cloud.x);
+    expect(hartley.y).toBe(cloud.y + cloud.h + siteGap);
+    expect(hartley.h).toBe(siteHeadH + sitePad);
+    expect(annex.y).toBe(hartley.y + hartley.h + siteGap);
+    expect(l.height).toBe(annex.y + annex.h + pad);
+  });
+
+  it("makes a frame head a node of its first column above its boxes, a head-only one last", () => {
+    const l = layOut(
+      { ...twoSites, sites: [{ id: "office" }, { id: "colo" }, { id: "hartley" }] },
+      heights,
+      metrics,
+    );
+    expect(l.columns.map((c) => c.map((n) => n.id))).toEqual([
+      ["bakeries"],
+      ["office", "app"],
+      ["colo", "db", "hartley"],
+    ]);
+    expect(l.columns[2]?.map((n) => n.row)).toEqual([0, 1, 2]);
+    expect(nextNode(l, "office", "ArrowDown")).toBe("app");
+    expect(nextNode(l, "bakeries", "ArrowRight")).toBe("app");
+    expect(nextNode(l, "db", "End")).toBe("hartley");
+    const head = l.nodes.find((n) => n.id === "office");
+    expect(head?.h).toBe(siteHeadH);
+  });
+
+  it("centres a line's tag on its stretch outside every frame", () => {
+    const l = layOut(twoSites, heights, metrics);
+    const [office, colo] = l.frames;
+    const [intoApp, intoDb] = l.lines;
+    expect(intoApp?.tagX).toBe(((intoApp?.x0 ?? 0) + (office?.x ?? 0)) / 2);
+    expect(intoDb?.tagX).toBe(((office?.x ?? 0) + (office?.w ?? 0) + (colo?.x ?? 0)) / 2);
+    // Inside one frame, the tag keeps the last stretch's midpoint.
+    const one = layOut(
+      {
+        ...twoSites,
+        boxes: [
+          { id: "app", site: "office" },
+          { id: "db", site: "office" },
+        ],
+      },
+      heights,
+      metrics,
+    );
+    expect(one.lines[1]?.tagX).toBeUndefined();
+  });
+
+  it("puts a fan's tag between the trunk and the first frame", () => {
+    const l = layOut(
+      {
+        ...twoSites,
+        segments: [{ id: "s1" }, { id: "s2" }],
+        lines: [
+          { from: "s1", to: "app" },
+          { from: "s2", to: "app" },
+          { from: "app", to: "db" },
+        ],
+      },
+      heights,
+      metrics,
+    );
+    const office = l.frames[0];
+    expect(office?.x).toBe(pad + nodeW + metrics.colGapFan);
+    expect(l.lines[0]?.tagX).toBe((pad + nodeW + metrics.fanX + (office?.x ?? 0)) / 2);
+  });
+
+  it("draws the same map for the same architecture on the same sites", () => {
+    expect(layOut(structuredClone(twoSites), heights, metrics)).toEqual(
+      layOut(twoSites, heights, metrics),
+    );
   });
 });
 

@@ -68,6 +68,10 @@ Read this first. Then [open-questions.md](open-questions.md).
 | Specimens | specimens/*-v04.html, index | drawn (six pages), touched up after the corrections |
 | ux-critic validation | all of the above | three passes before §12.3; after the fold-in, DRIFT twice (fixed), then ALIGNED |
 | Owner's review | specimens, delegated calls | specimens approved (D185), no change asked; delegated calls D144 to D183 waiting |
+| Build gaps, wave 5 (chunk 17a) | screens/game, customers-and-cash | settled D188 to D192, the built words kept |
+| Build calls, wave 5 (chunks 17b to 22a) | screens/site, box-details, game, suppliers, briefing | settled D194 to D203: confirmed, but for "Rebuild array" (D198) and the Box tab's "Open site" focus (D201), corrected for the wave gate or chunk 22b |
+| Build gaps, wave 5 (chunk 22b) | screens/briefing, alert-rules | settled D205 (a push's objective words), D206 (a part's Watch option); Q67 (a push has no label) answered by spec D393 |
+| Gate G15 (chunk 25) | screens/briefing, briefing intent, suppliers, flows/repair-hardware | settled D207 (a push named by its segment; D205 revised, Q67 closed), D208 (an account by `account_label`), D209 (the ticket form's read as it opens); waiting on the owner's end review with the other delegated calls |
 
 Small follow-ups met drawing the specimens, not yet settled:
 
@@ -90,7 +94,10 @@ Small follow-ups met drawing the specimens, not yet settled:
    the design and the build; then move `specimens/` into
    `versions/v0.3/specimens/`, as v0.2's were, recorded in
    `versions/v0.3/README.md`.
-4. v0.4: the owner's end review of the delegated calls D144 to D183
+4. v0.4: the owner's end review of the delegated calls D144 to D183,
+   and of the build's calls D188 to D203 (D198 first: the server's
+   action labels leak ids, "Rebuild_array App server", sent to
+   spec-writer)
    (the specimens are approved, D185); apply any call the owner
    changes, in the design and the specimens. Then the two small
    follow-ups above. At

@@ -12,6 +12,8 @@ parents:
 dependents:
   - [[rule_repair_ticket_statuses]]
   - [[rule_supplier_kinds]]
+  - [[specification_ui_v04_screen_slots]]
+  - [[specification_ui_v04_store_slices]]
   - [[specification_v04_view_documents]]
 ---
 

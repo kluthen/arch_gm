@@ -10,6 +10,7 @@
 // @spec-link [[rule_customers_not_won_tracked]]
 // @spec-link [[user_story_learner_resumes_a_game]]
 // @spec-link [[rule_ui_reads_player_view_only]]
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
 import { ApiError, Unreachable, requestError } from "../api/client";
@@ -110,6 +111,12 @@ const server = new ServerWatch(
 );
 
 // --- What the page shows --------------------------------------------------------
+
+// The owned hardware's four totals, as the result gives them, in a game
+// whose state lists a site; none otherwise.
+const hardwareCosts = computed(() =>
+  (state.value?.sites?.length ?? 0) > 0 ? (result.value?.hardware_costs ?? null) : null,
+);
 
 // The objectives' names: each segment's label from the game's state, its
 // accounts from the result's segment first (a lost one included), then the
@@ -516,6 +523,31 @@ const gamePath = computed(() => pathOf({ name: "game", game: props.game }));
             >
           </Stat>
           <Stat :label="r.mrr" :value="amount(result.mrr, state.scenario.currency)" large />
+          <template v-if="hardwareCosts">
+            <Stat :value="amount(hardwareCosts.purchases, state.scenario.currency)" large>
+              <template #label
+                ><TermTip term="hardware purchase">{{ r.hardwarePurchases }}</TermTip></template
+              >
+            </Stat>
+            <Stat :value="amount(hardwareCosts.travel, state.scenario.currency)" large>
+              <template #label
+                ><TermTip term="travel cost">{{ r.travel }}</TermTip></template
+              >
+            </Stat>
+            <Stat :value="amount(hardwareCosts.interventions, state.scenario.currency)" large>
+              <template #label
+                ><TermTip term="remote hands">{{ r.interventionsRemoteHands }}</TermTip
+                >{{ r.interventionsMiddle
+                }}<TermTip term="contractor">{{ r.interventionsContractor }}</TermTip
+                >{{ r.interventionsAfter }}</template
+              >
+            </Stat>
+            <Stat :value="amount(hardwareCosts.service_fees, state.scenario.currency)" large>
+              <template #label
+                ><TermTip term="service fee">{{ r.serviceFees }}</TermTip></template
+              >
+            </Stat>
+          </template>
         </div>
       </section>
       <div class="cluster" data-region="result-actions">

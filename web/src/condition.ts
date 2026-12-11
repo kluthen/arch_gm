@@ -10,8 +10,10 @@
 // @spec-link [[specification_alert_conditions]]
 // @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[rule_alert_conditions_on_signals]]
+// @spec-link [[rule_hardware_health_sensor]]
+// @spec-link [[specification_ui_v04_store_slices]]
 import { columnsOf } from "./components/map/layout";
-import { amount, percent, wholeNumber } from "./format";
+import { amount, percent, typedThreshold, wholeNumber } from "./format";
 import { fill, messages } from "./messages";
 
 const w = messages.condition;
@@ -28,12 +30,22 @@ export const OPS: readonly Op[] = [">", ">=", "<", "<=", "=nodata"];
  * the game's state does not hold yet (not yet active): never offered, and
  * a rule on it is not worded.
  */
-export type ObservableKind = "box-metric" | "customers" | "signal" | "money" | "other" | "unheld";
+export type ObservableKind =
+  "box-metric" | "customers" | "signal" | "hardware" | "money" | "other" | "unheld";
 
-/** The game's names the words are built from: boxes in the map's order, segments in hello order. */
+/** What a hardware observable reports: a part's status, a box's array or a site's power. */
+export type HardwareFigure = "status" | "array" | "power";
+
+/**
+ * The game's names the words are built from: boxes in the map's order,
+ * segments in hello order; in a game with hardware, the asset inventory's
+ * parts and the sites.
+ */
 export interface GameNames {
   readonly boxes: readonly { readonly id: string; readonly label: string }[];
   readonly segments: readonly { readonly id: string; readonly label: string }[];
+  readonly parts?: readonly { readonly id: string; readonly label: string }[];
+  readonly sites?: readonly { readonly id: string; readonly label: string }[];
   readonly currency: string;
 }
 
@@ -43,18 +55,36 @@ export interface NamedGame {
   readonly segments: readonly { readonly id: string; readonly label: string }[];
   readonly lines: readonly { readonly from: string; readonly to: string }[];
   readonly scenario: { readonly currency: string };
+  readonly sites?: readonly { readonly id: string; readonly label: string }[];
+  readonly inventory?: readonly {
+    readonly site: string;
+    readonly parts: readonly {
+      readonly id: string;
+      readonly label: string;
+      readonly box: string | null;
+    }[];
+  }[];
 }
 
-/** The game's names: its boxes in the map's order (its box columns, each top to bottom). */
+/**
+ * The game's names: its boxes in the map's order (its box columns, each
+ * top to bottom), its segments, and its sites and the inventory's parts.
+ */
 export function gameNames(game: NamedGame | null): GameNames {
   if (game === null) return { boxes: [], segments: [], currency: "USD" };
   const order = columnsOf(game)
     .filter((col) => col.kind === "box")
     .flatMap((col) => col.ids);
   const boxes = order.flatMap((id) => game.boxes.filter((b) => b.id === id));
+  const sites = (game.sites ?? []).map((s) => ({ id: s.id, label: s.label }));
+  const parts = (game.inventory ?? []).flatMap((i) =>
+    i.parts.map((p) => ({ id: p.id, label: p.label })),
+  );
   return {
     boxes: boxes.map((b) => ({ id: b.id, label: b.label })),
     segments: game.segments.map((s) => ({ id: s.id, label: s.label })),
+    parts,
+    sites,
     currency: game.scenario.currency,
   };
 }
@@ -70,6 +100,9 @@ export interface Observable {
   readonly segment?: { readonly id: string; readonly label: string };
   /** What a signal counts: a segment's tickets, or social mentions. */
   readonly signal?: "tickets" | "mentions";
+  /** What a hardware observable reports, and its option text, from the state's labels. */
+  readonly hardware?: HardwareFigure;
+  readonly subject?: string;
 }
 
 /** The figures a segment has as observables, `<segment>.<figure>`. */
@@ -91,6 +124,8 @@ export function observable(name: string, names: GameNames): Observable {
       const box = names.boxes.find((b) => b.id === head);
       if (box !== undefined) return { name, kind: "box-metric", box, metric: tail };
     }
+    const hardware = hardwareObservable(name, head, tail, names);
+    if (hardware !== null) return hardware;
     if (SEGMENT_FIGURES.includes(tail)) {
       const segment = names.segments.find((s) => s.id === head);
       if (segment !== undefined) {
@@ -104,17 +139,61 @@ export function observable(name: string, names: GameNames): Observable {
   return { name, kind: "other" };
 }
 
-/** The operators the Condition field offers for an observable: "has no data" for a box metric only. */
+/**
+ * A hardware observable: `<part>.status` for a part of the inventory,
+ * `<box>.array` for a box of the architecture, `<site>.power` for a site
+ * of the state; null for any other name.
+ */
+function hardwareObservable(
+  name: string,
+  head: string,
+  tail: string,
+  names: GameNames,
+): Observable | null {
+  if (tail === "status") {
+    const part = names.parts?.find((p) => p.id === head);
+    if (part === undefined) return null;
+    const subject = fill(w.option.status, { part: part.label });
+    return { name, kind: "hardware", hardware: "status", subject };
+  }
+  if (tail === "array") {
+    const box = names.boxes.find((b) => b.id === head);
+    if (box === undefined) return null;
+    return {
+      name,
+      kind: "hardware",
+      hardware: "array",
+      subject: fill(w.option.array, { box: box.label }),
+    };
+  }
+  if (tail === "power") {
+    const site = names.sites?.find((s) => s.id === head);
+    if (site === undefined) return null;
+    return {
+      name,
+      kind: "hardware",
+      hardware: "power",
+      subject: fill(w.option.power, { site: site.label }),
+    };
+  }
+  return null;
+}
+
+/** The operators the Condition field offers: "has no data" for a box metric or hardware only. */
 export function opsFor(o: Observable): readonly Op[] {
-  return o.kind === "box-metric" ? OPS : OPS.filter((op) => op !== "=nodata");
+  return o.kind === "box-metric" || o.kind === "hardware"
+    ? OPS
+    : OPS.filter((op) => op !== "=nodata");
 }
 
 /**
  * The Condition a newly chosen observable takes: "is above" for a box
  * metric, unbilled hosting, a signal and any other; "is below" for
- * customers, MRR (a segment's included) and cash.
+ * customers, MRR (a segment's included) and cash; "is at or above" for
+ * hardware.
  */
 export function defaultOp(o: Observable): Op {
+  if (o.kind === "hardware") return ">=";
   if (o.kind === "customers") return "<";
   if (o.kind === "money") return o.name === "unbilled" ? ">" : "<";
   return ">";
@@ -122,8 +201,8 @@ export function defaultOp(o: Observable): Op {
 
 /**
  * The Condition after another observable is chosen: the player's, unless
- * it was "has no data" and the new observable is not a box metric, or none
- * was chosen yet; then the new observable's default.
+ * it was "has no data" and the new observable is neither a box metric nor
+ * hardware, or none was chosen yet; then the new observable's default.
  */
 export function opAfterChoice(o: Observable, current: Op | ""): Op {
   if (current === "" || !opsFor(o).includes(current)) return defaultOp(o);
@@ -188,11 +267,22 @@ export function conditionWords(
   if (!(OPS as readonly string[]).includes(op)) return null;
   const known = op as Op;
   if (known === "=nodata") {
+    if (o.kind === "hardware" && o.subject !== undefined) {
+      return fill(w.noData, { subject: o.subject });
+    }
     if (o.kind !== "box-metric" || o.box === undefined || o.metric === undefined) return null;
     return fill(w.noData, { subject: fill(w.metric[o.metric], { box: o.box.label }) });
   }
   const v = (value ?? "").trim();
   switch (o.kind) {
+    case "hardware": {
+      if (o.subject === undefined || o.hardware === undefined) return null;
+      const taken = takenIn(o.hardware, known, v);
+      return fill(w.compare[known], {
+        subject: o.subject,
+        value: fill(w.hardwareValue, { value: v, words: taken }),
+      });
+    }
     case "box-metric": {
       if (o.box === undefined || o.metric === undefined) return null;
       const subject = fill(w.metric[o.metric], { box: o.box.label });
@@ -220,6 +310,41 @@ export function conditionWords(
     case "unheld":
       return null;
   }
+}
+
+/** The hardware sensor's values in words, by value, for each figure. */
+function hardwareWords(figure: HardwareFigure): readonly string[] {
+  return w.hardwareWords[figure];
+}
+
+const COMPARE: Readonly<Record<Exclude<Op, "=nodata">, (a: number, b: number) => boolean>> = {
+  ">": (a, b) => a > b,
+  ">=": (a, b) => a >= b,
+  "<": (a, b) => a < b,
+  "<=": (a, b) => a <= b,
+};
+
+/**
+ * The words of the listed values a comparison takes in, joined by ", "
+ * and a last " or "; "no value" when it takes in none. Which value is
+ * worse is never judged.
+ */
+function takenIn(figure: HardwareFigure, op: Exclude<Op, "=nodata">, value: string): string {
+  const threshold = typedThreshold(value);
+  const words =
+    threshold === null ? [] : hardwareWords(figure).filter((_, v) => COMPARE[op](v, threshold));
+  if (words.length === 0) return w.noValue;
+  if (words.length === 1) return words[0] ?? "";
+  return fill(w.orList, { list: words.slice(0, -1).join(", "), last: words.at(-1) ?? "" });
+}
+
+/** The Value field's hint for a hardware observable: its values in words; null for any other. */
+export function valueHint(o: Observable): string | null {
+  if (o.kind !== "hardware" || o.hardware === undefined) return null;
+  const list = hardwareWords(o.hardware)
+    .map((word, v) => `${String(v)} ${word}`)
+    .join(", ");
+  return fill(w.hardwareHint, { list });
 }
 
 /** Words at a sentence's start: the first letter raised ("There are…", "Cash is…"). */
@@ -258,12 +383,14 @@ export function observedWords(
   return valueWords(unitOf(observable(rule.observable, names)), rule.observed, names.currency);
 }
 
-/** The unit an observable's value is written in. */
-export type Unit = "percent" | "count" | "money" | "number";
+/** The unit an observable's value is written in: a hardware one's values have words. */
+export type Unit = "percent" | "count" | "money" | "number" | HardwareFigure;
 
 /** An observable's unit, from its kind. */
 export function unitOf(o: Observable): Unit {
   switch (o.kind) {
+    case "hardware":
+      return o.hardware ?? "number";
     case "box-metric":
       return "percent";
     case "customers":
@@ -290,6 +417,15 @@ export function valueWords(unit: Unit, value: number | string | null, currency: 
       return moneyValue(String(value), currency);
     case "number":
       return String(value);
+    case "status":
+    case "array":
+    case "power": {
+      // A value with no word (outside the list, or not whole) is written alone.
+      const word = Number.isInteger(value) ? hardwareWords(unit)[value] : undefined;
+      return word === undefined
+        ? String(value)
+        : fill(w.hardwareValueWord, { value: String(value), word });
+    }
   }
 }
 
@@ -327,6 +463,10 @@ export function watchGroups(observables: readonly string[], names: GameNames): W
     }
     if (options.length > 0) groups.push({ label: box.label, options });
   }
+  const hardware = read
+    .filter((o) => o.kind === "hardware")
+    .map((o) => ({ value: o.name, text: o.subject ?? o.name }));
+  if (hardware.length > 0) groups.push({ label: w.group.hardware, options: hardware });
   const customers = read.filter((o) => o.kind === "customers");
   const all = customers.filter((o) => o.segment === undefined);
   const segments = customers.filter((o) => o.segment !== undefined);

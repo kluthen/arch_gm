@@ -49,6 +49,20 @@
     "game": false
   },
   {
+    "key": "asset inventory",
+    "term": "asset inventory",
+    "forms": [],
+    "definition": "The parts your company owns, site by site, with their install dates.",
+    "game": false
+  },
+  {
+    "key": "attended",
+    "term": "attended",
+    "forms": [],
+    "definition": "A site where someone can see the hardware: you are there, or it has remote hands. Part statuses are known there; elsewhere they are not, unless a sensor reports them.",
+    "game": true
+  },
+  {
     "key": "bankruptcy",
     "term": "bankruptcy",
     "forms": [],
@@ -105,6 +119,13 @@
     "game": false
   },
   {
+    "key": "business hours",
+    "term": "business hours",
+    "forms": [],
+    "definition": "A site's working hours, by default 09:00 to 18:00 local time, Monday to Friday: the clock most repairs run on.",
+    "game": false
+  },
+  {
     "key": "cash",
     "term": "cash",
     "forms": [],
@@ -130,6 +151,13 @@
     "term": "contract value",
     "forms": [],
     "definition": "What an account pays per year (annual contract value, ACV).",
+    "game": false
+  },
+  {
+    "key": "contractor",
+    "term": "contractor",
+    "forms": ["contractors"],
+    "definition": "A technician hired for one repair and paid per intervention. In the game, they act at once, at the site's contractor cost.",
     "game": false
   },
   {
@@ -168,6 +196,13 @@
     "game": false
   },
   {
+    "key": "degraded",
+    "term": "degraded",
+    "forms": [],
+    "definition": "An array with a failed disk that still works, with no margin left: the next failure loses it.",
+    "game": false
+  },
+  {
     "key": "delete",
     "term": "delete",
     "forms": [],
@@ -178,7 +213,7 @@
     "key": "disk",
     "term": "disk",
     "forms": [],
-    "definition": "A box's storage, part of its size. This version shows its capacity, not its use.",
+    "definition": "A box's storage, part of its size; its capacity is shown, not its use. On a site, also a part: a drive that can fail, alone or in an array.",
     "game": false
   },
   {
@@ -187,6 +222,27 @@
     "forms": ["estimates"],
     "definition": "A figure the game projects rather than knows, such as next month's subscription revenue in the next 30 days: it changes if customers come or go.",
     "game": false
+  },
+  {
+    "key": "failure curve",
+    "term": "failure curve",
+    "forms": [],
+    "definition": "How a part model's failure rate changes with age, in age bands: often flat for years, then rising as it wears out.",
+    "game": false
+  },
+  {
+    "key": "failure rate",
+    "term": "failure rate",
+    "forms": ["AFR"],
+    "definition": "The annualised failure rate (AFR): the share of parts of a model that fail per year, such as 1.3% for hard drives.",
+    "game": false
+  },
+  {
+    "key": "failure-rate preset",
+    "term": "failure-rate preset",
+    "forms": ["preset", "modern", "harsh"],
+    "definition": "The set of failure curves a scenario uses: modern (recent fleet data, the default) or harsh (older field studies).",
+    "game": true
   },
   {
     "key": "firing",
@@ -224,6 +280,13 @@
     "game": false
   },
   {
+    "key": "hardware purchase",
+    "term": "hardware purchase",
+    "forms": ["hardware purchases"],
+    "definition": "The ledger entry for parts ordered: the price times the count, booked when you place the order.",
+    "game": false
+  },
+  {
     "key": "held",
     "term": "held",
     "forms": ["holds", "holding"],
@@ -245,10 +308,24 @@
     "game": false
   },
   {
+    "key": "install date",
+    "term": "install date",
+    "forms": ["installed"],
+    "definition": "When a part was installed.",
+    "game": false
+  },
+  {
     "key": "instant",
     "term": "instant",
     "forms": [],
     "definition": "One point in time: a date and a time of day, to the second, in UTC unless said otherwise.",
+    "game": false
+  },
+  {
+    "key": "internet line",
+    "term": "internet line",
+    "forms": ["internet lines", "ISP line", "line"],
+    "definition": "A site's connection to the internet, rented from an internet service provider (ISP). When it fails, the site is offline: unreachable from outside, though it still works inside.",
     "game": false
   },
   {
@@ -259,10 +336,31 @@
     "game": false
   },
   {
+    "key": "known incident",
+    "term": "known incident",
+    "forms": ["known incidents"],
+    "definition": "A repair ticket's outcome when the supplier has an incident on its side, such as a network outage: nothing to fix at your end. The repair ticket closes when the incident ends.",
+    "game": false
+  },
+  {
+    "key": "landlord",
+    "term": "landlord",
+    "forms": [],
+    "definition": "Whoever runs shared premises and their network.",
+    "game": false
+  },
+  {
     "key": "last known",
     "term": "last known",
     "forms": [],
     "definition": "A figure kept from the last update received while the connection to the server is down. The game may have moved on since.",
+    "game": false
+  },
+  {
+    "key": "lead time",
+    "term": "lead time",
+    "forms": ["lead times"],
+    "definition": "How long an order takes to arrive. Longer in a parts shortage.",
     "game": false
   },
   {
@@ -301,6 +399,13 @@
     "game": true
   },
   {
+    "key": "lost array",
+    "term": "lost array",
+    "forms": ["lost"],
+    "definition": "An array that has lost more disks than it tolerates: the server is down until the disks are replaced and the system reinstalled.",
+    "game": false
+  },
+  {
     "key": "marketing push",
     "term": "marketing push",
     "forms": ["marketing pushes", "push", "pushes"],
@@ -336,10 +441,31 @@
     "game": false
   },
   {
+    "key": "network outage",
+    "term": "network outage",
+    "forms": [],
+    "definition": "A site's internet connection not working though its own line is fine: the provider's or the landlord's network is down.",
+    "game": false
+  },
+  {
+    "key": "next business day",
+    "term": "next business day",
+    "forms": ["NBD"],
+    "definition": "A response by the end of the next working day; in the game, 9 business hours.",
+    "game": false
+  },
+  {
     "key": "no data",
     "term": "no data",
     "forms": [],
     "definition": "A metric that stopped arriving, for example because its box crashed. Not the same as zero.",
+    "game": false
+  },
+  {
+    "key": "no fault found",
+    "term": "no fault found",
+    "forms": [],
+    "definition": "A repair ticket's outcome when the supplier finds its part working.",
     "game": false
   },
   {
@@ -378,6 +504,27 @@
     "game": true
   },
   {
+    "key": "office",
+    "term": "office",
+    "forms": [],
+    "definition": "A site in your company's own office: its own switch, its own internet line, its own power, and you as the technician.",
+    "game": false
+  },
+  {
+    "key": "offline",
+    "term": "offline",
+    "forms": [],
+    "definition": "A site nobody outside can reach: its internet line or its provider is down.",
+    "game": false
+  },
+  {
+    "key": "on site",
+    "term": "on site",
+    "forms": ["on-site"],
+    "definition": "Physically at a site. You are on one site, travelling to one, or elsewhere.",
+    "game": false
+  },
+  {
     "key": "outlook",
     "term": "outlook",
     "forms": ["on track", "at risk"],
@@ -389,6 +536,27 @@
     "term": "overdraft",
     "forms": [],
     "definition": "How far below zero cash may go before bankruptcy.",
+    "game": false
+  },
+  {
+    "key": "part",
+    "term": "part",
+    "forms": ["parts"],
+    "definition": "One piece of hardware actually installed: a disk, a power supply, a switch, an internet line, a UPS.",
+    "game": false
+  },
+  {
+    "key": "part model",
+    "term": "part model",
+    "forms": ["model", "models"],
+    "definition": "One kind of part you can buy, such as \"4 TB NAS hard drive\", with its price and figures.",
+    "game": false
+  },
+  {
+    "key": "parts shortage, scarce parts",
+    "term": "parts shortage, scarce parts",
+    "forms": ["shortage", "parts shortage", "scarce parts"],
+    "definition": "A period when some parts are hard to get: dearer, slower to arrive, or not for sale.",
     "game": false
   },
   {
@@ -406,10 +574,38 @@
     "game": false
   },
   {
+    "key": "power cut",
+    "term": "power cut",
+    "forms": ["power cuts", "on battery", "power off"],
+    "definition": "The utility's power stopping at a site, for minutes or hours.",
+    "game": false
+  },
+  {
+    "key": "power supply",
+    "term": "power supply",
+    "forms": ["power supplies", "PSU"],
+    "definition": "The part that powers a server. A server with two keeps running when one fails.",
+    "game": false
+  },
+  {
     "key": "prospect",
     "term": "prospect",
     "forms": ["prospects"],
     "definition": "Someone who might become a customer, reached by a marketing push or by word of mouth, not yet signed up.",
+    "game": false
+  },
+  {
+    "key": "RAID, array",
+    "term": "RAID, array",
+    "forms": ["array", "arrays", "RAID 1", "RAID 5", "single disk"],
+    "definition": "Several disks working as one, so that one can fail without losing the data. RAID 1 mirrors the disks; RAID 5 spreads the data with parity and survives one failure. One disk alone is single.",
+    "game": false
+  },
+  {
+    "key": "rebuild",
+    "term": "rebuild",
+    "forms": ["rebuilding", "rebuilds"],
+    "definition": "Copying the data onto a replacement disk to make an array whole again. It takes hours and reads every other disk.",
     "game": false
   },
   {
@@ -441,10 +637,24 @@
     "game": true
   },
   {
+    "key": "remote hands",
+    "term": "remote hands",
+    "forms": [],
+    "definition": "A technician at the site who acts for you when you are not there, paid per intervention. A site has them or not.",
+    "game": false
+  },
+  {
     "key": "renewal",
     "term": "renewal",
     "forms": ["renewed", "renews"],
     "definition": "The date a contract ends and the account decides whether to sign again. An account that does not renew leaves.",
+    "game": false
+  },
+  {
+    "key": "repair ticket",
+    "term": "repair ticket",
+    "forms": ["repair tickets"],
+    "definition": "A request your company opens with a supplier to fix something: the ISP for a line, the landlord for their network, the vendor under a support contract. You open and follow it in the supplier interface: open, then fixed, no fault found, or known incident. Not the same as a support ticket, which is a customer's.",
     "game": false
   },
   {
@@ -490,6 +700,13 @@
     "game": false
   },
   {
+    "key": "runtime",
+    "term": "runtime",
+    "forms": [],
+    "definition": "How long a UPS's battery holds the load.",
+    "game": false
+  },
+  {
     "key": "scenario",
     "term": "scenario",
     "forms": [],
@@ -518,6 +735,20 @@
     "game": false
   },
   {
+    "key": "service fee",
+    "term": "service fee",
+    "forms": ["service fees"],
+    "definition": "The ledger entry for a monthly service: an internet line, a support contract. Billed on the 1st for the month starting.",
+    "game": false
+  },
+  {
+    "key": "service life, expected retirement date",
+    "term": "service life, expected retirement date",
+    "forms": ["expected retirement", "retirement", "service life"],
+    "definition": "How long a part is expected to serve, and the date it should be replaced by: its install date plus its service life.",
+    "game": false
+  },
+  {
     "key": "severity",
     "term": "severity",
     "forms": [],
@@ -525,11 +756,32 @@
     "game": false
   },
   {
+    "key": "shared premises",
+    "term": "shared premises",
+    "forms": [],
+    "definition": "A site in somebody else's building, such as an incubator or a coworking space: the network belongs to the landlord, who repairs it on their own schedule.",
+    "game": false
+  },
+  {
+    "key": "shop",
+    "term": "shop",
+    "forms": [],
+    "definition": "The part models you can buy now. More are listed under \"More\", with the reason they cannot be bought yet.",
+    "game": true
+  },
+  {
     "key": "signal",
     "term": "signal",
     "forms": ["signals"],
     "definition": "What a business hears of its service without monitoring: support tickets, social mentions, refund requests. Each arrives some time after the trouble.",
     "game": true
+  },
+  {
+    "key": "site",
+    "term": "site",
+    "forms": ["sites"],
+    "definition": "Where hardware physically stands: your office, or shared premises. A box with no site is rented from a provider (the cloud).",
+    "game": false
   },
   {
     "key": "size",
@@ -543,6 +795,13 @@
     "term": "social mentions, social spike",
     "forms": ["social", "mentions", "social mentions", "social spike"],
     "definition": "What people post publicly about the company. A spike is a burst well above the usual level, minutes after an outage people notice.",
+    "game": false
+  },
+  {
+    "key": "spare",
+    "term": "spare",
+    "forms": ["spares", "spare part", "on the shelf"],
+    "definition": "A part kept on the shelf at a site, to swap in at once. It costs money while it waits.",
     "game": false
   },
   {
@@ -567,10 +826,38 @@
     "game": false
   },
   {
+    "key": "supplier",
+    "term": "supplier",
+    "forms": ["suppliers"],
+    "definition": "Someone your company buys a service from and can open a repair ticket with: the landlord, an ISP, a hardware vendor.",
+    "game": false
+  },
+  {
+    "key": "supplier interface",
+    "term": "supplier interface",
+    "forms": ["Suppliers drawer"],
+    "definition": "Where you open repair tickets with your company's suppliers and follow them: the Suppliers drawer.",
+    "game": true
+  },
+  {
+    "key": "support contract",
+    "term": "support contract",
+    "forms": ["support contracts"],
+    "definition": "A paid service from a hardware vendor: failed parts of a covered server replaced, part and labour, within its response time, such as next business day.",
+    "game": false
+  },
+  {
     "key": "support ticket",
     "term": "support ticket",
-    "forms": ["support tickets", "ticket", "tickets"],
-    "definition": "A customer's request for help, such as \"I can't save my invoice\". Tickets arrive some time after customers suffer: a signal you get without monitoring.",
+    "forms": ["support tickets"],
+    "definition": "A customer's request for help, such as \"I can't save my invoice\". Support tickets arrive some time after customers suffer: a signal you get without monitoring. Not the same as a repair ticket, which your company opens with a supplier.",
+    "game": false
+  },
+  {
+    "key": "switch",
+    "term": "switch",
+    "forms": ["switches"],
+    "definition": "The network device that connects the machines at a site. When the only one fails, every box behind it is unreachable.",
     "game": false
   },
   {
@@ -581,10 +868,38 @@
     "game": false
   },
   {
+    "key": "travel cost",
+    "term": "travel cost",
+    "forms": ["travel"],
+    "definition": "What a trip to a site costs, booked when you set off.",
+    "game": false
+  },
+  {
     "key": "unbilled hosting",
     "term": "unbilled hosting",
     "forms": [],
     "definition": "Hosting used this month and not billed yet. It is billed on the 1st.",
+    "game": false
+  },
+  {
+    "key": "unreachable",
+    "term": "unreachable",
+    "forms": [],
+    "definition": "A box that is running but that nobody can reach through the network. From afar it looks the same as a crashed box: no data.",
+    "game": false
+  },
+  {
+    "key": "unrecoverable read error",
+    "term": "unrecoverable read error",
+    "forms": ["URE", "unreadable sector"],
+    "definition": "A sector a disk cannot read back (URE). During a rebuild, one can lose the whole array.",
+    "game": false
+  },
+  {
+    "key": "UPS",
+    "term": "UPS",
+    "forms": [],
+    "definition": "Uninterruptible power supply: a battery that keeps a site running through a power cut, for its runtime. Its battery wears out in 3 to 5 years.",
     "game": false
   },
   {

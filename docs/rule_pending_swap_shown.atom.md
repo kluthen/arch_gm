@@ -11,6 +11,7 @@ version: 0.4
 priority: 2
 tags: [v0.4, visibility, hardware, repairs]
 dependents:
+  - [[specification_ui_v04_screen_slots]]
   - [[specification_v04_view_documents]]
 ---
 

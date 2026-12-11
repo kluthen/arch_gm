@@ -4,9 +4,20 @@
 // the listing's order), and "more actions locked" shows when and only when
 // the listing's more_locked is true; in the starting state and with an
 // action of the player's in progress, on a scenario that locks an action
-// and on one that locks none. The fixtures fail any test whose page
-// reports a Content-Security-Policy violation.
+// and on one that locks none. On a site box (ui-rebuild), the box's
+// rebuild_array and install_part entries are its Hardware part's, not its
+// Actions': "Rebuild array" when the listing offers the entry, the free bay's
+// install with the entry's models and doers; and each part row offers
+// exactly its part's entries, a swap with the entry's models and doers
+// (by: self, remote_hands, contractor) in the listing's order, a repair
+// ticket where the listing has open_ticket. The fixtures fail any test
+// whose page reports a Content-Security-Policy violation.
 // @test-link [[rule_ui_offers_exactly_the_listing]]
+// @test-link [[req_ui_sites_and_hardware]]
+// @test-link [[rule_rebuild_array_action]]
+// @test-link [[rule_swap_part_action]]
+// @test-link [[rule_install_part_action]]
+// @test-link [[rule_site_box_never_resized]]
 // @test-link [[rule_unavailable_actions_absent]]
 // @test-link [[rule_ui_holds_no_rule]]
 import type { Page } from "@playwright/test";
@@ -17,9 +28,13 @@ test.use({ viewport: { width: 1440, height: 900 } });
 interface Entry {
   kind: string;
   target: string;
+  target_kind: string;
   label: string;
   params: Record<string, { type: string; values?: { id: string }[] }>;
 }
+
+/** A box's entries its Hardware part shows, not its Actions part. */
+const HARDWARE_KINDS = new Set(["rebuild_array", "install_part"]);
 
 interface Listing {
   actions: Entry[];
@@ -71,7 +86,7 @@ async function listing(page: Page, game: string): Promise<Listing> {
 function expected(l: Listing, box: string): { actions: Offered[]; locked: boolean } {
   return {
     actions: l.actions
-      .filter((a) => a.target === box)
+      .filter((a) => a.target_kind === "box" && a.target === box && !HARDWARE_KINDS.has(a.kind))
       .map((a) => ({
         kind: a.kind,
         label: a.label,
@@ -83,7 +98,7 @@ function expected(l: Listing, box: string): { actions: Offered[]; locked: boolea
 
 /** What the Box tab offers on the selected box. */
 async function offered(page: Page): Promise<{ actions: Offered[]; locked: boolean }> {
-  const panel = page.locator('[data-box-tab="details"] [data-part="actions"]');
+  const panel = page.locator('[data-box-tab="details"] > [data-part="actions"]');
   await expect(panel.locator('[data-part="actions-loading"]')).toHaveCount(0);
   return panel.evaluate((el) => ({
     actions: [...el.querySelectorAll<HTMLElement>("[data-action]")].map((a) => {
@@ -113,6 +128,70 @@ async function expectParity(page: Page, game: string): Promise<void> {
   }
 }
 
+/** An enum parameter's values, in the listing's order. */
+const ids = (e: Entry, param: string) => (e.params[param]?.values ?? []).map((v) => v.id);
+
+/** The repair form's models and doers, as the page offers them. */
+async function formOffer(page: Page, row: string): Promise<{ models: string[]; by: string[] }> {
+  const form = page.locator(`${row} .repair-form`);
+  await expect(form).toBeVisible();
+  const offer = await form.evaluate((el) => ({
+    models: [...el.querySelectorAll<HTMLOptionElement>('[data-part="replacement"] option')].map(
+      (o) => o.value,
+    ),
+    by: [...el.querySelectorAll<HTMLElement>("[data-by]")].map((d) => d.dataset.by ?? ""),
+  }));
+  await form.locator('[data-part="cancel"]').click();
+  await expect(form).toHaveCount(0);
+  return offer;
+}
+
+/** The selected site box's Hardware part offers exactly the listing's hardware entries. */
+async function expectHardwareParity(page: Page, game: string, box: string): Promise<void> {
+  const hardware = page.locator('[data-box-tab="details"] [data-part="hardware"]');
+  const l = await listing(page, game);
+  const state = await page.evaluate(async (id) => {
+    const r = await fetch(`/v1/games/${id}`);
+    return (await r.json()) as { inventory: { parts: { id: string; box: string | null }[] }[] };
+  }, game);
+  const parts = state.inventory.flatMap((i) => i.parts).filter((p) => p.box === box);
+  const onBox = l.actions.filter((a) => a.target_kind === "box" && a.target === box);
+
+  const rebuild = onBox.find((a) => a.kind === "rebuild_array");
+  const button = hardware.locator('[data-kind="rebuild_array"] button');
+  if (rebuild === undefined) await expect(button).toHaveCount(0);
+  else await expect(button).toHaveText("Rebuild array");
+
+  const install = onBox.find((a) => a.kind === "install_part");
+  const bay = `[data-place="${box}"]`;
+  if (install === undefined) {
+    await expect(hardware.locator(bay)).toHaveCount(0);
+  } else {
+    await hardware.locator(`${bay} [data-kind="install_part"]`).click();
+    expect(await formOffer(page, bay)).toEqual({
+      models: ids(install, "model"),
+      by: ids(install, "by"),
+    });
+  }
+
+  for (const part of parts) {
+    const row = `[data-part-id="${part.id}"]`;
+    const entries = l.actions.filter((a) => a.target_kind === "part" && a.target === part.id);
+    const kinds = await hardware
+      .locator(`${row} [data-part="actions"] [data-kind]`)
+      .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.kind));
+    expect(kinds, part.id).toEqual(entries.map((e) => e.kind));
+    const swap = entries.find((e) => e.kind === "swap_part");
+    if (swap !== undefined) {
+      await hardware.locator(`${row} button[data-kind="swap_part"]`).click();
+      expect(await formOffer(page, row), part.id).toEqual({
+        models: ids(swap, "model"),
+        by: ids(swap, "by"),
+      });
+    }
+  }
+}
+
 test.describe("parity with the actions listing", () => {
   test("in the starting state, with nothing locked", async ({ page }) => {
     const game = await start(page, "ui-quiet");
@@ -130,6 +209,26 @@ test.describe("parity with the actions listing", () => {
     const l = await listing(page, game);
     expect(l.more_locked).toBe(true);
     await expect(page.locator('[data-part="locked"]')).toHaveText("⋯ More actions locked");
+    await expectAccessible(page);
+  });
+
+  test("on a site box's hardware: the repairs and their doers", async ({ page }) => {
+    const game = await start(page, "ui-rebuild");
+    await expectParity(page, game);
+    await select(page, "App server");
+    const l = await listing(page, game);
+    // Every v0.4 repair and doer is on offer in this state.
+    const kinds = new Set(l.actions.map((a) => a.kind));
+    for (const k of ["rebuild_array", "install_part", "swap_part", "open_ticket"]) {
+      expect(kinds.has(k), k).toBe(true);
+    }
+    const doers = new Set(l.actions.flatMap((a) => ids(a, "by")));
+    expect([...doers].sort()).toEqual(["contractor", "remote_hands", "self"]);
+    // A site box is never offered a resize.
+    expect(l.actions.some((a) => a.kind === "resize" && a.target === "app")).toBe(false);
+    // The listing holds still in the starting state: nothing is in progress.
+    await expect(page.locator('[data-part="hardware"] [data-kind="rebuild_array"]')).toBeVisible();
+    await expectHardwareParity(page, game, "app");
     await expectAccessible(page);
   });
 

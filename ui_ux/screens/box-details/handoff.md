@@ -50,7 +50,8 @@ tabpanel "Box"                    (rail-tabs; scrolls in .layout-rail-scroll)
    │  ├─ .array-summary           (level, disk count, state chip; a rebuild's .progress and end from the box's action)
    │  ├─ part rows                (.part-row each: the disks, then the power supplies; screens/site Part Row)
    │  ├─ free bay row             (.part-row of its own, after the power supplies; only when the listing offers install_part on this box)
-   │  └─ rebuild                  (.stack: .btn + .field-hint; only when the listing offers rebuild_array on this box)
+   │  ├─ rebuild                  (.stack: .btn + .field-hint; only when the listing offers rebuild_array on this box)
+   │  └─ hardware-status          (div role="status", .visually-hidden: the Hardware part's answers)
    ├─ box-actions                 (.panel .stack-lg; absent in Watching, Ended, Game left)
    │  ├─ .panel-head "Actions"
    │  ├─ reconnect-hint           (.field-hint; while reconnecting or unreachable "Reconnecting…"; while connecting, with a failed listing shown, "Connecting…")
@@ -106,8 +107,9 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   did not send.
   - **Hardware data.** For a box with a `site`: the site's label and
     kind from the player view's sites; from the asset inventory, this
-    box's array (`level`, its disks, `state` or null, and the rebuild's
-    progress and end when given) and the parts whose `box` is this
+    box's array (`level`, `state` or null, and the rebuild's
+    progress and end when given; the view lists no disks on the
+    array, so its disks are the box's disk parts) and the parts whose `box` is this
     box's id (id, model, label, kind, the model's facts, `installed`,
     `retires`, `status` or null, and `pending` for a swap waiting for
     the player's arrival); the box's `action` for a rebuild or a
@@ -178,8 +180,8 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   - **Array summary.** `.array-summary`, `tabindex="-1"`; its first line
     a `.spread`: the level in
     words (`single` "Single disk", `raid1` "RAID 1", `raid5` "RAID 5"),
-    marked as a `.term` (RAID, array); the disk count ("2 disks", "1
-    disk"); then the state chip: `ok` "● OK" `.chip-ok`, `degraded` "△
+    marked as a `.term` (RAID, array); the disk count, the box's disk
+    parts counted ("2 disks", "1 disk"); then the state chip: `ok` "● OK" `.chip-ok`, `degraded` "△
     DEGRADED" `.chip-warn`, `rebuilding` "○ REBUILDING" `.chip-info`,
     `lost` "◆ LOST" `.chip-crit`, null "? NOT KNOWN" `.chip-unknown`.
     The words "degraded", "rebuilding" and "lost" are the lexicon's;
@@ -205,12 +207,21 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
       panel's top, the box being down; the array summary repeats
       neither.
   - **Parts.** One `.part-row` per part of this box, the disks in the
-    array's order, then the power supplies, each exactly as
+    inventory's order, then the power supplies, then any other kind,
+    each exactly as
     [screens/site](../site/handoff.md#part-row) (Part Row: Status; More
     info; Disclosed data; Actions; Swap; Open repair ticket) specifies
     it, with the same listing entries and the same repair form
     ([screens/site](../site/handoff.md#repair-form)). This tab adds
-    nothing to a part row and changes nothing in it.
+    nothing to a part row and changes nothing in it. As in the Site
+    tab, at most one repair form is open in the Hardware part, the
+    free bay row's included: opening another closes the open one as
+    its Cancel does.
+  - **Hardware status.** `hardware-status`, a `.visually-hidden` `div`
+    with `role="status"`, last in the Hardware part: an accepted swap
+    or install says there what the Site tab's `site-status` says
+    ("Swap of Disk d1 sent.", "Install sent."). Emptied when another
+    box is selected. A rebuild's start is the notice's to say.
   - **Install a part.** For the listing's `install_part` entry
     targeting this box (a power supply into a free bay): the free bay
     is a `.part-row` of its own, "Free power supply bay in App server",
@@ -218,10 +229,14 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     its "Install a part…" button and its repair form ("Install a part
     in App server") as [screens/site](../site/handoff.md#part-row)
     (Part Row: Install a part) specifies them, the form the row's last
-    part. Without the entry, no row. This item stands alone, so a game
+    part. Without the entry, no row. In Watching the row stays with
+    its name alone, no button: a free bay is a fact about the box.
+    This item stands alone, so a game
     without installing during play drops it and nothing else.
   - **Rebuild array.** For the listing's `rebuild_array` entry targeting
-    this box: one `.btn` with the entry's `label` ("Rebuild array"),
+    this box: one `.btn` "Rebuild array", worded by the UI as the part
+    rows' "Swap…" is, never the entry's `label`; its accessible name
+    "Rebuild array of App server" (starting with its visible words),
     and under it `.field-hint` "A rebuild takes hours and reads every
     other disk: a failure or an unreadable sector during it can lose
     the array." (its `aria-describedby`). Pressing it sends `POST
@@ -611,9 +626,9 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
 - **Charts.** Two tab stops per chart: its range toolbar and its plot
   ([History Chart](#history-chart): Keys).
 - **[v0.4 new]** **Open site.** Selects the site and shows the Site
-  tab; focus goes where [screens/site](../site/handoff.md) places it on
-  opening (proposed: its title), never left on a control that has
-  gone.
+  tab; focus moves to the rail's tab panel (`tabindex="0"`, named by
+  its tab, "Site"), at the panel's top, as the Site tab's "Open box"
+  does the other way; never left on a control that has gone.
 - **[v0.4 new]** **Rebuild accepted.** Focus stays on "Rebuild array"
   while the re-read listing still offers it; when the button leaves,
   focus moves to the `.array-summary` (`tabindex="-1"`), whose chip
@@ -695,7 +710,7 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   rest is complete, the progress line included. The Hardware part is
   read-only: "Rebuild array", "Install a part" and the part rows'
   actions and repair forms are absent; "Open site" and "More info"
-  stay.
+  stay, and the free bay row keeps its name.
 - **Ended.** As Watching; charts stop following. A failed actions
   listing is not shown (the actions are absent); a chart's "Try again"
   reads ([screens/game](../game/handoff.md#a-failed-parts-try-again):

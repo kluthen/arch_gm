@@ -15,10 +15,13 @@ import (
 )
 
 // uiHardware is the UI's hardware fixture: an office the sensor watches
-// (app in RAID 1 with a support contract, sw1, line1, ups1, a spare disk,
-// a contractor) and a shared colo nobody watches (db, the landlord's
-// line2, a contractor).
+// and its remote hands attend (app in RAID 1 with a support contract, sw1,
+// line1, ups1, a spare disk, remote hands, a contractor) and a shared colo
+// nobody watches nor attends (db, the landlord's line2, a contractor).
 const uiHardware = "../../testdata/scenarios/ui/ui-hardware/scenario.yaml"
+
+// withoutHands is the edit pair taking the office's remote hands away.
+var withoutHands = []string{"      remote_hands: {cost: \"60.00\"}\n", ""}
 
 // loadUIHardware loads uiHardware against the game master's catalogue,
 // each pair of edits replacing its first text, once, by its second.
@@ -85,8 +88,8 @@ func str(p *string) string {
 
 // ui-hardware's player view carries the sites, the player, each site's
 // inventory with its parts' model facts, the shop, the owned boxes and the
-// service fees: the watched office's statuses and power, none of the
-// unwatched colo's; the colo's line pays no fee and has no cost row.
+// service fees: the watched and attended office's statuses and power, none
+// of the unwatched colo's; the colo's line pays no fee and has no cost row.
 //
 // @test-link [[specification_v04_view_documents]]
 // @test-link [[req_hardware_player_view]]
@@ -101,7 +104,7 @@ func TestUIHardwarePlayerView(t *testing.T) {
 	wantSites := []Site{
 		{ID: "office", Label: "The office", Kind: "office", UTCOffset: "+01:00", LocalTime: "2027-01-04T02:00:00+01:00",
 			BusinessHours: Hours{From: "09:00", To: "18:00"}, Travel: Travel{Time: 2400, Cost: "6.00"},
-			Contractor: &Cost{Cost: "90.00"}, Known: true},
+			RemoteHands: &Cost{Cost: "60.00"}, Contractor: &Cost{Cost: "90.00"}, Attended: true, Known: true},
 		{ID: "colo", Label: "The colo", Kind: "shared", UTCOffset: "+01:00", LocalTime: "2027-01-04T02:00:00+01:00",
 			BusinessHours: Hours{From: "09:00", To: "18:00"}, Travel: Travel{Time: 7200, Cost: "20.00"},
 			Contractor: &Cost{Cost: "120.00"}},
@@ -266,14 +269,30 @@ func TestOmniscientCauseAndStatuses(t *testing.T) {
 }
 
 // With the player away and the office offline, the player view has no
-// data for the app server's readings and knows nothing of the office;
-// the omniscient view keeps the readings and the office's state.
+// data for the app server's readings; without remote hands it knows
+// nothing of the office, while its remote hands keep it known, its power
+// and statuses given; the omniscient view keeps the readings and the
+// office's state.
 //
 // @test-link [[specification_v04_view_documents]]
 // @test-link [[rule_hardware_status_known_only_where_someone_looks]]
 func TestOfflineSiteInBothViews(t *testing.T) {
-	g, sc := hardwareGame(t, `  - {id: outage, kind: network_outage, target: office, timing: {at: "2027-01-04T00:10:00Z"}, params: {duration: 2h}, expect: felt}
-`)
+	const outage = `  - {id: outage, kind: network_outage, target: office, timing: {at: "2027-01-04T00:10:00Z"}, params: {duration: 2h}, expect: felt}
+`
+	attended, sc := hardwareGame(t, outage)
+	hands := State(attended, sc, Player)
+	for name, m := range hands.Boxes[0].Metrics {
+		if m != nil {
+			t.Errorf("with remote hands: app's %s %d, want no data", name, *m)
+		}
+	}
+	if !hands.Sites[0].Known || !hands.Sites[0].Attended || str(hands.Inventory[0].Power) != "on" ||
+		str(findPart(t, hands, "d1").Status) != "working" {
+		t.Errorf("with remote hands: the office known %v, attended %v, power %s, d1 %s", hands.Sites[0].Known,
+			hands.Sites[0].Attended, str(hands.Inventory[0].Power), str(findPart(t, hands, "d1").Status))
+	}
+
+	g, sc := hardwareGame(t, outage, withoutHands...)
 	player, omni := State(g, sc, Player), State(g, sc, Omniscient)
 	for name, m := range player.Boxes[0].Metrics {
 		if m != nil {
