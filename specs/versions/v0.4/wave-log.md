@@ -917,3 +917,11 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   label} status", the label whole). A follow-up commit on the wave
   branch (coding-executor) builds D205, D206 and the Box tab's D198
   (UI half) and D201.
+
+- **follow-up** (coding-executor, 846c08c, on the wave branch): the push
+  objective's words (D205), the part's Watch option (D206), the Box
+  tab's "Rebuild array" words with its aria-label (D198's UI half),
+  `openSite()`'s focus (D201); 693 unit tests, four E2E specs on
+  Chromium. Gap for spec-writer/ux-writer: `marketing_push_announced` is
+  not in `STATE_REREADS`, so the push objective may keep "over the
+  launch" until the next re-read. Chunk 22 whole: 2 agents, 179 tool calls, 19.4M tokens in / 83k out, max context 179k, $7.02 at API prices.
