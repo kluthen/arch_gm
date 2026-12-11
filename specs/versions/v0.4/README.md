@@ -50,6 +50,7 @@ the audit's rewordings (D307) is G7, gating chunk 23.
 | [master-spec.md](master-spec.md) | The v0.4 master spec, approved (adds to v0.1's, v0.2's and v0.3's) |
 | [review.md](review.md) | Every call made in the owner's stead, and the owner's questions |
 | [build-plan.md](build-plan.md) | The build plan: chunks, waves, gates; approved (D314) |
+| [gm-brief-player-character.md](gm-brief-player-character.md) | G7: the game master's brief for the player character's rewordings, chunk 23's input (D402, D404) |
 
 **Topic drafts** feeding it: [../../sites-and-hardware.md](../../sites-and-hardware.md),
 [../../hardware-catalogue.md](../../hardware-catalogue.md); v0.4

@@ -169,8 +169,8 @@ machine `armenelos`).
 | G4 | **The design set validated and its specimens approved:** ux-critic ALIGNED after the §12.3 fold-in; the owner approved v0.4's specimens with no change (ux D185, 032be88). The build cites the root documents; the freeze into `ui_ux/versions/v0.4/` is ux-writer's at the release gate. | ux-writer, ux-critic, owner | wave 5 | done (2026-12-10, ux D185) |
 | G5 | **`v0.4-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (2026-12-10, 493a054) |
 | G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Ruled no: the rent covers it; no `service_fee`, no Costs row, its `monthly` null (spec D349). | owner | chunk 8; chunk 13 (a line's `monthly`) | done (2026-12-10, spec D349, the owner: "i'll bow to your recomendations for now, if needed we will alter these revisions afterward") |
-| G7 | **The game master's brief for the audit's rewordings** ([player-character.md §7](../../player-character.md), rows A8–A13; launch-week with `push_prospects_lost_at_most`, spec D307): the four scenarios' briefings, offers and objectives, the template and `scenario-writing`'s step 4, written for the `game-master` agent. | spec-writer | chunk 23 | open |
-| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W41, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) and wave 4's (`req_player_view`, `rule_scenarios_listing`, `rule_player_view_costs_block` at the preflight; `req_headless_tools` and the ARCH atoms of chunks 13–15's Revisions at the sync; spec D377) among them, and the contract's version (spec D380). W42, wave 4's chunk owners' calls, with chunk 16's forced STABLE revisions (`module_validate`, `rule_validator_report_contents`, the runway, spec D382). W43, wave 5's preflight: its forced STABLE revisions (R17.1–R17.3, R18.1, R22.1, R22.2, spec D386), the support tickets' words in one chunk (D387), the office known even offline (D388), the first frame's read (D389). W44, wave 5's chunk owners' calls and spec points (spec D390–D401): the reinstall's kind, the listing's labels in words, objectives named by segment and account, the push's read, the ticket form's read, the Site tab's parity, chunk 25; with ux D188–D206. | owner | the release gate (recorded) | open |
+| G7 | **The game master's brief for the audit's rewordings** ([player-character.md §7](../../player-character.md), rows A8–A13; launch-week with `push_prospects_lost_at_most`, spec D307): the four scenarios' briefings, offers and objectives, the template and `scenario-writing`'s step 4, written for the `game-master` agent. Written: [gm-brief-player-character.md](gm-brief-player-character.md) (spec D402, D404). | spec-writer | chunk 23 | done (2026-12-11, spec D402) |
+| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W41, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) and wave 4's (`req_player_view`, `rule_scenarios_listing`, `rule_player_view_costs_block` at the preflight; `req_headless_tools` and the ARCH atoms of chunks 13–15's Revisions at the sync; spec D377) among them, and the contract's version (spec D380). W42, wave 4's chunk owners' calls, with chunk 16's forced STABLE revisions (`module_validate`, `rule_validator_report_contents`, the runway, spec D382). W43, wave 5's preflight: its forced STABLE revisions (R17.1–R17.3, R18.1, R22.1, R22.2, spec D386), the support tickets' words in one chunk (D387), the office known even offline (D388), the first frame's read (D389). W44, wave 5's chunk owners' calls and spec points (spec D390–D401): the reinstall's kind, the listing's labels in words, objectives named by segment and account, the push's read, the ticket form's read, the Site tab's parity, chunk 25; with ux D188–D206. W45, G7's game master brief (spec D402, D404): launch-week's two objectives, the skill files by the chunk owner. | owner | the release gate (recorded) | open |
 | G9 | **Earlier versions' owner items:** v0.3's G6–G9 and H2, v0.2's G9–G13, H1 and H2. Not v0.4's to clear; the release gate records their state. | owner | nothing in v0.4's waves | open |
 | G10 | **CI on GitHub** for v0.4's merges, once the owner pushes `main`. | owner | the release gate (recorded) | open |
 | G12 | **The objectives' "reach" words** (spec D316): ux-writer adds to the design's customer-count words (briefing, rail, result) the case `floor` false, "Reach at least 8 customers in Bakeries…", and an offer's added objective as the server words it (row A14). | ux-writer | chunk 22 | done (2026-12-10, ux D187, 53b1fd6) |
@@ -2438,8 +2438,12 @@ Depends on: chunks 4, 14, 15, G2, G7
 Architecture capture: none.
 
 - Goal: the four scenarios, the template and `scenario-writing` worded
-  for the player character, by the `game-master` agent from G7's
-  brief; launch-week judged by its launch's service.
+  for the player character, from G7's brief,
+  [gm-brief-player-character.md](gm-brief-player-character.md): its
+  Part A (the scenarios) by the `game-master` agent, Part B (the skill
+  files, which the agent may not write) and Part C by the chunk owner,
+  as given (spec D402); launch-week judged by its launch's service and
+  the shops it loses (spec D404).
 - Scope: in: rows A8–A13 (first-server, launch-week with
   `push_prospects_lost_at_most` and marketing's 75 named as theirs,
   big-deal, big-deal's and kestrel's requirement text, the template,
@@ -2466,8 +2470,14 @@ Architecture capture: none.
   `testdata/wholegame/first-server-solution/game.save.json`,
   `testdata/wholegame/launch-week-solution/game.save.json`,
   `testdata/wholegame/big-deal-solution/game.save.json` with their
-  result and stream files;
+  result and stream files; the idle case
+  `testdata/wholegame/first-server/` (its `scenario.yaml`, a copy of
+  the scenario, and its save, result and stream);
+  `web/tests/briefing-text.test.ts` (first-server's last paragraph);
   `.claude/skills/scenario-writing/template.yaml`,
+  `.claude/skills/scenario-writing/example-v04.yaml`,
+  `.claude/skills/scenario-writing/tuning-customers.md` ("Marketing
+  pushes"),
   `.claude/skills/scenario-writing/SKILL.md`,
   `.claude/skills/scenario-writing/tuning-money.md` (its "section
   Capacity above" points at the capacity tuning file, where Capacity
@@ -2485,10 +2495,11 @@ Architecture capture: none.
 - Revisions: none known.
 - Recording: each reworded scenario's whole-game case only, never
   `make golden`: `go test -tags wholegame ./internal/save -run
-  '^TestWholeGame$/^(<id>-solution|…)$' -update-golden`.
+  '^TestWholeGame$/^(first-server|first-server-solution|launch-week-solution|big-deal-solution)$'
+  -update-golden`.
 - Done when: each scenario validates with its warnings understood
   (launch-week's A7 warning gone); launch-week's objective is the new
-  kind; every re-recording is listed with its reason in the wave log;
+  kind, its author path's lines ending as the brief's A2 table says; every re-recording is listed with its reason in the wave log;
   no tuning file names a section another file holds.
 - Verification: chunk checks; the validations are this chunk's point.
 

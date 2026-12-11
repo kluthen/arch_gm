@@ -1600,3 +1600,14 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   since the briefing page reads the listing before a game (ux-writer,
   clearing G15). Chunk 25. Call W44. Now in: MS §12.3 item 20; build
   plan chunk 25.
+- **D402 (2026-12-11): G7's game master brief written** (audit rows
+  A8–A13): the scenarios' text by the `game-master` agent; the skill
+  files (which its stance bars it from) applied by chunk 23's owner as
+  given; example-v04's briefing and the push tuning note follow too;
+  first-server's idle whole-game case and the UI's briefing test follow
+  A8. Call W45. Now in: [gm-brief-player-character.md](versions/v0.4/gm-brief-player-character.md); build plan chunk 23, G7.
+- **D404 (2026-12-11): launch-week judged by the push's lost prospects
+  (`at_most` 5) and by shops lost unhappy (15),** the latter carrying
+  "stay sized for those it brings", which the 75 carried; no new
+  playtest. Rejected: a `customer_count` floor (the sized-back-down
+  line ends above 50). Call W45. Now in: the brief, A2, Part C.
