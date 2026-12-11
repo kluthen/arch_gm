@@ -801,3 +801,22 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   after the words when not current); the specimen `map-v04.html`
   updated. Added to the owner's end review (ux D188–D193). 18 resumes
   when a slot frees.
+
+- **19** merged (b77d8c7, merge e88ac90): the Site tab (head, location,
+  go on site, power, network, boxes and parts, spares, orders, tickets'
+  rows, the shop and the order form), `site.spec.ts` on Chromium (go on
+  site, order, swap by each doer against `game actions --json`, not
+  known on the colo) with axe; a new UI scenario `ui-repair`
+  (ui-hardware with every hardware action, 1-minute trips, 3 spare
+  disks); `fixtures.ts` serves `--hardware` (same line as 18's);
+  PartRow's `aria-controls` names the drawer only while it is open (axe
+  critical otherwise). Calls for the gate: the E2E reaches the Site tab
+  through arrival notices' "Open site" (18 not merged); Deselect focus
+  targets 18's selector with a fallback; the count `min="1"`, `max` the
+  listing's `max_count`; the shop lists five kinds (no support
+  contracts); a 0 spare not shelved; the free place under Power when
+  every model is a UPS; "Open box" focuses the tab panel; array level
+  words. Gap: the plan gives 19 no edge on 18, so no E2E selects a site
+  on the map (for the gate or 18). 1 agents, 119 tool calls, 19.8M tokens in / 97k out, max context 262k, $7.14 at API prices.
+
+**Dispatched:** 18 resumed beside 20.

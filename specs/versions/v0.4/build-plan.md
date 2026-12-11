@@ -2128,7 +2128,7 @@ chunks 19 and 20 place).
 
 ### Chunk 18 — Sites on the map and the player's location
 
-Status: blocked, ready to resume (ux D193, b504e18; waits for a free slot; WIP 1912980)
+Status: in progress (resumed from WIP 1912980 after ux D193)
 Wave: 5
 Depends on: chunk 17 (in-wave, W5-a)
 Architecture capture: none beyond W5-a (`specification_ui_v04_store_slices`,
@@ -2172,7 +2172,8 @@ Architecture capture: none beyond W5-a (`specification_ui_v04_store_slices`,
 
 ### Chunk 19 — The Site tab: inventory, power, network, spares, orders, shop
 
-Status: planned
+Status: merged (w5, b77d8c7)
+Record: b77d8c7, merge e88ac90. Calls for the gate in the wave log.
 Wave: 5
 Depends on: chunk 17 (in-wave, W5-a)
 Architecture capture: none beyond W5-a (`specification_ui_v04_store_slices`,
