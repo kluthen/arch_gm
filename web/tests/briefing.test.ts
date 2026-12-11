@@ -266,6 +266,95 @@ describe("the briefing page's customers and objectives", () => {
     ]);
   });
 
+  const sites = [
+    {
+      id: "office",
+      label: "The office",
+      kind: "office",
+      travel: { time: 2400, cost: "6.00" },
+      remote_hands: { cost: "30.00" },
+      contractor: null,
+    },
+    {
+      id: "hive",
+      label: "Hive Coworking",
+      kind: "shared",
+      travel: { time: 9000, cost: "18.50" },
+      remote_hands: null,
+      contractor: { cost: "120.00" },
+    },
+    {
+      id: "pod",
+      label: "The pod",
+      kind: "container",
+      travel: { time: 100_800, cost: "1200.00" },
+      remote_hands: null,
+      contractor: null,
+    },
+  ];
+
+  it("lists the sites after the customers, their facts, and where the player starts", async () => {
+    const w = await page({ ...scenario, id: "ui-sites-a", sites, player_at: "office" });
+    const headings = w.findAll("main h2").map((h) => h.text());
+    expect(headings).toEqual(["Briefing", "Customers", "Sites", "Objectives"]);
+    const section = w.get("section[aria-labelledby='briefing-sites']");
+    expect(section.get("h2 .term").text()).toBe("Sites");
+    const lead = section.get("p.ink-2");
+    expect(lead.text()).toBe("Where your hardware stands. A repair needs someone on site.");
+    expect(lead.get(".term").text()).toBe("on site");
+    const items = section.findAll("ul[data-part='site-list'] > li");
+    expect(items.map((li) => li.get("p").text())).toEqual([
+      "The office: office",
+      "Hive Coworking: shared premises",
+      "The pod: container",
+    ]);
+    expect(items[0]?.get("p span.ink-1").text()).toBe("The office");
+    expect(items[2]?.get("p .data").text()).toBe("container");
+    const facts = items.map((li) => {
+      const dd = li.findAll("dl.facts.data > dd");
+      return li.findAll("dl.facts.data > dt").map((dt, i) => [dt.text(), dd[i]?.text()]);
+    });
+    expect(facts).toEqual([
+      [
+        ["Travel", "40 min, $6.00"],
+        ["Remote hands", "$30.00 per intervention"],
+        ["Contractor", "None"],
+      ],
+      [
+        ["Travel", "2 h 30 min, $18.50"],
+        ["Remote hands", "None"],
+        ["Contractor", "$120.00 per intervention"],
+      ],
+      [
+        ["Travel", "1 d 4 h 0 min, $1,200.00"],
+        ["Remote hands", "None"],
+        ["Contractor", "None"],
+      ],
+    ]);
+    // The terms on the first site's facts only.
+    expect(items[0]?.findAll("dt .term").map((t) => t.text())).toEqual([
+      "Remote hands",
+      "Contractor",
+    ]);
+    expect(items[1]?.find("dt .term").exists()).toBe(false);
+    const start = section.get("p[data-part='start-place']");
+    expect(start.text()).toBe("You start at The office.");
+    expect(start.get("span.ink-1").text()).toBe("The office");
+    // No local time on the page: the listing gives none.
+    expect(section.text()).not.toContain("local time");
+  });
+
+  it("says the player starts elsewhere when they start on no site", async () => {
+    const w = await page({ ...scenario, id: "ui-sites-b", sites, player_at: null });
+    expect(w.get("p[data-part='start-place']").text()).toBe("You start elsewhere.");
+  });
+
+  it("leaves the sites part out when the listing gives no site", async () => {
+    const w = await page({ ...scenario, id: "ui-sites-c" });
+    expect(w.find("section[aria-labelledby='briefing-sites']").exists()).toBe(false);
+    expect(w.text()).not.toContain("You start");
+  });
+
   it("leaves the part out when the listing gives no segment", async () => {
     // Another id: the home store keeps the listing it read before.
     const w = await page({ ...scenario, id: "ui-quiet", segments: [], accounts: [] });

@@ -15,6 +15,7 @@
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[rule_business_observables_history]]
 // @spec-link [[rule_cash_timing_in_view]]
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 // @spec-link [[rule_renewal_outlook]]
 // @spec-link [[rule_signals_are_business_observables]]
 // @spec-link [[specification_ui_v03_store_slices]]
@@ -226,6 +227,7 @@ const bankruptcyBound = computed(() => {
 
 // --- The next 30 days and the receivables ---------------------------------------------
 
+// Each movement's kind in the ledger's words, a service fee's included.
 const upcoming = computed(() => {
   const rows = state.value?.upcoming ?? [];
   const kinds = messages.costs.kinds;

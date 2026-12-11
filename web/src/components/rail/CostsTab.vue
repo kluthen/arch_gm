@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // The Costs tab (screens/costs): the total monthly cost, the bill (each
-// box's hosting with the selected box marked, the share bar, the
-// recurring expenses and the totals), the hosting not yet billed with its
+// box's hosting with the selected box marked, a box on a site owned, the
+// share bar, the service fees, the recurring expenses and the totals), the
+// hosting not yet billed with its
 // history, and the ledger, newest first. Every amount is the costs
 // block's, a frame's or a ledger entry's, written by the Formats: the
 // panel adds nothing up. The share bar's lengths are presentation.
 // @spec-link [[rule_player_view_costs_block]]
+// @spec-link [[rule_hardware_ledger_entry_kinds]]
 // @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[req_ui_game_screen]]
 // @spec-link [[ui_game_screen_regions]]
@@ -48,22 +50,26 @@ const boxOrder = computed(() => {
 const hosting = computed(() => {
   const s = state.value;
   if (s === null) return [];
-  const prices = new Map(s.costs.boxes.map((b) => [b.id, b.price_per_month]));
+  const rows = new Map(s.costs.boxes.map((b) => [b.id, b]));
   return boxOrder.value.flatMap((box) => {
     const held = s.boxes.find((b) => b.id === box);
-    const price = prices.get(box);
-    if (held === undefined || price === undefined) return [];
+    const row = rows.get(box);
+    if (held === undefined || row === undefined) return [];
     return [
       {
         id: box,
         label: held.label,
         size: held.size.id,
-        price,
+        price: row.price_per_month,
+        owned: row.owned === true,
         selected: model.selectedBox === box,
       },
     ];
   });
 });
+
+/** The rows of boxes on a site: owned, their Per month cell in words. */
+const ownedRows = computed(() => new Set(hosting.value.filter((b) => b.owned).map((b) => b.id)));
 
 const hostingColumns: DataColumn[] = [
   { key: "box", label: c.box },
@@ -77,7 +83,7 @@ const hostingRows = computed<DataRow[]>(() => {
   return [
     ...hosting.value.map((b) => ({
       key: b.id,
-      cells: { box: b.label, size: b.size, price: money(b.price) },
+      cells: { box: b.label, size: b.size, price: b.owned ? c.owned : money(b.price) },
       selected: b.selected,
     })),
     {
@@ -88,14 +94,37 @@ const hostingRows = computed<DataRow[]>(() => {
   ];
 });
 
+// The internet lines' and support contracts' fees, in the block's order;
+// a line on shared premises has none (the rent covers it).
+const serviceFees = computed(() =>
+  (state.value?.costs.service_fees ?? []).map((f, i) => ({
+    key: `fee-${i}`,
+    label: f.label,
+    amount: f.amount,
+  })),
+);
+
 const shareParts = computed(() => {
   const s = state.value;
   if (s === null) return [];
   return [
     ...hosting.value.map((b) => ({ key: b.id, amount: b.price, selected: b.selected })),
+    ...serviceFees.value.map((f) => ({ key: f.key, amount: f.amount })),
     { key: "expenses", amount: s.costs.expenses_per_month },
   ];
 });
+
+const feeColumns: DataColumn[] = [
+  { key: "service", label: c.service },
+  { key: "amount", label: c.perMonth, num: true },
+];
+
+const feeRows = computed<DataRow[]>(() =>
+  serviceFees.value.map((f) => ({
+    key: f.key,
+    cells: { service: f.label, amount: money(f.amount) },
+  })),
+);
 
 const expenseColumns: DataColumn[] = [
   { key: "expense", label: c.expense },
@@ -229,8 +258,22 @@ function retryLedger(): void {
           ><span v-if="row.selected" class="visually-hidden">{{ c.selected }}</span
           >{{ value }}</template
         >
+        <template #cell-price="{ row, value }"
+          ><span v-if="ownedRows.has(row.key)" class="ink-2">{{ value }}</span
+          ><template v-else>{{ value }}</template></template
+        >
       </DataTable>
       <ShareBar :parts="shareParts" />
+      <DataTable
+        v-if="feeRows.length > 0"
+        :columns="feeColumns"
+        :rows="feeRows"
+        data-table="service-fees"
+      >
+        <template #caption
+          ><TermTip term="service fee">{{ c.serviceFees }}</TermTip></template
+        >
+      </DataTable>
       <DataTable :columns="expenseColumns" :rows="expenseRows" data-table="expenses">
         <template #caption
           ><TermTip term="recurring expense">{{ c.expenses }}</TermTip></template
