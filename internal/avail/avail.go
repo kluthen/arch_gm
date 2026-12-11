@@ -166,7 +166,8 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 			} else if !entry.Impl.Available(own) {
 				continue
 			}
-			a := ListedAction{Kind: kind, Target: b.ID, TargetKind: TargetBox, Label: label(kind, b.Label), Params: map[string]ParamChoice{}}
+			a := ListedAction{Kind: kind, Target: b.ID, TargetKind: TargetBox, Label: label(entry, registry.TargetBox, b.Label),
+				Params: map[string]ParamChoice{}}
 			listed := true
 			for _, p := range entry.Params {
 				if p.Name == sizeParam && p.Type == registry.Identifier {
@@ -193,7 +194,7 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 		for _, kind := range kinds {
 			if entry, err := set.Actions.Lookup(kind); err == nil && isAnswer(entry.Impl) {
 				l.Actions = append(l.Actions, ListedAction{Kind: kind, Target: o.ID, TargetKind: TargetOffer,
-					Label: label(kind, o.Title), Params: map[string]ParamChoice{}})
+					Label: label(entry, 0, o.Title), Params: map[string]ParamChoice{}})
 			}
 		}
 	}
@@ -201,8 +202,8 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 }
 
 // hardwareEntries are the site entries, then the part entries, of a game
-// with a hardware block, a part's labelled with its part label: "Swap_part
-// Disk d1 of App server".
+// with a hardware block, a part's labelled with its part label: "Swap Disk
+// d1 of App server".
 func hardwareEntries(g *sim.Game, sc *scenario.Scenario, set *registry.Set, kinds []string) []ListedAction {
 	if sc.Hardware == nil {
 		return nil
@@ -256,7 +257,7 @@ func hardwareEntry(g *sim.Game, entry registry.Entry[registry.Action], h registr
 			return ListedAction{}, false
 		}
 	}
-	a := ListedAction{Kind: entry.Name, Target: id, TargetKind: tk.String(), Label: label(entry.Name, targetLabel),
+	a := ListedAction{Kind: entry.Name, Target: id, TargetKind: tk.String(), Label: label(entry, tk, targetLabel),
 		Params: map[string]ParamChoice{}}
 	if _, ok := h.(registry.TicketAction); ok && !ticketTerms(g, i, &a) {
 		return ListedAction{}, false
@@ -388,10 +389,18 @@ func (l Listing) Find(kind, target string) (ListedAction, bool) {
 	return ListedAction{}, false
 }
 
-// label is the kind's name with its first letter in upper case, a space,
-// then the target's label, a box's or an offer's title: Restart App server.
-func label(kind, target string) string {
-	return strings.ToUpper(kind[:1]) + kind[1:] + " " + target
+// label is the action's words on a target of kind tk (an offer's: 0, the
+// default), a space, then the target's label, a box's, a site's, a part's
+// or an offer's title: "Rebuild array of App server", "Accept offer: …".
+// An entry without words, which the completeness check refuses, is named
+// by its name without underscores, so no label ever holds an action's id.
+func label(entry registry.Entry[registry.Action], tk registry.TargetKind, target string) string {
+	words := entry.Words.For(tk)
+	if words == "" {
+		words = strings.ReplaceAll(entry.Name, "_", " ")
+		words = strings.ToUpper(words[:1]) + words[1:]
+	}
+	return words + " " + target
 }
 
 // sizes is the enum of the allowed sizes, in that list's order, without the

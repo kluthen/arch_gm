@@ -59,3 +59,18 @@ func TestCustomerCountAboveStart(t *testing.T) {
 		})
 	}
 }
+
+// The runway at zero customers divides the starting cash by what the start
+// charges each month: hw-priced-size's database's hosting, 25.00, its
+// recurring expenses, 40.00, and its office line's fee, 70.00; never its
+// app server's size price, 15.00, which a site box is never charged.
+//
+// @test-link [[module_validate]]
+// @test-link [[rule_validator_report_contents]]
+func TestRunwayCountsWhatTheStartCharges(t *testing.T) {
+	o := hardwareEdited(t)
+	got, ok := o.RunwayMonths()
+	if want := 500.0 / (2500 + 4000 + 7000); !ok || got != want {
+		t.Errorf("runway %v %t; want %v months", got, ok, want)
+	}
+}

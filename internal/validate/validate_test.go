@@ -14,6 +14,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/content"
 	"github.com/kluthen/arch_gm/internal/hardware"
+	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -444,6 +445,7 @@ func (g *fakeGame) SegmentTickResponse(int) (float64, float64) {
 func (g *fakeGame) RenewalDraws() []sim.RenewalDraw  { return nil }
 func (g *fakeGame) PushWon(int) int64                { return 0 }
 func (g *fakeGame) DrawnFailures() []sim.PartFailure { return nil }
+func (g *fakeGame) ServiceFees() []ledger.ServiceFee { return nil }
 
 // CustomerStateHash is the hash of the satisfaction's bits, the customers
 // and the customers not won.

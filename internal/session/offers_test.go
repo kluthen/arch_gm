@@ -50,8 +50,9 @@ func TestOfferAnswers(t *testing.T) {
 	}
 	acc, dec := l.Actions[n-2], l.Actions[n-1]
 	if acc.Kind != "accept_offer" || acc.Target != "big-deal" || acc.TargetKind != avail.TargetOffer ||
-		acc.Label != "Accept_offer Hartley Group wants a pilot" || len(acc.Params) != 0 ||
-		dec.Kind != "decline_offer" || dec.Target != "big-deal" || dec.TargetKind != avail.TargetOffer {
+		acc.Label != "Accept offer: Hartley Group wants a pilot" || len(acc.Params) != 0 ||
+		dec.Kind != "decline_offer" || dec.Target != "big-deal" || dec.TargetKind != avail.TargetOffer ||
+		dec.Label != "Decline offer: Hartley Group wants a pilot" {
 		t.Fatalf("offer entries %+v %+v", acc, dec)
 	}
 	if _, err := s.Act("decline_offer", "big-deal", nil); err != nil {
