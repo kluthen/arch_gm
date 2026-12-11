@@ -385,6 +385,25 @@ describe("the Box tab", () => {
     expect((w.find("select").element as HTMLSelectElement).value).toBe("vm-3");
   });
 
+  it("deselects on Escape in the panel and moves focus to the box on the map, as Deselect", async () => {
+    // screens/box-details, Focus and Keyboard: Escape (ux D210).
+    serve();
+    const map = document.createElement("div");
+    map.dataset.region = "map";
+    map.innerHTML = '<div data-box="app"><button class="map-box-hit">App server</button></div>';
+    document.body.append(map);
+    const { screen, model, shown } = screenFor({});
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    const title = w.get('[data-part="panel-title"]');
+    (title.element as HTMLElement).focus();
+    await title.trigger("keydown", { key: "Escape" });
+    await flushPromises();
+    expect(model.selectedBox).toBeNull();
+    expect(shown).toContainEqual({ tab: "box", box: null });
+    expect(document.activeElement).toBe(map.querySelector(".map-box-hit"));
+  });
+
   it("shows no actions panel while watching, and the progress still", async () => {
     serve();
     const { screen, model } = screenFor({ lease: null });

@@ -125,11 +125,12 @@ function deselect(): void {
 }
 
 // Escape in the panel deselects, unless something open in it took it first
-// (a select, a term tip, the dialog); focus stays where it was.
+// (a select, a term tip, the dialog, a repair form); focus moves to the box
+// on the map as with Deselect, the panel being replaced.
 function onEscape(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.target instanceof HTMLSelectElement) return;
   if (dialogOpen.value) return;
-  clearSelection();
+  deselect();
 }
 
 // --- Progress ------------------------------------------------------------------------

@@ -104,10 +104,11 @@ function deselect(): void {
 }
 
 // Escape in the panel deselects, unless something open in it took it first
-// (a term tip, a select, a repair or order form).
+// (a term tip, a select, a repair or order form); focus moves to the map as
+// with Deselect, the panel being replaced.
 function onEscape(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.target instanceof HTMLSelectElement) return;
-  clearSelection();
+  deselect();
 }
 
 // A re-read view that no longer holds the site: the selection clears and

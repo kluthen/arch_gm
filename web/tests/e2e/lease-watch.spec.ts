@@ -145,6 +145,10 @@ test.describe("watching", () => {
     await expect(controls(page).leave).toBeVisible();
     await expect(controls(page).speed).toBeVisible();
     await expect(page.locator(".banner")).toHaveCount(0);
+    // Focus moves to the speed's pressed option, x1 (ux D211).
+    const x1 = controls(page).speed.getByRole("button", { name: "x1", exact: true });
+    await expect(x1).toHaveAttribute("aria-pressed", "true");
+    await expect(x1).toBeFocused();
     await expect(page.locator(".speed-reason")).toHaveText("Game resumed at x1.");
     expect(await lease(page, "ui-quiet-1")).not.toBeNull();
     expect(await listed(cli, "ui-quiet-1")).toMatchObject({ status: "running", leased: true });
@@ -160,15 +164,28 @@ test.describe("watching", () => {
     await expect(page.locator(".banner")).toContainText(
       "Nobody is playing this game: its clock is stopped.",
     );
+    // A join with no answer: its words in the banner, focus kept on the button (ux D211).
+    const joinGame = page.getByRole("button", { name: "Join game" });
+    await page.route("**/v1/games/*/join", (route) => route.abort());
+    await joinGame.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".banner .field-error")).toHaveText(
+      "The server cannot be reached right now.",
+    );
+    await expect(joinGame).toBeFocused();
+    await page.unroute("**/v1/games/*/join");
+
     await page.route("**/v1/games/*/join", async (route) => {
       json(await cli("join", "--game", "ui-quiet-1", "--json"));
       await route.continue();
     });
-    await page.getByRole("button", { name: "Join game" }).click();
+    await joinGame.click();
     await expect(page.locator(".banner .field-error")).toHaveText(
       "Someone else joined this game first. You are watching it.",
     );
     await expect(page.locator(".banner")).toContainText("This game is being played elsewhere");
+    // Watching: focus to the new banner's first action (ux D211 keeps the mode change rule).
+    await expect(page.getByRole("link", { name: "Back to games" })).toBeFocused();
     await expect(controls(page).leave).toHaveCount(0);
     expect(await lease(page, "ui-quiet-1")).toBeNull();
     // A watching tab sends nothing when it goes.

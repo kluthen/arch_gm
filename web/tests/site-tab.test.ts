@@ -250,6 +250,22 @@ describe("the Site tab's head and help", () => {
     expect(tabs).toContainEqual({ tab: "box", site: null });
   });
 
+  it("deselects on Escape in the panel and moves focus to the site's head on the map, as Deselect", async () => {
+    // screens/site, Focus and Keyboard: Escape (ux D210).
+    const map = document.createElement("div");
+    map.dataset.region = "map";
+    map.innerHTML =
+      '<div data-site="office"><button class="map-site-hit">The office</button></div>';
+    document.body.append(map);
+    const { wrapper, store, tabs } = mountTab(hardwareState(), "office");
+    const title = wrapper.get("h2");
+    await title.trigger("keydown", { key: "Escape" });
+    await flushPromises();
+    expect(store.model.selectedSite).toBeNull();
+    expect(tabs).toContainEqual({ tab: "box", site: null });
+    expect(document.activeElement).toBe(map.querySelector(".map-site-hit"));
+  });
+
   it("clears the selection when the view no longer holds the site", () => {
     const s = hardwareState();
     const { store, tabs } = mountTab(s, "annex");

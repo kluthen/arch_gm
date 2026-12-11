@@ -112,6 +112,14 @@ test.describe("the Site tab", () => {
     );
     await expect(tab(page).locator('[data-part="where-line"]')).toBeFocused();
     await expect(go).toHaveCount(0);
+
+    // Escape in the panel deselects and moves focus to the site's head on
+    // the map, as Deselect (ux D210).
+    await page.keyboard.press("Escape");
+    await expect(tab(page)).toHaveCount(0);
+    const head = page.locator('[data-region="map"] [data-site="colo"] .map-site-hit');
+    await expect(head).toBeFocused();
+    await expect(head).toHaveAttribute("aria-pressed", "false");
   });
 
   test("orders a spare, and swaps a disk by each doer offered with the server's delay and cost", async ({
@@ -186,5 +194,13 @@ test.describe("the Site tab", () => {
     const heading = page.getByRole("tabpanel").locator('h2[data-part="panel-title"]');
     await expect(heading).toHaveText("App server");
     await expect(heading).toBeFocused();
+
+    // Escape in the panel deselects and moves focus to the box on the map,
+    // as Deselect (ux D210).
+    await page.keyboard.press("Escape");
+    await expect(heading).toHaveCount(0);
+    const app = page.locator('[data-region="map"] [data-box="app"] .map-box-hit');
+    await expect(app).toBeFocused();
+    await expect(app).toHaveAttribute("aria-pressed", "false");
   });
 });

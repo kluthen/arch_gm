@@ -14,7 +14,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from "vue";
 import { readLease } from "../api/stream";
 import { gameInstant } from "../format";
-import { useGameScreen } from "../gameScreen";
+import { controlsPresent, useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";
 import { takeJoined } from "../play";
 import { fieldWords, type FieldWords } from "../refusals";
@@ -123,11 +123,14 @@ watch(
 
 const joining = ref(false);
 const refusal = ref<FieldWords | null>(null);
+// An accepted join moves focus to the speed's x1 once the controls are in.
+let toSpeed = false;
 
 async function join(): Promise<void> {
   if (joining.value) return;
   joining.value = true;
   refusal.value = null;
+  toSpeed = false;
   const outcome = await resumeGame(model.id);
   joining.value = false;
   switch (outcome.kind) {
@@ -136,6 +139,7 @@ async function join(): Promise<void> {
       if (lease === null) return;
       takeJoined(model.id);
       speed.joined();
+      toSpeed = true;
       store.play(lease);
       return;
     }
@@ -154,6 +158,14 @@ async function join(): Promise<void> {
   }
 }
 
+// A lease lost before the controls came in: the banners' rule again.
+watch(
+  () => model.lease,
+  (lease) => {
+    if (lease === null) toSpeed = false;
+  },
+);
+
 // A refusal stays with the banners until the next join or a mode change.
 watch(mode, () => {
   if (mode.value !== "watching") refusal.value = null;
@@ -162,7 +174,8 @@ watch(mode, () => {
 // --- Focus ------------------------------------------------------------------------
 
 // When the mode changes while focus was on a control now absent, focus
-// moves to the new banner's first action.
+// moves to the new banner's first action; after an accepted join, to the
+// speed control's pressed option, x1, once the controls are in.
 const region = ref<HTMLElement | null>(null);
 let focused: Element | null = null;
 const shown = computed(() => `${connection.value}/${modeBanner.value}`);
@@ -177,9 +190,20 @@ watch(shown, async () => {
   const before = focused;
   focused = null;
   await nextTick();
-  if (before === null || before === document.body || before.isConnected) return;
+  if (toSpeed || before === null || before === document.body || before.isConnected) return;
   region.value?.querySelector<HTMLElement>(".banner-actions a, .banner-actions button")?.focus();
 });
+watch(
+  mode,
+  (now) => {
+    if (!toSpeed || now === "watching") return;
+    toSpeed = false;
+    if (controlsPresent(now)) {
+      document.querySelector<HTMLElement>('.topbar-speed [data-speed="1"]')?.focus();
+    }
+  },
+  { flush: "post" },
+);
 </script>
 
 <template>

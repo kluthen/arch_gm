@@ -400,3 +400,32 @@ test.describe("an alert rule", () => {
     });
   });
 });
+
+test.describe("the alert strip under the top bar's popovers", () => {
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName !== "chromium", "browser-independent");
+  });
+
+  test("the open View menu draws over a firing alert's strip", async ({ page, cli }) => {
+    // ux D212: a menu, popover or tip draws over the alert strip while open.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await start(page, "ui-alert");
+    json(await cli("alert", "set", "cash-below-100", "cash<100.00", "--json"));
+    await expect(strip(page).locator(".alert-row")).toHaveCount(1);
+
+    await page.getByRole("button", { name: "View" }).click();
+    const menu = page.getByRole("menu", { name: "View" });
+    const first = menu.getByRole("menuitem").first();
+    await expect(first).toBeFocused();
+    // The menu and the strip share ground: the test means something.
+    const [m, s] = await Promise.all([menu.boundingBox(), strip(page).boundingBox()]);
+    expect(m !== null && s !== null && m.y + m.height > s.y && m.y < s.y + s.height).toBe(true);
+    // The item is what is hit at its own centre, nothing drawn over it.
+    const hit = await first.evaluate((item) => {
+      const r = item.getBoundingClientRect();
+      const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+      return at !== null && item.contains(at);
+    });
+    expect(hit).toBe(true);
+  });
+});
