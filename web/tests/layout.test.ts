@@ -26,6 +26,12 @@ import {
   type PlacedNode,
 } from "../src/components/map/layout";
 
+/** The value, failing the test when there is none. */
+function defined<T>(value: T | undefined): T {
+  expect(value).toBeDefined();
+  return value as T;
+}
+
 // v0.1's one topology, as the player view gives it.
 const v01: Architecture = {
   segments: [{ id: "bakeries" }],
@@ -441,23 +447,24 @@ describe("sites", () => {
 
   it("frames each site's boxes, adjacent frames a column gap apart, edge to edge", () => {
     const l = layOut(twoSites, heights, metrics);
-    const [office, colo] = l.frames;
-    const app = l.nodes.find((n) => n.id === "app");
-    const db = l.nodes.find((n) => n.id === "db");
-    expect(office?.site).toBe("office");
-    expect(colo?.site).toBe("colo");
+    const office = defined(l.frames[0]);
+    const colo = defined(l.frames[1]);
+    const app = defined(l.nodes.find((n) => n.id === "app"));
+    const db = defined(l.nodes.find((n) => n.id === "db"));
+    expect(office.site).toBe("office");
+    expect(colo.site).toBe("colo");
     // The segment column stands a column gap from the first frame's edge.
-    expect(office?.x).toBe(pad + nodeW + colGap);
-    expect(app?.x).toBe(pad + nodeW + colGap + sitePad);
-    expect((colo?.x ?? 0) - ((office?.x ?? 0) + (office?.w ?? 0))).toBe(colGap);
-    expect(db?.x).toBe((colo?.x ?? 0) + sitePad);
+    expect(office.x).toBe(pad + nodeW + colGap);
+    expect(app.x).toBe(pad + nodeW + colGap + sitePad);
+    expect(colo.x - (office.x + office.w)).toBe(colGap);
+    expect(db.x).toBe(colo.x + sitePad);
     // One shared top edge, the head band and the pad above the boxes, level.
-    expect(office?.y).toBe(pad);
-    expect(colo?.y).toBe(pad);
-    expect(app?.y).toBe(pad + siteHeadH + sitePad);
-    expect(db?.y).toBe(app?.y);
-    expect(office?.h).toBe(siteHeadH + sitePad + heights.box + sitePad);
-    expect(l.width).toBe((colo?.x ?? 0) + (colo?.w ?? 0) + pad);
+    expect(office.y).toBe(pad);
+    expect(colo.y).toBe(pad);
+    expect(app.y).toBe(pad + siteHeadH + sitePad);
+    expect(db.y).toBe(app.y);
+    expect(office.h).toBe(siteHeadH + sitePad + heights.box + sitePad);
+    expect(l.width).toBe(colo.x + colo.w + pad);
   });
 
   it("makes both boxes on one site one frame across two columns", () => {
@@ -509,15 +516,17 @@ describe("sites", () => {
       heights,
       metrics,
     );
-    const cloud = l.frames.find((f) => f.site === null);
-    const [hartley, annex] = l.frames.filter((f) => f.headOnly);
-    expect(hartley?.site).toBe("hartley");
-    expect(annex?.site).toBe("annex");
-    expect(hartley?.x).toBe(cloud?.x);
-    expect(hartley?.y).toBe((cloud?.y ?? 0) + (cloud?.h ?? 0) + siteGap);
-    expect(hartley?.h).toBe(siteHeadH + sitePad);
-    expect(annex?.y).toBe((hartley?.y ?? 0) + (hartley?.h ?? 0) + siteGap);
-    expect(l.height).toBe((annex?.y ?? 0) + (annex?.h ?? 0) + pad);
+    const cloud = defined(l.frames.find((f) => f.site === null));
+    const heads = l.frames.filter((f) => f.headOnly);
+    const hartley = defined(heads[0]);
+    const annex = defined(heads[1]);
+    expect(hartley.site).toBe("hartley");
+    expect(annex.site).toBe("annex");
+    expect(hartley.x).toBe(cloud.x);
+    expect(hartley.y).toBe(cloud.y + cloud.h + siteGap);
+    expect(hartley.h).toBe(siteHeadH + sitePad);
+    expect(annex.y).toBe(hartley.y + hartley.h + siteGap);
+    expect(l.height).toBe(annex.y + annex.h + pad);
   });
 
   it("makes a frame head a node of its first column above its boxes, a head-only one last", () => {

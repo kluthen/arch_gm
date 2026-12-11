@@ -36,7 +36,7 @@ export interface SiteGeometry {
 }
 
 /** The part kinds a frame head shows as network gear, in their order. */
-export const GEAR_KINDS = ["switch", "isp_line", "ups"] as const;
+const GEAR_KINDS = ["switch", "isp_line", "ups"] as const;
 
 /** A gear chip: its word, its status as data-status reads it, and its words in the head's name. */
 export interface GearChip {
@@ -189,16 +189,7 @@ const words = computed(() => {
   // Line 3: the local time, then " · " and the power when known; the
   // battery's end is left out whole before the local time is cut.
   const local = fill(m.siteLocal, { time: localTime(props.clock, site.utc_offset) });
-  let powerText = "";
-  if (power.value !== null) {
-    powerText = m.power[power.value] ?? power.value;
-    const ends = props.inventory?.battery_ends ?? null;
-    if (power.value === "battery" && ends !== null) {
-      const full = `${powerText}${m.separator}${fill(m.runsOut, { time: clockTime(ends, props.clock) })}`;
-      const subW = widthOf(`${local}${m.separator.trimEnd()}`, "map-site-sub");
-      if (subW + g.value.s1 + widthOf(full, "map-power") <= P) powerText = full;
-    }
-  }
+  const powerText = powerWords(local, P);
   const powerW = powerText === "" ? 0 : widthOf(powerText, "map-power") + g.value.s1;
   const subFull = power.value === null ? local : `${local}${m.separator.trimEnd()}`;
   const sub = cut(subFull, "map-site-sub", P - powerW);
@@ -210,30 +201,7 @@ const words = computed(() => {
     return { ...c, text, w: widthOf(text, "map-gear") };
   });
   const gap = g.value.s3;
-  const total = chips.reduce((sum, c) => sum + c.w, 0) + Math.max(0, chips.length - 1) * gap;
-  let shown = chips;
-  let more: { text: string; x: number } | null = null;
-  if (total > P) {
-    const order = [
-      ...chips.filter((c) => c.status === "failed"),
-      ...chips.filter((c) => c.status !== "failed"),
-    ];
-    const plusW = widthOf(fill(m.gearMore, { count: chips.length }), "map-site-sub");
-    let used = 0;
-    shown = [];
-    for (const c of order) {
-      if (c.status === "failed" || used + c.w + gap + plusW <= P) {
-        shown.push(c);
-        used += c.w + gap;
-      }
-    }
-    if (shown.length < chips.length) {
-      more = {
-        text: fill(m.gearMore, { count: chips.length - shown.length }),
-        x: left.value + used,
-      };
-    }
-  }
+  const { shown, more } = fitChips(chips, P, gap);
   let x = left.value;
   const placed = shown.map((c) => {
     const at = x;
@@ -242,6 +210,51 @@ const words = computed(() => {
   });
   return { kind, name, sub, powerText, powerX, chips: placed, more };
 });
+
+/**
+ * Line 3's power words, when known: the battery's end follows on battery
+ * only when the local time and both fit whole in the room P.
+ */
+function powerWords(local: string, P: number): string {
+  if (power.value === null) return "";
+  const text = m.power[power.value] ?? power.value;
+  const ends = props.inventory?.battery_ends ?? null;
+  if (power.value !== "battery" || ends === null) return text;
+  const full = `${text}${m.separator}${fill(m.runsOut, { time: clockTime(ends, props.clock) })}`;
+  const subW = widthOf(`${local}${m.separator.trimEnd()}`, "map-site-sub");
+  return subW + g.value.s1 + widthOf(full, "map-power") <= P ? full : text;
+}
+
+/**
+ * Line 4's chips that fit in the room P, gap apart: all when they fit;
+ * else the known failed ones first, then as many others as fit, then "+n".
+ */
+function fitChips<C extends { readonly status: string; readonly w: number }>(
+  chips: C[],
+  P: number,
+  gap: number,
+): { shown: C[]; more: { text: string; x: number } | null } {
+  const total = chips.reduce((sum, c) => sum + c.w, 0) + Math.max(0, chips.length - 1) * gap;
+  if (total <= P) return { shown: chips, more: null };
+  const order = [
+    ...chips.filter((c) => c.status === "failed"),
+    ...chips.filter((c) => c.status !== "failed"),
+  ];
+  const plusW = widthOf(fill(m.gearMore, { count: chips.length }), "map-site-sub");
+  let used = 0;
+  const shown: C[] = [];
+  for (const c of order) {
+    if (c.status === "failed" || used + c.w + gap + plusW <= P) {
+      shown.push(c);
+      used += c.w + gap;
+    }
+  }
+  if (shown.length === chips.length) return { shown, more: null };
+  return {
+    shown,
+    more: { text: fill(m.gearMore, { count: chips.length - shown.length }), x: left.value + used },
+  };
+}
 
 const name = computed(() =>
   props.site === null

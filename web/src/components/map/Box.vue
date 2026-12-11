@@ -87,27 +87,46 @@ export function arrayRow(
   tick: number,
 ): ArrayRow | null {
   const state = array?.state ?? null;
-  const lost: ArrayRow = {
-    words: m.arrayLost,
-    short: m.arrayLost,
-    end: null,
-    bar: null,
-    sentence: m.arrayLostName,
+  if (action !== null) return actionArrayRow(action, state, clock, tick);
+  return stateArrayRow(array, clock);
+}
+
+/** The array row of a lost array. */
+const lostArrayRow = (): ArrayRow => ({
+  words: m.arrayLost,
+  short: m.arrayLost,
+  end: null,
+  bar: null,
+  sentence: m.arrayLostName,
+});
+
+/**
+ * The array row while an action runs: a rebuild or reinstall action's, a
+ * known loss outranking a running rebuild; null for any other action.
+ */
+function actionArrayRow(
+  action: NonNullable<MapBox["action"]>,
+  state: SiteArray["state"] | null,
+  clock: string,
+  tick: number,
+): ArrayRow | null {
+  if (action.kind !== "rebuild" && action.kind !== "reinstall") return null;
+  if (action.kind === "rebuild" && state === "lost") return lostArrayRow();
+  const time = clockTime(action.up_at, clock);
+  const rebuild = action.kind === "rebuild";
+  return {
+    words: rebuild ? m.rebuilding : m.reinstalling,
+    short: rebuild ? m.rebuildingShort : m.reinstallingShort,
+    end: fill(m.ends, { time }),
+    bar: { from: action.started_tick, to: action.done_tick, at: tick },
+    sentence: fill(rebuild ? m.arrayRebuildingName : m.reinstallingName, { time }),
   };
-  if (action !== null) {
-    if (action.kind !== "rebuild" && action.kind !== "reinstall") return null;
-    if (action.kind === "rebuild" && state === "lost") return lost;
-    const time = clockTime(action.up_at, clock);
-    const rebuild = action.kind === "rebuild";
-    return {
-      words: rebuild ? m.rebuilding : m.reinstalling,
-      short: rebuild ? m.rebuildingShort : m.reinstallingShort,
-      end: fill(m.ends, { time }),
-      bar: { from: action.started_tick, to: action.done_tick, at: tick },
-      sentence: fill(rebuild ? m.arrayRebuildingName : m.reinstallingName, { time }),
-    };
-  }
-  if (state === "lost") return lost;
+}
+
+/** The array row with no action running: the inventory's array state; null when ok or not known. */
+function stateArrayRow(array: SiteArray | undefined, clock: string): ArrayRow | null {
+  const state = array?.state ?? null;
+  if (state === "lost") return lostArrayRow();
   if (state === "degraded") {
     return {
       words: m.arrayDegraded,

@@ -170,8 +170,53 @@ export function columnsOf(arch: Architecture): { kind: NodeKind; ids: string[] }
   return columns;
 }
 
+/**
+ * The columns' places across and down the drawing, what the nodes, the
+ * frames and the drawing's size are laid out from.
+ */
+interface Grid {
+  readonly cols: readonly { readonly kind: NodeKind; readonly ids: readonly string[] }[];
+  readonly colHeights: readonly number[];
+  readonly withSites: boolean;
+  /** A box column's frame: its first box's site, or the cloud (null); undefined for none. */
+  readonly frameKey: (c: number) => string | null | undefined;
+  readonly lefts: readonly number[];
+  /** The last column's right edge, its frame's pad included. */
+  readonly right: number;
+  readonly boxCols: readonly number[];
+  readonly segH: number;
+  readonly tallest: number;
+  readonly tallestBox: number;
+  readonly boxTop: number;
+  readonly segTop: number;
+}
+
+/** A frame head, before it joins its column's nodes. */
+interface Head {
+  readonly site: string;
+  readonly column: number;
+  readonly frame: PlacedFrame;
+}
+
 /** layOut places the architecture's nodes, lines and, in a game with sites, frames on the drawing. */
 export function layOut(arch: Architecture, heights: NodeHeights, m: MapMetrics): MapLayout {
+  const g = gridOf(arch, heights, m);
+  const columns = placeColumns(g, heights, m);
+  const { frames, bottom } = g.withSites
+    ? placeFrames(arch, g, columns, m)
+    : { frames: [] as PlacedFrame[], bottom: 0 };
+  const lastFrame = frames.at(-1);
+  const width = Math.max(
+    g.cols.length === 0 ? 2 * m.pad : g.right + m.pad,
+    lastFrame === undefined ? 0 : lastFrame.x + lastFrame.w + m.pad,
+  );
+  const height = g.withSites ? bottom + m.pad : 2 * m.pad + g.tallest;
+  const nodes = columns.flat();
+  const lines = placeLines(arch, nodes, g.withSites ? frames : null, m);
+  return { width, height, nodes, columns, lines, frames };
+}
+
+function gridOf(arch: Architecture, heights: NodeHeights, m: MapMetrics): Grid {
   const cols = columnsOf(arch);
   const colHeights = cols.map((c) => {
     const h = c.kind === "segment" ? heights.segment : heights.box;
@@ -186,147 +231,237 @@ export function layOut(arch: Architecture, heights: NodeHeights, m: MapMetrics):
     if (!withSites || col === undefined || col.kind !== "box") return undefined;
     return siteOf.get(col.ids[0] ?? "") ?? null;
   };
-  // Two or more segments fan in: the segment column's gap widens to hold
-  // the one tag on the last stretch clear of the trunk. A frame's edge
-  // between two columns adds its pad outside the column, on top of the gap.
-  const fan = arch.segments.length >= 2;
-  const lefts: number[] = [];
-  let left = m.pad + (frameKey(0) !== undefined ? m.sitePad : 0);
-  for (let i = 0; i < cols.length; i++) {
-    if (i > 0) {
-      let gap = fan && i === 1 ? m.colGapFan : m.colGap;
-      const before = frameKey(i - 1);
-      const here = frameKey(i);
-      if (here !== before) {
-        if (here !== undefined) gap += m.sitePad;
-        if (before !== undefined) gap += m.sitePad;
-      }
-      left += m.nodeW + gap;
-    }
-    lefts.push(left);
-  }
+  const lefts = columnLefts(cols.length, arch.segments.length >= 2, frameKey, m);
+  const lastLeft = lefts.at(-1);
   const lastFramed = frameKey(cols.length - 1) !== undefined;
-  const right = cols.length === 0 ? m.pad : left + m.nodeW + (lastFramed ? m.sitePad : 0);
-
-  const segmentCol = cols[0]?.kind === "segment" ? 0 : -1;
-  const segH = segmentCol === 0 ? (colHeights[0] ?? 0) : 0;
-  const boxCols = cols.map((c, i) => i).filter((i) => cols[i]?.kind === "box");
+  const right = lastLeft === undefined ? m.pad : lastLeft + m.nodeW + (lastFramed ? m.sitePad : 0);
+  const segH = cols[0]?.kind === "segment" ? (colHeights[0] ?? 0) : 0;
+  const boxCols = cols.map((_, i) => i).filter((i) => cols[i]?.kind === "box");
   const tallestBox = Math.max(0, ...boxCols.map((i) => colHeights[i] ?? 0));
   const tallest = Math.max(0, ...colHeights);
+  const { boxTop, segTop } = tops(withSites, segH, tallest, tallestBox, m);
+  return {
+    cols,
+    colHeights,
+    withSites,
+    frameKey,
+    lefts,
+    right,
+    boxCols,
+    segH,
+    tallest,
+    tallestBox,
+    boxTop,
+    segTop,
+  };
+}
 
-  // The boxes' top: below the frames' shared head band and pad in a game
-  // with sites, the segments centred on the boxes and never above the pad.
-  let boxTop = m.pad;
-  let segTop = m.pad + (tallest - segH) / 2;
-  if (withSites) {
-    boxTop = m.pad + m.siteHeadH + m.sitePad;
-    segTop = boxTop + tallestBox / 2 - segH / 2;
-    if (segTop < m.pad) {
-      boxTop += m.pad - segTop;
-      segTop = m.pad;
-    }
+/** Each column's left edge. */
+function columnLefts(
+  count: number,
+  fan: boolean,
+  frameKey: (c: number) => string | null | undefined,
+  m: MapMetrics,
+): number[] {
+  const lefts: number[] = [];
+  let left = m.pad + (frameKey(0) !== undefined ? m.sitePad : 0);
+  for (let i = 0; i < count; i++) {
+    if (i > 0) left += m.nodeW + columnGap(i, fan, frameKey, m);
+    lefts.push(left);
   }
+  return lefts;
+}
 
-  const columns: PlacedNode[][] = cols.map((c, column) => {
+/**
+ * The gap before column i. Two or more segments fan in: the segment
+ * column's gap widens to hold the one tag on the last stretch clear of the
+ * trunk. A frame's edge between two columns adds its pad outside the
+ * column, on top of the gap.
+ */
+function columnGap(
+  i: number,
+  fan: boolean,
+  frameKey: (c: number) => string | null | undefined,
+  m: MapMetrics,
+): number {
+  let gap = fan && i === 1 ? m.colGapFan : m.colGap;
+  const before = frameKey(i - 1);
+  const here = frameKey(i);
+  if (here !== before) {
+    if (here !== undefined) gap += m.sitePad;
+    if (before !== undefined) gap += m.sitePad;
+  }
+  return gap;
+}
+
+/**
+ * The boxes' top: below the frames' shared head band and pad in a game
+ * with sites, the segments centred on the boxes and never above the pad.
+ */
+function tops(
+  withSites: boolean,
+  segH: number,
+  tallest: number,
+  tallestBox: number,
+  m: MapMetrics,
+): { boxTop: number; segTop: number } {
+  if (!withSites) return { boxTop: m.pad, segTop: m.pad + (tallest - segH) / 2 };
+  let boxTop = m.pad + m.siteHeadH + m.sitePad;
+  let segTop = boxTop + tallestBox / 2 - segH / 2;
+  if (segTop < m.pad) {
+    boxTop += m.pad - segTop;
+    segTop = m.pad;
+  }
+  return { boxTop, segTop };
+}
+
+/** The segments and the boxes placed, column by column. */
+function placeColumns(g: Grid, heights: NodeHeights, m: MapMetrics): PlacedNode[][] {
+  return g.cols.map((c, column) => {
     const h = c.kind === "segment" ? heights.segment : heights.box;
-    const x = lefts[column] ?? m.pad;
-    let y = withSites
-      ? c.kind === "segment"
-        ? segTop
-        : boxTop + (tallestBox - (colHeights[column] ?? 0)) / 2
-      : m.pad + (tallest - (colHeights[column] ?? 0)) / 2;
+    const x = g.lefts[column] ?? m.pad;
+    let y = columnTop(g, column, m);
     return c.ids.map((id, row) => {
       const node: PlacedNode = { id, kind: c.kind, column, row, x, y, w: m.nodeW, h };
       y += h + m.rowGap;
       return node;
     });
   });
+}
 
-  // The frames: one per run of columns on one site or in the cloud, then
-  // the sites with no box, head-only, stacked under the last column.
+/** A column's first node's top. */
+function columnTop(g: Grid, column: number, m: MapMetrics): number {
+  const colH = g.colHeights[column] ?? 0;
+  if (!g.withSites) return m.pad + (g.tallest - colH) / 2;
+  return g.cols[column]?.kind === "segment" ? g.segTop : g.boxTop + (g.tallestBox - colH) / 2;
+}
+
+/**
+ * The frames: one per run of columns on one site or in the cloud, then
+ * the sites with no box, head-only, stacked under the last column. Each
+ * head joins its column's nodes, in place; bottom is the drawing's lowest
+ * edge.
+ */
+function placeFrames(
+  arch: Architecture,
+  g: Grid,
+  columns: PlacedNode[][],
+  m: MapMetrics,
+): { frames: PlacedFrame[]; bottom: number } {
+  const frameTop = g.boxTop - m.sitePad - m.siteHeadH;
+  const frameBottom = g.boxTop + g.tallestBox + m.sitePad;
+  const runs = runFrames(g, frameTop, frameBottom, m);
+  const headOnly = headOnlyFrames(arch, g, columns, runs.framed, frameBottom, m);
+  joinHeads([...runs.heads, ...headOnly.heads], columns, m);
+  return {
+    frames: [...runs.frames, ...headOnly.frames],
+    bottom: headOnly.bottom ?? Math.max(frameBottom, g.segTop + g.segH),
+  };
+}
+
+/** One frame per run of columns on one site or in the cloud. */
+function runFrames(
+  g: Grid,
+  frameTop: number,
+  frameBottom: number,
+  m: MapMetrics,
+): { frames: PlacedFrame[]; heads: Head[]; framed: Set<string> } {
   const frames: PlacedFrame[] = [];
-  const frameTop = boxTop - m.sitePad - m.siteHeadH;
-  const frameBottom = boxTop + tallestBox + m.sitePad;
-  let bottom = 0;
-  if (withSites) {
-    const framed = new Set<string>();
-    const heads: { site: string; column: number; frame: PlacedFrame }[] = [];
-    for (let i = 0; i < cols.length; i++) {
-      const key = frameKey(i);
-      if (key === undefined || (i > 0 && frameKey(i - 1) === key)) continue;
-      let last = i;
-      while (frameKey(last + 1) === key) last++;
-      const x = (lefts[i] ?? 0) - m.sitePad;
-      const frame: PlacedFrame = {
-        site: key,
-        x,
-        y: frameTop,
-        w: (lefts[last] ?? 0) + m.nodeW + m.sitePad - x,
-        h: frameBottom - frameTop,
-        headOnly: false,
-      };
-      frames.push(frame);
-      if (key !== null && !framed.has(key)) heads.push({ site: key, column: i, frame });
-      if (key !== null) framed.add(key);
-    }
-    bottom = Math.max(frameBottom, segTop + segH);
-    // Head-only frames stand under the last box column, or in a column of
-    // their own when no box is drawn.
-    let headColumn = boxCols.at(-1);
-    let headX = headColumn === undefined ? 0 : (lefts[headColumn] ?? 0) - m.sitePad;
-    let y = frameBottom + m.siteGap;
-    if (headColumn === undefined) {
-      headColumn = cols.length;
-      headX = cols.length === 0 ? m.pad : right + m.colGap;
-      y = m.pad;
-      columns.push([]);
-    }
-    for (const site of arch.sites ?? []) {
-      if (framed.has(site.id)) continue;
-      const frame: PlacedFrame = {
-        site: site.id,
-        x: headX,
-        y,
-        w: m.nodeW + 2 * m.sitePad,
-        h: m.siteHeadH + m.sitePad,
-        headOnly: true,
-      };
-      frames.push(frame);
-      heads.push({ site: site.id, column: headColumn, frame });
-      bottom = y + frame.h;
-      y = bottom + m.siteGap;
-    }
-    // Each head joins its column's nodes: a frame's above its boxes, a
-    // head-only frame's under what stands there, in the sites' order.
-    for (const head of heads) {
-      const column = columns[head.column];
-      if (column === undefined) continue;
-      const node: PlacedNode = {
-        id: head.site,
-        kind: "site",
-        column: head.column,
-        row: 0,
-        x: head.frame.x,
-        y: head.frame.y,
-        w: head.frame.w,
-        h: m.siteHeadH,
-      };
-      if (head.frame.headOnly) column.push(node);
-      else column.unshift(node);
-    }
-    columns.forEach((column, c) => (columns[c] = column.map((n, row) => ({ ...n, row }))));
+  const heads: Head[] = [];
+  const framed = new Set<string>();
+  for (let i = 0; i < g.cols.length; i++) {
+    const key = g.frameKey(i);
+    if (key === undefined || (i > 0 && g.frameKey(i - 1) === key)) continue;
+    let last = i;
+    while (g.frameKey(last + 1) === key) last++;
+    const x = (g.lefts[i] ?? 0) - m.sitePad;
+    const frame: PlacedFrame = {
+      site: key,
+      x,
+      y: frameTop,
+      w: (g.lefts[last] ?? 0) + m.nodeW + m.sitePad - x,
+      h: frameBottom - frameTop,
+      headOnly: false,
+    };
+    frames.push(frame);
+    if (key !== null && !framed.has(key)) heads.push({ site: key, column: i, frame });
+    if (key !== null) framed.add(key);
   }
-  const lastFrame = frames.at(-1);
-  const width = Math.max(
-    cols.length === 0 ? 2 * m.pad : right + m.pad,
-    lastFrame === undefined ? 0 : lastFrame.x + lastFrame.w + m.pad,
-  );
-  const height = withSites ? bottom + m.pad : 2 * m.pad + tallest;
+  return { frames, heads, framed };
+}
 
-  const nodes = columns.flat();
-  const byId = new Map(nodes.filter((n) => n.kind !== "site").map((n) => [n.id, n]));
+/**
+ * The sites with no box, head-only: under the last box column, or in a
+ * column of their own when no box is drawn (pushed onto columns). bottom:
+ * the last one's lower edge, undefined for none.
+ */
+function headOnlyFrames(
+  arch: Architecture,
+  g: Grid,
+  columns: PlacedNode[][],
+  framed: ReadonlySet<string>,
+  frameBottom: number,
+  m: MapMetrics,
+): { frames: PlacedFrame[]; heads: Head[]; bottom: number | undefined } {
+  let headColumn = g.boxCols.at(-1);
+  let headX = headColumn === undefined ? 0 : (g.lefts[headColumn] ?? 0) - m.sitePad;
+  let y = frameBottom + m.siteGap;
+  if (headColumn === undefined) {
+    headColumn = g.cols.length;
+    headX = g.cols.length === 0 ? m.pad : g.right + m.colGap;
+    y = m.pad;
+    columns.push([]);
+  }
+  const frames: PlacedFrame[] = [];
+  const heads: Head[] = [];
+  let bottom: number | undefined;
+  for (const site of arch.sites ?? []) {
+    if (framed.has(site.id)) continue;
+    const frame: PlacedFrame = {
+      site: site.id,
+      x: headX,
+      y,
+      w: m.nodeW + 2 * m.sitePad,
+      h: m.siteHeadH + m.sitePad,
+      headOnly: true,
+    };
+    frames.push(frame);
+    heads.push({ site: site.id, column: headColumn, frame });
+    bottom = y + frame.h;
+    y = bottom + m.siteGap;
+  }
+  return { frames, heads, bottom };
+}
+
+/**
+ * Each head joins its column's nodes: a frame's above its boxes, a
+ * head-only frame's under what stands there, in the sites' order; then
+ * every column's rows are numbered again.
+ */
+function joinHeads(heads: readonly Head[], columns: PlacedNode[][], m: MapMetrics): void {
+  for (const head of heads) {
+    const column = columns[head.column];
+    if (column === undefined) continue;
+    const node: PlacedNode = {
+      id: head.site,
+      kind: "site",
+      column: head.column,
+      row: 0,
+      x: head.frame.x,
+      y: head.frame.y,
+      w: head.frame.w,
+      h: m.siteHeadH,
+    };
+    if (head.frame.headOnly) column.push(node);
+    else column.unshift(node);
+  }
+  columns.forEach((column, c) => (columns[c] = column.map((n, row) => ({ ...n, row }))));
+}
+
+/** The lines in drawing order: the segments' in their order, then the others in scenario order. */
+function linesInOrder(arch: Architecture): Architecture["lines"] {
   const segmentOrder = new Map(arch.segments.map((s, i) => [s.id, i]));
-  const ordered = arch.lines
+  return arch.lines
     .map((l, i) => ({ l, i, s: segmentOrder.get(l.from) }))
     .sort((p, q) => {
       if (p.s !== undefined && q.s !== undefined) return p.s - q.s || p.i - q.i;
@@ -335,60 +470,94 @@ export function layOut(arch: Architecture, heights: NodeHeights, m: MapMetrics):
       return p.i - q.i;
     })
     .map((p) => p.l);
+}
+
+/**
+ * The lines whose two ends are on the map. frames: the frames in a game
+ * with sites, null without.
+ */
+function placeLines(
+  arch: Architecture,
+  nodes: readonly PlacedNode[],
+  frames: readonly PlacedFrame[] | null,
+  m: MapMetrics,
+): PlacedLine[] {
+  const byId = new Map(nodes.filter((n) => n.kind !== "site").map((n) => [n.id, n]));
+  const fan = arch.segments.length >= 2;
   const trunkX = m.pad + m.nodeW + m.fanX;
-  /** The frame a box stands in. */
-  const frameOfBox = (n: PlacedNode): PlacedFrame | undefined =>
-    frames.find((f) => !f.headOnly && n.x >= f.x && n.x + n.w <= f.x + f.w);
   /** The nodes a fan already reached: its first line carries the arrow and the tag. */
   const fanned = new Set<string>();
   const lines: PlacedLine[] = [];
-  for (const l of ordered) {
+  for (const l of linesInOrder(arch)) {
     const a = byId.get(l.from);
     const b = byId.get(l.to);
     if (a === undefined || b === undefined) continue;
-    const x0 = a.x + a.w;
-    const y0 = a.y + a.h / 2;
-    const x1 = b.x;
-    const y1 = b.y + b.h / 2;
     const isFan = fan && a.kind === "segment";
     const marked = !isFan || !fanned.has(l.to);
     if (isFan) fanned.add(l.to);
-    // With sites, the tag centres on the stretch outside every frame: from
-    // the line's start (the trunk, with a fan) or its frame's right edge,
-    // to the frame it enters.
-    let tagX: number | undefined;
-    if (withSites) {
-      const into = frameOfBox(b);
-      const from = a.kind === "segment" ? undefined : frameOfBox(a);
-      if (into !== undefined && from !== into) {
-        const start = from !== undefined ? from.x + from.w : isFan ? trunkX : x0;
-        tagX = (start + into.x) / 2;
-      }
-    }
-    lines.push({
-      from: l.from,
-      to: l.to,
-      x0,
-      y0,
-      x1,
-      y1,
-      fan: isFan,
-      marked,
-      points: isFan
-        ? [
-            { x: x0, y: y0 },
-            { x: trunkX, y: y0 },
-            { x: trunkX, y: y1 },
-            { x: x1, y: y1 },
-          ]
-        : [
-            { x: x0, y: y0 },
-            { x: x1, y: y1 },
-          ],
-      ...(tagX === undefined ? {} : { tagX }),
-    });
+    lines.push(placeLine(a, b, isFan, marked, frames, trunkX));
   }
-  return { width, height, nodes, columns, lines, frames };
+  return lines;
+}
+
+/** One line from a to b, straight or fanned through the trunk at trunkX. */
+function placeLine(
+  a: PlacedNode,
+  b: PlacedNode,
+  isFan: boolean,
+  marked: boolean,
+  frames: readonly PlacedFrame[] | null,
+  trunkX: number,
+): PlacedLine {
+  const x0 = a.x + a.w;
+  const y0 = a.y + a.h / 2;
+  const x1 = b.x;
+  const y1 = b.y + b.h / 2;
+  const tagX = frames === null ? undefined : tagXOf(a, b, isFan, frames, trunkX);
+  return {
+    from: a.id,
+    to: b.id,
+    x0,
+    y0,
+    x1,
+    y1,
+    fan: isFan,
+    marked,
+    points: isFan
+      ? [
+          { x: x0, y: y0 },
+          { x: trunkX, y: y0 },
+          { x: trunkX, y: y1 },
+          { x: x1, y: y1 },
+        ]
+      : [
+          { x: x0, y: y0 },
+          { x: x1, y: y1 },
+        ],
+    ...(tagX === undefined ? {} : { tagX }),
+  };
+}
+
+/**
+ * With sites, the tag centres on the stretch outside every frame: from
+ * the line's start (the trunk, with a fan) or its frame's right edge, to
+ * the frame it enters. Undefined when the line enters no other frame.
+ */
+function tagXOf(
+  a: PlacedNode,
+  b: PlacedNode,
+  isFan: boolean,
+  frames: readonly PlacedFrame[],
+  trunkX: number,
+): number | undefined {
+  /** The frame a box stands in. */
+  const frameOfBox = (n: PlacedNode): PlacedFrame | undefined =>
+    frames.find((f) => !f.headOnly && n.x >= f.x && n.x + n.w <= f.x + f.w);
+  const into = frameOfBox(b);
+  const from = a.kind === "segment" ? undefined : frameOfBox(a);
+  if (into === undefined || from === into) return undefined;
+  const start = from !== undefined ? from.x + from.w : isFan ? trunkX : a.x + a.w;
+  return (start + into.x) / 2;
 }
 
 /** A polyline's length. */
