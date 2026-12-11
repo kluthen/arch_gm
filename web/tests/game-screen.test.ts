@@ -152,8 +152,8 @@ function screenFor(over: Partial<GameModel>) {
   return { screen, speed, model, shown, read };
 }
 
-function mountIn(component: object, screen: GameScreen) {
-  const Host = defineComponent({ render: () => h(component) });
+function mountIn(component: object, screen: GameScreen, props: Record<string, unknown> = {}) {
+  const Host = defineComponent({ render: () => h(component, props) });
   return mount(Host, {
     global: { provide: { [gameScreenKey as symbol]: screen } },
     attachTo: document.body,
@@ -367,13 +367,7 @@ describe("v0.4's slots", () => {
       offers: [],
     } as unknown as State;
     const { screen, model } = screenFor({ state: railState });
-    const Host = defineComponent({
-      render: () => h(GameRail, { request: { tab: "box" }, stale: false }),
-    });
-    const w = mount(Host, {
-      global: { provide: { [gameScreenKey as symbol]: screen } },
-      attachTo: document.body,
-    });
+    const w = mountIn(GameRail, screen, { request: { tab: "box" }, stale: false });
     const first = () => w.find('[role="tab"][data-tab="box"]');
     expect(first().text()).toBe("Box");
     screen.store.selectSite("office");
