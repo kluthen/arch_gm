@@ -149,8 +149,13 @@ decide.
   for `ups-1500va`): a 20-minute cut is unnoticed, a 2-hour one felt.
   A UPS past its life (installed five years before the start, 30% a
   year under `modern`) may fail before the cut, silently on a site
-  without the sensor: to make "the battery was dead" certain, script a
-  `part_failure` on the UPS before the cut.
+  without the sensor. To make "the battery was dead" likely, raise the
+  model's failure rate for the scenario (a use-level failure override)
+  and choose the seed on the author path: a scripted `part_failure`
+  strikes the slot, so it also fails a UPS the player swapped in
+  before it fires, and punishes the replacement the lesson rewards
+  (spec O53). Script one only where no replacement can be in place by
+  then.
   Background cuts on a site with no UPS draw `hw_cuts_no_ups`.
 - `network_outage` cuts a site off without touching its gear: felt when
   a segment's requests cross it in business hours. A short outage goes

@@ -1611,3 +1611,10 @@ for the owner's review in [versions/v0.4/review.md](versions/v0.4/review.md).
   "stay sized for those it brings", which the 75 carried; no new
   playtest. Rejected: a `customer_count` floor (the sized-back-down
   line ends above 50). Call W45. Now in: the brief, A2, Part C.
+- **D413 (2026-12-11): chunk 24's game master requests logged, none for
+  v0.4:** O51–O55. `tuning-hardware.md`'s advice to script a
+  `part_failure` on a worn UPS is corrected now (it also fails a UPS
+  swapped in before it fires; use the model's draw with a use-level
+  failure override, or script it only before any replacement can
+  arrive). The shop mark of a support model waits for O51. Call W46.
+  Now in: [open-questions.md](open-questions.md) O51–O55.

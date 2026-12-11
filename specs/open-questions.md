@@ -49,6 +49,41 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   and the alert rule form following it), or stay fixed? With v0.8's
   architecture editing at the latest, which raises the same question
   for boxes. Owner.
+- **O51 (2026-12-11) — taking out or cancelling a support contract in
+  play.** v0.4 places a support contract from the scenario only (D390);
+  office-server's brief wanted the trade-off "spares up front or a
+  monthly contract" as the player's choice. An action or an offer
+  effect that adds (or ends) one, with its vendor, fee and tickets?
+  Meanwhile the view's shop block lists a scenario's support model
+  marked `shown` with its price (the author's state prints "shown,
+  25.00"), though nothing buys it; the UI's shop shows only the five
+  kinds sold (D390), so no player screen shows it. Settle the mark with
+  this question. Raised by chunk 24 (D413). Owner, a later version.
+- **O52 (2026-12-11) — adding the hardware sensor to a site in play.**
+  `hardware_health` is granted from the start or never; office-server's
+  brief wanted the player to install it. An action or an offer effect,
+  and its price? Likely with v0.6's monitoring, which sells sensors.
+  Raised by chunk 24 (D413). Owner.
+- **O53 (2026-12-11) — a scripted failure of the part installed at the
+  start only.** A `part_failure` event targets a slot, so it also
+  strikes a part the player swapped in before it fires, punishing the
+  pre-emptive replacement a lesson on worn parts rewards. power-cut
+  used the model's own draw with a use-level failure override instead.
+  A parameter (`original_only`) or that as the event's meaning? Raised
+  by chunk 24 (D413). Owner, a later version.
+- **O54 (2026-12-11) — a UPS's battery as a part of its own, its
+  runtime shrinking with age.** In v0.4 a UPS is one part with a fixed
+  `runtime`: a worn battery fails outright, never shortens the cover.
+  A battery that ages (shorter runtime, replaceable alone) would teach
+  "the UPS that held last year may not hold now". Raised by chunk 24
+  (D413). Owner, a later version.
+- **O55 (2026-12-11) — does a landlord check its whole network on any
+  ticket?** A ticket names one part: on the coworking space, a ticket
+  on the landlord's switch while the line failed closes "no fault
+  found", and the player loses a day. Accepted in coworking-space as
+  its lesson (name the right part, or open both). Should a landlord's
+  ticket cover its whole network on the site, as a real landlord's
+  technician would look? Raised by chunk 24 (D413). Owner.
 
 ## Closed on `v0.4-prep` (O36 on `v0.4-w2`), kept here for their IDs until v0.4's archive
 
