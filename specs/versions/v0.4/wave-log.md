@@ -1086,3 +1086,16 @@ two v0.1 stream hashes (the reworded briefing sentence only, word-diffed);
 `tuning-customers.md`'s "Cash timing" pointer. Game master's note: the
 1 h 40-late line is lost at 10:20, before the 10:40 resize (still lost,
 as A2 requires). 2 agents, 73 tool calls, 5.3M tokens in / 41k out, max context 108k, $2.73 at API prices.
+
+**Spec 8531240**: rows A8–A13 out of player-character.md §7; the 1 h
+40-late line losing at 10:20 is as specified (MS §15.1), no ruling.
+
+**Chunk 25a** merged (4233aae, merge f491ca7): `view.Names` (segment,
+account_label) embedded in Objective and ObjectiveSpec; objectiveWords
+names the push by segment and the account by label; the push's two
+notices re-read the state; new UI scenario `ui-push` (in home and
+harness lists; its idle-run warnings accepted for a fixture). vitest
+697/697. Found: `FuzzCanonicalRoundTrip` (internal/scenario) fails on
+v0.4-w6 since 16a: the fuzz stand-ins' accept_offer/decline_offer have
+no words (D392); sent to a fix. Slip: one python replace in
+objectives.test.ts (checked). 1 agents, 82 tool calls, 6.7M tokens in / 39k out, max context 125k, $2.70 at API prices.
