@@ -187,7 +187,7 @@ machine `armenelos`).
 | 2 | 5, 6, 7, 8 | wave 1 | merged |
 | 3 | 9, 10, 11, 12 | wave 2 | merged |
 | 4 | 13, 14, 15 | wave 3, G3 | merged |
-| 5 | 17, 18, 19, 20, 21, 22 | wave 4, G3, G4; chunk 22: G2, G12 | planned |
+| 5 | 17, 18, 19, 20, 21, 22 | wave 4, G3, G4; chunk 22: G2, G12 | merged |
 | 6 | 16, 23, 24, 25 | wave 4 (chunk 23: G7; chunk 25: wave 5, G15) | planned |
 
 Wave 6 depends on wave 4 only, but for chunk 25 (wave 5's UI

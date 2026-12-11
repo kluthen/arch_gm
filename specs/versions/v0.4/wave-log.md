@@ -993,3 +993,39 @@ game-screen.test.ts), b64c71e (21: the suppliers test's body under 15).
   R22.4's words "over the launch" / "from {from} to {to}"; D400 an
   unknown doer in a notice falls back to the server's text. W44 covers
   D390–D400.
+
+- **ux** (ux-writer, 1b87911): G15 cleared, ux D207 (the push named by
+  its segment: "Lose at most {N} of the {segment} marketing push's
+  prospects to poor service{when}"; revises D205, closes Q67), D208 (an
+  account by `account_label`), D209 (the ticket form reads the listing
+  on open: "Loading…" late, Send held; a failed read in words, Send
+  works). Its report gives chunk 25's code per file (objectives.ts,
+  messages.ts, stores/game.ts `readListing()`, SupplierCard.vue); the
+  design holds it all (briefing, suppliers, repair-hardware handoffs).
+- **spec** (spec-writer, 3726db1): D401, the scenarios listing's
+  objectives carry `segment` and `account_label` too (one embedded
+  struct, as `Mode`); chunk 25 lists `internal/view/scenario.go`.
+
+### Wave 5 closed (2026-12-11)
+
+Merged into main by the driver under the owner's go for the full v0.4
+(never pushed). Figures: 23 agents, 1,535 tool calls, 196.1M tokens in /
+947k out, max context 366k (the driver's own session, running since
+wave 1, marked over 300k; a fresh session for wave 6), $74.67 at API
+prices. Gate: e2e 191/0/7 on both browsers, M3 496.87 kB (153.30 kB
+gzipped), M1 215.5–215.9 ns per tick. `doc-ids compare`: 0 collisions;
+`main..v0.4-prep`: empty.
+
+**For wave 6's driver.** Chunks 16, 23, 24, 25; 16 → 24 in-wave edge.
+- 16 runs in halves (plan v15 split rule: 16a the server fixes, D391
+  the reinstall's kind, D392 labels in words, offers included, plus
+  D382, D383, D385; then 16b the golden cases).
+- 23 waits on **G7** (the GM brief, the owner's): not yet given.
+- 24 after 16 (D385's cross-reference).
+- 25 is an inserted chunk: an intent peek before it starts (documentalist),
+  G15 cleared; halves 25a (objectives' fields, words, the push read),
+  25b (the ticket form's read, Site tab parity, tests' labels).
+- Open gates: G7 (owner), G8 (owner's end review, W26–W44, ux
+  D144–D209, ~33 DRAFT BUSINESS atoms to confirm), G9–G11 (release).
+- The wave preflight covers 16, 24, 25 (and 23 once G7 lands).
+- Then the release gate on the last wave's branch, archives, H1/H2.
