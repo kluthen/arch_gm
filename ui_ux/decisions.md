@@ -1028,3 +1028,32 @@ autonomous work), for the owner's end review with v0.4's specimens.
   none. Now in:
   [screens/alert-rules/handoff.md](screens/alert-rules/handoff.md#composing-the-condition)
   (Hardware observables; Observable words); specimens in line.
+
+- **D207 (2026-12-11): a push's objective names the push by its
+  segment, "Lose at most {N} of the {segment} marketing push's
+  prospects to poor service"** (spec D393; revises D205, closes Q67).
+  The rule OW skeleton kept, the push called as its notices call it;
+  no id anywhere. The objective's `segment` missing: Unknown kind; a
+  segment the source does not hold: its id in `.data`, as for any
+  objective. Rejected: "… prospects from the marketing push for
+  Bakeries …", whose "from" collides with the period's " from … to
+  …". Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording)
+  (Push prospects lost; Names: A push).
+
+- **D208 (2026-12-11): an account's renewal names the account by the
+  objective's `account_label`, held or not, "Keep Northwind Books
+  (Accounting firms) at its renewal"** (spec D393; replaces chunk 22b's
+  "Keep `northwind` (…)"). No `account_label`: Unknown kind, never the
+  id. Now in:
+  [screens/briefing/handoff.md](screens/briefing/handoff.md#objective-wording)
+  (Account renews; Names: An account).
+
+- **D209 (2026-12-11): the repair ticket form, reading the listing as
+  it opens, shows no expected-by instant and holds Send until the read
+  answers; a failed read words the row and lets Send work** (spec
+  D395). The form is the review, so never the held listing's instant;
+  the part row's hint keeps it, a preview. Now in:
+  [screens/suppliers/handoff.md](screens/suppliers/handoff.md#new-repair-ticket)
+  (Fresh read; Figures: Expected by; Send: While reading) and its
+  States (Reading).

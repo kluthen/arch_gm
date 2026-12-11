@@ -17,17 +17,7 @@ v0.3 left no question open. v0.4's questions for spec-writer, Q47 to
 Q62, are closed (Q49 by D176, the rest by spec D310 to spec D312, ux D179)
 and archived in
 [archive/2026-12-10-v0.4-spec-answers/](archive/2026-12-10-v0.4-spec-answers/README.md),
-as are Q63 to Q65 (spec D313, ux D183) and Q66 (spec D349, ux D186).
+as are Q63 to Q65 (spec D313, ux D183), Q66 (spec D349, ux D186) and
+Q67 (spec D393, ux D207).
 
-## Q67 — a marketing push has no name the player can read
-
-For spec-writer. The player view names a marketing push only by its
-id (the objective's `push` parameter); no label, and nothing links it
-to its segment, so a launch's objective shows the raw id in `.data`
-("Lose at most 10 of `launch`'s prospects to poor service"), as the
-action labels leaked ids (ux D198). A push `label` in the scenario, or
-the push's segment on the objective, would let the words read as the
-notices do ("the marketing push for Bakeries"). Not blocking: the id
-works. See screens/briefing/handoff.md, Objective Wording: Push
-prospects lost; ux D205.
-
+No question is open.

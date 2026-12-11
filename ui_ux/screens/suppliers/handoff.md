@@ -266,6 +266,16 @@ expected, then one confirm. No second confirmation: the form is the
 review. Its figures are the listing's; it computes nothing. Example:
 Fibrelink, the entry `open_ticket` on `line1`.
 
+- **Fresh read.** Each time the form opens (New repair ticket pressed,
+  or the drawer opened at the form from a part row), it reads the
+  listing again (`GET /v1/games/{id}/actions`): an entry's expected-by
+  instant is computed from the time of asking, and a listing read on
+  an earlier notice can be minutes old on a running game. Until a
+  read begun at the opening has answered, the form is Reading;
+  changing the part does not read again. Any later read of the listing
+  that answers while the form is open shows its figures in the same
+  way.
+
 - **Form frame.** `form.ticket-form`, the info tint and info left edge
   of the Site tab's repair form, `aria-label` "New repair ticket to
   Fibrelink".
@@ -285,8 +295,21 @@ Fibrelink, the entry `open_ticket` on `line1`.
   entry does.
 - **Figures.** `dl.facts.data` for the chosen entry:
   - **Expected by.** "Expected by": the entry's expected-by instant in
-    the Wait form: "Wed 2027-02-10 17:00 UTC · 2 d 6 h 18 min left".
-    Absent when the entry gives none.
+    the Wait form: "Wed 2027-02-10 17:00 UTC · 2 d 6 h 18 min left",
+    from the opening's read once it has answered. Absent when the
+    entry gives none.
+    - **Reading.** While the opening's read is under way, the row
+      stays ("Expected by" in its `dt`) but its `dd`, with
+      `aria-busy="true"`, shows no instant: never the instant of the
+      listing held before the form opened. It is empty until
+      `--skeleton-label-after`, then holds `span.ink-3` "Loading…".
+      The row is shown when the held entry has an expected-by instant.
+    - **Read failed.** The opening's read gets an error or no answer:
+      the `dd` holds `span.ink-2` "Could not load it. The repair
+      ticket will show it once sent." and still no instant. The form
+      stays usable; its next opening, or any later read of the listing,
+      reads it again. The game screen shows the listing's failure as
+      its own (the Box and Site tabs' actions).
   - **Cost.** "Cost": the entry's `cost`, an amount per
     [screens/game](../game/handoff.md#formats) (Formats: Amount), then
     " · " and the entry's note as sent: "$0.00 · included" (a repair
@@ -297,7 +320,10 @@ Fibrelink, the entry `open_ticket` on `line1`.
   will look at Internet line line1 at The office, expected by Wed
   2027-02-10 17:00 UTC. A notice says when the repair ticket closes."
   Without an expected-by instant, the clause from ", expected by" to
-  the full stop goes. It follows the chosen part. A part in a box is
+  the full stop goes, as it does while the form is Reading and after a
+  failed read: "Fibrelink will look at Internet line line1 at The
+  office. A notice says when the repair ticket closes." It follows the
+  chosen part. A part in a box is
   placed by its box, as the ticket's Part is: "Serverline will look at
   Disk d1 in App server, expected by …". The instant here is always a
   Minute instant, with no time left (Expected by gives it).
@@ -307,6 +333,11 @@ Fibrelink, the entry `open_ticket` on `line1`.
   params: {}}`, or `params: {about: "slow"}` when a value is chosen.
   While the answer is awaited the form has `aria-busy="true"` and Send
   is `aria-disabled`.
+  - **While reading.** While the form is Reading, Send is
+    `aria-disabled="true"`, described by a `span.visually-hidden`
+    "Loading…" (its own id); pressing it, or Enter in the form, sends
+    nothing: the form is the review, and its instant is not yet shown.
+    After a failed read Send works again, without the instant.
 - **Cancel.** `button.btn` "Cancel": closes the form, nothing sent.
 - **Accepted.** The form closes; `suppliers-status` says "Repair ticket
   sent to Fibrelink for Internet line line1."; the re-read view adds
@@ -417,9 +448,17 @@ Fibrelink, the entry `open_ticket` on `line1`.
 - **Loading.** Until the game's view is first read: two `.skeleton`
   card blocks (a kind line, a name line, two text lines) in the drawer
   body, and a `p.loading-line` "Loading…" after
-  `--skeleton-label-after`. A re-read keeps what is shown.
+  `--skeleton-label-after`. A re-read keeps what is shown, but for the
+  form's expected-by instant (Reading, below).
+- **Reading.** The form's read of the listing as it opens, per [New
+  Repair Ticket](#new-repair-ticket): Fresh read; Figures: Expected by
+  (Reading; Read failed); Send (While reading). Under Reconnecting the
+  read waits for the connection, whose own read of the listing ends
+  it.
 - **Error.** None of its own: the drawer reads the view and the listing
-  the game screen holds, and their read errors are the game screen's.
+  the game screen holds, and their read errors are the game screen's;
+  the form's own read of the listing, failed, words its expected-by
+  instant as Read failed.
   A send that gets no answer from the server says "The server cannot
   be reached right now." in the form's `p.field-error`, and the form
   stays with the player's choices.

@@ -12,7 +12,8 @@ non-modal drawer over the map column. The reasoning is in
 > - *Changed:* the drawer's content gains the Sites part ([In-game Drawer](#in-game-drawer): Content)
 > - *Changed:* a customer count and an account's renewal are worded as the player character's to keep, a count above the start as one to reach ([Objective Wording](#objective-wording): Customer count; Account renews)
 > - *New:* a marketing push's prospects lost at most, before and once the push is announced ([Objective Wording](#objective-wording): Push prospects lost)
-> - *Changed:* a push's objective judged over its push, and a push named by its id ([Objective Wording](#objective-wording): Instant or period; Names)
+> - *Changed:* a push's objective judged over its push ([Objective Wording](#objective-wording): Instant or period)
+> - *Changed:* a push named by its segment, an account by the objective's account label, never either's id ([Objective Wording](#objective-wording): Names)
 > - *Changed:* the Suppliers drawer among the drawers one at a time ([In-game Drawer](#in-game-drawer): One drawer at a time)
 > - *Removed:* nothing
 
@@ -380,51 +381,68 @@ result screen and the home list's reasons.
   - **By an instant.** With an `on`, " by Mon 2027-02-15" takes the
     place of " on …": the losses counted up to that instant.
 - **[v0.4 changed]** **Account renews.** `account_renews`, `segment`,
-  `account`: "Keep Hartley Group (Accounting firms) at its renewal",
-  as the briefings say it. It is judged
-  at the account's renewal, which the words do not date: the
-  Customers tab's account list shows it.
+  `account`, and the objective's `account_label`: "Keep Northwind
+  Books (Accounting firms) at its renewal", as the briefings say it.
+  The account is named by `account_label` in plain text, whether the
+  source holds the account or not (one an offer adds later reads the
+  same), and the segment as in Names. It is judged at the account's
+  renewal, which the words do not date: the Customers tab's account
+  list shows it.
+  - **Not usable.** No `account_label`, or no `segment` parameter, or
+    a `judged` other than `renewal`: Unknown kind. The account's id is
+    never shown in its place.
 - **[v0.4 new]** **Push prospects lost.** `push_prospects_lost_at_most`,
-  `push`, `at_most`, `judged` `push`: "Lose at most 10 of `launch`'s
-  prospects to poor service", followed by when, from `over`. The push
-  is named once, by its id in `.data` (Names), the "'s" after it in
-  plain text. The words are the same on this page, in the drawer, on
-  the rail, in a notice and on the result; only the source's `over`
-  changes them.
+  `push`, `at_most`, `judged` `push`, and the objective's `segment`,
+  the push's target: "Lose at most 10 of the Bakeries marketing
+  push's prospects to poor service", followed by when, from `over`.
+  The push is named once, as "the {segment} marketing push", the
+  segment as in Names, all in plain text. The words are the same on
+  this page, in the drawer, on the rail, in a notice and on the
+  result; only the source's `over` changes them.
   - **Before the announcement.** No `over`: " over the launch".
-    "Lose at most 10 of `launch`'s prospects to poor service over the
-    launch". This page always reads so (no push is announced before
-    a game), as does a game until the push is announced, and
-    throughout for a push marketing never announces.
+    "Lose at most 10 of the Bakeries marketing push's prospects to
+    poor service over the launch". This page always reads so (no push
+    is announced before a game), as does a game until the push is
+    announced, and throughout for a push marketing never announces.
   - **Announced.** With `over`, " from {over.from} to {over.to}" takes
     the place of " over the launch", each bound written as an instant
     (On an instant: a date, its time added when not midnight UTC):
-    "Lose at most 10 of `launch`'s prospects to poor service from
-    Wed 2027-01-20 14:00 UTC to Sat 2027-01-23 14:00 UTC". The push is
-    not named a second time; the period is the server's, never one the
-    UI computes, and never shortened to " throughout the game".
+    "Lose at most 10 of the Bakeries marketing push's prospects to
+    poor service from Wed 2027-01-20 14:00 UTC to Sat 2027-01-23
+    14:00 UTC". The push is not named a second time; the period is the
+    server's, never one the UI computes, and never shortened to
+    " throughout the game". In game the words turn with the state read
+    the push's announcement notice calls for (its start notice, for a
+    push announced as it starts), with no read of their own.
   - **Over.** Once the push has ended, the words stay those of
     Announced while the source gives `over`; the objective's status
     says whether it was met.
-  - **None.** `at_most` 0: "Lose none of `launch`'s prospects to poor
-    service", then when as above.
-  - **Singular.** `at_most` 1: "Lose at most 1 of `launch`'s prospects
-    to poor service …": "prospects" stays plural, the count being of
-    the push's prospects.
-  - **Not usable.** A `push` or an `at_most` missing, or a `judged`
-    other than `push`: Unknown kind.
-- **Names.** A segment or an account is named by its
-  `label`: on the page, from the scenarios listing's `segments` and
-  `accounts`; in game, from the game's state, whose segments keep
-  every account the game has had, lost ones included; on the result,
-  from the result's segment `accounts` first, then the game's state.
-  The noun "account" follows the segment's `kind` from the same
-  source. An account the source does not hold (on the page, one an
-  offer adds later) is named by its id in `.data` ("Objective 4:
-  `hartley` (Accounting firms) at its renewal").
-  - **[v0.4 new]** **A push.** A marketing push is always named by its
-    id in `.data`: neither the scenarios listing nor the game's state
-    gives a push a label.
+  - **None.** `at_most` 0: "Lose none of the Bakeries marketing push's
+    prospects to poor service", then when as above.
+  - **Singular.** `at_most` 1: "Lose at most 1 of the Bakeries
+    marketing push's prospects to poor service …": "prospects" stays
+    plural, the count being of the push's prospects.
+  - **Two pushes on one segment.** Their objectives read alike until
+    announced; their numbers ("Objective 2", "Objective 3") tell them
+    apart, then their dates.
+  - **Not usable.** A `push`, an `at_most` or the objective's `segment`
+    missing, or a `judged` other than `push`: Unknown kind. The push's
+    id is never shown.
+- **[v0.4 changed]** **Names.** A segment is named by its `label`: on
+  the page, from the scenarios listing's `segments`; in game and on
+  the result, from the game's state. The noun "account" follows the
+  segment's `kind`
+  from the same source. A segment the source does not hold is named by
+  its id in `.data`.
+  - **[v0.4 new]** **An account.** An `account_renews` objective's
+    account is named by the objective's own `account_label`, the
+    account's label from the scenario, held or not yet: on the page
+    the scenarios listing's objectives carry it, in game and on the
+    result the game's state's. Never by its id.
+  - **[v0.4 new]** **A push.** A marketing push has no label: it is
+    named by its target segment, the objective's `segment`, as "the
+    {segment} marketing push", as its notices name it ("A marketing
+    push for Bakeries starts …"). Never by its id.
 - **Unknown kind.** A kind this version does not
   know, or a known kind whose parameters the words cannot use (an
   amount missing, a period without its end): "Objective: " followed by
