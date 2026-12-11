@@ -661,7 +661,9 @@ const charts = computed(() => {
     <div class="panel spread">
       <div class="cluster">
         <span class="kind-tag">{{ kindWords(box.kind) }}</span>
-        <h2 :id="`${id}-title`" class="panel-figure">{{ box.label }}</h2>
+        <h2 :id="`${id}-title`" class="panel-figure" tabindex="-1" data-part="panel-title">
+          {{ box.label }}
+        </h2>
         <span class="data ink-2">{{ box.id }}</span>
       </div>
       <button

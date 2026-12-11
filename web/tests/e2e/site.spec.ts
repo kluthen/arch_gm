@@ -47,13 +47,14 @@ async function travel(page: Page, cli: Cli, site: string, label: string): Promis
   json(await cli("speed", "1", "--game", game, "--json"));
 }
 
-/** Opens a site's tab from its notice's link. */
+/** Opens a site's tab from its notice's link, which moves focus to the tab's heading. */
 async function openSite(page: Page, label: string): Promise<void> {
   await page
     .getByRole("button", { name: `Open site: ${label}` })
     .first()
     .click();
   await expect(tab(page).locator("h2")).toHaveText(label);
+  await expect(tab(page).locator("h2")).toBeFocused();
 }
 
 const tab = (page: Page) => page.locator('[data-panel="site"]');
@@ -179,5 +180,11 @@ test.describe("the Site tab", () => {
           : "No spare on the shelf. Parts you order arrive here.",
       );
     }
+
+    // A swap's notice opens the box's tab, focus on its heading.
+    await page.getByRole("button", { name: "Open box: App server" }).first().click();
+    const heading = page.getByRole("tabpanel").locator('h2[data-part="panel-title"]');
+    await expect(heading).toHaveText("App server");
+    await expect(heading).toBeFocused();
   });
 });

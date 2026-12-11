@@ -470,7 +470,9 @@ const orderEntry = computed(() => siteEntry(listing.value, props.site, "order_pa
             data-part="kind"
             >{{ kindWords }}</span
           >
-          <h2 :id="ids.title" class="panel-figure">{{ shown.label }}</h2>
+          <h2 :id="ids.title" class="panel-figure" tabindex="-1" data-part="panel-title">
+            {{ shown.label }}
+          </h2>
           <span class="data ink-2" data-part="site-id">{{ shown.id }}</span>
         </div>
         <button
