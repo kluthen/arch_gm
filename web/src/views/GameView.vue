@@ -86,10 +86,27 @@ function openSuppliers(request: SuppliersRequest, from: HTMLElement | null): voi
 }
 
 function closeDrawer(): void {
+  const was = drawer.value;
   drawer.value = null;
   const back = opener;
   opener = null;
-  void nextTick(() => back?.focus());
+  void nextTick(() => {
+    if (back?.isConnected === true || was !== "suppliers") {
+      back?.focus();
+      return;
+    }
+    // The Suppliers drawer's opener is gone (a notice scrolled out, a part
+    // row no longer offering its action): the Suppliers button, or View
+    // while the top bar is folded (screens/suppliers, Focus and Keyboard).
+    const shown = (selector: string) => {
+      const el = document.querySelector<HTMLElement>(selector);
+      return el !== null && el.getClientRects().length > 0 ? el : null;
+    };
+    (
+      shown('.topbar-unfolded[aria-controls="drawer-suppliers"]') ??
+      shown('.topbar-folded[aria-haspopup="menu"]')
+    )?.focus();
+  });
 }
 
 // --- Tabs ------------------------------------------------------------------------
