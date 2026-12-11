@@ -833,3 +833,24 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   depend on fonts; the click-through check clicks a screen point. 2 agents, 151 tool calls, 18.5M tokens in / 98k out, max context 232k, $7.01 at API prices.
 
 **Dispatched:** 21 beside 20.
+
+- **20** merged (9acd5b1, merge aa0c898): the Box tab's hardware part,
+  rebuilds and repairs from a box; parity.spec on `ui-rebuild` (every
+  box action and doer against the listing; a site box never offered a
+  resize), H2 on `ui-no-data` (a box behind a failed switch and one
+  with a failed PSU look the same, names aside), a rebuild's progress
+  and end from the server; two new UI scenarios `ui-rebuild`,
+  `ui-no-data`. Fixed on the wave: `home.spec.ts` and `harness.spec.ts`
+  scenario lists (18 and 19 had broken them; all 14 listed now).
+  Calls for the gate: a visually-hidden `role="status"` in the Hardware
+  part announces an accepted swap or install (ux-writer to confirm); the
+  free bay row shows while `install_part` is offered, even watching;
+  disk count from the box's parts; parts ordered disks then PSUs. For
+  spec-writer/ux-writer: the server's entry labels read
+  "Rebuild_array App server", "Install_part App server" (D376 as built),
+  the design shows "Rebuild array". Parity of site-tab actions
+  (`go_on_site`, `order_part`, `install_part` on a site) rests on 19's
+  site.spec. Risk: the rebuild test relies on seed 2020 not hitting a
+  URE. 1 agents, 138 tool calls, 21.8M tokens in / 84k out, max context 251k, $7.22 at API prices.
+
+**Dispatched:** 22a beside 21.
