@@ -1140,3 +1140,25 @@ tuning-hardware.md's advice flawed; power-cut uses seed 4438 and a
 use-level override instead); (4) a UPS's battery doesn't age; (5) a
 ticket names one part (the landlord checks only it); office-server
 sensitive to seed 20270302. 5 agents, 216 tool calls, 19.8M tokens in / 152k out, max context 162k, $11.89 at API prices.
+
+**Spec 532a281**: chunk 24's game-master requests triaged (D413, W46):
+O51 support contract in play (the server's shop mark "shown" for an
+unsold support model, no UI screen shows it), O52 sensor in play, O53 a
+failure striking only the original part (tuning-hardware.md corrected),
+O54 a UPS battery as a part, O55 a landlord ticket covering its whole
+network; none is v0.4 work.
+
+**Gate** (coding-executor, 2026-12-11, armenelos) passed at a3fc808:
+`make lint test` (Go 1778 tests, vitest 720), generate no drift,
+goldens 21 cases, doc-ids lint spec/ux clean, doc-get lint plan (25
+chunks) and ui (1 non-failing warning), first-server validation diff
+identical, hardware check, `make quality` (baseline untouched), lockfile
+(368 packages). e2e: first run 194/1/7 (Chromium offers.spec.ts:189 axe
+contrast during the speed control's background fade after a reload, a
+v0.3 spec's race under load); fixed by 2d42701 (test-only: wait for x1
+pressed and for animations); re-run 195/0/7 (Chromium 101/0/0, Firefox
+94/0/7 by design). a3fc808: testdata/wholegame/README.md's dated line.
+M3: JS 498.06 kB (153.67 kB gzipped), CSS 55.75 kB (10.87 kB). M1
+first-server 211.6–214.6 ns a tick, six-week run 0.768–0.779 s. M2
+v04-reference 1198.8–1205.7 ns a tick, eight-week run 5.80–5.83 s, full
+validation 26.7 s. go1.27.5, GOAMD64=v1.
