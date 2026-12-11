@@ -90,12 +90,17 @@ test.describe("the fixtures", () => {
       "ui-accounts",
       "ui-alert",
       "ui-crash",
+      "ui-hardware",
       "ui-locked",
+      "ui-no-data",
       "ui-offers",
       "ui-quiet",
+      "ui-rebuild",
       "ui-renewal",
+      "ui-repair",
       "ui-segments",
       "ui-short",
+      "ui-sites",
     ]);
   });
 

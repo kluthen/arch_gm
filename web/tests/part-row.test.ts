@@ -17,7 +17,7 @@
 // @test-link [[rule_ui_offers_exactly_the_listing]]
 // @test-link [[rule_ui_shows_refusals_in_words]]
 import { flushPromises, mount } from "@vue/test-utils";
-import { computed, defineComponent, h, nextTick, ref, type PropType } from "vue";
+import { computed, defineComponent, h, nextTick, ref, type PropType, type Ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ActionEntry } from "../src/actions";
 import type { Actions, State } from "../src/api/types.gen";
@@ -484,7 +484,13 @@ describe("the part row", () => {
     const row = mountRow(screen, { part: part(s, "d1"), entries: [ticketD1] });
     const button = row.get("[data-kind='open_ticket'] button");
     expect(button.attributes("aria-label")).toBe("Open repair ticket: Disk d1");
+    // It names the drawer it controls only while the drawer is there.
+    expect(button.attributes("aria-controls")).toBeUndefined();
+    (screen.drawer as Ref<string | null>).value = "suppliers";
+    await nextTick();
     expect(button.attributes("aria-controls")).toBe("drawer-suppliers");
+    (screen.drawer as Ref<string | null>).value = null;
+    await nextTick();
     expect(row.get("[data-kind='open_ticket'] .field-hint").text()).toBe(
       "Next-business-day hardware support repairs it · expected by 17:00:00 UTC · 16 h 0 min left",
     );

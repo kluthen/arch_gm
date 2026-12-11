@@ -106,7 +106,17 @@ export const test = base.extend<Fixtures & Options>({
         root = join(temp, "scenarios");
         await mkdir(root);
       }
-      const args = ["serve", "--addr", "127.0.0.1:0", "--data", dataDir, "--scenarios", root];
+      const args = [
+        "serve",
+        "--addr",
+        "127.0.0.1:0",
+        "--data",
+        dataDir,
+        "--scenarios",
+        root,
+        "--hardware",
+        join(repoRoot, "hardware"),
+      ];
       if (playtest !== undefined) {
         args.push("--playtest", playtest, "--max-games", "1");
       }
