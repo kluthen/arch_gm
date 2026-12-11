@@ -14,7 +14,12 @@
     },
     {
       "index": 1,
-      "kind": "customer_count",
+      "kind": "push_prospects_lost_at_most",
+      "status": "met"
+    },
+    {
+      "index": 2,
+      "kind": "customers_lost_at_most",
       "status": "met"
     }
   ],

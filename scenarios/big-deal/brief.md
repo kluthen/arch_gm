@@ -64,7 +64,8 @@ holds through the ten weeks).
 | `cloud-commit` (tech offer) | Wed 3 March, window 15:00 to 17:00 local (draws 15:02) | 7 days | offered | A committed-use discount: `vm-16c` at $320 instead of $640, $150 up front; a trade-off (cash now for less later), useless without the deal | Takes it with the deal, and resizes the server to `vm-16c` |
 
 Neither offer is felt by customers (they are judged as `offered`). The
-deal's offer text gives the engineer's estimate of 9 vCPUs at Kestrel's
+deal's offer text, brought by the player's co-founder for their
+approval, gives Kestrel's IT team's estimate of 9 vCPUs at Kestrel's
 peak, so the lesson is the cash, not guessing the load. The one-year
 commitment is in the offer's words only; the game ends long before it
 would bind (see "Requests").
@@ -76,6 +77,9 @@ would bind (see "Requests").
 without the deal (the shops bring about $3,500), so declining is a
 choice with a cost; the shops objective keeps the existing customers in
 the deal's price, so accepting without serving the load is not a win.
+The briefing words the shops objective as a floor, "keep at least 66 of
+your 70 shops", and the MRR as the investors' figure, reached through a
+deal the co-founder brings and the player approves.
 
 ### Reference P&L (one month at the start)
 
@@ -173,3 +177,27 @@ would keep a committed size billed after a resize away from it. It does
 not matter here (the game is ten weeks), but a scenario about
 over-committing would need it. "Committed-use discount" is not yet in
 `docs/lexicon.md`.
+
+## v0.4 rewording (player character)
+
+From [the game master's brief G7](../../specs/versions/v0.4/gm-brief-player-character.md),
+Part A3 (audit rows A10, A11; rule OW2, OW3, OW4, OW6 of
+`specs/player-character.md` §6). The player is the company's technical
+co-founder: they approve the deals put to them, and own the platform
+that carries them, but do not bring the deals themselves.
+
+- The briefing's second paragraph now says who brings bigger accounts
+  (the co-founder), that the investors want $7,500 of MRR, and that any
+  deal is the player's to approve and the platform theirs to make carry
+  it; the shops objective is worded as a floor, "keep at least 66 of
+  your 70 shops". The MRR above the start (about $3,430) is allowed by
+  OW3: an offer in the scenario brings it, and the briefing says who
+  brings such deals.
+- The Kestrel offer's text opens by naming who brings it ("Your
+  co-founder brings a deal for your approval"), and its requirements
+  give the 9 vCPUs as Kestrel's IT team's estimate, no longer "your
+  engineer"'s: the player is the engineer.
+
+Only text changed: objectives, effects, events and every figure are as
+before, and the scenario plays as before (the validation's runs are
+unchanged but for the scenario's hash).

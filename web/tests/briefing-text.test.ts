@@ -43,7 +43,7 @@ describe("a briefing's paragraphs", () => {
     expect(ps).toHaveLength(4);
     expect(ps[0]).toBe(paragraphOne);
     expect(ps[3]).toBe(
-      "Objectives: stay in business until 22 March 2027, and have at least eight customers then.",
+      "Objectives: stay in business until 22 March 2027, and keep at least eight of your ten practices.",
     );
     for (const p of ps) expect(p).not.toMatch(/\n| {2}/);
   });
