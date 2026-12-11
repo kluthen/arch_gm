@@ -57,6 +57,17 @@ export function shortTime(instant: string, clock: string): string {
   return `${p.weekday} ${p.monthDay} ${p.second} UTC`;
 }
 
+/**
+ * Clock time, on the map where a Short time does not fit: "18:20", or
+ * "Wed 01-13 18:20" when the instant is on another game day than the
+ * clock's. Its accessible text adds " UTC".
+ */
+export function clockTime(instant: string, clock: string): string {
+  const p = parts(instant);
+  if (p.date === parts(clock).date) return p.minute;
+  return `${p.weekday} ${p.monthDay} ${p.minute}`;
+}
+
 /** Row time: "01-12 14:20:05", the zone in the column's head. */
 export function rowTime(instant: string): string {
   const p = parts(instant);

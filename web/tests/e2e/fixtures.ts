@@ -107,6 +107,7 @@ export const test = base.extend<Fixtures & Options>({
         root = join(temp, "scenarios");
         await mkdir(root);
       }
+      // The hardware catalogue is the repository's: the server runs from web/.
       const args = ["serve", "--addr", "127.0.0.1:0", "--data", dataDir, "--scenarios", root];
       args.push("--hardware", join(repoRoot, "hardware"));
       if (playtest !== undefined) {

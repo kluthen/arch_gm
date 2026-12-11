@@ -319,6 +319,66 @@ export const messages = {
     segmentName: "{label}, {kind} segment, {count}, local time {time}. Opens the Customers tab.",
     linesLead: "Lines, in the direction of requests:",
     line: "{from} to {to}, not monitored.",
+    // v0.4: sites on the map (Map: Site frames; Frame head; Site box
+    // accessible name; Array row; Location chip). An instant is a Clock
+    // time, its accessible text with " UTC".
+    boxNameSited: "{label}, {kind}, {where}, size {size}, {vcpu} vCPU, {ram}.",
+    onSite: "on {site}",
+    inTheCloud: "in the cloud",
+    booting: "Booting",
+    rebuilding: "○ Rebuilding",
+    rebuildingShort: "○ Rebuild",
+    reinstalling: "○ Reinstalling",
+    reinstallingShort: "○ Reinstall",
+    arrayDegraded: "△ Array degraded",
+    arrayLost: "◆ Array lost",
+    ends: "ends {time}",
+    arrayRebuildingName: "Array rebuilding, ends {time} UTC.",
+    arrayRebuildingNoEnd: "Array rebuilding, end not known.",
+    arrayDegradedName: "Array degraded.",
+    arrayLostName: "Array lost.",
+    reinstallingName: "Reinstalling, ends {time} UTC.",
+    lastKnown: "Last known {words}",
+    cloud: "CLOUD",
+    // A site's kind: the tag, and the accessible name's words; a kind not
+    // listed shows its id.
+    siteKinds: { office: "OFFICE", shared: "SHARED PREMISES" } as Readonly<Record<string, string>>,
+    siteKindNames: { office: "office", shared: "shared premises" } as Readonly<
+      Record<string, string>
+    >,
+    youAreHere: "◉ YOU ARE HERE",
+    siteLocal: "{time} local",
+    separator: " · ",
+    power: { on: "Power on", battery: "△ On battery", off: "◆ Power off" } as Readonly<
+      Record<string, string>
+    >,
+    runsOut: "runs out {time}",
+    powerNames: { on: "power on", battery: "on battery", off: "power off" } as Readonly<
+      Record<string, string>
+    >,
+    runsOutName: "runs out at {time} UTC",
+    // The network gear a frame head shows, by part kind, in this order.
+    gear: { switch: "Switch", isp_line: "Line", ups: "UPS" } as Readonly<Record<string, string>>,
+    gearNames: { switch: "switch", isp_line: "line", ups: "UPS" } as Readonly<
+      Record<string, string>
+    >,
+    gearFailed: "◆ {word}",
+    gearStatus: { working: "working", failed: "failed" } as Readonly<Record<string, string>>,
+    gearUnknown: "not known",
+    gearMore: "+{count}",
+    youAreHereName: "you are here",
+    siteHeadName: "{words}. Opens the Site tab.",
+    staleLead: "Last known: ",
+    chip: {
+      elsewhere: "You: elsewhere",
+      at: "You: at {site}",
+      travelling: "You: travelling to {site} · arrives {time}",
+      // A button's name starts with its visible words, exactly as shown
+      // (WCAG 2.5.3), then adds what they leave out.
+      travellingName: "You: travelling to {site} · arrives {time} UTC",
+      lastKnown: ", last known",
+      opens: "{words}. Opens the Site tab.",
+    },
     key: {
       noDataGlyph: "⊘",
       noData: "no data",

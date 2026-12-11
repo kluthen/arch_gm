@@ -5,7 +5,9 @@
 // decorative dots along it, placed at the phase the map's one loop gives.
 // A fanned line (Map: Fan-in) runs through its points to the trunk and
 // along its last stretch; only the fan's marked line draws the arrow and
-// the tag, and its dots stand where the fan's other lines put theirs.
+// the tag, and its dots stand where the fan's other lines put theirs. In a
+// game with sites, the tag centres on the line's stretch outside every
+// frame (Map: Lines across frames).
 // Not interactive, not focusable; the map's description reads it.
 // @spec-link [[rule_dots_decorative_until_monitored]]
 import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
@@ -39,6 +41,8 @@ const props = defineProps<{
   dotR: number;
   /** How far the first dot stands from the line's start. */
   phase: number;
+  /** Where the tag centres along x, on the last stretch; absent: its midpoint. */
+  tagX?: number | undefined;
 }>();
 
 const origin = { x: 0, y: 0 };
@@ -61,10 +65,16 @@ const geometry = computed(() => {
     base,
     drawn,
     length: pathLength(drawn),
-    // The tag stands over the last stretch's midpoint.
-    mid: { x: (last.x + base.x) / 2, y: (last.y + base.y) / 2 },
+    // The tag stands over the last stretch's midpoint, or at the x given,
+    // on that stretch.
+    mid: tagPoint(last, base, props.tagX),
   };
 });
+
+function tagPoint(a: Point, b: Point, x: number | undefined): Point {
+  if (x === undefined || b.x === a.x) return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  return { x, y: a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x) };
+}
 
 const linePath = computed(() =>
   geometry.value.drawn.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(""),

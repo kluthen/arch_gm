@@ -3,13 +3,19 @@
 // label and size, a gauge per metric its sensors grant with the frame's
 // last value and band, the alert glyph of the player's rules on it, and
 // the player's own action in progress. Nothing else of its state: a
-// crashed box shows only "no data", as in the API.
+// crashed box shows only "no data", as in the API. In a game with sites
+// (Map: Site box accessible name; Array row; Reinstall row), its name says
+// where it stands, and a site box's progress row says its array's known
+// trouble, its rebuild or its reinstall, with room kept for it whether used
+// or not; an unreachable box and a down one both show "no data", alike.
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[rule_no_data_never_looks_like_zero]]
 // @spec-link [[rule_gauge_shows_last_and_band]]
 // @spec-link [[rule_absent_data_is_data]]
+// @spec-link [[req_ui_sites_and_hardware]]
 import type { State } from "../../api/types.gen";
-import { memory, shortTime } from "../../format";
+import { clockTime, memory, shortTime } from "../../format";
+import type { SiteArray } from "../../hardware";
 import { fill, messages } from "../../messages";
 import { gaugeSentence, type GaugeReading } from "../Gauge.vue";
 
@@ -53,7 +59,85 @@ export const metricLabel = (metric: string) => metric.toUpperCase();
 export function actionWords(action: NonNullable<MapBox["action"]>): string {
   if (action.kind === "restart") return m.restarting;
   if (action.kind === "resize") return fill(m.resizing, { size: action.size?.id ?? "" }).trim();
+  if (action.kind === "boot") return m.booting;
   return action.kind;
+}
+
+/** A site box's array row: its words, their Projection form, its end, its bar, and its sentence. */
+export interface ArrayRow {
+  readonly words: string;
+  readonly short: string;
+  /** "ends 18:20", never cut; null when the end is not known or there is none. */
+  readonly end: string | null;
+  /** The bar: an action's ticks, or the array's own progress in percent; null for none. */
+  readonly bar: { readonly from: number; readonly to: number; readonly at: number } | null;
+  readonly sentence: string;
+}
+
+/**
+ * The array row (screens/game, Map: Array row; Reinstall row): a rebuild
+ * or reinstall action, a known loss outranking a running rebuild, else the
+ * inventory's array state; null when the row has nothing to say (another
+ * action takes its place, or the array is ok or not known).
+ */
+export function arrayRow(
+  action: MapBox["action"],
+  array: SiteArray | undefined,
+  clock: string,
+  tick: number,
+): ArrayRow | null {
+  const state = array?.state ?? null;
+  const lost: ArrayRow = {
+    words: m.arrayLost,
+    short: m.arrayLost,
+    end: null,
+    bar: null,
+    sentence: m.arrayLostName,
+  };
+  if (action !== null) {
+    if (action.kind !== "rebuild" && action.kind !== "reinstall") return null;
+    if (action.kind === "rebuild" && state === "lost") return lost;
+    const time = clockTime(action.up_at, clock);
+    const rebuild = action.kind === "rebuild";
+    return {
+      words: rebuild ? m.rebuilding : m.reinstalling,
+      short: rebuild ? m.rebuildingShort : m.reinstallingShort,
+      end: fill(m.ends, { time }),
+      bar: { from: action.started_tick, to: action.done_tick, at: tick },
+      sentence: fill(rebuild ? m.arrayRebuildingName : m.reinstallingName, { time }),
+    };
+  }
+  if (state === "lost") return lost;
+  if (state === "degraded") {
+    return {
+      words: m.arrayDegraded,
+      short: m.arrayDegraded,
+      end: null,
+      bar: null,
+      sentence: m.arrayDegradedName,
+    };
+  }
+  if (state === "rebuilding") {
+    const r = array?.rebuild ?? null;
+    const time = r === null ? null : clockTime(r.ends, clock);
+    return {
+      words: m.rebuilding,
+      short: m.rebuildingShort,
+      end: time === null ? null : fill(m.ends, { time }),
+      bar: r === null ? null : { from: 0, to: 100, at: r.progress },
+      sentence: time === null ? m.arrayRebuildingNoEnd : fill(m.arrayRebuildingName, { time }),
+    };
+  }
+  return null;
+}
+
+/** Where a box stands, in a game with sites: on its site, or in the cloud. */
+export interface BoxSite {
+  /** "on The office" or "in the cloud". */
+  readonly where: string;
+  /** The box stands on a site: it keeps room for its array row. */
+  readonly onSite: boolean;
+  readonly array: SiteArray | undefined;
 }
 
 /** The box's accessible name (screens/game, Map: Box accessible name). */
@@ -64,15 +148,18 @@ export function boxName(
   alerts: BoxAlerts,
   clock: string,
   stale: boolean,
+  site: BoxSite | null = null,
+  row: ArrayRow | null = null,
 ): string {
+  const size = {
+    label: box.label,
+    kind: box.kind,
+    size: box.size.id,
+    vcpu: box.size.vcpu,
+    ram: memory(box.size.ram_mb),
+  };
   const parts = [
-    fill(m.boxName, {
-      label: box.label,
-      kind: box.kind,
-      size: box.size.id,
-      vcpu: box.size.vcpu,
-      ram: memory(box.size.ram_mb),
-    }),
+    site === null ? fill(m.boxName, size) : fill(m.boxNameSited, { ...size, where: site.where }),
   ];
   const metrics = Object.keys(box.metrics);
   if (metrics.length === 0) parts.push(m.notMonitoredName);
@@ -83,11 +170,17 @@ export function boxName(
     });
     parts.push(`${sentence}.`);
   }
+  if (row !== null) {
+    const said = row.sentence;
+    parts.push(
+      stale ? fill(m.lastKnown, { words: said.charAt(0).toLowerCase() + said.slice(1) }) : said,
+    );
+  }
   const rules = alerts.rules.join(", ");
   if (alerts.state === "firing") parts.push(fill(m.alertFiring, { rules }));
   else if (alerts.state === "acknowledged") parts.push(fill(m.alertAcknowledged, { rules }));
   else parts.push(m.noAlert);
-  if (box.action !== null) {
+  if (box.action !== null && row === null) {
     parts.push(
       fill(m.actionName, {
         action: actionWords(box.action),
@@ -101,6 +194,7 @@ export function boxName(
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
+import { display } from "../../display";
 import MetricGauge from "../Gauge.vue";
 import ProgressLine from "../Progress.vue";
 
@@ -127,6 +221,8 @@ const props = defineProps<{
   tick: number;
   /** The roving tabindex: 0 on the map's one Tab stop, -1 elsewhere. */
   tabindex: number;
+  /** Where it stands in a game with sites; null without sites. */
+  site?: BoxSite | null;
 }>();
 
 const emit = defineEmits<{
@@ -137,6 +233,15 @@ const emit = defineEmits<{
 const g = computed(() => props.geometry);
 const metrics = computed(() => Object.keys(props.box.metrics));
 const busy = computed(() => props.box.action !== null);
+const onSite = computed(() => props.site?.onSite === true);
+const row = computed(() =>
+  onSite.value ? arrayRow(props.box.action, props.site?.array, props.clock, props.tick) : null,
+);
+const projection = computed(() => display.value === "projection");
+// A site box's row keeps room for its words' second line and its bar,
+// used or not, so the layout never moves with a state (Map: Array row).
+const twoLines = { minHeight: "calc(2 * var(--text-xs) * var(--leading-tight))" };
+const unused = { visibility: "hidden" } as const;
 
 // Gap in span, held as the gauge holds it (screens/game, Gauge Values:
 // Held value): set by the last frame with a new sample.
@@ -172,7 +277,8 @@ function measure(): void {
   if (el === null) return;
   const h = el.getBoundingClientRect().height / scaleOf(el);
   stackH.value = h;
-  const p = progress.value;
+  // A site box keeps its progress row's room, used or not.
+  const p = onSite.value ? null : progress.value;
   const rest = p === null ? h : h - p.getBoundingClientRect().height / scaleOf(el) - g.value.s2;
   emit("measured", Math.max(0, rest));
 }
@@ -197,8 +303,12 @@ onBeforeUnmount(() => observer?.disconnect());
 watch(busy, () => queueMicrotask(measure), { flush: "post" });
 
 const notMonitoredH = computed(() => g.value.xs * g.value.lead);
+/** The plain "not monitored" line, in place of the stack: a box off any site, idle, with no metric. */
+const plainNotMonitored = computed(
+  () => metrics.value.length === 0 && !busy.value && !onSite.value,
+);
 const height = computed(() => {
-  const body = metrics.value.length === 0 && !busy.value ? notMonitoredH.value : stackH.value;
+  const body = plainNotMonitored.value ? notMonitoredH.value : stackH.value;
   return Math.round(stackTop.value + body + g.value.nodePad);
 });
 
@@ -222,7 +332,16 @@ const glyph = computed(() => {
 });
 
 const name = computed(() =>
-  boxName(props.box, props.readings, gaps.value, props.alerts, props.clock, props.stale),
+  boxName(
+    props.box,
+    props.readings,
+    gaps.value,
+    props.alerts,
+    props.clock,
+    props.stale,
+    props.site ?? null,
+    row.value,
+  ),
 );
 
 const sizeLine = computed(() =>
@@ -322,7 +441,7 @@ const progressText = computed(() =>
         {{ sizeLine }}
       </text>
       <text
-        v-if="metrics.length === 0 && !busy"
+        v-if="plainNotMonitored"
         class="map-sub"
         :x="geometry.nodePad"
         :y="baseline(stackTop, geometry.xs)"
@@ -338,6 +457,9 @@ const progressText = computed(() =>
         :height="Math.max(stackH, 1)"
       >
         <div ref="stack" class="stack">
+          <span v-if="metrics.length === 0 && onSite" class="map-progress-label">{{
+            m.notMonitored
+          }}</span>
           <MetricGauge
             v-for="metric in metrics"
             :key="metric"
@@ -348,8 +470,30 @@ const progressText = computed(() =>
             :stale="stale"
             aria-hidden="true"
           />
-          <div v-if="box.action !== null" ref="progress" class="map-progress" aria-hidden="true">
-            <span class="map-progress-label">{{ actionWords(box.action) }}</span>
+          <div v-if="row !== null" class="map-progress" aria-hidden="true">
+            <span class="map-progress-label" data-row="array" :style="twoLines"
+              >{{ projection ? row.short : row.words }}{{ row.end === null ? "" : m.separator
+              }}<span v-if="row.end !== null" class="map-progress-end">{{ row.end }}</span></span
+            >
+            <ProgressLine
+              v-if="row.bar !== null"
+              :from="row.bar.from"
+              :to="row.bar.to"
+              :at="row.bar.at"
+              :label="progressName"
+              :value-text="row.sentence"
+            />
+            <div v-else class="progress" :style="unused"></div>
+          </div>
+          <div
+            v-else-if="box.action !== null"
+            ref="progress"
+            class="map-progress"
+            aria-hidden="true"
+          >
+            <span class="map-progress-label" :style="onSite ? twoLines : undefined">{{
+              actionWords(box.action)
+            }}</span>
             <ProgressLine
               :from="box.action.started_tick"
               :to="box.action.done_tick"
@@ -357,6 +501,10 @@ const progressText = computed(() =>
               :label="progressName"
               :value-text="progressText"
             />
+          </div>
+          <div v-else-if="onSite" class="map-progress" aria-hidden="true">
+            <span class="map-progress-label" data-row="array" :style="twoLines"></span>
+            <div class="progress" :style="unused"></div>
           </div>
         </div>
       </foreignObject>
