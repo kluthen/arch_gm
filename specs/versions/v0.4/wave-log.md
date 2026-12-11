@@ -975,3 +975,14 @@ game-screen.test.ts), b64c71e (21: the suppliers test's body under 15).
   chunk 25 in wave 6 (25a the objectives' fields, words and push read;
   25b the ticket form's read, Site tab parity, the tests' labels),
   needs G15 and an intent peek before it starts. W44 added to G8.
+
+- **sync** (documentalist, e6ac6e7): R17.1–R17.3, R18.1, R22.1, R22.2
+  applied, STABLE, forced under the owner's go (D386), for G8 (W43);
+  R17.4 in its v15 form (REVIEW); R22.3, R22.4 applied; W5-a captures
+  brought to what was built, DRAFT → REVIEW; tags placed in GameView.vue
+  and game-screen.test.ts. Contract stays 0.2.0. Flagged: the reinstall
+  kind (D391, chunk 16; the notice-wording atom's caveat comes out
+  then); R17.4's and R22.4's text vs the build, and notices' unknown
+  doers (sent back to spec-writer); bloat flags on six atoms (the 7B
+  check, nothing split); ~33 DRAFT BUSINESS atoms now built and tested,
+  promotion the owner's call (G8).
