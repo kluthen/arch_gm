@@ -1068,3 +1068,21 @@ D392 (labels in words: registry `Entry.Words`, `CheckComplete` refuses
 an action without words). Goldens 13/13 unchanged. Risk for chunk 25:
 the UI's `actionWord(kind)` must word `reinstall`. 1 agents, 105 tool
 calls, 8.4M tokens in / 39k out, max context 124k, $3.05.
+
+**Chunk 23** merged (323f33c, merge 1ac6644; a coding-leader, Part A by
+the game-master agent). Launch-week at D404's starting values (at_most
+5, count 15); the seven author-path lines end as A2's table says
+(resized by about 09:45 wins; 10:40 loses; sized back down the night
+after loses by the 53 shops lost; idle loses); any at_most 2–6 and count
+11–23 give the same table. Reference solution still wins (106
+customers). Validation: first-server and big-deal only their hash;
+launch-week loses A7's `customer_count_above_start`, keeps
+`runway_longer_than_game`. Re-recorded (saves owe no compatibility,
+D302): whole-game cases first-server (idle), first-server-solution,
+big-deal-solution, launch-week-solution, with `-update-golden`; playtest
+saves of first-server, launch-week and big-deal with `replay --rerecord`
+(all six still won). Outside its lists: `internal/save/wholegame_test.go`'s
+two v0.1 stream hashes (the reworded briefing sentence only, word-diffed);
+`tuning-customers.md`'s "Cash timing" pointer. Game master's note: the
+1 h 40-late line is lost at 10:20, before the 10:40 resize (still lost,
+as A2 requires). 2 agents, 73 tool calls, 5.3M tokens in / 41k out, max context 108k, $2.73 at API prices.

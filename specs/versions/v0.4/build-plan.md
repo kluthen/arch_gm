@@ -2441,7 +2441,7 @@ Architecture capture: none beyond W5-a (`specification_ui_v04_store_slices`,
 
 ### Chunk 23 — The player character audit's rewordings, by the game master
 
-Status: planned
+Status: merged (w6, 323f33c, merge 1ac6644)
 Wave: 6
 Depends on: chunks 4, 14, 15, G2, G7
 Architecture capture: none.
