@@ -106,6 +106,22 @@ func TestNoHardwareNoBlock(t *testing.T) {
 	}
 }
 
+// hardware-minimal, whole, is valid against the game master's catalogue;
+// archgm validate's test of --hardware checks it cut short, under the race
+// detector.
+//
+// @test-link [[specification_hardware_directory]]
+func TestHardwareMinimalValidates(t *testing.T) {
+	set := entries(t)
+	o, err := File(set, catalogue(t, set), validDir+"/hardware-minimal/scenario.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !o.Valid() {
+		t.Errorf("stage %d, findings %v; want valid", o.Stage, o.Findings)
+	}
+}
+
 // With a UPS in the office, a power cut in business hours shorter than its
 // runtime is unnoticed, and one longer than its runtime is felt; a power
 // cut, a network outage and a part failure are each judged by ablation.
