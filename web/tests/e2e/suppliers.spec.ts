@@ -49,6 +49,24 @@ async function ticketEntry(cli: Cli, part: string) {
   return listing.actions.find((a) => a.kind === "open_ticket" && a.target === part);
 }
 
+type Listing = { actions: { kind: string; target: string; expected_by?: string }[] };
+
+/**
+ * The page's own reads of the listing, the last one kept: an open_ticket
+ * entry's expected-by instant moves with the game's clock, so the form
+ * shows the instant of the listing the page last read, not of a later one.
+ */
+function pageListings(page: Page): () => Promise<Listing | null> {
+  let last: Promise<Listing> | null = null;
+  page.on("response", (r) => {
+    const path = new URL(r.url()).pathname;
+    if (r.request().method() === "GET" && path === `/v1/games/${game}/actions` && r.ok()) {
+      last = r.json() as Promise<Listing>;
+    }
+  });
+  return async () => (last === null ? null : await last);
+}
+
 /** Starts a game of ui-suppliers from its briefing: created and joined with a lease. */
 async function start(page: Page): Promise<void> {
   await page.goto("/scenarios/ui-suppliers");
@@ -73,6 +91,7 @@ test.describe("the Suppliers drawer", () => {
     page,
     cli,
   }) => {
+    const lastListing = pageListings(page);
     await start(page);
     await page.getByRole("button", { name: "Suppliers", exact: true }).click();
     await expect(drawer(page)).toBeVisible();
@@ -105,9 +124,13 @@ test.describe("the Suppliers drawer", () => {
     await expect(part.locator("option")).toHaveText(["Internet line line2 · The colo"]);
     const entry = await ticketEntry(cli, "line2");
     expect(entry?.expected_by).toBeDefined();
+    const listed = (await lastListing())?.actions.find(
+      (a) => a.kind === "open_ticket" && a.target === "line2",
+    );
+    expect(listed?.expected_by).toBeDefined();
     await expect(form.locator('[data-part="ticket-expected"] time')).toHaveAttribute(
       "datetime",
-      entry?.expected_by ?? "",
+      listed?.expected_by ?? "",
     );
     await expect(form.locator('[data-part="ticket-cost"]')).toHaveText("$0.00 · included");
     await form.getByLabel("What is wrong").selectOption("down");
