@@ -84,7 +84,7 @@ describe("the outcome in words, long form", () => {
 
   it("words a failed objective by its number and words, or its number alone", () => {
     expect(text(outcomeLong(result(), objectives))).toBe(
-      "Objective 2 failed on Mon 2027-02-15 00:00 UTC: At least 8 customers on Mon 2027-02-15.",
+      "Objective 2 failed on Mon 2027-02-15 00:00 UTC: Keep at least 8 customers on Mon 2027-02-15.",
     );
     expect(text(outcomeLong(result()))).toBe("Objective 2 failed on Mon 2027-02-15 00:00 UTC.");
   });
@@ -182,7 +182,7 @@ describe("the result page", () => {
       "Ten customers, one server · first-server-2 · ended Mon 2027-02-15 00:00 UTC",
     );
     expect(wrapper.get("section[data-region=outcome] p").text()).toBe(
-      "Objective 2 failed on Mon 2027-02-15 00:00 UTC: At least 8 customers on Mon 2027-02-15.",
+      "Objective 2 failed on Mon 2027-02-15 00:00 UTC: Keep at least 8 customers on Mon 2027-02-15.",
     );
 
     const rows = wrapper.findAll("[data-region=result-objectives] li");
@@ -473,10 +473,10 @@ describe("the result's segments and accounts", () => {
     const wrapper = shown();
     await flushPromises();
     expect(wrapper.get("section[data-region=outcome] p").text()).toBe(
-      "Objective 1 failed on Mon 2027-02-15 00:00 UTC: Oakwood Partners in Accounting firms renews.",
+      "Objective 1 failed on Mon 2027-02-15 00:00 UTC: Keep Oakwood Partners (Accounting firms) at its renewal.",
     );
     expect(wrapper.get("[data-region=result-objectives] li").text()).toContain(
-      "Oakwood Partners in Accounting firms renews",
+      "Keep Oakwood Partners (Accounting firms) at its renewal",
     );
     wrapper.unmount();
   });

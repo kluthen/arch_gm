@@ -4,6 +4,10 @@
 // their labels.
 // @test-link [[module_ui_words]]
 // @test-link [[rule_objective_on_or_during]]
+// @test-link [[req_objective_wording]]
+// @test-link [[rule_ui_customer_count_words]]
+// @test-link [[rule_ui_account_renews_words]]
+// @test-link [[rule_customer_count_objective_is_a_floor]]
 import { describe, expect, it } from "vitest";
 import {
   listingSegments,
@@ -48,26 +52,58 @@ describe("an objective in words", () => {
   it("words a customer count on a day, at a time of day, in a segment, over a period", () => {
     const words = (params: object, mode?: Partial<ObjectiveSpec>) =>
       text(objective("customer_count", params, mode));
-    expect(words({ at_least: 8 })).toBe("At least 8 customers on Mon 2027-02-15");
+    expect(words({ at_least: 8 })).toBe("Keep at least 8 customers on Mon 2027-02-15");
     expect(words({ at_least: 1 }, { on: "2027-01-20T00:00:00Z" })).toBe(
-      "At least 1 customer on Wed 2027-01-20",
+      "Keep at least 1 customer on Wed 2027-01-20",
     );
     expect(words({ at_least: 8 }, { on: "2027-01-20T12:00:00Z" })).toBe(
-      "At least 8 customers on Wed 2027-01-20 12:00 UTC",
+      "Keep at least 8 customers on Wed 2027-01-20 12:00 UTC",
     );
     expect(words({ at_least: 8, segment: "bakeries" })).toBe(
-      "At least 8 customers in Bakeries on Mon 2027-02-15",
+      "Keep at least 8 customers in Bakeries on Mon 2027-02-15",
     );
     expect(
       words(
         { at_least: 8, segment: "bakeries" },
         { during: { from: "2027-02-01T00:00:00Z", to: END } },
       ),
-    ).toBe("At least 8 customers in Bakeries from Mon 2027-02-01 to Mon 2027-02-15");
+    ).toBe("Keep at least 8 customers in Bakeries from Mon 2027-02-01 to Mon 2027-02-15");
     expect(words({ at_least: 3, segment: "firms" })).toBe(
-      "At least 3 accounts in Accounting firms on Mon 2027-02-15",
+      "Keep at least 3 accounts in Accounting firms on Mon 2027-02-15",
     );
-    expect(words({ at_least: 8 }, whole)).toBe("At least 8 customers throughout the game");
+    expect(words({ at_least: 8 }, whole)).toBe("Keep at least 8 customers throughout the game");
+  });
+
+  it("words a customer count as a floor of the start it counts against, from of and floor", () => {
+    const words = (params: object, mode: Partial<ObjectiveSpec>) =>
+      text(objective("customer_count", params, { on: END, ...mode }));
+    expect(words({ at_least: 8, segment: "bakeries" }, { of: 10, floor: true })).toBe(
+      "Keep at least 8 of your 10 customers in Bakeries on Mon 2027-02-15",
+    );
+    expect(words({ at_least: 3, segment: "firms" }, { of: 4, floor: true })).toBe(
+      "Keep at least 3 of your 4 accounts in Accounting firms on Mon 2027-02-15",
+    );
+    expect(
+      text(objective("customer_count", { at_least: 8 }, { of: 10, floor: true, ...whole })),
+    ).toBe("Keep at least 8 of your 10 customers throughout the game");
+    // floor absent with of: still a floor.
+    expect(words({ at_least: 1 }, { of: 3 })).toBe(
+      "Keep at least 1 of your 3 customers on Mon 2027-02-15",
+    );
+    // floor false: growth to reach, the start never named; the UI never compares.
+    expect(words({ at_least: 12, segment: "bakeries" }, { of: 10, floor: false })).toBe(
+      "Reach at least 12 customers in Bakeries on Mon 2027-02-15",
+    );
+    expect(words({ at_least: 5, segment: "firms" }, { of: 0, floor: false })).toBe(
+      "Reach at least 5 accounts in Accounting firms on Mon 2027-02-15",
+    );
+    expect(words({ at_least: 1 }, { floor: false })).toBe(
+      "Reach at least 1 customer on Mon 2027-02-15",
+    );
+    // floor false carries no start even when it would be smaller: the flag decides.
+    expect(words({ at_least: 2 }, { of: 10, floor: false })).toBe(
+      "Reach at least 2 customers on Mon 2027-02-15",
+    );
   });
 
   it("words a cash floor in the scenario's currency, over its period or on an instant", () => {
@@ -121,18 +157,24 @@ describe("an objective in words", () => {
         objective("account_renews", { segment: "firms", account }, { judged: "renewal" }),
         scenario,
       );
-    expect(renews("hartley")).toEqual({ text: "Hartley Group in Accounting firms renews" });
+    expect(renews("hartley")).toEqual({
+      text: "Keep Hartley Group (Accounting firms) at its renewal",
+    });
     expect(renews("northwind")).toEqual({
-      text: "",
+      text: "Keep ",
       data: "northwind",
-      tail: " in Accounting firms renews",
+      tail: " (Accounting firms) at its renewal",
     });
   });
 
   it("names a segment the source lacks by its id, in .data", () => {
     expect(
       objectiveWords(objective("customer_count", { at_least: 8, segment: "clinics" }), scenario),
-    ).toEqual({ text: "At least 8 customers in ", data: "clinics", tail: " on Mon 2027-02-15" });
+    ).toEqual({
+      text: "Keep at least 8 customers in ",
+      data: "clinics",
+      tail: " on Mon 2027-02-15",
+    });
   });
 
   it("names a kind it does not know, or one whose mode or parameters it cannot word", () => {
@@ -165,7 +207,7 @@ describe("an outcome in words, short form", () => {
 
   it("names a failed objective by its number, with its words once known", () => {
     expect(outcomeShort("lost", "objective_failed:1", { list, scenario }).text).toBe(
-      "Objective 2 failed: At least 8 customers on Mon 2027-02-15.",
+      "Objective 2 failed: Keep at least 8 customers on Mon 2027-02-15.",
     );
     expect(outcomeShort("lost", "objective_failed:1").text).toBe("Objective 2 failed.");
     expect(outcomeShort("lost", "objective_failed:7", { list, scenario }).text).toBe(

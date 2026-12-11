@@ -6,7 +6,11 @@
 // @spec-link [[module_ui_words]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[rule_objective_on_or_during]]
-import { amount, count, failedObjective, objectiveInstant } from "./format";
+// @spec-link [[req_objective_wording]]
+// @spec-link [[rule_ui_customer_count_words]]
+// @spec-link [[rule_ui_account_renews_words]]
+// @spec-link [[rule_customer_count_objective_is_a_floor]]
+import { amount, count, failedObjective, objectiveInstant, wholeNumber } from "./format";
 import { fill, messages } from "./messages";
 
 /** Words with, for a kind or a code this version does not know, a part in .data. */
@@ -28,6 +32,10 @@ export interface ObjectiveSpec {
   readonly on?: string;
   readonly during?: { readonly from: string; readonly to: string };
   readonly judged?: string;
+  /** A customer count's customers at the start it counts against, from the server. */
+  readonly of?: number;
+  /** A customer count's: a floor to keep (true or absent) or growth to reach (false). */
+  readonly floor?: boolean;
 }
 
 /** A segment an objective may name: its label, its kind and its accounts' labels. */
@@ -138,10 +146,20 @@ export function objectiveWords(objective: ObjectiveSpec, scenario: ObjectiveScen
       const atLeast = param<number>(params, "at_least", "number");
       const at = when(objective, scenario);
       if (atLeast === undefined || at === null) break;
-      return split(
-        fill(o.customerCount, { customers: noun(atLeast), segment: inSegment, when: at }),
-        named?.data,
-      );
+      const parts = { segment: inSegment, when: at };
+      let text: string;
+      if (objective.floor === false) {
+        text = fill(o.customerCountReach, { customers: noun(atLeast), ...parts });
+      } else if (objective.of !== undefined) {
+        text = fill(o.customerCountOf, {
+          n: wholeNumber(atLeast),
+          customers: noun(objective.of),
+          ...parts,
+        });
+      } else {
+        text = fill(o.customerCount, { customers: noun(atLeast), ...parts });
+      }
+      return split(text, named?.data);
     }
     case "keep_cash_above": {
       const floor = param<string>(params, "amount", "string");

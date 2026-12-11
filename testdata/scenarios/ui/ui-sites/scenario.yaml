@@ -105,5 +105,6 @@ availability:
 
 objectives:
   - {kind: survive}
+  - {kind: customer_count, params: {at_least: 8, segment: bakeries}}
 
 events: []

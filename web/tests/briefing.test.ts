@@ -4,12 +4,15 @@
 // @test-link [[rule_ui_reads_player_view_only]]
 // @test-link [[rule_ui_shows_connection_loss]]
 // @test-link [[rule_objective_on_or_during]]
+// @test-link [[rule_ui_account_renews_words]]
+// @test-link [[specification_ui_v04_store_slices]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { State } from "../src/api/types.gen";
 import BriefingDrawer from "../src/components/BriefingDrawer.vue";
 import { ServerWatch } from "../src/unreachable";
 import BriefingView from "../src/views/BriefingView.vue";
+import { uiHardware } from "./ui-hardware";
 
 const state = {
   api: 1,
@@ -70,9 +73,57 @@ describe("the briefing drawer", () => {
     expect(drawer.findAll("ol li").map((li) => li.text())).toEqual([
       "Survive to the end without going bankrupt",
       "Keep cash above $100.00 throughout the game",
-      "Hartley Group in Accounting firms renews",
+      "Keep Hartley Group (Accounting firms) at its renewal",
     ]);
     expect(drawer.text()).toContain("The game keeps running while you read.");
+  });
+
+  it("shows the state's sites after the customers, with their local time, and the start place", () => {
+    const game = {
+      ...state,
+      sites: uiHardware.sites,
+      player: { ...uiHardware.player, site: "colo", started_at: "office" },
+    } as State;
+    const drawer = mount(BriefingDrawer, { props: { game, running: true } });
+    expect(drawer.findAll("h3.caps").map((h) => h.text())).toEqual([
+      "Customers",
+      "Sites",
+      "Objectives",
+    ]);
+    const list = drawer.get("ul[data-part='site-list']");
+    expect(list.findAll(":scope > li > p").map((p) => p.text())).toEqual([
+      "The office: office, local time UTC+01:00",
+      "The colo: shared premises, local time UTC+01:00",
+    ]);
+    expect(
+      list
+        .findAll("li")[0]
+        ?.findAll("dd")
+        .map((d) => d.text()),
+    ).toEqual(["40 min, $6.00", "$60.00 per intervention", "$90.00 per intervention"]);
+    expect(
+      list
+        .findAll("li")[1]
+        ?.findAll("dd")
+        .map((d) => d.text()),
+    ).toEqual(["2 h 0 min, $20.00", "None", "$120.00 per intervention"]);
+    // The start place, never where the player is now.
+    expect(drawer.get("p[data-part='start-place']").text()).toBe("You start at The office.");
+    const elsewhere = mount(BriefingDrawer, {
+      props: { game: { ...game, player: uiHardware.player } as State, running: true },
+    });
+    expect(elsewhere.get("p[data-part='start-place']").text()).toBe("You start elsewhere.");
+    // No live figure: no power, no attendance.
+    expect(drawer.text()).not.toContain("battery");
+    expect(drawer.text()).not.toContain("attended");
+  });
+
+  it("shows no Sites part in a game without sites", () => {
+    const drawer = mount(BriefingDrawer, {
+      props: { game: { ...state, sites: [] }, running: true },
+    });
+    expect(drawer.findAll("h3.caps").map((h) => h.text())).toEqual(["Customers", "Objectives"]);
+    expect(drawer.find("[data-part='site-list']").exists()).toBe(false);
   });
 
   it("shows the state's segments with their kind and local time under Customers", () => {
@@ -261,8 +312,8 @@ describe("the briefing page's customers and objectives", () => {
   it("words the objectives with their period, accounts named from the listing", async () => {
     const w = await page(scenario);
     expect(w.findAll("ol li").map((li) => li.text())).toEqual([
-      "At least 2 accounts in Accounting firms from Mon 2027-01-11 to Mon 2027-02-15",
-      "Oakwood Partners in Accounting firms renews",
+      "Keep at least 2 accounts in Accounting firms from Mon 2027-01-11 to Mon 2027-02-15",
+      "Keep Oakwood Partners (Accounting firms) at its renewal",
     ]);
   });
 

@@ -101,6 +101,7 @@ test.describe("the fixtures", () => {
       "ui-segments",
       "ui-short",
       "ui-sites",
+      "ui-suppliers",
     ]);
   });
 

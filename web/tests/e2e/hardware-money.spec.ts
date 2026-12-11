@@ -6,10 +6,17 @@
 // tab's box on a site as owned, the service fees as the costs block sends
 // them (the office's line and the app server's support contract, none for
 // the colo's line, which the rent covers), the next 30 days' fees on the
-// 1st, and a trip's travel booked in the ledger. Each screen is scanned
-// with axe; the fixtures fail any test whose page reports a
-// Content-Security-Policy violation.
+// 1st, and a trip's travel booked in the ledger. The objectives' words
+// (screens/briefing, Objective Wording): a customer count kept of the
+// segment's start. The briefing drawer's sites, from the game's state
+// (screens/briefing, In-game Drawer). A rule on a box's array composed in
+// the alert rule form (screens/alert-rules, Composing the Condition).
+// Each screen is scanned with axe; the fixtures fail any test whose page
+// reports a Content-Security-Policy violation.
 // @test-link [[rule_scenarios_listing]]
+// @test-link [[rule_ui_customer_count_words]]
+// @test-link [[rule_hardware_health_sensor]]
+// @test-link [[req_ui_alert_rules]]
 // @test-link [[rule_player_view_costs_block]]
 // @test-link [[rule_hardware_ledger_entry_kinds]]
 // @test-link [[rule_cash_timing_in_view]]
@@ -77,6 +84,11 @@ test("the briefing names the sites before a game, with their facts and the start
     "$120.00 per intervention",
   ]);
   await expect(sites.locator("p[data-part='start-place']")).toHaveText("You start elsewhere.");
+  // The customer count, kept of the segment's start as the listing gives it.
+  await expect(page.locator("section[aria-labelledby='briefing-objectives'] ol > li")).toHaveText([
+    "Survive to the end without going bankrupt",
+    "Keep at least 8 of your 10 customers in Bakeries on Mon 2027-02-15",
+  ]);
   // The Sites part sits between the customers and the objectives.
   await expect(page.locator("main h2")).toHaveText([
     "Briefing",
@@ -147,6 +159,96 @@ test("the Costs tab shows the owned box and each service fee as sent, and the le
   await expect(travel.locator("td").nth(1)).toHaveText("Travel");
   await expect(travel.locator("td").nth(3)).toHaveText("−$6.00");
   await scan(page);
+});
+
+test("the game words the objectives, the drawer names the sites, and a rule watches an array", async ({
+  page,
+  cli,
+}) => {
+  await page.goto("/scenarios/ui-sites");
+  await page.getByRole("button", { name: "Start the game" }).click();
+  await expect(page).toHaveURL(new RegExp(`/games/${game}$`));
+  await expect(page.getByRole("button", { name: "Leave game" })).toBeVisible();
+
+  // The rail's objectives, worded as the briefing words them.
+  await expect(page.locator("[data-region='rail-objectives'] ol > li").nth(1)).toContainText(
+    "Keep at least 8 of your 10 customers in Bakeries on Mon 2027-02-15",
+  );
+
+  // The briefing drawer: the sites from the state, with their local time.
+  await page
+    .getByRole("button", {
+      name: `${"A server in the office, a database in the cloud"}, game ${game}`,
+    })
+    .click();
+  const drawer = page.getByRole("dialog", { name: "Briefing" });
+  await expect(drawer).toBeVisible();
+  await expect(drawer.locator("h3.caps")).toHaveText(["Customers", "Sites", "Objectives"]);
+  await expect(drawer.locator("ul[data-part='site-list'] > li > p")).toHaveText([
+    "The office: office, local time UTC+01:00",
+    "The colo: shared premises, local time UTC+01:00",
+  ]);
+  await expect(drawer.locator("ul[data-part='site-list'] > li").nth(0).locator("dd")).toHaveText([
+    "40 min, $6.00",
+    "$60.00 per intervention",
+    "$90.00 per intervention",
+  ]);
+  await expect(drawer.locator("p[data-part='start-place']")).toHaveText("You start elsewhere.");
+  await expect(drawer.locator("ol > li").nth(1)).toHaveText(
+    "Keep at least 8 of your 10 customers in Bakeries on Mon 2027-02-15",
+  );
+  await scan(page);
+  await drawer.getByRole("button", { name: "Close the briefing" }).click();
+  await expect(drawer).toHaveCount(0);
+
+  // The alert rule form: the sensor's observables under Hardware.
+  await page.getByRole("tab", { name: /^Alerts/ }).click();
+  await page.getByRole("button", { name: "New rule", exact: true }).click();
+  const form = page.getByRole("form", { name: "New alert rule" });
+  const watch = page.getByLabel("Watch");
+  await expect(watch).toBeVisible();
+  // Read in the page's world through CSS, not the label engine (ISS-001).
+  const groups = await form
+    .locator("select")
+    .first()
+    .locator("optgroup")
+    .evaluateAll((els) =>
+      els.map((g) => [
+        g.getAttribute("label"),
+        [...g.querySelectorAll("option")].map((o) => o.textContent?.trim()),
+      ]),
+    );
+  const hardware = groups.find(([label]) => label === "Hardware");
+  expect(hardware?.[1]).toEqual(expect.arrayContaining(["App server array", "The office power"]));
+  expect(groups.map(([label]) => label).indexOf("Hardware")).toBe(
+    groups.map(([label]) => label).indexOf("Customers") - 1,
+  );
+
+  await watch.selectOption({ label: "App server array" });
+  await expect(page.getByLabel("Condition")).toHaveValue(">=");
+  await expect(page.getByLabel("Condition").locator("option")).toContainText(["has no data"]);
+  await expect(form).toContainText("0 ok, 1 degraded, 2 rebuilding, 3 lost.");
+  await expect(form.locator(".input-suffix")).toHaveText("");
+  await expect(form.locator('[data-part="preview"]')).toContainText("Now: 0, ok");
+  await page.getByLabel("Value").fill("1");
+  await expect(page.getByLabel("Rule id")).toHaveValue("app-array-at-or-above-1");
+  await expect(form).toContainText(
+    "Fires when App server array is at or above 1 (degraded, rebuilding or lost).",
+  );
+  await expect(form).toContainText("Condition: app.array>=1");
+  await scan(page);
+
+  await form.getByRole("button", { name: "Set rule" }).click();
+  await expect(form).toHaveCount(0);
+  await expect(page.locator('li[data-rule="app-array-at-or-above-1"]')).toContainText(
+    "App server array is at or above 1 (degraded, rebuilding or lost)",
+  );
+  const listed = json(await cli("alert", "list", "--game", game, "--json")) as unknown as {
+    alerts: { rule: string; condition: string }[];
+  };
+  expect(listed.alerts).toContainEqual(
+    expect.objectContaining({ rule: "app-array-at-or-above-1", condition: "app.array>=1" }),
+  );
 });
 
 /** A string matched as it is inside a regular expression. */
