@@ -908,3 +908,12 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   account not held reads "Keep `northwind` (…) at its renewal"; a
   non-decimal threshold "(no value)"; `<box>.array` hardware for any
   box; `typedThreshold` in format.ts. 1 agents, 103 tool calls, 12.4M tokens in / 48k out, max context 179k, $4.27 at API prices.
+
+- **ux** (ux-writer, ed6baa6): 22b's gate cleared: ux D205 (the push
+  objective: "Lose at most {N} of `{push id}`'s prospects to poor
+  service over the launch", then "from {from} to {to}" once `over` is
+  sent; "Lose none …" for 0; the push by its id, ux Q67 asks spec-writer
+  for a push label or segment), ux D206 (a part's Watch option "{part
+  label} status", the label whole). A follow-up commit on the wave
+  branch (coding-executor) builds D205, D206 and the Box tab's D198
+  (UI half) and D201.
