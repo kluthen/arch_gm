@@ -1099,3 +1099,17 @@ harness lists; its idle-run warnings accepted for a fixture). vitest
 v0.4-w6 since 16a: the fuzz stand-ins' accept_offer/decline_offer have
 no words (D392); sent to a fix. Slip: one python replace in
 objectives.test.ts (checked). 1 agents, 82 tool calls, 6.7M tokens in / 39k out, max context 125k, $2.70 at API prices.
+
+**Chunk 16b** merged (e9b574e, merge 9e5ab77): nine golden cases hw-*
+(recorded alone with -update-golden; URE case on seed 4249), the
+v04-reference scenario, the v0.4 benches. Earlier goldens byte-identical.
+M2 on armenelos (Ryzen 5 PRO 8640HS, go1.27.5, GOAMD64=v1):
+`archgm bench` v04-reference 1264 ns a tick (flow 1186 ns), 8 weeks in
+6.1 s; BenchmarkTickV04Reference 1265 ns/op, 7 allocs; full validate
+24 s (27.5 s with --write); budget 5 µs and 3 min. Outside its lists:
+golden_test.go reads ../../hardware; report_test.go skips v04-reference;
+canonical_test.go `beyondStandIns`; standins_test.go given words (16a's
+break; the separate fix told to drop if nothing remains); two web
+tests reading every golden. v04-reference's accepted warnings:
+idle_run_won, apdex_t_below_five_response_times, two
+felt_event_after_last_billing. 1 agents, 98 tool calls, 10.3M tokens in / 57k out, max context 163k, $3.96 at API prices.
