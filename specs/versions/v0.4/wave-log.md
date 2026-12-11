@@ -820,3 +820,16 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   on the map (for the gate or 18). 1 agents, 119 tool calls, 19.8M tokens in / 97k out, max context 262k, $7.14 at API prices.
 
 **Dispatched:** 18 resumed beside 20.
+
+- **18** merged (ea62cce, the WIP squashed; merge a8372a4): site frames
+  per D193 (words in a sibling group; the web imports ui_common.css
+  directly, so its rules apply as they are), the chip's names, the
+  cloud frame on `ui-sites`, the gear in the heads, the trip; sites.spec.ts
+  on Chromium and Firefox with axe; a frame head's click opens its Site
+  tab (19's gap closed). Calls for the gate: frames follow box columns,
+  head-only frames take their own column, the chip's padding by style
+  binding, a hidden text measures the head's words, a trip's `then` not
+  on the map, `frames: []` in the layout snapshot. Risks: word cuts
+  depend on fonts; the click-through check clicks a screen point. 2 agents, 151 tool calls, 18.5M tokens in / 98k out, max context 232k, $7.01 at API prices.
+
+**Dispatched:** 21 beside 20.

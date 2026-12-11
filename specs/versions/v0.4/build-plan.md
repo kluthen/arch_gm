@@ -2128,7 +2128,8 @@ chunks 19 and 20 place).
 
 ### Chunk 18 — Sites on the map and the player's location
 
-Status: in progress (resumed from WIP 1912980 after ux D193)
+Status: merged (w5, ea62cce)
+Record: WIP 1912980 squashed into ea62cce, merge a8372a4. Stopped once on a design gate (ux D193). Calls for the gate in the wave log.
 Wave: 5
 Depends on: chunk 17 (in-wave, W5-a)
 Architecture capture: none beyond W5-a (`specification_ui_v04_store_slices`,
