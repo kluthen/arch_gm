@@ -1058,3 +1058,13 @@ selected box" only (widening to sites is the owner's call).
 
 Chunk 23 needs the `game-master` agent (Part A): dispatched to a
 `coding-leader`, not a chunk-builder.
+
+**Chunk 16a** merged (3cebd7a, merge ba719ff): D382 (the runway leaves a
+size price out and counts the start's fees: `ServiceFees()` on the
+validator's game, seven valid cases' validation.json re-written, the
+`scenarios/` four unchanged), D383 (the actions text's figures), D385,
+D391 (the reinstall's kind `reinstall`, text names the box's label),
+D392 (labels in words: registry `Entry.Words`, `CheckComplete` refuses
+an action without words). Goldens 13/13 unchanged. Risk for chunk 25:
+the UI's `actionWord(kind)` must word `reinstall`. 1 agents, 105 tool
+calls, 8.4M tokens in / 39k out, max context 124k, $3.05.

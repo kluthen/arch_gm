@@ -1895,7 +1895,7 @@ Architecture capture: none (tooling, spec D83).
 
 ### Chunk 16 — Golden cases, the v0.4 reference scenario and the budget
 
-Status: planned
+Status: in progress (w6; 16a merged ba719ff)
 Wave: 6
 Depends on: chunks 13, 14
 Architecture capture: none.
