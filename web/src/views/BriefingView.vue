@@ -30,7 +30,7 @@ const store = homeStore();
 const model = store.model;
 
 const found = computed(() => model.scenarios.find((s) => s.id === props.scenario));
-/** The objectives' scenario: its dates, currency, and the segments and accounts they may name. */
+/** The objectives' scenario: its dates, currency, and the segments they may name. */
 const objectiveScenario = computed(() =>
   found.value === undefined
     ? undefined
@@ -38,7 +38,7 @@ const objectiveScenario = computed(() =>
         start: found.value.start,
         end: found.value.end,
         currency: found.value.currency,
-        segments: listingSegments(found.value.segments, found.value.accounts),
+        segments: listingSegments(found.value.segments),
       },
 );
 const status = computed(() => model.scenariosStatus);

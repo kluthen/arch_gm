@@ -1029,3 +1029,216 @@ gzipped), M1 215.5–215.9 ns per tick. `doc-ids compare`: 0 collisions;
   D144–D209, ~33 DRAFT BUSINESS atoms to confirm), G9–G11 (release).
 - The wave preflight covers 16, 24, 25 (and 23 once G7 lands).
 - Then the release gate on the last wave's branch, archives, H1/H2.
+
+## Wave 6 (2026-12-11)
+
+Started by the driver under the owner's go (2026-12-11: "you may work on
+the last wave and solve the last issues. push when the last wave has
+concluded"): wave 6, the release gate, then one push of `main`. Branch
+`v0.4-w6` from `main` 68f4fd9, worktree `arch_gm-wt/v0.4-w6`.
+
+Correction to the wave 5 handoff: G7 is spec-writer's, not the owner's
+(gates table). Spec-writer wrote it: 5a66add, the brief
+`gm-brief-player-character.md`, D402 (Parts B and C to the chunk owner,
+the game master writing scenario files only), D404 (launch-week bounds
+the shops lost unhappy, 15), W45 for G8. G7 done.
+
+**Preflight** (documentalist, d0a3eb7, chunk 25's files in a full D2
+pass): 16 PROCEED-WITH-SIGNOFF-PENDING (the runway revisions, and the
+label revisions D2 found, forced at the sync, G8); 23 PROCEED; 24
+PROCEED; 25 PROCEED-WITH-SIGNOFF-PENDING (`specification_ui_connection_reads`
+STABLE ARCH, forced now, G8). Captures: none. Atoms revised at the
+preflight: specification_ui_connection_reads, specification_v04_view_documents,
+rule_objective_push_prospects_lost_at_most, rule_ui_account_renews_words,
+specification_ui_v04_store_slices, rule_scenarios_worded_for_the_player_character.
+Five plan corrections sent to spec-writer before any chunk starts.
+For the owner: the contract stays 0.2.0 by D380's reasoning (owner's
+call, with W42); `rule_ui_offers_exactly_the_listing` says "for the
+selected box" only (widening to sites is the owner's call).
+
+Chunk 23 needs the `game-master` agent (Part A): dispatched to a
+`coding-leader`, not a chunk-builder.
+
+**Chunk 16a** merged (3cebd7a, merge ba719ff): D382 (the runway leaves a
+size price out and counts the start's fees: `ServiceFees()` on the
+validator's game, seven valid cases' validation.json re-written, the
+`scenarios/` four unchanged), D383 (the actions text's figures), D385,
+D391 (the reinstall's kind `reinstall`, text names the box's label),
+D392 (labels in words: registry `Entry.Words`, `CheckComplete` refuses
+an action without words). Goldens 13/13 unchanged. Risk for chunk 25:
+the UI's `actionWord(kind)` must word `reinstall`. 1 agents, 105 tool
+calls, 8.4M tokens in / 39k out, max context 124k, $3.05.
+
+**Chunk 23** merged (323f33c, merge 1ac6644; a coding-leader, Part A by
+the game-master agent). Launch-week at D404's starting values (at_most
+5, count 15); the seven author-path lines end as A2's table says
+(resized by about 09:45 wins; 10:40 loses; sized back down the night
+after loses by the 53 shops lost; idle loses); any at_most 2–6 and count
+11–23 give the same table. Reference solution still wins (106
+customers). Validation: first-server and big-deal only their hash;
+launch-week loses A7's `customer_count_above_start`, keeps
+`runway_longer_than_game`. Re-recorded (saves owe no compatibility,
+D302): whole-game cases first-server (idle), first-server-solution,
+big-deal-solution, launch-week-solution, with `-update-golden`; playtest
+saves of first-server, launch-week and big-deal with `replay --rerecord`
+(all six still won). Outside its lists: `internal/save/wholegame_test.go`'s
+two v0.1 stream hashes (the reworded briefing sentence only, word-diffed);
+`tuning-customers.md`'s "Cash timing" pointer. Game master's note: the
+1 h 40-late line is lost at 10:20, before the 10:40 resize (still lost,
+as A2 requires). 2 agents, 73 tool calls, 5.3M tokens in / 41k out, max context 108k, $2.73 at API prices.
+
+**Spec 8531240**: rows A8–A13 out of player-character.md §7; the 1 h
+40-late line losing at 10:20 is as specified (MS §15.1), no ruling.
+
+**Chunk 25a** merged (4233aae, merge f491ca7): `view.Names` (segment,
+account_label) embedded in Objective and ObjectiveSpec; objectiveWords
+names the push by segment and the account by label; the push's two
+notices re-read the state; new UI scenario `ui-push` (in home and
+harness lists; its idle-run warnings accepted for a fixture). vitest
+697/697. Found: `FuzzCanonicalRoundTrip` (internal/scenario) fails on
+v0.4-w6 since 16a: the fuzz stand-ins' accept_offer/decline_offer have
+no words (D392); sent to a fix. Slip: one python replace in
+objectives.test.ts (checked). 1 agents, 82 tool calls, 6.7M tokens in / 39k out, max context 125k, $2.70 at API prices.
+
+**Chunk 16b** merged (e9b574e, merge 9e5ab77): nine golden cases hw-*
+(recorded alone with -update-golden; URE case on seed 4249), the
+v04-reference scenario, the v0.4 benches. Earlier goldens byte-identical.
+M2 on armenelos (Ryzen 5 PRO 8640HS, go1.27.5, GOAMD64=v1):
+`archgm bench` v04-reference 1264 ns a tick (flow 1186 ns), 8 weeks in
+6.1 s; BenchmarkTickV04Reference 1265 ns/op, 7 allocs; full validate
+24 s (27.5 s with --write); budget 5 µs and 3 min. Outside its lists:
+golden_test.go reads ../../hardware; report_test.go skips v04-reference;
+canonical_test.go `beyondStandIns`; standins_test.go given words (16a's
+break; the separate fix told to drop if nothing remains); two web
+tests reading every golden. v04-reference's accepted warnings:
+idle_run_won, apdex_t_below_five_response_times, two
+felt_event_after_last_billing. 1 agents, 98 tool calls, 10.3M tokens in / 57k out, max context 163k, $3.96 at API prices.
+
+Fix for the stand-ins: nothing needed (16b had fixed them); `go test
+./...` passes on 28e9369.
+
+**Chunk 25b** merged (f95636a, merge 394dd41): `readListing()` in the
+store; the ticket form reads on open ("Loading…", Send held, a failed
+read's words, ux D209); parity.spec covers the Site tab (6/6); twelve
+hand-copied labels in MS §10's words; messages.ts's reinstall comment,
+the `rebuild_array: "Reinstall"` word dropped. vitest 720. Chromium only
+for the new e2e: Firefox at the gate. 1 agents, 88 tool calls, 7.5M tokens in / 42k out, max context 149k, $3.04 at API prices.
+
+**Chunk 24** merged (62c0d57, merge 27a1ca6; a coding-leader, the
+game-master agent and `bin/playtest`): office-server, power-cut,
+coworking-space; each validates (warnings explained in brief.md), each
+playtest viable, game 1 blind and won, the reference solution;
+whole-game cases `*-solution` recorded alone with -update-golden. Outside
+its lists: `internal/cli/hardware_test.go` (the catalogue now has users).
+coworking-space re-briefed: no move between sites in v0.4 (MS §2, v0.10);
+the second site is the setting. Game masters' requests (none blocks),
+sent to spec-writer to log: (1) no taking out or cancelling a support
+contract in play, the shop shows `support-nbd` "shown, 25.00" with no
+way to buy it; (2) no adding a `hardware_health` sensor in play; (3) a
+scripted `part_failure` strikes the replacement too (same slot id;
+tuning-hardware.md's advice flawed; power-cut uses seed 4438 and a
+use-level override instead); (4) a UPS's battery doesn't age; (5) a
+ticket names one part (the landlord checks only it); office-server
+sensitive to seed 20270302. 5 agents, 216 tool calls, 19.8M tokens in / 152k out, max context 162k, $11.89 at API prices.
+
+**Spec 532a281**: chunk 24's game-master requests triaged (D413, W46):
+O51 support contract in play (the server's shop mark "shown" for an
+unsold support model, no UI screen shows it), O52 sensor in play, O53 a
+failure striking only the original part (tuning-hardware.md corrected),
+O54 a UPS battery as a part, O55 a landlord ticket covering its whole
+network; none is v0.4 work.
+
+**Gate** (coding-executor, 2026-12-11, armenelos) passed at a3fc808:
+`make lint test` (Go 1778 tests, vitest 720), generate no drift,
+goldens 21 cases, doc-ids lint spec/ux clean, doc-get lint plan (25
+chunks) and ui (1 non-failing warning), first-server validation diff
+identical, hardware check, `make quality` (baseline untouched), lockfile
+(368 packages). e2e: first run 194/1/7 (Chromium offers.spec.ts:189 axe
+contrast during the speed control's background fade after a reload, a
+v0.3 spec's race under load); fixed by 2d42701 (test-only: wait for x1
+pressed and for animations); re-run 195/0/7 (Chromium 101/0/0, Firefox
+94/0/7 by design). a3fc808: testdata/wholegame/README.md's dated line.
+M3: JS 498.06 kB (153.67 kB gzipped), CSS 55.75 kB (10.87 kB). M1
+first-server 211.6–214.6 ns a tick, six-week run 0.768–0.779 s. M2
+v04-reference 1198.8–1205.7 ns a tick, eight-week run 5.80–5.83 s, full
+validation 26.7 s. go1.27.5, GOAMD64=v1.
+
+**Sync** (documentalist, 4607392): forced STABLE for G8 (W44):
+rule_validator_report_contents (--force), module_validate,
+module_availability, entity_actions_listing, module_registry (the
+registry's Words line, judged needed). Revised: specification_offer_answer_actions,
+api_hardware_listing_options, specification_ui_notice_wording (the
+rebuild_array caveat out, D391), req_performance_budget_sites_and_hardware
+(its interface; figures in the commit). Chunks 23–25's preflight
+revisions match the code. Tags: view.go, warnings.go. No drift. New
+promotion candidates: req_performance_budget_sites_and_hardware,
+req_hardware_scenarios, domain_hardware_lessons, the G2 wording rules,
+rule_objective_push_prospects_lost_at_most, rule_objective_account_renews,
+rule_ui_account_renews_words, req_objective_wording. Contract stays 0.2.0
+(the owner's call, G8). No dependency changed: no security check.
+
+### Wave 6 closed (2026-12-11)
+
+Merged into main by the driver under the owner's go; the owner asked for
+`main` to be pushed once the last wave concludes, after the release
+gate. `doc-ids compare`: 0 collisions; `main..v0.4-prep`: empty.
+Figures (agent-stats wave 6):
+
+### v0.4 wave 6
+
+- Time: 2026-12-11 07:31 → 2026-12-11 10:25 (2h53)
+- Agents: 17 · tool calls: 965 · model turns: 959
+- Tokens in: 86.1M (fresh 2k, cache write 2.7M, cache read 83.4M) · out: 521k
+- Max context: 164k (spec-writer: Write G7 GM brief)
+- Cost: $41.34 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: 3a2d3574
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| chunk-builder | 4 | 373 | 32.9M | 177k | $12.75 | 31% | 163k |
+| game-master | 5 | 200 | 17.0M | 150k | $9.17 | 22% | 162k |
+| coding-leader | 2 | 89 | 8.2M | 44k | $5.46 | 13% | 114k |
+| spec-writer | 1 | 86 | 9.7M | 50k | $5.04 | 12% | 164k |
+| documentalist | 2 | 116 | 10.7M | 55k | $4.51 | 11% | 134k |
+| driver (top level) | 1 | 31 | 4.4M | 24k | $2.80 | 7% | 145k |
+| coding-executor | 2 | 70 | 3.2M | 22k | $1.62 | 4% | 77k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 16a | 1 | 105 | 8.4M | 39k | $3.05 | 7% | 124k |
+| 16b | 1 | 98 | 10.3M | 57k | $3.96 | 10% | 163k |
+| 23 | 2 | 73 | 5.3M | 41k | $2.73 | 7% | 108k |
+| 24 | 5 | 216 | 19.8M | 152k | $11.89 | 29% | 162k |
+| 25a | 1 | 82 | 6.7M | 39k | $2.70 | 7% | 125k |
+| 25b | 1 | 88 | 7.5M | 42k | $3.04 | 7% | 149k |
+| outside chunks |  |  |  |  | $13.97 | 34% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 19 | 2% |  | 16k |
+| doc-get | 11 | 1% |  | 40k |
+| plan | 28 | 3% | 4 | 74k |
+| spec | 65 | 7% | 7 | 203k |
+| design | 7 | 1% |  | 22k |
+| intent | 51 | 5% | 6 | 162k |
+| other docs | 107 | 11% | 6 | 663k |
+| source | 193 | 20% | 22 | 375k |
+| checks | 35 | 4% |  | 25k |
+| git | 76 | 8% |  | 155k |
+| shell other | 332 | 34% | 31 | 622k |
+| skills | 6 | 1% |  | 197 |
+| other files | 15 | 2% | 6 | 142k |
+| other tools | 20 | 2% |  | 1k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| spec-writer | Write G7 GM brief | 86 | 164k | $5.04 |
+| chunk-builder | Chunk 16b golden cases | 98 | 163k | $3.96 |
+| game-master | GM: coworking-space scenario v2 | 51 | 162k | $2.77 |
+| chunk-builder | Chunk 25b UI carry-overs | 88 | 149k | $3.04 |
+| driver (top level) | driver session ed3c107a | 31 | 145k | $2.80 |

@@ -2,7 +2,8 @@
 // card per supplier in the view's order, its kind, what it covers, its
 // clock in the server's words and its business hours; the New Repair
 // Ticket form offering exactly the listing's open_ticket entries naming
-// the supplier, with the server's expected-by instant and cost, sending
+// the supplier, with the expected-by instant of the listing it reads as it
+// opens (none while reading, words when the read fails) and its cost, sending
 // open_ticket once (with about only when chosen), a refusal in words never
 // resent; the repair tickets open and closed, their status chips and
 // threads from the server's instants, Show all past three; the drawer's
@@ -16,6 +17,7 @@
 // @test-link [[req_ui_sites_and_hardware]]
 // @test-link [[specification_ui_v04_screen_slots]]
 // @test-link [[rule_ui_shows_refusals_in_words]]
+// @test-link [[specification_ui_v04_store_slices]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -49,7 +51,7 @@ function ticketEntry(part: string, supplier: { id: string; kind: string; label: 
     kind: "open_ticket",
     target: part,
     target_kind: "part",
-    label: `Open_ticket ${part}`,
+    label: `Open a repair ticket on ${part}`,
     params: { about },
     supplier,
     expected_by: "2027-01-04T17:00:00Z",
@@ -126,10 +128,13 @@ function serve(answer: () => Response = () => json({ api: 1, tick: 3601 })) {
   return posted;
 }
 
+/** An answer to the form's read of the listing: loaded or failed, with the listing it read. */
+type ListingAnswer = (loaded: boolean, fresh?: ActionEntry[]) => void;
+
 function screenFor(
   state: State | null,
   listing: ActionEntry[] = entries,
-  options: { lease?: string | null; stale?: boolean } = {},
+  options: { lease?: string | null; stale?: boolean; holdListing?: boolean } = {},
 ) {
   const store = new GameStore("ui-hardware-1", { lease: () => null });
   const actions: Actions = { api: 1, tick: 3600, actions: listing, more_locked: false };
@@ -142,6 +147,20 @@ function screenFor(
   });
   const rereads: string[] = [];
   store.reread = (what) => void rereads.push(what);
+  // The form's reads of the listing: answered at once with the listing
+  // held, or held for the test to answer.
+  const listingReads: ListingAnswer[] = [];
+  store.readListing = () =>
+    new Promise<boolean>((done) => {
+      const answer: ListingAnswer = (loaded, fresh) => {
+        if (fresh !== undefined) {
+          store.model.actions = { api: 1, tick: 3601, actions: fresh, more_locked: false };
+        }
+        done(loaded);
+      };
+      if (options.holdListing === true) listingReads.push(answer);
+      else answer(true);
+    });
   const model = store.model;
   const screen: GameScreen = {
     store,
@@ -157,7 +176,7 @@ function screenFor(
     openSuppliers: () => {},
     leave: vi.fn(async () => {}),
   };
-  return { screen, rereads, store };
+  return { screen, rereads, store, listingReads };
 }
 
 function mountDrawer(screen: GameScreen, request: SuppliersRequest = { at: "top" }) {
@@ -339,6 +358,91 @@ describe("the New Repair Ticket form", () => {
     expect(posted).toHaveLength(1);
     expect(form.get("[data-part='ticket-refusal']").text()).not.toBe("");
     expect(card(w, "vendor:support-nbd").find("form").exists()).toBe(true);
+  });
+
+  it("reads the listing as it opens and shows that read's expected-by, never the one held", async () => {
+    const posted = serve();
+    const { screen, listingReads } = screenFor(hardwareState(), entries, { holdListing: true });
+    const w = mountDrawer(screen);
+    const vendorCard = card(w, "vendor:support-nbd");
+    await vendorCard.get("[data-part='new-ticket']").trigger("click");
+    await flushPromises();
+    expect(listingReads).toHaveLength(1);
+
+    // Reading: the row stays, its instant does not; Send is held.
+    const form = vendorCard.get("form");
+    const dd = form.get("[data-part='ticket-expected']");
+    expect(dd.attributes("aria-busy")).toBe("true");
+    expect(dd.find("time").exists()).toBe(false);
+    expect(dd.text()).toBe("Loading…");
+    expect(dd.get("span").classes()).toContain("ink-3");
+    expect(form.get("[data-part='ticket-summary']").text()).toBe(
+      "Next-business-day hardware support will look at Disk d1 in App server. A notice says when the repair ticket closes.",
+    );
+    const send = form.get("[data-part='ticket-send']");
+    expect(send.attributes("aria-disabled")).toBe("true");
+    const described = send.attributes("aria-describedby")!.split(" ");
+    expect(described.map((id) => document.getElementById(id)?.textContent)).toContain("Loading…");
+    await form.trigger("submit");
+    await flushPromises();
+    expect(posted).toHaveLength(0);
+    // Changing the part does not read again.
+    await form.get("[data-part='ticket-part']").setValue("d2");
+    expect(listingReads).toHaveLength(1);
+
+    // The read answers: its instant, not the held listing's.
+    listingReads[0]!(
+      true,
+      entries.map((e) => ({ ...e, expected_by: "2027-01-04T18:00:00Z" })),
+    );
+    await flushPromises();
+    const read = form.get("[data-part='ticket-expected']");
+    expect(read.attributes("aria-busy")).toBeUndefined();
+    expect(read.get("time").attributes("datetime")).toBe("2027-01-04T18:00:00Z");
+    expect(form.get("[data-part='ticket-summary']").text()).toBe(
+      "Next-business-day hardware support will look at Disk d2 in App server, expected by Mon 2027-01-04 18:00 UTC. A notice says when the repair ticket closes.",
+    );
+    expect(send.attributes("aria-disabled")).toBeUndefined();
+    await form.trigger("submit");
+    await flushPromises();
+    expect(posted).toEqual([{ kind: "open_ticket", target: "d2", params: {} }]);
+  });
+
+  it("says a failed read in words, without an instant, and lets Send go", async () => {
+    const posted = serve();
+    const { screen, listingReads } = screenFor(hardwareState(), entries, { holdListing: true });
+    const w = mountDrawer(screen, { at: "new", supplier: "isp:isp-pro", part: "line1" });
+    await flushPromises();
+    listingReads[0]!(false);
+    await flushPromises();
+    const form = card(w, "isp:isp-pro").get("form");
+    const dd = form.get("[data-part='ticket-expected']");
+    expect(dd.find("time").exists()).toBe(false);
+    expect(dd.get("span.ink-2").text()).toBe(
+      "Could not load it. The repair ticket will show it once sent.",
+    );
+    expect(form.get("[data-part='ticket-summary']").text()).toBe(
+      "Pro internet line will look at Internet line line1 at The office. A notice says when the repair ticket closes.",
+    );
+    // A later read of the listing shows its figures.
+    screen.model.actions = {
+      api: 1,
+      tick: 3602,
+      actions: entries.map((e) => ({ ...e, expected_by: "2027-01-04T19:00:00Z" })),
+      more_locked: false,
+    };
+    await flushPromises();
+    expect(form.get("[data-part='ticket-expected'] time").attributes("datetime")).toBe(
+      "2027-01-04T19:00:00Z",
+    );
+    listingReads.length = 0;
+    await form.trigger("submit");
+    await flushPromises();
+    expect(posted).toEqual([{ kind: "open_ticket", target: "line1", params: {} }]);
+
+    // The next opening reads again.
+    await card(w, "isp:isp-pro").get("[data-part='new-ticket']").trigger("click");
+    expect(listingReads).toHaveLength(1);
   });
 
   it("keeps one form open, closes on Cancel and Escape, then on the part gone", async () => {

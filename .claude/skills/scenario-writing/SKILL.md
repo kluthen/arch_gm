@@ -76,9 +76,28 @@ and `briefing`, the text the player sees when the game starts.
    folder's name, and change every value to fit the brief, block by
    block, with the tuning notes (each section named below is in the
    file `tuning.md`'s index gives for it):
-   - `title` and `briefing`: the business the player runs, its
-     customers and what they expect, the objectives. Never the events,
-     their times, or what the player should do.
+   - `title` and `briefing`: spoken to the player character, the
+     company's technical co-founder, "you": they built the platform,
+     run it and pay for it, and approve the deals put to them
+     (`specs/player-character.md` §1–§4). The business, its customers
+     and what they expect, who brings the deals and campaigns the
+     scenario puts to the player (sales, a co-founder, the customer, a
+     vendor, marketing), and the objectives. Never the events, their
+     times, or what the player should do. An offer's text names who
+     brings it too: the player approves or declines, never negotiates,
+     and never designs a campaign.
+   - the objectives, worded by rule OW (`specs/player-character.md`
+     §6): only what the player owns (staying in business, cash,
+     customers kept, accounts renewed, revenue kept, a deal they
+     approved carried); a customer count is a floor, "keep at least 8
+     of your 10", and losses are better bounded with
+     `customers_lost_at_most`; a figure above the start only when an
+     offer in the scenario can bring it, the briefing saying who brings
+     such deals (else the validator warns `customer_count_above_start`);
+     someone else's target named as theirs, with the player's part
+     stated ("Marketing aims at 75 shops by 15 March"); a launch judged
+     by `push_prospects_lost_at_most`, never by a customer count reached
+     through the push; the player's verbs: keep, stay, hold, renew.
    - `gm_notes`: the lesson and each event's purpose; never shown to the
      player.
    - `start` and `end`: whole minutes, UTC; mind "Ending after a 1st"
@@ -164,7 +183,7 @@ tuning note:
 | A business hears of an outage late, before or without monitoring | `delayed_signals`: tickets, mentions, refunds | `tuning-customers.md` "Signals" |
 | Contracts decide late, on the whole term | a `contract` segment, `logistic_renewal`, `account_renews` | `tuning-customers.md` "Contracts and the renewal draw" |
 | Cash, not profit, decides survival | `anniversary`, `contract_invoice`, payroll on `last_working_day` | `tuning-money.md` "Cash timing" |
-| A launch is a flash crowd on servers sized for normal days | `marketing_push`, announced ahead or not | `tuning-customers.md` "Marketing pushes" |
+| A launch is a flash crowd on servers sized for normal days | `marketing_push`, announced ahead or not; judged by `push_prospects_lost_at_most` | `tuning-customers.md` "Marketing pushes" |
 | A deal is a trade-off with a deadline | `opportunity`, its effects and an objective it attaches | `tuning-customers.md` "Offers" |
 
 A scenario teaches one of them, or two that meet (a crash at night for

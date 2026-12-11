@@ -72,10 +72,13 @@ func TestWholeGame(t *testing.T) {
 
 // wholeGameBeforeAdded are the SHA-256 of the repository's whole-game
 // cases' result.json and stream.ndjson as v0.1 released them (tag v0.1),
-// as beforeAdded holds the short set's.
+// as beforeAdded holds the short set's. The streams' are v0.1's with
+// first-server's briefing reworded in v0.4 (its game_started notice's
+// last sentence; the player character's rewording, chunk 23), the one
+// difference.
 var wholeGameBeforeAdded = map[string][2]string{
-	"first-server":          {"f11c4194d34b10c809d407c1683d246c011702e07a84c1a1513a9a01dc7d64e3", "9ba340e73ed9f10347a48ddf183b006796a23da6289a705184128126599ed1c5"},
-	"first-server-solution": {"829707a2be0276cb609f46cc91b6aa640790cdbe506767cfeae4192c6796a2b0", "eb0b960dd6322948d5e4c762ea51a2c2d8ac5c21227f5fe87c1ed2d5ebb90d4f"},
+	"first-server":          {"f11c4194d34b10c809d407c1683d246c011702e07a84c1a1513a9a01dc7d64e3", "928aaa767d6480464f61fa17b3986c0441d89696d13d84e4b59d2f064dd0e509"},
+	"first-server-solution": {"829707a2be0276cb609f46cc91b6aa640790cdbe506767cfeae4192c6796a2b0", "253cb05bc9fa74880f3bf2b28c370cadab0d7bc665cdb32bc224fe1d6b3df81d"},
 }
 
 // sameDir says whether a and b name the same directory.

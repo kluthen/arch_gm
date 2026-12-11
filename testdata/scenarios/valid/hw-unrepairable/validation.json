@@ -19,7 +19,7 @@
     "customers": 7,
     "bad_service_customer_minutes": 14402.999999999924
   },
-  "runway_months": 0.07692307692307693,
+  "runway_months": 0.037037037037037035,
   "healthy": {
     "outcome": "won",
     "reason": "end",

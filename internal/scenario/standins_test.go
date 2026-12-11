@@ -259,11 +259,14 @@ func standIns(t testing.TB) *registry.Set {
 		must(s.TraitModels.Register(m))
 	}
 
+	words := map[string]string{"restart": "Restart", "resize": "Resize", "accept_offer": "Accept offer:", "decline_offer": "Decline offer:"}
 	for _, name := range []string{"restart", "resize"} {
-		must(s.Actions.Register(registry.Entry[registry.Action]{Name: name, Params: registry.NoParams, Impl: standIn{}, Doc: doc("The " + name + " action.")}))
+		must(s.Actions.Register(registry.Entry[registry.Action]{Name: name, Params: registry.NoParams, Impl: standIn{},
+			Words: registry.Words{Default: words[name]}, Doc: doc("The " + name + " action.")}))
 	}
 	for _, name := range []string{"accept_offer", "decline_offer"} {
-		must(s.Actions.Register(registry.Entry[registry.Action]{Name: name, Params: registry.NoParams, Impl: standInAnswer{}, Doc: doc("The " + name + " action.")}))
+		must(s.Actions.Register(registry.Entry[registry.Action]{Name: name, Params: registry.NoParams, Impl: standInAnswer{},
+			Words: registry.Words{Default: words[name]}, Doc: doc("The " + name + " action.")}))
 	}
 	must(s.EventKinds.Register(registry.Entry[registry.EventKind]{
 		Name: "opportunity", Impl: standInOffer{}, Doc: doc("An offer."), Params: registry.Spec{

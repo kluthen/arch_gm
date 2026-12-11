@@ -11,6 +11,7 @@ func declineOfferEntry() registry.Entry[registry.Action] {
 		Name:   "decline_offer",
 		Params: registry.NoParams,
 		Impl:   offerAnswer{accepts: false},
+		Words:  registry.Words{Default: "Decline offer:"},
 		Doc: registry.Doc{
 			Summary: "Decline an open offer: it closes, and nothing it offered applies.",
 			Teaches: "Turning a deal down is a decision too: what the service could not carry is not worth its revenue.",

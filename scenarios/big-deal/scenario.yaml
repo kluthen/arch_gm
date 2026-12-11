@@ -16,10 +16,11 @@ briefing: |
 
   Money is tight. Payroll, $3,000 for the three of you, goes out on the
   last working day of each month; hosting is billed on the 1st for the
-  month before; the bank allows no overdraft. Your investors want to see
-  the business grow beyond the shops: at least $7,500 of MRR by 8 May.
-  Keep at least 66 shops, stay in business until 8 May, and reach that
-  MRR.
+  month before; the bank allows no overdraft. Your co-founder is chasing
+  bigger accounts: your investors want $7,500 of MRR by 8 May. Any deal
+  is yours to approve, and the platform yours to make carry it. Keep at
+  least 66 of your 70 shops, stay in business until 8 May, and reach
+  that MRR.
 
 gm_notes: |
   Lesson: a deal profitable on paper can sink a company whose cash
@@ -122,16 +123,16 @@ events:
       category: business
       title: "Kestrel Foods wants Rosterly in all its stores"
       offer: |
-        Kestrel Foods, a supermarket chain, will roll Rosterly out to its
-        3,000 store staff: a 12-month contract at $72,000 a year, invoiced
-        quarterly ($18,000 at the start of each quarter) at net 60. Their
-        staff start using Rosterly the day after you sign, weekends
-        included.
+        Your co-founder brings a deal for your approval. Kestrel Foods, a
+        supermarket chain, will roll Rosterly out to its 3,000 store
+        staff: a 12-month contract at $72,000 a year, invoiced quarterly
+        ($18,000 at the start of each quarter) at net 60. Their staff
+        start using Rosterly the day after you sign, weekends included.
       requirements: |
         Their staff check and swap shifts all day: Rosterly must stay
         quick for them and for your shops. From their two-store pilot,
-        your engineer estimates that their staff will keep about 9 vCPUs
-        busy at their busiest hour, on top of your shops' load.
+        Kestrel's IT team estimates that their staff will keep about 9
+        vCPUs busy at their busiest hour, on top of your shops' load.
       answer_within: "3d"
       effects:
         - {kind: activate_segment, segment: chains}

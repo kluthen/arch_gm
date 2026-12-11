@@ -46,6 +46,21 @@ const ctx: NoticeContext = {
     { id: "cafes", label: "Cafes" },
   ],
   offers: [{ id: "pilot" }, { id: "hartley" }, { id: "kiosk" }],
+  // v0.4's golden cases' office and its parts, as the inventory names them.
+  sites: [{ id: "office", label: "The office" }],
+  inventory: [
+    {
+      site: "office",
+      parts: [
+        { id: "sw1", label: "Switch sw1 at The office" },
+        { id: "line1", label: "Internet line line1 at The office" },
+        { id: "d1", label: "Disk d1 of App server" },
+        { id: "d2", label: "Disk d2 of App server" },
+        { id: "p1", label: "Power supply p1 of App server" },
+        { id: "p2", label: "Power supply p2 of App server" },
+      ],
+    },
+  ],
   currency: "USD",
   clock: "2027-01-04T08:42:17Z",
   start: "2027-01-04T00:00:00Z",
@@ -83,15 +98,17 @@ describe("the golden streams' notices", () => {
   it("are every one worded by the UI, never by the server's text", () => {
     expect(goldenNotices.length).toBeGreaterThan(0);
     for (const n of goldenNotices) {
-      const w = noticeWords(n, ctx);
+      // Worded from its fields: the server's text, replaced, never shows,
+      // even where the UI's words happen to be the server's.
+      const w = noticeWords({ ...n, text: "server text" }, ctx);
       expect(w.fallback, `${n.kind}: ${n.text}`).toBe(false);
-      expect(w.text).not.toBe(n.text);
+      expect(w.text).not.toContain("server text");
       // Boxes and segments by their labels, never their ids.
       expect(w.text).not.toMatch(/\b(app|db|bakeries)\b/);
     }
   });
 
-  it("cover the v0.1 and v0.3 kinds the replays emit", () => {
+  it("cover the v0.1, v0.3 and v0.4 kinds the replays emit", () => {
     expect(new Set(goldenNotices.map((n) => n.kind))).toEqual(
       new Set([
         "game_started",
@@ -111,6 +128,16 @@ describe("the golden streams' notices", () => {
         "offer_received",
         "offer_accepted",
         "offer_lapsed",
+        // v0.4's golden cases (MS v0.4 §17.1).
+        "arrived_on_site",
+        "parts_delivered",
+        "part_swapped",
+        "rebuild_started",
+        "rebuild_finished",
+        "rebuild_failed",
+        "reinstall_finished",
+        "ticket_opened",
+        "ticket_resolved",
       ]),
     );
   });
@@ -582,13 +609,13 @@ describe("each v0.4 hardware kind", () => {
   });
 
   it("action_started: a reinstall's start with its up-at time", () => {
-    for (const kind of ["reinstall", "rebuild_array"]) {
-      expect(hw("action_started", { kind, target: "app", up_at: "2027-01-04T22:40:00Z" })).toEqual({
-        text: "Reinstall of App server started. It is due up at 22:40:00 UTC.",
-        briefing: false,
-        fallback: false,
-      });
-    }
+    expect(
+      hw("action_started", { kind: "reinstall", target: "app", up_at: "2027-01-04T22:40:00Z" }),
+    ).toEqual({
+      text: "Reinstall of App server started. It is due up at 22:40:00 UTC.",
+      briefing: false,
+      fallback: false,
+    });
   });
 
   it("ticket_opened: the supplier's label, the part and the expected-by instant, Open in Suppliers", () => {

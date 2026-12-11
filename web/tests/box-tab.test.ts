@@ -868,14 +868,14 @@ const rebuildApp: ActionEntry = {
   kind: "rebuild_array",
   target: "app",
   target_kind: "box",
-  label: "Rebuild_array App server",
+  label: "Rebuild array of App server",
   params: {},
 };
 const installApp: ActionEntry = {
   kind: "install_part",
   target: "app",
   target_kind: "box",
-  label: "Install_part App server",
+  label: "Install a part in App server",
   params: {
     by,
     model: {
@@ -888,7 +888,7 @@ const swapD1: ActionEntry = {
   kind: "swap_part",
   target: "d1",
   target_kind: "part",
-  label: "Swap_part Disk d1 of App server",
+  label: "Swap Disk d1 of App server",
   params: {
     by,
     model: {

@@ -5,6 +5,7 @@
 // caller may have the omniscient view is decided above this package.
 package view
 
+// @spec-link [[specification_v04_view_documents]]
 // @spec-link [[module_view]]
 // @spec-link [[entity_state_document]]
 // @spec-link [[rule_two_views]]
@@ -137,6 +138,7 @@ type Objective struct {
 	Status string         `json:"status"`
 	Mode
 	Count
+	Names
 }
 
 // Mode is how an objective is judged, its kind's default filled in and a
@@ -157,6 +159,64 @@ type Mode struct {
 type Count struct {
 	Of    *int64 `json:"of,omitempty"`
 	Floor *bool  `json:"floor,omitempty"`
+}
+
+// Names name what an objective judges without its id (MS §12.3 item 20):
+// Segment, a push objective's push's target segment; AccountLabel, an
+// account_renews objective's account's label from the scenario, the
+// account held or not yet. Neither for another kind.
+type Names struct {
+	Segment      string `json:"segment,omitempty"`
+	AccountLabel string `json:"account_label,omitempty"`
+}
+
+// The objective kinds Names are given for, and the effect adding an
+// account.
+const (
+	kindPushProspectsLost = "push_prospects_lost_at_most"
+	kindAccountRenews     = "account_renews"
+	effectAddAccount      = "add_account"
+)
+
+// namesOf is an objective's Names, from its scenario: a push by its event's
+// target, an account by its label in its segment's file accounts or in an
+// offer's add_account on that segment.
+func namesOf(kind string, p registry.Block, sc *scenario.Scenario) Names {
+	switch kind {
+	case kindPushProspectsLost:
+		for _, e := range sc.Events {
+			if e.ID == p["push"].Text {
+				return Names{Segment: e.Target}
+			}
+		}
+	case kindAccountRenews:
+		return Names{AccountLabel: accountLabel(sc, p["segment"].Text, p["account"].Text)}
+	}
+	return Names{}
+}
+
+// accountLabel is account id's label in segment, from the scenario's file
+// accounts, else from the first offer's add_account adding it; empty when
+// the scenario has none.
+func accountLabel(sc *scenario.Scenario, segment, id string) string {
+	for _, s := range sc.Customers.Segments {
+		if s.ID != segment {
+			continue
+		}
+		for _, a := range s.Params["accounts"].Blocks {
+			if a["id"].Text == id {
+				return a["label"].Text
+			}
+		}
+	}
+	label := ""
+	sc.OfferEffects(func(_, _ int, ev registry.EffectValue) {
+		a := ev.Params["account"].Record
+		if label == "" && ev.Kind == effectAddAccount && ev.Params["segment"].Text == segment && a["id"].Text == id {
+			label = a["label"].Text
+		}
+	})
+	return label
 }
 
 // kindCustomerCount is the objective kind a Count is given for.
@@ -616,7 +676,7 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		t := terms[o.Index]
 		ob := Objective{
 			Index: o.Index, Kind: o.Kind, Params: params(t.Params), Status: o.Status.String(),
-			Mode: modeOf(t.Modes, t.Params, sc), Count: countOf(o.Kind, t.Params, sc),
+			Mode: modeOf(t.Modes, t.Params, sc), Count: countOf(o.Kind, t.Params, sc), Names: namesOf(o.Kind, t.Params, sc),
 		}
 		if p, ok := g.ObjectivePush(o.Index); ok && (p.Announced || v == Omniscient) {
 			ob.Over = &Period{From: instant(p.Start), To: instant(p.End)}

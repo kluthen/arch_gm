@@ -162,18 +162,17 @@ fixed.
 | A5 | Catalogue, `opportunity` WhenToUse | silent on who brings the offer | add: "Say in the offer's text who brings it (sales, the customer, a vendor, marketing): the player approves, they never negotiate" | OW6, §4 |
 | A6 | Catalogue, `marketing_push` WhenToUse | silent on whose campaign it is | add: "The push is marketing's: announce it as theirs, or put it as an offer asking whether the platform is ready; never as the player's campaign, and never with a customer target reached through it alone" | OW3, OW4 |
 | A7 | Validator (engine) | no check | a teaching warning when a `customer_count` asks more than the segment's starting customers and no offer can add customers to it | OW2 |
-| A8 | `first-server` briefing | "have at least eight customers then" | "keep at least eight of your ten practices" | OW2, OW5 |
-| A9 | `launch-week` briefing and objective | "This is the quarter Stockroom grows. … have at least 75 customers then" (`customer_count` 75 from 50, reachable only through marketing's push) | owner's ruling D307: a `push_prospects_lost_at_most` objective ("lose at most N of the launch's prospects to poor service") once built (v0.4 master spec §15.1), the target named as marketing's; until then, attributed: "Marketing launches Stockroom nationally this quarter and aims at 75 shops by 15 March; shops sign up only if Stockroom holds while they try it" | OW3, OW4 |
-| A10 | `big-deal` briefing | "Your investors want to see the business grow beyond the shops: at least $7,500 of MRR by 8 May. Keep at least 66 shops…" | "Your co-founder is chasing bigger accounts: your investors want $7,500 of MRR by 8 May. Any deal is yours to approve, and the platform yours to make carry it. Keep at least 66 of your 70 shops…" | OW3, OW4, OW2 |
-| A11 | `big-deal`, `kestrel-deal` requirements | "your engineer estimates that their staff will keep about 9 vCPUs busy" | "From their two-store pilot, Kestrel's IT team estimates that their staff will keep about 9 vCPUs busy" | OW6 |
-| A12 | Game master's `template.yaml` briefing | "Keep the business going until 12 April with at least eight customers" | "Keep the business going until 12 April, and keep at least eight of your ten shops" | OW2 |
 | A14 | Engine, the offer effect `add_objective`'s text (`internal/content/effects.go`) | "A new objective: at least 8 customers in Bakeries by 30 days after accepting." (no verb) | "A new objective: keep at least …" when `at_least` is at most the segment's customers at the start, "reach at least …" above it (a deal's growth, OW3) | OW3, OW5 |
-| A13 | Game master's `scenario-writing` skill, step 4 | the briefing names the business, its customers and the objectives | add: the briefing speaks to the player character (§1), says who brings offers, and words objectives by rule OW | OW, §4 |
+
+Rows A8–A13 (the scenarios, the template and the game master's
+procedure) were fixed in v0.4's chunk 23, from the brief
+[versions/v0.4/gm-brief-player-character.md](versions/v0.4/gm-brief-player-character.md)
+(D402, D404).
 
 Consistent already: `survive`, `keep_cash_above`, `customers_lost_at_most`
 and their UI words; `two-time-zones` ("keep Harbourside Facilities");
 the game master's v0.3 example ("keep Ledger Lane"). Big-deal's
-`customer_count` (66 of 70) is a floor; only its wording is off (A10).
+`customer_count` (66 of 70) is a floor.
 
 ## 8. Change record
 
@@ -184,3 +183,4 @@ the game master's v0.3 example ("keep Ledger Lane"). Big-deal's
 | v0.4 | 2026-12-10 | Owner's rulings: a launch is judged by the prospects its service lost (a new objective kind), marketing's target named as theirs (O33); this document becomes declared intent with the v0.4 build plan | D307, D308 |
 | v0.4 | 2026-12-10 | Ratified by the owner as it stands (the character, rule OW) | D309 |
 | v0.4 | 2026-12-10 | OW2 and OW3 reconciled (OW3 the exception to OW2; A3 and A1 follow); audit row A14 added (an offer's added objective's words); calls for the owner's review (W30) | D315, D316 |
+| v0.4 | 2026-12-11 | Audit rows A8–A13 fixed and removed (chunk 23): the scenarios and the game master's template and procedure reworded; launch-week judged by the push's lost prospects and the shops lost unhappy | D402, D404 |

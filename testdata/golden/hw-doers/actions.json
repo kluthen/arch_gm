@@ -1,0 +1,6 @@
+[
+  {"tick": 34200, "kind": "swap_part", "target": "p1", "params": {"model": "psu-550w", "by": "remote_hands"}},
+  {"tick": 48600, "kind": "swap_part", "target": "d1", "params": {"model": "hdd-4tb-nas", "by": "contractor"}},
+  {"tick": 115200, "kind": "go_on_site", "target": "office"},
+  {"tick": 120600, "kind": "swap_part", "target": "p2", "params": {"model": "psu-550w", "by": "self"}}
+]

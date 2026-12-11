@@ -345,6 +345,15 @@ describe("the game store on the golden streams", () => {
       "arbitrary-ticks",
       "background-event",
       "bankruptcy",
+      "hw-doers",
+      "hw-line-ticket",
+      "hw-order",
+      "hw-power-cut-ups",
+      "hw-power-cut",
+      "hw-rebuild-ure",
+      "hw-rebuild",
+      "hw-shortage",
+      "hw-switch",
       "marketing-push",
       "offers",
       "out-of-memory",
@@ -486,6 +495,47 @@ const listingOf = (status: Listing["games"][number]["status"]): Listing =>
     api: 1,
     games: [{ id: "g1", scenario: { id: "s", title: "S" }, status }],
   }) as unknown as Listing;
+
+describe("the push's notices", () => {
+  const over = { from: "2027-01-05T10:00:00Z", to: "2027-01-05T12:00:00Z" };
+
+  it.each(["marketing_push_announced", "marketing_push_started"])(
+    "reads the state alone on %s, after which the push objective carries the push's dates",
+    async (kind) => {
+      const server = new GoldenServer(golden("resize"));
+      let announced = false;
+      const { reads, calls } = counted(server, () => "running");
+      const push = async (): Promise<State> => ({
+        ...(await server.getGame()),
+        objectives: [
+          {
+            index: 0,
+            kind: "push_prospects_lost_at_most",
+            params: { push: "launch", at_most: 10 },
+            status: "pending",
+            judged: "push",
+            segment: "bakeries",
+            ...(announced ? { over } : {}),
+          },
+        ],
+      });
+      const store = new GameStore("g1", {
+        reads: { ...reads, getGame: () => (calls.getGame++, push()) },
+        follow: { open: server.open },
+        lease: () => null,
+        forget: () => {},
+      });
+      store.start();
+      await settle();
+      expect(store.model.state?.objectives[0]?.over).toBeUndefined();
+      announced = true;
+      server.streams[0]!.push(notice(kind));
+      await settle();
+      expect(calls).toMatchObject({ getGame: 2, getActions: 1 });
+      expect(store.model.state?.objectives[0]?.over).toEqual(over);
+    },
+  );
+});
 
 /** The golden server's reads, each call counted, the listing answering with status(). */
 function counted(server: GoldenServer, status: () => Listing["games"][number]["status"]) {
@@ -864,7 +914,7 @@ describe("v0.3's re-reads", () => {
 
   it("reads nothing on a signal's notice", async () => {
     const { server, calls } = await connected();
-    for (const kind of ["support_tickets", "social_spike", "marketing_push_started"]) {
+    for (const kind of ["support_tickets", "social_spike"]) {
       server.streams[0]!.push(notice(kind));
     }
     await settle();
@@ -1166,5 +1216,84 @@ describe("v0.3's slices", () => {
     expect(listingEntries(actions, "box").map((a) => a.kind)).toEqual(["restart"]);
     expect(listingEntries(actions, "offer").map((a) => a.kind)).toEqual(["accept", "decline"]);
     expect(listingEntries(null, "box")).toEqual([]);
+  });
+});
+
+describe("the repair ticket form's read of the listing", () => {
+  /** A store whose listing reads wait for the test to answer them, in order. */
+  async function held() {
+    const server = new GoldenServer(golden("resize"));
+    const answers: ((ok: boolean) => void)[] = [];
+    let getActions = 0;
+    const reads: GameReads = {
+      getGame: () => server.getGame(),
+      getAlerts: () => server.getAlerts(),
+      getActions: () => {
+        getActions++;
+        if (getActions === 1) return server.getActions();
+        return new Promise<Actions>((done, fail) =>
+          answers.push((ok) =>
+            ok
+              ? void server.getActions().then((a) => done({ ...a, tick: 1000 + getActions }))
+              : fail(new ApiError(500, "internal_error", "boom")),
+          ),
+        );
+      },
+      getNotices: (id, since) => server.getNotices(id, since),
+      getAlertLog: (id, since) => server.getAlertLog(id, since),
+      getLedger: (id, since) => server.getLedger(id, since),
+    };
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: server.open },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    expect(store.model.connection).toBe("connected");
+    return { server, store, answers, count: () => getActions };
+  }
+
+  it("reads the listing and answers once that read lands", async () => {
+    const { store, answers, count } = await held();
+    let read: boolean | undefined;
+    void store.readListing().then((ok) => (read = ok));
+    await settle();
+    expect(count()).toBe(2);
+    expect(read).toBeUndefined();
+    answers[0]!(true);
+    await settle();
+    expect(read).toBe(true);
+    expect(store.model.actions?.tick).toBe(1002);
+  });
+
+  it("never answers with a read begun before it: the one in flight is followed by its own", async () => {
+    const { server, store, answers, count } = await held();
+    server.streams[0]!.push(notice("offer_received"));
+    await settle();
+    expect(count()).toBe(2); // a read in flight, begun before the form opened
+    let read: boolean | undefined;
+    void store.readListing().then((ok) => (read = ok));
+    await settle();
+    answers[0]!(true);
+    await settle();
+    expect(read).toBeUndefined();
+    expect(count()).toBe(3);
+    answers[1]!(true);
+    await settle();
+    expect(read).toBe(true);
+    expect(store.model.actions?.tick).toBe(1003);
+  });
+
+  it("answers false when its read fails", async () => {
+    const { store, answers } = await held();
+    let read: boolean | undefined;
+    void store.readListing().then((ok) => (read = ok));
+    await settle();
+    answers[0]!(false);
+    await settle();
+    expect(read).toBe(false);
+    expect(store.model.parts.actions.status).toBe("failed");
   });
 });

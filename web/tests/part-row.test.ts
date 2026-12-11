@@ -53,7 +53,7 @@ const swapD1: ActionEntry = {
   kind: "swap_part",
   target: "d1",
   target_kind: "part",
-  label: "Swap_part Disk d1 of App server",
+  label: "Swap Disk d1 of App server",
   params: {
     by: {
       type: "enum",
@@ -76,7 +76,7 @@ const ticketD1: ActionEntry = {
   kind: "open_ticket",
   target: "d1",
   target_kind: "part",
-  label: "Open_ticket Disk d1 of App server",
+  label: "Open a repair ticket on Disk d1 of App server",
   params: {
     about: {
       type: "enum",
@@ -97,7 +97,7 @@ const swapD3: ActionEntry = {
   kind: "swap_part",
   target: "d3",
   target_kind: "part",
-  label: "Swap_part Disk d3 of Database",
+  label: "Swap Disk d3 of Database",
   params: {
     by: {
       type: "enum",
@@ -119,7 +119,7 @@ const installOffice: ActionEntry = {
   kind: "install_part",
   target: "office",
   target_kind: "site",
-  label: "Install_part The office",
+  label: "Install a part at The office",
   params: {
     model: {
       type: "enum",

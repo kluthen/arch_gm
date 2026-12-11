@@ -19,7 +19,7 @@
     "customers": 2,
     "bad_service_customer_minutes": 51307.19999999855
   },
-  "runway_months": 12.307692307692308,
+  "runway_months": 5.925925925925926,
   "healthy": {
     "outcome": "won",
     "reason": "end",
@@ -62,7 +62,7 @@
   "warnings": [
     {
       "code": "runway_longer_than_game",
-      "message": "the runway at zero customers, 12.3 months, is longer than the game, 1.4 months: bankruptcy cannot happen"
+      "message": "the runway at zero customers, 5.9 months, is longer than the game, 1.4 months: bankruptcy cannot happen"
     }
   ]
 }

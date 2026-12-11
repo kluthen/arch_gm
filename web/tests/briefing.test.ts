@@ -40,6 +40,7 @@ const state = {
       params: { account: "hartley", segment: "firms" },
       status: "pending",
       judged: "renewal",
+      account_label: "Hartley Group",
     },
   ],
   segments: [
@@ -269,6 +270,7 @@ describe("the briefing page's customers and objectives", () => {
         kind: "account_renews",
         params: { account: "oakwood", segment: "firms" },
         judged: "renewal",
+        account_label: "Oakwood Partners",
       },
     ],
     segments: [

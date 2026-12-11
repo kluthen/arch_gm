@@ -39,7 +39,7 @@ company. For example, 40 customers at 49.00 bring 1,960.00 a month; a
 65.00; with 2,000.00 of starting cash the runway at zero customers is
 about one month, and a few customers lost to an outage turn every
 billing day into a loss. Check the load such a segment puts on the
-server (section "Capacity" above) and use `keep_cash_above` when the
+server (`tuning-capacity.md` "Capacity") and use `keep_cash_above` when the
 lesson is keeping a cushion rather than surviving.
 
 ## Ending after a 1st

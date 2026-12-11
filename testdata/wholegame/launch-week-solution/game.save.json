@@ -4,7 +4,7 @@
   "engine": "0.3.0",
   "scenario": {
     "id": "launch-week",
-    "sha256": "84ed6727306969568bf1a43f14c16ca3606c7926cb26c22c0b46f4959784b1ac",
+    "sha256": "c45439d47208732ccc2f3b92d3f37257c9bfd70df08460b6bf5b381e0c4af40b",
     "document": {
       "format": "archgm/scenario",
       "version": 1,
@@ -14,8 +14,8 @@
       "start": "2027-02-01T00:00:00Z",
       "end": "2027-03-15T00:00:00Z",
       "currency": "GBP",
-      "briefing": "You run Stockroom, a stock-keeping service for independent shops\nacross the UK. Fifty shops pay GBP 29 a month each, on their own\nsign-up date. Shopkeepers check their stock all day while the shop is\nopen, Monday to Friday and a little at weekends, on UK time\n(UTC+00:00); now and then one of them exports a full stock report for\nthe accountant, which takes the server far longer than a stock check.\nA shop that is unhappy with the service cancels and may ask for its\nmonth back; a happy one tells other shopkeepers, and a shop that tries\nStockroom signs up if it works well while they try it. Shopkeepers\nwrite to support, and post online, when the service lets them down.\n\nThe service runs at a cloud provider on one application server in\nfront of one managed database. The provider's basic host metrics, cpu\nand mem of each box every minute, are free. You may restart a box,\nresize the application server, and set alert rules.\n\nYou start with GBP 2,000 in the bank. Hosting is billed on the 1st of\nthe month; the shops pay on their own dates through the month.\n\nThis is the quarter Stockroom grows. Objectives: stay in business\nuntil 15 March 2027, and have at least 75 customers then.\n",
-      "gm_notes": "Lesson: a marketing push is a flash crowd on a server sized for normal\ndays; the prospects sign up only if the service holds while they try\nit, and the customers it wins load the server from then on. Size up\nbefore the crowd, and stay sized for the customers it brings.\n\nTraffic mix: per active shop, stock checks are 0.3 requests a second at\n15 ms of server CPU (4.5 ms/s), the stock report 0.01 a second at 600 ms\n(6 ms/s): the rare export is most of the server's load, and every stock\ncheck waits in the same queue behind exports. 50 shops at the peak use\nabout half of vm-1.\n\nlaunch: a marketing push on Wed 17 Feb, 08:00 to 20:00 UTC, announced\ntwo days ahead (Mon 15 Feb 08:00). 3,600 prospects over 12 hours,\n10-minute visits: about 50 visitors at a time, each loading the server\nlike an active shop. On vm-1 the server saturates through the shops'\nwhole working day: the push converts almost nobody and the shops get\nhours of bad service (tickets, churn, bad word of mouth). On vm-2 it\nholds and the push wins about 50 shops; those shops then need vm-2 on\nordinary days (about 100 shops at the peak saturate vm-1). conversion\n0.015 is set so the push's winnings, not organic growth, decide the\nobjective.\n\ncustomer_count 75: the healthy run (no push) cannot reach it, by design:\nthe objective is the launch's target. On the author path: resized to\nvm-2 (or vm-4) before 09:00 on the push day, won with 106; resized at\n09:35, won with 92; at 10:40, lost with 74; idle, lost with 46 (24 lost\nunhappy); resized for the push and back to vm-1 the night after, lost\nwith 53 (53 lost unhappy, three social spikes). An alert rule on\napp.cpu>80 fires at 09:01 on the push day; resizing then wins with 106.\n\nCustomer model at its v0.3 defaults (peak_end, remembered_hazard, bass,\ndelayed_signals); market_size 1,000, required by bass.\n\nResize only on the app server; the database stays db-1 (under 40% busy\neven in the push): the lesson is the server's capacity.\n\nrunway_longer_than_game is expected: the lesson is customers, not cash.\n",
+      "briefing": "You run Stockroom, a stock-keeping service for independent shops\nacross the UK. Fifty shops pay GBP 29 a month each, on their own\nsign-up date. Shopkeepers check their stock all day while the shop is\nopen, Monday to Friday and a little at weekends, on UK time\n(UTC+00:00); now and then one of them exports a full stock report for\nthe accountant, which takes the server far longer than a stock check.\nA shop that is unhappy with the service cancels and may ask for its\nmonth back; a happy one tells other shopkeepers, and a shop that tries\nStockroom signs up if it works well while they try it. Shopkeepers\nwrite to support, and post online, when the service lets them down.\n\nThe service runs at a cloud provider on one application server in\nfront of one managed database. The provider's basic host metrics, cpu\nand mem of each box every minute, are free. You may restart a box,\nresize the application server, and set alert rules.\n\nYou start with GBP 2,000 in the bank. Hosting is billed on the 1st of\nthe month; the shops pay on their own dates through the month.\n\nMarketing launches Stockroom nationally this quarter and aims at 75\nshops by 15 March. The campaign is theirs; the service the shops try\nis yours.\n\nObjectives: stay in business until 15 March 2027; lose at most five of\nthe launch's prospects to poor service; and lose at most fifteen shops\nunhappy with the service.\n",
+      "gm_notes": "Lesson: a marketing push is a flash crowd on a server sized for normal\ndays; the prospects sign up only if the service holds while they try\nit, and the customers it wins load the server from then on. Size up\nbefore the crowd, and stay sized for the customers it brings.\n\nTraffic mix: per active shop, stock checks are 0.3 requests a second at\n15 ms of server CPU (4.5 ms/s), the stock report 0.01 a second at 600 ms\n(6 ms/s): the rare export is most of the server's load, and every stock\ncheck waits in the same queue behind exports. 50 shops at the peak use\nabout half of vm-1.\n\nlaunch: a marketing push on Wed 17 Feb, 08:00 to 20:00 UTC, announced\ntwo days ahead (Mon 15 Feb 08:00). 3,600 prospects over 12 hours,\n10-minute visits: about 50 visitors at a time, each loading the server\nlike an active shop. On vm-1 the server saturates through the shops'\nwhole working day: the push converts almost nobody and the shops get\nhours of bad service (tickets, churn, bad word of mouth). On vm-2 it\nholds and the push wins about 50 shops; those shops then need vm-2 on\nordinary days (about 100 shops at the peak saturate vm-1). conversion\n0.015 is set so the push's lost prospects, not organic growth, decide\nthe launch's objective.\n\nObjectives (v0.4, rule OW): marketing's 75 shops is theirs, in the\nbriefing only. push_prospects_lost_at_most 5 judges the player's part\nin the launch: the prospects the push would have converted (at most\n54) but did not, for poor service. customers_lost_at_most 15 (shops,\nunhappy, the whole game) keeps \"stay sized for the customers it\nbrings\". On the author path (prospects not won, shops lost unhappy):\nresized to vm-2 the night before or on the announcement, won (0, 0);\nalert rule app.cpu>80, fires 09:01 on the push day, resized then, won\n(0, 0); resized at 09:35, won (2, 11); at 09:50 or later, lost by the\nshops lost; at 10:40, lost at 10:20 when the 6th prospect goes unwon,\nbefore the resize (7 and 24 with no objective to stop it); sized for\nthe push and back to vm-1 the night after, lost on 19 Feb at the 16th\nshop lost (0, 53 with no stop); idle, lost at 10:20 on the push day\n(36, 24 with no stop). The healthy run (no push) wins.\n\nCustomer model at its v0.3 defaults (peak_end, remembered_hazard, bass,\ndelayed_signals); market_size 1,000, required by bass.\n\nResize only on the app server; the database stays db-1 (under 40% busy\neven in the push): the lesson is the server's capacity.\n\nrunway_longer_than_game is expected: the lesson is customers, not cash.\n",
       "catalogue": {
         "sizes": [
           {
@@ -273,9 +273,18 @@
           "params": {}
         },
         {
-          "kind": "customer_count",
+          "kind": "push_prospects_lost_at_most",
           "params": {
-            "at_least": 75
+            "push": "launch",
+            "at_most": 5
+          }
+        },
+        {
+          "kind": "customers_lost_at_most",
+          "params": {
+            "count": 15,
+            "segment": "shops",
+            "cause": "unhappy"
           }
         }
       ],
@@ -396,171 +405,171 @@
   "checkpoints": [
     {
       "tick": 86400,
-      "state": "sha256:ead578141525b16dbb631238073626beb6582e3d99b3d1aeb3bc816544cd78ab"
+      "state": "sha256:99e77af6c6111f0be304dc07fe3f8e3441e0fd723229435fd5fcdf8bd4cf5cd4"
     },
     {
       "tick": 172800,
-      "state": "sha256:d14150de4c440fd7df17b18c8d252f5ef0c835e21577e323fc6dfb4bc3dff69e"
+      "state": "sha256:6946acdde99347bc41754406d900d220506c15561c2b749a2e33fccdc79a5668"
     },
     {
       "tick": 259200,
-      "state": "sha256:af87b3f9e83321676ab2524e718b3eb055a1d4c53fdcc60b1c5a4766f78d8065"
+      "state": "sha256:460bb8b2cf1a1aea31229bfe679109ba4d27b2d70854c78ce2ddb913e67b4472"
     },
     {
       "tick": 345600,
-      "state": "sha256:9fa000cec041851463b4420e5213e39c6130c9dc725bffa7cb7292c7912666bd"
+      "state": "sha256:37d63d50a11ba62061d4f9191a4337e6e69d738e90fa9632734e8a43f99e1bd0"
     },
     {
       "tick": 432000,
-      "state": "sha256:653bc457ea893360ad82bf3ed15d7fa2471975d7bb750307b72db1f6244b36a5"
+      "state": "sha256:3d2ceda60e5023d6c4b3cf30acf9d01ad0c640c61b342ba82bcdaf45bd8ea3aa"
     },
     {
       "tick": 518400,
-      "state": "sha256:cf6a4b4b14fd9156f8ca426e59df84b630e6a5a49635640a6da8515c1a99a005"
+      "state": "sha256:17fbb29316aa40a65cbeaf9f5ec722ba3cf85aece43d78cfd0451cbec4d71ff6"
     },
     {
       "tick": 604800,
-      "state": "sha256:8910d3c5ed6bc1a52eb3d0eff4a9c46738facc0b725134376bc9b5f9dcbf889c"
+      "state": "sha256:0069df348cd4db547faa91d7a7ca4409587eb871a5c7fc4ac6237e54eee07e94"
     },
     {
       "tick": 691200,
-      "state": "sha256:3bcc5397775ba3e79112cb495fc6faa16b749e65e94485d5029581bbb2cac393"
+      "state": "sha256:6f8952eff5c833c9a70538427744f847dba7e3e4d5278821abba1ff63d667599"
     },
     {
       "tick": 777600,
-      "state": "sha256:656631e975ef5a66d5702ad4c509157470c1e2bc97a7b66b18e136dbcb8b4ee5"
+      "state": "sha256:7e8dcdb053304573f5e888e89d6535b81ef0a4614c634189d38568cda6dc830c"
     },
     {
       "tick": 864000,
-      "state": "sha256:51d18c9c671bd0326ffa86f715cf2733b6cabcc1e548480cd052b16094645469"
+      "state": "sha256:dc61fe5afa3ea03b31a22d2620f1dd63462bb2c5b8b8dcac277caf60a7f5b166"
     },
     {
       "tick": 950400,
-      "state": "sha256:691fd9d2f3a478f545ad66167c4a6bcbc7b8361b815eb801351ac5c8e3a1235b"
+      "state": "sha256:b126b7687f49c27809f03e42667f1b9f5d3a412dbe344f73516387269d6aa7c1"
     },
     {
       "tick": 1036800,
-      "state": "sha256:d6cd2ab38390a5069796fa2b5df4acc50fc3ee8510f10b189e7d641d0912eb79"
+      "state": "sha256:23b90c4a15b52e04e6ddef8be17b7b03863cebc6e02589d8bcf3efff8a6fdefb"
     },
     {
       "tick": 1123200,
-      "state": "sha256:d046934fbc25fd670e5dce54cb53d300143cc5522455f17a7ee7b9ce91ca5f4c"
+      "state": "sha256:11bc0069b764483955497417a9449a56a42037b051ed93ed9b67133e6bd89520"
     },
     {
       "tick": 1209600,
-      "state": "sha256:5e47a21c3cc84800b33c6cb4ceec0c0c82b006ec21b23b699b571f302f4e83d4"
+      "state": "sha256:1119018dc8acc3e6151708e61fc28a2997248a4de9d98f9c95d928a7c5a2c6a1"
     },
     {
       "tick": 1296000,
-      "state": "sha256:877ea9588b9e9feaf87b59eabf484b0fe75403f5c57af08bf1872d2c274b8024"
+      "state": "sha256:0ca7870f484e9790430add5f875a94abd93e7c9dffdb4c35c3ddf486240363c7"
     },
     {
       "tick": 1382400,
-      "state": "sha256:dc4b7baac98e006aa47aa0d54410bfa794d26572f78fe9a8d041891349cee6aa"
+      "state": "sha256:c709cf3e8d4bc7ffa2cd16207bd57af6cc51d22739d12257fee9af7c574ed36c"
     },
     {
       "tick": 1468800,
-      "state": "sha256:6069956ae87187f065f047bac88da5c57296269c25a1fee34dbca2221acb684c"
+      "state": "sha256:147cbf75fa08d3f3ffa351592d9078c1503815e9313ec35a59df232bb01631d6"
     },
     {
       "tick": 1555200,
-      "state": "sha256:2f37a4ba40dccc86b933062a6efee5a1d03d1cdf60236de6c328c9569d2bdb46"
+      "state": "sha256:5f7c6b8a79a40401415fd7f1b8926b61de6e51359dc33ca29d3c645505175bb0"
     },
     {
       "tick": 1641600,
-      "state": "sha256:37fbb315757bf0187e4f7e3cc9e7c3816068edddc34f9c6c83e9dbe92da0d4bc"
+      "state": "sha256:4787edf439ccc998fa10c901ce357bf210d8cfab0ddad04ad1e889d73a7b8e46"
     },
     {
       "tick": 1728000,
-      "state": "sha256:e6591707d3f72d919c56115f3e93303757cee9d09b76e77263865306e54c914c"
+      "state": "sha256:69a85b63fed30925ebdeafa0cb9aebaf374ef2e6688b62ea148c1a8b0210d127"
     },
     {
       "tick": 1814400,
-      "state": "sha256:5574096ce975fff3f57fa3e23a953dc25388feec366c7ec3bc883dc8bf37bcd6"
+      "state": "sha256:b3bc0ff045bb110b30a73628ba4997cdf54dcf2c517bf9eb5702c2ab32ba4346"
     },
     {
       "tick": 1900800,
-      "state": "sha256:371c8887b5053fd61f4fc6a1d61d10ad198b5086ebac21544f22583970b14511"
+      "state": "sha256:6d5ab4fc6b8e556519ba8ad752b585ebe64066847af507d5a02262c45acf4688"
     },
     {
       "tick": 1987200,
-      "state": "sha256:6f5eab2ea8289bef37984447a141211bc541f6e70bf16c187099a9134331af65"
+      "state": "sha256:949607c9fec2e171a51f72cc84804da7d131be9fe8329ad4459219cc8fd9b876"
     },
     {
       "tick": 2073600,
-      "state": "sha256:5e0ee475198f1e3596db61cb6a863e457751ce327071f9104831213aea17d19a"
+      "state": "sha256:35cb3ecf537753d03c6e9c26992d3ce3a06d7949d425c4cfdd784865e006e173"
     },
     {
       "tick": 2160000,
-      "state": "sha256:fbdde19d8ff2d9e26dfe7c92e75cd2dfdd8c3d1b048058e305ebb6250e51eef4"
+      "state": "sha256:a9e532f79c0dca7be55a946f4d6b3bfe552d44be5fb925fbc2ff3c9e81a3fcf2"
     },
     {
       "tick": 2246400,
-      "state": "sha256:69863ed3cc9d20f3a9d5013a0b8622da678f53055330b0cb6852dd22d2594c6b"
+      "state": "sha256:7985aab3fa8a139afdbb6e4a3cb0333bf1292d45826b4f8a3a70c620eb9cefe7"
     },
     {
       "tick": 2332800,
-      "state": "sha256:213cdb19d6ed27d284a8ac2bb81457ff27ee390a99e73c5c04ac5da1b7f75348"
+      "state": "sha256:f91f13200f3056ba69bedf48e0342393905460a8319ecb6dd171f57526f14cc3"
     },
     {
       "tick": 2419200,
-      "state": "sha256:1f2b29de98df7f4f0937bd0215a0027d579e8f6418f424215cc0595fc4ae3ef4"
+      "state": "sha256:e85c995fb5e41eae953ba751cf9e18cd89da1b2c5cc73eca36495393823789b8"
     },
     {
       "tick": 2505600,
-      "state": "sha256:440b240ae059149f720a52c99486588d4d5a8b9aea550ad72b30535c6215c312"
+      "state": "sha256:a987203eb426d6e620e4a0ae972f3e5c9bd43250f131114806b24deeb501a1b4"
     },
     {
       "tick": 2592000,
-      "state": "sha256:5d680b4b4f4b4253c8148958f2ebaf445481559da1e4a8ddcc36726cd671b732"
+      "state": "sha256:25691d3c17ad8ea07d727001ccb4062f3ea0b874010fe840f3bb520f21bcaca1"
     },
     {
       "tick": 2678400,
-      "state": "sha256:10400aa5359cf1408cf0d760af9110c129a3a6ecc9c6151dde08322e27ac2c86"
+      "state": "sha256:fc95758b7cfde8ed6551001899a442050d96e2ace4d2ad2e7fefb79107dd8c3f"
     },
     {
       "tick": 2764800,
-      "state": "sha256:224eaaf0aecc943120217107c256dfc383bd05880a2d8e07d04fb3db89b3ff52"
+      "state": "sha256:94325ce22020ba8b8726a23eb7902b84856125c0646ddb4efb5b2c4912124353"
     },
     {
       "tick": 2851200,
-      "state": "sha256:229e711fc9ad3326bdbdac736d20ec69e89650034c5132640391c039d96119f3"
+      "state": "sha256:2d14348ac8a92d081a28704026cf2014df75be7833f3bad90eaa8ccdea588b26"
     },
     {
       "tick": 2937600,
-      "state": "sha256:3fe6d30abc7de029b7a74ce0f27e833ac0422c4df95d3e5566695023a6c4646f"
+      "state": "sha256:09176ed8bcc97605683a43153bbcf79466e793c056f95e44bd50eb8d5a4e2566"
     },
     {
       "tick": 3024000,
-      "state": "sha256:5334ee5af904408de8ff49ccdd3977d0c9440f7802dbc5040aecf5c620b7ade7"
+      "state": "sha256:b39e504d0d3547fd5689f60f93933f689af670769a470474d7ab557681639713"
     },
     {
       "tick": 3110400,
-      "state": "sha256:a28a24fb4d99f4a7021f61c890f78ba7e09e5a7186c555014e27b163f0a4dd87"
+      "state": "sha256:bc1d960f025504358626e8c2ffd039acd741027264a2b357226b1988e30db88e"
     },
     {
       "tick": 3196800,
-      "state": "sha256:7f9ede6dd969cf37ea7e54293af88f22b9955043f9d5b7cd998a8772acc002ed"
+      "state": "sha256:2d96977e0ccc11250564041d11bf4e2df2c539c22bd4c2ed4da9e3e8e0277cd7"
     },
     {
       "tick": 3283200,
-      "state": "sha256:ad69a823b6f745ac01094b82a7f565e902375833042e42a46818f2f41de0b0ae"
+      "state": "sha256:1b3186ed13b1514565acaee35a5e9cd3b514d72156924df893128b4c33dd8326"
     },
     {
       "tick": 3369600,
-      "state": "sha256:08b97d27ffe9ab796f0d9677f690ac31694ce224e70ddd67086ea3732ff1d92c"
+      "state": "sha256:a23b44249c4768813344efe6c1f21e375423dda897cf2b588c7d1f3b3943b597"
     },
     {
       "tick": 3456000,
-      "state": "sha256:01ad7d3d57e50cdeb6eacf2c431c88a297ac39ad405dd3ab0fba870dfc61fa0a"
+      "state": "sha256:efdd58cc0f62c2605a1c4f5a6f01480a304eb4e22b3166661bf0bbb1049490ef"
     },
     {
       "tick": 3542400,
-      "state": "sha256:cd496445190aa5e553506fd280eb52111166d374afe35023726887cbae39ad7f"
+      "state": "sha256:8cf71036dc3f48ab7fab4294d6c9c2b87f371b4b99b2082824aa1bbed6a7f4f6"
     },
     {
       "tick": 3628800,
-      "state": "sha256:cfe3afe67919c5841f4ebebbfb110966e0fa11ca67ce4eb365f5d20e41d3b910"
+      "state": "sha256:3a20b9dca2b00503b9830c36a7ceda161883e68d4780775e9dec926868c88574"
     }
   ]
 }

@@ -25,7 +25,7 @@ Hardware adds nothing to a quiet tick's cost worth measuring.
 - A quiet tick adds one comparison: the clock against the earliest pending hardware instant.
 
 ## TECHNICAL INTERFACE
-The benchmark on the reference machine.
+archgm bench; make bench (BENCH_SCENARIOS holds testdata/scenarios/valid/v04-reference); the Go benchmarks BenchmarkTickV04Reference and BenchmarkTickHardware against BenchmarkTickHardwareLeftOut (internal/sim/bench_test.go); testdata/scenarios/valid/v04-reference, the reference scenario.
 
 ## EXPECTATION
 The benchmark meets both budgets on the reference machine.

@@ -1,0 +1,279 @@
+# v04-reference: the v0.4 reference scenario of the performance budget
+# (MS v0.4 §17.1, §17.3): v03-reference's three segments, ten accounts and
+# seven journeys, its bakeries on bass acquisition, remembered_hazard churn
+# and anniversary billing, two offers with requirements, a marketing push
+# and a background event, plus sites and hardware: the app server in an
+# office the sensor watches, with a switch, a line and a UPS; the database
+# in a coworking space's rack under a support contract; failures, a power
+# cut, a network outage and a shortage, over eight weeks. archgm bench and
+# make bench run it beside first-server and v03-reference; its full
+# validation is measured (M2), never run in a test.
+format: archgm/scenario
+version: 1
+id: v04-reference
+title: "Bakeries, firms and cafes, from an office and a rack"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-03-01T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly, invoicing for bakeries, accounting firms and cafes. Its
+  application server stands in your office; its database runs in a rented
+  rack at the coworking space down the road. Stay in business, and keep
+  your accounts.
+gm_notes: |
+  The v0.4 reference scenario, sized for the budget rather than for a
+  lesson: v0.3's richest customer models and v0.4's sites and hardware run
+  at once. Bakeries are self-serve with three journeys, bass acquisition,
+  remembered_hazard churn, anniversary billing and signals; ten accounting
+  firms are under contract with three journeys; cafes in Tokyo take orders
+  on one journey. A business offer brings an eleventh account, a tech
+  offer the pro drives, each with its requirements; a marketing push
+  brings prospects to the bakeries; the database fails every couple of
+  weeks. The office's mirror loses a disk, its power is cut once past
+  what the UPS holds, the rack's network goes down once, and the UPS
+  model is out of stock for three weeks.
+
+catalogue:
+  sizes:
+    # A site box is not billed hosting: its size costs 0.00.
+    - {id: tower-1, for: server,   vcpu: 4, ram_mb: 16384, disk_gb: 4000, price_per_month: "0.00"}
+    - {id: rack-1,  for: database, vcpu: 4, ram_mb: 8192,  disk_gb: 1000, price_per_month: "0.00"}
+
+hardware:
+  preset: modern
+  player_at: office
+  models:
+    - {use: hdd-4tb-nas}
+    - {use: hdd-4tb-pro, shop: hidden}
+    - {use: ssd-1tb}
+    - {use: psu-550w}
+    - {use: switch-8p}
+    - {use: isp-pro}
+    - {use: isp-consumer}
+    - {use: ups-1500va}
+    - {use: support-nbd}
+  sites:
+    - id: office
+      kind: office
+      label: "The office"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "6.00"}
+      contractor: {cost: "180.00"}
+      parts:
+        - {id: sw1, model: switch-8p, installed: "2024-09-01T00:00:00Z"}
+        - {id: line1, model: isp-pro}
+        - {id: ups1, model: ups-1500va, installed: "2025-10-01T00:00:00Z"}
+      spares: {hdd-4tb-nas: 1, psu-550w: 1}
+      sensors: [hardware_health]
+    - id: cowork
+      kind: shared
+      label: "The coworking space"
+      utc_offset: "+01:00"
+      travel: {time: 25m, cost: "4.00"}
+      remote_hands: {cost: "40.00"}
+      landlord: {label: "Hive Coworking", repair: {clock: business, hours: 9}}
+      parts:
+        - {id: sw2, model: switch-8p, installed: "2023-01-01T00:00:00Z"}
+        - {id: line2, model: isp-consumer}
+
+architecture:
+  boxes:
+    - id: app
+      kind: server
+      label: "App server"
+      size: tower-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d1, model: hdd-4tb-nas, installed: "2023-06-01T00:00:00Z"}
+            - {id: d2, model: hdd-4tb-nas, installed: "2023-06-01T00:00:00Z"}
+        psus: [{id: p1, model: psu-550w}]
+    - id: db
+      kind: database
+      label: "Database"
+      size: rack-1
+      site: cowork
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d3, model: ssd-1tb, installed: "2025-02-01T00:00:00Z"}
+            - {id: d4, model: ssd-1tb, installed: "2025-02-01T00:00:00Z"}
+        psus: [{id: p2, model: psu-550w}, {id: p3, model: psu-550w}]
+        support: support-nbd
+        reinstall_time: 6h
+  lines:
+    - {from: bakeries, to: app}
+    - {from: firms, to: app}
+    - {from: cafes, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 60
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0.2,0.4,0.4,0.4,0.4,0.4,0.2,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - {id: browse, label: "Browse invoices", requests_per_customer_per_second: 0.3,
+             apdex_t: "500ms", timeout: "30s", steps: [{box: app, cpu_ms: 30}, {box: db, cpu_ms: 3, calls: 3}]}
+          - {id: invoice, label: "Write an invoice", weight: 2, requests_per_customer_per_second: 0.05,
+             apdex_t: "800ms", timeout: "30s", steps: [{box: app, cpu_ms: 60}, {box: db, cpu_ms: 10, calls: 4}]}
+          - {id: export, label: "Month-end export", weight: 3, requests_per_customer_per_second: 0.002,
+             apdex_t: "5s", timeout: "60s", steps: [{box: app, cpu_ms: 400}, {box: db, cpu_ms: 150, calls: 4}]}
+      satisfaction:  {model: peak_end}
+      churn:         {model: remembered_hazard}
+      acquisition:   {model: bass, market_size: 400}
+      billing:       {model: anniversary}
+      signals:       {model: delayed_signals}
+    - id: firms
+      kind: contract
+      label: "Accounting firms"
+      utc_offset: "-05:00"
+      accounts:
+        - {id: acme, label: "Acme & Co", users: 120, contract_value: "12000.00", term_months: 12,
+           started: "2026-02-10T00:00:00Z", invoicing: quarterly, payment_terms_days: 60}
+        - {id: brightbooks, label: "Brightbooks", users: 60, contract_value: "9000.00", term_months: 12,
+           started: "2026-02-22T00:00:00Z", invoicing: monthly}
+        - {id: ledger-lane, label: "Ledger Lane", users: 40, contract_value: "6000.00", term_months: 12,
+           started: "2026-06-01T00:00:00Z", invoicing: quarterly}
+        - {id: tallyhouse, label: "Tallyhouse", users: 25, contract_value: "4800.00", term_months: 12,
+           started: "2026-09-01T00:00:00Z", invoicing: monthly}
+        - {id: northwind, label: "Northwind Accounts", users: 200, contract_value: "24000.00", term_months: 24,
+           started: "2025-11-15T00:00:00Z", invoicing: annual, payment_terms_days: 45}
+        - {id: penny-wise, label: "Penny Wise", users: 15, contract_value: "2400.00", term_months: 12,
+           started: "2026-05-01T00:00:00Z", invoicing: monthly}
+        - {id: balance-co, label: "Balance Co", users: 80, contract_value: "10000.00", term_months: 12,
+           started: "2026-07-15T00:00:00Z", invoicing: quarterly}
+        - {id: ironbook, label: "Ironbook", users: 300, contract_value: "36000.00", term_months: 36,
+           started: "2025-04-01T00:00:00Z", invoicing: annual, payment_terms_days: 60}
+        - {id: ledgerline, label: "Ledgerline", users: 30, contract_value: "3600.00", term_months: 6,
+           started: "2026-10-20T00:00:00Z", invoicing: monthly}
+        - {id: sumworks, label: "Sumworks", users: 50, contract_value: "7200.00", term_months: 12,
+           started: "2026-11-01T00:00:00Z", invoicing: quarterly, payment_terms_days: 45}
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - {id: post, label: "Post entries", requests_per_customer_per_second: 0.01,
+             apdex_t: "300ms", timeout: "10s", steps: [{box: app, cpu_ms: 20}, {box: db, cpu_ms: 2, calls: 2}]}
+          - {id: reconcile, label: "Reconcile a bank feed", weight: 2, requests_per_customer_per_second: 0.002,
+             apdex_t: "2s", timeout: "30s", steps: [{box: app, cpu_ms: 120}, {box: db, cpu_ms: 30, calls: 3}]}
+          - {id: report, label: "Quarterly report", weight: 3, requests_per_customer_per_second: 0.0002,
+             apdex_t: "5s", timeout: "60s", steps: [{box: app, cpu_ms: 300}, {box: db, cpu_ms: 200, calls: 3}]}
+    - id: cafes
+      kind: self_serve
+      label: "Cafes"
+      initial_customers: 30
+      price_per_month: "29.00"
+      utc_offset: "+09:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0.3,0.6,1,1,1,1,1,1,1,1,1,0.6,0.3,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0.5,1,1,1,1,1,1,1,1,1,0.5,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.3,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 30}, {box: db, cpu_ms: 3, calls: 2}]}
+      satisfaction:  {model: asymmetric_stock}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 3}
+
+economy:
+  starting_cash: "15000.00"
+  overdraft: "1000.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "120.00"}
+    - {id: rent, label: "Coworking rack", amount: "150.00"}
+    - {id: payroll, label: "Salaries", amount: "9000.00", due: last_working_day}
+
+availability:
+  actions: [restart, go_on_site, swap_part, rebuild_array, order_part,
+            install_part, open_ticket, accept_offer, decline_offer]
+  sizes: {app: [tower-1], db: [rack-1]}
+
+objectives:
+  - {kind: survive}
+
+events:
+  - id: db-failure
+    kind: crash
+    target: db
+    timing: {background: {mean_interval: "14d", max: 6}}
+    params: {recovery: auto, recover_after: "30m"}
+    expect: felt
+  - id: launch
+    kind: marketing_push
+    target: bakeries
+    timing: {at: "2027-02-09T08:00:00Z"}
+    params: {prospects: 3000, duration: "1d", conversion: 0.05, announce: ahead, ahead: "2d"}
+    expect: felt
+  - id: hartley
+    kind: opportunity
+    timing: {at: "2027-01-18T14:00:00Z"}
+    expect: offered
+    params:
+      category: business
+      title: "Hartley Group wants a contract"
+      offer: |
+        Hartley Group, 400 accountants, moves onto Ledgerly under a yearly
+        contract invoiced monthly.
+      requirements: |
+        They expect month-end reports to run in business hours, every day.
+      answer_within: "2d"
+      effects:
+        - kind: add_account
+          segment: firms
+          account: {id: hartley, label: "Hartley Group", users: 400, contract_value: "48000.00",
+                    term_months: 12, invoicing: monthly, payment_terms_days: 30}
+  - id: pro-drives
+    kind: opportunity
+    timing: {at: "2027-01-25T10:00:00Z"}
+    expect: offered
+    params:
+      category: tech
+      title: "A storage vendor's partnership"
+      offer: |
+        DiskDirect offers you its 4 TB pro hard drives, with ten times
+        fewer read errors on a rebuild, for a $30 a month partnership fee.
+      requirements: |
+        They expect the partnership to run at least until the end of March.
+      answer_within: "3d"
+      effects:
+        - {kind: unlock_models, models: [hdd-4tb-pro]}
+        - {kind: add_expense, expense: {id: diskdirect, label: "DiskDirect partnership", amount: "30.00"}}
+  - id: d1-fails
+    kind: part_failure
+    target: d1
+    timing: {window: {from: "2027-01-12T08:00:00Z", to: "2027-01-14T18:00:00Z"}}
+    expect: unnoticed
+  - id: office-blackout
+    kind: power_cut
+    target: office
+    timing: {at: "2027-01-27T10:00:00Z"}
+    params: {duration: "90m"}
+    expect: felt
+  - id: rack-offline
+    kind: network_outage
+    target: cowork
+    timing: {window: {from: "2027-02-03T08:00:00Z", to: "2027-02-03T12:00:00Z"}}
+    params: {duration: {from: "20m", to: "40m"}}
+    expect: felt
+  - id: ups-shortage
+    kind: catalogue_change
+    timing: {at: "2027-01-11T00:00:00Z"}
+    params: {model: ups-1500va, shop: more, reason: "Out of stock at your supplier"}
+    expect: unnoticed
+  - id: ups-back
+    kind: catalogue_change
+    timing: {at: "2027-02-01T00:00:00Z"}
+    params: {model: ups-1500va, shop: shown}
+    expect: unnoticed

@@ -1,0 +1,81 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.3.0",
+  "scenario": {
+    "id": "coworking-space",
+    "sha256": "e60128f5eb64219ade353356e3fd1544ea004a6d28e93334ca152a2adb0a775c"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "end": "2027-03-01T17:12:00Z",
+    "cash": "2573.00",
+    "lowest_balance": "1500.00",
+    "lowest_balance_at": "2027-02-01T00:00:00Z",
+    "customers": 34,
+    "bad_service_customer_minutes": 65757.69999999946
+  },
+  "runway_months": 2.027027027027027,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 41,
+    "lowest_active_apdex": 0.9999824116817486,
+    "mean_response_time": 0.03900351879756091,
+    "settle_level": 0.999970874245434
+  },
+  "events": [
+    {
+      "id": "router-reboot",
+      "kind": "network_outage",
+      "target": "cowork",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 202822,
+      "time": "2027-02-03T08:20:22Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.033905265823647834,
+      "customers_lost": 1
+    },
+    {
+      "id": "app-hang",
+      "kind": "crash",
+      "target": "app",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 820219,
+      "time": "2027-02-10T11:50:19Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.14873087382907435,
+      "customers_lost": 0
+    },
+    {
+      "id": "line-down",
+      "kind": "part_failure",
+      "target": "line2",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 2127616,
+      "time": "2027-02-25T15:00:16Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.8842434655779075,
+      "customers_lost": 7
+    }
+  ],
+  "hardware": {
+    "failures": []
+  },
+  "warnings": [
+    {
+      "code": "runway_longer_than_game",
+      "message": "the runway at zero customers, 2.0 months, is longer than the game, 1.4 months: bankruptcy cannot happen"
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package avail
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -298,6 +299,20 @@ func TestHardwareListing(t *testing.T) {
 	if d1.Label != "Hands Disk d1 of App server" {
 		t.Errorf("d1's entry labelled %q, want its part label", d1.Label)
 	}
+	for _, c := range []struct{ kind, target, label string }{
+		{"restart", "app", "Restart App server"},
+		{"go_on_site", "office", "Go to The office"},
+		{"open_ticket", "line1", "Open a repair ticket on " + g.PartLabel(0)},
+	} {
+		if a, _ := l.Find(c.kind, c.target); a.Label != c.label {
+			t.Errorf("%s on %s labelled %q, want %q", c.kind, c.target, a.Label, c.label)
+		}
+	}
+	for _, a := range l.Actions {
+		if strings.Contains(a.Label, "_") {
+			t.Errorf("%s on %s labelled %q: an underscore", a.Kind, a.Target, a.Label)
+		}
+	}
 	b, _ := json.Marshal(d1.Params)
 	if w := `{"by":{"type":"enum","values":[{"id":"remote_hands","delay":0,"cost":"60.00"},` +
 		`{"id":"self","delay":2400,"cost":"6.00"},{"id":"contractor","delay":0,"cost":"90.00"}],"optional":true}}`; string(b) != w {
@@ -344,7 +359,7 @@ func TestOpenTicketListing(t *testing.T) {
 		t.Fatal("open_ticket not listed on line1")
 	}
 	b, _ := json.Marshal(a)
-	if w := `{"kind":"open_ticket","target":"line1","target_kind":"part","label":"Open_ticket Internet line line1 at The office",` +
+	if w := `{"kind":"open_ticket","target":"line1","target_kind":"part","label":"Open a repair ticket on Internet line line1 at The office",` +
 		`"params":{"about":{"type":"enum","values":[{"id":"down"},{"id":"slow"},{"id":"other"}],"optional":true}},` +
 		`"supplier":{"id":"isp:isp-pro","kind":"isp","label":"Pro internet line"},` +
 		`"expected_by":"2027-01-11T16:00:00Z","cost":"0.00","cost_note":"included"}`; string(b) != w {
@@ -483,5 +498,51 @@ func TestModelEntries(t *testing.T) {
 	}
 	if got := paramsJSON(t, l, "install_part", "office"); got != line {
 		t.Errorf("install_part on the office while away:\n got %s\nwant %s", got, line)
+	}
+}
+
+// Every UI scenario's and golden case's listing at the start names its
+// actions in words: no label holds an underscore.
+//
+// @test-link [[entity_actions_listing]]
+// @test-link [[api_hardware_listing_options]]
+func TestStartLabelsInWords(t *testing.T) {
+	set := registry.NewSet()
+	if err := content.Register(set); err != nil {
+		t.Fatal(err)
+	}
+	cat, faults, err := scenario.ReadCatalogue(set, "../../hardware")
+	if err != nil || faults != nil {
+		t.Fatalf("the catalogue: %v %v", err, faults)
+	}
+	var files []string
+	for _, pattern := range []string{"../../testdata/scenarios/ui/*/scenario.yaml", "../../testdata/golden/*/scenario.yaml"} {
+		found, err := filepath.Glob(pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, found...)
+	}
+	if len(files) == 0 {
+		t.Fatal("no scenario found")
+	}
+	for _, f := range files {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sc, err := scenario.Load(set, data, scenario.Input{Hardware: cat})
+		if err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		g, err := sim.New(sc, set, sim.Options{})
+		if err != nil {
+			t.Fatalf("%s: %v", f, err)
+		}
+		for _, a := range List(g, sc, set).Actions {
+			if strings.Contains(a.Label, "_") {
+				t.Errorf("%s: %s on %s labelled %q", f, a.Kind, a.Target, a.Label)
+			}
+		}
 	}
 }

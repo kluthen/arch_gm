@@ -1,0 +1,4 @@
+[
+  {"tick": 34200, "kind": "go_on_site", "target": "office"},
+  {"tick": 34260, "kind": "swap_part", "target": "sw1", "params": {"model": "switch-8p", "by": "self"}}
+]

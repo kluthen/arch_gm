@@ -1,0 +1,3 @@
+[
+  {"tick": 0, "kind": "alert_set", "params": {"rule": "app-down", "condition": "app.cpu=nodata"}}
+]

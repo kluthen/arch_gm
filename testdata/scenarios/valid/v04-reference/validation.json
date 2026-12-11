@@ -1,0 +1,259 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.3.0",
+  "scenario": {
+    "id": "v04-reference",
+    "sha256": "8ff512ad04bc4fca942032f9aa521ff9f4b5777e95d270a2a8f0334517ba4625"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "won",
+    "reason": "end",
+    "end": "2027-03-01T00:00:00Z",
+    "cash": "17122.00",
+    "lowest_balance": "12598.00",
+    "lowest_balance_at": "2027-01-30T12:47:00Z",
+    "customers": 211,
+    "bad_service_customer_minutes": 12000.4,
+    "segments": [
+      {
+        "id": "bakeries",
+        "customers": 170,
+        "bad_service_customer_minutes": 9658.199999999997
+      },
+      {
+        "id": "firms",
+        "customers": 10,
+        "bad_service_customer_minutes": 93.00000000000004
+      },
+      {
+        "id": "cafes",
+        "customers": 31,
+        "bad_service_customer_minutes": 2249.200000000002
+      }
+    ]
+  },
+  "runway_months": 1.601708489054992,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 105,
+    "lowest_active_apdex": null,
+    "mean_response_time": null,
+    "settle_level": 0.9996895941174442,
+    "segments": [
+      {
+        "id": "bakeries",
+        "customers": 62,
+        "lowest_active_apdex": 0.9999054681822751,
+        "mean_response_time": 0.053392528406690704,
+        "settle_level": 0.9997827158823241
+      },
+      {
+        "id": "firms",
+        "customers": 10,
+        "lowest_active_apdex": 0.9999082566147695,
+        "mean_response_time": 0.06905837461284596,
+        "settle_level": 0.9996855735217297
+      },
+      {
+        "id": "cafes",
+        "customers": 33,
+        "lowest_active_apdex": 0.9999994750961672,
+        "mean_response_time": 0.03603678069006061,
+        "settle_level": 0.9999770152446528
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "db-failure",
+      "kind": "crash",
+      "target": "db",
+      "expect": "felt",
+      "windowed": false,
+      "tick": 2087049,
+      "time": "2027-01-28T03:44:09Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.5327309724984025,
+      "customers_lost": 23
+    },
+    {
+      "id": "launch",
+      "kind": "marketing_push",
+      "target": "bakeries",
+      "expect": "felt",
+      "windowed": false,
+      "tick": 3139200,
+      "time": "2027-02-09T08:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.000048121357600017234,
+      "customers_lost": -131
+    },
+    {
+      "id": "hartley",
+      "kind": "opportunity",
+      "target": "",
+      "expect": "offered",
+      "windowed": false,
+      "tick": 1260000,
+      "time": "2027-01-18T14:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0,
+      "accept": {
+        "outcome": "won",
+        "reason": "end",
+        "end": "2027-03-01T00:00:00Z",
+        "customers": 212
+      }
+    },
+    {
+      "id": "pro-drives",
+      "kind": "opportunity",
+      "target": "",
+      "expect": "offered",
+      "windowed": false,
+      "tick": 1850400,
+      "time": "2027-01-25T10:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0,
+      "accept": {
+        "outcome": "won",
+        "reason": "end",
+        "end": "2027-03-01T00:00:00Z",
+        "customers": 211
+      }
+    },
+    {
+      "id": "d1-fails",
+      "kind": "part_failure",
+      "target": "d1",
+      "expect": "unnoticed",
+      "windowed": true,
+      "tick": 787686,
+      "time": "2027-01-13T02:48:06Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0
+    },
+    {
+      "id": "office-blackout",
+      "kind": "power_cut",
+      "target": "office",
+      "expect": "felt",
+      "windowed": false,
+      "tick": 2023200,
+      "time": "2027-01-27T10:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.6061178306042773,
+      "customers_lost": 12
+    },
+    {
+      "id": "rack-offline",
+      "kind": "network_outage",
+      "target": "cowork",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 2630730,
+      "time": "2027-02-03T10:45:30Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.36391919768910547,
+      "customers_lost": 10
+    },
+    {
+      "id": "ups-shortage",
+      "kind": "catalogue_change",
+      "target": "",
+      "expect": "unnoticed",
+      "windowed": false,
+      "tick": 604800,
+      "time": "2027-01-11T00:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0
+    },
+    {
+      "id": "ups-back",
+      "kind": "catalogue_change",
+      "target": "",
+      "expect": "unnoticed",
+      "windowed": false,
+      "tick": 2419200,
+      "time": "2027-02-01T00:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0
+    }
+  ],
+  "renewals": [
+    {
+      "segment": "firms",
+      "account": "acme",
+      "renewal": 1,
+      "healthy": {
+        "time": "2027-02-10T00:00:00Z",
+        "drawn": 0.6441265884459587,
+        "probability": 0.9386940608080317,
+        "renewed": true
+      },
+      "idle": {
+        "time": "2027-02-10T00:00:00Z",
+        "drawn": 0.6441265884459587,
+        "probability": 0.9386940529449639,
+        "renewed": true
+      }
+    },
+    {
+      "segment": "firms",
+      "account": "brightbooks",
+      "renewal": 1,
+      "healthy": {
+        "time": "2027-02-22T00:00:00Z",
+        "drawn": 0.22105325923471264,
+        "probability": 0.938919719186433,
+        "renewed": true
+      },
+      "idle": {
+        "time": "2027-02-22T00:00:00Z",
+        "drawn": 0.22105325923471264,
+        "probability": 0.9148792526357612,
+        "renewed": true
+      }
+    }
+  ],
+  "hardware": {
+    "failures": []
+  },
+  "warnings": [
+    {
+      "code": "idle_run_won",
+      "message": "the idle run is won: the scenario may need no player action"
+    },
+    {
+      "code": "apdex_t_below_five_response_times",
+      "message": "firms's apdex_t, 300ms, is less than five times the healthy run's mean response time, 0.069 s: a healthy service already loses score"
+    },
+    {
+      "code": "felt_event_after_last_billing",
+      "message": "the felt marketing_push launch fires at 2027-02-09T08:00:00Z (bakeries Tue 09:00, firms Tue 03:00, cafes Tue 17:00 local), after the game's last billing day, 2027-02-01T00:00:00Z (bakeries Mon 01:00, firms Sun 19:00, cafes Mon 09:00 local): the customers it costs cost no cash within the game"
+    },
+    {
+      "code": "felt_event_after_last_billing",
+      "message": "the felt network_outage rack-offline fires at 2027-02-03T10:45:30Z (bakeries Wed 11:45, firms Wed 05:45, cafes Wed 19:45 local), after the game's last billing day, 2027-02-01T00:00:00Z (bakeries Mon 01:00, firms Sun 19:00, cafes Mon 09:00 local): the customers it costs cost no cash within the game"
+    }
+  ]
+}

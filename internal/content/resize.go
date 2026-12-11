@@ -32,7 +32,8 @@ func resizeEntry() registry.Entry[registry.Action] {
 			{Name: "size", Type: registry.Identifier, Required: true,
 				Doc: "The new size: one the scenario allows for this box, other than its current one."},
 		},
-		Impl: resize{},
+		Impl:  resize{},
+		Words: registry.Words{Default: "Resize"},
 		Doc: registry.Doc{
 			Summary: "Move a box to another size: it is down for its boot time, billed at the new size from now, then up at the new size.",
 			Teaches: "Vertical scaling, with its real costs: like a stop-and-start resize of a cloud machine, it " +

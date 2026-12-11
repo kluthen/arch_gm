@@ -100,6 +100,8 @@ func installPartEntry() registry.Entry[registry.Action] {
 			byParam,
 		},
 		Impl: installPart{},
+		Words: registry.Words{Default: "Install a part in",
+			On: map[registry.TargetKind]string{registry.TargetSite: "Install a part at"}},
 		Doc: registry.Doc{
 			Summary: "Add a part: a spare power supply into a box's free bay, or a spare switch or UPS on a site, by a doer as a swap is; " +
 				"or subscribe an internet line, which its provider installs after its lead time and which pays its monthly fee " +

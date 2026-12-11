@@ -154,6 +154,8 @@ var docs = map[string]string{
 	"view.Mode.over":                      "Judged over a push: the push's period, from its start to the instant its last prospects arrive, once the push is announced; left out before, and for any other mode.",
 	"view.Count.of":                       "A customer_count's customers at the start it counts against: its segment's (accounts, for a contract segment), every segment's without one; left out for any other kind.",
 	"view.Count.floor":                    "A customer_count's: true when its at_least is at most of, a floor to keep; false when it asks more than the start, growth to reach. Left out for any other kind.",
+	"view.Names.segment":                  "A push_prospects_lost_at_most's: its push's target segment, by its id, which names the push (a push has no label); left out for any other kind.",
+	"view.Names.account_label":            "An account_renews': its account's label from the scenario, whether the account is held or not yet; left out for any other kind.",
 	"view.Period.from":                    "The period's first instant.",
 	"view.Period.to":                      "The instant it ends at, excluded.",
 

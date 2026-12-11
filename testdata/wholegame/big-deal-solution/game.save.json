@@ -4,7 +4,7 @@
   "engine": "0.3.0",
   "scenario": {
     "id": "big-deal",
-    "sha256": "6912209c7b89fd0822be88cc9090316d6546e952cbb78cd2b89a35c52cad4ecf",
+    "sha256": "b4d21fb46bb276c795e82cf9707bcf4a697b5469ce100a84003f9f406948cbe0",
     "document": {
       "format": "archgm/scenario",
       "version": 1,
@@ -14,7 +14,7 @@
       "start": "2027-03-01T00:00:00Z",
       "end": "2027-05-08T00:00:00Z",
       "currency": "USD",
-      "briefing": "You run Rosterly, staff rota and timesheet software for independent\ncafés and shops in South Africa. Seventy shops subscribe on their own\nat $49 a month, each paying on its own sign-up date, and use Rosterly\nthrough the working day. Everything runs on one cloud app server in\nfront of one managed database.\n\nMoney is tight. Payroll, $3,000 for the three of you, goes out on the\nlast working day of each month; hosting is billed on the 1st for the\nmonth before; the bank allows no overdraft. Your investors want to see\nthe business grow beyond the shops: at least $7,500 of MRR by 8 May.\nKeep at least 66 shops, stay in business until 8 May, and reach that\nMRR.\n",
+      "briefing": "You run Rosterly, staff rota and timesheet software for independent\ncafés and shops in South Africa. Seventy shops subscribe on their own\nat $49 a month, each paying on its own sign-up date, and use Rosterly\nthrough the working day. Everything runs on one cloud app server in\nfront of one managed database.\n\nMoney is tight. Payroll, $3,000 for the three of you, goes out on the\nlast working day of each month; hosting is billed on the 1st for the\nmonth before; the bank allows no overdraft. Your co-founder is chasing\nbigger accounts: your investors want $7,500 of MRR by 8 May. Any deal\nis yours to approve, and the platform yours to make carry it. Keep at\nleast 66 of your 70 shops, stay in business until 8 May, and reach\nthat MRR.\n",
       "gm_notes": "Lesson: a deal profitable on paper can sink a company whose cash\narrives late. Revenue is not cash: an invoice is a receivable until it\nis paid, while payroll and the hosting the deal needs are paid now.\n- kestrel-deal (business offer, Wed 3 March, 10:00 to 12:00 local, 3\n  days to answer): Kestrel Foods, 3,000 users, $72,000 a year,\n  invoiced quarterly at net 60. Its users arrive at the next 00:00\n  UTC and need about 9 vCPUs at the peak: vm-2 saturates, vm-8 too;\n  vm-16 holds. Its first $18,000 invoice is paid 60 days after the\n  term starts (3 to 6 May), after the 30 April payroll and the 1 May\n  hosting charge. The MRR objective cannot be met without it.\n- cloud-commit (tech offer, Wed 3 March, 15:00 to 17:00 local, 7 days\n  to answer): the provider's committed-use discount on the 16-vCPU\n  size, vm-16c at $320 a month instead of $640, for $150 paid up front.\n  Taken with the deal, it is what makes the cash fit until Kestrel\n  pays; taken alone, it wastes $150.\nThree lines end three ways: decline (or let it lapse): survive, MRR\nobjective failed. Accept carelessly, without resizing before the\nusers arrive: shops lost to the saturated server; or resizing to vm-16\nat list price: bankrupt on 1 May with $18,000 in receivables. Accept\nwith care (commitment taken, resized to vm-16c before the shops' first\nbusy hour after the users arrive): won, lowest balance about $210.\nThe healthy run has no offer, so it fails the MRR objective: expected.\nThe one-year commitment is in the offer's words only: the game ends\nlong before it would bind. Figures and lines: brief.md.\n",
       "catalogue": {
         "sizes": [
@@ -408,8 +408,8 @@
           "params": {
             "category": "business",
             "title": "Kestrel Foods wants Rosterly in all its stores",
-            "offer": "Kestrel Foods, a supermarket chain, will roll Rosterly out to its\n3,000 store staff: a 12-month contract at $72,000 a year, invoiced\nquarterly ($18,000 at the start of each quarter) at net 60. Their\nstaff start using Rosterly the day after you sign, weekends\nincluded.\n",
-            "requirements": "Their staff check and swap shifts all day: Rosterly must stay\nquick for them and for your shops. From their two-store pilot,\nyour engineer estimates that their staff will keep about 9 vCPUs\nbusy at their busiest hour, on top of your shops' load.\n",
+            "offer": "Your co-founder brings a deal for your approval. Kestrel Foods, a\nsupermarket chain, will roll Rosterly out to its 3,000 store\nstaff: a 12-month contract at $72,000 a year, invoiced quarterly\n($18,000 at the start of each quarter) at net 60. Their staff\nstart using Rosterly the day after you sign, weekends included.\n",
+            "requirements": "Their staff check and swap shifts all day: Rosterly must stay\nquick for them and for your shops. From their two-store pilot,\nKestrel's IT team estimates that their staff will keep about 9\nvCPUs busy at their busiest hour, on top of your shops' load.\n",
             "answer_within": "3d",
             "effects": [
               {
@@ -573,275 +573,275 @@
   "checkpoints": [
     {
       "tick": 86400,
-      "state": "sha256:cf3f2cc0da987f957edcb548a9423c718ed1334b7a97494afd29d2de0a49ec3e"
+      "state": "sha256:bd6f75894db38cb28eaeaa82dea5895d7e7cc968024ffc47e2c4f033cc829e9a"
     },
     {
       "tick": 172800,
-      "state": "sha256:fb5979febfd2ee5fb9ec42713a575477e30cd9161eb063fbc13fe812dbd4ebfd"
+      "state": "sha256:6c6f6de0e06fce1bc5f0bd1b86a8ff07613ce41666a75443b552c4bda6d655dd"
     },
     {
       "tick": 259200,
-      "state": "sha256:e0b822c6109e4943c7c7d56593dd688541a6e7a06e3ce74f892cd536997eb363"
+      "state": "sha256:ac6b1a77011da759a0c707e0fd7019a9f1801d550f6c9fcb32233c5c23dd7f93"
     },
     {
       "tick": 345600,
-      "state": "sha256:87f9423148ce5dbb6208e2caeb6f49dc88c40a649e8e693f7a52091a608329f7"
+      "state": "sha256:4598ff4f9ff16db6390135a3676795b2cfeeb1f0f16c36720a760c5710bfa90c"
     },
     {
       "tick": 432000,
-      "state": "sha256:98dd5ef8a4328908f941eecc2171460ca711ad1362b4ba990e0abdba75e9599f"
+      "state": "sha256:3996d12127cd5077c1cbf9be25b4dfba5a2664df74675d1e4a5d56743dea342d"
     },
     {
       "tick": 518400,
-      "state": "sha256:b6951361c545d3c3109058e6be02bd16fb7921721703bc27ea2a0758ffa1174c"
+      "state": "sha256:f0f1b14bf8ffadd83476d00db425b7a6197410a4cac45b30c25a29893d056255"
     },
     {
       "tick": 604800,
-      "state": "sha256:e1680c0a90dbe5669a0cde9089e8f21e60624e1a5df60f712dda0f08cca90484"
+      "state": "sha256:bdb14d8def1301dcfb858b211fc877974010974a30158b4aeed4aed535678434"
     },
     {
       "tick": 691200,
-      "state": "sha256:39a2cb47d452e9d1123a2a5920642a3dc99fe254be06279b439f6e2f064773df"
+      "state": "sha256:a63e0382677809384efdef0e76af52363b17b932b3c7a6be98850101a3d20366"
     },
     {
       "tick": 777600,
-      "state": "sha256:e625671d2dcc6c5420bb4c1b76ff7b15d844fac68d59145ce6fbcd2e57483930"
+      "state": "sha256:6cf896ce3394bceaf3efc9ff9cfb4fd8be92a23e1cc96c016d7bda20efc12232"
     },
     {
       "tick": 864000,
-      "state": "sha256:faa975ef3ec353910939146f17fcaf433b3d8be864f0aa6904c788cd7a52e81f"
+      "state": "sha256:0c60f51d87c38e36063d490f4f2d182fba92f24591dc4cac89f3d5db55d587e0"
     },
     {
       "tick": 950400,
-      "state": "sha256:47a4f7c1cac55929417a12e89549b302c491341c18c69344599a1a6f9513eb3f"
+      "state": "sha256:830304139cee4575e74ad7233a86f8f65ccba91bdda8419e006c1e701eec8c18"
     },
     {
       "tick": 1036800,
-      "state": "sha256:177d6520b0bc61a6135f2125e2ac12810e65b0ad62f680f3ac6a352016fb220c"
+      "state": "sha256:e9dcd53c56008e333a13944a71df920ea4ffcf9c151af451cb54364c6520a7f2"
     },
     {
       "tick": 1123200,
-      "state": "sha256:64d3e222cd63e378c63a84220a8d7fd5ac9866c8fedcf1b2e2274e33a654637f"
+      "state": "sha256:69e8c22afdf7504f86d7da6a54b2ada04448774318010b600a051bb89af39420"
     },
     {
       "tick": 1209600,
-      "state": "sha256:9b07c3d21f1cf96a20202cd27861d35f44372c9bbdbbc07e547e0f552034de9e"
+      "state": "sha256:a743fd7f5267fa161cc1a8011a0446df23ec89081cf39534ecf580a95dee3c70"
     },
     {
       "tick": 1296000,
-      "state": "sha256:f73d478269d9384b7f86b0068d75feab58d5afa0ae19f53a5b3064990050d3be"
+      "state": "sha256:baaecf1eedbb6a5fc4672c016f363648a19b632672d30811a173b2cf7df9ce40"
     },
     {
       "tick": 1382400,
-      "state": "sha256:077fcc39b2985a8f3bd90da15d72293659a1b25afe9aa075a0d1bbc5e858d9ca"
+      "state": "sha256:2bfbb2ddf9d3f62888394dbd528b425515672c994ec0a78142e881c6dfbb9f72"
     },
     {
       "tick": 1468800,
-      "state": "sha256:789b887cebac8459e4930d9b4452f530ee8a416e04841ff2ebb6da6fb3a55e6a"
+      "state": "sha256:8f9eb1985e4a1f43e86939d06a003e754fd9fd513b33e9996922edc4598aa9a8"
     },
     {
       "tick": 1555200,
-      "state": "sha256:36839d272ae5a44642aa928e882759513e91b662b9a8a4bee95e663aa6950321"
+      "state": "sha256:43f2786da198e6b473d5f6ab675d1d2bf92bf891da5a96578cc935a0a371e072"
     },
     {
       "tick": 1641600,
-      "state": "sha256:eb4b63d71fadda6f7359bf0ed7617b809abb06994b6570eed7e1eaf80aaee271"
+      "state": "sha256:44eab9e8da57bf7abefdd43e24f4864795651aabf50afdba9dd2e9587ec76aa5"
     },
     {
       "tick": 1728000,
-      "state": "sha256:9229de00a6f7eef2036b3f3de2c04dde16a56ab2fd9deb174c3a140e450c576f"
+      "state": "sha256:d4d1dff8a234e4f65c3ab21480ab0bfc31f93102209581b8f599bca206f9ad26"
     },
     {
       "tick": 1814400,
-      "state": "sha256:394a65aa2635fc1c99cfbd4ac3e81209589c594139dfe8ff08f3208b3b6e6f67"
+      "state": "sha256:d36aea3773458e09e8c6266c51c27695f796c96d24345e2ef4094863aa42a8ea"
     },
     {
       "tick": 1900800,
-      "state": "sha256:25b60d53d812e0418142593b027598e2587c32832484a177f774f9373e0964f3"
+      "state": "sha256:80982c459f7cf2451f190db12e75777263b74f679af5049ec24f936df8ac593a"
     },
     {
       "tick": 1987200,
-      "state": "sha256:7ce7cdafdc417a63703fd5a8b2d1f3ec4723c55116507ee538669382a79a00e5"
+      "state": "sha256:4f569bfcb2d6e826ed4517d151fb5ea4a81a7df310463eea16fc0ab8fbe309fa"
     },
     {
       "tick": 2073600,
-      "state": "sha256:ff9ffbe7c57ac9a9758c63c0469d3a081fc2e6a22a2140a09f9c02ade726ee2f"
+      "state": "sha256:a3305622d96c832bd5b15e6da566f82bcc497354b7b8a3c087b32d68b2e6b653"
     },
     {
       "tick": 2160000,
-      "state": "sha256:6ea750182fd8e786f31585b64b2aa1a39af7e0edec1f342fc52f671e56100548"
+      "state": "sha256:e558b09707ff2e5406c3939c558c07a6cb139641d514a1ea8da67ab77a4ac562"
     },
     {
       "tick": 2246400,
-      "state": "sha256:3652f628c0dfc0a6b9c24321068812a514e68a4108aa7bcb7b55e290c8304492"
+      "state": "sha256:db41f307220797a14a80d04ac2daaf53237361a25e6d5ab57c9c5ae862c445fb"
     },
     {
       "tick": 2332800,
-      "state": "sha256:af904e0e9f242cddb4116d30b192fb8bf6ac2877b28f2e3f4e8f78545b37fb04"
+      "state": "sha256:3fa103976e64c448624d59e5507345bffb7207047440a3756c88c29e5844aa9f"
     },
     {
       "tick": 2419200,
-      "state": "sha256:7f2e85890a81e368347649bcfd27dc9213b9c45bd529822e3ffb083e7687bc49"
+      "state": "sha256:19cdce6e46ecc3959d0733a84474b37cfe31872f1f105723807b19b64f803d5d"
     },
     {
       "tick": 2505600,
-      "state": "sha256:02b3909f2cdd2bf2eeb8e6a3d3d80d08959d9785c01b62a767ed87b03a6ab29a"
+      "state": "sha256:3c0b1fc809824608f07b775386764adcc4ffe104d9f8abb7f103d2defe353779"
     },
     {
       "tick": 2592000,
-      "state": "sha256:695041d65d625e9be19f8a3d24df7be4b61e1f0e6d19eba2604d91f028f0be8b"
+      "state": "sha256:dbb50d1941f3544c673158d9f03bdd3b78e821692a814e3c11cf382bf5fbe4ba"
     },
     {
       "tick": 2678400,
-      "state": "sha256:3058f686391a7d3a94bc0daf2e4f7f44af80e591eb10b7338ee3cd03acb8bf4f"
+      "state": "sha256:22e905dbb18256108e01cf7f01440428296a380c4107d9966754cfee682f400f"
     },
     {
       "tick": 2764800,
-      "state": "sha256:3d065d596efcdd83919b1ed0a7f063ab528b0e6da32838fe32ea342114ae5eae"
+      "state": "sha256:e634bb60843d3bbde7016334f27eecac55146f7f98f352640b8830523239a2bc"
     },
     {
       "tick": 2851200,
-      "state": "sha256:d044015c33104df8556e1e7bf9962ccf18a9504905d83d5a79fb783d50d43795"
+      "state": "sha256:15910fdeb7d903a453d111fff33c66b0bcd437bc53dc9226ce95a345e76ebd8e"
     },
     {
       "tick": 2937600,
-      "state": "sha256:2ca0e607b9da3d8cffc48fed3de07f570b51329b1e636ee03203039ea5b8e429"
+      "state": "sha256:4b9eaf8b6e57b19a8adae4ed586132663b01b98d22f2bb6233a75a4c7fee2e21"
     },
     {
       "tick": 3024000,
-      "state": "sha256:c7d24b3dd5ee579860d898290efedd7869ea43d84df6a994b117c595c3a48cbf"
+      "state": "sha256:f16dee98aaa6788f7bda5ead968b50888af41c16c56b7c5aca567a813bc7f4ee"
     },
     {
       "tick": 3110400,
-      "state": "sha256:566e47f806fdca5a15531035bcb9ebae9f92f63dfbe6af646e1e8a45ef7b7ec7"
+      "state": "sha256:159f405a946f44f0ea4dc2e601c1d3847de67b1c8ba9223c29b07b68acdc2969"
     },
     {
       "tick": 3196800,
-      "state": "sha256:a0c6afc9c8fa4577a633743800863a9bc230fafcd2d6e44fb7682c3a8c1a7a79"
+      "state": "sha256:015c3a2147483783ee19146860f980c12907f56f9f0561aabb9e349873148cb9"
     },
     {
       "tick": 3283200,
-      "state": "sha256:2abf04dd0c27c30e2cc9becfb99ac4dddf47b89bcc299e6e9a744357bcbb7598"
+      "state": "sha256:34e86d5b1392de7f04daf86bece4c84e0e0b4e3d2112a0d3feee666719b5c28b"
     },
     {
       "tick": 3369600,
-      "state": "sha256:3468e1ffa0ddf1a7e5dc2da484175f9f378ab15158eab6ce4db7b9075139a6b2"
+      "state": "sha256:a15d82b52610c818776d7be7059f5e46f2b388764d7f5fa3cd3a488816ea6c7e"
     },
     {
       "tick": 3456000,
-      "state": "sha256:f624fa44f8fa3b4a7259e90a4b5f03cdc850ebbe0476ff85f9f1d5ca68be8639"
+      "state": "sha256:11ad368f2d0e510eb9ba685e888851ba4e4f560a0b3b4ed8c087b736ab77221f"
     },
     {
       "tick": 3542400,
-      "state": "sha256:bfc10fda3b00069581e9e3ae4f76e74adc3c04a5207decbefbbc5bee2787b5e1"
+      "state": "sha256:b03a86f3c462515a1a1d0f6c34d2e023c361e7b6f1904c763d37ac761915d995"
     },
     {
       "tick": 3628800,
-      "state": "sha256:67f6906b777ecdf931dde704be07acbde0543a6de4339e6b4898b050c2d0856d"
+      "state": "sha256:a700781177d9eb712e1b9c60df68309274f4358a69ade1d6901986b859382674"
     },
     {
       "tick": 3715200,
-      "state": "sha256:87cb7b74ceba4ef01101647c63b657fb512b2a6ecac348288977a05219f8a53e"
+      "state": "sha256:7de859611cfbe8b5ec0d3573e04ea06b7e522518cc5273d33b40263208d488d8"
     },
     {
       "tick": 3801600,
-      "state": "sha256:026de0ab945ac9989d721bff30e0fd4d3359de71862ee97c678af414da11d692"
+      "state": "sha256:39e75f98a456723a19100f6ce6dbe5a3f37888c2c48b0de419f087e7ea027027"
     },
     {
       "tick": 3888000,
-      "state": "sha256:8e8d12d773ee05762d734420ec9f67a36bf9155868602e9955e6aeefc3dfd308"
+      "state": "sha256:327b0353aba5268f2971847c1c1da2eb06cafcacb4fa29293bbd61ff27d1a3a4"
     },
     {
       "tick": 3974400,
-      "state": "sha256:0c78dc8ef28c8568dc97b1b823b6c8f8559633f3c70df396d3f21f1c1201b28d"
+      "state": "sha256:d1a4689bc6804d70a357ae52ba31dab10b0b865d9be3d720ce9228eb2cf9d7e8"
     },
     {
       "tick": 4060800,
-      "state": "sha256:f8a85b2ca8e7521c5a8750a7dd0300e6e39c803023524997c9db6c0a9243a520"
+      "state": "sha256:806eab6cbec6b98a9475a18ac2eb5a61b85851b7f172621109ac53aed4dbc133"
     },
     {
       "tick": 4147200,
-      "state": "sha256:9ce809763bbe9bd79e3094402ed5b9592f28fa2b928f4a2bbec4b80cb35af510"
+      "state": "sha256:713128eedf3bc7b2abb4d1586362f4c6a75c785af19ebd9df43c21d9ceb283b5"
     },
     {
       "tick": 4233600,
-      "state": "sha256:81a036c4cd1123e6dc9a2f0cc05c391456e4d6efe1dec3ca00a23d298c570731"
+      "state": "sha256:b7946cd33e8d4f2d4008a4529256892a8658b8042022708615c9ba6bb0e9b566"
     },
     {
       "tick": 4320000,
-      "state": "sha256:56e2cc7ec240e8e550478c6ca461928d36b9e75f42349cd789a31f273b3350f8"
+      "state": "sha256:02949d2acde6218a8a3c2ac84b74424fce41ff4ac2732089b9ffe7c679ccd3dd"
     },
     {
       "tick": 4406400,
-      "state": "sha256:ffadcb6dadd465097142cb7e0e5900e123e2f1cebcd918f38a31726ad1c9b0c4"
+      "state": "sha256:36ce8053133c0f7c5cdc629353b07fc9c02fbe626d4595e8f018b88a7a620ae5"
     },
     {
       "tick": 4492800,
-      "state": "sha256:ebadc18cd46df7f96669e6a7da3633a885d27f0014cfebbe7bc3aea3bdee21c7"
+      "state": "sha256:0fcc90a7627eeb77a56acd45478b0dbf9613d42b2264cb939724fa960f4e978f"
     },
     {
       "tick": 4579200,
-      "state": "sha256:b5ca4f1fc80f82f5a87ff57d5e0096dbaedebe2875d252f205a3c88e1a20036c"
+      "state": "sha256:86d21e973fd74cb1db07453d748c7517ccc630eac23a5ee6cebbd7689a20e4dd"
     },
     {
       "tick": 4665600,
-      "state": "sha256:886afa08b63b83c567cd7b7caef9d6ed409249c546e570bf6ec7ac07445fd108"
+      "state": "sha256:3dd05f1c29b2b0800de8744b01caf8f48a138f7db1f99c79f4c16790cf29c954"
     },
     {
       "tick": 4752000,
-      "state": "sha256:c45d1fcb963ed8d93171fef73d9b25d36d3f788d5481a7000b853aa59f68a668"
+      "state": "sha256:86da77966466cb9cee54df6acf14534e8f0f48effc8ef6fc43ac29e97aceadcc"
     },
     {
       "tick": 4838400,
-      "state": "sha256:cc1b5a7abe050594db0c5ed941b7145146253898e1b8526d595f7d950b4fb625"
+      "state": "sha256:aba5a628a85a4f2dc4e5d2c11ae21f28324021288a43ebd03a02d7826cd0b3e0"
     },
     {
       "tick": 4924800,
-      "state": "sha256:df097d183e3647a9e30471688d9c82eccff1489e5391dcb8717c38ebac22719d"
+      "state": "sha256:c059ca7261fa9063d0adba354f974281e065b17cce434aea92e810aac854d3db"
     },
     {
       "tick": 5011200,
-      "state": "sha256:bcb3b18dab17ef7e1f1ed5362cbecc80512031785c8d67b0f2b66d12fb95ec30"
+      "state": "sha256:480dd894dca54282a8576a203efa4bb1f33fc2130648e7e01e0d72c65f620e15"
     },
     {
       "tick": 5097600,
-      "state": "sha256:d7e2f1d7ede19c54b164a28ba20900664f5b8d4773077d80b0192cfa513948c8"
+      "state": "sha256:556af9f45791027a06e9a80f307a2b9ecd91127aa400a120327bb45b8ceb81c8"
     },
     {
       "tick": 5184000,
-      "state": "sha256:41482d06b7e506272036be625b843ebe3679875f0adb5939de5e2181aac499a4"
+      "state": "sha256:40be3aac71de7ec0bf8660e14185a732f8ea2025b34633ec4f0c617fe1c62b5e"
     },
     {
       "tick": 5270400,
-      "state": "sha256:021fea0e14e222e4b62dec40ddf553fc5fab697f5277421b9deb5901a0e79dbc"
+      "state": "sha256:0d3f487d5394efab6eaf2d0478d2fecca2632866b38c39b3042d9945f859cfa9"
     },
     {
       "tick": 5356800,
-      "state": "sha256:bdeb6733e5a17ff3892549a23ffa931a4445753a8144c76b67e0f6bedfb91e0e"
+      "state": "sha256:712a8c5c099107c282aad15b67296e9bc0fa8044a8bc1b44b0a312f00a40a8cc"
     },
     {
       "tick": 5443200,
-      "state": "sha256:305247014f2de8f3ddb60b3e8c442b5671276b096f28665bf525423bda95e8e7"
+      "state": "sha256:904ff932eb9fe67f4d0c4c19e4a5f94c3c4f6fb6a8edb1519e8fcde224e8fdbe"
     },
     {
       "tick": 5529600,
-      "state": "sha256:72f8a6b9848d69719f6fa1ac38e49b05d626d4f126f01e84c8ded574d54b1f26"
+      "state": "sha256:b76cde836904c7e118c80035032a78f85c4f56c06802f2f1567882e66b13c144"
     },
     {
       "tick": 5616000,
-      "state": "sha256:edce7e18d7921eca7ae435d02426fe44f29cdc039e77c5a54dbf70458f8155f5"
+      "state": "sha256:6e4f73d2c645920a0ac3e76625bbe8eca76b8d5c2a9cf94971c7dcbf6ddbc0b7"
     },
     {
       "tick": 5702400,
-      "state": "sha256:2e89a6ad927cf654a4040ab076d6d8f4c32bb575b296147e7b42687721384fea"
+      "state": "sha256:bb5d6df2235abf68bdf901b71201692b3527860a01ca626031165a9c1036d623"
     },
     {
       "tick": 5788800,
-      "state": "sha256:37acdd241a314be52606941c414194a3982f8463abdaf35c711ea81426f8d412"
+      "state": "sha256:ab8f5573dc0f52fafc71e5e1dd81fb80a15631ae6397efbd858c268d3598ecdd"
     },
     {
       "tick": 5875200,
-      "state": "sha256:08de473257eaecc19171c6e2b70ba6ab729611dc891192a6b6d92f81fec7d884"
+      "state": "sha256:21fcebf13be7f8046281fc04ce562219ff45da3955477e539fa302523aea616d"
     }
   ]
 }

@@ -40,6 +40,11 @@ var updateGolden = flag.Bool("update-golden", false, "rewrite testdata/golden's 
 
 const goldenDir = "../../testdata/golden"
 
+// hardwareDir is the game master's catalogue, read when a case's sources are
+// built: a scenario names its models by use (MS v0.4 §7.2), and its save
+// holds them resolved.
+const hardwareDir = "../../hardware"
+
 // A golden case's files.
 const (
 	saveFile     = "game.save.json"
@@ -202,12 +207,16 @@ func hasSources(t *testing.T, dir string) bool {
 	return true
 }
 
-// build plays a hand-written case: its scenario from tick 0, each action
-// of its log submitted at its tick through the session's checks, the game
-// stepped to its end.
+// build plays a hand-written case: its scenario, loaded against the
+// catalogue, from tick 0, each action of its log submitted at its tick
+// through the session's checks, the game stepped to its end.
 func build(t *testing.T, set *registry.Set, dir string) *session.Session {
 	t.Helper()
-	sc, err := scenario.LoadFile(set, nil, filepath.Join(dir, scenarioFile))
+	cat, faults, err := scenario.ReadCatalogue(set, hardwareDir)
+	if err != nil || faults != nil {
+		t.Fatalf("the catalogue: %v %v", err, faults)
+	}
+	sc, err := scenario.LoadFile(set, cat, filepath.Join(dir, scenarioFile))
 	if err != nil {
 		t.Fatal(err)
 	}

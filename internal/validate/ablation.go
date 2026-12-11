@@ -76,6 +76,8 @@ type Run struct {
 	// ServerCPUMax is the highest cpu reading of the server box at a
 	// minute's end, −1 when it never read any.
 	ServerCPUMax int64
+	// StartFees are the service fees the start charges each month.
+	StartFees money.Amount
 	// ObjectiveMetAtStart reports an objective met by the first tick.
 	ObjectiveMetAtStart bool
 
@@ -297,6 +299,9 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 	}
 	n := len(rd.satisfaction)
 	r := &Run{segments: n, ServerCPUMax: -1, LowestActiveApdex: math.Inf(1), Segments: make([]SegmentRun, n), Journey: rd.apdex >= 0}
+	for _, f := range g.ServiceFees() {
+		r.StartFees += f.Amount
+	}
 	for k := range r.Segments {
 		r.Segments[k].LowestActiveApdex = math.Inf(1)
 	}

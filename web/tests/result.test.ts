@@ -391,6 +391,7 @@ describe("the result's segments and accounts", () => {
         kind: "account_renews",
         params: { segment: "firms", account: "oakwood" },
         judged: "renewal",
+        account_label: "Oakwood Partners",
         status: "pending",
       },
     ],

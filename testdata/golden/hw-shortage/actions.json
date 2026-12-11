@@ -1,0 +1,4 @@
+[
+  {"tick": 3600, "kind": "order_part", "target": "office", "params": {"model": "ups-1500va", "count": 1}},
+  {"tick": 180000, "kind": "order_part", "target": "office", "params": {"model": "ups-1500va", "count": 1}}
+]

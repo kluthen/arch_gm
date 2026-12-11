@@ -213,8 +213,10 @@ func TestNothingToRebuildAndReinstall(t *testing.T) {
 	n := only(t, act(t, g, rebuildArrayOn("app")))
 	end := n.Tick + seconds(g.sc.Architecture.Boxes[boxApp].Hardware.ReinstallTime)
 	boot := seconds(g.boxes[boxApp].spec.BootTime)
-	if n.Kind != NoticeActionStarted || field(n, "kind") != "rebuild_array" || field(n, "up_at") != instantText(g.clock.instant(end+boot)) {
-		t.Fatalf("the reinstall: %+v, want action_started due up at tick %d", n, end+boot)
+	upAt := instantText(g.clock.instant(end + boot))
+	if n.Kind != NoticeActionStarted || field(n, "kind") != actionReinstall || field(n, "target") != "app" || field(n, "up_at") != upAt ||
+		n.Text != "Reinstall of App server started; App server is due up at "+upAt+"." {
+		t.Fatalf("the reinstall: %+v, want action_started of a reinstall due up at tick %d", n, end+boot)
 	}
 	if a, ok := g.OwnAction(boxApp); !ok || a != (OwnAction{Kind: actionReinstall, UpAt: end, Started: -1}) ||
 		g.BoxState(boxApp) != registry.BoxDown || g.BoxCause(boxApp) != causeArrayLost {

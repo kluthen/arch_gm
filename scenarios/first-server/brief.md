@@ -60,7 +60,9 @@ history, if they look.
 
 ### The objectives
 
-`survive`, and `customer_count` at least 8 on 22 March (the end).
+`survive`, and `customer_count` at least 8 on 22 March (the end): a
+floor, 8 of the segment's 10 practices at the start, which the briefing
+words "keep at least eight of your ten practices".
 
 ### Reference P&L (one month at the start)
 
@@ -121,3 +123,15 @@ not played on the author path.
 ### Observed on the author path, for the owner
 
 The tick-0 fire of an `app.cpu=nodata` rule is ruled: no data waits for the first minute's end (spec D166).
+
+## v0.4 rewording (player character)
+
+From [the game master's brief G7](../../specs/versions/v0.4/gm-brief-player-character.md),
+Part A1 (audit row A8; rule OW2, OW5 of `specs/player-character.md` §6).
+The briefing's objective "have at least eight customers then" read as a
+target to reach; the objective is a floor on customers the player
+already has, so it now reads "keep at least eight of your ten
+practices", in the player's verb. Only that sentence changed: the
+objectives' YAML (`customer_count` `at_least: 8`) and everything else
+are as before, and the scenario plays as before (the validation's runs
+are unchanged but for the scenario's hash).
