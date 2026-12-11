@@ -33,6 +33,7 @@ Every v0.4 screen reads sites, the player's location, the asset inventory, the s
 - The ledger's v0.4 kinds (hardware_purchase, travel, remote_hands_fee, contractor_fee, service_fee), the costs block's owned boxes and service fees and the upcoming service_fee rows are kept as sent.
 - The alert rule form offers, of hello's observables, those of the boxes, segments, parts and sites the state holds, the hardware ones (<part>.status, <box>.array, <site>.power) only when hello lists them.
 - Before a game exists, the briefing reads the scenarios listing's sites, player_at and segments' customers_start from the home store's listing; in a game, the briefing drawer reads the state's sites and the player's started_at.
+- The new repair ticket form reads the actions listing when it opens and shows the expected_by of that read's open_ticket entry, never one from an earlier read, since the supplier's clock counts from the time of asking.
 
 ## TECHNICAL INTERFACE
 web/src/stores/game.ts: the state's sites, player, inventory, shop, suppliers and tickets; the selection (selectedBox or selectedSite, at most one set; selectBox, selectSite); the latest hardware_rev received; the hardware notices' re-reads (HARDWARE_REREADS) and hardware_rev's re-read; listingEntries by target_kind box, offer, site or part. web/src/hardware.ts: the hardware selectors. web/src/stores/home.ts: the scenarios listing's sites and player_at. web/src/components/BriefingDrawer.vue: the in-game briefing's sites. web/tests/hardware-store.test.ts and web/tests/game-store.test.ts, on ui-hardware's state.
@@ -45,3 +46,4 @@ web/src/stores/game.ts: the state's sites, player, inventory, shop, suppliers an
 - A part whose status is null is shown as not known by every selector's caller, never as working.
 - A part entry of the listing reaches its part's row only, a site entry the Site tab only.
 - A game without a hardware block holds no hardware slice and reads nothing more than in v0.3.
+- The ticket form's expected_by equals that of the listing read made as it opened.
