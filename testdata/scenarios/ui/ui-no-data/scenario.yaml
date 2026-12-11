@@ -1,0 +1,119 @@
+# ui-no-data: a test scenario of the browser tests (MS v0.4 §8.5, §16 item
+# 7; the plan's H2), under its own root so that a server pointed at
+# testdata/scenarios lists none of the validator's fixtures. Two offices
+# nobody watches nor attends, the player elsewhere: a minute in, the north
+# office's switch fails, cutting the app server off while it stays up, and
+# the south office's database loses its only power supply and goes down.
+# To the player both read alike. Chunk 20's fixture.
+format: archgm/scenario
+version: 1
+id: ui-no-data
+title: "Two offices gone quiet"
+seed: 2021
+start: "2027-01-04T00:00:00Z"
+end:   "2027-02-15T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly from a server in one office and a database in another.
+gm_notes: |
+  The UI's unreachable-or-down fixture: a dead switch and a dead power supply.
+
+catalogue:
+  sizes:
+    - {id: tower-1, for: server,   vcpu: 4, ram_mb: 16384, disk_gb: 4000, price_per_month: "0.00"}
+    - {id: tower-2, for: database, vcpu: 4, ram_mb: 16384, disk_gb: 4000, price_per_month: "0.00"}
+
+hardware:
+  models:
+    - {use: hdd-4tb-nas}
+    - {use: psu-550w}
+    - {use: switch-8p}
+    - {use: isp-pro}
+  sites:
+    - id: north
+      kind: office
+      label: "The north office"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "6.00"}
+      parts:
+        - {id: sw1, model: switch-8p}
+        - {id: line1, model: isp-pro}
+    - id: south
+      kind: office
+      label: "The south office"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "6.00"}
+      parts:
+        - {id: sw2, model: switch-8p}
+        - {id: line2, model: isp-pro}
+
+architecture:
+  boxes:
+    - id: app
+      kind: server
+      label: "App server"
+      size: tower-1
+      site: north
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d1, model: hdd-4tb-nas}
+            - {id: d2, model: hdd-4tb-nas}
+        psus: [{id: p1, model: psu-550w}]
+    - id: db
+      kind: database
+      label: "Database"
+      size: tower-2
+      site: south
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d3, model: hdd-4tb-nas}
+            - {id: d4, model: hdd-4tb-nas}
+        psus: [{id: p2, model: psu-550w}]
+  lines:
+    - {from: bakeries, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 4}
+
+economy:
+  starting_cash: "2000.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, rebuild_array]
+  sizes: {app: [tower-1], db: [tower-2]}
+
+objectives:
+  - {kind: survive}
+
+events:
+  - id: switch-dies
+    kind: part_failure
+    target: sw1
+    timing: {at: "2027-01-04T00:01:00Z"}
+    expect: unnoticed
+  - id: psu-dies
+    kind: part_failure
+    target: p2
+    timing: {at: "2027-01-04T00:01:00Z"}
+    expect: unnoticed

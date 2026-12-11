@@ -15,7 +15,7 @@
 import * as api from "./api/client";
 import { ApiError, requestError } from "./api/client";
 import type { Actions, State } from "./api/types.gen";
-import { amount, memory, shortTime } from "./format";
+import { amount, memory, shortTime, wait } from "./format";
 import { fill, messages } from "./messages";
 import { fieldWords, type FieldWords, type RefusalContext } from "./refusals";
 
@@ -84,17 +84,40 @@ export function sizeWords(size: Size, currency: string): string {
   });
 }
 
-/** The action's word: "Restarting", "Resizing to vm-2", or an unknown kind's id. */
+/**
+ * The action's word: "Restarting", "Resizing to vm-2"; on a site box
+ * "Rebuilding", "Reinstalling", "Booting"; or an unknown kind's id.
+ */
 export function actionWord(action: Pick<ActionInProgress, "kind" | "size">): string {
-  if (action.kind === "restart") return messages.box.restarting;
+  const b = messages.box;
+  switch (action.kind) {
+    case "restart":
+      return b.restarting;
+    case "rebuild":
+      return b.rebuilding;
+    case "reinstall":
+      return b.reinstalling;
+    case "boot":
+      return b.booting;
+  }
   if (action.kind === "resize" && action.size !== undefined) {
-    return fill(messages.box.resizing, { size: action.size.id });
+    return fill(b.resizing, { size: action.size.id });
   }
   return action.kind;
 }
 
-/** The progress line: "Restarting · up at 10:42:30 UTC", the time as the clock shows it. */
+/**
+ * The progress line: "Restarting · up at 10:42:30 UTC", the time as the
+ * clock shows it; a reinstall, which ends rather than comes up, in the
+ * rail's wait form: "Reinstalling · ends 22:40:00 UTC · 11 h 58 min left".
+ */
 export function progressWords(action: ActionInProgress, clock: string): string {
+  if (action.kind === "reinstall") {
+    const w = wait(action.up_at, clock);
+    return (
+      fill(messages.box.progressEnds, { action: actionWord(action), time: w.at }) + (w.left ?? "")
+    );
+  }
   return fill(messages.box.progress, {
     action: actionWord(action),
     time: shortTime(action.up_at, clock),

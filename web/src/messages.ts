@@ -1171,6 +1171,39 @@ export const messages = {
     cpuHistorySubject: "CPU utilisation",
     memHistory: "Memory utilisation",
     memHistorySubject: "memory utilisation",
+    // v0.4: a site box's hardware work in the progress line (a rebuild's
+    // is the Hardware part's), its Hardware part, and owned hardware's
+    // size and share (screens/box-details, Components and Content).
+    rebuilding: "Rebuilding",
+    reinstalling: "Reinstalling",
+    booting: "Booting",
+    progressEnds: "{action} · ends {time}",
+    reinstallEnds: "Reinstall ends {time}",
+    hardware: "Hardware",
+    siteBefore: "Site: ",
+    siteBetween: " · ",
+    siteKinds: { office: "office", shared: "shared premises" } as Readonly<Record<string, string>>,
+
+    openSite: "Open site",
+    openSiteLabel: "Open site {site}",
+    levels: { single: "Single disk", raid1: "RAID 1", raid5: "RAID 5" } as Readonly<
+      Record<string, string>
+    >,
+    disks: ["disk", "disks"] as const,
+    arrayStates: {
+      ok: { cls: "chip-ok", text: "● OK" },
+      degraded: { cls: "chip-warn", text: "△ DEGRADED" },
+      rebuilding: { cls: "chip-info", text: "○ REBUILDING" },
+      lost: { cls: "chip-crit", text: "◆ LOST" },
+    } as Readonly<Record<string, { readonly cls: string; readonly text: string }>>,
+    arrayUnknown: { cls: "chip-unknown", text: "? NOT KNOWN" },
+    rebuildEnds: "Rebuilding · ends {time}",
+    rebuildEndsValue: "Rebuild ends {time}",
+    rebuildLabel: "Rebuild: {box}",
+    rebuildHint:
+      "A rebuild takes hours and reads every other disk: a failure or an unreadable sector during it can lose the array.",
+    owned: "Owned, no hosting charge",
+    shareOwned: "No hosting charge, of {total} a month",
   },
 
   // The resize confirmation (screens/box-details, Resize Confirmation).

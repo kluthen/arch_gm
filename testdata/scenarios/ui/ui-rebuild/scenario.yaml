@@ -1,0 +1,100 @@
+# ui-rebuild: a test scenario of the browser tests (MS v0.4 §10, §16),
+# under its own root so that a server pointed at testdata/scenarios lists
+# none of the validator's fixtures. The player starts on the office, which
+# the hardware_health sensor watches and remote hands attend: the app
+# server (RAID 1 of SSDs, one power supply and a free bay, a support
+# contract) with a spare SSD and a spare power supply on the shelf, so the
+# Box tab offers a swap, an install, a repair ticket and a rebuild, each
+# with its doers; and a cloud database. Chunk 20's fixture (the parity of
+# the repairs and a rebuild run to its end).
+format: archgm/scenario
+version: 1
+id: ui-rebuild
+title: "Repairs in the office"
+seed: 2020
+start: "2027-01-04T00:00:00Z"
+end:   "2027-02-15T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly from a server in the office and a database in the cloud.
+gm_notes: |
+  The UI's repair fixture: the player on a watched, attended office.
+
+catalogue:
+  sizes:
+    - {id: tower-1, for: server,   vcpu: 4, ram_mb: 16384, disk_gb: 1000, price_per_month: "0.00"}
+    - {id: db-1,    for: database, vcpu: 1, ram_mb: 2048,  disk_gb: 20,   price_per_month: "25.00"}
+    - {id: db-2,    for: database, vcpu: 2, ram_mb: 4096,  disk_gb: 40,   price_per_month: "50.00"}
+
+hardware:
+  player_at: office
+  models:
+    - {use: ssd-1tb}
+    - {use: psu-550w}
+    - {use: switch-8p}
+    - {use: isp-pro}
+    - {use: support-nbd}
+  sites:
+    - id: office
+      kind: office
+      label: "The office"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "6.00"}
+      remote_hands: {cost: "60.00"}
+      contractor: {cost: "90.00"}
+      parts:
+        - {id: sw1, model: switch-8p, installed: "2025-09-01T00:00:00Z"}
+        - {id: line1, model: isp-pro}
+      spares: {ssd-1tb: 1, psu-550w: 1}
+      sensors: [hardware_health]
+
+architecture:
+  boxes:
+    - id: app
+      kind: server
+      label: "App server"
+      size: tower-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d1, model: ssd-1tb, installed: "2026-03-01T00:00:00Z"}
+            - {id: d2, model: ssd-1tb, installed: "2026-03-01T00:00:00Z"}
+        psus: [{id: p1, model: psu-550w}]
+        support: support-nbd
+    - {id: db, kind: database, label: "Database", size: db-1}
+  lines:
+    - {from: bakeries, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 4}
+
+economy:
+  starting_cash: "2000.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, resize, go_on_site, order_part, swap_part, install_part, rebuild_array, open_ticket]
+  sizes: {app: [tower-1], db: [db-1, db-2]}
+
+objectives:
+  - {kind: survive}
+
+events: []

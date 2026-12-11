@@ -40,12 +40,17 @@ test.describe("home", () => {
       "Accounts and cash",
       "Low cash",
       "A server that crashes",
+      "A server in the office, a database in the colo",
       "A locked month",
+      "Two offices gone quiet",
       "Two offers",
       "A quiet month",
+      "Repairs in the office",
       "Two segments, one renewal",
+      "A server in the office, a database in the colo",
       "Three segments",
       "Two short days",
+      "A server in the office, a database in the cloud",
     ]);
     await expect(
       page.locator("article.panel", { hasText: "A quiet month" }).locator("p.ink-2"),
