@@ -10,13 +10,21 @@
 // install with the entry's models and doers; and each part row offers
 // exactly its part's entries, a swap with the entry's models and doers
 // (by: self, remote_hands, contractor) in the listing's order, a repair
-// ticket where the listing has open_ticket. The fixtures fail any test
-// whose page reports a Content-Security-Policy violation.
+// ticket where the listing has open_ticket. On each site of ui-repair, the
+// Site tab offers exactly the listing's site entries and its parts': Go on
+// site where the listing has go_on_site, an Order… control for each of
+// order_part's models with its max_count as the count's bound, the site's
+// install with the entry's models and doers, and each part row's entries,
+// a swap with its models and doers. The fixtures fail any test whose page
+// reports a Content-Security-Policy violation.
 // @test-link [[rule_ui_offers_exactly_the_listing]]
 // @test-link [[req_ui_sites_and_hardware]]
 // @test-link [[rule_rebuild_array_action]]
 // @test-link [[rule_swap_part_action]]
 // @test-link [[rule_install_part_action]]
+// @test-link [[rule_go_on_site_action]]
+// @test-link [[rule_order_part_action]]
+// @test-link [[rule_open_ticket_action]]
 // @test-link [[rule_site_box_never_resized]]
 // @test-link [[rule_unavailable_actions_absent]]
 // @test-link [[rule_ui_holds_no_rule]]
@@ -30,7 +38,7 @@ interface Entry {
   target: string;
   target_kind: string;
   label: string;
-  params: Record<string, { type: string; values?: { id: string }[] }>;
+  params: Record<string, { type: string; values?: { id: string; max_count?: number }[] }>;
 }
 
 /** A box's entries its Hardware part shows, not its Actions part. */
@@ -133,7 +141,7 @@ const ids = (e: Entry, param: string) => (e.params[param]?.values ?? []).map((v)
 
 /** The repair form's models and doers, as the page offers them. */
 async function formOffer(page: Page, row: string): Promise<{ models: string[]; by: string[] }> {
-  const form = page.locator(`${row} .repair-form`);
+  const form = page.locator(`${row} form.repair-form`);
   await expect(form).toBeVisible();
   const offer = await form.evaluate((el) => ({
     models: [...el.querySelectorAll<HTMLOptionElement>('[data-part="replacement"] option')].map(
@@ -192,6 +200,108 @@ async function expectHardwareParity(page: Page, game: string, box: string): Prom
   }
 }
 
+/** The game's sites and their parts, as the state gives them. */
+async function siteParts(page: Page, game: string): Promise<Map<string, string[]>> {
+  const state = await page.evaluate(async (id) => {
+    const r = await fetch(`/v1/games/${id}`);
+    return (await r.json()) as { inventory: { site: string; parts: { id: string }[] }[] };
+  }, game);
+  return new Map(state.inventory.map((i) => [i.site, i.parts.map((p) => p.id)]));
+}
+
+/**
+ * The site, selected from its map frame's head, shows in its Site tab
+ * exactly the listing's entries on it and on its parts; the kinds and
+ * doers it has checked are returned.
+ */
+async function expectSiteParity(
+  page: Page,
+  game: string,
+  site: { id: string; label: string },
+  parts: string[],
+): Promise<{ kinds: string[]; doers: string[] }> {
+  const map = page.getByRole("group", { name: "Map" });
+  await map.locator(`g.map-site[data-site="${site.id}"] rect.map-site-head`).click();
+  const tab = page.locator(`[data-panel="site"][data-site="${site.id}"]`);
+  await expect(tab.locator("h2")).toHaveText(site.label);
+  await expect(tab.locator('[data-part="go-loading"]')).toHaveCount(0);
+  const scope = `[data-panel="site"][data-site="${site.id}"]`;
+  const l = await listing(page, game);
+  const onSite = l.actions.filter((a) => a.target_kind === "site" && a.target === site.id);
+  const checked = { kinds: [] as string[], doers: [] as string[] };
+  const check = (e: Entry) => {
+    checked.kinds.push(e.kind);
+    checked.doers.push(...ids(e, "by"));
+  };
+
+  // Go on site, when the listing offers it.
+  const go = onSite.find((a) => a.kind === "go_on_site");
+  await expect(tab.getByRole("button", { name: `Go on site: ${site.label}` })).toHaveCount(
+    go === undefined ? 0 : 1,
+  );
+  if (go !== undefined) check(go);
+
+  // The shop: an Order… control for each of order_part's models, its
+  // count bounded by the model's max_count.
+  const order = onSite.find((a) => a.kind === "order_part");
+  const ordered = await tab
+    .locator('[data-part="shop"] .shop-item:has([data-shop="order"])')
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.model ?? ""));
+  const models = order?.params.model?.values ?? [];
+  expect(ordered.sort()).toEqual(models.map((m) => m.id).sort());
+  for (const m of models) {
+    const item = tab.locator(`[data-part="shop"] .shop-item[data-model="${m.id}"]`);
+    await item.locator('[data-shop="order"]').click();
+    const form = item.locator('[data-shop="order-form"]');
+    await expect(form.locator("input")).toHaveAttribute("max", String(m.max_count));
+    await form.locator('[data-shop="cancel"]').click();
+    await expect(form).toHaveCount(0);
+  }
+  if (order !== undefined) check(order);
+
+  // The site's install: its models and doers.
+  const install = onSite.find((a) => a.kind === "install_part");
+  const place = `${scope} [data-place="${site.id}"]`;
+  if (install === undefined) {
+    await expect(page.locator(place)).toHaveCount(0);
+  } else {
+    await page.locator(`${place} button[data-kind="install_part"]`).click();
+    expect(await formOffer(page, place)).toEqual({
+      models: ids(install, "model"),
+      by: ids(install, "by"),
+    });
+    check(install);
+  }
+  // Nothing on the site the tab does not show.
+  expect(
+    onSite.filter((a) => !["go_on_site", "order_part", "install_part"].includes(a.kind)),
+  ).toEqual([]);
+
+  // Each part row: exactly its part's entries, a swap with its models and doers.
+  const rows = await tab
+    .locator("[data-part-id]")
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.partId ?? ""));
+  expect(rows.sort()).toEqual([...parts].sort());
+  for (const part of parts) {
+    const row = `${scope} [data-part-id="${part}"]`;
+    const entries = l.actions.filter((a) => a.target_kind === "part" && a.target === part);
+    const kinds = await page
+      .locator(`${row} [data-part="actions"] [data-kind]`)
+      .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.kind));
+    expect(kinds, part).toEqual(entries.map((e) => e.kind));
+    for (const e of entries) check(e);
+    const swap = entries.find((e) => e.kind === "swap_part");
+    if (swap !== undefined) {
+      await page.locator(`${row} button[data-kind="swap_part"]`).click();
+      expect(await formOffer(page, row), part).toEqual({
+        models: ids(swap, "model"),
+        by: ids(swap, "by"),
+      });
+    }
+  }
+  return checked;
+}
+
 test.describe("parity with the actions listing", () => {
   test("in the starting state, with nothing locked", async ({ page }) => {
     const game = await start(page, "ui-quiet");
@@ -229,6 +339,33 @@ test.describe("parity with the actions listing", () => {
     // The listing holds still in the starting state: nothing is in progress.
     await expect(page.locator('[data-part="hardware"] [data-kind="rebuild_array"]')).toBeVisible();
     await expectHardwareParity(page, game, "app");
+    await expectAccessible(page);
+  });
+
+  test("on the Site tab: each site's entries, its shop, its install and its parts", async ({
+    page,
+  }) => {
+    const game = await start(page, "ui-repair");
+    const parts = await siteParts(page, game);
+    const kinds = new Set<string>();
+    const doers = new Set<string>();
+    for (const site of [
+      { id: "office", label: "The office" },
+      { id: "colo", label: "The colo" },
+    ]) {
+      const checked = await expectSiteParity(page, game, site, parts.get(site.id) ?? []);
+      for (const k of checked.kinds) kinds.add(k);
+      for (const d of checked.doers) doers.add(d);
+    }
+    // Every Site tab entry and doer was checked.
+    expect([...kinds].sort()).toEqual([
+      "go_on_site",
+      "install_part",
+      "open_ticket",
+      "order_part",
+      "swap_part",
+    ]);
+    expect([...doers].sort()).toEqual(["contractor", "remote_hands", "self"]);
     await expectAccessible(page);
   });
 

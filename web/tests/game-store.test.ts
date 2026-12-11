@@ -1218,3 +1218,82 @@ describe("v0.3's slices", () => {
     expect(listingEntries(null, "box")).toEqual([]);
   });
 });
+
+describe("the repair ticket form's read of the listing", () => {
+  /** A store whose listing reads wait for the test to answer them, in order. */
+  async function held() {
+    const server = new GoldenServer(golden("resize"));
+    const answers: ((ok: boolean) => void)[] = [];
+    let getActions = 0;
+    const reads: GameReads = {
+      getGame: () => server.getGame(),
+      getAlerts: () => server.getAlerts(),
+      getActions: () => {
+        getActions++;
+        if (getActions === 1) return server.getActions();
+        return new Promise<Actions>((done, fail) =>
+          answers.push((ok) =>
+            ok
+              ? void server.getActions().then((a) => done({ ...a, tick: 1000 + getActions }))
+              : fail(new ApiError(500, "internal_error", "boom")),
+          ),
+        );
+      },
+      getNotices: (id, since) => server.getNotices(id, since),
+      getAlertLog: (id, since) => server.getAlertLog(id, since),
+      getLedger: (id, since) => server.getLedger(id, since),
+    };
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: server.open },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    expect(store.model.connection).toBe("connected");
+    return { server, store, answers, count: () => getActions };
+  }
+
+  it("reads the listing and answers once that read lands", async () => {
+    const { store, answers, count } = await held();
+    let read: boolean | undefined;
+    void store.readListing().then((ok) => (read = ok));
+    await settle();
+    expect(count()).toBe(2);
+    expect(read).toBeUndefined();
+    answers[0]!(true);
+    await settle();
+    expect(read).toBe(true);
+    expect(store.model.actions?.tick).toBe(1002);
+  });
+
+  it("never answers with a read begun before it: the one in flight is followed by its own", async () => {
+    const { server, store, answers, count } = await held();
+    server.streams[0]!.push(notice("offer_received"));
+    await settle();
+    expect(count()).toBe(2); // a read in flight, begun before the form opened
+    let read: boolean | undefined;
+    void store.readListing().then((ok) => (read = ok));
+    await settle();
+    answers[0]!(true);
+    await settle();
+    expect(read).toBeUndefined();
+    expect(count()).toBe(3);
+    answers[1]!(true);
+    await settle();
+    expect(read).toBe(true);
+    expect(store.model.actions?.tick).toBe(1003);
+  });
+
+  it("answers false when its read fails", async () => {
+    const { store, answers } = await held();
+    let read: boolean | undefined;
+    void store.readListing().then((ok) => (read = ok));
+    await settle();
+    answers[0]!(false);
+    await settle();
+    expect(read).toBe(false);
+    expect(store.model.parts.actions.status).toBe("failed");
+  });
+});

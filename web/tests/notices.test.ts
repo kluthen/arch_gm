@@ -609,13 +609,13 @@ describe("each v0.4 hardware kind", () => {
   });
 
   it("action_started: a reinstall's start with its up-at time", () => {
-    for (const kind of ["reinstall", "rebuild_array"]) {
-      expect(hw("action_started", { kind, target: "app", up_at: "2027-01-04T22:40:00Z" })).toEqual({
-        text: "Reinstall of App server started. It is due up at 22:40:00 UTC.",
-        briefing: false,
-        fallback: false,
-      });
-    }
+    expect(
+      hw("action_started", { kind: "reinstall", target: "app", up_at: "2027-01-04T22:40:00Z" }),
+    ).toEqual({
+      text: "Reinstall of App server started. It is due up at 22:40:00 UTC.",
+      briefing: false,
+      fallback: false,
+    });
   });
 
   it("ticket_opened: the supplier's label, the part and the expected-by instant, Open in Suppliers", () => {

@@ -46,14 +46,14 @@ const goOffice: ActionEntry = {
   kind: "go_on_site",
   target: "office",
   target_kind: "site",
-  label: "Go_on_site The office",
+  label: "Go to The office",
   params: {},
 };
 const installOffice: ActionEntry = {
   kind: "install_part",
   target: "office",
   target_kind: "site",
-  label: "Install_part The office",
+  label: "Install a part at The office",
   params: {
     model: {
       type: "enum",
@@ -65,7 +65,7 @@ const orderOffice: ActionEntry = {
   kind: "order_part",
   target: "office",
   target_kind: "site",
-  label: "Order_part The office",
+  label: "Order a part for The office",
   params: {
     count: { type: "integer" },
     model: {
@@ -93,7 +93,7 @@ const swapD1: ActionEntry = {
   kind: "swap_part",
   target: "d1",
   target_kind: "part",
-  label: "Swap_part Disk d1 of App server",
+  label: "Swap Disk d1 of App server",
   params: {
     by: {
       type: "enum",

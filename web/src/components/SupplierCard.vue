@@ -5,19 +5,23 @@
 // them; its open and closed repair tickets; and, while the listing offers
 // open_ticket on a part it covers, the New Repair Ticket form, inline. The
 // form's parts, expected-by instant and cost are the listing's entries'; it
-// computes none. It sends open_ticket once; a refusal shows its words and
-// is never resent. The drawer keeps one form open at a time.
+// computes none. Each opening reads the listing again and shows no
+// expected-by instant, nor lets Send go, until that read has answered. It
+// sends open_ticket once; a refusal shows its words and is never resent.
+// The drawer keeps one form open at a time.
 // @spec-link [[req_supplier_interface]]
 // @spec-link [[rule_open_ticket_action]]
 // @spec-link [[rule_supplier_kinds]]
 // @spec-link [[rule_ui_offers_exactly_the_listing]]
 // @spec-link [[rule_ui_shows_refusals_in_words]]
 // @spec-link [[rule_ui_holds_no_rule]]
+// @spec-link [[specification_ui_v04_store_slices]]
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { sendAction, type ActionEntry } from "../actions";
 import { amount, minuteInstant, wait } from "../format";
 import { controlsPresent, useGameScreen } from "../gameScreen";
 import { hardwarePart, type Supplier } from "../hardware";
+import { useLateLoading } from "../loading";
 import { fill, messages } from "../messages";
 import type { FieldWords } from "../refusals";
 import { showWrongAddress } from "../router";
@@ -70,6 +74,7 @@ const ids = {
   closed: `${id}-closed`,
   refusal: `${id}-refusal`,
   reconnect: `${id}-reconnect`,
+  reading: `${id}-reading`,
 };
 
 const state = computed(() => model.state);
@@ -98,6 +103,11 @@ const chosen = ref<string>(props.form ?? "");
 const about = ref<string>("");
 const sending = ref(false);
 const refusal = ref<FieldWords | null>(null);
+/** The opening's read of the listing: under way, failed, or answered. */
+const read = ref<"reading" | "failed" | "read">("read");
+const reading = computed(() => read.value === "reading");
+const lateReading = useLateLoading(reading);
+let opening = 0;
 
 const entry = computed(() => props.entries.find((e) => e.target === chosen.value));
 const abouts = computed(() => entry.value?.params.about?.values ?? []);
@@ -106,9 +116,12 @@ const options = computed(() =>
   props.entries.map((e) => ({ id: e.target, text: partOption(state.value, e.target) })),
 );
 
+// While the opening's read is under way, or after it failed, the held
+// entry's instant is never shown: only the row, when the entry has one.
 const expected = computed(() => {
   const at = entry.value?.expected_by;
   if (at === undefined) return null;
+  if (read.value !== "read") return { at: null, words: "", left: null };
   const w = clock.value === "" ? { at: minuteInstant(at), left: null } : wait(at, clock.value);
   return { at, words: w.at, left: w.left };
 });
@@ -137,11 +150,11 @@ const summary = computed(() => {
             box: state.value?.boxes.find((b) => b.id === box)?.label ?? box,
           });
   }
-  const at = entry.value?.expected_by;
+  const at = expected.value?.at ?? null;
   return fill(s.summary, {
     supplier: label.value,
     part: what,
-    expected: at === undefined ? "" : fill(s.summaryExpected, { at: minuteInstant(at) }),
+    expected: at === null ? "" : fill(s.summaryExpected, { at: minuteInstant(at) }),
   });
 });
 
@@ -159,9 +172,37 @@ watch(
     chosen.value = part;
     about.value = "";
     refusal.value = null;
+    readListing();
     void nextTick(() => partSelect.value?.focus());
   },
   { immediate: true },
+);
+
+// Each opening reads the listing: its expected-by instant counts from the
+// time of asking. An opening's answer that comes after a later opening, or
+// after the form closed, is not this form's.
+function readListing(): void {
+  const mine = ++opening;
+  read.value = "reading";
+  void store.readListing().then((loaded) => {
+    if (mine !== opening || props.form === null) return;
+    read.value = loaded ? "read" : "failed";
+  });
+}
+watch(
+  () => props.form,
+  (part) => {
+    if (part !== null) return;
+    opening++;
+    read.value = "read";
+  },
+);
+// After a failed read, any later read of the listing shows its figures.
+watch(
+  () => model.actions,
+  () => {
+    if (read.value === "failed") read.value = "read";
+  },
 );
 
 // A re-read listing that drops the chosen part chooses the first remaining
@@ -220,7 +261,9 @@ function onEscape(event: KeyboardEvent): void {
 
 async function send(): Promise<void> {
   const e = entry.value;
-  if (sending.value || reconnecting.value || !controls.value || e === undefined) return;
+  if (sending.value || reading.value || reconnecting.value || !controls.value || e === undefined) {
+    return;
+  }
   const part = e.target;
   const name = partWords(state.value, part);
   const params: Record<string, string> = about.value === "" ? {} : { about: about.value };
@@ -342,7 +385,13 @@ const aboutWords = (value: string) => s.aboutValues[value] ?? value.replaceAll("
       <dl v-if="expected !== null || cost !== null" class="facts data" data-part="ticket-figures">
         <template v-if="expected !== null">
           <dt>{{ s.expectedBy }}</dt>
-          <dd data-part="ticket-expected">
+          <dd v-if="read === 'reading'" aria-busy="true" data-part="ticket-expected">
+            <span v-if="lateReading" class="ink-3">{{ s.loading }}</span>
+          </dd>
+          <dd v-else-if="read === 'failed'" data-part="ticket-expected">
+            <span class="ink-2">{{ s.expectedFailed }}</span>
+          </dd>
+          <dd v-else-if="expected.at !== null" data-part="ticket-expected">
             <time :datetime="expected.at">{{ expected.words }}</time><span
               v-if="expected.left !== null"
               class="wait-left"
@@ -361,9 +410,13 @@ const aboutWords = (value: string) => s.aboutValues[value] ?? value.replaceAll("
           type="submit"
           class="btn btn-primary"
           :aria-label="fill(s.sendLabel, { supplier: supplier.label })"
-          :aria-disabled="sending || reconnecting ? 'true' : undefined"
+          :aria-disabled="sending || reading || reconnecting ? 'true' : undefined"
           :aria-describedby="
-            [reconnecting ? `${ids.reconnect}-send` : '', refusal !== null ? ids.refusal : '']
+            [
+              reconnecting ? `${ids.reconnect}-send` : '',
+              reading ? ids.reading : '',
+              refusal !== null ? ids.refusal : '',
+            ]
               .filter((x) => x !== '')
               .join(' ') || undefined
           "
@@ -383,6 +436,7 @@ const aboutWords = (value: string) => s.aboutValues[value] ?? value.replaceAll("
         <span v-if="reconnecting" :id="`${ids.reconnect}-send`" class="visually-hidden">{{
           messages.reconnecting
         }}</span>
+        <span v-if="reading" :id="ids.reading" class="visually-hidden">{{ s.loading }}</span>
       </div>
       <div aria-live="polite">
         <p v-if="refusal !== null" :id="ids.refusal" class="field-error" data-part="ticket-refusal">
