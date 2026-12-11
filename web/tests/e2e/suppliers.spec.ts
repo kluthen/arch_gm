@@ -2,7 +2,8 @@
 // Tickets), against a real archgm serve on ui-suppliers: the drawer opened
 // from the top bar, one card per supplier in the server's words; a repair
 // ticket opened on the landlord's line from its card's form, with the
-// listing's expected-by instant and cost, seen open, then closed by the
+// expected-by instant of the listing it read as it opened and the
+// listing's cost, seen open, then closed by the
 // supplier's clock, each instant of its thread the server's; a ticket
 // notice's Open in Suppliers moving the open drawer to it. Worded as a
 // repair ticket to a supplier, never as a customer's support ticket. Each
@@ -13,6 +14,7 @@
 // @test-link [[rule_repair_ticket_statuses]]
 // @test-link [[rule_supplier_kinds]]
 // @test-link [[req_ui_sites_and_hardware]]
+// @test-link [[specification_ui_v04_store_slices]]
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test, type Cli, type CliResult } from "./fixtures";
 
@@ -59,23 +61,25 @@ async function ticketEntry(cli: Cli, part: string) {
 type Listing = { actions: { kind: string; target: string; expected_by?: string }[] };
 
 /**
- * The page's own reads of the listing, the last one kept, and a part's
- * open_ticket expected-by instant in it: that instant moves with the
- * game's clock, so the form shows the instant of the listing the page last
- * read, not of a later one.
+ * The page's reads of the listing from now on, as they answer, and a
+ * part's open_ticket expected-by instants in them: that instant moves with
+ * the game's clock, so the form shows the instant of the read it made as
+ * it opened (or of a later one), never of one the page made before.
  */
-function pageListings(page: Page): (part: string) => Promise<string | undefined> {
-  let last: Promise<Listing> | null = null;
+function readsFromNow(page: Page): (part: string) => Promise<string[]> {
+  const answers: Promise<Listing>[] = [];
   page.on("response", (r) => {
     const path = new URL(r.url()).pathname;
     if (r.request().method() === "GET" && path === `/v1/games/${game}/actions` && r.ok()) {
-      last = r.json() as Promise<Listing>;
+      answers.push(r.json() as Promise<Listing>);
     }
   });
-  return async (part) => {
-    const listing = last === null ? null : await last;
-    return listing?.actions.find((a) => a.kind === "open_ticket" && a.target === part)?.expected_by;
-  };
+  return async (part) =>
+    (await Promise.all(answers)).flatMap((l) =>
+      l.actions
+        .filter((a) => a.kind === "open_ticket" && a.target === part)
+        .flatMap((a) => (a.expected_by === undefined ? [] : [a.expected_by])),
+    );
 }
 
 /** Starts a game of ui-suppliers from its briefing: created and joined with a lease. */
@@ -102,7 +106,6 @@ test.describe("the Suppliers drawer", () => {
     page,
     cli,
   }) => {
-    const listedExpectedBy = pageListings(page);
     await start(page);
     await page.getByRole("button", { name: "Suppliers", exact: true }).click();
     await expect(drawer(page)).toBeVisible();
@@ -127,7 +130,9 @@ test.describe("the Suppliers drawer", () => {
     await expect(landlord.locator('[data-part="no-ticket"]')).toBeVisible();
     await scan(page);
 
-    // The form: the landlord's line chosen, the listing's instant and cost.
+    // The form: the landlord's line chosen, the instant of the listing read
+    // as it opened, and the listing's cost.
+    const formReads = readsFromNow(page);
     await landlord.getByRole("button", { name: "New repair ticket to Hartley Properties" }).click();
     const form = landlord.locator("form.ticket-form");
     const part = form.getByLabel("Part");
@@ -135,12 +140,11 @@ test.describe("the Suppliers drawer", () => {
     await expect(part.locator("option")).toHaveText(["Internet line line2 · The colo"]);
     const entry = await ticketEntry(cli, "line2");
     expect(entry?.expected_by).toBeDefined();
-    const listed = await listedExpectedBy("line2");
-    expect(listed).toBeDefined();
-    await expect(form.locator('[data-part="ticket-expected"] time')).toHaveAttribute(
-      "datetime",
-      listed ?? "",
-    );
+    const shown = form.locator('[data-part="ticket-expected"] time');
+    await expect(shown).toHaveAttribute("datetime", /.+/);
+    const read = await formReads("line2");
+    expect(read.length).toBeGreaterThan(0);
+    expect(read).toContain(await shown.getAttribute("datetime"));
     await expect(form.locator('[data-part="ticket-cost"]')).toHaveText("$0.00 · included");
     await form.getByLabel("What is wrong").selectOption("down");
     await scan(page);

@@ -592,12 +592,11 @@ export const messages = {
     actionStartedResize: "{action} of {box} to {size} started.",
     dueUp: " It is due up at {time}.",
     actionCompleted: "{action} of {box} completed; it is up.",
-    // A reinstall's start comes as action_started of rebuild_array (spec D371).
+    // A reinstall's start comes as action_started of reinstall (spec D391).
     actions: {
       restart: "Restart",
       resize: "Resize",
       reinstall: "Reinstall",
-      rebuild_array: "Reinstall",
     } as Readonly<Record<string, string>>,
     objectiveMet: "Objective {n} met: {objective}.",
     objectiveMetBare: "Objective {n} met.",
@@ -959,6 +958,8 @@ export const messages = {
       Record<string, string>
     >,
     expectedBy: "Expected by",
+    // The form's read of the listing as it opens, failed (Figures: Read failed).
+    expectedFailed: "Could not load it. The repair ticket will show it once sent.",
     cost: "Cost",
     costNote: "{amount} · {note}",
     summary:

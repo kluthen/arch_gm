@@ -258,6 +258,8 @@ export class GameStore {
   private revApplied = false;
   /** The frames received whose hardware_rev differs from the frame received before them. */
   private revMoved = new WeakSet<FrameMessage>();
+  /** readListing's callers, each waiting for a listing read begun after its call (readSeq above from). */
+  private listingWaiters: { from: number; done: (loaded: boolean) => void }[] = [];
 
   constructor(id: string, options: GameStoreOptions = {}) {
     this.reads = options.reads ?? api;
@@ -381,6 +383,28 @@ export class GameStore {
       return;
     }
     void this.read(part, this.connection);
+  }
+
+  /**
+   * readListing reads the actions listing again for a form showing an
+   * instant the listing computes from the time of asking (the repair
+   * ticket form's expected-by): it answers once a read begun after its
+   * call lands, true when it was read, false when it failed; never with a
+   * read already in flight, whose answer may be minutes old. With no
+   * connection, the next connection's read of the listing answers it.
+   */
+  readListing(): Promise<boolean> {
+    const from = this.readSeq;
+    const answered = new Promise<boolean>((done) => this.listingWaiters.push({ from, done }));
+    this.reread("actions");
+    return answered;
+  }
+
+  /** A listing read seq has landed: it answers every readListing call made before it began. */
+  private listingRead(seq: number, loaded: boolean): void {
+    const waiting = this.listingWaiters;
+    this.listingWaiters = waiting.filter((w) => w.from >= seq);
+    for (const w of waiting) if (w.from < seq) w.done(loaded);
   }
 
   /**
@@ -570,12 +594,14 @@ export class GameStore {
       if (run.reading !== seq) return;
       run.cutoff = cutoff;
       this.model.parts[part] = { status: "loaded" };
+      if (part === "actions") this.listingRead(seq, true);
       this.notify({ read: part });
       if (part === "state") this.statusChanged();
     } catch (err) {
       if (!current() || run.reading !== seq) return;
       // A failed read has no cut-off: its part's messages apply as they come.
       this.model.parts[part] = { status: "failed", error: requestError(err) };
+      if (part === "actions") this.listingRead(seq, false);
     }
     run.reading = 0;
     const buffered = run.buffer;
