@@ -986,3 +986,10 @@ game-screen.test.ts), b64c71e (21: the suppliers test's body under 15).
   doers (sent back to spec-writer); bloat flags on six atoms (the 7B
   check, nothing split); ~33 DRAFT BUSINESS atoms now built and tested,
   promotion the owner's call (G8).
+
+- **spec** (spec-writer, 6bc0512): the sync's three points ruled as
+  built, no code change: D398 R17.4 reworded to the build (notices carry
+  their own labels; only unknown site and box ids fall back); D399
+  R22.4's words "over the launch" / "from {from} to {to}"; D400 an
+  unknown doer in a notice falls back to the server's text. W44 covers
+  D390–D400.
