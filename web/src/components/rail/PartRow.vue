@@ -349,7 +349,7 @@ watch(controls, (now) => {
               type="button"
               class="btn btn-sm"
               :aria-label="fill(p.openTicketLabel, { part: name })"
-              aria-controls="drawer-suppliers"
+              :aria-controls="screen.drawer.value === 'suppliers' ? 'drawer-suppliers' : undefined"
               :aria-disabled="reconnecting ? 'true' : undefined"
               :aria-describedby="describedBy(entry)"
               @click="openTicket(entry)"

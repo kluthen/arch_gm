@@ -2,7 +2,9 @@
 // screens/box-details, Components and Content), and the sending of an
 // offer's answer (screens/offers): the listing's entries for
 // the box, in its order, each turned into the control that sends it, and
-// the words of an action in progress. Nothing here decides that an action
+// the words of an action in progress; a site's entries and the options
+// they give (screens/site: going on site, an order, a free place's
+// install), with the server's figures. Nothing here decides that an action
 // is available: an entry the listing omits has no control, and one it
 // lists has one. Sending an action sends it once; a refusal is turned into
 // words, never resent.
@@ -99,6 +101,38 @@ export function progressWords(action: ActionInProgress, clock: string): string {
   });
 }
 
+// --- A site's entries (screens/site, Components and Content) ------------------------
+
+/** An enum's value in the listing: a part model, a doer, a size. */
+export type ListingOption = Option;
+
+/** The listing's entry of a kind for a site; undefined when it does not offer one. */
+export function siteEntry(
+  listing: Actions | null,
+  site: string,
+  kind: string,
+): ActionEntry | undefined {
+  return listing?.actions.find(
+    (a) => a.target_kind === "site" && a.target === site && a.kind === kind,
+  );
+}
+
+/** The listing's install_part entry for a box's free bay; undefined when none. */
+export function boxInstallEntry(listing: Actions | null, box: string): ActionEntry | undefined {
+  return listing?.actions.find(
+    (a) => a.target_kind === "box" && a.target === box && a.kind === "install_part",
+  );
+}
+
+/**
+ * The listing's option of a model in an order_part entry, with the price,
+ * lead time and count bound the server gives for it now; undefined when
+ * the entry does not offer the model.
+ */
+export function orderOption(entry: ActionEntry | undefined, model: string): Option | undefined {
+  return entry?.params.model?.values?.find((v) => v.id === model);
+}
+
 /** What a sent action came to: accepted, or refused with its words. */
 export type Sent =
   | { readonly accepted: true }
@@ -113,7 +147,7 @@ export async function sendAction(
   game: string,
   entry: ActionEntry,
   boxLabel: string,
-  params: Record<string, string> = {},
+  params: Record<string, string | number> = {},
 ): Promise<Sent> {
   return post(game, entry, params, { op: "box-action", box: boxLabel });
 }
@@ -131,7 +165,7 @@ export async function sendAnswer(game: string, entry: ActionEntry): Promise<Sent
 async function post(
   game: string,
   entry: ActionEntry,
-  params: Record<string, string>,
+  params: Record<string, string | number>,
   context: RefusalContext,
 ): Promise<Sent> {
   try {

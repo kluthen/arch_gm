@@ -3,7 +3,8 @@
 //
 // - server: archgm serve, the one make e2e built with the UI (bin/archgm,
 //   or $ARCHGM_BIN), on a free loopback port, with a temporary data
-//   directory and the scenarios root testdata/scenarios/ui/. It gives the
+//   directory, the scenarios root testdata/scenarios/ui/ and the hardware
+//   catalogue hardware/. It gives the
 //   base URL (page.goto("/") opens the UI), the data directory and stop(),
 //   for the unreachable-server state. Each test gets its own server, and
 //   its data directory is removed once the test ends.
@@ -107,6 +108,7 @@ export const test = base.extend<Fixtures & Options>({
         await mkdir(root);
       }
       const args = ["serve", "--addr", "127.0.0.1:0", "--data", dataDir, "--scenarios", root];
+      args.push("--hardware", join(repoRoot, "hardware"));
       if (playtest !== undefined) {
         args.push("--playtest", playtest, "--max-games", "1");
       }
