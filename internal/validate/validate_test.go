@@ -561,6 +561,27 @@ func TestRunsInParallel(t *testing.T) {
 	}
 }
 
+// The scenario-writing skill's YAML files pass validation as they stand,
+// against the game master's catalogue, so the game master starts from a
+// scenario the validator passes.
+//
+// @test-link [[user_story_game_master_writes_a_scenario]]
+func TestScenarioWritingFilesValidate(t *testing.T) {
+	set := entries(t)
+	cat := catalogue(t, set)
+	for _, name := range []string{"template.yaml", "example-v03.yaml", "example-v04.yaml"} {
+		t.Run(name, func(t *testing.T) {
+			o, err := File(set, cat, "../../.claude/skills/scenario-writing/"+name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !o.Valid() {
+				t.Errorf("stage %d, findings %v; want valid", o.Stage, o.Findings)
+			}
+		})
+	}
+}
+
 // catalogue is the game master's catalogue, read against set.
 func catalogue(t testing.TB, set *registry.Set) *hardware.Catalogue {
 	t.Helper()

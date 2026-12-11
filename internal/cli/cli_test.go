@@ -369,19 +369,6 @@ func TestHardwareCatalogueTemplateValidates(t *testing.T) {
 	}
 }
 
-// The scenario-writing skill's YAML files pass archgm validate as they
-// stand, so the game master starts from a scenario the validator passes.
-//
-// @test-link [[user_story_game_master_writes_a_scenario]]
-func TestScenarioWritingFilesValidate(t *testing.T) {
-	for _, name := range []string{"template.yaml", "example-v03.yaml", "example-v04.yaml"} {
-		status, stdout, stderr := run("validate", filepath.Join("../../.claude/skills/scenario-writing", name), "--hardware", "../../hardware")
-		if status != 0 || !strings.Contains(stdout, "valid: stages 1 to 7 passed") {
-			t.Errorf("%s: status %d, stdout %q, stderr %q", name, status, stdout, stderr)
-		}
-	}
-}
-
 // The hardware references are written from a valid catalogue only: an
 // invalid model file is reported and nothing is written; the audience
 // needs --out, which the other audiences refuse.

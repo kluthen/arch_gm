@@ -110,7 +110,21 @@ func TestValidateWrite(t *testing.T) {
 // @test-link [[specification_hardware_directory]]
 func TestHardwareOption(t *testing.T) {
 	const minimal = "../../testdata/scenarios/valid/hardware-minimal/scenario.yaml"
-	if status, stdout, stderr := run("validate", minimal, "--hardware", "../../hardware"); status != 0 ||
+	// Validated cut to its first three days, the full validation's runs
+	// being too long for the race detector; it has no event to judge.
+	data, err := os.ReadFile(minimal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const end = `end:   "2027-02-15T00:00:00Z"`
+	if strings.Count(string(data), end) != 1 {
+		t.Fatalf("%q is not in hardware-minimal exactly once", end)
+	}
+	short := filepath.Join(t.TempDir(), "hardware-minimal.yaml")
+	if err := os.WriteFile(short, []byte(strings.Replace(string(data), end, `end: "2027-01-07T00:00:00Z"`, 1)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if status, stdout, stderr := run("validate", short, "--hardware", "../../hardware"); status != 0 ||
 		!strings.Contains(stdout, "valid: stages 1 to 7 passed") {
 		t.Fatalf("with the catalogue: status = %d, stdout %q, stderr %q", status, stdout, stderr)
 	}
