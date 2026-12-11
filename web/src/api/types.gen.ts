@@ -1224,6 +1224,14 @@ export interface State {
      * A customer_count's: true when its at_least is at most of, a floor to keep; false when it asks more than the start, growth to reach. Left out for any other kind.
      */
     floor?: boolean;
+    /**
+     * A push_prospects_lost_at_most's: its push's target segment, by its id, which names the push (a push has no label); left out for any other kind.
+     */
+    segment?: string;
+    /**
+     * An account_renews': its account's label from the scenario, whether the account is held or not yet; left out for any other kind.
+     */
+    account_label?: string;
   }[];
   /**
    * The boxes, in scenario order.
@@ -5989,6 +5997,14 @@ export interface Scenarios {
        * A customer_count's: true when its at_least is at most of, a floor to keep; false when it asks more than the start, growth to reach. Left out for any other kind.
        */
       floor?: boolean;
+      /**
+       * A push_prospects_lost_at_most's: its push's target segment, by its id, which names the push (a push has no label); left out for any other kind.
+       */
+      segment?: string;
+      /**
+       * An account_renews': its account's label from the scenario, whether the account is held or not yet; left out for any other kind.
+       */
+      account_label?: string;
     }[];
     /**
      * Its segments active at the start, in file order.

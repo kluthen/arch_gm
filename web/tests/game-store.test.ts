@@ -487,6 +487,47 @@ const listingOf = (status: Listing["games"][number]["status"]): Listing =>
     games: [{ id: "g1", scenario: { id: "s", title: "S" }, status }],
   }) as unknown as Listing;
 
+describe("the push's notices", () => {
+  const over = { from: "2027-01-05T10:00:00Z", to: "2027-01-05T12:00:00Z" };
+
+  it.each(["marketing_push_announced", "marketing_push_started"])(
+    "reads the state alone on %s, after which the push objective carries the push's dates",
+    async (kind) => {
+      const server = new GoldenServer(golden("resize"));
+      let announced = false;
+      const { reads, calls } = counted(server, () => "running");
+      const push = async (): Promise<State> => ({
+        ...(await server.getGame()),
+        objectives: [
+          {
+            index: 0,
+            kind: "push_prospects_lost_at_most",
+            params: { push: "launch", at_most: 10 },
+            status: "pending",
+            judged: "push",
+            segment: "bakeries",
+            ...(announced ? { over } : {}),
+          },
+        ],
+      });
+      const store = new GameStore("g1", {
+        reads: { ...reads, getGame: () => (calls.getGame++, push()) },
+        follow: { open: server.open },
+        lease: () => null,
+        forget: () => {},
+      });
+      store.start();
+      await settle();
+      expect(store.model.state?.objectives[0]?.over).toBeUndefined();
+      announced = true;
+      server.streams[0]!.push(notice(kind));
+      await settle();
+      expect(calls).toMatchObject({ getGame: 2, getActions: 1 });
+      expect(store.model.state?.objectives[0]?.over).toEqual(over);
+    },
+  );
+});
+
 /** The golden server's reads, each call counted, the listing answering with status(). */
 function counted(server: GoldenServer, status: () => Listing["games"][number]["status"]) {
   const calls = { getGame: 0, getActions: 0, listGames: 0 };
@@ -864,7 +905,7 @@ describe("v0.3's re-reads", () => {
 
   it("reads nothing on a signal's notice", async () => {
     const { server, calls } = await connected();
-    for (const kind of ["support_tickets", "social_spike", "marketing_push_started"]) {
+    for (const kind of ["support_tickets", "social_spike"]) {
       server.streams[0]!.push(notice(kind));
     }
     await settle();

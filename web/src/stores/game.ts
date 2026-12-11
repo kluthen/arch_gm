@@ -165,8 +165,9 @@ const LISTING_REREADS: ReadonlySet<string> = new Set([
 
 /**
  * The notices that re-read the state alone: a completion and a billing
- * batch (the costs block), an outlook, and customers won or lost (a
- * segment's counts by source and the next 30 days' revenue).
+ * batch (the costs block), an outlook, customers won or lost (a
+ * segment's counts by source and the next 30 days' revenue), and a push's
+ * announcement or start (its objective's dates, MS v0.4 §12.3 item 21).
  */
 const STATE_REREADS: ReadonlySet<string> = new Set([
   "action_completed",
@@ -174,6 +175,8 @@ const STATE_REREADS: ReadonlySet<string> = new Set([
   "renewal_upcoming",
   "customers_won",
   "customers_lost",
+  "marketing_push_announced",
+  "marketing_push_started",
 ]);
 
 /**

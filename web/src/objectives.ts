@@ -39,20 +39,23 @@ export interface ObjectiveSpec {
   readonly of?: number;
   /** A customer count's: a floor to keep (true or absent) or growth to reach (false). */
   readonly floor?: boolean;
+  /** A push objective's push's target segment, which names the push, from the server. */
+  readonly segment?: string;
+  /** An account_renews objective's account's label, held or not yet, from the server. */
+  readonly account_label?: string;
 }
 
-/** A segment an objective may name: its label, its kind and its accounts' labels. */
+/** A segment an objective may name: its label and its kind. */
 export interface ObjectiveSegment {
   readonly id: string;
   readonly label: string;
   readonly kind?: string;
-  readonly accounts?: readonly { readonly id: string; readonly label: string }[];
 }
 
 /**
  * The scenario an objective belongs to: its start and end (a period over
- * both is the whole game), its currency for amounts, and the segments
- * and accounts its objectives may name, from the screen's source.
+ * both is the whole game), its currency for amounts, and the segments its
+ * objectives may name, from the screen's source.
  */
 export interface ObjectiveScenario {
   readonly start: string;
@@ -61,20 +64,11 @@ export interface ObjectiveScenario {
   readonly segments?: readonly ObjectiveSegment[];
 }
 
-/**
- * The segments of the scenarios listing, each with the accounts present at
- * the start (the listing gives them apart, each naming its segment).
- */
+/** The segments of the scenarios listing, as its objectives name them. */
 export function listingSegments(
   segments: readonly { readonly id: string; readonly label: string; readonly kind: string }[],
-  accounts: readonly { readonly segment: string; readonly id: string; readonly label: string }[],
 ): ObjectiveSegment[] {
-  return segments.map((s) => ({
-    id: s.id,
-    label: s.label,
-    kind: s.kind,
-    accounts: accounts.filter((a) => a.segment === s.id),
-  }));
+  return segments.map((s) => ({ id: s.id, label: s.label, kind: s.kind }));
 }
 
 const o = messages.objectives;
@@ -119,10 +113,10 @@ function when(objective: ObjectiveSpec, scenario: ObjectiveScenario, by = false)
 function segmentOf(
   id: string,
   scenario: ObjectiveScenario,
-): { name: string; data?: string; contract: boolean; segment?: ObjectiveSegment } {
+): { name: string; data?: string; contract: boolean } {
   const segment = scenario.segments?.find((s) => s.id === id);
   if (segment === undefined) return { name: DATA, data: id, contract: false };
-  return { name: segment.label, contract: segment.kind === "contract", segment };
+  return { name: segment.label, contract: segment.kind === "contract" };
 }
 
 /** Words whose text may hold the .data mark, split around it. */
@@ -199,19 +193,23 @@ export function objectiveWords(objective: ObjectiveSpec, scenario: ObjectiveScen
       return split(text, named?.data);
     }
     case "account_renews": {
-      const accountId = param<string>(params, "account", "string");
-      if (objective.judged !== "renewal" || accountId === undefined || named === undefined) break;
-      const account = named.segment?.accounts?.find((a) => a.id === accountId);
-      if (account === undefined && named.data !== undefined) break;
-      return split(
-        fill(o.accountRenews, { account: account?.label ?? DATA, segment: named.name }),
-        named.data ?? (account === undefined ? accountId : undefined),
-      );
+      const account = objective.account_label;
+      if (objective.judged !== "renewal" || account === undefined || named === undefined) break;
+      return split(fill(o.accountRenews, { account, segment: named.name }), named.data);
     }
     case "push_prospects_lost_at_most": {
       const push = param<string>(params, "push", "string");
       const atMost = param<number>(params, "at_most", "number");
-      if (objective.judged !== "push" || push === undefined || atMost === undefined) break;
+      const target = objective.segment;
+      if (
+        objective.judged !== "push" ||
+        push === undefined ||
+        atMost === undefined ||
+        target === undefined
+      ) {
+        break;
+      }
+      const pushed = segmentOf(target, scenario);
       const over = objective.over;
       const at =
         over === undefined
@@ -219,9 +217,9 @@ export function objectiveWords(objective: ObjectiveSpec, scenario: ObjectiveScen
           : fill(o.during, { from: objectiveInstant(over.from), to: objectiveInstant(over.to) });
       const text =
         atMost === 0
-          ? fill(o.pushLostNone, { push: DATA, when: at })
-          : fill(o.pushLost, { n: wholeNumber(atMost), push: DATA, when: at });
-      return split(text, push);
+          ? fill(o.pushLostNone, { segment: pushed.name, when: at })
+          : fill(o.pushLost, { n: wholeNumber(atMost), segment: pushed.name, when: at });
+      return split(text, pushed.data);
     }
   }
   return { text: o.unknown, data: kind };
