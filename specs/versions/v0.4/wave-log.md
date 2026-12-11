@@ -868,3 +868,14 @@ flags 17 and 22 (listed > 8, intake > 120k): both run in their halves;
   expected-by times with seconds (`format.wait`); focus to the card's
   heading when the listing drops the form's last part. Risk: the E2E
   relies on seed 4343 not failing the colo's line in the first hour. 1 agents, 89 tool calls, 9.3M tokens in / 69k out, max context 169k, $4.03 at API prices.
+
+- **22a** merged (2a7fac6, merge 7508470): the Costs tab's owned rows
+  and service fees table, the next 30 days' fees, the Travel ledger row,
+  the result's four hardware totals, the briefing page's Sites part;
+  hardware-money.spec on Chromium. Calls for the gate: travel times by
+  `span()` read "2 h 0 min" where the design shows "1 d 4 h" (sent to
+  ux-writer); fee segments keyed `fee-<i>`; the result's totals need a
+  site in the state and `hardware_costs`. Left: the briefing drawer's
+  Sites part (`BriefingDrawer.vue`, in no chunk's list): given to 22b. 1 agents, 76 tool calls, 7.0M tokens in / 35k out, max context 137k, $2.74 at API prices.
+
+**Dispatched:** 22b (with the briefing drawer's Sites part).
