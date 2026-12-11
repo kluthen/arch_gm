@@ -91,6 +91,18 @@ async function expectParity(page: Page): Promise<void> {
   }).toPass({ timeout: 10_000 });
 }
 
+/**
+ * The scan, once every motion has ended: a speed option's ground eases in
+ * after its text has turned, so a scan during the easing reads light text
+ * on a light ground.
+ */
+async function scan(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== "running"),
+  );
+  await expectAccessible(page);
+}
+
 /** Runs at x10,000 until an offer drops the speed back to x1. */
 async function runToOffer(page: Page): Promise<void> {
   await speedOption(page, "x10,000").click();
@@ -132,14 +144,14 @@ test.describe("offers", () => {
     );
     await expect(hartley.locator(".countdown-left")).toHaveText(/^1 d 23 h \d+ min left$/);
     await expectParity(page);
-    await expectAccessible(page);
+    await scan(page);
 
     // Accept, from its confirmation.
     await hartley.getByRole("button", { name: `Accept the offer: ${HARTLEY}` }).click();
     const confirm = hartley.locator('[data-part="offer-confirm"]');
     await expect(confirm).toContainText("Accept this offer? Its effects apply at once.");
     await expect(confirm.getByRole("button", { name: "Keep deciding" })).toBeFocused();
-    await expectAccessible(page);
+    await scan(page);
     await confirm.getByRole("button", { name: "Accept", exact: true }).click();
     const accepted = answeredCard(page, "hartley");
     await expect(accepted).toHaveAttribute("data-status", "accepted");
@@ -156,7 +168,7 @@ test.describe("offers", () => {
       "No open offer. A new one drops the speed to x1 and waits here for your answer.",
     );
     await expectParity(page);
-    await expectAccessible(page);
+    await scan(page);
 
     // The second offer arrives while the Offers tab is shown.
     await runToOffer(page);
@@ -183,7 +195,7 @@ test.describe("offers", () => {
     await expect(lapsed.locator('[data-part="offer-effects"] p').first()).toHaveText(
       "Not applied:",
     );
-    await expectAccessible(page);
+    await scan(page);
   });
 
   test("a game entered with an offer open shows the Offers tab first", async ({ page }) => {
@@ -193,10 +205,12 @@ test.describe("offers", () => {
     await page.evaluate((id) => sessionStorage.removeItem(`archgm.tab.${id}`), GAME);
     await page.reload();
     await expect(offersTab(page)).toHaveAttribute("aria-selected", "true");
+    // The speed read again: x1 pressed, its ground easing in.
+    await expect(speedOption(page, "x1")).toHaveAttribute("aria-pressed", "true");
     await expect(openCards(page)).toHaveCount(1);
     // The drop is not replayed.
     await expect(page.locator(".speed-reason")).not.toHaveText("Dropped to x1: an offer arrived.");
     await expectParity(page);
-    await expectAccessible(page);
+    await scan(page);
   });
 });
