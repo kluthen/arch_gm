@@ -154,8 +154,22 @@ The keyboard-only pass of v0.4's new screens (the Site tab, the repair
 form, the Suppliers drawer, the shop's order form) and the hand check
 of an unreachable box against a down one are the release gate's, not
 this freeze's; a finding that changes the design becomes a correction
-below.
+below. The keyboard pass found two focus points the design did not
+settle, now corrected below; it also had a notice's "Open site" and
+"Open box" move focus to the tab's heading, as the design already said.
 
 ## Corrections Since the Freeze
 
-None yet.
+Each makes the design match what v0.4 ships, at the root and here alike.
+
+- **Escape's deselection from a tab moves focus to the map**
+  (2026-12-11, the release gate's keyboard pass): from the Box or Site
+  tab, focus moves to that box or that site's head on the map, as
+  Deselect does, never to the page.
+  [screens/game](screens/game/handoff.md#focus-and-keyboard),
+  [screens/site](screens/site/handoff.md#focus-and-keyboard),
+  [screens/box-details](screens/box-details/handoff.md#focus-and-keyboard).
+- **Joining from a banner moves focus to the speed** (2026-12-11, the
+  release gate's keyboard pass): an accepted Join game or Join again
+  moves focus to the speed control's pressed option, "x1".
+  [screens/game](screens/game/handoff.md#focus-and-keyboard).

@@ -25,7 +25,8 @@ calls waiting for the owner's end review of v0.3 (G6,
 archive them once that review closes. The questions they closed are
 archived in [archive/v0.3/](archive/v0.3/README.md).
 
-D144 to D209 stay here as well: v0.4's design and the build's calls,
+D144 to D211 stay here as well: v0.4's design, the build's calls and
+the release gate's corrections,
 frozen in [versions/v0.4/](versions/v0.4/README.md). Nearly all are
 delegated calls waiting for the owner's end review of v0.4 (G8,
 [specs/versions/v0.4/review.md](../specs/versions/v0.4/review.md));
@@ -1065,3 +1066,23 @@ autonomous work), for the owner's end review with v0.4's specimens.
   [screens/suppliers/handoff.md](screens/suppliers/handoff.md#new-repair-ticket)
   (Fresh read; Figures: Expected by; Send: While reading) and its
   States (Reading).
+
+- **D210 (2026-12-11): Escape's deselection from the Box or Site tab
+  moves focus to that box or site's head on the map, as Deselect does**
+  (release gate H1: focus fell to the page, the panel being replaced;
+  the executor's proposal, kept). On the map, Escape still leaves focus
+  on the node. Delegated call, for G8; a correction to the frozen v0.4.
+  Now in: [screens/game/handoff.md](screens/game/handoff.md#focus-and-keyboard)
+  (Escape order), [screens/site/handoff.md](screens/site/handoff.md#focus-and-keyboard)
+  (Escape), [screens/box-details/handoff.md](screens/box-details/handoff.md#focus-and-keyboard)
+  (Escape).
+
+- **D211 (2026-12-11): an accepted Join game or Join again moves focus
+  to the speed control's pressed option, "x1"** (release gate H1: focus
+  fell to the page as the banner went). The game resumes at x1 and the
+  speed is the first thing the player now in charge may change; the map
+  was the alternative, rejected as having no one node to land on. A
+  refusal keeps focus on its button, or follows the mode change rule.
+  Delegated call, for G8; a correction to the frozen v0.4. Now in:
+  [screens/game/handoff.md](screens/game/handoff.md#focus-and-keyboard)
+  (Banner actions: Joined from a banner).

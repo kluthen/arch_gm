@@ -36,8 +36,9 @@ Read this first. Then [open-questions.md](open-questions.md).
     carried (D137; [strategy.md](strategy.md#edge-case-mapping)).
   - **G7**, the review of v0.3's specimens in
     [specimens/](specimens/index.html).
-  - **G8**, v0.4's end review: D144 to D209, the delegated calls and
-    the build's calls
+  - **G8**, v0.4's end review: D144 to D211, the delegated calls, the
+    build's calls and the release gate's two focus corrections
+    (D210, D211)
     ([specs/versions/v0.4/review.md](../specs/versions/v0.4/review.md));
     approving the specimens (D185) did not cover them.
 
@@ -85,7 +86,7 @@ build plan; neither is v0.4's design):
 4. When v0.4's end review (G8) closes: apply any call the owner
    changes, at the root and as a recorded correction in
    `versions/v0.4/` (its specimens included) if v0.4 ships it, then
-   archive D144 to D209. A ruling on the release gate's keyboard pass
+   archive D144 to D211. A ruling on the release gate's keyboard pass
    or hand checks that changes the design is handled the same way.
 5. The two small follow-ups above.
 6. When design work on the next version starts: clear v0.4's marks at

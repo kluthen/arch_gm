@@ -43,7 +43,8 @@
 > - *Changed:* frame heads in the map's keys ([Focus and Keyboard](#focus-and-keyboard): Map keys)
 > - *Changed:* a frame head's focus ring around its frame ([Focus and Keyboard](#focus-and-keyboard): Map focus ring)
 > - *New:* where "Open site" and "Open box" put focus ([Focus and Keyboard](#focus-and-keyboard): Open site and Open box focus)
-> - *Changed:* Escape deselects a site too ([Focus and Keyboard](#focus-and-keyboard): Escape order)
+> - *Changed:* Escape deselects a site too, and from the Box or Site tab moves focus to the map ([Focus and Keyboard](#focus-and-keyboard): Escape order)
+> - *Changed:* joining from a banner moves focus to the speed ([Focus and Keyboard](#focus-and-keyboard): Banner actions)
 > - *Changed:* focus on opening and closing the Suppliers drawer ([Focus and Keyboard](#focus-and-keyboard): Drawers)
 > - *Changed:* the Suppliers button folds at compact ([Responsive Behavior](#responsive-behavior): Compact)
 > - *Changed:* the Suppliers button and "Open in Suppliers" in Watching ([Controls by Mode](#controls-by-mode): Watching)
@@ -1745,14 +1746,24 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   option (`flows/control-speed`).
 - **[v0.4 changed]** **Escape order.** Escape closes the innermost open thing first: a
   term tip, then a popover, then a drawer, then deselects the box or
-  the site (only when focus is on the map).
+  the site, when focus is on the map or in the Box or Site tab panel.
+  On the map focus stays on the node; from the panel, which the
+  deselection replaces, focus moves to that box or that site's head on
+  the map, as the panel's Deselect does.
 - **New notices button.** After it scrolls the list to the top, focus
   moves to the newest row (each row is focusable, `tabindex="-1"`).
-- **Banner actions.** A banner that appears does not take focus; its
+- **[v0.4 changed]** **Banner actions.** A banner that appears does not take focus; its
   actions are next in Tab order after the top bar. When the screen
   changes mode (to Watching, Game left or Ended) while focus was on a
   control that is now absent, focus moves to the new banner's first
   action.
+  - **Joined from a banner.** When Join game or Join again is
+    accepted, its banner goes and the game runs at x1 ("Game resumed
+    at x1."): focus moves to the speed control's pressed option, "x1",
+    the first thing the player now in charge may change. A refusal
+    keeps focus on the button that sent it, its words in the banner;
+    one that changes the mode (already joined: Watching) follows the
+    rule above.
 
 ## Responsive Behavior
 
