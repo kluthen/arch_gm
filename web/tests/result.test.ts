@@ -244,6 +244,52 @@ describe("the result page", () => {
     wrapper.unmount();
   });
 
+  it("adds the owned hardware's four totals after the MRR in a game with a site", async () => {
+    serve(ended);
+    const site = { id: "office", label: "The office", kind: "office" };
+    handResult("g-sites", {
+      result: result({
+        hardware_costs: {
+          purchases: "220.00",
+          travel: "12.00",
+          interventions: "0.00",
+          service_fees: "1045.50",
+        },
+      }),
+      state: { ...game, sites: [site] as unknown as NonNullable<ResultGame["sites"]> },
+    });
+    const wrapper = mount(ResultView, { props: { game: "g-sites" }, attachTo: document.body });
+    await flushPromises();
+    const stats = wrapper.findAll("[data-region=result-money] .stat");
+    expect(
+      stats.slice(4).map((s) => [s.get(".stat-label").text(), s.get(".stat-value").text()]),
+    ).toEqual([
+      ["Hardware purchases", "$220.00"],
+      ["Travel", "$12.00"],
+      ["Remote hands and contractor fees", "$0.00"],
+      ["Service fees", "$1,045.50"],
+    ]);
+    expect(stats[3]?.get(".stat-label").text()).toBe("MRR at the end");
+    for (const s of stats.slice(4)) expect(s.classes()).toContain("stat-lg");
+    expect(stats.slice(4).map((s) => s.findAll(".stat-label .term").map((t) => t.text()))).toEqual([
+      ["Hardware purchases"],
+      ["Travel"],
+      ["Remote hands", "contractor"],
+      ["Service fees"],
+    ]);
+    wrapper.unmount();
+  });
+
+  it("shows no owned hardware totals in a game with no site", async () => {
+    serve(ended);
+    handResult("g-no-sites", { result: result(), state: { ...game, sites: [] } });
+    const wrapper = mount(ResultView, { props: { game: "g-no-sites" }, attachTo: document.body });
+    await flushPromises();
+    expect(wrapper.findAll("[data-region=result-money] .stat")).toHaveLength(4);
+    expect(wrapper.text()).not.toContain("Hardware purchases");
+    wrapper.unmount();
+  });
+
   it("says a game not ended has no result, and does not read it", async () => {
     const fetch = serve(() => json(state("running")));
     const wrapper = mount(ResultView, { props: { game: "g1" } });

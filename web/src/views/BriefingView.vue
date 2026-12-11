@@ -6,6 +6,7 @@
 // @spec-link [[rule_game_created_only_on_start]]
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[rule_ui_shows_refusals_in_words]]
+// @spec-link [[rule_scenarios_listing]]
 import { computed, nextTick, onMounted, onUnmounted, ref, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
 import { ApiError, Unreachable, requestError } from "../api/client";
@@ -226,6 +227,23 @@ onUnmounted(() => server.stop());
           :objectives="found.objectives"
           :scenario="objectiveScenario"
           :segments="found.segments"
+        />
+      </section>
+      <section
+        v-if="found.sites !== undefined && found.sites.length > 0"
+        class="stack"
+        aria-labelledby="briefing-sites"
+      >
+        <h2 id="briefing-sites" class="caps ink-3">
+          <TermTip term="site">{{ b.sitesHeading }}</TermTip>
+        </h2>
+        <BriefingBody
+          part="sites"
+          :briefing="found.briefing"
+          :objectives="found.objectives"
+          :scenario="objectiveScenario"
+          :sites="found.sites"
+          :started-at="found.player_at ?? null"
         />
       </section>
       <section class="stack" aria-labelledby="briefing-objectives">

@@ -320,6 +320,103 @@ describe("the Costs tab", () => {
     expect(historyReads()).toBe(2);
   });
 
+  it("shows a box on a site as owned, with no hosting charge, its size as any row", async () => {
+    const { screen, model } = screenFor({ parts: loaded(), selectedBox: "db" });
+    model.state!.costs.boxes = [
+      { id: "app", price_per_month: "15.00" },
+      { id: "db", price_per_month: "0.00", owned: true },
+    ];
+    model.state!.costs.hosting_per_month = "15.00";
+    const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
+    await flushPromises();
+    const rows = w.findAll('table[data-table="hosting"] tbody tr');
+    expect(rows.map((r) => r.findAll("td").map((td) => td.text()))).toEqual([
+      ["App server", "vm-1", "$15.00"],
+      ["Selected: Database", "db-1", "Owned, no hosting charge"],
+      ["Hosting total", "", "$15.00"],
+    ]);
+    const owned = rows[1]!.findAll("td")[2]!;
+    expect(owned.classes()).toContain("num");
+    expect(owned.get("span.ink-2").text()).toBe("Owned, no hosting charge");
+    expect(rows[1]!.attributes("data-selected")).toBe("true");
+    expect(rows[0]!.find("span.ink-2").exists()).toBe(false);
+  });
+
+  it("lists the service fees in the block's order, between the share bar and the expenses, with no total", async () => {
+    const { screen, model } = screenFor({ parts: loaded(), selectedBox: "app" });
+    model.state!.costs.service_fees = [
+      { subject: "office-line", label: "Office internet line", amount: "45.00" },
+      { subject: "app", label: "App server support contract", amount: "25.00" },
+    ];
+    const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
+    await flushPromises();
+    const tables = w
+      .findAll('[data-part="bill"] > *')
+      .map((e) => e.attributes("data-table") ?? e.classes().join(" "));
+    expect(tables).toEqual(["hosting", "share-bar", "service-fees", "expenses"]);
+    const fees = w.get('table[data-table="service-fees"]');
+    expect(fees.get("caption").text()).toBe("Service fees");
+    expect(fees.find("caption .term").exists()).toBe(true);
+    expect(fees.findAll("th").map((t) => t.text())).toEqual(["Service", "Per month"]);
+    expect(fees.findAll("th")[1]!.classes()).toContain("num");
+    expect(fees.findAll("tbody tr").map((r) => r.findAll("td").map((td) => td.text()))).toEqual([
+      ["Office internet line", "$45.00"],
+      ["App server support contract", "$25.00"],
+    ]);
+    expect(fees.find("tr.row-total").exists()).toBe(false);
+    // The share bar: each box, then each fee, then the expenses.
+    const bar = w.findAll(".share-bar i");
+    expect(bar.map((i) => i.attributes("data-key"))).toEqual([
+      "app",
+      "db",
+      "fee-0",
+      "fee-1",
+      "expenses",
+    ]);
+    expect(bar.map((i) => i.attributes("data-selected"))).toEqual([
+      "true",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ]);
+    expect((bar[2]!.element as HTMLElement).style.flexGrow).toBe("45");
+  });
+
+  it.each([
+    ["without a hardware block", undefined],
+    ["with no fee paid", []],
+  ])("shows no service fees table %s", async (_, fees) => {
+    const { screen, model } = screenFor({ parts: loaded() });
+    if (fees !== undefined) model.state!.costs.service_fees = fees;
+    const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
+    await flushPromises();
+    expect(w.find('table[data-table="service-fees"]').exists()).toBe(false);
+    expect(w.text()).not.toContain("Service fees");
+  });
+
+  it("names the hardware's ledger kinds in words", async () => {
+    const ledger = [
+      entry(1, "hardware_purchase", "2 × Disk 2 TB", "-180.00"),
+      entry(2, "travel", "Trip to The office", "-6.00"),
+      entry(3, "remote_hands_fee", "Remote hands at The office", "-30.00"),
+      entry(4, "contractor_fee", "Contractor at The office", "-120.00"),
+      entry(5, "service_fee", "Office internet line", "-45.00"),
+    ];
+    const { screen } = screenFor({ ledger, parts: loaded() });
+    const w = mountIn(CostsTab, { request: { tab: "costs" } }, screen);
+    await flushPromises();
+    const kinds = w.findAll('table[data-table="ledger"] tbody tr').map((r) => r.findAll("td")[1]);
+    expect(kinds.map((k) => k?.text())).toEqual([
+      "Service fee",
+      "Contractor fee",
+      "Remote hands fee",
+      "Travel",
+      "Hardware purchase",
+    ]);
+    for (const k of kinds) expect(k?.find(".data").exists()).toBe(false);
+  });
+
   it("marks the figures not current, the tables keeping their values", async () => {
     const { screen, stale } = screenFor({ parts: loaded() });
     stale.value = true;
@@ -807,6 +904,30 @@ describe("the Customers tab's v0.3 parts", () => {
     await more.trigger("click");
     expect(cells()).toHaveLength(12);
     expect(w.get('[data-part="show-all-upcoming"]').text()).toBe("Show fewer");
+  });
+
+  it("words a service fee as any movement, its label as sent", async () => {
+    const fee = (label: string, subject: string) =>
+      row(1, {
+        date: "2027-02-01T00:00:00Z",
+        kind: "service_fee" as const,
+        subject,
+        label,
+        amount: "-45.00",
+        estimate: false,
+      });
+    const upcoming = [
+      fee("Office internet line", "office-line"),
+      fee("App server support contract", "app"),
+    ];
+    const { w } = await customersOf({ segments: [bakeries], upcoming });
+    const tr = w.findAll('table[data-table="upcoming"] tbody tr');
+    expect(tr.map((r) => r.findAll("td").map((td) => td.text()))).toEqual([
+      ["Mon 2027-02-01", "Service fee: Office internet line", "−$45.00"],
+      ["Mon 2027-02-01", "Service fee: App server support contract", "−$45.00"],
+    ]);
+    expect(tr[0]?.find(".data").exists()).toBe(false);
+    expect(tr[0]?.find(".estimate").exists()).toBe(false);
   });
 
   it("dates a movement by its UTC day, whatever the browser's zone", async () => {
