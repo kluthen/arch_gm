@@ -94,23 +94,33 @@ export function modelFigures(facts: Facts, currency: string, landlords = false):
   const figures: string[] = [];
   switch (facts.kind) {
     case "disk":
-      if (facts.capacity_gb !== undefined) {
-        figures.push(fill(p.capacity, { gb: wholeNumber(facts.capacity_gb) }));
-      }
-      if (facts.medium !== undefined) figures.push(p.media[facts.medium] ?? facts.medium);
+      diskFigures(facts, figures);
       break;
     case "ups":
       if (facts.runtime !== undefined) figures.push(fill(p.runtime, { span: span(facts.runtime) }));
       break;
     case "isp_line":
-      if (facts.class !== undefined) figures.push(p.classes[facts.class] ?? facts.class);
-      if (facts.provider !== undefined && !landlords) figures.push(facts.provider);
-      if (facts.monthly !== undefined && facts.monthly !== null) {
-        figures.push(fill(p.monthly, { amount: amount(facts.monthly, currency) }));
-      }
+      lineFigures(facts, currency, landlords, figures);
       break;
   }
   return figures.length === 0 ? null : figures.join(p.figures);
+}
+
+/** A disk's figures, onto figures: its capacity, then its medium. */
+function diskFigures(facts: Facts, figures: string[]): void {
+  if (facts.capacity_gb !== undefined) {
+    figures.push(fill(p.capacity, { gb: wholeNumber(facts.capacity_gb) }));
+  }
+  if (facts.medium !== undefined) figures.push(p.media[facts.medium] ?? facts.medium);
+}
+
+/** An internet line's figures, onto figures: its class, its provider, its fee. */
+function lineFigures(facts: Facts, currency: string, landlords: boolean, figures: string[]): void {
+  if (facts.class !== undefined) figures.push(p.classes[facts.class] ?? facts.class);
+  if (facts.provider !== undefined && !landlords) figures.push(facts.provider);
+  if (facts.monthly !== undefined && facts.monthly !== null) {
+    figures.push(fill(p.monthly, { amount: amount(facts.monthly, currency) }));
+  }
 }
 
 /** A status chip: "● WORKING", "◆ FAILED", "? NOT KNOWN" for null, never working. */
@@ -133,7 +143,7 @@ function years(seconds: number): string {
 }
 
 /** A curve's rate in its unit: "1.3% a year", "1 outage a year". */
-export function curveRate(unit: Curve["unit"] | string, rate: number): string {
+function curveRate(unit: Curve["unit"] | string, rate: number): string {
   if (unit === "per_year") return count(rate, p.curvePerYear[0], p.curvePerYear[1]);
   return fill(p.curveAfr, { rate: String(rate) });
 }
