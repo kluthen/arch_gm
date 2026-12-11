@@ -136,6 +136,8 @@ changes it during play; v0.3's events and accepted opportunities will
 }
 ```
 
+- An entry's `label` is words, never the action's id ("Rebuild array
+  of App server", "Accept offer: …"; v0.4 MS §10, D392).
 - Unavailable actions are **absent**, whatever the layer that removed
   them.
 - `more_locked` is true when the engine knows action kinds the scenario

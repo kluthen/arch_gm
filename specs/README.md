@@ -31,7 +31,9 @@ D381–D385, the runway, the CLI's actions text and a skill test in
 chunk 16, the edge 16 → 24, fixes in chunks 17 and 23; plan v14: wave
 5's preflight corrections in chunks 17–22, the support tickets' words
 in chunk 17, the office known even offline, the first frame's read,
-D386–D389). **A new milestone
+D386–D389; plan v15: wave 5's calls and spec points, the reinstall's
+kind and the listing's labels in words in chunk 16, a new chunk 25
+for wave 5's UI carry-overs behind G15, D390–D397). **A new milestone
 joins the roadmap at v0.7,** "The world around the company" (random
 events, competitors, the news feed: D318, D328), the versions after it
 moved up by one (D319); roadmap-level only, its questions O37–O42
@@ -129,11 +131,12 @@ tuning notes by topic (D321). Wave 1's preflight corrections
 sign-off (G13). Open: the player character's
 atoms (G2, D308) and the GM brief for the audit's rewordings (G7,
 D307), each gating only its chunks; the owner's end review of ux
-D144–D183 and W26–W43 (G8, the release gate only). Plan v12 (D377–D380):
+D144–D183 and W26–W44 (G8, the release gate only). Plan v12 (D377–D380):
 wave 4's preflight cleared G3 (ATD e46bb88); the contract stays 0.2.0.
 Plan v13 (D381–D385): wave 4's chunk owners' calls; the runway counts
 only what the start charges (chunk 16). Plan v14 (D386–D389): wave 5's
-preflight corrections, six STABLE revisions forced for G8.
+preflight corrections, six STABLE revisions forced for G8. Plan v15
+(D390–D397): wave 5's calls; chunk 25 in wave 6, design gate G15.
 
 - Saves owe nothing to earlier versions until v1.0 (D302).
 - The shop's marks (D296); `install_part` (D297); a supplier interface

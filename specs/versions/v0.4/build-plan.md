@@ -1,6 +1,13 @@
 # v0.4 — Build plan
 
-Status: v14 (2026-12-11): wave 5's preflight corrections written into
+Status: v15 (2026-12-11): wave 5's chunk owners' calls confirmed and
+its spec points ruled (spec D390–D397): chunk 16 sends a reinstall's
+`action_started` as `reinstall` and words every listing label (D391,
+D392); a new chunk 25 in wave 6 carries wave 5's UI carry-overs (the
+objectives' push segment and account label, the push notices' state
+read, the ticket form's listing read, the Site tab's parity; D393–D397)
+behind design gate G15; R17.4's fallback corrected (D390).
+v14 (2026-12-11): wave 5's preflight corrections written into
 chunks 17–22 (spec D386): each chunk's atoms and W5-a's two captures
 named, R17.1–R17.4, R18.1, R22.1–R22.4 (six STABLE, forced under the
 owner's go, G8), chunk 17's Go tests moved by D384; the "Support
@@ -111,7 +118,9 @@ machine `armenelos`).
   notices, listing and validation report included. Chunk 4's objective
   kind and warnings are the one v0.4 change a hardware-free scenario
   can meet, and only when it uses them (A7's warning: a
-  `customer_count` above the start).
+  `customer_count` above the start); and, from chunk 16, an offer's
+  listing label in words ("Accept offer: …", spec D392), a display
+  string no replay records.
 - **Hardware data from disk, saves from the canonical JSON.** The
   catalogue under `hardware/` is read at load; a scenario's canonical
   JSON writes every model it uses resolved, so a save never reads
@@ -159,12 +168,13 @@ machine `armenelos`).
 | G5 | **`v0.4-prep` merged into `main`** (the spec, the design set, this plan), after G1; wave 1 is cut from that `main`. | wave driver | wave 1 | done (2026-12-10, 493a054) |
 | G6 | **O36 (ux Q66): is the landlord's internet line billed on shared premises?** Ruled no: the rent covers it; no `service_fee`, no Costs row, its `monthly` null (spec D349). | owner | chunk 8; chunk 13 (a line's `monthly`) | done (2026-12-10, spec D349, the owner: "i'll bow to your recomendations for now, if needed we will alter these revisions afterward") |
 | G7 | **The game master's brief for the audit's rewordings** ([player-character.md §7](../../player-character.md), rows A8–A13; launch-week with `push_prospects_lost_at_most`, spec D307): the four scenarios' briefings, offers and objectives, the template and `scenario-writing`'s step 4, written for the `game-master` agent. | spec-writer | chunk 23 | open |
-| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W41, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) and wave 4's (`req_player_view`, `rule_scenarios_listing`, `rule_player_view_costs_block` at the preflight; `req_headless_tools` and the ARCH atoms of chunks 13–15's Revisions at the sync; spec D377) among them, and the contract's version (spec D380). W42, wave 4's chunk owners' calls, with chunk 16's forced STABLE revisions (`module_validate`, `rule_validator_report_contents`, the runway, spec D382). W43, wave 5's preflight: its forced STABLE revisions (R17.1–R17.3, R18.1, R22.1, R22.2, spec D386), the support tickets' words in one chunk (D387), the office known even offline (D388), the first frame's read (D389). | owner | the release gate (recorded) | open |
+| G8 | **The owner's end review of v0.4's delegated calls:** ux D144–D183 and spec W26–W36 ([review.md](review.md)). A call the owner changes becomes a ruling and a correction to the design or the plan; no wave waits on it. Also W37–W41, wave 3's forced STABLE revisions (R9.3, R9.5, R12.1, R12.3, spec D365) and wave 4's (`req_player_view`, `rule_scenarios_listing`, `rule_player_view_costs_block` at the preflight; `req_headless_tools` and the ARCH atoms of chunks 13–15's Revisions at the sync; spec D377) among them, and the contract's version (spec D380). W42, wave 4's chunk owners' calls, with chunk 16's forced STABLE revisions (`module_validate`, `rule_validator_report_contents`, the runway, spec D382). W43, wave 5's preflight: its forced STABLE revisions (R17.1–R17.3, R18.1, R22.1, R22.2, spec D386), the support tickets' words in one chunk (D387), the office known even offline (D388), the first frame's read (D389). W44, wave 5's chunk owners' calls and spec points (spec D390–D397): the reinstall's kind, the listing's labels in words, objectives named by segment and account, the push's read, the ticket form's read, the Site tab's parity, chunk 25; with ux D188–D206. | owner | the release gate (recorded) | open |
 | G9 | **Earlier versions' owner items:** v0.3's G6–G9 and H2, v0.2's G9–G13, H1 and H2. Not v0.4's to clear; the release gate records their state. | owner | nothing in v0.4's waves | open |
 | G10 | **CI on GitHub** for v0.4's merges, once the owner pushes `main`. | owner | the release gate (recorded) | open |
 | G12 | **The objectives' "reach" words** (spec D316): ux-writer adds to the design's customer-count words (briefing, rail, result) the case `floor` false, "Reach at least 8 customers in Bakeries…", and an offer's added objective as the server words it (row A14). | ux-writer | chunk 22 | done (2026-12-10, ux D187, 53b1fd6) |
 | G13 | **The owner's sign-off on wave 1's revisions** (spec D323): the wave 1 preflight's P1–P6 and P8–P13, written into chunks 1–4's Revisions lines after the plan's approval. P7 needs none (approved with D300). No chunk waits; the wave 1 sync applies only those signed off and reports the rest as pending. | owner | wave 1's sync (those revisions) | done (2026-12-10, the owner: "i agree with current plan, you may proceed for the full v0.4") |
 | G14 | **The owner's sign-off on wave 2's two meaning changes** (spec D348): of chunks 5–8's Revisions, the two that change a STABLE business atom's meaning: R7.10 (`rule_resize_action`: a size marked `more` or `hidden` not offered, spec D343) and R8.8 (`rule_notice_kinds`: billing's `expenses` include the service fees, spec D344). Every other wave 2 Revision is an additive enumeration update, covered by the owner's go for the whole of v0.4. No chunk waits; the wave 2 sync applies those two only once signed off and reports them as pending otherwise. | owner | wave 2's sync (R7.10, R8.8) | done (2026-12-10, spec D350, the owner: "i'll bow to your recomendations for now, if needed we will alter these revisions afterward") |
+| G15 | **Wave 5's carry-overs' design** (spec D393, D395): ux-writer words a push objective by its segment and an account objective by `account_label` (ux D205 and the account words revised; ux Q67 closed), and the repair ticket form's state while its listing read is under way. | ux-writer | chunk 25 | open |
 | G11 | **The design set's two small follow-ups** ([ui_ux/todo.md](../../../ui_ux/todo.md)): the View menu and run-until popover under a firing alert's strip (a v0.2 layering), and the map specimen's scaling (review page only). Neither is v0.4's design; a change to the layering becomes a correction. | ux-writer | nothing in v0.4's waves | open |
 
 ## Waves
@@ -176,11 +186,11 @@ machine `armenelos`).
 | 3 | 9, 10, 11, 12 | wave 2 | merged |
 | 4 | 13, 14, 15 | wave 3, G3 | merged |
 | 5 | 17, 18, 19, 20, 21, 22 | wave 4, G3, G4; chunk 22: G2, G12 | planned |
-| 6 | 16, 23, 24 | wave 4 (chunk 23: G7) | planned |
+| 6 | 16, 23, 24, 25 | wave 4 (chunk 23: G7; chunk 25: wave 5, G15) | planned |
 
-Wave 6 depends on wave 4 only; it runs after wave 5 so that the
-playtests meet the finished game, but may run beside it at the owner's
-word. Chunk 16 sits in wave 6 by the filling rule (numbers never imply
+Wave 6 depends on wave 4 only, but for chunk 25 (wave 5's UI
+carry-overs, spec D397); it runs after wave 5 so that the
+playtests meet the finished game. Chunk 16 sits in wave 6 by the filling rule (numbers never imply
 order): its golden cases need chunk 13's stream, and wave 4 would
 otherwise chain it behind chunks 13 and 14.
 
@@ -229,6 +239,7 @@ w5   17 UI data layer, notices, glossary, part row, repair form ← 13, G3 ─�
                                                                       └─→ 22 money, briefing, result, rules, objective words ← G2, G12
 w6   16 golden cases, v0.4 reference, budget, wave 4's carry-overs ← 13,14 ──→ 24
      23 the audit's rewordings (game master) ← 4,14,15, G7 ──→ 24 the three new scenarios ← 14,15,16,23
+     25 wave 5's UI carry-overs: objectives' names, push read, ticket form read, Site tab parity ← w5, G15
 release gate ← every wave, G8–G10 recorded
 ```
 
@@ -1902,8 +1913,15 @@ Architecture capture: none.
   CLI's actions text prints each option's figures and `open_ticket`'s
   supplier, expected-by and cost (MS §12); a Go test that
   `scenario-writing`'s `template.yaml`, `example-v03.yaml` and
-  `example-v04.yaml` pass `archgm validate`. Out: the whole-game set
-  (release gate).
+  `example-v04.yaml` pass `archgm validate`. Wave 5's server fixes
+  (spec D391, D392): a reinstall's `action_started` carries kind
+  `reinstall`, the work, not the action `rebuild_array` (MS §12); every
+  listing entry's `label` in the words of MS §10 ("Rebuild array of App
+  server", "Swap Disk d1 of App server", "Accept offer: …"), the
+  action's words kept with its registry entry, no underscore in any
+  label. Before the new golden cases are recorded, so they record the
+  fixed words. Out: the whole-game set (release gate); the UI's
+  hand-copied test labels (chunk 25).
 - Creates: `testdata/golden/hw-rebuild/`, `testdata/golden/hw-rebuild-ure/`,
   `testdata/golden/hw-power-cut/`, `testdata/golden/hw-power-cut-ups/`,
   `testdata/golden/hw-switch/`, `testdata/golden/hw-line-ticket/`,
@@ -1927,7 +1945,18 @@ Architecture capture: none.
   `testdata/scenarios/valid/hw-unrepairable/validation.json`;
   `internal/cli/author_actions.go`,
   `internal/cli/game_test.go`, `internal/cli/cli_test.go` (the skill's
-  YAML test).
+  YAML test); `internal/sim/rebuild.go`, `internal/sim/rebuild_test.go`
+  (the reinstall's kind); `internal/avail/avail.go`,
+  `internal/avail/avail_test.go`, `internal/session/offers_test.go`
+  (the labels); the action entries' words in
+  `internal/content/go_on_site.go`, `internal/content/order_part.go`,
+  `internal/content/install_part.go`, `internal/content/swap_part.go`,
+  `internal/content/rebuild_array.go`, `internal/content/open_ticket.go`,
+  `internal/content/accept_offer.go`, `internal/content/decline_offer.go`,
+  `internal/content/restart.go`, `internal/content/resize.go` and
+  `internal/registry/registry.go` (the entry's field), with the
+  registry documentation test; `.claude/skills/player-cli/reference.md`
+  (generated, where it quotes a label).
 - Interfaces: `TestGolden` (globs `testdata/golden/*`) —
   `internal/save/golden_test.go`; the listing's `Option` and
   `ListedAction` — `internal/avail/avail.go`; the costs block's
@@ -1936,11 +1965,16 @@ Architecture capture: none.
   [17.3](master-spec.md#173-performance-budget),
   [14](master-spec.md#14-validator),
   [12](master-spec.md#12-the-player-view-observables-and-the-api),
-  [15.2](master-spec.md#152-skills-and-scenarios); items 1, 2, 9.
+  [15.2](master-spec.md#152-skills-and-scenarios),
+  [10](master-spec.md#10-actions); items 1, 2, 9.
 - Atoms: `rule_golden_replays`, `req_performance_budget_sites_and_hardware`,
   `req_performance_budget`, `specification_golden_layout`,
   `module_validate`, `rule_validator_report_contents`,
-  `req_player_cli`, `user_story_game_master_writes_a_scenario`.
+  `req_player_cli`, `user_story_game_master_writes_a_scenario`,
+  `rule_notice_kinds`, `rule_hardware_notice_kinds`,
+  `rule_rebuild_array_action` (the reinstall's kind);
+  `entity_actions_listing`, `specification_offer_answer_actions` (the
+  labels).
 - Revisions: `module_validate` and `rule_validator_report_contents`
   (STABLE, forced at the sync under the owner's go, G8): the runway's
   monthly costs read "the cloud boxes' hosting at their starting
@@ -1957,11 +1991,17 @@ Architecture capture: none.
   `scenarios/*/validation.json` unchanged; `archgm game actions`'
   text shows a `swap_part` doer's delay and cost, an `order_part`
   model's price and lead time, and `open_ticket`'s supplier and
-  expected-by; the skill's three YAML files validate in `go test`.
+  expected-by; the skill's three YAML files validate in `go test`; a
+  lost array's `rebuild_array` gives `action_started` with kind
+  `reinstall` and the text "Reinstall of App server started; …"; no
+  listing label of any UI scenario or golden case's start holds an
+  underscore, and the CLI's actions text shows "Rebuild array of App
+  server".
 - Verification: chunk checks; M2 is this chunk's point.
-- Split rule: 16a the golden cases; 16b the reference scenario, the
-  bench, M2 and wave 4's carry-overs (chunk 24 waits for the whole
-  chunk). Its created files are test data, not source.
+- Split rule: 16a wave 5's server fixes, then the golden cases; 16b
+  the reference scenario, the bench, M2 and wave 4's carry-overs
+  (chunk 24 waits for the whole chunk). Its created files are test
+  data, not source.
 
 ### Chunk 17 — The UI's data layer, notices and glossary for v0.4
 
@@ -2104,10 +2144,11 @@ chunks 19 and 20 place).
     suppliers are named by their labels from the state;
     `ticket_opened`, `ticket_updated` and `ticket_resolved` add the
     Open in Suppliers link, which asks the screen for the suppliers
-    drawer at the notice's ticket; the fallback covers the v0.4 values
-    (an `action_failed` reason, a `rebuild_failed` cause, a ticket
-    status) and ids (part, site, supplier, ticket) the state does not
-    hold; the `support_tickets` notice says "support tickets" (D387).
+    drawer at the notice's ticket; the fallback covers an
+    `action_failed` reason and the ids (part, site, supplier, ticket)
+    the state does not hold; an unknown `rebuild_failed` cause adds
+    nothing and an unknown ticket status shows as sent (ux D191, spec
+    D390); the `support_tickets` notice says "support tickets" (D387).
   - W5-a's `specification_ui_v04_store_slices` gains the first frame's
     read (D389), as built.
 - Done when: a moved `hardware_rev` triggers one state read and a
@@ -2487,6 +2528,80 @@ Architecture capture: none.
 - Split rule: 24a two scenarios; 24b the third and the whole-game
   references. Its created files are scenario data, not source: the
   five-file threshold does not apply.
+
+### Chunk 25 — Wave 5's UI carry-overs: objectives' names, the push's read, the ticket form's read, the Site tab's parity
+
+Status: planned
+Wave: 6
+Depends on: wave 5; G15
+Architecture capture: none (view fields fixed by MS §12.3 items 20, 21
+and §12.1 item 7).
+
+- Goal: what wave 5's gate left between the server and the screens: no
+  objective shows an id, a push objective's dates appear when the
+  push is announced, the ticket form's expected-by is the server's as
+  of its opening, and the Site tab's entries are held to the listing.
+- Scope: in: the state's objectives gain `segment` (a push
+  objective's push's target) and `account_label` (an `account_renews`
+  objective's account, from the scenario, held or not; spec D393), in
+  both views, with their schema docs; the objectives' words from them
+  per G15 (briefing, rail, result); `marketing_push_announced` and
+  `marketing_push_started` join `STATE_REREADS` (spec D394); the
+  repair ticket form reads the listing when it opens and shows that
+  read's `expected_by`, in G15's state while it reads (spec D395);
+  `parity.spec` gains the Site tab: on `ui-repair`, its entries
+  (`go_on_site`, `order_part` with its models and `max_count`,
+  `install_part` on the site with its models and doers, a site part's
+  `swap_part` and `open_ticket`) against the listing (spec D396); the
+  UI tests' hand-copied labels follow MS §10's words (chunk 16).
+  Out: the server's labels and the reinstall's kind (chunk 16).
+- Creates: none, unless no UI scenario has a push announced `ahead`
+  with its objective: then `testdata/scenarios/ui/ui-push/scenario.yaml`.
+- Changes: `internal/view/view.go`, `internal/view/v04_test.go`,
+  `internal/httpapi/schema.go` (`docs`); `web/src/objectives.ts`,
+  `web/src/messages.ts`, `web/src/stores/game.ts`,
+  `web/src/components/SupplierCard.vue`; `web/tests/objectives.test.ts`,
+  `web/tests/game-store.test.ts`, `web/tests/suppliers.test.ts`,
+  `web/tests/box-tab.test.ts`, `web/tests/part-row.test.ts`,
+  `web/tests/site-tab.test.ts`; `web/tests/e2e/parity.spec.ts`,
+  `web/tests/e2e/suppliers.spec.ts` (its expected-by compared with the
+  form's own read); `schema/api-v1.schema.json`,
+  `web/src/api/types.gen.ts` (generated); with `ui-push`,
+  `web/tests/e2e/home.spec.ts` and `web/tests/e2e/harness.spec.ts`'
+  scenario lists.
+- Interfaces: `Objective` and `Mode` — `internal/view/view.go`; the
+  push of an objective — `Game.ObjectivePush`; the store's `reread` —
+  `web/src/stores/game.ts`; the listing's `open_ticket` — `web/src/actions.ts`.
+- Spec sections: [12.1](master-spec.md#121-field-level-additions-the-ui-reads-never-derives),
+  [12.3](master-spec.md#123-what-the-view-gives-the-design-settled-with-the-design-set),
+  [15.1](master-spec.md#151-objective-kind-push_prospects_lost_at_most-owners-ruling),
+  [16](master-spec.md#16-the-ui-what-v04-adds-for-ux-writer); item 8.
+  Design docs: [briefing](../../../ui_ux/screens/briefing/handoff.md)
+  (Objective Wording);
+  [suppliers](../../../ui_ux/screens/suppliers/handoff.md) (Supplier
+  Card; States); [site](../../../ui_ux/screens/site/handoff.md)
+  (Components and Content).
+- Atoms: `rule_objective_push_prospects_lost_at_most`,
+  `rule_objective_account_renews`, `rule_ui_account_renews_words`,
+  `req_objective_wording`, `specification_objective_mode`,
+  `specification_ui_connection_reads`, `rule_push_announcement`,
+  `rule_open_ticket_action`, `rule_ui_offers_exactly_the_listing`,
+  `req_ui_sites_and_hardware`.
+- Revisions: `specification_ui_connection_reads` gains the push's two
+  notices; `specification_objective_mode` (or the objective's view
+  atom documentalist names) gains `segment` and `account_label`; both
+  additive, at the preflight.
+- Done when: no objective's words in the briefing, rail or result
+  show a push's or an account's id; on a game whose push is announced
+  `ahead`, the push objective shows the push's dates once the notice
+  arrives, with no other read; the ticket form's expected-by equals
+  that of a listing read made as it opened; the parity spec covers the
+  Site tab's every entry and doer; the golden replays unchanged (the
+  stream's objectives carry index and status only).
+- Verification: chunk checks; the parity spec is this chunk's point.
+- Split rule: 25a the objectives' two fields, their words and the
+  push's read (G15's words); 25b the ticket form's read, the Site tab's
+  parity and the hand-copied labels.
 
 ## Release gate
 
