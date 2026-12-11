@@ -1,0 +1,72 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.3.0",
+  "scenario": {
+    "id": "office-server",
+    "sha256": "a69c79c75934e271c8e7ef32607299a588c9e39dcaf81e0c5e33972428985492"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "end": "2027-03-17T08:29:00Z",
+    "cash": "2500.00",
+    "lowest_balance": "2500.00",
+    "lowest_balance_at": "2027-03-01T00:00:00Z",
+    "customers": 36,
+    "bad_service_customer_minutes": 20025.999999999887
+  },
+  "runway_months": 0.8250825082508251,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 41,
+    "lowest_active_apdex": 0.9999636741050975,
+    "mean_response_time": 0.031423550688035824,
+    "settle_level": 0.9992131256248794
+  },
+  "events": [
+    {
+      "id": "d1-fails",
+      "kind": "part_failure",
+      "target": "d1",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 999353,
+      "time": "2027-03-12T13:35:53Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.99159991613847,
+      "customers_lost": 4
+    },
+    {
+      "id": "d2-fails",
+      "kind": "part_failure",
+      "target": "d2",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 1332808,
+      "time": "2027-03-16T10:13:28Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.99159991613847,
+      "customers_lost": 4
+    }
+  ],
+  "hardware": {
+    "failures": []
+  },
+  "warnings": [
+    {
+      "code": "hw_past_retirement",
+      "message": "the disk d1, installed 2021-06-01T00:00:00Z, is past its expected retirement, 2026-05-31T00:00:00Z, at the start: confirm it is meant to be old"
+    },
+    {
+      "code": "hw_past_retirement",
+      "message": "the disk d2, installed 2021-06-01T00:00:00Z, is past its expected retirement, 2026-05-31T00:00:00Z, at the start: confirm it is meant to be old"
+    }
+  ]
+}

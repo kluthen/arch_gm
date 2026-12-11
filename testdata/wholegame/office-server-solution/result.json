@@ -1,0 +1,56 @@
+{
+  "outcome": "won",
+  "reason": "end",
+  "failures": [],
+  "end": "2027-04-12T00:00:00Z",
+  "cash": "2375.00",
+  "lowest_balance": "166.00",
+  "unbilled": "9.17",
+  "hardware_costs": {
+    "purchases": "330.00",
+    "travel": "4.00",
+    "interventions": "0.00",
+    "service_fees": "95.00"
+  },
+  "objectives": [
+    {
+      "index": 0,
+      "kind": "survive",
+      "status": "met"
+    },
+    {
+      "index": 1,
+      "kind": "customers_lost_at_most",
+      "status": "met"
+    }
+  ],
+  "segments": [
+    {
+      "id": "practices",
+      "customers_start": 40,
+      "customers_end": 41,
+      "won": 3,
+      "lost_unhappy": 0,
+      "lost_other": 2,
+      "not_won": 0.1,
+      "mrr_start": "3160.00",
+      "mrr_end": "3239.00",
+      "kind": "self_serve",
+      "won_acquisition": 3,
+      "won_push": 0,
+      "won_offer": 0
+    }
+  ],
+  "mrr": "3239.00",
+  "omniscient": {
+    "segments": [
+      {
+        "id": "practices",
+        "satisfaction": 0.9994184341689648,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.9994184341689648
+      }
+    ],
+    "reputation": 1
+  }
+}

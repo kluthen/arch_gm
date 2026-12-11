@@ -1,0 +1,209 @@
+# The power cut: a UPS whose battery is past its service life, in an
+# office that loses mains power. Design notes: brief.md, beside it.
+
+format: archgm/scenario
+version: 1
+id: power-cut
+title: "The power cut"
+seed: 4438                       # draws the worn UPS's failure on Sunday 7 March (see gm_notes)
+start: "2027-03-01T00:00:00Z"    # a Monday
+end:   "2027-04-12T00:00:00Z"    # six weeks; the 1st of April falls inside, after every felt event
+currency: EUR
+
+briefing: |
+  You are the technical co-founder of Kinebook, online booking and patient
+  notes for physiotherapy practices. Forty practices in France subscribe at
+  €59 a month; their front desks and therapists use Kinebook all day, on
+  weekdays, from 8 in the morning to 7 in the evening, and a practice that
+  cannot see its day's appointments is a waiting room full of patients.
+
+  You built the platform and you run it: an application server and a
+  database server, both in the back room of your own office in Lyon, on
+  the office's network and its internet line, plugged into a UPS. You live
+  across town, 45 minutes from the office; a local IT contractor can be at
+  the office at once for a fee. The office's hardware reports its health
+  to you. Kinebook pays its two founders' salaries at the end of each
+  month, from what the practices pay at the start of it.
+
+  Keep Kinebook in business until 12 April, and lose at most four of your
+  forty practices to poor service.
+
+gm_notes: |
+  Lesson: a UPS covers short power cuts, and its battery wears out
+  silently; a UPS past its service life gives out, and the next short cut
+  is an outage. Replace it before the cut, or at the latest right after
+  the first cut it no longer covers.
+
+  The UPS (ups1, ups-1500va, 50 minutes of runtime) was installed on
+  1 September 2021: five and a half years old at the start, past its
+  four-year service life (expected retirement 31 August 2025). It is meant
+  to be old: hw_past_retirement is expected and accepted.
+
+  Its failure is the model's own draw, not a scripted part_failure: a
+  part_failure targets the part's id, so it would also fail a new UPS
+  swapped in before it fires, and punish the player who replaced it in
+  time. The model's curve is the catalogue's with its last band (from five
+  years) raised from 30% to 95% a year: a battery past five years is all
+  but sure to give out within the year. A new UPS starts at age 0, at 2%.
+  Seed 4438 draws ups1's failure on Sunday 7 March, 23:45 local: after
+  cut-1, ten days before cut-2. The seed also places the cuts' windows
+  and draws their durations.
+
+  - cut-1: 15 to 30 minutes (25 drawn) on Wednesday 3 March, 14:28 local.
+    The old UPS still works and carries the office: unnoticed. With the
+    sensor the player sees office.power at 1 (on battery): this office
+    has power cuts, and its UPS is all that stands between them and the
+    practices.
+  - ups1 fails (background draw), Sunday 7 March: nothing at once; the
+    sensor shows ups1.status at 1 (failed). The signal before the
+    consequence, beside the age and retirement date in the inventory.
+  - cut-2: 15 to 25 minutes on Wednesday 17 March, 10:29 local, well
+    within a working UPS's 50 minutes. With ups1 failed the office goes
+    dark: both boxes down for the cut, then their boot; about 37 minutes
+    of no service in the morning rush. Felt; 3 practices leave unhappy.
+  - cut-3: 35 to 45 minutes on Tuesday 30 March, 10:23 local: the second
+    outage for a player who did nothing (the grievances add up: the idle
+    run passes its fifth unhappy loss that afternoon), covered for one who
+    replaced the UPS after cut-2 (ordered by 25 March: 5 days of lead
+    time). Felt.
+
+  No UPS spare on the shelf: the lesson is buying ahead. A replacement is
+  order_part ups-1500va (450.00, 5 days), then swap_part on ups1 (a swap
+  needs no failure), by the player (45 minutes' travel, 8.00) or by the
+  contractor (120.00, at once). One spare NAS drive keeps a background
+  disk failure repairable (hw_unrepairable). The servers boot slower than
+  cloud machines: 3 and 5 minutes, an office tower and a database server
+  coming back after losing power.
+
+  Lines checked on the author path: UPS replaced on day 1, or after it
+  fails (7 March): won, no practice lost unhappy. Replaced after cut-2:
+  won, 3 lost unhappy (bound 4), lowest balance 112.00. Doing nothing, or
+  replacing after cut-3: lost on 30 March, 5 lost unhappy (11 by the end
+  if the game ran on).
+
+catalogue:
+  sizes:
+    # Site boxes book no hosting: their sizes cost 0.00.
+    - {id: tower-4,  for: server,   vcpu: 4, ram_mb: 16384, disk_gb: 4000, price_per_month: "0.00"}
+    - {id: dbtower-2, for: database, vcpu: 2, ram_mb: 8192,  disk_gb: 1000, price_per_month: "0.00"}
+
+hardware:
+  preset: modern
+  player_at: elsewhere           # at home, 45 minutes from the office
+  models:
+    - {use: hdd-4tb-nas}
+    - {use: ssd-1tb}
+    - {use: psu-550w}
+    - {use: switch-8p}
+    - {use: isp-pro}
+    # The catalogue's curve, its last band raised: a battery past five years
+    # is all but sure to give out within the year (gm_notes).
+    - use: ups-1500va
+      failure:
+        modern:
+          - {from: 0d, afr: 2}
+          - {from: 1095d, afr: 10}
+          - {from: 1825d, afr: 95}
+  sites:
+    - id: office
+      kind: office
+      label: "The Lyon office"
+      utc_offset: "+01:00"
+      travel: {time: 45m, cost: "8.00"}
+      contractor: {cost: "120.00"}
+      parts:
+        - {id: sw1, model: switch-8p, installed: "2024-04-01T00:00:00Z"}
+        - {id: line1, model: isp-pro}
+        # Past its four-year service life on purpose: the lesson's part.
+        - {id: ups1, model: ups-1500va, installed: "2021-09-01T00:00:00Z"}
+      spares: {hdd-4tb-nas: 1}
+      sensors: [hardware_health]
+
+architecture:
+  boxes:
+    - id: app
+      kind: server
+      label: "App server"
+      size: tower-4
+      site: office
+      params: {boot_time: "3m"}
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d1, model: hdd-4tb-nas, installed: "2024-04-01T00:00:00Z"}
+            - {id: d2, model: hdd-4tb-nas, installed: "2024-04-01T00:00:00Z"}
+        psus: [{id: p1, model: psu-550w, installed: "2024-04-01T00:00:00Z"}]
+    - id: db
+      kind: database
+      label: "Database server"
+      size: dbtower-2
+      site: office
+      params: {boot_time: "5m"}
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d3, model: ssd-1tb, installed: "2024-04-01T00:00:00Z"}
+            - {id: d4, model: ssd-1tb, installed: "2024-04-01T00:00:00Z"}
+        psus: [{id: p2, model: psu-550w, installed: "2024-04-01T00:00:00Z"}]
+  lines:
+    - {from: practices, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: practices
+      kind: self_serve
+      label: "Physiotherapy practices"
+      initial_customers: 40
+      price_per_month: "59.00"
+      utc_offset: "+01:00"
+      # Front desks open at 8, a lull at lunch, the last patients at 7.
+      activity:      {model: weekly_table,
+                      weekdays: [0,0,0,0,0,0,0,0,0.6,1,1,1,0.6,0.8,1,1,1,1,1,0.4,0,0,0,0],
+                      weekend:  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.4,
+                      apdex_t: "300ms", timeout: "10s",
+                      steps: [{box: app, cpu_ms: 20}, {box: db, cpu_ms: 3, calls: 2}]}
+      satisfaction:  {model: peak_end}
+      churn:         {model: remembered_hazard}
+      acquisition:   {model: bass, market_size: 300}
+      signals:       {model: delayed_signals}
+
+economy:
+  starting_cash: "2500.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools,   label: "Domain, e-mail, accounting", amount: "60.00"}
+    - {id: office,  label: "Office rent and electricity", amount: "300.00"}
+    - {id: payroll, label: "Founders' salaries", amount: "1700.00", due: last_working_day}
+
+availability:
+  actions: [restart, go_on_site, swap_part, order_part, install_part,
+            rebuild_array, open_ticket]
+  sizes: {app: [tower-4], db: [dbtower-2]}
+
+objectives:
+  - {kind: survive}
+  - {kind: customers_lost_at_most, params: {count: 4}}
+
+events:
+  - id: cut-1
+    kind: power_cut
+    target: office
+    timing: {window: {from: "2027-03-03T08:00:00Z", to: "2027-03-03T15:00:00Z"}}   # 09:00 to 16:00 local
+    params: {duration: {from: "15m", to: "30m"}}    # the old UPS still works: 50 minutes
+    expect: unnoticed
+  - id: cut-2
+    kind: power_cut
+    target: office
+    timing: {window: {from: "2027-03-17T08:00:00Z", to: "2027-03-17T14:00:00Z"}}   # 09:00 to 15:00 local
+    params: {duration: {from: "15m", to: "25m"}}    # a working UPS would cover it
+    expect: felt
+  - id: cut-3
+    kind: power_cut
+    target: office
+    timing: {window: {from: "2027-03-30T08:00:00Z", to: "2027-03-30T14:00:00Z"}}
+    params: {duration: {from: "35m", to: "45m"}}
+    expect: felt

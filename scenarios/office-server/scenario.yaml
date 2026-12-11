@@ -1,0 +1,183 @@
+# office-server: an aging mirrored pair in the office's server. Design
+# notes in brief.md; the numbers come from the scenario-writing skill's
+# tuning notes (tuning-hardware.md above all).
+format: archgm/scenario
+version: 1
+id: office-server
+title: "The office server"
+seed: 20270302
+start: "2027-03-01T00:00:00Z"    # Mon 1 March, 01:00 in Ghent
+end:   "2027-04-12T00:00:00Z"    # Mon 12 April: six weeks; 1 April, the last billing day, falls after the felt events
+currency: EUR
+
+briefing: |
+  You are the technical co-founder of Kinebook, an online booking service
+  for physiotherapy practices in Belgium. Forty practices pay EUR 79 a
+  month each, on the 1st. Their patients book, move and cancel
+  appointments all day on weekdays and on weekend mornings, on Brussels
+  time (UTC+01:00), and a practice whose bookings stop working cancels its
+  subscription.
+
+  You built the platform and you run it. The application server is the
+  tower in the closet of your office in Ghent: two 4 TB hard drives in a
+  mirror (RAID 1), bought together in 2021, one power supply, the office's
+  pro internet line. The database is a small managed database at a cloud
+  provider. The tower's RAID controller reports the health of its disks
+  and its power supply to you (the hardware sensor), and the tower is
+  under a next-business-day hardware support contract with its vendor,
+  Tessaro Systems, at EUR 25 a month. There is no spare part on the
+  office's shelf; the shop sells the same 4 TB drive. You work from home,
+  forty minutes from the office.
+
+  You start with EUR 2,500 in the bank. Payroll for the three of you goes
+  out on the month's last working day; the office's rent, your tools, the
+  database, the internet line and the support contract are paid on the
+  1st.
+
+  Objectives: stay in business until 12 April 2027, and lose no more than
+  three practices to poor service.
+
+gm_notes: |
+  Lesson: redundancy buys time, not immunity. The mirror's first disk
+  failure degrades the array and nobody feels it; only the hardware sensor
+  shows it (d1.status 1, app.array 1), and only to a player who watches
+  (an alert rule on app.array, or a look at the tower). The second disk,
+  same batch, same age, fails four days later: if the array is not whole
+  again by then, it is lost and the tower is down for the reinstall and
+  the restore. The rebuild is itself the window of risk: a player who
+  starts it too late is caught by the second failure in the middle of it.
+
+  The disks are past their expected retirement date on purpose
+  (hw_past_retirement): installed 1 June 2021, five years' service life,
+  harsh preset (worn parts, one batch), so their listed failure rate
+  shows their age (9% a year, against 3% new). The scripted failures make
+  the lesson happen in every game; the background stays the preset's.
+
+  - d1-fails: Friday 12 March, 14:00 to 17:00 local. Unnoticed when it
+    fires (the mirror covers it); felt by ablation, through d2-fails.
+  - d2-fails: Tuesday 16 March, 11:00 to 15:00 local. Felt when the array
+    is not whole again (the idle run: lost, the tower down to the end).
+    Unnoticed for a player whose rebuild has finished.
+
+  Two repair routes, both viable for a player who reads the signal:
+  - the support contract (already paid for): a repair ticket on d1 opened
+    on Friday afternoon resolves Monday afternoon (next business day, 9
+    business hours), then a rebuild of about 7.4 hours ends Monday night,
+    before d2 fails. Costs nothing more than the fee.
+  - a spare on the shelf, bought up front (EUR 110, 3 days' lead time):
+    a swap by the player, forty minutes' travel, and the rebuild ends on
+    Saturday. Costs EUR 110 plus the trip, and leaves slack: a player who
+    only reacts on Monday morning still rebuilds in time.
+  Ordering the drive only when d1 fails (Friday) also works: it arrives
+  Monday afternoon, as the vendor would. The rebuild reads d2, a URE
+  class 14 drive: a 27% chance of an unreadable sector per rebuild. The
+  seed (20270302) is chosen so that the first rebuild's draw passes,
+  whoever starts it and when; a different seed may lose the array at the
+  end of a timely rebuild, with nothing the player could have done.
+  A player who reacts on Monday morning by the ticket alone is caught
+  mid-rebuild by d2 on Tuesday; one who reacts only to the outage (no
+  data from the tower) waits a ticket or an order, then the reinstall
+  (12 hours). The idle run never repairs: bankruptcy on 1 April.
+
+  The support contract is placed by the scenario: v0.4 has no way for
+  the player to take one out or cancel it in play (request in brief.md).
+  Resize is not available: a site box keeps its size.
+
+catalogue:
+  sizes:
+    # A site box books no hosting: its size costs 0.00.
+    - {id: tower-1, for: server,   vcpu: 4, ram_mb: 16384, disk_gb: 4000, price_per_month: "0.00"}
+    - {id: db-s1,   for: database, vcpu: 1, ram_mb: 2048,  disk_gb: 20,   price_per_month: "25.00"}
+
+hardware:
+  preset: harsh                  # worn parts from one batch: the age shows in the failure rates
+  player_at: elsewhere           # the player works from home
+  models:
+    - {use: hdd-4tb-nas}         # the mirror's drive, and the shop's
+    - {use: psu-550w}
+    - {use: isp-pro}
+    - {use: support-nbd, label: "Tessaro next-business-day support", provider: "Tessaro Systems"}
+  sites:
+    - id: office
+      kind: office
+      label: "The office in Ghent"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "4.00"}       # a tram ride from home
+      parts:
+        - {id: line1, model: isp-pro, installed: "2021-06-01T00:00:00Z"}
+      sensors: [hardware_health]
+
+architecture:
+  boxes:
+    - id: app
+      kind: server
+      label: "Office server"
+      size: tower-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d1, model: hdd-4tb-nas, installed: "2021-06-01T00:00:00Z"}
+            - {id: d2, model: hdd-4tb-nas, installed: "2021-06-01T00:00:00Z"}
+        psus: [{id: psu1, model: psu-550w, installed: "2021-06-01T00:00:00Z"}]
+        support: support-nbd
+        reinstall_time: 12h      # reinstalling the system and restoring last night's backup
+    - id: db
+      kind: database
+      label: "Managed database"
+      size: db-s1
+  lines:
+    - {from: practices, to: app}
+    - {from: app, to: db}
+
+customers:
+  segments:
+    - id: practices
+      kind: self_serve
+      label: "Physiotherapy practices"
+      initial_customers: 40
+      price_per_month: "79.00"
+      utc_offset: "+01:00"
+      # Weekdays 08:00 to 19:00, light use on weekend mornings.
+      activity:      {model: weekly_table,
+                      weekdays: [0,0,0,0,0,0,0,0,0.5,1,1,1,0.8,1,1,1,1,1,0.8,0.3,0,0,0,0],
+                      weekend:  [0,0,0,0,0,0,0,0,0,0.3,0.3,0.3,0.2,0,0,0,0,0,0,0,0,0,0,0]}
+      # 4 vCPUs at 25 ms: saturates near 530 practices; 40 use 8% at the peak.
+      journey:       {model: request_response, requests_per_customer_per_second: 0.3,
+                      apdex_t: "300ms", timeout: "10s",
+                      steps: [{box: app, cpu_ms: 25}, {box: db, cpu_ms: 3, calls: 2}]}
+      satisfaction:  {model: asymmetric_stock}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 2}
+
+economy:
+  starting_cash: "2500.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: rent,    label: "Office rent", amount: "850.00"}
+    - {id: tools,   label: "Domain, e-mail, accounting", amount: "60.00"}
+    - {id: payroll, label: "Payroll, three founders", amount: "2000.00", due: last_working_day}
+
+availability:
+  actions: [restart, go_on_site, swap_part, rebuild_array, order_part, open_ticket]
+  sizes: {app: [tower-1], db: [db-s1]}
+
+objectives:
+  - {kind: survive}
+  - {kind: customers_lost_at_most, params: {count: 3, cause: unhappy}}
+
+events:
+  - id: d1-fails
+    kind: part_failure
+    target: d1
+    # Friday afternoon: the mirror covers it, nobody feels it. Felt by
+    # ablation, since without it d2's failure would be covered.
+    timing: {window: {from: "2027-03-12T13:00:00Z", to: "2027-03-12T16:00:00Z"}}
+    expect: felt
+  - id: d2-fails
+    kind: part_failure
+    target: d2
+    # Tuesday, business hours: the array is lost unless it is whole again.
+    timing: {window: {from: "2027-03-16T10:00:00Z", to: "2027-03-16T14:00:00Z"}}
+    expect: felt
