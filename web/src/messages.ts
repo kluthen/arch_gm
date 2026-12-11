@@ -854,12 +854,92 @@ export const messages = {
     gameWord: "(this game's word)",
   },
 
-  // The Suppliers drawer (screens/suppliers): its frame until the drawer
-  // is built.
+  // The Suppliers drawer (screens/suppliers): the company's suppliers, each
+  // a card with what it covers, its clock in the server's words, its
+  // repair tickets and the New Repair Ticket form. Every visible string
+  // says "repair ticket", never "ticket" alone.
   suppliers: {
     title: "Suppliers",
     close: "Close",
     closeLabel: "Close suppliers",
+    leadBefore:
+      "The companies you buy a service from. When something of theirs breaks, send them a ",
+    leadTerm: "repair ticket",
+    leadAfter: "; a notice says when it closes.",
+    loading: "Loading…",
+    kinds: { landlord: "LANDLORD", isp: "ISP", vendor: "VENDOR" } as Readonly<
+      Record<string, string>
+    >,
+    // What a supplier covers, by kind.
+    coversLandlord: "Repairs the network at {sites}",
+    coversIsp: "Repairs {parts}",
+    coversVendorBefore: "Replaces failed parts of {boxes}, under a ",
+    coversVendorTerm: "support contract",
+    coversOther: "Covers {parts}",
+    partAt: "{part} at {site}",
+    listComma: ", ",
+    listAnd: " and ",
+    response: "Response",
+    businessHoursTerm: "Business hours",
+    businessHours: "{from}–{to}, Mon–Fri {offset}",
+    businessHoursAt: "{site}: {hours}",
+    businessHoursSeparator: "; ",
+    newTicket: "New repair ticket",
+    newTicketLabel: "New repair ticket to {supplier}",
+    openHeading: "Open repair tickets",
+    closedHeading: "Closed repair tickets",
+    showAll: "Show all {n} closed repair tickets",
+    showFewer: "Show fewer",
+    none: "No repair ticket with {supplier} yet. When something it repairs breaks, send one here; it stays listed with its outcome.",
+    // A repair ticket: its head, wait and thread.
+    ticketTag: "REPAIR TICKET",
+    ticketWhere: " · {where}",
+    statuses: {
+      open: { cls: "chip-info", glyph: "○", text: "OPEN" },
+      resolved: { cls: "chip-ok", glyph: "●", text: "FIXED" },
+      no_fault_found: { cls: "chip-neutral", glyph: "●", text: "NO FAULT FOUND" },
+      known_incident: { cls: "chip-warn", glyph: "△", text: "KNOWN INCIDENT" },
+    } as Readonly<Record<string, { cls: string; glyph: string; text: string }>>,
+    knownIncidentClosed: { cls: "chip-neutral", glyph: "●", text: "KNOWN INCIDENT" },
+    staleLead: "Last known: ",
+    due: "expected by {at}",
+    eventOpened: " · Opened",
+    abouts: {
+      down: " · reported down",
+      slow: " · reported slow",
+      other: " · reported as something else",
+    } as Readonly<Record<string, string>>,
+    aboutAsSent: " · reported {about}",
+    eventExpected: " · Expected by",
+    eventKnownBefore: " · ",
+    eventKnownTerm: "Known incident",
+    eventKnownAfter: ": a network outage at {site}; the repair ticket closes when the outage ends.",
+    eventClosed: " · Closed: ",
+    closedResolved: "fixed",
+    closedNoFaultTerm: "no fault found",
+    closedKnownIncident: "known incident, the outage is over",
+    // The New Repair Ticket form.
+    formLabel: "New repair ticket to {supplier}",
+    part: "Part",
+    about: "What is wrong",
+    aboutHint: "Optional. The supplier reads it; it does not change the repair.",
+    aboutNone: "Not said",
+    aboutValues: { down: "Down", slow: "Slow", other: "Something else" } as Readonly<
+      Record<string, string>
+    >,
+    expectedBy: "Expected by",
+    cost: "Cost",
+    costNote: "{amount} · {note}",
+    summary:
+      "{supplier} will look at {part}{expected}. A notice says when the repair ticket closes.",
+    summaryAt: "{part} at {site}",
+    summaryIn: "{part} in {box}",
+    summaryExpected: ", expected by {at}",
+    send: "Send repair ticket",
+    sendLabel: "Send repair ticket to {supplier}",
+    cancel: "Cancel",
+    sent: "Repair ticket sent to {supplier} for {part}.",
+    gone: "{supplier} has no part to take a repair ticket on now.",
   },
 
   // A part row (screens/site, Part Row), the Site tab's and the Box tab's:
