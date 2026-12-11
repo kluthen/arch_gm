@@ -1162,3 +1162,83 @@ M3: JS 498.06 kB (153.67 kB gzipped), CSS 55.75 kB (10.87 kB). M1
 first-server 211.6–214.6 ns a tick, six-week run 0.768–0.779 s. M2
 v04-reference 1198.8–1205.7 ns a tick, eight-week run 5.80–5.83 s, full
 validation 26.7 s. go1.27.5, GOAMD64=v1.
+
+**Sync** (documentalist, 4607392): forced STABLE for G8 (W44):
+rule_validator_report_contents (--force), module_validate,
+module_availability, entity_actions_listing, module_registry (the
+registry's Words line, judged needed). Revised: specification_offer_answer_actions,
+api_hardware_listing_options, specification_ui_notice_wording (the
+rebuild_array caveat out, D391), req_performance_budget_sites_and_hardware
+(its interface; figures in the commit). Chunks 23–25's preflight
+revisions match the code. Tags: view.go, warnings.go. No drift. New
+promotion candidates: req_performance_budget_sites_and_hardware,
+req_hardware_scenarios, domain_hardware_lessons, the G2 wording rules,
+rule_objective_push_prospects_lost_at_most, rule_objective_account_renews,
+rule_ui_account_renews_words, req_objective_wording. Contract stays 0.2.0
+(the owner's call, G8). No dependency changed: no security check.
+
+### Wave 6 closed (2026-12-11)
+
+Merged into main by the driver under the owner's go; the owner asked for
+`main` to be pushed once the last wave concludes, after the release
+gate. `doc-ids compare`: 0 collisions; `main..v0.4-prep`: empty.
+Figures (agent-stats wave 6):
+
+### v0.4 wave 6
+
+- Time: 2026-12-11 07:31 → 2026-12-11 10:25 (2h53)
+- Agents: 17 · tool calls: 965 · model turns: 959
+- Tokens in: 86.1M (fresh 2k, cache write 2.7M, cache read 83.4M) · out: 521k
+- Max context: 164k (spec-writer: Write G7 GM brief)
+- Cost: $41.34 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: 3a2d3574
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| chunk-builder | 4 | 373 | 32.9M | 177k | $12.75 | 31% | 163k |
+| game-master | 5 | 200 | 17.0M | 150k | $9.17 | 22% | 162k |
+| coding-leader | 2 | 89 | 8.2M | 44k | $5.46 | 13% | 114k |
+| spec-writer | 1 | 86 | 9.7M | 50k | $5.04 | 12% | 164k |
+| documentalist | 2 | 116 | 10.7M | 55k | $4.51 | 11% | 134k |
+| driver (top level) | 1 | 31 | 4.4M | 24k | $2.80 | 7% | 145k |
+| coding-executor | 2 | 70 | 3.2M | 22k | $1.62 | 4% | 77k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 16a | 1 | 105 | 8.4M | 39k | $3.05 | 7% | 124k |
+| 16b | 1 | 98 | 10.3M | 57k | $3.96 | 10% | 163k |
+| 23 | 2 | 73 | 5.3M | 41k | $2.73 | 7% | 108k |
+| 24 | 5 | 216 | 19.8M | 152k | $11.89 | 29% | 162k |
+| 25a | 1 | 82 | 6.7M | 39k | $2.70 | 7% | 125k |
+| 25b | 1 | 88 | 7.5M | 42k | $3.04 | 7% | 149k |
+| outside chunks |  |  |  |  | $13.97 | 34% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 19 | 2% |  | 16k |
+| doc-get | 11 | 1% |  | 40k |
+| plan | 28 | 3% | 4 | 74k |
+| spec | 65 | 7% | 7 | 203k |
+| design | 7 | 1% |  | 22k |
+| intent | 51 | 5% | 6 | 162k |
+| other docs | 107 | 11% | 6 | 663k |
+| source | 193 | 20% | 22 | 375k |
+| checks | 35 | 4% |  | 25k |
+| git | 76 | 8% |  | 155k |
+| shell other | 332 | 34% | 31 | 622k |
+| skills | 6 | 1% |  | 197 |
+| other files | 15 | 2% | 6 | 142k |
+| other tools | 20 | 2% |  | 1k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| spec-writer | Write G7 GM brief | 86 | 164k | $5.04 |
+| chunk-builder | Chunk 16b golden cases | 98 | 163k | $3.96 |
+| game-master | GM: coworking-space scenario v2 | 51 | 162k | $2.77 |
+| chunk-builder | Chunk 25b UI carry-overs | 88 | 149k | $3.04 |
+| driver (top level) | driver session ed3c107a | 31 | 145k | $2.80 |
