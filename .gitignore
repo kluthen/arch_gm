@@ -21,3 +21,5 @@ web/.vitest/
 # make quality's raw outputs and report (the baseline is committed)
 .quality/
 quality-report.json
+# the owner's own deployment tooling, kept local
+deploy/vps/

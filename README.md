@@ -1,57 +1,96 @@
 # arch_gm: Architecture Game Master
 
 A teaching game about **service architecture and SRE** (site reliability
-engineering). The player runs an online service that starts as one
-server, one database and ten customers. They have to keep it alive and
-growing on a factorio-like map of boxes and lines: backups, monitoring,
-load balancers, more instances, other regions, a CDN, other hosting
-models. Every choice costs money and brings failure modes of its own.
-Customers stay while the service serves them well, and leave when it
-doesn't. The game is lost at bankruptcy.
+engineering). You run an online service that starts as one server, one
+database and a handful of customers. Your job is to keep it alive and
+growing on a factorio-like map of boxes and lines. Every choice costs
+money and brings failure modes of its own. Customers stay while the
+service serves them well, and leave when it doesn't. The game is lost at
+bankruptcy.
 
 An LLM **game master** writes each scenario: the company, its customers
 and their expectations, the budget, the events to come. From there a
-**deterministic engine** plays it out, and every game replays exactly from its scenario file and the player's actions.
+**deterministic engine** plays it out, and every game replays exactly
+from its scenario file and the player's actions.
 
 A sibling of [db_audit_gm](https://github.com/kluthen/db_audit_gm), which
 applies the same game-master approach to database audits on live nodes.
 This one is simulated.
 
-## Status
+# The game
 
-**v0.1 is released** (2026-12-09): built, through its release gate
-and the owner's end review. v0.2 is in preparation. v0.1 is the headless foundation, with
-no UI yet: the engine, the live server and its command-line client,
-the scenario format and its validator, the game master, the
-playtester, the first scenario (`scenarios/first-server/`) and the
-game image. What it does, the measured figures, the first playtest and
-the known limits are in the
-[v0.1 release notes](specs/versions/v0.1/release-notes.md).
+## What you play
+
+You are the company's technical co-founder. The service runs on boxes
+(servers, a database) that stand on **sites**: the office, or shared
+premises such as an incubator or a coworking space. Each box is made of
+parts that wear out and fail: disks, alone or in a RAID 1 or RAID 5
+array, and power supplies. Each site has its switches, its internet
+lines and perhaps a UPS.
+
+- **Customers** come in segments, each with its own active hours, price,
+  patience and idea of a good response time (its Apdex threshold). They
+  remember their worst episode, and word of mouth brings more of them, or
+  fewer.
+- **Money** moves at realistic times: usage billed monthly, payroll at
+  month end, enterprise invoices at net 30 or 60.
+- **Signals** reach you even without monitoring, late: support tickets,
+  social-media spikes, refund requests.
+- **Offers** arrive with terms and a deadline: a big customer, a
+  marketing push, a supplier deal. You accept or decline.
+- **Incidents** happen: a disk fails, the power is cut, the landlord's
+  network goes down. You go on site, swap a part from your spares or
+  order one, rebuild an array, or open a ticket with the landlord, the
+  ISP or the vendor.
+
+You set **alert rules** on what you can see, then raise the game's
+**speed**. When an alert fires the game drops back to x1 and says which
+rule fired. There is no pause: leaving a game stops its clock, and you
+resume it later.
+
+## Scenarios
+
+| Scenario | What it teaches |
+|---|---|
+| `first-server` | One server and ten paying customers: keep it up as it grows |
+| `launch-week` | A marketing push, and the prospects a slow service loses |
+| `big-deal` | A large account paid at net 60 while payroll is due now: receivables versus cash |
+| `two-time-zones` | A night-time crash for one segment is office hours for the other; tickets are the only signal; a renewal |
+| `office-server` | An ageing mirrored pair whose first disk failure is silent |
+| `power-cut` | The office's power, and what a UPS buys |
+| `coworking-space` | The landlord's network outage, a repair ticket, a second site |
 
 ## Play
 
-Build the game image (linux/amd64; nothing is published) and start it:
+The game runs on your machine: one player, no accounts. Build the game
+image (linux/amd64; nothing is published) and start it:
 
 ```sh
 docker build -t arch_gm .
 docker run --rm -p 127.0.0.1:8765:8765 -v archgm-data:/data arch_gm
 ```
 
-### Play in the browser
+Or, with the toolchain installed (see [Development](#development)):
+
+```sh
+make build
+bin/archgm serve           # prints the address to open
+```
+
+### In the browser
 
 Open the address the server prints, `http://127.0.0.1:8765/`, in a
 current desktop Chrome, Edge, Firefox or Safari. Pick a scenario, read
 its briefing and start the game: it is created and joined in one step,
-its clock at x1. Set alert rules on what you can see (a box's metric
-going blank, CPU or memory high, customers or cash low), then raise the
-speed; when an alert fires the game drops to x1 and says which rule
-fired. Act on the boxes, acknowledge the alert, play on. Leave when you
-must stop, or close the tab, and resume later from the games list; at
-the end, the result says whether you won and why.
+its clock at x1. Set alert rules (a box's metric going blank, CPU or
+memory high, customers or cash low), then raise the speed. Act on the
+boxes, acknowledge the alert, play on. Leave when you must stop, or close
+the tab, and resume later from the games list. At the end, the result
+says whether you won and why.
 
-### Play from the command line
+### From the command line
 
-From the host, with the client (`make build` gives `bin/archgm`):
+The client is `bin/archgm` (from `make build`):
 
 ```sh
 bin/archgm game new first-server      # prints the game's id
@@ -62,16 +101,58 @@ bin/archgm game actions
 bin/archgm game leave                 # the clock stops
 ```
 
-A game runs at a **speed** of x1, x10, x100, x1000 or x10,000, or
-**run until** (`game speed max`: as fast as the machine allows, until
-an alert fires, a chosen date or the month's end). There is no pause:
-leaving the game stops its
-clock. Another host port, the image's own client and stopping the
-container are in the release notes.
+A game runs at a **speed** of x1, x10, x100, x1000 or x10,000, or **run
+until** (`game speed max`: as fast as the machine allows, until an alert
+fires, a chosen date or the month's end). `bin/archgm help` lists every
+command. Another host port, the image's own client and stopping the
+container are in the
+[v0.1 release notes](specs/versions/v0.1/release-notes.md).
+
+## Where the game is going
+
+Each version adds one area of the trade. Built so far: the engine and
+its client (v0.1), the browser UI (v0.2), customers and business in depth
+(v0.3), sites and hardware (v0.4). Next come data durability and backups,
+observability and alerting, the world around the company, the service's
+architecture, scaling out, change management, hosting outside the
+office, going global, SLOs and SLAs, third parties and security, up to
+v1.0. Going online (accounts, observers, an online game master) comes
+after v1.0. The whole plan is in [docs/roadmap.md](docs/roadmap.md).
+
+# Development
+
+## Status
+
+**v0.1 is released** (2026-12-09). **v0.2, v0.3 and v0.4 are built and
+merged into `main`**, each through its release gate's automated checks;
+each is released once the owner's items close (the end reviews, a
+first-time player, CI on GitHub). What each version does, its measured
+figures and its known limits are in its release notes:
+[v0.1](specs/versions/v0.1/release-notes.md),
+[v0.2](specs/versions/v0.2/release-notes.md),
+[v0.3](specs/versions/v0.3/release-notes.md),
+[v0.4](specs/versions/v0.4/release-notes.md). The live state of the work
+is in [specs/README.md](specs/README.md).
+
+## How it is built
+
+- **The engine and the server** are in Go (`cmd/`, `internal/`). The
+  engine is deterministic: a game is its scenario and its actions, and
+  replays the same on any linux/amd64 machine.
+- **The UI** is Vue and Tailwind (`web/`), built into the `archgm`
+  binary. It reads the same tick-stamped state stream as every client.
+- **Scenarios** (`scenarios/`) and the **hardware catalogue**
+  (`hardware/`) are data, checked by `archgm validate` and
+  `archgm hardware check`. Their formats are JSON Schemas under
+  `schema/`.
+- **The game master and the playtester** are Claude Code agents
+  (`.claude/agents/`): the game master writes scenarios from a brief, the
+  playtester plays one blind and reports whether a player can win it.
 
 ## Build and test
 
-On the host, through `make` (every target checks the toolchain first):
+On the host, through `make` (every target checks the toolchain first;
+`.devcontainer/` describes it):
 
 | Command | What |
 |---|---|
@@ -82,29 +163,28 @@ On the host, through `make` (every target checks the toolchain first):
 | `make e2e` | The browser tests, on Chromium and Firefox (Playwright's browsers installed first) |
 | `make check-lockfile` | The supply-chain check of the UI's lockfile |
 | `make generate` | Rewrites the generated files: the JSON Schemas, the agents' references, the UI's API types and golden streams |
+| `make quality` | The quality gate: a ratchet against `quality-baseline.json` ([docs/quality.md](docs/quality.md)); `make quality-chunk BASE=<branch>` checks only what changed |
+| `make bench` | The cost per tick of the reference scenarios |
 | `make image-check` | Builds the game image, plays a game against it with the client, then first-server to its end in the browser |
 | `make whole-game` | The whole-game checks: every scenario, replay, fuzz target, the image and its browser step |
 
-## Where to read next
+`test-go`, `lint-go`, `test-web` and `lint-web` run one half.
+`image-check` and `whole-game` need Docker and Playwright's browsers, and
+run by hand only.
 
-- [CONTRIBUTING.md](CONTRIBUTING.md): how a change keeps the code, its
-  tests and the records that describe it in agreement.
-- [specs/README.md](specs/README.md): the specification's index; the
-  [v0.1 master spec](specs/versions/v0.1/master-spec.md) is
-  authoritative, and the calls made in the owner's stead are in
-  [review.md](specs/archive/v0.1/review.md), accepted at the end
-  review.
-- [docs/lexicon.md](docs/lexicon.md): the project's words, industry
-  terms wherever the trade has one.
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says how a change keeps the code, its
+tests and the records that describe it in agreement. Where to start:
+
+- [specs/README.md](specs/README.md): the specification's index, each
+  version's master spec, build plan, decisions and open questions.
+- [docs/lexicon.md](docs/lexicon.md): the project's words, industry terms
+  wherever the trade has one.
 - [docs/roadmap.md](docs/roadmap.md): v0.1 to v1.0 and the online stage
   after it. The declared intent is in ATD atoms under `docs/`, starting
   with the [Vision](docs/vision_arch_gm.atom.md).
-
-## Scope until v1.0
-
-A local demonstration: one player, no accounts, no hosting. The engine
-and server are in Go; a Vue UI comes in v0.2. Going online (accounts,
-observers, an online game master) comes after v1.0.
+- [issues/](issues/README.md): known problems, one file each.
 
 ## Licence
 

@@ -1,6 +1,10 @@
 # arch_gm
 
-A teaching game about service architecture and SRE: see README.md.
+A teaching game about service architecture and SRE: see README.md (the
+game first, then development). Outside contributors follow
+[CONTRIBUTING.md](CONTRIBUTING.md), the dev team's contributor brief,
+kept as a verbatim copy of it: the records below are what it describes.
+The repository is public, under the MIT licence.
 
 ## Words
 
@@ -46,8 +50,15 @@ and after any dependency change.
   image's `web` stage builds the UI on the pinned `node` image, and its
   build stage runs `build-go`, `build`'s Go half.
 - `make quality` is the quality gate, a ratchet against the committed
-  `quality-baseline.json`; `make quality-baseline` moves the baseline,
-  only with a logged decision ([docs/quality.md](docs/quality.md)).
+  `quality-baseline.json`; `make quality-chunk BASE=<branch>` is its
+  chunk form, the same ratchet with only the changed packages' and
+  files' tests; `make quality-baseline` moves the baseline, only with a
+  logged decision ([docs/quality.md](docs/quality.md)).
+- `make bench` measures the cost per tick of the reference scenarios;
+  `make golden` rewrites the golden replays, a model change said in its
+  commit message.
+- `deploy/vps/` (the owner's VPS deployment) is local tooling, ignored
+  by git: never commit it.
 - `.devcontainer/` describes the one toolchain (Go 1.27.5, linux/amd64,
   `GOAMD64=v1`; Node from `.node-version`, npm from `web/package.json`'s
   `engines.npm`, Playwright's browsers); `make check-env` holds the host
