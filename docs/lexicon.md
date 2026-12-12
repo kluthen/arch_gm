@@ -77,7 +77,9 @@ term of the engine's code and its API, not shown to the player;
 | Term | Meaning | Instead of |
 |---|---|---|
 | box **(game)** | One component on the map: a server, a database, later a load balancer, a cache… | node (fine for a server in a cluster), instance (see below) |
-| server | A box that runs the service's code and answers the customers' requests: an application server (*app server*). | backend (fine in conversation) |
+| server | A box that runs the service's code and answers the customers' requests: an application server (*app server*). From v0.5 a map may hold several, each one part of the service (the owner's "service A, B, C"); from v0.8 what runs on one is a *module* (spec D417). | backend (fine in conversation), service (*the service* is what the company sells) |
+| API gateway **(later)** | From v0.5: the box the customers' requests enter by, which passes each on to the boxes that answer it (often checking who is asking first). In the game a box of kind server with that role; not a load balancer, which spreads requests over instances of one thing. | front door, entry point |
+| topology | The shape of the map: which boxes and lines a scenario has. The *topology rule* is what the engine accepts: one server and one database until v0.4, any map of boxes and lines from v0.5 (spec D415). | layout (where the UI draws them) |
 | database | A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped. | DB (fine in conversation) |
 | CPU | A box's processor, counted in vCPUs. "CPU" on a gauge or in an alert rule is its CPU utilisation: the share of its vCPUs in use. | processor (fine in conversation) |
 | memory / RAM | A box's working memory, which holds the requests in flight; part of its size. Its utilisation shows as MEM on the map; a box that runs out restarts by itself (OOM). | |
@@ -155,6 +157,7 @@ term of the engine's code and its API, not shown to the player;
 |---|---|---|
 | SRE | Site reliability engineering: running services with engineering methods, measuring reliability as users experience it. | |
 | high availability (HA) | Designing a service to keep working when parts fail, usually through redundancy and failover. | |
+| single point of failure (SPOF) | One part whose failure stops the whole service, because everything goes through it: one API gateway at the entry, one database every journey needs. | weak link |
 | redundancy | Having more than one of something, so one can fail. Helps only if they do not fail together. | |
 | failover | Switching to a standby when the main one fails. | |
 | incident | An unplanned event that harms or threatens the service, and the response to it. | |
@@ -180,7 +183,8 @@ term of the engine's code and its API, not shown to the player;
 | segment | A group of customers sharing a price, a usage pattern and expectations. | customer kind, profile |
 | local time (a segment's) | The time of day where a segment's customers are, from its UTC offset: what sets their busy hours. Game time stays in UTC. | |
 | subscription | A self-serve customer's paid plan, monthly or, as an annual plan, yearly. Cancelling it is churn. | |
-| journey | What a segment's customer does: one endpoint of the service, a path of steps through boxes with its own request rate, Apdex threshold and timeout. A segment has 1 to 6 (`journey_mix`), each with a **weight**: how much it matters to the customer, whatever its share of requests. | |
+| call tree **(later)** | From v0.5: a journey's steps when a box calls several others, one after the other (the gateway calls the auth database, then service B, which calls its database). Until v0.4 a journey is a chain, one box after another. | chain (only for the single-branch case) |
+| journey | What a segment's customer does: one endpoint of the service, a path of steps through boxes (a call tree from v0.5) with its own request rate, Apdex threshold and timeout. A segment has 1 to 6 (`journey_mix`), each with a **weight**: how much it matters to the customer, whatever its share of requests. | |
 | Apdex | A standard score of how well requests are served: satisfied requests count fully, tolerating ones count half. | |
 | satisfaction **(game)** | A segment's remembered experience, 0 to 1: falls fast on bad service, recovers slowly. | happiness (fine on screen) |
 | churn | Customers leaving. "Churn rate": the share leaving per period. | |

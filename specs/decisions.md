@@ -22,7 +22,8 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions. In them, "MS v0.4" (or "MS" in an
+live for those versions; D415–D417 are the roadmap's v0.5 (more
+boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
 The entries below are v0.2's rulings, kept live for the owner's end
@@ -332,7 +333,8 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   calls' mean service time; the read/write ratio written as journeys.**
   Journey model `journey_mix` with weights. Spec-writer's call under the
   owner's delegation of this run (owner unavailable). Rejected: per-class
-  priority queues; a `writes` share on steps; more boxes (v0.7). Calls
+  priority queues; a `writes` share on steps; more boxes (v0.7; moved
+  to v0.5 by D415). Calls
   V3, V4. Now in: MS v0.3 §6; [flow-model.md](flow-model.md) §6.
 - **D203 (2026-12-09): satisfaction model `peak_end`:** v0.1's stock
   plus a fading worst episode and grievances past a patience, giving a
@@ -1407,3 +1409,23 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   entries, its review register and every v0.4 document stay live for
   G8; v0.7's entries (D318–D320, D322, D327–D335, O37–O42) stay live
   for v0.7. Now in: [archive/v0.4-built/README.md](archive/v0.4-built/README.md).
+- **D415 (2026-12-12): D202's deferral revised: more boxes move into
+  v0.5,** on the hardware layer only, as its own part of v0.5 and the
+  first built (backups to "another box" need it): any map of boxes and
+  lines, journeys as call trees. v0.8 keeps the software side (modules,
+  placement, splitting the app, the network hop's delay per D412,
+  message queues) and loses the plain topology widening; its partial
+  failure narrows to a module's failure. v0.9 keeps load balancers and
+  instances. Owner's ruling. Now in: [roadmap](../docs/roadmap.md) v0.5,
+  v0.8; [topology-and-call-trees.md](topology-and-call-trees.md);
+  [extension-points.md](extension-points.md) v0.5, v0.8, v0.9 rows.
+- **D416 (2026-12-12): box naming (`api-gateway-1`, `db-auth-1`) is
+  guidance for the game master, not a rule** the engine or the
+  validator enforces; the `-1` suffix anticipates v0.9's instances.
+  Owner's ruling. Lands in the `scenario-writing` skill at v0.5's
+  build. Now in: [topology-and-call-trees.md](topology-and-call-trees.md) §3.
+- **D417 (2026-12-12): v0.5's map terms** in the lexicon: *API
+  gateway*, *topology*, *call tree*, *single point of failure*; the
+  owner's "service A" is a `server` box at v0.5, a module from v0.8.
+  Spec-writer's, by the lexicon rule. Now in:
+  [lexicon](../docs/lexicon.md).
