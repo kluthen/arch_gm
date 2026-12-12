@@ -87,6 +87,8 @@ On the host, through `make` (every target checks the toolchain first):
 
 ## Where to read next
 
+- [CONTRIBUTING.md](CONTRIBUTING.md): how a change keeps the code, its
+  tests and the records that describe it in agreement.
 - [specs/README.md](specs/README.md): the specification's index; the
   [v0.1 master spec](specs/versions/v0.1/master-spec.md) is
   authoritative, and the calls made in the owner's stead are in
