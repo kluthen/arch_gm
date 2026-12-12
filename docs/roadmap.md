@@ -3,8 +3,8 @@
 Draft of 2026-12-07, reordered the same day; amended 2026-12-10 (a
 milestone inserted at v0.7, the versions after it renumbered) and
 2026-12-11 (a milestone inserted at v0.8, the versions after it
-renumbered again): see "Inserted at v0.7 and v0.8" below. The order is
-the proposal.
+renumbered again): see "Inserted at v0.7 and v0.8" below; 2026-12-12
+(more boxes moved into v0.5, spec D415). The order is the proposal.
 Version contents will be refined into specs one version at a time, as
 db_audit_gm does. Everything up to v1.0 serves one goal: **show that the
 system works**, with one local player, no accounts and no hosting (C14).
@@ -39,7 +39,7 @@ where they first fit, as material for that version's events.
 | v0.2 | **UI:** the map, panels, speed control, live stream for observers later | (Same game, now visible) |
 | v0.3 | **Customers and business, in depth** | Segments, journeys, contracts, delayed signals, opportunities, marketing pushes |
 | v0.4 | **Sites and hardware:** office, shared premises, local network | That hardware fails, that you are the remote hands, and that the landlord's network is not yours |
-| v0.5 | Data durability: backups and restore | That replication (and RAID) is not a backup; RPO/RTO; off-site copies; tested restores |
+| v0.5 | Data durability: more boxes, then backups and restore | That one box at the entry is a single point of failure and a box down fails only the journeys through it; that replication (and RAID) is not a backup; RPO/RTO; off-site copies; tested restores |
 | v0.6 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
 | v0.7 | **The world around the company:** random events, competitors, the news feed | That small things go wrong and small chances come by all the time, to you and to others; that the company has competitors; that the news can foreshadow what is coming |
 | v0.8 | **The service's architecture:** modules and where they run | That the software and the machines it runs on are separate choices; that a split has costs (a network hop and its delay, shared fate, noisy neighbours, more to deploy); that a module failing degrades the service rather than stopping it; which module sends what on a line |
@@ -275,6 +275,36 @@ P19).
 
 ### v0.5: data durability
 
+- **More boxes, first** (the owner's ruling, spec D415): on the
+  hardware layer only, as its own part of v0.5, built before the
+  backups, whose "another box" destination needs it. Working notes:
+  [topology-and-call-trees.md](../specs/topology-and-call-trees.md).
+  - **Any map of boxes and lines:** several servers, several
+    databases; the limit of one server and one database since v0.1
+    goes. One box is one part of the service, a box of kind `server`
+    (the owner's "service A"); an API gateway is a server box that
+    passes requests on. No new component kind; load balancers and
+    instances stay v0.9's.
+  - **Journeys as call trees,** not chains: the gateway calls the
+    auth database, then service B, which calls its database. A
+    call's response time is its own time plus its children's, one
+    after the other.
+  - **Failure follows the tree:** a box down fails only the journeys
+    through it; the customer model already sees this per journey.
+  - **The owner's worked example,** the first scenario candidate:
+    customers, an API gateway, three services each on its own box, a
+    main database behind them and an auth database behind the gateway
+    and service A. With the gateway down, every journey fails and
+    everything behind it stays up, idle and healthy-looking: a single
+    point of failure at the entry.
+  - **Names:** box ids such as `api-gateway-1`, `db-auth-1`, the `-1`
+    anticipating v0.9's instances: the game master's guidance, not a
+    rule (spec D416).
+  - **Cost:** about as large as the backups; the rest of the engine
+    that assumes "the server, then the database" (the simulation's
+    order, the validator, the map's layout, the player view, hardware
+    placement, the generated catalogues) is scoped by v0.5's master
+    spec. How a call tree is written: O56.
 - **Data:** the database's size grows over time, and data can be lost.
 - **Backup policy options:**
   - schedule;
@@ -295,7 +325,9 @@ P19).
   - a backup belongs to the data it copies (a database's data), not to
     the machine the data sits on: the policy, the size, the restore
     and the data lost name the data;
-  - nothing ties a restore to the machine the data came from.
+  - nothing ties a restore to the machine the data came from;
+  - a box at v0.5 is one part of the service; at v0.8 it reads as one
+    module placed on one box, so nothing built here is thrown away.
 
 
 ### v0.6: observability and alerting
@@ -448,20 +480,23 @@ plan: its master spec comes when it is prepared.
     monitor.
 - **The starting shape is the game master's,** per scenario: not every
   scenario starts as a monolith.
-- **Customers meet partial failure.** When one module fails, only the
-  journeys that go through it fail, and customers perceive a degraded
-  service rather than a full outage: the customer model changes here.
-  An observation for the spec, not a decision: a journey's **weight**
-  (how much it matters to the customer, v0.3) is the likely hook.
+- **Customers meet a module's failure.** v0.5 already fails only the
+  journeys through a box that is down (spec D415); v0.8 adds a module
+  failing on a machine that stays up, with the modules beside it still
+  serving: customers perceive a degraded service rather than a full
+  outage. A journey's **weight** (how much it matters to the customer,
+  v0.3) is the likely hook.
 - **The map gains a second view:** a logical view of the modules beside
   the physical one (machines, sites, lines), linked by placement. Its
   design is ux-writer's at v0.8.
 - **The player character gains a say in the service's architecture,**
   how it is built (spec D408). What the service does and its price
   stay the company's (spec D303).
-- **Its neighbours:** v0.9's scaling out scales one module rather than
-  the whole app, and brings the map's growth (load balancers, more
-  instances); editing the architecture is v0.8's. v1.x's product
+- **Its neighbours:** v0.5 brings any map of boxes and lines and
+  journeys as call trees (spec D415), which v0.8 reads as modules
+  placed on boxes; v0.9's scaling out scales one module rather than
+  the whole app, and brings load balancers and more instances; editing
+  the architecture is v0.8's. v1.x's product
   evolution (features adding endpoints) is unchanged. v0.5 to v0.7
   prepare for it (spec D407): each keeps the data, the software and
   the machine apart where it touches them.

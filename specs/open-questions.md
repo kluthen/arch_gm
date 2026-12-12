@@ -85,6 +85,16 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   its lesson (name the right part, or open both). Should a landlord's
   ticket cover its whole network on the site, as a real landlord's
   technician would look? Raised by chunk 24 (D413). Owner.
+- **O56 (2026-12-12) — how a journey's call tree is written, and its
+  rules.** v0.5 turns a journey from a chain into a call tree (D415);
+  today `steps` is a flat list. The shape in the scenario file (nested
+  children, or a `from` on each step), kept an addition under format 1;
+  and the rules proposed in
+  [topology-and-call-trees.md](topology-and-call-trees.md) §4:
+  children called one after the other (no parallel fan-out), a box
+  appearing more than once as several call classes, each call
+  following a line, no cycle among the box-to-box lines. For the v0.5
+  master spec; spec-writer proposes, owner confirms.
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 
