@@ -164,6 +164,8 @@ term of the engine's code and its API, not shown to the player;
 | SLI **(later)** | Service level indicator: a measure of service as users see it, e.g. the share of requests answered within 300 ms. | |
 | SLO **(later)** | Service level objective: the target the team sets for an SLI, e.g. 99.9% over 30 days. | |
 | SLA **(later)** | Service level agreement: a contract with customers, with penalties (often credits) if missed. | |
+| service credit **(later)** | The usual SLA penalty: a discount on the customer's next invoice for a window in which the SLA was missed. | refund (a refund pays money back) |
+| termination for breach **(later)** | A contract clause letting the customer end the contract before its term when the provider repeatedly misses its obligations, e.g. the SLA. | cancellation (that is a self-serve customer's, any time) |
 | error budget **(later)** | The unreliability an SLO allows (0.1% for 99.9%), spent by incidents and risky changes. | |
 | RPO **(later)** | Recovery point objective: how much recent data you can afford to lose, e.g. 1 hour. Set by backup frequency. | |
 | RTO **(later)** | Recovery time objective: how long you can afford to be down. Set by how fast you can restore. | |

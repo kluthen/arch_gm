@@ -95,6 +95,23 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   appearing more than once as several call classes, each call
   following a line, no cycle among the box-to-box lines. For the v0.5
   master spec; spec-writer proposes, owner confirms.
+- **O57 (2026-12-12) — can an account end its contract early after
+  repeated SLA breaches?** Today an account leaves only at renewal
+  (`logistic_renewal`, no churn between renewals), so in big-deal
+  Kestrel Foods, whose 12-month term renews in March 2028 while the
+  game ends 8 May 2027, cannot be lost once accepted: a server not
+  resized in time costs only tickets and a lower satisfaction nothing
+  reads before the end. v0.13 plans SLA penalties as service credits
+  only (ledger kinds) and error-budget burn as alert rules. Real
+  contracts often carry a termination-for-breach clause, which would
+  make "lose an accepted contract mid-term" a lesson. Options: credits
+  only (as planned); termination after N breached SLA windows in a
+  row or within a period, on top of credits; termination as a
+  GM-set clause per account (absent by default). Each must say how it
+  sits with `logistic_renewal` (does a breach also weigh on the
+  renewal, does an ended contract count as lost in the result) and
+  with the account manager's outlook (a warning before termination,
+  as 30 days before a renewal). For the v0.13 master spec. Owner.
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 
