@@ -105,3 +105,8 @@ On the host, through `make` (every target checks the toolchain first):
 A local demonstration: one player, no accounts, no hosting. The engine
 and server are in Go; a Vue UI comes in v0.2. Going online (accounts,
 observers, an online game master) comes after v1.0.
+
+## Licence
+
+[MIT](LICENSE): free to use, change and share, as long as the copyright
+notice naming this project's origin stays with every copy.
