@@ -33,7 +33,10 @@ and after any dependency change.
 ## Developer sessions
 
 - A developer session works on the engine, its tools and its documents;
-  it is not a game. The game master and the playtester are their own
+  it is not a game. A request for a new or changed scenario goes to the
+  `game-master` agent, a playtest to `bin/playtest <id>`; the README's
+  "Write your own scenario" says how a user does both. The game master
+  and the playtester are their own
   agents (`.claude/agents/`).
 - Read [specs/README.md](specs/README.md) first: it says where the spec,
   the build plan and the decisions are.

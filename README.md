@@ -108,6 +108,35 @@ command. Another host port, the image's own client and stopping the
 container are in the
 [v0.1 release notes](specs/versions/v0.1/release-notes.md).
 
+## Write your own scenario
+
+Scenarios are written by the game master, an agent for
+[Claude Code](https://claude.com/claude-code) defined in this
+repository (`.claude/agents/game-master.md`). In Claude Code, at the
+repository's root, describe the scenario you want: the company, its
+customers, the lesson, what goes wrong. For example: *"Ask the game
+master for a scenario where the only database's disk fills up during a
+sale."* It writes `scenarios/<id>/scenario.yaml` and `brief.md`, adds the
+hardware models it needs under `hardware/`, and hands the scenario over
+only once `archgm validate` passes on it.
+
+- It uses only what the engine has (the kinds, events, actions and
+  parameters listed in `.claude/skills/scenario-catalog/catalog.md`). A
+  brief that needs a missing mechanic comes back as a request, not a
+  workaround.
+- `bin/playtest <id>` then has a playtester agent play the scenario
+  blind, as a player would, and writes its report and verdict under
+  `scenarios/<id>/playtest/`.
+- `bin/archgm serve` reads `scenarios/` each time the list is asked for:
+  the new scenario shows on the next refresh. The game image copies
+  `scenarios/` in when it is built, so rebuild it.
+
+Without Claude Code, any author (or another LLM) can write the YAML by
+hand: [schema/scenario-v1.schema.json](schema/scenario-v1.schema.json)
+is its format, the `scenario-writing` skill under `.claude/skills/` is
+the procedure, and `bin/archgm validate scenarios/<id>/scenario.yaml` is
+the check.
+
 ## Where the game is going
 
 Each version adds one area of the trade. Built so far: the engine and
