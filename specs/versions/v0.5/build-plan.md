@@ -1,6 +1,10 @@
 # v0.5 — Build plan
 
-Status: v20 (2026-12-14): spec D531 (chunk 12's calls ratified; its
+Status: v21 (2026-12-14): spec D534 (chunk 13a's calls ratified; three
+corrections in chunk 15: ransomware and a region outage with
+`data_lost` losing the shipped log, a broken backup breaking a
+continuous policy's log segments, the reported window hiding them).
+v20 (2026-12-14): spec D531 (chunk 12's calls ratified; its
 corrections in chunk 13's second half, 13b: the console from afar for
 an image restore or a reinstall of a site box, `action_failed`'s words
 for the restore; the restore offer's choices named in chunk 14) and
@@ -1037,8 +1041,8 @@ Architecture capture: W4-a (the per-box recovery record, never
 
 Status: in progress (split by the driver per its rule: 13a merged (w4,
 06dab58); 13b next)
-Record: 13a b0e5b9c, merged 06dab58. Calls sent to spec-writer for
-ratification (wave log); beyond its lists: `internal/flow/flow.go`
+Record: 13a b0e5b9c, merged 06dab58. Its calls ratified (spec D534),
+three corrections in chunk 15; beyond its lists: `internal/flow/flow.go`
 (`Class.Lost`), `internal/registry/engine.go` (event methods,
 `ObjectiveInputs`' `Data`, `Final`), `internal/scenario/values.go`
 (`label`), `internal/cli/cli_test.go`; `rpo_met` and `rto_met` both
@@ -1252,7 +1256,8 @@ Depends on: chunks 9–13
 Architecture capture: none
 
 - Goal: the validator warns of unprotected data and unmet tiers and
-  reports each loss's outcome on the idle run.
+  reports each loss's outcome on the idle run; the shipped log is lost
+  and broken as MS §17 says.
 - Scope: in: MS §23's durability warnings (no policy, a tier no policy
   could meet, an estimate over a target's free space, a `carry_to`
   not a site) and the report's achieved RPO and RTO and tier outcomes;
@@ -1260,18 +1265,44 @@ Architecture capture: none
   policy's source and targets as a use, and the `map` block's I/O
   boxes widened to every box whose kind has I/O when a backup can run
   (MS §23, D511); the idle run's restores' and tests' outcomes, read
-  from `RestoreOutcomes()`, in the report (MS §15.3, spec D528).
+  from `RestoreOutcomes()`, in the report (MS §15.3, spec D528);
+  chunk 13a's three corrections (spec D534), the engine's, before the
+  validator's report reads losses: **ransomware** loses each
+  continuous policy's shipped log except the segments closed within
+  its `object_lock` before the attack (the whole log without a lock),
+  the log then starting at the oldest segment kept, and the log
+  waiting at the source (`Ransomware`, today dropping copies only);
+  **a region outage with `data_lost`** loses whole a log shipped to a
+  cloud target and one waiting at a cloud source (`RegionOutage`);
+  **a broken backup** active or revealed on a continuous policy's
+  target adds its shipped segments to the log's broken ranges (`ship`;
+  today nothing appends to `shipState.broken`), and the window the
+  tool reports, `Window`, runs over broken ranges (today it ends at
+  the first), while a point-in-time restore or test crossing one still
+  fails `copy_unusable` and reveals (MS §14.2, §17).
 - Creates: `internal/validate/durability.go`,
   `internal/validate/durability_test.go`.
 - Changes: `internal/validate/report.go`, `internal/validate/schema.go`,
-  `internal/validate/topology.go`;
+  `internal/validate/topology.go`; `internal/sim/losses.go`,
+  `internal/sim/continuous.go`, `internal/sim/losses_test.go`,
+  `internal/sim/continuous_test.go` (D534);
   `schema/validation-report-v1.schema.json` (generated).
 - Shared: `internal/validate/warnings.go`, `testdata/scenarios/invalid/`.
-- Interfaces: the estimate — chunk 9; losses — chunk 13.
+- Interfaces: the estimate — chunk 9; losses — chunk 13; `Window`,
+  read by chunk 14's view and offer, keeps its signature.
 - Spec sections: [23](master-spec.md#23-validator),
-  [15.3](master-spec.md#153-outcomes); item 7.
-- Atoms: G2's v0.5 atoms.
-- Done when: a fixture per warning; `first-server`'s report unchanged.
+  [15.3](master-spec.md#153-outcomes),
+  [14.2](master-spec.md#142-continuous-backup-point-in-time-recovery-owners-ruling),
+  [17](master-spec.md#17-data-loss-events-and-the-broken-backup); item 7.
+- Atoms: G2's v0.5 atoms; `rule_ransomware_event`,
+  `rule_region_outage_event`, `rule_broken_backup` (D534).
+- Done when: a fixture per warning; `first-server`'s report unchanged;
+  after ransomware, a continuous policy with no lock has no window and
+  a point-in-time restore to before the attack is refused, one with a
+  7-day lock keeps the last 7 days' log; a region outage with
+  `data_lost` empties a cloud target's log; under a broken backup a
+  test crossing the log fails `copy_unusable` and reveals it, while
+  the reported window ran over it; every golden replay unchanged.
 - Verification: chunk checks.
 
 ### Chunk 16 — The game master's, the player's and the playtester's skills

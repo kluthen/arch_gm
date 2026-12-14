@@ -2184,3 +2184,18 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   the owner's end review (player-visible reason). Now in:
   [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §15.5, §21.4;
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 13 (13a).
+- **D534 (2026-12-14): chunk 13a's calls ratified as built, three
+  corrected in chunk 15:** ratified: the region outage's end saved
+  after the broken backups, the section present for any
+  `region_outage`; the per-data losses group keeping settled losses
+  not yet put back, the settling record and the failed flags; the
+  events' targets and defaults; the tier objectives' mode and judging
+  points; `settle_after` top-level; a reveal by any unusable copy of
+  the target; "no data" for a region outage through reach alone.
+  Corrected (the code never breaks or loses a shipped log): ransomware
+  and a region outage with `data_lost` lose the shipped and waiting
+  log, a lock sparing its tail; a broken backup breaks a continuous
+  policy's log segments; the reported window hides them. Call for the
+  owner's end review (player-visible: the reveal, the locked log's
+  tail). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §14.2, §17–§19, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 15.

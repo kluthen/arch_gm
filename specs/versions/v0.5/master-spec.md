@@ -852,8 +852,12 @@ It needs a full copy before it (a `full` or `incremental` policy on the
 same data). Storage: every write within the retention.
 
 - **The restorable window** runs from the oldest full copy within
-  retention to the end of the last log segment shipped whole; a broken
-  log segment ends a window at it. Its start is computed from the
+  retention to the end of the last log segment shipped whole. A broken
+  log segment (a broken backup's, section 17) ends the window that can
+  really be restored at it, but is hidden as an unusable copy is: the
+  window the tool reports runs over it, and a point-in-time restore or
+  test whose replay crosses it fails `copy_unusable` and reveals the
+  broken backup. Its start is computed from the
   copies (the oldest full copy of the same data since the log
   started), not saved. A starting-state continuous policy's log
   reaches back before the game's start.
@@ -1091,9 +1095,9 @@ backup that made it (section 17).
 
 | Event | Effect |
 |---|---|
-| `data_deleted` | an operator's mistake: one data lost, whole or a `share`; copies elsewhere untouched; every disk of an array alike (a mirror copies the deletion) |
-| `ransomware` | every data and copy lost, except copies under an object lock and carried removable disks; every server and database box encrypted, down until its image is restored or it is reinstalled |
-| `region_outage` | every cloud box stops serving and cannot be reached for a duration, its state unchanged; with `data_lost`, their data and copies are gone |
+| `data_deleted` | an operator's mistake: one data lost (`target: data.<id>`), whole or a `share`; told unless `noticed: false` (default told); copies elsewhere untouched; every disk of an array alike (a mirror copies the deletion) |
+| `ransomware` | every data and copy lost, shipped logs included, except copies under an object lock and carried removable disks; every server and database box encrypted, down until its image is restored or it is reinstalled |
+| `region_outage` | every cloud box stops serving and cannot be reached for a duration, its state unchanged; with `data_lost` (default false), their data, copies and logs are gone |
 | `backup_broken` | names a `target`, `data.<id>` or `image.<box>`: every policy on it, including any created while the event is active, makes unusable copies that report success |
 | disk failure | v0.4's part failures; a lost array now loses the data on it where data is declared |
 
@@ -1107,7 +1111,20 @@ backup that made it (section 17).
   after it was revealed: the fix is the policy's, as GitLab's was its
   tool's configuration. Re-saving before the reveal changes nothing.
   Whether a backup is broken is always the game master's event, never
-  a random draw.
+  a random draw. **Revealing:** a test or a restore that meets an
+  unusable copy of the target (the copy it reads, a link of its
+  chain, or a broken log segment its replay crosses) reveals every
+  broken backup active on that target.
+- **A continuous policy under a broken backup** ships broken log
+  segments, kept as tick ranges, from the event's time until it ends;
+  they are hidden as an unusable copy is (section 14.2).
+- **The shipped log under ransomware:** a continuous policy's log at
+  its target is lost, except the segments closed within the policy's
+  `object_lock` before the attack (none without a lock); the log then
+  starts at the oldest segment kept. The log waiting at the source is
+  lost with its data. **Under a region outage with `data_lost`,** a log
+  shipped to a cloud target and one waiting at a cloud source are lost
+  whole, as the region's copies are, locked or not.
 - **A slow corruption** (`data_deleted` with `noticed: false`) raises
   no notice; customers' tickets are its only sign. **Copies taken after
   it hold the corruption:** restoring them gives back none of the lost
@@ -1132,7 +1149,10 @@ targets) judge each loss **when it is settled** (section 19):
 `rpo_met` fails if the achieved RPO exceeds the target, `rto_met` if
 the achieved RTO does; a loss settled without a restore fails both.
 Each passes at the game's end if no settled loss failed it and no loss
-is still unsettled. Anchors: a nightly copy gives an RPO of 24 h; log
+is still unsettled. Both judge the whole game (they take neither `on`
+nor `during`) and take an optional `data`: a settled loss that failed
+fails the objective at the next judging point, a loss still unsettled
+at the game's last tick. Anchors: a nightly copy gives an RPO of 24 h; log
 archiving 1–2 min; a managed database's point-in-time 5 min.
 
 No database replicas in v0.5 (v0.9's). A RAID mirror is the replica
@@ -1146,7 +1166,8 @@ v0.5 has, and it copies the deletion.
   back empty by its image has lost its whole data until restored.
 - **The data lost is a shock,** given once per loss, at the minute the
   loss is **settled**: the end of the restore that covers it, or, with
-  no restore, `settle_after` after the loss (72 h, tuning default). A
+  no restore, `settle_after` after the loss (a top-level scenario
+  field; 72 h, tuning default). A
   restore covers every loss of the data since its copy's point; their
   shares add up, capped at 1.
 - **At the deadline:** a covering restore already running holds the
@@ -1456,10 +1477,10 @@ refuses a save whose number differs from the running list's.
 `set_policy`, `backup` or `restore` available or unlockable, or
 declares policies, an explicit `image_gb`, data targets,
 `settle_after`, object storage, or an event of kind `backup_broken`,
-`data_deleted`, `ransomware`, or `region_outage` with `data_lost` (a
-scenario with a loss and no backups still has losses to settle and
-boxes encrypted). The default image does not make it present. It
-holds:
+`data_deleted`, `ransomware` or `region_outage` (a scenario with a
+loss and no backups still has losses to settle and boxes encrypted;
+a region outage's end is kept there even without `data_lost`). The
+default image does not make it present. It holds:
 
 - policies, with when each was last saved, and each policy's run
   reports (a count, then each);
@@ -1471,14 +1492,18 @@ holds:
 - transfers in progress (runs, second-target copies, tests,
   restores): phase, the phase's end tick or KB still to move, the
   reservation;
-- per data: each unsettled loss (its tick, share, `noticed`), and the
-  shares a restore in progress covers;
+- per data: each loss not yet put back by a restore, unsettled or
+  settled (its tick, share, `noticed`, whether a restore in progress
+  covers it, and its settling: settled, with a restore or not, the
+  achieved RPO and RTO, `b`); then whether a settled loss failed its
+  `rpo_met`, then its `rto_met`;
 - continuous policies: the KB waiting at the source, the restorable
   window, the broken log-segment ranges within retention (as tick
   ranges);
 - removable disks: where each is, the copy it holds, and the courier
   trips in progress with their arrival tick;
-- each broken backup event: active, revealed or ended;
+- each broken backup event: active, revealed or ended; then the tick
+  the region outage in progress ends (0 for none);
 - the month's free egress used;
 - per box: encrypted, and an image restore or reinstall in progress
   (which of the two, the box's state before it, always down, and for
