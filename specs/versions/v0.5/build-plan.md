@@ -593,7 +593,10 @@ check sent to spec-writer (wave log).
 
 ### Chunk 7 — The validator for more boxes
 
-Status: planned
+Status: merged (w3, 8422ed1)
+Record: 590ffb0, merged 8422ed1. No deviation; silent calls (cycles
+per group, heavy hitters' measure, the report's `map` and `loads`
+blocks, an I/O box) and new sim/flow read accessors in the wave log.
 Wave: 3
 Depends on: chunks 4, 5, 6
 Architecture capture: none
@@ -694,7 +697,7 @@ chooses them, and the UI and the golden streams read them.
 
 ### Chunk 9 — Policies, the estimate and `set_policy`
 
-Status: planned
+Status: in progress
 Wave: 3
 Depends on: chunks 1, 6
 Architecture capture: W3-a: the durability state section's layout

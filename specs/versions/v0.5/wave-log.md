@@ -500,3 +500,23 @@ pushed. κ = 2.
   sends `create: true`, Edit's doesn't).
 - **Chunk 8** dispatched after b444aba, on `v0.5-c8-view`; chunk 9
   waits for a free slot (κ = 2).
+- **Chunk 7 merged** (590ffb0, merge 8422ed1). Done when met: fixtures
+  `circular-dependency`, `unused-box`, `unused-line`, `heavy-hitter`;
+  invalid `cost-required-io-ops`, `cost-not-for-kind-writes` (a
+  workload's step), `writes-without-data`; NAS priced 0.023 warned;
+  first-server report identical; goldens untouched; quality no figure
+  worse. Beyond its lists: `internal/sim/validator_reads.go`
+  (`ClassLoads`, `BoxLoads`, read-only), `flow.IODemand` exported,
+  the validator's `game` interface and ablation run. **Silent calls,
+  to ratify:** one cycle warning per strongly connected group; heavy
+  hitters on the healthy run, a source's share at the box's own peak,
+  judged only at boxes with two or more sources, one warning per
+  source and box; the report's optional per-run `map` block and
+  top-level `loads` block; an "I/O box" is one where a step gives
+  `io_ops`. Valid fixture reports re-recorded (`gateway-six-boxes`
+  now warns an unused line and a heavy hitter, `two-segments`,
+  `ends-on-renewal`, `account-not-renewed-in-healthy-run`). **For the
+  gate:** `scenarios/launch-week` and `two-time-zones` committed
+  `validation.json` now differ (a new `loads` block, warnings
+  unchanged): re-validated through `game-master` (D498). Figures: 1 agents, 110 tool calls, 15.3M tokens in / 77k out, max context 220k, $5.66 at API prices.
+- **Chunk 9** dispatched on `v0.5-c9-policies`.
