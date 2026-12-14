@@ -720,3 +720,39 @@ pushed. κ = 2.
   (`v05-backups`, 7 alternating pairs): four policies running median
   1,128 ns/tick, idle 396 ns/tick (2.85×; no threshold set, no
   pathology).
+- **Wave sync** (documentalist, 98869cf): no Revisions lines on chunks
+  7–10. 13 atoms updated: `specification_omniscient_lanes_block`,
+  `specification_scenario_step_costs` (caveat lifted),
+  `specification_part_kind_removable_disk`,
+  `specification_scenario_box_data` (D513 label, not yet built),
+  `specification_state_io_backlog_section` → REVIEW;
+  `specification_observable_names` (STABLE, owner-approved:
+  `<box>.disk`, `.blocked`; D512's classes), `entity_validation_report`
+  (D511), `module_availability`, `rule_retention_and_lock` (forced on
+  the owner's D514 approval) updated, no Contract bump;
+  `specification_v05_view_documents`, `specification_scenario_policies`,
+  `specification_state_durability_section`, `specification_sim_transfers`
+  stay DRAFT (each holds a not-yet item: chunks 11, 13). No tag
+  missing (189 resolve). Drift checked by the driver: the player
+  state document gains `lanes` on every map (chunk 8; D512), streams
+  and goldens unchanged: the atom's amendment holds. **Held for the
+  owner (STABLE BUSINESS, guard refused, no Contract bump):** caveat
+  lifts on `rule_disk_gauge_host_metric` (Contract surface 5, no
+  guarantee changed) and `rule_disk_full_rejects_writes`; D511–D519's
+  refinements to `rule_circular_dependencies`,
+  `rule_heavy_hitter_warning`, `rule_backup_run`,
+  `rule_continuous_backup`, `rule_removable_media_and_courier`,
+  `rule_cloud_storage_billing`, `rule_egress_charged`,
+  `rule_policy_estimate`, `rule_data_named_apart_from_box` (once chunk
+  13 builds the label). Chunks 11 and 13 lift the remaining not-yet
+  marks. No dependency changed: no security check. `doc-ids compare
+  main v0.5-w3`: 0 collisions.
+- **Figures** (`agent-stats wave 3`): 2h21, 13 agents, 994 tool calls,
+  138.5M tokens in / 728k out, max context 293k, $52.73 at API prices.
+  By role: chunk-builder $37.64 (71%), spec-writer $6.45, driver $3.87,
+  documentalist $2.63, ux-writer $1.57, game-master $0.37,
+  coding-executor $0.20. By chunk: 7 $5.66, 8 $8.85, 9 $9.43, 10a
+  $5.92, 10b $7.78; outside chunks $15.09 (29%: six rulings D508–D519,
+  their alignments, the re-validation, the gate, the sync). No agent
+  over 300k (chunk 8 293k, chunk 9 286k: both near; chunk 10's split
+  kept its halves at 231k and 246k).
