@@ -824,3 +824,40 @@ pushed. κ = 2.
   v16 (7a3a8ae). The owner is handling wave 3's held STABLE edits in
   another session: the driver leaves them alone.
 - **Chunk 11** dispatched after 72b7024 (κ = 2 with chunk 18).
+- **Paused on the owner's word** ("ok stop", 2026-12-14). Both chunk
+  worktrees kept; nothing merged.
+  - **Chunk 18:** WIP 0136a41 on `v0.5-c18-ui-data-layer` (from
+    32ed73d). Built and green: lint, 743 web unit tests, generate
+    clean. Left: the golden check, `make quality-chunk`, squash to one
+    commit, merge, remove the worktree. Done when met (store holds
+    `ui-more-boxes`' view, fixture `web/tests/ui-more-boxes.ts`;
+    `disk_too_small` in words via `diskTooSmallContext`). Its calls:
+    `label?` read locally, not in the API (chunk 13 builds it);
+    `laneOf` keyed by kind and id; `log segment` left to chunk 22's
+    durability terms; lexicon's **(later)** marks lifted on eight
+    terms. For the wave gate: ux-writer to reword the glossary's
+    "disk" (still says capacity only).
+  - **Chunk 11:** WIP 67eaede on `v0.5-c11-restore` (from 7a3a8ae),
+    an empty commit: reading done, no code. Its proposed design (for
+    the resumer to take or change): `BoxRestoring` after
+    `BoxResizing`; a `restores` list in the durability section's group
+    4, one record per box, kinds in one field for chunk 12; the copy
+    phase as a `transfer` not tied to a policy's targets (relaxing
+    `decodeTransfer`'s checks), rate capped 15 GB/h for a dump and
+    /1.5 untested; a line failing pauses, not fails; fetch via
+    `sendCourier(part, -1, t)`; serving only the restore's classes
+    through `markReach` (touches `reach.go`, `tick.go`,
+    `segments.go`, outside its lists: to report); `registry.Refusal`
+    gains `Path`, `box` in one constant (O79); params `what`, `mode`,
+    `policy`, `at`, `from`, `into`. Spec-silent points it raised: how
+    a restore names a copy (proposed `policy` + `at` + `from`; chunks
+    14, 21 read it), RPO in GB (share × size), partial mode before
+    chunk 13 (refused in play, tested internally), a crash on a
+    restoring box (chunk 12). It suggests splitting the chunk (the
+    restore engine; D519's three 10b corrections).
+- **State for the next driver:** κ = 2. Resume chunk 18 (short) and
+  chunk 11 from their WIPs; before chunk 11 resumes, settle its
+  spec-silent points with spec-writer (and its split, per the model's
+  split rule) and its files outside the lists. Then 12 → 13
+  (D521), and 19 after 18. O79 open (refusal path `box` vs `target`).
+  Wave 3's held STABLE edits: the owner is handling them elsewhere.
