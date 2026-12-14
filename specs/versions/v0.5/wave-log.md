@@ -626,3 +626,19 @@ pushed. κ = 2.
   uncapped run fills a database's I/O queue even at night. Figures:
   1 agents, 102 tool calls, 15.2M tokens in / 90k out, max context
   231k, $5.92 at API prices.
+- **Rulings on 10a** (spec-writer, 0dda3f9; plan v13): **D516**, run
+  reports kept in the state: each policy's last 32 (start, end, size,
+  `succeeded` | `failed` reason and target | `skipped` | `stopped`) in
+  the durability section's policies group, built by 10b, shown by
+  chunk 14; the W3-a capture names them. **D517** ratifies 10a's
+  calls; a skipped scheduled run is a `skipped` report, a changed
+  policy's stopped run `stopped`. **Calls for the owner's end review:**
+  D516; D517's weekly runs falling on Thursdays (schedule from the
+  Unix epoch), CPU charged at a database target (2,000 ms/GB), and
+  the unthrottled default taking I/O from customers (the throttle and
+  the hour are the player's answer).
+- **Chunk 10b** dispatched on `v0.5-c10b-continuous`. Meanwhile:
+  documentalist aligns `specification_state_durability_section` and
+  `specification_sim_transfers` (D514–D517) for 10b; ux-writer words
+  `stopped` in the box-details Runs table and Last run line (D516).
+  **For the wave sync:** `rule_backup_run`, egress booking's atom.
