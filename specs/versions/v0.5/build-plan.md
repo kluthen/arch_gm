@@ -162,7 +162,7 @@ the plan is corrected.
 | 2 | 4, 5, 6 | wave 1 | merged (2026-12-14) |
 | 3 | 7, 8, 9, 10 | wave 2 | merged (2026-12-14, a6c37a6) |
 | 4 | 11, 12, 13, 18, 19 | wave 3; G8 (chunk 13) | merged (2026-12-14, f36f9ae) |
-| 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | planned |
+| 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | in progress |
 | 6 | 16, 17, 22, 23 | wave 5; G3 (chunks 22, 23); G6 (chunk 17) | planned |
 
 ```

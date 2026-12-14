@@ -1304,3 +1304,37 @@ pushed. κ = 2.
   end-review list above. The owner's standing clearance holds: run
   every wave, merge gated waves, never push. Promised: the global
   review at v0.5's end.
+
+## Wave 5 (2026-12-14)
+
+- **Start:** `v0.5-w5` cut from `main` at 0b7462f (wave 4 merged as
+  f36f9ae), worktree `/home/bastien/work/arch_gm-wt/v0.5-w5`. Chunks
+  14, 15, 20, 21; dependencies merged (9–13, 19) and G4 done. Run under
+  the owner's standing clearance (all waves, merge gated waves, never
+  push).
+- **Preflight** (documentalist, 1b8ad03): PROCEED for 14, 15, 20, 21;
+  no halt, nothing against the Contract or the Vision. Capture W5-a:
+  `specification_v05_durability_view` (ARCHITECTURE, DRAFT; chunk 14
+  picks the JSON key names). Not applied, for the wave 5 sync: the
+  `@test-link` for `rule_lost_array_loses_declared_data` (chunk 15
+  places it), and rewriting `specification_sim_restore` /
+  `specification_sim_losses`'s "not built yet" lines once 14 and 15
+  land.
+- **Plan v23** (spec-writer, e9f3f89): the preflight's corrections —
+  chunk 14's Atoms (+W5-a, `rule_restore_outcomes`,
+  `specification_sim_restore`, `rule_object_storage_kind`) and
+  `internal/sim/restore.go` read only under Interfaces; chunk 15's
+  Atoms (+`rule_continuous_backup`, `rule_loss_shock_on_customers`,
+  `rule_lost_array_loses_declared_data`) and the test link in scope;
+  chunk 21 "marked and not selectable (shown, disabled, never
+  hidden)". The wave 4 carry-overs were already in the text. D534
+  gains a note: the reported `Window` runs over broken ranges, what
+  can be restored stops at one.
+- **For the owner's end review** (added): D529's atom sentence
+  (object storage has no `<box>.cpu`/`<box>.mem`, refused
+  `unknown_observable`), proposed for `rule_disk_gauge_host_metric` or
+  `rule_object_storage_kind` (both STABLE BUSINESS); D534's reported
+  window versus `rule_continuous_backup`'s "a broken log segment ends
+  a window at it".
+- **Order:** 14 and 15 first (κ = 2; Go, disjoint but for the shared
+  `testdata/scenarios/invalid/`), then 20 and 21 (web).
