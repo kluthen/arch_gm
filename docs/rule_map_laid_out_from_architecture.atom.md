@@ -7,7 +7,8 @@ parents:
 layer: BUSINESS
 version: 0.5
 human_name: The UI lays out the map from the architecture
-dependents: []
+dependents:
+  - [[specification_ui_map_layout_inputs]]
 type: RULE
 priority: 2
 ---

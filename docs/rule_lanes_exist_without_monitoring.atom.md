@@ -3,6 +3,8 @@ id: rule_lanes_exist_without_monitoring
 status: STABLE
 dependents:
   - [[specification_omniscient_lanes_block]]
+  - [[specification_ui_map_layout_inputs]]
+  - [[specification_ui_v05_store_slices]]
   - [[specification_v05_view_documents]]
 type: RULE
 layer: BUSINESS

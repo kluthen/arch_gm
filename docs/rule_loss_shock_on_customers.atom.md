@@ -7,7 +7,8 @@ priority: 2
 parents:
   - [[req_data_durability]]
   - [[req_full_customer_model]]
-dependents: []
+dependents:
+  - [[specification_sim_losses]]
 type: RULE
 layer: BUSINESS
 human_name: What customers feel of a data loss

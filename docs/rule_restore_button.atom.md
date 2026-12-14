@@ -10,7 +10,8 @@ tags: [v0.5,durability,restore]
 parents:
   - [[req_access_model]]
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_sim_restore]]
 ---
 
 # The restore button restores into its own box

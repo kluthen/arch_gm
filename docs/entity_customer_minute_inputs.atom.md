@@ -4,7 +4,8 @@ status: STABLE
 priority: 2
 human_name: The customer model minute inputs
 tags: [v0.1, architecture, customer-model]
-dependents: []
+dependents:
+  - [[specification_sim_losses]]
 version: 0.1
 parents:
   - [[req_customer_model]]

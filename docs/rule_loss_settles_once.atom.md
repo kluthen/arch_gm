@@ -4,7 +4,8 @@ status: STABLE
 tags: [v0.5,durability,customers]
 parents:
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_sim_losses]]
 priority: 2
 human_name: A loss settles once
 type: RULE

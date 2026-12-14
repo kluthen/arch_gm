@@ -5,7 +5,8 @@ type: RULE
 layer: BUSINESS
 human_name: A slow corruption is silent
 tags: [v0.5,durability,events]
-dependents: []
+dependents:
+  - [[specification_sim_losses]]
 version: 0.5
 priority: 2
 parents:

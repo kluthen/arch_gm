@@ -11,6 +11,7 @@ parents:
   - [[req_more_boxes]]
   - [[rule_resize_action]]
 dependents:
+  - [[specification_ui_v05_store_slices]]
   - [[specification_v05_view_documents]]
 ---
 

@@ -3,6 +3,7 @@ id: rule_disk_gauge_host_metric
 status: STABLE
 priority: 2
 dependents:
+  - [[specification_ui_map_layout_inputs]]
   - [[specification_v05_view_documents]]
 type: RULE
 human_name: The disk gauge

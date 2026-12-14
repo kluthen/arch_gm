@@ -4,7 +4,9 @@ status: STABLE
 parents:
   - [[req_box_states]]
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_sim_recovery_record]]
+  - [[specification_sim_restore]]
 version: 0.5
 human_name: The restoring box state
 type: RULE

@@ -1,7 +1,8 @@
 ---
 id: rule_unusable_copy_fails_restore_at_end
 status: STABLE
-dependents: []
+dependents:
+  - [[specification_sim_restore]]
 type: RULE
 layer: BUSINESS
 tags: [v0.5,durability,restore]

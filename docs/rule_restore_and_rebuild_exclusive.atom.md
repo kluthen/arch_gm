@@ -7,7 +7,8 @@ tags: [v0.5,durability,restore,hardware]
 parents:
   - [[req_data_durability]]
   - [[req_hardware_repairs]]
-dependents: []
+dependents:
+  - [[specification_sim_recovery_record]]
 type: RULE
 layer: BUSINESS
 version: 0.5

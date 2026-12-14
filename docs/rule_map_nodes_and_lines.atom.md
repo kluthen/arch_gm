@@ -12,6 +12,7 @@ parents:
 dependents:
   - [[specification_scenario_call_tree_types]]
   - [[specification_scenario_third_parties]]
+  - [[specification_ui_map_layout_inputs]]
 type: RULE
 ---
 
