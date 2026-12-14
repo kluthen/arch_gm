@@ -220,3 +220,33 @@ pushed. κ = 2.
   STABLE, `specification_part_kind_removable_disk` REVIEW). Still open
   for later: G6 (spec-writer's reference-scenario brief, before chunk
   17). Wave 2 is cleared by the owner; start it in a fresh session.
+
+## Wave 2 — chunks 4, 5, 6
+
+- **Start (2026-12-14):** the owner's word ("start wave 2"; at most two
+  chunks in flight). Branch `v0.5-w2` from `main` dc30d7e, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5-w2`. `chunk-cost plan`: peaks
+  212k (4), 195k (5), 211k (6); no split. Order: chunk 4 alone, then
+  5 and 6 side by side (both depend on 4).
+- **Preflight** (documentalist, 38b5aea): chunk 4 go with corrections
+  (C1), chunk 5 go with corrections (C2, C3), chunk 6 go (C4 is chunk
+  10's). Captures W2-a: `specification_sim_box_order`,
+  `specification_sim_class_index`, `specification_state_gates_section`,
+  `specification_state_back_edges_section`,
+  `specification_state_io_backlog_section`,
+  `specification_state_data_section`. Its own calls, for spec-writer's
+  check: workloads last in the class index; the gates section's
+  fixed length (a push not running holds 1); the new sections' layouts.
+  Drift expected at the sync: `specification_site_reachability`,
+  `specification_flow_call_classes_from_journeys`,
+  `specification_scenario_workloads`,
+  `specification_object_storage_component`.
+- **Plan v5** (spec-writer, 54f94e3): D502 (`.blocked`'s minute
+  integral in the gates section, per journey that `requires` another;
+  the fixed-length push copies confirmed), D503 (a `workloads` section
+  between `back_edges` and `io_backlog`; chunk 5 gains
+  `encode.go`/`decode.go`), D504 (the I/O backlog section also present
+  when a backup can run; its backup half is chunk 10's, W3-a). Layout
+  calls, no behaviour change; none needs the owner.
+- **Sent:** documentalist to revise the gates and io_backlog captures
+  and record `specification_state_workloads_section` before chunk 4.
