@@ -22,7 +22,7 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions; D415–D452 are the roadmap's v0.5 (more
+live for those versions; D415–D462 are the roadmap's v0.5 (more
 boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
@@ -1626,3 +1626,67 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   courier for carried media; no retrieval fees or minimum retention.
   Closes O76. Owner's ruling. Now in:
   [data-durability.md](data-durability.md) §12.
+- **D453 (2026-12-14): a transfer progresses tick by tick:** each tick
+  it asks the lowest of the throttle, its line share and the target's
+  rate, and moves what the source's and target's queues admit; a
+  line's rate splits equally among the transfers on it, a transfer
+  taking its lowest share over every line, unused shares not handed
+  on; saved as KB still to move. Teaches "a backup at peak takes
+  longer"; a few classes per transfer fit D430's budget. Supersedes
+  D432's "longer of read and transfer". Call for the owner's review.
+  Now in: [data-durability.md](data-durability.md) §4.1, §5.2.
+- **D454 (2026-12-14): a restore goes into the box the copy came
+  from;** into another box it is a test only. v0.5 has no placement
+  and call trees name boxes; data rebinding waits for v0.8. Call for
+  the owner's review. Now in: [data-durability.md](data-durability.md) §5.1.
+- **D455 (2026-12-14): bringing a box back is the restore button:** an
+  image restore (`restoring`, then the boot) or, with no usable image,
+  a reinstall; failed disks swapped first on a lost array; v0.4's
+  `rebuild_array` unchanged; an encrypted box `down`, its record in
+  the durability section for site and cloud boxes; a database box has
+  an image too, coming back empty of its data. Call for the owner's
+  review. Now in: [data-durability.md](data-durability.md) §2, §5.4, §8.
+- **D456 (2026-12-14): a server's image moves at its system disk's
+  `mb_s`** (the site array's, or the cloud size's, default 125),
+  unqueued: a server has no I/O queue. Call for the owner's review.
+  Now in: [data-durability.md](data-durability.md) §2;
+  [topology-and-call-trees.md](topology-and-call-trees.md) §4.4, §9.1.
+- **D457 (2026-12-14): `backup_broken` names a `target`** (`data.<id>`
+  or `image.<box>`): every policy on it, created before or during the
+  event; states active, revealed, ended; it ends when a policy on the
+  target is re-saved after the reveal. Policies are created in play,
+  so a policy id cannot be named. Call for the owner's review. Now in:
+  [data-durability.md](data-durability.md) §8.
+- **D458 (2026-12-14): a data loss is settled** at the end of the
+  restore covering it, or 72 h after it (`settle_after`) with
+  `b = share`; achieved RPO from the copy's point to the restore's
+  start (partial: to the loss); the shock a new minute input to every
+  segment reaching the data's box, applied in loss order; `rpo_met`
+  and `rto_met` judged at settling, an unsettled loss failing them at
+  the end. Call for the owner's review. Now in:
+  [data-durability.md](data-durability.md) §5.3, §9, §11.
+- **D459 (2026-12-14): D452's egress supersedes D436's "no egress in
+  v0.5";** the first part's text corrected. Call for the owner's
+  review. Now in: [topology-and-call-trees.md](topology-and-call-trees.md)
+  §9.5, §17.2; [data-durability.md](data-durability.md) §12.
+- **D460 (2026-12-14): the durability save section** is present when
+  the scenario makes its actions available or unlockable, or declares
+  policies, images, targets, object storage or `backup_broken`; it
+  holds every item of §14 an identical resume needs. `restoring` is
+  box state code 4, after `resizing`; defaults stay out of the
+  canonical form. Call for the owner's review. Now in:
+  [data-durability.md](data-durability.md) §14.
+- **D461 (2026-12-14): copies on a database box use its capacity,**
+  count in `<box>.disk` and can make its writes fail; a run reserves
+  its size at the start. Call for the owner's review. Now in:
+  [data-durability.md](data-durability.md) §4.1.
+- **D462 (2026-12-14): the review's precision fixes:** an untested
+  copy scales the start too, a partial restore does not; a dump asks
+  the lower of throttle and 100 GB/h; PITR reads full then log in
+  turn; an unreachable continuous target piles segments on the source
+  disk; a lost share does not shrink the data; incremental sizes are
+  the tool's report; a broken copy has a good copy's size; copies
+  after a slow corruption hold it; carried media named
+  `removable.<box>`, couriered at `travel`, fetched back to the box's
+  site. Call for the owner's review. Now in:
+  [data-durability.md](data-durability.md) §3, §4, §5.2, §7, §8.

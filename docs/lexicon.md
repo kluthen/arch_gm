@@ -196,7 +196,7 @@ term of the engine's code and its API, not shown to the player;
 | restore | Putting data back from a copy. Full (everything, losing what was written since), partial (only what was lost) or to a point in time. What backups are for. From v0.5 (spec D446). | recovery (fine in conversation) |
 | restore test (restore drill) | Restoring a copy somewhere harmless to prove it works and to learn how long a real restore takes. A backup never restored is untested and may be useless. From v0.5 (spec D447). | backup check |
 | point-in-time recovery (PITR) **(later)** | Restoring data to any chosen moment, from a full copy plus the log of every change after it, shipped continuously; an RPO of minutes. From v0.5 (spec D445). | rollback (that is a software version's) |
-| retention | How long copies are kept before they are deleted; it sets how far back a restore can go and how much storage the copies use. | history depth |
+| retention (of backups) | How long copies are kept before they are deleted; it sets how far back a restore can go and how much storage the copies use. | history depth |
 | full backup / incremental backup | A full backup copies all the data; an incremental copies only what changed since the previous copy, smaller and faster, but restoring it needs the full copy and every incremental after it. | differential (close: changes since the last full) |
 | 3-2-1 rule | Keep 3 copies of data, on 2 kinds of media, 1 of them off site. | |
 | planned maintenance **(later)** | Work on the service scheduled in advance, possibly with downtime. | dev downtime |
@@ -235,7 +235,7 @@ term of the engine's code and its API, not shown to the player;
 | marketing push | A campaign, a conference talk, a forum post: a burst of prospects who try the service; they sign up according to how it held up while they tried it. Marketing's, never started by the player: the player is informed of it, or asked as an offer whether the platform is ready. | ad event; "the player's campaign" |
 | capacity headroom | How much more load the platform can carry before it saturates. Telling the business there is headroom invites growth, such as a push; the claim is the player's to make and to keep. | spare room |
 | capacity estimate **(later)** | The figure the technical side gives the business: how many customers (or how much load) the platform can hold, so how much headroom is left; the core of *capacity planning*. In the game from v0.6, set by the player, resting on what monitoring measures at peak. | capacity claim, "declare we're strong enough" |
-| retention | Keeping the customers you have; in the game, an objective that is a floor on customers or a bound on customers lost. | |
+| retention (of customers) | Keeping the customers you have; in the game, an objective that is a floor on customers or a bound on customers lost. | |
 | prospect | Someone who might become a customer: reached by a push or by word of mouth, not yet signed up. | lead (a lead is a prospect a sales team tracks) |
 | conversion rate | The share of prospects who become customers. | |
 | market size | How many could ever become customers of a segment. | |

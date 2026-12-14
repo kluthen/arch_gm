@@ -1,11 +1,13 @@
 # v0.5: more boxes — any map of boxes and lines, journeys as call trees
 
-Status: **settled v6** (2026-12-14; v6 adds object storage, §9.5, and
-the off-site rulings, §15). Every rule below is the owner's
+Status: **settled v7** (2026-12-14; v7 brings §4.4, §9.1, §9.5, §15
+and §17.2 in line with the durability part's D452, D453, D456 and
+D459). Every rule below is the owner's
 ruling or a call logged for the owner's review: D415–D417 (the part
 itself), D418 (terms), D419–D422 (the owner's rulings and direction),
 D423–D429 (the owner's rulings on O56, O58–O63), D430–D432 (calls
-from the independent review of draft v4, for the owner's review).
+from the independent review of draft v4, for the owner's review;
+D432's backup duration superseded by D453).
 Object storage and the off-site rulings: D433–D437 (O65 closed).
 Still open: O64 (v0.6: which sensor reveals what of a lane). Feeds the v0.5
 master spec once the durability part is drafted. How the document got
@@ -159,9 +161,12 @@ as before.
   of times. `layoutPushes`' class copies for running marketing pushes
   join the index when laid out.
 - **Workloads created in play** (the durability part's backup runs,
-  from the player's policies) are single-step trees at a database: no
-  call edge, so the order and the back edges stay decided from the
-  file; laying one out adds its class to its box's index.
+  restores and tests, from the player's policies and buttons) are
+  single-step trees at the box they read or write, a database, object
+  storage, or a server for its image's CPU only (D438, D456): no call
+  edge, so the order and the back edges stay decided from the file;
+  laying one out adds its class to its box's index, and the index
+  gains none until then.
 
 ### 4.5 Reachability per call (D432)
 
@@ -308,7 +313,7 @@ v0.8's and v0.9's kinds bring their own.
 
 | Kind | CPU | Memory | Disk I/O | Disk space |
 |---|---|---|---|---|
-| `server` | size's vCPUs | size's RAM | — | — |
+| `server` | size's vCPUs | size's RAM | — (its image is read and written at its system disk's `mb_s`, unqueued, D456) | — |
 | `database` | size's vCPUs | size's RAM | size's `iops` and `mb_s`, or the array's | size's `disk_gb`, or the array's capacity |
 | `object_storage` | — | — | the offer's `iops` and `mb_s`, or the array's (a NAS) | unbounded in the cloud, billed per GB-month; the array's capacity on a site |
 
@@ -404,8 +409,9 @@ step in a call tree).
   capacity unbounded; **billed per GB-month** on the stored size,
   averaged over the month from the daily batch and charged with the
   hosting on the 1st, at a price per GB-month (default 0.023, the
-  research's S3 Standard; costs-and-hosting §3.4). Request fees and
-  egress are not charged in v0.5.
+  research's S3 Standard; costs-and-hosting §3.4). Request fees are
+  not charged in v0.5; egress is, from the durability part (D452,
+  superseding D436's clause, D459).
 - **On a site** (a NAS): owned hardware, as v0.4's site boxes, with
   its disks as parts in an array; capacity, `iops` and `mb_s` from the
   array (§9.3); `latency_ms` 1 by default; full, its writes fail
@@ -549,9 +555,9 @@ player view and the stream (§10).
 
 - **The durability part** (v0.5's second part) builds on §8 and §9:
   backup runs as workloads, their reads' I/O, their transfers on line
-  rates. Its duration is the longer of the read (at the disk's
-  throughput) and the transfer (at the slowest line it crosses, for a
-  multi-hop copy) (D432). An off-site target is a box on another site
+  rates. Its progress is tick by tick, the lowest of the read, the
+  line share and the write (durability §4.1, D453, superseding D432's
+  "longer of the read and the transfer"). An off-site target is a box on another site
   or a cloud box, usually object storage (§9.5); its transfer crosses
   the source's and the target's lines, the slowest governing.
   - **What makes an off-site copy pay off** (D434): mainly data lost
@@ -643,7 +649,8 @@ specimens before integration.
   data" when down or unreachable). Cloud object storage has no
   capacity to fill; its stored size shows on the bill.
 - **Money:** cloud object storage adds a hosting line billed per
-  GB-month on the 1st (§9.5).
+  GB-month on the 1st (§9.5); egress, data leaving the cloud for a
+  site, is the durability part's (D452).
 - Which sensor will reveal what of a lane is v0.6's (O64).
 
 ### 17.3 What the player does

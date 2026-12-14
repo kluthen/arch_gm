@@ -110,8 +110,8 @@ master spec (and to its draft, while the drafts are kept).
 | [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293, D303–D305, D307, D308; a forward note for v0.8, D408); versioned, change record per version, never archived |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [sites-and-hardware.md](sites-and-hardware.md) | v0.4: sites, parts, failures, arrays, power, reachability, the player's location and who acts, actions, what the player sees | draft v1, feeds the v0.4 master spec §6–§13 |
-| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v6 (D415–D437; §17 ux-writer's input; open: O64 for v0.6), feeds the v0.5 master spec |
-| [data-durability.md](data-durability.md) | v0.5's second part: data, backup policies and copies, restores (full, partial, point-in-time), carried media, the restore test, events, RPO/RTO and service tiers, replication, what customers feel, the player's view and actions, money, the engine's blast radius | settled v3 (the owner's D438–D440, D445–D452; calls D441–D444 for the owner's review; §16 ux-writer's input), feeds the v0.5 master spec |
+| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v7 (D415–D437; v7 in line with D452, D453, D456, D459; §17 ux-writer's input; open: O64 for v0.6), feeds the v0.5 master spec |
+| [data-durability.md](data-durability.md) | v0.5's second part: data, backup policies and copies, restores (full, partial, point-in-time), carried media, the restore test, events, RPO/RTO and service tiers, replication, what customers feel, the player's view and actions, money, the engine's blast radius | settled v4 (the owner's D438–D440, D445–D452; calls D441–D444 and, from the independent review, D453–D462, for the owner's review; §16 ux-writer's input), feeds the v0.5 master spec |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |
@@ -187,7 +187,7 @@ preflight corrections, six STABLE revisions forced for G8. Plan v15
 
 Added 2026-12-12 on `v05-more-boxes` ([roadmap](../docs/roadmap.md)
 v0.5); worked on `v0.5-prep` and settled 2026-12-14:
-[topology-and-call-trees.md](topology-and-call-trees.md) v6, every
+[topology-and-call-trees.md](topology-and-call-trees.md) v7, every
 rule the owner's ruling (D415–D429, D433–D435) or a call logged for
 the owner's review (D430–D432 from the independent review, D436,
 D437). Its §17 is ux-writer's input for this part's design, started
@@ -222,7 +222,7 @@ spec yet; the durability part is settled too (below). Open: O64
 - A per-box class index; the cap scenario's honest cost 100–150 µs a
   tick, so the caps come down until its 100 µs budget holds;
   quality.md §4 read for it (D430).
-- **The durability part, settled v3** (2026-12-14,
+- **The durability part, settled v4** (2026-12-14,
   [data-durability.md](data-durability.md)): backups for every box
   kind (D438), the policy at the centre with its cost shown when set
   (D439), the player's surface policies plus two buttons, backup and
@@ -231,8 +231,16 @@ spec yet; the durability part is settled too (below). Open: O64
   lost felt by customers (D448), no database replicas (D449), service
   tiers (D450), carried media (D451), money (D452); calls D441–D444
   (a server's image, the policy's shape, the research's numbers, the
-  folded actions) for the owner's review. Its §16 is ux-writer's
-  input for this part.
+  folded actions) for the owner's review. v4 answers the independent
+  review with calls D453–D462, for the owner's review: transfers
+  progress tick by tick with equal line shares (D453); a restore goes
+  into its own box, another box being a test (D454); the restore
+  button brings a box back by image or reinstall (D455); a server's
+  image at its system disk's rate (D456); `backup_broken` names a data
+  or image (D457); a loss settled at its restore or after 72 h, with
+  its exact shock (D458); egress supersedes D436's clause (D459); the
+  save section (D460); copies on a database use its disk (D461);
+  precision fixes (D462). Its §16 is ux-writer's input for this part.
 - Object storage, a new box kind: backups and static files, I/O and
   space only, billed per GB-month in the cloud, a NAS on a site, an
   object lock (D433, D436). Off-site copies pay off against an

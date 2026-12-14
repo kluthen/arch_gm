@@ -328,9 +328,10 @@ P19).
 - **Service tiers** with RPO/RTO targets (P2).
 - **RAID is not a backup either:** v0.4's degraded arrays and rebuild
   failures meet backups here.
-- **Events:** disk failure, accidental deletion (it replicates, so
-  replicas don't save you), silent backup failure, an unreachable off-site
-  target.
+- **Events:** disk failure, accidental deletion (a RAID mirror copies
+  it, so the mirror doesn't save you), ransomware, a cloud region's
+  outage, silent backup failure (spec D437, D447). An unreachable or
+  full target is no event: it follows from sites, lines and capacity.
 - Incident material: GitLab 2017, OVHcloud 2021, Atlassian 2022.
 - **Prepares for v0.8** (spec D407; nothing of v0.8 built here):
   - a backup belongs to the data it copies (a database's data), not to
