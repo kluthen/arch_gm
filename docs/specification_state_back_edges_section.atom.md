@@ -20,8 +20,10 @@ A save keeps the previous tick's load on each back edge, so a cycle replays acro
 
 ## THE RULE / LOGIC
 - An optional section named back_edges, registered right after the gates section. Present when the scenario's calls graph has a cycle; decided from the scenario alone.
-- It holds, as float64s, the admitted calls of the previous tick of each back-edge class's caller, in the layout's order of the back-edge classes (the input's journeys, then step order). The count is fixed by the scenario, so nothing is prefixed; 0 at the first tick.
-- Decoding refuses a value negative or not finite.
+- It first holds, as float64s (finite, at least 0), the admitted calls of the previous tick of each back-edge class's caller, one per back-edge class: segments in scenario order, journeys in file order, step order; 0 at the first tick.
+- Then the running pushes' part: a count, the length of the running pushes list (always written, 0 when none), then one entry per push on that list, in its order, whatever its origin (an event, each overlapping occurrence of a background event, an offer). An entry holds one float64 (finite, at least 0) per back-edge step of the push's own copies of its target segment's journeys, journeys in file order then step order. A push's entry is set to 0 when it starts; a push not running has no entry.
+- Every count is fixed by the scenario except the running pushes' part, prefixed by its count.
+- Decoding refuses a value negative or not finite and a count different from the running list's length; entry i belongs to the push at position i of the list.
 
 ## TECHNICAL INTERFACE
 internal/sim/layout_index.go (the section, its presence condition, encoder and decoder, with the back-edge marks); internal/sim/encode.go and decode.go (its place in optionalSections).
@@ -30,3 +32,4 @@ internal/sim/layout_index.go (the section, its presence condition, encoder and d
 - A scenario without a cycle has no back_edges section.
 - A cycle's game saved and restored mid-run reaches the same state hash as one that ran through.
 - The first tick's back edge carries 0.
+- A save taken while an offer's push, or overlapping occurrences of a background push, run resumes to the uninterrupted game's state.
