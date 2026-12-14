@@ -925,3 +925,12 @@ pushed. κ = 2.
   objectives (master spec, vision), capacity to expand (more hardware,
   more setups and the like), and anything else worth saying. A
   report to the owner, not a fix.
+- **Peek on chunk 11 after v17** (documentalist, ff0bf22): go with
+  corrections, no STABLE entry contradicted; capture
+  `specification_sim_restore` brought in line with D524–D527 (still
+  DRAFT). **Held for the owner's end review:** `rule_restore_button`
+  (STABLE BUSINESS)'s interface line to D525's parameters, applied at
+  the wave sync only on the owner's word. Sync items: `module_availability`
+  gains `restore` (D514); the capture checked against the code, its
+  "partial refused in play" sentence dropped once chunk 13 lands.
+- **Chunk 11** dispatched after ff0bf22 (κ = 2 with chunk 19).
