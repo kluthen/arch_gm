@@ -165,6 +165,18 @@ func (g *Game) EncodeOutputs() []byte {
 			e.float(m.errorRate)
 		}
 	}
+	// v0.5's: each journey that requires another, its last minute's
+	// blocked requests; nothing in a scenario without one.
+	for i := range g.segments {
+		for k := range g.segments[i].journeys {
+			if j := &g.segments[i].journeys[k]; j.requires >= 0 {
+				e.float(j.last.blocked)
+			}
+		}
+	}
+	// v0.5's: each workload's last minute's arrivals and successes, then
+	// each third party's lost events; nothing in a scenario without them.
+	g.encodeWorkloadOutputs(e)
 	return e.buf
 }
 
@@ -443,5 +455,13 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 			m.errorRate = d.float()
 		}
 	}
+	for i := range g.segments {
+		for k := range g.segments[i].journeys {
+			if j := &g.segments[i].journeys[k]; j.requires >= 0 {
+				j.last.blocked = d.float()
+			}
+		}
+	}
+	g.decodeWorkloadOutputs(d)
 	return d.done()
 }

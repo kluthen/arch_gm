@@ -220,3 +220,237 @@ pushed. κ = 2.
   STABLE, `specification_part_kind_removable_disk` REVIEW). Still open
   for later: G6 (spec-writer's reference-scenario brief, before chunk
   17). Wave 2 is cleared by the owner; start it in a fresh session.
+
+## Wave 2 — chunks 4, 5, 6
+
+- **Start (2026-12-14):** the owner's word ("start wave 2"; at most two
+  chunks in flight). Branch `v0.5-w2` from `main` dc30d7e, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5-w2`. `chunk-cost plan`: peaks
+  212k (4), 195k (5), 211k (6); no split. Order: chunk 4 alone, then
+  5 and 6 side by side (both depend on 4).
+- **Preflight** (documentalist, 38b5aea): chunk 4 go with corrections
+  (C1), chunk 5 go with corrections (C2, C3), chunk 6 go (C4 is chunk
+  10's). Captures W2-a: `specification_sim_box_order`,
+  `specification_sim_class_index`, `specification_state_gates_section`,
+  `specification_state_back_edges_section`,
+  `specification_state_io_backlog_section`,
+  `specification_state_data_section`. Its own calls, for spec-writer's
+  check: workloads last in the class index; the gates section's
+  fixed length (a push not running holds 1); the new sections' layouts.
+  Drift expected at the sync: `specification_site_reachability`,
+  `specification_flow_call_classes_from_journeys`,
+  `specification_scenario_workloads`,
+  `specification_object_storage_component`.
+- **Plan v5** (spec-writer, 54f94e3): D502 (`.blocked`'s minute
+  integral in the gates section, per journey that `requires` another;
+  the fixed-length push copies confirmed), D503 (a `workloads` section
+  between `back_edges` and `io_backlog`; chunk 5 gains
+  `encode.go`/`decode.go`), D504 (the I/O backlog section also present
+  when a backup can run; its backup half is chunk 10's, W3-a). Layout
+  calls, no behaviour change; none needs the owner.
+- **Sent:** documentalist to revise the gates and io_backlog captures
+  and record `specification_state_workloads_section` before chunk 4.
+- **Captures after v5** (documentalist, a35d8f2): the gates section
+  gains the blocked minute integrals (D502);
+  `specification_state_workloads_section` recorded (D503, DRAFT); the
+  io_backlog section follows it. Optional-section order: hardware,
+  gates, back_edges, workloads, io_backlog, data, then durability
+  (W3-a).
+- **Chunk 4 built, stopped before merge** (2d38b09 on
+  `v0.5-c4-layout`, worktree kept): every Done when met and every
+  chunk check green (goldens 22 unchanged, first-server report
+  identical, quality-chunk no figure worse). Stopped on an uncaptured
+  layout gap: D502's per-push-event slots in the gates (and, by the
+  builder's choice, back_edges) sections leave offer-started pushes
+  without a slot and make overlapping occurrences of one push event
+  share one; a save resumed while such a push runs differs. Builder
+  proposes a length-prefixed list over the running pushes. **Sent to
+  spec-writer** for a ruling. M2 (laptop, Ryzen 5 PRO 8640HS, go1.27.5,
+  2026-12-14): first-server chain tick ~349 ns before and after (no
+  measurable cost); v0.3/v0.4 references ~1,580/1,600 → ~1,220 ns, 7 →
+  0 allocs; new six-box bench ~1,270 ns. Files outside its lists:
+  `internal/flow/{flow,tree}.go` and tests (class index, back edges),
+  `internal/scenario/types.go` (`CallTrees()`, `Requires()`). Expected
+  drift at the sync, added: `api_flow_step` (`Back`, `Prev`, `ByBox`,
+  `ClassRef`). Slip: one `sed -i` and one python splice in
+  `internal/flow/flow.go`, covered by tests.
+- **D505** (spec-writer, 95eb8a3; plan v6): the gates and back_edges
+  sections save the running pushes' copies as a count then one entry
+  per running push in list order, whatever its origin; supersedes
+  D502's per-push-event slots (D502's blocked integrals stand). A
+  layout call restoring save/resume equivalence; not the owner's.
+  Chunk 4 gains a Done when (an offer's push and two overlapping
+  occurrences saved mid-run resume to the same hash). Captures revised
+  (documentalist, 1aa55dc).
+- **Sent:** a fresh chunk-builder to resume chunk 4 from 2d38b09 with
+  D505.
+- **Chunk 4 merged** (2d38b09, e338990; merge 156da9f): every Done
+  when met, D505's included (`TestRunningPushesResumeAcrossASave`:
+  an offer's push and two overlapping background occurrences saved
+  mid-run resume to the same hash; fails on the old encoding).
+  Goldens 22 unchanged, first-server report identical, `go test` on
+  sim/flow/scenario/save 1,216 passed, quality-chunk no figure worse.
+  Calls: a shared `pushCount` helper and its refusal message. Risk: the
+  new test relies on the fixed seed's draws putting two occurrences in
+  two days (fails loudly otherwise).
+  Figures: 3 agents, 170 tool calls, 21.1M tokens in / 130k out, max context 254k, $8.54 at API prices (both owners).
+- **Sent:** chunks 5 and 6 side by side (κ = 2).
+- **Chunk 5 merged** (9df79c8, merge bfad7c3), first of 5 and 6, so
+  the six-box skip stays for chunk 6. Every Done when met (nightly
+  window, webhook lost events under saturation, no workload no change,
+  mid-minute save, the drivers in the catalogue and `WorkloadDrivers`
+  gone). Goldens unchanged, first-server report identical, generate
+  clean, quality-chunk no figure worse. Beyond its lists: the
+  `WorkloadDrivers` registry (sixteen registries) in
+  `internal/registry/`, the scenario's decode/schema/canonical reading
+  it, `internal/sim/{state,segments,reach,layout_index}.go`.
+  **Decided without stopping** (layout, merged; sent to spec-writer to
+  rule): a workload's back edges saved in `back_edges` after the
+  running pushes' part; "workload" a reserved identifier; its silent
+  calls (success = λ1·p_admit, minute observables, 1 s threshold and
+  timeout, internal first step makes no call, 0 on an inactive
+  segment, outputs appended). Risk, pre-existing: a push on an inactive
+  segment leaves boxes only its copies reach without their own fields.
+  Relayed to chunk 6: it merges second, workload classes need its
+  per-class resources. Figures: 1 agents, 109 tool calls, 14.2M tokens in / 66k out, max context 203k, $5.11 at API prices.
+- **D506** (spec-writer, 3ee132c; plan v7): chunk 5's calls ratified
+  as built, no fix: a workload's back edges in `back_edges` after the
+  running pushes' part; `workload` reserved (MS §10,
+  `specs/scenario-format.md` §3, which also gains the missing
+  `social`); the observables' definitions written into MS §10. **For
+  the owner (information):** a new reserved name tightens D501 (a
+  format-1 file with a segment or box named `workload` is now
+  refused), as `social` did in v0.3; no committed scenario uses it.
+  For the wave sync: `specification_state_back_edges_section`,
+  `req_scenario_values`, `specification_observable_names`,
+  `rule_workloads_beyond_customers`, `rule_workload_drivers`,
+  `rule_third_party_events_lost_when_rejected` (and
+  `specification_state_workloads_section` if it describes outputs).
+- **Chunk 6 merged** (7c9567e, merge febe7da), second: the six-box
+  fixture's `notYetPlayed` skip removed and its `validation.json`
+  committed. Every Done when met (50 GB read holds the disk 6.8 min and
+  slows the queries' I/O; a full disk rejects writes and serves reads;
+  `disk_too_small`; storage billed on the 1st, across a save; the
+  enclosure refused out of place; NAS 1 ms, cloud 20 ms). On the merged
+  result: go test 1,414 + 90 passed, goldens 22 unchanged, generate
+  clean, first-server identical, hardware check, quality-chunk no
+  figure worse. Slip caught by the builder: its squashed commit first
+  reverted D506's spec edits; restored (`specs/` identical to
+  f1e8e40, checked). Beyond its lists: `internal/scenario/{hardware,schema}.go`
+  (the box's `enclosure`), `internal/sim/{state,segments,workloads,tick,orders}.go`,
+  `internal/session/act.go` (`checkRefused`), `internal/content/part_kinds.go`,
+  new registry surfaces (`RefusingAction`, `StateView`, `Refusal`,
+  `Profile.Housed`, `SiteDefaults`, `Installation.Housing`).
+  **Open, sent to spec-writer:** `writes_kb` at an object-storage step
+  grows nothing (no stored-size slot; cloud storage lines $0 until
+  chunk 10's copies); a NAS's size still needs `price_gb_month`
+  against D490; refusal path `params.size` vs the spec's `size`; an
+  object-storage step without `io_ops` may fail the flow (validator
+  unchecked). Figures: 1 agents, 191 tool calls, 37.4M tokens in / 122k out, max context 328k, $11.46 at API prices. **Over 300k context (332k):** one owner,
+  190 calls, the chunk at its projected peak plus chunk 5's merge.
+- **D507** (spec-writer, d7d25b6; plan v8): chunk 6's four points
+  and its silent calls. Object storage holds only copies in v0.5:
+  `writes_kb` refused where a box declares no `data`
+  (`cost_not_for_kind` at object storage, new `writes_without_data`
+  at a database), chunk 7; a NAS's size ratified as built,
+  `hw_priced_size` warns on a NAS price ≠ 0 (chunk 7); path
+  `params.size` ratified (chunks 8, 18; ux-writer to correct
+  `ui_ux/flows/connection/handoff.md` and `ui_ux/specimens/box-v05.html`);
+  `io_ops` required at object storage, `cost_required` (chunk 7).
+  Silent calls ratified into MS §11, §20–§23. Two follow-ups into
+  chunk 10: `<box>.disk` on every database when a backup can run;
+  **the data cap must never shrink data** (chunk 6's `growData` cuts
+  data when copies plus a capacity drop exceed it; unreachable before
+  chunk 10's copies). **For the owner (information):** two new
+  stage-3 refusals tighten format 1 as `workload` did (no committed
+  scenario affected); a NAS keeps an unused size rather than change the
+  format mid-wave. Atom changes for the sync listed in D507.
+- **Sent:** ux-writer for the two `params.size` corrections.
+- **ux D493** (ux-writer, de11c65): the resize refusal's path `params.size` in `ui_ux/flows/connection/handoff.md` and `ui_ux/specimens/box-v05.html` (D507).
+- **Wave gate** (coding-executor, 2026-12-14, on 8b89232 → fdf958f):
+  all pass, no fix. `make lint test` (24 Go packages, web 722 tests),
+  `make generate` clean, goldens check mode, `doc-ids lint spec`,
+  `doc-get lint plan` (23 chunks, 0 unresolved), first-server report
+  identical, `archgm hardware check`, `make quality` (no figure
+  worse). **M1** (Ryzen 5 PRO 8640HS, go1.27.5 amd64 GOAMD64=v1,
+  ~15:30 UTC, load 2.5, not fully idle): first-server 382 ns (≤ 2 µs),
+  v03-reference 1,247 ns (≤ 5 µs), v04-reference 1,292 ns; met.
+  **M2 failed:** first-server against dc30d7e, alternating pairs,
+  ~308 → ~405 ns. Driver's bisect (same machine, warm medians):
+  dc30d7e ~308, chunk 4 ~348 (+40), chunk 5 ~360 (+10), chunk 6 ~435
+  (+75). v03/v04 references faster than base (~1,600 → ~1,250). The
+  six-box map can't be compared (the base refuses it). **Sent:**
+  coding-executor to remove the chain map's cost without changing
+  behaviour (gate fixes on `v0.5-w2`).
+- **M2 gate fixes** (coding-executor, 2026-12-14): c6583ec, aba6716,
+  83042d8 (chunk 6: disk capacity, backlog and latency only for boxes
+  an I/O class reaches or object storage; sizes read by pointer;
+  `DiskFull` only for boxes a write class calls), e0727c6 (chunk 4:
+  `checkOutput` on bare arrays, names only on failure; `finite` as
+  `v-v == 0`). No behaviour change: goldens byte-identical,
+  first-server report identical, `make lint test` (web 722), generate
+  clean, `make quality` no figure worse, 0 allocs a tick. **M2 after**
+  (Ryzen 5 PRO 8640HS, 5 alternating pairs): first-server base dc30d7e
+  median 298.7 ns, head 311.8 ns (+13 ns, ~4%); `BenchmarkTick` base
+  308–316, head 311–313 (within noise); v03-reference ~1,490 → ~1,000,
+  v04-reference ~1,520 → ~1,010. The remaining ~8 ns is the flow's
+  per-tick `checkIndex`; skipping it would change the flow's contract,
+  so it is left. Driver accepts M2 as met within noise (logged for the
+  owner's end review).
+- **Wave sync** (documentalist, dac7838): no Revisions lines on chunks
+  4–6. Nine atoms DRAFT → REVIEW (the W2-a captures,
+  `specification_object_storage_component`,
+  `specification_scenario_workloads`); D506/D507 text into the
+  SPECIFICATION atoms; expected drift aligned
+  (`specification_site_reachability`,
+  `specification_flow_call_classes_from_journeys`, `api_flow_step`,
+  `api_registry_entry_interfaces`, `module_registry`,
+  `specification_component_resource_profile`); one tag added
+  (`internal/registry/engine.go`). **Held back for the owner:** the
+  STABLE BUSINESS atoms D506/D507 touch (`req_scenario_values`,
+  `rule_workloads_beyond_customers`, `rule_workload_drivers`,
+  `rule_third_party_events_lost_when_rejected`,
+  `rule_kind_gives_resources_step_gives_costs`,
+  `rule_object_storage_kind`, `rule_resize_action`,
+  `rule_disk_full_rejects_writes`, `rule_disk_gauge_host_metric`,
+  `rule_cloud_storage_billing`); four are on the Contract's list. Open
+  for later: `<box>.disk` and `.blocked` not named in
+  `specification_observable_names`; the never-shrink data cap
+  (chunk 10). Slip: one `sed -i` on an atom's version line. No
+  dependency changed: no security check. `doc-ids compare main
+  v0.5-w2`: 0 collisions.
+- **Figures** (`agent-stats wave 2`): 2h24, 14 agents, 769 tool calls,
+  98.5M tokens in / 497k out, $35.58 at API prices. By role:
+  chunk-builder $24.50 (69%), spec-writer $4.70, driver $2.99,
+  documentalist $1.88, coding-executor $1.20, ux-writer $0.31. By
+  chunk: 4 $8.54 (two owners, the D505 stop), 5 $5.11, 6 $11.46 (max
+  context 328k, the only agent over 300k: 191 calls in one context
+  plus chunk 5's merge); outside chunks $10.47 (29%: four rulings, the
+  gate, the M2 fix, the sync).
+- **Owner (2026-12-14):** "Approve, no Contract bump" for the ten
+  STABLE BUSINESS changes of D506/D507; the tightening treated like
+  `social` in v0.3, the Contract as D501 says. Applied (documentalist,
+  18d74fe): chunk 7's refusals "not yet enforced", chunk 10's
+  never-shrink cap and every-database gauge "not yet built".
+- **Merged** into `main` on the owner's word ("ok commit merge push",
+  "once everything's done"), `--no-ff`, and pushed; wave worktree,
+  `v0.5-w2` and the chunk branches removed.
+- **State for the next driver:** wave 3 (chunks 7, 8, 9, 10) branches
+  `v0.5-w3` from `main` after this merge. Its briefs carry: chunk 7
+  builds D507's step-cost refusals (`cost_required` for `io_ops` at
+  object storage, `writes_kb` refused at object storage
+  `cost_not_for_kind` and at a database without `data`
+  `writes_without_data`) and `hw_priced_size`'s NAS warning; chunk 8
+  writes `params.size` and its fixture's NAS size priced 0; chunk 10
+  builds the I/O backlog's backup half (D504, W3-a revises
+  `specification_state_io_backlog_section`), the `<box>.disk` gauge on
+  every database when a backup can run, and the data cap that never
+  shrinks data (chunk 6's `growData` cuts it today; D507), and keeps
+  `g.disk.writes` built through `layoutPath`. All in the plan's chunk
+  text (v8). Open, not blocking: whether
+  `specification_observable_names` lists `<box>.disk` and `.blocked`;
+  the flow's per-tick `checkIndex` (~8 ns, a contract change to skip);
+  a push on an inactive segment leaves boxes only its copies reach
+  without their own fields (pre-existing). G6 (reference-scenario
+  brief) still open before chunk 17. The owner said wave 2 could merge
+  and push; wave 3 starts in a fresh session.

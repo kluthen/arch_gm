@@ -13,6 +13,8 @@ dependents:
   - [[specification_flow_call_classes_from_journeys]]
   - [[specification_flow_call_single_class]]
   - [[specification_flow_io_queue]]
+  - [[specification_sim_box_order]]
+  - [[specification_sim_class_index]]
 type: RULE
 priority: 2
 ---

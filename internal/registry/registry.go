@@ -197,9 +197,9 @@ func (r TraitRule) paramSpec(model string, spec Spec) Spec {
 	return out
 }
 
-// Set is the engine's fifteen registries (MS §10.5; the offer effects, MS
+// Set is the engine's sixteen registries (MS §10.5; the offer effects, MS
 // v0.3 §8.1; the part kinds, array levels, site kinds and supplier kinds,
-// MS v0.4 §6.1, §8.1, §8.3, §12.2).
+// MS v0.4 §6.1, §8.1, §8.3, §12.2; the workload drivers, MS v0.5 §10).
 type Set struct {
 	Components       *Registry[Component]
 	SegmentKinds     *Registry[SegmentKind]
@@ -216,9 +216,10 @@ type Set struct {
 	ArrayLevels      *Registry[ArrayLevel]
 	SiteKinds        *Registry[SiteKind]
 	SupplierKinds    *Registry[SupplierKind]
+	WorkloadDrivers  *Registry[WorkloadDriver]
 }
 
-// NewSet makes the fifteen registries, empty.
+// NewSet makes the sixteen registries, empty.
 func NewSet() *Set {
 	return &Set{
 		Components:       New[Component]("component"),
@@ -236,6 +237,7 @@ func NewSet() *Set {
 		ArrayLevels:      New[ArrayLevel]("array level"),
 		SiteKinds:        New[SiteKind]("site kind"),
 		SupplierKinds:    New[SupplierKind]("supplier kind"),
+		WorkloadDrivers:  New[WorkloadDriver]("workload driver"),
 	}
 }
 
@@ -269,7 +271,7 @@ func (s *Set) TraitModel(kind, trait, model string) (Entry[TraitModel], error) {
 	return e, nil
 }
 
-// CheckComplete checks every registered entry of the fifteen registries: its
+// CheckComplete checks every registered entry of the sixteen registries: its
 // parameter specification declared and valid, its implementation present,
 // every documentation field written, an action's words too; and each segment kind's trait rules
 // against the trait models, each of which implements its trait's interface.
@@ -296,6 +298,7 @@ func (s *Set) CheckComplete() error {
 	errs = append(errs, checkEntries(s.ArrayLevels)...)
 	errs = append(errs, checkEntries(s.SiteKinds)...)
 	errs = append(errs, checkEntries(s.SupplierKinds)...)
+	errs = append(errs, checkEntries(s.WorkloadDrivers)...)
 	errs = append(errs, s.checkTraits()...)
 	errs = append(errs, s.checkObjectiveModes()...)
 	return errors.Join(errs...)

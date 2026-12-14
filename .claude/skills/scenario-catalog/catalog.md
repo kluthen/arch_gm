@@ -42,13 +42,13 @@ Object storage: a bucket of files rented in the cloud, holding backups and servi
 
 - **Teaches:** Storage has limits of its own: operations per second and throughput, not processor time. A call to it waits for its disk queue and a fixed first-byte latency, however idle the servers are.
 - **When to use:** A scenario with backups to keep, or a static-file journey (a customer journey may start at it); it makes no calls. Its data is named by each data's id, never by the box.
-- **Typical values:** A size for object_storage carries iops (default 5500), mb_s (default 1000) and price_gb_month (0.023), and no vcpu, ram_mb, disk_gb or price_per_month; the box's latency_ms defaults to 20; max_queue 1000.
+- **Typical values:** A size for object_storage carries iops (default 5500), mb_s (default 1000) and price_gb_month (0.023), and no vcpu, ram_mb, disk_gb or price_per_month; the box's latency_ms defaults to 20, and to 1 on a site, where the box is a NAS in an enclosure with its disks; max_queue 1000.
 - **A player sees:** A box on the map with its size and price; its disk queue and space once monitoring shows them.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
 | `max_queue` | integer | requests | 1 to 100000 | 1000 | no | Backlog of disk I/O beyond which calls are rejected. |
-| `latency_ms` | decimal | ms | 0 to 10000 | 20 | no | The fixed first-byte latency of each call, using no capacity: 20 ms in the cloud. |
+| `latency_ms` | decimal | ms | 0 to 10000 | 20 | no | The fixed first-byte latency of each call, using no capacity: 20 ms in the cloud, 1 ms on a site (a NAS) by default. |
 
 ## Segment kinds
 
@@ -370,11 +370,11 @@ Move a box to another size: it is down for its boot time, billed at the new size
 - **Teaches:** Vertical scaling, with its real costs: like a stop-and-start resize of a cloud machine, it costs downtime, so resizing in business hours is felt, and the bigger size costs more every month.
 - **When to use:** List it in availability.actions, with the sizes each box may have in availability.sizes, when the scenario's lesson includes capacity: a box too small for the load, or one paid for and idle.
 - **Typical values:** Two or three sizes per box, each about double the one before in vCPUs, RAM and price.
-- **A player sees:** A Resize action on each box while no restart or resize of theirs is in progress there, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices.
+- **A player sees:** A Resize action on each box while no restart or resize of theirs is in progress there, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices; a size whose disk cannot hold the box's data refused as disk_too_small.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `size` | identifier |  |  |  | yes | The new size: one the scenario allows for this box, other than its current one. |
+| `size` | identifier |  |  |  | yes | The new size: one the scenario allows for this box, other than its current one, whose disk holds the box's data (else disk_too_small). |
 
 ### accept_offer
 
@@ -444,7 +444,7 @@ Order parts for a site's shelf: price × count is booked at once, and the parts 
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `model` | identifier |  |  |  | yes | The model ordered: a part kept as a spare, shown in the shop, that the site may hold. |
+| `model` | identifier |  |  |  | yes | The model ordered: a part kept as a spare, shown in the shop, that the site may hold; an enclosure only for a site where an object storage box stands without one. |
 | `count` | integer |  | 1 to 10 |  | yes | How many: 1 to 10, and at most the room left under 20 of the model at the site, spares and orders in transit counted. |
 
 ### swap_part
@@ -472,7 +472,7 @@ Add a part: a spare power supply into a box's free bay, or a spare switch or UPS
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `model` | identifier |  |  |  | yes | The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, given without by: a line with a by is refused, on every site. |
+| `model` | identifier |  |  |  | yes | The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, an object storage box's enclosure when it has none, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, given without by: a line with a by is refused, on every site. |
 | `by` | enum |  | one of: self, remote_hands, contractor |  | no | Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer. |
 
 ## Event kinds
@@ -1277,6 +1277,17 @@ Negative, one per internet line in use (none on a shared site, whose landlord's 
 
 Takes no parameter.
 
+### storage
+
+Negative, one per cloud object storage box on each 1st, with the hosting: the month's mean stored size, from the stored GB summed at each daily batch over the month's days, times the size's price_gb_month.
+
+- **Teaches:** Storage has a price that grows with what is kept: every copy kept in the cloud is paid for each month.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each cloud object storage box, its mean GB-month and its price.
+
+Takes no parameter.
+
 ## Offer effects
 
 ### cash
@@ -1624,3 +1635,49 @@ One per support contract model in use: its provider, covering every part of the 
 - **A player sees:** The hardware vendor, by the model's provider name, with the boxes it covers and its response clock.
 
 Takes no parameter.
+
+## Workload drivers
+
+### scheduled
+
+A batch job: it arrives at a steady rate while each run lasts, runs repeating from a start instant.
+
+- **Teaches:** A nightly batch shares the boxes with the customers: in its window their queries wait behind it, and outside it nothing shows.
+- **When to use:** Internal batches and syncs the company runs on a timetable: a nightly report, an hourly export, a weekly reindex.
+- **Typical values:** every 1d, at 02:00 UTC, runs_for 2h, rate a few tens of requests per second for a database batch; every 1h, runs_for 5m for a frequent sync.
+- **A player sees:** Nothing of the workload itself: its boxes' load in the window. Its rate and success are in the omniscient view.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `rate` | decimal | requests per second | 0 to 100000 |  | yes | Arrivals per second while a run lasts. |
+| `every` | duration | s | 1h to 30d |  | yes | The time from one run's start to the next. |
+| `at` | instant |  |  |  | yes | A run's start (UTC), from which the runs repeat every every. |
+| `runs_for` | duration | s | 1m to 30d |  | yes | How long each run lasts. |
+
+### per_active_customer
+
+Work the customers make without waiting for it: per active customer of the named segments, a rate of arrivals.
+
+- **Teaches:** Background work grows with the business: more customers, or a busier hour, load the boxes behind the scenes too.
+- **When to use:** Work that follows the customers' use but is not their journey: notifications to send, search indexing, usage metering.
+- **Typical values:** rate 0.01 to 0.1 requests per second per active customer.
+- **A player sees:** Nothing of the workload itself: its boxes' load. Its rate and success are in the omniscient view.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `segments` | list of identifier |  | at least 1 items |  | yes | The segments whose active customers (users, for a contract segment) make the work. |
+| `rate` | decimal | requests per second | 0 to 1000 |  | yes | Arrivals per second per active customer. |
+
+### steady
+
+Traffic at a constant rate, or at a rate following a segment's activity through the day and week.
+
+- **Teaches:** Someone else's traffic shares your capacity: a partner's webhooks or a steady sync take their part of a box whatever the customers do.
+- **When to use:** A third party's inbound events (with the workload's source), or constant internal traffic: health checks, a replication stream.
+- **Typical values:** rate 1 to 50 requests per second; follows the segment whose business drives the partner's events, if any.
+- **A player sees:** Nothing of the workload itself: its boxes' load. Its rate and success, and a third party's lost events, are in the omniscient view.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `rate` | decimal | requests per second | 0 to 100000 |  | yes | Arrivals per second, or at full activity when it follows a segment. |
+| `follows` | identifier |  |  |  | no | A segment whose activity the rate follows; absent, the rate is constant. |

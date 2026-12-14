@@ -1,6 +1,19 @@
 # v0.5 — Build plan
 
-Status: v4 (2026-12-14): spec D494 (a hardware model's rates resolved
+Status: v8 (2026-12-14): spec D507 (chunk 6's points ruled: step
+costs at object storage checked in chunk 7, a NAS's size and its
+price warning in chunk 7, the refusal path `params.size` in chunks 6,
+8, 18, the disk gauge on every database and the data cap in chunk 10).
+v7 (2026-12-14): spec D506 (chunk 5's calls ratified: a
+workload's back edges in `back_edges` after the running pushes' part,
+`workload` reserved, the workloads' figures, chunk 5).
+v6 (2026-12-14): spec D505 (the running pushes' copies in the
+gates and back edges sections, one per running push, chunk 4).
+v5 (2026-12-14): wave 2's preflight corrections, spec D502
+(`.blocked` held in the gates section, chunk 4), D503 (the `workloads`
+section, chunks 5, 6) and D504 (the I/O backlog's backup half,
+chunks 6, 10).
+v4 (2026-12-14): spec D494 (a hardware model's rates resolved
 in full; chunk 3's re-recording, Read first) and D495 (the rate values
 and the removable disk's and enclosure's limits, chunks 3, 6, 10).
 v3 (2026-12-14): wave 1's preflight corrections written into
@@ -88,7 +101,7 @@ the plan is corrected.
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-14, adfe073) |
-| 2 | 4, 5, 6 | wave 1 | planned |
+| 2 | 4, 5, 6 | wave 1 | merged (2026-12-14) |
 | 3 | 7, 8, 9, 10 | wave 2 | planned |
 | 4 | 11, 12, 13, 18, 19 | wave 3 | planned |
 | 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | planned |
@@ -406,19 +419,22 @@ at order and lead time, no life or failure: spec D489).
 
 ### Chunk 4 — The simulation's layout: order, class index, trees, cycles, gates, reach
 
-Status: planned
+Status: merged (w2, 156da9f)
 Wave: 2
 Depends on: chunks 1, 2
 Architecture capture: W2-a: the boxes' order and the per-box class
-index (how workloads created in play join it), the `gates` and
-`back_edges` state sections and their order among the optional
-sections.
+index (how workloads created in play join it), the `gates` (with each
+blocked journey's minute integral, D502) and `back_edges` state
+sections, the running pushes' copies in both (D505), and their order
+among the optional sections.
 
 - Goal: the simulation runs any map: the order, the class index,
   call trees through `buildJourneys`, back edges, gates and blocked
   requests, reach per call.
-- Scope: in: MS §7.4, §7.5, §8, §9.1; `.blocked` per journey; the
-  `gates` and `back_edges` sections; M2. Out: workloads (chunk 5),
+- Scope: in: MS §7.4, §7.5, §8, §9.1; `.blocked` per journey, its
+  minute integral held in the `gates` section (D502); the `gates` and
+  `back_edges` sections, each running push's copies in them, in the
+  running list's order behind its count (D505); M2. Out: workloads (chunk 5),
   resources and data (chunk 6), and so the six-box fixture's
   `notYetPlayed` skip in the validator's report test (chunks 5, 6).
 - Creates: `internal/sim/layout_index.go`, `internal/sim/gates.go`,
@@ -440,15 +456,25 @@ sections.
   `rule_state_encoded_only_when_present`.
 - Done when: the six-box fixture runs; the gateway down fails every
   journey; a gate blocks a journey's demand the tick after; a cycle
-  runs in one pass; every golden replay is unchanged.
+  runs in one pass; a save taken mid-minute reports the same `.blocked`
+  at the minute's end as the uninterrupted game; a game with a gate and
+  a cycle, saved while an offer's push and two overlapping occurrences
+  of a background push run, resumes to the uninterrupted game's state
+  hash; every golden replay is unchanged.
 - Verification: chunk checks; M2.
+
+Record: 2d38b09, e338990 (merge 156da9f). Beyond its lists: the class
+index and back edges in `internal/flow/{flow,tree}.go`,
+`Scenario.CallTrees()` and `Requires()` in `internal/scenario/types.go`
+(wave log). Running pushes' copies per D505 (supersedes D502's slots).
 
 ### Chunk 5 — Workloads and third parties' inbound traffic
 
-Status: planned
+Status: merged (w2, bfad7c3)
 Wave: 2
 Depends on: chunk 4 (W2-a)
-Architecture capture: W2-a (the class index's workload entries).
+Architecture capture: W2-a (the class index's workload entries; the
+`workloads` section, between `back_edges` and `io_backlog`, D503).
 
 - Goal: the three drivers load the boxes with internal and inbound
   traffic; a third party's rejected events are counted lost.
@@ -459,13 +485,17 @@ Architecture capture: W2-a (the class index's workload entries).
   `internal/scenario/values.go`; this chunk moves each driver and its
   parameters into an entry in `internal/content/workload_drivers.go`,
   the scenario's checks read the registry, the map goes, and the
-  drivers appear in the game master's catalogue (`make generate`).
+  drivers appear in the game master's catalogue (`make generate`);
+  the `workloads` section (MS §22, D503); a workload's back edges in
+  the `back_edges` section and `workload` a reserved identifier (MS
+  §10, §22, D506).
   Out: backup runs (chunk 10).
 - Creates: `internal/content/workload_drivers.go`,
   `internal/sim/workloads.go`, `internal/sim/workloads_test.go`.
 - Changes: `internal/content/steady_rate.go`,
   `internal/scenario/values.go`.
 - Shared: `internal/content/register.go`, `internal/sim/tick.go`,
+  `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/observables.go`, `internal/scenario/semantics.go`,
   `.claude/skills/scenario-catalog/catalog.md` (generated),
   `internal/validate/report_test.go`,
@@ -480,26 +510,34 @@ Architecture capture: W2-a (the class index's workload entries).
   `validation.json` (the first leaves the skip).
 - Done when: a nightly workload loads the database only in its window;
   a webhook source's lost events rise when its box saturates; no
-  workload, no change; the catalogue lists the three drivers and their
+  workload, no change; a save taken mid-minute reports the same
+  workload success and lost events at the minute's end as the
+  uninterrupted game; the catalogue lists the three drivers and their
   parameters, and `WorkloadDrivers` is gone.
 - Verification: chunk checks.
 
+Record: 9df79c8 (merge bfad7c3). A workload's back edges saved in
+`back_edges` and "workload" reserved, decided in the chunk and sent to
+spec-writer (wave log).
+
 ### Chunk 6 — Resources: disk I/O, memory, data growth, disk full, object storage
 
-Status: planned
+Status: merged (w2, febe7da)
 Wave: 2
 Depends on: chunks 3, 4 (W2-a)
-Architecture capture: W2-a (the `io_backlog` and `data` sections).
+Architecture capture: W2-a (the `io_backlog` and `data` sections;
+`io_backlog` follows chunk 5's `workloads`, D503).
 
 - Goal: boxes are loaded on CPU, memory, disk I/O and disk space as
   their kind's profile says; data grows by writes and a full disk fails
   writes; cloud object storage is billed per GB-month.
 - Scope: in: MS §11.1, §11.3, §11.4, §11.5: the I/O capacity from
   sizes and arrays, the rebuilding array's half, data growth per
-  minute, disk full, `<box>.disk`, the `io_backlog` and `data`
-  sections, the ledger kind `storage` and its booking on the 1st
+  minute, disk full, `<box>.disk`, the `io_backlog` section's `io_ops`
+  half (D504) and the `data` section, the ledger kind `storage` and its
+  booking on the 1st
   (`price_gb_month`, D490), a resize below the data refused
-  `disk_too_small` on path `size`; a NAS's enclosure (D489): a site
+  `disk_too_small` on path `params.size` (D507); a NAS's enclosure (D489): a site
   box's `enclosure` in the scenario, required on an object-storage
   box on a site and refused elsewhere, its array at most `bays` disks,
   ordered and installed through v0.4's actions, which accept an
@@ -542,6 +580,10 @@ Architecture capture: W2-a (the `io_backlog` and `data` sections).
   a cloud one 20 ms.
 - Verification: chunk checks.
 
+Record: 7c9567e (merge febe7da). Refusal path written `params.size`;
+`writes_kb` at object storage, a NAS's size price and the `io_ops`
+check sent to spec-writer (wave log).
+
 ### Chunk 7 — The validator for more boxes
 
 Status: planned
@@ -550,24 +592,42 @@ Depends on: chunks 4, 5, 6
 Architecture capture: none
 
 - Goal: the validator warns of circular dependencies, unused boxes and
-  lines, and heavy hitters, and reports the new omniscient figures.
+  lines, and heavy hitters, refuses the step costs object storage and
+  a data-less box cannot take, and reports the new omniscient figures.
 - Scope: in: MS §23's topology warnings and the per-source resource
   shares; the report's per-journey `.blocked`, per-workload success,
-  per-third-party lost, per-I/O-box busy share. Out: the durability
+  per-third-party lost, per-I/O-box busy share. Stage 3's step costs
+  (MS §11.2, D507), on journeys' and workloads' steps alike: a step at
+  object storage without `io_ops` (or with it at 0) refused
+  `cost_required`, as `cpu_ms` at a kind with a processor (the flow
+  refuses such a class: chunk 6 lets it reach the flow); `writes_kb`
+  refused at a kind that holds no data (object storage: the profile's
+  `Data`, no longer `Space`, `cost_not_for_kind`) and at a database
+  that declares no `data` (new code `writes_without_data`), each on
+  the step's field. The priced-size warning `hw_priced_size` also
+  warns of a site object-storage box (a NAS) whose size's
+  `price_gb_month` is not 0 (MS §11.5, D507). Out: the durability
   warnings (chunk 15); the report's committed `first-server` file stays
   unchanged (its new fields absent for a map without them).
 - Creates: `internal/validate/topology.go`,
   `internal/validate/topology_test.go`.
 - Changes: `internal/validate/report.go`,
-  `internal/validate/report_test.go`, `internal/validate/schema.go`;
+  `internal/validate/report_test.go`, `internal/validate/schema.go`,
+  `internal/validate/hardware.go`, `internal/scenario/semantics.go`;
   `schema/validation-report-v1.schema.json` (generated).
 - Shared: `internal/validate/warnings.go`, `testdata/scenarios/invalid/`.
 - Interfaces: the simulation's per-class figures — chunks 4–6.
 - Spec sections: [8](master-spec.md#8-circular-dependencies),
+  [11.2](master-spec.md#112-the-step-gives-the-costs),
+  [11.5](master-spec.md#115-object-storage),
   [11.6](master-spec.md#116-heavy-hitters),
   [23](master-spec.md#23-validator); item 7.
 - Atoms: G2's v0.5 atoms.
-- Done when: a fixture per warning; `first-server`'s report unchanged.
+- Done when: a fixture per warning; an invalid fixture each for an
+  object-storage step without `io_ops`, `writes_kb` at object storage
+  and at a database without `data` (a workload's step for one of
+  them); a NAS priced per GB-month warned; `first-server`'s report
+  unchanged.
 - Verification: chunk checks.
 
 ### Chunk 8 — The view, the API, the stream and the CLI for more boxes
@@ -588,7 +648,9 @@ and its keys: the names the UI and the golden streams use.
   the costs block; the resize offer's current disk usage beside each
   size and its marks; the omniscient `lanes` block, per journey
   `.blocked`, per workload and third party figures; the `refusals`
-  code `disk_too_small` in the schema. Out: durability fields (chunk
+  code `disk_too_small`, path `params.size` (D507), in the schema;
+  the fixture's NAS names a `for: object_storage` size priced 0
+  (MS §11.5). Out: durability fields (chunk
   14); the omniscient view in the UI (not in v0.5).
 - Creates: `internal/view/lanes.go`, `internal/view/v05_test.go`,
   `internal/stream/lanes_test.go`,
@@ -668,14 +730,22 @@ sequence number) and its presence rule; the policy's fields.
 Status: planned
 Wave: 3
 Depends on: chunk 9 (W3-a)
-Architecture capture: W3-a (transfers' state and order).
+Architecture capture: W3-a (transfers' state and order; the
+`io_backlog` section's backup half, D504).
 
 - Goal: policies run: transfers progress tick by tick with equal line
   shares; continuous backup ships log segments; removable disks are
   written and carried; the backup button runs a policy now.
 - Scope: in: MS §14 whole: the read and write classes, the image's
   unqueued rate, reservations and copies using a database's disk, line
-  shares and the visiting order, failures said and silent, continuous
+  shares and the visiting order, the `io_backlog` section widened to
+  every I/O box when a backup can run (MS §22, D504), `<box>.disk` on
+  every database box when a backup can run, a data-less one included,
+  since copies may be kept there (MS §21.1, D507), the data's cap at
+  each minute's end net of copies never shrinking the data below its
+  size at the minute's start (MS §11.4, D507; chunk 6 floors it at
+  the capacity less the copies), failures said
+  and silent, continuous
   backup and its window, pile-up when unreachable, removable disks
   (a site box's in the scenario, ordered and installed through v0.4's
   actions, which accept one only for a site box, at most 8 in it:
@@ -692,6 +762,7 @@ Architecture capture: W3-a (transfers' state and order).
   `internal/scenario/hardware_semantics.go`,
   `internal/content/order_part.go`, `internal/content/install_part.go`.
 - Shared: `internal/sim/tick.go`, `internal/sim/notices.go`,
+  `internal/sim/observables.go`,
   `internal/content/notice_kinds.go`, `internal/ledger/billing.go`,
   `internal/ledger/journal.go`, `internal/content/ledger_entry_kinds.go`,
   `internal/content/register.go`.
@@ -705,7 +776,9 @@ Architecture capture: W3-a (transfers' state and order).
   stops when its target is unreachable, piling on the source disk; a
   carried disk reaches its site after its travel time; egress counts
   the free 100 GB; a save mid-transfer resumes identically; a ninth
-  removable disk, or one for a cloud box, is refused.
+  removable disk, or one for a cloud box, is refused; a database with
+  no `data` that holds a copy shows it on `<box>.disk`; copies filling
+  a database's disk stop its data's growth and never cut it.
 - Verification: chunk checks; M5.
 - Split rule: 10a runs, transfers and the backup button; 10b
   continuous backup, removable disks and couriers.
@@ -977,7 +1050,8 @@ glossary's terms.
   messages, glossary terms and refusals.
 - Scope: in: the generated types' use, the store, `messages.ts`,
   `glossary.json` (lanes view, object storage, NAS, third party,
-  log segment and the rest), `refusals.ts`'s `disk_too_small`, the
+  log segment and the rest), `refusals.ts`'s `disk_too_small` (path
+  `params.size`, D507), the
   notices' wording for part one. Out: screens (chunks 19–21).
 - Creates: `web/src/lanes.ts`, `web/tests/lanes-store.test.ts`.
 - Changes: `web/src/stores/game.ts`, `web/tests/game-store.test.ts`.

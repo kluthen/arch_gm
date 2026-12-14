@@ -66,7 +66,9 @@ type Box struct {
 // Caller names the class that calls it, by its index on the path plus one;
 // 0 is the class just before it, so a chain leaves it 0, and the first
 // class has none. The caller comes earlier on the path, its box at a lower
-// index.
+// index, except for a back edge (MS v0.5 §8.1): a call whose box comes at
+// or before its caller's, whose offered calls are Prev, its caller's
+// admitted calls of the previous tick, times Calls.
 type Class struct {
 	Box    int     // the box's index in Input.Boxes
 	CPU    float64 // D_c, in seconds; > 0, ignored at object storage
@@ -79,6 +81,15 @@ type Class struct {
 
 	Unreached bool // its call cannot reach its box (MS §7.5)
 	Writes    bool // it writes to its box's data
+
+	Back bool    // a back edge
+	Prev float64 // a back edge's caller's admitted calls of the previous tick; 0 for any other class
+}
+
+// ClassRef names a class by its journey's index in Input.Journeys and its
+// index on the journey's path.
+type ClassRef struct {
+	J, K int
 }
 
 // Journey is one journey's traffic for the tick and its path of call
@@ -100,6 +111,10 @@ type Input struct {
 	Activity float64 // A(t), for the minute integrals only
 	Boxes    []Box
 	Journeys []Journey
+	// ByBox is the class index, when the caller lays one out (MS v0.5
+	// §7.4): per box, every class it carries, in journey then step order.
+	// Nil, Run lays one out for the call, scanning the journeys.
+	ByBox [][]ClassRef
 }
 
 // BoxOutput is one tick's result at the step of the same index of a
@@ -159,6 +174,7 @@ type Output struct {
 // a NaN or an infinity in an output, is an error; a non-finite output's
 // error is a *detmath.NonFiniteError.
 func Run(in *Input, out []Output) error {
+	in = withIndex(in)
 	if err := checkInput(in); err != nil {
 		return err
 	}
@@ -202,11 +218,11 @@ func Run(in *Input, out []Output) error {
 		o.Activity = in.Activity
 		o.Exposure = jn.Arrivals > 0
 		o.Apdex, o.ErrorRate = apdexAndErrorRate(o.Exposure, o.PAdmit, o.RTot, jn.ApdexT, jn.Timeout, detmath.Exp)
-		prefix := ""
+		journey := 0 // unnamed when the tick has one
 		if len(in.Journeys) > 1 {
-			prefix = fmt.Sprintf("journey %d ", j+1)
+			journey = j + 1
 		}
-		if err := checkOutput(o, prefix); err != nil {
+		if err := checkOutput(o, journey); err != nil {
 			return err
 		}
 	}
@@ -340,16 +356,33 @@ func memoryStage(in *Input, b int, out []Output) {
 }
 
 // eachClass calls f on every class box b carries, journey by journey, in
-// path order: the classes' order is fixed, so every sum over them is.
+// path order: the classes' order is fixed, so every sum over them is. With
+// a class index it reads the box's list, in that same order.
+// It reads the box's list in the class index, which Run lays out when the
+// caller gives none; small enough to inline, so the closures given it are.
 func eachClass(in *Input, b int, f func(j, k int, cl *Class)) {
+	for _, r := range in.ByBox[b] {
+		f(r.J, r.K, &in.Journeys[r.J].Path[r.K])
+	}
+}
+
+// withIndex returns in when it has a class index, else a copy of it with
+// one laid out by scanning the journeys, a class whose box is not the
+// input's left out for checkInput to refuse.
+func withIndex(in *Input) *Input {
+	if in.ByBox != nil {
+		return in
+	}
+	cp := *in
+	cp.ByBox = make([][]ClassRef, len(in.Boxes))
 	for j := range in.Journeys {
-		path := in.Journeys[j].Path
-		for k := range path {
-			if path[k].Box == b {
-				f(j, k, &path[k])
+		for k, c := range in.Journeys[j].Path {
+			if c.Box >= 0 && c.Box < len(in.Boxes) {
+				cp.ByBox[c.Box] = append(cp.ByBox[c.Box], ClassRef{J: j, K: k})
 			}
 		}
 	}
+	return &cp
 }
 
 // apdexAndErrorRate returns the tick's Apdex and error rate, the response
@@ -369,8 +402,10 @@ func apdexAndErrorRate(exposure bool, pAdmit, rTot, t, timeout float64, exp func
 	return x, errRate
 }
 
+// finite reports v neither NaN nor an infinity: v−v is 0 for a finite v,
+// NaN for any other.
 func finite(v float64) bool {
-	return !math.IsNaN(v) && !math.IsInf(v, 0)
+	return v-v == 0
 }
 
 // finiteNonNegative reports v ≥ 0 and finite (false for a NaN).
@@ -418,14 +453,59 @@ func checkInput(in *Input) error {
 			}
 		}
 	}
+	if err := checkIndex(in, bad); err != nil {
+		return err
+	}
 	for b := range in.Boxes {
-		carried := false
-		eachClass(in, b, func(int, int, *Class) { carried = true })
-		if !carried {
+		if len(in.ByBox[b]) == 0 {
 			return bad("box %d: carries no call class", b+1)
 		}
 	}
 	return nil
+}
+
+// checkIndex checks the class index, when there is one: a list per box,
+// each its own classes in strictly increasing journey then step order, and
+// every class of the input listed, so each exactly once.
+func checkIndex(in *Input, bad func(string, ...any) error) error {
+	if in.ByBox == nil {
+		return nil
+	}
+	if len(in.ByBox) != len(in.Boxes) {
+		return bad("class index: %d boxes for %d", len(in.ByBox), len(in.Boxes))
+	}
+	listed, classes := 0, 0
+	for b, refs := range in.ByBox {
+		if i := badIndexEntry(in, b, refs); i >= 0 {
+			r := refs[i]
+			return bad("class index: box %d: entry %d (journey %d step %d) is not its next class", b+1, i+1, r.J+1, r.K+1)
+		}
+		listed += len(refs)
+	}
+	for j := range in.Journeys {
+		classes += len(in.Journeys[j].Path)
+	}
+	if listed != classes {
+		return bad("class index: %d classes of %d", listed, classes)
+	}
+	return nil
+}
+
+// badIndexEntry returns the index of the first entry of box b's list that
+// is not one of its classes after the entry before it, −1 for none.
+func badIndexEntry(in *Input, b int, refs []ClassRef) int {
+	for i, r := range refs {
+		ok := r.J >= 0 && r.J < len(in.Journeys) && r.K >= 0 && r.K < len(in.Journeys[r.J].Path) &&
+			in.Journeys[r.J].Path[r.K].Box == b
+		if ok && i > 0 {
+			p := refs[i-1]
+			ok = p.J < r.J || (p.J == r.J && p.K < r.K)
+		}
+		if !ok {
+			return i
+		}
+	}
+	return -1
 }
 
 // checkBox checks box number box (from 1) of the input.
@@ -490,7 +570,26 @@ func checkClass(in *Input, path []Class, k, journey int, bad func(string, ...any
 	case !finiteNonNegative(cl.MemMB):
 		return bad("journey %d step %d: memory per call %v: must be finite and non-negative", journey, step, cl.MemMB)
 	}
+	if err := checkBackEdge(cl, k, journey, bad); err != nil {
+		return err
+	}
 	return checkClassTree(in, path, k, journey, bad)
+}
+
+// checkBackEdge checks class k's back-edge fields: only a later step is a
+// back edge, and only a back edge has previous calls, finite and
+// non-negative.
+func checkBackEdge(cl *Class, k, journey int, bad func(string, ...any) error) error {
+	step := k + 1
+	switch {
+	case k == 0 && cl.Back:
+		return bad("journey %d step 1: the first step has no caller to call back", journey)
+	case !cl.Back && cl.Prev != 0:
+		return bad("journey %d step %d: previous calls %v: only a back edge has them", journey, step, cl.Prev)
+	case !finiteNonNegative(cl.Prev):
+		return bad("journey %d step %d: previous calls %v: must be finite and non-negative", journey, step, cl.Prev)
+	}
+	return nil
 }
 
 // checkClassTree checks class k's place in its tree and its costs at its
@@ -502,7 +601,9 @@ func checkClassTree(in *Input, path []Class, k, journey int, bad func(string, ..
 	if p := callerOf(path, k); p >= 0 {
 		caller := path[p].Box
 		switch {
-		case cl.Box <= caller:
+		case cl.Back && cl.Box > caller:
+			return bad("journey %d step %d: a back edge's box comes at or before its caller's in index order", journey, step)
+		case !cl.Back && cl.Box <= caller:
 			return bad("journey %d step %d: box index %d: a class's box comes after its caller's in index order", journey, step, cl.Box)
 		case in.Boxes[caller].ObjectStorage:
 			return bad("journey %d step %d: called from step %d: object storage is a leaf", journey, step, p+1)
@@ -521,46 +622,37 @@ func checkClassTree(in *Input, path []Class, k, journey int, bad func(string, ..
 
 // checkOutput fails loud on a NaN or an infinity in any of a journey's
 // outputs (MS §6.5, rule 5), naming the tick, the layer and the quantity,
-// prefixed with the journey when the tick has several.
-func checkOutput(out *Output, prefix string) error {
-	for _, q := range [...]struct {
-		name string
-		v    float64
-	}{
-		{"lambda_1", out.Arrivals},
-		{"p_admit", out.PAdmit},
-		{"R_tot", out.RTot},
-		{"X", out.Apdex},
-		{"err", out.ErrorRate},
-	} {
-		if !finite(q.v) {
-			return detmath.CheckFinite(out.Tick, Layer, prefix+q.name, q.v)
+// prefixed with the journey when the tick has several (journey, from 1; 0
+// for none). The prefix is only written on a failure.
+func checkOutput(out *Output, journey int) error {
+	for n, v := range [...]float64{out.Arrivals, out.PAdmit, out.RTot, out.Apdex, out.ErrorRate} {
+		if !finite(v) {
+			return detmath.CheckFinite(out.Tick, Layer, journeyPrefix(journey)+journeyQuantities[n], v)
 		}
 	}
 	for i := range out.Boxes {
 		o := &out.Boxes[i]
-		for _, q := range [...]struct {
-			name string
-			v    float64
-		}{
-			{"a", o.Share},
-			{"lambda", o.Arrivals},
-			{"lambda_adm", o.Admitted},
-			{"Q", o.Backlog},
-			{"rho", o.Utilisation},
-			{"R", o.Response},
-			{"busy", o.Busy},
-			{"hold", o.Hold},
-			{"L", o.InFlight},
-			{"mem", o.Mem},
-			{"Q_io", o.IOBacklog},
-			{"rho_io", o.IOUtilisation},
-			{"W_io", o.IOWait},
-		} {
-			if !finite(q.v) {
-				return detmath.CheckFinite(out.Tick, Layer, fmt.Sprintf("%sstep %d %s", prefix, i+1, q.name), q.v)
+		for n, v := range [...]float64{o.Share, o.Arrivals, o.Admitted, o.Backlog, o.Utilisation, o.Response,
+			o.Busy, o.Hold, o.InFlight, o.Mem, o.IOBacklog, o.IOUtilisation, o.IOWait} {
+			if !finite(v) {
+				return detmath.CheckFinite(out.Tick, Layer, fmt.Sprintf("%sstep %d %s", journeyPrefix(journey), i+1, stepQuantities[n]), v)
 			}
 		}
 	}
 	return nil
+}
+
+// The names checkOutput gives the quantities it checks, in its order; only
+// a failure reads them.
+var (
+	journeyQuantities = [...]string{"lambda_1", "p_admit", "R_tot", "X", "err"}
+	stepQuantities    = [...]string{"a", "lambda", "lambda_adm", "Q", "rho", "R", "busy", "hold", "L", "mem", "Q_io", "rho_io", "W_io"}
+)
+
+// journeyPrefix names journey (from 1) in an error, nothing for 0.
+func journeyPrefix(journey int) string {
+	if journey == 0 {
+		return ""
+	}
+	return fmt.Sprintf("journey %d ", journey)
 }

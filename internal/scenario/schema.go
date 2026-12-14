@@ -381,13 +381,13 @@ func (g *schemaGen) size() *obj {
 
 // workload is a workload: its call tree, its driver and its source.
 func (g *schemaGen) workload() *obj {
-	kinds := driverNames()
-	driver := newObj("type", "object", "properties", newObj("kind", newObj("type", "string", "enum", kinds)), "required", []string{"kind"})
+	driver := newObj("type", "object", "properties", newObj("kind", names(g.reg.WorkloadDrivers)), "required", []string{"kind"})
 	var all []any
-	for _, k := range kinds {
+	for _, k := range g.reg.WorkloadDrivers.Names() {
+		e, _ := g.reg.WorkloadDrivers.Lookup(k)
 		props := newObj("kind", newObj("const", k))
 		then := newObj("properties", props, "additionalProperties", false)
-		if required := properties(props, WorkloadDrivers[k]); len(required) > 0 {
+		if required := properties(props, e.Params); len(required) > 0 {
 			then.set("required", required)
 		}
 		all = append(all, newObj(
@@ -423,7 +423,7 @@ func (g *schemaGen) boxFields() *obj {
 		"site", param(registry.Param{Type: registry.Identifier, Doc: "The site the box stands on; absent for a box rented in the cloud."}),
 		"hardware", closed([]string{"array", "psus"},
 			"array", closed([]string{"level", "disks"}, "level", names(g.reg.ArrayLevels), "disks", param(pDisks)),
-			"psus", param(pPSUs), "support", param(pSupport), "reinstall_time", param(pReinstall)).
+			"psus", param(pPSUs), "enclosure", param(pEnclosure), "support", param(pSupport), "reinstall_time", param(pReinstall)).
 			set("description", "A site box's hardware: required with site, refused without."),
 		"params", newObj("type", "object"),
 		"data", closed([]string{"id", "gb"},

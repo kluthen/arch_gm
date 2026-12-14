@@ -173,7 +173,7 @@ func partKindEntries() []registry.Entry[registry.PartKind] {
 				{Name: "bays", Type: registry.Integer, Unit: "disks", Min: "1", Max: "24", Required: true,
 					Doc: "the most disks the box's array holds"},
 			},
-			Impl: partKind{registry.Installation{Place: registry.PlaceBox, Count: registry.Count{Max: 1}}, bought},
+			Impl: partKind{registry.Installation{Place: registry.PlaceBox, Count: registry.Count{Max: 1}, Housing: true}, bought},
 			Doc: registry.Doc{
 				Summary:       "A NAS's housing, one per object storage box on a site: its array holds at most its bays' disks, bought apart.",
 				Teaches:       "Owned storage is paid once, housing and disks, and is as far from disaster as the site it sits on.",

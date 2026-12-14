@@ -474,6 +474,25 @@ a **driver**, and for inbound traffic `source: <third party id>`.
   behaviour, events tied to invoices and a partner's SLA are v0.14's.
 - A scheduled workload needs no state: whether it runs follows from
   the clock.
+- **Where a workload's tree starts.** An internal workload's first step
+  makes no call: it has no caller and is always reached. An inbound
+  workload's first step is called from outside, by its third party,
+  and is reached as a segment's call is (section 7.5).
+- **A driver on a segment not active** reads 0: `per_active_customer`
+  counts nothing from it, and `steady` with `follows` naming it sends
+  nothing.
+- **A workload's success** is `λ_1 · p_admit`, its lost share
+  `λ_1 · (1 − p_admit)` (a third party's `.lost`), section 7.3.
+- **Its figures are the last minute's**, in the omniscient view only
+  (section 21.5): `workload.<id>.rate` the minute's mean arrivals per
+  second, `.success` its successful share of them (no data when its
+  arrivals were below 1e-9, as a journey's `.apdex`),
+  `third_party.<id>.lost` the minute's lost events. Before the first
+  minute ends, all three show no data.
+- **`workload` is a reserved identifier**, beside `customers`, `mrr`,
+  `cash`, `unbilled`, `time`, `journey` and `social`: a segment named
+  `workload` would give its journeys observables named as a
+  workload's.
 
 ## 11. How traffic loads a box's resources
 
@@ -494,9 +513,9 @@ v0.8's and v0.9's kinds bring their own.
 |---|---|---|
 | `cpu_ms` | CPU time | required at a kind with CPU, as today; refused at `object_storage` |
 | `mem_mb` | memory held while in flight | the box's `mem_per_inflight` |
-| `io_ops` | disk I/O operations | 0 |
+| `io_ops` | disk I/O operations | 0; required at `object_storage`, whose call meets only the I/O queue |
 | `io_kb` | size of each I/O operation | 16 |
-| `writes_kb` | data added per admitted call | 0 |
+| `writes_kb` | data added per admitted call | 0; refused at a box that declares no `data` (object storage holds only copies in v0.5) |
 
 A cost on a resource the kind lacks is refused by the validator.
 
@@ -515,7 +534,8 @@ A cost on a resource the kind lacks is refused by the validator.
 - **I/O capacity:** a cloud size gains `iops` (default 3,000) and
   `mb_s` (default 125), a general-purpose cloud volume's baseline. A
   site box's array: its disk model's new `iops` and `mb_s` times the
-  disks that serve reads; the parity write penalty is ignored. The game
+  disks that serve reads (those neither failed nor out of sync; all of
+  them when none is); the parity write penalty is ignored. The game
   master adds both fields to the disk models with sources.
 - **A rebuilding array** lends half its IOPS and throughput to the
   rebuild. The rebuild's duration stays v0.4's.
@@ -523,8 +543,10 @@ A cost on a resource the kind lacks is refused by the validator.
   `data: {id, gb}` (the size at the start), is named `data.<id>`
   wherever a policy, an observable or a restore refers to it, never by
   the box. It grows by `Σ λadm · writes_kb` over the box's classes,
-  summed per minute and applied at the minute's end. Copies kept on a
-  database box use the same capacity (section 14.1).
+  summed per minute and applied at the minute's end (1 GB = 1024² KB).
+  Copies kept on a database box use the same capacity (section 14.1).
+  A site array's capacity is (its disks − the disks its level
+  tolerates losing) × its smallest disk.
 - **Network:** a line gains a rate in Mbit/s, used only by **bulk
   transfers** (backups, restores, tests): a line leaving a site takes
   its internet line model's new `mbps`; a line between two boxes on
@@ -539,7 +561,9 @@ seven minutes, and every query's I/O waits behind it.
 ### 11.4 At each limit
 
 - **Disk full:** at the minute's end the data is capped at the
-  capacity; from the next tick every write class at that box is
+  capacity less the copies kept there; the cap stops growth and never
+  shrinks the data below its size at the minute's start. From the next
+  tick every write class at that box is
   rejected, reads go on, the box stays up. `<box>.disk` never exceeds
   1. Room comes back by resizing (cloud), more or larger disks (site),
   or by deleting copies kept there. A resize to a disk smaller than the
@@ -564,9 +588,15 @@ site. It holds backups, and it serves journeys (a static-file step).
   GB-month on the month's mean stored size (section 20).
 - **On a site (a NAS):** owned hardware, as v0.4's site boxes, its
   disks as parts in an array; capacity, `iops` and `mb_s` from the
-  array; `latency_ms` 1 by default; full, its writes fail. It has no
-  image: lost with its array, it is reinstalled as v0.4's site boxes
-  are.
+  array; `latency_ms` 1 by default; full, its writes fail. It names a
+  `for: object_storage` size as every site box names one, and nothing
+  comes from it: its rates and its `price_gb_month` are not used, the
+  latter never charged (a warning when it is not 0, as v0.4's priced
+  site size). It has no image: lost with its array, it is reinstalled
+  as v0.4's site boxes are.
+- **What it stores** in v0.5 is copies only (section 14): a journey's
+  call reads or writes through its I/O queue, and no step adds data to
+  it.
 - **In a call tree:** a leaf; a customer journey may start at it.
 - **Naming:** the box has its own id (`backups-1`); what it holds is
   named by each data's id, never by the box.
@@ -999,7 +1029,11 @@ v0.5 has, and it copies the deletion.
 
 - **Cloud object storage:** per GB-month on the month's mean stored
   size, averaged from the daily batch and charged with the hosting on
-  the 1st: $0.023 by default (a big cloud's hot tier); a game master
+  the 1st: at each 00:00 UTC tick, before the queue phase, the size
+  stored then is added to the month's GB-days; the mean is those
+  GB-days over the month's days (a month begun mid-way so pays its
+  share), the charge rounded down to the micro-unit. $0.023 by default
+  (a big cloud's hot tier); a game master
   may offer a specialist at $0.008 or an infrequent-access tier at
   $0.0125. No request fees in v0.5.
 - **Egress:** data leaving the cloud for a site, $0.09 per GB after
@@ -1027,10 +1061,11 @@ v0.5 has, and it copies the deletion.
   not monitored.
 - **Host metrics** (`host_metrics_basic`, per box): `cpu` and `mem` on
   servers and databases, each the box's whole load; **new: `<box>.disk`**,
-  the share of a data-holding box's capacity in use (a database, a
-  NAS; copies kept there included; "no data" when down or
-  unreachable). Cloud object storage has no capacity to fill; its
-  stored size shows on the bill.
+  the share of a data-holding box's capacity in use (a database that
+  declares `data`, a NAS, and, when a backup can run, every database;
+  copies kept there included; a whole percent rounded half up, never
+  above 100; "no data" when down or unreachable). Cloud object storage
+  has no capacity to fill; its stored size shows on the bill.
 - **The backup tool's own reports,** granted by the game as the
   player's actions' progress is: each policy, its estimate and its next
   run; each run's report (start, end, size, succeeded or failed with
@@ -1111,7 +1146,11 @@ Which sensor reveals what of a lane is v0.6's.
   room, not the source), and on a box down for a lost array or
   encryption, an image restore (when a usable-looking image copy
   exists) and the reinstall.
-- **Refusals** (each with its code and the parameter it names):
+- **Refusals** (each with its code and the parameter it names; an
+  action's parameter is written `params.<name>` in the refusal's path,
+  as `invalid_params` writes it, so `disk_too_small`'s path is
+  `params.size`; an action's parameter refusal comes after
+  `invalid_params` and before `already_pending`):
 
 | Code | Path | When |
 |---|---|---|
@@ -1151,7 +1190,7 @@ is revealed. A slow corruption raises none.
   second, as minute means.
 - Per journey `.rate`, `.apdex`, `.error_rate` and the new `.blocked`;
   per workload `workload.<id>.rate`, `.success`; per third party
-  `third_party.<id>.lost`; per I/O box its I/O busy share and backlog;
+  `third_party.<id>.lost` (section 10); per I/O box its I/O busy share and backlog;
   per data its size, its lost share and its copies' usability; per
   transfer its rate and line shares.
 - A `lanes` block in the omniscient stream, one entry per call each
@@ -1171,11 +1210,27 @@ absent section writes nothing.
 
 | Section | Holds | Present when |
 |---|---|---|
-| gates | each gate journey's success of the previous tick, per segment and per running push copy | a journey `requires` another |
-| back edges | each back-edge class's caller's admitted calls of the previous tick | the calls graph has a cycle |
-| I/O backlog | each I/O box's I/O queue backlog | a step has `io_ops` |
+| gates | each gate journey's success of the previous tick: per segment, its gate journeys; then the running pushes' copies (below); then each journey that `requires` another, its blocked requests summed in the current minute (`Σ β_j`, behind `.blocked`) | a journey `requires` another |
+| back edges | each back-edge class's caller's admitted calls of the previous tick: per segment, its journeys, their steps in order; then the running pushes' copies (below); then the workloads', per workload in scenario order, its steps in order | the calls graph, workloads' calls included, has a cycle |
+| workloads | each workload of the scenario: its arrivals and its successful arrivals summed in the current minute (behind `.rate` and `.success`); each third party: its lost events summed in the current minute (`third_party.<id>.lost`) | a workload or a third party exists |
+| I/O backlog | each I/O box's I/O queue backlog (0 while the box does not serve, dropped with its processor's when it changes state): a box whose kind has I/O that a step with `io_ops` reaches; when a backup can run, every box whose kind has I/O | a step has `io_ops`, or a backup can run: the scenario declares policies, or makes `set_policy`, `backup` or `restore` available or unlockable |
 | data | each data's size and its writes summed in the current minute; on cloud object storage, the month's stored GB-days | a box declares `data`, or object storage exists |
 | durability | everything of part two below | see below |
+
+The sections follow v0.4's last (its hardware section) in the table's
+order; segments, journeys, workloads and third parties in scenario
+order, so every count is fixed by the scenario, except the running
+pushes' copies. A backup run's own state is the durability section's.
+
+**The running pushes' copies** in the gates and back edges sections:
+the number of running pushes, then each running push in the order of
+the running list (the marketing pushes section's), whatever started
+it (an event, one occurrence of a background event, or an offer), its
+own copy of each gate journey (gates) or each back edge (back edges) of
+its target segment's journeys, in the segment part's order. A push's
+gate copies are set to 1 and its back-edge copies to 0 when it starts.
+The decoder matches the copies to the running list by position and
+refuses a save whose number differs from the running list's.
 
 **The durability section is present** when the scenario makes
 `set_policy`, `backup` or `restore` available or unlockable, or
@@ -1220,7 +1275,9 @@ New warnings, each with a fixture:
   policy whose estimate exceeds its target's free space; a `carry_to`
   that is not a site.
 
-New refusals: a cost on a resource the box's kind lacks; a call tree
+New refusals: a cost on a resource the box's kind lacks, `writes_kb`
+at a box that declares no `data`, a step at object storage without
+`io_ops` (section 11.2); a call tree
 broken by the rules of section 7.1 (an unknown `from`, a `from` to a
 later step, a duplicate `id`, a call with no line, a tree starting at
 a box that cannot start it); a `requires` cycle or across segments;

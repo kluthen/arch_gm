@@ -9,7 +9,8 @@ priority: 2
 human_name: Data and its box are separate
 parents:
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_state_data_section]]
 ---
 
 # Data and its box are separate

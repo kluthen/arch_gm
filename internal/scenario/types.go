@@ -13,6 +13,7 @@ package scenario
 // @spec-link [[specification_object_storage_component]]
 
 import (
+	"slices"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/money"
@@ -106,7 +107,7 @@ type Workload struct {
 }
 
 // Driver is a workload's driver: its kind and the kind's parameters,
-// defaults filled in (WorkloadDrivers).
+// defaults filled in (the registry's workload drivers).
 type Driver struct {
 	Kind   string
 	Params registry.Block
@@ -133,6 +134,26 @@ type Box struct {
 	Params   registry.Block
 	// Data is the data the box holds, nil when it declares none.
 	Data *Data
+}
+
+// BoxParams is the parameter specification of a box of the component: the
+// entry's, with on a site its profile's site defaults in place of the
+// entry's (object storage's latency_ms of 1 on a site, MS v0.5 §11.5), so
+// that the loader fills them and the canonical JSON leaves them out there.
+//
+// @spec-link [[rule_object_storage_kind]]
+func BoxParams(c registry.Entry[registry.Component], onSite bool) registry.Spec {
+	if !onSite || c.Impl == nil || len(c.Impl.Profile().SiteDefaults) == 0 {
+		return c.Params
+	}
+	defs := c.Impl.Profile().SiteDefaults
+	out := slices.Clone(c.Params)
+	for i := range out {
+		if v, ok := defs[out[i].Name]; ok {
+			out[i].Default = v
+		}
+	}
+	return out
 }
 
 // Line connects a segment to a box, or two boxes; requests flow along it.
@@ -244,6 +265,36 @@ func (s *Scenario) DayLevelCash() bool {
 // Anniversary reports whether the scenario has a segment billed by the
 // anniversary model.
 func (s *Scenario) Anniversary() bool { return s.billedBy(BillingAnniversary) }
+
+// CallTrees lists the scenario's call trees in the order the simulation
+// first reaches their boxes in (MS v0.5 §7.4): each segment's journeys, in
+// scenario then file order, then the workloads in file order, each tree's
+// steps read with their callers.
+func (s *Scenario) CallTrees() [][]registry.JourneyStep {
+	var out [][]registry.JourneyStep
+	for i, g := range s.Customers.Segments {
+		for _, jn := range segmentJourneys(i, g) {
+			out = append(out, registry.ReadSteps(jn.block[paramSteps].Blocks))
+		}
+	}
+	for _, w := range s.Architecture.Workloads {
+		out = append(out, registry.ReadSteps(w.Steps))
+	}
+	return out
+}
+
+// Requires reports whether a journey of the scenario requires another
+// (MS v0.5 §9.1).
+func (s *Scenario) Requires() bool {
+	for i, g := range s.Customers.Segments {
+		for _, jn := range segmentJourneys(i, g) {
+			if _, ok := jn.block[paramRequires]; ok {
+				return true
+			}
+		}
+	}
+	return false
+}
 
 // billedBy reports whether the scenario has a segment billed by model.
 func (s *Scenario) billedBy(model string) bool {

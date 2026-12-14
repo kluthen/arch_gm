@@ -322,7 +322,7 @@ as markup.
   attempt finds the server gone (Server unreachable) or back.
 - **[v0.5 new]** **Data larger than the disk:** a resize whose size's
   disk is smaller than the box's data (`disk_too_small`, `path`
-  `size`), the backstop behind the resize offer's marks: "The data on
+  `params.size`), the backstop behind the resize offer's marks: "The data on
   {box label} does not fit on {size}'s {disk} disk. Choose a size with
   a larger disk." (`{disk}` the size's disk, "20 GB", from the specs).
   Under the resize action in the Box tab, after the dialog closes

@@ -1,6 +1,6 @@
 # Scenario format and registries
 
-Status: draft v5 (2026-12-10: a site's `sensors`, §9, spec D366); v4 (2026-12-09: v0.3's additions, §8, spec D201–D211); v3 (2026-12-08: input limits, D64). Feeds the master
+Status: draft v6 (2026-12-14: `workload` reserved, §3, spec D506); v5 (2026-12-10: a site's `sensors`, §9, spec D366); v4 (2026-12-09: v0.3's additions, §8, spec D201–D211); v3 (2026-12-08: input limits, D64). Feeds the master
 spec §10; the master spec is authoritative.
 
 The scenario file is the only contract between the game master and the
@@ -58,7 +58,7 @@ plus the player's action log.
 
 | Value | Syntax | Notes |
 |---|---|---|
-| Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace (from v0.4, parts and sites too: v0.4 master spec §6.3); `customers`, `mrr`, `cash`, `unbilled`, `time`, `journey` are reserved (observable names) |
+| Identifier | `[a-z][a-z0-9-]{0,39}` | unique within its block; boxes and segments share one namespace (from v0.4, parts and sites too: v0.4 master spec §6.3); `customers`, `mrr`, `cash`, `unbilled`, `time`, `journey` are reserved (observable names), joined by `social` (v0.3) and `workload` (v0.5, spec D506) |
 | Decimal | a YAML number or string, read from its **text** into an exact decimal, then converted once to the engine's type | `0.5`, `"0.03"`; no exponents, no `.inf`/`.nan` |
 | Money | a string, at most six decimals | `"49.00"`; converted to micro-units, within the field's range ([economy.md](economy.md) §1) |
 | Integer | a YAML integer | within the parameter's range |

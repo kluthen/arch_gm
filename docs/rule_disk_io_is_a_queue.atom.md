@@ -12,6 +12,7 @@ dependents:
   - [[specification_component_resource_profile]]
   - [[specification_flow_io_queue]]
   - [[specification_hardware_rate_fields]]
+  - [[specification_state_io_backlog_section]]
 version: 0.5
 ---
 

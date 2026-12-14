@@ -107,6 +107,11 @@ const (
 	obsSegTickets
 	obsSocial
 	obsHardware // a hardware sensor's: at is its index among the game's hwObservables
+	obsSegJourneyBlocked
+	obsWorkloadRate
+	obsWorkloadSuccess
+	obsThirdPartyLost
+	obsDisk // a data-holding box's disk gauge (disk.go)
 )
 
 // observable is one observable and where its value lives: idx is a box's
@@ -247,6 +252,26 @@ func (g *Game) buildObservables() {
 	}
 	add(observableSocial, UnitCount, GrantGame, obsSocial, 0, 0)
 	g.addHardwareObservables(add)
+	// v0.5's: each journey that requires another, its requests blocked in
+	// the last minute (MS v0.5 §9.1).
+	for i := range g.segments {
+		s := &g.segments[i]
+		for k, j := range s.journeys {
+			if j.requires >= 0 {
+				add(s.ID+"."+j.id+".blocked", UnitNumber, "", obsSegJourneyBlocked, i, k)
+			}
+		}
+	}
+	g.addWorkloadObservables(add)
+	// v0.5's disk gauge, on each data-holding box, granted with its basic
+	// host metrics (MS v0.5 §21.1).
+	if len(g.sensors) > 0 {
+		for i := range g.boxes {
+			if g.diskObservable(i) {
+				add(g.boxes[i].id+".disk", UnitPercent, g.sensors[0].name, obsDisk, i, 0)
+			}
+		}
+	}
 }
 
 // addHardwareObservables adds, in a game with hardware, each hardware
@@ -339,7 +364,7 @@ func (g *Game) OmniscientValue(i int) Value { return g.value(i, g.tick) }
 func (g *Game) playerValue(i int, at int64) Value {
 	o := &g.observables[i]
 	switch {
-	case o.kind == obsSensor && g.hw != nil && g.hw.known.unseen[o.idx]:
+	case (o.kind == obsSensor || o.kind == obsDisk) && g.hw != nil && g.hw.known.unseen[o.idx]:
 		return Value{}
 	case o.kind == obsHardware && !g.sensorReaches(g.targetSite(g.hwObservables[o.at].on, o.idx)):
 		return Value{}
@@ -378,6 +403,13 @@ func (g *Game) value(i int, at int64) Value {
 			return floatValue(j.last.apdex)
 		}
 		return floatValue(j.last.errorRate)
+	case obsSegJourneyBlocked:
+		if !g.minuteRan {
+			return Value{}
+		}
+		return floatValue(g.segments[o.idx].journeys[o.at].last.blocked)
+	case obsWorkloadRate, obsWorkloadSuccess, obsThirdPartyLost:
+		return g.workloadValue(o)
 	case obsSegJourneyRate:
 		j := &g.segments[o.idx].journeys[o.at]
 		if !g.flowRan || j.out < 0 {
@@ -391,6 +423,8 @@ func (g *Game) value(i int, at int64) Value {
 	case obsSensor:
 		r := g.boxes[o.idx].readings[o.at]
 		return Value{Data: r.Data, Int: r.Value}
+	case obsDisk:
+		return g.diskValue(o.idx)
 	case obsBacklog:
 		return floatValue(g.boxes[o.idx].backlog)
 	case obsReputation:

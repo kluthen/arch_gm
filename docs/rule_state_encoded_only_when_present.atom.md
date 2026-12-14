@@ -20,7 +20,12 @@ dependents:
   - [[specification_push_prospects_lost_count]]
   - [[specification_shop_state]]
   - [[specification_signal_delay_lines]]
+  - [[specification_state_back_edges_section]]
+  - [[specification_state_data_section]]
+  - [[specification_state_gates_section]]
+  - [[specification_state_io_backlog_section]]
   - [[specification_state_optional_sections]]
+  - [[specification_state_workloads_section]]
 layer: BUSINESS
 human_name: New state encoded only when present
 ---

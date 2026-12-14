@@ -5679,6 +5679,23 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
               },
             ];
         /**
+         * A NAS's enclosure, an enclosure model listed in hardware.models: required on an object storage box, refused on any other.
+         */
+        enclosure?: {
+          /**
+           * The part's id, unique beside box and segment ids.
+           */
+          id: string;
+          /**
+           * A model listed in hardware.models.
+           */
+          model: string;
+          /**
+           * When it was installed, at or before the start; the start (new) by default.
+           */
+          installed?: string;
+        };
+        /**
          * A support_contract model listed in hardware.models, or absent.
          */
         support?: string;
@@ -8260,6 +8277,23 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
                 installed?: string;
               },
             ];
+        /**
+         * A NAS's enclosure, an enclosure model listed in hardware.models: required on an object storage box, refused on any other.
+         */
+        enclosure?: {
+          /**
+           * The part's id, unique beside box and segment ids.
+           */
+          id: string;
+          /**
+           * A model listed in hardware.models.
+           */
+          model: string;
+          /**
+           * When it was installed, at or before the start; the start (new) by default.
+           */
+          installed?: string;
+        };
         /**
          * A support_contract model listed in hardware.models, or absent.
          */

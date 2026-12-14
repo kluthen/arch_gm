@@ -240,3 +240,130 @@ func TestTreeInvalidInputRefused(t *testing.T) {
 		})
 	}
 }
+
+// cycleInput is a gateway (box 0) calling a service (box 1), which calls
+// back into the gateway (box 0 again, a back edge), which calls its
+// database (box 2):
+//
+//	0 gateway ── 1 service ── 0 gateway (back) ── 2 database
+func cycleInput(prev float64) Input {
+	return Input{
+		Activity: 1,
+		Boxes:    []Box{treeBox(), treeBox(), treeBox()},
+		Journeys: []Journey{{Arrivals: 40, ApdexT: 0.3, Timeout: 3, Path: []Class{
+			{Box: 0, CPU: 0.002, Calls: 1},
+			{Box: 1, CPU: 0.003, Calls: 1},
+			{Box: 0, CPU: 0.001, Calls: 2, Back: true, Prev: prev},
+			{Box: 2, CPU: 0.004, Calls: 1},
+		}}},
+	}
+}
+
+// A back edge's offered calls are its caller's admitted calls of the
+// previous tick times its calls, given by the caller of the flow; its
+// subtree is fed from its own admitted calls of this tick, and its hold
+// counts in its caller's, all in one pass.
+//
+// @test-link [[rule_circular_dependencies]]
+// @test-link [[specification_sim_box_order]]
+// @test-link [[specification_flow_call_tree]]
+func TestTreeBackEdgeTakesThePreviousTick(t *testing.T) {
+	first := cycleInput(0)
+	o := runTree(t, &first)[0]
+	if o.Boxes[2].Arrivals != 0 || o.Boxes[3].Arrivals != 0 {
+		t.Errorf("first tick: back edge offered %v, its child %v; want 0, 0", o.Boxes[2].Arrivals, o.Boxes[3].Arrivals)
+	}
+	next := cycleInput(o.Boxes[1].Admitted)
+	o2 := runTree(t, &next)[0]
+	if want := o.Boxes[1].Admitted * 2; o2.Boxes[2].Arrivals != want {
+		t.Errorf("back edge offered %v, want the previous tick's %v times 2", o2.Boxes[2].Arrivals, want)
+	}
+	if o2.Boxes[3].Arrivals != o2.Boxes[2].Admitted {
+		t.Errorf("the back edge's child offered %v, want its admitted %v", o2.Boxes[3].Arrivals, o2.Boxes[2].Admitted)
+	}
+	if want := o2.Boxes[1].Response + 2*o2.Boxes[2].Hold; o2.Boxes[1].Hold != want {
+		t.Errorf("the service's hold %v, want %v with the back edge's", o2.Boxes[1].Hold, want)
+	}
+	gw0, gw2 := o2.Boxes[0], o2.Boxes[2]
+	if gw0.Backlog != gw2.Backlog || gw0.Busy != gw2.Busy || gw0.Mem != gw2.Mem {
+		t.Errorf("the gateway's two classes see different box figures: %+v against %+v", gw0, gw2)
+	}
+}
+
+// The class index, when given, is read instead of scanning the journeys:
+// the same results bit for bit; one that is not the input's classes is
+// refused.
+//
+// @test-link [[specification_sim_class_index]]
+// @test-link [[rule_one_queue_per_box]]
+func TestClassIndex(t *testing.T) {
+	scan := treeInput()
+	scan.Journeys = append(scan.Journeys, Journey{Arrivals: 30, ApdexT: 0.3, Timeout: 3, Path: []Class{
+		{Box: 0, CPU: 0.001, Calls: 1}, {Box: 2, CPU: 0.002, Calls: 1},
+	}})
+	indexed := scan
+	indexed.ByBox = [][]ClassRef{{{0, 0}, {1, 0}}, {{0, 1}}, {{0, 2}, {1, 1}}, {{0, 3}}}
+	a := make([]Output, 2)
+	b := make([]Output, 2)
+	if err := Run(&scan, a); err != nil {
+		t.Fatal(err)
+	}
+	if err := Run(&indexed, b); err != nil {
+		t.Fatal(err)
+	}
+	if d := diffBits(reflect.ValueOf(a), reflect.ValueOf(b), "Output"); d != "" {
+		t.Error(d)
+	}
+	for _, c := range []struct {
+		name  string
+		index [][]ClassRef
+		want  string
+	}{
+		{"a box missing", [][]ClassRef{{{0, 0}, {1, 0}}, {{0, 1}}, {{0, 2}, {1, 1}}}, "class index: 3 boxes for 4"},
+		{"a class at another box", [][]ClassRef{{{0, 0}, {1, 0}}, {{0, 2}}, {{0, 1}, {1, 1}}, {{0, 3}}}, "class index: box 2"},
+		{"a class twice", [][]ClassRef{{{0, 0}, {0, 0}}, {{0, 1}}, {{0, 2}, {1, 1}}, {{0, 3}}}, "class index: box 1"},
+		{"a class left out", [][]ClassRef{{{0, 0}}, {{0, 1}}, {{0, 2}, {1, 1}}, {{0, 3}}}, "class index: 5 classes of 6"},
+		{"out of range", [][]ClassRef{{{0, 0}, {2, 0}}, {{0, 1}}, {{0, 2}, {1, 1}}, {{0, 3}}}, "class index: box 1"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			in := scan
+			in.ByBox = c.index
+			err := Run(&in, make([]Output, 2))
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("err = %v, want one naming %q", err, c.want)
+			}
+		})
+	}
+}
+
+// @test-link [[rule_circular_dependencies]]
+// @test-link [[api_flow_step]]
+func TestBackEdgeInvalidInputRefused(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		edit func(*Input)
+		want string
+	}{
+		{"a back edge after its caller", func(in *Input) {
+			in.Journeys[0].Path[3].Back = true
+		}, "journey 1 step 4: a back edge's box comes at or before its caller's"},
+		{"a first step as a back edge", func(in *Input) {
+			in.Journeys[0].Path[0].Back = true
+		}, "journey 1 step 1: the first step has no caller to call back"},
+		{"previous calls without a back edge", func(in *Input) {
+			in.Journeys[0].Path[1].Prev = 1
+		}, "journey 1 step 2: previous calls 1: only a back edge has them"},
+		{"negative previous calls", func(in *Input) {
+			in.Journeys[0].Path[2].Prev = -1
+		}, "journey 1 step 3: previous calls -1"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			in := cycleInput(1)
+			c.edit(&in)
+			err := Run(&in, make([]Output, 1))
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("err = %v, want one naming %q", err, c.want)
+			}
+		})
+	}
+}

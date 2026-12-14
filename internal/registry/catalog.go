@@ -73,6 +73,7 @@ func (s *Set) Catalog() []CatalogSection {
 		{"Array levels", CatalogOf(s.ArrayLevels)},
 		{"Site kinds", CatalogOf(s.SiteKinds)},
 		{"Supplier kinds", CatalogOf(s.SupplierKinds)},
+		{"Workload drivers", CatalogOf(s.WorkloadDrivers)},
 	}
 }
 

@@ -8,7 +8,9 @@ human_name: Circular dependencies are allowed and warned of
 parents:
   - [[req_more_boxes]]
   - [[req_validator]]
-dependents: []
+dependents:
+  - [[specification_sim_box_order]]
+  - [[specification_state_back_edges_section]]
 priority: 2
 tags: [v0.5,call-tree,validator]
 ---

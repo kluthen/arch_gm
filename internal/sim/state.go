@@ -100,6 +100,8 @@ type box struct {
 	own     bool   // the player's own restart or resize is in progress
 	pending int64  // the tick of its pending completion, −1 when none
 	backlog float64
+	// prof is its component's resource profile (MS v0.5 §11.1).
+	prof registry.Profile
 	// readings are each sensor's latest readings, sensors in registry
 	// order, readings in their observables' order.
 	readings []registry.Reading
@@ -261,11 +263,24 @@ type sensor struct {
 	n    int // its observables
 }
 
-// pathStep is one step of a journey's path: a box by its scenario index.
+// pathStep is one step of a journey's call tree: a box by its scenario
+// index, and the step that calls it.
 type pathStep struct {
 	box   int
 	cpu   float64 // seconds per call
 	calls float64
+	// caller is the index on the path of the step that calls it, −1 for
+	// the first; back marks a back edge, its box placed at or before its
+	// caller's in the boxes' order (layout_index.go).
+	caller int
+	back   bool
+	// The step's costs beyond CPU (MS v0.5 §11.2): its disk operations and
+	// their size, the memory a call holds when the step gives it (ownMem),
+	// and the data a call admitted adds, in KB.
+	ioOps, ioKB float64
+	memMB       float64
+	ownMem      bool
+	writesKB    float64
 }
 
 // Failure is one failure of the game's final tick: bankruptcy, or an
@@ -303,7 +318,10 @@ type Game struct {
 
 	boxes   []box
 	boxByID map[string]int // lookup only, never iterated
-	sizes   map[string]scenario.Size
+	sizes   map[string]*scenario.Size
+	// disk is the boxes' disks: their I/O queues' backlogs, the data they
+	// hold and cloud object storage's month (disk.go).
+	disk    diskState
 	sensors []sensor
 	// hwObservables are the hardware sensors' observables, sensors in
 	// registry order (known.go).
@@ -341,13 +359,26 @@ type Game struct {
 	// The flow's input, laid out from the active segments' journeys
 	// (layoutFlow), and its outputs, one per journey of in. meterOrder is
 	// the boxes' order for their minute sums: the server before the
-	// database; inBox is each box's index in in.Boxes, −1 when no journey
-	// reaches it; boxAt is where its own fields are in outs.
+	// database; order is the boxes' order the flow indexes them in, callers
+	// before callees (layout_index.go); inBox is each box's index in
+	// in.Boxes, −1 when no journey reaches it; boxAt is where its own
+	// fields are in outs; backs are the input's back-edge classes.
 	in         flow.Input
 	outs       []flow.Output
 	meterOrder []int
+	order      []int
 	inBox      []int
 	boxAt      []boxRef
+	backs      []backRef
+	// gates says a journey of the scenario requires another (gates.go).
+	gates bool
+	// workloads are the scenario's workloads, in file order, and
+	// thirdParties its third parties (workloads.go).
+	workloads    []workload
+	thirdParties []thirdParty
+	// segByID is each segment's index by id, for the workload drivers;
+	// nil without a workload.
+	segByID map[string]int
 	// boxMinute is each box's sums over the minute's ticks it was up, by
 	// scenario index: state.
 	boxMinute []flow.BoxMinute
@@ -452,9 +483,9 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err != nil {
 		return nil, err
 	}
-	g := &Game{sc: s, set: set, hook: opt.LayerHook, clock: c, boxByID: map[string]int{}, sizes: map[string]scenario.Size{}}
-	for _, z := range s.Catalogue.Sizes {
-		g.sizes[z.ID] = z
+	g := &Game{sc: s, set: set, hook: opt.LayerHook, clock: c, boxByID: map[string]int{}, sizes: map[string]*scenario.Size{}}
+	for i := range s.Catalogue.Sizes {
+		g.sizes[s.Catalogue.Sizes[i].ID] = &s.Catalogue.Sizes[i]
 	}
 	if err := g.buildSensors(); err != nil {
 		return nil, err
@@ -469,10 +500,15 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err := g.buildSegments(); err != nil {
 		return nil, err
 	}
+	if err := g.buildWorkloads(); err != nil {
+		return nil, err
+	}
+	g.buildOrder()
 	g.buildReach()
 	g.buildReputation()
 	g.planContract()
 	g.buildMeterOrder()
+	g.buildDisk()
 	g.layoutFlow()
 	if err := g.buildObjectives(); err != nil {
 		return nil, err
@@ -530,7 +566,7 @@ func (g *Game) buildBoxes() error {
 		}
 		g.boxByID[b.ID] = i
 		g.boxes = append(g.boxes, box{
-			id: b.ID, spec: comp.Impl.Box(b.Params), state: registry.BoxUp,
+			id: b.ID, spec: comp.Impl.Box(b.Params), prof: comp.Impl.Profile(), state: registry.BoxUp,
 			size: b.Size, billed: b.Size, pending: -1,
 			readings: make([]registry.Reading, g.readingsPerBox()),
 		})
@@ -839,8 +875,9 @@ var backgroundSection = &optionalSection{
 	},
 }
 
-// sizeOf is a size of the catalogue; an unknown id is a bug.
-func (g *Game) sizeOf(id string) scenario.Size {
+// sizeOf is a size of the catalogue, read in place (a copy of it costs
+// more than the read); an unknown id is a bug.
+func (g *Game) sizeOf(id string) *scenario.Size {
 	z, ok := g.sizes[id]
 	if !ok {
 		panic(fmt.Sprintf("sim: unknown size %q", id))

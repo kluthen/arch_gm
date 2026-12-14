@@ -168,6 +168,7 @@ func (g *Game) step() (fired bool, err error) {
 		g.renewals = g.renewals[:0]
 	}
 	g.sinceStep(t)
+	g.storageDay(t)
 	g.begin(LayerQueue)
 	g.queuePhase(t)
 	g.end(LayerQueue)
@@ -278,14 +279,14 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 // bill books the month's batch, then runs its cash checks once, and queues
 // the next month's: a scenario without day-level cash.
 func (g *Game) bill(t int64) {
-	entries, failures := g.ledger.Bill(t, g.monthlyBills(), g.expenses, g.serviceFees())
+	entries, failures := g.ledger.Bill(t, g.monthlyBills(), g.expenses, g.serviceFees(), g.storageBills()...)
 	g.nextBilling = g.ledger.NextBilling(t)
 	var revenue, charges, expenses money.Amount
 	for _, e := range entries {
 		switch e.Kind {
 		case ledger.KindSubscriptionRevenue:
 			revenue += e.Amount
-		case ledger.KindHostingCharge:
+		case ledger.KindHostingCharge, ledger.KindStorage:
 			charges -= e.Amount
 		case ledger.KindRecurringExpense, ledger.KindServiceFee:
 			expenses -= e.Amount
@@ -307,6 +308,7 @@ func (g *Game) batch(t int64) {
 		b.Segments = g.monthlyBills()
 		b.Expenses = g.expenses
 		b.Fees = g.serviceFees()
+		b.Storage = g.storageBills()
 		g.nextBilling = g.ledger.NextBilling(t)
 	}
 	at := g.clock.instant(t)
@@ -337,7 +339,7 @@ func (g *Game) batch(t int64) {
 			revenue += e.Amount
 		case ledger.KindInvoicePayment:
 			payments += e.Amount
-		case ledger.KindHostingCharge:
+		case ledger.KindHostingCharge, ledger.KindStorage:
 			charges -= e.Amount
 		case ledger.KindRecurringExpense, ledger.KindServiceFee:
 			expenses -= e.Amount
@@ -449,10 +451,10 @@ func (g *Game) flowPhase(t int64) error {
 			g.in.Activity, first = s.activity, false
 		}
 		for k := range s.journeys {
-			j := &s.journeys[k]
-			g.in.Journeys[j.out].Arrivals = float64(s.people()) * j.rate * s.activity
+			g.demand(s, k, float64(s.people())*s.journeys[k].rate*s.activity)
 		}
 	}
+	g.workloadArrivals(now)
 	for b := range g.boxes {
 		k := g.inBox[b]
 		if k < 0 {
@@ -469,27 +471,36 @@ func (g *Game) flowPhase(t int64) error {
 			MaxQueue:       float64(bx.spec.MaxQueue),
 			Backlog:        bx.backlog,
 		}
+		g.diskInput(b, &g.in.Boxes[k])
 	}
 	if len(g.in.Journeys) > 0 {
+		g.feedBackEdges()
 		if err := flow.Run(&g.in, g.outs); err != nil {
 			return err
 		}
+		g.keepBackEdges()
+		g.keepGates()
 	}
 	for b := range g.boxes {
 		if ref := g.boxAt[b]; ref.out >= 0 {
 			o := &g.outs[ref.out].Boxes[ref.step]
 			g.boxes[b].backlog = o.Backlog
+			g.keepIO(b, o)
 			if o.OOM {
 				g.oom(b, t)
 				g.touchKnown()
 			}
 		}
 	}
+	g.addWrites()
 	g.flowRan = true
 	if err := g.addMinute(t); err != nil {
 		return err
 	}
 	if err := g.addPushMinute(t); err != nil {
+		return err
+	}
+	if err := g.addWorkloadMinute(t); err != nil {
 		return err
 	}
 	meters := g.ledger.Meters()
@@ -516,12 +527,7 @@ func (g *Game) addMinute(t int64) error {
 		s.asum += s.activity
 		for k := range s.journeys {
 			j := &s.journeys[k]
-			o := &g.outs[j.out]
-			if o.Exposure {
-				j.e += o.Arrivals
-				j.xe += o.Arrivals * o.Apdex
-				j.errE += o.Arrivals * o.ErrorRate
-			}
+			j.addJourneyMinute(&g.outs[j.out])
 			for _, q := range [...]struct {
 				name string
 				v    float64
@@ -541,7 +547,9 @@ func (g *Game) addMinute(t int64) error {
 			if o := &g.outs[ref.out].Boxes[ref.step]; o.Serves {
 				bm.Up++
 				bm.BusySum += o.Busy
-				bm.MemShareSum += o.Mem / o.RAM
+				if o.RAM > 0 { // object storage has no memory model
+					bm.MemShareSum += o.Mem / o.RAM
+				}
 				continue
 			}
 		}
@@ -550,7 +558,9 @@ func (g *Game) addMinute(t int64) error {
 			continue
 		}
 		bm.Up++
-		bm.MemShareSum += float64(bx.spec.BaseMemMB) / float64(g.sizeOf(bx.size).RAMMB)
+		if bx.prof.Memory {
+			bm.MemShareSum += float64(bx.spec.BaseMemMB) / float64(g.sizeOf(bx.size).RAMMB)
+		}
 	}
 	for _, b := range g.meterOrder {
 		bm := &g.boxMinute[b]
@@ -572,9 +582,13 @@ func (g *Game) minutePhase(t int64) error {
 	if err := g.segmentsMinute(t); err != nil {
 		return err
 	}
+	if err := g.growData(t); err != nil {
+		return err
+	}
 	g.sample()
 	g.markUnseen()
 	g.recordMinute()
+	g.workloadsMinute()
 	g.evaluateConditionals(t)
 	g.resetMinute()
 	g.resetPushMinute()

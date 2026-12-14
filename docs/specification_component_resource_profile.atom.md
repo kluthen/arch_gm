@@ -21,6 +21,7 @@ What a kind of box has to spend (processor, memory, disk input/output, disk spac
 ## THE RULE / LOGIC
 - Each component entry exposes a resource profile: whether it has a processor queue, a memory model, a disk input/output queue and disk space. server: processor and memory; database: processor, memory, input/output and space; object_storage: input/output and space only.
 - A size of a server or database gains iops (default 3,000) and mb_s (default 125), the cloud volume's baseline; a size's other fields are unchanged. Both are written in the canonical JSON only when they depart from the default.
+- The profile also says whether a box of the kind on a site stands in a housing part (Housed: object_storage's NAS, in an enclosure), and the kind's SiteDefaults, the defaults of some of its parameters for a box on a site in place of the entry's (object_storage's latency_ms: 1 on a site, 20 in the cloud).
 - The validator's refusal of a cost on a resource a kind lacks, and the flow's choice of which queues a box has, read the profile and never a kind's name.
 
 ## TECHNICAL INTERFACE
