@@ -1,11 +1,9 @@
 # v0.5: data durability — policies, backup and restore
 
-Status: draft v2 (2026-12-14). The owner's rulings D438 (backups
-apply to every box kind), D439 (the policy is the centre of the game)
-and D440 (the player's surface: policies and two buttons, backup and
-restore) reshape draft v1; calls made under them, for the owner's
-review: D441–D444. Still proposed, tagged *(proposed)*: O68–O74, O76
-([open-questions.md](open-questions.md)). v0.5's second part, built on
+Status: **settled v3** (2026-12-14). Every rule is the owner's ruling
+(D433–D435, D438–D440, D445–D452) or a call logged for the owner's
+review (D436, D437, D441–D444); no question is open. How it got here is in the decisions. §16
+is ux-writer's input for this part. v0.5's second part, built on
 the first ([topology-and-call-trees.md](topology-and-call-trees.md)
 v6: data named apart from its box, writes growing it, disk I/O and
 throughput, line rates, workloads, object storage, the data-loss
@@ -91,7 +89,7 @@ policies:
 - **Kind.** `full` reads and stores everything; `incremental` stores
   what was written since the previous copy, and a restore needs its
   full and every link after it (research §4.1); `continuous` is
-  point-in-time recovery (§4.2, O68). An image is always `full`.
+  point-in-time recovery (§4.2). An image is always `full`.
 - **Method, for a database's data** (D442, a call): `dump` (logical:
   read at 100 GB/h, *tuning default* [A]; restored at 15 GB/h single
   stream, research §7.2 [S/D]) or `image` (physical: at the disk's and
@@ -151,7 +149,7 @@ down: no copy is made at that target. A run **fails silently** under
 the event `backup_broken` (§8): it reports success with a plausible
 size, and its copy is unusable.
 
-### 4.2 Continuous: point-in-time recovery *(proposed, O68)*
+### 4.2 Continuous: point-in-time recovery (D445)
 
 `kind: continuous` ships the data's writes to the target as they
 happen, as a steady workload of the data's write stream, closing a
@@ -162,7 +160,7 @@ write within the retention (research: WAL per day about 5% of the
 database's size, [A]). A broken segment ends the restorable window at
 it.
 
-### 4.3 Removable media *(proposed, O74)*
+### 4.3 Removable media (D451)
 
 A target may be a **removable disk** (a disk model with `mb_s`, a part
 bought for a site box). With `carry_to: <site>`, each run's disk is
@@ -189,7 +187,7 @@ with room for it.
 | `partial` | restores only the share an event lost (`data_deleted` with a `share`) | the destination serves; the lost share stays lost until the end |
 | `point_in_time` | a full restore to a chosen time: a full copy plus the log after it | `restoring` |
 
-*(Modes proposed, O69.)*
+(D446.)
 
 - **Duration** = a fixed start (30 min, research §7.2 [A] 15–60 min)
   + the longest of: reading the copy at the target's I/O, the transfer
@@ -225,8 +223,8 @@ not touch the source, and tells the player:
 A test that finds an unusable copy reveals a `backup_broken` event in
 progress (§8), which ends when the player **re-saves the policy**
 (D444: the fix is the policy's, as GitLab's was its tool's
-configuration); the next run is good. *(The named destination and
-the silent failure proposed, O70.)*
+configuration); the next run is good (D447). Whether a backup is
+broken is the game master's event, never a random draw.
 
 ## 7. What the player sees, and what is hidden
 
@@ -258,8 +256,8 @@ v0.4's hardware actions buy disks, removable disks and a NAS.
 | `data_deleted` | an operator's error: one data lost, whole or a `share`; copies elsewhere untouched; every disk of an array alike (D437) |
 | `ransomware` | every data and copy lost, except copies under an object lock and carried media; every server encrypted, down until restored from an image or reinstalled (D437, D441) |
 | `region_outage` | every cloud box down for a duration; with `data_lost`, their data and copies gone (D437) |
-| `backup_broken` *(proposed, O70)* | a policy's runs report success and make unusable copies, until a test or a restore reveals it and the policy is re-saved |
-| disk failure | v0.4's part failures; a lost array loses the data on it *(proposed, O69)* |
+| `backup_broken` (D447) | a policy's runs report success and make unusable copies, until a test or a restore reveals it and the policy is re-saved |
+| disk failure | v0.4's part failures; a lost array loses the data on it where data is declared (D446; v0.4's D261 unchanged otherwise) |
 
 Unreachable or full targets are not events: they follow from sites,
 lines and capacity. **Rates for the game master's tuning notes**
@@ -271,9 +269,9 @@ ransomware reaching the backups about 2% a year for a small SaaS
 team knows what it ran), `ransomware` (a ransom note) and
 `region_outage` (the provider); a `data_deleted` marked `noticed:
 false` (a slow corruption) shows only through customers' tickets
-*(proposed, O69)*.
+(D446).
 
-## 9. RPO, RTO and service tiers *(proposed, O73)*
+## 9. RPO, RTO and service tiers (D450)
 
 A data may carry its tier, `targets: {rpo: 1h, rto: 4h}`, the
 business's requirement, shown to the player; objective kinds
@@ -281,13 +279,13 @@ business's requirement, shown to the player; objective kinds
 (§7.4): a nightly copy gives an RPO of 24 h [S]; log archiving 1–2 min
 [S/D]; a managed database's point-in-time 5 min [S].
 
-## 10. Replication *(proposed, O72)*
+## 10. Replication (D449)
 
 No database replicas in v0.5 (v0.9's, with the standby and the
 delayed replica). A RAID mirror is the replica v0.5 has, and it copies
 the deletion (§8).
 
-## 11. What customers feel *(proposed, O71)*
+## 11. What customers feel (D448)
 
 While restoring, the destination serves nothing (downtime, as any box
 down); a lost share fails that share of the calls at the database
@@ -297,7 +295,7 @@ episode and one grievance (`asymmetric_stock`: `S · (1 − b/2)`),
 tickets in proportion (*tuning default*). Salesforce NA14 (five hours
 lost) is the shape.
 
-## 12. Money *(proposed, O76)*
+## 12. Money (D452)
 
 - **Cloud object storage:** per GB-month, $0.023 by default (big cloud
   hot tier, [S] research §7.3); a game master may offer a specialist
@@ -350,3 +348,95 @@ alerting on backups (v0.6); site loss by fire or theft (v0.11, D260);
 cross-region copies (v0.12); restore drills as maintenance (v0.10); a
 provider's own backup product and its fine print, retrieval fees and
 minimum retention (v0.14).
+
+## 16. For ux-writer: what the player sees and does that is new
+
+A self-contained input for the v0.5 design of this part, alongside
+the first part's §17
+([topology-and-call-trees.md](topology-and-call-trees.md)). It states
+behaviour, not screens. Every item is settled (the decisions named);
+the owner reviews through component specimens before integration.
+
+### 16.1 The policy editor and its live estimate (D439, D442)
+
+- **Policies are the centre of this part.** The player creates,
+  changes and deletes them (`set_policy`); re-saving a policy is also
+  how a broken backup is fixed (§6).
+- **A policy's settings:** what (a data, a server's image, another
+  policy's copies); kind (`full`, `incremental` with `full_every`,
+  `continuous`); method for a database (`image` or `dump`); when
+  (`every`, `at`; none for `continuous`); where (one to three targets,
+  in order); retention; object lock (object storage targets only);
+  throttle; testing (`test_every`, `test_into`); carrying
+  (`carry_to`, removable media only).
+- **The live estimate,** recomputed as settings change, before saving:
+  space at each target (against its free space), storage money per
+  month, egress per run, the load on the source disk and the run's
+  duration, the line's load and the transfer's duration, the restore
+  time from the latest copy, the worst-case RPO. It uses only what the
+  player can see (§7) and is labelled an estimate.
+- **Targets beside the policy:** the data's tier (`targets: {rpo,
+  rto}`) shown next to the estimate's worst-case RPO and restore time,
+  so the player sees at once whether the policy meets the tier, and
+  what over-protection costs (D450).
+- The settings that cannot apply are not offered (a lock on a target
+  that is not object storage, `carry_to` without removable media, a
+  method on an image).
+
+### 16.2 The two buttons (D440)
+
+- **Backup:** runs a policy now, with all its settings.
+- **Restore:** on a copy (or, for `continuous`, a point in time),
+  into the box it came from or another box of its kind with room; in
+  one of three modes (D446):
+  - `full`: everything back as at the copy; what was written since is
+    lost; the destination is `restoring` and serves nothing;
+  - `partial`: only the share an event lost; the destination keeps
+    serving;
+  - `point_in_time`: a full restore to a chosen time; `restoring`.
+- **Restoring** is a box state: the box serves nothing, its journeys
+  fail; it shows its progress and expected end, like v0.4's rebuilds
+  and reinstalls.
+- **A restore into another box while the source is fine is a test**
+  (D444, D447).
+
+### 16.3 What comes back to the player
+
+- **Run reports:** start, end, size, "succeeded" or "failed" with its
+  reason (target full, unreachable, source down). A silently broken
+  backup reports "succeeded".
+- **Copies:** what, point in time, size, where, locked until, and
+  **proved** (tested good), **failed test**, or **untested**. An
+  untested copy restores 50% slower than a proved one.
+- **Test results:** usable or not, and the measured restore time.
+- **Restore outcomes:** the **achieved RPO** (time and GB lost) and
+  the **achieved RTO** (from the loss to service back), or "copy
+  unusable" after the whole restore time spent.
+- **Carried media** (D451): which disk holds which copy and which site
+  it is at; a carried disk is offline; restoring from one costs the
+  courier's trip back plus the read.
+
+### 16.4 Notices
+
+A run failed (with its reason); a test found a copy unusable (and so a
+broken backup); a restore started, finished (with achieved RPO and
+RTO) or failed; data lost by an operator's error (`data_deleted`),
+ransomware (a ransom note: data and unlocked copies gone, servers
+encrypted) or a cloud region's outage. A slow corruption
+(`noticed: false`) raises none: customers' tickets are its only sign.
+
+### 16.5 The bill
+
+New ledger lines: storage (cloud object storage, per GB-month, on the
+1st), egress (data leaving the cloud for a site), courier (carried
+media's trips). NAS boxes, disks and removable disks are bought as
+v0.4's hardware.
+
+### 16.6 Hidden without monitoring
+
+Whether an untested copy is usable; the backup's load on a disk (the
+disk's busy share, `<box>.io`, v0.6's); the data's write rate; a
+transfer's rate on a line; how far a slow corruption has spread. The
+player sees `<box>.disk` (space used) as a basic host metric, and the
+reports, copies, estimates and notices above, which are the tool's
+own. Which sensor reveals the rest is v0.6's (O64).

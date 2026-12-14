@@ -22,7 +22,7 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions; D415–D444 are the roadmap's v0.5 (more
+live for those versions; D415–D452 are the roadmap's v0.5 (more
 boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
@@ -1594,3 +1594,35 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   media a policy setting; repairing a broken backup is re-saving its
   policy; removing a policy is editing it. Call for the owner's
   review. Now in: [data-durability.md](data-durability.md) §4.3, §6, §7.
+- **D445 (2026-12-14): continuous backup is `kind: continuous`,** a
+  steady stream of the data's writes in one-minute segments, needing a
+  full copy before it; it gives point-in-time recovery. Closes O68.
+  Owner's ruling. Now in: [data-durability.md](data-durability.md) §4.2.
+- **D446 (2026-12-14): the restore button:** modes `full`, `partial`,
+  `point_in_time`, into the source or another box of its kind; its
+  duration; an unusable copy fails at the end; the `restoring` state;
+  achieved RPO and RTO; a lost array loses its data; `noticed: false`.
+  Closes O69. Owner's ruling. Now in:
+  [data-durability.md](data-durability.md) §5, §8.
+- **D447 (2026-12-14): a test is a restore into another box;**
+  `backup_broken` is the game master's event, revealed by a test or a
+  restore, fixed by re-saving the policy; no random draw. Closes O70.
+  Owner's ruling. Now in: [data-durability.md](data-durability.md) §6, §8.
+- **D448 (2026-12-14): a data loss is a shock** `b = min(1, hours_lost
+  / 24 × share)` to the worst episode, one grievance and tickets; a
+  lost share fails that share of the calls. Closes O71. Owner's
+  ruling. Now in: [data-durability.md](data-durability.md) §11.
+- **D449 (2026-12-14): no database replicas in v0.5;** RAID is the
+  mirror that copies the deletion. Closes O72. Owner's ruling. Now in:
+  [data-durability.md](data-durability.md) §10.
+- **D450 (2026-12-14): a data's tier is `targets: {rpo, rto}`,**
+  judged by objective kinds `rpo_met` and `rto_met`. Closes O73.
+  Owner's ruling. Now in: [data-durability.md](data-durability.md) §9.
+- **D451 (2026-12-14): a removable disk may be a target,** carried
+  offline to another site by courier with `carry_to`. Closes O74.
+  Owner's ruling. Now in: [data-durability.md](data-durability.md) §4.3.
+- **D452 (2026-12-14): the money of backups:** object storage per
+  GB-month, egress after 100 GB free, NAS and disks as hardware, a
+  courier for carried media; no retrieval fees or minimum retention.
+  Closes O76. Owner's ruling. Now in:
+  [data-durability.md](data-durability.md) §12.
