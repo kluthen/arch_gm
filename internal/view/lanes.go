@@ -233,6 +233,6 @@ func diskOf(box *Box, g *sim.Game, i int, data *scenario.Data, read func(int) si
 		if label == "" {
 			label = data.ID
 		}
-		box.Data = []BoxData{{ID: data.ID, Name: "data." + data.ID, Label: label}}
+		box.Data = []BoxData{{ID: data.ID, Name: "data." + data.ID, Label: label, Targets: targetsOf(data)}}
 	}
 }

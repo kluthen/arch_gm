@@ -714,3 +714,52 @@ func TestLongResponsesOutliveTheTimeouts(t *testing.T) {
 		}
 	}
 }
+
+// The estimate request answers the estimate of an unsaved policy, a
+// projection, without moving the game's time; it is refused invalid_params as
+// set_policy would be, a delete on params.delete.
+//
+// @test-link [[rule_policy_estimate]]
+func TestPolicyEstimateRoute(t *testing.T) {
+	h := newHarness(t, Config{}, nil)
+	text, err := os.ReadFile("../../testdata/scenarios/valid/gateway-six-boxes/scenario.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := strings.NewReplacer(
+		"id: gateway-six-boxes", "id: backups",
+		`    - {id: db-1, for: database`, "    - {id: s3, for: object_storage, price_gb_month: \"0.023\"}\n    - {id: db-1, for: database",
+		`size: db-1, data: {id: accounts, gb: 2}}`, "size: db-1, data: {id: accounts, gb: 2}}\n    - {id: backups-1, kind: object_storage, label: \"Backups\", size: s3}",
+		"    db-auth-1: [db-1]", "    db-auth-1: [db-1]\n    backups-1: [s3]",
+		"actions: [restart, resize]", "actions: [restart, resize, set_policy]",
+	).Replace(string(text))
+	if err := os.MkdirAll(filepath.Join(h.root, "backups"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(h.root, "backups", "scenario.yaml"), []byte(s), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	id := h.ok(http.StatusCreated, "POST", "/v1/games", map[string]any{"scenario": "backups"})["id"].(string)
+	state := func() string { return string(h.request("GET", "/v1/games/"+id+"?view=player", nil).body) }
+	before := state()
+	settings := map[string]any{"what": "data.accounts", "kind": "full", "every": "1d", "where": []string{"backups-1"}, "retention": "7d"}
+	d := h.ok(http.StatusOK, "POST", "/v1/games/"+id+"/policies/estimate", map[string]any{"params": settings})
+	if d["projection"] != true || d["run_gb"] != float64(2) || len(d["targets"].([]any)) != 1 {
+		t.Fatalf("estimate: %v", d)
+	}
+	settings["create"] = true
+	if again := h.ok(http.StatusOK, "POST", "/v1/games/"+id+"/policies/estimate", map[string]any{"params": settings}); again["run_gb"] != d["run_gb"] {
+		t.Errorf("a create changed the estimate: %v", again)
+	}
+	if state() != before {
+		t.Error("an estimate changed the game's state")
+	}
+	h.refused(http.StatusBadRequest, "invalid_params", "params.delete", "POST", "/v1/games/"+id+"/policies/estimate",
+		map[string]any{"params": map[string]any{"delete": true}})
+	settings["kind"] = "weekly"
+	h.refused(http.StatusBadRequest, "invalid_params", "params.kind", "POST", "/v1/games/"+id+"/policies/estimate", map[string]any{"params": settings})
+	h.refused(http.StatusNotFound, "no_such_game", "", "POST", "/v1/games/nothing-1/policies/estimate", map[string]any{"params": settings})
+	if state() != before {
+		t.Error("a refused estimate changed the game's state")
+	}
+}

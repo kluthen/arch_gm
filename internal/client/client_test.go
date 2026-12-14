@@ -88,6 +88,12 @@ func TestRequests(t *testing.T) {
 			_, err := c.Act(ctx, "g-1", "resize", "app", map[string]json.RawMessage{"size": json.RawMessage(`"vm-2"`)})
 			return err
 		}, recorded{"POST", "/v1/games/g-1/actions", "", `{"kind":"resize","target":"app","params":{"size":"vm-2"}}`, "application/json"}},
+		{func() error {
+			_, err := c.PolicyEstimate(ctx, "g-1", "nightly", map[string]json.RawMessage{"kind": json.RawMessage(`"full"`)})
+			return err
+		}, recorded{"POST", "/v1/games/g-1/policies/estimate", "", `{"target":"nightly","params":{"kind":"full"}}`, "application/json"}},
+		{func() error { _, err := c.PolicyEstimate(ctx, "g-1", "", nil); return err },
+			recorded{"POST", "/v1/games/g-1/policies/estimate", "", `{"params":{}}`, "application/json"}},
 		{func() error { _, err := c.AlertDelete(ctx, "g-1", "app cpu"); return err },
 			recorded{"DELETE", "/v1/games/g-1/alerts/app%20cpu", "", "", ""}},
 		{func() error { _, err := c.State(ctx, "g-1", view.Omniscient); return err },

@@ -186,10 +186,13 @@ type Result struct {
 	Unbilled      money.Amount // the current month's hosting, not booked
 	// Hardware is what owned hardware cost over the game: purchases,
 	// travel, interventions and service fees; nil without a hardware block.
-	Hardware   *ledger.HardwareTotals
-	Objectives []ObjectiveResult
-	Segments   []SegmentResult
-	Omniscient OmniscientResult
+	Hardware *ledger.HardwareTotals
+	// RestoreOutcomes are the last 64 restores' and tests' outcomes,
+	// oldest first (MS v0.5 §15.3); none without one.
+	RestoreOutcomes []RestoreOutcome
+	Objectives      []ObjectiveResult
+	Segments        []SegmentResult
+	Omniscient      OmniscientResult
 }
 
 // ObjectiveResult is one objective's status at the end.
@@ -249,6 +252,10 @@ func (g *Game) Result() (r Result, ok bool) {
 	if g.hw != nil {
 		totals := journal.HardwareTotals()
 		r.Hardware = &totals
+	}
+	r.RestoreOutcomes = g.RestoreOutcomes()
+	if len(r.RestoreOutcomes) == 0 {
+		r.RestoreOutcomes = nil
 	}
 	r.LowestBalance = journal.StartingCash()
 	for _, e := range journal.Entries(0) {

@@ -63,6 +63,7 @@ const (
 	routeWait        = "GET /v1/games/{id}/wait"
 	routeActions     = "GET /v1/games/{id}/actions"
 	routeAct         = "POST /v1/games/{id}/actions"
+	routeEstimate    = "POST /v1/games/{id}/policies/estimate"
 	routeAlerts      = "GET /v1/games/{id}/alerts"
 	routeAlertSet    = "POST /v1/games/{id}/alerts"
 	routeAlertDelete = "DELETE /v1/games/{id}/alerts/{rule}"
@@ -78,7 +79,7 @@ const (
 )
 
 // withBody are the routes that take a JSON body.
-var withBody = map[string]bool{routeCreate: true, routeSpeed: true, routeAct: true, routeAlertSet: true}
+var withBody = map[string]bool{routeCreate: true, routeSpeed: true, routeAct: true, routeAlertSet: true, routeEstimate: true}
 
 // withOptionalBody are the routes that may take a JSON body, or none: the
 // join, whose body asks for a lease.

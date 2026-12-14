@@ -110,6 +110,11 @@ type Frame struct {
 	Speed *FrameSpeed `json:"speed,omitempty"`
 	// Omniscient is what the omniscient view adds.
 	Omniscient *FrameOmniscient `json:"omniscient,omitempty"`
+	// Durability is a game with the durability section's backups in
+	// progress at the span's end, the same in both views: the runs'
+	// progress, the restores' phases and the continuous policies' windows.
+	// Left out without the section.
+	Durability *FrameDurability `json:"durability,omitempty"`
 	// Business are v0.3's business observables (each segment's MRR and
 	// tickets, the social mentions) at the span's end, carried as mrr is,
 	// each under its name after the frame's other members (MS v0.3 §11.1
@@ -206,6 +211,43 @@ type FrameOmniscient struct {
 	Observables map[string]Aggregate `json:"observables"`
 	Boxes       []view.BoxStatus     `json:"boxes"`
 	Lanes       []view.LaneCall      `json:"lanes,omitempty"`
+	// Durability is the backups' hidden state at the span's end, with the
+	// durability section only (MS v0.5 §21.5).
+	Durability *view.OmniscientDurability `json:"durability,omitempty"`
+}
+
+// FrameDurability is what a frame carries of the backups the player may
+// know (MS v0.5 §21.1): each run in progress's share, each restore's phase
+// and progress, each continuous policy's restorable window.
+type FrameDurability struct {
+	Runs     []FrameRun     `json:"runs"`
+	Restores []FrameRestore `json:"restores"`
+	Windows  []FrameWindow  `json:"windows"`
+}
+
+// FrameRun is a run in progress: its policy, the target it writes and the
+// share of its expected size moved.
+type FrameRun struct {
+	Policy   string  `json:"policy"`
+	Target   string  `json:"target"`
+	Progress float64 `json:"progress"`
+}
+
+// FrameRestore is a restore or a test in progress: its box, what it
+// restores, its phase, its progress share and whether it is paused.
+type FrameRestore struct {
+	Box      string  `json:"box"`
+	What     string  `json:"what"`
+	Phase    string  `json:"phase"`
+	Progress float64 `json:"progress"`
+	Paused   bool    `json:"paused"`
+}
+
+// FrameWindow is a continuous policy's restorable window.
+type FrameWindow struct {
+	Policy string `json:"policy"`
+	From   string `json:"from"`
+	To     string `json:"to"`
 }
 
 // Notice is a notice, as the session journals it.

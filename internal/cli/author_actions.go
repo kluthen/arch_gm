@@ -80,6 +80,9 @@ func writeActions(w io.Writer, l avail.Listing) {
 				fmt.Fprintf(w, "; disk in use: %g GB of %d GB (%d%%)", *d.UsedGB, d.DiskGB, *d.Percent)
 			}
 		}
+		if act.Restore != nil {
+			writeRestoreOffer(w, act.Restore)
+		}
 		fmt.Fprintln(w)
 	}
 	if l.MoreLocked {

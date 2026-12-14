@@ -257,6 +257,7 @@ func writeResult(w io.Writer, r session.Result) {
 			}
 		}
 	}
+	writeOutcomes(w, localTimes{}, r.RestoreOutcomes)
 	if r.Omniscient != nil {
 		for _, sg := range r.Omniscient.Segments {
 			fmt.Fprintf(w, "segment %s: satisfaction %g, bad-service customer-minutes %g\n",

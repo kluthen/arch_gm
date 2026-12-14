@@ -110,6 +110,13 @@ func TestPlayerStateCarriesNoOmniscientOnlyField(t *testing.T) {
 			continue // names both parts use, for what each part holds
 		case "not_won":
 			continue // the result's once the game has ended, the omniscient part's during play
+		case "durability", "data", "copies", "policy", "at", "gb", "from", "to", "lines":
+			// v0.5's: the backups block's keys, which the omniscient part
+			// repeats for the hidden figures of the same things (a data's
+			// lost share, a copy's usability, a transfer's rates), each
+			// under its own name; and the names a transfer's route shares
+			// with a policy's.
+			continue
 		case "parts", "status", "box", "target", "cause":
 			// v0.4's: the inventory's parts and their status where known
 			// against every part's status; a part's or an array's box, a

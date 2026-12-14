@@ -123,6 +123,9 @@ type Document struct {
 	// any.
 	Lanes        []Lane       `json:"lanes,omitempty"`
 	ThirdParties []ThirdParty `json:"third_parties,omitempty"`
+	// v0.5's backups (specification_v05_durability_view), only in a game
+	// with the durability section.
+	Durability *Durability `json:"durability,omitempty"`
 }
 
 // ScenarioInfo is what the document tells of the scenario. The briefing
@@ -270,6 +273,10 @@ type Box struct {
 	// never its size.
 	CapacityGB *int64    `json:"capacity_gb,omitempty"`
 	Data       []BoxData `json:"data,omitempty"`
+	// Encrypted marks a box ransomware has encrypted, from the tick the
+	// ransom note is given until an image restore or a reinstall clears
+	// it (MS v0.5 §21.1).
+	Encrypted bool `json:"encrypted,omitempty"`
 }
 
 // BoxData is a data a box holds, by name (MS v0.5 §21.1): its id and the
@@ -279,6 +286,8 @@ type BoxData struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Label string `json:"label"`
+	// Targets are the data's tier, when the scenario gives one.
+	Targets *Targets `json:"targets,omitempty"`
 }
 
 // BoxAction is the action in progress the view shows on a box
@@ -503,9 +512,12 @@ type Result struct {
 	Unbilled      string   `json:"unbilled"`
 	// HardwareCosts is what owned hardware cost over the game; absent
 	// without a hardware block.
-	HardwareCosts *HardwareCosts    `json:"hardware_costs,omitempty"`
-	Objectives    []ObjectiveResult `json:"objectives"`
-	Segments      []SegmentResult   `json:"segments"`
+	HardwareCosts *HardwareCosts `json:"hardware_costs,omitempty"`
+	// RestoreOutcomes are the last 64 restores' and tests' outcomes, oldest
+	// first; absent when there are none (MS v0.5 §15.3).
+	RestoreOutcomes []RestoreOutcome  `json:"restore_outcomes,omitempty"`
+	Objectives      []ObjectiveResult `json:"objectives"`
+	Segments        []SegmentResult   `json:"segments"`
 	// MRR is the monthly recurring revenue at the end, in total: the sum of
 	// the segments' mrr_end.
 	MRR string `json:"mrr"`
@@ -573,6 +585,9 @@ type OmniscientPart struct {
 	Reputation float64                  `json:"reputation"`
 	// Hardware is the hardware's hidden state, only with a hardware block.
 	Hardware *OmniscientHardware `json:"hardware,omitempty"`
+	// Durability is the backups' hidden state, only with the durability
+	// section.
+	Durability *OmniscientDurability `json:"durability,omitempty"`
 }
 
 // OmniscientSegmentState is a segment's hidden figures now.
@@ -754,6 +769,7 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 			}
 		}
 		diskOf(&box, g, i, b.Data, read)
+		box.Encrypted = g.Encrypted(i)
 		d.Boxes = append(d.Boxes, box)
 	}
 	for _, l := range sc.Architecture.Lines {
@@ -818,8 +834,10 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		addHardware(&d, g, sc, v)
 	}
 	d.Lanes, d.ThirdParties = lanes(g, sc, v), thirdParties(sc)
+	d.Durability = durability(g, sc)
 	if v == Omniscient {
 		d.Omniscient = omniscient(g, sc, r, ended, segments)
+		d.Omniscient.Durability = omniscientDurability(g, sc)
 		if sc.Hardware != nil {
 			d.Omniscient.Hardware = omniscientHardware(g, sc)
 		}
@@ -932,6 +950,9 @@ func playerResult(r sim.Result, segments []sim.SegmentStatus, sc *scenario.Scena
 			Purchases: h.Purchases.Display(), Travel: h.Travel.Display(),
 			Interventions: h.Interventions.Display(), ServiceFees: h.ServiceFees.Display(),
 		}
+	}
+	if len(r.RestoreOutcomes) > 0 {
+		out.RestoreOutcomes = restoreOutcomes(r.RestoreOutcomes, sc)
 	}
 	for _, f := range r.Failures {
 		out.Failures = append(out.Failures, f.String())
