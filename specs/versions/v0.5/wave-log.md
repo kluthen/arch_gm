@@ -557,3 +557,9 @@ pushed. κ = 2.
   (key names, data `label`), `specification_omniscient_lanes_block`
   (presence, minute means), chunk 7's validator atoms (D511), the
   data block's atom (D513).
+- **Owner (2026-12-14):** "ok agreed for both the new and old changes
+  you wanted me to review": signs off adding `<box>.disk` and
+  `<journey>.blocked` to `specification_observable_names` (applied at
+  the wave sync), and approves this wave's end-review calls D508
+  (`set_policy`'s shape, path `target`), D510 (`create: true`,
+  `policy_exists`) and D513 (the data's optional `label`).
