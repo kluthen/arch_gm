@@ -426,7 +426,8 @@ func (g *schemaGen) boxFields() *obj {
 		"site", param(registry.Param{Type: registry.Identifier, Doc: "The site the box stands on; absent for a box rented in the cloud."}),
 		"hardware", closed([]string{"array", "psus"},
 			"array", closed([]string{"level", "disks"}, "level", names(g.reg.ArrayLevels), "disks", param(pDisks)),
-			"psus", param(pPSUs), "enclosure", param(pEnclosure), "support", param(pSupport), "reinstall_time", param(pReinstall)).
+			"psus", param(pPSUs), "enclosure", param(pEnclosure), "removable_disks", param(pRemovable),
+			"support", param(pSupport), "reinstall_time", param(pReinstall)).
 			set("description", "A site box's hardware: required with site, refused without."),
 		"params", newObj("type", "object"),
 		"data", closed([]string{"id", "gb"},

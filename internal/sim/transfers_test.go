@@ -5,6 +5,7 @@ import (
 	"math"
 	"reflect"
 	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/ledger"
@@ -382,5 +383,253 @@ func TestEgressAtTheMonthsStart(t *testing.T) {
 	es := g.ledger.Journal().Entries(0)
 	if e := es[len(es)-1]; e.Kind != ledger.KindEgress || e.Amount != -money.Amount(70*90_000) {
 		t.Errorf("the last entry %+v; want 70 GB charged", e)
+	}
+}
+
+// removableGame is first-server-hardware with a vault site two hours away,
+// two removable disks in the app server, and a nightly image of it written
+// to them and carried to the vault; backup, set_policy and the part
+// actions available.
+func removableGame(t *testing.T, edits ...string) *Game {
+	t.Helper()
+	return newHardwareGame(t, Options{}, append([]string{
+		"    - {use: isp-pro}\n", "    - {use: isp-pro}\n    - {use: removable-hdd-2tb}\n",
+		"        - {id: line1, model: isp-pro}\n", "        - {id: line1, model: isp-pro}\n" + `    - id: vault
+      kind: office
+      label: "The vault"
+      utc_offset: "+01:00"
+      travel: {time: 2h, cost: "30.00"}
+      parts:
+        - {id: line2, model: isp-pro}
+`,
+		"        psus: [{id: p1, model: psu-550w}]\n", "        psus: [{id: p1, model: psu-550w}]\n" +
+			"        removable_disks: [{id: r1, model: removable-hdd-2tb}, {id: r2, model: removable-hdd-2tb}]\n",
+		"\ncustomers:\n", "\npolicies:\n" +
+			`  - {id: app-img, what: image.app, kind: full, every: 1d, at: "23:00", where: [removable.app], retention: 14d, carry_to: vault}` +
+			"\n\ncustomers:\n",
+		"actions: [restart]", "actions: [restart, backup, set_policy, order_part, install_part]",
+	}, edits...)...)
+}
+
+// diskInfo is removable disk id as the backup tool reports it.
+func diskInfo(t *testing.T, g *Game, id string) DiskInfo {
+	t.Helper()
+	for _, d := range g.Disks() {
+		if d.Part == id {
+			return d
+		}
+	}
+	t.Fatalf("no disk %s in %+v", id, g.Disks())
+	return DiskInfo{}
+}
+
+// A written disk is carried to its policy's site by a courier, at that
+// site's travel cost, and reaches it after its travel time, offline; the
+// next run writes the blank disk, and when it lands the courier brings the
+// oldest back, so that the rotation goes on, one copy per disk.
+//
+// @test-link [[rule_removable_media_and_courier]]
+// @test-link [[specification_part_kind_removable_disk]]
+// @test-link [[rule_backup_run]]
+func TestCarriedDiskReachesItsSite(t *testing.T) {
+	g := removableGame(t)
+	runBackup(t, g, "app-img")
+	written := g.tick - 1
+	d := diskInfo(t, g, "r1")
+	if d.Policy != "app-img" || !d.Carried || d.CarriedTo != "vault" || d.Arrives != written+2*3600 {
+		t.Fatalf("r1 %+v; want its copy, carried to the vault, arriving two hours after %d", d, written)
+	}
+	var courier []ledger.Entry
+	for _, e := range g.ledger.Journal().Entries(0) {
+		if e.Kind == ledger.KindCourier {
+			courier = append(courier, e)
+		}
+	}
+	if len(courier) != 1 || courier[0].Amount != -money.Amount(30_000_000) || courier[0].Subject != "vault" {
+		t.Fatalf("courier entries %+v; want one of the vault's 30.00", courier)
+	}
+	step(t, g, d.Arrives-g.tick)
+	if d := diskInfo(t, g, "r1"); !d.Carried {
+		t.Fatalf("r1 %+v landed before its travel time", d)
+	}
+	step(t, g, 1)
+	if d := diskInfo(t, g, "r1"); d.Carried || d.At != "vault" || !d.Offline {
+		t.Fatalf("r1 %+v; want it at the vault, offline", d)
+	}
+
+	runBackup(t, g, "app-img")
+	if d := diskInfo(t, g, "r2"); d.Policy != "app-img" || d.CarriedTo != "vault" {
+		t.Fatalf("r2 %+v; want the blank disk written and carried", d)
+	}
+	step(t, g, diskInfo(t, g, "r2").Arrives-g.tick+1)
+	if d := diskInfo(t, g, "r1"); d.CarriedTo != "office" {
+		t.Fatalf("r1 %+v; want it brought back to the office when r2 lands", d)
+	}
+	step(t, g, diskInfo(t, g, "r1").Arrives-g.tick+1)
+	runBackup(t, g, "app-img")
+	if d := diskInfo(t, g, "r1"); d.Point != g.dur.copies[len(g.dur.copies)-1].point || len(g.Copies()) != 2 {
+		t.Errorf("r1 %+v, copies %+v; want r1 rewritten, one copy per disk", d, g.Copies())
+	}
+	back, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(back.Encode(), g.Encode()) || !reflect.DeepEqual(back.Disks(), g.Disks()) {
+		t.Errorf("the restored game's disks differ: %+v, %+v", back.Disks(), g.Disks())
+	}
+}
+
+// With every disk away, a run to them is unreachable; a policy with one
+// disk carried has none left to write.
+//
+// @test-link [[rule_removable_media_and_courier]]
+// @test-link [[rule_run_fails_loudly_or_silently]]
+func TestRemovableWithNoDiskHomeFails(t *testing.T) {
+	g := removableGame(t, "        removable_disks: [{id: r1, model: removable-hdd-2tb}, {id: r2, model: removable-hdd-2tb}]\n",
+		"        removable_disks: [{id: r1, model: removable-hdd-2tb}]\n")
+	runBackup(t, g, "app-img")
+	g.TakeNotices()
+	runBackup(t, g, "app-img")
+	ns := g.TakeNotices()
+	if i := slices.IndexFunc(ns, func(n Notice) bool { return n.Kind == NoticeBackupFailed }); i < 0 || ns[i].Fields[2].Value != reasonUnreachable {
+		t.Errorf("notices %+v; want backup_failed, unreachable", ns)
+	}
+}
+
+// A removable disk goes only in a site box, at most 8 in one: install_part
+// offers none for a cloud box, nor a ninth.
+//
+// @test-link [[specification_part_kind_removable_disk]]
+// @test-link [[rule_removable_media_and_courier]]
+func TestNinthOrCloudRemovableDiskRefused(t *testing.T) {
+	g := removableGame(t)
+	app, db := boxIndex(t, g, "app"), boxIndex(t, g, "db")
+	if got := g.Free(registry.TargetBox, app, kindRemovable); got != 6 {
+		t.Errorf("the app server takes %d more removable disks; want 6", got)
+	}
+	if got := g.Free(registry.TargetBox, db, kindRemovable); got != 0 {
+		t.Errorf("the cloud database takes %d removable disks; want none", got)
+	}
+	g.hw.spares[0][g.hw.modelAt["removable-hdd-2tb"]] = 3
+	e, err := g.set.Actions.Lookup("install_part")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ma := e.Impl.(registry.ModelAction)
+	offers := func() bool {
+		return slices.ContainsFunc(ma.ModelChoices(g, registry.TargetBox, app), func(c registry.ModelChoice) bool {
+			return c.Model == "removable-hdd-2tb"
+		})
+	}
+	if !offers() || ma.AvailableOn(g, registry.TargetBox, db) {
+		t.Fatal("install_part does not offer a third disk in the app server, or offers the cloud database a part")
+	}
+	for n := 3; n <= 8; n++ {
+		g.installPart("r"+strconv.Itoa(n), registry.PlaceBox, app, "removable-hdd-2tb")
+	}
+	if g.Free(registry.TargetBox, app, kindRemovable) != 0 || offers() {
+		t.Error("a ninth removable disk is offered")
+	}
+	if got := len(g.removableDisks(app)); got != 8 {
+		t.Errorf("%d removable disks in the app server; want 8", got)
+	}
+}
+
+// outcomes are a policy's reports' outcomes, oldest first.
+func outcomes(g *Game, id string) []string {
+	var out []string
+	for _, r := range g.RunReports(id) {
+		out = append(out, r.Outcome)
+	}
+	return out
+}
+
+// Each policy reports its runs (spec D516): a success with its size, a
+// failure with its reason and target, a scheduled run skipped while one is
+// under way at its scheduled time, a run stopped by a change; at most 32
+// kept, a deleted policy's gone with it; a save with them resumes
+// identically.
+//
+// @test-link [[rule_backup_run]]
+// @test-link [[rule_run_fails_loudly_or_silently]]
+// @test-link [[specification_state_durability_section]]
+// @test-link [[rule_saves_resume_with_backups_in_flight]]
+func TestRunReports(t *testing.T) {
+	slow := `  - {id: main-slow, what: data.main, kind: full, every: 1d, at: "23:00", where: [backups-1], retention: 14d, throttle_mb_s: 10}
+`
+	g := backupGame(t, mainToCloud+slow, "actions: [restart, resize, backup]", "actions: [restart, resize, backup, set_policy]")
+	runBackup(t, g, "main-full")
+	rs := g.RunReports("main-full")
+	if len(rs) != 1 || rs[0].Outcome != "succeeded" || rs[0].GB != 50 || !rs[0].End.After(rs[0].Start) {
+		t.Fatalf("reports %+v; want one success of 50 GB", rs)
+	}
+
+	g.Queue(Action{Kind: "backup", Target: "main-full"})
+	step(t, g, 2)
+	g.boxes[boxIndex(t, g, "db-main-1")].state = registry.BoxDown
+	step(t, g, 1)
+	g.boxes[boxIndex(t, g, "db-main-1")].state = registry.BoxUp
+	if rs := g.RunReports("main-full"); len(rs) != 2 || rs[1].Outcome != "failed" || rs[1].Reason != reasonSourceDown ||
+		rs[1].Target != "backups-1" {
+		t.Fatalf("reports %+v; want a failure, source_down at backups-1", rs)
+	}
+
+	runTo(t, g, tickOf(t, g, "2027-01-04T22:30:00Z"))
+	g.Queue(Action{Kind: "backup", Target: "main-slow"})
+	runTo(t, g, tickOf(t, g, "2027-01-04T23:00:01Z"))
+	rs = g.RunReports("main-slow")
+	at := g.clock.instant(tickOf(t, g, "2027-01-04T23:00:00Z"))
+	if len(rs) != 1 || rs[0].Outcome != "skipped" || !rs[0].Start.Equal(at) {
+		t.Fatalf("reports %+v; want the 23:00 run skipped, at 23:00", rs)
+	}
+	back, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(back.Encode(), g.Encode()) || !reflect.DeepEqual(back.RunReports("main-slow"), rs) {
+		t.Fatal("the restored game's reports differ")
+	}
+
+	params := map[string]registry.Raw{
+		"what": {Kind: registry.RawString, Text: "data.main"}, "kind": {Kind: registry.RawString, Text: "full"},
+		"every": {Kind: registry.RawString, Text: "1d"}, "retention": {Kind: registry.RawString, Text: "7d"},
+		"where": {Kind: registry.RawList, Items: []registry.Raw{{Kind: registry.RawString, Text: "backups-1"}}}}
+	g.Queue(Action{Kind: "set_policy", Target: "main-slow", Params: setPolicyBlock(t, g, params)})
+	step(t, g, 1)
+	if got := outcomes(g, "main-slow"); !slices.Equal(got, []string{"skipped", "stopped"}) {
+		t.Fatalf("outcomes %v; want skipped, then the run stopped by the change", got)
+	}
+
+	for range 40 {
+		g.report("main-slow", runReport{outcome: runSkipped})
+	}
+	if n := len(g.RunReports("main-slow")); n != maxRunReports {
+		t.Errorf("%d reports kept; want %d", n, maxRunReports)
+	}
+	g.Queue(Action{Kind: "set_policy", Target: "main-slow", Params: setPolicyBlock(t, g, map[string]registry.Raw{
+		"delete": {Kind: registry.RawBool, Text: "true"}})})
+	step(t, g, 1)
+	params["create"] = registry.Raw{Kind: registry.RawBool, Text: "true"}
+	g.Queue(Action{Kind: "set_policy", Target: "main-slow", Params: setPolicyBlock(t, g, params)})
+	step(t, g, 1)
+	if rs := g.RunReports("main-slow"); g.policyIndex("main-slow") < 0 || len(rs) != 0 {
+		t.Errorf("a policy made again on a deleted one's id reports %+v; want none", rs)
+	}
+}
+
+// A run that fails at a later target goes on and reports failed, naming
+// its first failure.
+//
+// @test-link [[rule_backup_run]]
+func TestRunFailingLaterReportsItsFirstFailure(t *testing.T) {
+	g := backupGame(t, `  - {id: two, what: data.main, kind: full, every: 1d, at: "23:00", where: [backups-1, db-auth-1], retention: 14d}
+`, "data: {id: accounts, gb: 2}}", "data: {id: accounts, gb: 60}}")
+	runBackup(t, g, "two")
+	rs := g.RunReports("two")
+	if len(rs) != 1 || rs[0].Outcome != "failed" || rs[0].Reason != reasonTargetFull || rs[0].Target != "db-auth-1" {
+		t.Errorf("reports %+v; want failed, target_full at db-auth-1 (40 GB free for a 50 GB copy)", rs)
+	}
+	if cs := g.Copies(); len(cs) != 1 || cs[0].Target != "backups-1" {
+		t.Errorf("copies %+v; want the first target's", cs)
 	}
 }

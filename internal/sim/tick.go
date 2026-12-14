@@ -600,6 +600,9 @@ func (g *Game) minutePhase(t int64) error {
 		return err
 	}
 	g.expireCopies(t)
+	if err := g.closeSegments(t); err != nil {
+		return err
+	}
 	if err := g.growData(t); err != nil {
 		return err
 	}

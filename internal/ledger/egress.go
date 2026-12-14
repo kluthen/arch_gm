@@ -44,3 +44,16 @@ func (l *Ledger) Egress(tick int64, subject string, gb, used float64) (Entry, fl
 			decimalText(float64(EgressPerGB)/1e6, 6)), -charge)
 	return e, after, failures
 }
+
+// KindCourier is a courier's trip carrying a removable disk (MS v0.5
+// §14.3, §20): negative, booked when the trip starts.
+const KindCourier = "courier"
+
+// Courier books a courier's trip started at tick carrying the disk to the
+// site, labelled label, at the site's travel cost, then runs the cash
+// checks. Its subject is the site.
+//
+// @spec-link [[rule_removable_media_and_courier]]
+func (l *Ledger) Courier(tick int64, site, label, disk string, cost money.Amount) (Entry, []Failure) {
+	return l.Book(tick, KindCourier, site, fmt.Sprintf("Courier carrying %s to %s", disk, label), -nonNegative(cost))
+}

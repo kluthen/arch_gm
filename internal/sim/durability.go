@@ -1,8 +1,9 @@
 package sim
 
-// The durability state (MS v0.5 §13, §22): the backup policies, the
-// copies, and the transfer sequence number; the later groups of the
-// section are written by the mechanics that fill them.
+// The durability state (MS v0.5 §13, §14.1, §22): the backup policies and
+// their run reports, the copies, the transfer sequence number, the
+// transfers, the continuous policies' logs and the removable disks; the
+// later groups of the section are written by the mechanics that fill them.
 //
 // @spec-link [[specification_state_durability_section]]
 // @spec-link [[specification_scenario_policies]]
@@ -31,6 +32,11 @@ type durabilityState struct {
 	nextTransfer int64
 	transfers    []transfer
 	egressUsed   float64
+	// ships are the continuous policies' logs, in the policies' order;
+	// media the removable disks away from their plain state, in the part
+	// list's order.
+	ships []shipState
+	media []medium
 	// broken are the policies a broken backup is active on (chunk 13's
 	// events set it, and its group of the section saves it).
 	broken []string
@@ -42,12 +48,76 @@ type durabilityState struct {
 	relayout bool
 }
 
-// policyState is one policy: its id, its settings and the tick it was
-// last saved (0 for the starting state's).
+// policyState is one policy: its id, its settings, the tick it was last
+// saved (0 for the starting state's), and its last runs' reports, oldest
+// first.
 type policyState struct {
 	id      string
 	set     registry.PolicySettings
 	savedAt int64
+	reports []runReport
+}
+
+// The outcomes of a run, as the backup tool reports them (MS v0.5 §14.1).
+const (
+	runSucceeded uint8 = iota
+	runFailed
+	runSkipped
+	runStopped
+	runOutcomes
+)
+
+// runOutcomeNames are the outcomes' words, by code.
+var runOutcomeNames = []string{"succeeded", "failed", "skipped", "stopped"}
+
+// maxRunReports is how many run reports a policy keeps (spec D516).
+const maxRunReports = 32
+
+// runReport is one run's report: its start (a skipped run's scheduled
+// tick), its end, its size, its outcome, and for a failure the first
+// failure's reason and target.
+type runReport struct {
+	start, end     int64
+	gb             float64
+	outcome        uint8
+	reason, target string
+}
+
+// RunReport is a run's report as the backup tool gives it.
+type RunReport struct {
+	Start, End     time.Time
+	GB             float64
+	Outcome        string
+	Reason, Target string
+}
+
+// RunReports are policy id's last runs' reports, oldest first.
+//
+// @spec-link [[rule_backup_run]]
+func (g *Game) RunReports(id string) []RunReport {
+	k := g.policyIndex(id)
+	if k < 0 {
+		return nil
+	}
+	var out []RunReport
+	for _, r := range g.dur.policies[k].reports {
+		out = append(out, RunReport{Start: g.clock.instant(r.start), End: g.clock.instant(r.end), GB: r.gb,
+			Outcome: runOutcomeNames[r.outcome], Reason: r.reason, Target: r.target})
+	}
+	return out
+}
+
+// report keeps a run's report on its policy, its oldest dropped past 32.
+func (g *Game) report(policy string, r runReport) {
+	k := g.policyIndex(policy)
+	if k < 0 {
+		return
+	}
+	p := &g.dur.policies[k]
+	p.reports = append(p.reports, r)
+	if n := len(p.reports) - maxRunReports; n > 0 {
+		p.reports = slices.Delete(p.reports, 0, n)
+	}
 }
 
 // The test outcomes of a copy.
@@ -145,6 +215,11 @@ func (g *Game) buildDurability() {
 				usable: true})
 		}
 	}
+	for _, p := range g.dur.policies {
+		if p.set.Kind == registry.PolicyContinuous {
+			g.startShipping(p.id, 0, sinceStart)
+		}
+	}
 	g.restock()
 }
 
@@ -203,6 +278,16 @@ func (g *Game) restock() {
 	for _, x := range g.dur.transfers {
 		if i, ok := g.boxByID[x.to]; ok {
 			g.disk.stored[i] += x.reserved
+		}
+	}
+	for k := range g.dur.ships {
+		s := &g.dur.ships[k]
+		set := g.dur.policies[g.policyIndex(s.policy)].set
+		if i := g.sourceBox(set.What, 0); i >= 0 {
+			g.disk.stored[i] += s.waitingKB() / kbPerGB
+		}
+		if i, ok := g.boxByID[set.Where[0]]; ok {
+			g.disk.stored[i] += s.logGB()
 		}
 	}
 }
@@ -289,6 +374,7 @@ func (g *Game) applyPolicy(id string, b registry.Block) {
 	if b[policyDelete].Bool {
 		if k >= 0 {
 			g.dropTransfers(id)
+			g.stopShipping(id)
 			g.dur.policies = slices.Delete(g.dur.policies, k, k+1)
 		}
 		return
@@ -296,16 +382,30 @@ func (g *Game) applyPolicy(id string, b registry.Block) {
 	set := registry.ReadPolicy(b)
 	if k < 0 {
 		g.dur.policies = append(g.dur.policies, policyState{id: id, set: set, savedAt: g.tick})
+		g.startContinuous(id, set)
 		return
 	}
 	// A change stops the run in progress, which ran under the settings
-	// replaced, as a delete does.
-	g.dropTransfers(id)
-	g.dur.policies[k] = policyState{id: id, set: set, savedAt: g.tick}
+	// replaced, as a delete does, and reports it stopped; a continuous
+	// policy's log starts again.
+	if x := g.dropTransfers(id); x != nil {
+		g.report(id, runReport{start: x.point, end: g.tick, gb: x.gb, outcome: runStopped})
+	}
+	g.stopShipping(id)
+	g.dur.policies[k] = policyState{id: id, set: set, savedAt: g.tick, reports: g.dur.policies[k].reports}
 	for n := range g.dur.copies {
 		if c := &g.dur.copies[n]; c.policy == id {
 			c.expires = c.point + seconds(set.Retention)
 		}
+	}
+	g.startContinuous(id, set)
+}
+
+// startContinuous starts a continuous policy's shipping, saved now: its
+// log starts now.
+func (g *Game) startContinuous(id string, set registry.PolicySettings) {
+	if set.Kind == registry.PolicyContinuous {
+		g.startShipping(id, g.tick, g.tick)
 	}
 }
 
@@ -399,6 +499,15 @@ func (g *Game) encodeDurability(e *encoder) {
 		e.string(s.TestInto)
 		e.string(s.CarryTo)
 		e.int(p.savedAt)
+		e.int(int64(len(p.reports)))
+		for _, r := range p.reports {
+			e.int(r.start)
+			e.int(r.end)
+			e.float(r.gb)
+			e.byte(r.outcome)
+			e.string(r.reason)
+			e.string(r.target)
+		}
 	}
 	e.int(int64(len(dur.copies)))
 	for _, c := range dur.copies {
@@ -418,6 +527,8 @@ func (g *Game) encodeDurability(e *encoder) {
 	for _, x := range dur.transfers {
 		encodeTransfer(e, g, x)
 	}
+	g.encodeShips(e)
+	g.encodeMedia(e)
 	e.float(dur.egressUsed)
 }
 
@@ -438,6 +549,8 @@ func encodeTransfer(e *encoder, g *Game, x transfer) {
 	e.int(x.chain)
 	e.float(x.gb)
 	e.bool(x.usable)
+	e.string(x.failReason)
+	e.string(x.failTarget)
 }
 
 // decodeDurability reads what encodeDurability writes, refusing a count
@@ -484,6 +597,8 @@ func (g *Game) decodeDurability(d *decoder) {
 		g.dur.transfers = append(g.dur.transfers, x)
 	}
 	slices.SortFunc(g.dur.transfers, visitOrder)
+	g.decodeShips(d)
+	g.decodeMedia(d)
 	g.dur.egressUsed = d.float()
 	if d.err == nil && (!detmath.IsFinite(g.dur.egressUsed) || g.dur.egressUsed < 0) {
 		d.fail("durability: free egress used %v negative or not finite", g.dur.egressUsed)
@@ -512,6 +627,7 @@ func (g *Game) decodeTransfer(d *decoder) transfer {
 	x.chain = d.int()
 	x.gb = d.float()
 	x.usable = d.bool()
+	x.failReason, x.failTarget = d.string(), d.string()
 	if d.err != nil {
 		return x
 	}
@@ -527,6 +643,10 @@ func (g *Game) decodeTransfer(d *decoder) transfer {
 		d.fail("durability: transfer %d to %q, not its policy's target %d", x.seq, x.to, leg+1)
 	case !ok:
 		d.fail("durability: transfer %d from %q, which the scenario does not hold", x.seq, from)
+	case (x.phase == transferShipping) != (g.dur.policies[k].set.Kind == registry.PolicyContinuous):
+		d.fail("durability: transfer %d's phase does not fit policy %q's kind", x.seq, x.policy)
+	case x.failReason != "" && !slices.Contains([]string{reasonTargetFull, reasonUnreachable, reasonSourceDown, reasonLineDown}, x.failReason):
+		d.fail("durability: transfer %d failed for %q, no reason a run fails for", x.seq, x.failReason)
 	case slices.ContainsFunc([]float64{x.kb, x.reserved, x.egressKB, x.gb}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
 		d.fail("durability: transfer %d has a figure negative or not finite", x.seq)
 	}
@@ -562,6 +682,20 @@ func decodePolicy(d *decoder) policyState {
 	s.TestInto = d.string()
 	s.CarryTo = d.string()
 	p.savedAt = d.int()
+	n := d.count(8)
+	if d.err == nil && n > maxRunReports {
+		d.fail("durability: policy %q has %d run reports, more than %d", p.id, n, maxRunReports)
+		return p
+	}
+	for range n {
+		r := runReport{start: d.int(), end: d.int(), gb: d.float()}
+		r.outcome = d.enum(runOutcomes, "run outcome")
+		r.reason, r.target = d.string(), d.string()
+		if d.err == nil && (!detmath.IsFinite(r.gb) || r.gb < 0 || r.end < r.start) {
+			d.fail("durability: policy %q has a run report out of range", p.id)
+		}
+		p.reports = append(p.reports, r)
+	}
 	return p
 }
 
