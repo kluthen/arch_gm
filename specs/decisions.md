@@ -1979,3 +1979,15 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §10, §21.5, §22; [scenario-format.md](scenario-format.md) §3;
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 5.
+- **D507 (2026-12-14): chunk 6's points ruled: object storage holds
+  only copies in v0.5, so `writes_kb` is refused where no `data` is
+  declared and `io_ops` required at object storage (chunk 7); a NAS
+  names a size priced 0, warned otherwise; refusal paths `params.<name>`;
+  chunk 6's other calls ratified, the disk gauge widened to every
+  database when a backup can run and the data cap never shrinking
+  (chunk 10)** (chunk 6's report). Rejected: a stored-size slot for
+  object storage (a new mechanic for uploads nobody asked of v0.5) and
+  dropping a NAS's size mid-wave (chunk 1's format, chunk 8's fixture).
+  Spec-writer's call. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §11.2–§11.5, §20, §21.1, §21.3, §22, §23;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 6, 7, 8, 10, 18.

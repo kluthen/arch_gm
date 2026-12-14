@@ -1,6 +1,10 @@
 # v0.5 — Build plan
 
-Status: v7 (2026-12-14): spec D506 (chunk 5's calls ratified: a
+Status: v8 (2026-12-14): spec D507 (chunk 6's points ruled: step
+costs at object storage checked in chunk 7, a NAS's size and its
+price warning in chunk 7, the refusal path `params.size` in chunks 6,
+8, 18, the disk gauge on every database and the data cap in chunk 10).
+v7 (2026-12-14): spec D506 (chunk 5's calls ratified: a
 workload's back edges in `back_edges` after the running pushes' part,
 `workload` reserved, the workloads' figures, chunk 5).
 v6 (2026-12-14): spec D505 (the running pushes' copies in the
@@ -533,7 +537,7 @@ Architecture capture: W2-a (the `io_backlog` and `data` sections;
   half (D504) and the `data` section, the ledger kind `storage` and its
   booking on the 1st
   (`price_gb_month`, D490), a resize below the data refused
-  `disk_too_small` on path `size`; a NAS's enclosure (D489): a site
+  `disk_too_small` on path `params.size` (D507); a NAS's enclosure (D489): a site
   box's `enclosure` in the scenario, required on an object-storage
   box on a site and refused elsewhere, its array at most `bays` disks,
   ordered and installed through v0.4's actions, which accept an
@@ -588,24 +592,42 @@ Depends on: chunks 4, 5, 6
 Architecture capture: none
 
 - Goal: the validator warns of circular dependencies, unused boxes and
-  lines, and heavy hitters, and reports the new omniscient figures.
+  lines, and heavy hitters, refuses the step costs object storage and
+  a data-less box cannot take, and reports the new omniscient figures.
 - Scope: in: MS §23's topology warnings and the per-source resource
   shares; the report's per-journey `.blocked`, per-workload success,
-  per-third-party lost, per-I/O-box busy share. Out: the durability
+  per-third-party lost, per-I/O-box busy share. Stage 3's step costs
+  (MS §11.2, D507), on journeys' and workloads' steps alike: a step at
+  object storage without `io_ops` (or with it at 0) refused
+  `cost_required`, as `cpu_ms` at a kind with a processor (the flow
+  refuses such a class: chunk 6 lets it reach the flow); `writes_kb`
+  refused at a kind that holds no data (object storage: the profile's
+  `Data`, no longer `Space`, `cost_not_for_kind`) and at a database
+  that declares no `data` (new code `writes_without_data`), each on
+  the step's field. The priced-size warning `hw_priced_size` also
+  warns of a site object-storage box (a NAS) whose size's
+  `price_gb_month` is not 0 (MS §11.5, D507). Out: the durability
   warnings (chunk 15); the report's committed `first-server` file stays
   unchanged (its new fields absent for a map without them).
 - Creates: `internal/validate/topology.go`,
   `internal/validate/topology_test.go`.
 - Changes: `internal/validate/report.go`,
-  `internal/validate/report_test.go`, `internal/validate/schema.go`;
+  `internal/validate/report_test.go`, `internal/validate/schema.go`,
+  `internal/validate/hardware.go`, `internal/scenario/semantics.go`;
   `schema/validation-report-v1.schema.json` (generated).
 - Shared: `internal/validate/warnings.go`, `testdata/scenarios/invalid/`.
 - Interfaces: the simulation's per-class figures — chunks 4–6.
 - Spec sections: [8](master-spec.md#8-circular-dependencies),
+  [11.2](master-spec.md#112-the-step-gives-the-costs),
+  [11.5](master-spec.md#115-object-storage),
   [11.6](master-spec.md#116-heavy-hitters),
   [23](master-spec.md#23-validator); item 7.
 - Atoms: G2's v0.5 atoms.
-- Done when: a fixture per warning; `first-server`'s report unchanged.
+- Done when: a fixture per warning; an invalid fixture each for an
+  object-storage step without `io_ops`, `writes_kb` at object storage
+  and at a database without `data` (a workload's step for one of
+  them); a NAS priced per GB-month warned; `first-server`'s report
+  unchanged.
 - Verification: chunk checks.
 
 ### Chunk 8 — The view, the API, the stream and the CLI for more boxes
@@ -626,7 +648,9 @@ and its keys: the names the UI and the golden streams use.
   the costs block; the resize offer's current disk usage beside each
   size and its marks; the omniscient `lanes` block, per journey
   `.blocked`, per workload and third party figures; the `refusals`
-  code `disk_too_small` in the schema. Out: durability fields (chunk
+  code `disk_too_small`, path `params.size` (D507), in the schema;
+  the fixture's NAS names a `for: object_storage` size priced 0
+  (MS §11.5). Out: durability fields (chunk
   14); the omniscient view in the UI (not in v0.5).
 - Creates: `internal/view/lanes.go`, `internal/view/v05_test.go`,
   `internal/stream/lanes_test.go`,
@@ -715,7 +739,12 @@ Architecture capture: W3-a (transfers' state and order; the
 - Scope: in: MS §14 whole: the read and write classes, the image's
   unqueued rate, reservations and copies using a database's disk, line
   shares and the visiting order, the `io_backlog` section widened to
-  every I/O box when a backup can run (MS §22, D504), failures said
+  every I/O box when a backup can run (MS §22, D504), `<box>.disk` on
+  every database box when a backup can run, a data-less one included,
+  since copies may be kept there (MS §21.1, D507), the data's cap at
+  each minute's end net of copies never shrinking the data below its
+  size at the minute's start (MS §11.4, D507; chunk 6 floors it at
+  the capacity less the copies), failures said
   and silent, continuous
   backup and its window, pile-up when unreachable, removable disks
   (a site box's in the scenario, ordered and installed through v0.4's
@@ -733,6 +762,7 @@ Architecture capture: W3-a (transfers' state and order; the
   `internal/scenario/hardware_semantics.go`,
   `internal/content/order_part.go`, `internal/content/install_part.go`.
 - Shared: `internal/sim/tick.go`, `internal/sim/notices.go`,
+  `internal/sim/observables.go`,
   `internal/content/notice_kinds.go`, `internal/ledger/billing.go`,
   `internal/ledger/journal.go`, `internal/content/ledger_entry_kinds.go`,
   `internal/content/register.go`.
@@ -746,7 +776,9 @@ Architecture capture: W3-a (transfers' state and order; the
   stops when its target is unreachable, piling on the source disk; a
   carried disk reaches its site after its travel time; egress counts
   the free 100 GB; a save mid-transfer resumes identically; a ninth
-  removable disk, or one for a cloud box, is refused.
+  removable disk, or one for a cloud box, is refused; a database with
+  no `data` that holds a copy shows it on `<box>.disk`; copies filling
+  a database's disk stop its data's growth and never cut it.
 - Verification: chunk checks; M5.
 - Split rule: 10a runs, transfers and the backup button; 10b
   continuous backup, removable disks and couriers.
@@ -1018,7 +1050,8 @@ glossary's terms.
   messages, glossary terms and refusals.
 - Scope: in: the generated types' use, the store, `messages.ts`,
   `glossary.json` (lanes view, object storage, NAS, third party,
-  log segment and the rest), `refusals.ts`'s `disk_too_small`, the
+  log segment and the rest), `refusals.ts`'s `disk_too_small` (path
+  `params.size`, D507), the
   notices' wording for part one. Out: screens (chunks 19–21).
 - Creates: `web/src/lanes.ts`, `web/tests/lanes-store.test.ts`.
 - Changes: `web/src/stores/game.ts`, `web/tests/game-store.test.ts`.
