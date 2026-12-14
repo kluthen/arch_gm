@@ -15,6 +15,7 @@
 > - *New:* back lines of a circular dependency ([Map](#map): Back line)
 > - *Changed:* several entry boxes and their fan-ins ([Map](#map): Several entry boxes)
 > - *Changed:* the line description's new lines ([Map](#map): Line description)
+> - *Changed:* a disk gauge in the box's name ([Map](#map): Box accessible name)
 > - *Changed:* dots follow the calls' direction ([Map](#map): Dots)
 > - *New:* the map's keys at v0.5's scale and the map bar's keys ([Focus and Keyboard](#focus-and-keyboard): Map keys; Map bar keys)
 > - *Changed:* the map bar at every range; the form chosen per range ([Responsive Behavior](#responsive-behavior): Map key; Compact form by range)
@@ -485,7 +486,8 @@ listing the lines.
   its legend, `p.map-bar-legend`, on the left, its controls,
   `div.map-bar-controls`, on the right. In the Boxes view the legend
   reads "⊘ no data · ⊘ not monitored · ▲ firing · △ acknowledged",
-  then, only on a map with a back line, " · ↺ calls back". The words
+  then, only on a map with a call back to an earlier column, " · ↺
+  calls back". The words
   "no data", "not monitored", "firing", "acknowledged" and "calls
   back" are each a `.term` (the glossary's "no data", "not
   monitored", "firing", "acknowledge", "circular dependency"); the
@@ -562,7 +564,7 @@ listing the lines.
   gap does not hold it, and the map key and the line description still
   say it. Selection, alerts, attention, busy and stale marks are the
   full box's.
-- **Site frames.** In a game whose player view lists
+- **[v0.5 changed]** **Site frames.** In a game whose player view lists
   sites, every box on a site sits inside its site's frame, a
   `g.map-site` (`data-site` the site's id) whose `rect.map-site`
   encloses the boxes' columns with `--map-site-pad` around them and the
@@ -745,7 +747,7 @@ listing the lines.
     storage has no vCPU or memory: in the cloud, its price, "$0.023 per
     GB-month", from the costs block; a NAS, its size id and usable
     capacity, "nas-2 · 8 TB".
-  - **Gauges.** One `.gauge` per metric the box's sensors grant, in the
+  - **[v0.5 changed]** **Gauges.** One `.gauge` per metric the box's sensors grant, in the
     player view's order (CPU, MEM, then from v0.5 DISK on a database
     and a NAS), inside a
     `foreignObject` in the box's words group, in a `.stack`. A box whose
@@ -822,7 +824,7 @@ listing the lines.
   strip's row; `data-busy="true"` while the box has an action, a
   rebuild, reinstall or boot included;
   `data-stale="true"` while the data is not current.
-- **Box accessible name.** Its `aria-label`, rebuilt as values change
+- **[v0.5 changed]** **Box accessible name.** Its `aria-label`, rebuilt as values change
   (it is not a live region): label, kind, size, each gauge, then the
   alert and the action. "App server, server, size vm-1, 1 vCPU, 2 GB.
   CPU 23%, range 18 to 31%. MEM 41%, range 41 to 41%. No alert." With
@@ -917,8 +919,11 @@ listing the lines.
   caller's top edge, arcs `--map-back-lift` above the highest node it
   passes over, and enters its callee's top edge, with its arrow there.
   Its tag, at the arc's top, reads "↺ ⊘ not monitored" (the "↺" in
-  `text.map-line-tag-back`). The map key gains "↺ calls back" while
-  the map has one. Back lines are drawn after the other lines, under
+  `text.map-line-tag-back`). A line used both ways because one of its
+  calls runs back to an earlier column (a cycle through it) is drawn
+  as a line used both ways, not arced, its tag "↺ ⊘ not monitored"
+  too. The map key gains "↺ calls back" while the map has either.
+  Back lines are drawn after the other lines, under
   the nodes.
 - **Lines across frames.** With sites, a line is drawn
   as above and over the frames: a segment's line runs from outside
@@ -959,11 +964,12 @@ listing the lines.
   monitored." The v0.2 map reads "Lines, in the direction of requests:
   Bakeries to App server, not monitored. App server to Database, not
   monitored." From v0.5: a third party's "Payment provider, third
-  party, to API gateway, not monitored."; a line used both ways "Auth
-  service to Auth database, and back, not monitored."; a back line
-  "Service A calls back to API gateway, a circular dependency, not
-  monitored."
-- **Dots.** `circle.map-dot` along each line, `--flow-dot-r`, spaced
+  party, to API gateway, not monitored."; a line used both ways by a
+  cycle "API gateway to Service A, and back, a circular dependency,
+  not monitored." (a database and object storage make no calls, so
+  such a line always joins two servers); a back line "Service A calls
+  back to Service B, a circular dependency, not monitored."
+- **[v0.5 changed]** **Dots.** `circle.map-dot` along each line, `--flow-dot-r`, spaced
   `--flow-dot-gap`, travelling at `--flow-dot-speed` from the customers'
   end in the direction of the line's calls (both ways on a line used
   both ways, back towards the callee on a back line), by one shared

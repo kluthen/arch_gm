@@ -39,7 +39,8 @@ section region "map" (screens/game)          a row in the Lanes view:
   div.map-scroller
     svg.map-canvas                            the map in its compact form (screens/game, Map),
                                               each line's path.map-line replaced by its strands:
-      g.lane-line × line                      path.lane-strand × group (5.8) + the line's arrows
+      g.lane-line × line                      (an unstyled group) path.lane-strand[data-group] × group
+                                              (5.8) + the line's arrows
       path.lane-strand[data-route="true"]     (only while a route is shown, over the others)
       g.lane-order × box on the route         (only while a route is shown)
       circle.lane-dot × strand                (decorative)
@@ -83,6 +84,10 @@ div.map-bar                                   legend: the strands' samples; cont
   one group, whatever their number. A group keeps its colour while
   the game lasts: a segment appearing later takes the next free slot
   or "Other", never repaints another.
+- **Group attribute.** Each strand, its dots and each swatch carry
+  `data-group`: "1", "2", "3" for the three hued customer groups in
+  order, "other", "internal" or "third" (ui_common.css 5.8), which
+  alone gives their colour and pattern.
 - **Strands on a line.** A line carries one strand per group with a
   lane whose call tree uses that line, in either direction: at most
   six (`--lane-strands-max`), in the legend's order, `--lane-gap`
@@ -118,7 +123,9 @@ div.map-bar                                   legend: the strands' samples; cont
 - **Head.** `div.lanes-head`: `h2.caps` "Lanes" (a `.term`: lane);
   the colour switch; then `.btn .btn-quiet .btn-sm` "Collapse"
   (`aria-expanded="true"`, `aria-controls` the list), which collapses
-  the panel to its head. Collapsed, the button is the head's only
+  the panel to its head: the panel takes `data-collapsed="true"`
+  (ui_common.css 4.42), the button `aria-expanded="false"`; expanding
+  removes both. Collapsed, the button is the head's only
   content: it shows "›" (`aria-expanded="false"`, `aria-label` "Show
   the lanes panel") with the `.tip` "Lanes", opened on hover or
   focus.
@@ -213,10 +220,15 @@ view, which is not in the player's game.
 
 ## Focus and Keyboard
 
-- **Order.** In the Lanes view, the panel's stops come between the
-  map bar's view switch and the map: the collapse button, the colour
-  switch's options, "Show all" when shown, then each row's "Show
-  route" in list order; then the map's roving stop.
+- **Order.** In the Lanes view the Tab order is the DOM's: the
+  panel's stops first (the collapse button, the colour switch's
+  options, "Show all" when shown, each row's "Show route" in list
+  order), then the map's roving stop, then the map bar (the legend's
+  terms, the view switch, the dots toggle).
+- **Switching to Lanes.** Focus stays on the view switch, which now
+  sits after the panel; the panel's status announces "Lanes view: 9
+  lanes, listed before the map." so a keyboard user knows to go back
+  (Shift+Tab) to reach them.
 - **Rows.** Each "Show route" is a Tab stop; Enter or Space toggles
   it and focus stays on it. Up and Down are not captured: the list is
   read with Tab and the screen reader's list keys.
@@ -265,5 +277,11 @@ Mapping](../../strategy.md#edge-case-mapping)) or this screen's own.
   the game.
 - **Ended:** as Watching.
 - **Reconnecting:** the last lanes stay, the reading slots in ink-3
-  (`data-stale="true"`); the dots stand still.
+  (`data-stale="true"`); the dots stand still. Every control of the
+  view stays usable: none changes the game. The Error state's "Try
+  again" waits, as the game screen's failed parts' do.
+- **Server unreachable:** as Reconnecting.
+- **Game left:** as Watching; the dots stand still; the Error state's
+  "Try again" is usable (the game screen's A Failed Part's Try Again:
+  Game left).
 - **Omniscient:** (proposed) per [Omniscient Readings](#omniscient-readings).

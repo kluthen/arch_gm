@@ -1962,7 +1962,9 @@ g.map-site:has(> .map-site-hit:hover) > rect.map-site { stroke: var(--color-ink-
 /* ---- 5.5 Map third party -----------------------------------------------
    A third party sending inbound events, in the first column under the
    segments (--map-group-gap after the last). Drawn as a segment (5.2)
-   with a dotted outline (--lane-dash-third, round caps): neither a
+   inside its g.map-third-party-node (an unstyled group, aria-hidden,
+   not a button), with a dotted outline (--lane-dash-third, round
+   caps): neither a
    segment's dashed one nor a site's solid frame. Words: .map-kind
    "THIRD PARTY", .map-name its label, .map-sub "Inbound events".
    States: default only. It is not a button and takes no focus: the
@@ -1975,12 +1977,14 @@ g.map-site:has(> .map-site-hit:hover) > rect.map-site { stroke: var(--color-ink-
    column it crosses (a slot --map-waypoint-h high in that column's
    stack), so it never crosses a node; its turns are rounded by
    --map-line-radius. A line used by calls in both directions has an
-   arrow at each end ([data-both="true"]). A line whose calls run only
+   arrow at each end: its second arrow is
+   path.map-line-arrow[data-end="start"]. A line whose calls run only
    back to an earlier column (or the same one) is a back line
    ([data-back="true"]): it leaves the caller's top edge, arcs
    --map-back-lift above the highest node between, and enters the
    callee's top edge, with its arrow there; its tag reads "↺ ⊘ not
-   monitored". States: default only; lines are not interactive.        */
+   monitored", as does a line used both ways by a cycle. States:
+   default only; lines are not interactive.                            */
 .map-line[data-back="true"] { stroke-linejoin: round; }
 .map-line-arrow[data-end="start"] { fill: var(--color-edge); }   /* the second arrow of a line used both ways */
 .map-line-tag-back { fill: var(--color-ink-1); font-family: var(--font-data); font-size: var(--text-xs); }  /* the "↺" before the tag's words */
@@ -2008,7 +2012,8 @@ g.map-site:has(> .map-site-hit:hover) > rect.map-site { stroke: var(--color-ink-
    In the Lanes view each line is drawn as up to --lane-strands-max
    parallel strands, --lane-gap apart, centred on the line's path, one
    per group crossing it, in the legend's order: lane 1, 2, 3, other
-   customers, internal traffic, third parties. Each strand is a
+   customers, internal traffic, third parties. A line's strands sit in
+   one g.lane-line (an unstyled group). Each strand is a
    path.lane-strand with [data-group="1|2|3|other|internal|third"].
    Arrows: one per line, in --color-edge, as 5.3. States: default;
    dimmed ([data-dim="true"]: while a route is shown or a box filters
@@ -2020,7 +2025,9 @@ g.map-site:has(> .map-site-hit:hover) > rect.map-site { stroke: var(--color-ink-
    text.lane-order-text (on-fill ink) with the call's place in the
    route, "1", "2"; a box called twice "2 · 4". Lane dots:
    circle.lane-dot in the strand's colour, motion.md's Decorative Dots
-   (fixed tempo, the dots toggle), never on a dimmed strand.           */
+   (fixed tempo, the dots toggle); on a dimmed strand they stand still
+   and dim with it ([data-dim="true"] on the dot); none on a shown
+   route's strand.                                                     */
 .lane-strand { fill: none; stroke-width: var(--lane-w); stroke-linecap: butt; }
 .lane-strand[data-group="1"] { stroke: var(--color-lane-1); }
 .lane-strand[data-group="2"] { stroke: var(--color-lane-2); }
@@ -2037,6 +2044,7 @@ g.map-site:has(> .map-site-hit:hover) > rect.map-site { stroke: var(--color-ink-
 .lane-dot[data-group="3"] { fill: var(--color-lane-3); }
 .lane-dot[data-group="other"] { fill: var(--color-lane-other); }
 .lane-dot[data-group="internal"], .lane-dot[data-group="third"] { fill: var(--color-lane-neutral); }
+.lane-dot[data-dim="true"] { opacity: var(--lane-dim); }
 
 /* ---- 5.9 Map scroller --------------------------------------------------
    The map region's drawing area: it scrolls both ways when the drawing,
