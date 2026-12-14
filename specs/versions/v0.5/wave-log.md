@@ -1048,3 +1048,10 @@ pushed. κ = 2.
   observables still exist for object storage (an alert can name them;
   the spec does not say); the Box tab has no DISK gauge at all, so a
   NAS's gauges panel is empty (ux "NAS gauge" item).
+- **Plan v19** (spec-writer, 21e88d2): spec D529, object storage has
+  no `<box>.cpu`/`<box>.mem` observables (refused `unknown_observable`
+  in `alert_set` and `history`, refused at stage 3 in a conditional
+  event; MS §21.1, §23, `specs/api.md` v14), carried by chunk 14
+  (wave 5); D530, chunk 21's Box tab DISK gauge names the NAS case
+  (DISK alone, never an empty panel). **For the owner's end review:**
+  D529 (player API: those rules and history now refused).
