@@ -165,7 +165,7 @@ In-wave edges, each with its capture: 4 → 5 and 4 → 6 (W2-a), 9 → 10
 
 ### Chunk 1 — The scenario format for more boxes
 
-Status: ready
+Status: in progress
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-a: the scenario types for call trees (`id`,

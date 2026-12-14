@@ -32,5 +32,14 @@ pushed. κ = 2.
   chunks 6 and 10 gain the enclosure and the removable disks' place.
 - **Sent:** documentalist to correct W1-a for D490/D492 and record W1-c
   before chunks 1 and 3 start; chunk 2 dispatched (W1-b unchanged).
+- **Captures after v3** (documentalist, 7de7f8c): W1-a corrected
+  (specification_object_storage_component per D490,
+  specification_scenario_canonical_v05_defaults per D492); W1-c
+  recorded (chunk 3): specification_hardware_rate_fields,
+  specification_part_kind_removable_disk,
+  specification_part_kind_enclosure. For the sync: chunk 3's
+  Revisions (module_hardware_catalogue, specification_hardware_kind_registries,
+  req_hardware_catalogue, req_starting_hardware_catalogue per D491).
+- **Chunk 1 dispatched** after 7de7f8c (chunk 3 waits for a slot).
 - **For the owner (end review):** the DRAFT v0.5 atoms' confirmation;
   the Contract PATCH bump (5cfbcee); D489, D490.
