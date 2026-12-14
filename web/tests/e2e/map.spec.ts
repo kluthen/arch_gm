@@ -32,7 +32,7 @@ async function start(page: Page, scenario: string): Promise<void> {
   await expect(page.getByRole("button", { name: "Leave game" })).toBeVisible();
 }
 
-const map = (page: Page) => page.getByRole("group", { name: "Map" });
+const map = (page: Page) => page.getByRole("group", { name: "Map", exact: true });
 const box = (page: Page, label: string) =>
   map(page).locator(`.map-box-hit[aria-label^="${label},"]`);
 /** A box's drawing: its button, and over it its words, gauges and progress. */

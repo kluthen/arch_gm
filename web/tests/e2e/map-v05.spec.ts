@@ -19,7 +19,7 @@ async function start(page: Page, scenario = "ui-more-boxes"): Promise<void> {
   await expect(page.getByRole("button", { name: "Leave game" })).toBeVisible();
 }
 
-const map = (page: Page) => page.getByRole("group", { name: "Map" });
+const map = (page: Page) => page.getByRole("group", { name: "Map", exact: true });
 const box = (page: Page, id: string) => map(page).locator(`g[data-box="${id}"] .map-box-hit`);
 const scroller = (page: Page) => page.locator(".map-scroller");
 

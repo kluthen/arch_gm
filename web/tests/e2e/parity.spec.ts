@@ -220,7 +220,7 @@ async function expectSiteParity(
   site: { id: string; label: string },
   parts: string[],
 ): Promise<{ kinds: string[]; doers: string[] }> {
-  const map = page.getByRole("group", { name: "Map" });
+  const map = page.getByRole("group", { name: "Map", exact: true });
   await map.locator(`g.map-site[data-site="${site.id}"] rect.map-site-head`).click();
   const tab = page.locator(`[data-panel="site"][data-site="${site.id}"]`);
   await expect(tab.locator("h2")).toHaveText(site.label);
