@@ -1991,3 +1991,18 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   Spec-writer's call. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §11.2–§11.5, §20, §21.1, §21.3, §22, §23;
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 6, 7, 8, 10, 18.
+- **D508 (2026-12-14): `set_policy`'s shape: the target is the policy's
+  id (new creates, existing changes, settings replaced whole); a delete
+  is `params: {delete: true}` alone; `policy_exists` and
+  `too_many_policies` take path `target`, amending D487's `id`** (wave 3
+  preflight): as the backups design sends it; a path names the request's
+  field, as `already_pending`'s `target` does on the same action. Call
+  for the owner's end review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 9.
+- **D509 (2026-12-14): wave 3's preflight corrections: `method` in the
+  policy's example; a lane's `internal` kind is a workload with no
+  `source`, `third_party` one sourced by a third party, the workload in
+  the journey's place; chunk 8's owner names the JSON keys; the
+  durability section's presence built per chunk as its fields land**
+  (wave 3 preflight). Spec-writer's call. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §13, §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 8–11, 13.

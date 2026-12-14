@@ -654,6 +654,7 @@ policies:
     what: data.main-data       # a data, a box's image (image.<box>), or copies.<policy>
     kind: incremental          # full | incremental | continuous
     full_every: 7d             # incremental: a full copy every 7 days
+    method: image              # dump | image; a database's data only; default image
     every: 1d                  # full, incremental: 1h–7d
     at: "02:00"                # UTC
     where: [backups-1, removable.db-1]   # 1 to 3 targets; the first written, the others copied from it
@@ -1127,6 +1128,12 @@ Which sensor reveals what of a lane is v0.6's.
   disk too small.
 - v0.4's hardware actions buy disks, removable disks and a NAS. The
   player has no action on the game master's workloads.
+- **`set_policy`'s shape.** Its target is the policy's id: an id with
+  no policy creates one, an existing one is changed, its settings
+  replaced whole by those sent (as a creation takes them). A delete is
+  `params: {delete: true}` and nothing else; `delete` beside a
+  setting, or on an id with no policy, is `invalid_params` (path
+  `params.delete`, or `target`).
 - **Deleting a policy** stops its runs; its copies are kept until
   their retention (and any lock) ends, then deleted as before; the
   delete confirmation says so.
@@ -1135,7 +1142,8 @@ Which sensor reveals what of a lane is v0.6's.
   parameters and answering the estimate's lines (section 13.2). No game
   time moves and nothing is saved; it is refused as `set_policy` would
   be for invalid parameters (`invalid_params`). The UI sends it after a
-  short pause in editing; its delay is the design's.
+  short pause in editing; its delay is the design's. It takes no
+  `delete`.
 - **The restore offer,** the listing's `restore` entry for each box,
   carries as its parameters' choices: the copies of each `what` on the
   box (point in time, size, target, locked until, proved, failed test
@@ -1154,8 +1162,8 @@ Which sensor reveals what of a lane is v0.6's.
 
 | Code | Path | When |
 |---|---|---|
-| `policy_exists` | `id` | creating a policy whose id is taken |
-| `too_many_policies` | `id` | creating one past the policy cap |
+| `policy_exists` | `target` | creating a policy whose id is taken |
+| `too_many_policies` | `target` | creating one past the policy cap |
 | `box_down` | `box` | restoring data into a box that is not up |
 | `no_room` | `box` or `into` | the restore's or the test's box lacks the space |
 | `restore_running` | `box` | a restore or a test already runs on the box; also `rebuild_array` while one does |
@@ -1196,7 +1204,9 @@ is revealed. A slow corruption raises none.
 - A `lanes` block in the omniscient stream, one entry per call each
   minute, keyed by source kind (`segment`, `internal`, `third_party`),
   source, journey, step id and the line's two ends: a display feed,
-  not observables.
+  not observables. `internal` is a workload with no `source`,
+  `third_party` a workload whose `source` is that third party; a
+  workload's entry names the workload in the journey's place.
 - The box `cause` (v0.4 §5) gains `encrypted`.
 
 The API schema, the stream schema and the UI's generated types carry

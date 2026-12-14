@@ -1,6 +1,11 @@
 # v0.5 — Build plan
 
-Status: v8 (2026-12-14): spec D507 (chunk 6's points ruled: step
+Status: v9 (2026-12-14): wave 3's preflight corrections, spec D508
+(`set_policy`'s shape and delete, chunk 9) and D509 (the lanes'
+`internal` kind and chunk 8's key names, chunk 8; the durability
+section's order, `method`, its presence built per chunk, chunks 9–11,
+13).
+v8 (2026-12-14): spec D507 (chunk 6's points ruled: step
 costs at object storage checked in chunk 7, a NAS's size and its
 price warning in chunk 7, the refusal path `params.size` in chunks 6,
 8, 18, the disk gauge on every database and the data cap in chunk 10).
@@ -638,12 +643,15 @@ Depends on: chunks 4, 5, 6
 Architecture capture: W3-b: the player view's v0.5 fields (third
 parties, lanes' existence and routes, a box's data names, `<box>.disk`,
 the resize offer's disk usage and marks), the omniscient `lanes` block
-and its keys: the names the UI and the golden streams use.
+and its keys. The spec gives no JSON key names: the chunk's owner
+chooses them, and the UI and the golden streams read them.
 
 - Goal: everything the player may know of more boxes reaches the API,
   the stream and the CLI, in the names the design set reads.
 - Scope: in: MS §21.1–§21.3, §21.5 for part one: lanes (source, name,
-  route) without numbers; third parties; a box's data by name (sizes
+  route) without numbers, the source's kind `segment`, `internal` (a
+  workload with no `source`) or `third_party` (a workload sourced by
+  that third party; D509); third parties; a box's data by name (sizes
   omniscient); `<box>.disk`; object storage's month-to-date estimate in
   the costs block; the resize offer's current disk usage beside each
   size and its marks; the omniscient `lanes` block, per journey
@@ -688,18 +696,24 @@ Status: planned
 Wave: 3
 Depends on: chunks 1, 6
 Architecture capture: W3-a: the durability state section's layout
-(policies, copies, transfers, losses, continuous windows, removable
-disks, broken-backup events, egress, per-box recovery, the transfer
-sequence number) and its presence rule; the policy's fields.
+(policies, copies, the transfer sequence number, transfers, losses,
+continuous windows, removable disks, broken-backup events, egress,
+per-box recovery) and its presence rule; the policy's fields.
 
 - Goal: the player creates, changes and deletes backup policies, each
   showing its estimate before it is saved.
 - Scope: in: MS §12 (images, `image_gb`), §13 (the policy's fields,
-  its validation, existing copies in a starting state, the estimate's
-  lines from player-visible figures only), the `set_policy` action and
-  its refusals `policy_exists` and `too_many_policies` (MS §21.3), a
+  `method` (`dump` | `image`, default `image`) among them, its
+  validation, existing copies in a starting state, the estimate's
+  lines from player-visible figures only), the `set_policy` action
+  (target the policy's id, settings replaced whole, a delete
+  `params: {delete: true}` alone: D508) and its refusals
+  `policy_exists` and `too_many_policies`, path `target` (MS §21.3), a
   deleted policy's copies kept to their retention, the durability
-  section's presence and its policies and copies, the policy cap. Out:
+  section's policies, copies and transfer sequence number, the policy
+  cap; the section's presence for what exists by then (`set_policy`
+  available or unlockable, policies, an explicit `image_gb`, object
+  storage), each later chunk adding its own (D509). Out:
   runs (chunk 10), restores (chunk 11), the estimate request (chunk
   14).
 - Creates: `internal/scenario/policies.go`,
@@ -717,7 +731,8 @@ sequence number) and its presence rule; the policy's fields.
   [13](master-spec.md#13-the-policy-and-its-estimate),
   [22](master-spec.md#22-state-and-saves); items 3, 6.
 - Atoms: G2's v0.5 atoms.
-- Done when: a policy is saved, changed and deleted; its estimate's
+- Done when: a policy is saved, changed and deleted (a delete with a
+  setting refused `invalid_params`); its estimate's
   lines match a hand computation; the section is absent for every
   earlier scenario (default images do not make it present).
 - Verification: chunk checks.
@@ -752,7 +767,8 @@ Architecture capture: W3-a (transfers' state and order; the
   D495) and couriers, `backup`, egress and courier booking, run
   reports and the
   notices `backup_failed`, `shipping_stopped`, `shipping_caught_up`
-  (MS §21.4). Out: restores (chunk 11), `backup_broken`'s source (chunk 13
+  (MS §21.4); the durability section present also when `backup` is
+  available or unlockable (D509). Out: restores (chunk 11), `backup_broken`'s source (chunk 13
   sets the flag this chunk honours).
 - Creates: `internal/sim/transfers.go`, `internal/sim/transfers_test.go`,
   `internal/sim/continuous.go`, `internal/sim/continuous_test.go`,
@@ -802,7 +818,8 @@ at full capacity, the outcome record (achieved RPO and RTO).
   per box; the refusals `box_down`, `no_room`, `restore_running` and
   the notices `test_finished`, `restore_started`, `restore_paused`,
   `restore_resumed`, `restore_finished`, `restore_failed` (MS §21.3,
-  §21.4). Out: image restores and reinstalls (chunk 12), settling
+  §21.4); the durability section present also when `restore` is
+  available or unlockable (D509). Out: image restores and reinstalls (chunk 12), settling
   losses (chunk 13).
 - Creates: `internal/sim/restore.go`, `internal/sim/restore_test.go`,
   `internal/content/restore.go`.
@@ -877,7 +894,10 @@ record.
   (`targets`, `rpo_met`, `rto_met`), §19 (a lost share failing calls,
   settling, `settle_after`, the shock in `asymmetric_stock` and
   `peak_end`, `b = 0` changing nothing, tickets); the notices
-  `box_encrypted`, `data_lost`, `region_outage` (MS §21.4). Out: the
+  `box_encrypted`, `data_lost`, `region_outage` (MS §21.4); the
+  durability section present also for data targets, `settle_after`
+  and the four loss events (MS §22, D509), the presence rule then
+  whole. Out: the
   view (chunk 14).
 - Creates: `internal/content/data_loss_events.go`,
   `internal/content/rpo_met.go`, `internal/content/rto_met.go`,
