@@ -171,7 +171,7 @@ the plan is corrected.
 | G7 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G8 | The owner rules O78: the STABLE `rule_no_traffic_no_satisfaction_change` (a minute without traffic leaves satisfaction untouched) against MS §19's loss `b`, read whether or not the minute has traffic | owner | chunk 13 | done (2026-12-14, spec D523) |
 | G9 | ux Q83 closed: screens/game's Durability notices and Stream to Screen and screens/box-details' Restore Progress re-aligned to spec D539 (the severities, `test`, the expected end from the state and the frame) | ux-writer | chunk 23 | done (2026-12-15, 4203d9a, ux D520) |
-| G10 | screens/backup-policy and screens/box-details re-aligned to spec D542, D543 (the offer's sources and presets, the throttle's default, Limit reached from the offer; the shipping line without its "since"; one broken-backup sentence, on every policy of the revealed data or image) | ux-writer | chunk 24 | open |
+| G10 | screens/backup-policy and screens/box-details re-aligned to spec D542, D543 (the offer's sources and presets, the throttle's default, Limit reached from the offer; the shipping line without its "since"; one broken-backup sentence, on every policy of the revealed data or image) | ux-writer | chunk 24 | done (2026-12-15, 1d46ff1, ux D529) |
 
 ## Waves
 
