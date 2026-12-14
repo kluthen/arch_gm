@@ -551,10 +551,6 @@ const through = computed(() => new Set(throughBox(lanes.value, selected.value ??
 const filterBox = computed(() =>
   selected.value === null ? null : { id: selected.value, label: labelOf(selected.value) },
 );
-const lanesFailed = computed(() => model.parts.state.status === "failed");
-const lanesLoading = computed(
-  () => model.parts.state.status === "loading" && lanes.value.length === 0,
-);
 
 function lanesAnnouncement(): string {
   const n = lanes.value.length;
@@ -832,17 +828,13 @@ onBeforeUnmount(() => {
         :through="through"
         :collapsed="collapsed"
         :label-of="labelOf"
-        :loading="lanesLoading"
-        :failed="lanesFailed"
         :stale="screen.stale.value"
-        :wait="screen.wait.value"
         @mode="colour = $event"
         @show="showRoute"
         @hide="hideRoute"
         @collapse="collapseChoice = !collapsed"
         @show-all="showAll"
         @escape="store.selectBox(null)"
-        @try-again="store.reread('state')"
       />
       <!-- The chip stands over the drawing's top left, beside the lanes panel, not over it. -->
       <div class="relative flex min-h-0 min-w-0 flex-1">

@@ -15,7 +15,7 @@
 // @spec-link [[rule_on_screen_definitions_from_lexicon]]
 // @spec-link [[rule_watching_is_read_only]]
 import { computed, useId } from "vue";
-import { useLateLoading } from "../../loading";
+
 import { fill, messages } from "../../messages";
 import ControlTip from "../ControlTip.vue";
 import TermTip from "../TermTip.vue";
@@ -39,13 +39,8 @@ const props = defineProps<{
   collapsed: boolean;
   /** A box's, a segment's or a third party's label, by id. */
   labelOf: (id: string) => string;
-  /** The player view's lanes are loading, or could not be read. */
-  loading: boolean;
-  failed: boolean;
   /** Shown data is not current. */
   stale: boolean;
-  /** What a failed part's Try again waits with; null: it reads. */
-  wait: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -55,12 +50,10 @@ const emit = defineEmits<{
   showAll: [];
   hide: [];
   escape: [];
-  tryAgain: [];
 }>();
 
 const m = messages.map.lanes;
 const id = useId();
-const late = useLateLoading(() => props.loading);
 
 /** A row's swatch group: the segment's under "Colour by segment"; none on a head whose journeys carry theirs. */
 function swatch(row: Row, journeys: readonly Row[] = []): GroupId | null {
@@ -167,7 +160,7 @@ function onKey(event: KeyboardEvent): void {
       <h2 class="caps">
         <TermTip term="lane">{{ m.head }}</TermTip>
       </h2>
-      <ControlTip class="contents" :text="collapsed ? m.head : m.collapse">
+      <ControlTip :text="collapsed ? m.head : m.collapse">
         <template #default="{ describedBy }">
           <button
             type="button"
@@ -207,26 +200,7 @@ function onKey(event: KeyboardEvent): void {
         {{ m.showAll }}
       </button>
     </div>
-    <div v-if="loading" :id="`${id}-list`" class="stack lanes-loading">
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-      <div class="skeleton"></div>
-      <p v-if="late" class="loading-line">{{ messages.loading }}</p>
-    </div>
-    <div v-else-if="failed" :id="`${id}-list`" class="load-error">
-      <p>{{ m.loadError }}</p>
-      <button
-        type="button"
-        class="btn"
-        :aria-disabled="wait !== null ? 'true' : undefined"
-        :aria-describedby="wait !== null ? `${id}-wait` : undefined"
-        @click="wait === null && emit('tryAgain')"
-      >
-        {{ messages.tryAgain }}
-      </button>
-      <p v-if="wait !== null" :id="`${id}-wait`" class="field-hint">{{ wait }}</p>
-    </div>
-    <ol v-else :id="`${id}-list`" class="lanes-list" :aria-label="m.listLabel">
+    <ol :id="`${id}-list`" class="lanes-list" :aria-label="m.listLabel">
       <li v-if="lanes.length === 0" class="lanes-empty">{{ m.empty }}</li>
       <li v-else-if="!anyShown" class="lanes-empty">
         {{ fill(m.noneThrough, { box: box?.label ?? "" }) }}

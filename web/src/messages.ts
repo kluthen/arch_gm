@@ -469,7 +469,7 @@ export const messages = {
       showAll: "Show all",
       noneThrough: "No lane reaches {box}.",
       empty: "No lanes: no traffic source calls a box on this map.",
-      loadError: "Could not load the lanes.",
+
       thirdRow: "{party}: inbound events",
       routeFrom: "From {source}",
       routeStep: "{n} {box}",

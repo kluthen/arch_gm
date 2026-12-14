@@ -452,27 +452,8 @@ describe("the lanes panel states", () => {
     through: new Set<number>(),
     collapsed: false,
     labelOf: (id: string) => id,
-    loading: false,
-    failed: false,
     stale: false,
-    wait: null,
   };
-
-  it("shows three skeleton rows while loading", () => {
-    const w = mount(LanesPanel, { props: { ...base, loading: true } });
-    expect(w.findAll(".skeleton")).toHaveLength(3);
-  });
-
-  it("says it could not load, with a Try again that waits while a connection is on its way", async () => {
-    const w = mount(LanesPanel, { props: { ...base, failed: true } });
-    expect(w.find(".load-error").text()).toContain("Could not load the lanes.");
-    await w.find(".load-error button").trigger("click");
-    expect(w.emitted("tryAgain")).toHaveLength(1);
-    await w.setProps({ wait: "Reconnecting…" });
-    await w.find(".load-error button").trigger("click");
-    expect(w.emitted("tryAgain")).toHaveLength(1);
-    expect(w.find(".load-error button").attributes("aria-disabled")).toBe("true");
-  });
 
   it("marks its rows stale", () => {
     const rows = rowsOf(lanes, (p) => p);
@@ -486,5 +467,15 @@ describe("the lanes panel states", () => {
       },
     });
     expect(w.findAll("li.lane-row").every((r) => r.attributes("data-stale") === "true")).toBe(true);
+  });
+
+  it("keeps its rows when the state part fails with the lanes already known", async () => {
+    const { w, store } = await lanesView();
+    expect(w.findAll("li.lane-row").length).toBeGreaterThan(0);
+    store.model.parts.state = { status: "failed", error: { message: "down" } } as never;
+    await nextTick();
+    expect(w.findAll("li.lane-row").length).toBeGreaterThan(0);
+    expect(w.find(".load-error").exists()).toBe(false);
+    w.unmount();
   });
 });

@@ -8,7 +8,7 @@
 // @test-link [[rule_dots_decorative_until_monitored]]
 // @test-link [[rule_lanes_exist_without_monitoring]]
 // @test-link [[ui_game_screen_regions]]
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -227,13 +227,27 @@ test.describe("the lanes view", () => {
     await colour.getByRole("button", { name: "Segment" }).click();
     await expect(bar(page).locator(".legend-item").first()).toHaveText("Bakeries");
 
+    // The collapse button's tip opens just below the button, never at the window's corner.
+    const tipBelow = async (button: Locator, text: string) => {
+      await button.hover();
+      const tip = page.locator(".tip", { hasText: text });
+      await expect(tip).toBeVisible();
+      const b = await button.boundingBox();
+      const t = await tip.boundingBox();
+      expect(t!.y).toBeGreaterThanOrEqual(b!.y + b!.height);
+      expect(t!.y).toBeLessThan(b!.y + b!.height + 24);
+      expect(Math.abs(t!.x - b!.x)).toBeLessThan(40);
+    };
     const collapse = panel(page).getByRole("button", { name: "Collapse the lanes panel" });
+    await tipBelow(collapse, "Collapse");
     await collapse.click();
     await expect(panel(page)).toHaveAttribute("data-collapsed", "true");
     const expand = panel(page).getByRole("button", { name: "Show the lanes panel" });
     await expect(expand).toBeFocused();
     await expect(expand).toHaveAttribute("aria-expanded", "false");
     await expect(panel(page).locator("li.lane-row").first()).toBeHidden();
+    await page.mouse.move(0, 400);
+    await tipBelow(expand, "Lanes");
     await expand.click();
     await expect(panel(page)).not.toHaveAttribute("data-collapsed", "true");
   });
