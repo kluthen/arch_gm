@@ -762,7 +762,7 @@ per-box recovery) and its presence rule; the policy's fields.
 
 ### Chunk 10 — Runs and transfers, continuous backup, removable media, the backup button
 
-Status: in progress
+Status: in progress (10a merged b4c27a0; 10b next)
 Wave: 3
 Depends on: chunk 9 (W3-a)
 Architecture capture: W3-a (transfers' state and order; the

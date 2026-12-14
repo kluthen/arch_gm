@@ -605,3 +605,24 @@ pushed. κ = 2.
   `specification_state_durability_section`, the estimate's atom.
 - **Owner (2026-12-14):** "agreed": approves D514 (a changed policy
   recomputes its copies' expiry).
+- **Chunk 10a merged** (da18071, merge b4c27a0; branch fast-forwarded
+  to 46c0497 first). Done when met: `TestBackupAtPeakTakesLonger`,
+  `TestTwoTransfersOnOneLineEachGetHalf`, `TestEgressCountsTheFreeHundredGB`
+  and `TestEgressCountsTheFreeGB` (−$2.70 for 130 GB),
+  `TestSaveMidTransferResumesIdentically`,
+  `TestDatalessDatabaseShowsItsCopies` (with the D504 backlog),
+  `TestCopiesStopGrowthNeverCut` (60 GB stays 60; chunk 6's cut gone).
+  D514/D515 built (`ledger.EgressPerGB` shared; `expireCopies`).
+  `go test ./...` 2054, web 723, goldens 22 unchanged, first-server
+  identical, quality no figure worse (`flowPhase`/`addMinute` split).
+  Beyond its lists: `sim/segments.go`, `sim/boxes.go`,
+  `session/act.go`, `view/notices.go`, registry `PolicyRun`. **Gap,
+  sent to spec-writer:** run reports have no place in the state
+  (in-progress runs via `Game.Runs()` only). **Calls, sent to
+  spec-writer:** the schedule from the epoch, the incremental size,
+  database-target CPU, unqueued ends, a changed policy stopping its
+  run, the button's refusals and skipped overlaps, egress booking, the
+  failure order, layout groups 4 and 9, line identity; risk: an
+  uncapped run fills a database's I/O queue even at night. Figures:
+  1 agents, 102 tool calls, 15.2M tokens in / 90k out, max context
+  231k, $5.92 at API prices.
