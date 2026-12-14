@@ -590,3 +590,16 @@ pushed. κ = 2.
   `backup_failed`) dispatched on `v0.5-c10a-runs`; 10b (continuous,
   removable disks, couriers, the shipping notices, M5's map) after
   its merge. Chunk 9's calls sent to spec-writer meanwhile.
+- **Rulings on chunk 9** (spec-writer, 46c0497; plan v12): D514
+  ratifies its five calls (MS §13, §13.1, §13.2, §21.3, §22); **a call
+  for the owner's end review:** a changed policy recomputes its
+  copies' expiry, so a shorter retention removes older copies sooner
+  (locked ones excepted). D515: a later incremental may extend a
+  starting copy's chain; a run's way is the estimate's; one egress
+  constant shared by the ledger and the estimate (the estimate per run
+  without the free 100 GB). Chunk 11 gains `restore`'s `more_locked`
+  exception. Passed to 10a's owner (running). No design change (the
+  specimen's "about 2 min" RPO is an example; the server says 60 s).
+  **For the wave sync:** `module_availability`,
+  `specification_scenario_policies`,
+  `specification_state_durability_section`, the estimate's atom.
