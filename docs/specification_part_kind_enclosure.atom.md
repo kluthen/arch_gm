@@ -1,6 +1,6 @@
 ---
 id: specification_part_kind_enclosure
-status: DRAFT
+status: REVIEW
 dependents: []
 layer: ARCHITECTURE
 version: 0.5

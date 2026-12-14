@@ -1,6 +1,6 @@
 ---
 id: specification_scenario_third_parties
-status: DRAFT
+status: REVIEW
 version: 0.5
 priority: 2
 human_name: The scenario block of third parties

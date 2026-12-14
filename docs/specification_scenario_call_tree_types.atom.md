@@ -1,6 +1,6 @@
 ---
 id: specification_scenario_call_tree_types
-status: DRAFT
+status: REVIEW
 layer: ARCHITECTURE
 version: 0.5
 priority: 2

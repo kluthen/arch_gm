@@ -1,6 +1,6 @@
 ---
 id: specification_flow_memory_per_class
-status: DRAFT
+status: REVIEW
 type: SPECIFICATION
 layer: ARCHITECTURE
 version: 0.5

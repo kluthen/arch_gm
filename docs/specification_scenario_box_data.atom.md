@@ -1,6 +1,6 @@
 ---
 id: specification_scenario_box_data
-status: DRAFT
+status: REVIEW
 priority: 2
 tags: [v0.5,architecture,scenario-format,data]
 type: SPECIFICATION

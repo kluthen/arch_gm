@@ -5,7 +5,7 @@ human_name: The flow's call-class input built from every active segment's journe
 layer: ARCHITECTURE
 tags: [v0.3, flow, segments]
 type: SPECIFICATION
-version: 0.3
+version: 0.5
 priority: 2
 parents:
   - [[rule_flow_reduces_to_single_class]]
@@ -24,13 +24,13 @@ Every active segment's journeys load the same server and database through one ca
 - Each tick the flow phase builds one flow.Input. Its Journeys hold, for every active segment in scenario order, each of the segment's journeys in file order (a request_response segment has one); then, for each marketing push running, one journey per journey of its target segment carrying the push's visitors. A segment that is not active contributes no journey, so none of its classes is at any box.
 - A segment's journey: Arrivals is the segment's customers (or, for a contract segment, its users) times the journey's requests per customer per second times the segment's activity for its local hour; ApdexT and Timeout are the journey's; Path holds one Class per step: Box the index of the step's box in Input.Boxes, CPU the step's CPU seconds per call, Calls the step's calls per request (1 at the first step).
 - The input's layout (its journeys, their paths and its boxes) is fixed when the game is built and laid out again whenever a segment becomes active and whenever a marketing push starts or ends (specification_marketing_push_state); each tick sets only the arrivals and the boxes' fields.
-- Input.Boxes holds the boxes some journey of the input reaches, the server before the database, so every path's indices increase. Each box's fields (whether it serves, its size, its memory parameters, its backlog) are set as for a single journey.
+- Input.Boxes holds the boxes some journey of the input reaches, in an order where every class's box comes after its caller's, so the flow computes a box after the boxes that feed it; a box may appear more than once on a path. A Class also carries its caller (its index on the path plus one, 0 for the class just before), its disk costs (operations per call, KB per operation), the memory it holds per call in flight, and whether it cannot be reached and whether it writes to its data. The simulation's layout still builds chains over the server and database, the class's extra fields left at their defaults: setting them from a call tree is the layout's own change. Each box's fields (whether it serves, its size, its memory parameters, its backlog) are set as for a single journey.
 - The flow returns one flow.Output per journey, in the input's order, each shaped as a single journey's output. In a journey's Output.Boxes[k], Arrivals, Admitted, Response and Hold are the call class's at step k; Serves, Backlog, Utilisation, Busy, InFlight, Mem, RAM and OOM are the box's, the same in every output whose path crosses that box.
 - The simulation reads the box's fields once per box (its backlog carried to the next tick, an out-of-memory signal acted on once, its sensor sums) and the class's fields per journey (the journey's Apdex, error rate and arrivals for the minute integrals, specification_segment_minute_integrals). Every box is metered at its billed size whatever the flow carries.
 - One active segment with one journey gives exactly the single journey's input and outputs, bit for bit.
 
 ## TECHNICAL INTERFACE
-internal/sim/tick.go: the flow phase's call to internal/flow (flow.Input with Journeys []Journey{Arrivals, ApdexT, Timeout, Path []Class{Box, CPU, Calls}}; one flow.Output per journey).
+internal/sim/tick.go: the flow phase's call to internal/flow (flow.Input with Journeys []Journey{Arrivals, ApdexT, Timeout, Path []Class{Box, CPU, Calls, Caller, IOOps, IOKB, MemMB, Unreached, Writes}}; one flow.Output per journey).
 
 ## EXPECTATION
 - Every committed game of one segment with one journey replays to its checkpoints, results and streams.

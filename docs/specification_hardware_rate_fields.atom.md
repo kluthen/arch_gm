@@ -1,6 +1,6 @@
 ---
 id: specification_hardware_rate_fields
-status: DRAFT
+status: REVIEW
 type: SPECIFICATION
 version: 0.5
 priority: 2

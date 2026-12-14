@@ -1,6 +1,6 @@
 ---
 id: specification_scenario_step_costs
-status: DRAFT
+status: REVIEW
 layer: ARCHITECTURE
 version: 0.5
 priority: 2

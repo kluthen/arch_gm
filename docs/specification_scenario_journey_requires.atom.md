@@ -1,6 +1,6 @@
 ---
 id: specification_scenario_journey_requires
-status: DRAFT
+status: REVIEW
 type: SPECIFICATION
 layer: ARCHITECTURE
 version: 0.5

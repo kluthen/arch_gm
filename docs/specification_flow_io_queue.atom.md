@@ -1,6 +1,6 @@
 ---
 id: specification_flow_io_queue
-status: DRAFT
+status: REVIEW
 layer: ARCHITECTURE
 priority: 2
 tags: [v0.5,architecture,flow-model,io]

@@ -1,6 +1,6 @@
 ---
 id: specification_scenario_caps
-status: DRAFT
+status: REVIEW
 layer: ARCHITECTURE
 version: 0.5
 human_name: The scenario caps

@@ -1,6 +1,6 @@
 ---
 id: specification_component_resource_profile
-status: DRAFT
+status: REVIEW
 dependents: []
 type: SPECIFICATION
 layer: ARCHITECTURE
@@ -24,7 +24,7 @@ What a kind of box has to spend (processor, memory, disk input/output, disk spac
 - The validator's refusal of a cost on a resource a kind lacks, and the flow's choice of which queues a box has, read the profile and never a kind's name.
 
 ## TECHNICAL INTERFACE
-internal/content/component.go (the component entry's profile), server.go and database.go (their profiles and the sizes' parameters), internal/registry/params.go (the size's parameter specification); Entry — internal/registry/registry.go; the generated catalogue regenerated.
+internal/registry/engine.go (Component.Profile() and the Profile type, BoxSpec.LatencyMs), internal/content/component.go and object_storage.go (the entries' profiles), server.go and database.go (the sizes' parameters), internal/registry/params.go (the size's parameter specification); Entry — internal/registry/registry.go; the generated catalogue regenerated.
 
 ## EXPECTATION
 - A step cost at object_storage that its profile lacks is refused by reading the profile.

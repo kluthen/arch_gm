@@ -1,6 +1,6 @@
 ---
 id: specification_flow_object_storage_response
-status: DRAFT
+status: REVIEW
 type: SPECIFICATION
 layer: ARCHITECTURE
 version: 0.5
