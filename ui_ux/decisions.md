@@ -1391,3 +1391,12 @@ autonomous work), for the owner's end review with v0.4's specimens.
   carries the same params; there `create` changes nothing. Now in:
   [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content);
   [screens/backup-policy](screens/backup-policy/handoff.md#estimate).
+
+- **D496 (2026-12-14): a run stopped by its policy's change reads
+  "stopped: the policy was changed",** on Last run's line and in the
+  Runs table (End when it stopped, Size "—", no glyph: the player's
+  own change, nothing failed), as spec D516 adds the `stopped`
+  outcome. Now in:
+  [screens/box-details](screens/box-details/handoff.md#policy-rows);
+  [screens/box-details](screens/box-details/handoff.md#copies-and-runs);
+  [specimens/backups-v05.html](specimens/backups-v05.html).

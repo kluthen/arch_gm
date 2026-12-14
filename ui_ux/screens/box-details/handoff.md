@@ -650,6 +650,10 @@ disks of "Office server", kept 14 days, carried to "Home") and
     source down "{box} did not answer" (never whether it was down or
     out of reach); skipped "skipped: the previous run still ran"
     (no glyph: nothing failed). An unknown reason, as sent.
+  - **Stopped run.** A run stopped because its policy was changed:
+    "Last run 02:00:00 UTC · reported stopped: the policy was
+    changed", no glyph (the player's own change, nothing failed; no
+    notice tells of it).
   - **No run yet.** "No run yet."
 - **Run in progress.** While the state carries one: `p.policy-line`
   "Running since 02:00:00 UTC · copying to Backups" (then "copying to
@@ -735,7 +739,8 @@ disks of "Office server", kept 14 days, carried to "Home") and
   "Reported":
   - **Reported cell.** The tool's result as it reported it:
     "succeeded"; "◆ failed: Backups is full" (the run reasons of Last
-    run); "skipped: the previous run still ran". The column
+    run); "skipped: the previous run still ran"; "stopped: the policy
+    was changed". The column
     is named "Reported" because the tool may report success for a copy
     that is unusable; the cell never says more than the tool did.
   - **Start cell.** The row's `th scope="row"`: the run's start.
@@ -746,6 +751,9 @@ disks of "Office server", kept 14 days, carried to "Home") and
     failed Last run's line.
   - **Skipped row.** Start its scheduled time, End "—", Size "—",
     Reported "skipped: the previous run still ran" (no glyph).
+  - **Stopped row.** Start, End the instant the change stopped it,
+    Size "—" (no copy made), Reported "stopped: the policy was
+    changed" (no glyph).
   - **Long runs table.** As the copies, "Show all 30 runs".
   - **No run.** "No run yet." in place of the table.
 
