@@ -1400,3 +1400,12 @@ autonomous work), for the owner's end review with v0.4's specimens.
   [screens/box-details](screens/box-details/handoff.md#policy-rows);
   [screens/box-details](screens/box-details/handoff.md#copies-and-runs);
   [specimens/backups-v05.html](specimens/backups-v05.html).
+
+- **D497 (2026-12-14): a continuous policy's editor shows one
+  destination, and its delete says the log goes,** as spec D518 and
+  spec D519 rule (one target, refused otherwise; a delete drops the
+  log and its window; a change drops it only when `what` or the
+  target changes). Rows 2 and 3 are hidden, not discarded, so
+  switching Kind back loses nothing; an edit that would drop the log
+  says so before Save. Now in:
+  [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content).

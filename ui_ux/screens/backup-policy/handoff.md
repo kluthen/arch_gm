@@ -157,7 +157,21 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   - **Add a destination.** `.btn .btn-sm` "Add a destination" while
     fewer than 3 rows, at its own width at the field's start, never
     stretched across it; it adds a row with the first destination not
-    yet chosen. Absent at 3.
+    yet chosen. Absent at 3, and absent for continuous.
+  - **Continuous, one destination.** A continuous policy ships to one
+    destination: while Kind is Continuous only the first row shows,
+    the legend reads "Destination", no Remove, no order buttons, and
+    the hint is "A continuous policy ships its log to one
+    destination." Rows 2 and 3 are hidden, not discarded, and not
+    sent: back to Full or Incremental, they show again. The server's
+    refusal of a second target is the backstop, worded as any
+    refusal on `where` (Field refusal).
+  - **Log kept or dropped.** Edit of a continuous policy only: when
+    What or the destination differs from the saved policy's, a
+    `.field-hint` under Destinations says "Saved this way, its log
+    is dropped: the restorable window starts again from the next full
+    copy." ("restorable window" a `.term`). Any other change keeps
+    the log and the window.
 - **Retention.** `.field` "Kept for" (a `.term`, retention), `.input
   type="number"` with `.input-suffix` "days", min and max the
   listing's, "14" by default; `.field-hint` "Older copies are deleted,
@@ -207,7 +221,10 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
 - **Delete.** Edit only, last in the settings: `.btn .btn-danger
   .btn-sm` "Delete policy…". It turns into `.inline-confirm`: "Delete
   policy orders-nightly? Its runs stop. Its copies are kept until their
-  retention, and any lock, ends, then deleted." with `.btn .btn-danger .btn-sm` "Delete" and `.btn
+  retention, and any lock, ends, then deleted." For a continuous
+  policy: "Delete policy orders-log? Shipping stops and its log goes
+  with it, shipped and waiting: its restorable window ends. The full
+  copies of its companion policy stay." Both with `.btn .btn-danger .btn-sm` "Delete" and `.btn
   .btn-sm` "Keep it". Delete sends `{kind: "set_policy", target:
   "orders-nightly", params: {delete: true}}` (the parameter's name is
   the build's), `aria-busy` until the answer; accepted, the dialog
