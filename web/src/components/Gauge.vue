@@ -64,6 +64,8 @@ const props = defineProps<{
   nodataAlert?: boolean;
   /** The screen marks data as not current (Reconnecting). */
   stale?: boolean;
+  /** The compact form's gauge: its label and track, without its value. */
+  mini?: boolean;
 }>();
 
 const clamp = (v: number) => Math.min(100, Math.max(0, v));
@@ -115,6 +117,7 @@ const name = computed(() =>
 <template>
   <div
     class="gauge"
+    :class="{ 'gauge-mini': mini === true }"
     role="img"
     :aria-label="name"
     :data-state="state"
