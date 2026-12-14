@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: the restore dialog (v0.5, durability)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<style>
+/* SPECIMEN LAYOUT ONLY (v0.5). Nothing here restyles a component of
+   ui_common.css: these rules size the frames the components sit in,
+   and mirror one state rule under a forcing class. */
+/* A modal dialog shown in place, over a backdrop of its own; the
+   restore dialog keeps 4.45's column (head, body that scrolls, foot). */
+.x-backdrop { padding: var(--space-6); background: var(--color-backdrop); }
+.x-backdrop .restore-dialog.spec-inplace { display: flex; }
+/* Hover of a copy row, forced (mirror of ui_common.css 4.45
+   ".copy-pick tr:hover > *"); its focus ring is specimens.css's
+   ".data-table tr.spec-focus" (4.10, the same ring 4.45 draws). */
+.copy-pick tr.spec-hover > * { background: var(--color-raised); }
+/* One fieldset alone, at the dialog's width. */
+.x-alone { width: var(--dialog-w); padding: var(--space-4); background: var(--color-panel); }
+</style>
+</head>
+<body class="spec-body">
+
+<header class="spec-header">
+  <h1>The restore dialog (v0.5, durability)</h1>
+  <nav><a href="index.html" data-spec-carry>All specimens</a> <a href="backups-v05.html" data-spec-carry>Box tab, backups</a> <a href="policy-editor-v05.html" data-spec-carry>Policy editor</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">The modal opened by "Restore…" in the Box tab's backups part. One form, never steps: what, from which copy (or a point in time), in which mode, into which box, then one sentence of what that will do, then the send. Into the box itself it is a recovery, sent by a danger button; into another box it is a restore test, sent by a primary one; on an encrypted box it brings the box back by its image or a reinstall.</p>
+<p class="spec-note"><b>Review material, not the design:</b> where this page and <code>screens/restore/handoff.md</code> disagree, the handoff is right. <b>Clock: Mon 2027-02-08 · 10:42:00 UTC.</b> <b>Illustrative:</b> the copies' rows, sizes and places, the continuous policy <code>orders-log</code>. <b>Points found while drawing:</b> <a href="index.html#v05-durability-points" data-spec-carry>the index</a>, and in italics in the captions.</p>
+
+<section class="spec-component" id="recovery">
+  <h2>A recovery into this box</h2>
+  <p class="spec-source"><b>screens/restore/handoff.md</b> › Layout Tree (One form, Absent not disabled) · Components and Content › Title, What, Copy (Copy row, Copy facts, Copy state, Default copy), Mode, Into, Consequence (Recovery, Untested copy), Send button · <b>ui_common.css</b> 4.45, 4.15 (.choice), 4.4, 4.10</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-backdrop" data-dlg="recovery"></div><figcaption><b>"Restore Main database".</b> What: Orders or the image (the image only for a test, on a box that is up). Copy: newest first, each row a radio labelled by its point in time, then its kind and policy; the newest listed copy chosen; Sat's copy failed its test, so the offer does not list it: its radio disabled, "a test found it unusable" after its chip. Mode: Full (default) or Partial (a known lost share). Into: Main database (a recovery) or Replica database (a test). The consequence, in place: "Main database will be restoring: it serves nothing until the restore ends. What was written after 02:00:00 UTC is lost. An untested copy takes 50% longer to restore." The send button, "Restore", is a danger button: a recovery loses what was written since; its description is the consequence. <span class="spec-ref">§ Components and Content</span></figcaption></figure>
+<figure class="spec-case spec-case-wide"><div class="x-backdrop" data-dlg="rows"></div><figcaption><b>A copy row's states.</b> Checked (raised, ink-1, the select-colour bar) with its focus ring drawn round the row (forced); hover, raised (forced); default; disabled (disabled ink, not-allowed, the reason in its state cell). The table scrolls sideways at compact, the point in time kept in view. <span class="spec-ref">ui_common.css 4.45 .copy-pick · Responsive Behavior › Compact</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="test">
+  <h2>A test into another box</h2>
+  <p class="spec-source"><b>screens/restore/handoff.md</b> › Into · Mode (absent for a test) · Consequence (Test, Untested copy, Carried disk) · Send button</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-backdrop" data-dlg="test"></div><figcaption><b>Into Replica database.</b> Choosing a test box hides Mode. The chosen copy is Sunday's full copy on removable disk r1, at Home: "Replica database keeps serving its own data. A test changes nothing in play: it tells whether this copy is usable and how long a restore takes. An untested copy takes 50% longer to restore. The courier first brings the disk back from Home to The office; the trip is billed." The send button is "Start test", primary. <span class="spec-ref">§ Into · Consequence › Test, Carried disk · Send button</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="pit">
+  <h2>A point in time in the restorable window</h2>
+  <p class="spec-source"><b>screens/restore/handoff.md</b> › What (a single what) · Copy › Point in time · Mode (Point in time) · Consequence (Recovery: point in time) · Sending</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-backdrop" data-dlg="pit"></div><figcaption><b>Orders, protected by a continuous policy.</b> One what: text, not a lone radio. After the copies, "A point in time", in the same radio group; chosen, its date and time (UTC), bounded by the window, and the hint "Restorable window: from Mon 02-01 02:00:00 UTC to 10:41:00 UTC". Mode is then its one choice, as text: "Point in time: everything back as at the chosen time". The consequence names the time: "… What was written after 09:30:00 UTC is lost." <i>Whether the untested or proved sentence applies to a point in time (the full copy it starts from) is not said; drawn without.</i> <span class="spec-ref">§ Copy › Point in time · Mode · Consequence › Recovery</span></figcaption></figure>
+<figure class="spec-case"><div data-dlg="pit-out"></div><figcaption><b>A time outside the window.</b> The browser's validity: the time <code>aria-invalid</code>, "Choose a time in the restorable window." (Shown as the fieldset alone.) <span class="spec-ref">§ Copy › Point in time</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="bring-back">
+  <h2>An encrypted box: its image, or a reinstall</h2>
+  <p class="spec-source"><b>screens/restore/handoff.md</b> › Title · What › Bringing a box back · Into · Consequence (Image, Reinstall) · Send button</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-backdrop" data-dlg="image"></div><figcaption><b>"Bring Main database back", by its image.</b> The legend "Bring it back by" and its one choice as text, "Its image"; then the image's copies; Into, "Main database" as text; no Mode. "Main database will be restoring from its image, then boots. A database brought back by its image is empty: restore its data after. An untested copy takes 50% longer to restore." The send button, "Restore", danger: into this box. <span class="spec-ref">§ What › Bringing a box back · Consequence › Image</span></figcaption></figure>
+<figure class="spec-case spec-case-wide"><div class="x-backdrop" data-dlg="reinstall"></div><figcaption><b>No usable image left: a reinstall.</b> "Reinstall (no image: takes about 4 h)", the reinstall time as the offer gives it; no Copy, no Mode. "Main database is reinstalled, then boots: about 4 h. A reinstalled database is empty: restore its data after." The send button "Reinstall", danger. <span class="spec-ref">§ What › Bringing a box back · Consequence › Reinstall · Send button</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="refused">
+  <h2>A refusal, and a what with no copy</h2>
+  <p class="spec-source"><b>screens/restore/handoff.md</b> › Refused (No room, Already running) · Copy › No copy · Focus and Keyboard › Refused · States › Empty</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-backdrop" data-dlg="no-room"></div><figcaption><b>Refused under the fieldset its path names.</b> <code>no_room</code>, path <code>into</code> (proposed): "Replica database has no room for this copy. Choose another box." under Into; focus moves to the words (forced ring). The dialog stays as it was. <span class="spec-ref">§ Refused › No room · Focus › Refused</span></figcaption></figure>
+<figure class="spec-case spec-case-wide"><div class="x-backdrop" data-dlg="running"></div><figcaption><b>Refused with no fieldset.</b> <code>restore_running</code>: "A restore or a test already runs on Main database. Wait for it to end." in <code>restore-error</code>, above the foot. <span class="spec-ref">§ Refused › Already running</span></figcaption></figure>
+<figure class="spec-case spec-case-wide"><div class="x-backdrop" data-dlg="no-copy"></div><figcaption><b>A what with no copy.</b> Customers chosen: "No copy of Customers yet. A backup policy makes them." in place of the table; "Restore" <code>aria-disabled</code>, described by that sentence. <i>Not said: Mode with no copy to offer modes for (drawn absent), and the consequence (drawn empty).</i> <span class="spec-ref">§ Copy › No copy · States › Empty</span></figcaption></figure>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  function term(w) { return '<button type="button" class="term" aria-expanded="false">' + w + "</button>"; }
+  var n = 0;
+  function id(p) { return p + (++n); }
+  function chip(s) {
+    if (s === "proved") return '<span class="chip chip-ok">● PROVED</span><span class="stat-sub">restores in 1 h 50 min</span>';
+    if (s === "failed") return '<span class="chip chip-crit">◆ FAILED TEST</span> a test found it unusable';
+    return '<span class="chip chip-neutral">○ UNTESTED</span>';
+  }
+  /* rows: [time, kind, size, where, state, locked, checked, disabled, force] */
+  function copyTable(group, rows) {
+    return '<div class="table-scroll"><table class="data-table copy-pick"><thead><tr><th scope="col">Point in time</th><th scope="col">Size</th><th scope="col">Where</th><th scope="col">State</th><th scope="col">Locked until</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        var i = id("cp");
+        return "<tr" + (r[8] ? ' class="' + r[8] + '"' : "") + '><th scope="row"><input type="radio" name="' + group + '" id="' + i + '"' + (r[6] ? " checked" : "") + (r[7] ? " disabled" : "") + '><label for="' + i + '">' + r[0] + '</label> <span class="ink-2">' + r[1] + "</span></th><td>" + r[2] + "</td><td>" + r[3] + "</td><td>" + chip(r[4]) + "</td><td>" + r[5] + "</td></tr>";
+      }).join("") + "</tbody></table></div>";
+  }
+  function fs(legend, inner, err) {
+    return '<fieldset class="restore-fieldset"><legend class="field-label">' + legend + "</legend>" + inner + (err ? '<div class="field-error spec-focus" tabindex="-1">' + err + "</div>" : "") + "</fieldset>";
+  }
+  function radios(group, items, checked) {
+    return items.map(function (t, k) { var i = id("r"); return '<label class="choice" for="' + i + '"><input type="radio" name="' + group + '" id="' + i + '"' + (k === checked ? " checked" : "") + "><span>" + t + "</span></label>"; }).join("");
+  }
+  var ORDERS = [
+    ["02:00:00 UTC", "incremental · orders-nightly", "1.2 GB", "Backups", "untested", "not locked", true],
+    ["02:00:00 UTC", "incremental · orders-nightly", "1.2 GB", "Removable disk r2 · with the courier", "untested", "not locked"],
+    ["Sun 02-07 02:00:00 UTC", "full · orders-nightly", "30.8 GB", "Backups", "proved", "not locked"],
+    ["Sun 02-07 02:00:00 UTC", "full · orders-nightly", "30.8 GB", "Removable disk r1 · at Home (offline)", "untested", "not locked"],
+    ["Sat 02-06 02:00:00 UTC", "incremental · orders-nightly", "1.1 GB", "Backups", "failed", "not locked", false, true]
+  ];
+  function withChecked(rows, k) { return rows.map(function (r, j) { var c = r.slice(); c[6] = j === k; return c; }); }
+  function dialog(title, body, send, o) {
+    o = o || {};
+    var h = id("dh"), c = id("cq");
+    return '<dialog class="dialog restore-dialog spec-inplace" open aria-labelledby="' + h + '"><div class="dialog-alert-slot"></div><div class="dialog-head" id="' + h + '">' + title + "</div>" +
+      '<form class="dialog-body" onsubmit="return false">' + body +
+      '<p class="restore-consequence" id="' + c + '" aria-live="polite">' + (o.consequence || "") + "</p>" +
+      (o.error ? '<div class="field-error" tabindex="-1">' + o.error + "</div>" : "") + "</form>" +
+      '<div class="dialog-foot"><button type="button" class="btn">Cancel</button>' + send.replace("{c}", o.disabledBy ? o.disabledBy : c) + "</div></dialog>";
+  }
+  function btn(cls, words, disabled) { return '<button type="button" class="btn ' + cls + '" aria-describedby="{c}"' + (disabled ? ' aria-disabled="true"' : "") + ">" + words + "</button>"; }
+  var WHAT = function (k) { return fs("What", radios(id("w"), ["Orders (data.orders)", "Main database's image"], k)); };
+  var MODE = fs("Mode", radios(id("m"), ["Full: everything back as at the copy", "Partial: only the share of Orders that was lost"], 0));
+  function INTO(k, err) { return fs("Into", radios(id("i"), ["Main database (a recovery)", "Replica database (a test: changes nothing in play)"], k), err); }
+  var RECOVERY = "Main database will be restoring: it serves nothing until the restore ends. What was written after 02:00:00 UTC is lost. An untested copy takes 50% longer to restore.";
+  var TEST = "Replica database keeps serving its own data. A test changes nothing in play: it tells whether this copy is usable and how long a restore takes. An untested copy takes 50% longer to restore. The courier first brings the disk back from Home to The office; the trip is billed.";
+  var IMAGES = [
+    ["Sun 02-07 03:00:00 UTC", "image · db-image", "4.1 GB", "Backups", "untested", "not locked", true],
+    ["Sun 01-31 03:00:00 UTC", "image · db-image", "4.0 GB", "Backups", "proved", "not locked"]
+  ];
+  var DLG = {
+    recovery: dialog("Restore Main database", WHAT(0) + fs("Copy", copyTable(id("c"), ORDERS)) + MODE + INTO(0), btn("btn-danger", "Restore"), { consequence: RECOVERY }),
+    rows: dialog("Restore Main database", fs("Copy", copyTable(id("c"), [
+      ["02:00:00 UTC", "incremental · orders-nightly", "1.2 GB", "Backups", "untested", "not locked", true, false, "spec-focus"],
+      ["Sun 02-07 02:00:00 UTC", "full · orders-nightly", "30.8 GB", "Backups", "proved", "not locked", false, false, "spec-hover"],
+      ["Sun 02-07 02:00:00 UTC", "full · orders-nightly", "30.8 GB", "Removable disk r1 · at Home (offline)", "untested", "not locked"],
+      ["Sat 02-06 02:00:00 UTC", "incremental · orders-nightly", "1.1 GB", "Backups", "failed", "not locked", false, true]])), btn("btn-danger", "Restore"), { consequence: RECOVERY }),
+    test: dialog("Restore Main database", WHAT(0) + fs("Copy", copyTable(id("c"), withChecked(ORDERS, 3))) + INTO(1), btn("btn-primary", "Start test"), { consequence: TEST }),
+    pit: (function () {
+      var g = id("c"), a = id("pd"), b = id("pt"), hh = id("ph"), pp = id("pp");
+      return dialog("Restore Main database", fs("What", '<p>Orders (data.orders)</p>') +
+        fs("Copy", copyTable(g, withChecked(ORDERS.slice(0, 4), -1)) +
+          '<label class="choice" for="' + pp + '"><input type="radio" name="' + g + '" id="' + pp + '" checked><span>A point in time</span></label>' +
+          '<div class="cluster"><div class="field"><label class="field-label" for="' + a + '">Date (UTC)</label><input class="input data" type="date" id="' + a + '" value="2027-02-08" min="2027-02-01" max="2027-02-08" aria-describedby="' + hh + '"></div>' +
+          '<div class="field"><label class="field-label" for="' + b + '">Time (UTC)</label><input class="input data" type="time" id="' + b + '" value="09:30" aria-describedby="' + hh + '"></div></div>' +
+          '<div class="field-hint" id="' + hh + '">' + term("Restorable window") + ": from Mon 02-01 02:00:00 UTC to 10:41:00 UTC</div>") +
+        fs("Mode", "<p>Point in time: everything back as at the chosen time</p>") + INTO(0), btn("btn-danger", "Restore"),
+        { consequence: "Main database will be restoring: it serves nothing until the restore ends. What was written after 09:30:00 UTC is lost." });
+    })(),
+    "pit-out": (function () {
+      var a = id("pd"), b = id("pt"), e = id("pe");
+      return '<div class="x-alone">' + fs("Copy",
+        '<label class="choice"><input type="radio" checked><span>A point in time</span></label>' +
+        '<div class="cluster"><div class="field"><label class="field-label" for="' + a + '">Date (UTC)</label><input class="input data" type="date" id="' + a + '" value="2027-02-08"></div>' +
+        '<div class="field"><label class="field-label" for="' + b + '">Time (UTC)</label><input class="input data" type="time" id="' + b + '" value="10:55" aria-invalid="true" aria-describedby="' + e + '"></div></div>' +
+        '<div class="field-error" id="' + e + '">Choose a time in the restorable window.</div>' +
+        '<div class="field-hint">' + term("Restorable window") + ": from Mon 02-01 02:00:00 UTC to 10:41:00 UTC</div>") + "</div>";
+    })(),
+    image: dialog("Bring Main database back", fs("Bring it back by", "<p>Its image</p>") + fs("Copy", copyTable(id("c"), IMAGES)) + fs("Into", "<p>Main database</p>"), btn("btn-danger", "Restore"),
+      { consequence: "Main database will be restoring from its image, then boots. A database brought back by its image is empty: restore its data after. An untested copy takes 50% longer to restore." }),
+    reinstall: dialog("Bring Main database back", fs("Bring it back by", "<p>Reinstall (no image: takes about 4 h)</p>") + fs("Into", "<p>Main database</p>"), btn("btn-danger", "Reinstall"),
+      { consequence: "Main database is reinstalled, then boots: about 4 h. A reinstalled database is empty: restore its data after." }),
+    "no-room": dialog("Restore Main database", WHAT(0) + fs("Copy", copyTable(id("c"), withChecked(ORDERS, 3))) + INTO(1, "Replica database has no room for this copy. Choose another box."), btn("btn-primary", "Start test"), { consequence: TEST }),
+    running: dialog("Restore Main database", WHAT(0) + fs("Copy", copyTable(id("c"), ORDERS)) + MODE + INTO(0), btn("btn-danger", "Restore"),
+      { consequence: RECOVERY, error: "A restore or a test already runs on Main database. Wait for it to end." }),
+    "no-copy": dialog("Restore Main database", fs("What", radios(id("w"), ["Orders (data.orders)", "Customers (data.customers)"], 1)) +
+      fs("Copy", '<p id="nc1">No copy of Customers yet. A backup policy makes them.</p>') + INTO(0), btn("btn-danger", "Restore", true), { disabledBy: "nc1" })
+  };
+  function draw() { document.querySelectorAll("[data-dlg]").forEach(function (h) { h.innerHTML = DLG[h.getAttribute("data-dlg")]; }); }
+  document.addEventListener("DOMContentLoaded", draw);
+})();
+</script>
+</body>
+</html>

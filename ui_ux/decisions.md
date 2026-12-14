@@ -1337,3 +1337,13 @@ autonomous work), for the owner's end review with v0.4's specimens.
   [screens/restore](screens/restore/handoff.md);
   [flows/connection](flows/connection/handoff.md#refusals-in-words)
   (Durability refusals).
+
+- **D490 (2026-12-14): the points found drawing the durability
+  specimens, settled.** A too-small size's mark right after its id; all
+  sizes marked, the select disabled; " · " between parts; a failed or
+  skipped run's words; image and copy-policy lines in Copies held here;
+  Short time for every instant; a cloud destination is "in the same
+  cloud" (a region's outage reaches both), not "off site"; restore
+  copies as two-line rows, not a five-column table; CSS fixes to
+  4.43–4.45. Delegated call. Now in:
+  [specimens/index.html](specimens/index.html#v05-durability-points).
