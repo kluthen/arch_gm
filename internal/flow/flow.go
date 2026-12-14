@@ -81,6 +81,9 @@ type Class struct {
 
 	Unreached bool // its call cannot reach its box (MS §7.5)
 	Writes    bool // it writes to its box's data
+	// Lost is the share of the data at its box that is lost (MS v0.5 §19):
+	// that share of the calls admitted there fails. 0 for none.
+	Lost float64
 
 	Back bool    // a back edge
 	Prev float64 // a back edge's caller's admitted calls of the previous tick; 0 for any other class
@@ -198,6 +201,7 @@ func Run(in *Input, out []Output) error {
 	for b := range in.Boxes {
 		cpuStage(in, b, out)
 		ioStage(in, b, out)
+		lostStage(in, b, out)
 	}
 
 	// Backward along each path: holding times.
@@ -567,6 +571,8 @@ func checkClass(in *Input, path []Class, k, journey int, bad func(string, ...any
 		return bad("journey %d step %d: I/O operations %v: must be finite and non-negative", journey, step, cl.IOOps)
 	case !finiteNonNegative(cl.IOKB):
 		return bad("journey %d step %d: I/O size %v KB: must be finite and non-negative", journey, step, cl.IOKB)
+	case !finiteNonNegative(cl.Lost) || cl.Lost > 1:
+		return bad("journey %d step %d: lost share %v: must be within [0, 1]", journey, step, cl.Lost)
 	case !finiteNonNegative(cl.MemMB):
 		return bad("journey %d step %d: memory per call %v: must be finite and non-negative", journey, step, cl.MemMB)
 	}
@@ -655,4 +661,24 @@ func journeyPrefix(journey int) string {
 		return ""
 	}
 	return fmt.Sprintf("journey %d ", journey)
+}
+
+// lostStage fails, at box b, the lost share of the calls its classes
+// admitted (MS v0.5 §19): a class's admitted calls and admitted share are
+// multiplied by 1 − Lost, and the journey's admitted share with them. A
+// class blocked before any queue, or without a lost share, is left as it is.
+func lostStage(in *Input, b int, out []Output) {
+	box := &in.Boxes[b]
+	if !box.Serves {
+		return
+	}
+	eachClass(in, b, func(j, k int, cl *Class) {
+		if cl.Lost <= 0 || blocked(box, cl) {
+			return
+		}
+		co := &out[j].Boxes[k]
+		co.Admitted *= 1 - cl.Lost
+		co.Share *= 1 - cl.Lost
+		out[j].PAdmit *= 1 - cl.Lost
+	})
 }

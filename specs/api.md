@@ -1,6 +1,7 @@
 # Engine API, CLI, HTTP and the state stream
 
-Status: draft v13 (2026-12-09, v0.3's additions, §9, spec D201); v12 (2026-12-09, v0.2's release gate: the accepted origins
+Status: draft v14 (2026-12-14, object storage has no `cpu`/`mem`
+metric, spec D529); v13 (2026-12-09, v0.3's additions, §9, spec D201); v12 (2026-12-09, v0.2's release gate: the accepted origins
 follow the accepted hosts, and the UI's files are served at any address,
 D194; the v0.2 master spec §6 states it); v11 (2026-12-09, wave 7: a playtest server's game from a
 body naming no source; a refused creation's codes; a stream's cadence
@@ -210,7 +211,7 @@ An **alert rule** has an id chosen by the player (an identifier,
 
 | Condition | Form | Example |
 |---|---|---|
-| threshold on a metric | `<box>.cpu` or `<box>.mem`, then `<`, `<=`, `>` or `>=`, then an integer percent | `app.cpu>80`, `db.mem>=90` |
+| threshold on a metric | `<box>.cpu` or `<box>.mem` (a server or a database; object storage has neither, v0.5 MS §21.1), then `<`, `<=`, `>` or `>=`, then an integer percent | `app.cpu>80`, `db.mem>=90` |
 | no data | `<box>.cpu=nodata` or `<box>.mem=nodata` | `app.cpu=nodata` |
 | customers | `customers` or `<segment>.customers`, an operator, an integer | `customers<9` |
 | money | `cash`, `mrr` or `unbilled`, an operator, an amount | `cash<100.00` |

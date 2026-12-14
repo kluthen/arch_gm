@@ -3,7 +3,7 @@
 > **Changes since v0.4**
 > - *Changed:* the Data part, the backups' place, the disk chart in the order ([Layout Tree](#layout-tree): Order; Data and backups)
 > - *Changed:* object storage's and a NAS's kind words ([Components and Content](#components-and-content): Kind tag)
-> - *Changed:* the DISK gauge and its capacity line ([Components and Content](#components-and-content): Gauges)
+> - *Changed:* the DISK gauge and its capacity line, a NAS's DISK alone ([Components and Content](#components-and-content): Gauges)
 > - *New:* the Data part ([Components and Content](#components-and-content): Data)
 > - *New:* the backups part on every box: tiers, policies, copies and runs, Restore…, removable disks, the last restore ([Backups](#backups)); its place in the panel ([Components and Content](#components-and-content): Backups)
 > - *Changed:* the progress line shows a restore's or a test's phase, progress and expected end ([Components and Content](#components-and-content): Progress line; Progress bar)
@@ -224,6 +224,10 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     the array's usable capacity); with no data, "No data · of 50 GB".
     The UI computes no GB in use. "DISK"
     is marked as a term (disk usage) on its first gauge.
+  - **[v0.5 new]** **NAS gauge.** A NAS has no CPU or memory (master
+    spec 11.5, 21.1): `box-gauges` holds `gauge-disk` alone, with no
+    `gauge-cpu` or `gauge-mem`, even when the state carries a cpu or
+    mem reading for it.
   - **[v0.5 new]** **No metric.** Cloud object storage has no gauge:
     `box-gauges` holds `p.ink-2` "⊘ not monitored: no basic sensor
     reads object storage." ("not monitored" a `.term`).

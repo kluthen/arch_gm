@@ -565,10 +565,13 @@ const (
 	TargetNone                          // nothing: the event has no target
 	TargetPart                          // a part, among the game's parts (its part list's order)
 	TargetSite                          // a site, among the hardware block's sites
+	TargetData                          // a data, written data.<id>, among the game's data (the boxes' order)
+	TargetBackup                        // a backup target: a data (data.<id>) or a box's image (image.<box>), by the data's index, then the number of data plus the box's index
 )
 
 var targetKindNames = map[TargetKind]string{
 	TargetBox: "box", TargetSegment: "segment", TargetNone: "none", TargetPart: "part", TargetSite: "site",
+	TargetData: "data", TargetBackup: "backup target",
 }
 
 func (k TargetKind) String() string {
@@ -928,6 +931,22 @@ type ObjectiveInputs struct {
 	// Pushes are, for each marketing push an objective judged over a push
 	// names, its prospects not won so far, in event file order.
 	Pushes []ObjectivePush
+	// Data are the data's tier figures: each data's id, its targets, the
+	// losses settled that failed them and whether a loss is unsettled.
+	Data []ObjectiveData
+	// Final is set on the game's last tick: an unsettled loss then fails
+	// the tier's objectives.
+	Final bool
+}
+
+// ObjectiveData is one data's figures for the tier objectives (MS v0.5
+// §18): its RPO and RTO targets (0 for none), whether a settled loss failed
+// each, and whether a loss is still unsettled.
+type ObjectiveData struct {
+	ID                   string
+	RPO, RTO             time.Duration
+	RPOFailed, RTOFailed bool
+	Unsettled            bool
 }
 
 // ObjectivePush is a marketing push's prospects not won, rounded down: the
@@ -1110,6 +1129,26 @@ type Game interface {
 	// one only when it ends later (specification_site_power_state).
 	StartOutage(site int, d DurationRange) (effect bool)
 
+	// The data-loss events (MS v0.5 §17), each at the current tick.
+
+	// DeleteData loses the share of data k (an index among the game's
+	// data) as an operator's mistake, the team told unless it is a slow
+	// corruption (noticed false), and says whether it had an effect.
+	DeleteData(data int, share float64, noticed bool) (effect bool)
+	// Ransomware loses every data and every copy but those under an
+	// object lock and the carried removable disks, and encrypts every
+	// server and database box, and says whether it had an effect.
+	Ransomware() (effect bool)
+	// RegionOutage starts a cloud region's outage for the duration, drawn
+	// by the simulation when it is a range; with dataLost their data and
+	// copies are gone. It says whether it had an effect: an outage during
+	// an outage has one only when it ends later or loses data.
+	RegionOutage(d DurationRange, dataLost bool) (effect bool)
+	// BreakBackup makes every policy on the backup target (TargetBackup's
+	// index) make unusable copies that report success, from now; a second
+	// one on the same target changes nothing, said false.
+	BreakBackup(target int) (effect bool)
+
 	// ChangeModel sets, from the current tick, each field c gives on the
 	// shop's model of that id (specification_shop_state); an order already
 	// placed keeps its own price and delivery.
@@ -1132,6 +1171,21 @@ type Game interface {
 	// member is replaced; otherwise, or when the player cannot reach its
 	// console, it fails with the reason.
 	RebuildArray(box int)
+	// Restore starts the restore the checked parameters p name, into the
+	// box (a restore) or into p.into (a test), or fails the action with
+	// the reason when what it needs changed since it was accepted
+	// (MS v0.5 §15, §16).
+	Restore(box int, p Block)
+}
+
+// RestoreAction is the action that restores a copy or a point in time of
+// the data a box holds (`restore`, MS v0.5 §15): listed on a box that holds
+// data, with its parameters' choices, and refused with the state's
+// reasons when it is submitted.
+type RestoreAction interface {
+	RefusingAction
+	// OnData marks the action as acting on the data a box holds.
+	OnData()
 }
 
 // RefusingAction is a box action that refuses, when it is submitted, some
@@ -1154,12 +1208,30 @@ type StateView interface {
 	DataGB(box int) float64
 	// SizeDiskGB is the disk of the size, in GB.
 	SizeDiskGB(size string) int64
+	// CheckRestore is the refusal of a restore of the parameters p on
+	// the box (MS v0.5 §15.1, §21.3), nil when it is accepted.
+	CheckRestore(box int, p Block) *Refusal
+	// RestoreRunning tells whether a restore, a test, an image restore or
+	// a reinstall runs on the box.
+	RestoreRunning(box int) bool
 }
 
-// Refusal is an action's refusal: its code and the parameter it names.
+// RecoveryExcluded marks a box action that is not offered on an encrypted
+// or restoring box, and that fails with the reason ReasonEncrypted or
+// ReasonRestoring when it was queued before the box became so (`restart`
+// and `resize`, MS v0.5 §15.5).
+type RecoveryExcluded interface {
+	Action
+	// NotOnRecovery marks the action.
+	NotOnRecovery()
+}
+
+// Refusal is an action's refusal: its code, the parameter it names, or,
+// for a path that is none (target), its whole Path, and a message.
 type Refusal struct {
 	Code    string
 	Param   string
+	Path    string
 	Message string
 }
 
@@ -1173,6 +1245,13 @@ const (
 	// (MS v0.5 §21.3, path target).
 	RefusalPolicyExists    = "policy_exists"
 	RefusalTooManyPolicies = "too_many_policies"
+	// The restore button's refusals (MS v0.5 §21.3): the box is not up, it
+	// lacks the room, a restore or a test already runs there (also
+	// rebuild_array's), v0.4's own work runs there.
+	RefusalBoxDown        = "box_down"
+	RefusalNoRoom         = "no_room"
+	RefusalRestoreRunning = "restore_running"
+	RefusalHardwareWork   = "hardware_work"
 	// RefusalInvalidParams: parameters the action cannot take, with their
 	// path (a policy action's unknown id, its delete beside a setting).
 	RefusalInvalidParams = "invalid_params"
@@ -1183,6 +1262,12 @@ const (
 	ReasonUnreachable   = "unreachable"
 	ReasonNoReplacement = "no_replacement"
 	ReasonArrayOK       = "array_ok"
+	// ReasonCopyGone: the copy a restore names is gone when it applies.
+	ReasonCopyGone = "copy_gone"
+	// ReasonEncrypted and ReasonRestoring: a restart or a resize queued
+	// when the box became encrypted or restoring (MS v0.5 §15.5).
+	ReasonEncrypted = "encrypted"
+	ReasonRestoring = "restoring"
 )
 
 // ModelChange is what a catalogue change sets on a model of the shop: each
@@ -1260,9 +1345,12 @@ const (
 	BoxDown
 	BoxRestarting
 	BoxResizing
+	// BoxRestoring is appended: every earlier state keeps its code.
+	BoxRestoring
 )
 
-var boxStateNames = map[BoxState]string{BoxUp: "up", BoxDown: "down", BoxRestarting: "restarting", BoxResizing: "resizing"}
+var boxStateNames = map[BoxState]string{BoxUp: "up", BoxDown: "down", BoxRestarting: "restarting", BoxResizing: "resizing",
+	BoxRestoring: "restoring"}
 
 func (s BoxState) String() string {
 	if n, ok := boxStateNames[s]; ok {
@@ -1273,7 +1361,7 @@ func (s BoxState) String() string {
 
 // BoxChange is a change of a box's state.
 type BoxChange struct {
-	To   BoxState      // BoxDown, BoxRestarting or BoxResizing
+	To   BoxState      // BoxDown, BoxRestarting or BoxResizing (never BoxRestoring: the restore puts it there)
 	For  time.Duration // until the box is back up; 0: no scheduled return
 	Size string        // for BoxResizing only, the new size id
 }

@@ -7,7 +7,8 @@ priority: 2
 human_name: What events do to a restore in progress
 parents:
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_sim_recovery_record]]
 type: RULE
 layer: BUSINESS
 ---

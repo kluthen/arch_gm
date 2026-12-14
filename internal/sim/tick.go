@@ -465,7 +465,7 @@ func (g *Game) flowPhase(t int64) error {
 		bx := &g.boxes[b]
 		z := g.sizeOf(bx.size)
 		g.in.Boxes[k] = flow.Box{
-			Serves:         g.serves(b),
+			Serves:         g.flowServes(b),
 			VCPUs:          int(z.VCPU),
 			RAM:            float64(z.RAMMB),
 			BaseMem:        float64(bx.spec.BaseMemMB),
@@ -553,27 +553,37 @@ func (g *Game) addMinute(t int64) error {
 		}
 	}
 	for _, b := range g.meterOrder {
-		bm := &g.boxMinute[b]
-		if ref := g.boxAt[b]; ref.out >= 0 {
-			if o := &g.outs[ref.out].Boxes[ref.step]; o.Serves {
-				bm.Up++
-				bm.BusySum += o.Busy
-				if o.RAM > 0 { // object storage has no memory model
-					bm.MemShareSum += o.Mem / o.RAM
-				}
-				continue
-			}
-		}
-		bx := &g.boxes[b]
-		if bx.state != registry.BoxUp {
-			continue
-		}
-		bm.Up++
-		if bx.prof.Memory {
-			bm.MemShareSum += float64(bx.spec.BaseMemMB) / float64(g.sizeOf(bx.size).RAMMB)
-		}
+		g.meterBox(b)
 	}
 	return g.checkBoxMinute(t)
+}
+
+// meterBox adds this tick to box b's minute sums: up when it serves, or runs
+// its restore of data; down under an image restore or a reinstall, which
+// remake its system (MS v0.5 §21.1).
+func (g *Game) meterBox(b int) {
+	bm := &g.boxMinute[b]
+	if g.dur.rec != nil && g.dur.rec[b].kind != recoveryNone {
+		return
+	}
+	if ref := g.boxAt[b]; ref.out >= 0 {
+		if o := &g.outs[ref.out].Boxes[ref.step]; o.Serves {
+			bm.Up++
+			bm.BusySum += o.Busy
+			if o.RAM > 0 { // object storage has no memory model
+				bm.MemShareSum += o.Mem / o.RAM
+			}
+			return
+		}
+	}
+	bx := &g.boxes[b]
+	if bx.state != registry.BoxUp && bx.state != registry.BoxRestoring { // a data restore's box counts up
+		return
+	}
+	bm.Up++
+	if bx.prof.Memory {
+		bm.MemShareSum += float64(bx.spec.BaseMemMB) / float64(g.sizeOf(bx.size).RAMMB)
+	}
 }
 
 // checkBoxMinute fails on a NaN or an infinity in a box's minute sums,

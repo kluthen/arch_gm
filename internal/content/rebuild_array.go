@@ -11,6 +11,22 @@ import "github.com/kluthen/arch_gm/internal/registry"
 type rebuildArray struct{}
 
 var _ registry.ArrayAction = rebuildArray{}
+var _ registry.RefusingAction = rebuildArray{}
+
+// Refuse refuses a rebuild while a restore, a test, an image restore or a
+// reinstall of the restore button runs on the box: the restore button and
+// v0.4's rebuild exclude each other (MS v0.5 §15.5).
+//
+// @spec-link [[rule_restore_and_rebuild_exclusive]]
+//
+// @spec-link [[rule_restoring_box_state]]
+func (rebuildArray) Refuse(v registry.StateView, box int, _ registry.Block) *registry.Refusal {
+	if v.RestoreRunning(box) {
+		return &registry.Refusal{Code: registry.RefusalRestoreRunning, Path: "target",
+			Message: "a restore, a test or a reinstall runs on box " + v.BoxID(box) + ": the array is not rebuilt meanwhile"}
+	}
+	return nil
+}
 
 // OnArray marks it an action on a site box's array.
 func (rebuildArray) OnArray() {}

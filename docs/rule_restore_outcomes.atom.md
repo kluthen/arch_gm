@@ -9,7 +9,9 @@ type: RULE
 layer: BUSINESS
 version: 0.5
 priority: 2
-dependents: []
+dependents:
+  - [[specification_sim_losses]]
+  - [[specification_sim_restore]]
 ---
 
 # Achieved RPO and RTO

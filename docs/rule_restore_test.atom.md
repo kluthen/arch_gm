@@ -6,7 +6,8 @@ human_name: Restore tests
 tags: [v0.5,durability,restore,testing]
 parents:
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_sim_restore]]
 type: RULE
 version: 0.5
 priority: 2

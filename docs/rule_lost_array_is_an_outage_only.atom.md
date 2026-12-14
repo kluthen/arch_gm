@@ -5,7 +5,8 @@ type: RULE
 version: 0.5
 priority: 2
 human_name: A lost array is an outage only
-dependents: []
+dependents:
+  - [[specification_sim_recovery_record]]
 layer: BUSINESS
 tags: [v0.4, hardware, raid]
 parents:

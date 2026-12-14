@@ -142,8 +142,8 @@ func TestSchemaScenarioIsTheCommittedFile(t *testing.T) {
 	if err := json.Unmarshal(committed, &sch); err != nil {
 		t.Fatal(err)
 	}
-	if kinds := sch.Properties.Events.Items.Properties.Kind.Enum; !slices.Equal(kinds, []string{"catalogue_change", "crash", "marketing_push", "network_outage", "opportunity", "part_failure", "power_cut"}) {
-		t.Fatalf("event kinds admitted: %v, want [catalogue_change crash marketing_push network_outage opportunity part_failure power_cut]", kinds)
+	if kinds := sch.Properties.Events.Items.Properties.Kind.Enum; !slices.Equal(kinds, []string{"backup_broken", "catalogue_change", "crash", "data_deleted", "marketing_push", "network_outage", "opportunity", "part_failure", "power_cut", "ransomware", "region_outage"}) {
+		t.Fatalf("event kinds admitted: %v, want the eleven kinds", kinds)
 	}
 }
 
@@ -452,6 +452,11 @@ func TestPlayerReferenceSectionsAndWhatItLeavesOut(t *testing.T) {
 	for _, name := range banned {
 		// The signals model none is the everyday word, which the
 		// reference uses as such.
+		// A notice kind the player sees is named too (region_outage is both a
+		// notice kind and an event kind, MS v0.5 §21.4).
+		if _, err := s.NoticeKinds.Lookup(name); err == nil {
+			continue
+		}
 		if words[name] && name != "none" {
 			t.Errorf("the player reference names %q", name)
 		}

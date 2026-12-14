@@ -41,6 +41,11 @@ const (
 const (
 	transferMoving uint8 = iota
 	transferShipping
+	// transferRestoring is a restore's copy or log leg, transferReplaying a
+	// point-in-time restore's replay: transfers of their own, tied to no
+	// policy (to is the restored box's id, the restore its box's).
+	transferRestoring
+	transferReplaying
 	transferPhases
 )
 
@@ -114,7 +119,7 @@ type RunInfo struct {
 func (g *Game) Runs() []RunInfo {
 	out := make([]RunInfo, 0, len(g.dur.transfers))
 	for _, x := range g.dur.transfers {
-		if x.phase == transferShipping {
+		if x.phase != transferMoving {
 			continue
 		}
 		p := 1.0
@@ -158,7 +163,8 @@ func (g *Game) CheckBackup(id string) *PolicyRefusal {
 // policy's standing transfer stopping its shipping instead. The flow is
 // laid out again when a transfer started or ended since it was.
 func (g *Game) runPhase(t int64) {
-	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && !g.dur.relayout {
+	g.lossPhase(t)
+	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && len(g.dur.restores) == 0 && !g.dur.relayout && !g.recovering() {
 		return
 	}
 	if t > 0 && g.startsMonth(t) {
@@ -169,6 +175,8 @@ func (g *Game) runPhase(t int64) {
 	}
 	g.finishTransfers(t)
 	g.arrivals(t)
+	g.restorePhase(t)
+	g.recoveryPhase(t)
 	for k := range g.dur.policies {
 		p := &g.dur.policies[k]
 		switch {
@@ -179,24 +187,32 @@ func (g *Game) runPhase(t int64) {
 			g.startRun(k, t)
 		}
 	}
-	// A failure may start the run's next leg anywhere in the order: the
-	// scan starts again, each check reading the same state.
+	g.policyTests(t)
+	g.settleWays()
+	if g.dur.relayout {
+		g.layoutFlow()
+	}
+}
+
+// settleWays settles each transfer's way: a standing transfer's shipping, a
+// restore's pause or resume, a run's failure, which may start the run's next
+// leg anywhere in the order: the scan starts again, each check reading the
+// same state.
+func (g *Game) settleWays() {
 	for k := 0; k < len(g.dur.transfers); {
-		reason := g.wayFails(&g.dur.transfers[k])
-		if g.dur.transfers[k].phase == transferShipping {
-			g.shipWay(&g.dur.transfers[k], reason)
-			k++
-			continue
-		}
-		if reason != "" {
+		x := &g.dur.transfers[k]
+		reason := g.wayFails(x)
+		switch {
+		case x.phase == transferShipping:
+			g.shipWay(x, reason)
+		case x.phase == transferRestoring || x.phase == transferReplaying:
+			g.restoreWay(x, reason)
+		case reason != "":
 			g.failTransfer(k, reason)
 			k = 0
 			continue
 		}
 		k++
-	}
-	if g.dur.relayout {
-		g.layoutFlow()
 	}
 }
 
@@ -273,12 +289,6 @@ func (g *Game) extends(p *policyState, t int64) (chain int64, sum float64, ok bo
 	return chain, sum, t-full < seconds(p.set.FullEvery)
 }
 
-// backupBroken tells whether a broken backup is active on the policy: its
-// runs then fail silently. Chunk 13's backup_broken events set the list.
-func (g *Game) backupBroken(policy string) bool {
-	return slices.Contains(g.dur.broken, policy)
-}
-
 // startLeg starts leg k of run x at t, a transfer with the next sequence
 // number: from the source for the first, from the first target for the
 // others, reserving the copy's size at the target's box. A target without
@@ -324,12 +334,16 @@ func (g *Game) startLeg(x transfer, k int, t int64) {
 // not serve, a line on its way is down, or its target does not serve.
 func (g *Game) wayFails(x *transfer) string {
 	to := g.targetBox(x.to)
+	serves, toServes := g.serves, g.serves
+	if x.phase == transferRestoring || x.phase == transferReplaying {
+		serves, toServes = g.flowServes, g.flowServes // a restored box serves the restore's own classes
+	}
 	switch {
-	case !g.serves(x.from):
+	case !serves(x.from):
 		return reasonSourceDown
 	case x.from != to && g.hw != nil && !g.reaches(g.place(x.from), g.place(to)):
 		return reasonLineDown
-	case !g.serves(to):
+	case !toServes(to):
 		return reasonUnreachable
 	}
 	return ""
@@ -392,6 +406,9 @@ func (g *Game) dropTransfers(policy string) (stopped *transfer) {
 			g.endTransfer(k)
 		}
 	}
+	if stopped != nil {
+		g.carryRun(policy, stopped.point, g.tick)
+	}
 	return stopped
 }
 
@@ -435,6 +452,9 @@ func (g *Game) reachTransfers(reached []bool) {
 // I/O queue, with 2,000 ms of CPU per GB on a database; a server reads its
 // image unqueued, spending its CPU; removable disks read unqueued.
 func (g *Game) readStep(x *transfer) (pathStep, bool) {
+	if x.phase == transferRestoring || x.phase == transferReplaying {
+		return g.restoreRead(x)
+	}
 	if x.leg > 0 {
 		if _, _, removable := registry.SplitRef(g.policyWhere(x)[0], registry.WhereRemovable); removable {
 			return pathStep{}, false
@@ -446,6 +466,9 @@ func (g *Game) readStep(x *transfer) (pathStep, bool) {
 // writeStep is the class a transfer makes at its target: 1 MB writes in
 // its I/O queue; removable disks and a server's own disk write unqueued.
 func (g *Game) writeStep(x *transfer) (pathStep, bool) {
+	if x.phase == transferReplaying {
+		return pathStep{}, false // the replay only reads the box's own I/O
+	}
 	if _, _, removable := registry.SplitRef(x.to, registry.WhereRemovable); removable {
 		return pathStep{}, false
 	}
@@ -573,11 +596,17 @@ func (g *Game) askTransfers() {
 	for k := range g.dur.transfers {
 		x := &g.dur.transfers[k]
 		to := g.targetBox(x.to)
-		asked := min(g.readMBs(x), g.writeMBs(x.to, to))
-		for _, l := range g.lines(x.from, to) {
-			asked = min(asked, g.lineRate(l)/float64(crossing[l]))
+		var asked float64
+		if x.phase == transferRestoring || x.phase == transferReplaying {
+			asked = g.restoreAsked(x, to, crossing)
+		} else {
+			asked = min(g.readMBs(x), g.writeMBs(x.to, to))
+			for _, l := range g.lines(x.from, to) {
+				asked = min(asked, g.lineRate(l)/float64(crossing[l]))
+			}
 		}
 		switch {
+		case x.phase == transferRestoring || x.phase == transferReplaying:
 		case x.phase == transferShipping:
 			asked = g.shipAsked(x, asked)
 		case x.kb <= 0:
@@ -669,7 +698,7 @@ func (g *Game) makeCopy(x transfer, t int64) string {
 		if reason != "" {
 			return reason
 		}
-		g.writeDisk(part, c, set.CarryTo, t)
+		g.writeDisk(part, c, t)
 		return ""
 	}
 	g.dur.copies = append(g.dur.copies, c)
@@ -680,6 +709,7 @@ func (g *Game) makeCopy(x transfer, t int64) string {
 // endRun ends run x at t and reports it: failed, naming its first
 // failure, or succeeded (a broken backup's run too).
 func (g *Game) endRun(x transfer, t int64) {
+	g.carryRun(x.policy, x.point, t)
 	r := runReport{start: x.point, end: t, gb: x.gb, outcome: runSucceeded}
 	if x.failReason != "" {
 		r.outcome, r.reason, r.target = runFailed, x.failReason, x.failTarget

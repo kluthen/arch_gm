@@ -7,23 +7,24 @@
 // along its last stretch; only the fan's marked line draws the arrow and
 // the tag, and its dots stand where the fan's other lines put theirs. In a
 // game with sites, the tag centres on the line's stretch outside every
-// frame (Map: Lines across frames).
+// frame (Map: Lines across frames). A routed line (Map: Waypoints) turns
+// with its corners rounded; a line used both ways has an arrow at each
+// end; a back line (Map: Back line) is an arc, its tag "↺ ⊘ not monitored"
+// at the arc's top, and the tag of a line a cycle runs over has the "↺" too.
+// The map draws every line twice over: the lines layer (path, arrows, dots),
+// then, after all of them, the labels layer (the tags), so no line is drawn
+// over a tag. The compact form draws no tag: the map key and the description say it.
 // Not interactive, not focusable; the map's description reads it.
 // @spec-link [[rule_dots_decorative_until_monitored]]
 import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { messages } from "../../messages";
-import {
-  dotDistances,
-  dotDistancesToEnd,
-  pathLength,
-  pointAt,
-  shortened,
-  type Point,
-} from "./layout";
+import { arrowPath, dotsOn, lineShape, roundedPath, tagPoint, type Point } from "./layout";
 
 defineOptions({ name: "MapLine" });
 
 const props = defineProps<{
+  /** What this draws: the line itself, or its tag (drawn after every line). */
+  layer: "lines" | "labels";
   /** The line's points, from the node a request leaves to the node it reaches. */
   points: readonly Point[];
   /** A fanned line (data-fan), its dots counted from its end. */
@@ -43,48 +44,34 @@ const props = defineProps<{
   phase: number;
   /** Where the tag centres along x, on the last stretch; absent: its midpoint. */
   tagX?: number | undefined;
+  /** Where the tag stands on the line (a routed or a back line); it wins over tagX. */
+  tagAt?: Point | undefined;
+  /** A back line (data-back). */
+  back?: boolean;
+  /** Calls run both ways: an arrow at each end. */
+  both?: boolean;
+  /** The tag carries "↺": a circular dependency's call runs over it. */
+  cycle?: boolean;
+  /** --map-line-radius: the rounded turn of a routed line. */
+  radius?: number;
+  /** The compact form: no tag. */
+  bare?: boolean;
 }>();
 
-const origin = { x: 0, y: 0 };
-
 const geometry = computed(() => {
-  const pts = props.points;
-  const end = pts[pts.length - 1] ?? origin;
-  const before = pts[pts.length - 2] ?? end;
-  const dx = end.x - before.x;
-  const dy = end.y - before.y;
-  const len = Math.hypot(dx, dy) || 1;
-  // The drawn line stops at the arrow's base, every line of a fan alike.
-  const drawn = shortened(pts, props.arrow);
-  const base = drawn[drawn.length - 1] ?? end;
-  const last = drawn[drawn.length - 2] ?? base;
-  return {
-    ux: dx / len,
-    uy: dy / len,
-    end,
-    base,
-    drawn,
-    length: pathLength(drawn),
-    // The tag stands over the last stretch's midpoint, or at the x given,
-    // on that stretch.
-    mid: tagPoint(last, base, props.tagX),
-  };
+  const shape = lineShape(props.points, props.arrow, props.both === true);
+  const [a, b] = shape.last;
+  // The tag stands over the last stretch's midpoint, or at the x given, on that stretch.
+  return { ...shape, mid: props.tagAt ?? tagPoint(a, b, props.tagX) };
 });
-
-function tagPoint(a: Point, b: Point, x: number | undefined): Point {
-  if (x === undefined || b.x === a.x) return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  return { x, y: a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x) };
-}
 
 const linePath = computed(() =>
-  geometry.value.drawn.map((p, i) => `${i === 0 ? "M" : "L"}${p.x} ${p.y}`).join(""),
+  roundedPath(geometry.value.drawn, props.fan ? 0 : (props.radius ?? 0)),
 );
-
-const arrowPath = computed(() => {
-  const { ux, uy, end, base } = geometry.value;
-  const h = props.half;
-  return `M${end.x} ${end.y}L${base.x - uy * h} ${base.y + ux * h}L${base.x + uy * h} ${base.y - ux * h}Z`;
-});
+const arrowD = computed(() => arrowPath(geometry.value.end, geometry.value.base, props.half));
+const startArrowD = computed(() =>
+  arrowPath(geometry.value.start, geometry.value.startBase, props.half),
+);
 
 const mid = computed(() => geometry.value.mid);
 
@@ -114,22 +101,32 @@ const tagBg = computed(() => ({
   height: tagBox.value.height,
 }));
 
-const dots = computed(() => {
-  const { drawn, length } = geometry.value;
-  const at = props.fan ? dotDistancesToEnd : dotDistances;
-  return at(length, props.dotGap, props.phase).map((d) => {
-    const p = pointAt(drawn, d);
-    return { cx: p.x, cy: p.y };
-  });
-});
+const dots = computed(() =>
+  dotsOn(geometry.value, props.dotGap, props.phase, props.fan, props.both === true).map((p) => ({
+    cx: p.x,
+    cy: p.y,
+  })),
+);
 </script>
 
 <template>
   <g aria-hidden="true">
-    <path class="map-line" :d="linePath" :data-fan="fan ? 'true' : undefined" />
-    <path v-if="marked" class="map-line-arrow" :d="arrowPath" />
+    <path
+      v-if="layer === 'lines'"
+      class="map-line"
+      :d="linePath"
+      :data-fan="fan ? 'true' : undefined"
+      :data-back="back ? 'true' : undefined"
+    />
+    <path v-if="layer === 'lines' && marked" class="map-line-arrow" :d="arrowD" />
+    <path
+      v-if="layer === 'lines' && both"
+      class="map-line-arrow"
+      data-end="start"
+      :d="startArrowD"
+    />
     <rect
-      v-if="marked"
+      v-if="layer === 'labels' && marked && !bare"
       class="map-line-tag-bg"
       :x="tagBg.x"
       :y="tagBg.y"
@@ -137,7 +134,7 @@ const dots = computed(() => {
       :height="tagBg.height"
     />
     <text
-      v-if="marked"
+      v-if="layer === 'labels' && marked && !bare"
       ref="tag"
       class="map-line-tag"
       :x="mid.x"
@@ -145,8 +142,16 @@ const dots = computed(() => {
       text-anchor="middle"
       dominant-baseline="central"
     >
-      {{ messages.map.notMonitored }}
+      <tspan v-if="back || cycle" class="map-line-tag-back"
+        >{{ messages.map.callsBackGlyph }} </tspan>{{ messages.map.notMonitored }}
     </text>
-    <circle v-for="(dot, i) in dots" :key="i" class="map-dot" :cx="dot.cx" :cy="dot.cy" :r="dotR" />
+    <circle
+      v-for="(dot, i) in layer === 'lines' ? dots : []"
+      :key="i"
+      class="map-dot"
+      :cx="dot.cx"
+      :cy="dot.cy"
+      :r="dotR"
+    />
   </g>
 </template>

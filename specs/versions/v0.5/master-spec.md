@@ -852,8 +852,12 @@ It needs a full copy before it (a `full` or `incremental` policy on the
 same data). Storage: every write within the retention.
 
 - **The restorable window** runs from the oldest full copy within
-  retention to the end of the last log segment shipped whole; a broken
-  log segment ends a window at it. Its start is computed from the
+  retention to the end of the last log segment shipped whole. A broken
+  log segment (a broken backup's, section 17) ends the window that can
+  really be restored at it, but is hidden as an unusable copy is: the
+  window the tool reports runs over it, and a point-in-time restore or
+  test whose replay crosses it fails `copy_unusable` and reveals the
+  broken backup. Its start is computed from the
   copies (the oldest full copy of the same data since the log
   started), not saved. A starting-state continuous policy's log
   reaches back before the game's start.
@@ -931,25 +935,40 @@ can lift this without changing the format.
 The box must be up to restore data into it; a box down for a lost
 array or encryption comes back first by its image or a reinstall
 (section 15.4). A restore the box cannot take (down, no room, another
-restore or test running there) is refused with its reason.
+restore or test running there) is refused with its reason; the room
+is checked when the restore starts only (the data's growth meanwhile
+fills the disk as any growth does).
 
 ### 15.2 Its phases and its time
 
 1. **Start:** a fixed 30 min (the research's range 15–60 min), as an
    end tick.
 2. **Fetch** (carried removable media only): the courier's trip back,
-   as an end tick.
+   sent when the start ends, at the travel time and cost of the
+   disk's box's own site, as an end tick.
 3. **Copy,** tick by tick as section 14.1, from the copy's target into
    the box; for a `dump`, the asked rate is also capped at 15 GB/h.
-   From an incremental, the whole chain; for a point-in-time restore,
-   the full copy from its target and then the log segments from
-   theirs, one after the other.
+   From an incremental, the whole chain (its size the chain's); for a
+   point-in-time restore, the full copy from its target and then the
+   log segments from theirs, one after the other.
 4. **Replay** (point-in-time only): the log between the copy and the
-   chosen time, at 100 MB/s asked of the box's I/O, tick by tick.
+   chosen time, at 100 MB/s asked of the box's I/O, tick by tick. Its
+   size: the shipped log is kept per UTC day (section 14.2), so each
+   day's KB are spread evenly over the part of that day the log
+   covers (from the later of the day's start and the log's start to
+   the earlier of the day's end and the end of the last log segment
+   shipped whole), and the replay takes the share between the copy's
+   point and the chosen time. A model approximation: a day's writes
+   are taken as even, and counted on the day they were shipped. No
+   log within that span, no replay phase.
 
+- **At its end,** a `full` restore leaves the data the copy's size
+  (the chain's, for an incremental) and a `point_in_time` one the
+  copy's plus the log replayed: what was written after is lost. A
+  `partial` restore leaves the size as it is.
 - **An untested copy takes 50% longer:** the start is 45 min and every
-  asked rate is divided by 1.5 (surprises, missing credentials, version
-  mismatch). A copy proved by a test restores at the nominal pace.
+  asked rate, a dump's 15 GB/h cap included, is divided by 1.5
+  (surprises, missing credentials, version mismatch). A copy proved by a test restores at the nominal pace.
 - **A partial restore** moves only its share of the copy's size; the
   start is not scaled.
 - **An unusable copy fails the restore at its end,** its whole time
@@ -960,11 +979,17 @@ restore or test running there) is refused with its reason.
 - **Achieved RPO:** for a `full` or `point_in_time` restore, the time
   from the copy's point (or the chosen time) to the restore's start,
   over the whole data; for a `partial` one, from the copy's point to
-  the loss, over its share. Shown in hours and GB.
+  the loss, over its share. Shown in hours and GB: the share (1 for
+  the whole data) × the data's size at the restore's start.
 - **Achieved RTO:** from the loss to the restore's end.
 - Both in a notice, the result and the validator's report; they settle
   the loss for customers (section 19) and the tier's objectives
-  (section 18).
+  (section 18). The game keeps the last 64 restores' and tests'
+  outcomes (its tick, the data, the mode, the copy's policy, test or
+  not, succeeded or not, achieved RPO in seconds and GB, achieved
+  RTO); the result and the validator's report list them, oldest first.
+  An image restore makes an outcome as any restore; a reinstall,
+  which restores no copy, makes none.
 
 ### 15.4 Bringing a box back
 
@@ -980,11 +1005,23 @@ a box down, billed as up; its phase, progress and expected end show.
   default 4 h), then the boot. The player's surface stays the two
   buttons.
 - An image restore or a reinstall is offered only on a server or
-  database box down for a lost array or encryption.
+  database box down for a lost array or encryption. Asked of another
+  box, it is refused `invalid_params` on `what`; accepted, and its box
+  no longer so when it applies, it fails `array_ok`.
 - **On a site box whose array is lost,** an image restore or a
   reinstall needs no failed member left, as v0.4's reinstall does:
-  failed disks are swapped first. v0.4's `rebuild_array` on such a box
-  stays as built; the image restore is the faster way.
+  failed disks are swapped first. Asked with a failed member left, it
+  is accepted and fails `no_replacement` when it applies (what a lost
+  array needs is hidden, as for `rebuild_array`). v0.4's
+  `rebuild_array` on such a box stays as built; the image restore is
+  the faster way.
+- **From afar,** an image restore or a reinstall of a site box needs
+  its console, as v0.4's `rebuild_array` does: the box reachable from
+  the player and powered (its console, not its system). Otherwise it
+  is accepted and fails `unreachable`; the listing never depends on
+  it. A cloud box needs none. Once started, the reinstall does not
+  depend on the way, and an image restore's copy pauses on it as any
+  restore's (section 15.5).
 - **An encrypted box** is `down` until an image restore or a reinstall
   ends; its array is not lost, so `rebuild_array` does not apply. Its
   record (encrypted, the work in progress) lives in v0.5's state
@@ -1009,8 +1046,15 @@ a box down, billed as up; its phase, progress and expected end show.
   which remakes it.
 - **What events do to a restore in progress:**
   - power lost at the box: the restore **fails** (a notice, the copy
-    untouched), the box back in the state it had before; the player
-    starts it again once the power is back;
+    untouched), the box back in the state it had before (up for a data
+    restore; down for an image restore or a reinstall, which start
+    only on a box down); the player starts it again once the power is
+    back;
+  - ransomware encrypting the box, or deleting the copy it reads: the
+    restore or the test **fails**, reason `ransomware`; a box it
+    encrypts is left down and encrypted, not in its earlier state.
+    This holds for an image restore and a reinstall too: the attacker
+    is still in, and the player starts again;
   - a cloud region's outage reaching the box: treated as power lost,
     the restore fails. The outage changes a cloud box's **reach**, not
     its state, so it never overwrites `restoring`;
@@ -1051,9 +1095,9 @@ backup that made it (section 17).
 
 | Event | Effect |
 |---|---|
-| `data_deleted` | an operator's mistake: one data lost, whole or a `share`; copies elsewhere untouched; every disk of an array alike (a mirror copies the deletion) |
-| `ransomware` | every data and copy lost, except copies under an object lock and carried removable disks; every server and database box encrypted, down until its image is restored or it is reinstalled |
-| `region_outage` | every cloud box stops serving and cannot be reached for a duration, its state unchanged; with `data_lost`, their data and copies are gone |
+| `data_deleted` | an operator's mistake: one data lost (`target: data.<id>`), whole or a `share`; told unless `noticed: false` (default told); copies elsewhere untouched; every disk of an array alike (a mirror copies the deletion) |
+| `ransomware` | every data and copy lost, shipped logs included, except copies under an object lock and carried removable disks; every server and database box encrypted, down until its image is restored or it is reinstalled |
+| `region_outage` | every cloud box stops serving and cannot be reached for a duration, its state unchanged; with `data_lost` (default false), their data, copies and logs are gone |
 | `backup_broken` | names a `target`, `data.<id>` or `image.<box>`: every policy on it, including any created while the event is active, makes unusable copies that report success |
 | disk failure | v0.4's part failures; a lost array now loses the data on it where data is declared |
 
@@ -1067,7 +1111,20 @@ backup that made it (section 17).
   after it was revealed: the fix is the policy's, as GitLab's was its
   tool's configuration. Re-saving before the reveal changes nothing.
   Whether a backup is broken is always the game master's event, never
-  a random draw.
+  a random draw. **Revealing:** a test or a restore that meets an
+  unusable copy of the target (the copy it reads, a link of its
+  chain, or a broken log segment its replay crosses) reveals every
+  broken backup active on that target.
+- **A continuous policy under a broken backup** ships broken log
+  segments, kept as tick ranges, from the event's time until it ends;
+  they are hidden as an unusable copy is (section 14.2).
+- **The shipped log under ransomware:** a continuous policy's log at
+  its target is lost, except the segments closed within the policy's
+  `object_lock` before the attack (none without a lock); the log then
+  starts at the oldest segment kept. The log waiting at the source is
+  lost with its data. **Under a region outage with `data_lost`,** a log
+  shipped to a cloud target and one waiting at a cloud source are lost
+  whole, as the region's copies are, locked or not.
 - **A slow corruption** (`data_deleted` with `noticed: false`) raises
   no notice; customers' tickets are its only sign. **Copies taken after
   it hold the corruption:** restoring them gives back none of the lost
@@ -1092,7 +1149,10 @@ targets) judge each loss **when it is settled** (section 19):
 `rpo_met` fails if the achieved RPO exceeds the target, `rto_met` if
 the achieved RTO does; a loss settled without a restore fails both.
 Each passes at the game's end if no settled loss failed it and no loss
-is still unsettled. Anchors: a nightly copy gives an RPO of 24 h; log
+is still unsettled. Both judge the whole game (they take neither `on`
+nor `during`) and take an optional `data`: a settled loss that failed
+fails the objective at the next judging point, a loss still unsettled
+at the game's last tick. Anchors: a nightly copy gives an RPO of 24 h; log
 archiving 1–2 min; a managed database's point-in-time 5 min.
 
 No database replicas in v0.5 (v0.9's). A RAID mirror is the replica
@@ -1106,29 +1166,39 @@ v0.5 has, and it copies the deletion.
   back empty by its image has lost its whole data until restored.
 - **The data lost is a shock,** given once per loss, at the minute the
   loss is **settled**: the end of the restore that covers it, or, with
-  no restore, `settle_after` after the loss (72 h, tuning default). A
+  no restore, `settle_after` after the loss (a top-level scenario
+  field; 72 h, tuning default). A
   restore covers every loss of the data since its copy's point; their
-  shares add up, capped at 1.
+  shares add up, capped at 1, as the share it puts back.
 - **At the deadline:** a covering restore already running holds the
   settling until its end; if it succeeds, the loss settles with its
   RPO, if it fails, without a restore. A restore started after the
   loss settled settles nothing more: it puts the data back for the
   calls and reports its achieved RPO and RTO.
-- **Its size:** `b = min(1, hours_lost / 24 × share)`, `hours_lost`
-  and `share` the achieved RPO's; a loss settled without a restore has
-  `b = share`. An achieved RPO of 0 gives `b = 0`: settled, judged by
-  the tier's objectives, and felt by no one.
-- **Who:** every segment with a journey whose call tree has a step at
-  the data's box.
+- **Its size:** a restore gives **one** shock for the losses it
+  settles, `b = min(1, hours_lost / 24 × share)`, `hours_lost` its
+  achieved RPO's hours and `share` its achieved RPO's share: 1 for a
+  `full` or `point_in_time` restore (the whole data goes back to the
+  copy, everyone's work since with it), for a `partial` one the shares
+  of the losses it settles, added, capped at 1. Each loss settled
+  without a restore gives its own shock, `b` = its share. An achieved
+  RPO of 0 gives `b = 0`: settled, judged by the tier's objectives,
+  and felt by no one.
+- **Who:** every active segment with a journey whose call tree has a
+  step at the data's box; a segment not yet active feels nothing.
 - **Its input to the customer model:** a new field of the minute's
   inputs, the minute's loss `b`, read whether or not the minute has
   traffic, and applied **after** the minute's fades and stock move.
   When `b > 0`: `asymmetric_stock` sets `S ← S · (1 − b/2)`; `peak_end`
   does the same to its stock, raises its worst episode to `max(P, b)`
   (not scaled by who was there: everyone's data) and adds one
-  grievance. Tickets in proportion to `b` (tuning default). **`b = 0`
+  grievance. Tickets: each of the segment's `n` customers raises
+  `b × tickets_per_hour` (an hour's tickets at full dissatisfaction,
+  scaled by `b`; tuning default), arriving one ticket delay after the
+  minute; no mentions. **`b = 0`
   changes nothing in any model**, so with no loss every earlier replay
-  stays. Several losses settled in one minute apply in loss order.
+  stays. Several shocks in one minute apply one after the other, in
+  loss order (a restore's at its earliest loss).
   Salesforce's NA14 (five hours of data lost) is the shape.
 
 ## 20. Money (owner's ruling)
@@ -1169,12 +1239,20 @@ v0.5 has, and it copies the deletion.
   lines it crosses, in call order). Lane dots are decorative, marked
   not monitored.
 - **Host metrics** (`host_metrics_basic`, per box): `cpu` and `mem` on
-  servers and databases, each the box's whole load; **new: `<box>.disk`**,
+  servers and databases, each the box's whole load. Object storage,
+  cloud or NAS, has no CPU queue and no memory model (section 11.5), so
+  it has no `<box>.cpu` or `<box>.mem` observable: an alert rule, a
+  history request or a scenario's condition naming one is refused
+  `unknown_observable`, as any name the game lacks. **New: `<box>.disk`**,
   the share of a data-holding box's capacity in use (a database that
   declares `data`, a NAS, and, when a backup can run, every database;
   copies kept there included; a whole percent rounded half up, never
   above 100; "no data" when down or unreachable). Cloud object storage
-  has no capacity to fill; its stored size shows on the bill.
+  has no capacity to fill; its stored size shows on the bill. **A box
+  restoring data counts as up** for all three: it runs, and its
+  readings show the restore's own load and its disk filling. During
+  an image restore or a reinstall, its system being remade, it shows
+  "no data", as a box down.
 - **The backup tool's own reports,** granted by the game as the
   player's actions' progress is: each policy, its estimate and its next
   run; each run's report (start, end, size, succeeded or failed with
@@ -1263,8 +1341,9 @@ Which sensor reveals what of a lane is v0.6's.
   be for invalid parameters (`invalid_params`). The UI sends it after a
   short pause in editing; its delay is the design's. It takes no
   `delete`; a `create` changes nothing in it.
-- **The restore offer,** the listing's `restore` entry for each box,
-  carries as its parameters' choices: the copies of each `what` on the
+- **The restore offer,** the listing's `restore` entry for each box
+  holding data (and, from section 15.4, each box down for a lost array
+  or encryption), carries as its parameters' choices: the copies of each `what` on the
   box (point in time, size, target, locked until, proved, failed test
   or untested, on a carried disk and its site), each continuous
   policy's restorable window, the modes that apply (`partial` only for
@@ -1273,8 +1352,22 @@ Which sensor reveals what of a lane is v0.6's.
   room, not the source), and on a box down for a lost array or
   encryption, an image restore (when a usable-looking image copy
   exists) and the reinstall.
-- **Refusals** (each with its code and the parameter it names; an
-  action's parameter is written `params.<name>` in the refusal's path,
+- **The restore's parameters.** `what` (`data.<id>` or
+  `image.<box>`); `mode` (`full`, `partial`, `point_in_time`), for a
+  data only, optional, `full` when absent, `partial` never with `into`;
+  the copy, named by `policy` (its policy), `at` (its point in time,
+  an instant as the API writes every other) and `from` (its target); for
+  `point_in_time`, `policy` is the continuous policy, `at` the chosen
+  time within its window, and `from` the target of the full copy read
+  first, the latest full copy of the data there at or before `at`;
+  `into`, a test's box. A reinstall names no copy (`what:
+  image.<box>` alone). A copy the box does not hold, a time outside
+  the window or a mode the offer does not list is `invalid_params` on
+  that parameter; a copy gone when the action applies fails it, reason
+  `copy_gone`.
+- **Refusals** (each with its code and the path it names: the action's
+  target, `target`, or a parameter, written `params.<name>` in the
+  refusal's path,
   as `invalid_params` writes it, so `disk_too_small`'s path is
   `params.size`; an action's parameter refusal comes after
   `invalid_params` and before `already_pending`):
@@ -1283,10 +1376,10 @@ Which sensor reveals what of a lane is v0.6's.
 |---|---|---|
 | `policy_exists` | `target` | a creation (`create: true`) on an id that has a policy |
 | `too_many_policies` | `target` | creating one past the policy cap |
-| `box_down` | `box` | restoring data into a box that is not up |
-| `no_room` | `box` or `into` | the restore's or the test's box lacks the space |
-| `restore_running` | `box` | a restore or a test already runs on the box; also `rebuild_array` while one does |
-| `hardware_work` | `box` | v0.4's own rebuild or reinstall runs on the box |
+| `box_down` | `target`, or `into` for a test | restoring data into a box that is not up |
+| `no_room` | `target`, or `into` for a test | the restore's or the test's box lacks the space |
+| `restore_running` | `target`, or `into` for a test | a restore or a test already runs on the box; also `rebuild_array` while one does |
+| `hardware_work` | `target`, or `into` for a test | v0.4's own rebuild or reinstall runs on the box |
 | `disk_too_small` | `size` | a resize to a disk smaller than the data |
 
 Other malformed parameters are `invalid_params`, as today.
@@ -1300,16 +1393,24 @@ Other malformed parameters are `invalid_params`, as today.
 | `shipping_caught_up` | its waiting log segments are shipped | policy |
 | `test_finished` | a test ends | policy or copy, box, usable, duration |
 | `restore_started` | a restore starts | box, what, mode, copy or point, expected end |
-| `restore_paused` | a line or the copy's target goes down | box, reason |
+| `restore_paused` | a line or the copy's target goes down | box, reason (`line_down`, `unreachable`: the copy's target down or unreachable) |
 | `restore_resumed` | the way is back | box |
 | `restore_finished` | a restore ends well | box, what, achieved RPO (hours, GB), achieved RTO |
-| `restore_failed` | a restore fails | box, what, reason (`copy_unusable`, `power_lost`, `region_outage`, `array_lost`) |
+| `restore_failed` | a restore fails | box, what, reason (`copy_unusable`, `power_lost`, `region_outage`, `array_lost`, `ransomware`) |
 | `box_encrypted` | ransomware encrypts a box (the ransom note) | box |
 | `data_lost` | a data is lost and the team is told | data, cause (`data_deleted`, `ransomware`, `region_outage`, `array_lost`), share |
 | `region_outage` | a cloud region's outage starts | until |
 
 A test or restore that meets an unusable copy is how a broken backup
 is revealed. A slow corruption raises none.
+
+v0.4's `action_failed` also says why an accepted restore changed
+nothing when it applied: a refusal's code met then (`box_down`,
+`no_room`, `restore_running`, `hardware_work`), `copy_gone`,
+`array_ok`, `no_replacement` or `unreachable` (section 15.4), as
+restart and resize say `encrypted` and `restoring` (section 15.5). Its
+text names the action and the reason in words; "could not reach" is
+said for `unreachable` only.
 
 ### 21.5 The omniscient view and the stream
 
@@ -1385,29 +1486,38 @@ refuses a save whose number differs from the running list's.
 `set_policy`, `backup` or `restore` available or unlockable, or
 declares policies, an explicit `image_gb`, data targets,
 `settle_after`, object storage, or an event of kind `backup_broken`,
-`data_deleted`, `ransomware`, or `region_outage` with `data_lost` (a
-scenario with a loss and no backups still has losses to settle and
-boxes encrypted). The default image does not make it present. It
-holds:
+`data_deleted`, `ransomware` or `region_outage` (a scenario with a
+loss and no backups still has losses to settle and boxes encrypted;
+a region outage's end is kept there even without `data_lost`). The
+default image does not make it present. It holds:
 
 - policies, with when each was last saved, and each policy's run
   reports (a count, then each);
 - copies: policy, what, target, point, size, chain, expiry, lock
   end, usable (hidden), proved or failed;
 - the next transfer sequence number;
+- the restores and tests in progress, then the last 64 outcomes
+  (section 15.3);
 - transfers in progress (runs, second-target copies, tests,
   restores): phase, the phase's end tick or KB still to move, the
   reservation;
-- per data: each unsettled loss (its tick, share, `noticed`), and the
-  shares a restore in progress covers;
+- per data: each loss not yet put back by a restore, unsettled or
+  settled (its tick, share, `noticed`, whether a restore in progress
+  covers it, and its settling: settled, with a restore or not, the
+  achieved RPO and RTO, `b`); then whether a settled loss failed its
+  `rpo_met`, then its `rto_met`;
 - continuous policies: the KB waiting at the source, the restorable
   window, the broken log-segment ranges within retention (as tick
   ranges);
 - removable disks: where each is, the copy it holds, and the courier
   trips in progress with their arrival tick;
-- each broken backup event: active, revealed or ended;
+- each broken backup event: active, revealed or ended; then the tick
+  the region outage in progress ends (0 for none);
 - the month's free egress used;
-- per box: encrypted, and an image restore or reinstall in progress.
+- per box: encrypted, and an image restore or reinstall in progress
+  (which of the two, the box's state before it, always down, and for
+  a reinstall its start and end ticks; an image restore's transfer is
+  the restores' own).
 
 **A decode check** after the durability section, matching v0.4's "up
 and unable to run" (checked before that section is read): a box
@@ -1425,7 +1535,9 @@ New warnings, each with a fixture:
   policy whose estimate exceeds its target's free space; a `carry_to`
   that is not a site.
 
-New refusals: a cost on a resource the box's kind lacks, `writes_kb`
+New refusals: a conditional event naming `<box>.cpu` or `<box>.mem` on
+object storage (`unknown_observable`, section 21.1); a cost on a
+resource the box's kind lacks, `writes_kb`
 at a box that declares no `data`, a step at object storage without
 `io_ops` (section 11.2); a call tree
 broken by the rules of section 7.1 (an unknown `from`, a `from` to a

@@ -6,7 +6,8 @@ version: 0.5
 priority: 2
 parents:
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_sim_losses]]
 layer: BUSINESS
 human_name: Event: data deleted
 tags: [v0.5,durability,events]

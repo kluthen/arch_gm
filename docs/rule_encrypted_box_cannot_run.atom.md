@@ -6,7 +6,8 @@ layer: BUSINESS
 version: 0.5
 parents:
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_sim_recovery_record]]
 priority: 2
 human_name: An encrypted box cannot run
 tags: [v0.5,durability,ransomware,box-states]

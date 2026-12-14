@@ -1,7 +1,8 @@
 ---
 id: rule_zero_loss_changes_nothing
 status: STABLE
-dependents: []
+dependents:
+  - [[specification_sim_losses]]
 layer: BUSINESS
 version: 0.5
 priority: 2

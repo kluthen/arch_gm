@@ -253,7 +253,7 @@ func (g *Game) decodeState(state []byte) error {
 	// 3. Boxes.
 	for i := range g.boxes {
 		b := &g.boxes[i]
-		b.state = registry.BoxUp + registry.BoxState(d.enum(boxStateCode(registry.BoxResizing)+1, "box state"))
+		b.state = registry.BoxUp + registry.BoxState(d.enum(boxStateCode(registry.BoxRestoring)+1, "box state"))
 		b.gen = d.int()
 		b.size = g.sizeID(d, d.string())
 		b.billed = g.sizeID(d, d.string())
@@ -395,6 +395,9 @@ func (g *Game) decodeState(state []byte) error {
 	}
 	if d.err == nil {
 		g.consistency(d)
+	}
+	if d.err == nil {
+		g.checkRecovery(d)
 	}
 	// The remembered satisfaction is the satisfaction model's, from the
 	// state just read.

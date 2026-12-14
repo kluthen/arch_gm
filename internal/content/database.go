@@ -16,12 +16,25 @@ func imageGB() registry.Param {
 		Doc: "The size of the box's image, its installed state without the data, which a backup of image.<box> copies."}
 }
 
+// reinstallTime is a cloud server's or database's reinstall time (MS v0.5
+// §15.4, §12): the time of a reinstall, the source of the restore button when
+// no usable image exists. A site box's is its hardware's; 4 h by default,
+// left out of the canonical form there.
+//
+// @spec-link [[rule_server_image]]
+// @spec-link [[rule_bringing_a_box_back]]
+func reinstallTime() registry.Param {
+	return registry.Param{Name: registry.ReinstallTime, Type: registry.Duration, Unit: "s", Min: "10m", Max: "7d",
+		Default: "4h", OmitDefault: true,
+		Doc: "How long a reinstall of this cloud box takes, when no usable image restores it; a box on a site takes its hardware's reinstall_time."}
+}
+
 // database is the component `database` (MS §11.1).
 func database() registry.Entry[registry.Component] {
 	return registry.Entry[registry.Component]{
 		Name: "database",
 		Params: append(componentParams(componentDefaults{bootTime: "120s", baseMemMB: "512", memPerInflightMB: "8", maxQueue: "100"}, "active query"),
-			imageGB()),
+			imageGB(), reinstallTime()),
 		Impl: component{registry.Profile{CPU: true, Memory: true, IO: true, Space: true, Data: true,
 			IOPS: volumeIOPS, MBs: volumeMBs}},
 		Doc: registry.Doc{

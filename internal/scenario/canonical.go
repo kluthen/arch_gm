@@ -299,6 +299,10 @@ func (e *encoder) policies(o *object, s *Scenario) {
 	if len(s.Policies) > 0 {
 		o.key("policies").list(len(s.Policies), func(i int) { e.params(registry.PolicyItemFields(), s.Policies[i].Block) })
 	}
+	// settle_after, written only when it departs from its default.
+	if s.SettleAfter != 0 && s.SettleAfter != DefaultSettleAfter {
+		o.key("settle_after").value(pSettle, registry.Value{Type: registry.Duration, Duration: s.SettleAfter})
+	}
 }
 
 // architecture writes the map: boxes, lines, and the third parties and
@@ -368,6 +372,19 @@ func (e *encoder) box(s *Scenario, b Box) {
 		d := x.key("data").open()
 		d.key("id").str(b.Data.ID)
 		d.key("gb").str(canonicalDecimal(b.Data.GB))
+		if b.Data.Label != "" {
+			d.key("label").str(b.Data.Label)
+		}
+		if b.Data.HasTargets {
+			t := d.key("targets").open()
+			if b.Data.Targets.RPO > 0 {
+				t.key("rpo").value(pTargetRPO, registry.Value{Type: registry.Duration, Duration: b.Data.Targets.RPO})
+			}
+			if b.Data.Targets.RTO > 0 {
+				t.key("rto").value(pTargetRTO, registry.Value{Type: registry.Duration, Duration: b.Data.Targets.RTO})
+			}
+			t.close()
+		}
 		d.close()
 	}
 	x.close()

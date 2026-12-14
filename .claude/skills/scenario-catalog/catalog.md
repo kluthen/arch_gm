@@ -20,6 +20,7 @@ An application server: a machine that runs the service's code and answers the cu
 | `mem_per_inflight_mb` | integer | MB | 0 to 4096 | 2 | no | Memory per request in flight. |
 | `max_queue` | integer | requests | 1 to 100000 | 500 | no | Backlog beyond which requests are rejected. |
 | `image_gb` | decimal | GB | 0.1 to 100000 | 20 | no | The size of the box's image, its installed state without the data, which a backup of image.<box> copies. |
+| `reinstall_time` | duration | s | 10m to 7d | 4h | no | How long a reinstall of this cloud box takes, when no usable image restores it; a box on a site takes its hardware's reinstall_time. |
 
 ### database
 
@@ -37,6 +38,7 @@ A database: the machine the application server queries for the service's data.
 | `mem_per_inflight_mb` | integer | MB | 0 to 4096 | 8 | no | Memory per active query in flight. |
 | `max_queue` | integer | requests | 1 to 100000 | 100 | no | Backlog beyond which requests are rejected. |
 | `image_gb` | decimal | GB | 0.1 to 100000 | 20 | no | The size of the box's image, its installed state without the data, which a backup of image.<box> copies. |
+| `reinstall_time` | duration | s | 10m to 7d | 4h | no | How long a reinstall of this cloud box takes, when no usable image restores it; a box on a site takes its hardware's reinstall_time. |
 
 ### object_storage
 
@@ -146,7 +148,7 @@ What a customer's request asks of the boxes: a rate per active customer, the CPU
 
 Customers' remembered experience: it falls fast on bad service and recovers slowly.
 
-- **Teaches:** Trust is lost faster than it is won back: an hour of bad service in business hours costs days of good service to repair, and a minute nobody uses the service changes nothing.
+- **Teaches:** Trust is lost faster than it is won back: an hour of bad service in business hours costs days of good service to repair, and a minute nobody uses the service changes nothing, except a lost data settled that minute: its shock takes S to S · (1 − b/2), traffic or not.
 - **When to use:** The v0.1 satisfaction model, taken by default; set its parameters to make customers more or less forgiving.
 - **Typical values:** initial 0.95 (a healthy service), adequacy 0.85, fall_time 1h, rise_time 72h.
 - **A player sees:** Nothing during play: satisfaction is hidden, felt only through customers leaving and not joining. The post-mortem shows it.
@@ -259,7 +261,7 @@ Takes no parameter.
 
 Customers remember the worst moment and count the incidents: the satisfaction stock, a fading worst episode and grievances past a patience make one remembered satisfaction.
 
-- **Teaches:** Customers judge an experience by its worst moment and by how often it went wrong: one bad hour costs more than an average says, and the fifth short outage this month costs more than the first.
+- **Teaches:** Customers judge an experience by its worst moment and by how often it went wrong: one bad hour costs more than an average says, and the fifth short outage this month costs more than the first. A lost data settled gives the stock asymmetric_stock's shock, raises the worst episode to at least the shock's size b and adds one grievance.
 - **When to use:** With remembered_hazard churn or bass acquisition, which read the remembered satisfaction; with only linear_hazard and steady_rate its memories change nothing but the segment's signals.
 - **Typical values:** asymmetric_stock's initial, adequacy, fall_time and rise_time; worst_weight 0.3, worst_half_life 7d, patience 2, grievance_half_life 30d, grievance_penalty 0.1.
 - **A player sees:** Nothing during play: the stock, the worst episode, the grievances and the remembered satisfaction are hidden, felt only through customers leaving and not joining.
@@ -361,7 +363,7 @@ Turn a box off and on again: it serves nothing for its boot time, then comes bac
 - **Teaches:** The first response to a box in trouble, and its price: a restart clears a stuck or crashed box, but every request in flight is lost and the box serves nothing while it boots. A site box restarted from afar must be reachable and able to answer, and a failed restart never says why.
 - **When to use:** List it in availability.actions whenever the player should be able to recover a box, which is almost always: a manual crash needs it.
 - **Typical values:** None: it takes no parameter. Its downtime is the box's boot_time.
-- **A player sees:** A Restart action on each box while no restart or resize of theirs is in progress there; the action_started and action_completed notices, or action_failed (unreachable) for a site box that could not be reached.
+- **A player sees:** A Restart action on each box while no restart or resize of theirs is in progress there, and the box is neither encrypted nor restoring (one queued before fails with action_failed, reason encrypted or restoring); the action_started and action_completed notices, or action_failed (unreachable) for a site box that could not be reached.
 
 Takes no parameter.
 
@@ -372,7 +374,7 @@ Move a box to another size: it is down for its boot time, billed at the new size
 - **Teaches:** Vertical scaling, with its real costs: like a stop-and-start resize of a cloud machine, it costs downtime, so resizing in business hours is felt, and the bigger size costs more every month.
 - **When to use:** List it in availability.actions, with the sizes each box may have in availability.sizes, when the scenario's lesson includes capacity: a box too small for the load, or one paid for and idle.
 - **Typical values:** Two or three sizes per box, each about double the one before in vCPUs, RAM and price.
-- **A player sees:** A Resize action on each box while no restart or resize of theirs is in progress there, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices; a size whose disk cannot hold the box's data refused as disk_too_small.
+- **A player sees:** A Resize action on each box while no restart or resize of theirs is in progress there and it is neither encrypted nor restoring, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices; a size whose disk cannot hold the box's data refused as disk_too_small.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
@@ -515,6 +517,24 @@ Run a backup policy now, outside its schedule, with all its settings.
 
 Takes no parameter.
 
+### restore
+
+Restore a copy, or a point in time, of a box's data into the box, or into another box as a test.
+
+- **Teaches:** A backup is only a backup once it has been restored: the restore takes its start, its copy and, for a point in time, its replay, an untested copy takes half as long again, and a test measures the time to expect.
+- **When to use:** List it in availability.actions, or unlock it, beside set_policy in a scenario about backups, with data on a box and policies that copy it; policies on image.<box> let it bring back a server or database box down for a lost array or encryption, which a reinstall (reinstall_time, 4 h by default) does with no image.
+- **Typical values:** Its target is the box that holds the data. A full restore names what, policy, at and from; a point in time names the continuous policy, the time and the target of its full copy; into makes a test; an image restore names what image.<box> with policy, at and from, a reinstall what alone.
+- **A player sees:** A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed, its text naming the restore and the reason, with that code met when it applied, copy_gone, or, for an image restore or a reinstall, array_ok, no_replacement, or unreachable (a site box from afar needs its console: reachable and powered; a cloud box needs none).
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `what` | text |  |  |  | yes | What to restore: data.<id>, the data the box holds, or image.<box>, the box's own image: with a copy named, an image restore; with none, a reinstall of the box. |
+| `mode` | enum |  | one of: full, partial, point_in_time | full | no | full replaces the data with the copy, the box serving nothing meanwhile; partial restores only the share an event lost, the box serving, never with into; point_in_time is a full restore to a chosen time of a continuous policy. |
+| `policy` | identifier |  |  |  | no | The policy that made the copy; for point_in_time, the continuous policy. |
+| `at` | instant |  |  |  | no | The copy's point in time; for point_in_time, the chosen time within the policy's restorable window. |
+| `from` | text |  |  |  | no | The target the copy is read from; for point_in_time, the target of the full copy read first, the latest full copy of the data there at or before the chosen time. |
+| `into` | identifier |  |  |  | no | A test's box: another box of the same kind, up, with room for the copy; the restore is then a test. |
+
 ## Event kinds
 
 ### crash
@@ -621,6 +641,56 @@ The site is offline for the duration: its line may work, but the network beyond 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
 | `duration` | duration_range | s | 1m to 7d |  | yes | How long the site is offline: a duration, or {from, to}, drawn uniformly in whole seconds at each occurrence, both ends included; from may not be after to. |
+
+### data_deleted
+
+An operator's mistake: the target data (data.<id>) is lost, whole or a share. Copies elsewhere are untouched; every disk of an array is alike, so a mirror copies the deletion. The box keeps serving, with nothing in that share: that share of the calls at it fails until a restore, and the data's size, so the disk gauge, does not move.
+
+- **Teaches:** A mirror is not a backup: it copies the deletion. Only a copy from before the loss gives the data back, and retention long enough to reach back is what saves a silent corruption.
+- **When to use:** To test whether the player's copies reach back far enough: a whole deletion, noticed, for the restore drill; a share with noticed false for the slow corruption, which only the tickets reveal. Rates for tuning: about once in 3 years.
+- **Typical values:** target data.orders, share 0.3, noticed true; or share 0.1 with noticed false and a nightly copy kept 30 days.
+- **A player sees:** A data_lost notice when noticed (the team knows what it ran); never one for a slow corruption. A partial restore is then offered for the lost share.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `share` | decimal |  | 0.0001 to 1 | 1 | no | The share of the data lost, from just above 0 to 1 (the whole data). |
+| `noticed` | boolean |  |  |  | no | True by default: whether the team knows what it ran and says so (a data_lost notice). False is a slow corruption: no notice, customers' tickets the only sign, and every copy taken after it holds it. |
+
+### ransomware
+
+An attacker with credentials: every data and every copy is lost, except the copies under an object lock and the removable disks carried off, and every server and database box is encrypted: down until its image is restored or it is reinstalled. A restore or a test in progress on a box it encrypts, or reading a copy it deletes, fails.
+
+- **Teaches:** What survives an attacker is what the attacker cannot delete: locked copies and offline disks. An off-site copy without a lock is lost with the rest.
+- **When to use:** To test the backups' last line: a scenario whose only surviving copies are locked or carried. About 2% a year for a small SaaS, for tuning.
+- **Typical values:** None: it takes no parameter and no target.
+- **A player sees:** A box_encrypted notice with the ransom note for each box, and a data_lost notice for each data.
+
+Takes no parameter.
+
+### region_outage
+
+A cloud provider's region goes out for the duration: every cloud box (no site) stops serving and cannot be reached, its state unchanged; a restore it reaches fails, a copy on it cannot be read. With data_lost, their data and copies are gone. Site boxes and their copies are untouched.
+
+- **Teaches:** A backup in the same region as the box is lost with it; a copy on a site, or in another place, is not.
+- **When to use:** To test whether the copies sit in one place. About 0.3 a year, a multi-hour outage, for tuning.
+- **Typical values:** A 2- to 6-hour outage, {from: 2h, to: 6h}; data_lost for the rare region lost for good.
+- **A player sees:** A region_outage notice from the provider, with its end; a data_lost notice for each data lost.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `duration` | duration_range | s | 1m to 7d |  | yes | How long the region is out: a duration, or {from, to}, drawn uniformly in whole seconds at each occurrence. |
+| `data_lost` | boolean |  |  |  | no | False by default: whether the region's data and copies are gone for good, not only unreachable. |
+
+### backup_broken
+
+From its time, every policy on the target (data.<id> or image.<box>), those created while it is active included, makes unusable copies that report success. A test or a restore that meets such a copy reveals it (a notice); re-saving any policy on the target after the reveal ends it, as GitLab's was its tool's configuration.
+
+- **Teaches:** A backup nobody has restored is a hope: only a test shows whether it works.
+- **When to use:** To teach restore tests: break the target's backups before a loss, and see whether the player tested. It is the game master's event, never a random draw.
+- **Typical values:** target data.orders at the start of the game's second week.
+- **A player sees:** Nothing at first: the runs report success. A notice when a test or a restore meets a copy it made.
+
+Takes no parameter.
 
 ## Event timings
 
@@ -782,6 +852,32 @@ Meet a launch's visitors well: over its push, from the push's start to its end, 
 |---|---|---|---|---|---|---|
 | `push` | identifier |  |  |  | yes | The marketing_push event whose prospects count, by its id: its timing fixed (at) or windowed, never background or conditional (when). |
 | `at_most` | integer | prospects | 0 to 1000000 |  | yes | The most of the push's prospects that may go unwon to poor service. |
+
+### rpo_met
+
+Keep the data's RPO target: each loss is judged when it is settled, failed if its achieved RPO exceeds the data's targets.rpo, or if it was settled without a restore; met at the game's end if no settled loss failed it and no loss is still unsettled. It takes neither on nor during.
+
+- **Teaches:** What the business can lose is a requirement to meet with a copy as often, not a wish: a nightly copy gives an RPO of 24 h.
+- **When to use:** On a scenario with data-loss events, over data that carry targets: a tier of 1h and a nightly copy fails it.
+- **Typical values:** No parameter, to judge every data with an rpo target; data to judge one.
+- **A player sees:** The objective in the briefing and the result; the objective_failed notice when it is judged.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `data` | identifier |  |  |  | no | The data, by its id, whose losses are judged. Every data with a target of this kind by default. |
+
+### rto_met
+
+Keep the data's RTO target: each loss is judged when it is settled, failed if its achieved RTO exceeds the data's targets.rto, or if it was settled without a restore; met at the game's end if no settled loss failed it and no loss is still unsettled. It takes neither on nor during.
+
+- **Teaches:** How long the business can wait is a requirement the restore's time must meet: a slow copy, an untested one, a far one all cost time.
+- **When to use:** On a scenario with data-loss events, over data that carry targets.
+- **Typical values:** No parameter, to judge every data with an rto target; data to judge one.
+- **A player sees:** The objective in the briefing and the result; the objective_failed notice when it is judged.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `data` | identifier |  |  |  | no | The data, by its id, whose losses are judged. Every data with a target of this kind by default. |
 
 ## Sensors
 
@@ -1152,7 +1248,7 @@ Takes no parameter.
 
 ### action_failed
 
-Warning, when an accepted action changed nothing, with its reason: unreachable (the box could not be reached, whatever the cause), no_replacement or array_ok (a rebuild with nothing to rebuild from or for).
+Warning, when an accepted action changed nothing, with its reason: unreachable (the box could not be reached, whatever the cause), no_replacement or array_ok (a rebuild, or a restore of an image, with nothing to rebuild from or for), encrypted or restoring (a restart or resize queued before), and for a restore copy_gone and the refusals' codes met when it applied: box_down, no_room, restore_running, hardware_work. Its text names the action and the reason in words; "could not reach" is said for unreachable alone.
 
 - **Teaches:** From afar, a dead server and a dead switch look the same: the player cannot tell which.
 - **When to use:** The engine emits it; a scenario never names it.
@@ -1224,6 +1320,105 @@ Info, when a continuous policy whose shipping stopped has shipped its waiting lo
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** The policy.
+
+Takes no parameter.
+
+### test_finished
+
+Info, when a restore test ends: whether the copy is usable and how long the restore took.
+
+- **Teaches:** A backup is only a backup once it has been restored: a test proves a copy, or fails it, and measures the time to expect.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The policy or the copy, the box tested into, whether it was usable and its duration.
+
+Takes no parameter.
+
+### restore_started
+
+Info, when a restore starts: the box, what, its mode, the copy or the point, and its expected end.
+
+- **Teaches:** A restore has a start, a copy and sometimes a replay: its time is told before it is spent.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box, what, the mode, the copy or the point in time and the expected end.
+
+Takes no parameter.
+
+### restore_paused
+
+Warning, when a restore's copy stops moving: a line on its way, or the copy's target, is down or unreachable.
+
+- **Teaches:** A restore moves data over the same lines as a backup: it waits when they do.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box and the reason, line_down or unreachable.
+
+Takes no parameter.
+
+### restore_resumed
+
+Info, when the way is back and a paused restore carries on.
+
+- **Teaches:** Nothing was lost but the time.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box.
+
+Takes no parameter.
+
+### restore_finished
+
+Info, when a restore ends well: its achieved RPO, in hours and GB, and its achieved RTO.
+
+- **Teaches:** The achieved RPO and RTO are outcomes before they are targets: what the copies and the restore really gave.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box, what, the achieved RPO in hours and GB, and the achieved RTO.
+
+Takes no parameter.
+
+### restore_failed
+
+Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, a region's outage, or an attack.
+
+- **Teaches:** A copy never restored is a hope: the cruellest lesson of a broken backup is the time already spent.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box, what and the reason: an unusable copy, power lost, a region's outage, a lost array or an attack.
+
+Takes no parameter.
+
+### box_encrypted
+
+Critical, when an attack encrypts a server or database box: the ransom note.
+
+- **Teaches:** The attacker is in: the box is down until its image is restored or it is reinstalled, and only locked copies and carried disks are left.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box.
+
+Takes no parameter.
+
+### data_lost
+
+Critical, when a data is lost and the team is told: an operator's deletion (not a slow corruption), an attack, a region's outage that loses data, or a lost array.
+
+- **Teaches:** A lost data leaves its box serving with nothing in that share; only a restore gives it back.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The data, the cause (a deletion, an attack, a region's outage or a lost array) and the share lost.
+
+Takes no parameter.
+
+### region_outage
+
+Warning, when a cloud region's outage starts: the provider says so.
+
+- **Teaches:** A provider's outage takes every cloud box with it, backups included if they sit there.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** When the outage ends, as the provider expects it.
 
 Takes no parameter.
 

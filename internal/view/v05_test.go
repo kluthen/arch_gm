@@ -150,7 +150,7 @@ func TestMoreBoxesPlayerView(t *testing.T) {
 	}
 
 	main := boxOf(t, d, "db-main-1")
-	if !reflect.DeepEqual(main.Data, []BoxData{{ID: "orders", Name: "data.orders"}}) {
+	if !reflect.DeepEqual(main.Data, []BoxData{{ID: "orders", Name: "data.orders", Label: "orders"}}) {
 		t.Errorf("db-main-1's data %+v; want data.orders by name", main.Data)
 	}
 	b, err := json.Marshal(main.Data)
@@ -183,6 +183,17 @@ func TestMoreBoxesPlayerView(t *testing.T) {
 	}
 	if boxOf(t, d, "nas-1").Data != nil || boxOf(t, d, "assets-1").Data != nil {
 		t.Error("object storage holds data of its own")
+	}
+	// Object storage has no CPU queue and no memory model (MS 11.5, 21.1).
+	for _, id := range []string{"nas-1", "assets-1"} {
+		for _, name := range []string{"cpu", "mem"} {
+			if _, ok := boxOf(t, d, id).Metrics[name]; ok {
+				t.Errorf("%s carries a %s metric", id, name)
+			}
+		}
+	}
+	if _, ok := boxOf(t, d, "db-main-1").Metrics["cpu"]; !ok {
+		t.Error("a database lost its cpu metric")
 	}
 }
 

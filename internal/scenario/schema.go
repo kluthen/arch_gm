@@ -291,6 +291,7 @@ func (g *schemaGen) scenario() *obj {
 			"third_parties", array(closed([]string{"id", "label"}, "id", param(pID), "label", param(pLabel))),
 			"workloads", array(g.workload())),
 		"policies", array(block(registry.PolicyItemFields())),
+		"settle_after", param(pSettle),
 		"customers", closed([]string{"segments"}, "segments", array(g.segment()), "reputation", block(ReputationSpec)),
 		"economy", closed([]string{"starting_cash", "recurring_expenses"},
 			"starting_cash", param(pCash),
@@ -432,7 +433,8 @@ func (g *schemaGen) boxFields() *obj {
 		"params", newObj("type", "object"),
 		"data", closed([]string{"id", "gb"},
 			"id", param(registry.Param{Type: registry.Identifier, Doc: "The data's id, unique across the scenario: data.<id> names it."}),
-			"gb", param(pDataGB)).
+			"gb", param(pDataGB), "label", param(pDataLabel),
+			"targets", closed(nil, "rpo", param(pTargetRPO), "rto", param(pTargetRTO)).set("description", pTargets.Doc)).
 			set("description", "The data the box holds: on a database box only.")))
 }
 
@@ -571,6 +573,7 @@ func (g *schemaGen) event() *obj {
 	}
 	return withParams(g.reg.EventKinds, closed([]string{"id", "kind", "timing", "expect"},
 		"id", param(pID), "kind", names(g.reg.EventKinds),
-		"target", param(registry.Param{Type: registry.Identifier, Doc: "What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage; absent for a kind without target."}),
+		"target", newObj("type", "string", "pattern", `^((data|image)\.)?[a-z][a-z0-9-]{0,39}$`,
+			"description", "What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage, data.<id> for a data_deleted, data.<id> or image.<box> for a backup_broken; absent for a kind without target."),
 		"timing", timing, "params", newObj("type", "object"), "expect", param(expectParam(g.reg))))
 }

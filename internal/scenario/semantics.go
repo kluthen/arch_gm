@@ -103,6 +103,7 @@ const (
 	paramOn           = "on"
 	paramDuringTo     = "during.to" // a period's end, which may equal end
 	paramSegment      = "segment"   // an objective's segment, by its id
+	paramData         = "data"      // a tier objective's data, by its id
 	paramBaseMemMB    = "base_mem_mb"
 	paramRecovery     = "recovery"
 	paramRecoverAfter = "recover_after"
@@ -425,6 +426,10 @@ func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments, 
 			resolve(c, path, "part", e.Target, parts)
 		case tk == registry.TargetSite:
 			resolve(c, path, "site", e.Target, sites)
+		case tk == registry.TargetData:
+			c.dataTarget(path, e.Target, false)
+		case tk == registry.TargetBackup:
+			c.dataTarget(path, e.Target, true)
 		}
 	}
 	if accepted := k.Impl.Expects(); !slices.Contains(accepted, e.Expect) {
@@ -1204,4 +1209,30 @@ func (c *semantics) opensOffer(e Event) bool {
 	}
 	_, ok := k.Impl.(registry.OfferKind)
 	return ok
+}
+
+// dataTarget checks a data-loss event's target: data.<id>, one of the
+// scenario's data; with image, also image.<box>, a server or a database box
+// (MS v0.5 §17).
+func (c *semantics) dataTarget(path, target string, image bool) {
+	prefixes := []string{registry.WhatData}
+	if image {
+		prefixes = append(prefixes, registry.WhatImage)
+	}
+	prefix, id, ok := registry.SplitRef(target, prefixes...)
+	if !ok {
+		c.add(path, CodeUnknownReference, fmt.Sprintf("%q is not %s", target, strings.Join(prefixes, "<id> or ")+"<id>"))
+		return
+	}
+	for _, b := range c.s.Architecture.Boxes {
+		switch {
+		case prefix == registry.WhatData && b.Data != nil && b.Data.ID == id:
+			return
+		case prefix == registry.WhatImage && b.ID == id:
+			if _, has := b.Params[registry.ImageGB]; has {
+				return
+			}
+		}
+	}
+	c.add(path, CodeUnknownReference, fmt.Sprintf("no %s%s", prefix, id))
 }

@@ -39,7 +39,6 @@ const MaxSpan = 366 * 24 * time.Hour
 var currencySyntax = regexp.MustCompile(`^[A-Z]{3}$`)
 
 // nameSyntax is a registry entry's name: a kind, a model, a timing.
-var nameSyntax = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 // The typed fields of the format's own structure, declared as registry
 // parameters so that the decoder checks them and the schema describes them
@@ -63,9 +62,21 @@ var (
 	pIOPS      = registry.Param{Name: "iops", Type: registry.Integer, Min: "1", Max: "1000000", Unit: "operations per second", Doc: "Disk I/O operations per second; absent, 3000 for a server or database size (a cloud volume's baseline), 5500 for object storage."}
 	pMBs       = registry.Param{Name: "mb_s", Type: registry.Integer, Min: "1", Max: "100000", Unit: "MB/s", Doc: "Disk throughput, in MB per second; absent, 125 for a server or database size, 1000 for object storage."}
 	pPriceGB   = registry.Param{Name: "price_gb_month", Type: registry.Money, Min: "0", Max: "1000", Doc: "An object storage size's price per GB-month, on the month's mean stored size; required there, refused on another size."}
+	pDataLabel = registry.Param{Name: "label", Type: registry.Text, Doc: "The name the player's view shows beside data.<id>; the id when absent."}
+	pTargets   = registry.Param{Name: "targets", Type: registry.Text, Doc: "The data's tier, the business's requirement shown to the player: {rpo, rto}, each a duration."}
+	pTargetRPO = registry.Param{Name: "rpo", Type: registry.Duration, Unit: "s", Min: "1m", Max: "30d", Doc: "The most data the business accepts to lose, as time: a loss restored to an older point fails rpo_met."}
+	pTargetRTO = registry.Param{Name: "rto", Type: registry.Duration, Unit: "s", Min: "1m", Max: "30d", Doc: "The longest the business accepts to wait for the data back: a restore taking longer fails rto_met."}
+	pSettle    = registry.Param{Name: "settle_after", Type: registry.Duration, Unit: "s", Min: "1h", Max: "30d", Default: DefaultSettleAfterText, OmitDefault: true, Doc: "How long after a data loss with no restore it is settled, its shock given to the customers and its tier's objectives judged (72h by default)."}
 	pLabel     = registry.Param{Name: "label", Type: registry.Text, Required: true, Doc: "Its name, shown on the map."}
 	pDataGB    = registry.Param{Name: "gb", Type: registry.Decimal, Min: "0", Max: "1048576", Required: true, Unit: "GB", Doc: "The data's size at the start, in GB."}
 	pSteps     = registry.Param{Name: "steps", Type: registry.List, MinItems: 1, Required: true, Fields: registry.StepFields(), Doc: "The workload's call tree: a flat list, each step called by the one before it or by the one its from names."}
+)
+
+// DefaultSettleAfter is settle_after's default (MS v0.5 §19, a tuning
+// default); DefaultSettleAfterText is its text.
+const (
+	DefaultSettleAfter     = 72 * time.Hour
+	DefaultSettleAfterText = "72h"
 )
 
 // ReputationSpec is the block customers.reputation (MS v0.3 §7.4): the

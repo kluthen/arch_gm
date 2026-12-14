@@ -140,6 +140,13 @@
     "game": false
   },
   {
+    "key": "circular dependency",
+    "term": "circular dependency",
+    "forms": ["calls back"],
+    "definition": "Two boxes that each depend on the other, directly or round a loop: one calls a box that calls back into it. Its load is counted twice on the box that appears twice.",
+    "game": false
+  },
+  {
     "key": "contract segment",
     "term": "contract segment",
     "forms": ["contract"],
@@ -189,6 +196,13 @@
     "game": false
   },
   {
+    "key": "data size",
+    "term": "data size",
+    "forms": ["data"],
+    "definition": "How much data a box holds. It grows with every write; when the disk is full, writes fail and reads go on.",
+    "game": false
+  },
+  {
     "key": "database",
     "term": "database",
     "forms": ["databases"],
@@ -213,7 +227,14 @@
     "key": "disk",
     "term": "disk",
     "forms": [],
-    "definition": "A box's storage, part of its size; its capacity is shown, not its use. On a site, also a part: a drive that can fail, alone or in an array.",
+    "definition": "A box's storage, part of its size. On a box that holds data, its use shows as DISK; when it is full, writes fail. On a site, also a part: a drive that can fail, alone or in an array.",
+    "game": false
+  },
+  {
+    "key": "disk usage",
+    "term": "disk usage",
+    "forms": ["DISK", "disk"],
+    "definition": "The share of a box's disk capacity its data fills, a basic host metric.",
     "game": false
   },
   {
@@ -322,6 +343,13 @@
     "game": false
   },
   {
+    "key": "internal traffic",
+    "term": "internal traffic",
+    "forms": ["internal"],
+    "definition": "Load the service puts on itself rather than a customer's request: scheduled jobs, batch work, syncs. Customers feel it only through the boxes it slows.",
+    "game": false
+  },
+  {
     "key": "internet line",
     "term": "internet line",
     "forms": ["internet lines", "ISP line", "line"],
@@ -348,6 +376,20 @@
     "forms": [],
     "definition": "Whoever runs shared premises and their network.",
     "game": false
+  },
+  {
+    "key": "lane",
+    "term": "lane",
+    "forms": ["lanes"],
+    "definition": "One traffic source's traffic along the lines of its call tree: a journey's, a segment's, an internal workload's or a third party's. Without monitoring you know it exists and its route, nothing about its volume.",
+    "game": true
+  },
+  {
+    "key": "lanes view",
+    "term": "lanes view",
+    "forms": ["Lanes"],
+    "definition": "The map's view that draws each line as the lanes crossing it, with the list of lanes and their routes.",
+    "game": true
   },
   {
     "key": "last known",
@@ -441,6 +483,13 @@
     "game": false
   },
   {
+    "key": "NAS",
+    "term": "NAS",
+    "forms": [],
+    "definition": "Network-attached storage: a box on a site holding disks and serving files over the local network; the on-site counterpart of object storage.",
+    "game": false
+  },
+  {
     "key": "network outage",
     "term": "network outage",
     "forms": [],
@@ -481,6 +530,13 @@
     "forms": [],
     "definition": "A message from the game itself, with a severity: customers lost or won, a bill, an action finished. Not an alert: you do not set notices, and they never change the speed.",
     "game": true
+  },
+  {
+    "key": "object storage",
+    "term": "object storage",
+    "forms": [],
+    "definition": "Storage for whole files reached over the network rather than as a disk, billed per GB stored per month. The usual home for backups and static files.",
+    "game": false
   },
   {
     "key": "objective",
@@ -865,6 +921,13 @@
     "term": "term",
     "forms": [],
     "definition": "The length of a contract, such as 12 months, from its start to its renewal.",
+    "game": false
+  },
+  {
+    "key": "third party",
+    "term": "third party",
+    "forms": ["third parties", "inbound events"],
+    "definition": "A service run by someone else that your service depends on or that sends it events, such as a payment provider. Events it sends that your service cannot accept are lost.",
     "game": false
   },
   {

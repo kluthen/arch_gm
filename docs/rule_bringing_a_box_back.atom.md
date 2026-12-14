@@ -6,7 +6,8 @@ parents:
   - [[req_hardware_repairs]]
 priority: 2
 tags: [v0.5,durability,restore,hardware]
-dependents: []
+dependents:
+  - [[specification_sim_recovery_record]]
 type: RULE
 layer: BUSINESS
 version: 0.5

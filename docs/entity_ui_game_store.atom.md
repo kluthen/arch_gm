@@ -16,6 +16,7 @@ dependents:
   - [[specification_ui_v03_formats]]
   - [[specification_ui_v03_store_slices]]
   - [[specification_ui_v04_store_slices]]
+  - [[specification_ui_v05_store_slices]]
 layer: ARCHITECTURE
 ---
 

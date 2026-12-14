@@ -10,7 +10,7 @@ where each now lives: [archive/v0.1/README.md](archive/v0.1/README.md).
 D168–D175 (v0.1's last rulings, applied) in
 [archive/v0.2-built/decisions-D168-D175.md](archive/v0.2-built/decisions-D168-D175.md);
 where each now lives: [archive/v0.2-built/README.md](archive/v0.2-built/README.md).
-D176 was never issued.
+D176 and D533 were never issued (D533 reserved, then unused).
 D259–D309 (v0.3's partial archive, then v0.4's preparation: the
 owner's rulings and the calls the owner reviewed, W1–W25) in
 [archive/v0.4-built/decisions-D259-D309.md](archive/v0.4-built/decisions-D259-D309.md);
@@ -2088,3 +2088,124 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   reads a disk on its way. Call for the owner's end review
   (player-visible). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §13.1, §14.2, §14.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 11.
+- **D520 (2026-12-14): wave 4's preflight corrections** (documentalist,
+  32ed73d): `restore` kept out of `more_locked` in `avail.go`, and
+  `act.go` for its refusal on the target (chunk 11); `durability.go`
+  for the recovery group and groups 5 and 8 (chunks 12, 13); D513's
+  `label` files (chunk 13); the atoms lines from the preflight; the
+  revisions already done by G2 reworded (chunks 13, 19). Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 11–13, 19.
+- **D521 (2026-12-14): chunk 13 runs after chunk 12 in wave 4,** both
+  writing `internal/sim/durability.go` and 13's ransomware setting the
+  `encrypted` flag of 12's per-box recovery record, a real dependency a
+  shared list would not cover (the section's groups are order-bound).
+  The chain 11 → 12 → 13 exceeds the model's two: accepted, since
+  wave 4's one preflight captured all three interfaces (W4-a, W4-c)
+  and a chunk can't leave a wave whose preflight ran. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) (Waves), chunk 13.
+- **D523 (2026-12-14): a settled data loss reaches customers in a
+  minute without traffic** ("Spec wins"): MS §19 holds;
+  `rule_no_traffic_no_satisfaction_change` gains an exception for a
+  settled loss, `b` read even with no traffic. Resolves O78; G8 done.
+  Owner's ruling. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §19; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 13.
+- **D524 (2026-12-14): the restore button's refusals on its box carry
+  the path `target`** (`box_down`, `no_room`'s box, `restore_running`,
+  `hardware_work`), as `set_policy`'s on its target. Resolves O79.
+  Owner's ruling ("target"). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 11, 12.
+- **D525 (2026-12-14): the restore's parameters:** a copy named by
+  `policy`, `at` and `from` (as the scenario's starting copies name
+  theirs, `from` apart from the action's target); a point-in-time
+  restore's full copy the latest at `from`; a reinstall naming no copy;
+  `copy_gone`. Spec-silent, chunk 11's reading; chunks 12, 14 read it.
+  Call for the owner's end review (player-visible API). Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3.
+- **D526 (2026-12-14): three restore readings:** the achieved RPO's GB
+  is the share × the data's size at the start (MS §19's `share`); an
+  untested copy divides a dump's cap too; `restore_paused`'s reasons
+  are `line_down` and `unreachable`, as a run's. Spec readings for
+  chunk 11. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §15.2, §15.3, §21.4.
+- **D527 (2026-12-14): chunk 11's plan before its start:** `partial`
+  refused in play until chunk 13 fills its loss read; a crash leaves a
+  `restoring` box alone (MS §15.5, by power only); an interim
+  `power_lost` guard until chunk 12; `reach.go`, `segments.go`,
+  `tick.go` and `Refusal.Path` added to its files. Not split:
+  214.5k projected, three files created (under the model's rule; its
+  halves would share three files, a four-chunk chain). Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 11–13.
+- **D528 (2026-12-14): chunk 11's calls ratified as built, four
+  corrected in chunk 13 (13a):** ratified: the restore listed per box
+  holding data, `mode` optional (`full`), `at` an instant, a chain's
+  size, the courier at the start's end, room checked at the start,
+  copies proved or failed, outcomes (last 64) in group 4, a data
+  restore's box up in host metrics. Corrected: a test's box refusals
+  on `params.into`; a point-in-time restore's size gains its replay;
+  the log spread over the hours each day covers; an image restore's
+  box "no data". Outcomes into the result (chunk 14), the report (15).
+  Call for the owner's end review (player-visible: the paths, the
+  metrics, the log approximation). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §15.1–§15.3, §21.1, §21.3, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 13–15.
+- **D529 (2026-12-14): object storage has no `<box>.cpu` or
+  `<box>.mem` observable,** cloud or NAS, as it has no gauge (MS §11.5;
+  ux D501): an alert rule or a history request naming one is refused
+  `unknown_observable`, a scenario's conditional event refused by the
+  validator at stage 3 with the same code. The box's internal readings
+  stay (the DISK gauge's "no data" reads them). Placed in chunk 14
+  (wave 5, the player surface's chunk), not chunk 13 (wave 4 under way,
+  already split-sized). Call for the owner's end review (player-visible
+  API). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.1, §23; [api.md](api.md) Rules; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 14.
+- **D530 (2026-12-14): chunk 21 names the Box tab's disk gauges in
+  full:** the DISK gauge with its capacity range line, a NAS's DISK
+  alone, cloud object storage's "not monitored" line (ux box-details,
+  Gauges); the built Box tab has cpu/mem only, so a NAS's panel is
+  empty until then. A plan correction, no new behaviour. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 21.
+- **D531 (2026-12-14): chunk 12's calls ratified as built, two
+  corrected in chunk 13 (13b):** ratified: an image restore or a
+  reinstall on a box not down for a lost array or encryption refused
+  `invalid_params` on `what`, `array_ok` if that changes before it
+  applies; a failed member left fails it `no_replacement` at apply; a
+  reinstall makes no outcome; the recovery record's fields; its before
+  state always down. Corrected: from afar, a site box's image restore
+  or reinstall needs its console, as `rebuild_array` (else
+  `unreachable`), so the two ways to reinstall keep v0.4's rule;
+  `action_failed` names the restore and its reason, not "Rebuild of…"
+  or "Could not reach". The offer's choices placed in chunk 14. Call
+  for the owner's end review (player-visible: the console, the
+  reasons). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §15.3–§15.5, §21.4, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 12–14.
+- **D532 (2026-12-14): ransomware during a restore fails it,** reason
+  `ransomware`, a test, an image restore and a reinstall included, the
+  box left down and encrypted, not in its earlier state: MS §15.5 was
+  silent, and chunk 12's box states panic on a `restoring` box
+  changed. The attacker is still in; the player starts again. Call for
+  the owner's end review (player-visible reason). Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §15.5, §21.4;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 13 (13a).
+- **D534 (2026-12-14): chunk 13a's calls ratified as built, three
+  corrected in chunk 15:** ratified: the region outage's end saved
+  after the broken backups, the section present for any
+  `region_outage`; the per-data losses group keeping settled losses
+  not yet put back, the settling record and the failed flags; the
+  events' targets and defaults; the tier objectives' mode and judging
+  points; `settle_after` top-level; a reveal by any unusable copy of
+  the target; "no data" for a region outage through reach alone.
+  Corrected (the code never breaks or loses a shipped log): ransomware
+  and a region outage with `data_lost` lose the shipped and waiting
+  log, a lock sparing its tail; a broken backup breaks a continuous
+  policy's log segments; the reported window hides them. Call for the
+  owner's end review (player-visible: the reveal, the locked log's
+  tail). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §14.2, §17–§19, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 15.
+- **D535 (2026-12-14): chunk 13b's calls ratified as built, one
+  corrected in chunk 15:** ratified: "shares add up, capped at 1" is
+  the share a restore puts back, not `b`; tickets `n·b·tickets_per_hour`
+  one ticket delay later, no mentions; shocks in loss order; an
+  inactive segment feels none. Corrected (MS §19: `share` is the
+  achieved RPO's): a restore gives one shock, its share 1 for `full`
+  and `point_in_time`, the settled losses' shares capped at 1 for
+  `partial`; built, each loss's own share. Call for the owner's end
+  review (player-visible size). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §19; [data-durability.md](data-durability.md) §11; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 15.

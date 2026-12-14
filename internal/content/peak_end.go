@@ -1,3 +1,5 @@
+// @spec-link [[rule_loss_shock_on_customers]]
+
 package content
 
 // @spec-link [[req_full_customer_model]]
@@ -59,7 +61,9 @@ func peakEndEntry() registry.Entry[registry.TraitModel] {
 			Summary: "Customers remember the worst moment and count the incidents: the satisfaction stock, a fading worst " +
 				"episode and grievances past a patience make one remembered satisfaction.",
 			Teaches: "Customers judge an experience by its worst moment and by how often it went wrong: one bad hour " +
-				"costs more than an average says, and the fifth short outage this month costs more than the first.",
+				"costs more than an average says, and the fifth short outage this month costs more than the first. " +
+				"A lost data settled gives the stock asymmetric_stock's shock, raises the worst episode to at least " +
+				"the shock's size b and adds one grievance.",
 			WhenToUse: "With remembered_hazard churn or bass acquisition, which read the remembered satisfaction; " +
 				"with only linear_hazard and steady_rate its memories change nothing but the segment's signals.",
 			TypicalValues: "asymmetric_stock's initial, adequacy, fall_time and rise_time; worst_weight 0.3, " +

@@ -532,11 +532,16 @@
                     "name": {
                       "description": "Its name, data.<id>, as policies and observables give it.",
                       "type": "string"
+                    },
+                    "label": {
+                      "description": "The name the player's view shows beside it: the data's label, its id when the scenario gives none.",
+                      "type": "string"
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "label"
                   ],
                   "additionalProperties": false
                 }
@@ -3157,7 +3162,16 @@
                   "ticket_resolved",
                   "backup_failed",
                   "shipping_stopped",
-                  "shipping_caught_up"
+                  "shipping_caught_up",
+                  "test_finished",
+                  "restore_started",
+                  "restore_paused",
+                  "restore_resumed",
+                  "restore_finished",
+                  "restore_failed",
+                  "box_encrypted",
+                  "data_lost",
+                  "region_outage"
                 ]
               },
               "severity": {
@@ -4604,6 +4618,351 @@
                         "properties": {
                           "name": {
                             "const": "policy"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
+              },
+              {
+                "description": "test_finished: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "test_finished"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "policy"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "from"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "at"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "usable"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "duration"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 6,
+                    "maxItems": 6
+                  }
+                }
+              },
+              {
+                "description": "restore_started: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "restore_started"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "what"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "mode"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "policy"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "from"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "at"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "expected_end"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 7,
+                    "maxItems": 7
+                  }
+                }
+              },
+              {
+                "description": "restore_paused: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "restore_paused"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "reason"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "restore_resumed: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "restore_resumed"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
+              },
+              {
+                "description": "restore_finished: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "restore_finished"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "what"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "mode"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "rpo_hours"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "rpo_gb"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "rto"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 6,
+                    "maxItems": 6
+                  }
+                }
+              },
+              {
+                "description": "restore_failed: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "restore_failed"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "what"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "reason"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "box_encrypted: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "box_encrypted"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
+              },
+              {
+                "description": "data_lost: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "data_lost"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "data"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "cause"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "share"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "region_outage: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "region_outage"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "until"
                           }
                         }
                       }
@@ -4962,7 +5321,16 @@
                   "ticket_resolved",
                   "backup_failed",
                   "shipping_stopped",
-                  "shipping_caught_up"
+                  "shipping_caught_up",
+                  "test_finished",
+                  "restore_started",
+                  "restore_paused",
+                  "restore_resumed",
+                  "restore_finished",
+                  "restore_failed",
+                  "box_encrypted",
+                  "data_lost",
+                  "region_outage"
                 ]
               },
               "severity": {
@@ -6409,6 +6777,351 @@
                         "properties": {
                           "name": {
                             "const": "policy"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
+              },
+              {
+                "description": "test_finished: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "test_finished"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "policy"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "from"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "at"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "usable"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "duration"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 6,
+                    "maxItems": 6
+                  }
+                }
+              },
+              {
+                "description": "restore_started: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "restore_started"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "what"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "mode"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "policy"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "from"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "at"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "expected_end"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 7,
+                    "maxItems": 7
+                  }
+                }
+              },
+              {
+                "description": "restore_paused: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "restore_paused"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "reason"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "restore_resumed: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "restore_resumed"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
+              },
+              {
+                "description": "restore_finished: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "restore_finished"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "what"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "mode"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "rpo_hours"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "rpo_gb"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "rto"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 6,
+                    "maxItems": 6
+                  }
+                }
+              },
+              {
+                "description": "restore_failed: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "restore_failed"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "what"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "reason"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "box_encrypted: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "box_encrypted"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
+              },
+              {
+                "description": "data_lost: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "data_lost"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "data"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "cause"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "share"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "region_outage: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "region_outage"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "until"
                           }
                         }
                       }

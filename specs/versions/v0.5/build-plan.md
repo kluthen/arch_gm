@@ -1,6 +1,37 @@
 # v0.5 — Build plan
 
-Status: v14 (2026-12-14): spec D518 (chunk 10b's calls ratified) and
+Status: v22 (2026-12-14): spec D535 (chunk 13b's calls ratified; one
+correction in chunk 15: a restore's shock sized by its achieved RPO's
+share, one per restore).
+v21 (2026-12-14): spec D534 (chunk 13a's calls ratified; three
+corrections in chunk 15: ransomware and a region outage with
+`data_lost` losing the shipped log, a broken backup breaking a
+continuous policy's log segments, the reported window hiding them).
+v20 (2026-12-14): spec D531 (chunk 12's calls ratified; its
+corrections in chunk 13's second half, 13b: the console from afar for
+an image restore or a reinstall of a site box, `action_failed`'s words
+for the restore; the restore offer's choices named in chunk 14) and
+D532 (ransomware during a restore fails it, `ransomware`, the box left
+down and encrypted; chunk 13a).
+v19 (2026-12-14): spec D529 (object storage's `cpu`/`mem`
+observables removed, refused `unknown_observable`; chunk 14) and D530
+(the Box tab's DISK gauge, a NAS's DISK alone, cloud object storage's
+"not monitored", named in chunk 21).
+v18 (2026-12-14): spec D528 (chunk 11's calls ratified; its
+corrections in chunk 13: a test's refusals on `params.into`, a
+point-in-time restore's size and log sizing, the host metrics of an
+image restore; restores' outcomes into the result in chunk 14 and the
+validator's report in chunk 15).
+v17 (2026-12-14): spec D524 (O79 ruled: the restore's
+refusals on path `target`, chunks 11, 12), D525–D527 (chunk 11's
+spec-silent points, files and no split; chunks 11–13).
+v16 (2026-12-14): spec D523 (O78 ruled, MS §19 holds; G8
+done; chunk 13's revision of `rule_no_traffic_no_satisfaction_change`).
+v15 (2026-12-14): wave 4's preflight corrections, spec D520
+(chunks 11–13 and 19: files, atoms, revisions; O79 noted on chunk 11)
+and D521 (chunk 13 after chunk 12, both writing
+`internal/sim/durability.go`); gate G8 (O78) on chunk 13.
+v14 (2026-12-14): spec D518 (chunk 10b's calls ratified) and
 D519 (10b's three corrections, chunk 11: a continuous policy's one
 target, its log kept on a change, the courier leaving at the run's
 end).
@@ -118,6 +149,7 @@ the plan is corrected.
 | G5 | `v0.5-prep` merged into `main` (the spec, the design set, this plan) | owner | wave 1's branch | done (2026-12-14, da56ecc) |
 | G6 | The game master's brief for the v0.5 reference scenario (the owner's API-gateway map, a gated login, a nightly workload, a payment provider's inbound events, three segments, data, a policy to set, a data-loss event; MS §24) | spec-writer | chunk 17 | open |
 | G7 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
+| G8 | The owner rules O78: the STABLE `rule_no_traffic_no_satisfaction_change` (a minute without traffic leaves satisfaction untouched) against MS §19's loss `b`, read whether or not the minute has traffic | owner | chunk 13 | done (2026-12-14, spec D523) |
 
 ## Waves
 
@@ -126,21 +158,20 @@ the plan is corrected.
 | 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-14, adfe073) |
 | 2 | 4, 5, 6 | wave 1 | merged (2026-12-14) |
 | 3 | 7, 8, 9, 10 | wave 2 | merged (2026-12-14, a6c37a6) |
-| 4 | 11, 12, 13, 18, 19 | wave 3 | planned |
+| 4 | 11, 12, 13, 18, 19 | wave 3; G8 (chunk 13) | in progress |
 | 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | planned |
 | 6 | 16, 17, 22, 23 | wave 5; G3 (chunks 22, 23); G6 (chunk 17) | planned |
 
 ```
 1 ─┬─▶ 4 ─┬─▶ 5 ─┬─▶ 7
 2 ─┘      └─▶ 6 ─┼─▶ 8 ──▶ 18 ──▶ 19 ──▶ 20, 21 (G4)
-3 ───────────────┘   └─▶ 9 ──▶ 10 ──▶ 11 ─┬─▶ 12
-                                          └─▶ 13 ──▶ 14, 15 ──▶ 16 ──▶ 17 (G6)
-                                                     14 ──▶ 22 (G3) ──▶ 23
+3 ───────────────┘   └─▶ 9 ──▶ 10 ──▶ 11 ──▶ 12 ──▶ 13 (G8) ──▶ 14, 15 ──▶ 16 ──▶ 17 (G6)
+                                                                14 ──▶ 22 (G3) ──▶ 23
 ```
 
 In-wave edges, each with its capture: 4 → 5 and 4 → 6 (W2-a), 9 → 10
-(W3-a), 11 → 12 and 11 → 13 (W4-a), 18 → 19 (W4-b), 16 → 17 and
-22 → 23 (W6-a, W6-b).
+(W3-a), 11 → 12 → 13 (W4-a, W4-c; a chain of three, D521), 18 → 19
+(W4-b), 16 → 17 and 22 → 23 (W6-a, W6-b).
 
 ## Workflow deltas
 
@@ -847,7 +878,13 @@ in the policies group, D516).
 
 ### Chunk 11 — The restore button: modes, phases, outcomes, tests
 
-Status: planned
+Status: merged (w4, b16040e)
+Record: 629a540, merged b16040e. Spec-silent calls ratified (spec
+D528), four corrected in chunk 13, outcomes wired in chunks 14, 15;
+beyond its lists:
+`internal/view/notices.go`, `internal/registry/restore.go` (new),
+`internal/content/rebuild_array.go`, `internal/sim/rebuild.go`; the
+interim guard also fails `array_lost` (MS §15.5).
 Wave: 4
 Depends on: chunk 10
 Architecture capture: W4-a: a restore's phases and state, the
@@ -861,10 +898,21 @@ at full capacity, the outcome record (achieved RPO and RTO).
   dump cap, point-in-time reading and replay), `restoring` and its
   queue rule, failure on an unusable copy, outcomes and notices, tests
   (button and policy), copies proved or failed, one restore or test
-  per box; the refusals `box_down`, `no_room`, `restore_running` and
-  the notices `test_finished`, `restore_started`, `restore_paused`,
-  `restore_resumed`, `restore_finished`, `restore_failed` (MS §21.3,
-  §21.4); the durability section present also when `restore` is
+  per box; the restore's parameters and `copy_gone` (MS §21.3, spec
+  D525); the refusals `box_down`, `no_room`, `restore_running`, their
+  path `target` (spec D524), and the notices `test_finished`,
+  `restore_started`, `restore_paused`, `restore_resumed`,
+  `restore_finished`, `restore_failed` (MS §21.3, §21.4); the copy
+  phase as a transfer of its own, tied to no policy's target, paused
+  (not failed) by a line or its target (MS §15.2, §15.5); the restoring
+  box serving only the restore's classes (MS §15.5); a crash event
+  leaving a `restoring` box as it is; until chunk 12, a restore whose
+  box leaves `restoring` other than by its end fails, `power_lost`;
+  `partial` built and tested internally, its loss read through one
+  function in `restore.go` that finds none until chunk 13, so refused
+  in play, `invalid_params` on `params.mode` for a data with no told
+  lost share (spec D527); the durability section present also when
+  `restore` is
   available or unlockable (D509); `restore` outside `more_locked`
   without the durability section (MS §21.3, D514); a carried disk's
   fetch through chunk 10's `sendCourier`. Three corrections to chunk
@@ -876,28 +924,74 @@ at full capacity, the outcome record (achieved RPO and RTO).
   losses (chunk 13).
 - Creates: `internal/sim/restore.go`, `internal/sim/restore_test.go`,
   `internal/content/restore.go`.
-- Changes: `internal/registry/engine.go`, `internal/sim/boxes.go`,
-  `internal/sim/transfers.go`, `internal/sim/durability.go`,
+- Changes: `internal/registry/engine.go` (`BoxRestoring`, code 4;
+  `Refusal` gains `Path`, its whole path, for `target`, `Param` kept;
+  the action-failed reason `copy_gone`),
+  `internal/sim/boxes.go`, `internal/sim/transfers.go`,
+  `internal/sim/durability.go` (the restores' group; `decodeTransfer`
+  checking a restore's transfer against its restore, not a policy's
+  targets; the transfers' bound gaining one per box, MS §14.1),
   `internal/sim/continuous.go`, `internal/sim/couriers.go`,
-  `internal/scenario/policies.go`, `internal/content/set_policy.go`.
+  `internal/sim/reach.go` (`markReach` and the workloads' reach: at a
+  `restoring` box, every class but the restore's unreached),
+  `internal/sim/segments.go` (reach re-marked when a box enters or
+  leaves `restoring`), `internal/sim/tick.go` (the flow's `Serves`
+  for a `restoring` box),
+  `internal/scenario/policies.go`, `internal/content/set_policy.go`,
+  `internal/avail/avail_test.go`, `internal/session/act.go`
+  (`checkRefused` writing a `Path` as it is, `params.<Param>`
+  otherwise).
 - Shared: `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/notices.go`, `internal/content/notice_kinds.go`,
-  `internal/content/register.go`.
-- Interfaces: transfers — chunk 10.
+  `internal/content/register.go`, `internal/avail/avail.go` (`restore`
+  outside `more_locked` without the durability section, as
+  `isPolicyAction` in `List`), `internal/sim/tick.go`'s phase calls;
+  the generated
+  `schema/*.schema.json`, `.claude/skills/scenario-catalog/catalog.md`,
+  `.claude/skills/player-cli/reference.md`, `web/src/api/types.gen.ts`.
+- Interfaces: transfers — chunk 10; `sendCourier` (−1: back to its
+  box's site) — `internal/sim/couriers.go`; the crash event's guard
+  (`BoxUp` only) — `internal/content/crash.go`; `checkParams` —
+  `internal/session/act.go`.
 - Spec sections: [15](master-spec.md#15-the-restore-button),
-  [16](master-spec.md#16-restore-tests); items 3, 4.
-- Atoms: G2's v0.5 atoms.
+  [16](master-spec.md#16-restore-tests),
+  [21.3](master-spec.md#213-actions),
+  [21.4](master-spec.md#214-notices); items 3, 4.
+- Atoms: `rule_restore_button`, `rule_restore_modes`,
+  `rule_restore_phases_and_time`, `rule_restore_outcomes`,
+  `rule_restore_test`, `rule_restoring_box_state`,
+  `rule_unusable_copy_fails_restore_at_end`, `rule_backup_policy`,
+  `rule_continuous_backup`, `rule_removable_media_and_courier`,
+  `rule_backup_notices`, `rule_set_policy_action`,
+  `module_availability`, `specification_scenario_policies`,
+  `specification_sim_transfers`,
+  `specification_state_durability_section`, `req_data_durability`;
+  capture `specification_sim_restore`.
+- Revisions: `module_availability`'s `more_locked` bullet gains
+  `restore` (D514).
 - Done when: each mode restores as specified, with its time from a
   hand computation; an untested copy takes 50% longer; a test proves a
   copy and measures its time; `restoring` encodes as 4 and every
   earlier state keeps its code; a continuous policy re-saved unchanged
   keeps its restorable window; a run to a removable disk then a cloud
-  target sends its courier only once the second copy is made.
+  target sends its courier only once the second copy is made; a
+  restore names its copy by `policy`, `at` and `from`, and a copy gone
+  when it applies fails it `copy_gone`; `box_down` and
+  `restore_running` carry the path `target`, `no_room` on a test
+  `params.into`; a line down pauses the copy phase and its return
+  resumes it; a crash event leaves a `restoring` box as it is; a
+  restored share's RPO reports share × size in GB.
 - Verification: chunk checks.
 
 ### Chunk 12 — Bringing a box back: image restores, reinstalls, encryption
 
-Status: planned
+Status: merged (w4, 0e9b962)
+Record: 8edebb6, merged 0e9b962. Spec-silent calls ratified, two
+corrected in chunk 13 (13b), the offer's choices in chunk 14 (spec
+D531); beyond its lists:
+`internal/content/server.go`, `database.go` (`reinstall_time`),
+`internal/registry/policy.go`, `internal/sim/transfers.go`,
+`power.go`, `boxes.go`.
 Wave: 4
 Depends on: chunk 11 (W4-a)
 Architecture capture: W4-a (the per-box recovery record, never
@@ -913,19 +1007,33 @@ Architecture capture: W4-a (the per-box recovery record, never
   during a restore, `endReinstall`'s array effects at an image
   restore's end, a region's outage failing a restore, the decode check;
   `hardware_work` refusing the restore button and `restore_running`
-  refusing `rebuild_array` (MS §21.3).
+  refusing `rebuild_array`, both on path `target` (MS §21.3, spec
+  D524); the image restore's copy and the reinstall named by the
+  restore's parameters (MS §21.3, spec D525); chunk 11's interim
+  `power_lost` guard replaced by §15.5's events (spec D527).
   Out: the events that encrypt or lose data (chunk 13).
 - Creates: `internal/sim/recovery.go`, `internal/sim/recovery_test.go`.
 - Changes: `internal/sim/hardware.go`, `internal/sim/rebuild.go`,
   `internal/sim/restore.go`, `internal/content/restart.go`,
-  `internal/content/resize.go`, `internal/content/rebuild_array.go`.
-- Shared: `internal/registry/engine.go`, `internal/sim/decode.go`,
+  `internal/content/resize.go`, `internal/content/rebuild_array.go`,
+  `internal/sim/durability.go` (the per-box recovery group, the
+  section's last), `internal/sim/decode.go` (the decode check after
+  the durability section: `up` while encrypted, `restoring` with no
+  restore in progress).
+- Shared: `internal/registry/engine.go`, `internal/sim/encode.go`,
+  `internal/sim/decode.go` (the section's place),
   `internal/avail/avail.go`.
 - Interfaces: `runs`, `settleBox` — `internal/sim/hardware.go`;
   `endReinstall`, `OwnWorkInProgress` — `internal/sim/rebuild.go`.
 - Spec sections: [15.4](master-spec.md#154-bringing-a-box-back),
   [15.5](master-spec.md#155-how-it-fits-the-engines-box-states); item 4.
-- Atoms: v0.4's rebuild and reinstall atoms; G2's v0.5 atoms.
+- Atoms: `rule_bringing_a_box_back`, `rule_encrypted_box_cannot_run`,
+  `rule_events_during_a_restore`, `rule_restore_and_rebuild_exclusive`,
+  `rule_restoring_box_state`, `rule_lost_array_is_an_outage_only`,
+  `rule_restart_action`, `rule_resize_action`,
+  `rule_rebuild_array_action`, `rule_restart_on_a_site_box`,
+  `req_box_states`, `specification_state_durability_section`; capture
+  `specification_sim_recovery_record`.
 - Done when: a restart and a power return leave an encrypted box down;
   an image restore on a lost array ends with the array in sync; a power
   cut fails a restore and restores the box's earlier state; a save with
@@ -934,9 +1042,18 @@ Architecture capture: W4-a (the per-box recovery record, never
 
 ### Chunk 13 — Data-loss events, the broken backup, settling and the shock, tier objectives
 
-Status: planned
+Status: merged (w4, 06dab58 and 4ddeaf3; split by the driver per its
+rule)
+Record: 13a b0e5b9c, merged 06dab58. Its calls ratified (spec D534),
+three corrections in chunk 15; beyond its lists: `internal/flow/flow.go`
+(`Class.Lost`), `internal/registry/engine.go` (event methods,
+`ObjectiveInputs`' `Data`, `Final`), `internal/scenario/values.go`
+(`label`), `internal/cli/cli_test.go`; `rpo_met` and `rto_met` both
+in `rpo_met.go`. 13b ab9ad18, merged 4ddeaf3; calls sent to
+spec-writer (wave log); beyond its lists: `internal/sim/signals.go`,
+`internal/sim/durability.go` (pending shocks), `internal/customers/signals.go`.
 Wave: 4
-Depends on: chunk 11 (W4-a)
+Depends on: chunk 12 (W4-a; D521), G8
 Architecture capture: W4-c: the customers' minute input for a loss
 (`b`, applied after the fades and the stock move) and the settling
 record.
@@ -956,8 +1073,32 @@ record.
   and the four loss events (MS §22, D509), the presence rule then
   whole; beside `targets`, the data block's optional `label` (the id
   when absent) and the player view's `boxes[].data[].label` (MS §11.3,
-  §21.5; D513). Out: the rest of the
-  view (chunk 14).
+  §21.5; D513); four corrections to chunk 11 (D528, in 13a): a test's
+  `box_down`, `restore_running` and `hardware_work` on `params.into`,
+  as its `no_room` (MS §21.3); a `point_in_time` restore leaving the
+  data the copy's size plus the log replayed (MS §15.2); the replay's
+  log sized over the part of each UTC day the log covers, the current
+  day to the last segment shipped whole and the log's first day from
+  its start, not over 24 h (MS §15.2); a box under an image restore or
+  a reinstall counted down in its minute's host metrics, a data
+  restore's box up (MS §21.1); ransomware during a restore or a test
+  (D532, in 13a): every one whose box it encrypts or whose copy it
+  deletes fails, `restore_failed` reason `ransomware`, an image
+  restore and a reinstall included, the box left down and encrypted
+  (not its earlier state), so the event never changes a `restoring`
+  box's state while it restores (MS §15.5, §21.4); two corrections to
+  chunk 12 (D531, in 13b): from afar, an image restore or a reinstall
+  of a site box needs its console as `rebuild_array` does (reachable
+  from the player and powered: `consoleAnswers`), else it fails
+  `action_failed` `unreachable` at apply, a cloud box needing none
+  (MS §15.4); `action_failed`'s text names the action and its reason
+  in words for every reason a restore fails with at apply (a refusal's
+  code, `copy_gone`, `array_ok`, `no_replacement`, `unreachable`), not
+  v0.4's rebuild wording or "Could not reach", and the catalogue's
+  `action_failed` and `restore` entries list those reasons (MS §21.4).
+  Out: the rest of the
+  view (chunk 14); the restores' outcomes in the result (chunk 14) and
+  the validator's report (chunk 15).
 - Creates: `internal/content/data_loss_events.go`,
   `internal/content/rpo_met.go`, `internal/content/rto_met.go`,
   `internal/sim/losses.go`, `internal/sim/losses_test.go`,
@@ -968,26 +1109,69 @@ record.
   `internal/sim/reach.go`, `internal/sim/transfers.go`,
   `internal/sim/objectives.go`, `internal/scenario/decode.go`,
   `internal/scenario/canonical.go`, `internal/scenario/schema.go`,
-  `internal/view/view.go`; `schema/scenario-v1.schema.json`,
+  `internal/view/view.go`, `internal/view/lanes.go` (`diskOf` fills
+  the box's data names, `label` included),
+  `internal/content/database.go` (`label`'s parameter
+  specification), `internal/sim/durability.go` (groups 5 and 8, the
+  presence rule completed), `internal/sim/restore.go` (its loss read
+  finding the data's told loss, so `partial` is offered; spec D527;
+  the console check at apply, D531),
+  `internal/sim/recovery.go` (ransomware failing a recovery, D532),
+  `internal/sim/rebuild.go` (`actionFailed`'s words, D531),
+  `internal/content/notice_kinds.go`, `internal/content/restore.go`
+  (the reasons listed, D531, D532);
+  `schema/scenario-v1.schema.json`,
   `schema/api-v1.schema.json`, `web/src/api/types.gen.ts`,
   `.claude/skills/scenario-catalog/catalog.md` (generated).
 - Shared: `internal/content/register.go`, `internal/sim/tick.go`,
   `internal/sim/notices.go`, `internal/sim/result.go`,
-  `internal/scenario/semantics.go`.
-- Interfaces: restores' outcomes — chunk 11; recovery — chunk 12.
-- Spec sections: [17](master-spec.md#17-data-loss-events-and-the-broken-backup),
+  `internal/sim/encode.go`, `internal/sim/decode.go`,
+  `internal/scenario/semantics.go`, `internal/scenario/types.go`
+  (`Data`'s `label`), `internal/httpapi/schema.go` (`BoxData`'s docs).
+- Interfaces: restores' outcomes and their loss read — chunk 11; the
+  per-box recovery record (encrypted) — chunk 12.
+- Spec sections: [15.2](master-spec.md#152-its-phases-and-its-time),
+  [15.4](master-spec.md#154-bringing-a-box-back),
+  [15.5](master-spec.md#155-how-it-fits-the-engines-box-states),
+  [21.1](master-spec.md#211-seen-without-monitoring),
+  [21.4](master-spec.md#214-notices),
+  [21.3](master-spec.md#213-actions),
+  [17](master-spec.md#17-data-loss-events-and-the-broken-backup),
   [18](master-spec.md#18-rpo-rto-and-service-tiers-owners-ruling),
   [19](master-spec.md#19-what-customers-feel); item 3.
-- Atoms: `rule_worst_episode_remembered`, `rule_grievance_per_incident`;
-  G2's v0.5 atoms.
-- Revisions: the satisfaction models' atoms gain the loss input.
+- Atoms: `rule_data_deleted_event`, `rule_ransomware_event`,
+  `rule_region_outage_event`, `rule_broken_backup`,
+  `rule_slow_corruption`, `rule_service_tiers_and_objectives`,
+  `rule_loss_settles_once`, `rule_loss_shock_on_customers`,
+  `rule_zero_loss_changes_nothing`, `rule_lost_data_leaves_box_serving`,
+  `rule_worst_episode_remembered`, `rule_grievance_per_incident`,
+  `rule_data_named_apart_from_box`, `specification_scenario_box_data`,
+  `specification_v05_view_documents`, `entity_customer_minute_inputs`;
+  capture `specification_sim_losses`.
+- Revisions: `entity_customer_minute_inputs` gains the loss field `b`
+  (the loss wording of the satisfaction models' atoms is already in,
+  by G2); `rule_no_traffic_no_satisfaction_change` gains an exception
+  for a settled data loss, `b` read even with no traffic (D523,
+  owner-approved, applied at the wave sync).
 - Done when: a deletion restored from a nightly copy settles with its
   RPO's shock; an RPO of 0 changes nothing; ransomware spares locked
   copies and carried disks; a broken backup is revealed by a test and
-  ended by a re-save; every golden replay is unchanged.
+  ended by a re-save; every golden replay is unchanged; a test into a
+  box that is down is refused `box_down` on `params.into`; a
+  point-in-time restore to midday of the current day replays the
+  day's log over the hours shipped, and leaves the data the copy's
+  size plus that log; an image restore's box reads "no data" for
+  `cpu`; ransomware during an image restore, a reinstall and a data
+  restore fails each `ransomware`, every box down and encrypted, no
+  panic (13a); from afar with the site's line down, a reinstall fails
+  `unreachable` and on site it starts; an image restore failing
+  `no_replacement` says it of the restore, not of a rebuild, and one
+  failing `copy_gone` does not say "Could not reach" (13b).
 - Verification: chunk checks; `internal/customers`' tests.
-- Split rule: 13a the events, the broken backup and the tier
-  objectives; 13b settling and the customers' shock.
+- Split rule: 13a the events (ransomware during a restore included,
+  D532), the broken backup, the tier objectives and chunk 11's four
+  corrections; 13b settling and the customers' shock, and chunk 12's
+  two corrections (D531).
 
 ### Chunk 14 — The view, the API, the stream and the CLI for durability
 
@@ -1006,8 +1190,28 @@ outcomes, windows, removable disks, losses' notices, the bill's lines,
   per-data lost share and copies' usability, per-transfer rates and
   shares, the cause `encrypted`; the CLI's output; **the read-only
   estimate request** `POST /v1/games/{id}/policies/estimate` (D483);
-  **the restore offer's choices** in the listing (D484); **an encrypted
-  box's mark and a run's progress share** in the player view (D486).
+  **the restore offer's choices** in the listing (D484, D531), built
+  in `internal/avail/avail.go`, whose `restore` entry today names only
+  the box (any box holding data or `Recoverable`) and the enums: per
+  `what` on the box, its copies (`policy`, `at`, `from`, size, locked
+  until, proved, failed test or untested, on a carried disk and its
+  site), each continuous policy's restorable window, the modes that
+  apply (`partial` only for a told loss, none for a silent
+  corruption), the boxes that can take a test; on a `Recoverable` box,
+  its image copies (when a usable-looking one exists) and the
+  reinstall (MS §21.3); **an encrypted
+  box's mark and a run's progress share** in the player view (D486);
+  **the restores' and tests' outcomes in the result** (MS §15.3, spec
+  D528): `RestoreOutcomes()`, the last 64, oldest first, into
+  `sim.Result` and the result's document, player and omniscient alike
+  (the player's own restores); **object storage's `<box>.cpu` and
+  `<box>.mem` no longer created** in `buildObservables` (MS §21.1,
+  spec D529): a rule or a history request naming one refused
+  `unknown_observable` by the existing check, a scenario's conditional
+  event on one refused at the validator's stage 3 (a fixture under
+  `testdata/scenarios/invalid/`); the box's internal readings kept
+  (`diskValue` reads them); the view's now redundant `object_storage`
+  skip of `cpu`/`mem` (D501) left or removed, its test kept.
   Out: the UI (chunks 22, 23).
 - Creates: `internal/view/durability.go`,
   `internal/view/durability_test.go`,
@@ -1015,23 +1219,38 @@ outcomes, windows, removable disks, losses' notices, the bill's lines,
   data and a tier, a NAS, cloud object storage, removable disks, a
   policy, a deletion event: the backups UI chunks' fixture).
 - Changes: `internal/view/view.go`, `internal/view/notices.go`,
+  `internal/sim/result.go` (`Result` gains the restores' outcomes),
   `internal/stream/frames.go`, `internal/stream/schema.go`,
   `internal/cli/game.go`, `internal/httpapi/routes.go`,
   `internal/httpapi/httpapi_test.go`, `internal/session/session.go`;
   `schema/api-v1.schema.json`,
   `schema/stream-v1.schema.json`, `web/src/api/types.gen.ts`,
   `.claude/skills/player-cli/reference.md` (generated).
-- Shared: `internal/httpapi/schema.go`, `internal/avail/avail.go`.
+- Shared: `internal/httpapi/schema.go`, `internal/avail/avail.go`,
+  `internal/sim/observables.go` (D529),
+  `testdata/scenarios/invalid/` (D529's fixture).
 - Interfaces: the durability state — chunks 9–13.
 - Spec sections: [21](master-spec.md#21-the-player-view-observables-actions-and-the-api),
-  [21.4](master-spec.md#214-notices); item 5.
+  [21.4](master-spec.md#214-notices),
+  [15.3](master-spec.md#153-outcomes),
+  [23](master-spec.md#23-validator); item 5.
 - Atoms: G2's v0.5 atoms.
 - Done when: the player view of `ui-backups` shows the estimate, run
   reports with a running run's share, copies (usability hidden until
   tested), a restore's phase and outcome, an encrypted box's mark;
   the estimate request answers without moving time or saving; the
-  restore offer lists its choices; nothing hidden reaches the player
-  view.
+  restore offer lists its choices, a database's copies and windows on
+  `ui-backups`, and on a box down for a lost array its image copies
+  and the reinstall; a finished game's result lists its
+  restores' outcomes; nothing hidden reaches the player view; on a
+  NAS and on cloud object storage, `alert_set` with
+  `<box>.cpu>80` or `<box>.mem=nodata` is refused `unknown_observable`
+  and `history` of either too, while the NAS's `<box>.disk` still
+  reads and shows "no data" when the NAS is down; the validator
+  refuses a conditional event on `<nas>.cpu` (`unknown_observable`,
+  path `events[i].timing.when.observable`); every golden replay is
+  unchanged (none holds object storage); the UI's golden streams
+  regenerated by `make generate` if they move, said in the commit.
 - Verification: chunk checks.
 
 ### Chunk 15 — The validator for durability
@@ -1042,24 +1261,65 @@ Depends on: chunks 9–13
 Architecture capture: none
 
 - Goal: the validator warns of unprotected data and unmet tiers and
-  reports each loss's outcome on the idle run.
+  reports each loss's outcome on the idle run; the shipped log is lost
+  and broken as MS §17 says; a restore's shock is sized as MS §19
+  says.
 - Scope: in: MS §23's durability warnings (no policy, a tier no policy
   could meet, an estimate over a target's free space, a `carry_to`
   not a site) and the report's achieved RPO and RTO and tier outcomes;
   chunk 7's unused-box and unused-line check extended to count a
   policy's source and targets as a use, and the `map` block's I/O
   boxes widened to every box whose kind has I/O when a backup can run
-  (MS §23, D511).
+  (MS §23, D511); the idle run's restores' and tests' outcomes, read
+  from `RestoreOutcomes()`, in the report (MS §15.3, spec D528);
+  chunk 13a's three corrections (spec D534), the engine's, before the
+  validator's report reads losses: **ransomware** loses each
+  continuous policy's shipped log except the segments closed within
+  its `object_lock` before the attack (the whole log without a lock),
+  the log then starting at the oldest segment kept, and the log
+  waiting at the source (`Ransomware`, today dropping copies only);
+  **a region outage with `data_lost`** loses whole a log shipped to a
+  cloud target and one waiting at a cloud source (`RegionOutage`);
+  **a broken backup** active or revealed on a continuous policy's
+  target adds its shipped segments to the log's broken ranges (`ship`;
+  today nothing appends to `shipState.broken`), and the window the
+  tool reports, `Window`, runs over broken ranges (today it ends at
+  the first), while a point-in-time restore or test crossing one still
+  fails `copy_unusable` and reveals (MS §14.2, §17); chunk 13b's
+  correction (spec D535): **a restore's shock** is one per restore,
+  not one per covered loss, `b = min(1, rpo h / 24 × share)` with its
+  achieved RPO's share, 1 for `full` and `point_in_time`, the settled
+  losses' shares added and capped at 1 for `partial` (`coverLosses`,
+  `settleLoss`; today each loss's own share, so a full restore after
+  a small deletion is barely felt); a loss settled without a restore
+  keeps its own shock, `b` = its share (MS §19).
 - Creates: `internal/validate/durability.go`,
   `internal/validate/durability_test.go`.
 - Changes: `internal/validate/report.go`, `internal/validate/schema.go`,
-  `internal/validate/topology.go`;
+  `internal/validate/topology.go`; `internal/sim/losses.go`,
+  `internal/sim/continuous.go`, `internal/sim/losses_test.go`,
+  `internal/sim/continuous_test.go` (D534, D535);
   `schema/validation-report-v1.schema.json` (generated).
 - Shared: `internal/validate/warnings.go`, `testdata/scenarios/invalid/`.
-- Interfaces: the estimate — chunk 9; losses — chunk 13.
-- Spec sections: [23](master-spec.md#23-validator); item 7.
-- Atoms: G2's v0.5 atoms.
-- Done when: a fixture per warning; `first-server`'s report unchanged.
+- Interfaces: the estimate — chunk 9; losses — chunk 13; `Window`,
+  read by chunk 14's view and offer, keeps its signature.
+- Spec sections: [23](master-spec.md#23-validator),
+  [15.3](master-spec.md#153-outcomes),
+  [14.2](master-spec.md#142-continuous-backup-point-in-time-recovery-owners-ruling),
+  [17](master-spec.md#17-data-loss-events-and-the-broken-backup); item 7.
+- Atoms: G2's v0.5 atoms; `rule_ransomware_event`,
+  `rule_region_outage_event`, `rule_broken_backup` (D534);
+  `specification_sim_losses` (D535).
+- Done when: a fixture per warning; `first-server`'s report unchanged;
+  after ransomware, a continuous policy with no lock has no window and
+  a point-in-time restore to before the attack is refused, one with a
+  7-day lock keeps the last 7 days' log; a region outage with
+  `data_lost` empties a cloud target's log; under a broken backup a
+  test crossing the log fails `copy_unusable` and reveals it, while
+  the reported window ran over it; a full restore 12 h after its copy,
+  of a 10 % deletion, gives one shock `b = 0.5`, a partial one of two
+  10 % deletions one shock `b = rpo h / 24 × 0.2`, a deletion left to
+  settle `b = 0.1`; every golden replay unchanged.
 - Verification: chunk checks.
 
 ### Chunk 16 — The game master's, the player's and the playtester's skills
@@ -1127,7 +1387,11 @@ validator's limits).
 
 ### Chunk 18 — The UI's data layer for v0.5
 
-Status: planned
+Status: merged (w4, 55c42a8)
+Record: 64fac06, merged 55c42a8. No deviation. A data's `label` read
+as optional in `web/src/lanes.ts` (chunk 13 builds it); "log segment"
+left to chunk 22's glossary entries; the glossary's "disk" still says
+capacity only, for ux-writer at the wave gate (wave log).
 Wave: 4
 Depends on: chunk 8
 Architecture capture: W4-b: the store's v0.5 slices (lanes, third
@@ -1157,7 +1421,13 @@ glossary's terms.
 
 ### Chunk 19 — The map for any number of boxes
 
-Status: planned
+Status: merged (w4, e4ff536)
+Record: 6fb067b, merged e4ff536. W4-b's layout inputs widened: the
+layout reads `state.lines` plus the routes' calls (direction from the
+routes), for the wave sync. Back arc enters the callee's left edge
+(the handoff), not its top (the specimen); cloud object storage shows
+"not monitored" though the state sends cpu and mem; both for
+ux-writer at the wave gate (wave log). `Gauge.vue` gains `mini`.
 Wave: 4
 Depends on: chunk 18 (W4-b)
 Architecture capture: W4-b (the layout's inputs).
@@ -1180,8 +1450,8 @@ Architecture capture: W4-b (the layout's inputs).
   (Map; Responsive Behavior; States).
 - Spec sections: [25](master-spec.md#25-the-ui-what-v05-adds-for-ux-writer); item 10.
 - Atoms: `rule_map_laid_out_from_architecture`.
-- Revisions: `rule_map_laid_out_from_architecture` read for trees,
-  several entry boxes and cycles (columns by call depth).
+- Revisions: none; `rule_map_laid_out_from_architecture` already
+  reads for trees, several entry boxes and cycles (done by G2).
 - Done when: the six-box map lays out as the specimen; every v0.4 map
   looks as before (its E2E specs pass).
 - Verification: chunk checks; `map.spec.ts` and `sites.spec.ts`.
@@ -1228,8 +1498,14 @@ Architecture capture: none
 - Goal: the Box tab shows a box's disk and data, the resize offer
   marks sizes whose disk cannot hold the data, and the costs block
   shows object storage's month to date.
-- Scope: in: the DISK gauge, the Data part (names), the disk usage
-  chart, the empty backups place (filled by chunk 22), the resize
+- Scope: in: the DISK gauge (`gauge-disk`, on a database or a NAS,
+  its range line with the capacity, "No data · of 50 GB"; a rule on
+  `<box>.disk` marking it as cpu's and mem's are); **a NAS's gauges
+  panel holding DISK alone,** no CPU or MEM gauge (the ux "NAS gauge"
+  item; today's Box tab shows a NAS an empty panel); **cloud object
+  storage's "⊘ not monitored" line** in place of gauges and no history
+  (ux "No metric", "Not monitored"); the Data part (names), the disk
+  usage chart, the empty backups place (filled by chunk 22), the resize
   dialog's disk usage beside each size and its marks (refused, the
   server's refusal as backstop), the costs block's object storage row
   with its month-to-date estimate.
@@ -1241,14 +1517,19 @@ Architecture capture: none
   `web/src/components/Gauge.vue`; `HistoryChart` —
   `web/src/components/HistoryChart.vue`.
 - Design docs: [screens/box-details](../../../ui_ux/screens/box-details/handoff.md)
-  (Components and Content; Resize Confirmation; History Chart; States);
+  (Components and Content; Gauges: Disk gauge, NAS gauge, No metric;
+  Resize Confirmation; History Chart; States: No data, Disk full, Not
+  monitored);
   [screens/costs](../../../ui_ux/screens/costs/handoff.md) (Components
   and Content).
 - Spec sections: [21.1](master-spec.md#211-seen-without-monitoring),
   [21.3](master-spec.md#213-actions); items 5, 10.
-- Done when: a size whose disk cannot hold the data is marked and not
-  offered; a refused resize reads in words; the costs row shows "≈"
-  before the 1st.
+- Done when: a database's Box tab shows CPU, MEM and DISK, DISK's
+  range line naming the capacity; a NAS's shows DISK alone, never an
+  empty gauges panel; cloud object storage's shows "not monitored" and
+  no history; DISK reads "no data" while its box is down; a size whose
+  disk cannot hold the data is marked and not offered; a refused
+  resize reads in words; the costs row shows "≈" before the 1st.
 - Verification: chunk checks.
 
 ### Chunk 22 — The backups place and the policy editor

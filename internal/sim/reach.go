@@ -109,6 +109,8 @@ func (g *Game) callReaches(from, to int) bool {
 // markReach marks each call class of the flow's input its call cannot
 // reach as unreached: it fails, and the box's other classes are served.
 func (g *Game) markReach() {
+	defer g.markRestoring()
+	defer g.markLost()
 	if g.hw == nil || g.hw.callers == nil {
 		return
 	}
@@ -137,7 +139,24 @@ func (g *Game) markReach() {
 // serves tells whether box i serves this tick: up and reached by one of
 // its callers.
 func (g *Game) serves(i int) bool {
-	return g.boxes[i].state == registry.BoxUp && (g.hw == nil || g.hw.reached == nil || g.hw.reached[i])
+	return g.boxes[i].state == registry.BoxUp && g.reachedByCallers(i)
+}
+
+// flowServes tells whether box i is in the flow's service this tick: it
+// serves, or it is restoring, serving only the restore's classes (MS v0.5
+// §15.5; the others are marked unreached).
+func (g *Game) flowServes(i int) bool {
+	st := g.boxes[i].state
+	return (st == registry.BoxUp || st == registry.BoxRestoring) && g.reachedByCallers(i)
+}
+
+// reachedByCallers tells whether one of box i's callers reaches it, or it
+// has none.
+func (g *Game) reachedByCallers(i int) bool {
+	if g.regionBlocks(i) {
+		return false
+	}
+	return g.hw == nil || g.hw.reached == nil || g.hw.reached[i]
 }
 
 // reaches tells whether a call from a place reaches another, each a site's
@@ -184,6 +203,9 @@ func (g *Game) gearWorks(k int, kind string, noneEnough bool) bool {
 // player is on S and internal(S), elsewhere and online(S), or on another
 // site T and online(S) and online(T).
 func (g *Game) PlayerReaches(i int) bool {
+	if g.regionBlocks(i) {
+		return false
+	}
 	if g.hw == nil || g.hw.siteOf[i] == outside {
 		return true
 	}

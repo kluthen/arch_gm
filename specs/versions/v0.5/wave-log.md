@@ -789,3 +789,502 @@ pushed. κ = 2.
   scenario's brief) still open before chunk 17. (5) Not blocking: the
   flow's per-tick `checkIndex` (~8 ns); first-server drift +4–5% on
   wave 2.
+
+## Wave 4 — chunks 11, 12, 13, 18, 19
+
+- **Started** 2026-12-14: `v0.5-w4` cut from `main` at b48ec0b, in
+  `/home/bastien/work/arch_gm-wt/v0.5-w4`.
+- **Preflight** (documentalist, 32ed73d): no halt. 11, 12, 13 go with
+  corrections; 18, 19 go. Captures, all DRAFT ARCHITECTURE: W4-a
+  `specification_sim_restore` (11), `specification_sim_recovery_record`
+  (12); W4-c `specification_sim_losses` (13); W4-b
+  `specification_ui_v05_store_slices` (18),
+  `specification_ui_map_layout_inputs` (19: call direction read from
+  the lanes' routes, the chunk 19 owner to confirm). No wave 4 chunk
+  depends on wave 3's eleven held STABLE BUSINESS edits.
+- **Sent to spec-writer** (before chunk 11): seven plan corrections
+  (chunk 11's `avail.go` and Revisions and Atoms; `durability.go` in
+  chunks 12 and 13 and their in-wave clash; chunk 13's files for D513's
+  label and its Revisions; chunk 19's Revisions done by G2), and a new
+  owner gate for chunk 13: STABLE `rule_no_traffic_no_satisfaction_change`
+  against MS §19's loss read with no traffic.
+- **For the wave sync:** `entity_customer_minute_inputs` gains `b`
+  (chunk 13); `module_availability`'s `more_locked` gains `restore`
+  (chunk 11).
+- **Chunk 18** dispatched (no corrections to wait for).
+- **Plan v15** (spec-writer, 72b7024): the seven corrections applied
+  (D520); chunk 13 ordered after chunk 12, an accepted three-chunk
+  chain 11 → 12 → 13, all its interfaces captured by this wave's one
+  preflight (D521); G8 opened for O78; O79 opened (the restore
+  refusals' path `box` vs `target`, MS §21.3; chunks 11, 12 build `box`
+  until the owner rules).
+- **Owner (2026-12-14), O78:** "Spec wins": MS §19 holds;
+  `rule_no_traffic_no_satisfaction_change` gains an exception for a
+  settled loss, applied at the wave sync. Recorded D523, G8 done, plan
+  v16 (7a3a8ae). The owner is handling wave 3's held STABLE edits in
+  another session: the driver leaves them alone.
+- **Chunk 11** dispatched after 72b7024 (κ = 2 with chunk 18).
+- **Paused on the owner's word** ("ok stop", 2026-12-14). Both chunk
+  worktrees kept; nothing merged.
+  - **Chunk 18:** WIP 0136a41 on `v0.5-c18-ui-data-layer` (from
+    32ed73d). Built and green: lint, 743 web unit tests, generate
+    clean. Left: the golden check, `make quality-chunk`, squash to one
+    commit, merge, remove the worktree. Done when met (store holds
+    `ui-more-boxes`' view, fixture `web/tests/ui-more-boxes.ts`;
+    `disk_too_small` in words via `diskTooSmallContext`). Its calls:
+    `label?` read locally, not in the API (chunk 13 builds it);
+    `laneOf` keyed by kind and id; `log segment` left to chunk 22's
+    durability terms; lexicon's **(later)** marks lifted on eight
+    terms. For the wave gate: ux-writer to reword the glossary's
+    "disk" (still says capacity only).
+  - **Chunk 11:** WIP 67eaede on `v0.5-c11-restore` (from 7a3a8ae),
+    an empty commit: reading done, no code. Its proposed design (for
+    the resumer to take or change): `BoxRestoring` after
+    `BoxResizing`; a `restores` list in the durability section's group
+    4, one record per box, kinds in one field for chunk 12; the copy
+    phase as a `transfer` not tied to a policy's targets (relaxing
+    `decodeTransfer`'s checks), rate capped 15 GB/h for a dump and
+    /1.5 untested; a line failing pauses, not fails; fetch via
+    `sendCourier(part, -1, t)`; serving only the restore's classes
+    through `markReach` (touches `reach.go`, `tick.go`,
+    `segments.go`, outside its lists: to report); `registry.Refusal`
+    gains `Path`, `box` in one constant (O79); params `what`, `mode`,
+    `policy`, `at`, `from`, `into`. Spec-silent points it raised: how
+    a restore names a copy (proposed `policy` + `at` + `from`; chunks
+    14, 21 read it), RPO in GB (share × size), partial mode before
+    chunk 13 (refused in play, tested internally), a crash on a
+    restoring box (chunk 12). It suggests splitting the chunk (the
+    restore engine; D519's three 10b corrections).
+- **State for the next driver:** κ = 2. Resume chunk 18 (short) and
+  chunk 11 from their WIPs; before chunk 11 resumes, settle its
+  spec-silent points with spec-writer (and its split, per the model's
+  split rule) and its files outside the lists. Then 12 → 13
+  (D521), and 19 after 18. O79 open (refusal path `box` vs `target`).
+  Wave 3's held STABLE edits: the owner is handling them elsewhere.
+- **Owner (2026-12-14): drop both chunks' work, keep the preflight.**
+  `v0.5-c18-ui-data-layer` (0136a41) and `v0.5-c11-restore` (67eaede)
+  deleted with their worktrees; nothing of theirs was merged. The wave
+  branch keeps the preflight and captures (32ed73d), plans v15/v16
+  (D520, D521, D523) and this log. Chunks 11 and 18 start fresh from
+  `v0.5-w4`; the notes above on each (chunk 18's calls, chunk 11's
+  proposed design and spec-silent points) stay as input, not as work
+  to resume.
+- **Wave 3's held STABLE edits applied (2026-12-14).** Documentalist
+  redrafted the eleven (the sync's text was not kept) against D511–D519
+  and this branch's code; the owner reviewed and approved them in the
+  top-level session, which ran `atd update --force` itself:
+  `rule_disk_gauge_host_metric`, `rule_disk_full_rejects_writes`
+  (caveats lifted), `rule_circular_dependencies`,
+  `rule_heavy_hitter_warning`, `rule_backup_run`,
+  `rule_continuous_backup`, `rule_removable_media_and_courier`,
+  `rule_cloud_storage_billing` (a §20 alignment: no decision in
+  D511–D519 touches it; the owner kept it), `rule_egress_charged`,
+  `rule_policy_estimate`, `rule_data_named_apart_from_box`. No Contract
+  bump. Not-yet marks stand for chunk 11 (D519: one continuous target,
+  the log kept across a re-save, the courier at the run's end) and
+  chunk 13 (D513's data label, also in the disk gauge atom); their
+  syncs lift them. `atd lint` clean, `atd check` 11/11.
+- **Resumed (2026-12-14, fresh driver).** κ = 2. Chunk 18 dispatched
+  fresh from 1ec3daa; chunk 11's spec-silent points, its files outside
+  the lists and its split sent to spec-writer first.
+- **Owner (2026-12-14), O79:** "target". Recorded D524.
+- **Chunk 18 merged** (64fac06, merge 55c42a8). Done when met: the
+  store holds `ui-more-boxes`' view through `web/src/lanes.ts`'s
+  selectors (no new store slice: `state` and `actions` already hold
+  the documents), fixture `web/tests/ui-more-boxes.ts` from the real
+  `author state`/`author actions`; `disk_too_small` in words via
+  `diskTooSmallContext`. Nine glossary terms; eight lexicon
+  **(later)** marks lifted. `notices.ts` unchanged (v0.5's §21.4
+  notices are all durability, chunk 22's). Checks: lint, 743 web unit
+  tests, generate clean, 22 golden replays, quality-chunk no worse.
+  **For the wave gate:** ux-writer to reword the glossary's "disk"
+  (capacity only; the lexicon says it shows use from v0.5).
+  Figures: 2 agents, 110 tool calls, 8.4M tokens in / 61k out, max
+  context 140k, $3.34 at API prices.
+- **Chunk 19** dispatched after 55c42a8.
+- **Owner (2026-12-14): cleared to run through every wave without
+  interruption.** The driver merges each gated wave into `main`, never
+  pushes (G7 stands for pushes), and logs owner-level calls for the
+  end review instead of asking.
+- **Plan v17** (spec-writer, 2d7ed9c): D524 (O79: refusals on the
+  restore's box carry path `target`; extended by spec-writer to
+  `no_room` on the box itself, `no_room` on a test keeps
+  `params.into`), D525 (the restore's params `what`, `mode`, `policy`,
+  `at`, `from`, `into`; new reason `copy_gone`), D526 (RPO GB = share ×
+  size at start; untested divides the dump cap by 1.5;
+  `restore_paused` reasons `line_down`, `unreachable`), D527 (partial
+  refused in play until chunk 13, which fills its loss read in
+  `restore.go`; a crash leaves a `restoring` box alone; interim
+  `power_lost` guard until chunk 12; chunk 11 gains `reach.go`,
+  `segments.go`, `tick.go`; not split: projected 214.5k, 3 files).
+  Chunk 13 projected 247.5k (has its split rule).
+  **For the owner's end review:** D525's parameter names (player API),
+  D526's readings, `copy_gone`, `no_room` on path `target`.
+- **Promised to the owner (2026-12-14): a global review at v0.5's
+  end**, after the release gate: code quality, adherence to the
+  objectives (master spec, vision), capacity to expand (more hardware,
+  more setups and the like), and anything else worth saying. A
+  report to the owner, not a fix.
+- **Peek on chunk 11 after v17** (documentalist, ff0bf22): go with
+  corrections, no STABLE entry contradicted; capture
+  `specification_sim_restore` brought in line with D524–D527 (still
+  DRAFT). **Held for the owner's end review:** `rule_restore_button`
+  (STABLE BUSINESS)'s interface line to D525's parameters, applied at
+  the wave sync only on the owner's word. Sync items: `module_availability`
+  gains `restore` (D514); the capture checked against the code, its
+  "partial refused in play" sentence dropped once chunk 13 lands.
+- **Chunk 11** dispatched after ff0bf22 (κ = 2 with chunk 19).
+- **Chunk 19 merged** (6fb067b, merge e4ff536). Done when met: the
+  six-box map as the specimen (`layout-v05.test.ts`, 20 tests;
+  `map-v05.spec.ts` on `ui-more-boxes`; screenshots of full and compact
+  forms); every v0.4 map as before (`layout.test.ts` passes, its
+  snapshot only gaining the new metric fields and `"thirds": []`;
+  `map.spec.ts`, `sites.spec.ts` unchanged, 18 E2E on Chromium).
+  Checks: lint, vue-tsc, 770 web unit tests, generate clean, 22 golden
+  replays, quality-chunk no worse. Beyond its lists: `messages.ts`,
+  `Gauge.vue` (a `mini` prop), two new unit test files;
+  `SiteFrame.vue` untouched (needed no change).
+  Its calls: W4-b's capture holds with one widening, the layout reads
+  `state.lines` (the only source of segment, third-party and plain
+  lines) plus the routes' calls, deduplicated; the back call found by
+  a depth-first search (segments, third parties, boxes in state order),
+  not by the boxes' index; back calls do not count for depth; a line
+  between adjacent columns of different heights turns once.
+  **For the wave gate (ux-writer):** the back arc enters the callee's
+  left edge (the handoff) where the specimen draws its top; cloud
+  object storage shows "⊘ not monitored" although the state sends cpu
+  and mem for it (the design says always); a back arc rising from the
+  caller's top can cross a box stacked above it (the design is
+  silent); at 1440×900 the six-box map fits compact.
+  **For the wave sync:** `specification_ui_map_layout_inputs` gains
+  `state.lines` as an input.
+  Figures: 1 agent, 113 tool calls, 21.4M tokens in / 140k out, max
+  context 297k, $4.24 at API prices.
+- **Chunk 11 merged** (629a540, merge b16040e). Done when met, each
+  with its test: the full restore's 3315 s untested (2700 s start +
+  51,200 MB at 125/1.5 MB/s) against 2210 s proved; point in time's
+  phases and 1.00 h RPO; a test proving a copy and measuring it;
+  `restoring` = 4, earlier codes kept, saves byte-identical across
+  phases; a continuous policy's log kept on a retention change,
+  restarted on a target change; the courier leaving at the run's end
+  (and on a stopped run); `policy`/`at`/`from` and `copy_gone`;
+  `target` paths, `no_room` on a test `params.into`; a down copy
+  target pausing (`unreachable`) and resuming (the `line_down` reason
+  shares the path, no test drives a real line outage); a crash leaving
+  `restoring` alone; RPO 0.2 × 50 = 10 GB. D519's three corrections
+  in. Checks: check-env, lint-go, generate clean, `go test
+  ./internal/... ./cmd/...`, golden replays unchanged, first-server's
+  report identical, quality-chunk no worse (after splitting 7 complex
+  functions), the registry documentation test.
+  Beyond its lists: `internal/view/notices.go` (the view's notice
+  table), `internal/registry/restore.go` (new: shared param and mode
+  names), `internal/content/rebuild_array.go`, `internal/sim/rebuild.go`
+  (`actionFailed` text), tests in session, avail, content, scenario,
+  sim.
+  **Its spec-silent calls (sent to spec-writer for ratification):**
+  the restore listed per box holding data, `mode` optional, default
+  `full`; `at` an instant; for a test, `box_down` and
+  `restore_running` on path `target` though the box they describe is
+  `into`; an incremental copy's size is its chain's; a point-in-time
+  log sized by spreading each UTC day's shipped KB evenly (a log with
+  no shipped days replays 0, no log phase); a full restore sets the
+  data's size to the copy's at its end; a test marks a copy proved,
+  a test or restore finding it unusable marks it failed; the fetch's
+  courier sent when the start phase ends, travelling the box's own
+  site's time; the restore's box must be up, room checked at the start
+  only; restores and their last 64 outcomes in group 4 after
+  `nextTransfer`, before the transfers; outcomes (`RestoreOutcomes()`)
+  not wired into `result.go` or the validator report; the interim
+  guard fails `array_lost` too.
+  **Left:** restart and resize still listed on a restoring box and
+  ending it `power_lost` (chunk 12's); image restores and reinstalls
+  refused `invalid_params` on `params.what` (chunk 12); the broken
+  backup's reveal not hooked (chunk 13); `restoring` counts as up in
+  host metrics; point-in-time log sizing approximate until chunk 13.
+  Figures: 2 agents, 145 tool calls, 23.2M tokens in / 132k out, max
+  context 283k, $5.32 at API prices.
+- Chunk branches 11, 18, 19 deleted (merged).
+- **Design points settled** (ux-writer, 314e298; ux D498–D501, none
+  for the owner): the glossary's "disk" shows use (D498); the back
+  line enters the callee's left edge, the specimen corrected (D499);
+  a back line never crosses a box: it leaves the caller's right side
+  below the middle, rises in the gap after its column, enters the
+  callee's left below the middle, labels drawn in a layer above all
+  lines (D500); object storage has no `cpu`/`mem` (MS §21.1, §11.5):
+  cloud object storage "⊘ not monitored", a NAS shows DISK alone
+  (D501). The 1440×900 compact fit is expected (the fixture has eight
+  boxes and a site row). Not yet checked by ux-critic (small
+  corrections; at the end review if wanted).
+  Engine gap found: `internal/view/view.go` sends `cpu: 0`, `mem: 0`
+  for object-storage boxes, against MS §21.1.
+- **Fix dispatched** (coding-executor, own branch from v0.5-w4,
+  beside chunk 12): the glossary's "disk", `arcPoints()` and the
+  label layer, a NAS's gauges, the view's object-storage metrics and
+  observables.
+- **Chunk 11's calls ratified** (spec-writer, plan v18, db985f6; spec
+  D528). Ratified as built, MS §15.1–§15.3, §21.3, §22 now saying each;
+  a data restore's box counts as up in host metrics. Corrected, all in
+  chunk 13 (its 13a half): a test's `box_down`, `restore_running`,
+  `hardware_work` on `params.into` (D524 read as "the restore's box",
+  `into` for a test); a point-in-time restore's size = copy + log
+  replayed; each day's log KB spread only over the hours it covers;
+  an image restore's or reinstall's box reads "no data" in host
+  metrics. Restore outcomes: into `sim.Result` by chunk 14, into the
+  validator's report by chunk 15. Chunk 12 unchanged (running).
+  **For the owner's end review (D528):** a test's refusals on
+  `params.into`; host metrics up for a data restore, "no data" for an
+  image restore or reinstall; the per-day log approximation; `mode`
+  defaulting to `full`.
+- **Design fix merged** (coding-executor, 4327afe, merge 4bfc7ec): the
+  glossary's "disk" (D498); `arcPoints()`'s six points, the drawing
+  widened to the back line's reach, labels in their own layer after
+  every line (D500); a NAS shows DISK alone on the map, no cpu/mem in
+  the Box tab for any object storage (D501); the view sends no `cpu`/
+  `mem` for `object_storage` (D501), fixture `ui-more-boxes.ts` edited
+  to match. Checks: lint, 610 Go tests in view/sim, 776 web unit tests,
+  generate clean (golden streams unmoved), golden replays, first-server
+  identical, quality-chunk no worse, E2E map-v05/map/sites on Chromium.
+  Two gaps it found, sent to spec-writer: the `<box>.cpu`/`<box>.mem`
+  observables still exist for object storage (an alert can name them;
+  the spec does not say); the Box tab has no DISK gauge at all, so a
+  NAS's gauges panel is empty (ux "NAS gauge" item).
+- **Plan v19** (spec-writer, 21e88d2): spec D529, object storage has
+  no `<box>.cpu`/`<box>.mem` observables (refused `unknown_observable`
+  in `alert_set` and `history`, refused at stage 3 in a conditional
+  event; MS §21.1, §23, `specs/api.md` v14), carried by chunk 14
+  (wave 5); D530, chunk 21's Box tab DISK gauge names the NAS case
+  (DISK alone, never an empty panel). **For the owner's end review:**
+  D529 (player API: those rules and history now refused).
+- **Chunk 12 merged** (8edebb6, merge 0e9b962). Done when met: an
+  encrypted box stays down through a restart and a power return
+  (`runs()` reads encryption first; a queued restart fails
+  `encrypted`); an image restore on a lost array ends with the array
+  in sync (`endReinstall`'s effect extracted as `remakeArray`; a member
+  failed beyond tolerance meanwhile fails it `array_lost`); a power cut
+  fails a restore, `power_lost`, the box back down; a save with an
+  encrypted box up refused (also: restoring with no restore, a
+  reinstall on an up box); v0.4's rebuild tests unchanged, `hwWork`
+  untouched. Built: `internal/sim/recovery.go`, the durability
+  section's last group; an image restore reuses chunk 11's restore
+  record, a reinstall only the recovery record; cloud `reinstall_time`
+  a server/database param (default 4h); restart and resize marked
+  `registry.RecoveryExcluded`; `rebuild_array` refused
+  `restore_running` during a reinstall; the interim guard now a panic.
+  Checks: lint-go, generate, golden replays unchanged, first-server
+  identical, quality-chunk no worse; the full `go test ./...` not
+  re-run after its last regenerate (packages cli, save, content,
+  registry, scenario re-run): the wave gate covers it.
+  **Its spec-silent calls (to spec-writer):** an image restore or
+  reinstall on a box not down for a lost array or encryption refused
+  `invalid_params` on `what`, `array_ok` if that changes in the queue;
+  a failed member left fails it `no_replacement` at apply; no console
+  reach needed from afar; a reinstall makes no outcome record; the
+  recovery record's fields; the before state always down.
+  **Risks:** `change()` on a restoring box panics: any event changing
+  a box's state must check `restoring` (chunk 13's events told so).
+  The restore offer's copy detail is not built (the listing shows
+  `restore` on a recoverable box only): to place.
+  Figures: 1 agent, 120 tool calls, 17.7M tokens in / 87k out, max
+  context 229k, $3.17 at API prices.
+- **Chunk 13 split by the driver per its rule** (`chunk-cost plan`:
+  6 new files, flag new>5; projected peak 233k): 13a (the events, the
+  broken backup, the tier objectives, chunk 11's four corrections),
+  then 13b (settling, the customers' shock), each its own owner, in
+  that order. 13a dispatched after 0e9b962.
+- **Plan v20** (spec-writer, 8f57577). D531, chunk 12's calls: six
+  ratified as built (MS §15.3, §15.4, §15.5, §22); corrected in 13b: an
+  image restore or reinstall of a site box asked from afar needs its
+  console (`consoleAnswers`), else `action_failed` `unreachable` (as
+  v0.4's `rebuild_array`); `actionFailed`'s text names the action and
+  its reason (today "Could not reach X." for every restore reason).
+  Chunk 14 names the restore offer's choices in full (copies,
+  windows, modes, test boxes, image copies and the reinstall). D532,
+  ransomware during a restore: the restore or test fails
+  `restore_failed` `ransomware`, the box left down and encrypted; in
+  13a, relayed to its running owner.
+  **For the owner's end review:** D531's console-from-afar rule and the
+  reuse of `array_ok`/`no_replacement`; D532's `ransomware` reason and
+  the box left encrypted.
+- **Chunk 13a merged** (b0e5b9c, merge 06dab58). Done when met, each
+  with its test: ransomware spares locked copies and carried disks
+  (every server and database encrypted and down, `box_encrypted`);
+  D532 (a data restore and an image restore fail `ransomware`, box left
+  down and encrypted, no panic; no case for a copy deleted under a
+  restore on a box not encrypted); a broken backup revealed (by a
+  restore of the unusable copy) and ended by a re-save; golden replays
+  and web golden streams unchanged; a test into a down box refused
+  `box_down` on `params.into`; a point-in-time restore to midday of the
+  current day over the hours shipped, the data ending copy + log; an
+  image restore's box "no data" for `cpu`; a told deletion restored
+  by `partial`, a slow corruption silent; a lost share failing its
+  share of calls, the disk gauge unmoved. Checks: `go test
+  ./internal/...` all, lint-go, generate clean, web lint and 776 unit
+  tests, quality-chunk no worse, first-server unchanged.
+  **Interface for 13b:** each data's `losses []lossState` {tick, share,
+  noticed, covered, settled, restored, rpo, rto, b} and `rpoFailed`,
+  `rtoFailed`, saved in group 5; `settleLoss(k, &loss, restored, rpo,
+  rto)` settles once, computes `b` (= min(1, rpo h / 24 × share), or
+  the share with no restore) and calls `judgeLoss`, run only at a
+  usable covering restore's end (`coverLosses`); `b` not applied to
+  customers; `Scenario.SettleAfter` read, saved, canonicalised, unread
+  (13b re-adds `settleAfter()`, 72 h default).
+  **Its calls (to spec-writer):** the region outage's end tick saved
+  after group 8, outside MS §22's groups, and the section present for
+  any `region_outage`; event targets `data.<id>` (`data_deleted`) and
+  `data.<id>`/`image.<box>` (`backup_broken`), registry target kinds
+  `TargetData`, `TargetBackup`; `settle_after` top-level, default 72 h;
+  `data.targets` {rpo, rto} optional; `noticed` absent = true,
+  `data_lost` absent = false (no Boolean defaults in the registry);
+  `rpo_met`/`rto_met` with an optional `data`, in the whole-game mode, a
+  settled failure failing at the next judging point, an unsettled loss
+  at the last tick; group 5 also keeping settled-unrestored losses,
+  `covered`, the settling record, `rpoFailed`/`rtoFailed`; notice docs
+  worded without event-kind names (the player reference test).
+  **Risks:** a broken backup revealed from any unusable copy in the
+  chain (a broken log segment on a target with an active event could
+  reveal it wrongly); ransomware does not delete shipped logs; a
+  region outage adds no "no data" readings beyond `PlayerReaches`; a
+  lost array's loss notice comes after the part-failure effects.
+  Figures: 1 agent, 166 tool calls, 35.4M tokens in / 114k out, max
+  context **332k** (over 300k: one owner for the events, the broken
+  backup, the objectives and four corrections, plus D532 relayed
+  mid-chunk), $5.47 at API prices.
+- **13b** dispatched after 06dab58; 13a's calls to spec-writer in
+  parallel.
+- **Plan v21** (spec-writer, f25ff36; spec D534): chunk 13a's calls
+  ratified (MS §17, §18, §19, §22: the region outage's end tick at the
+  end of the broken-backup item, the section present for any
+  `region_outage`; group 5's wider content; events' defaults;
+  `rpo_met`/`rto_met` whole-game; `settle_after` top-level, 72 h; the
+  reveal from any unusable copy of the target; a region outage's
+  "no data" through `PlayerReaches`). Corrected in chunk 15 (wave 5):
+  ransomware loses shipped logs except segments closed under the
+  policy's `object_lock`, a region outage with `data_lost` loses cloud
+  logs; a broken backup breaks a continuous policy's log
+  (`shipState.broken` never appended); `Window` runs over broken ranges
+  (a broken backup must look healthy), crossing one fails
+  `copy_unusable` and reveals it. Nothing to relay to 13b.
+  **For the owner's end review (D534):** the reveal rule; only locked
+  log segments survive ransomware; a region outage with `data_lost`
+  loses locked copies and logs too.
+- **Chunk 13b merged** (ab9ad18, merge 4ddeaf3). Done when met: a
+  restored deletion settles with its RPO's shock (b = hours/24 ×
+  share, the segment's satisfaction drops at the minute's end, a 1 h
+  RPO objective fails); an RPO of 0 keeps no shock, b = 0 changes
+  nothing in either model with or without traffic; settling at the
+  deadline, held by a running restore, once, a restore after settling
+  adding nothing, a save keeping a pending shock; golden replays (22)
+  and web goldens unchanged; first-server identical; D531: an image
+  restore or reinstall from afar fails `unreachable` without the
+  console, starts on site; `actionFailed` names the action and its
+  reason. Checks: check-env, lint-go, generate, quality-chunk no
+  worse, `go test` on sim, customers, content, registry, scenario,
+  httpapi, validate, cli, view (1633).
+  **Its calls (to spec-writer):** b per loss (own share × RPO h / 24),
+  applied in loss order, MS §19's "shares add up, capped at 1" read as
+  the lost share, not b; tickets `n·b·TicketsPerHour` arriving one
+  ticket delay later, no mentions; a shock skips an inactive segment.
+  A test sets `SettleAfter` to 300 s, below the 1 h floor.
+  **For the wave sync:** `entity_customer_minute_inputs` gains `b`;
+  D523's exception on `rule_no_traffic_no_satisfaction_change`.
+  Figures: 1 agent, 46 tool calls, 3.3M tokens in / 30k out, max
+  context 111k, $0.89 at API prices.
+- **Every chunk merged.** Wave gate dispatched (coding-executor) on
+  4ddeaf3; 13b's calls to spec-writer in parallel.
+- **Plan v22** (spec-writer, ae438c4; spec D535): 13b's calls
+  ratified (MS §19: "shares add up, capped at 1" is the share a
+  restore puts back; tickets `n·b·tickets_per_hour` one ticket delay
+  later, no mentions; shocks in loss order; only active segments).
+  Corrected in chunk 15: `b` takes its share from the achieved RPO (1
+  for `full` and `point_in_time`, the covered shares for `partial`),
+  one shock per restore; a loss settled without a restore keeps its own
+  share (built: each loss's own share, so a full restore 12 h after its
+  copy following a 10 % deletion gave b = 0.05, not 0.5). D533 never
+  issued (reserved, unused), noted in decisions.md's header.
+  **For the wave sync:** `specification_sim_losses` says the minute's
+  `b` "is the sum"; the code applies shocks in turn; D535's rule.
+  **For the owner's end review (D535):** the whole-data rollback felt
+  after a full or point-in-time restore; tickets and no mentions; no
+  shock on an inactive segment.
+- **Wave gate** (coding-executor, 2026-12-14, on 4e08eab → db6a463):
+  passes after one fix. `make lint test` (24 Go packages, vitest 34
+  files / 776), `make generate` clean, goldens in check mode,
+  `doc-ids lint spec` (0/0), `doc-get lint plan` (23 chunks, 0
+  unresolved), all seven `scenarios/` reports identical (first-server
+  included), `archgm hardware check`, `make quality` (no figure worse,
+  baseline unmoved), `make check-lockfile` (368 packages), `make e2e`
+  Chromium and Firefox: 204 passed, 8 skipped. **Fix** db6a463
+  (e2e only, no product code): `harness.spec.ts`, `home.spec.ts`
+  lacked chunk 8's `ui-more-boxes` fixture (stale since wave 3);
+  `map-v05.spec.ts`'s drag left the window in Firefox (no `pointerup`),
+  now dragged inside it (chunk 19). No flakes.
+  **M6** (gzip): JS 160.88 kB + CSS 12.92 kB ≈ 173.8 kB, against v0.4's
+  ≈ 164.5 kB (+9.3 kB, +5.7%); ≈ 17% of the 1 MiB ceiling.
+  **M1** (Ryzen 5 PRO 8640HS, go1.27.5 amd64 GOAMD64=v1, load 1.1 at
+  start, 2.3–4.6 during the benches): first-server 344.7 ns (≤ 2 µs),
+  v03-reference 1,055.1 ns (≤ 5 µs), v04-reference 1,079.6 ns; met,
+  +2–5% on wave 3, within noise.
+- **Wave sync** dispatched (documentalist) over `main..v0.5-w4`. No
+  dependency changed (no lockfile, go.mod or base image in the diff):
+  no security check.
+- **Wave sync** (documentalist, 8f5b716). Applied: `module_availability`
+  gains `restore` (D514); `entity_customer_minute_inputs` gains the
+  loss input, named `Losses []float64` as the code does (a b per loss
+  settled in the minute, in loss order); `rule_no_traffic_no_satisfaction_change`
+  gains D523's exception (forced, owner-approved). Not-yet marks lifted
+  where the code now does it, the STABLE BUSINESS ones forced on the
+  owner's earlier approval of their text ("their syncs lift them",
+  above): `rule_continuous_backup`, `rule_removable_media_and_courier`
+  (D519), `rule_data_named_apart_from_box`, `rule_disk_gauge_host_metric`
+  (D513; on the Contract's surface list, caveat lift only, no bump),
+  `specification_scenario_box_data`, `specification_scenario_policies`,
+  `specification_state_durability_section` (every group now built).
+  Captures: `specification_sim_recovery_record`,
+  `specification_ui_map_layout_inputs` (`state.lines` + routes, the
+  depth-first back call, D500's arc), `specification_ui_v05_store_slices`
+  → REVIEW; `specification_sim_restore` (partial's real rule, D528,
+  D532) and `specification_sim_losses` (a b per loss applied in turn;
+  D535 recorded not yet built) stay DRAFT until chunks 14, 15. Tags
+  added on losses, customers, asymmetric_stock, peak_end, rpo_met,
+  registry/restore; `atd lint`, `atd check` pass (39 atoms in the
+  diff; `rule_lost_array_loses_declared_data` has no test link: for
+  chunk 15).
+  **Held for the owner (not applied):** `rule_restore_button`'s
+  interface line, proposed: "The restore action takes `what`
+  (data.<id> or image.<box>), `mode` (full, partial or point_in_time;
+  default full), `policy`, `at` (an instant), `from` (the copy's
+  target) and `into` (a test's box). The copy is named by policy, at
+  and from. A copy gone when the restore applies fails it
+  `copy_gone`." plus the refusal paths (D524, D528) and the console
+  from afar (D531). Whether `rule_disk_gauge_host_metric`'s caveat lift
+  needs a Contract bump (documentalist: no, additive).
+  Drift, all placed: D535 (chunk 15); restore outcomes in the result
+  and the report (chunks 14, 15); the restore offer's copies (chunk 14);
+  object storage's observables (D529, chunk 14).
+- **Report to the owner** (2026-12-14): chunks 11, 12, 13 (13a, 13b),
+  18, 19 merged, none moved; the design fix (ux D498–D501); gate passed
+  with one e2e fix; M1 and M6 met; sync above. `doc-ids compare main
+  v0.5-w4`: 0 collisions. Merged into `main` on the owner's standing
+  clearance ("run through all waves without interruptions"); not
+  pushed.
+  **Owner end-review list, wave 4:** D524 (O79 ruled) extended to
+  `no_room`; D525's parameter names and `copy_gone`; D526's readings;
+  D528 (a test's refusals on `params.into`, host metrics during a
+  restore, the per-day log, `mode` default `full`); D529 (object
+  storage's cpu/mem observables refused); D531 (the console from afar,
+  `array_ok`/`no_replacement` reused); D532 (`ransomware` failing a
+  restore, the box left encrypted); D534 (the reveal rule, locked log
+  segments, a region outage losing locked copies); D535 (the
+  whole-data rollback felt, tickets, no mentions); the
+  `rule_restore_button` edit and the Contract question above.
+- **Figures** (`agent-stats wave 4`): 2h24, 25 agents, 1,397 tool
+  calls, 167.2M tokens in / 985k out, max context 332k, $46.42 at API
+  prices. By role: chunk-builder $22.43 (48%), spec-writer $10.29
+  (22%), driver $6.46, documentalist $3.29, ux-writer $2.46,
+  coding-executor $1.49. By chunk: 11 $5.32, 12 $3.17, 13a $5.47, 13b
+  $0.89, 18 $3.34, 19 $4.24; outside chunks $23.99 (52%: the restart
+  after the dropped attempt, five ratifications D524–D535, the design
+  points and their fix, the gate, the sync). **Over 300k:** chunk 13a
+  (332k): one owner for four event kinds, the broken backup, the
+  objectives and four corrections, with D532 relayed mid-chunk; its
+  split rule's 13a was the heavy half. Chunk 19 297k, chunk 11 283k.

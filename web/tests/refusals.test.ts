@@ -7,7 +7,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { fill, messages } from "../src/messages";
-import { refusalWords, wordings, type RefusalContext } from "../src/refusals";
+import { diskTooSmallContext, refusalWords, wordings, type RefusalContext } from "../src/refusals";
+import { uiMoreBoxesListing } from "./ui-more-boxes";
 
 // The API's error codes, as the server's generated schema lists them.
 const schema = JSON.parse(
@@ -224,5 +225,26 @@ describe("values in words", () => {
 
   it("leave a placeholder with no value as it is", () => {
     expect(fill(messages.refusals.noSuchRule, {})).toBe("Rule {rule} no longer exists.");
+  });
+});
+
+describe("a refused resize on ui-more-boxes (disk_too_small, path params.size)", () => {
+  const sizes =
+    uiMoreBoxesListing.actions.find((a) => a.target === "db-main-1")?.params["size"]?.values ?? [];
+
+  it("reads in words naming the box, the size and its disk", () => {
+    const context = diskTooSmallContext("Main database", "db-1", sizes);
+    expect(refuse("disk_too_small", context, "params.size")).toEqual(
+      words(
+        "The data on Main database does not fit on db-1's 40 GB disk. Choose a size with a larger disk.",
+      ),
+    );
+  });
+
+  it("falls back to the server's message for a size the listing did not offer", () => {
+    const context = diskTooSmallContext("Main database", "db-9", sizes);
+    expect(refuse("disk_too_small", context, "params.size")).toEqual(
+      unknown("the server's message", "disk_too_small"),
+    );
   });
 });

@@ -5,6 +5,7 @@
 // refusal, are the screen's; nothing here resends a request.
 // @spec-link [[module_ui_words]]
 // @spec-link [[rule_ui_shows_refusals_in_words]]
+// @spec-link [[specification_ui_v05_store_slices]]
 import { fill, messages, type MessageValues } from "./messages";
 
 /**
@@ -219,4 +220,25 @@ export function fieldWords(
   if (refusal.kind === "words") return refusal;
   const unknown = unknownRefusal(refused);
   return unknown.kind === "words" ? unknown : { text: refused.message };
+}
+
+/**
+ * The context of a refused resize (`disk_too_small`, path `params.size`):
+ * the box's label, the size sent by its id and that size's disk in words
+ * ("20 GB"), from the sizes the listing offered. A size the listing does
+ * not give, or one with no disk, leaves the disk out, and the refusal
+ * then shows as the unknown one with the server's own message.
+ */
+export function diskTooSmallContext(
+  box: string,
+  size: string,
+  sizes: readonly { readonly id: string; readonly disk_gb?: number | undefined }[],
+): RefusalContext {
+  const diskGb = sizes.find((s) => s.id === size)?.disk_gb;
+  return {
+    op: "box-action",
+    box,
+    size,
+    ...(diskGb === undefined ? {} : { disk: `${diskGb} GB` }),
+  };
 }

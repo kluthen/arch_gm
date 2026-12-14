@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/rng"
@@ -180,17 +181,62 @@ func (g *Game) consoleAnswers(i int) bool {
 }
 
 // actionFailed emits action_failed for the player's action of that kind on
-// box i, with the reason.
+// box i, with the reason; its text names the action and the reason in words
+// ("could not reach" is for unreachable alone, MS v0.5 §21.4).
 func (g *Game) actionFailed(kind string, i int, reason string) {
 	id, label := g.boxes[i].id, g.sc.Architecture.Boxes[i].Label
-	text := "Could not reach " + label + "."
-	switch reason {
-	case registry.ReasonNoReplacement:
+	var text string
+	switch {
+	case reason == registry.ReasonUnreachable:
+		text = "Could not reach " + label + "."
+	case reason == registry.ReasonEncrypted || reason == registry.ReasonRestoring:
+		text = label + " is " + reason + ": the action did not start."
+	case kind == actionRebuildArray && reason == registry.ReasonNoReplacement:
 		text = "Rebuild of " + label + "'s array did not start: no replacement disk is in place yet."
-	case registry.ReasonArrayOK:
+	case kind == actionRebuildArray && reason == registry.ReasonArrayOK:
 		text = "Rebuild of " + label + "'s array did not start: the array is ok."
+	default:
+		text = actionWords(kind) + " of " + label + " did not start: " + reasonWords(reason) + "."
 	}
 	g.notify(NoticeActionFailed, Warning, text, Field{"kind", kind}, Field{"target", id}, Field{"reason", reason})
+}
+
+// The actions whose failures are worded by name, as the registry names them.
+const (
+	actionRebuildArray = "rebuild_array"
+	actionRestore      = "restore"
+)
+
+// actionWords is the action's name in a sentence.
+func actionWords(kind string) string {
+	switch kind {
+	case actionRestore:
+		return "Restore"
+	case actionRebuildArray:
+		return "Rebuild"
+	}
+	return strings.ToUpper(kind[:1]) + strings.ReplaceAll(kind[1:], "_", " ")
+}
+
+// reasonWords is a reason an accepted action changed nothing, in words.
+func reasonWords(reason string) string {
+	switch reason {
+	case registry.ReasonNoReplacement:
+		return "a failed disk has no replacement in place yet"
+	case registry.ReasonArrayOK:
+		return "the box is not down for a lost array or encryption"
+	case registry.ReasonCopyGone:
+		return "the copy is gone"
+	case registry.RefusalBoxDown:
+		return "the box is not up"
+	case registry.RefusalNoRoom:
+		return "the box has no room for it"
+	case registry.RefusalRestoreRunning:
+		return "a restore is already running on the box"
+	case registry.RefusalHardwareWork:
+		return "hardware work is running on the box"
+	}
+	return strings.ReplaceAll(reason, "_", " ")
 }
 
 // rebuildArray applies the player's rebuild_array on site box i, whose
@@ -342,14 +388,9 @@ func (g *Game) endRebuild(i int) {
 // and in sync, unless a member failed meanwhile beyond its tolerance; the
 // box boots when it can run, its boot the work's last step.
 func (g *Game) endReinstall(i int) {
-	hw := g.hw
-	a := &hw.arrays[hw.array[i]]
 	w := g.work(i)
 	w.kind, w.end = workNone, 0
-	for k := range a.inSync {
-		a.inSync[k] = true
-	}
-	a.lost = a.outOfService(hw) > a.level.Tolerates(len(a.disks))
+	g.remakeArray(i)
 	g.notify(NoticeReinstallFinished, Info, fmt.Sprintf("Reinstall of %s finished.", g.sc.Architecture.Boxes[i].Label),
 		Field{"box", g.boxes[i].id})
 	b := &g.boxes[i]
@@ -358,6 +399,20 @@ func (g *Game) endReinstall(i int) {
 	}
 	g.change(i, registry.BoxChange{To: registry.BoxRestarting, For: b.spec.BootTime}, g.tick, false)
 	w.kind, w.end = workReinstall, b.pending
+}
+
+// remakeArray applies a reinstall's effects to site box i's array: every
+// member in sync, its loss recomputed, lost again when a member failed
+// beyond its tolerance. An image restore's end applies it too.
+//
+// @spec-link [[specification_sim_recovery_record]]
+func (g *Game) remakeArray(i int) {
+	hw := g.hw
+	a := &hw.arrays[hw.array[i]]
+	for k := range a.inSync {
+		a.inSync[k] = true
+	}
+	a.lost = a.outOfService(hw) > a.level.Tolerates(len(a.disks))
 }
 
 // encodeWork writes, per site box in scenario order, its rebuild count and

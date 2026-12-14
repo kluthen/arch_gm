@@ -1,3 +1,6 @@
+// @spec-link [[specification_sim_losses]]
+// @spec-link [[rule_loss_shock_on_customers]]
+
 // Package customers holds the customer segments (MS §8, §11.2): a segment's
 // state and one model per trait, stepped once a minute on the minute's
 // integrals. It takes nothing from the registry, the flow or the ledger: the
@@ -36,6 +39,11 @@ type MinuteInputs struct {
 	// Reputation is the company's reputation as the acquisition stage reads
 	// it, which bass reads (MS v0.3 §7.4).
 	Reputation float64
+	// Losses are the minute's data losses settled, each as its b in (0, 1],
+	// in loss order, read whether or not the minute has traffic and applied
+	// after the minute's fades and stock move (MS v0.5 §19); none, every
+	// minute without one.
+	Losses []float64
 }
 
 // HasTraffic reports whether anyone used the service in the minute.

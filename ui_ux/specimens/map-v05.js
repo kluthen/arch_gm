@@ -131,7 +131,7 @@
     var bx = {};
     S.boxes.forEach(function (b) { bx[b.id] = b; });
     S.boxes = [on(bx["api-gateway-1"], "office"), on(bx["service-a-1"], "dock"), on(server("service-b-1", "Service B", "vm-1", bx["service-b-1"].gauges), "cloud"),
-      on(bx["db-main-1"], "hartley"), on(nas("nas-1", "File store", [gg("CPU", 6, 4, 9), gg("MEM", 22, 22, 22), gg("DISK", 48, 48, 48)]), "dock"), on(bx["backups-1"], "cloud")];
+      on(bx["db-main-1"], "hartley"), on(nas("nas-1", "File store", [gg("DISK", 48, 48, 48)]), "dock"), on(bx["backups-1"], "cloud")];
     S.boxes.forEach(function (b) { b.sub = b.kind === "server" && b.site !== "cloud" ? "tower-1 · 4 vCPU · 16 GB" : b.sub; });
     S.sites = [
       { id: "office", label: "The office", kindTag: "OFFICE", local: "15:20", power: "on", here: true, gear: [{ word: "Switch", status: "working" }, { word: "Line", status: "working" }] },
@@ -575,7 +575,7 @@
     var pat = el("pattern", { id: pid, width: T.s6, height: T.s6, patternUnits: "userSpaceOnUse" }, defs);
     el("circle", { "class": "map-grid-dot", cx: T.s6, cy: T.s6, r: 1 }, pat);
     var gridR = el("rect", { fill: "url(#" + pid + ")", "aria-hidden": "true" }, svg);
-    var frameG = el("g", {}, svg), lineG = el("g", {}, svg), backG = el("g", {}, svg), nodeG = el("g", {}, svg), markG = el("g", {}, svg);
+    var frameG = el("g", {}, svg), lineG = el("g", {}, svg), backG = el("g", {}, svg), tagG = el("g", { "aria-hidden": "true" }, svg), nodeG = el("g", {}, svg), markG = el("g", {}, svg);
     if (S.sites) S.boxes.forEach(function (b) { var s = S.sites.filter(function (x) { return x.id === b.site; })[0]; b.siteLabel = s ? s.label : ""; });
     var d = {};
     var col0 = S.segments.map(function (n) { return d[n.id] = drawNode(nodeG, n, form, states[n.id]); });
@@ -662,10 +662,21 @@
         var A = d[p.a], B = d[p.b], ca = Lay.col[p.a], cb = Lay.col[p.b], lo = Math.min(ca, cb), hi = Math.max(ca, cb), ymin = Infinity;
         S.boxes.forEach(function (n) { var cn = Lay.col[n.id]; if (cn >= lo && cn <= hi) ymin = Math.min(ymin, d[n.id].y); });
         frames.forEach(function (f) { if (f.first <= hi && f.last >= lo) ymin = Math.min(ymin, f.y); });
-        var ytop = ymin - T.backLift, ax = A.x + A.w / 2 + (ca === cb ? 0 : -T.s4), bx = B.x + B.w / 2 + (ca === cb ? T.s4 : T.s4);
-        if (ca === cb) { ax = A.x + A.w - T.s4; bx = B.x + B.w - T.s4; }
-        R.pts = [[ax, A.y], [ax, ytop], [bx, ytop], [bx, B.y]];
-        R.arc = true; R.tag = [(ax + bx) / 2, ytop];
+        /* leaves the caller's right edge, rises in the gap after its column,
+           descends in the gap before the callee's, enters its left edge:
+           never over a node, whatever stands above either box */
+        var ytop = ymin - T.backLift, aR = A.x + A.w;
+        var gapAfter = ca < Lay.maxCol ? xs[ca + 1] - aR : gapBase;
+        var gapBefore = B.x - (cb - 1 === 0 ? xs[0] + T.w : xs[cb - 1] + cw);
+        var rx = aR + gapAfter / 2 + T.s3, bx = B.x - gapBefore / 2;
+        /* below the middle: a tag stands above its line, so the stretches
+           beside a box stay clear of the tags of the lines at its middle;
+           below a third party's shared entry when there is one */
+        var shared = Lay.lines.some(function (q) { return q.entry && q.b === p.b && Lay.nodes[q.a].type === "third"; }) && trunks.indexOf(p.b) >= 0;
+        var ay = mid(p.a) + T.s3, by = mid(p.b) + T.s3 * (shared ? 2 : 1);
+        R.pts = [[aR, ay], [rx, ay], [rx, ytop], [bx, ytop], [bx, by], [B.x, by]];
+        R.arc = true; R.tag = [(rx + bx) / 2, ytop];
+        if (rx + T.pad > W) W = rx + T.pad;
       } else if (p.entry && !(p.wps && p.wps.length)) {
         var S0 = d[p.a], tgt = d[p.b], sx = S0.x + S0.w, sy = mid(p.a), ty = mid(p.b), tx = tgt.x;
         var ti = trunks.indexOf(p.b);
@@ -709,7 +720,7 @@
     });
     /* arcs and tags above the drawing: move its origin up */
     var minY = 0;
-    routes.forEach(function (R) { if (R.arc) minY = Math.min(minY, R.pts[1][1] - T.md * 2 - T.pad / 2); });
+    routes.forEach(function (R) { if (R.arc) minY = Math.min(minY, R.tag[1] - T.md * 2 - T.pad / 2); });
     var H = bottom + T.pad;
     var vy = minY;
     /* lines first, back lines after them, both under the nodes */
@@ -777,8 +788,9 @@
       }
       /* tag (not in the compact form, not in the Lanes view) */
       if (!compact && !lanesOn) {
-        if (R.arc) tag(gL, R.tag[0], R.tag[1], null, true);
-        else if (!(R.tagOnce && tagsDrawn[R.tagOnce])) { tag(gL, (R.tagStretch[0] + R.tagStretch[1]) / 2, R.tagY, null, false); if (R.tagOnce) tagsDrawn[R.tagOnce] = 1; }
+        /* tags after every line, back lines included: a line crossing a tag passes under it */
+        if (R.arc) tag(tagG, R.tag[0], R.tag[1], null, true);
+        else if (!(R.tagOnce && tagsDrawn[R.tagOnce])) { tag(tagG, (R.tagStretch[0] + R.tagStretch[1]) / 2, R.tagY, null, false); if (R.tagOnce) tagsDrawn[R.tagOnce] = 1; }
       }
     });
     /* entry stubs of internal traffic (Strands: Entry stubs) */

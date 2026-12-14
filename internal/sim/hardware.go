@@ -390,6 +390,9 @@ func (g *Game) failPart(i int) bool {
 	if p.kind == kindDisk {
 		a := &g.hw.arrays[g.hw.array[p.at]]
 		if a.outOfService(g.hw) > a.level.Tolerates(len(a.disks)) {
+			if !a.lost {
+				defer g.arrayLostData(p.at) // the data on it is lost, where declared
+			}
 			a.lost = true
 		}
 	}
@@ -548,23 +551,29 @@ func (g *Game) powered(i int) bool {
 	return false
 }
 
-// runs tells whether box i can run: a box with no site always can; a site
-// box with its site powering its boxes, a working power supply and its
-// array not lost.
+// runs tells whether box i can run: an encrypted box never can, tested
+// before the rest; a box with no site always can; a site box with its site
+// powering its boxes, a working power supply and its array not lost.
 func (g *Game) runs(i int) bool {
+	if g.encrypted(i) {
+		return false
+	}
 	if g.hw == nil || g.hw.array[i] < 0 {
 		return true
 	}
 	return g.sitePowered(i) && !g.hw.arrays[g.hw.array[i]].lost && g.powered(i)
 }
 
-// settleBox brings site box i in line with its hardware: down, with no
+// settleBox brings site box i in line with its hardware: a restoring box
+// judged by its power only (MS v0.5 §15.5); else down, with no
 // return, when it can no longer run and is not down already; booting
 // (restarting for its boot time) when it was down for want of a power
 // supply, wasUnpowered, and now can run.
 func (g *Game) settleBox(i int, wasUnpowered bool) {
 	b := &g.boxes[i]
 	switch {
+	case b.state == registry.BoxRestoring:
+		g.settleRestoring(i)
 	case !g.runs(i):
 		if b.state != registry.BoxDown {
 			g.change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
@@ -581,6 +590,7 @@ const (
 	causeArrayLost   = "array_lost"
 	causePower       = "power"
 	causeUnreachable = "unreachable"
+	causeEncrypted   = "encrypted"
 )
 
 // BoxCause is why box i is down or does not serve, read by the omniscient
@@ -593,6 +603,9 @@ func (g *Game) BoxCause(i int) string {
 	}
 	if g.boxes[i].state != registry.BoxDown {
 		return ""
+	}
+	if g.encrypted(i) {
+		return causeEncrypted
 	}
 	if g.hw == nil || g.hw.array[i] < 0 {
 		return causeCrash

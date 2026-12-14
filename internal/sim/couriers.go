@@ -135,8 +135,10 @@ func (g *Game) chooseDisk(i int, gb float64) (int, string) {
 }
 
 // writeDisk writes copy c on removable disk part at t, the copy it held
-// before gone; with carry_to, a courier then carries it to that site.
-func (g *Game) writeDisk(part int, c copyState, carryTo string, t int64) {
+// before gone; the courier of a policy that carries leaves when the run
+// ends (carryRun), so that a later target still reads the copy from the
+// disk in its box.
+func (g *Game) writeDisk(part int, c copyState, t int64) {
 	m := g.medium(part)
 	if m.policy != "" {
 		g.dur.copies = slices.DeleteFunc(g.dur.copies, func(o copyState) bool {
@@ -146,10 +148,26 @@ func (g *Game) writeDisk(part int, c copyState, carryTo string, t int64) {
 	g.dur.copies = append(g.dur.copies, c)
 	m.policy, m.point = c.policy, c.point
 	g.setMedium(m)
-	if site := g.siteAt(carryTo); site >= 0 {
-		g.sendCourier(part, site, t)
-	}
 	g.restock()
+}
+
+// carryRun sends, at t, the courier of each disk the run of policy made at
+// point wrote, when the policy carries to a site (MS v0.5 §14.3): at the
+// run's end, so that no later target reads a disk on its way.
+func (g *Game) carryRun(policy string, point, t int64) {
+	k := g.policyIndex(policy)
+	if k < 0 {
+		return
+	}
+	site := g.siteAt(g.dur.policies[k].set.CarryTo)
+	if site < 0 {
+		return
+	}
+	for _, m := range slices.Clone(g.dur.media) { // sendCourier changes the list
+		if m.policy == policy && m.point == point && m.home() {
+			g.sendCourier(m.part, site, t)
+		}
+	}
 }
 
 // siteAt is the index of the site with that id, −1 for none.

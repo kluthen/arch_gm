@@ -6,7 +6,8 @@ human_name: Restore modes
 tags: [v0.5,durability,restore]
 parents:
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_sim_restore]]
 type: RULE
 layer: BUSINESS
 priority: 2

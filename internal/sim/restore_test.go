@@ -1,0 +1,539 @@
+package sim
+
+import (
+	"bytes"
+	"slices"
+	"testing"
+
+	"github.com/kluthen/arch_gm/internal/registry"
+)
+
+// restorePolicies is a full copy of the main data to cloud object storage,
+// a day old at the restore's start, and a continuous policy beside it.
+const restorePolicies = `  - {id: main-full, what: data.main, kind: full, every: 1d, at: "23:00", where: [backups-1], retention: 14d,
+      copies: [{at: "2027-01-03T00:00:00Z", target: backups-1}]}
+`
+
+// restoreGame is the six-box game with the restore button, a day-old copy of
+// the 50 GB main data on object storage, run to 2027-01-04 02:00.
+func restoreGame(t *testing.T, policies string, edits ...string) *Game {
+	t.Helper()
+	g := backupGame(t, policies, append([]string{"actions: [restart, resize, backup]", "actions: [restart, resize, backup, restore]"}, edits...)...)
+	runTo(t, g, tickOf(t, g, "2027-01-04T02:00:00Z"))
+	g.TakeNotices()
+	return g
+}
+
+// restoreBlock checks restore's parameters as the session would.
+func restoreBlock(t *testing.T, g *Game, fields map[string]string) registry.Block {
+	t.Helper()
+	e, err := g.set.Actions.Lookup("restore")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw := registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{}}
+	for k, v := range fields {
+		raw.Fields[k] = registry.Raw{Kind: registry.RawString, Text: v}
+	}
+	b, errs := e.Params.Check(raw)
+	if len(errs) > 0 {
+		t.Fatalf("restore's parameters: %v", errs[0])
+	}
+	return b
+}
+
+// fullOf is the parameters of a full restore of main-full's copy.
+func fullOf(extra ...string) map[string]string {
+	m := map[string]string{"what": "data.main", "policy": "main-full", "at": "2027-01-03T00:00:00Z", "from": "backups-1"}
+	for i := 0; i+1 < len(extra); i += 2 {
+		m[extra[i]] = extra[i+1]
+	}
+	return m
+}
+
+// startRestore presses restore on the box and steps one tick, giving the
+// notices of the tick.
+func startRestore(t *testing.T, g *Game, box string, fields map[string]string) []Notice {
+	t.Helper()
+	b := restoreBlock(t, g, fields)
+	if r := g.CheckRestore(boxIndex(t, g, box), b); r != nil {
+		t.Fatalf("restore refused: %+v", r)
+	}
+	g.Queue(Action{Kind: "restore", Target: box, Params: b})
+	step(t, g, 1)
+	return g.TakeNotices()
+}
+
+// runRestore steps until no restore runs on the box, giving the ticks it took
+// from the tick before the call.
+func runRestore(t *testing.T, g *Game, box string) int64 {
+	t.Helper()
+	from := g.tick - 1
+	for i := boxIndex(t, g, box); g.restoreAt(i) >= 0; step(t, g, 1) {
+		if g.tick-from > 100_000 {
+			t.Fatalf("the restore into %s never ends", box)
+		}
+	}
+	return g.tick - 1 - from
+}
+
+func noticeOf(ns []Notice, kind string) (Notice, bool) {
+	i := slices.IndexFunc(ns, func(n Notice) bool { return n.Kind == kind })
+	if i < 0 {
+		return Notice{}, false
+	}
+	return ns[i], true
+}
+
+func fieldOf(n Notice, name string) string {
+	for _, f := range n.Fields {
+		if f.Name == name {
+			return f.Value
+		}
+	}
+	return ""
+}
+
+// A full restore of an untested copy takes its 45 min start, then the 50 GB
+// copy over the cloud line's 125 MB/s divided by 1.5: 51,200 MB at 83.33
+// MB/s, 615 s: 3,315 s in all; its achieved RPO is the copy's age, 26 h,
+// and 50 GB. The box is restoring while it runs, billed as up, and up
+// again after; a proved copy takes the nominal 30 min and 410 s.
+//
+// @test-link [[rule_restore_phases_and_time]]
+// @test-link [[rule_restore_outcomes]]
+// @test-link [[rule_restoring_box_state]]
+// @test-link [[specification_sim_restore]]
+func TestFullRestoreTakesItsHandComputedTime(t *testing.T) {
+	g := restoreGame(t, restorePolicies)
+	db := boxIndex(t, g, "db-main-1")
+	ns := startRestore(t, g, "db-main-1", fullOf())
+	if n, ok := noticeOf(ns, NoticeRestoreStarted); !ok || fieldOf(n, "mode") != "full" || fieldOf(n, "box") != "db-main-1" {
+		t.Fatalf("notices %+v; want restore_started", ns)
+	}
+	if g.boxes[db].state != registry.BoxRestoring || g.BoxStatus(db).State != registry.BoxRestoring {
+		t.Fatalf("the box is %v; want restoring", g.boxes[db].state)
+	}
+	if took := runRestore(t, g, "db-main-1"); took != 3315 {
+		t.Errorf("the restore took %d s; want 3,315", took)
+	}
+	n, ok := noticeOf(g.TakeNotices(), NoticeRestoreFinished)
+	if !ok || fieldOf(n, "rpo_hours") != "26.00" || fieldOf(n, "rpo_gb") != "50" || fieldOf(n, "rto") != "3315" {
+		t.Errorf("restore_finished %+v; want RPO 26 h and 50 GB, RTO 3,315 s", n)
+	}
+	if g.boxes[db].state != registry.BoxUp {
+		t.Errorf("the box is %v after; want up", g.boxes[db].state)
+	}
+
+	p := restoreGame(t, restorePolicies)
+	p.dur.copies[0].test = copyProved
+	startRestore(t, p, "db-main-1", fullOf())
+	if took := runRestore(t, p, "db-main-1"); took != 1800+410 {
+		t.Errorf("a proved copy's restore took %d s; want 2,210", took)
+	}
+	if o := p.RestoreOutcomes(); len(o) != 1 || !o[0].Succeeded || o[0].RPOGB < 50 || o[0].RPOGB > 50.01 || o[0].RTOSecs != 2210 {
+		t.Errorf("outcomes %+v", o)
+	}
+}
+
+// A restoring box fails every class but the restore's, and serves again
+// after; restoring encodes as 4, a save taken in each phase resumes to the
+// same state, and a box restoring with no restore is refused.
+//
+// @test-link [[rule_restoring_box_state]]
+// @test-link [[specification_sim_restore]]
+// @test-link [[specification_state_durability_section]]
+func TestRestoringBoxServesOnlyTheRestoreAndSavesResume(t *testing.T) {
+	if boxStateCode(registry.BoxRestoring) != 4 || boxStateCode(registry.BoxResizing) != 3 || boxStateCode(registry.BoxUp) != 0 {
+		t.Fatalf("codes: up %d, resizing %d, restoring %d", boxStateCode(registry.BoxUp), boxStateCode(registry.BoxResizing), boxStateCode(registry.BoxRestoring))
+	}
+	g := restoreGame(t, restorePolicies)
+	db := boxIndex(t, g, "db-main-1")
+	startRestore(t, g, "db-main-1", fullOf())
+	unreached := func() (n int) {
+		for i := range g.segments {
+			for _, j := range g.segments[i].journeys {
+				if j.out < 0 {
+					continue
+				}
+				for k, st := range j.path {
+					if st.box == db && g.in.Journeys[j.out].Path[k].Unreached {
+						n++
+					}
+				}
+			}
+		}
+		return n
+	}
+	if unreached() == 0 {
+		t.Error("no call class at the restoring box is unreached")
+	}
+	for _, phase := range []int64{10, 2700 - 10, 5, 400} { // in its start, at the copy, in it
+		step(t, g, phase)
+		back, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
+		if err != nil {
+			t.Fatalf("phase %d at tick %d: %v", g.dur.restores[0].phase, g.tick, err)
+		}
+		if !bytes.Equal(back.Encode(), g.Encode()) {
+			t.Fatalf("the restored game differs at tick %d, phase %d", g.tick, g.dur.restores[0].phase)
+		}
+		step(t, back, 30)
+		step(t, g, 30)
+		if !bytes.Equal(back.Encode(), g.Encode()) {
+			t.Fatalf("the restored game differs 30 s after tick %d", g.tick-30)
+		}
+	}
+	runRestore(t, g, "db-main-1")
+	if unreached() != 0 {
+		t.Error("a class stays unreached after the restore")
+	}
+	g.boxes[db].state = registry.BoxRestoring
+	if _, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs()); err == nil {
+		t.Error("a box restoring with no restore in progress was accepted")
+	}
+}
+
+// A restore is refused with its reason on its path: restore_running on the
+// target, box_down on the target, no_room on a test's into; a parameter the
+// offer does not list is invalid_params on it; a copy gone when it applies
+// fails the action copy_gone.
+//
+// @test-link [[rule_restore_button]]
+// @test-link [[specification_sim_restore]]
+func TestRestoreRefusals(t *testing.T) {
+	g := restoreGame(t, restorePolicies)
+	db := boxIndex(t, g, "db-main-1")
+	for _, c := range []struct {
+		fields map[string]string
+		code   string
+		path   string
+	}{
+		{fullOf("what", "data.nope"), registry.RefusalInvalidParams, "params.what"},
+		{fullOf("policy", "nope"), registry.RefusalInvalidParams, "params.policy"},
+		{fullOf("from", "db-auth-1"), registry.RefusalInvalidParams, "params.from"},
+		{fullOf("at", "2027-01-02T00:00:00Z"), registry.RefusalInvalidParams, "params.at"},
+		{fullOf("mode", "partial"), registry.RefusalInvalidParams, "params.mode"},
+		{fullOf("mode", "point_in_time"), registry.RefusalInvalidParams, "params.policy"},
+		{fullOf("into", "app-1"), registry.RefusalInvalidParams, "params.into"},
+	} {
+		r := g.CheckRestore(db, restoreBlock(t, g, c.fields))
+		if r == nil || r.Code != c.code || (r.Path != "" && r.Path != c.path) || (r.Path == "" && "params."+r.Param != c.path) {
+			t.Errorf("%v: refusal %+v; want %s on %s", c.fields, r, c.code, c.path)
+		}
+	}
+	good := restoreBlock(t, g, fullOf())
+	g.boxes[db].state = registry.BoxDown
+	if r := g.CheckRestore(db, good); r == nil || r.Code != registry.RefusalBoxDown || r.Path != "target" {
+		t.Errorf("a box down: %+v", r)
+	}
+	g.boxes[db].state = registry.BoxUp
+	g.dur.copies[0].gb = 120
+	if r := g.CheckRestore(db, good); r == nil || r.Code != registry.RefusalNoRoom || r.Path != "target" {
+		t.Errorf("no room: %+v", r)
+	}
+	g.dur.copies[0].gb = 50
+	into := restoreBlock(t, g, fullOf("into", "db-auth-1"))
+	g.dur.copies[0].gb = 120
+	if r := g.CheckRestore(db, into); r == nil || r.Code != registry.RefusalNoRoom || r.Param != "into" || r.Path != "" {
+		t.Errorf("no room for a test: %+v", r)
+	}
+	g.dur.copies[0].gb = 50
+	startRestore(t, g, "db-main-1", fullOf())
+	if r := g.CheckRestore(db, good); r == nil || r.Code != registry.RefusalRestoreRunning || r.Path != "target" || !g.RestoreRunning(db) {
+		t.Errorf("a restore running: %+v", r)
+	}
+
+	// A copy gone when the action applies fails it, copy_gone.
+	h := restoreGame(t, restorePolicies)
+	b := restoreBlock(t, h, fullOf())
+	h.Queue(Action{Kind: "restore", Target: "db-main-1", Params: b})
+	h.dur.copies = nil
+	step(t, h, 1)
+	if n, ok := noticeOf(h.TakeNotices(), NoticeActionFailed); !ok || fieldOf(n, "reason") != registry.ReasonCopyGone || h.RestoreRunning(db) {
+		t.Errorf("a copy gone: %+v", n)
+	}
+}
+
+// A restore from an unusable copy spends its whole time and fails at its
+// end, the data still lost and the box up; a test of it fails the copy and
+// says the copy is unusable, a test of a good one proves it and measures its
+// time, the box tested into serving all along and the source untouched; the
+// test's copy uses its room while it runs.
+//
+// @test-link [[rule_unusable_copy_fails_restore_at_end]]
+// @test-link [[rule_restore_test]]
+func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
+	g := restoreGame(t, restorePolicies)
+	g.dur.copies[0].usable = false
+	size := g.disk.data[0].gb
+	startRestore(t, g, "db-main-1", fullOf())
+	if took := runRestore(t, g, "db-main-1"); took != 3315 {
+		t.Errorf("the failing restore took %d s; want its whole 3,315", took)
+	}
+	ns := g.TakeNotices()
+	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "copy_unusable" {
+		t.Errorf("notices %+v; want restore_failed, copy_unusable", ns)
+	}
+	if g.boxes[boxIndex(t, g, "db-main-1")].state != registry.BoxUp || g.disk.data[0].gb != size || g.Copies()[0].Failed != true {
+		t.Errorf("after: box %v, data %v GB, copy %+v", g.boxes[0].state, g.disk.data[0].gb, g.Copies()[0])
+	}
+
+	// A test of a good copy.
+	h := restoreGame(t, restorePolicies)
+	auth, main := boxIndex(t, h, "db-auth-1"), boxIndex(t, h, "db-main-1")
+	before := h.disk.stored[auth]
+	startRestore(t, h, "db-main-1", fullOf("into", "db-auth-1"))
+	if h.boxes[auth].state != registry.BoxUp || h.boxes[main].state != registry.BoxUp || h.disk.stored[auth] != before+50 {
+		t.Errorf("during a test: auth %v, main %v, auth's copies %v GB", h.boxes[auth].state, h.boxes[main].state, h.disk.stored[auth])
+	}
+	if !h.RestoreRunning(auth) || h.RestoreRunning(main) {
+		t.Error("the test runs on the box tested into, not the source")
+	}
+	runRestore(t, h, "db-auth-1")
+	n, ok := noticeOf(h.TakeNotices(), NoticeTestFinished)
+	if !ok || fieldOf(n, "usable") != "true" || fieldOf(n, "duration") != "3315" || !h.Copies()[0].Proved {
+		t.Errorf("test_finished %+v, copy %+v", n, h.Copies()[0])
+	}
+	if h.disk.stored[auth] != before || h.disk.data[0].gb < 50 || h.disk.data[0].gb > 50.01 {
+		t.Errorf("after a test: auth's copies %v GB, main %v GB; want the copy discarded, the data untouched", h.disk.stored[auth], h.disk.data[0].gb)
+	}
+	// The same copy, now proved, restores at the nominal pace.
+	startRestore(t, h, "db-main-1", fullOf())
+	if took := runRestore(t, h, "db-main-1"); took != 1800+410 {
+		t.Errorf("a proved copy's restore took %d s; want 2,210", took)
+	}
+}
+
+// A line or the copy's target down pauses the copy, which moves nothing, and
+// its return resumes it; a crash event leaves a restoring box as it is; any
+// other leaving of restoring fails the restore, power_lost.
+//
+// @test-link [[rule_restoring_box_state]]
+// @test-link [[specification_sim_restore]]
+func TestRestorePausesAndResumesAndFailsOnARegionOutage(t *testing.T) {
+	g := restoreGame(t, restorePolicies)
+	startRestore(t, g, "db-main-1", fullOf())
+	step(t, g, 2700+100)
+	x := g.restoreTransfer(boxIndex(t, g, "db-main-1"))
+	if x < 0 {
+		t.Fatal("no copy transfer in the copy phase")
+	}
+	left := g.dur.transfers[x].kb
+	g.boxes[boxIndex(t, g, "backups-1")].state = registry.BoxDown
+	step(t, g, 60)
+	ns := g.TakeNotices()
+	if n, ok := noticeOf(ns, NoticeRestorePaused); !ok || fieldOf(n, "reason") != "unreachable" {
+		t.Fatalf("notices %+v; want restore_paused, unreachable", ns)
+	}
+	if got := g.dur.transfers[g.restoreTransfer(boxIndex(t, g, "db-main-1"))].kb; got < left-83.4*1024 {
+		t.Errorf("a paused copy moved %v KB", left-got)
+	}
+	g.boxes[boxIndex(t, g, "backups-1")].state = registry.BoxUp
+	step(t, g, 5)
+	if _, ok := noticeOf(g.TakeNotices(), NoticeRestoreResumed); !ok || g.dur.restores[0].paused {
+		t.Error("the way back did not resume the restore")
+	}
+
+	// The crash event's guard leaves the box alone: BoxUp only.
+	crash, err := g.set.EventKinds.Lookup("crash")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if crash.Impl.Fire(eventGame(g), boxIndex(t, g, "db-main-1"), registry.Block{}) || !g.RestoreRunning(boxIndex(t, g, "db-main-1")) {
+		t.Error("a crash touched a restoring box")
+	}
+	// A restart queued over it fails as restoring and leaves the restore be.
+	if n := only(t, act(t, g, Action{Kind: "restart", Target: "db-main-1", Params: registry.Block{}})); n.Kind != NoticeActionFailed ||
+		field(n, "reason") != registry.ReasonRestoring || !g.RestoreRunning(boxIndex(t, g, "db-main-1")) {
+		t.Errorf("a restart over a restore: %+v", n)
+	}
+	// A region's outage reaching the box fails the restore, the box back up.
+	g.RegionOutage(boxIndex(t, g, "db-main-1"))
+	ns = g.TakeNotices()
+	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "region_outage" || g.RestoreRunning(boxIndex(t, g, "db-main-1")) ||
+		len(g.dur.transfers) != 0 || g.boxes[boxIndex(t, g, "db-main-1")].state != registry.BoxUp {
+		t.Errorf("notices %+v, restores %+v, transfers %+v; want restore_failed region_outage, the box up and nothing left", ns, g.dur.restores, g.dur.transfers)
+	}
+}
+
+// A point-in-time restore reads the latest full copy at or before the
+// chosen time, then the log from the copy to that time, then replays it at
+// 100 MB/s asked of the box's I/O: its phases in order, its achieved RPO the
+// time from the chosen time to the start; a partial restore leaves its box
+// serving, moves its share of the copy, and reports its RPO from the copy to
+// the loss over the share.
+//
+// @test-link [[rule_restore_modes]]
+// @test-link [[rule_restore_phases_and_time]]
+// @test-link [[rule_restore_outcomes]]
+func TestPointInTimeAndPartialRestores(t *testing.T) {
+	g := restoreGame(t, restorePolicies+`  - {id: main-pitr, what: data.main, kind: continuous, where: [backups-1], retention: 7d}
+`, hotelWrite, "{box: db-main-1, cpu_ms: 2, writes_kb: 1024}")
+	g.TakeNotices()
+	if s := shipOf(t, g, "main-pitr"); len(s.log) == 0 {
+		t.Fatal("no log shipped")
+	}
+	pit := map[string]string{"what": "data.main", "mode": "point_in_time", "policy": "main-pitr", "from": "backups-1", "at": "2027-01-04T01:00:00Z"}
+	if r := g.CheckRestore(boxIndex(t, g, "db-main-1"), restoreBlock(t, g, pit)); r != nil {
+		t.Fatalf("point in time refused: %+v", r)
+	}
+	r, refuse := func() (restoreState, *registry.Refusal) {
+		req, ref := g.readRestore(boxIndex(t, g, "db-main-1"), restoreBlock(t, g, pit))
+		if ref != nil {
+			t.Fatalf("%+v", ref)
+		}
+		return g.planRestore(boxIndex(t, g, "db-main-1"), req, g.tick)
+	}()
+	if refuse != nil || r.logGB <= 0 || r.copyGB != 50 || r.at != tickOf(t, g, "2027-01-04T01:00:00Z") {
+		t.Fatalf("plan %+v, refusal %+v; want 50 GB of copy, a log, the chosen time", r, refuse)
+	}
+	startRestore(t, g, "db-main-1", pit)
+	seen := map[uint8]bool{}
+	for i := boxIndex(t, g, "db-main-1"); g.restoreAt(i) >= 0; step(t, g, 1) {
+		seen[g.dur.restores[0].phase] = true
+	}
+	for _, p := range []uint8{restoreStarting, restoreCopying, restoreLogging, restoreReplaying} {
+		if !seen[p] {
+			t.Errorf("phase %d never ran: %v", p, seen)
+		}
+	}
+	n, ok := noticeOf(g.TakeNotices(), NoticeRestoreFinished)
+	if !ok || fieldOf(n, "rpo_hours") != "1.00" || fieldOf(n, "mode") != "point_in_time" {
+		t.Errorf("restore_finished %+v; want an RPO of 1 h from the chosen time to the start", n)
+	}
+
+	// A partial restore, its loss told: the box serves, a share is moved.
+	p := restoreGame(t, restorePolicies)
+	db := boxIndex(t, p, "db-main-1")
+	req, ref := p.readRestore(db, restoreBlock(t, p, fullOf()))
+	if ref != nil {
+		t.Fatal(ref)
+	}
+	req.mode = restorePartial
+	loss := p.tick - 3600
+	p.disk.data[0].losses = []lossState{{tick: loss, share: 0.2, noticed: true}}
+	plan, ref := p.planRestore(db, req, p.tick)
+	if ref != nil {
+		t.Fatal(ref)
+	}
+	plan.share, plan.copyGB, plan.lossAt = 0.2, plan.copyGB*0.2, loss
+	p.beginRestore(plan)
+	if p.boxes[db].state != registry.BoxUp || p.restoreAt(db) < 0 {
+		t.Fatalf("a partial restore: box %v", p.boxes[db].state)
+	}
+	runRestore(t, p, "db-main-1")
+	o := p.RestoreOutcomes()
+	if len(o) != 1 || o[0].RPOSecs != loss-tickOf(t, p, "2027-01-03T00:00:00Z") || o[0].RPOGB < 10 || o[0].RPOGB > 10.01 {
+		t.Errorf("outcomes %+v; want an RPO from the copy to the loss and 0.2 × 50 GB", o)
+	}
+	if got := p.disk.data[0].gb; got < 50 {
+		t.Errorf("a partial restore changed the data to %v GB", got)
+	}
+}
+
+// A policy's test_every restores its latest copy into test_into at its
+// schedule, a test that proves the copy.
+//
+// @test-link [[rule_restore_test]]
+func TestPolicyTestsItsLatestCopy(t *testing.T) {
+	g := backupGame(t, `  - {id: main-full, what: data.main, kind: full, every: 1d, at: "23:00", where: [backups-1], retention: 14d,
+      test_every: 1d, test_into: db-auth-1, copies: [{at: "2027-01-03T00:00:00Z", target: backups-1}]}
+`)
+	runTo(t, g, tickOf(t, g, "2027-01-04T23:00:30Z"))
+	if !g.RestoreRunning(boxIndex(t, g, "db-auth-1")) {
+		t.Fatal("no test started at the policy's schedule")
+	}
+	runRestore(t, g, "db-auth-1")
+	if !g.Copies()[0].Proved {
+		t.Errorf("copy %+v; want it proved by the test", g.Copies()[0])
+	}
+}
+
+// dbRemovableGame is removableGame with its database on the office site,
+// holding 8 GB of data and two removable disks, its data copied nightly to
+// them, carried to the vault, and on to the box itself.
+func dbRemovableGame(t *testing.T, where string, edits ...string) *Game {
+	t.Helper()
+	return removableGame(t, append([]string{
+		"        removable_disks: [{id: r1, model: removable-hdd-2tb}, {id: r2, model: removable-hdd-2tb}]\n", "",
+		`    - {id: db,  kind: database, label: "Database",   size: db-1}`, `    - id: db
+      kind: database
+      label: "Database"
+      size: db-1
+      site: office
+      data: {id: dbdata, gb: 8}
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d3, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+            - {id: d4, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+        psus: [{id: p2, model: psu-550w}]
+        removable_disks: [{id: r1, model: removable-hdd-2tb}, {id: r2, model: removable-hdd-2tb}]`,
+		`  - {id: app-img, what: image.app, kind: full, every: 1d, at: "23:00", where: [removable.app], retention: 14d, carry_to: vault}`,
+		`  - {id: db-img, what: data.dbdata, kind: full, every: 1d, at: "23:00", where: ` + where + `, retention: 14d, carry_to: vault}`,
+		"actions: [restart, backup, set_policy, order_part, install_part]", "actions: [restart, backup, set_policy, restore, order_part, install_part]",
+	}, edits...)...)
+}
+
+// A run to a removable disk then to the box itself sends its courier only
+// once the second copy is made (the run's end), so the second leg reads the
+// copy from the disk in its box (D519).
+//
+// @test-link [[rule_removable_media_and_courier]]
+func TestCourierLeavesAtTheRunsEnd(t *testing.T) {
+	g := dbRemovableGame(t, "[removable.db, db]")
+	g.Queue(Action{Kind: "backup", Target: "db-img"})
+	step(t, g, 1)
+	for g.running("db-img") {
+		if d := diskInfo(t, g, "r1"); d.Policy != "" && d.Carried {
+			t.Fatalf("r1 %+v carried while the run's second copy is still being made", d)
+		}
+		step(t, g, 1)
+	}
+	if d := diskInfo(t, g, "r1"); d.Policy != "db-img" || !d.Carried || d.CarriedTo != "vault" {
+		t.Errorf("r1 %+v; want it carried to the vault once the run ended", d)
+	}
+}
+
+// A restore from a carried disk starts its copy only once the courier has
+// brought the disk back: after its start, the courier's two hours, and then
+// the copy at the disk's own rate.
+//
+// @test-link [[rule_removable_media_and_courier]]
+// @test-link [[rule_restore_phases_and_time]]
+// @test-link [[specification_sim_restore]]
+func TestRestoreFromACarriedDiskFetchesIt(t *testing.T) {
+	g := dbRemovableGame(t, "[removable.db]")
+	g.Queue(Action{Kind: "backup", Target: "db-img"})
+	step(t, g, 1)
+	for g.running("db-img") {
+		step(t, g, 1)
+	}
+	step(t, g, 2*3600+1)
+	copyAt := g.Copies()[0].At.UTC().Format("2006-01-02T15:04:05Z")
+	if d := diskInfo(t, g, "r1"); d.At != "vault" {
+		t.Fatalf("r1 %+v; want it at the vault", d)
+	}
+	start := g.tick
+	fields := map[string]string{"what": "data.dbdata", "policy": "db-img", "at": copyAt, "from": "removable.db"}
+	startRestore(t, g, "db", fields)
+	var copying int64 = -1
+	for i := boxIndex(t, g, "db"); g.restoreAt(i) >= 0; step(t, g, 1) {
+		if g.dur.restores[0].phase == restoreCopying && copying < 0 {
+			copying = g.tick - 1
+		}
+		if g.tick-start > 100_000 {
+			t.Fatalf("restore stuck: %+v disk %+v transfers %+v", g.dur.restores[0], diskInfo(t, g, "r1"), g.dur.transfers)
+		}
+	}
+	if want := start + 2700 + seconds(g.sc.Hardware.Sites[g.hw.siteOf[boxIndex(t, g, "db")]].Travel.Time); copying != want {
+		t.Errorf("the copy phase began at tick %d; want %d, after the start and the courier's trip back to the box's site", copying, want)
+	}
+	if d := diskInfo(t, g, "r1"); d.Offline || d.At != "" {
+		t.Errorf("r1 %+v; want it back in its box", d)
+	}
+	if _, ok := noticeOf(g.TakeNotices(), NoticeRestoreFinished); !ok {
+		t.Error("the restore did not finish")
+	}
+}

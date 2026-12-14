@@ -17,7 +17,8 @@ parents:
   - [[rule_player_view_costs_block]]
   - [[rule_resize_offer_shows_disk_usage]]
   - [[rule_two_views]]
-dependents: []
+dependents:
+  - [[specification_ui_v05_store_slices]]
 type: SPECIFICATION
 priority: 2
 ---

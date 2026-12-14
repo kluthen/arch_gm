@@ -11,6 +11,7 @@
 // @spec-link [[specification_ui_v04_store_slices]]
 // @spec-link [[rule_hardware_rev_moves_on_known_change]]
 // @spec-link [[req_player_view]]
+// @spec-link [[specification_ui_v05_store_slices]]
 import { reactive } from "vue";
 import * as api from "../api/client";
 import { requestError, type ApiError, type Unreachable } from "../api/client";

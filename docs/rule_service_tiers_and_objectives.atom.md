@@ -10,7 +10,8 @@ tags: [v0.5,durability,tiers,objectives]
 parents:
   - [[req_data_durability]]
   - [[req_winning_and_losing]]
-dependents: []
+dependents:
+  - [[specification_sim_losses]]
 ---
 
 # Service tiers and recovery objectives

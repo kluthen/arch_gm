@@ -18,7 +18,7 @@ func policyGame(t *testing.T) *Session {
 		`    - {id: db-1, for: database`, "    - {id: s3, for: object_storage, price_gb_month: \"0.023\"}\n    - {id: db-1, for: database",
 		`size: db-1, data: {id: accounts, gb: 2}}`, "size: db-1, data: {id: accounts, gb: 2}}\n    - {id: backups-1, kind: object_storage, label: \"Backups\", size: s3}",
 		"    db-auth-1: [db-1]", "    db-auth-1: [db-1]\n    backups-1: [s3]",
-		"actions: [restart, resize]", "actions: [restart, resize, set_policy, backup]",
+		"actions: [restart, resize]", "actions: [restart, resize, set_policy, backup, restore]",
 		"\ncustomers:\n", "\npolicies:\n  - {id: nightly, what: data.main, kind: full, every: 1d, where: [backups-1], retention: 14d}\n\ncustomers:\n")
 }
 
@@ -104,5 +104,44 @@ func TestSetPolicyNotLockedWithoutBackups(t *testing.T) {
 	}
 	if l := policyGame(t).Actions(view.Player); l.MoreLocked {
 		t.Error("a listing with every action available says more are locked")
+	}
+}
+
+// A set_policy of a continuous policy with two targets is refused on its
+// where setting (MS v0.5 §13.1, D519).
+//
+// @test-link [[rule_continuous_backup]]
+func TestSetPolicyContinuousTakesOneTarget(t *testing.T) {
+	s := policyGame(t)
+	_, err := s.Act("set_policy", "pitr", params(`{"create": true, "what": "data.main", "kind": "continuous", "where": ["backups-1", "db-auth-1"], "retention": "7d"}`))
+	var e *Error
+	if !errors.As(err, &e) || e.Code != CodeInvalidParams || e.Path != "params.where" {
+		t.Fatalf("a continuous policy with two targets: %v", err)
+	}
+}
+
+// restore is listed on a box that holds data, its mode an enum, and its
+// refusals carry the path the simulation gives them: restore_running and
+// box_down on target, an unknown parameter on its own.
+//
+// @test-link [[rule_restore_button]]
+// @test-link [[module_availability]]
+func TestRestoreListedOnDataBoxesAndRefusesOnPaths(t *testing.T) {
+	s := policyGame(t)
+	l := s.Actions(view.Player)
+	a, ok := l.Find("restore", "db-main-1")
+	if !ok || a.TargetKind != "box" || a.Params["mode"].Type != "enum" || len(a.Params["mode"].Values) != 3 {
+		t.Fatalf("restore on the data box: %+v, %v", a, ok)
+	}
+	if _, ok := l.Find("restore", "app-1"); ok {
+		t.Error("restore listed on a box with no data")
+	}
+	_, err := s.Act("restore", "db-main-1", params(`{"what": "data.main", "policy": "nope", "at": "2027-01-03T00:00:00Z", "from": "backups-1"}`))
+	var e *Error
+	if !errors.As(err, &e) || e.Code != CodeInvalidParams || e.Path != "params.policy" {
+		t.Fatalf("a restore naming no policy: %v", err)
+	}
+	if l := s.Actions(view.Player); l.MoreLocked {
+		t.Error("restore counted as locked")
 	}
 }

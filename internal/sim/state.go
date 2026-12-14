@@ -315,6 +315,9 @@ type Game struct {
 
 	tick   int64 // the tick the game is at, and the one being processed
 	status status
+	// lostMarked tells that some class of the flow's input carries a lost
+	// share, which marking resets once nothing is lost.
+	lostMarked bool
 
 	boxes   []box
 	boxByID map[string]int // lookup only, never iterated
@@ -803,6 +806,7 @@ func (g *Game) buildEvents(without, accept []int) error {
 		}
 		g.events = append(g.events, e)
 	}
+	g.dur.broken = g.brokenEvents()
 	for _, i := range without {
 		if i < 0 || i >= len(g.events) {
 			return fmt.Errorf("sim: Without: no event at index %d", i)
@@ -846,6 +850,10 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 	case registry.TargetSite:
 		if k, ok := g.siteIndex(ev.Target); ok {
 			return k, nil
+		}
+	case registry.TargetData, registry.TargetBackup:
+		if i, ok := g.lossTarget(k, ev.Target); ok {
+			return i, nil
 		}
 	case registry.TargetNone:
 		return -1, nil

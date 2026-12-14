@@ -153,7 +153,11 @@ func (s *Session) checkRefused(impl registry.Action, listed avail.ListedAction, 
 		return nil
 	}
 	if r := ra.Refuse(s.g, box, block); r != nil {
-		return &Error{Code: r.Code, Path: "params." + r.Param, Message: r.Message}
+		path := "params." + r.Param
+		if r.Path != "" {
+			path = r.Path
+		}
+		return &Error{Code: r.Code, Path: path, Message: r.Message}
 	}
 	return nil
 }

@@ -128,7 +128,10 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 			"A lost array costs the time to swap every failed disk, reinstall the system and boot.",
 			"The box, now booting."),
 		entry("action_failed", "Warning, when an accepted action changed nothing, with its reason: unreachable (the box "+
-			"could not be reached, whatever the cause), no_replacement or array_ok (a rebuild with nothing to rebuild from or for).",
+			"could not be reached, whatever the cause), no_replacement or array_ok (a rebuild, or a restore of an image, with nothing "+
+			"to rebuild from or for), encrypted or restoring (a restart or resize queued before), and for a restore copy_gone "+
+			"and the refusals' codes met when it applied: box_down, no_room, restore_running, hardware_work. Its text names "+
+			"the action and the reason in words; \"could not reach\" is said for unreachable alone.",
 			"From afar, a dead server and a dead switch look the same: the player cannot tell which.",
 			"The action, its target and the reason."),
 		entry("ticket_opened", "Info, when the player's open_ticket opens a repair ticket: the ticket, its supplier, "+
@@ -154,5 +157,34 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 		entry("shipping_caught_up", "Info, when a continuous policy whose shipping stopped has shipped its waiting log segments.",
 			"Once the way is back, the piled-up log drains and the window moves again.",
 			"The policy."),
+		entry("test_finished", "Info, when a restore test ends: whether the copy is usable and how long the restore took.",
+			"A backup is only a backup once it has been restored: a test proves a copy, or fails it, and measures the time to expect.",
+			"The policy or the copy, the box tested into, whether it was usable and its duration."),
+		entry("restore_started", "Info, when a restore starts: the box, what, its mode, the copy or the point, and its expected end.",
+			"A restore has a start, a copy and sometimes a replay: its time is told before it is spent.",
+			"The box, what, the mode, the copy or the point in time and the expected end."),
+		entry("restore_paused", "Warning, when a restore's copy stops moving: a line on its way, or the copy's target, is down or unreachable.",
+			"A restore moves data over the same lines as a backup: it waits when they do.",
+			"The box and the reason, line_down or unreachable."),
+		entry("restore_resumed", "Info, when the way is back and a paused restore carries on.",
+			"Nothing was lost but the time.",
+			"The box."),
+		entry("restore_finished", "Info, when a restore ends well: its achieved RPO, in hours and GB, and its achieved RTO.",
+			"The achieved RPO and RTO are outcomes before they are targets: what the copies and the restore really gave.",
+			"The box, what, the achieved RPO in hours and GB, and the achieved RTO."),
+		entry("restore_failed", "Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power "+
+			"or its array, a region's outage, or an attack.",
+			"A copy never restored is a hope: the cruellest lesson of a broken backup is the time already spent.",
+			"The box, what and the reason: an unusable copy, power lost, a region's outage, a lost array or an attack."),
+		entry("box_encrypted", "Critical, when an attack encrypts a server or database box: the ransom note.",
+			"The attacker is in: the box is down until its image is restored or it is reinstalled, and only locked copies and carried disks are left.",
+			"The box."),
+		entry("data_lost", "Critical, when a data is lost and the team is told: an operator's deletion (not a slow corruption), "+
+			"an attack, a region's outage that loses data, or a lost array.",
+			"A lost data leaves its box serving with nothing in that share; only a restore gives it back.",
+			"The data, the cause (a deletion, an attack, a region's outage or a lost array) and the share lost."),
+		entry("region_outage", "Warning, when a cloud region's outage starts: the provider says so.",
+			"A provider's outage takes every cloud box with it, backups included if they sit there.",
+			"When the outage ends, as the provider expects it."),
 	}
 }

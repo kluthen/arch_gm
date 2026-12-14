@@ -37,9 +37,21 @@ type durabilityState struct {
 	// list's order.
 	ships []shipState
 	media []medium
-	// broken are the policies a broken backup is active on (chunk 13's
-	// events set it, and its group of the section saves it).
-	broken []string
+	// broken are the backup_broken events' states, in the events' order
+	// (group 8); regionUntil the tick a region outage in progress ends,
+	// 0 for none.
+	broken      []brokenState
+	regionUntil int64
+	// shocks are the losses settled since the customers' last minute, their
+	// b waiting for it, in loss order (group 5).
+	shocks []shock
+	// restores are the restores and tests in progress, in box order;
+	// outcomes the last 64 that ended, oldest first.
+	restores []restoreState
+	outcomes []restoreOutcome
+	// rec is each box's recovery record, in scenario order: nil until a
+	// box is first encrypted or recovered.
+	rec []recoveryState
 
 	// flows are the transfers' places in the flow's input, and relayout
 	// tells that a transfer started or ended since it was laid out. Not
@@ -280,6 +292,11 @@ func (g *Game) restock() {
 			g.disk.stored[i] += x.reserved
 		}
 	}
+	for _, r := range g.dur.restores {
+		if r.test { // a test's copy uses the room of its box while it runs
+			g.disk.stored[r.box] += r.copyGB + r.logGB
+		}
+	}
 	for k := range g.dur.ships {
 		s := &g.dur.ships[k]
 		set := g.dur.policies[g.policyIndex(s.policy)].set
@@ -387,18 +404,28 @@ func (g *Game) applyPolicy(id string, b registry.Block) {
 	}
 	// A change stops the run in progress, which ran under the settings
 	// replaced, as a delete does, and reports it stopped; a continuous
-	// policy's log starts again.
-	if x := g.dropTransfers(id); x != nil {
-		g.report(id, runReport{start: x.point, end: g.tick, gb: x.gb, outcome: runStopped})
+	// policy keeps its log, waiting and shipped, under the new retention,
+	// unless the change is to what it protects or to its target (MS v0.5
+	// §14.2): a re-save unchanged keeps its restorable window.
+	old := g.dur.policies[k].set
+	keepsLog := old.Kind == registry.PolicyContinuous && set.Kind == registry.PolicyContinuous &&
+		old.What == set.What && old.Where[0] == set.Where[0]
+	if !keepsLog {
+		if x := g.dropTransfers(id); x != nil {
+			g.report(id, runReport{start: x.point, end: g.tick, gb: x.gb, outcome: runStopped})
+		}
+		g.stopShipping(id)
 	}
-	g.stopShipping(id)
 	g.dur.policies[k] = policyState{id: id, set: set, savedAt: g.tick, reports: g.dur.policies[k].reports}
+	g.endBroken(set.What) // a re-save ends a broken backup revealed on its target
 	for n := range g.dur.copies {
 		if c := &g.dur.copies[n]; c.policy == id {
 			c.expires = c.point + seconds(set.Retention)
 		}
 	}
-	g.startContinuous(id, set)
+	if !keepsLog {
+		g.startContinuous(id, set)
+	}
 }
 
 // startContinuous starts a continuous policy's shipping, saved now: its
@@ -417,8 +444,10 @@ func (g *Game) startContinuous(id string, set registry.PolicySettings) {
 // other than the default, makes a policy action (set_policy, backup)
 // available or unlockable, or has object storage.
 var durabilitySection = &optionalSection{
-	name:    "durability",
-	present: func(s *scenario.Scenario) bool { return len(s.Policies) > 0 || explicitImage(s) },
+	name: "durability",
+	present: func(s *scenario.Scenario) bool {
+		return len(s.Policies) > 0 || explicitImage(s) || usesLosses(s)
+	},
 	presentIn: func(g *Game) bool {
 		return g.anyStores() || g.policyActionReachable()
 	},
@@ -429,6 +458,24 @@ var durabilitySection = &optionalSection{
 // HasDurability tells whether the game has the durability section: the
 // scenario uses backups.
 func (g *Game) HasDurability() bool { return slices.Contains(g.optional, durabilitySection) }
+
+// usesLosses tells whether the scenario has what the losses need (MS v0.5
+// §22): a data with targets, a settle_after, or an event of kind
+// backup_broken, data_deleted, ransomware or region_outage (which, though
+// the spec names it with data_lost only, keeps its end in the section).
+func usesLosses(s *scenario.Scenario) bool {
+	if s.SettleAfter != 0 && s.SettleAfter != scenario.DefaultSettleAfter {
+		return true
+	}
+	for _, b := range s.Architecture.Boxes {
+		if b.Data != nil && b.Data.HasTargets {
+			return true
+		}
+	}
+	return slices.ContainsFunc(s.Events, func(e scenario.Event) bool {
+		return slices.Contains([]string{eventBackupBroken, "data_deleted", "ransomware", "region_outage"}, e.Kind)
+	})
+}
 
 // explicitImage tells whether a box's image_gb departs from its default:
 // the default image does not make the section present.
@@ -453,7 +500,8 @@ func (g *Game) policyActionReachable() bool {
 			return false
 		}
 		_, ok := e.Impl.(registry.PolicyAction)
-		return ok
+		_, restore := e.Impl.(registry.RestoreAction)
+		return ok || restore
 	}
 	found := slices.ContainsFunc(g.sc.Availability.Actions, isPolicy)
 	g.sc.OfferEffects(func(_, _ int, ev registry.EffectValue) {
@@ -523,13 +571,17 @@ func (g *Game) encodeDurability(e *encoder) {
 		e.byte(c.test)
 	}
 	e.int(dur.nextTransfer)
+	g.encodeRestores(e)
 	e.int(int64(len(dur.transfers)))
 	for _, x := range dur.transfers {
 		encodeTransfer(e, g, x)
 	}
+	g.encodeLosses(e)
 	g.encodeShips(e)
 	g.encodeMedia(e)
+	g.encodeBroken(e)
 	e.float(dur.egressUsed)
+	g.encodeRecovery(e)
 }
 
 // encodeTransfer writes one transfer, its source box by id.
@@ -584,9 +636,13 @@ func (g *Game) decodeDurability(d *decoder) {
 		d.fail("durability: transfer sequence number %d negative", dur.nextTransfer)
 	}
 	g.dur = dur
+	g.decodeRestores(d)
+	if d.err != nil {
+		return
+	}
 	n = d.count(8)
-	if n > registry.MaxPolicies*registry.MaxPolicyTargets {
-		d.fail("durability: %d transfers, more than %d", n, registry.MaxPolicies*registry.MaxPolicyTargets)
+	if bound := registry.MaxPolicies*registry.MaxPolicyTargets + len(g.boxes); n > bound {
+		d.fail("durability: %d transfers, more than %d", n, bound)
 		return
 	}
 	for range n {
@@ -597,12 +653,15 @@ func (g *Game) decodeDurability(d *decoder) {
 		g.dur.transfers = append(g.dur.transfers, x)
 	}
 	slices.SortFunc(g.dur.transfers, visitOrder)
+	g.decodeLosses(d)
 	g.decodeShips(d)
 	g.decodeMedia(d)
+	g.decodeBroken(d)
 	g.dur.egressUsed = d.float()
 	if d.err == nil && (!detmath.IsFinite(g.dur.egressUsed) || g.dur.egressUsed < 0) {
 		d.fail("durability: free egress used %v negative or not finite", g.dur.egressUsed)
 	}
+	g.decodeRecovery(d)
 	g.restock()
 	g.layoutFlow()
 }
@@ -631,8 +690,21 @@ func (g *Game) decodeTransfer(d *decoder) transfer {
 	if d.err != nil {
 		return x
 	}
-	k := g.policyIndex(x.policy)
 	i, ok := g.boxByID[from]
+	if x.phase == transferRestoring || x.phase == transferReplaying {
+		g.checkRestoreTransfer(d, x, leg, i, ok)
+		x.leg, x.from = 0, i
+		return x
+	}
+	g.checkPolicyTransfer(d, x, leg, from, ok)
+	x.leg, x.from = int(leg), i
+	return x
+}
+
+// checkPolicyTransfer refuses a run's transfer whose policy, leg, box or
+// phase the section does not hold, or with a figure negative or not finite.
+func (g *Game) checkPolicyTransfer(d *decoder, x transfer, leg int64, from string, fromOK bool) {
+	k := g.policyIndex(x.policy)
 	switch {
 	case x.seq < 0 || x.seq >= g.dur.nextTransfer ||
 		slices.ContainsFunc(g.dur.transfers, func(o transfer) bool { return o.seq == x.seq }):
@@ -641,7 +713,7 @@ func (g *Game) decodeTransfer(d *decoder) transfer {
 		d.fail("durability: transfer %d of policy %q, which the section does not hold", x.seq, x.policy)
 	case leg < 0 || leg >= int64(len(g.dur.policies[k].set.Where)) || g.dur.policies[k].set.Where[leg] != x.to:
 		d.fail("durability: transfer %d to %q, not its policy's target %d", x.seq, x.to, leg+1)
-	case !ok:
+	case !fromOK:
 		d.fail("durability: transfer %d from %q, which the scenario does not hold", x.seq, from)
 	case (x.phase == transferShipping) != (g.dur.policies[k].set.Kind == registry.PolicyContinuous):
 		d.fail("durability: transfer %d's phase does not fit policy %q's kind", x.seq, x.policy)
@@ -650,8 +722,6 @@ func (g *Game) decodeTransfer(d *decoder) transfer {
 	case slices.ContainsFunc([]float64{x.kb, x.reserved, x.egressKB, x.gb}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
 		d.fail("durability: transfer %d has a figure negative or not finite", x.seq)
 	}
-	x.leg, x.from = int(leg), i
-	return x
 }
 
 // decodePolicy reads one policy's id, settings and save tick.

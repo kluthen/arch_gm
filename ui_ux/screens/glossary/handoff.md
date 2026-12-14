@@ -4,6 +4,7 @@
 > - *New:* v0.5's terms and their forms ([Glossary Entries](#glossary-entries): More boxes entries; More boxes forms)
 > - *New:* the durability part's terms and their forms ([Glossary Entries](#glossary-entries): Durability entries; Durability forms)
 > - *New:* where the backups part, the policy editor, the restore dialog and the new ledger kinds mark terms ([Per Screen and Region](#per-screen-and-region): Box details; Costs)
+> - *Changed:* "disk" says its use now shows ([Glossary Entries](#glossary-entries))
 > - *Removed:* nothing
 
 Two parts that share one source: the **term tip**, which every game term
@@ -208,7 +209,7 @@ The definitions, verbatim:
 | customers won | Customers who joined during the game: on their own (organic acquisition), from a marketing push, or through an offer. Not the same as customers not won. | |
 | database | A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped. | |
 | delete | Removing an alert rule. Its alert resolves; setting the rule again is up to you. | |
-| disk | A box's storage, part of its size; its capacity is shown, not its use. On a site, also a part: a drive that can fail, alone or in an array. | |
+| **[v0.5 changed]** disk | A box's storage, part of its size. On a box that holds data, its use shows as DISK; when it is full, writes fail. On a site, also a part: a drive that can fail, alone or in an array. | |
 | estimate | A figure the game projects rather than knows, such as next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
 | firing | An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it, delete its rule, or it resolves. | |
 | game status | Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended. | yes |

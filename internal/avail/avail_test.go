@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kluthen/arch_gm/internal/content"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -594,7 +595,7 @@ func TestResizeShowsTheDiskInUse(t *testing.T) {
 // @test-link [[rule_set_policy_action]]
 // @test-link [[module_availability]]
 func TestSetPolicyListedOnce(t *testing.T) {
-	g, sc, set := game(t, "actions: [restart, resize]", "actions: [restart, resize, backup, set_policy]")
+	g, sc, set := game(t, "actions: [restart, resize]", "actions: [restart, resize, backup, set_policy, restore]")
 	l := List(g, sc, set)
 	last := l.Actions[len(l.Actions)-1]
 	if last.Kind != "set_policy" || last.Target != "" || last.TargetKind != TargetPolicy || last.Label != "Set backup policy" {
@@ -625,5 +626,45 @@ func TestSetPolicyListedOnce(t *testing.T) {
 		`{id: app, kind: server,   label: "App server", size: vm-1, params: {image_gb: 30}}`)
 	if !List(g, sc, set).MoreLocked {
 		t.Error("a game with backups and no set_policy says no action is locked")
+	}
+}
+
+// A restoring box lists neither restart nor resize: they are not offered on
+// an encrypted or restoring box (MS v0.5 §15.5).
+//
+// @test-link [[rule_encrypted_box_cannot_run]]
+// @test-link [[rule_restoring_box_state]]
+func TestRestartAndResizeAreNotOfferedOnARestoringBox(t *testing.T) {
+	g, sc, set := game(t,
+		`    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}`,
+		`    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
+    - {id: s3, for: object_storage, price_gb_month: "0.023"}`,
+		`    - {id: db,  kind: database, label: "Database",   size: db-1}`,
+		`    - {id: db,  kind: database, label: "Database",   size: db-1, data: {id: main, gb: 5}}
+    - {id: backups, kind: object_storage, label: "Backups", size: s3}`,
+		"actions: [restart, resize]", "actions: [restart, resize, restore]",
+		"sizes: {app: [vm-1, vm-2], db: [db-1]}", "sizes: {app: [vm-1, vm-2], db: [db-1], backups: [s3]}",
+		"\ncustomers:\n", "\npolicies:\n  - {id: main-full, what: data.main, kind: full, every: 1d, at: \"23:00\", where: [backups], retention: 14d,\n"+
+			"      copies: [{at: \"2027-01-03T00:00:00Z\", target: backups}]}\n\ncustomers:\n")
+	if _, ok := List(g, sc, set).Find("restart", "db"); !ok {
+		t.Fatal("restart is not offered on a box that is up")
+	}
+	at := time.Date(2027, 1, 3, 0, 0, 0, 0, time.UTC)
+	g.Queue(sim.Action{Kind: "restore", Target: "db", Params: registry.Block{
+		"what": {Text: "data.main"}, "policy": {Text: "main-full"}, "from": {Text: "backups"}, "at": {Instant: at}}})
+	if _, err := g.Step(1, false); err != nil {
+		t.Fatal(err)
+	}
+	if g.BoxState(1) != registry.BoxRestoring {
+		t.Fatalf("box %v; want restoring", g.BoxState(1))
+	}
+	l := List(g, sc, set)
+	for _, kind := range []string{"restart", "resize"} {
+		if _, ok := l.Find(kind, "db"); ok {
+			t.Errorf("%s is offered on a restoring box", kind)
+		}
+		if _, ok := l.Find(kind, "app"); !ok {
+			t.Errorf("%s is no longer offered on the app server", kind)
+		}
 	}
 }

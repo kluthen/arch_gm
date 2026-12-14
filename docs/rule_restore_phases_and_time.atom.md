@@ -9,7 +9,8 @@ parents:
   - [[req_data_durability]]
 layer: BUSINESS
 human_name: A restore's phases and time
-dependents: []
+dependents:
+  - [[specification_sim_restore]]
 ---
 
 # A restore's phases and time

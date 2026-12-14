@@ -42,6 +42,9 @@ func signalsStage(g *Game, s *segment, t int64, in customers.MinuteInputs) {
 		b = max(0, s.adequacy-in.Apdex()) / s.adequacy
 	}
 	a := sig.Minute(m, s.signalPopulation(), in.ActiveShare(), b)
+	for _, lb := range in.Losses {
+		sig.Shock(m, s.signalPopulation(), lb)
+	}
 	if count, since, ok := sig.TicketsNotice(m, a.Tickets); ok {
 		g.supportTickets(s.ID, count, since)
 	}

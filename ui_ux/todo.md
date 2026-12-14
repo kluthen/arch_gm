@@ -16,6 +16,11 @@ Read this first. Then [open-questions.md](open-questions.md).
   answered (spec D482–D487) and applied (D491); no question open.
   Specimens `-v05` in [specimens/](specimens/index.html) for the
   owner's review.
+- **v0.5 wave 4, chunks 18 and 19's design points: settled** (ux
+  D498–D501): the glossary's "disk", the back line's two ends and its
+  routing round stacked boxes, object storage's gauges. The fit
+  choosing compact for the eight-box fixture at 1440×900 is the rule
+  working, not a defect. No question raised.
 
 - **v0.2: released and frozen as built** in
   [versions/v0.2/](versions/v0.2/README.md); its working record in

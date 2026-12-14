@@ -1049,6 +1049,177 @@ export type StreamNotice =
           name?: "policy";
         },
       ];
+    }
+  | {
+      kind?: "test_finished";
+      /**
+       * @minItems 6
+       * @maxItems 6
+       */
+      fields?: [
+        {
+          name?: "policy";
+        },
+        {
+          name?: "from";
+        },
+        {
+          name?: "at";
+        },
+        {
+          name?: "box";
+        },
+        {
+          name?: "usable";
+        },
+        {
+          name?: "duration";
+        },
+      ];
+    }
+  | {
+      kind?: "restore_started";
+      /**
+       * @minItems 7
+       * @maxItems 7
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+        {
+          name?: "what";
+        },
+        {
+          name?: "mode";
+        },
+        {
+          name?: "policy";
+        },
+        {
+          name?: "from";
+        },
+        {
+          name?: "at";
+        },
+        {
+          name?: "expected_end";
+        },
+      ];
+    }
+  | {
+      kind?: "restore_paused";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+        {
+          name?: "reason";
+        },
+      ];
+    }
+  | {
+      kind?: "restore_resumed";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+      ];
+    }
+  | {
+      kind?: "restore_finished";
+      /**
+       * @minItems 6
+       * @maxItems 6
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+        {
+          name?: "what";
+        },
+        {
+          name?: "mode";
+        },
+        {
+          name?: "rpo_hours";
+        },
+        {
+          name?: "rpo_gb";
+        },
+        {
+          name?: "rto";
+        },
+      ];
+    }
+  | {
+      kind?: "restore_failed";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+        {
+          name?: "what";
+        },
+        {
+          name?: "reason";
+        },
+      ];
+    }
+  | {
+      kind?: "box_encrypted";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+      ];
+    }
+  | {
+      kind?: "data_lost";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "data";
+        },
+        {
+          name?: "cause";
+        },
+        {
+          name?: "share";
+        },
+      ];
+    }
+  | {
+      kind?: "region_outage";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "until";
+        },
+      ];
     };
 /**
  * POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.
@@ -1387,6 +1558,10 @@ export interface State {
        * Its name, data.<id>, as policies and observables give it.
        */
       name: string;
+      /**
+       * The name the player's view shows beside it: the data's label, its id when the scenario gives none.
+       */
+      label: string;
     }[];
   }[];
   /**
@@ -3690,6 +3865,177 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "test_finished";
+        /**
+         * @minItems 6
+         * @maxItems 6
+         */
+        fields?: [
+          {
+            name?: "policy";
+          },
+          {
+            name?: "from";
+          },
+          {
+            name?: "at";
+          },
+          {
+            name?: "box";
+          },
+          {
+            name?: "usable";
+          },
+          {
+            name?: "duration";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_started";
+        /**
+         * @minItems 7
+         * @maxItems 7
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "what";
+          },
+          {
+            name?: "mode";
+          },
+          {
+            name?: "policy";
+          },
+          {
+            name?: "from";
+          },
+          {
+            name?: "at";
+          },
+          {
+            name?: "expected_end";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_paused";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_resumed";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_finished";
+        /**
+         * @minItems 6
+         * @maxItems 6
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "what";
+          },
+          {
+            name?: "mode";
+          },
+          {
+            name?: "rpo_hours";
+          },
+          {
+            name?: "rpo_gb";
+          },
+          {
+            name?: "rto";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_failed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "what";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
+    | {
+        kind?: "box_encrypted";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "data_lost";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "data";
+          },
+          {
+            name?: "cause";
+          },
+          {
+            name?: "share";
+          },
+        ];
+      }
+    | {
+        kind?: "region_outage";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "until";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -3744,7 +4090,16 @@ export interface Wait {
       | "ticket_resolved"
       | "backup_failed"
       | "shipping_stopped"
-      | "shipping_caught_up";
+      | "shipping_caught_up"
+      | "test_finished"
+      | "restore_started"
+      | "restore_paused"
+      | "restore_resumed"
+      | "restore_finished"
+      | "restore_failed"
+      | "box_encrypted"
+      | "data_lost"
+      | "region_outage";
     /**
      * Its severity.
      */
@@ -4753,6 +5108,177 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "test_finished";
+        /**
+         * @minItems 6
+         * @maxItems 6
+         */
+        fields?: [
+          {
+            name?: "policy";
+          },
+          {
+            name?: "from";
+          },
+          {
+            name?: "at";
+          },
+          {
+            name?: "box";
+          },
+          {
+            name?: "usable";
+          },
+          {
+            name?: "duration";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_started";
+        /**
+         * @minItems 7
+         * @maxItems 7
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "what";
+          },
+          {
+            name?: "mode";
+          },
+          {
+            name?: "policy";
+          },
+          {
+            name?: "from";
+          },
+          {
+            name?: "at";
+          },
+          {
+            name?: "expected_end";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_paused";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_resumed";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_finished";
+        /**
+         * @minItems 6
+         * @maxItems 6
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "what";
+          },
+          {
+            name?: "mode";
+          },
+          {
+            name?: "rpo_hours";
+          },
+          {
+            name?: "rpo_gb";
+          },
+          {
+            name?: "rto";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_failed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "what";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
+    | {
+        kind?: "box_encrypted";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "data_lost";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "data";
+          },
+          {
+            name?: "cause";
+          },
+          {
+            name?: "share";
+          },
+        ];
+      }
+    | {
+        kind?: "region_outage";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "until";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -4807,7 +5333,16 @@ export interface Notices {
       | "ticket_resolved"
       | "backup_failed"
       | "shipping_stopped"
-      | "shipping_caught_up";
+      | "shipping_caught_up"
+      | "test_finished"
+      | "restore_started"
+      | "restore_paused"
+      | "restore_resumed"
+      | "restore_finished"
+      | "restore_failed"
+      | "box_encrypted"
+      | "data_lost"
+      | "region_outage";
     /**
      * Its severity.
      */
@@ -6507,6 +7042,23 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
          * The data's size at the start, in GB.
          */
         gb: number | string;
+        /**
+         * The name the player's view shows beside data.<id>; the id when absent.
+         */
+        label?: string;
+        /**
+         * The data's tier, the business's requirement shown to the player: {rpo, rto}, each a duration.
+         */
+        targets?: {
+          /**
+           * The most data the business accepts to lose, as time: a loss restored to an older point fails rpo_met.
+           */
+          rpo?: string;
+          /**
+           * The longest the business accepts to wait for the data back: a restore taking longer fails rto_met.
+           */
+          rto?: string;
+        };
       };
     }[];
     lines: {
@@ -6710,6 +7262,10 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
       gb?: number | string;
     }[];
   }[];
+  /**
+   * How long after a data loss with no restore it is settled, its shock given to the customers and its tier's objectives judged (72h by default).
+   */
+  settle_after?: string;
   customers: {
     segments: {
       /**
@@ -6781,6 +7337,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
       | "rebuild_array"
       | "resize"
       | "restart"
+      | "restore"
       | "set_policy"
       | "swap_part"
     )[];
@@ -6806,6 +7363,8 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         | "keep_cash_above"
         | "mrr_at_least"
         | "push_prospects_lost_at_most"
+        | "rpo_met"
+        | "rto_met"
         | "survive";
       params?: {};
     } & {
@@ -6816,6 +7375,8 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         | "keep_cash_above"
         | "mrr_at_least"
         | "push_prospects_lost_at_most"
+        | "rpo_met"
+        | "rto_met"
         | "survive";
       params?: {};
     },
@@ -6827,6 +7388,8 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         | "keep_cash_above"
         | "mrr_at_least"
         | "push_prospects_lost_at_most"
+        | "rpo_met"
+        | "rto_met"
         | "survive";
       params?: {};
     } & {
@@ -6837,6 +7400,8 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         | "keep_cash_above"
         | "mrr_at_least"
         | "push_prospects_lost_at_most"
+        | "rpo_met"
+        | "rto_met"
         | "survive";
       params?: {};
     })[],
@@ -6847,15 +7412,19 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
      */
     id: string;
     kind:
+      | "backup_broken"
       | "catalogue_change"
       | "crash"
+      | "data_deleted"
       | "marketing_push"
       | "network_outage"
       | "opportunity"
       | "part_failure"
-      | "power_cut";
+      | "power_cut"
+      | "ransomware"
+      | "region_outage";
     /**
-     * What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage; absent for a kind without target.
+     * What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage, data.<id> for a data_deleted, data.<id> or image.<box> for a backup_broken; absent for a kind without target.
      */
     target?: string;
     /**
@@ -6921,7 +7490,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
     /**
      * What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.
      */
-    expect: "unnoticed" | "felt" | "offered";
+    expect: "felt" | "unnoticed" | "offered";
   }[];
 }
 /**
@@ -7867,7 +8436,16 @@ export interface StreamNotice1 {
     | "ticket_resolved"
     | "backup_failed"
     | "shipping_stopped"
-    | "shipping_caught_up";
+    | "shipping_caught_up"
+    | "test_finished"
+    | "restore_started"
+    | "restore_paused"
+    | "restore_resumed"
+    | "restore_finished"
+    | "restore_failed"
+    | "box_encrypted"
+    | "data_lost"
+    | "region_outage";
   /**
    * Its severity.
    */
@@ -9793,6 +10371,23 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
          * The data's size at the start, in GB.
          */
         gb: number | string;
+        /**
+         * The name the player's view shows beside data.<id>; the id when absent.
+         */
+        label?: string;
+        /**
+         * The data's tier, the business's requirement shown to the player: {rpo, rto}, each a duration.
+         */
+        targets?: {
+          /**
+           * The most data the business accepts to lose, as time: a loss restored to an older point fails rpo_met.
+           */
+          rpo?: string;
+          /**
+           * The longest the business accepts to wait for the data back: a restore taking longer fails rto_met.
+           */
+          rto?: string;
+        };
       };
     }[];
     lines: {
@@ -9996,6 +10591,10 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
       gb?: number | string;
     }[];
   }[];
+  /**
+   * How long after a data loss with no restore it is settled, its shock given to the customers and its tier's objectives judged (72h by default).
+   */
+  settle_after?: string;
   customers: {
     segments: {
       /**
@@ -10067,6 +10666,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
       | "rebuild_array"
       | "resize"
       | "restart"
+      | "restore"
       | "set_policy"
       | "swap_part"
     )[];
@@ -10092,6 +10692,8 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         | "keep_cash_above"
         | "mrr_at_least"
         | "push_prospects_lost_at_most"
+        | "rpo_met"
+        | "rto_met"
         | "survive";
       params?: {};
     } & {
@@ -10102,6 +10704,8 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         | "keep_cash_above"
         | "mrr_at_least"
         | "push_prospects_lost_at_most"
+        | "rpo_met"
+        | "rto_met"
         | "survive";
       params?: {};
     },
@@ -10113,6 +10717,8 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         | "keep_cash_above"
         | "mrr_at_least"
         | "push_prospects_lost_at_most"
+        | "rpo_met"
+        | "rto_met"
         | "survive";
       params?: {};
     } & {
@@ -10123,6 +10729,8 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         | "keep_cash_above"
         | "mrr_at_least"
         | "push_prospects_lost_at_most"
+        | "rpo_met"
+        | "rto_met"
         | "survive";
       params?: {};
     })[],
@@ -10133,15 +10741,19 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
      */
     id: string;
     kind:
+      | "backup_broken"
       | "catalogue_change"
       | "crash"
+      | "data_deleted"
       | "marketing_push"
       | "network_outage"
       | "opportunity"
       | "part_failure"
-      | "power_cut";
+      | "power_cut"
+      | "ransomware"
+      | "region_outage";
     /**
-     * What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage; absent for a kind without target.
+     * What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage, data.<id> for a data_deleted, data.<id> or image.<box> for a backup_broken; absent for a kind without target.
      */
     target?: string;
     /**
@@ -10207,7 +10819,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
     /**
      * What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.
      */
-    expect: "unnoticed" | "felt" | "offered";
+    expect: "felt" | "unnoticed" | "offered";
   }[];
 }
 /**

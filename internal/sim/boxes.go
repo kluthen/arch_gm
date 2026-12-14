@@ -65,6 +65,12 @@ func (e *entryGame) FailPart(part int) bool {
 }
 func (e *entryGame) ReplacePart(part int, model string) { e.g.replacePart(part, model) }
 func (e *entryGame) RestorePart(part int)               { e.g.restorePart(part) }
+
+// Restore starts the player's restore on the box, or fails the action.
+func (e *entryGame) Restore(box int, p registry.Block) {
+	e.g.restoreStart(e.kind, box, p)
+	e.noticed = true
+}
 func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
 	return e.g.installPart(id, place, at, model)
 }
@@ -88,6 +94,11 @@ func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 func (g *Game) change(i int, c registry.BoxChange, from int64, player bool) {
 	g.endBoot(i)
 	b := &g.boxes[i]
+	if b.state == registry.BoxRestoring {
+		// A restoring box leaves it by its recovery's end or failure only
+		// (MS v0.5 §15.5): never by a change.
+		panic(fmt.Sprintf("sim: box %s: a change to %v while restoring", b.id, c.To))
+	}
 	switch c.To {
 	case registry.BoxDown, registry.BoxRestarting:
 	case registry.BoxResizing:
@@ -186,6 +197,12 @@ func (g *Game) apply(i int) {
 		}
 		g.applyPolicy(a.Target, a.Params)
 		return
+	}
+	if _, ok := a.impl.(registry.RecoveryExcluded); ok {
+		if reason := g.recoveryReason(a.box); reason != "" {
+			g.actionFailed(a.Kind, a.box, reason)
+			return
+		}
 	}
 	eg := &entryGame{g: g, player: true, kind: a.Kind}
 	a.impl.Apply(eg, a.box, a.Params)
@@ -367,6 +384,12 @@ func (g *Game) targetID(e *event) string {
 		return g.hw.parts[e.target].id
 	case e.impl.Target() == registry.TargetSite:
 		return g.sc.Hardware.Sites[e.target].ID
+	case e.impl.Target() == registry.TargetData:
+		return registry.WhatData + g.disk.data[e.target].id
+	case e.impl.Target() == registry.TargetBackup && e.target < len(g.disk.data):
+		return registry.WhatData + g.disk.data[e.target].id
+	case e.impl.Target() == registry.TargetBackup:
+		return registry.WhatImage + g.boxes[e.target-len(g.disk.data)].id
 	}
 	return g.boxes[e.target].id
 }

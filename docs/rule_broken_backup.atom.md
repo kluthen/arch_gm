@@ -9,7 +9,8 @@ human_name: The broken backup
 parents:
   - [[req_data_durability]]
 tags: [v0.5,durability,events]
-dependents: []
+dependents:
+  - [[specification_sim_losses]]
 ---
 
 # The broken backup

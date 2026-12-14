@@ -1772,6 +1772,37 @@
                     "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
                     "minimum": 0,
                     "maximum": 1048576
+                  },
+                  "label": {
+                    "description": "The name the player's view shows beside data.<id>; the id when absent.",
+                    "type": "string"
+                  },
+                  "targets": {
+                    "type": "object",
+                    "properties": {
+                      "rpo": {
+                        "description": "The most data the business accepts to lose, as time: a loss restored to an older point fails rpo_met.",
+                        "type": "string",
+                        "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                        "minLength": 2,
+                        "x-range": {
+                          "minimum": "1m",
+                          "maximum": "30d"
+                        }
+                      },
+                      "rto": {
+                        "description": "The longest the business accepts to wait for the data back: a restore taking longer fails rto_met.",
+                        "type": "string",
+                        "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                        "minLength": 2,
+                        "x-range": {
+                          "minimum": "1m",
+                          "maximum": "30d"
+                        }
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "The data's tier, the business's requirement shown to the player: {rpo, rto}, each a duration."
                   }
                 },
                 "required": [
@@ -2464,6 +2495,17 @@
         ],
         "additionalProperties": false
       }
+    },
+    "settle_after": {
+      "description": "How long after a data loss with no restore it is settled, its shock given to the customers and its tier's objectives judged (72h by default).",
+      "type": "string",
+      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+      "minLength": 2,
+      "x-range": {
+        "minimum": "1h",
+        "maximum": "30d"
+      },
+      "default": "72h"
     },
     "customers": {
       "type": "object",
@@ -4480,9 +4522,9 @@
             ]
           },
           "target": {
-            "description": "What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage; absent for a kind without target.",
             "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            "pattern": "^((data|image)\\.)?[a-z][a-z0-9-]{0,39}$",
+            "description": "What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage, data.<id> for a data_deleted, data.<id> or image.<box> for a backup_broken; absent for a kind without target."
           },
           "timing": {
             "description": "One timing; with when, a delay beside it.",
