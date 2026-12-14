@@ -87,7 +87,7 @@ the plan is corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3 | G1, G2, G5 | in progress (2026-12-14) |
+| 1 | 1, 2, 3 | G1, G2, G5 | gated (2026-12-14), awaiting merge |
 | 2 | 4, 5, 6 | wave 1 | planned |
 | 3 | 7, 8, 9, 10 | wave 2 | planned |
 | 4 | 11, 12, 13, 18, 19 | wave 3 | planned |

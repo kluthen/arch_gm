@@ -182,3 +182,37 @@ pushed. κ = 2.
   costs ~+30% a tick, within budget. Source URLs HW-33 to HW-37 filled
   in, HW-08 confirmed (f666c6e; no model file touched).
 - **For the owner (end review):** the Contract's 12-atom list; D495.
+- **Wave sync** (documentalist, 15cebfc, 4a33fe9): chunks 1–3's
+  Revisions applied (`entity_scenario`, `module_content`,
+  `specification_scenario_canonical_json`; `api_flow_step`, the two
+  flow-call atoms, `Class.Caller` ratified; the four hardware catalogue
+  atoms). 14 captures DRAFT → REVIEW; kept DRAFT:
+  `specification_scenario_workloads` (chunk 5),
+  `specification_object_storage_component` (chunk 6),
+  `specification_part_kind_removable_disk` (D495). No tags missing.
+  `entity_scenario_finding`'s stage-3 codes fixed to chunk 1's code
+  (driver-approved record-to-code fix). No dependency changed: no
+  security check. `doc-ids compare main v0.5-w1`: 0 collisions.
+- **Figures** (`agent-stats wave 1`): 1h05, 21 agents, 683 tool calls,
+  68.7M tokens in / 501k out, $29.20 at API prices. By role:
+  chunk-builder $16.11 (55%), driver $4.84, spec-writer $4.62,
+  documentalist $2.90, web-researcher $0.50, coding-executor $0.23. By
+  chunk: 1 $8.26 (max context 269k, the only agent over 250k: 138
+  calls in one context, near its split line), 2 $2.90, 3 $6.85; outside
+  chunks $11.18 (38%: the preflight corrections and six owner rulings
+  mid-wave).
+- **State for the next driver:** wave 1 gated on `v0.5-w1` (worktree
+  `/home/bastien/work/arch_gm-wt/v0.5-w1`), not merged into `main`
+  (G7, owner's word). Chunk branches `v0.5-c{1,2,3}-*` kept (worktrees
+  removed); delete after the merge. The owner allowed wave 2 to go on
+  before the merge: branch `v0.5-w2` from `v0.5-w1`, merge `main` in
+  after. Wave 2's briefs carry: chunk 4 sets `Class.Caller`; object
+  storage has RAM 0 (memory integrals skip it); an I/O backlog at a box
+  with no I/O class is dropped silently; chunk 5 moves the workload
+  drivers into registry entries; chunk 6 sets the site `latency_ms` of
+  1 and restricts the enclosure's placement (D495); the second of 5, 6
+  lifts the six-box report skip (all now in the plan's chunk text).
+  Open with the owner: D495 (rate values, removable-disk calls); the
+  Contract's 12-atom list (e358144); a roadmap note proposed for the
+  software layer (contract MAJOR, scenario format 2, an upgrade path),
+  contract unchanged for v0.5.
