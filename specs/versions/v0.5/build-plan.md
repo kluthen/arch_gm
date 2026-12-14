@@ -162,7 +162,7 @@ the plan is corrected.
 | G6 | The game master's brief for the v0.5 reference scenario (the owner's API-gateway map, a gated login, a nightly workload, a payment provider's inbound events, three segments, data, a policy to set, a data-loss event; MS §24): [gm-brief-api-gateway.md](gm-brief-api-gateway.md) | spec-writer | chunk 17 | done (2026-12-15, 7d076a5, spec D538) |
 | G7 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G8 | The owner rules O78: the STABLE `rule_no_traffic_no_satisfaction_change` (a minute without traffic leaves satisfaction untouched) against MS §19's loss `b`, read whether or not the minute has traffic | owner | chunk 13 | done (2026-12-14, spec D523) |
-| G9 | ux Q83 closed: screens/game's Durability notices and Stream to Screen and screens/box-details' Restore Progress re-aligned to spec D539 (the severities, `test`, the expected end from the state and the frame) | ux-writer | chunk 23 | open |
+| G9 | ux Q83 closed: screens/game's Durability notices and Stream to Screen and screens/box-details' Restore Progress re-aligned to spec D539 (the severities, `test`, the expected end from the state and the frame) | ux-writer | chunk 23 | done (2026-12-15, 4203d9a, ux D520) |
 
 ## Waves
 
