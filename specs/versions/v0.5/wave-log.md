@@ -1448,3 +1448,26 @@ pushed. κ = 2.
   moves to the disk history chart's caption (no term in the gauge,
   which is one `role="img"`); a coding-executor fix on its own branch
   is dispatched.
+- **Chunk 20 merged** (5a31408, merged 4e8d5e2; `messages.ts`
+  auto-merged with chunk 21's). Done when met: `lanes.spec.ts` 7 tests
+  on Chromium and Firefox (view switch, strands in the legend's
+  groups at one width, rows with "⊘ not monitored", one route at a
+  time on the map and in words, a segment's journeys, Escape, the
+  filter through a box with Show all, colour switch, collapse); no
+  number reaches the view (no digits in legend or rows, no inline
+  strand width). Checks: lint, `lanes-view.test.ts` 23, 812/812 vitest
+  after the merge, `quality-chunk` no figure worse (four dead exports
+  un-exported), generate clean, the map, sites, map-v05, panels and
+  alerts specs on Chromium after the locator change. Calls (to
+  ux-writer): the location chip moved over the drawing's top left
+  beside the panel (it blocked the collapsed panel's button); the
+  status live region before the panel (the collapsed panel hides it);
+  the collapse button's tip wrapper `contents`; route words ("From
+  Bakeries" first, a label line per journey, "Lanes through {box}:
+  {n}."); order marks the union of call places; dots removed on a
+  shown route's strands, still on dimmed ones; third-party rows
+  "{party}: inbound events"; group colours kept per page. Open:
+  Loading and Error states unit-tested only. Risk: on Firefox a role
+  locator then `evaluateAll` over the strands crashed the page; a CSS
+  locator avoids it, cause not found. Figures: 1 agent, 90 tool calls,
+  11.4M in / 80k out, max context 193k, $2.39.

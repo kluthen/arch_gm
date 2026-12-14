@@ -1485,7 +1485,12 @@ Architecture capture: W4-b (the layout's inputs).
 
 ### Chunk 20 — The lanes view and its panel
 
-Status: planned
+Status: merged (w5, 4e8d5e2)
+Record: 5a31408, merged 4e8d5e2. Pure logic in the new
+`web/src/components/map/lanesView.ts`; `Line.vue` gains `strands`,
+`MapKey.vue` the view switch and legend; six E2E specs' "Map" locator
+made exact. Design calls for ux-writer (wave log). Loading and Error
+panel states unit-tested only (unreachable in E2E).
 Wave: 5
 Depends on: chunk 19
 Architecture capture: none
