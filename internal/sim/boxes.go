@@ -180,6 +180,10 @@ func (g *Game) apply(i int) {
 		return
 	}
 	if a.policy {
+		if _, run := a.impl.(registry.PolicyRun); run {
+			g.backupNow(a.Target)
+			return
+		}
 		g.applyPolicy(a.Target, a.Params)
 		return
 	}

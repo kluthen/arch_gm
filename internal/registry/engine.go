@@ -116,6 +116,13 @@ type (
 		// OnPolicy marks the action as acting on a policy.
 		OnPolicy()
 	}
+	// PolicyRun is the policy action that runs the policy now (`backup`,
+	// MS v0.5 §14.4) rather than setting it: it takes no parameter.
+	PolicyRun interface {
+		PolicyAction
+		// RunsNow marks the action as running its policy now.
+		RunsNow()
+	}
 	// HardwareAction is a player action on a site or a part, or on a box
 	// with a precondition that reads the hardware (MS v0.4 §10;
 	// api_hardware_action_entries). Its Action methods, a box action's,

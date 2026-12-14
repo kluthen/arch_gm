@@ -80,6 +80,8 @@ The alert actions are always available; they are under Alert rules.
   - Parameter `create` (boolean, optional): true for a new policy: refused policy_exists when the id has one, too_many_policies past 16.
   - Parameter `delete` (boolean, optional): true, alone, deletes the policy: its runs stop, its copies are kept to their retention and any lock.
   - A player sees: The policy editor with its estimate; a refusal under the setting it names, policy_exists and too_many_policies under the name.
+- `backup`: Run a backup policy now, outside its schedule, with all its settings.
+  - A player sees: A button on each policy; the run's progress and its report, or a backup_failed notice.
 
 ## Observables
 
@@ -221,6 +223,8 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The supplier, the part and the status, known_incident.
 - `ticket_resolved`: Info, when a repair ticket closes, with its final status: resolved (the part fixed), no_fault_found (the part was working) or known_incident (the outage it met has ended).
   - A player sees: The supplier, the part and how the ticket ended.
+- `backup_failed`: Warning, when a backup run fails and says so: no copy is made at the target, its reservation freed, with its reason: target_full, unreachable, source_down or line_down.
+  - A player sees: The policy, the target and the reason.
 
 ## The player's advice
 

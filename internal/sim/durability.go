@@ -23,11 +23,23 @@ import (
 
 // durabilityState is the game's backups: its policies in creation order,
 // the starting state's first; its copies in the order they were made; the
-// next transfer sequence number.
+// next transfer sequence number; the transfers in progress in their
+// visiting order; the month's free egress used, in GB.
 type durabilityState struct {
 	policies     []policyState
 	copies       []copyState
 	nextTransfer int64
+	transfers    []transfer
+	egressUsed   float64
+	// broken are the policies a broken backup is active on (chunk 13's
+	// events set it, and its group of the section saves it).
+	broken []string
+
+	// flows are the transfers' places in the flow's input, and relayout
+	// tells that a transfer started or ended since it was laid out. Not
+	// state: laid out again from the transfers.
+	flows    []transferFlow
+	relayout bool
 }
 
 // policyState is one policy: its id, its settings and the tick it was
@@ -177,7 +189,8 @@ func (g *Game) lockEnd(set registry.PolicySettings, target string, point int64) 
 }
 
 // restock sets what each box keeps beside its own data from the copies
-// kept on it (MS v0.5 §11.3); a removable disk's copy is on no box disk.
+// kept on it and the runs' reservations there (MS v0.5 §11.3, §14.1); a
+// removable disk's copy is on no box disk.
 func (g *Game) restock() {
 	for i := range g.disk.stored {
 		g.disk.stored[i] = 0
@@ -185,6 +198,11 @@ func (g *Game) restock() {
 	for _, c := range g.dur.copies {
 		if i, ok := g.boxByID[c.target]; ok {
 			g.disk.stored[i] += c.gb
+		}
+	}
+	for _, x := range g.dur.transfers {
+		if i, ok := g.boxByID[x.to]; ok {
+			g.disk.stored[i] += x.reserved
 		}
 	}
 }
@@ -203,12 +221,18 @@ const (
 	policyDelete = "delete"
 )
 
-// CheckPolicyAction checks a set_policy on the policy id with the checked
-// parameters b, given the names the player sent (MS v0.5 §21.3, D508,
-// D510): a delete alone; the settings as stage 3 checks a file's; a
-// creation on an id with no policy, under the cap; a change or a delete on
-// one that has one. It gives the refusal, or nil.
-func (g *Game) CheckPolicyAction(id string, b registry.Block, given []string) *PolicyRefusal {
+// CheckPolicyAction checks a policy action of that kind on the policy id
+// with the checked parameters b, given the names the player sent: a backup
+// as CheckBackup does; a set_policy (MS v0.5 §21.3, D508, D510): a delete
+// alone; the settings as stage 3 checks a file's; a creation on an id with
+// no policy, under the cap; a change or a delete on one that has one. It
+// gives the refusal, or nil.
+func (g *Game) CheckPolicyAction(kind, id string, b registry.Block, given []string) *PolicyRefusal {
+	if e, err := g.set.Actions.Lookup(kind); err == nil {
+		if _, run := e.Impl.(registry.PolicyRun); run {
+			return g.CheckBackup(id)
+		}
+	}
 	create, del := b[policyCreate].Bool, b[policyDelete].Bool
 	if del && slices.ContainsFunc(given, func(n string) bool { return n != policyDelete }) {
 		return &PolicyRefusal{Code: registry.RefusalInvalidParams, Path: "params." + policyDelete,
@@ -257,13 +281,14 @@ func (g *Game) checkSettings(id string, b registry.Block) *PolicyRefusal {
 }
 
 // applyPolicy applies a checked set_policy in the queue phase: a delete
-// removes the policy, its copies kept to their retention and any lock; a
-// creation appends it; a change replaces its settings whole, its copies'
-// retention following the new one.
+// removes the policy, its run stopped, its copies kept to their retention
+// and any lock; a creation appends it; a change replaces its settings
+// whole, its run stopped, its copies' retention following the new one.
 func (g *Game) applyPolicy(id string, b registry.Block) {
 	k := g.policyIndex(id)
 	if b[policyDelete].Bool {
 		if k >= 0 {
+			g.dropTransfers(id)
 			g.dur.policies = slices.Delete(g.dur.policies, k, k+1)
 		}
 		return
@@ -273,6 +298,9 @@ func (g *Game) applyPolicy(id string, b registry.Block) {
 		g.dur.policies = append(g.dur.policies, policyState{id: id, set: set, savedAt: g.tick})
 		return
 	}
+	// A change stops the run in progress, which ran under the settings
+	// replaced, as a delete does.
+	g.dropTransfers(id)
 	g.dur.policies[k] = policyState{id: id, set: set, savedAt: g.tick}
 	for n := range g.dur.copies {
 		if c := &g.dur.copies[n]; c.policy == id {
@@ -283,10 +311,11 @@ func (g *Game) applyPolicy(id string, b registry.Block) {
 
 // durabilitySection is the durability's optional state section
 // (specification_state_durability_section), registered right after the
-// data section: its policies, its copies and the next transfer sequence
-// number so far. It is present when the scenario declares policies or an
-// image_gb other than the default, makes a policy action available or
-// unlockable, or has object storage.
+// data section: its policies, its copies, the next transfer sequence
+// number, the transfers in progress and the month's free egress used so
+// far. It is present when the scenario declares policies or an image_gb
+// other than the default, makes a policy action (set_policy, backup)
+// available or unlockable, or has object storage.
 var durabilitySection = &optionalSection{
 	name:    "durability",
 	present: func(s *scenario.Scenario) bool { return len(s.Policies) > 0 || explicitImage(s) },
@@ -385,6 +414,30 @@ func (g *Game) encodeDurability(e *encoder) {
 		e.byte(c.test)
 	}
 	e.int(dur.nextTransfer)
+	e.int(int64(len(dur.transfers)))
+	for _, x := range dur.transfers {
+		encodeTransfer(e, g, x)
+	}
+	e.float(dur.egressUsed)
+}
+
+// encodeTransfer writes one transfer, its source box by id.
+func encodeTransfer(e *encoder, g *Game, x transfer) {
+	e.int(x.seq)
+	e.string(x.policy)
+	e.int(int64(x.leg))
+	e.string(g.boxes[x.from].id)
+	e.string(x.to)
+	e.int(x.start)
+	e.byte(x.phase)
+	e.float(x.kb)
+	e.float(x.reserved)
+	e.float(x.egressKB)
+	e.string(x.what)
+	e.int(x.point)
+	e.int(x.chain)
+	e.float(x.gb)
+	e.bool(x.usable)
 }
 
 // decodeDurability reads what encodeDurability writes, refusing a count
@@ -418,7 +471,67 @@ func (g *Game) decodeDurability(d *decoder) {
 		d.fail("durability: transfer sequence number %d negative", dur.nextTransfer)
 	}
 	g.dur = dur
+	n = d.count(8)
+	if n > registry.MaxPolicies*registry.MaxPolicyTargets {
+		d.fail("durability: %d transfers, more than %d", n, registry.MaxPolicies*registry.MaxPolicyTargets)
+		return
+	}
+	for range n {
+		x := g.decodeTransfer(d)
+		if d.err != nil {
+			return
+		}
+		g.dur.transfers = append(g.dur.transfers, x)
+	}
+	slices.SortFunc(g.dur.transfers, visitOrder)
+	g.dur.egressUsed = d.float()
+	if d.err == nil && (!detmath.IsFinite(g.dur.egressUsed) || g.dur.egressUsed < 0) {
+		d.fail("durability: free egress used %v negative or not finite", g.dur.egressUsed)
+	}
 	g.restock()
+	g.layoutFlow()
+}
+
+// decodeTransfer reads one transfer, refusing a sequence number not below
+// the counter or used twice, a policy, box or target the section or the
+// scenario does not hold, and a figure negative or not finite.
+func (g *Game) decodeTransfer(d *decoder) transfer {
+	var x transfer
+	x.seq = d.int()
+	x.policy = d.string()
+	leg := d.int()
+	from := d.string()
+	x.to = d.string()
+	x.start = d.int()
+	x.phase = d.enum(transferPhases, "transfer phase")
+	x.kb = d.float()
+	x.reserved = d.float()
+	x.egressKB = d.float()
+	x.what = d.string()
+	x.point = d.int()
+	x.chain = d.int()
+	x.gb = d.float()
+	x.usable = d.bool()
+	if d.err != nil {
+		return x
+	}
+	k := g.policyIndex(x.policy)
+	i, ok := g.boxByID[from]
+	switch {
+	case x.seq < 0 || x.seq >= g.dur.nextTransfer ||
+		slices.ContainsFunc(g.dur.transfers, func(o transfer) bool { return o.seq == x.seq }):
+		d.fail("durability: transfer %d out of sequence or twice", x.seq)
+	case k < 0:
+		d.fail("durability: transfer %d of policy %q, which the section does not hold", x.seq, x.policy)
+	case leg < 0 || leg >= int64(len(g.dur.policies[k].set.Where)) || g.dur.policies[k].set.Where[leg] != x.to:
+		d.fail("durability: transfer %d to %q, not its policy's target %d", x.seq, x.to, leg+1)
+	case !ok:
+		d.fail("durability: transfer %d from %q, which the scenario does not hold", x.seq, from)
+	case slices.ContainsFunc([]float64{x.kb, x.reserved, x.egressKB, x.gb}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
+		d.fail("durability: transfer %d has a figure negative or not finite", x.seq)
+	}
+	x.leg, x.from = int(leg), i
+	return x
 }
 
 // decodePolicy reads one policy's id, settings and save tick.

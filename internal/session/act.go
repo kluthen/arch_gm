@@ -158,13 +158,16 @@ func (s *Session) checkRefused(impl registry.Action, listed avail.ListedAction, 
 	return nil
 }
 
-// checkPolicy refuses a policy action (set_policy) the state rules out
-// (MS v0.5 §21.3): a target that is not an id, or not one the action may
-// take, as invalid_params on target; a delete beside a setting or create
-// on params.delete; settings stage 3 would refuse on their parameter;
-// policy_exists and too_many_policies on target.
+// checkPolicy refuses a policy action (set_policy, backup) the state rules
+// out (MS v0.5 §21.3): a target that is not an id, or not one the action
+// may take, as invalid_params on target; a delete beside a setting or
+// create on params.delete; settings stage 3 would refuse on their
+// parameter; policy_exists and too_many_policies on target; a backup of no
+// policy, of a continuous one, or of one whose run is in progress, on
+// target.
 //
 // @spec-link [[rule_set_policy_action]]
+// @spec-link [[rule_backup_button]]
 // @spec-link [[specification_scenario_policies]]
 func (s *Session) checkPolicy(listed avail.ListedAction, target string, block registry.Block, params map[string]json.RawMessage) *Error {
 	if listed.TargetKind != avail.TargetPolicy {
@@ -174,7 +177,7 @@ func (s *Session) checkPolicy(listed avail.ListedAction, target string, block re
 	if _, errs := id.CheckValue(registry.Raw{Kind: registry.RawString, Text: target}); len(errs) > 0 {
 		return &Error{Code: CodeInvalidParams, Path: "target", Message: "target: " + errs[0].Msg}
 	}
-	if r := s.g.CheckPolicyAction(target, block, slices.Sorted(maps.Keys(params))); r != nil {
+	if r := s.g.CheckPolicyAction(listed.Kind, target, block, slices.Sorted(maps.Keys(params))); r != nil {
 		return &Error{Code: r.Code, Path: r.Path, Message: r.Message}
 	}
 	return nil

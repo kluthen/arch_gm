@@ -4562,6 +4562,7 @@
             "type": "string",
             "enum": [
               "accept_offer",
+              "backup",
               "decline_offer",
               "go_on_site",
               "install_part",

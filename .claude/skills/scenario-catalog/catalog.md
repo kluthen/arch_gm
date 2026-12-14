@@ -504,6 +504,17 @@ Create, change or delete a backup policy: what is copied, when, where, and for h
 | `create` | boolean |  |  |  | no | true for a new policy: refused policy_exists when the id has one, too_many_policies past 16. |
 | `delete` | boolean |  |  |  | no | true, alone, deletes the policy: its runs stop, its copies are kept to their retention and any lock. |
 
+### backup
+
+Run a backup policy now, outside its schedule, with all its settings.
+
+- **Teaches:** A copy taken before a risky change is the one that saves it; a policy is tried by running it and reading its report.
+- **When to use:** List it in availability.actions, or unlock it, beside set_policy in a scenario about backups.
+- **Typical values:** Its target is the policy's id; it takes no parameter. A continuous policy has no run, and a policy whose run is under way is not run twice.
+- **A player sees:** A button on each policy; the run's progress and its report, or a backup_failed notice.
+
+Takes no parameter.
+
 ## Event kinds
 
 ### crash
@@ -1183,6 +1194,17 @@ Info, when a repair ticket closes, with its final status: resolved (the part fix
 
 Takes no parameter.
 
+### backup_failed
+
+Warning, when a backup run fails and says so: no copy is made at the target, its reservation freed, with its reason: target_full, unreachable, source_down or line_down.
+
+- **Teaches:** A backup is real traffic on real boxes and lines: it fails when they do, and a full target keeps no copy.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The policy, the target and the reason.
+
+Takes no parameter.
+
 ## Ledger entry kinds
 
 ### subscription_revenue
@@ -1314,6 +1336,17 @@ Negative, one per cloud object storage box on each 1st, with the hosting: the mo
 - **When to use:** The engine books it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** A line of the ledger for each cloud object storage box, its mean GB-month and its price.
+
+Takes no parameter.
+
+### egress
+
+Negative, as data leaves the cloud for a site: at $0.09 a GB after the calendar month's first 100 GB, booked when a transfer ends and at each month's start for what moved before it.
+
+- **Teaches:** Moving data out of the cloud costs money: a copy kept on a site, or a restore to one, pays for each GB.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each transfer out of the cloud, the box it left, the GB moved and charged.
 
 Takes no parameter.
 

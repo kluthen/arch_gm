@@ -569,7 +569,8 @@
             "action_failed",
             "ticket_opened",
             "ticket_updated",
-            "ticket_resolved"
+            "ticket_resolved",
+            "backup_failed"
           ]
         },
         "severity": {
@@ -1936,6 +1937,42 @@
               "items": false,
               "minItems": 7,
               "maxItems": 7
+            }
+          }
+        },
+        {
+          "description": "backup_failed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "backup_failed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "policy"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "target"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "reason"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
             }
           }
         }
