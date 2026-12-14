@@ -1004,6 +1004,24 @@ export type StreamNotice =
           name?: "status";
         },
       ];
+    }
+  | {
+      kind?: "backup_failed";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "policy";
+        },
+        {
+          name?: "target";
+        },
+        {
+          name?: "reason";
+        },
+      ];
     };
 /**
  * POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.
@@ -3600,6 +3618,24 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "backup_failed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "policy";
+          },
+          {
+            name?: "target";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -3651,7 +3687,8 @@ export interface Wait {
       | "action_failed"
       | "ticket_opened"
       | "ticket_updated"
-      | "ticket_resolved";
+      | "ticket_resolved"
+      | "backup_failed";
     /**
      * Its severity.
      */
@@ -4615,6 +4652,24 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "backup_failed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "policy";
+          },
+          {
+            name?: "target";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -4666,7 +4721,8 @@ export interface Notices {
       | "action_failed"
       | "ticket_opened"
       | "ticket_updated"
-      | "ticket_resolved";
+      | "ticket_resolved"
+      | "backup_failed";
     /**
      * Its severity.
      */
@@ -6104,6 +6160,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
   availability: {
     actions: (
       | "accept_offer"
+      | "backup"
       | "decline_offer"
       | "go_on_site"
       | "install_part"
@@ -7195,7 +7252,8 @@ export interface StreamNotice1 {
     | "action_failed"
     | "ticket_opened"
     | "ticket_updated"
-    | "ticket_resolved";
+    | "ticket_resolved"
+    | "backup_failed";
   /**
    * Its severity.
    */
@@ -8859,6 +8917,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
   availability: {
     actions: (
       | "accept_offer"
+      | "backup"
       | "decline_offer"
       | "go_on_site"
       | "install_part"

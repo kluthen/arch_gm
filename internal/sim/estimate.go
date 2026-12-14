@@ -15,6 +15,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
@@ -32,8 +33,6 @@ const (
 	// line between two of its boxes without a switch model's.
 	cloudLineMbps     = 1000
 	defaultSwitchMbps = 1000
-	// egressPerGB is the price of a GB leaving the cloud for a site.
-	egressPerGB money.Amount = 90_000
 	// restoreStartUntested is the restore's fixed start from an untested
 	// copy, whose asked rates are divided by untestedSlowdown; replayMBs
 	// a point-in-time restore's replay rate; segmentSeconds a continuous
@@ -251,7 +250,7 @@ func (g *Game) targetEstimate(set registry.PolicySettings, k int, t string, src 
 	}
 	if g.place(from) == outside && g.place(box) != outside {
 		te.EgressGB = e.RunGB
-		te.EgressPerRun = money.Amount(math.Floor(e.RunGB * float64(egressPerGB)))
+		te.EgressPerRun = money.Amount(math.Floor(e.RunGB * float64(ledger.EgressPerGB)))
 	}
 	rate := min(asked, g.writeMBs(t, box))
 	if from != box {

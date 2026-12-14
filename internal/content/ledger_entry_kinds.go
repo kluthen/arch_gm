@@ -16,6 +16,7 @@ type ledgerEntryKind struct{}
 // object storage's (MS v0.5 §20).
 //
 // @spec-link [[rule_cloud_storage_billing]]
+// @spec-link [[rule_egress_charged]]
 func ledgerEntryKindEntries() []registry.Entry[registry.LedgerEntryKind] {
 	const (
 		whenToUse = "The engine books it; a scenario never names it."
@@ -65,5 +66,9 @@ func ledgerEntryKindEntries() []registry.Entry[registry.LedgerEntryKind] {
 			"from the stored GB summed at each daily batch over the month's days, times the size's price_gb_month.",
 			"Storage has a price that grows with what is kept: every copy kept in the cloud is paid for each month.",
 			"A line of the ledger for each cloud object storage box, its mean GB-month and its price."),
+		entry("egress", "Negative, as data leaves the cloud for a site: at $0.09 a GB after the calendar month's first "+
+			"100 GB, booked when a transfer ends and at each month's start for what moved before it.",
+			"Moving data out of the cloud costs money: a copy kept on a site, or a restore to one, pays for each GB.",
+			"A line of the ledger for each transfer out of the cloud, the box it left, the GB moved and charged."),
 	}
 }

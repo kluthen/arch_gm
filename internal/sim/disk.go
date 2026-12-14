@@ -31,9 +31,13 @@ const kbPerGB = 1024 * 1024
 // diskState is the boxes' disks. ioBox, dataAt and clouds are fixed by the
 // scenario; writes by the flow's layout.
 type diskState struct {
+	// backups tells that a backup can run: the scenario declares policies
+	// or makes a policy action available or unlockable.
+	backups bool
 	// ioBox tells, per box, that it carries an I/O class: its kind has
-	// I/O and a step of the scenario with io_ops calls it. ioBacklog is
-	// its I/O queue's backlog after the last tick, 0 at any other box.
+	// I/O and a step of the scenario with io_ops calls it, or, when a
+	// backup can run, any box whose kind has I/O. ioBacklog is its I/O
+	// queue's backlog after the last tick, 0 at any other box.
 	ioBox     []bool
 	ioBacklog []float64
 	// data is the data the boxes declare, in the boxes' order; dataAt is
@@ -84,6 +88,10 @@ func (g *Game) buildDisk() {
 	n := len(g.boxes)
 	d.ioBox, d.ioBacklog, d.dataAt, d.stored = make([]bool, n), make([]float64, n), make([]int, n), make([]float64, n)
 	d.writeBox = make([]bool, n)
+	d.backups = len(g.sc.Policies) > 0 || g.policyActionReachable()
+	for i := range g.boxes {
+		d.ioBox[i] = d.backups && g.boxes[i].prof.IO
+	}
 	for _, tree := range g.sc.CallTrees() {
 		for _, st := range tree {
 			if b, ok := g.boxByID[st.Box]; ok && st.IOOps > 0 && g.boxes[b].prof.IO {
@@ -247,14 +255,17 @@ func (g *Game) addWrites() {
 }
 
 // growData applies the minute's writes at its end: each data grows by
-// them, capped at its box's capacity, and the writes start again from 0.
+// them, capped at its box's capacity less the copies kept there, a cap
+// that stops its growth and never shrinks it below its size at the
+// minute's start; the writes start again from 0.
 func (g *Game) growData(t int64) error {
 	for k := range g.disk.data {
 		d := &g.disk.data[k]
+		start := d.gb
 		d.gb += d.writesKB / kbPerGB
 		d.writesKB = 0
 		if c, ok := g.capacityGB(d.box); ok {
-			d.gb = min(d.gb, max(c-g.disk.stored[d.box], 0))
+			d.gb = min(d.gb, max(c-g.disk.stored[d.box], start))
 		}
 		if !detmath.IsFinite(d.gb) {
 			return detmath.CheckFinite(t, flow.Layer, "data "+d.id+" size", d.gb)
@@ -287,10 +298,11 @@ func (g *Game) storageBills() []ledger.StorageBill {
 	return out
 }
 
-// diskObservable tells whether box i has a disk gauge: it holds data, or
-// is a NAS, whose array bounds what it stores.
+// diskObservable tells whether box i has a disk gauge: it holds data, is a
+// NAS, whose array bounds what it stores, or is a database when a backup
+// can run, since copies may be kept there.
 func (g *Game) diskObservable(i int) bool {
-	return g.disk.dataAt[i] >= 0 || (g.stores(i) && g.SiteBox(i))
+	return g.disk.dataAt[i] >= 0 || (g.stores(i) && g.SiteBox(i)) || (g.disk.backups && g.boxes[i].prof.Data)
 }
 
 // diskValue is box i's disk gauge, as an integer percent of its capacity
@@ -326,9 +338,11 @@ func (g *Game) SizeDiskGB(size string) int64 { return g.sizeOf(size).DiskGB }
 
 // ioBacklogSection is the I/O queues' optional state section
 // (specification_state_io_backlog_section): each I/O box's backlog, in
-// the boxes' order, present when a step of the scenario has io_ops.
+// the boxes' order, present when a step of the scenario has io_ops or a
+// backup can run.
 var ioBacklogSection = &optionalSection{
-	name: "io_backlog",
+	name:      "io_backlog",
+	presentIn: func(g *Game) bool { return g.disk.backups },
 	present: func(s *scenario.Scenario) bool {
 		for _, tree := range s.CallTrees() {
 			for _, st := range tree {

@@ -18,7 +18,7 @@ func policyGame(t *testing.T) *Session {
 		`    - {id: db-1, for: database`, "    - {id: s3, for: object_storage, price_gb_month: \"0.023\"}\n    - {id: db-1, for: database",
 		`size: db-1, data: {id: accounts, gb: 2}}`, "size: db-1, data: {id: accounts, gb: 2}}\n    - {id: backups-1, kind: object_storage, label: \"Backups\", size: s3}",
 		"    db-auth-1: [db-1]", "    db-auth-1: [db-1]\n    backups-1: [s3]",
-		"actions: [restart, resize]", "actions: [restart, resize, set_policy]",
+		"actions: [restart, resize]", "actions: [restart, resize, set_policy, backup]",
 		"\ncustomers:\n", "\npolicies:\n  - {id: nightly, what: data.main, kind: full, every: 1d, where: [backups-1], retention: 14d}\n\ncustomers:\n")
 }
 

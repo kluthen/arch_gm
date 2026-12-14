@@ -56,4 +56,5 @@ var NoticeKinds = []NoticeKind{
 	{Kind: "ticket_opened", Fields: []string{"ticket", "supplier", "supplier_kind", "supplier_label", "part", "part_label", "status", "expected_by"}},
 	{Kind: "ticket_updated", Fields: []string{"ticket", "supplier", "supplier_kind", "supplier_label", "part", "part_label", "status"}},
 	{Kind: "ticket_resolved", Fields: []string{"ticket", "supplier", "supplier_kind", "supplier_label", "part", "part_label", "status"}},
+	{Kind: "backup_failed", Fields: []string{"policy", "target", "reason"}},
 }

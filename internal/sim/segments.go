@@ -240,6 +240,7 @@ func (g *Game) layoutFlow() {
 		}
 	}
 	g.reachWorkloads(reached)
+	g.reachTransfers(reached)
 	g.in.Boxes = g.in.Boxes[:0]
 	for _, b := range g.order {
 		if reached[b] {
@@ -264,6 +265,7 @@ func (g *Game) layoutFlow() {
 	}
 	g.layoutPushes()
 	g.layoutWorkloads()
+	g.layoutTransfers()
 	// Each box's own fields are read once, from the first output whose
 	// path crosses it.
 	for b := range g.boxAt {
@@ -283,6 +285,7 @@ func (g *Game) layoutFlow() {
 		}
 	}
 	g.workloadBoxAt()
+	g.transferBoxAt()
 	g.indexClasses()
 	g.layoutBackEdges()
 	g.markReach()

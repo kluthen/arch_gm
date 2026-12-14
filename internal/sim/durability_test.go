@@ -100,7 +100,7 @@ func TestSetPolicyCreatesChangesDeletes(t *testing.T) {
 	create := weekly("14d")
 	create["create"] = registry.Raw{Kind: registry.RawBool, Text: "true"}
 	b := setPolicyBlock(t, g, create)
-	if r := g.CheckPolicyAction("weekly", b, []string{"create", "every", "kind", "retention", "what", "where"}); r != nil {
+	if r := g.CheckPolicyAction("set_policy", "weekly", b, []string{"create", "every", "kind", "retention", "what", "where"}); r != nil {
 		t.Fatalf("creation refused: %+v", r)
 	}
 	g.Queue(Action{Kind: "set_policy", Target: "weekly", Params: b})
@@ -127,8 +127,22 @@ func TestSetPolicyCreatesChangesDeletes(t *testing.T) {
 	if len(g.Policies()) != 3 || g.policyIndex("auth") >= 0 {
 		t.Fatalf("auth not deleted: %+v", g.Policies())
 	}
-	if cs := g.Copies(); len(cs) != 1 || cs[0].Policy != "auth" || g.usedGB(auth) != 4 {
-		t.Errorf("the deleted policy's copies %+v, the auth database at %v GB; want its copy kept", cs, g.usedGB(auth))
+	// The other policies' runs keep copies too: the auth database holds
+	// its data, the deleted policy's copy, and theirs.
+	others := 0.0
+	for _, c := range g.dur.copies {
+		if c.policy != "auth" && c.target == "db-auth-1" {
+			others += c.gb
+		}
+	}
+	for _, x := range g.dur.transfers {
+		if x.to == "db-auth-1" {
+			others += x.reserved
+		}
+	}
+	kept := slices.IndexFunc(g.Copies(), func(c CopyInfo) bool { return c.Policy == "auth" }) >= 0
+	if !kept || g.usedGB(auth) != 4+others {
+		t.Errorf("the deleted policy's copies %+v, the auth database at %v GB; want its copy kept", g.Copies(), g.usedGB(auth))
 	}
 	resumes()
 }
@@ -169,7 +183,7 @@ func TestSetPolicyRefusals(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			before := g.Encode()
-			r := g.CheckPolicyAction(c.id, setPolicyBlock(t, g, c.fields), c.given)
+			r := g.CheckPolicyAction("set_policy", c.id, setPolicyBlock(t, g, c.fields), c.given)
 			if r == nil || r.Code != c.code || r.Path != c.path {
 				t.Errorf("refusal %+v; want %s on %s", r, c.code, c.path)
 			}
@@ -181,7 +195,7 @@ func TestSetPolicyRefusals(t *testing.T) {
 	for k := len(g.Policies()); k < registry.MaxPolicies; k++ {
 		g.dur.policies = append(g.dur.policies, policyState{id: "p" + string(rune('a'+k)), set: g.dur.policies[0].set})
 	}
-	r := g.CheckPolicyAction("one-more", setPolicyBlock(t, g, with(weekly("7d"), "create", yes)), nil)
+	r := g.CheckPolicyAction("set_policy", "one-more", setPolicyBlock(t, g, with(weekly("7d"), "create", yes)), nil)
 	if r == nil || r.Code != registry.RefusalTooManyPolicies || r.Path != "target" {
 		t.Errorf("a seventeenth policy: %+v; want too_many_policies on target", r)
 	}
