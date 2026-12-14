@@ -1582,3 +1582,29 @@ pushed. κ = 2.
 - **Owner end review (added):** the golden atoms' Revision and the
   connection-reads Revision are held for sign-off; the chunks build
   meanwhile and the sync proposes the text.
+- **G6 done** (spec-writer, 7d076a5, 04d657d; D538): the brief
+  `specs/versions/v0.5/gm-brief-api-gateway.md`. Calls for the owner:
+  a seventh box (cloud object storage `backups-1`), no event on the
+  map, `accounts` with a policy and `main` without, tier RPO 24 h /
+  RTO 4 h (image meets, dump misses), one partial `data_deleted`.
+- **ux D518, D519, Q83** (ux-writer, 317aeb1): the durability notices'
+  re-reads (game handoff, "Durability re-read"); the notice wording
+  aligned to the build; Q83 to spec-writer.
+- **Plan v25** (spec-writer, b35e918): the preflight's eight
+  corrections; D539 (Q83: unusable test and every `restore_failed`
+  critical; `test` on `restore_started` and the frame's restores; a
+  moving `expected_end` on the state's and frame's restores; built in
+  chunk 16, capture W6-c, new edge 16 → 23); D540 (the policies cap
+  checked in `caps()`, `MaxPolicies` in `types.go`); new gate G9
+  (ux-writer re-aligns the handoffs to D539, blocks 23); 22's and 23's
+  files named. chunk-cost: 16 222.1k, 17 209.4k, 22 223.1k, 23 222.9k;
+  no split; each chunk runs alone in its lane.
+- **W6-c** (documentalist, 14ccb74, cb8252b):
+  `specification_restore_expected_end` (DRAFT); chunk 16
+  PROCEED-WITH-SIGNOFF-PENDING (Revisions of `entity_notice`,
+  `rule_backup_notices` STABLE BUSINESS, `specification_sim_restore`,
+  `specification_v05_durability_view` held for the owner at the sync).
+- **Dispatched:** chunk 22 (backups place, policy editor) and chunk 16
+  (skills, D539's engine part); G9 with ux-writer.
+- **Owner end review (added):** D538's five calls, D539 (player-visible
+  severities and fields), D540, the four held Revisions above.
