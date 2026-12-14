@@ -1516,3 +1516,32 @@ pushed. κ = 2.
 - **M6:** 179,291 B ≈ 179.3 kB gzipped (JS 168.21, CSS 12.94, HTML
   0.26), +5.5 kB on wave 4's 173.8, v0.4 164.5, ceiling 1 MiB.
 - No dependency changed: no security check.
+- **Wave sync** (documentalist, fabd2e9): DRAFT → REVIEW for
+  `specification_v05_durability_view` (names as built, D536),
+  `specification_sim_restore` (outcomes in the result and the report)
+  and `specification_sim_losses` (D535's shock as built). No tag
+  missing (`rule_lost_array_loses_declared_data`'s test link verified);
+  no drift; `atd lint`, `atd check` pass; `atd audit` flags one long
+  atom, likely the durability view (a split is a human call). Held for
+  the owner, unchanged: `rule_restore_button` (D525), D529's sentence,
+  D534 against `rule_continuous_backup`, `carry_to_not_site`; and
+  whether D537's known limit belongs in an atom.
+- **`doc-ids compare main v0.5-w5`:** 0 collisions.
+- **Report to the owner:** chunks 14, 15, 20, 21 merged, none moved;
+  gate green after test-only fixes; M1 flat, M6 179.3 kB.
+- **Figures** (`agent-stats wave 5`): 1h26, 14 agents, 696 tool
+  calls, 83.7M in / 449k out, max context 317k, $20.97 at API prices.
+  By role: chunk-builder $11.53 (55%), driver $2.92, spec-writer
+  $2.70, ux-writer $2.43, documentalist $0.70, coding-executor $0.70.
+  By chunk: 14 $4.63, 15 $3.07, 20 $2.39, 21 $1.44; outside chunks
+  $9.44 (45%: two spec ratifications, two design reviews, two fixes,
+  the gate, the sync). **Over 300k:** chunk 14 (317k), explained above.
+- **Owner end-review list, wave 5:** D536 (API names), D537 (the
+  ransomware / cloud-source window hole, `carry_to_not_site`), D529's
+  sentence, D534's wording, the `v05-backups` healthy-run oddity, ux
+  D502–D517 (D504 and D511/D517 corrected and built), and the long
+  durability-view atom.
+- **State for wave 6:** chunks 16, 17, 22, 23; G6 (the GM brief,
+  spec-writer's) blocks chunk 17. Then the release gate (`v0.5-rg`),
+  then the promised global review. Standing clearance holds; never
+  push.
