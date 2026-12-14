@@ -26,8 +26,11 @@ the plan is corrected.
 ## Read first
 
 - **Golden replays evolve with the engine** (MS §5, item 1; spec
-  D496): a chunk re-records one when its change needs it, says why,
-  and the re-recording is logged. Where nothing calls for a change,
+  D496, D497): they guard against unintended drift within the
+  version. A chunk re-records one when its change needs it, says why,
+  and the re-recording is logged; it drops one only when what it
+  covers is gone or covered by another case, said and logged. Where
+  nothing calls for a change,
   every v0.1–v0.4 replay stays byte-identical, the proof that v0.5
   changes nothing for a game that does not use it: chains,
   single-class boxes, maps without workloads, gates, cycles, I/O or

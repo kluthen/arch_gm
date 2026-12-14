@@ -1901,3 +1901,12 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   on the review. Owner's ruling. Now in:
   [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §5;
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first.
+- **D497 (2026-12-14): golden replays guard drift within a version;
+  old ones are re-recorded, not discarded (refines D496).** The owner:
+  "golden replays are here to validate drift within a known version.
+  Note though: we should still be somewhat smart about trashing old
+  replays." A replay that still exercises something is re-recorded;
+  one is dropped only when what it covers is gone or covered by
+  another case, said and logged. Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §5;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first.

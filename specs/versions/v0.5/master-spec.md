@@ -170,9 +170,14 @@ pieces are **log segments**.
   `api` 1, save format 1. Every new field is optional; every new part
   of the state is an optional section present only when the scenario
   uses what it holds (section 22).
-- **Golden replays evolve with the engine** (owner's ruling): they
-  are not frozen across versions, and a version re-records one when
-  its change needs it, saying why, each re-recording logged.
+- **Golden replays evolve with the engine** (owner's ruling): a
+  golden replay guards against unintended drift while a version is
+  built; it is not frozen across versions. A version that changes the
+  engine re-records the replays its change touches, saying why, each
+  re-recording logged. A changed replay is not deleted for having
+  changed: one that still exercises something is re-recorded, and one
+  is dropped only when what it covers is gone or covered by another
+  case, said and logged.
 - **Bit for bit where nothing calls for a change.** Every v0.1–v0.4
   scenario computes, saves and hashes as before: a chain has no
   siblings, a box with one class keeps the single-class reduction, a
