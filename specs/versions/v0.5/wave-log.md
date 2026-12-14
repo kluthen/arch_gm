@@ -756,3 +756,36 @@ pushed. κ = 2.
   their alignments, the re-validation, the gate, the sync). No agent
   over 300k (chunk 8 293k, chunk 9 286k: both near; chunk 10's split
   kept its halves at 231k and 246k).
+- **Owner (2026-12-14):** "approved, merge and push": signs off the
+  STABLE BUSINESS edits held at the sync. **Not applied:** auto mode
+  refused documentalist's `atd update --force` (the approval reached
+  it relayed, not from the owner); the driver did not work around it.
+  The edits stay pending for the owner to run or allow (see "State
+  for the next driver").
+- **Merged** into `main` (a6c37a6, `--no-ff`) on the owner's word and
+  pushed; wave worktree, `v0.5-w3` and the chunk branches removed.
+- **State for the next driver:** wave 4 (chunks 11, 12, 13, 18, 19)
+  branches `v0.5-w4` from `main` at this merge. Open: (1) the eleven
+  owner-approved STABLE BUSINESS atom edits, as documentalist proposed
+  in the wave 3 sync (caveat lifts on `rule_disk_gauge_host_metric`,
+  `rule_disk_full_rejects_writes`; D511–D519 into
+  `rule_circular_dependencies`, `rule_heavy_hitter_warning`,
+  `rule_backup_run`, `rule_continuous_backup`,
+  `rule_removable_media_and_courier`, `rule_cloud_storage_billing`,
+  `rule_egress_charged`, `rule_policy_estimate`,
+  `rule_data_named_apart_from_box`, D519's items and the label marked
+  not yet built): need `atd update --force`, which auto mode blocks
+  for an agent; the owner runs it or allows it, then documentalist
+  applies them (wave 4's preflight is a natural place). (2) Chunk 11
+  builds D519's three corrections (one target for continuous, the log
+  kept across a change, the courier at the run's end), reuses
+  `sendCourier` for a restore's fetch, and adds `restore`'s
+  `more_locked` exception; chunk 13 builds D513's data `label` and
+  completes the durability presence rule; both lift their atoms'
+  not-yet marks. (3) Still awaiting the owner's end review: D516,
+  D517, D518, D519, the driver's `launch-week` heavy-hitter call, ux
+  D497's added warning, and the edited specimen
+  `ui_ux/specimens/backups-v05.html` (ux D496). (4) G6 (the reference
+  scenario's brief) still open before chunk 17. (5) Not blocking: the
+  flow's per-tick `checkIndex` (~8 ns); first-server drift +4–5% on
+  wave 2.
