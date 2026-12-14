@@ -12,7 +12,7 @@ dependents: []
 version: 0.5
 priority: 2
 human_name: A restore's test mark and expected end
-tags: [v0.5
+tags: [v0.5,architecture,durability,restore,notices]
 ---
 
 # A restore's test mark and expected end
