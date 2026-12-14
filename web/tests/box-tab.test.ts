@@ -27,6 +27,14 @@
 // @test-link [[rule_swap_part_action]]
 // @test-link [[rule_install_part_action]]
 // @test-link [[specification_ui_v04_screen_slots]]
+// v0.5: the DISK gauge and its capacity, a NAS's DISK alone, cloud object
+// storage "not monitored", the Data part, the resize offer's disk in use and
+// its too-small marks with the refusal behind them, object storage's bill.
+// @test-link [[rule_disk_gauge_host_metric]]
+// @test-link [[rule_resize_offer_shows_disk_usage]]
+// @test-link [[rule_player_view_costs_block]]
+// @test-link [[rule_object_storage_kind]]
+// @test-link [[specification_ui_v05_store_slices]]
 import { flushPromises, mount } from "@vue/test-utils";
 import { computed, defineComponent, h, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -41,6 +49,7 @@ import {
 import { ApiError } from "../src/api/client";
 import type { Actions, State } from "../src/api/types.gen";
 import BoxTab from "../src/components/rail/BoxTab.vue";
+import CostsTab from "../src/components/rail/CostsTab.vue";
 import {
   tryAgainWait,
   gameMode,
@@ -1229,5 +1238,374 @@ describe("an object storage's gauges", () => {
     await flushPromises();
     expect(w.find('[data-metric="cpu"]').exists()).toBe(true);
     expect(w.find('[data-metric="mem"]').exists()).toBe(true);
+  });
+});
+
+// --- v0.5: the disk, the data, the resize offer's marks, object storage's bill ----------
+
+const dbDisk = {
+  id: "db-2",
+  vcpu: 2,
+  ram_mb: 4096,
+  disk_gb: 50,
+  price_per_month: "50.00",
+};
+const bigDb = { id: "db-3", vcpu: 4, ram_mb: 8192, disk_gb: 100, price_per_month: "90.00" };
+const smallDb = { id: "db-1", vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00" };
+
+/** A database holding data, and a cloud object storage and a NAS beside it. */
+function v05State(): State {
+  const s = structuredClone(state) as unknown as State;
+  s.boxes = [
+    {
+      id: "db",
+      kind: "database",
+      label: "Database",
+      size: dbDisk,
+      action: null,
+      metrics: { cpu: 5, mem: 30, disk: 62 },
+      capacity_gb: 50,
+      data: [{ id: "orders", name: "data.orders", label: "Orders" }],
+    },
+    {
+      id: "bucket",
+      kind: "object_storage",
+      label: "Backups",
+      size: { id: "s3-std", vcpu: 0, ram_mb: 0, disk_gb: 0, price_per_month: "0.00" },
+      action: null,
+      metrics: {},
+    },
+    {
+      id: "nas",
+      kind: "object_storage",
+      label: "Office NAS",
+      size: { id: "nas-1", vcpu: 0, ram_mb: 0, disk_gb: 0, price_per_month: "0.00" },
+      action: null,
+      metrics: { cpu: 0, mem: 0, disk: 12 },
+      capacity_gb: 8000,
+    },
+  ] as unknown as State["boxes"];
+  s.costs = {
+    ...s.costs,
+    recurring_expenses: [],
+    overdraft: "500.00",
+    boxes: [
+      { id: "db", price_per_month: "50.00" },
+      {
+        id: "bucket",
+        price_per_month: "0.00",
+        price_gb_month: "0.023",
+        month_to_date: "9.48",
+        estimate: true,
+      },
+      { id: "nas", price_per_month: "0.00", owned: true },
+    ],
+  } as State["costs"];
+  (s as unknown as { inventory: unknown }).inventory = [
+    {
+      site: "office",
+      arrays: [{ box: "nas", level: "raid5", state: "ok", rebuild: null }],
+      parts: [
+        ...["n1", "n2", "n3"].map((id) => ({
+          id,
+          model: "hdd-4tb-nas",
+          model_label: "4 TB NAS hard drive",
+          label: `Disk ${id} at The office`,
+          kind: "disk",
+          box: "nas",
+          installed: "2025-09-01T00:00:00Z",
+          retires: "2033-08-30T00:00:00Z",
+          status: "working",
+          pending: null,
+        })),
+      ],
+    },
+  ];
+  Object.assign(s, { sites: uiHardware.sites, unbilled: "0.00" });
+  return s;
+}
+
+const resizeOffer = (
+  disk: { percent: number | null; used_gb: number | null; disk_gb: number },
+  sizes: object[],
+): ActionEntry =>
+  ({
+    kind: "resize",
+    target: "db",
+    target_kind: "box",
+    label: "Resize Database",
+    params: { size: { type: "enum", values: sizes } },
+    disk_in_use: disk,
+  }) as unknown as ActionEntry;
+
+const dbOffer = (disk = { percent: 62, used_gb: 31, disk_gb: 50 }) =>
+  resizeOffer(disk, [{ ...smallDb, too_small: true }, { ...bigDb }]);
+
+function v05Screen(over: Partial<GameModel> = {}) {
+  return screenFor({ state: v05State(), actions: listing([dbOffer()]), ...over });
+}
+
+describe("the Box tab's disk and data", () => {
+  it("shows a database's CPU, MEM and DISK, DISK's range line naming the capacity", async () => {
+    serve();
+    const { screen } = v05Screen({
+      frame: {
+        type: "frame",
+        segments: {},
+        observables: {
+          "db.disk": { last: 62, min: 61, max: 62, samples: 1, nodata_minutes: 0 },
+        },
+      } as unknown as GameModel["frame"],
+    });
+    const w = mountTab(screen, "db");
+    await flushPromises();
+    expect(w.findAll(".gauge-label").map((x) => x.text())).toEqual(["CPU", "MEM", "DISK"]);
+    expect(w.find('[data-metric="disk"] .stat-sub').text()).toBe("Range 61 to 62% · of 50 GB");
+    expect(w.find('[data-metric="disk"] .gauge-value').text()).toBe("62%");
+    expect(w.find('[data-metric="disk"] .gauge').attributes("data-state")).toBeUndefined();
+    expect(w.findAll('[data-part="history"] [data-part="caption"]').map((c) => c.text())).toEqual([
+      "CPU utilisation",
+      "Memory utilisation",
+      "Disk usage",
+    ]);
+  });
+
+  it("reads DISK as no data, the capacity kept, while its box is down", async () => {
+    serve();
+    const s = v05State();
+    s.boxes[0]!.metrics = { cpu: null, mem: null, disk: null };
+    const { screen } = v05Screen({ state: s });
+    const w = mountTab(screen, "db");
+    await flushPromises();
+    expect(w.find('[data-metric="disk"] .gauge').attributes("data-state")).toBe("nodata");
+    expect(w.find('[data-metric="disk"] .gauge-value').text()).toBe("⊘ no data");
+    expect(w.find('[data-metric="disk"] .stat-sub').text()).toBe("No data · of 50 GB");
+  });
+
+  it("marks a firing rule on the disk as it does cpu's", async () => {
+    serve();
+    const { screen } = v05Screen({
+      alerts: {
+        api: 1,
+        tick: 60,
+        limit: 32,
+        alerts: [
+          {
+            rule: "db-disk-high",
+            condition: "db.disk>90",
+            observable: "db.disk",
+            op: ">",
+            value: 90,
+            state: "firing",
+            acknowledged: false,
+            since: "2027-01-04T00:00:00Z",
+            observed: 95,
+          },
+        ],
+      } as unknown as GameModel["alerts"],
+    });
+    const w = mountTab(screen, "db");
+    await flushPromises();
+    expect(w.find('[data-metric="disk"] .gauge').attributes("data-state")).toBe("alert");
+    expect(w.find('[data-part="rules"]').text()).toContain("Alert rules on this box: 1");
+  });
+
+  it("shows a NAS's DISK alone, never an empty gauges panel, with its owned specs", async () => {
+    serve();
+    const { screen } = v05Screen({
+      frame: {
+        type: "frame",
+        segments: {},
+        observables: { "nas.disk": { last: 12, min: 12, max: 13, samples: 1, nodata_minutes: 0 } },
+      } as unknown as GameModel["frame"],
+    });
+    const w = mountTab(screen, "nas");
+    await flushPromises();
+    expect(w.findAll(".gauge-label").map((x) => x.text())).toEqual(["DISK"]);
+    expect(w.find('[data-metric="disk"] .stat-sub').text()).toContain("of 8 TB");
+    expect(w.find(".kind-tag").text()).toBe("NAS");
+    expect(w.find('[data-part="history"]').findAll("figure").length).toBe(1);
+    expect(w.find('[data-part="size"] .panel-figure').text()).toBe("Owned, no hosting charge");
+    const facts = w.findAll('[data-part="size"] dl dt').map((x) => x.text());
+    expect(facts).toEqual(["Size", "Array", "Capacity"]);
+    expect(w.find('[data-part="size"] dl').text()).toContain("RAID 5 · 3 disks");
+    expect(w.find('[data-part="data"] .panel-figure').text()).toBe("8 TB");
+    expect(w.find('[data-part="data"]').text()).toContain("No data stored yet.");
+  });
+
+  it("says cloud object storage is not monitored, with no gauge and no history", async () => {
+    serve();
+    const { screen } = v05Screen();
+    const w = mountTab(screen, "bucket");
+    await flushPromises();
+    expect(w.find(".kind-tag").text()).toBe("object storage");
+    expect(w.find('[data-part="gauges"] [data-part="not-monitored"]').text()).toBe(
+      "⊘ not monitored: no basic sensor reads object storage.",
+    );
+    expect(w.find('[data-part="not-monitored"] .term').text()).toBe("not monitored");
+    expect(w.findAll(".gauge").length).toBe(0);
+    expect(w.find('[data-part="history"]').exists()).toBe(false);
+    // Billed per GB: the price, then the server's month-to-date estimate.
+    expect(w.find('[data-part="size"] .panel-figure').text()).toBe("$0.023 per GB-month");
+    expect(w.find('[data-part="so-far"]').text()).toBe("$9.48 so far this month estimate");
+    expect(w.find('[data-part="so-far"] .estimate').exists()).toBe(true);
+    const facts = w.findAll('[data-part="size"] dl dt').map((x) => x.text());
+    expect(facts).toEqual(["Kind", "Capacity"]);
+    expect(w.find('[data-part="data"] .panel-figure').text()).toBe("No limit");
+    expect(w.find('[data-part="data"] .field-hint').text()).toBe(
+      "Billed per GB stored, on the 1st.",
+    );
+  });
+
+  it("lists the data a database holds by name, never by size", async () => {
+    serve();
+    const { screen } = v05Screen();
+    const w = mountTab(screen, "db");
+    await flushPromises();
+    const data = w.find('[data-part="data"]');
+    expect(data.find(".panel-head").text()).toContain("Data");
+    expect(data.find(".panel-figure").text()).toBe("50 GB");
+    expect(data.findAll("li").map((x) => x.text())).toEqual(["Orders · data.orders"]);
+    expect(data.find(".field-hint").text()).toBe(
+      "Each data grows with every write. When the disk is full, writes fail and reads go on.",
+    );
+    const parts = w.findAll("[data-part]").map((p) => p.attributes("data-part"));
+    expect(parts.indexOf("size")).toBeLessThan(parts.indexOf("data"));
+  });
+});
+
+describe("the resize offer's disk in use", () => {
+  it("shows the disk in use and marks a size too small, disabled and never hidden", async () => {
+    serve();
+    const { screen } = v05Screen();
+    const w = mountTab(screen, "db");
+    await flushPromises();
+    const hint = w.find('[data-part="disk-in-use"]');
+    expect(hint.text()).toBe("Disk in use: 31 GB of 50 GB (62%)");
+    const select = w.find("select");
+    expect(select.attributes("aria-describedby")).toContain(hint.attributes("id"));
+    const options = select.findAll("option");
+    expect(options.map((o) => o.text())).toEqual([
+      "db-1 · too small for 31 GB in use · 1 vCPU · 2 GB · 20 GB disk · $25.00/mo",
+      "db-3 · 4 vCPU · 8 GB · 100 GB disk · $90.00/mo",
+    ]);
+    expect(options[0]!.attributes("disabled")).toBeDefined();
+    expect(options[1]!.attributes("disabled")).toBeUndefined();
+    // The default is the first size not marked.
+    expect((select.element as HTMLSelectElement).value).toBe("db-3");
+  });
+
+  it("marks nothing and says no data when the gauge has none", async () => {
+    serve();
+    const { screen } = v05Screen({
+      actions: listing([
+        resizeOffer({ percent: null, used_gb: null, disk_gb: 50 }, [{ ...smallDb }, { ...bigDb }]),
+      ]),
+    });
+    const w = mountTab(screen, "db");
+    await flushPromises();
+    expect(w.find('[data-part="disk-in-use"]').text()).toBe("Disk in use: no data");
+    expect(w.findAll("option").map((o) => o.attributes("disabled"))).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(w.findAll("option")[0]!.text()).toBe("db-1 · 1 vCPU · 2 GB · 20 GB disk · $25.00/mo");
+  });
+
+  it("disables the select and drops Review when every size is marked", async () => {
+    serve();
+    const { screen } = v05Screen({
+      actions: listing([
+        resizeOffer({ percent: 62, used_gb: 31, disk_gb: 50 }, [
+          { ...smallDb, too_small: true },
+          { ...bigDb, too_small: true },
+        ]),
+      ]),
+    });
+    const w = mountTab(screen, "db");
+    await flushPromises();
+    expect(w.find("select").attributes("disabled")).toBeDefined();
+    expect(w.find('[data-kind="resize"] .btn').exists()).toBe(false);
+    expect(w.find('[data-part="no-size-holds"]').text()).toBe(
+      "No size offered has a disk that holds the data in use.",
+    );
+  });
+
+  it("adds a disk-in-use row to the confirmation beside each size's disk", async () => {
+    serve();
+    const { screen } = v05Screen();
+    const w = mountTab(screen, "db");
+    await flushPromises();
+    await w.find('[data-kind="resize"] .btn').trigger("click");
+    await flushPromises();
+    const rows = [...document.querySelectorAll('[data-dialog="resize"] tbody tr')].map((r) =>
+      [...r.children].map((c) => c.textContent),
+    );
+    expect(rows.map((r) => r[0])).toEqual([
+      "Size",
+      "vCPU",
+      "Memory",
+      "Disk",
+      "Disk in use",
+      "Monthly price",
+    ]);
+    expect(rows[3]).toEqual(["Disk", "50 GB", "100 GB"]);
+    expect(rows[4]).toEqual(["Disk in use", "31 GB of 50 GB", "31 GB of 100 GB"]);
+  });
+
+  it("words a refused resize, the server's backstop, in words", async () => {
+    serve(() =>
+      json({ api: 1, code: "disk_too_small", message: "too small", path: "params.size" }, 409),
+    );
+    const { screen } = v05Screen();
+    const w = mountTab(screen, "db");
+    await flushPromises();
+    await w.find('[data-kind="resize"] .btn').trigger("click");
+    await flushPromises();
+    document.querySelector<HTMLButtonElement>('[data-dialog="resize"] .btn-primary')!.click();
+    await flushPromises();
+    expect(w.find('[data-kind="resize"] .field-error').text()).toContain(
+      "The data on Database does not fit on db-3's 100 GB disk.",
+    );
+  });
+});
+
+describe("the Costs tab's object storage row", () => {
+  const costsScreen = (box: Record<string, unknown>) => {
+    const s = v05State();
+    s.costs.boxes = [
+      { id: "db", price_per_month: "50.00" },
+      { id: "bucket", price_per_month: "0.00", price_gb_month: "0.023", ...box },
+      { id: "nas", price_per_month: "0.00", owned: true },
+    ] as State["costs"]["boxes"];
+    return screenFor({ state: s });
+  };
+  const row = (w: ReturnType<typeof mount>) =>
+    w.findAll('table[data-table="hosting"] tbody tr').find((r) => r.text().startsWith("Backups"))!;
+
+  it("shows the month-to-date estimate with its mark before the 1st", async () => {
+    serve();
+    const { screen } = costsScreen({ month_to_date: "9.48", estimate: true });
+    const w = mount(CostsTab, {
+      props: { request: { tab: "costs" } },
+      global: { provide: { [gameScreenKey as symbol]: screen } },
+    });
+    await flushPromises();
+    const cells = row(w).findAll("td");
+    expect(cells[1]!.text()).toBe("per GB-month · $0.023");
+    expect(cells[2]!.text()).toBe("$9.48 so far estimate");
+    expect(cells[2]!.findAll(".estimate").length).toBe(1);
+  });
+
+  it("says it is billed per GB stored while the block gives no estimate", async () => {
+    serve();
+    const { screen } = costsScreen({});
+    const w = mount(CostsTab, {
+      props: { request: { tab: "costs" } },
+      global: { provide: { [gameScreenKey as symbol]: screen } },
+    });
+    await flushPromises();
+    expect(row(w).findAll("td")[2]!.text()).toBe("Billed per GB stored");
+    expect(row(w).find(".estimate").exists()).toBe(false);
   });
 });

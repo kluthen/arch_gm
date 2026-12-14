@@ -12,7 +12,7 @@
 // @spec-link [[req_ui_game_screen]]
 // @spec-link [[ui_game_screen_regions]]
 import { computed, useId } from "vue";
-import { amount, gameInstant, rowTime } from "../../format";
+import { amount, currencySymbol, gameInstant, rowTime } from "../../format";
 import { useGameScreen, type TabRequest } from "../../gameScreen";
 import { useLateLoading } from "../../loading";
 import { fill, messages } from "../../messages";
@@ -62,11 +62,25 @@ const hosting = computed(() => {
         size: held.size.id,
         price: row.price_per_month,
         owned: row.owned === true,
+        // Cloud object storage: billed per GB stored, the server's month-to-date estimate.
+        storage:
+          row.price_gb_month === undefined
+            ? null
+            : {
+                price: row.price_gb_month,
+                soFar: row.month_to_date ?? null,
+                estimate: row.estimate === true,
+              },
         selected: model.selectedBox === box,
       },
     ];
   });
 });
+
+/** The cloud object storage rows by box id: their size and Per month cells are in words. */
+const storageRows = computed(
+  () => new Map(hosting.value.flatMap((b) => (b.storage === null ? [] : [[b.id, b.storage]]))),
+);
 
 /** The rows of boxes on a site: owned, their Per month cell in words. */
 const ownedRows = computed(() => new Set(hosting.value.filter((b) => b.owned).map((b) => b.id)));
@@ -83,7 +97,22 @@ const hostingRows = computed<DataRow[]>(() => {
   return [
     ...hosting.value.map((b) => ({
       key: b.id,
-      cells: { box: b.label, size: b.size, price: b.owned ? c.owned : money(b.price) },
+      cells: {
+        box: b.label,
+        size:
+          b.storage === null
+            ? b.size
+            : fill(c.perGbMonthSize, {
+                price: `${currencySymbol(currency.value)}${b.storage.price}`,
+              }),
+        price: b.owned
+          ? c.owned
+          : b.storage === null
+            ? money(b.price)
+            : b.storage.soFar === null
+              ? c.billedPerGb
+              : fill(c.soFar, { amount: money(b.storage.soFar) }),
+      },
       selected: b.selected,
     })),
     {
@@ -254,13 +283,22 @@ function retryLedger(): void {
         <template #caption
           ><TermTip term="hosting">{{ c.hosting }}</TermTip></template
         >
+
         <template #cell-box="{ row, value }"
           ><span v-if="row.selected" class="visually-hidden">{{ c.selected }}</span
           >{{ value }}</template
         >
         <template #cell-price="{ row, value }"
           ><span v-if="ownedRows.has(row.key)" class="ink-2">{{ value }}</span
-          ><template v-else>{{ value }}</template></template
+          ><span v-else-if="storageRows.get(row.key)?.soFar === null" class="ink-2">{{
+            value
+          }}</span
+          ><template v-else
+            >{{ value
+            }}<template v-if="storageRows.get(row.key)?.estimate"
+              >{{ " " }}<span class="estimate">{{ messages.formats.estimate }}</span></template
+            ></template
+          ></template
         >
       </DataTable>
       <ShareBar :parts="shareParts" />

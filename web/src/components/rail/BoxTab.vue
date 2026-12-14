@@ -36,12 +36,23 @@
 // @spec-link [[rule_install_part_action]]
 // @spec-link [[specification_ui_v04_store_slices]]
 // @spec-link [[specification_ui_v04_screen_slots]]
+// v0.5: a database's and a NAS's DISK gauge, with its capacity and a chart,
+// cloud object storage's "not monitored" line, the Data part's names, object
+// storage's billing, and the resize offer's disk in use with its too-small
+// marks (the server's refusal behind them).
+// @spec-link [[rule_disk_gauge_host_metric]]
+// @spec-link [[rule_resize_offer_shows_disk_usage]]
+// @spec-link [[rule_object_storage_kind]]
+// @spec-link [[specification_ui_v05_store_slices]]
 import type { GameStore } from "../../stores/game";
 import type { ChartRange } from "../HistoryChart.vue";
 
 // Each chart keeps its range for as long as the game screen is open
 // (screens/box-details, History Chart: Range), across tab switches.
-const chartRanges = new WeakMap<GameStore, { cpu: ChartRange; mem: ChartRange }>();
+const chartRanges = new WeakMap<
+  GameStore,
+  { cpu: ChartRange; mem: ChartRange; disk: ChartRange }
+>();
 </script>
 
 <script setup lang="ts">
@@ -57,8 +68,19 @@ import {
   type ActionControl,
   type ActionEntry,
   type Sent,
+  type SizeOption,
 } from "../../actions";
-import { amount, count, memory, percentRange, shortTime, wait as waitFor } from "../../format";
+import { diskTooSmallContext } from "../../refusals";
+import {
+  amount,
+  count,
+  currencySymbol,
+  memory,
+  percent,
+  percentRange,
+  shortTime,
+  wait as waitFor,
+} from "../../format";
 import { controlsPresent, useGameScreen, type TabRequest } from "../../gameScreen";
 import {
   arrayOf,
@@ -73,6 +95,7 @@ import { fill, messages } from "../../messages";
 import type { FieldWords } from "../../refusals";
 import { showWrongAddress } from "../../router";
 import MetricGauge, { type GaugeReading } from "../Gauge.vue";
+import { capacityText, kindWord } from "../map/Box.vue";
 import HistoryChart, { type ChartThreshold } from "../HistoryChart.vue";
 import ProgressLine from "../Progress.vue";
 import ResizeDialog from "../ResizeDialog.vue";
@@ -101,6 +124,8 @@ const currency = computed(() => state.value?.scenario.currency ?? "USD");
 const money = (decimal: string) => amount(decimal, currency.value);
 
 const kindWords = (kind: string) => b.kinds[kind] ?? kind;
+/** Object storage: cloud (billed per GB, no sensor reads it) or, on a site, a NAS. */
+const isStorage = computed(() => box.value?.kind === "object_storage");
 
 /** The controls that change the game are on the page (Playing, Reconnecting). */
 const controls = computed(() => controlsPresent(mode.value));
@@ -168,14 +193,24 @@ watch(action, (now) => {
 
 // --- Gauges -------------------------------------------------------------------------
 
-type Metric = "cpu" | "mem";
-const METRICS: readonly Metric[] = ["cpu", "mem"];
+type Metric = "cpu" | "mem" | "disk";
+const METRICS: readonly Metric[] = ["cpu", "mem", "disk"];
 
-/** The box's cpu and mem gauges: object storage, cloud or NAS, has neither. */
+/**
+ * The box's gauges: cpu, mem and, on a database, disk. Object storage has
+ * no cpu or mem: a NAS (object storage on a site) shows disk alone, cloud
+ * object storage none (no basic sensor reads it).
+ */
 function metricsOf(x: { kind: string; metrics: Record<string, unknown> }): Metric[] {
-  if (x.kind === "object_storage") return [];
+  if (x.kind === "object_storage") return siteId.value === undefined ? [] : ["disk"];
   return METRICS.filter((m) => m in x.metrics);
 }
+
+const METRIC_WORDS: Readonly<Record<Metric, string>> = {
+  cpu: b.cpu,
+  mem: b.mem,
+  disk: b.diskGauge,
+};
 
 /** The metric's reading: the last frame's, or the state's value before any frame. */
 function reading(metric: Metric): GaugeReading | null {
@@ -187,20 +222,25 @@ function reading(metric: Metric): GaugeReading | null {
   return { last, min: null, max: null, samples: 1, nodata_minutes: last === null ? 1 : 0 };
 }
 
-function rangeLine(r: GaugeReading | null): string | null {
-  if (r === null || r.last === null) return b.rangeNoData;
-  if (r.min === null || r.max === null) return null;
-  return fill(b.range, { range: percentRange(r.min, r.max) });
+function rangeLine(r: GaugeReading | null, capacityGb?: number): string | null {
+  let line: string;
+  if (r === null || r.last === null) line = b.rangeNoData;
+  else if (r.min === null || r.max === null) return null;
+  else line = fill(b.range, { range: percentRange(r.min, r.max) });
+  // The DISK gauge's range line names the capacity: "Range 61 to 62% · of 50 GB".
+  return capacityGb === undefined
+    ? line
+    : fill(b.rangeOf, { range: line, capacity: capacityText(capacityGb) });
 }
 
 type Rule = NonNullable<typeof model.alerts>["alerts"][number];
 
-/** The player's rules whose condition names this box's cpu or mem. */
+/** The player's rules whose condition names this box's cpu, mem or disk. */
 const rules = computed<Rule[]>(() => {
   const x = box.value;
   if (x === null) return [];
-  return (model.alerts?.alerts ?? []).filter(
-    (r) => r.observable === `${x.id}.cpu` || r.observable === `${x.id}.mem`,
+  return (model.alerts?.alerts ?? []).filter((r) =>
+    METRICS.some((metric) => r.observable === `${x.id}.${metric}`),
   );
 });
 const unacknowledged = (r: Rule) => r.state === "firing" && !r.acknowledged;
@@ -224,9 +264,9 @@ const gauges = computed(() => {
     const r = reading(metric);
     return {
       metric,
-      label: metric === "cpu" ? b.cpu : b.mem,
+      label: METRIC_WORDS[metric],
       reading: r,
-      range: rangeLine(r),
+      range: rangeLine(r, metric === "disk" ? x.capacity_gb : undefined),
       ...gaugeAlert(metric),
     };
   });
@@ -296,7 +336,17 @@ const ids = {
   refusal: (kind: string) => `${id}-refusal-${kind}`,
   ownHint: (kind: string) => `${id}-hint-${kind}`,
   range: (metric: string) => `${id}-range-${metric}`,
+  diskInUse: `${id}-disk-in-use`,
 };
+
+/** The select is described by the disk-in-use hint, and the reconnect hint while it waits. */
+const selectDescribedBy = computed(() => {
+  const parts = [
+    ...(diskInUseWords.value === null ? [] : [ids.diskInUse]),
+    ...(reconnecting.value ? [ids.hint] : []),
+  ];
+  return parts.length === 0 ? undefined : parts.join(" ");
+});
 
 function describedBy(entry: ActionEntry, own?: string): string | undefined {
   const parts: string[] = [];
@@ -385,15 +435,49 @@ const resize = computed(() => {
   const c = actionControls.value.find((x) => x.kind === "resize");
   return c?.kind === "resize" ? c : null;
 });
+// The default is the first size not marked too small; a size the server marks
+// after it was chosen is no longer the choice.
 watch(
-  () => [boxId.value, resize.value?.sizes.map((s) => s.id).join(",")] as const,
+  () =>
+    [
+      boxId.value,
+      resize.value?.sizes.map((s) => `${s.id}${s.too_small === true ? "!" : ""}`).join(","),
+    ] as const,
   () => {
     const sizes = resize.value?.sizes ?? [];
-    if (!sizes.some((s) => s.id === chosen.value)) chosen.value = sizes[0]?.id ?? null;
+    if (!sizes.some((s) => s.id === chosen.value && s.too_small !== true)) {
+      chosen.value = (sizes.find((s) => s.too_small !== true) ?? sizes[0])?.id ?? null;
+    }
   },
   { immediate: true },
 );
-const chosenSize = computed(() => resize.value?.sizes.find((s) => s.id === chosen.value) ?? null);
+const chosenSize = computed(() => {
+  const size = resize.value?.sizes.find((s) => s.id === chosen.value) ?? null;
+  return size?.too_small === true ? null : size;
+});
+/** Every size offered is marked: nothing can be chosen. */
+const noSizeHolds = computed(() => {
+  const sizes = resize.value?.sizes ?? [];
+  return sizes.length > 0 && sizes.every((s) => s.too_small === true);
+});
+/** The offer's disk in use, the server's figures (on a box with a DISK gauge). */
+const diskInUse = computed(() => resize.value?.entry.disk_in_use ?? null);
+const diskInUseWords = computed(() => {
+  const d = diskInUse.value;
+  if (d === null) return null;
+  if (d.percent === null || d.used_gb === null) return b.diskInUseNoData;
+  return fill(b.diskInUse, {
+    used: fill(b.gigabytes, { n: d.used_gb }),
+    disk: fill(b.gigabytes, { n: d.disk_gb }),
+    percent: percent(d.percent),
+  });
+});
+const sizeOptionWords = (size: SizeOption) =>
+  sizeWords(
+    size,
+    currency.value,
+    diskInUse.value === null ? undefined : { usedGb: diskInUse.value.used_gb },
+  );
 const boxCost = computed(() => {
   const x = box.value;
   if (x === null) return null;
@@ -423,7 +507,13 @@ async function confirmResize(): Promise<void> {
   refusal.value = null;
   resizing.value = true;
   busy.value = c.entry.kind;
-  const sent = await sendAction(model.id, c.entry, box.value.label, { size: size.id });
+  const sent = await sendAction(
+    model.id,
+    c.entry,
+    box.value.label,
+    { size: size.id },
+    diskTooSmallContext(box.value.label, size.id, c.sizes),
+  );
   busy.value = null;
   resizing.value = false;
   // The dialog closes on the answer (Cancel, before it, withdrew nothing).
@@ -445,15 +535,82 @@ watch(controls, (present) => {
 
 // --- Size, share, history -----------------------------------------------------------------
 
+/** Cloud object storage: billed per GB stored, with no size of its own. */
+const cloudStorage = computed(() => isStorage.value && siteId.value === undefined);
+/** A NAS: object storage on a site, owned. */
+const nas = computed(() => isStorage.value && siteId.value !== undefined);
+
 const specs = computed(() => {
   const x = box.value;
   if (x === null) return [];
+  if (cloudStorage.value) {
+    return [
+      { key: "kind", label: b.specKind, value: kindWord(x.kind, false), term: false },
+      { key: "capacity", label: b.specCapacity, value: b.dataNoLimit, term: false },
+    ];
+  }
+  if (nas.value) {
+    const arr = array.value;
+    return [
+      { key: "size", label: b.specSize, value: x.size.id, term: false },
+      ...(arr === null
+        ? []
+        : [
+            {
+              key: "array",
+              label: b.specArray,
+              value: fill(b.specArrayValue, { level: arr.level, disks: arr.disks }),
+              term: false,
+            },
+          ]),
+      ...(x.capacity_gb === undefined
+        ? []
+        : [
+            {
+              key: "capacity",
+              label: b.specCapacity,
+              value: capacityText(x.capacity_gb),
+              term: false,
+            },
+          ]),
+    ];
+  }
   return [
     { key: "size", label: b.specSize, value: x.size.id, term: false },
     { key: "vcpu", label: b.vcpu, value: String(x.size.vcpu), term: true },
     { key: "memory", label: b.memory, value: memory(x.size.ram_mb), term: false },
     { key: "disk", label: b.disk, value: fill(b.gigabytes, { n: x.size.disk_gb }), term: false },
   ];
+});
+
+/** Cloud object storage's price per GB-month and the server's month-to-date estimate. */
+const storageBill = computed(() => {
+  const cost = boxCost.value;
+  if (!cloudStorage.value || cost === null || cost.price_gb_month === undefined) return null;
+  const symbol = currencySymbol(currency.value);
+  return {
+    price: fill(b.perGbMonth, { price: `${symbol}${cost.price_gb_month}` }),
+    soFar:
+      cost.month_to_date === undefined
+        ? null
+        : fill(b.soFar, { amount: money(cost.month_to_date) }),
+    estimate: cost.estimate === true,
+  };
+});
+
+/** The Data part: on a database and on object storage, the data it holds by name. */
+const dataPart = computed(() => {
+  const x = box.value;
+  if (x === null || (x.kind !== "database" && !isStorage.value)) return null;
+  return {
+    capacity: cloudStorage.value
+      ? b.dataNoLimit
+      : x.capacity_gb === undefined
+        ? null
+        : capacityText(x.capacity_gb),
+    items: x.data ?? [],
+    hint: cloudStorage.value ? b.dataHintCloud : b.dataHint,
+  };
 });
 
 const share = computed(() => {
@@ -619,14 +776,24 @@ watch(
   { flush: "pre" },
 );
 
-function rangesOf(of: GameStore): { cpu: ChartRange; mem: ChartRange } {
+function rangesOf(of: GameStore): { cpu: ChartRange; mem: ChartRange; disk: ChartRange } {
   const held = chartRanges.get(of);
   if (held !== undefined) return held;
-  const fresh = reactive<{ cpu: ChartRange; mem: ChartRange }>({ cpu: "24h", mem: "24h" });
+  const fresh = reactive<{ cpu: ChartRange; mem: ChartRange; disk: ChartRange }>({
+    cpu: "24h",
+    mem: "24h",
+    disk: "24h",
+  });
   chartRanges.set(of, fresh);
   return fresh;
 }
 const chartRange = rangesOf(store);
+
+const CHART_WORDS: Readonly<Record<Metric, { caption: string; subject: string }>> = {
+  cpu: { caption: b.cpuHistory, subject: b.cpuHistorySubject },
+  mem: { caption: b.memHistory, subject: b.memHistorySubject },
+  disk: { caption: b.diskHistory, subject: b.diskHistorySubject },
+};
 
 const charts = computed(() => {
   const x = box.value;
@@ -643,8 +810,8 @@ const charts = computed(() => {
     return {
       metric,
       observable,
-      caption: metric === "cpu" ? b.cpuHistory : b.memHistory,
-      subject: metric === "cpu" ? b.cpuHistorySubject : b.memHistorySubject,
+      caption: CHART_WORDS[metric].caption,
+      subject: CHART_WORDS[metric].subject,
       thresholds,
       read: async (from: string) => (await api.getHistory(model.id, observable, from)).samples,
     };
@@ -667,7 +834,12 @@ const charts = computed(() => {
   >
     <div class="panel spread">
       <div class="cluster">
-        <span class="kind-tag">{{ kindWords(box.kind) }}</span>
+        <span class="kind-tag"
+          ><TermTip v-if="isStorage" :term="cloudStorage ? 'object storage' : 'NAS'">{{
+            kindWord(box.kind, !cloudStorage)
+          }}</TermTip
+          ><template v-else>{{ kindWords(box.kind) }}</template></span
+        >
         <h2 :id="`${id}-title`" class="panel-figure" tabindex="-1" data-part="panel-title">
           {{ box.label }}
         </h2>
@@ -698,6 +870,10 @@ const charts = computed(() => {
       <h3 class="panel-head">
         <TermTip term="utilisation">{{ b.utilisation }}</TermTip>
       </h3>
+      <p v-if="cloudStorage" class="ink-2" data-part="not-monitored">
+        {{ b.notMonitoredBefore }}<TermTip term="not monitored">{{ b.notMonitoredTerm }}</TermTip
+        >{{ b.notMonitoredAfter }}
+      </p>
       <div v-for="gauge in gauges" :key="gauge.metric" class="stack" :data-metric="gauge.metric">
         <MetricGauge
           :label="gauge.label"
@@ -889,18 +1065,35 @@ const charts = computed(() => {
           >
             <span class="field-label">{{ control.entry.label }}</span>
             <template v-if="control.sizes.length > 0">
+              <p
+                v-if="diskInUseWords"
+                :id="ids.diskInUse"
+                class="field-hint"
+                data-part="disk-in-use"
+              >
+                {{ diskInUseWords }}
+              </p>
               <select
                 v-model="chosen"
                 class="select"
                 :aria-label="b.newSize"
+                :disabled="noSizeHolds"
                 :aria-disabled="reconnecting ? 'true' : undefined"
-                :aria-describedby="reconnecting ? ids.hint : undefined"
+                :aria-describedby="selectDescribedBy"
               >
-                <option v-for="size in control.sizes" :key="size.id" :value="size.id">
-                  {{ sizeWords(size, currency) }}
+                <option
+                  v-for="size in control.sizes"
+                  :key="size.id"
+                  :value="size.id"
+                  :disabled="size.too_small === true"
+                >
+                  {{ sizeOptionWords(size) }}
                 </option>
               </select>
-              <div class="cluster">
+              <p v-if="noSizeHolds" class="field-hint" data-part="no-size-holds">
+                {{ b.noSizeHolds }}
+              </p>
+              <div v-else class="cluster">
                 <button
                   :ref="(el) => setButton(control.entry.kind, el)"
                   type="button"
@@ -974,7 +1167,10 @@ const charts = computed(() => {
     <div class="panel" data-part="size">
       <h3 class="panel-head">
         <TermTip term="size">{{ b.size }}</TermTip>
-        <span v-if="owned" class="panel-figure">{{ b.owned }}</span>
+        <span v-if="storageBill" class="panel-figure" :data-stale="stale ? 'true' : undefined">{{
+          storageBill.price
+        }}</span>
+        <span v-else-if="owned" class="panel-figure">{{ b.owned }}</span>
         <span
           v-else-if="boxPrice !== null"
           class="panel-figure"
@@ -982,6 +1178,12 @@ const charts = computed(() => {
           >{{ fill(b.perMonth, { amount: money(boxPrice) }) }}</span
         >
       </h3>
+      <p v-if="storageBill?.soFar" class="stat-sub" data-part="so-far">
+        {{ storageBill.soFar
+        }}<template v-if="storageBill.estimate"
+          >{{ " " }}<span class="estimate">{{ b.estimate }}</span></template
+        >
+      </p>
       <dl class="facts data">
         <template v-for="spec in specs" :key="spec.key">
           <dt>
@@ -994,13 +1196,27 @@ const charts = computed(() => {
       </dl>
     </div>
 
+    <div v-if="dataPart" class="panel stack" data-part="data">
+      <h3 class="panel-head">
+        <TermTip term="data size">{{ b.data }}</TermTip>
+        <span v-if="dataPart.capacity !== null" class="panel-figure">{{ dataPart.capacity }}</span>
+      </h3>
+      <ul v-if="dataPart.items.length > 0" class="stack" data-part="data-list">
+        <li v-for="item in dataPart.items" :key="item.id" :data-data="item.id">
+          {{ item.label }}{{ b.dataNameSeparator }}<span class="data ink-2">{{ item.name }}</span>
+        </li>
+      </ul>
+      <p v-else class="ink-2">{{ b.dataNone }}</p>
+      <p class="field-hint">{{ dataPart.hint }}</p>
+    </div>
+
     <div v-if="share" class="panel stack" data-part="share">
       <h3 class="panel-head">{{ b.share }}</h3>
       <p class="data">{{ share.text }}</p>
       <ShareBar :parts="share.parts" />
     </div>
 
-    <div v-if="state" class="panel stack-lg" data-part="history">
+    <div v-if="state && charts.length > 0" class="panel stack-lg" data-part="history">
       <HistoryChart
         v-for="chart in charts"
         :key="chart.observable"
@@ -1024,6 +1240,7 @@ const charts = computed(() => {
       :current="{ size: box.size, price: boxPrice }"
       :chosen="chosenSize"
       :currency="currency"
+      :disk-in-use="diskInUse"
       :busy="resizing"
       :reconnecting="reconnecting"
       :hint-id="ids.hint"
