@@ -312,6 +312,9 @@ P19).
     I/O and space, lines' rates for bulk transfers, and the lanes;
     object storage, a new box kind for backups and static files, and
     the data-loss events off-site copies answer (spec D433–D437).
+- **Data durability, working notes:**
+  [data-durability.md](../specs/data-durability.md) (draft, spec
+  O67–O76).
 - **Data:** the database's size grows over time, and data can be lost.
 - **Backup policy options:**
   - schedule;

@@ -116,6 +116,64 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   disk's busy share, D429), and where each sensor runs
   ([topology-and-call-trees.md](topology-and-call-trees.md) §10.1).
   For the v0.6 master spec. Owner.
+- **O67 (2026-12-14) — backup policies and copies.** Proposal
+  ([data-durability.md](data-durability.md) §2–§3): data grows only by
+  writes; a policy per data (`full` or `incremental` with
+  `full_every`, `every`, `at`, `retention`, a target box — object
+  storage, a NAS, another database or the data's own box —
+  `object_lock`, `throttle_mb_s`); a run is a scheduled workload
+  reading at the throttle, a bulk transfer and a write at the target,
+  its duration the longest of the three; it fails loudly on an
+  unreachable, down or full target, silently under `backup_broken`.
+  Recommendation: accept. Owner.
+- **O68 (2026-12-14) — point-in-time recovery in v0.5.** Proposal
+  (§5): a `continuous` policy shipping the data's writes in 5-minute
+  segments; RPO of minutes; storage of all writes within retention.
+  Recommendation: in v0.5 (it is GitLab's missing protection and the
+  cheapest tier-matching lesson). Owner.
+- **O69 (2026-12-14) — restores.** Proposal (§2, §4): modes `full`,
+  `partial` (the lost share only), `point_in_time`; duration the
+  longest of read, transfer, write plus 10 minutes, plus log replay;
+  an unusable copy fails at the end; a box state `restoring`; achieved
+  RPO and RTO reported; a lost array now loses its data where data is
+  declared (D261 unchanged otherwise). Recommendation: accept. Owner.
+- **O70 (2026-12-14) — the restore test and the silent failure.**
+  Proposal (§7, §8): `test_restore` (or `test_every`) into a database
+  box the player names, with room; reveals usability and the expected
+  RTO; `backup_broken` makes runs report success with unusable copies
+  until a test or restore reveals it and `repair_backup` ends it.
+  Recommendation: accept; the named destination teaches that testing
+  needs capacity. Owner.
+- **O71 (2026-12-14) — what customers feel of data lost.** Proposal
+  (§11): restoring is downtime; a lost share fails that share of the
+  calls; the data lost is a shock, `b = min(1, hours_lost / 24 ×
+  share)` to the worst episode with one grievance, tickets in
+  proportion. Recommendation: accept, the scale tuned by playtest.
+  Owner.
+- **O72 (2026-12-14) — replication and backup in v0.5.** Proposal
+  (§10): no database replicas (v0.9); a RAID mirror is the replica
+  that copies the deletion. Recommendation: accept. Owner.
+- **O73 (2026-12-14) — service tiers.** Proposal (§9): per-data
+  `targets: {rpo, rto}` shown to the player, objective kinds `rpo_met`
+  and `rto_met`; achieved RPO and RTO measured on each loss.
+  Recommendation: accept. Owner.
+- **O74 (2026-12-14) — carried media.** Proposal (§6): a removable
+  disk as a policy target on a site box; `carry_media` to another site
+  at its travel time; offline copies survive ransomware and site loss;
+  restore per D435. Recommendation: accept, minimal (one copy per
+  disk). Owner.
+- **O75 (2026-12-14) — what the player sees, does, and how a loss is
+  learnt.** Proposal (§8, §12): the backup tool's reports, copies,
+  tiers and restores granted by the game; usability, the disk's load
+  and write rates hidden; seven actions; notices for deletion,
+  ransomware and a region outage, `noticed: false` for a silent
+  corruption. Recommendation: accept. Owner.
+- **O76 (2026-12-14) — the economy of durability.** Proposal (§13):
+  object storage per GB-month (D436); egress 0.09 per GB out of the
+  cloud, free in and within; owned disks and NAS on sites; restore
+  tests cost only their load and transfer; policies free.
+  Recommendation: accept, figures to be replaced by the durability
+  research when it lands. Owner.
 
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive

@@ -190,8 +190,15 @@ term of the engine's code and its API, not shown to the player;
 | service credit **(later)** | The usual SLA penalty: a discount on the customer's next invoice for a window in which the SLA was missed. | refund (a refund pays money back) |
 | termination for breach **(later)** | A contract clause letting the customer end the contract before its term when the provider repeatedly misses its obligations, e.g. the SLA. | cancellation (that is a self-serve customer's, any time) |
 | error budget **(later)** | The unreliability an SLO allows (0.1% for 99.9%), spent by incidents and risky changes. | |
-| RPO **(later)** | Recovery point objective: how much recent data you can afford to lose, e.g. 1 hour. Set by backup frequency. | |
-| RTO **(later)** | Recovery time objective: how long you can afford to be down. Set by how fast you can restore. | |
+| RPO **(later)** | Recovery point objective: how much recent data you can afford to lose, e.g. 1 hour. Set by backup frequency. The *achieved* RPO of a loss is the time since the last usable copy; from v0.5, measured on every restore (spec O69, O73). | |
+| RTO **(later)** | Recovery time objective: how long you can afford to be down. Set by how fast you can restore. The *achieved* RTO is the time from the loss to the end of the restore (spec O69, O73). | |
+| service tier | A level of protection the business asks of a service or its data, as RPO and RTO targets (and later SLOs); matching each to its tier is the skill, over-protecting a waste. From v0.5, proposed, per data (spec O73). | criticality level |
+| restore | Putting data back from a copy. Full (everything, losing what was written since), partial (only what was lost) or to a point in time. What backups are for. From v0.5, proposed (spec O69). | recovery (fine in conversation) |
+| restore test (restore drill) | Restoring a copy somewhere harmless to prove it works and to learn how long a real restore takes. A backup never restored is untested and may be useless. From v0.5, proposed (spec O70). | backup check |
+| point-in-time recovery (PITR) **(later)** | Restoring data to any chosen moment, from a full copy plus the log of every change after it, shipped continuously; an RPO of minutes. From v0.5, proposed (spec O68). | rollback (that is a software version's) |
+| retention | How long copies are kept before they are deleted; it sets how far back a restore can go and how much storage the copies use. | history depth |
+| full backup / incremental backup | A full backup copies all the data; an incremental copies only what changed since the previous copy, smaller and faster, but restoring it needs the full copy and every incremental after it. | differential (close: changes since the last full) |
+| 3-2-1 rule | Keep 3 copies of data, on 2 kinds of media, 1 of them off site. | |
 | planned maintenance **(later)** | Work on the service scheduled in advance, possibly with downtime. | dev downtime |
 | deployment **(later)** | Putting a new version of the software into production. | push (in conversation) |
 | rollback **(later)** | Returning to the previous version after a bad deployment. | |
