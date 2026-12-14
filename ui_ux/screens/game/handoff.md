@@ -3,6 +3,7 @@
 > **Changes since v0.4**
 > - *New:* the v0.5 example game ([Game screen: handoff](#game-screen-handoff))
 > - *Changed:* the map region holds a scroller, and the lanes panel in the Lanes view ([Layout Tree](#layout-tree))
+> - *Changed:* the location chip stands over the drawing, beside the lanes panel ([Map](#map): Location chip)
 > - *Changed:* columns by call depth ([Map](#map): Columns)
 > - *New:* waypoints for lines skipping columns ([Map](#map): Waypoints)
 > - *New:* third parties in the first column ([Map](#map): Third party)
@@ -104,7 +105,8 @@ div.layout-game                                  (whole viewport)
       section              region "map"   (v0.5 changed: a row: div.lanes-panel in the
                            Lanes view only (screens/lanes), then div.map-scroller holding the svg)
         button.location-chip  (a game with sites only: where the player is,
-                           over the region's top left; a plain span when it names no site)
+                           over the drawing's top left, beside the lanes panel in the
+                           Lanes view; a plain span when it names no site; v0.5 changed)
         svg.map-canvas     (first, behind everything, the frames, none in a
                            game without sites:
                            g.map-site[data-site] per site, holding
@@ -704,8 +706,10 @@ listing the lines.
     "Hartley incubator, shared premises, 15:20 local, switch not known,
     line not known. Opens the Site tab." Not current: it opens with
     "Last known: ".
-- **Location chip.** In a game with sites, a
-  `.location-chip` over the `map` region's top left, where the player
+- **[v0.5 changed]** **Location chip.** In a game with sites, a
+  `.location-chip` over the drawing's top left (the scroller's frame,
+  not the `map` region's: in the Lanes view it stands beside the lanes
+  panel, never over it), where the player
   is, from the player view; the fit leaves the drawing clear of it.
   Absent in a game without sites. As a button, its `aria-label` starts
   with its visible words, exactly as shown (WCAG 2.5.3, Label in

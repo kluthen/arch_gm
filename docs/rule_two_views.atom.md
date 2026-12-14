@@ -11,6 +11,7 @@ dependents:
   - [[specification_observable_names]]
   - [[specification_v03_view_documents]]
   - [[specification_v04_view_documents]]
+  - [[specification_v05_durability_view]]
   - [[specification_v05_view_documents]]
 layer: BUSINESS
 priority: 2

@@ -6,7 +6,8 @@ parents:
   - [[req_data_durability]]
 priority: 2
 tags: [v0.5,durability,view]
-dependents: []
+dependents:
+  - [[specification_v05_durability_view]]
 type: RULE
 layer: BUSINESS
 version: 0.5

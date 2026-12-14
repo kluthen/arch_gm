@@ -21,6 +21,7 @@ A duration is written in whole seconds and larger units: `90s`, `1h30m`, `3d`. A
 - `archgm game state [--view player|omniscient] [--server <url>] [--game <id>] [--json]`: print the game's state in a view
 - `archgm game actions [--server <url>] [--game <id>] [--json]`: list the actions available now
 - `archgm game act <kind> [<target>] [--param k=v]... [--server <url>] [--game <id>] [--json]`: submit an action for the tick the game is at
+- `archgm game estimate [<policy>] [--param k=v]... [--server <url>] [--game <id>] [--json]`: estimate an unsaved backup policy from set_policy's parameters; nothing moves and nothing is saved
 - `archgm game alert set <rule> <condition> | delete <rule> | ack <rule> | list [--server <url>] [--game <id>] [--json]`: set, delete or acknowledge an alert rule, or list the rules
 - `archgm game history <observable> [--from <instant>] [--to <instant>] [--server <url>] [--game <id>] [--json]`: print a player observable's minute samples
 - `archgm game notices [--since <tick>] [--server <url>] [--game <id>] [--json]`: print the notices emitted at or after a tick

@@ -1,6 +1,9 @@
 # v0.5 — Build plan
 
-Status: v22 (2026-12-14): spec D535 (chunk 13b's calls ratified; one
+Status: v23 (2026-12-14): wave 5's preflight corrections (atoms
+named in chunks 14 and 15, chunk 15's `@test-link` for a lost
+array's data, chunk 21's marked sizes shown and not selectable).
+v22 (2026-12-14): spec D535 (chunk 13b's calls ratified; one
 correction in chunk 15: a restore's shock sized by its achieved RPO's
 share, one per restore).
 v21 (2026-12-14): spec D534 (chunk 13a's calls ratified; three
@@ -159,7 +162,7 @@ the plan is corrected.
 | 2 | 4, 5, 6 | wave 1 | merged (2026-12-14) |
 | 3 | 7, 8, 9, 10 | wave 2 | merged (2026-12-14, a6c37a6) |
 | 4 | 11, 12, 13, 18, 19 | wave 3; G8 (chunk 13) | merged (2026-12-14, f36f9ae) |
-| 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | planned |
+| 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | merged (2026-12-15) |
 | 6 | 16, 17, 22, 23 | wave 5; G3 (chunks 22, 23); G6 (chunk 17) | planned |
 
 ```
@@ -1175,7 +1178,15 @@ record.
 
 ### Chunk 14 — The view, the API, the stream and the CLI for durability
 
-Status: planned
+Status: merged (w5, a6a6adf)
+Record: 6b9eb4c, merged a6a6adf. Calls where the spec was silent, for
+spec-writer's ratification: the view's `durability` block (policies,
+copies, restores, restore_outcomes, disks, egress) and its omniscient
+twin; the estimate request `{target?, params}` at
+`POST /v1/games/{id}/policies/estimate`; the offer in
+`ListedAction.restore`; omniscient sizes, usability and transfer rates
+as a block, not observables. Read accessors in the new
+`internal/sim/durability_view.go`; `game estimate` in the CLI.
 Wave: 5
 Depends on: chunks 9–13
 Architecture capture: W5-a: the player view's durability fields
@@ -1229,12 +1240,16 @@ outcomes, windows, removable disks, losses' notices, the bill's lines,
 - Shared: `internal/httpapi/schema.go`, `internal/avail/avail.go`,
   `internal/sim/observables.go` (D529),
   `testdata/scenarios/invalid/` (D529's fixture).
-- Interfaces: the durability state — chunks 9–13.
+- Interfaces: the durability state — chunks 9–13; `RestoreOutcomes()`
+  and `RestoreOutcome` — `internal/sim/restore.go`, read only (chunk
+  15 reads them too).
 - Spec sections: [21](master-spec.md#21-the-player-view-observables-actions-and-the-api),
   [21.4](master-spec.md#214-notices),
   [15.3](master-spec.md#153-outcomes),
   [23](master-spec.md#23-validator); item 5.
-- Atoms: G2's v0.5 atoms.
+- Atoms: G2's v0.5 atoms; `specification_v05_durability_view` (W5-a),
+  `rule_restore_outcomes`, `specification_sim_restore` (D528, D531),
+  `rule_object_storage_kind` (D529).
 - Done when: the player view of `ui-backups` shows the estimate, run
   reports with a running run's share, copies (usability hidden until
   tested), a restore's phase and outcome, an encrypted box's mark;
@@ -1255,7 +1270,13 @@ outcomes, windows, removable disks, losses' notices, the bill's lines,
 
 ### Chunk 15 — The validator for durability
 
-Status: planned
+Status: merged (w5, 7d92f9c)
+Record: 729dcb1, merged 7d92f9c. Re-recorded (D498): `v05-backups`'s
+and `gateway-six-boxes`'s `validation.json` (object storage now an I/O
+box; two `data_no_policy`). `carry_to_not_site` is unreachable on a
+valid scenario (stage 3 refuses first). `LossRecords()` exported from
+`internal/sim/losses.go` for the report. Calls on D534/D535's details,
+for spec-writer's ratification (wave log).
 Wave: 5
 Depends on: chunks 9–13
 Architecture capture: none
@@ -1292,7 +1313,11 @@ Architecture capture: none
   losses' shares added and capped at 1 for `partial` (`coverLosses`,
   `settleLoss`; today each loss's own share, so a full restore after
   a small deletion is barely felt); a loss settled without a restore
-  keeps its own shock, `b` = its share (MS §19).
+  keeps its own shock, `b` = its share (MS §19); the missing
+  `@test-link` for `rule_lost_array_loses_declared_data`, in
+  `internal/sim/losses_test.go`: a lost array on a database with
+  declared data leaves the data lost until a restore (a new test
+  unless one there already asserts it).
 - Creates: `internal/validate/durability.go`,
   `internal/validate/durability_test.go`.
 - Changes: `internal/validate/report.go`, `internal/validate/schema.go`,
@@ -1309,7 +1334,9 @@ Architecture capture: none
   [17](master-spec.md#17-data-loss-events-and-the-broken-backup); item 7.
 - Atoms: G2's v0.5 atoms; `rule_ransomware_event`,
   `rule_region_outage_event`, `rule_broken_backup` (D534);
-  `specification_sim_losses` (D535).
+  `specification_sim_losses` (D535); `rule_continuous_backup` (D534's
+  window), `rule_loss_shock_on_customers` (D535's shock),
+  `rule_lost_array_loses_declared_data` (its `@test-link`).
 - Done when: a fixture per warning; `first-server`'s report unchanged;
   after ransomware, a continuous policy with no lock has no window and
   a point-in-time restore to before the attack is refused, one with a
@@ -1458,7 +1485,12 @@ Architecture capture: W4-b (the layout's inputs).
 
 ### Chunk 20 — The lanes view and its panel
 
-Status: planned
+Status: merged (w5, 4e8d5e2)
+Record: 5a31408, merged 4e8d5e2. Pure logic in the new
+`web/src/components/map/lanesView.ts`; `Line.vue` gains `strands`,
+`MapKey.vue` the view switch and legend; six E2E specs' "Map" locator
+made exact. Design calls for ux-writer (wave log). Loading and Error
+panel states unit-tested only (unreachable in E2E).
 Wave: 5
 Depends on: chunk 19
 Architecture capture: none
@@ -1490,7 +1522,13 @@ Architecture capture: none
 
 ### Chunk 21 — The Box tab's disk and data, the resize offer, the costs block
 
-Status: planned
+Status: merged (w5, ef6ef2a)
+Record: f214cec, merged ef6ef2a. Design calls for ux-writer (wave
+log): the costs kinds "Storage", "Egress", "Courier"; `<box>.disk`
+rules counted and marking the gauge; DISK not marked as a term
+(`Gauge.vue`'s label is aria-hidden inside `role="img"`); cloud versus
+NAS told by the box's site. `web/src/actions.ts` (`SizeOption`,
+refusal context on `sendAction`) and `messages.ts` touched.
 Wave: 5
 Depends on: chunk 19, G4
 Architecture capture: none
@@ -1528,7 +1566,8 @@ Architecture capture: none
   range line naming the capacity; a NAS's shows DISK alone, never an
   empty gauges panel; cloud object storage's shows "not monitored" and
   no history; DISK reads "no data" while its box is down; a size whose
-  disk cannot hold the data is marked and not offered; a refused
+  disk cannot hold the data is marked and not selectable (shown,
+  disabled, never hidden); a refused
   resize reads in words; the costs row shows "≈" before the 1st.
 - Verification: chunk checks.
 

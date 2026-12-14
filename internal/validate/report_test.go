@@ -39,14 +39,24 @@ var warningFolders = []string{
 	"offer-accept-run-lost", "customer-count-above-start", "push-objective-met-in-idle-run",
 	"hw-unrepairable", "hw-priced-size", "hw-past-retirement", "hw-hidden-model", "hw-cuts-no-ups",
 	"circular-dependency", "unused-box", "unused-line", "heavy-hitter",
+	"data-no-policy", "tier-unmet", "estimate-over-free-space",
 }
+
+// unreachable are the warnings no valid scenario can raise: stage 3 refuses
+// the scenario first (carry_to naming no site); a test of its own checks it.
+var unreachable = []string{WarnCarryToNotSite}
 
 // alsoWarned are the warnings a warning fixture cannot help raising beside
 // its own, in the order Warnings gives them: an accept run lost needs an
 // idle run that is not, so won, and its trap asks more customers than the
 // start with no offer bringing them; the felt event after the last billing
-// asks 11 customers of 10 so that the idle run still loses.
+// asks 11 customers of 10 so that the idle run still loses; the durability
+// fixtures are the backups map, whose runway is longer than its month, and
+// without its policy on the data its backups box is no longer used.
 var alsoWarned = map[string][]string{
+	"data-no-policy":                {WarnRunway, WarnUnusedBox, WarnNoPolicy},
+	"tier-unmet":                    {WarnRunway, WarnTierUnmet},
+	"estimate-over-free-space":      {WarnRunway, WarnEstimateOverFree},
 	"offer-accept-run-lost":         {WarnIdleRunWon, WarnOfferAcceptLost, WarnCustomerCountAboveStart},
 	"felt-event-after-last-billing": {WarnFeltAfterBilling, WarnCustomerCountAboveStart},
 }
@@ -113,7 +123,7 @@ func TestValidFixtureReports(t *testing.T) {
 		})
 	}
 	for _, code := range warningCodes {
-		if !raised[code] {
+		if !raised[code] && !slices.Contains(unreachable, code) {
 			t.Errorf("no fixture raises %s", code)
 		}
 	}

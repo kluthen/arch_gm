@@ -23,6 +23,8 @@ The example is the game screen's v0.5 example
 
 ```
 section region "map" (screens/game)          a row in the Lanes view:
+  div role="status" .visually-hidden         (before the panel, never in it: announces the view,
+                                             a route shown or hidden, a filter)
   div.lanes-panel                            (4.42; --lanes-panel-w; collapsible)
     div.lanes-head                           h2.caps "Lanes" · colour switch · collapse button
     div.lanes-filter                         (only while a box is selected) "Through API gateway" · Show all
@@ -35,15 +37,17 @@ section region "map" (screens/game)          a row in the Lanes view:
         li.lane-row × workload
       li.lanes-group-caption "Third parties"
         li.lane-row × third party
-    div role="status" .visually-hidden       (announces a route shown or hidden, a filter)
-  div.map-scroller
-    svg.map-canvas                            the map in its compact form (screens/game, Map),
+  div (positioned)                            the drawing's frame, the rest of the row
+    button.location-chip                      (screens/game, Map: Location chip) over the
+                                              drawing's top left, beside the panel
+    div.map-scroller
+      svg.map-canvas                          the map in its compact form (screens/game, Map),
                                               each line's path.map-line replaced by its strands:
-      g.lane-line × line                      (an unstyled group) path.lane-strand[data-group] × group
+        g.lane-line × line                    (an unstyled group) path.lane-strand[data-group] × group
                                               (5.8) + the line's arrows
-      path.lane-strand[data-route="true"]     (only while a route is shown, over the others)
-      g.lane-order × box on the route         (only while a route is shown)
-      circle.lane-dot × strand                (decorative)
+        path.lane-strand[data-route="true"]   (only while a route is shown, over the others)
+        g.lane-order × box on the route       (only while a route is shown)
+        circle.lane-dot × strand              (decorative)
 div.map-bar                                   legend: the strands' samples; controls as in Boxes
 ```
 
@@ -53,9 +57,14 @@ div.map-bar                                   legend: the strands' samples; cont
   never moves a box. The box form control is absent; the gauges, alert
   marks, selection and busy marks are the compact box's.
 - **Width.** The panel takes `--lanes-panel-w` from the region's left;
-  the scroller takes the rest and the map fits into it
-  ([screens/game](../game/handoff.md#map): Fit). Collapsed, the panel
-  keeps `--hit-std` for its head.
+  the drawing's frame takes the rest, its scroller filling it, and the
+  map fits into it ([screens/game](../game/handoff.md#map): Fit).
+  Collapsed, the panel keeps `--hit-std` for its head.
+- **Status.** The panel's live region stands before the panel, a child
+  of the region: the collapsed panel hides everything but its head, so
+  a status inside it would announce nothing.
+- **Location chip.** In the drawing's frame, over its top left: beside
+  the panel, never over the collapsed panel's button.
 
 ## Components and Content
 
@@ -82,8 +91,10 @@ div.map-bar                                   legend: the strands' samples; cont
   `-2`, `-3`; every further customer group is "Other customers"
   (`--color-lane-other`). Internal traffic is one group, third parties
   one group, whatever their number. A group keeps its colour while
-  the game lasts: a segment appearing later takes the next free slot
-  or "Other", never repaints another.
+  the game screen stays open: a segment appearing later takes the next
+  free slot or "Other", never repaints another. The memory is the
+  page's: a reload, or opening the game again, assigns the slots afresh
+  in first-reach order.
 - **Group attribute.** Each strand, its dots and each swatch carry
   `data-group`: "1", "2", "3" for the three hued customer groups in
   order, "other", "internal" or "third" (ui_common.css 5.8), which
@@ -131,7 +142,9 @@ div.map-bar                                   legend: the strands' samples; cont
   removes both. Collapsed, the button is the head's only
   content: it shows "›" (`aria-expanded="false"`, `aria-label` "Show
   the lanes panel") with the `.tip` "Lanes", opened on hover or
-  focus.
+  focus. The tip's wrapper around the button is an ordinary box, the
+  tip's anchor; collapsing hides the heading and the colour switch by
+  name (ui_common.css 4.42), never by "everything but the button".
 - **Colour switch.** `.view-switch .seg-control` labelled "Colour by"
   (`aria-label`), options "Segment" and "Journey", "Segment" pressed
   on entry, the choice held for the page. Pressing one regroups the
@@ -161,12 +174,16 @@ div.map-bar                                   legend: the strands' samples; cont
   ([Omniscient Readings](#omniscient-readings)); nothing else may use
   it.
 - **Route in words.** Under a row whose route is shown,
-  `ol.lane-route-words`, one `li` per call in the tree's order, its
-  `data-depth` the call's depth (0 for the first box): "1 API gateway",
-  "2 Auth database, from API gateway", "3 Service B, from API
-  gateway", "4 Main database, from Service B". A box called twice
-  appears twice, each with its place. A segment row lists each journey
-  under its label. The first line names the source: "From Bakeries".
+  `ol.lane-route-words`. Its first line names the source: "From
+  Bakeries", "From Payment provider"; a workload's route has none, its
+  row's label already naming it and its first call being where it
+  starts. Then one `li` per call in the tree's order, its `data-depth`
+  the call's depth (0 for the first box): "1 API gateway", "2 Auth
+  database, from API gateway", "3 Service B, from API gateway", "4
+  Main database, from Service B". A box called twice appears twice,
+  each with its place. A segment row with several journeys gives each
+  journey a line of its own label ("Log in"), then that journey's
+  calls, numbered from 1.
 
 ### Route on the Map
 
@@ -175,8 +192,11 @@ div.map-bar                                   legend: the strands' samples; cont
   `path.lane-strand[data-route="true"]` per call, in
   `--color-lane-route` at `--lane-route-w`, from the source node (or
   the stub) along the lines its calls take; each box it reaches gets a
-  `g.lane-order` with its call places ("1", "2 · 4"). The boxes keep
-  their own marks; the route never selects a box.
+  `g.lane-order` with its call places ("1", "2 · 4"). A segment's
+  route, several journeys at once, marks each box with the union of
+  its places in those journeys, ascending, each once: the words under
+  the row give each journey's own. The boxes keep their own marks; the
+  route never selects a box.
 - **Out of view.** Showing a route scrolls the scroller so the route's
   first box is in view, with the least movement.
 - **Route announced.** The panel's status says "Route of Bakeries, Log
@@ -193,6 +213,8 @@ div.map-bar                                   legend: the strands' samples; cont
   stays when one of its journeys does). On the map, strands of groups
   with no lane through the box are dimmed. "Show all" deselects the
   box (the game screen's deselection).
+- **Filter announced.** The panel's status says "Lanes through API
+  gateway: 3." (the number of lanes through the box, 0 included).
 - **None through it.** A box no lane reaches: the list reads "No lane
   reaches API gateway." in place of the rows.
 - **With a route.** A shown route stays shown when a box is selected,
@@ -273,11 +295,13 @@ Mapping](../../strategy.md#edge-case-mapping)) or this screen's own.
 - **Empty:** a game with no lane (a map no source reaches): the list
   reads "No lanes: no traffic source calls a box on this map." and the
   map draws its lines as in the Boxes view.
-- **Loading:** on the first load the panel's frame with three
-  `.skeleton` rows; after `--skeleton-label-after`, "Loading…".
-- **Error:** the player view cannot be read: the panel's `.load-error`
-  "Could not load the lanes." with "Try again"; the map keeps its
-  boxes, its lines drawn as in the Boxes view.
+- **Loading:** none of the panel's own. The lanes come from the
+  state, and the map, the Lanes view with it, is drawn only once the
+  state's opening read has answered: until then the map region's
+  Loading shows ([screens/game](../game/handoff.md#states)).
+- **Error:** none of the panel's own. An opening read that fails is
+  the map region's Error; a re-read that fails later keeps the last
+  lanes, as the map keeps its boxes.
 - **Route shown:** per [Route on the Map](#route-on-the-map).
 - **Filtered:** per [Lanes Through a Box](#lanes-through-a-box).
 - **Watching:** the same view, every control present: none changes
@@ -285,10 +309,7 @@ Mapping](../../strategy.md#edge-case-mapping)) or this screen's own.
 - **Ended:** as Watching.
 - **Reconnecting:** the last lanes stay, the reading slots in ink-3
   (`data-stale="true"`); the dots stand still. Every control of the
-  view stays usable: none changes the game. The Error state's "Try
-  again" waits, as the game screen's failed parts' do.
+  view stays usable: none changes the game.
 - **Server unreachable:** as Reconnecting.
-- **Game left:** as Watching; the dots stand still; the Error state's
-  "Try again" is usable (the game screen's A Failed Part's Try Again:
-  Game left).
+- **Game left:** as Watching; the dots stand still.
 - **Omniscient:** (proposed) per [Omniscient Readings](#omniscient-readings).

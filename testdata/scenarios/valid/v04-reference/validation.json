@@ -238,6 +238,102 @@
   "hardware": {
     "failures": []
   },
+  "loads": [
+    {
+      "box": "app",
+      "sources": [
+        {
+          "source": "bakeries.browse",
+          "calls_share": 0.4023460493749755,
+          "cpu_share": 0.4424564796905223,
+          "memory_share": 0.37489484563043507
+        },
+        {
+          "source": "bakeries.invoice",
+          "calls_share": 0.06705767489399338,
+          "cpu_share": 0.1474854932301741,
+          "memory_share": 0.15874490232385385
+        },
+        {
+          "source": "bakeries.export",
+          "calls_share": 0.002682306995798321,
+          "cpu_share": 0.03932946486137976,
+          "memory_share": 0.06314970718244456
+        },
+        {
+          "source": "firms.post",
+          "calls_share": 0.18496576819072943,
+          "cpu_share": 0.1482914248871696,
+          "memory_share": 0.11702915920775939
+        },
+        {
+          "source": "firms.reconcile",
+          "calls_share": 0.03699315363902222,
+          "cpu_share": 0.17794970986460348,
+          "memory_share": 0.20045868051873647
+        },
+        {
+          "source": "firms.report",
+          "calls_share": 0.003699315363950073,
+          "cpu_share": 0.04448742746615087,
+          "memory_share": 0.08572270513677076
+        },
+        {
+          "source": "cafes",
+          "calls_share": 0.3022557315415311,
+          "cpu_share": 0,
+          "memory_share": 0
+        }
+      ]
+    },
+    {
+      "box": "db",
+      "sources": [
+        {
+          "source": "bakeries.browse",
+          "calls_share": 0.4673879999155303,
+          "cpu_share": 0.24483425003716366,
+          "memory_share": 0.24538628519470038
+        },
+        {
+          "source": "bakeries.invoice",
+          "calls_share": 0.10386399997929588,
+          "cpu_share": 0.18135870373123233,
+          "memory_share": 0.18128200897824054
+        },
+        {
+          "source": "bakeries.export",
+          "calls_share": 0.004154559999231601,
+          "cpu_share": 0.10881522223873939,
+          "memory_share": 0.10865265906266419
+        },
+        {
+          "source": "firms.post",
+          "calls_share": 0.14324448747963672,
+          "cpu_share": 0.05470492046974878,
+          "memory_share": 0.0549328931492625
+        },
+        {
+          "source": "firms.reconcile",
+          "calls_share": 0.04297334624388707,
+          "cpu_share": 0.24617214211386945,
+          "memory_share": 0.24587970829047995
+        },
+        {
+          "source": "firms.report",
+          "calls_share": 0.004297334624567108,
+          "cpu_share": 0.16411476140924633,
+          "memory_share": 0.1638664453246523
+        },
+        {
+          "source": "cafes",
+          "calls_share": 0.23407827175785131,
+          "cpu_share": 0,
+          "memory_share": 0
+        }
+      ]
+    }
+  ],
   "warnings": [
     {
       "code": "idle_run_won",

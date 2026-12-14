@@ -46,6 +46,9 @@
       "$ref": "#/$defs/save"
     },
     {
+      "$ref": "#/$defs/policy_estimate"
+    },
+    {
       "$ref": "#/$defs/scenarios"
     },
     {
@@ -536,6 +539,22 @@
                     "label": {
                       "description": "The name the player's view shows beside it: the data's label, its id when the scenario gives none.",
                       "type": "string"
+                    },
+                    "targets": {
+                      "description": "The data's tier: the RPO and the RTO the business asks, in seconds, each absent for none; absent when the scenario gives no tier.",
+                      "type": "object",
+                      "properties": {
+                        "rpo_seconds": {
+                          "description": "The tier's RPO, the most data worth of time the business accepts to lose, in seconds.",
+                          "type": "integer"
+                        },
+                        "rto_seconds": {
+                          "description": "The tier's RTO, the longest the business accepts to wait for a restore, in seconds.",
+                          "type": "integer"
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -545,6 +564,10 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              "encrypted": {
+                "description": "True from the tick ransomware's ransom note is given until an image restore or a reinstall clears it; absent otherwise.",
+                "type": "boolean"
               }
             },
             "required": [
@@ -1113,6 +1136,74 @@
               ],
               "additionalProperties": false
             },
+            "restore_outcomes": {
+              "description": "The last 64 restores' and tests' outcomes, oldest first; absent when there are none.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tick": {
+                    "description": "The tick the restore ended.",
+                    "type": "integer"
+                  },
+                  "time": {
+                    "description": "That tick's instant.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "data": {
+                    "description": "The data restored; the box's id for an image restore.",
+                    "type": "string"
+                  },
+                  "mode": {
+                    "description": "full, partial or point_in_time.",
+                    "type": "string",
+                    "enum": [
+                      "full",
+                      "partial",
+                      "point_in_time"
+                    ]
+                  },
+                  "policy": {
+                    "description": "The policy of the copy read.",
+                    "type": "string"
+                  },
+                  "test": {
+                    "description": "Whether it was a test.",
+                    "type": "boolean"
+                  },
+                  "succeeded": {
+                    "description": "Whether it ended well.",
+                    "type": "boolean"
+                  },
+                  "rpo_seconds": {
+                    "description": "The achieved RPO, in seconds.",
+                    "type": "integer"
+                  },
+                  "rpo_gb": {
+                    "description": "The achieved RPO, in GB: the share restored times the data's size at the restore's start.",
+                    "type": "number"
+                  },
+                  "rto_seconds": {
+                    "description": "The achieved RTO, from the loss to the restore's end, in seconds.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "tick",
+                  "time",
+                  "data",
+                  "mode",
+                  "policy",
+                  "test",
+                  "succeeded",
+                  "rpo_seconds",
+                  "rpo_gb",
+                  "rto_seconds"
+                ],
+                "additionalProperties": false
+              }
+            },
             "objectives": {
               "description": "Each objective's status at the end.",
               "type": "array",
@@ -1611,6 +1702,153 @@
                 "parts",
                 "rebuilds",
                 "boxes"
+              ],
+              "additionalProperties": false
+            },
+            "durability": {
+              "description": "The backups' hidden state, with the durability section only.",
+              "type": "object",
+              "properties": {
+                "data": {
+                  "description": "Each data's size and lost share.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "description": "The data's id.",
+                        "type": "string"
+                      },
+                      "box": {
+                        "description": "The box holding it.",
+                        "type": "string"
+                      },
+                      "gb": {
+                        "description": "Its size now, in GB.",
+                        "type": "number"
+                      },
+                      "lost_share": {
+                        "description": "The share of it that is lost, from 0 to 1.",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "box",
+                      "gb",
+                      "lost_share"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "copies": {
+                  "description": "Each copy's usability, in the order of durability.copies.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "policy": {
+                        "description": "The policy that made the copy.",
+                        "type": "string"
+                      },
+                      "target": {
+                        "description": "Where it is kept.",
+                        "type": "string"
+                      },
+                      "at": {
+                        "description": "Its point in time.",
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                      },
+                      "usable": {
+                        "description": "Whether the copy can be restored.",
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "policy",
+                      "target",
+                      "at",
+                      "usable"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "transfers": {
+                  "description": "Each transfer in progress, with its rate and its share of the lines it crosses.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "description": "run, shipping, restore or replay.",
+                        "type": "string",
+                        "enum": [
+                          "run",
+                          "shipping",
+                          "restore",
+                          "replay"
+                        ]
+                      },
+                      "policy": {
+                        "description": "The policy it belongs to; absent for a restore's.",
+                        "type": "string"
+                      },
+                      "from": {
+                        "description": "The source box.",
+                        "type": "string"
+                      },
+                      "to": {
+                        "description": "The target.",
+                        "type": "string"
+                      },
+                      "asked_rate_mb_s": {
+                        "description": "The rate it asked this tick, in MB/s.",
+                        "type": "number"
+                      },
+                      "moved_rate_mb_s": {
+                        "description": "The rate it moved last tick, in MB/s.",
+                        "type": "number"
+                      },
+                      "lines": {
+                        "description": "The lines it crosses, each with its share of the line's rate.",
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "line": {
+                              "description": "The line: switch:<site>, internet:<site> or cloud:<box>:<box>.",
+                              "type": "string"
+                            },
+                            "share": {
+                              "description": "The share of the line's rate the transfer has: the rate split equally among the transfers crossing it.",
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "line",
+                            "share"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "from",
+                      "to",
+                      "asked_rate_mb_s",
+                      "moved_rate_mb_s",
+                      "lines"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "data",
+                "copies",
+                "transfers"
               ],
               "additionalProperties": false
             }
@@ -2818,6 +3056,612 @@
             ],
             "additionalProperties": false
           }
+        },
+        "durability": {
+          "description": "The backups, with the durability section only: policies, copies, restores, outcomes, removable disks and the egress.",
+          "type": "object",
+          "properties": {
+            "policies": {
+              "description": "The backup policies, in creation order, each with its estimate, run reports and next run.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "description": "The policy's id.",
+                    "type": "string"
+                  },
+                  "settings": {
+                    "description": "The policy's settings, named as set_policy's parameters.",
+                    "type": "object",
+                    "properties": {
+                      "what": {
+                        "description": "What the policy protects: data.<id>, image.<box> or copies.<policy>.",
+                        "type": "string"
+                      },
+                      "kind": {
+                        "description": "full, incremental or continuous.",
+                        "type": "string",
+                        "enum": [
+                          "full",
+                          "incremental",
+                          "continuous"
+                        ]
+                      },
+                      "method": {
+                        "description": "image or dump, for a database's data.",
+                        "type": "string",
+                        "enum": [
+                          "image",
+                          "dump"
+                        ]
+                      },
+                      "full_every": {
+                        "description": "An incremental policy's full copy, every so often; absent for another kind.",
+                        "type": "string"
+                      },
+                      "every": {
+                        "description": "How often a full or incremental policy runs; absent for a continuous one.",
+                        "type": "string"
+                      },
+                      "at": {
+                        "description": "The UTC time of day, HH:MM, the runs are scheduled from; absent for a continuous policy.",
+                        "type": "string"
+                      },
+                      "where": {
+                        "description": "The targets, in order: an object storage box, a database box, the source's box or removable.<box>.",
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "retention": {
+                        "description": "How long copies are kept.",
+                        "type": "string"
+                      },
+                      "object_lock": {
+                        "description": "How long a copy on object storage cannot be deleted; absent for none.",
+                        "type": "string"
+                      },
+                      "throttle_mb_s": {
+                        "description": "The rate a run asks of its source, in MB/s; absent for the source disk's own.",
+                        "type": "number"
+                      },
+                      "test_every": {
+                        "description": "How often the latest copy is tested; absent for none.",
+                        "type": "string"
+                      },
+                      "test_into": {
+                        "description": "The box a test restores into; absent for none.",
+                        "type": "string"
+                      },
+                      "carry_to": {
+                        "description": "The site a courier carries each written removable disk to; absent for none.",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "what",
+                      "kind",
+                      "method",
+                      "where",
+                      "retention"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "saved": {
+                    "description": "The instant the policy was last saved; absent for one of the starting state not saved since.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "estimate": {
+                    "description": "The policy's estimate, a projection from the game as it is now.",
+                    "type": "object",
+                    "properties": {
+                      "projection": {
+                        "description": "Always true: the figures are a projection, not a promise.",
+                        "type": "boolean"
+                      },
+                      "run_gb": {
+                        "description": "What a run moves, in GB.",
+                        "type": "number"
+                      },
+                      "source_mb_s": {
+                        "description": "The source disk's rate, in MB/s.",
+                        "type": "number"
+                      },
+                      "asked_mb_s": {
+                        "description": "The rate a run asks of the source, in MB/s.",
+                        "type": "number"
+                      },
+                      "disk_seconds": {
+                        "description": "The run's duration at the asked rate, in seconds; null when it cannot end.",
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "restore_seconds": {
+                        "description": "A restore from the latest copy at the first target, untested, at today's rates with nothing else moving, in seconds; null when it cannot end.",
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "worst_rpo_seconds": {
+                        "description": "The worst-case RPO, in seconds.",
+                        "type": "integer"
+                      },
+                      "targets": {
+                        "description": "Each target's lines, in the policy's order.",
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "target": {
+                              "description": "The target.",
+                              "type": "string"
+                            },
+                            "copies": {
+                              "description": "The copies kept there under retention.",
+                              "type": "integer"
+                            },
+                            "gb": {
+                              "description": "The space they take, in GB.",
+                              "type": "number"
+                            },
+                            "free_gb": {
+                              "description": "The target's free space now, in GB; null for no limit.",
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "storage_monthly": {
+                              "description": "What the copies cost a month on cloud object storage.",
+                              "type": "string",
+                              "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                            },
+                            "egress_gb": {
+                              "description": "What a run takes out of the cloud to reach the target, in GB.",
+                              "type": "number"
+                            },
+                            "egress_per_run": {
+                              "description": "What that egress costs a run.",
+                              "type": "string",
+                              "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+                            },
+                            "line_mb_s": {
+                              "description": "The slowest line on the way, in MB/s; null for none (a local copy).",
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "line_seconds": {
+                              "description": "The transfer's duration over that line, in seconds; null when it cannot end.",
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "target",
+                            "copies",
+                            "gb",
+                            "free_gb",
+                            "storage_monthly",
+                            "egress_gb",
+                            "egress_per_run",
+                            "line_mb_s",
+                            "line_seconds"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "projection",
+                      "run_gb",
+                      "source_mb_s",
+                      "asked_mb_s",
+                      "disk_seconds",
+                      "restore_seconds",
+                      "worst_rpo_seconds",
+                      "targets"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "next_run": {
+                    "description": "The instant of the next scheduled run; absent for a continuous policy.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "running": {
+                    "description": "The run in progress, with its progress share; absent when none runs.",
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "description": "The target the run is writing.",
+                        "type": "string"
+                      },
+                      "started": {
+                        "description": "The instant the run started.",
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                      },
+                      "progress": {
+                        "description": "The share of the run's expected size already moved, from 0 to 1: the backup tool's own report.",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "target",
+                      "started",
+                      "progress"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "window": {
+                    "description": "A continuous policy's restorable window, shown in place of a progress share; absent for another policy or while there is none.",
+                    "type": "object",
+                    "properties": {
+                      "from": {
+                        "description": "The oldest point in time a restore can reach.",
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                      },
+                      "to": {
+                        "description": "The close of the last log segment shipped whole.",
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "reports": {
+                    "description": "The policy's last runs' reports, oldest first.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "start": {
+                          "description": "The run's start; a skipped run's scheduled instant.",
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                        },
+                        "end": {
+                          "description": "The run's end.",
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                        },
+                        "gb": {
+                          "description": "The run's size in GB, the backup tool's own report.",
+                          "type": "number"
+                        },
+                        "outcome": {
+                          "description": "succeeded, failed, skipped or stopped.",
+                          "type": "string",
+                          "enum": [
+                            "succeeded",
+                            "failed",
+                            "skipped",
+                            "stopped"
+                          ]
+                        },
+                        "reason": {
+                          "description": "A failure's reason; absent otherwise.",
+                          "type": "string"
+                        },
+                        "target": {
+                          "description": "A failure's target; absent otherwise.",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "start",
+                        "end",
+                        "gb",
+                        "outcome"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "id",
+                  "settings",
+                  "estimate",
+                  "reports"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "copies": {
+              "description": "The copies kept, in the order they were made, as the player may know them: never whether one is usable.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "policy": {
+                    "description": "The policy that made the copy.",
+                    "type": "string"
+                  },
+                  "what": {
+                    "description": "What it protects.",
+                    "type": "string"
+                  },
+                  "target": {
+                    "description": "Where it is kept.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "Its point in time.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "gb": {
+                    "description": "Its size in GB.",
+                    "type": "number"
+                  },
+                  "locked_until": {
+                    "description": "The instant its lock ends; absent for none.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "test": {
+                    "description": "untested, proved or failed: the outcome of the last test; whether an untested copy is usable stays hidden.",
+                    "type": "string",
+                    "enum": [
+                      "untested",
+                      "proved",
+                      "failed"
+                    ]
+                  },
+                  "disk": {
+                    "description": "On a removable disk, the disk's part id.",
+                    "type": "string"
+                  },
+                  "site": {
+                    "description": "The site that disk rests at; absent in its box.",
+                    "type": "string"
+                  },
+                  "carried_to": {
+                    "description": "The site a courier carries that disk to; absent for none.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "policy",
+                  "what",
+                  "target",
+                  "at",
+                  "gb",
+                  "test"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "restores": {
+              "description": "The restores, tests, image restores and reinstalls in progress, in box order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "box": {
+                    "description": "The box the restore runs on.",
+                    "type": "string"
+                  },
+                  "what": {
+                    "description": "What it restores: data.<id> or image.<box>.",
+                    "type": "string"
+                  },
+                  "mode": {
+                    "description": "full, partial or point_in_time.",
+                    "type": "string",
+                    "enum": [
+                      "full",
+                      "partial",
+                      "point_in_time"
+                    ]
+                  },
+                  "phase": {
+                    "description": "start, fetch, copy, log or replay.",
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "fetch",
+                      "copy",
+                      "log",
+                      "replay"
+                    ]
+                  },
+                  "test": {
+                    "description": "Whether it is a test.",
+                    "type": "boolean"
+                  },
+                  "progress": {
+                    "description": "The share of the copy already moved, from 0 to 1.",
+                    "type": "number"
+                  },
+                  "paused": {
+                    "description": "Whether the copy is paused, a line or the copy's target being down.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "box",
+                  "what",
+                  "mode",
+                  "phase",
+                  "test",
+                  "progress",
+                  "paused"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "restore_outcomes": {
+              "description": "The outcomes of the last 64 restores and tests that ended, oldest first.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tick": {
+                    "description": "The tick the restore ended.",
+                    "type": "integer"
+                  },
+                  "time": {
+                    "description": "That tick's instant.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "data": {
+                    "description": "The data restored; the box's id for an image restore.",
+                    "type": "string"
+                  },
+                  "mode": {
+                    "description": "full, partial or point_in_time.",
+                    "type": "string",
+                    "enum": [
+                      "full",
+                      "partial",
+                      "point_in_time"
+                    ]
+                  },
+                  "policy": {
+                    "description": "The policy of the copy read.",
+                    "type": "string"
+                  },
+                  "test": {
+                    "description": "Whether it was a test.",
+                    "type": "boolean"
+                  },
+                  "succeeded": {
+                    "description": "Whether it ended well.",
+                    "type": "boolean"
+                  },
+                  "rpo_seconds": {
+                    "description": "The achieved RPO, in seconds.",
+                    "type": "integer"
+                  },
+                  "rpo_gb": {
+                    "description": "The achieved RPO, in GB: the share restored times the data's size at the restore's start.",
+                    "type": "number"
+                  },
+                  "rto_seconds": {
+                    "description": "The achieved RTO, from the loss to the restore's end, in seconds.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "tick",
+                  "time",
+                  "data",
+                  "mode",
+                  "policy",
+                  "test",
+                  "succeeded",
+                  "rpo_seconds",
+                  "rpo_gb",
+                  "rto_seconds"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "disks": {
+              "description": "The removable disks, in the part list's order, with the copy each holds and where it is.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "part": {
+                    "description": "The disk's part id.",
+                    "type": "string"
+                  },
+                  "box": {
+                    "description": "The box the disk belongs to.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "The site it rests at; absent in its box.",
+                    "type": "string"
+                  },
+                  "policy": {
+                    "description": "The policy of the copy it holds; absent for none.",
+                    "type": "string"
+                  },
+                  "point": {
+                    "description": "The copy's point in time; absent for none.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "carried_to": {
+                    "description": "The site a courier carries it to; absent for none.",
+                    "type": "string"
+                  },
+                  "arrives": {
+                    "description": "When the courier arrives; absent for none.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "offline": {
+                    "description": "Whether the disk is away from its box.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "part",
+                  "box",
+                  "offline"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "egress": {
+              "description": "The month's egress so far.",
+              "type": "object",
+              "properties": {
+                "used_gb": {
+                  "description": "The GB that left the cloud for a site this calendar month.",
+                  "type": "number"
+                },
+                "free_gb": {
+                  "description": "The free GB a month gives.",
+                  "type": "number"
+                },
+                "per_gb": {
+                  "description": "The price of a GB past the free ones.",
+                  "type": "string"
+                },
+                "charged": {
+                  "description": "Whether the free GB are used up: egress is now charged.",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "used_gb",
+                "free_gb",
+                "per_gb",
+                "charged"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "policies",
+            "copies",
+            "restores",
+            "restore_outcomes",
+            "disks",
+            "egress"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -5199,6 +6043,153 @@
                   "disk_gb"
                 ],
                 "additionalProperties": false
+              },
+              "restore": {
+                "description": "A restore's offer: the choices of its parameters on this box.",
+                "type": "object",
+                "properties": {
+                  "whats": {
+                    "description": "What the box's restore may restore: the data it holds, and, down for a lost array or encryption, its image when a copy looks usable.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "what": {
+                          "description": "data.<id> or image.<box>.",
+                          "type": "string"
+                        },
+                        "modes": {
+                          "description": "The modes that apply: full always, partial only for a data with a lost share the team told of, point_in_time only with a restorable window.",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "copies": {
+                          "description": "The copies a restore may read, each named by policy, at and from.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "policy": {
+                                "description": "The restore's policy parameter.",
+                                "type": "string"
+                              },
+                              "from": {
+                                "description": "The restore's from parameter: the copy's target.",
+                                "type": "string"
+                              },
+                              "at": {
+                                "description": "The restore's at parameter: the copy's point in time.",
+                                "type": "string",
+                                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                              },
+                              "gb": {
+                                "description": "The copy's size in GB.",
+                                "type": "number"
+                              },
+                              "locked_until": {
+                                "description": "The instant its lock ends; absent for none.",
+                                "type": "string",
+                                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                              },
+                              "test": {
+                                "description": "untested, proved or failed; whether an untested copy is usable stays hidden.",
+                                "type": "string",
+                                "enum": [
+                                  "untested",
+                                  "proved",
+                                  "failed"
+                                ]
+                              },
+                              "disk": {
+                                "description": "On a removable disk, the disk's part id.",
+                                "type": "string"
+                              },
+                              "site": {
+                                "description": "The site that disk rests at; absent in its box.",
+                                "type": "string"
+                              },
+                              "carried_to": {
+                                "description": "The site a courier carries that disk to; absent for none.",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "policy",
+                              "from",
+                              "at",
+                              "gb",
+                              "test"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "windows": {
+                          "description": "The restorable windows of the continuous policies, for point_in_time.",
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "policy": {
+                                "description": "The continuous policy.",
+                                "type": "string"
+                              },
+                              "from": {
+                                "description": "The oldest point in time a restore can reach.",
+                                "type": "string",
+                                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                              },
+                              "to": {
+                                "description": "The close of the last log segment shipped whole.",
+                                "type": "string",
+                                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                              },
+                              "targets": {
+                                "description": "The targets holding a full copy of the data a point in time reads first (from).",
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              }
+                            },
+                            "required": [
+                              "policy",
+                              "from",
+                              "to",
+                              "targets"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "tests": {
+                          "description": "The boxes that can take a test (into): same kind, up, with room, not the source.",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "what",
+                        "modes",
+                        "copies",
+                        "windows",
+                        "tests"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "reinstall": {
+                    "description": "Whether the box can be reinstalled: a restore with what: image.<box> alone.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "whats",
+                  "reinstall"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -7559,6 +8550,74 @@
           ],
           "additionalProperties": false
         },
+        "restore_outcomes": {
+          "description": "The last 64 restores' and tests' outcomes, oldest first; absent when there are none.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tick": {
+                "description": "The tick the restore ended.",
+                "type": "integer"
+              },
+              "time": {
+                "description": "That tick's instant.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
+              "data": {
+                "description": "The data restored; the box's id for an image restore.",
+                "type": "string"
+              },
+              "mode": {
+                "description": "full, partial or point_in_time.",
+                "type": "string",
+                "enum": [
+                  "full",
+                  "partial",
+                  "point_in_time"
+                ]
+              },
+              "policy": {
+                "description": "The policy of the copy read.",
+                "type": "string"
+              },
+              "test": {
+                "description": "Whether it was a test.",
+                "type": "boolean"
+              },
+              "succeeded": {
+                "description": "Whether it ended well.",
+                "type": "boolean"
+              },
+              "rpo_seconds": {
+                "description": "The achieved RPO, in seconds.",
+                "type": "integer"
+              },
+              "rpo_gb": {
+                "description": "The achieved RPO, in GB: the share restored times the data's size at the restore's start.",
+                "type": "number"
+              },
+              "rto_seconds": {
+                "description": "The achieved RTO, from the loss to the restore's end, in seconds.",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "tick",
+              "time",
+              "data",
+              "mode",
+              "policy",
+              "test",
+              "succeeded",
+              "rpo_seconds",
+              "rpo_gb",
+              "rto_seconds"
+            ],
+            "additionalProperties": false
+          }
+        },
         "objectives": {
           "description": "Each objective's status at the end.",
           "type": "array",
@@ -7803,6 +8862,125 @@
     "save": {
       "description": "GET /v1/games/{id}/save: the save document.",
       "$ref": "save-v1.schema.json"
+    },
+    "policy_estimate": {
+      "description": "POST /v1/games/{id}/policies/estimate: the estimate of an unsaved policy, a projection.",
+      "type": "object",
+      "properties": {
+        "projection": {
+          "description": "Always true: the figures are a projection, not a promise.",
+          "type": "boolean"
+        },
+        "run_gb": {
+          "description": "What a run moves, in GB.",
+          "type": "number"
+        },
+        "source_mb_s": {
+          "description": "The source disk's rate, in MB/s.",
+          "type": "number"
+        },
+        "asked_mb_s": {
+          "description": "The rate a run asks of the source, in MB/s.",
+          "type": "number"
+        },
+        "disk_seconds": {
+          "description": "The run's duration at the asked rate, in seconds; null when it cannot end.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "restore_seconds": {
+          "description": "A restore from the latest copy at the first target, untested, at today's rates with nothing else moving, in seconds; null when it cannot end.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "worst_rpo_seconds": {
+          "description": "The worst-case RPO, in seconds.",
+          "type": "integer"
+        },
+        "targets": {
+          "description": "Each target's lines, in the policy's order.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target": {
+                "description": "The target.",
+                "type": "string"
+              },
+              "copies": {
+                "description": "The copies kept there under retention.",
+                "type": "integer"
+              },
+              "gb": {
+                "description": "The space they take, in GB.",
+                "type": "number"
+              },
+              "free_gb": {
+                "description": "The target's free space now, in GB; null for no limit.",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "storage_monthly": {
+                "description": "What the copies cost a month on cloud object storage.",
+                "type": "string",
+                "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+              },
+              "egress_gb": {
+                "description": "What a run takes out of the cloud to reach the target, in GB.",
+                "type": "number"
+              },
+              "egress_per_run": {
+                "description": "What that egress costs a run.",
+                "type": "string",
+                "pattern": "^-?[0-9]+\\.[0-9]{2}$"
+              },
+              "line_mb_s": {
+                "description": "The slowest line on the way, in MB/s; null for none (a local copy).",
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "line_seconds": {
+                "description": "The transfer's duration over that line, in seconds; null when it cannot end.",
+                "type": [
+                  "integer",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "target",
+              "copies",
+              "gb",
+              "free_gb",
+              "storage_monthly",
+              "egress_gb",
+              "egress_per_run",
+              "line_mb_s",
+              "line_seconds"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "projection",
+        "run_gb",
+        "source_mb_s",
+        "asked_mb_s",
+        "disk_seconds",
+        "restore_seconds",
+        "worst_rpo_seconds",
+        "targets"
+      ],
+      "additionalProperties": false
     },
     "scenarios": {
       "description": "GET /v1/scenarios: the scenarios a player can start.",
@@ -8253,6 +9431,74 @@
               ],
               "additionalProperties": false
             },
+            "restore_outcomes": {
+              "description": "The last 64 restores' and tests' outcomes, oldest first; absent when there are none.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tick": {
+                    "description": "The tick the restore ended.",
+                    "type": "integer"
+                  },
+                  "time": {
+                    "description": "That tick's instant.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "data": {
+                    "description": "The data restored; the box's id for an image restore.",
+                    "type": "string"
+                  },
+                  "mode": {
+                    "description": "full, partial or point_in_time.",
+                    "type": "string",
+                    "enum": [
+                      "full",
+                      "partial",
+                      "point_in_time"
+                    ]
+                  },
+                  "policy": {
+                    "description": "The policy of the copy read.",
+                    "type": "string"
+                  },
+                  "test": {
+                    "description": "Whether it was a test.",
+                    "type": "boolean"
+                  },
+                  "succeeded": {
+                    "description": "Whether it ended well.",
+                    "type": "boolean"
+                  },
+                  "rpo_seconds": {
+                    "description": "The achieved RPO, in seconds.",
+                    "type": "integer"
+                  },
+                  "rpo_gb": {
+                    "description": "The achieved RPO, in GB: the share restored times the data's size at the restore's start.",
+                    "type": "number"
+                  },
+                  "rto_seconds": {
+                    "description": "The achieved RTO, from the loss to the restore's end, in seconds.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "tick",
+                  "time",
+                  "data",
+                  "mode",
+                  "policy",
+                  "test",
+                  "succeeded",
+                  "rpo_seconds",
+                  "rpo_gb",
+                  "rto_seconds"
+                ],
+                "additionalProperties": false
+              }
+            },
             "objectives": {
               "description": "Each objective's status at the end.",
               "type": "array",
@@ -8620,6 +9866,23 @@
         "rule",
         "condition"
       ],
+      "additionalProperties": false
+    },
+    "estimate_request": {
+      "description": "POST /v1/games/{id}/policies/estimate's body.",
+      "type": "object",
+      "properties": {
+        "target": {
+          "description": "The id of the policy the settings would replace; absent for a new policy.",
+          "type": "string"
+        },
+        "params": {
+          "description": "set_policy's parameters by name: the settings to estimate; create changes nothing, delete is refused.",
+          "type": "object",
+          "additionalProperties": {}
+        }
+      },
+      "required": [],
       "additionalProperties": false
     },
     "join_request": {

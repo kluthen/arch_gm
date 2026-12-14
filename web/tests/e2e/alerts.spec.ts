@@ -269,7 +269,7 @@ test.describe("an alert rule", () => {
   }) => {
     await start(page, "ui-alert");
     await page
-      .getByRole("group", { name: "Map" })
+      .getByRole("group", { name: "Map", exact: true })
       .locator('.map-box-hit[aria-label^="App server,"]')
       .click();
     await page.getByRole("button", { name: "New rule on this box" }).click();

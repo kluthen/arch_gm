@@ -54,6 +54,8 @@ const props = defineProps<{
   cycle?: boolean;
   /** --map-line-radius: the rounded turn of a routed line. */
   radius?: number;
+  /** The Lanes view: its strands replace the line's path and dots; the arrows stay. */
+  strands?: boolean;
   /** The compact form: no tag. */
   bare?: boolean;
 }>();
@@ -112,7 +114,7 @@ const dots = computed(() =>
 <template>
   <g aria-hidden="true">
     <path
-      v-if="layer === 'lines'"
+      v-if="layer === 'lines' && !strands"
       class="map-line"
       :d="linePath"
       :data-fan="fan ? 'true' : undefined"
@@ -146,7 +148,7 @@ const dots = computed(() =>
         >{{ messages.map.callsBackGlyph }} </tspan>{{ messages.map.notMonitored }}
     </text>
     <circle
-      v-for="(dot, i) in layer === 'lines' ? dots : []"
+      v-for="(dot, i) in layer === 'lines' && !strands ? dots : []"
       :key="i"
       class="map-dot"
       :cx="dot.cx"

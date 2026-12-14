@@ -12,6 +12,7 @@ priority: 2
 dependents:
   - [[specification_sim_losses]]
   - [[specification_sim_restore]]
+  - [[specification_v05_durability_view]]
 ---
 
 # Achieved RPO and RTO

@@ -305,6 +305,14 @@
     {
       "code": "heavy_hitter",
       "message": "bakeries.login is 2.4% of db-auth-1's calls and 100.0% of its disk I/O use at its peak: a heavy hitter"
+    },
+    {
+      "code": "data_no_policy",
+      "message": "the data main has no policy: nothing copies it, a loss of it is final"
+    },
+    {
+      "code": "data_no_policy",
+      "message": "the data accounts has no policy: nothing copies it, a loss of it is final"
     }
   ]
 }

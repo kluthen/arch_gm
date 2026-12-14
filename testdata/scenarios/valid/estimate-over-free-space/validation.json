@@ -1,0 +1,100 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.4.0",
+  "scenario": {
+    "id": "estimate-over-free-space",
+    "sha256": "c22dac06516b4df64eb4cffc0082e6de8b2023feca9374b5a1a451b3a68b8e82"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "end": "2027-02-02T00:00:00Z",
+    "cash": "2435.01",
+    "lowest_balance": "2400.00",
+    "lowest_balance_at": "2027-01-20T03:03:00Z",
+    "customers": 4,
+    "bad_service_customer_minutes": 37337.19999999977,
+    "map": {
+      "io_boxes": [
+        {
+          "box": "db",
+          "highest_busy": 0.5,
+          "highest_backlog": 0
+        },
+        {
+          "box": "backups",
+          "highest_busy": 0.0625,
+          "highest_backlog": 0
+        }
+      ]
+    }
+  },
+  "runway_months": 14.634146341463415,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 14,
+    "lowest_active_apdex": 0.9832767190965166,
+    "mean_response_time": 0.054876596493928856,
+    "settle_level": 0.9832775537028633,
+    "map": {
+      "io_boxes": [
+        {
+          "box": "db",
+          "highest_busy": 0.5,
+          "highest_backlog": 0
+        },
+        {
+          "box": "backups",
+          "highest_busy": 0.0625,
+          "highest_backlog": 0
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "id": "night-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "unnoticed",
+      "windowed": false,
+      "tick": 698400,
+      "time": "2027-01-12T02:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0
+    },
+    {
+      "id": "day-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 1422827,
+      "time": "2027-01-20T11:13:47Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.9919948076812123,
+      "customers_lost": 10
+    }
+  ],
+  "hardware": {
+    "failures": []
+  },
+  "warnings": [
+    {
+      "code": "runway_longer_than_game",
+      "message": "the runway at zero customers, 14.6 months, is longer than the game, 1.0 months: bankruptcy cannot happen"
+    },
+    {
+      "code": "estimate_over_free_space",
+      "message": "the policy ledger-incr would keep 65.0 GB on db, which has 15.0 GB free: its copies do not fit"
+    }
+  ]
+}

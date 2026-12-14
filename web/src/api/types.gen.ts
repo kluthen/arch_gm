@@ -22,6 +22,7 @@ export type ApiDocument =
   | History
   | Result
   | Save
+  | PolicyEstimate
   | Scenarios
   | ErrorDocument;
 /**
@@ -80,6 +81,51 @@ export type Result = {
      */
     service_fees: string;
   };
+  /**
+   * The last 64 restores' and tests' outcomes, oldest first; absent when there are none.
+   */
+  restore_outcomes?: {
+    /**
+     * The tick the restore ended.
+     */
+    tick: number;
+    /**
+     * That tick's instant.
+     */
+    time: string;
+    /**
+     * The data restored; the box's id for an image restore.
+     */
+    data: string;
+    /**
+     * full, partial or point_in_time.
+     */
+    mode: "full" | "partial" | "point_in_time";
+    /**
+     * The policy of the copy read.
+     */
+    policy: string;
+    /**
+     * Whether it was a test.
+     */
+    test: boolean;
+    /**
+     * Whether it ended well.
+     */
+    succeeded: boolean;
+    /**
+     * The achieved RPO, in seconds.
+     */
+    rpo_seconds: number;
+    /**
+     * The achieved RPO, in GB: the share restored times the data's size at the restore's start.
+     */
+    rpo_gb: number;
+    /**
+     * The achieved RTO, from the loss to the restore's end, in seconds.
+     */
+    rto_seconds: number;
+  }[];
   /**
    * Each objective's status at the end.
    */
@@ -1562,7 +1608,24 @@ export interface State {
        * The name the player's view shows beside it: the data's label, its id when the scenario gives none.
        */
       label: string;
+      /**
+       * The data's tier: the RPO and the RTO the business asks, in seconds, each absent for none; absent when the scenario gives no tier.
+       */
+      targets?: {
+        /**
+         * The tier's RPO, the most data worth of time the business accepts to lose, in seconds.
+         */
+        rpo_seconds?: number;
+        /**
+         * The tier's RTO, the longest the business accepts to wait for a restore, in seconds.
+         */
+        rto_seconds?: number;
+      };
     }[];
+    /**
+     * True from the tick ransomware's ransom note is given until an image restore or a reinstall clears it; absent otherwise.
+     */
+    encrypted?: boolean;
   }[];
   /**
    * The map's lines, in scenario order.
@@ -1916,6 +1979,51 @@ export interface State {
       service_fees: string;
     };
     /**
+     * The last 64 restores' and tests' outcomes, oldest first; absent when there are none.
+     */
+    restore_outcomes?: {
+      /**
+       * The tick the restore ended.
+       */
+      tick: number;
+      /**
+       * That tick's instant.
+       */
+      time: string;
+      /**
+       * The data restored; the box's id for an image restore.
+       */
+      data: string;
+      /**
+       * full, partial or point_in_time.
+       */
+      mode: "full" | "partial" | "point_in_time";
+      /**
+       * The policy of the copy read.
+       */
+      policy: string;
+      /**
+       * Whether it was a test.
+       */
+      test: boolean;
+      /**
+       * Whether it ended well.
+       */
+      succeeded: boolean;
+      /**
+       * The achieved RPO, in seconds.
+       */
+      rpo_seconds: number;
+      /**
+       * The achieved RPO, in GB: the share restored times the data's size at the restore's start.
+       */
+      rpo_gb: number;
+      /**
+       * The achieved RTO, from the loss to the restore's end, in seconds.
+       */
+      rto_seconds: number;
+    }[];
+    /**
      * Each objective's status at the end.
      */
     objectives: {
@@ -2212,6 +2320,95 @@ export interface State {
          * Why it is down or does not serve, an open string (known values: crash, part, power, unreachable, array_lost); null when it serves.
          */
         cause: string | null;
+      }[];
+    };
+    /**
+     * The backups' hidden state, with the durability section only.
+     */
+    durability?: {
+      /**
+       * Each data's size and lost share.
+       */
+      data: {
+        /**
+         * The data's id.
+         */
+        id: string;
+        /**
+         * The box holding it.
+         */
+        box: string;
+        /**
+         * Its size now, in GB.
+         */
+        gb: number;
+        /**
+         * The share of it that is lost, from 0 to 1.
+         */
+        lost_share: number;
+      }[];
+      /**
+       * Each copy's usability, in the order of durability.copies.
+       */
+      copies: {
+        /**
+         * The policy that made the copy.
+         */
+        policy: string;
+        /**
+         * Where it is kept.
+         */
+        target: string;
+        /**
+         * Its point in time.
+         */
+        at: string;
+        /**
+         * Whether the copy can be restored.
+         */
+        usable: boolean;
+      }[];
+      /**
+       * Each transfer in progress, with its rate and its share of the lines it crosses.
+       */
+      transfers: {
+        /**
+         * run, shipping, restore or replay.
+         */
+        kind: "run" | "shipping" | "restore" | "replay";
+        /**
+         * The policy it belongs to; absent for a restore's.
+         */
+        policy?: string;
+        /**
+         * The source box.
+         */
+        from: string;
+        /**
+         * The target.
+         */
+        to: string;
+        /**
+         * The rate it asked this tick, in MB/s.
+         */
+        asked_rate_mb_s: number;
+        /**
+         * The rate it moved last tick, in MB/s.
+         */
+        moved_rate_mb_s: number;
+        /**
+         * The lines it crosses, each with its share of the line's rate.
+         */
+        lines: {
+          /**
+           * The line: switch:<site>, internet:<site> or cloud:<box>:<box>.
+           */
+          line: string;
+          /**
+           * The share of the line's rate the transfer has: the rate split equally among the transfers crossing it.
+           */
+          share: number;
+        }[];
       }[];
     };
   };
@@ -2931,6 +3128,399 @@ export interface State {
      */
     label: string;
   }[];
+  /**
+   * The backups, with the durability section only: policies, copies, restores, outcomes, removable disks and the egress.
+   */
+  durability?: {
+    /**
+     * The backup policies, in creation order, each with its estimate, run reports and next run.
+     */
+    policies: {
+      /**
+       * The policy's id.
+       */
+      id: string;
+      /**
+       * The policy's settings, named as set_policy's parameters.
+       */
+      settings: {
+        /**
+         * What the policy protects: data.<id>, image.<box> or copies.<policy>.
+         */
+        what: string;
+        /**
+         * full, incremental or continuous.
+         */
+        kind: "full" | "incremental" | "continuous";
+        /**
+         * image or dump, for a database's data.
+         */
+        method: "image" | "dump";
+        /**
+         * An incremental policy's full copy, every so often; absent for another kind.
+         */
+        full_every?: string;
+        /**
+         * How often a full or incremental policy runs; absent for a continuous one.
+         */
+        every?: string;
+        /**
+         * The UTC time of day, HH:MM, the runs are scheduled from; absent for a continuous policy.
+         */
+        at?: string;
+        /**
+         * The targets, in order: an object storage box, a database box, the source's box or removable.<box>.
+         */
+        where: string[];
+        /**
+         * How long copies are kept.
+         */
+        retention: string;
+        /**
+         * How long a copy on object storage cannot be deleted; absent for none.
+         */
+        object_lock?: string;
+        /**
+         * The rate a run asks of its source, in MB/s; absent for the source disk's own.
+         */
+        throttle_mb_s?: number;
+        /**
+         * How often the latest copy is tested; absent for none.
+         */
+        test_every?: string;
+        /**
+         * The box a test restores into; absent for none.
+         */
+        test_into?: string;
+        /**
+         * The site a courier carries each written removable disk to; absent for none.
+         */
+        carry_to?: string;
+      };
+      /**
+       * The instant the policy was last saved; absent for one of the starting state not saved since.
+       */
+      saved?: string;
+      /**
+       * The policy's estimate, a projection from the game as it is now.
+       */
+      estimate: {
+        /**
+         * Always true: the figures are a projection, not a promise.
+         */
+        projection: boolean;
+        /**
+         * What a run moves, in GB.
+         */
+        run_gb: number;
+        /**
+         * The source disk's rate, in MB/s.
+         */
+        source_mb_s: number;
+        /**
+         * The rate a run asks of the source, in MB/s.
+         */
+        asked_mb_s: number;
+        /**
+         * The run's duration at the asked rate, in seconds; null when it cannot end.
+         */
+        disk_seconds: number | null;
+        /**
+         * A restore from the latest copy at the first target, untested, at today's rates with nothing else moving, in seconds; null when it cannot end.
+         */
+        restore_seconds: number | null;
+        /**
+         * The worst-case RPO, in seconds.
+         */
+        worst_rpo_seconds: number;
+        /**
+         * Each target's lines, in the policy's order.
+         */
+        targets: {
+          /**
+           * The target.
+           */
+          target: string;
+          /**
+           * The copies kept there under retention.
+           */
+          copies: number;
+          /**
+           * The space they take, in GB.
+           */
+          gb: number;
+          /**
+           * The target's free space now, in GB; null for no limit.
+           */
+          free_gb: number | null;
+          /**
+           * What the copies cost a month on cloud object storage.
+           */
+          storage_monthly: string;
+          /**
+           * What a run takes out of the cloud to reach the target, in GB.
+           */
+          egress_gb: number;
+          /**
+           * What that egress costs a run.
+           */
+          egress_per_run: string;
+          /**
+           * The slowest line on the way, in MB/s; null for none (a local copy).
+           */
+          line_mb_s: number | null;
+          /**
+           * The transfer's duration over that line, in seconds; null when it cannot end.
+           */
+          line_seconds: number | null;
+        }[];
+      };
+      /**
+       * The instant of the next scheduled run; absent for a continuous policy.
+       */
+      next_run?: string;
+      /**
+       * The run in progress, with its progress share; absent when none runs.
+       */
+      running?: {
+        /**
+         * The target the run is writing.
+         */
+        target: string;
+        /**
+         * The instant the run started.
+         */
+        started: string;
+        /**
+         * The share of the run's expected size already moved, from 0 to 1: the backup tool's own report.
+         */
+        progress: number;
+      };
+      /**
+       * A continuous policy's restorable window, shown in place of a progress share; absent for another policy or while there is none.
+       */
+      window?: {
+        /**
+         * The oldest point in time a restore can reach.
+         */
+        from: string;
+        /**
+         * The close of the last log segment shipped whole.
+         */
+        to: string;
+      };
+      /**
+       * The policy's last runs' reports, oldest first.
+       */
+      reports: {
+        /**
+         * The run's start; a skipped run's scheduled instant.
+         */
+        start: string;
+        /**
+         * The run's end.
+         */
+        end: string;
+        /**
+         * The run's size in GB, the backup tool's own report.
+         */
+        gb: number;
+        /**
+         * succeeded, failed, skipped or stopped.
+         */
+        outcome: "succeeded" | "failed" | "skipped" | "stopped";
+        /**
+         * A failure's reason; absent otherwise.
+         */
+        reason?: string;
+        /**
+         * A failure's target; absent otherwise.
+         */
+        target?: string;
+      }[];
+    }[];
+    /**
+     * The copies kept, in the order they were made, as the player may know them: never whether one is usable.
+     */
+    copies: {
+      /**
+       * The policy that made the copy.
+       */
+      policy: string;
+      /**
+       * What it protects.
+       */
+      what: string;
+      /**
+       * Where it is kept.
+       */
+      target: string;
+      /**
+       * Its point in time.
+       */
+      at: string;
+      /**
+       * Its size in GB.
+       */
+      gb: number;
+      /**
+       * The instant its lock ends; absent for none.
+       */
+      locked_until?: string;
+      /**
+       * untested, proved or failed: the outcome of the last test; whether an untested copy is usable stays hidden.
+       */
+      test: "untested" | "proved" | "failed";
+      /**
+       * On a removable disk, the disk's part id.
+       */
+      disk?: string;
+      /**
+       * The site that disk rests at; absent in its box.
+       */
+      site?: string;
+      /**
+       * The site a courier carries that disk to; absent for none.
+       */
+      carried_to?: string;
+    }[];
+    /**
+     * The restores, tests, image restores and reinstalls in progress, in box order.
+     */
+    restores: {
+      /**
+       * The box the restore runs on.
+       */
+      box: string;
+      /**
+       * What it restores: data.<id> or image.<box>.
+       */
+      what: string;
+      /**
+       * full, partial or point_in_time.
+       */
+      mode: "full" | "partial" | "point_in_time";
+      /**
+       * start, fetch, copy, log or replay.
+       */
+      phase: "start" | "fetch" | "copy" | "log" | "replay";
+      /**
+       * Whether it is a test.
+       */
+      test: boolean;
+      /**
+       * The share of the copy already moved, from 0 to 1.
+       */
+      progress: number;
+      /**
+       * Whether the copy is paused, a line or the copy's target being down.
+       */
+      paused: boolean;
+    }[];
+    /**
+     * The outcomes of the last 64 restores and tests that ended, oldest first.
+     */
+    restore_outcomes: {
+      /**
+       * The tick the restore ended.
+       */
+      tick: number;
+      /**
+       * That tick's instant.
+       */
+      time: string;
+      /**
+       * The data restored; the box's id for an image restore.
+       */
+      data: string;
+      /**
+       * full, partial or point_in_time.
+       */
+      mode: "full" | "partial" | "point_in_time";
+      /**
+       * The policy of the copy read.
+       */
+      policy: string;
+      /**
+       * Whether it was a test.
+       */
+      test: boolean;
+      /**
+       * Whether it ended well.
+       */
+      succeeded: boolean;
+      /**
+       * The achieved RPO, in seconds.
+       */
+      rpo_seconds: number;
+      /**
+       * The achieved RPO, in GB: the share restored times the data's size at the restore's start.
+       */
+      rpo_gb: number;
+      /**
+       * The achieved RTO, from the loss to the restore's end, in seconds.
+       */
+      rto_seconds: number;
+    }[];
+    /**
+     * The removable disks, in the part list's order, with the copy each holds and where it is.
+     */
+    disks: {
+      /**
+       * The disk's part id.
+       */
+      part: string;
+      /**
+       * The box the disk belongs to.
+       */
+      box: string;
+      /**
+       * The site it rests at; absent in its box.
+       */
+      at?: string;
+      /**
+       * The policy of the copy it holds; absent for none.
+       */
+      policy?: string;
+      /**
+       * The copy's point in time; absent for none.
+       */
+      point?: string;
+      /**
+       * The site a courier carries it to; absent for none.
+       */
+      carried_to?: string;
+      /**
+       * When the courier arrives; absent for none.
+       */
+      arrives?: string;
+      /**
+       * Whether the disk is away from its box.
+       */
+      offline: boolean;
+    }[];
+    /**
+     * The month's egress so far.
+     */
+    egress: {
+      /**
+       * The GB that left the cloud for a site this calendar month.
+       */
+      used_gb: number;
+      /**
+       * The free GB a month gives.
+       */
+      free_gb: number;
+      /**
+       * The price of a GB past the free ones.
+       */
+      per_gb: string;
+      /**
+       * Whether the free GB are used up: egress is now charged.
+       */
+      charged: boolean;
+    };
+  };
 }
 /**
  * POST /v1/games/{id}/join, POST /v1/games/{id}/leave and PUT /v1/games/{id}/speed: the game as it then stands.
@@ -4280,6 +4870,94 @@ export interface Actions {
        * The box's disk now, in GB.
        */
       disk_gb: number;
+    };
+    /**
+     * A restore's offer: the choices of its parameters on this box.
+     */
+    restore?: {
+      /**
+       * What the box's restore may restore: the data it holds, and, down for a lost array or encryption, its image when a copy looks usable.
+       */
+      whats: {
+        /**
+         * data.<id> or image.<box>.
+         */
+        what: string;
+        /**
+         * The modes that apply: full always, partial only for a data with a lost share the team told of, point_in_time only with a restorable window.
+         */
+        modes: string[];
+        /**
+         * The copies a restore may read, each named by policy, at and from.
+         */
+        copies: {
+          /**
+           * The restore's policy parameter.
+           */
+          policy: string;
+          /**
+           * The restore's from parameter: the copy's target.
+           */
+          from: string;
+          /**
+           * The restore's at parameter: the copy's point in time.
+           */
+          at: string;
+          /**
+           * The copy's size in GB.
+           */
+          gb: number;
+          /**
+           * The instant its lock ends; absent for none.
+           */
+          locked_until?: string;
+          /**
+           * untested, proved or failed; whether an untested copy is usable stays hidden.
+           */
+          test: "untested" | "proved" | "failed";
+          /**
+           * On a removable disk, the disk's part id.
+           */
+          disk?: string;
+          /**
+           * The site that disk rests at; absent in its box.
+           */
+          site?: string;
+          /**
+           * The site a courier carries that disk to; absent for none.
+           */
+          carried_to?: string;
+        }[];
+        /**
+         * The restorable windows of the continuous policies, for point_in_time.
+         */
+        windows: {
+          /**
+           * The continuous policy.
+           */
+          policy: string;
+          /**
+           * The oldest point in time a restore can reach.
+           */
+          from: string;
+          /**
+           * The close of the last log segment shipped whole.
+           */
+          to: string;
+          /**
+           * The targets holding a full copy of the data a point in time reads first (from).
+           */
+          targets: string[];
+        }[];
+        /**
+         * The boxes that can take a test (into): same kind, up, with room, not the source.
+         */
+        tests: string[];
+      }[];
+      /**
+       * Whether the box can be reinstalled: a restore with what: image.<box> alone.
+       */
+      reinstall: boolean;
     };
   }[];
   /**
@@ -7494,6 +8172,83 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
   }[];
 }
 /**
+ * POST /v1/games/{id}/policies/estimate: the estimate of an unsaved policy, a projection.
+ *
+ * This interface was referenced by `Types`'s JSON-Schema
+ * via the `definition` "api_policy_estimate".
+ */
+export interface PolicyEstimate {
+  /**
+   * Always true: the figures are a projection, not a promise.
+   */
+  projection: boolean;
+  /**
+   * What a run moves, in GB.
+   */
+  run_gb: number;
+  /**
+   * The source disk's rate, in MB/s.
+   */
+  source_mb_s: number;
+  /**
+   * The rate a run asks of the source, in MB/s.
+   */
+  asked_mb_s: number;
+  /**
+   * The run's duration at the asked rate, in seconds; null when it cannot end.
+   */
+  disk_seconds: number | null;
+  /**
+   * A restore from the latest copy at the first target, untested, at today's rates with nothing else moving, in seconds; null when it cannot end.
+   */
+  restore_seconds: number | null;
+  /**
+   * The worst-case RPO, in seconds.
+   */
+  worst_rpo_seconds: number;
+  /**
+   * Each target's lines, in the policy's order.
+   */
+  targets: {
+    /**
+     * The target.
+     */
+    target: string;
+    /**
+     * The copies kept there under retention.
+     */
+    copies: number;
+    /**
+     * The space they take, in GB.
+     */
+    gb: number;
+    /**
+     * The target's free space now, in GB; null for no limit.
+     */
+    free_gb: number | null;
+    /**
+     * What the copies cost a month on cloud object storage.
+     */
+    storage_monthly: string;
+    /**
+     * What a run takes out of the cloud to reach the target, in GB.
+     */
+    egress_gb: number;
+    /**
+     * What that egress costs a run.
+     */
+    egress_per_run: string;
+    /**
+     * The slowest line on the way, in MB/s; null for none (a local copy).
+     */
+    line_mb_s: number | null;
+    /**
+     * The transfer's duration over that line, in seconds; null when it cannot end.
+     */
+    line_seconds: number | null;
+  }[];
+}
+/**
  * GET /v1/scenarios: the scenarios a player can start.
  *
  * This interface was referenced by `Types`'s JSON-Schema
@@ -7796,6 +8551,51 @@ export interface ErrorDocument {
        */
       service_fees: string;
     };
+    /**
+     * The last 64 restores' and tests' outcomes, oldest first; absent when there are none.
+     */
+    restore_outcomes?: {
+      /**
+       * The tick the restore ended.
+       */
+      tick: number;
+      /**
+       * That tick's instant.
+       */
+      time: string;
+      /**
+       * The data restored; the box's id for an image restore.
+       */
+      data: string;
+      /**
+       * full, partial or point_in_time.
+       */
+      mode: "full" | "partial" | "point_in_time";
+      /**
+       * The policy of the copy read.
+       */
+      policy: string;
+      /**
+       * Whether it was a test.
+       */
+      test: boolean;
+      /**
+       * Whether it ended well.
+       */
+      succeeded: boolean;
+      /**
+       * The achieved RPO, in seconds.
+       */
+      rpo_seconds: number;
+      /**
+       * The achieved RPO, in GB: the share restored times the data's size at the restore's start.
+       */
+      rpo_gb: number;
+      /**
+       * The achieved RTO, from the loss to the restore's end, in seconds.
+       */
+      rto_seconds: number;
+    }[];
     /**
      * Each objective's status at the end.
      */
@@ -8220,6 +9020,159 @@ export interface FrameMessage {
        */
       admitted: number | null;
     }[];
+    /**
+     * The backups' hidden state at the span's end, with the durability section only: each data's lost share, each copy's usability, each transfer's rate and line shares.
+     */
+    durability?: {
+      /**
+       * Each data's size and lost share.
+       */
+      data: {
+        /**
+         * The data's id.
+         */
+        id: string;
+        /**
+         * The box holding it.
+         */
+        box: string;
+        /**
+         * Its size now, in GB.
+         */
+        gb: number;
+        /**
+         * The share of it that is lost, from 0 to 1.
+         */
+        lost_share: number;
+      }[];
+      /**
+       * Each copy's usability, in the order of durability.copies.
+       */
+      copies: {
+        /**
+         * The policy that made the copy.
+         */
+        policy: string;
+        /**
+         * Where it is kept.
+         */
+        target: string;
+        /**
+         * Its point in time.
+         */
+        at: string;
+        /**
+         * Whether the copy can be restored.
+         */
+        usable: boolean;
+      }[];
+      /**
+       * Each transfer in progress, with its rate and its share of the lines it crosses.
+       */
+      transfers: {
+        /**
+         * run, shipping, restore or replay.
+         */
+        kind: string;
+        /**
+         * The policy it belongs to; absent for a restore's.
+         */
+        policy?: string;
+        /**
+         * The source box.
+         */
+        from: string;
+        /**
+         * The target.
+         */
+        to: string;
+        /**
+         * The rate it asked this tick, in MB/s.
+         */
+        asked_rate_mb_s: number;
+        /**
+         * The rate it moved last tick, in MB/s.
+         */
+        moved_rate_mb_s: number;
+        /**
+         * The lines it crosses, each with its share of the line's rate.
+         */
+        lines: {
+          /**
+           * The line: switch:<site>, internet:<site> or cloud:<box>:<box>.
+           */
+          line: string;
+          /**
+           * The share of the line's rate the transfer has: the rate split equally among the transfers crossing it.
+           */
+          share: number;
+        }[];
+      }[];
+    };
+  };
+  /**
+   * The backups at the span's end, with the durability section only: runs' progress, restores' phases and continuous windows; the same in both views.
+   */
+  durability?: {
+    /**
+     * Each run in progress.
+     */
+    runs: {
+      /**
+       * The run's policy.
+       */
+      policy: string;
+      /**
+       * The target the run is writing.
+       */
+      target: string;
+      /**
+       * The share of the run's expected size moved, from 0 to 1.
+       */
+      progress: number;
+    }[];
+    /**
+     * Each restore, test, image restore or reinstall in progress.
+     */
+    restores: {
+      /**
+       * The box the restore runs on.
+       */
+      box: string;
+      /**
+       * What it restores: data.<id> or image.<box>.
+       */
+      what: string;
+      /**
+       * start, fetch, copy, log or replay.
+       */
+      phase: string;
+      /**
+       * The share of the copy moved, from 0 to 1.
+       */
+      progress: number;
+      /**
+       * Whether the copy is paused, a line or the copy's target being down.
+       */
+      paused: boolean;
+    }[];
+    /**
+     * Each continuous policy's restorable window; a policy with none is left out.
+     */
+    windows: {
+      /**
+       * The continuous policy.
+       */
+      policy: string;
+      /**
+       * The oldest point in time a restore can reach.
+       */
+      from: string;
+      /**
+       * The close of the last log segment shipped whole.
+       */
+      to: string;
+    }[];
   };
   /**
    * A v0.3 business observable at the span's end, under its name as hello lists it: <segment>.mrr (money, a decimal string, as mrr), <segment>.tickets or social (a count). Left out for a segment not yet active.
@@ -8378,6 +9331,156 @@ export interface FrameMessage {
            * The calls per second the box admitted, the last minute's mean; null before the stream's first minute ends.
            */
           admitted: number | null;
+        }[];
+        /**
+         * The backups' hidden state at the span's end, with the durability section only: each data's lost share, each copy's usability, each transfer's rate and line shares.
+         */
+        durability?: {
+          /**
+           * Each data's size and lost share.
+           */
+          data: {
+            /**
+             * The data's id.
+             */
+            id: string;
+            /**
+             * The box holding it.
+             */
+            box: string;
+            /**
+             * Its size now, in GB.
+             */
+            gb: number;
+            /**
+             * The share of it that is lost, from 0 to 1.
+             */
+            lost_share: number;
+          }[];
+          /**
+           * Each copy's usability, in the order of durability.copies.
+           */
+          copies: {
+            /**
+             * The policy that made the copy.
+             */
+            policy: string;
+            /**
+             * Where it is kept.
+             */
+            target: string;
+            /**
+             * Its point in time.
+             */
+            at: string;
+            /**
+             * Whether the copy can be restored.
+             */
+            usable: boolean;
+          }[];
+          /**
+           * Each transfer in progress, with its rate and its share of the lines it crosses.
+           */
+          transfers: {
+            /**
+             * run, shipping, restore or replay.
+             */
+            kind: string;
+            /**
+             * The policy it belongs to; absent for a restore's.
+             */
+            policy?: string;
+            /**
+             * The source box.
+             */
+            from: string;
+            /**
+             * The target.
+             */
+            to: string;
+            /**
+             * The rate it asked this tick, in MB/s.
+             */
+            asked_rate_mb_s: number;
+            /**
+             * The rate it moved last tick, in MB/s.
+             */
+            moved_rate_mb_s: number;
+            /**
+             * The lines it crosses, each with its share of the line's rate.
+             */
+            lines: {
+              /**
+               * The line: switch:<site>, internet:<site> or cloud:<box>:<box>.
+               */
+              line: string;
+              /**
+               * The share of the line's rate the transfer has: the rate split equally among the transfers crossing it.
+               */
+              share: number;
+            }[];
+          }[];
+        };
+      }
+    | {
+        /**
+         * Each run in progress.
+         */
+        runs: {
+          /**
+           * The run's policy.
+           */
+          policy: string;
+          /**
+           * The target the run is writing.
+           */
+          target: string;
+          /**
+           * The share of the run's expected size moved, from 0 to 1.
+           */
+          progress: number;
+        }[];
+        /**
+         * Each restore, test, image restore or reinstall in progress.
+         */
+        restores: {
+          /**
+           * The box the restore runs on.
+           */
+          box: string;
+          /**
+           * What it restores: data.<id> or image.<box>.
+           */
+          what: string;
+          /**
+           * start, fetch, copy, log or replay.
+           */
+          phase: string;
+          /**
+           * The share of the copy moved, from 0 to 1.
+           */
+          progress: number;
+          /**
+           * Whether the copy is paused, a line or the copy's target being down.
+           */
+          paused: boolean;
+        }[];
+        /**
+         * Each continuous policy's restorable window; a policy with none is left out.
+         */
+        windows: {
+          /**
+           * The continuous policy.
+           */
+          policy: string;
+          /**
+           * The oldest point in time a restore can reach.
+           */
+          from: string;
+          /**
+           * The close of the last log segment shipped whole.
+           */
+          to: string;
         }[];
       }
     | undefined;
@@ -8741,6 +9844,51 @@ export interface EndMessage {
        */
       service_fees: string;
     };
+    /**
+     * The last 64 restores' and tests' outcomes, oldest first; absent when there are none.
+     */
+    restore_outcomes?: {
+      /**
+       * The tick the restore ended.
+       */
+      tick: number;
+      /**
+       * That tick's instant.
+       */
+      time: string;
+      /**
+       * The data restored; the box's id for an image restore.
+       */
+      data: string;
+      /**
+       * full, partial or point_in_time.
+       */
+      mode: string;
+      /**
+       * The policy of the copy read.
+       */
+      policy: string;
+      /**
+       * Whether it was a test.
+       */
+      test: boolean;
+      /**
+       * Whether it ended well.
+       */
+      succeeded: boolean;
+      /**
+       * The achieved RPO, in seconds.
+       */
+      rpo_seconds: number;
+      /**
+       * The achieved RPO, in GB: the share restored times the data's size at the restore's start.
+       */
+      rpo_gb: number;
+      /**
+       * The achieved RTO, from the loss to the restore's end, in seconds.
+       */
+      rto_seconds: number;
+    }[];
     /**
      * Each objective's status at the end.
      */
@@ -10954,6 +12102,24 @@ export interface AlertRequest {
    * Its condition.
    */
   condition: string;
+}
+/**
+ * POST /v1/games/{id}/policies/estimate's body.
+ *
+ * This interface was referenced by `Types`'s JSON-Schema
+ * via the `definition` "api_estimate_request".
+ */
+export interface EstimateRequest {
+  /**
+   * The id of the policy the settings would replace; absent for a new policy.
+   */
+  target?: string;
+  /**
+   * set_policy's parameters by name: the settings to estimate; create changes nothing, delete is refused.
+   */
+  params?: {
+    [k: string]: unknown;
+  };
 }
 /**
  * POST /v1/games/{id}/join's body, which a join may leave out.

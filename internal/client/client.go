@@ -283,6 +283,22 @@ func (c *Client) Act(ctx context.Context, id, kind, target string, params map[st
 	return d, err
 }
 
+// PolicyEstimate is POST policies/estimate: the estimate of an unsaved
+// policy from set_policy's parameters; target names the policy it would
+// replace, "" for a new one. No time moves and nothing is saved.
+func (c *Client) PolicyEstimate(ctx context.Context, id, target string, params map[string]json.RawMessage) (view.Estimate, error) {
+	if params == nil {
+		params = map[string]json.RawMessage{}
+	}
+	body := struct {
+		Target string                     `json:"target,omitempty"`
+		Params map[string]json.RawMessage `json:"params"`
+	}{target, params}
+	var d view.Estimate
+	err := c.do(ctx, RequestTimeout, http.MethodPost, gamePath(id, "policies", "estimate"), nil, body, &d)
+	return d, err
+}
+
 // Alerts is GET alerts: the rules, each with its alert's state.
 func (c *Client) Alerts(ctx context.Context, id string) (httpapi.AlertsDocument, error) {
 	var d httpapi.AlertsDocument

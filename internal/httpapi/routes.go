@@ -42,6 +42,7 @@ func (s *Server) routes() *http.ServeMux {
 		routeWait:        s.wait,
 		routeActions:     s.actions,
 		routeAct:         s.act,
+		routeEstimate:    s.estimate,
 		routeAlerts:      s.alerts,
 		routeAlertSet:    s.alertSet,
 		routeAlertDelete: s.alertDelete,
@@ -429,6 +430,36 @@ func (s *Server) act(w http.ResponseWriter, r *http.Request) error {
 	}
 	tick, err := g.Act(b.Kind, b.Target, b.Params)
 	return accepted(w, tick, err)
+}
+
+// estimateBody is POST policies/estimate's body.
+type estimateBody struct {
+	Target string                     `json:"target"`
+	Params map[string]json.RawMessage `json:"params"`
+}
+
+// estimate answers the estimate of an unsaved policy: read only, no game
+// time moves and nothing is saved (MS v0.5 §21.3, D483).
+//
+// @spec-link [[rule_policy_estimate]]
+func (s *Server) estimate(w http.ResponseWriter, r *http.Request) error {
+	var b estimateBody
+	if err := decodeBody(r, &b); err != nil {
+		return err
+	}
+	if b.Params == nil {
+		b.Params = map[string]json.RawMessage{}
+	}
+	var e view.Estimate
+	var serr error
+	if err := s.read(r, func(ss *session.Session) { e, serr = ss.PolicyEstimate(b.Target, b.Params) }); err != nil {
+		return err
+	}
+	if serr != nil {
+		return serr
+	}
+	writeJSON(w, http.StatusOK, e)
+	return nil
 }
 
 func (s *Server) alerts(w http.ResponseWriter, r *http.Request) error {

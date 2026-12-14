@@ -25,6 +25,12 @@ export type ActionEntry = Actions["actions"][number];
 /** A size as the listing's size enum and the state give it. */
 export type Size = State["boxes"][number]["size"];
 
+/**
+ * A size of the resize offer: its figures, and `too_small` when the server
+ * marks it as unable to hold the box's disk in use.
+ */
+export type SizeOption = Size & { readonly too_small?: true };
+
 /** An enum's value in the listing: a size, or a doer. */
 type Option = NonNullable<ActionEntry["params"][string]["values"]>[number];
 
@@ -50,7 +56,7 @@ export type ActionInProgress = NonNullable<State["boxes"][number]["action"]>;
  */
 export type ActionControl =
   | { readonly kind: "send"; readonly entry: ActionEntry; readonly restart: boolean }
-  | { readonly kind: "resize"; readonly entry: ActionEntry; readonly sizes: readonly Size[] }
+  | { readonly kind: "resize"; readonly entry: ActionEntry; readonly sizes: readonly SizeOption[] }
   | { readonly kind: "unsettable"; readonly entry: ActionEntry };
 
 /**
@@ -74,14 +80,33 @@ export function controlOf(entry: ActionEntry): ActionControl {
   return { kind: "unsettable", entry };
 }
 
-/** A size as the resize select words it: "vm-2 · 2 vCPU · 4 GB · $30.00/mo". */
-export function sizeWords(size: Size, currency: string): string {
-  return fill(messages.box.sizeOption, {
+/**
+ * A size as the resize select words it: "vm-2 · 2 vCPU · 4 GB · $30.00/mo";
+ * on a box with a disk gauge it adds its disk, "db-2 · 2 vCPU · 4 GB · 80 GB
+ * disk · $30.00/mo", and a marked size says it is too small for the data in
+ * use, "db-1 · too small for 31 GB in use · …" (`inUse` is the offer's
+ * `used_gb`, the server's figure).
+ */
+export function sizeWords(
+  size: SizeOption,
+  currency: string,
+  disk?: { readonly usedGb: number | null },
+): string {
+  const figures = {
     size: size.id,
     vcpu: size.vcpu,
     memory: memory(size.ram_mb),
     price: amount(size.price_per_month, currency),
-  });
+  };
+  if (disk === undefined) return fill(messages.box.sizeOption, figures);
+  const withDisk = { ...figures, disk: fill(messages.box.gigabytes, { n: size.disk_gb }) };
+  if (size.too_small === true && disk.usedGb !== null) {
+    return fill(messages.box.sizeOptionTooSmall, {
+      ...withDisk,
+      used: fill(messages.box.gigabytes, { n: disk.usedGb }),
+    });
+  }
+  return fill(messages.box.sizeOptionDisk, withDisk);
 }
 
 /**
@@ -171,8 +196,9 @@ export async function sendAction(
   entry: ActionEntry,
   boxLabel: string,
   params: Record<string, string | number> = {},
+  context: RefusalContext = { op: "box-action", box: boxLabel },
 ): Promise<Sent> {
-  return post(game, entry, params, { op: "box-action", box: boxLabel });
+  return post(game, entry, params, context);
 }
 
 /**

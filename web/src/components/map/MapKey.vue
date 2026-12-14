@@ -2,8 +2,10 @@
 // The map key (screens/game, Map: Map key): the bar under the drawing, a
 // `div.map-bar` (ui_common.css 4.41): its legend on the left, the map's
 // glyphs with their terms, and "↺ calls back" only on a map with a call
-// back to an earlier column; its controls on the right, the box form and
-// the dots toggle (the view switch is the Lanes view's, with its screen).
+// back to an earlier column; its controls on the right, the view switch
+// (Boxes, Lanes), the box form (Boxes view only) and the dots toggle. In
+// the Lanes view the legend is the strands': "⊘ not monitored" first, then
+// each group present, a swatch and its name.
 // It is the map's only place for definitions. The toggle shows the
 // player's choice; while the system asks for reduced motion it is
 // unpressed and unavailable, with the reason as its tip and description
@@ -13,12 +15,18 @@
 // @spec-link [[rule_on_screen_definitions_from_lexicon]]
 // @spec-link [[specification_ui_map_layout_inputs]]
 import { messages } from "../../messages";
+import type { MapViewName } from "../../gameScreen";
 import ControlTip from "../ControlTip.vue";
 import TermTip from "../TermTip.vue";
+import type { GroupId } from "./lanesView";
 
 defineOptions({ name: "MapKey" });
 
 defineProps<{
+  /** The map view drawn: its switch shows it pressed. */
+  view: MapViewName;
+  /** The Lanes view's legend: the groups present, in order, each with its name. */
+  legend: readonly { id: GroupId; name: string }[];
   /** The player's choice: the dots move (pressed) or are stopped. */
   moving: boolean;
   /** The system asks for reduced motion: the dots never move. */
@@ -29,14 +37,31 @@ defineProps<{
   form: "full" | "compact";
 }>();
 
-const emit = defineEmits<{ toggle: []; form: [form: "full" | "compact"] }>();
+const emit = defineEmits<{
+  toggle: [];
+  form: [form: "full" | "compact"];
+  view: [view: MapViewName];
+}>();
 
 const k = messages.map.key;
 </script>
 
 <template>
   <div class="map-key map-bar">
-    <p class="map-bar-legend">
+    <p v-if="view === 'lanes'" class="map-bar-legend">
+      {{ k.notMonitoredGlyph }} <TermTip term="not monitored">{{ k.notMonitored }}</TermTip>{{
+        k.separator
+      }}<template v-for="item in legend" :key="item.id"
+        ><span class="legend-item" :data-group="item.id"
+          ><svg class="lane-swatch" viewBox="0 0 24 8" aria-hidden="true">
+            <path class="lane-strand" :data-group="item.id" d="M0 4H24" /></svg
+          ><TermTip v-if="item.id === 'internal'" term="internal traffic">{{ item.name }}</TermTip
+          ><TermTip v-else-if="item.id === 'third'" term="third party">{{ item.name }}</TermTip
+          ><template v-else>{{ item.name }}</template></span
+        ></template
+      >
+    </p>
+    <p v-else class="map-bar-legend">
       {{ k.noDataGlyph }} <TermTip term="no data">{{ k.noData }}</TermTip>{{ k.separator
       }}{{ k.notMonitoredGlyph }} <TermTip term="not monitored">{{ k.notMonitored }}</TermTip>{{
         k.separator
@@ -48,7 +73,30 @@ const k = messages.map.key;
       >
     </p>
     <div class="map-bar-controls">
-      <div class="view-switch seg-control" role="group" :aria-label="k.form">
+      <div class="view-switch seg-control" role="group" :aria-label="k.view">
+        <button
+          type="button"
+          class="seg-option"
+          :aria-pressed="view === 'boxes' ? 'true' : 'false'"
+          @click="emit('view', 'boxes')"
+        >
+          {{ k.boxes }}
+        </button>
+        <button
+          type="button"
+          class="seg-option"
+          :aria-pressed="view === 'lanes' ? 'true' : 'false'"
+          @click="emit('view', 'lanes')"
+        >
+          {{ k.lanes }}
+        </button>
+      </div>
+      <div
+        v-if="view === 'boxes'"
+        class="view-switch seg-control"
+        role="group"
+        :aria-label="k.form"
+      >
         <button
           type="button"
           class="seg-option"

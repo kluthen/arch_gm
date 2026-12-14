@@ -64,6 +64,7 @@ var invalidFixtures = map[string][]fixture{
 	"reserved-id.yaml":                                   {{3, CodeReservedID, 51, "economy.recurring_expenses[0].id"}},
 	"duplicate-id.yaml":                                  {{3, CodeDuplicateID, 32, "customers.segments[0].id"}},
 	"unknown-reference-box-size.yaml":                    {{3, CodeUnknownReference, 24, "architecture.boxes[0].size"}},
+	"carry-to-not-a-site.yaml":                           {{3, CodeUnknownReference, 75, "policies[3].carry_to"}},
 	"unknown-reference-line-end.yaml":                    {{3, CodeUnknownReference, 28, "architecture.lines[1].to"}},
 	"unknown-reference-journey-step.yaml":                {{3, CodeUnknownReference, 42, "customers.segments[0].journey.steps[1].box"}},
 	"unknown-reference-event-target.yaml":                {{3, CodeUnknownReference, 70, "events[1].target"}},
@@ -188,6 +189,11 @@ func checkFindings(t *testing.T, got Findings, want []fixture) {
 	}
 }
 
+// validatorFixtures are the invalid fixtures the loader accepts and the
+// validator refuses at stage 3, once it has built the game: a conditional
+// event naming an observable the game lacks (package validate's tests).
+var validatorFixtures = map[string]bool{"conditional-nas-cpu.yaml": true}
+
 // Every rule of validator stages 1 to 3 has an invalid fixture refused with
 // its expected finding: stage, code, line and path. Every fixture is listed
 // here, and every listed one exists.
@@ -235,6 +241,9 @@ func TestInvalidFixtures(t *testing.T) {
 	}
 	codes := map[string]bool{}
 	for _, name := range names {
+		if validatorFixtures[name] {
+			continue // refused by the validator's stage 3 on a built game, checked in its package
+		}
 		t.Run(name, func(t *testing.T) {
 			want, ok := invalidFixtures[name]
 			if !ok {

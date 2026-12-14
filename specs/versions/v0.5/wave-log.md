@@ -1304,3 +1304,244 @@ pushed. κ = 2.
   end-review list above. The owner's standing clearance holds: run
   every wave, merge gated waves, never push. Promised: the global
   review at v0.5's end.
+
+## Wave 5 (2026-12-14)
+
+- **Start:** `v0.5-w5` cut from `main` at 0b7462f (wave 4 merged as
+  f36f9ae), worktree `/home/bastien/work/arch_gm-wt/v0.5-w5`. Chunks
+  14, 15, 20, 21; dependencies merged (9–13, 19) and G4 done. Run under
+  the owner's standing clearance (all waves, merge gated waves, never
+  push).
+- **Preflight** (documentalist, 1b8ad03): PROCEED for 14, 15, 20, 21;
+  no halt, nothing against the Contract or the Vision. Capture W5-a:
+  `specification_v05_durability_view` (ARCHITECTURE, DRAFT; chunk 14
+  picks the JSON key names). Not applied, for the wave 5 sync: the
+  `@test-link` for `rule_lost_array_loses_declared_data` (chunk 15
+  places it), and rewriting `specification_sim_restore` /
+  `specification_sim_losses`'s "not built yet" lines once 14 and 15
+  land.
+- **Plan v23** (spec-writer, e9f3f89): the preflight's corrections —
+  chunk 14's Atoms (+W5-a, `rule_restore_outcomes`,
+  `specification_sim_restore`, `rule_object_storage_kind`) and
+  `internal/sim/restore.go` read only under Interfaces; chunk 15's
+  Atoms (+`rule_continuous_backup`, `rule_loss_shock_on_customers`,
+  `rule_lost_array_loses_declared_data`) and the test link in scope;
+  chunk 21 "marked and not selectable (shown, disabled, never
+  hidden)". The wave 4 carry-overs were already in the text. D534
+  gains a note: the reported `Window` runs over broken ranges, what
+  can be restored stops at one.
+- **For the owner's end review** (added): D529's atom sentence
+  (object storage has no `<box>.cpu`/`<box>.mem`, refused
+  `unknown_observable`), proposed for `rule_disk_gauge_host_metric` or
+  `rule_object_storage_kind` (both STABLE BUSINESS); D534's reported
+  window versus `rule_continuous_backup`'s "a broken log segment ends
+  a window at it".
+- **Order:** 14 and 15 first (κ = 2; Go, disjoint but for the shared
+  `testdata/scenarios/invalid/`), then 20 and 21 (web).
+- **Chunk 14 merged** (6b9eb4c, merged a6a6adf). Done when met item by
+  item: `ui-backups` fixture and `TestBackupsPlayerView` (estimate as a
+  projection, next run, running share, window, copies `untested` with
+  no `usable`/`lost_share`/rate key in the player JSON, a restore's
+  phase then outcome, `encrypted: true`); the estimate request at
+  session, HTTP and CLI levels moves neither time nor the save; the
+  restore offer (`avail.RestoreOffer`) per `what`, `partial` only after
+  a told loss, image copies and the reinstall on a box down for
+  encryption; `Result.RestoreOutcomes` in both result documents; D529
+  (`<box>.cpu`/`.mem` not built for object storage, `alert_set` and
+  `history` refused `unknown_observable`, `nas.disk` still reads);
+  validator fixture `conditional-nas-cpu.yaml` (stage 3, so skipped in
+  the loader's fixture test). Checks: `go test ./internal/...` 2116
+  passed, `lint-go`, `quality-chunk` no figure worse, generate
+  committed, goldens and first-server unchanged; no web check (only
+  `types.gen.ts` moved). Calls (to spec-writer for ratification): key
+  names, the estimate body (absent `target` = a new policy; refused
+  `action_unavailable` when `set_policy` is not listed), omniscient
+  figures as a block, `durability` block on every frame of a game with
+  a durability section, the egress counter in the view with the bill
+  left alone, shared docs in `view.SharedDocs`, generic shared names
+  exempted in `TestPlayerStateCarriesNoOmniscientOnlyField`. Risks: the
+  omniscient `moved_rate_mb_s` reads 0 on the first view after a load
+  until a tick; `quality-chunk` listed `restoreStart` complexity and
+  three dead web exports outside the chunk (no figure worse; for the
+  gate). Figures: 1 agent, 146 tool calls, 28.1M in / 106k out, max
+  context **317k** (over 300k: one owner for view, API, stream, CLI,
+  offer, result and D529 across 20+ files), $4.63.
+- **D536** (spec-writer, f732583): chunk 14's six calls ratified as
+  built, no plan change. MS §21.3 (estimate body and refusals), §21.5
+  (omniscient figures are not nameable by rules, history or
+  conditions; "Part two's names, as built"), §31 known limit (the
+  omniscient moved rate reads 0 right after a load, until a tick).
+  Marked for the owner's end review (player-visible API names).
+- **Chunk 15 merged** (729dcb1, merged 7d92f9c; the wave branch
+  builds and vets after both merges). Done when met: a fixture per
+  warning (valid `data-no-policy`, `tier-unmet`,
+  `estimate-over-free-space`, `data-lost-in-idle-run`; invalid
+  `carry-to-not-a-site`); first-server's report unchanged; ransomware
+  with no lock leaves no window and refuses a point-in-time restore to
+  before it, with a lock keeps the last lock's log (tested with a
+  1-day lock, not 7, for game length); region outage with `data_lost`
+  empties the cloud log; broken ranges hidden in `Window`, a test
+  crossing one ends unusable and reveals it; D535's three shocks
+  (`b = 0.5`, `rpo h / 24 × 0.2`, `0.1`); `@test-link` for
+  `rule_lost_array_loses_declared_data` on the new
+  `TestALostArrayOnADatabaseWithDataLeavesTheDataLost`; goldens
+  unchanged. Also: policies' sources, targets and lines count as used;
+  map I/O boxes widen when a backup can run; `idle.durability` in the
+  report (losses with achieved RPO/RTO, `rpo_met`/`rto_met`, restores
+  and tests). **Re-recorded (D498):** `v05-backups`'s validation.json
+  (object storage in `map.io_boxes`, its `unused_box` gone),
+  `gateway-six-boxes`'s (two `data_no_policy`). Checks: `lint-go`,
+  `go test` on sim, scenario, save, cli, httpapi, validate; generate
+  clean; `atd check`; `quality-chunk` no figure worse. Calls (to
+  spec-writer): the kept log after ransomware with a lock starts at
+  `attack − lock`, days cut pro rata; the window spans the hole between
+  the attack and the log resuming; broken ranges `[close−59, close]`
+  per segment, merged when touching; region outage empties the shipped
+  log (cloud target) or the waiting log (cloud source) and resets the
+  log's start; a partial restore's share sums the losses it newly
+  settles, capped at 1, none settled → no shock; `tier_unmet` and
+  `estimate_over_free_space` criteria, `data_no_policy` taking
+  precedence. For the owner's end review: `carry_to_not_site` is
+  unreachable; `v05-backups` without its continuous policy raises
+  `healthy_apdex_below_adequacy` on its healthy run (pre-existing, odd).
+  Figures: 1 agent, 111 tool calls, 17.6M in / 76k out, max context
+  232k, $3.07.
+- **D537** (spec-writer, f1ba1bd): chunk 15's eight calls ratified as
+  built, no plan change; MS §17, §19, §23, §31 and data-durability
+  §11, §14 updated. Notes: a region outage resets the log's start only
+  at a cloud target (a cloud source loses its waiting log and keeps
+  its start); a new known limit (MS §31): after ransomware or a cloud
+  source's outage the window spans the hole, so a point before the
+  loss inside a waiting backlog reads an achieved RPO better than the
+  log could give, by at most that backlog (a minute or two); fixing it
+  needs per-segment log records, no chunk has them. `idle.durability`
+  lists only losses still carried at the run's end.
+  `carry_to_not_site` kept as a defence; a possible redefinition (warn
+  when `carry_to` names the disk's own site) is for the owner.
+- **Owner end-review additions (wave 5 so far):** D536 (player-visible
+  API names), D537's ransomware-hole limit and `carry_to_not_site`, the
+  `v05-backups` healthy-run oddity without its continuous policy.
+- **Chunk 21 merged** (f214cec, merged ef6ef2a). Done when met: a
+  database's Box tab shows CPU, MEM, DISK with "of 50 GB" in DISK's
+  range line; a NAS DISK alone ("of 8 TB"), never an empty panel;
+  cloud object storage "not monitored", no gauge, no history; DISK
+  "no data" while the box is down; the resize offer's hint names the
+  disk in use, a size too small stays listed and `disabled`, every
+  size marked disables the select; `disk_too_small` reads in words
+  (chunk 18's `diskTooSmallContext` now used); the costs row's "≈"
+  before the 1st. Also: the Box tab's Data part, a "Disk usage" chart.
+  Checks: vitest 34 files / 789 tests, `npm run lint`, `box-v05.spec.ts`
+  on Chromium 3/3 with axe, `quality-chunk` no figure worse; no Go
+  change. Calls (to ux-writer): costs kinds words; disk rules counted
+  in the rules line and marking the gauge (design says cpu/mem only);
+  DISK not marked as a term (axe vs `Gauge.vue`'s aria-hidden label:
+  needs a design call or a `Gauge` change); the DISK range line absent
+  before the first frame; cloud vs NAS by the box's site; the Data
+  part on both kinds. Tags placed for the sync. Figures: 1 agent, 63 tool calls, 6.6M in / 42k out, max context
+  156k, $1.44.
+- **ux D502–D507** (ux-writer, 9685ab9): chunk 21's calls. Ratified:
+  D502 costs kinds words (already in the costs handoff), D503 disk
+  rules in the rules line and the gauge's alert mark (box-details
+  updated), D505 no DISK range line before the first frame, D506 cloud
+  versus NAS by the inventory placing a part or array on the box, D507
+  the Data part on both. Corrected: D504, the "disk usage" term mark
+  moves to the disk history chart's caption (no term in the gauge,
+  which is one `role="img"`); a coding-executor fix on its own branch
+  is dispatched.
+- **Chunk 20 merged** (5a31408, merged 4e8d5e2; `messages.ts`
+  auto-merged with chunk 21's). Done when met: `lanes.spec.ts` 7 tests
+  on Chromium and Firefox (view switch, strands in the legend's
+  groups at one width, rows with "⊘ not monitored", one route at a
+  time on the map and in words, a segment's journeys, Escape, the
+  filter through a box with Show all, colour switch, collapse); no
+  number reaches the view (no digits in legend or rows, no inline
+  strand width). Checks: lint, `lanes-view.test.ts` 23, 812/812 vitest
+  after the merge, `quality-chunk` no figure worse (four dead exports
+  un-exported), generate clean, the map, sites, map-v05, panels and
+  alerts specs on Chromium after the locator change. Calls (to
+  ux-writer): the location chip moved over the drawing's top left
+  beside the panel (it blocked the collapsed panel's button); the
+  status live region before the panel (the collapsed panel hides it);
+  the collapse button's tip wrapper `contents`; route words ("From
+  Bakeries" first, a label line per journey, "Lanes through {box}:
+  {n}."); order marks the union of call places; dots removed on a
+  shown route's strands, still on dimmed ones; third-party rows
+  "{party}: inbound events"; group colours kept per page. Open:
+  Loading and Error states unit-tested only. Risk: on Firefox a role
+  locator then `evaluateAll` over the strands crashed the page; a CSS
+  locator avoids it, cause not found. Figures: 1 agent, 90 tool calls,
+  11.4M in / 80k out, max context 193k, $2.39.
+- **D504 fix** (coding-executor, eaec204, merged b0435ff): the
+  "disk usage" term on the disk history chart's caption only; tests
+  on the database's and the NAS's captions, none on CPU/MEM or the
+  gauge. Lint, 812 unit tests, `box-v05.spec.ts` 3/3 on Chromium with
+  axe, `quality-chunk` no figure worse.
+- **ux D509–D517** (ux-writer, bf2b0e4; D508 was taken, so from
+  D509): chunk 20's calls. Ratified: D509 the location chip over the
+  drawing beside the panel, D510 the live region before the panel,
+  D512 route words, D513 order marks, D514 dots (none on a shown
+  route's strands, still on dimmed ones), D515 third-party rows, D516
+  colour slots per open game screen. Corrected: D511, the collapse
+  button's tip wrapper must keep a box (`display: contents` puts the
+  tip at the window's corner); 4.42's rule now hides only
+  `:is(h2, .seg-control)`, `class="contents"` goes. D517, the panel's
+  Loading and Error states are removed: as wired they showed on any
+  failed re-read (rows replaced while strands still drawn) or on any
+  re-read with no lanes. Both fixes go to the wave gate's
+  coding-executor, before the gate's commands.
+- **Wave gate** (coding-executor, 2026-12-14/15, on 26ec49a):
+  first the D511/D517 fix, db8dbf0 (collapse tip anchored on its
+  button, asserted in `lanes.spec.ts`; the panel's Loading and Error
+  states gone, a test that rows stay on a failed re-read; lanes spec
+  passed on Chromium and Firefox, chunk 20's Firefox crash not seen).
+  Then: `make lint test` pass (Go all ok, vitest 811); generate clean;
+  goldens 22 pass; `doc-ids lint spec` 0/0, `doc-get lint plan` 23
+  chunks 0 unresolved; first-server and all seven `scenarios/` reports
+  identical; `hardware check` exit 0; `make quality` no figure worse
+  (baseline not moved); `check-lockfile` pass (368 packages); `make
+  e2e` 219 passed, 8 skipped, 5 failed (3 tests): stale lists without
+  `ui-backups` in `harness.spec.ts` and `home.spec.ts`, and
+  `hardware-box.spec.ts` H2 comparing an app box with a db box that now
+  has a Data section; fixed test-only in 55821c0 (chunks 15, 21) and
+  those specs re-run green on both browsers (the whole run not
+  repeated). Driver: the gate found `testdata/scenarios/valid/`
+  v03- and v04-reference's reports lacking chunk 7's `loads` section
+  (no test reads them); re-recorded, only `loads` moves (D498,
+  f1dfb3e).
+- **M1** (Ryzen 5 PRO 8640HS, go1.27.5, GOAMD64=v1, 2026-12-14, two
+  runs): first-server 343.0 / 342.0 ns (≤ 2 µs), v03-reference
+  1,049.4 / 1,052.2 ns (≤ 5 µs), v04-reference 1,062.1 / 1,087.4 ns;
+  flat against wave 4. Earlier back-to-back runs under load ≈ 3 read
+  higher and were set aside.
+- **M6:** 179,291 B ≈ 179.3 kB gzipped (JS 168.21, CSS 12.94, HTML
+  0.26), +5.5 kB on wave 4's 173.8, v0.4 164.5, ceiling 1 MiB.
+- No dependency changed: no security check.
+- **Wave sync** (documentalist, fabd2e9): DRAFT → REVIEW for
+  `specification_v05_durability_view` (names as built, D536),
+  `specification_sim_restore` (outcomes in the result and the report)
+  and `specification_sim_losses` (D535's shock as built). No tag
+  missing (`rule_lost_array_loses_declared_data`'s test link verified);
+  no drift; `atd lint`, `atd check` pass; `atd audit` flags one long
+  atom, likely the durability view (a split is a human call). Held for
+  the owner, unchanged: `rule_restore_button` (D525), D529's sentence,
+  D534 against `rule_continuous_backup`, `carry_to_not_site`; and
+  whether D537's known limit belongs in an atom.
+- **`doc-ids compare main v0.5-w5`:** 0 collisions.
+- **Report to the owner:** chunks 14, 15, 20, 21 merged, none moved;
+  gate green after test-only fixes; M1 flat, M6 179.3 kB.
+- **Figures** (`agent-stats wave 5`): 1h26, 14 agents, 696 tool
+  calls, 83.7M in / 449k out, max context 317k, $20.97 at API prices.
+  By role: chunk-builder $11.53 (55%), driver $2.92, spec-writer
+  $2.70, ux-writer $2.43, documentalist $0.70, coding-executor $0.70.
+  By chunk: 14 $4.63, 15 $3.07, 20 $2.39, 21 $1.44; outside chunks
+  $9.44 (45%: two spec ratifications, two design reviews, two fixes,
+  the gate, the sync). **Over 300k:** chunk 14 (317k), explained above.
+- **Owner end-review list, wave 5:** D536 (API names), D537 (the
+  ransomware / cloud-source window hole, `carry_to_not_site`), D529's
+  sentence, D534's wording, the `v05-backups` healthy-run oddity, ux
+  D502–D517 (D504 and D511/D517 corrected and built), and the long
+  durability-view atom.
+- **State for wave 6:** chunks 16, 17, 22, 23; G6 (the GM brief,
+  spec-writer's) blocks chunk 17. Then the release gate (`v0.5-rg`),
+  then the promised global review. Standing clearance holds; never
+  push.

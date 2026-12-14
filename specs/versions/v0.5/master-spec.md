@@ -1121,10 +1121,22 @@ backup that made it (section 17).
 - **The shipped log under ransomware:** a continuous policy's log at
   its target is lost, except the segments closed within the policy's
   `object_lock` before the attack (none without a lock); the log then
-  starts at the oldest segment kept. The log waiting at the source is
-  lost with its data. **Under a region outage with `data_lost`,** a log
-  shipped to a cloud target and one waiting at a cloud source are lost
-  whole, as the region's copies are, locked or not.
+  starts at `attack − object_lock`, and each UTC day's KB keeps the
+  part of the day kept, in proportion (the log's KB are spread evenly
+  over the day, as a restore's replay reads them). The log waiting at
+  the source is lost with its data. **Under a region outage with
+  `data_lost`,** a log shipped to a cloud target and one waiting at a
+  cloud source are lost whole, as the region's copies are, locked or
+  not; a log lost at its target starts again at the outage's start.
+- **The broken log's ranges:** each log segment shipped while a broken
+  backup is active or revealed on its data is kept as its minute,
+  `[close − 59 s, close]`, joined to the range before it when they
+  touch; segments written before the event and shipped after it are
+  broken too (the tool ships them).
+- **A lost waiting log leaves a hole:** shipping resumes from the next
+  segment written, and the window reported and restorable spans the
+  segments lost (the log keeps day totals, not segments). Known limit,
+  section 31.
 - **A slow corruption** (`data_deleted` with `noticed: false`) raises
   no notice; customers' tickets are its only sign. **Copies taken after
   it hold the corruption:** restoring them gives back none of the lost
@@ -1180,7 +1192,9 @@ v0.5 has, and it copies the deletion.
   achieved RPO's hours and `share` its achieved RPO's share: 1 for a
   `full` or `point_in_time` restore (the whole data goes back to the
   copy, everyone's work since with it), for a `partial` one the shares
-  of the losses it settles, added, capped at 1. Each loss settled
+  of the losses it settles, added, capped at 1. Losses it covers that
+  were settled already add nothing, and a restore that settles no new
+  loss gives no shock. Each loss settled
   without a restore gives its own shock, `b` = its share. An achieved
   RPO of 0 gives `b = 0`: settled, judged by the tier's objectives,
   and felt by no one.
@@ -1340,7 +1354,12 @@ Which sensor reveals what of a lane is v0.6's.
   time moves and nothing is saved; it is refused as `set_policy` would
   be for invalid parameters (`invalid_params`). The UI sends it after a
   short pause in editing; its delay is the design's. It takes no
-  `delete`; a `create` changes nothing in it.
+  `delete`; a `create` changes nothing in it. Its body is `{target?,
+  params}`: no `target` is a new policy, a given one the policy it
+  would replace (an id with no policy reads as a new one); `delete`
+  is refused `invalid_params` on `params.delete`, and the request is
+  refused `action_unavailable` while `set_policy` is not listed. The
+  CLI's `game estimate` sends it.
 - **The restore offer,** the listing's `restore` entry for each box
   holding data (and, from section 15.4, each box down for a lost array
   or encryption), carries as its parameters' choices: the copies of each `what` on the
@@ -1420,7 +1439,9 @@ said for `unreachable` only.
   per workload `workload.<id>.rate`, `.success`; per third party
   `third_party.<id>.lost` (section 10); per I/O box its I/O busy share and backlog;
   per data its size, its lost share and its copies' usability; per
-  transfer its rate and line shares.
+  transfer its rate and line shares. These last are a `durability`
+  block of the omniscient document and frame, not observables: no
+  alert rule, history request or scenario condition names them.
 - A `lanes` block in the omniscient stream, one entry per call each
   minute, keyed by source kind (`segment`, `internal`, `third_party`),
   source, journey, step id and the line's two ends: a display feed,
@@ -1451,6 +1472,23 @@ used_gb, disk_gb}`, and `too_small` on each size it marks. The
 omniscient stream: `omniscient.lanes[]` keyed `source_kind`,
 `source`, `journey`, `step`, `from`, `to`, with `offered` and
 `admitted`.
+
+**Part two's names, as built.** Player view: a `durability` block,
+present in a game with the durability section (section 22), holding
+`policies[]` (settings, `saved`, `estimate`, `next_run`, `running`
+with its `progress`, `window`, `reports[]`), `copies[]` (`test`:
+proved, failed or untested, never usability), `restores[]` (phase,
+progress, `paused`), `restore_outcomes[]`, `disks[]` (removable disks
+and where each is) and `egress` (`used_gb`, `free_gb`, `per_gb`,
+`charged`: the month's counter beside the bill, the bill itself
+unchanged); on a box, `encrypted`. The listing's restore offer:
+`ListedAction.restore`. Omniscient: `omniscient.durability` with
+`data[]` (`gb`, `lost_share`), `copies[]` (`usable`) and
+`transfers[]` (`asked_rate_mb_s`, `moved_rate_mb_s`, `lines[]` with
+each line's `share`). Each frame of such a game carries a
+`durability` block (runs' progress, restores' phases, windows); a
+game without the section has none, so earlier streams keep their
+bytes.
 
 ## 22. State and saves
 
@@ -1531,9 +1569,15 @@ New warnings, each with a fixture:
 - the topology: a circular dependency (its boxes and journeys); a box
   or a line nothing uses (unless a workload or a policy gives it a
   role); a heavy hitter (section 11.6);
-- durability: a data with no policy; a tier no policy could meet; a
-  policy whose estimate exceeds its target's free space; a `carry_to`
-  that is not a site.
+- durability: a data with no policy (`data_no_policy`, which then
+  raises no tier warning); a tier no policy could meet (`tier_unmet`:
+  no single policy on the data has both a worst-case RPO within the RPO
+  target and an estimated restore within the RTO target, a restore that
+  cannot end failing any RTO); a policy whose estimate exceeds its
+  target's free space (`estimate_over_free_space`, bounded targets
+  only, object storage having no bound); a `carry_to` that is not a
+  site (`carry_to_not_site`, a defence only: stage 3 refuses such a
+  scenario first, so a valid one never raises it).
 
 New refusals: a conditional event naming `<box>.cpu` or `<box>.mem` on
 object storage (`unknown_observable`, section 21.1); a cost on a
@@ -1545,19 +1589,27 @@ later step, a duplicate `id`, a call with no line, a tree starting at
 a box that cannot start it); a `requires` cycle or across segments;
 caps exceeded.
 
-The validator's report adds each loss's achieved RPO and RTO and each
-tier objective's outcome on the idle run, and the omniscient figures
+The validator's report adds, on the idle run, a `durability` block:
+each loss the data still carry at the run's end (one a restore put
+back is gone) with its data, time, share, whether and how it was
+settled, its achieved RPO and RTO (null when no restore settled it;
+the idle run makes no restore, so a settled loss there reads null and
+fails its tier) and its shock; each tier objective's outcome
+(`rpo_met`, `rto_met`); the restores and scheduled tests that ended,
+with their outcomes. It adds the omniscient figures
 of section 21.5 for the author: per run an optional `map` block (per
 journey that `requires` another, the most blocked in a minute; per
 workload, its lowest minute's success; per third party, its events
 lost in all; per I/O box, its highest busy share and backlog at a
 minute's end; an I/O box is one a step with `io_ops` reaches, every
-box whose kind has I/O when a backup can run), and an optional
+box whose kind has I/O when a backup can run: the scenario has a
+policy, or offers `backup` or `set_policy`), and an optional
 top-level `loads` block (each source's shares at each box two or more
 sources call).
 
 A box or line counts as used when a call tree crosses it or traffic
-enters through it, or a policy reads from it or writes to it.
+enters through it, or a policy reads from it or writes to it, or a
+policy's copies cross it on the way from its source to its targets.
 
 ## 24. Scenarios, the game master and the playtester
 
@@ -1929,6 +1981,18 @@ the code.
   provider's backup product, retrieval fees, minimum retention, request
   fees; later storage — burst credits, provisioned IOPS, the parity
   write penalty.
+- **Known limit:** the omniscient `moved_rate_mb_s` is the rate a
+  transfer moved in the last tick and is not saved, so it reads 0 on
+  the first view after a save is loaded, until a tick runs. Nothing
+  in the game reads it; no player view or UI shows it.
+- **Known limit:** a continuous log keeps its shipped KB per UTC day,
+  not per segment, so the segments lost while waiting at the source
+  (ransomware, or a region outage with `data_lost` at a cloud source)
+  leave an unrecorded hole once shipping resumes: the window spans it.
+  A point in the hole after the loss covers no loss and puts nothing
+  back; a point in it before the loss, which exists only when a
+  backlog was waiting at the loss (normally a minute or two), reads an
+  achieved RPO up to that backlog better than the log could give.
 - **Forward compatibility:**
 
 | v0.5 | v0.8 | v0.9 |

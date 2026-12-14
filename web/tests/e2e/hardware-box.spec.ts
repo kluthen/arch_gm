@@ -161,19 +161,23 @@ const NAMES: Record<string, [RegExp, string][]> = {
 const neutral = (box: string, text: string) =>
   (NAMES[box] ?? []).reduce((t, [from, to]) => t.replace(from, to), text);
 
-/** What the player sees of a box: the Box tab (but its history) and its controls, the map box. */
+/**
+ * What the player sees of a box: the Box tab (but its history and its Data
+ * section, which a box shows when it holds data, whatever failed) and its
+ * controls, the map box.
+ */
 async function seen(page: Page, box: string, label: string) {
   await select(page, label);
   const details = tab(page);
   await expect(details.locator('[data-part="actions-loading"]')).toHaveCount(0);
   const panels = await details.evaluate((el) =>
     [...el.querySelectorAll<HTMLElement>(":scope > .panel")]
-      .filter((p) => p.dataset.part !== "history")
+      .filter((p) => p.dataset.part !== "history" && p.dataset.part !== "data")
       .map((p) => p.innerText),
   );
   const controls = await details.evaluate((el) =>
     [...el.querySelectorAll<HTMLElement>("button, select, input, a[href]")]
-      .filter((c) => c.closest('[data-part="history"]') === null)
+      .filter((c) => c.closest('[data-part="history"], [data-part="data"]') === null)
       .map((c) => `${c.tagName} ${c.getAttribute("aria-label") ?? c.textContent?.trim() ?? ""}`),
   );
   const gauges = await details

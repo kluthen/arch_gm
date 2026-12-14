@@ -477,11 +477,254 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "durability": {
+              "description": "The backups' hidden state at the span's end, with the durability section only: each data's lost share, each copy's usability, each transfer's rate and line shares.",
+              "type": "object",
+              "properties": {
+                "data": {
+                  "description": "Each data's size and lost share.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "description": "The data's id.",
+                        "type": "string"
+                      },
+                      "box": {
+                        "description": "The box holding it.",
+                        "type": "string"
+                      },
+                      "gb": {
+                        "description": "Its size now, in GB.",
+                        "type": "number"
+                      },
+                      "lost_share": {
+                        "description": "The share of it that is lost, from 0 to 1.",
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "box",
+                      "gb",
+                      "lost_share"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "copies": {
+                  "description": "Each copy's usability, in the order of durability.copies.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "policy": {
+                        "description": "The policy that made the copy.",
+                        "type": "string"
+                      },
+                      "target": {
+                        "description": "Where it is kept.",
+                        "type": "string"
+                      },
+                      "at": {
+                        "description": "Its point in time.",
+                        "type": "string"
+                      },
+                      "usable": {
+                        "description": "Whether the copy can be restored.",
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "policy",
+                      "target",
+                      "at",
+                      "usable"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "transfers": {
+                  "description": "Each transfer in progress, with its rate and its share of the lines it crosses.",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "description": "run, shipping, restore or replay.",
+                        "type": "string"
+                      },
+                      "policy": {
+                        "description": "The policy it belongs to; absent for a restore's.",
+                        "type": "string"
+                      },
+                      "from": {
+                        "description": "The source box.",
+                        "type": "string"
+                      },
+                      "to": {
+                        "description": "The target.",
+                        "type": "string"
+                      },
+                      "asked_rate_mb_s": {
+                        "description": "The rate it asked this tick, in MB/s.",
+                        "type": "number"
+                      },
+                      "moved_rate_mb_s": {
+                        "description": "The rate it moved last tick, in MB/s.",
+                        "type": "number"
+                      },
+                      "lines": {
+                        "description": "The lines it crosses, each with its share of the line's rate.",
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "line": {
+                              "description": "The line: switch:<site>, internet:<site> or cloud:<box>:<box>.",
+                              "type": "string"
+                            },
+                            "share": {
+                              "description": "The share of the line's rate the transfer has: the rate split equally among the transfers crossing it.",
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "line",
+                            "share"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "from",
+                      "to",
+                      "asked_rate_mb_s",
+                      "moved_rate_mb_s",
+                      "lines"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "data",
+                "copies",
+                "transfers"
+              ],
+              "additionalProperties": false
             }
           },
           "required": [
             "observables",
             "boxes"
+          ],
+          "additionalProperties": false
+        },
+        "durability": {
+          "description": "The backups at the span's end, with the durability section only: runs' progress, restores' phases and continuous windows; the same in both views.",
+          "type": "object",
+          "properties": {
+            "runs": {
+              "description": "Each run in progress.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "policy": {
+                    "description": "The run's policy.",
+                    "type": "string"
+                  },
+                  "target": {
+                    "description": "The target the run is writing.",
+                    "type": "string"
+                  },
+                  "progress": {
+                    "description": "The share of the run's expected size moved, from 0 to 1.",
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "policy",
+                  "target",
+                  "progress"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "restores": {
+              "description": "Each restore, test, image restore or reinstall in progress.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "box": {
+                    "description": "The box the restore runs on.",
+                    "type": "string"
+                  },
+                  "what": {
+                    "description": "What it restores: data.<id> or image.<box>.",
+                    "type": "string"
+                  },
+                  "phase": {
+                    "description": "start, fetch, copy, log or replay.",
+                    "type": "string"
+                  },
+                  "progress": {
+                    "description": "The share of the copy moved, from 0 to 1.",
+                    "type": "number"
+                  },
+                  "paused": {
+                    "description": "Whether the copy is paused, a line or the copy's target being down.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "box",
+                  "what",
+                  "phase",
+                  "progress",
+                  "paused"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "windows": {
+              "description": "Each continuous policy's restorable window; a policy with none is left out.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "policy": {
+                    "description": "The continuous policy.",
+                    "type": "string"
+                  },
+                  "from": {
+                    "description": "The oldest point in time a restore can reach.",
+                    "type": "string"
+                  },
+                  "to": {
+                    "description": "The close of the last log segment shipped whole.",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "policy",
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "runs",
+            "restores",
+            "windows"
           ],
           "additionalProperties": false
         }
@@ -2764,6 +3007,68 @@
                 "service_fees"
               ],
               "additionalProperties": false
+            },
+            "restore_outcomes": {
+              "description": "The last 64 restores' and tests' outcomes, oldest first; absent when there are none.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tick": {
+                    "description": "The tick the restore ended.",
+                    "type": "integer"
+                  },
+                  "time": {
+                    "description": "That tick's instant.",
+                    "type": "string"
+                  },
+                  "data": {
+                    "description": "The data restored; the box's id for an image restore.",
+                    "type": "string"
+                  },
+                  "mode": {
+                    "description": "full, partial or point_in_time.",
+                    "type": "string"
+                  },
+                  "policy": {
+                    "description": "The policy of the copy read.",
+                    "type": "string"
+                  },
+                  "test": {
+                    "description": "Whether it was a test.",
+                    "type": "boolean"
+                  },
+                  "succeeded": {
+                    "description": "Whether it ended well.",
+                    "type": "boolean"
+                  },
+                  "rpo_seconds": {
+                    "description": "The achieved RPO, in seconds.",
+                    "type": "integer"
+                  },
+                  "rpo_gb": {
+                    "description": "The achieved RPO, in GB: the share restored times the data's size at the restore's start.",
+                    "type": "number"
+                  },
+                  "rto_seconds": {
+                    "description": "The achieved RTO, from the loss to the restore's end, in seconds.",
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "tick",
+                  "time",
+                  "data",
+                  "mode",
+                  "policy",
+                  "test",
+                  "succeeded",
+                  "rpo_seconds",
+                  "rpo_gb",
+                  "rto_seconds"
+                ],
+                "additionalProperties": false
+              }
             },
             "objectives": {
               "description": "Each objective's status at the end.",

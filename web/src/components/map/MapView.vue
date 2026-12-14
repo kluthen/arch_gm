@@ -24,11 +24,20 @@
 // @spec-link [[req_ui_performance_targets]]
 // @spec-link [[req_ui_sites_and_hardware]]
 // @spec-link [[rule_player_location]]
-import { computed, onBeforeUnmount, onMounted, ref, useId, useTemplateRef, watch } from "vue";
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  useId,
+  useTemplateRef,
+  watch,
+} from "vue";
 import type { FrameMessage, StreamMessage } from "../../api/types.gen";
 import { display } from "../../display";
 import { countOf, localTime, utcOffset } from "../../format";
-import { useGameScreen } from "../../gameScreen";
+import { useGameScreen, type MapViewName } from "../../gameScreen";
 import {
   arrayOf,
   playerLocation,
@@ -47,6 +56,17 @@ import MapBox, { priceLine, type BoxAlerts, type BoxSite, type NodeGeometry } fr
 import MapLine from "./Line.vue";
 import LocationChip from "./LocationChip.vue";
 import MapKey from "./MapKey.vue";
+import LanesPanel from "./LanesPanel.vue";
+import Strands from "./Strands.vue";
+import {
+  assignGroups,
+  legendOf,
+  rowsOf,
+  throughBox,
+  type GroupMode,
+  type Row,
+  type SlotMemory,
+} from "./lanesView";
 import ThirdParty from "./ThirdParty.vue";
 import SiteFrame, { type SiteGeometry } from "./SiteFrame.vue";
 import { dotPhase, fitForm, fitScale, layOut, nextNode, scrollBy, type MapMetrics } from "./layout";
@@ -72,6 +92,12 @@ interface Tokens {
   dotR: number;
   tempo: number;
   scaleMin: number;
+  /** The distance between two strands' centres: --lane-w plus --lane-gap. */
+  laneStep: number;
+  /** An entry stub's length, --space-4. */
+  stub: number;
+  /** --lanes-panel-w. */
+  panelW: number;
 }
 
 /** The layout's metrics for one box form, from the tokens. */
@@ -142,6 +168,9 @@ function readTokens(): Tokens {
     dotR: tokenPx("--flow-dot-r"),
     tempo: number("--flow-dot-speed"),
     scaleMin: number("--map-scale-min") || 1,
+    laneStep: tokenPx("--lane-w") + tokenPx("--lane-gap"),
+    stub: tokenPx("--space-4"),
+    panelW: tokenPx("--lanes-panel-w"),
   };
 }
 
@@ -231,7 +260,12 @@ const formChoice = ref<Form | null>(null);
 const fitChoice = computed<Form>(() =>
   fitForm(fullLayout.value, room.value, tokens.value.scaleMin),
 );
-const drawn = computed<Form>(() => formChoice.value ?? fitChoice.value);
+// The Lanes view always draws the compact form: the same layout as the
+// Boxes view's compact one, so switching views never moves a box.
+const view = ref<MapViewName>("boxes");
+const drawn = computed<Form>(() =>
+  view.value === "lanes" ? "compact" : (formChoice.value ?? fitChoice.value),
+);
 const layout = computed(() => (drawn.value === "compact" ? compactLayout.value : fullLayout.value));
 const metrics = computed(() =>
   drawn.value === "compact" ? tokens.value.compactMetrics : tokens.value.metrics,
@@ -463,10 +497,128 @@ function attend(message: StreamMessage): void {
 }
 const unlisten = store.listen({ message: attend });
 
-// --- Selection and keys -------------------------------------------------------
+// --- Lanes view ---------------------------------------------------------------
 
 const selected = computed(() => model.selectedBox);
 const selectedSite = computed(() => model.selectedSite);
+const lanes = computed(() => lanesOf(state.value));
+/** How the customer groups are told apart: held for the page. */
+const colour = ref<GroupMode>("segment");
+/** The slots the groups hold, kept for the game's life: a group keeps its colour. */
+const slots: SlotMemory = new Map();
+const groups = computed(() => assignGroups(slots, lanes.value, colour.value));
+const k = m.key;
+const legend = computed(() =>
+  legendOf(lanes.value, groups.value, colour.value).map((item) => ({
+    id: item.id,
+    name:
+      item.name ??
+      (item.id === "other"
+        ? k.legendOther
+        : item.id === "internal"
+          ? k.legendInternal
+          : k.legendThird),
+  })),
+);
+const rows = computed(() => rowsOf(lanes.value, (party) => fill(m.lanes.thirdRow, { party })));
+const allRows = computed(() => [
+  ...rows.value.customers.flatMap((c) => [c.head, ...c.journeys]),
+  ...rows.value.internal,
+  ...rows.value.third,
+]);
+
+/** The row whose route is shown, by key; one at a time. */
+const shownKey = ref<string | null>(null);
+const shownRow = computed(() => allRows.value.find((r) => r.key === shownKey.value));
+const shownLanes = computed(() => [...(shownRow.value?.lanes ?? [])]);
+/** What the panel announces: a route shown or hidden, the view, a filter. */
+const status = ref("");
+/** The player's press on the panel's button; null until then (the width decides on entry). */
+const collapseChoice = ref<boolean | null>(null);
+const entryCollapsed = ref(false);
+const collapsed = computed(() => collapseChoice.value ?? entryCollapsed.value);
+const section = useTemplateRef<HTMLElement>("section");
+
+const labels = computed(() => {
+  const out = new Map<string, string>();
+  for (const s of segments.value) out.set(s.id, s.label);
+  for (const t of thirdPartiesOf(state.value)) out.set(t.id, t.label);
+  for (const b of boxes.value) out.set(b.id, b.label);
+  return out;
+});
+const labelOf = (id: string): string => labels.value.get(id) ?? id;
+const through = computed(() => new Set(throughBox(lanes.value, selected.value ?? "")));
+const filterBox = computed(() =>
+  selected.value === null ? null : { id: selected.value, label: labelOf(selected.value) },
+);
+
+function lanesAnnouncement(): string {
+  const n = lanes.value.length;
+  return n === 0
+    ? m.lanes.viewShownNone
+    : n === 1
+      ? m.lanes.viewShownOne
+      : fill(m.lanes.viewShown, { n });
+}
+
+function setView(next: MapViewName): void {
+  if (next === view.value) return;
+  view.value = next;
+  shownKey.value = null;
+  collapseChoice.value = null;
+  if (next === "lanes") {
+    // Compact: the panel opens collapsed when the region cannot hold it
+    // beside one compact column.
+    const room = section.value?.clientWidth ?? 0;
+    const t = tokens.value;
+    entryCollapsed.value =
+      compact.value &&
+      room > 0 &&
+      room < t.panelW + t.compactMetrics.boxW + t.compactMetrics.colGap;
+    status.value = lanesAnnouncement();
+  } else {
+    status.value = "";
+  }
+}
+
+function showRoute(row: Row): void {
+  if (shownKey.value === row.key) {
+    shownKey.value = null;
+    status.value = m.lanes.routeHidden;
+    return;
+  }
+  shownKey.value = row.key;
+  const calls = row.lanes.flatMap((i) => (lanes.value[i]?.route ?? []).map((s) => s.box));
+  const boxesOn = [...new Set(calls)].map(labelOf);
+  status.value = fill(m.lanes.routeShown, {
+    name: row.name,
+    calls: calls.length === 1 ? m.lanes.callsOne : fill(m.lanes.calls, { n: calls.length }),
+    boxes: boxesOn.join(", "),
+  });
+  const first = calls[0];
+  void nextTick(() => reveal(first ?? null));
+}
+
+function hideRoute(): void {
+  if (shownKey.value === null) return;
+  shownKey.value = null;
+  status.value = m.lanes.routeHidden;
+}
+
+/** Show all: the box is deselected and the map's roving stop is on it. */
+function showAll(): void {
+  const box = selected.value;
+  store.selectBox(null);
+  if (box !== null) void nextTick(() => focusNode(box));
+}
+
+watch(selected, (box) => {
+  if (view.value !== "lanes" || box === null) return;
+  status.value = fill(m.lanes.filtered, { box: labelOf(box), n: through.value.size });
+});
+
+// --- Selection and keys -------------------------------------------------------
+
 watch([selected, selectedSite], ([box, site]) => reveal(box ?? site), { flush: "post" });
 const focusAt = ref<string | null>(null);
 /** The map's one Tab stop: the node last focused, else the selected box or site, else the first node. */
@@ -655,229 +807,286 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="flex min-h-0 flex-col" data-region="map" aria-labelledby="map-heading">
+  <section
+    ref="section"
+    class="flex min-h-0 flex-col"
+    data-region="map"
+    :data-view="view"
+    aria-labelledby="map-heading"
+  >
     <h2 id="map-heading" class="visually-hidden">{{ messages.game.mapHeading }}</h2>
-    <LocationChip
-      v-if="player !== undefined"
-      :player="player"
-      :sites="sites"
-      :clock="state?.time ?? ''"
-      :stale="screen.stale.value"
-      @open="openSite"
-    />
-    <div
-      ref="region"
-      class="map-scroller flex"
-      :style="clearOfChip"
-      :data-pannable="pannable ? 'true' : undefined"
-      :data-panning="panning ? 'true' : undefined"
-      @pointerdown="panStart"
-      @pointermove="panMove"
-      @pointerup="panEnd"
-      @pointercancel="panEnd"
-    >
-      <svg
-        ref="svg"
-        class="map-canvas m-auto shrink-0"
-        role="group"
-        :aria-label="m.label"
-        :aria-describedby="`${id}-lines`"
-        :viewBox="`0 0 ${layout.width} ${layout.height}`"
-        :width="layout.width * scale"
-        :height="layout.height * scale"
-        :data-dots="moving ? 'moving' : 'still'"
-      >
-        <defs>
-          <pattern
-            :id="`${id}-grid`"
-            patternUnits="userSpaceOnUse"
-            :x="tokens.grid / 2"
-            :y="tokens.grid / 2"
-            :width="tokens.grid"
-            :height="tokens.grid"
-          >
-            <circle class="map-grid-dot" :cx="tokens.grid / 2" :cy="tokens.grid / 2" r="1" />
-          </pattern>
-        </defs>
-        <rect
-          :width="layout.width"
-          :height="layout.height"
-          :fill="`url(#${id}-grid)`"
-          aria-hidden="true"
+    <div v-if="view === 'lanes'" class="visually-hidden" role="status">{{ status }}</div>
+    <div class="flex min-h-0 min-w-0 flex-1">
+      <LanesPanel
+        v-if="view === 'lanes'"
+        :lanes="lanes"
+        :groups="groups"
+        :rows="rows"
+        :mode="colour"
+        :shown="shownKey"
+        :box="filterBox"
+        :through="through"
+        :collapsed="collapsed"
+        :label-of="labelOf"
+        :stale="screen.stale.value"
+        @mode="colour = $event"
+        @show="showRoute"
+        @hide="hideRoute"
+        @collapse="collapseChoice = !collapsed"
+        @show-all="showAll"
+        @escape="store.selectBox(null)"
+      />
+      <!-- The chip stands over the drawing's top left, beside the lanes panel, not over it. -->
+      <div class="relative flex min-h-0 min-w-0 flex-1">
+        <LocationChip
+          v-if="player !== undefined"
+          :player="player"
+          :sites="sites"
+          :clock="state?.time ?? ''"
+          :stale="screen.stale.value"
+          @open="openSite"
         />
-        <g>
-          <SiteFrame
-            v-for="f in layout.frames"
-            :key="f.site ?? '(cloud)'"
-            :data-node="f.site ?? undefined"
-            :frame="f"
-            :site="f.site === null ? null : (siteOf(state, f.site) ?? null)"
-            :inventory="f.site === null ? undefined : siteInventory(state, f.site)"
-            :here="f.site !== null && player?.site === f.site"
-            :selected="f.site !== null && selectedSite === f.site"
-            :stale="screen.stale.value"
-            :clock="state?.time ?? ''"
-            :geometry="tokens.site"
-            :tabindex="tabStop === f.site ? 0 : -1"
-            @click="f.site !== null && activateSite(f.site)"
-            @keydown="f.site !== null && onKey($event, f.site, 'site')"
-            @focus="focusAt = f.site"
-          />
-        </g>
-        <g>
-          <g
-            v-for="s in segments"
-            :key="s.id"
-            class="map-segment-hit"
-            role="button"
-            :data-node="s.id"
-            :tabindex="tabStop === s.id ? 0 : -1"
-            :aria-label="segmentWords.get(s.id)?.name"
-            :transform="`translate(${placed.get(s.id)?.x ?? 0} ${placed.get(s.id)?.y ?? 0})`"
-            @click="activateSegment(s.id, 'click')"
-            @keydown="onKey($event, s.id, 'segment')"
-            @focus="focusAt = s.id"
+        <div
+          ref="region"
+          class="map-scroller flex"
+          :style="clearOfChip"
+          :data-pannable="pannable ? 'true' : undefined"
+          :data-panning="panning ? 'true' : undefined"
+          @pointerdown="panStart"
+          @pointermove="panMove"
+          @pointerup="panEnd"
+          @pointercancel="panEnd"
+        >
+          <svg
+            ref="svg"
+            class="map-canvas m-auto shrink-0"
+            role="group"
+            :aria-label="m.label"
+            :aria-describedby="`${id}-lines`"
+            :viewBox="`0 0 ${layout.width} ${layout.height}`"
+            :width="layout.width * scale"
+            :height="layout.height * scale"
+            :data-dots="moving ? 'moving' : 'still'"
           >
+            <defs>
+              <pattern
+                :id="`${id}-grid`"
+                patternUnits="userSpaceOnUse"
+                :x="tokens.grid / 2"
+                :y="tokens.grid / 2"
+                :width="tokens.grid"
+                :height="tokens.grid"
+              >
+                <circle class="map-grid-dot" :cx="tokens.grid / 2" :cy="tokens.grid / 2" r="1" />
+              </pattern>
+            </defs>
             <rect
-              class="map-focus"
-              :x="-geo.focusOff"
-              :y="-geo.focusOff"
-              :width="metrics.nodeW + 2 * geo.focusOff"
-              :height="heights.segment + 2 * geo.focusOff"
-              :rx="geo.radiusMd"
+              :width="layout.width"
+              :height="layout.height"
+              :fill="`url(#${id}-grid)`"
+              aria-hidden="true"
             />
-            <rect
-              class="map-segment"
-              :width="metrics.nodeW"
-              :height="heights.segment"
-              :rx="geo.radiusSm"
-            />
-          </g>
-          <g
-            v-for="s in segments"
-            :key="`${s.id}-words`"
-            aria-hidden="true"
-            pointer-events="none"
-            :transform="`translate(${placed.get(s.id)?.x ?? 0} ${placed.get(s.id)?.y ?? 0})`"
-          >
             <g>
-              <text class="map-kind" :x="geo.nodePad" :y="baseline(segmentTops.kind, geo.xs)">
-                {{ segmentWords.get(s.id)?.kind }}
-              </text>
-              <text class="map-name" :x="geo.nodePad" :y="baseline(segmentTops.name, geo.md)">
-                {{ s.label }}
-              </text>
-              <text class="map-sub" :x="geo.nodePad" :y="baseline(segmentTops.customers, geo.xs)">
-                {{ segmentWords.get(s.id)?.count }}
-              </text>
-              <text class="map-sub" :x="geo.nodePad" :y="baseline(segmentTops.local, geo.xs)">
-                {{ segmentWords.get(s.id)?.local }}
-              </text>
+              <SiteFrame
+                v-for="f in layout.frames"
+                :key="f.site ?? '(cloud)'"
+                :data-node="f.site ?? undefined"
+                :frame="f"
+                :site="f.site === null ? null : (siteOf(state, f.site) ?? null)"
+                :inventory="f.site === null ? undefined : siteInventory(state, f.site)"
+                :here="f.site !== null && player?.site === f.site"
+                :selected="f.site !== null && selectedSite === f.site"
+                :stale="screen.stale.value"
+                :clock="state?.time ?? ''"
+                :geometry="tokens.site"
+                :tabindex="tabStop === f.site ? 0 : -1"
+                @click="f.site !== null && activateSite(f.site)"
+                @keydown="f.site !== null && onKey($event, f.site, 'site')"
+                @focus="focusAt = f.site"
+              />
             </g>
-          </g>
-        </g>
-        <g>
-          <ThirdParty
-            v-for="t in layout.thirds"
-            :key="t.id"
-            :label="thirdPartiesOf(state).find((x) => x.id === t.id)?.label ?? t.id"
-            :x="t.x"
-            :y="t.y"
-            :w="t.w"
-            :h="t.h"
-            :node-pad="geo.nodePad"
-            :xs="geo.xs"
-            :md="geo.md"
-            :s1="geo.s1"
-            :lead="geo.lead"
-            :radius="geo.radiusSm"
-          />
-        </g>
-        <g>
-          <MapLine
-            v-for="l in drawnLines"
-            :key="`${l.from}>${l.to}`"
-            layer="lines"
-            :points="l.points"
-            :fan="l.fan"
-            :marked="l.marked"
-            :tag-x="l.tagX"
-            :tag-at="l.tag"
-            :back="l.back === true"
-            :both="l.both === true"
-            :cycle="l.cycle === true"
-            :radius="tokens.radius"
-            :bare="drawn === 'compact'"
-            :arrow="geo.s2"
-            :half="geo.s1"
-            :lift="tokens.lift"
-            :reach="geo.s1"
-            :dot-gap="tokens.dotGap"
-            :dot-r="tokens.dotR"
-            :phase="phase"
-          />
-        </g>
-        <g>
-          <MapLine
-            v-for="l in drawnLines"
-            :key="`${l.from}>${l.to}`"
-            layer="labels"
-            :points="l.points"
-            :fan="l.fan"
-            :marked="l.marked"
-            :tag-x="l.tagX"
-            :tag-at="l.tag"
-            :back="l.back === true"
-            :both="l.both === true"
-            :cycle="l.cycle === true"
-            :radius="tokens.radius"
-            :bare="drawn === 'compact'"
-            :arrow="geo.s2"
-            :half="geo.s1"
-            :lift="tokens.lift"
-            :reach="geo.s1"
-            :dot-gap="tokens.dotGap"
-            :dot-r="tokens.dotR"
-            :phase="phase"
-          />
-        </g>
-        <g>
-          <MapBox
-            v-for="b in boxes"
-            :key="b.id"
-            :data-node="b.id"
-            :box="b"
-            :x="placed.get(b.id)?.x ?? 0"
-            :y="placed.get(b.id)?.y ?? 0"
-            :w="metrics.boxW"
-            :compact="drawn === 'compact'"
-            :price="prices.get(b.id) ?? null"
-            :geometry="geo"
-            :readings="readings[b.id] ?? {}"
-            :alerts="alertsByBox.get(b.id) ?? noAlerts"
-            :selected="selected === b.id"
-            :attention="attention[b.id] === true"
-            :stale="screen.stale.value"
-            :clock="state?.time ?? ''"
-            :tick="state?.tick ?? 0"
-            :tabindex="tabStop === b.id ? 0 : -1"
-            :site="boxSites.get(b.id) ?? null"
-            @measured="measured(b.id, $event)"
-            @click="activateBox(b.id)"
-            @keydown="onKey($event, b.id, 'box')"
-            @focus="focusAt = b.id"
-          />
-        </g>
-      </svg>
+            <g>
+              <g
+                v-for="s in segments"
+                :key="s.id"
+                class="map-segment-hit"
+                role="button"
+                :data-node="s.id"
+                :tabindex="tabStop === s.id ? 0 : -1"
+                :aria-label="segmentWords.get(s.id)?.name"
+                :transform="`translate(${placed.get(s.id)?.x ?? 0} ${placed.get(s.id)?.y ?? 0})`"
+                @click="activateSegment(s.id, 'click')"
+                @keydown="onKey($event, s.id, 'segment')"
+                @focus="focusAt = s.id"
+              >
+                <rect
+                  class="map-focus"
+                  :x="-geo.focusOff"
+                  :y="-geo.focusOff"
+                  :width="metrics.nodeW + 2 * geo.focusOff"
+                  :height="heights.segment + 2 * geo.focusOff"
+                  :rx="geo.radiusMd"
+                />
+                <rect
+                  class="map-segment"
+                  :width="metrics.nodeW"
+                  :height="heights.segment"
+                  :rx="geo.radiusSm"
+                />
+              </g>
+              <g
+                v-for="s in segments"
+                :key="`${s.id}-words`"
+                aria-hidden="true"
+                pointer-events="none"
+                :transform="`translate(${placed.get(s.id)?.x ?? 0} ${placed.get(s.id)?.y ?? 0})`"
+              >
+                <g>
+                  <text class="map-kind" :x="geo.nodePad" :y="baseline(segmentTops.kind, geo.xs)">
+                    {{ segmentWords.get(s.id)?.kind }}
+                  </text>
+                  <text class="map-name" :x="geo.nodePad" :y="baseline(segmentTops.name, geo.md)">
+                    {{ s.label }}
+                  </text>
+                  <text
+                    class="map-sub"
+                    :x="geo.nodePad"
+                    :y="baseline(segmentTops.customers, geo.xs)"
+                  >
+                    {{ segmentWords.get(s.id)?.count }}
+                  </text>
+                  <text class="map-sub" :x="geo.nodePad" :y="baseline(segmentTops.local, geo.xs)">
+                    {{ segmentWords.get(s.id)?.local }}
+                  </text>
+                </g>
+              </g>
+            </g>
+            <g>
+              <ThirdParty
+                v-for="t in layout.thirds"
+                :key="t.id"
+                :label="thirdPartiesOf(state).find((x) => x.id === t.id)?.label ?? t.id"
+                :x="t.x"
+                :y="t.y"
+                :w="t.w"
+                :h="t.h"
+                :node-pad="geo.nodePad"
+                :xs="geo.xs"
+                :md="geo.md"
+                :s1="geo.s1"
+                :lead="geo.lead"
+                :radius="geo.radiusSm"
+              />
+            </g>
+            <g>
+              <MapLine
+                v-for="l in drawnLines"
+                :key="`${l.from}>${l.to}`"
+                layer="lines"
+                :points="l.points"
+                :fan="l.fan"
+                :marked="l.marked"
+                :tag-x="l.tagX"
+                :tag-at="l.tag"
+                :back="l.back === true"
+                :both="l.both === true"
+                :cycle="l.cycle === true"
+                :radius="tokens.radius"
+                :bare="drawn === 'compact'"
+                :strands="view === 'lanes'"
+                :arrow="geo.s2"
+                :half="geo.s1"
+                :lift="tokens.lift"
+                :reach="geo.s1"
+                :dot-gap="tokens.dotGap"
+                :dot-r="tokens.dotR"
+                :phase="phase"
+              />
+            </g>
+            <g>
+              <MapLine
+                v-for="l in drawnLines"
+                :key="`${l.from}>${l.to}`"
+                layer="labels"
+                :points="l.points"
+                :fan="l.fan"
+                :marked="l.marked"
+                :tag-x="l.tagX"
+                :tag-at="l.tag"
+                :back="l.back === true"
+                :both="l.both === true"
+                :cycle="l.cycle === true"
+                :radius="tokens.radius"
+                :bare="drawn === 'compact'"
+                :arrow="geo.s2"
+                :half="geo.s1"
+                :lift="tokens.lift"
+                :reach="geo.s1"
+                :dot-gap="tokens.dotGap"
+                :dot-r="tokens.dotR"
+                :phase="phase"
+              />
+            </g>
+            <Strands
+              v-if="view === 'lanes'"
+              :lines="drawnLines"
+              :lanes="lanes"
+              :groups="groups"
+              :placed="placed"
+              :shown="shownLanes"
+              :box="selected"
+              :step="tokens.laneStep"
+              :stub="tokens.stub"
+              :arrow="geo.s2"
+              :radius="tokens.radius"
+              :xs="geo.xs"
+              :s1="geo.s1"
+              :dot-gap="tokens.dotGap"
+              :dot-r="tokens.dotR"
+              :phase="phase"
+            />
+            <g>
+              <MapBox
+                v-for="b in boxes"
+                :key="b.id"
+                :data-node="b.id"
+                :box="b"
+                :x="placed.get(b.id)?.x ?? 0"
+                :y="placed.get(b.id)?.y ?? 0"
+                :w="metrics.boxW"
+                :compact="drawn === 'compact'"
+                :price="prices.get(b.id) ?? null"
+                :geometry="geo"
+                :readings="readings[b.id] ?? {}"
+                :alerts="alertsByBox.get(b.id) ?? noAlerts"
+                :selected="selected === b.id"
+                :attention="attention[b.id] === true"
+                :stale="screen.stale.value"
+                :clock="state?.time ?? ''"
+                :tick="state?.tick ?? 0"
+                :tabindex="tabStop === b.id ? 0 : -1"
+                :site="boxSites.get(b.id) ?? null"
+                @measured="measured(b.id, $event)"
+                @click="activateBox(b.id)"
+                @keydown="onKey($event, b.id, 'box')"
+                @focus="focusAt = b.id"
+              />
+            </g>
+          </svg>
+        </div>
+      </div>
     </div>
     <p :id="`${id}-lines`" class="visually-hidden">{{ description }}</p>
     <MapKey
+      :view="view"
+      :legend="legend"
       :moving="choice"
       :reduced="reduced"
       :calls-back="callsBack"
       :form="drawn"
       @toggle="toggleDots"
       @form="formChoice = $event"
+      @view="setView"
     />
   </section>
 </template>

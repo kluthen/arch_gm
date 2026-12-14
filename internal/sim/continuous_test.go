@@ -155,3 +155,117 @@ func TestContinuousChangedAndDeleted(t *testing.T) {
 		t.Errorf("after a delete: logs %+v, transfers %+v", g.dur.ships, g.dur.transfers)
 	}
 }
+
+// pitrLocked is the main data's full copy and continuous log to cloud
+// object storage, each under a one-day object lock.
+const pitrLocked = `  - {id: main-full, what: data.main, kind: full, every: 1d, at: "23:00", where: [backups-1], retention: 14d, object_lock: 1d}
+  - {id: main-pitr, what: data.main, kind: continuous, where: [backups-1], retention: 7d, object_lock: 1d}
+`
+
+// pitrGame is a game with a continuous policy, a full copy taken and its
+// log shipped, at 2027-01-05 13:00.
+func pitrGame(t *testing.T, policies string, events string) *Game {
+	t.Helper()
+	g := backupGame(t, policies, "actions: [restart, resize, backup]", "actions: [restart, resize, backup, restore]",
+		"events: []", "events:\n"+events)
+	runTo(t, g, tickOf(t, g, "2027-01-04T08:00:00Z"))
+	runBackup(t, g, "main-full")
+	runTo(t, g, tickOf(t, g, "2027-01-05T13:00:00Z"))
+	return g
+}
+
+// pointInTimeAt is whether a point-in-time restore of the main data to the
+// instant is found: the refusal the request meets, nil when none.
+func pointInTimeAt(t *testing.T, g *Game, at string) *registry.Refusal {
+	t.Helper()
+	req := restoreReq{policy: "main-pitr", from: "backups-1", at: tickOf(t, g, at)}
+	return g.findPointInTime(&req, g.dur.policies[g.policyIndex("main-pitr")].set, "data.main")
+}
+
+// After ransomware a continuous policy with no object lock has no window
+// and a restore to before the attack is refused; one with a one-day lock
+// keeps the last day's log, its window starting there, and the log waiting
+// at the source is gone.
+//
+// @test-link [[rule_ransomware_event]]
+// @test-link [[rule_continuous_backup]]
+func TestRansomwareLosesTheShippedLogExceptWithinTheLock(t *testing.T) {
+	g := pitrGame(t, mainPITR, "  []")
+	if _, _, ok := g.Window("main-pitr"); !ok || pointInTimeAt(t, g, "2027-01-05T12:00:00Z") != nil {
+		t.Fatal("no window before the attack")
+	}
+	g.hand().Ransomware()
+	if s := shipOf(t, g, "main-pitr"); len(s.log) != 0 || len(s.waiting) != 0 || s.since != g.tick {
+		t.Errorf("log %+v, waiting %v, since %d; want it lost, starting again now", s.log, s.waiting, s.since)
+	}
+	if _, _, ok := g.Window("main-pitr"); ok {
+		t.Error("a window after ransomware with no lock")
+	}
+	if r := pointInTimeAt(t, g, "2027-01-05T12:00:00Z"); r == nil {
+		t.Error("a restore to before the attack is not refused")
+	}
+
+	h := pitrGame(t, pitrLocked, "  []")
+	before := shipOf(t, h, "main-pitr").logGB()
+	attack := h.tick
+	h.hand().Ransomware()
+	s := shipOf(t, h, "main-pitr")
+	if s.since != attack-86400 || s.logGB() <= 0 || s.logGB() >= before {
+		t.Errorf("since %d (want %d), log %v GB of %v; want the last day kept", s.since, attack-86400, s.logGB(), before)
+	}
+	from, to, ok := h.Window("main-pitr")
+	if !ok || h.clock.ticksTo(from) < attack-86400 || h.clock.ticksTo(to) != s.shipped {
+		t.Fatalf("window %v to %v (%v); want it inside the last day", from, to, ok)
+	}
+	if r := pointInTimeAt(t, h, "2027-01-05T12:00:00Z"); r != nil {
+		t.Errorf("a restore within the lock refused: %+v", r)
+	}
+	if r := pointInTimeAt(t, h, "2027-01-04T20:00:00Z"); r == nil {
+		t.Error("a restore to before the lock's start is not refused")
+	}
+}
+
+// A region outage with data_lost loses a log shipped to a cloud target and
+// the full copy with it, and one waiting at a cloud source.
+//
+// @test-link [[rule_region_outage_event]]
+func TestRegionOutageWithDataLostEmptiesTheCloudLog(t *testing.T) {
+	g := pitrGame(t, mainPITR, `  - {id: out, kind: region_outage, timing: {at: "2027-01-05T14:00:00Z"}, params: {duration: 1h, data_lost: true}, expect: felt}`+"\n")
+	if s := shipOf(t, g, "main-pitr"); len(s.log) == 0 {
+		t.Fatal("no log before the outage")
+	}
+	runTo(t, g, tickOf(t, g, "2027-01-05T14:01:00Z"))
+	s := shipOf(t, g, "main-pitr")
+	if len(s.log) != 0 || len(s.waiting) > 2 || s.since > g.tick {
+		t.Errorf("log %+v, waiting %d; want the log lost", s.log, len(s.waiting))
+	}
+	if _, _, ok := g.Window("main-pitr"); ok {
+		t.Error("a window after the outage")
+	}
+}
+
+// Under a broken backup the log's segments shipped are broken ranges; the
+// window the tool reports runs over them, and a test whose replay crosses
+// one fails copy_unusable and reveals the break.
+//
+// @test-link [[rule_broken_backup]]
+// @test-link [[rule_continuous_backup]]
+func TestBrokenLogRangesAreHiddenInTheWindowAndFailAReplay(t *testing.T) {
+	g := pitrGame(t, mainPITR, `  - {id: bb, kind: backup_broken, target: data.main, timing: {at: "2027-01-05T09:00:00Z"}, expect: unnoticed}`+"\n")
+	s := shipOf(t, g, "main-pitr")
+	if len(s.broken) != 1 || s.broken[0][0] > tickOf(t, g, "2027-01-05T09:02:00Z") || s.broken[0][1] != s.shipped {
+		t.Fatalf("broken ranges %v, shipped %d; want one from 09:00 to the window's end", s.broken, s.shipped)
+	}
+	if _, to, ok := g.Window("main-pitr"); !ok || g.clock.ticksTo(to) != s.shipped {
+		t.Errorf("window end %v (%v); want it over the broken range, at %d", to, ok, s.shipped)
+	}
+	if g.BrokenBackups()["bb"] != "active" {
+		t.Fatalf("states %v; want active", g.BrokenBackups())
+	}
+	startRestore(t, g, "db-main-1", map[string]string{"what": "data.main", "mode": "point_in_time", "policy": "main-pitr",
+		"at": "2027-01-05T12:00:00Z", "from": "backups-1", "into": "db-auth-1"})
+	runRestore(t, g, "db-auth-1")
+	if n, ok := noticeOf(g.TakeNotices(), NoticeTestFinished); !ok || fieldOf(n, "usable") != "false" || g.BrokenBackups()["bb"] != "revealed" {
+		t.Errorf("notice %+v, states %v; want a test finding the copy unusable, and a revealed break", n, g.BrokenBackups())
+	}
+}

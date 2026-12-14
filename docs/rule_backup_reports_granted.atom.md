@@ -10,7 +10,8 @@ version: 0.5
 parents:
   - [[req_data_durability]]
   - [[req_player_view]]
-dependents: []
+dependents:
+  - [[specification_v05_durability_view]]
 ---
 
 # What the backup tool reports

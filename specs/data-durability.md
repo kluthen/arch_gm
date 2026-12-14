@@ -499,7 +499,9 @@ the deletion (§8).
   settles, `b = min(1, hours_lost / 24 × share)`, with `hours_lost`
   and `share` its achieved RPO's (§5.3): share 1 for a `full` or
   `point_in_time` restore, for a `partial` one the shares of the
-  losses it settles, added, capped at 1. Each loss settled without a
+  losses it settles, added, capped at 1; losses settled already add
+  nothing, and a restore settling no new loss gives no shock (D537).
+  Each loss settled without a
   restore gives its own, `b = share`. **A loss with an achieved RPO of
   0** (a point-in-time restore to the loss's very minute) has `b = 0`:
   settled, judged by the tier's objectives, and felt by no one.
@@ -601,7 +603,8 @@ overhead included.
 - **Performance:** §4.1's cost; copies kept at the minute layer.
 - **Validator:** warns of a data with no policy, of a tier no policy
   could meet, of a policy whose estimate exceeds its target's free
-  space, of a `carry_to` that is not a site.
+  space, of a `carry_to` that is not a site (a defence: stage 3
+  refuses such a scenario first, D537).
 
 ## 15. Left to later
 

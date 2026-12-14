@@ -8,6 +8,7 @@ parents:
   - [[req_data_durability]]
 dependents:
   - [[specification_sim_recovery_record]]
+  - [[specification_v05_durability_view]]
 priority: 2
 human_name: An encrypted box cannot run
 tags: [v0.5,durability,ransomware,box-states]

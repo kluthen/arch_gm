@@ -1440,3 +1440,108 @@ autonomous work), for the owner's end review with v0.4's specimens.
   engine's departure from the spec, reported to the wave. Now in:
   [screens/game](screens/game/handoff.md#map) (Box, Gauges);
   [screens/box-details](screens/box-details/handoff.md#components-and-content).
+
+- **D502 (2026-12-14): the ledger's "Storage", "Egress" and "Courier"
+  are the design's own words,** as chunk 21 built them; nothing to
+  change. Raised by chunk 21. Now in:
+  [screens/costs](screens/costs/handoff.md#components-and-content)
+  (Ledger table: Durability kinds).
+
+- **D503 (2026-12-14): a box's disk rules count and mark like its cpu
+  and mem rules:** the alert rules line counts rules on `<box>.disk`,
+  and a firing one marks the DISK gauge (`data-state="alert"`, ▲/△),
+  as chunk 21 built. A rule the player set on DISK is the only way a
+  full disk shows; leaving it out of the count would hide it. Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Alert rules line; Gauges: Disk alert).
+
+- **D504 (2026-12-14): "disk usage" is marked on the disk chart's
+  caption, not on the DISK gauge.** A gauge is one `role="img"` with
+  its words hidden; a tip there is a hidden focusable (axe). The
+  caption "Disk usage" is the term's own words, on every box with a
+  DISK gauge, through the chart's caption slot as the Costs tab does.
+  Corrects the design; raised by chunk 21. Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Gauges: Disk gauge; History charts);
+  [screens/glossary](screens/glossary/handoff.md#per-screen-and-region)
+  (Box details: Box tab disk).
+
+- **D505 (2026-12-14): before the first frame the DISK range line is
+  absent, capacity included,** as CPU's and MEM's are, as chunk 21
+  built; it comes with the first frame. Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Gauges: Disk gauge).
+
+- **D506 (2026-12-14): object storage is a NAS when the asset
+  inventory places a part or an array on it, cloud otherwise,** as
+  the map reads it and chunk 21 built (the player view's box carries
+  no site of its own). Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Kind tag: Cloud or NAS).
+
+- **D507 (2026-12-14): the Data part shows on object storage, cloud
+  or NAS alike,** as the design meant ("8 TB" on a NAS, "No limit" in
+  the cloud) and chunk 21 built; the wording now says so. Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Data).
+
+- **D509 (2026-12-14): the location chip stands over the drawing's
+  top left, beside the lanes panel,** in a positioned frame around the
+  scroller, as chunk 20 built: over the region's top left it covered
+  the collapsed panel's button. Corrects the design. Now in:
+  [screens/game](screens/game/handoff.md#map) (Location chip);
+  [screens/lanes](screens/lanes/handoff.md#layout-tree) (Location chip).
+
+- **D510 (2026-12-14): the lanes panel's live region stands before the
+  panel, not in it,** as chunk 20 built: the collapsed panel hides all
+  but its head, so a status inside would announce nothing. Now in:
+  [screens/lanes](screens/lanes/handoff.md#layout-tree) (Status).
+
+- **D511 (2026-12-14): the collapsed lanes head hides its heading and
+  colour switch by name (`:is(h2, .seg-control)`), not "all but
+  `.btn`";** the collapse button's tip wrapper keeps its box. Corrects
+  chunk 20's Tailwind `contents` on the wrapper: a `display: contents`
+  anchor has no rect, so the tip opened at the window's corner. Now
+  in: ui_common.css 4.42;
+  [screens/lanes](screens/lanes/handoff.md#lanes-panel) (Head).
+
+- **D512 (2026-12-14): route in words,** as chunk 20 built: a "From
+  {source}" line first, none for a workload; each journey of a segment
+  route under a line of its label, numbered from 1; the filter
+  announced "Lanes through {box}: {n}." Now in:
+  [screens/lanes](screens/lanes/handoff.md#lanes-panel) (Route in
+  words); [Lanes Through a Box](screens/lanes/handoff.md#lanes-through-a-box)
+  (Filter announced).
+
+- **D513 (2026-12-14): a segment route's order marks are the union of
+  its journeys' call places on each box, ascending, each once,** as
+  chunk 20 built; per-journey marks would stack on shared boxes, and
+  the words give each journey's own. Now in:
+  [screens/lanes](screens/lanes/handoff.md#route-on-the-map) (Shown
+  route).
+
+- **D514 (2026-12-14): while a route is shown, the strands it runs
+  over carry no dots; a dimmed strand's dots stand still,** by a route
+  or a box's filter, as chunk 20 built and the design meant. Wording
+  only. Now in: [motion.md](motion.md#decorative-dots) (Lane dots).
+
+- **D515 (2026-12-14): a third party's row reads "{party}: inbound
+  events",** as the design says and chunk 20 built; nothing to change.
+  In: [screens/lanes](screens/lanes/handoff.md#lanes-panel) (Third
+  party row).
+
+- **D516 (2026-12-14): the colour groups' slots are kept for the
+  page,** as chunk 20 built: a reload or reopening the game assigns
+  them afresh in first-reach order, which only differs from the kept
+  slots if a group left meanwhile. Now in:
+  [screens/lanes](screens/lanes/handoff.md#strands) (Groups).
+
+- **D517 (2026-12-14): the lanes panel has no Loading or Error state
+  of its own.** The map, Lanes view included, is drawn only after the
+  state's opening read, whose Loading and Error are the map region's;
+  a failed re-read keeps the last lanes, as the map keeps its boxes.
+  Corrects chunk 20, whose panel showed "Could not load the lanes." on
+  any failed state re-read (and skeletons on a lane-less game's
+  re-read), the strands still drawn. Now in:
+  [screens/lanes](screens/lanes/handoff.md#states) (Loading; Error);
+  ui_common.css 4.42.

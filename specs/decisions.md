@@ -2199,6 +2199,10 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   owner's end review (player-visible: the reveal, the locked log's
   tail). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §14.2, §17–§19, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 15.
+  Note (wave 5 preflight): the window the tool reports (`Window`) runs
+  over broken ranges; what can be restored stops at one (a restore or
+  test crossing it fails `copy_unusable`, reveals); its fit with
+  `rule_continuous_backup` is for the owner's end review.
 - **D535 (2026-12-14): chunk 13b's calls ratified as built, one
   corrected in chunk 15:** ratified: "shares add up, capped at 1" is
   the share a restore puts back, not `b`; tickets `n·b·tickets_per_hour`
@@ -2209,3 +2213,41 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   `partial`; built, each loss's own share. Call for the owner's end
   review (player-visible size). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §19; [data-durability.md](data-durability.md) §11; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 15.
+- **D536 (2026-12-14): chunk 14's calls ratified as built, none
+  corrected:** the player view's `durability` block (`policies`,
+  `copies`, `restores`, `restore_outcomes`, `disks`, `egress`), its
+  omniscient twin and the offer in `ListedAction.restore`; the
+  estimate request's body `{target?, params}`, an unknown target read
+  as a new policy, `action_unavailable` while `set_policy` is not
+  listed; the omniscient figures a block, not observables (the spec
+  gave them no condition use); a `durability` block on every frame of
+  a game with the section, none otherwise; the egress counter beside
+  an unchanged bill. Accepted as a known limit, not corrected: the
+  omniscient `moved_rate_mb_s` reads 0 on the first view after a load
+  (only the view reads it, no UI shows it, the next tick sets it).
+  Chunks 21–23 need no change. Call for the owner's end review
+  (player-visible API names). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.3, §21.5, §31.
+- **D537 (2026-12-14): chunk 15's calls ratified as built, none
+  corrected:** ransomware under a lock keeps the log from
+  `attack − lock`, each day's KB cut pro rata (the replay's even
+  spread; the 1-day lock of the test, for game length, is a test's
+  choice); broken ranges per shipped segment, `[close − 59, close]`,
+  joined when touching; a region outage with `data_lost` empties a
+  cloud target's log (restarting it then) and a cloud source's waiting
+  log; a partial restore's share sums the losses it newly settles,
+  capped at 1, no new loss no shock; `tier_unmet` needs one policy
+  meeting both targets, `data_no_policy` first, `estimate_over_free_space`
+  bounded targets only; a policy's source, targets and lines used;
+  I/O boxes widened when a policy exists or `backup`/`set_policy` is
+  offered; `idle.durability` (the run's remaining losses, tiers,
+  restores and tests); `v05-backups`'s and `gateway-six-boxes`'s
+  `validation.json` re-recorded under D498. Accepted as a known limit:
+  the window spans the hole a lost waiting log leaves (no per-segment
+  record; at most the backlog at the loss). `carry_to_not_site` kept
+  as a defence stage 3 pre-empts; drop it, keep it, or redefine it
+  (for instance a `carry_to` naming the disk's own site: offline but
+  not off-site) is for the owner's end review, as is the hole. Chunks
+  16, 17, 22, 23 need no change. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §17,
+  §19, §23, §31; [data-durability.md](data-durability.md) §11, §14.
