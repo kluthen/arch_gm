@@ -316,13 +316,17 @@ const g = computed(() => props.geometry);
 const onSite = computed(() => props.site?.onSite === true);
 const words = computed<BoxWords>(() => ({ onSite: onSite.value, price: props.price ?? null }));
 /**
- * The box as the map reads it: cloud object storage has no capacity to
- * fill, and no basic sensor gives its disk's busy share, so it is always
- * "not monitored", whatever the state's metrics hold (Map: Gauges).
+ * The box as the map reads it, whatever the state's metrics hold (Map:
+ * Gauges): cloud object storage has no capacity to fill, and no basic
+ * sensor gives its disk's busy share, so it is always "not monitored"; a
+ * NAS has no CPU queue and no memory model, so it keeps DISK alone.
  */
-const shown = computed<MapBox>(() =>
-  props.box.kind === "object_storage" && !onSite.value ? { ...props.box, metrics: {} } : props.box,
-);
+const shown = computed<MapBox>(() => {
+  if (props.box.kind !== "object_storage") return props.box;
+  if (!onSite.value) return { ...props.box, metrics: {} };
+  const { disk } = props.box.metrics;
+  return { ...props.box, metrics: disk === undefined ? {} : { disk } };
+});
 const metrics = computed(() => Object.keys(shown.value.metrics));
 const busy = computed(() => props.box.action !== null);
 const row = computed(() =>

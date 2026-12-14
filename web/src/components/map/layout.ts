@@ -871,8 +871,13 @@ function tagXOf(
   return (start + into.x) / 2;
 }
 
-/** A back line, an arc: up from the caller's top edge, over the columns, down before the callee. */
-function arcPoints(g: Ground, pair: Pair): { pts: Point[]; tag: Point } {
+/**
+ * A back line, an arc: out of the caller's right edge, up in the gap after
+ * its column, over the columns, down before the callee and into its left
+ * edge. It leaves and enters --space-3 below the boxes' middles (the entry
+ * 2 x --space-3 below when a third party's line shares the box's entry).
+ */
+function arcPoints(g: Ground, pair: Pair, shared: boolean): { pts: Point[]; tag: Point } {
   const a = g.byId.get(pair.a) as PlacedNode;
   const b = g.byId.get(pair.b) as PlacedNode;
   const { xs, m } = g.p;
@@ -881,17 +886,25 @@ function arcPoints(g: Ground, pair: Pair): { pts: Point[]; tag: Point } {
   const gap =
     db - 1 >= (g.p.hasOutside ? 0 : 1) ? b.x - ((xs[db - 1] ?? 0) + widthBefore) : m.colGap;
   const top = arcTop(g, pair);
-  const ax = a.x + a.w / 2;
+  const s3 = m.entryDrop;
+  const aR = a.x + a.w;
+  const da = depthOf(g, pair.a);
+  const next = da < g.p.maxDepth ? xs[da + 1] : undefined;
+  const gapAfter = next === undefined ? m.colGap : next - aR;
+  const rx = aR + gapAfter / 2 + s3;
   const bx = b.x - gap / 2;
+  const ay = middle(a) + s3;
+  const by = middle(b) + (shared ? 2 * s3 : s3);
   return {
     pts: [
-      { x: ax, y: a.y },
-      { x: ax, y: top },
+      { x: aR, y: ay },
+      { x: rx, y: ay },
+      { x: rx, y: top },
       { x: bx, y: top },
-      { x: bx, y: middle(b) },
-      { x: b.x, y: middle(b) },
+      { x: bx, y: by },
+      { x: b.x, y: by },
     ],
-    tag: { x: (ax + bx) / 2, y: top },
+    tag: { x: (rx + bx) / 2, y: top },
   };
 }
 
@@ -983,7 +996,15 @@ function trunkLine(g: Ground, pair: Pair, fans: Fans): PlacedLine {
 /** One pair's line, placed. */
 function lineOf(g: Ground, pair: Pair, fans: Fans): PlacedLine {
   if (pair.back) {
-    const arc = arcPoints(g, pair);
+    const sharedEntry = g.p.pairs.some(
+      (q) =>
+        !q.back &&
+        q.b === pair.b &&
+        q.entry &&
+        g.p.calls.kinds.get(q.a) !== "segment" &&
+        fans.trunks.includes(q.b),
+    );
+    const arc = arcPoints(g, pair, sharedEntry);
     return lineFrom(pair, arc.pts, { tag: arc.tag, back: true });
   }
   const isSegment = g.p.calls.kinds.get(pair.a) === "segment";
@@ -1084,11 +1105,16 @@ export function layOut(arch: Architecture, heights: NodeHeights, m: MapMetrics):
   const frames = [...placed.frames, ...only.frames];
   const columns = columnsOf2(plan, placed, [...placed.heads, ...only.heads], only.newColumn, m);
   const nodes = columns.flat();
+  const lines = placeLines(ground(placed, frames));
+  const reach = Math.max(
+    0,
+    ...lines.filter((x) => x.back === true).flatMap((x) => x.points.map((q) => q.x)),
+  );
   const width = Math.max(
     hasOutside || maxDepth >= 1 ? right + m.pad : 2 * m.pad,
     ...frames.map((f) => f.x + f.w + m.pad),
+    reach > 0 ? reach + m.pad : 0,
   );
-  const lines = placeLines(ground(placed, frames));
   const thirds = placed.outside.filter((n) => n.kind === "third");
   return { width, height: only.bottom + m.pad, nodes, columns, thirds, lines, frames };
 }

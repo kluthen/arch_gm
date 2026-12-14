@@ -739,6 +739,9 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		d.Costs.Boxes = append(d.Costs.Boxes, cost)
 		for _, s := range sensors {
 			for _, name := range s.Observables {
+				if b.Kind == objectStorage && (name == "cpu" || name == "mem") {
+					continue // object storage has no CPU queue and no memory model (MS 11.5, 21.1)
+				}
 				box.Metrics[name] = nil
 				if k, ok := g.Lookup(b.ID + "." + name); ok {
 					if val := read(k); val.Data {

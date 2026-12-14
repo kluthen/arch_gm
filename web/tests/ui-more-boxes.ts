@@ -356,10 +356,7 @@ export const uiMoreBoxes: Required<Pick<State, "lanes" | "third_parties" | "boxe
         price_per_month: "0.00",
       },
       action: null,
-      metrics: {
-        cpu: 0,
-        mem: 0,
-      },
+      metrics: {},
     },
     {
       id: "nas-1",
@@ -374,9 +371,7 @@ export const uiMoreBoxes: Required<Pick<State, "lanes" | "third_parties" | "boxe
       },
       action: null,
       metrics: {
-        cpu: 0,
         disk: 0,
-        mem: 0,
       },
       capacity_gb: 4000,
     },
