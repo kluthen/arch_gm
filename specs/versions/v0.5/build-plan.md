@@ -299,7 +299,7 @@ single-class reduction kept.
 
 ### Chunk 3 — Hardware fields: disk and line rates, removable disks
 
-Status: in progress
+Status: blocked (on a ruling: the rate fields against MS §5's unchanged canonical JSON)
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-c: the model fields `iops` and `mb_s` (disk)

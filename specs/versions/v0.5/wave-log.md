@@ -64,4 +64,16 @@ pushed. κ = 2.
   the gate). Figures: 1 agents, 48 tool calls, 4.4M tokens in / 71k
   out, max context 126k, $2.90 at API prices.
 - **Chunk 3 dispatched** after chunk 2's merge.
+- **Chunk 3 stopped** (WIP c448bfb on `v0.5-c3-hardware-rates`,
+  worktree kept): W1-c contradicts itself. The seven starting models
+  get sourced rates, yet "left out at their defaults" cannot keep v0.4
+  canonical JSON unchanged: canonical JSON writes each named model in
+  full, and `hdd-4tb-nas`/`ssd-1tb` need different `iops` (office-server,
+  power-cut, coworking-space, the hw-* goldens and the wholegame saves
+  name them). Built so far: the `removable_disk` and `enclosure` kinds,
+  the three new model files, tests, the regenerated references, the
+  lexicon entry. Its proposal (a): rate fields optional in the kind
+  spec, required of catalogue files by `hardware check`, and kept in a
+  resolved scenario only when it uses them (chunks 6, 10). Sent to
+  spec-writer to rule, then documentalist to correct W1-c.
 - **For the owner (end review):** the Contract's 12-atom list.
