@@ -243,7 +243,7 @@ type FrameRestore struct {
 	Test        bool    `json:"test"`
 	Progress    float64 `json:"progress"`
 	Paused      bool    `json:"paused"`
-	ExpectedEnd string  `json:"expected_end"`
+	ExpectedEnd string  `json:"expected_end,omitempty"`
 }
 
 // FrameWindow is a continuous policy's restorable window.

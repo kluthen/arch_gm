@@ -302,3 +302,16 @@ func TestNASHasOnlyADiskGauge(t *testing.T) {
 		t.Errorf("the NAS's disk %v; want no data", *m)
 	}
 }
+
+// A restore whose end is not known leaves expected_end out of its JSON.
+//
+// @test-link [[specification_restore_expected_end]]
+func TestRestoreViewLeavesOutAnUnknownEnd(t *testing.T) {
+	b, err := json.Marshal(Restore{Box: "db", What: "data.ledger", Phase: "copy"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "expected_end") {
+		t.Errorf("restore %s; want no expected_end", b)
+	}
+}

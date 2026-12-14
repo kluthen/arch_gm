@@ -3,6 +3,7 @@ package sim
 import (
 	"bytes"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -611,5 +612,36 @@ func TestRestoreExpectedEndIsWorkedOutOnEachRead(t *testing.T) {
 	step(t, g, 600)
 	if got := at(); got <= p || got < first+600 {
 		t.Errorf("expected end %d after a pause of 600 s from %d (first %d); want it later", got, p, first)
+	}
+}
+
+// A restore with a phase still to run that has no rate has no expected end:
+// −1 in the engine, "none" in the start notice, left out of the view.
+//
+// @test-link [[specification_restore_expected_end]]
+func TestRestoreWithNoRateHasNoExpectedEnd(t *testing.T) {
+	g := dbRemovableGame(t, "[removable.db]")
+	runBackup(t, g, "db-img")
+	// the copy's source has no rate: the disk it is read from reads at none
+	for i := range g.hw.parts {
+		if m := g.hw.models[g.hw.parts[i].model]; m.Removable != nil {
+			m.Removable.MBs = 0
+		}
+	}
+	g.TakeNotices()
+	copyAt := g.Copies()[0].At.UTC().Format("2006-01-02T15:04:05Z")
+	ns := startRestore(t, g, "db", map[string]string{"what": "data.dbdata", "policy": "db-img", "at": copyAt, "from": "removable.db"})
+	n, ok := noticeOf(ns, NoticeRestoreStarted)
+	if !ok {
+		t.Fatal("no restore_started notice")
+	}
+	if got := fieldOf(n, "expected_end"); got != "none" {
+		t.Errorf("expected_end field %q; want none", got)
+	}
+	if !strings.Contains(n.Text, "its end is not known yet") {
+		t.Errorf("notice %q; want it to say the end is not known", n.Text)
+	}
+	if v := g.Restores(); len(v) != 1 || v[0].ExpectedEnd != -1 {
+		t.Errorf("restores %+v; want ExpectedEnd -1", v)
 	}
 }

@@ -669,7 +669,7 @@ var docs = map[string]string{
 	"view.Restore.test":                    "Whether it is a test.",
 	"view.Restore.progress":                "The share of the copy already moved, from 0 to 1.",
 	"view.Restore.paused":                  "Whether the copy is paused, a line or the copy's target being down.",
-	"view.Restore.expected_end":            "The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now.",
+	"view.Restore.expected_end":            "The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now; absent when the end is not known (a phase with no rate).",
 	"view.RemovableDisk.part":              "The disk's part id.",
 	"view.RemovableDisk.box":               "The box the disk belongs to.",
 	"view.RemovableDisk.at":                "The site it rests at; absent in its box.",

@@ -551,9 +551,6 @@ func sizes(sc *scenario.Scenario, allowed []string, current string) []Option {
 	return out
 }
 
-// diskName is the disk gauge's observable, after the box's id.
-const diskName = ".disk"
-
 // diskInUse is box i's disk in use, as its resize offer shows it beside
 // the sizes values, nil on a box without a disk gauge: the gauge's last
 // reading, as the player reads it, of the box's current size's disk. Each
@@ -563,7 +560,7 @@ const diskName = ".disk"
 // @spec-link [[rule_resize_offer_shows_disk_usage]]
 // @spec-link [[specification_v05_view_documents]]
 func diskInUse(g *sim.Game, sc *scenario.Scenario, i int, id string, values []Option) *DiskInUse {
-	k, ok := g.Lookup(id + diskName)
+	k, ok := g.Lookup(id + "." + sim.DiskMetric)
 	if !ok {
 		return nil
 	}

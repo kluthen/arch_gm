@@ -162,7 +162,7 @@ type Restore struct {
 	Progress float64 `json:"progress"`
 	Paused   bool    `json:"paused"`
 
-	ExpectedEnd string `json:"expected_end"`
+	ExpectedEnd string `json:"expected_end,omitempty"`
 }
 
 // RestoreOutcome is the outcome of a restore or a test that ended: the tick
@@ -278,8 +278,11 @@ func durability(g *sim.Game, sc *scenario.Scenario) *Durability {
 		d.Copies = append(d.Copies, out)
 	}
 	for _, r := range g.Restores() {
-		d.Restores = append(d.Restores, Restore{Box: r.Box, What: r.What, Mode: r.Mode, Phase: r.Phase, Test: r.Test,
-			Progress: r.Progress, Paused: r.Paused, ExpectedEnd: tickInstant(sc, r.ExpectedEnd)})
+		out := Restore{Box: r.Box, What: r.What, Mode: r.Mode, Phase: r.Phase, Test: r.Test, Progress: r.Progress, Paused: r.Paused}
+		if r.ExpectedEnd >= 0 {
+			out.ExpectedEnd = tickInstant(sc, r.ExpectedEnd)
+		}
+		d.Restores = append(d.Restores, out)
 	}
 	d.Outcomes = restoreOutcomes(g.RestoreOutcomes(), sc)
 	for _, k := range g.Disks() {

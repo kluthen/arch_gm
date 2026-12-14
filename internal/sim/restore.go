@@ -216,7 +216,8 @@ type RestoreView struct {
 	Progress               float64
 	Paused                 bool
 	// ExpectedEnd is the tick the restore is expected to end at, worked out
-	// on each read (MS v0.5 §15.4).
+	// on each read (MS v0.5 §15.4); −1 when not known: a phase still to run
+	// has no rate.
 	ExpectedEnd int64
 }
 
@@ -648,13 +649,18 @@ func (g *Game) beginRestore(r restoreState) {
 	g.restock()
 	end := g.expectedEnd(&g.dur.restores[k])
 	what := g.what(&r)
-	text := fmt.Sprintf("Restore of %s into %s started; it ends about %s.", what, g.boxes[r.box].id, instantText(g.clock.instant(end)))
+	endText, endField := "its end is not known yet", "none"
+	if end >= 0 {
+		endField = instantText(g.clock.instant(end))
+		endText = "it ends about " + endField
+	}
+	text := fmt.Sprintf("Restore of %s into %s started; %s.", what, g.boxes[r.box].id, endText)
 	if r.test {
-		text = fmt.Sprintf("Restore test of %s into %s started; it ends about %s.", what, g.boxes[r.box].id, instantText(g.clock.instant(end)))
+		text = fmt.Sprintf("Restore test of %s into %s started; %s.", what, g.boxes[r.box].id, endText)
 	}
 	fields := []Field{{"box", g.boxes[r.box].id}, {"what", what}, {"mode", restoreModeNames[r.mode]}, {"policy", r.policy},
 		{"from", r.from}, {"at", instantText(g.clock.instant(r.at))}, {"test", strconv.FormatBool(r.test)},
-		{"expected_end", instantText(g.clock.instant(end))}}
+		{"expected_end", endField}}
 	g.notify(NoticeRestoreStarted, Info, text, fields...)
 }
 
@@ -662,7 +668,8 @@ func (g *Game) beginRestore(r restoreState) {
 // stands and never saved: its current phase's remaining transfer (its fixed
 // end for the start) and the phases after it at their nominal rates from
 // now, a carried disk's travel added while it is not yet fetched. A paused
-// restore's is worked out as if the way came back now.
+// restore's is worked out as if the way came back now. It is −1, not known,
+// when a phase still to run has no rate.
 //
 // @spec-link [[specification_restore_expected_end]]
 func (g *Game) expectedEnd(r *restoreState) int64 {
@@ -680,6 +687,7 @@ func (g *Game) expectedEnd(r *restoreState) int64 {
 			end += seconds(g.sc.Hardware.Sites[g.hw.siteOf[g.hw.parts[r.disk].at]].Travel.Time)
 		}
 	}
+	none := false
 	left := func(phase uint8, gb, mbs float64) {
 		if r.phase > phase {
 			return
@@ -689,12 +697,20 @@ func (g *Game) expectedEnd(r *restoreState) int64 {
 				gb = g.dur.transfers[x].kb / kbPerGB
 			}
 		}
-		end += transferSeconds(gb, mbs/slow)
+		s := transferSeconds(gb, mbs/slow)
+		if s < 0 {
+			none = true
+			return
+		}
+		end += s
 	}
 	left(restoreCopying, r.copyGB, g.restoreNominalMBs(r, r.from, r.box))
 	if r.mode == restorePointInTime {
 		left(restoreLogging, r.logGB, g.restoreNominalMBs(r, r.logFrom, r.box))
 		left(restoreReplaying, r.logGB, replayMBs)
+	}
+	if none {
+		return -1
 	}
 	return end
 }
