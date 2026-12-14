@@ -170,5 +170,15 @@ pushed. κ = 2.
   confirm" though D495's researcher found them. Figures: 4 agents,
   198 tool calls, 14.7M tokens in / 112k out, max context 140k, $6.85
   at API prices (both owners of chunk 3).
-- **Wave gate** started on 2026-12-14.
+- **Wave gate** (coding-executor, 2026-12-14, on 2ca8bf8): all pass, no
+  fix. `make lint test` (web 722 tests), `make generate` clean, goldens
+  check mode, `doc-ids lint spec`, `doc-get lint plan` (23 chunks, 0
+  unresolved), first-server report identical (`validate --write` takes
+  the scenario.yaml path), `archgm hardware check`, `make quality` (no
+  figure worse). **M1** (AMD Ryzen 5 PRO 8640HS, Go 1.27.5 amd64
+  GOAMD64=v1, idle, ~14:00 UTC): first-server 296 ns/tick (main 218;
+  ≤ 2 µs), v03-reference 1,513 ns (main 1,200; ≤ 5 µs), v04-reference
+  1,534 ns (main 1,227); allocations unchanged. Chunk 2's tree walk
+  costs ~+30% a tick, within budget. Source URLs HW-33 to HW-37 filled
+  in, HW-08 confirmed (f666c6e; no model file touched).
 - **For the owner (end review):** the Contract's 12-atom list; D495.
