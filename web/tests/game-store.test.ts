@@ -13,6 +13,7 @@
 // @test-link [[entity_ui_game_store]]
 // @test-link [[specification_ui_v03_store_slices]]
 // @test-link [[specification_ui_v04_store_slices]]
+// @test-link [[specification_ui_v05_store_slices]]
 // @test-link [[rule_hardware_rev_moves_on_known_change]]
 // @test-link [[specification_ui_connection_reads]]
 // @test-link [[rule_ui_rereads_journals_on_connect]]
@@ -49,6 +50,8 @@ import {
   signalValue,
   type GameReads,
 } from "../src/stores/game";
+import { boxDiskReading, lanes, markedSizes, thirdParties } from "../src/lanes";
+import { uiMoreBoxes, uiMoreBoxesListing } from "./ui-more-boxes";
 
 // Vitest runs in web/ (its root), with happy-dom's page addresses.
 const goldenDir = resolve(process.cwd(), "tests/golden") + "/";
@@ -1295,5 +1298,57 @@ describe("the repair ticket form's read of the listing", () => {
     await settle();
     expect(read).toBe(false);
     expect(store.model.parts.actions.status).toBe("failed");
+  });
+});
+
+describe("v0.5's slices", () => {
+  /** A store whose state and listing are ui-more-boxes's, as the server sent them. */
+  async function onMoreBoxes(withSlices: boolean) {
+    const server = new GoldenServer(golden("resize"));
+    const reads: GameReads = {
+      getGame: async () => {
+        const state = await server.getGame();
+        return withSlices ? { ...state, ...uiMoreBoxes } : state;
+      },
+      getAlerts: () => server.getAlerts(),
+      getActions: async () => (withSlices ? uiMoreBoxesListing : server.getActions()),
+      getNotices: (id, since) => server.getNotices(id, since),
+      getAlertLog: (id, since) => server.getAlertLog(id, since),
+      getLedger: (id, since) => server.getLedger(id, since),
+    };
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: server.open },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    expect(store.model.connection).toBe("connected");
+    return store;
+  }
+
+  it("holds ui-more-boxes's lanes, third parties, data names and disk readings as sent", async () => {
+    const store = await onMoreBoxes(true);
+    const state = store.model.state;
+    expect(state?.lanes).toEqual(uiMoreBoxes.lanes);
+    expect(state?.third_parties).toEqual(uiMoreBoxes.third_parties);
+    expect(state?.boxes).toEqual(uiMoreBoxes.boxes);
+    expect(lanes(state).length).toBe(8);
+    expect(thirdParties(state).map((t) => t.id)).toEqual(["payment-provider"]);
+    expect(boxDiskReading(state, "db-main-1")).toBe(50);
+  });
+
+  it("holds the resize offer's marks as the listing sent them", async () => {
+    const store = await onMoreBoxes(true);
+    expect(store.model.actions).toEqual(uiMoreBoxesListing);
+    expect(markedSizes(store.model.actions, "db-main-1").map((s) => s.id)).toEqual(["db-1"]);
+  });
+
+  it("holds none in a game without them, and reads as before", async () => {
+    const store = await onMoreBoxes(false);
+    expect(store.model.state?.lanes).toBeUndefined();
+    expect(lanes(store.model.state)).toEqual([]);
+    expect(thirdParties(store.model.state)).toEqual([]);
   });
 });
