@@ -1860,3 +1860,9 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   (documentalist's call confirmed): they are MS §7.1's defaults, and a
   file that writes a default hashes as one that leaves it out. Now in:
   `specification_scenario_canonical_v05_defaults`.
+- **D493 (2026-12-14): the owner approves the calls D489 (the NAS's
+  `enclosure` part kind) and D490 (object storage's offer shape)**
+  ("decisions agreed"): they are owner's rulings now and no longer
+  wait on the end review. Owner's ruling. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 1,
+  3, 6.
