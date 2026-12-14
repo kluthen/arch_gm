@@ -2,7 +2,8 @@
 id: rule_removable_media_and_courier
 status: DRAFT
 version: 0.5
-dependents: []
+dependents:
+  - [[specification_part_kind_removable_disk]]
 layer: BUSINESS
 priority: 2
 human_name: Removable disks and the courier

@@ -18,9 +18,9 @@ human_name: What v0.5 adds to the canonical JSON
 Every field v0.5 adds is written in a scenario's canonical JSON only when the scenario departs from its default, so every earlier scenario keeps its text and its hash.
 
 ## THE RULE / LOGIC
-- Left out at the default: a step's id (when equal to its box id), from (when it names the step before), mem_mb, io_ops (0), io_kb (16), writes_kb (0); a journey's requires; a size's iops and mb_s (3,000 and 125 for a server or database) and an object storage size's own defaults; a box's data; the architecture's third_parties and workloads when empty.
+- Left out at the default: a step's id (when equal to its box id), from (when it names the step before), mem_mb, io_ops (0), io_kb (16), writes_kb (0); a journey's requires; a size's iops and mb_s (3,000 and 125 for a server or database; 5,500 and 1,000 for an object storage size); an object storage box's latency_ms (20); a box's data; the architecture's third_parties and workloads when empty.
 - Fields given are written in the order of their parameter specification, after the fields that existed, so an old scenario's key order is unchanged.
-- A field a scenario writes at its default value is read, held and written as absent: load(canonical(s)) = s still holds, and two files differing only by a written default hash alike.
+- A field a scenario writes at its default value, a step's from naming the step just before it and an id equal to its box id included, is read, held and written as absent: load(canonical(s)) = s still holds, and two files differing only by a written default hash alike.
 - The format version stays 1; the schema gains the fields as optional.
 
 ## TECHNICAL INTERFACE
@@ -29,3 +29,4 @@ internal/scenario/canonical.go; internal/scenario/canonical_v05_test.go (the rou
 ## EXPECTATION
 - Every committed scenario's canonical JSON and hash are unchanged.
 - The six-box fixture round-trips its canonical JSON.
+- A step written with from naming the step before it, and one with id equal to its box id, hash as the same scenario without them.

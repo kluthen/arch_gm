@@ -11,6 +11,7 @@ parents:
 dependents:
   - [[specification_component_resource_profile]]
   - [[specification_flow_io_queue]]
+  - [[specification_hardware_rate_fields]]
 version: 0.5
 ---
 
