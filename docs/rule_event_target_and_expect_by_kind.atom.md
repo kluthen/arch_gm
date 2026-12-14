@@ -1,8 +1,8 @@
 ---
 id: rule_event_target_and_expect_by_kind
-status: DRAFT
+status: STABLE
 layer: BUSINESS
-version: 0.4
+version: 0.5
 priority: 2
 dependents:
   - [[api_hardware_game_surface]]

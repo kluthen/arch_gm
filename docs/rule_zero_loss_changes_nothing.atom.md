@@ -1,6 +1,6 @@
 ---
 id: rule_zero_loss_changes_nothing
-status: DRAFT
+status: STABLE
 dependents: []
 layer: BUSINESS
 version: 0.5

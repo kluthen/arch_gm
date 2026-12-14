@@ -1,6 +1,6 @@
 ---
 id: rule_restore_and_rebuild_exclusive
-status: DRAFT
+status: STABLE
 priority: 2
 human_name: The restore button and rebuilding exclude each other
 tags: [v0.5,durability,restore,hardware]

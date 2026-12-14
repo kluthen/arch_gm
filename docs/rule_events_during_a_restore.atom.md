@@ -1,6 +1,6 @@
 ---
 id: rule_events_during_a_restore
-status: DRAFT
+status: STABLE
 version: 0.5
 tags: [v0.5,durability,restore]
 priority: 2

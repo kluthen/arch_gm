@@ -1,6 +1,6 @@
 ---
 id: rule_disk_gauge_host_metric
-status: DRAFT
+status: STABLE
 priority: 2
 dependents: []
 type: RULE

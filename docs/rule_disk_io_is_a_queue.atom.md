@@ -1,6 +1,6 @@
 ---
 id: rule_disk_io_is_a_queue
-status: DRAFT
+status: STABLE
 priority: 2
 tags: [v0.5,resources,io]
 type: RULE
@@ -8,7 +8,10 @@ layer: BUSINESS
 human_name: Disk input/output is its own queue
 parents:
   - [[req_more_boxes]]
-dependents: []
+dependents:
+  - [[specification_component_resource_profile]]
+  - [[specification_flow_io_queue]]
+  - [[specification_hardware_rate_fields]]
 version: 0.5
 ---
 

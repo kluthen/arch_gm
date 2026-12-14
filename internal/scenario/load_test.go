@@ -269,8 +269,8 @@ func TestUnknownNamesListWhatTheEngineKnows(t *testing.T) {
 		old, new, code, path, known string
 	}{
 		{"kind: crash\n    target: app\n    timing: {at:", "kind: flood\n    target: app\n    timing: {at:", CodeUnknownKind, "events[0].kind", `unknown event kind "flood"; this engine knows: catalogue_change, crash`},
-		{"kind: server,   label", "kind: router,   label", CodeUnknownKind, "architecture.boxes[0].kind", "this engine knows: database, server"},
-		{"for: database", "for: cache", CodeUnknownKind, "catalogue.sizes[2].for", "this engine knows: database, server"},
+		{"kind: server,   label", "kind: router,   label", CodeUnknownKind, "architecture.boxes[0].kind", "this engine knows: database, object_storage, server"},
+		{"for: database", "for: cache", CodeUnknownKind, "catalogue.sizes[2].for", "this engine knows: database, object_storage, server"},
 		{"kind: self_serve", "kind: enterprise", CodeUnknownKind, "customers.segments[0].kind", "this engine knows: contract, self_serve"},
 		{"model: linear_hazard", "model: peak_end_hazard", CodeUnknownModel, "customers.segments[0].churn.model", `unknown churn model "peak_end_hazard"; this engine knows: linear_hazard`},
 		{"{kind: survive}", "{kind: thrive}", CodeUnknownKind, "objectives[0].kind", "this engine knows: account_renews, customer_count, keep_cash_above, push_prospects_lost_at_most, survive"},

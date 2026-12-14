@@ -1,6 +1,6 @@
 ---
 id: req_segments_and_journeys
-status: DRAFT
+status: STABLE
 type: REQUIREMENT
 priority: 1
 tags: [v0.3, customer-model, flow]

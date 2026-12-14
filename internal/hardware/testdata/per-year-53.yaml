@@ -5,5 +5,6 @@ price: "70.00"
 lead_time: 10d
 class: pro
 repair: {clock: business, hours: 9}
+mbps: 800
 failure: {modern: [{from: 0d, per_year: 53}]}
 assumption: "A test model."

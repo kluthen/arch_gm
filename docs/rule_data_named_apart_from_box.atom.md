@@ -1,6 +1,6 @@
 ---
 id: rule_data_named_apart_from_box
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.5
 priority: 2
@@ -10,7 +10,8 @@ parents:
   - [[req_data_durability]]
   - [[req_more_boxes]]
 layer: BUSINESS
-dependents: []
+dependents:
+  - [[specification_scenario_box_data]]
 ---
 
 # Data is named apart from its box

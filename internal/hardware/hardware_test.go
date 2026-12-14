@@ -40,7 +40,7 @@ func TestEveryKindsModelSpecIsValid(t *testing.T) {
 	}
 }
 
-// The ten starting models load from hardware/ and pass the check, with the
+// The thirteen starting models load from hardware/ and pass the check, with the
 // numbers of MS v0.4 §7.6.
 //
 // @test-link [[req_starting_hardware_catalogue]]
@@ -60,7 +60,7 @@ func TestStartingCatalogueLoads(t *testing.T) {
 		}
 	}
 	want := []string{"hdd-4tb-nas", "hdd-4tb-pro", "isp-consumer", "isp-enterprise", "isp-pro",
-		"psu-550w", "ssd-1tb", "support-nbd", "switch-8p", "ups-1500va"}
+		"nas-2bay", "nas-4bay", "psu-550w", "removable-hdd-2tb", "ssd-1tb", "support-nbd", "switch-8p", "ups-1500va"}
 	if !slices.Equal(ids, want) {
 		t.Fatalf("models %v, want %v", ids, want)
 	}
@@ -69,7 +69,7 @@ func TestStartingCatalogueLoads(t *testing.T) {
 	if nas.Kind != "disk" || nas.Price != money.Amount(110_000_000) || nas.LeadTime != 3*day || nas.Life != 1825*day {
 		t.Errorf("hdd-4tb-nas: %+v", nas)
 	}
-	if *nas.Disk != (hardware.Disk{CapacityGB: 4000, Medium: "hdd", UREClass: 14, RebuildMBs: 150}) {
+	if *nas.Disk != (hardware.Disk{CapacityGB: 4000, Medium: "hdd", UREClass: 14, RebuildMBs: 150, IOPS: 60, MBs: 180}) {
 		t.Errorf("hdd-4tb-nas disk: %+v", *nas.Disk)
 	}
 	wantModern := hardware.Curve{{From: 0, Rate: 1.3}, {From: 2920 * day, Rate: 2.5}, {From: 3650 * day, Rate: 4.25}}
@@ -79,7 +79,7 @@ func TestStartingCatalogueLoads(t *testing.T) {
 	}
 
 	ent, _ := c.Lookup("isp-enterprise")
-	if ent.Line == nil || *ent.Line != (hardware.Line{Class: "enterprise", Repair: hardware.Clock{Clock: "always", Hours: 4}}) ||
+	if ent.Line == nil || *ent.Line != (hardware.Line{Class: "enterprise", Repair: hardware.Clock{Clock: "always", Hours: 4}, Mbps: 1000}) ||
 		ent.Provider != ent.Label || ent.Life != 0 || !slices.Equal(ent.Failure.Modern, hardware.Curve{{Rate: 0.5}}) {
 		t.Errorf("isp-enterprise: %+v", ent)
 	}
@@ -102,7 +102,7 @@ func TestStartingCatalogueLoads(t *testing.T) {
 func TestInvalidModelsFailWithTheirOwnMessage(t *testing.T) {
 	kinds := partKinds(t)
 	cases := map[string]string{
-		"unknown-kind":         `kind: unknown part kind "raid_controller"; this engine knows: disk, isp_line, psu, support_contract, switch, ups`,
+		"unknown-kind":         `kind: unknown part kind "raid_controller"; this engine knows: disk, enclosure, isp_line, psu, removable_disk, support_contract, switch, ups`,
 		"field-not-of-kind":    `unknown parameter "capacity_gb"`,
 		"contract-lead-time":   `unknown parameter "lead_time"`,
 		"kind-field-missing":   "ure_class: missing required parameter",

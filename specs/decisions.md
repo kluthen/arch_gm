@@ -1834,3 +1834,96 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   line with D475, D477 and D480 and close ux Q68–Q72. Owner's ruling.
   Now in: [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md)
   (Gates).
+- **D489 (2026-12-14): a NAS's hardware model is a part of a new kind,
+  `enclosure`** (field `bays`, 1 to 24): one per object-storage box on
+  a site, installed at the box; its array holds at most `bays` disks;
+  price at order and lead time, no life and no failure in v0.5 (its
+  disks and power supplies fail). Answers wave 1's preflight (MS §20
+  names a NAS as a catalogue model; v0.4's part kinds have none). Call for the
+  owner's review. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 3, 6.
+- **D490 (2026-12-14): cloud object storage's offer** is a size
+  `for: object_storage` with `iops` (5,500), `mb_s` (1,000) and
+  `price_gb_month` (0.023), no vCPUs, memory, disk or monthly price;
+  `latency_ms` is the box's parameter, 20 by default, 1 on a site, so
+  a NAS's size carries no rate. The format is chunk 1's, the billing
+  chunk 6's. Call for the owner's review. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 1.
+- **D491 (2026-12-14): the hardware catalogue's intent is revised, not
+  added to:** `req_hardware_catalogue` (the rates, kinds `removable_disk`
+  and `enclosure`) and `req_starting_hardware_catalogue` (thirteen
+  models) list every field and model, so a new rule beside them would
+  leave them false. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 3.
+- **D492 (2026-12-14): a step's `from` naming the step just before it,
+  and an `id` equal to its box id, are read and written as absent**
+  (documentalist's call confirmed): they are MS §7.1's defaults, and a
+  file that writes a default hashes as one that leaves it out. Now in:
+  `specification_scenario_canonical_v05_defaults`.
+- **D493 (2026-12-14): the owner approves the calls D489 (the NAS's
+  `enclosure` part kind) and D490 (object storage's offer shape)**
+  ("decisions agreed"): they are owner's rulings now and no longer
+  wait on the end review. Owner's ruling. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 1,
+  3, 6.
+- **D494 (2026-12-14): a hardware model is resolved in full, its rates
+  included; the v0.4 replays naming one are re-recorded** (chunk 3's
+  option (c)). The owner, 2026-12-14: "saved replays aren't blocking
+  to be removed (if that's part of our testing framework we will redo
+  the recording, should it becomes necessary)". On merit: one
+  resolution rule as in v0.4, no use-detection shared by chunks 6 and
+  10, and the shop can show a disk's rates. Rejected: (a) rates kept
+  only where used (a second rule to keep the bytes), (b) defaults per
+  medium (catalogue tied to engine defaults). Call for the owner's
+  review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first, chunk 3.
+- **D495 (2026-12-14): chunk 3's values and limits.** Sourced: hdd-4tb-nas
+  180 MB/s (HW-08, ST4000VN008); hdd-4tb-pro 220 MB/s (Seagate IronWolf
+  Pro sheet DS1914.12, seagate.com/www-content/datasheets/pdfs/ironwolf-pro-16tb-DS1914-12-2004US-en_CA.pdf);
+  ssd-1tb 88,000 IOPS, 530 MB/s, the lower of read and write (Samsung
+  870 EVO sheet Rev1.1, download.semiconductor.samsung.com); isp-consumer
+  500, isp-pro 800, isp-enterprise 1,000 Mbit/s upload (Orange Livebox
+  fibre entry tier; OVHcloud FTTH pro; OVHcloud FTTO); switch-8p 1,000
+  (TP-Link TL-SG108 sheet). Stated assumptions: HDD IOPS 60 (5,900 rpm)
+  and 75 (7,200 rpm), from rotation and seek (no datasheet gives it),
+  and the builder's calls: removable disk 120 MB/s, no life or curve,
+  8 per box; lead times 3 d and 5 d. An enclosure goes only in a site
+  object-storage box, a removable disk only in a site box. Call for
+  the owner's review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §14.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 3, 6, 10.
+- **D496 (2026-12-14): the owner approves D494, and states the rule
+  behind it: golden replays evolve with the engine.** The owner: "ok:
+  indeed i expect the engine to evolve with version, so it stand to
+  reason that replays will get to evolve as time goes on as well." A
+  version re-records a replay when its change needs it, saying why,
+  each re-recording logged; byte-identity stays the proof where nothing
+  calls for a change. D494 is an owner's ruling now; D495 still waits
+  on the review. Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §5;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first.
+- **D497 (2026-12-14): golden replays guard drift within a version;
+  old ones are re-recorded, not discarded (refines D496).** The owner:
+  "golden replays are here to validate drift within a known version.
+  Note though: we should still be somewhat smart about trashing old
+  replays." A replay that still exercises something is re-recorded;
+  one is dropped only when what it covers is gone or covered by
+  another case, said and logged. Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §5;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first.
+- **D498 (2026-12-14): committed scenarios evolve with the engine too;
+  an old one is upgraded, not the engine bent (refines D496, D497).**
+  The owner: "on the same principle: old test scenario may need to be
+  upgraded as the engine evolve". Changed, re-validated, its replays
+  re-recorded, reason logged; untouched where nothing calls for it.
+  Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §5, §29;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first.
+- **D499 (2026-12-14): an upgraded scenario's earlier playtest record
+  or replay may be kept for a while, then pruned (refines D497,
+  D498).** The owner: "old records/replay may be kept to ensure
+  comparison and checks (should it prove necessary). We won't keep
+  them forever." Kept beside the new one, marked with its version;
+  pruned at the latest when the upgrading version is archived (that
+  timing is spec-writer's default). Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §5;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first.

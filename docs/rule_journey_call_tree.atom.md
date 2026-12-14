@@ -1,6 +1,6 @@
 ---
 id: rule_journey_call_tree
-status: DRAFT
+status: STABLE
 human_name: A journey is a call tree
 tags: [v0.5,call-tree]
 layer: BUSINESS
@@ -9,7 +9,8 @@ priority: 2
 parents:
   - [[req_more_boxes]]
   - [[req_segments_and_journeys]]
-dependents: []
+dependents:
+  - [[specification_scenario_call_tree_types]]
 type: RULE
 ---
 

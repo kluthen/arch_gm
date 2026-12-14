@@ -1,6 +1,6 @@
 ---
 id: rule_cloud_storage_billing
-status: DRAFT
+status: STABLE
 human_name: Cloud object storage is billed by the month's mean size
 tags: [v0.5,durability,economy]
 type: RULE

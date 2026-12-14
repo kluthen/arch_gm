@@ -1,4 +1,4 @@
-# Refused: a journey_mix of seven journeys, one past the limit.
+# Refused: a journey_mix of thirteen journeys, one past the cap of journeys per segment.
 format: archgm/scenario
 version: 1
 id: first-server                 # same as the folder name
@@ -53,6 +53,18 @@ customers:
           - {id: j6, label: "Journey 6", requests_per_customer_per_second: 0.1,
              apdex_t: "300ms", timeout: "10s", steps: [{box: app, cpu_ms: 20}]}
           - {id: j7, label: "Journey 7", requests_per_customer_per_second: 0.1,
+             apdex_t: "300ms", timeout: "10s", steps: [{box: app, cpu_ms: 20}]}
+          - {id: j8, label: "Journey 8", requests_per_customer_per_second: 0.1,
+             apdex_t: "300ms", timeout: "10s", steps: [{box: app, cpu_ms: 20}]}
+          - {id: j9, label: "Journey 9", requests_per_customer_per_second: 0.1,
+             apdex_t: "300ms", timeout: "10s", steps: [{box: app, cpu_ms: 20}]}
+          - {id: j10, label: "Journey 10", requests_per_customer_per_second: 0.1,
+             apdex_t: "300ms", timeout: "10s", steps: [{box: app, cpu_ms: 20}]}
+          - {id: j11, label: "Journey 11", requests_per_customer_per_second: 0.1,
+             apdex_t: "300ms", timeout: "10s", steps: [{box: app, cpu_ms: 20}]}
+          - {id: j12, label: "Journey 12", requests_per_customer_per_second: 0.1,
+             apdex_t: "300ms", timeout: "10s", steps: [{box: app, cpu_ms: 20}]}
+          - {id: j13, label: "Journey 13", requests_per_customer_per_second: 0.1,
              apdex_t: "300ms", timeout: "10s", steps: [{box: app, cpu_ms: 20}]}
       satisfaction:  {model: asymmetric_stock}          # all defaults
       churn:         {model: linear_hazard}

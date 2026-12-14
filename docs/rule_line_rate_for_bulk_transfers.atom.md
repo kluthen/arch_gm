@@ -1,12 +1,13 @@
 ---
 id: rule_line_rate_for_bulk_transfers
-status: DRAFT
+status: STABLE
 type: RULE
 priority: 2
 tags: [v0.5,network,bulk]
 parents:
   - [[req_more_boxes]]
-dependents: []
+dependents:
+  - [[specification_hardware_rate_fields]]
 layer: BUSINESS
 version: 0.5
 human_name: Lines have a rate for bulk transfers

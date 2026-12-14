@@ -1,6 +1,6 @@
 ---
 id: rule_data_growth_guidance
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.5
 priority: 2

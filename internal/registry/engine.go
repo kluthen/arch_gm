@@ -27,10 +27,14 @@ import (
 // every default filled in; a method never fails on a checked block, and a
 // missing or mistyped value there is a bug that panics.
 type (
-	// Component is a box kind (`server`, `database`).
+	// Component is a box kind (`server`, `database`, `object_storage`).
 	Component interface {
 		// Box reads the box's parameters.
 		Box(p Block) BoxSpec
+		// Profile is what a box of the kind has to spend and how it sits
+		// in a call tree: the validator and the flow read it, never the
+		// kind's name.
+		Profile() Profile
 	}
 
 	// SegmentKind is a kind of customer segment (`self_serve`). It lists the
@@ -591,12 +595,31 @@ var traitInterface = map[string]string{
 }
 
 // BoxSpec is a box's component parameters. server and database differ only
-// by their defaults.
+// by their defaults; object storage has no memory and no boot.
 type BoxSpec struct {
 	BootTime         time.Duration // from restart, resize or out of memory to up
 	BaseMemMB        int64         // memory used at idle
 	MemPerInflightMB int64         // memory per request or query in flight
 	MaxQueue         int64         // backlog beyond which requests are rejected
+	LatencyMs        float64       // a fixed first-byte latency per call, using no capacity (object storage)
+}
+
+// Profile is a component's resource profile (MS v0.5 §11.1): the resources
+// a box of its kind has, where a call tree may start at it and go on past
+// it, and its sizes' default disk rates.
+//
+// @spec-link [[specification_component_resource_profile]]
+type Profile struct {
+	CPU    bool // a processor queue: a step there costs cpu_ms
+	Memory bool // a memory model: a step there may cost mem_mb
+	IO     bool // a disk I/O queue: a step there may cost io_ops and io_kb
+	Space  bool // disk space: a step there may cost writes_kb
+	Data   bool // it may declare the data it holds
+	Caller bool // it calls other boxes: a call tree goes on past it
+	Entry  bool // a customer journey may start at it
+	// IOPS and MBs are a size's iops and mb_s when the size leaves them
+	// out.
+	IOPS, MBs int64
 }
 
 // SegmentSpec is a segment's own parameters.
@@ -636,13 +659,99 @@ type Journey struct {
 	ApdexT                       time.Duration
 	Timeout                      time.Duration
 	Steps                        []JourneyStep
+	// Requires is the index, among its segment's journeys, of the journey
+	// it requires (MS v0.5 §9.1); -1 for none.
+	Requires int
 }
 
-// JourneyStep is one box a request goes through.
+// JourneyStep is one box a request goes through: one step of a call tree,
+// the steps in file order (MS v0.5 §7.1).
 type JourneyStep struct {
-	Box   string  // the box id
-	CPUms float64 // CPU time per call, in milliseconds
-	Calls int64   // calls per request
+	ID     string  // its name in its tree: the box id when the file gives none
+	Caller int     // the index of the step that calls it; -1 for the first
+	Box    string  // the box id
+	CPUms  float64 // CPU time per call, in milliseconds; 0 at a kind without a processor
+	Calls  int64   // calls per request
+	// MemMB is the memory one call holds in flight, when OwnMem; otherwise
+	// the box's mem_per_inflight_mb applies.
+	MemMB    float64
+	OwnMem   bool
+	IOOps    float64 // disk I/O operations per call
+	IOKB     float64 // the size of each, in KB
+	WritesKB float64 // data added per admitted call, in KB
+}
+
+// The step fields the scenario loader keys its call tree checks on (MS
+// v0.5 §7.1, §11.2).
+const (
+	StepBox      = "box"
+	StepCPUms    = "cpu_ms"
+	StepCalls    = "calls"
+	StepID       = "id"
+	StepFrom     = "from"
+	StepMemMB    = "mem_mb"
+	StepIOOps    = "io_ops"
+	StepIOKB     = "io_kb"
+	StepWritesKB = "writes_kb"
+)
+
+// StepFields is a call tree step's parameter specification, which a
+// journey's steps and a workload's share. The fields v0.5 added come after
+// the earlier ones and are left out of the canonical form at their
+// default, so that an earlier step keeps its text (MS v0.5 §5).
+//
+// @spec-link [[specification_scenario_call_tree_types]]
+// @spec-link [[specification_scenario_step_costs]]
+func StepFields() Spec {
+	return Spec{
+		{Name: StepBox, Type: Identifier, Required: true, Doc: "The box this step calls."},
+		{Name: StepCPUms, Type: Decimal, Unit: "ms", Min: "0.01", Max: "60000",
+			Doc: "CPU time one call takes on the box: required at a kind with a processor, refused at one without."},
+		{Name: StepCalls, Type: Integer, Unit: "calls", Min: "0", Max: "1000", Default: "1",
+			Doc: "Calls to the box per call of the step that calls it."},
+		{Name: StepID, Type: Identifier,
+			Doc: "The step's name in its tree, unique there; its box id when absent, so a box appearing twice needs one."},
+		{Name: StepFrom, Type: Identifier,
+			Doc: "The id of the earlier step that makes this call; absent, the step just before it."},
+		{Name: StepMemMB, Type: Decimal, Unit: "MB", Min: "0", Max: "65536",
+			Doc: "Memory one call holds while in flight at the box; absent, the box's mem_per_inflight_mb."},
+		{Name: StepIOOps, Type: Decimal, Unit: "operations", Min: "0", Max: "10000", Default: "0", OmitDefault: true,
+			Doc: "Disk I/O operations per call, at a kind with a disk I/O queue."},
+		{Name: StepIOKB, Type: Decimal, Unit: "KB", Min: "0.5", Max: "65536", Default: "16", OmitDefault: true,
+			Doc: "The size of each I/O operation, at a kind with a disk I/O queue."},
+		{Name: StepWritesKB, Type: Decimal, Unit: "KB", Min: "0", Max: "1048576", Default: "0", OmitDefault: true,
+			Doc: "Data added per admitted call, at a kind with disk space."},
+	}
+}
+
+// ReadSteps reads a checked call tree's steps, in file order: each step's
+// id resolved (its box id when absent) and the index of the step calling
+// it (the step named by from, else the one before it; -1 for the first).
+func ReadSteps(blocks []Block) []JourneyStep {
+	out := make([]JourneyStep, 0, len(blocks))
+	for i, b := range blocks {
+		st := JourneyStep{
+			Box:      b[StepBox].Text,
+			Caller:   i - 1,
+			CPUms:    b[StepCPUms].Decimal,
+			Calls:    b[StepCalls].Int,
+			IOOps:    b[StepIOOps].Decimal,
+			IOKB:     b[StepIOKB].Decimal,
+			WritesKB: b[StepWritesKB].Decimal,
+		}
+		st.ID = st.Box
+		if v, ok := b[StepID]; ok {
+			st.ID = v.Text
+		}
+		if v, ok := b[StepMemMB]; ok {
+			st.MemMB, st.OwnMem = v.Decimal, true
+		}
+		if v, ok := b[StepFrom]; ok {
+			st.Caller = slices.IndexFunc(out, func(o JourneyStep) bool { return o.ID == v.Text })
+		}
+		out = append(out, st)
+	}
+	return out
 }
 
 // ObjectiveMode is how an objective is judged (MS v0.3 §10).

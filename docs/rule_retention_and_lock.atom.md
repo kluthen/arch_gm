@@ -1,6 +1,6 @@
 ---
 id: rule_retention_and_lock
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.5
 priority: 2

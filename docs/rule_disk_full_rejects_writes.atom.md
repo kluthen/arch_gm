@@ -1,6 +1,6 @@
 ---
 id: rule_disk_full_rejects_writes
-status: DRAFT
+status: STABLE
 human_name: A full disk rejects writes and serves reads
 layer: BUSINESS
 version: 0.5

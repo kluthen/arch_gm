@@ -1,6 +1,6 @@
 ---
 id: rule_lost_array_loses_declared_data
-status: DRAFT
+status: STABLE
 type: RULE
 priority: 2
 human_name: A lost array loses its data

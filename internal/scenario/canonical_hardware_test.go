@@ -3,6 +3,7 @@ package scenario
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -190,13 +191,18 @@ func TestHashMovesWithUsedModelsOnly(t *testing.T) {
 	}
 }
 
-// Every scenario with a committed validation report keeps the hash the
-// report names: a scenario without a hardware block (every one so far)
-// keeps its canonical JSON and hash through v0.4's fields.
+// Every scenario with a committed validation report has the hash the
+// report names. A scenario without a hardware block keeps its canonical
+// JSON and hash through v0.4's and v0.5's fields; one naming a disk,
+// internet line or switch model carries the model's rates in its
+// canonical JSON, its hash and report moved once when the models gained
+// them (spec D494).
 //
 // @test-link [[rule_scenario_canonical_json]]
 // @test-link [[rule_old_scenarios_play_unchanged]]
 // @test-link [[rule_hardware_models_resolved_into_scenario]]
+// @test-link [[specification_scenario_canonical_v05_defaults]]
+// @test-link [[specification_hardware_rate_fields]]
 func TestHashesUnchangedWithoutHardware(t *testing.T) {
 	reg := registry.NewSet()
 	if err := content.Register(reg); err != nil {
@@ -232,6 +238,32 @@ func TestHashesUnchangedWithoutHardware(t *testing.T) {
 			if h != r.Scenario.SHA256 {
 				t.Errorf("hash %s, the committed report's %s", h, r.Scenario.SHA256)
 			}
+			if s.Hardware == nil {
+				return
+			}
+			c := string(canonical(t, reg, s))
+			for _, m := range s.Hardware.Models {
+				for _, rate := range modelRates(m) {
+					if !strings.Contains(c, rate) {
+						t.Errorf("model %s: the canonical JSON lacks %s", m.ID, rate)
+					}
+				}
+			}
 		})
 	}
+}
+
+// modelRates are a resolved model's rate fields as its canonical JSON
+// writes them, after its kind's other fields: none for a kind without
+// rates.
+func modelRates(m PartModel) []string {
+	switch {
+	case m.Disk != nil:
+		return []string{fmt.Sprintf(`"rebuild_mb_s":%d,"iops":%d,"mb_s":%d`, m.Disk.RebuildMBs, m.Disk.IOPS, m.Disk.MBs)}
+	case m.Line != nil:
+		return []string{fmt.Sprintf(`"mbps":%d}`, m.Line.Mbps)}
+	case m.Switch != nil:
+		return []string{fmt.Sprintf(`"mbps":%d}`, m.Switch.Mbps)}
+	}
+	return nil
 }

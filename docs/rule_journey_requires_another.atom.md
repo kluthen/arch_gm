@@ -1,9 +1,10 @@
 ---
 id: rule_journey_requires_another
-status: DRAFT
+status: STABLE
 version: 0.5
 tags: [v0.5,gates,call-tree]
-dependents: []
+dependents:
+  - [[specification_scenario_journey_requires]]
 layer: BUSINESS
 priority: 2
 human_name: A journey may require another

@@ -1,6 +1,6 @@
 ---
 id: rule_policy_estimate
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 priority: 2

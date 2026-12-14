@@ -6,6 +6,7 @@ label: "8-port switch"
 price: "60.00"
 lead_time: 2d
 life: 2920d
+mbps: 1000
 failure:
   modern:
     - {from: 0d, afr: 2}
@@ -13,4 +14,5 @@ failure:
     - {from: 0d, afr: 5}
 sources:
   - "HW-19: Gill, Jain & Nagappan, SIGCOMM '11 (top-of-rack switches fail about 5% a year)"
+  - "HW-37: TP-Link TL-SG108 datasheet (eight 10/100/1000 Mbit/s ports)"
 assumption: "The harsh rate is the datacenter top-of-rack figure; the modern office rate, the 8-year life and the price are tuning assumptions."

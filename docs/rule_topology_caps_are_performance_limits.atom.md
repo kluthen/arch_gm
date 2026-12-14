@@ -1,11 +1,12 @@
 ---
 id: rule_topology_caps_are_performance_limits
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.5
 priority: 2
 tags: [v0.5,topology,validator,performance]
-dependents: []
+dependents:
+  - [[specification_scenario_caps]]
 type: RULE
 human_name: Caps are performance limits
 parents:

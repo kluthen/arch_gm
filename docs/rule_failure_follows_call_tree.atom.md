@@ -1,10 +1,11 @@
 ---
 id: rule_failure_follows_call_tree
-status: DRAFT
+status: STABLE
 parents:
   - [[req_more_boxes]]
   - [[rule_down_box_fails_every_request]]
-dependents: []
+dependents:
+  - [[specification_flow_call_tree]]
 version: 0.5
 tags: [v0.5,call-tree,failure]
 type: RULE

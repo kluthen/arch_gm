@@ -1,6 +1,6 @@
 ---
 id: rule_site_box_serves_when_reachable
-status: DRAFT
+status: STABLE
 type: RULE
 priority: 2
 human_name: A site box serves only when its callers reach it

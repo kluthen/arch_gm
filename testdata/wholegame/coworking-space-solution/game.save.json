@@ -4,7 +4,7 @@
   "engine": "0.4.0",
   "scenario": {
     "id": "coworking-space",
-    "sha256": "e60128f5eb64219ade353356e3fd1544ea004a6d28e93334ca152a2adb0a775c",
+    "sha256": "59e6dc7f4d741d2a9c80c0aa4e4ccfadc9916425cfa669e5794171eec72145f2",
     "document": {
       "format": "archgm/scenario",
       "version": 1,
@@ -61,13 +61,16 @@
               ]
             },
             "sources": [
-              "HW-05: Schroeder, Lagisetty & Merchant, FAST '16 (4 to 10% of flash drives replaced over four years)"
+              "HW-05: Schroeder, Lagisetty & Merchant, FAST '16 (4 to 10% of flash drives replaced over four years)",
+              "HW-33: Samsung 870 EVO datasheet Rev 1.1 (1 TB: 88,000 IOPS random write, 530 MB/s sequential write, the lower of read and write)"
             ],
             "assumption": "The rates are a tuning assumption read from replacements over four years, not an annual rate; the price and the 400 MB/s rebuild rate are game figures.",
             "capacity_gb": 1000,
             "medium": "ssd",
             "ure_class": 15,
-            "rebuild_mb_s": 400
+            "rebuild_mb_s": 400,
+            "iops": 88000,
+            "mb_s": 530
           },
           {
             "id": "psu-550w",
@@ -114,9 +117,11 @@
               ]
             },
             "sources": [
-              "HW-19: Gill, Jain & Nagappan, SIGCOMM '11 (top-of-rack switches fail about 5% a year)"
+              "HW-19: Gill, Jain & Nagappan, SIGCOMM '11 (top-of-rack switches fail about 5% a year)",
+              "HW-37: TP-Link TL-SG108 datasheet (eight 10/100/1000 Mbit/s ports)"
             ],
-            "assumption": "The harsh rate is the datacenter top-of-rack figure; the modern office rate, the 8-year life and the price are tuning assumptions."
+            "assumption": "The harsh rate is the datacenter top-of-rack figure; the modern office rate, the 8-year life and the price are tuning assumptions.",
+            "mbps": 1000
           },
           {
             "id": "isp-pro",
@@ -139,7 +144,8 @@
               ]
             },
             "sources": [
-              "HW-17: Arcep, Guide numérique des entreprises 2026, fiche 23 (guaranteed intervention time)"
+              "HW-17: Arcep, Guide numérique des entreprises 2026, fiche 23 (guaranteed intervention time)",
+              "HW-35: OVHcloud, pro FTTH offer (800 Mbit/s upload)"
             ],
             "assumption": "Next business day is 9 business hours; the outage rates and the monthly price are tuning assumptions.",
             "provider": "Pro internet line",
@@ -147,7 +153,8 @@
             "repair": {
               "clock": "business",
               "hours": 9
-            }
+            },
+            "mbps": 800
           }
         ],
         "sites": [

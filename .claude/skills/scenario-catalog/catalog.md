@@ -36,6 +36,20 @@ A database: the machine the application server queries for the service's data.
 | `mem_per_inflight_mb` | integer | MB | 0 to 4096 | 8 | no | Memory per active query in flight. |
 | `max_queue` | integer | requests | 1 to 100000 | 100 | no | Backlog beyond which requests are rejected. |
 
+### object_storage
+
+Object storage: a bucket of files rented in the cloud, holding backups and serving static files.
+
+- **Teaches:** Storage has limits of its own: operations per second and throughput, not processor time. A call to it waits for its disk queue and a fixed first-byte latency, however idle the servers are.
+- **When to use:** A scenario with backups to keep, or a static-file journey (a customer journey may start at it); it makes no calls. Its data is named by each data's id, never by the box.
+- **Typical values:** A size for object_storage carries iops (default 5500), mb_s (default 1000) and price_gb_month (0.023), and no vcpu, ram_mb, disk_gb or price_per_month; the box's latency_ms defaults to 20; max_queue 1000.
+- **A player sees:** A box on the map with its size and price; its disk queue and space once monitoring shows them.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `max_queue` | integer | requests | 1 to 100000 | 1000 | no | Backlog of disk I/O beyond which calls are rejected. |
+| `latency_ms` | decimal | ms | 0 to 10000 | 20 | no | The fixed first-byte latency of each call, using no capacity: 20 ms in the cloud. |
+
 ## Segment kinds
 
 ### self_serve
@@ -115,10 +129,16 @@ What a customer's request asks of the boxes: a rate per active customer, the CPU
 | `requests_per_customer_per_second` | decimal | requests per second | 0 to 1000 |  | yes | Requests each active customer sends per second. |
 | `apdex_t` | duration | ms | 10ms to 60s |  | yes | The Apdex threshold T: a response within T satisfies, within 4T is tolerated, later frustrates. |
 | `timeout` | duration | ms | at most 300s |  | yes | When a waiting request gives up; at least 4 × apdex_t. |
-| `steps` | list of blocks |  | at least 1 items |  | yes | The boxes a request goes through, in order. |
+| `steps` | list of blocks |  | at least 1 items |  | yes | The call tree a request goes through: a flat list, each step called by the one before it or by the one its from names. |
 | `steps[].box` | identifier |  |  |  | yes | The box this step calls. |
-| `steps[].cpu_ms` | decimal | ms | 0.01 to 60000 |  | yes | CPU time one call takes on the box. |
-| `steps[].calls` | integer | calls | 0 to 1000 | 1 | no | Calls to the box per request. |
+| `steps[].cpu_ms` | decimal | ms | 0.01 to 60000 |  | no | CPU time one call takes on the box: required at a kind with a processor, refused at one without. |
+| `steps[].calls` | integer | calls | 0 to 1000 | 1 | no | Calls to the box per call of the step that calls it. |
+| `steps[].id` | identifier |  |  |  | no | The step's name in its tree, unique there; its box id when absent, so a box appearing twice needs one. |
+| `steps[].from` | identifier |  |  |  | no | The id of the earlier step that makes this call; absent, the step just before it. |
+| `steps[].mem_mb` | decimal | MB | 0 to 65536 |  | no | Memory one call holds while in flight at the box; absent, the box's mem_per_inflight_mb. |
+| `steps[].io_ops` | decimal | operations | 0 to 10000 | 0 | no | Disk I/O operations per call, at a kind with a disk I/O queue. |
+| `steps[].io_kb` | decimal | KB | 0.5 to 65536 | 16 | no | The size of each I/O operation, at a kind with a disk I/O queue. |
+| `steps[].writes_kb` | decimal | KB | 0 to 1048576 | 0 | no | Data added per admitted call, at a kind with disk space. |
 
 ### asymmetric_stock
 
@@ -203,17 +223,24 @@ Several journeys, each one endpoint of the service with its own rate, cost at ea
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `journeys` | list of blocks |  | 1 to 6 items |  | yes | The segment's journeys, each one endpoint of the service. |
+| `journeys` | list of blocks |  | at least 1 items |  | yes | The segment's journeys, each one endpoint of the service. |
 | `journeys[].id` | identifier |  |  |  | yes | The journey's id, unique in its segment; its observables are <segment>.<id>.*. |
 | `journeys[].label` | text |  |  |  | yes | The journey's name: the endpoint or operation it is. |
 | `journeys[].weight` | decimal |  | 0.1 to 100 | 1 | no | How much the journey matters to the customer, whatever its share of requests. |
 | `journeys[].requests_per_customer_per_second` | decimal | requests per second | 0 to 1000 |  | yes | Requests each active customer sends per second. |
 | `journeys[].apdex_t` | duration | ms | 10ms to 60s |  | yes | The Apdex threshold T: a response within T satisfies, within 4T is tolerated, later frustrates. |
 | `journeys[].timeout` | duration | ms | at most 300s |  | yes | When a waiting request gives up; at least 4 × apdex_t. |
-| `journeys[].steps` | list of blocks |  | at least 1 items |  | yes | The boxes a request goes through, in order. |
+| `journeys[].steps` | list of blocks |  | at least 1 items |  | yes | The call tree a request goes through: a flat list, each step called by the one before it or by the one its from names. |
 | `journeys[].steps[].box` | identifier |  |  |  | yes | The box this step calls. |
-| `journeys[].steps[].cpu_ms` | decimal | ms | 0.01 to 60000 |  | yes | CPU time one call takes on the box. |
-| `journeys[].steps[].calls` | integer | calls | 0 to 1000 | 1 | no | Calls to the box per request. |
+| `journeys[].steps[].cpu_ms` | decimal | ms | 0.01 to 60000 |  | no | CPU time one call takes on the box: required at a kind with a processor, refused at one without. |
+| `journeys[].steps[].calls` | integer | calls | 0 to 1000 | 1 | no | Calls to the box per call of the step that calls it. |
+| `journeys[].steps[].id` | identifier |  |  |  | no | The step's name in its tree, unique there; its box id when absent, so a box appearing twice needs one. |
+| `journeys[].steps[].from` | identifier |  |  |  | no | The id of the earlier step that makes this call; absent, the step just before it. |
+| `journeys[].steps[].mem_mb` | decimal | MB | 0 to 65536 |  | no | Memory one call holds while in flight at the box; absent, the box's mem_per_inflight_mb. |
+| `journeys[].steps[].io_ops` | decimal | operations | 0 to 10000 | 0 | no | Disk I/O operations per call, at a kind with a disk I/O queue. |
+| `journeys[].steps[].io_kb` | decimal | KB | 0.5 to 65536 | 16 | no | The size of each I/O operation, at a kind with a disk I/O queue. |
+| `journeys[].steps[].writes_kb` | decimal | KB | 0 to 1048576 | 0 | no | Data added per admitted call, at a kind with disk space. |
+| `journeys[].requires` | identifier |  |  |  | no | The id of the journey of the same segment that must succeed first (a login); its blocked requests count as failed. |
 
 ### none
 
@@ -1396,7 +1423,7 @@ A disk in a box's array: the array is degraded when it fails, or lost beyond its
 
 - **Teaches:** Redundancy buys time, not immunity: a degraded array works on with no margin, and a rebuild can fail on an unrecoverable read error.
 - **When to use:** For every box on a site: its array is made of disks of one or more disk models.
-- **Typical values:** 4,000 GB hard drives, URE class 14 (NAS) or 15 (pro), 150 to 180 MB/s; a 1,000 GB SSD, class 15, 400 MB/s.
+- **Typical values:** 4,000 GB hard drives, URE class 14 (NAS) or 15 (pro), 60 to 75 IOPS, 180 to 220 MB/s, rebuilt at 150 to 180 MB/s; a 1,000 GB SSD, class 15, 88,000 IOPS, 530 MB/s.
 - **A player sees:** Each disk of a box's array, its model, install date, expected retirement date, and its status where someone looks.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
@@ -1405,6 +1432,8 @@ A disk in a box's array: the array is degraded when it fails, or lost beyond its
 | `medium` | enum |  | one of: hdd, ssd |  | yes | a hard drive or a solid-state drive |
 | `ure_class` | integer |  | 14 to 15 |  | yes | the datasheet's unrecoverable read error rate: one per 10^k bits read |
 | `rebuild_mb_s` | integer | MB/s | 1 to 10000 |  | yes | how fast a rebuild writes onto the disk |
+| `iops` | integer | operations per second | 1 to 1000000 |  | yes | the random operations a second one disk serves; an array's are its disks' that serve reads |
+| `mb_s` | integer | MB/s | 1 to 10000 |  | yes | one disk's sustained throughput; an array's is its disks' that serve reads |
 
 ### psu
 
@@ -1423,10 +1452,12 @@ A switch at a site, none to two: every box on the site is unreachable when every
 
 - **Teaches:** A box can run and still serve nobody: unreachable looks the same as down from afar.
 - **When to use:** On a site whose network the lesson is about; on shared premises the switch is the landlord's.
-- **Typical values:** One switch per site; an 8-port office switch.
+- **Typical values:** One switch per site; an 8-port office switch at 1,000 Mbit/s.
 - **A player sees:** The site's switches in its network, their model and status where someone looks.
 
-Takes no parameter.
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `mbps` | integer | Mbit/s | 1 to 100000 | 1000 | no | the rate of a line between two boxes of the site, for bulk transfers |
 
 ### isp_line
 
@@ -1434,7 +1465,7 @@ An internet line at a site, none to two, rented by the month: the site is offlin
 
 - **Teaches:** An offline site still runs inside, yet nobody outside reaches it; a better line is a faster repair clock, paid for every month.
 - **When to use:** On a site whose connection the lesson is about; on shared premises the line is the landlord's.
-- **Typical values:** Consumer, best effort in 27 business hours; pro, next business day; enterprise, 4 hours at any time; 0.5 to 2 outages a year.
+- **Typical values:** Consumer, best effort in 27 business hours, 500 Mbit/s up; pro, next business day, 800 Mbit/s; enterprise, 4 hours at any time, 1,000 Mbit/s; 0.5 to 2 outages a year.
 - **A player sees:** The site's lines with their provider and monthly price, their status where someone looks, and a repair ticket to open on one.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
@@ -1443,6 +1474,7 @@ An internet line at a site, none to two, rented by the month: the site is offlin
 | `repair` | block |  |  |  | yes | the internet service provider's repair clock on a repair ticket |
 | `repair.clock` | enum |  | one of: business, always |  | yes | business counts the site's business hours, Monday to Friday; always counts every hour |
 | `repair.hours` | integer | hours | 1 to 720 |  | yes | the hours the clock counts: next business day is 9 business hours |
+| `mbps` | integer | Mbit/s | 1 to 100000 |  | yes | the upload rate of a line leaving the site, for bulk transfers |
 
 ### ups
 
@@ -1471,6 +1503,33 @@ A hardware vendor's support contract a box names, paid by the month: failed part
 | `response` | block |  |  |  | yes | the vendor's response clock on a repair ticket |
 | `response.clock` | enum |  | one of: business, always |  | yes | business counts the site's business hours, Monday to Friday; always counts every hour |
 | `response.hours` | integer | hours | 1 to 720 |  | yes | the hours the clock counts: next business day is 9 business hours |
+
+### removable_disk
+
+A removable disk bought for a site box, a backup's target: carried away by a courier, its copy is offline.
+
+- **Teaches:** An offline copy off the site survives what takes everything connected: ransomware, the site's loss.
+- **When to use:** On a site box whose backups the lesson is about, as the cheap offline copy beside the cloud.
+- **Typical values:** A 2,000 GB portable hard drive at about 120 MB/s; two to four disks rotated.
+- **A player sees:** A box's removable disks, their model, where each is and what copy it holds.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `capacity_gb` | integer | GB | 1 to 100000 |  | yes | what the disk holds: one copy each |
+| `mb_s` | integer | MB/s | 1 to 10000 |  | yes | how fast a copy is written to it and read back from it in its box |
+
+### enclosure
+
+A NAS's housing, one per object storage box on a site: its array holds at most its bays' disks, bought apart.
+
+- **Teaches:** Owned storage is paid once, housing and disks, and is as far from disaster as the site it sits on.
+- **When to use:** For every object storage box on a site, with its disks and power supplies.
+- **Typical values:** 2 bays for 300.00, 4 bays for 600.00, without disks.
+- **A player sees:** The NAS's model and bays beside its array's disks.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `bays` | integer | disks | 1 to 24 |  | yes | the most disks the box's array holds |
 
 ## Array levels
 

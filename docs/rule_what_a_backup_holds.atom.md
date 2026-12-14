@@ -1,6 +1,6 @@
 ---
 id: rule_what_a_backup_holds
-status: DRAFT
+status: STABLE
 version: 0.5
 priority: 2
 human_name: What a backup holds, by box kind

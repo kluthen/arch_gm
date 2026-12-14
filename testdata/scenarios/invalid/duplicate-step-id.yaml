@@ -1,4 +1,4 @@
-# Refused: two server boxes.
+# Refused: a box appearing twice in a tree with no id on either step.
 format: archgm/scenario
 version: 1
 id: first-server                 # same as the folder name
@@ -23,7 +23,6 @@ architecture:
   boxes:
     - {id: app, kind: server,   label: "App server", size: vm-1}
     - {id: db,  kind: database, label: "Database",   size: db-1}
-    - {id: app2, kind: server,  label: "Second app server", size: vm-1}
   lines:
     - {from: bakeries, to: app}
     - {from: app, to: db}
@@ -40,7 +39,7 @@ customers:
                       weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
       journey:       {model: request_response, requests_per_customer_per_second: 0.5,
                       apdex_t: "500ms", timeout: "30s",
-                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4}, {box: db, cpu_ms: 2, from: app}]}
       satisfaction:  {model: asymmetric_stock}          # all defaults
       churn:         {model: linear_hazard}
       acquisition:   {model: steady_rate, per_month: 4}
@@ -53,7 +52,7 @@ economy:
 
 availability:
   actions: [restart, resize]
-  sizes: {app: [vm-1, vm-2], db: [db-1], app2: [vm-1]}
+  sizes: {app: [vm-1, vm-2], db: [db-1]}
 
 objectives:
   - {kind: survive}

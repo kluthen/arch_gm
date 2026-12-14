@@ -50,6 +50,12 @@ var alsoWarned = map[string][]string{
 	"felt-event-after-last-billing": {WarnFeltAfterBilling, WarnCustomerCountAboveStart},
 }
 
+// notYetPlayed are the valid fixtures whose maps the scenario format takes
+// and the flow does not play yet: v0.5's call trees, workloads and object
+// storage, played from the flow's chunks on (build plan v0.5, chunks 4 to
+// 6), when each gains its report.
+var notYetPlayed = map[string]bool{"gateway-six-boxes": true}
+
 // Every valid fixture's report is its expected validation.json, and
 // validates against the committed schema. Each warning of MS §12.3 has a
 // fixture that raises it, alone, and still validates; no-warnings raises
@@ -70,7 +76,7 @@ func TestValidFixtureReports(t *testing.T) {
 	raised := map[string]bool{}
 	for _, path := range dirs {
 		folder := filepath.Base(filepath.Dir(path))
-		if folder == firstServer || folder == v03Reference || folder == v04Reference {
+		if folder == firstServer || folder == v03Reference || folder == v04Reference || notYetPlayed[folder] {
 			continue
 		}
 		t.Run(folder, func(t *testing.T) {

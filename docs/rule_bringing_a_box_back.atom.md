@@ -1,6 +1,6 @@
 ---
 id: rule_bringing_a_box_back
-status: DRAFT
+status: STABLE
 parents:
   - [[req_data_durability]]
   - [[req_hardware_repairs]]

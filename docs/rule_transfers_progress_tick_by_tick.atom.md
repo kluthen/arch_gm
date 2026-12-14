@@ -1,6 +1,6 @@
 ---
 id: rule_transfers_progress_tick_by_tick
-status: DRAFT
+status: STABLE
 dependents: []
 type: RULE
 version: 0.5

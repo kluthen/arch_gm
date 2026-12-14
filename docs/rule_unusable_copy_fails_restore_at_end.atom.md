@@ -1,6 +1,6 @@
 ---
 id: rule_unusable_copy_fails_restore_at_end
-status: DRAFT
+status: STABLE
 dependents: []
 type: RULE
 layer: BUSINESS

@@ -1,0 +1,218 @@
+# v0.5 — Wave log
+
+The wave driver's record of v0.5's build: one entry per wave (start,
+preflight verdicts, chunks and their figures, the gate, the sync, the
+merge). Plan: [build-plan.md](build-plan.md). Authoritative for what
+happened; the plan holds what is to be built.
+
+Each gated wave merges into `main` on the owner's word (G7); nothing is
+pushed. κ = 2.
+
+## Wave 1 — chunks 1, 2, 3
+
+- **Start (2026-12-14):** the owner's word to start wave 1, at most two
+  chunks in flight. G2 found done (ingestion 5cfbcee, sign-offs
+  23a8367), G5 done (`v0.5-prep` merged in da56ecc). Branch `v0.5-w1`
+  from `main` e53d217, worktree `/home/bastien/work/arch_gm-wt/v0.5-w1`.
+  `chunk-cost plan`: peaks 205k (1), 201k (2), 220k (3); no split.
+- **Preflight** (documentalist, 46b15b2): chunks 1, 2, 3 proceed, the
+  v0.5 business atoms still DRAFT (owner confirmation pending, end
+  review). Captures W1-a (chunk 1): specification_scenario_call_tree_types,
+  _journey_requires, _third_parties, _workloads, _step_costs, _box_data,
+  _caps, specification_component_resource_profile,
+  specification_object_storage_component,
+  specification_scenario_canonical_v05_defaults; W1-b (chunk 2):
+  specification_flow_call_tree, _io_queue, _memory_per_class,
+  _object_storage_response. Nine plan corrections found.
+- **Plan v3** (spec-writer, 8d05da6): the nine corrections applied;
+  D489 (NAS models are a new `enclosure` part kind; owner review),
+  D490 (object storage's offer shape, `latency_ms` on the box; owner
+  review, corrects W1-a), D491 (catalogue requirements revised), D492
+  (confirms the `from`/`id` defaults). Chunk 3 gains capture W1-c;
+  chunks 6 and 10 gain the enclosure and the removable disks' place.
+- **Sent:** documentalist to correct W1-a for D490/D492 and record W1-c
+  before chunks 1 and 3 start; chunk 2 dispatched (W1-b unchanged).
+- **Captures after v3** (documentalist, 7de7f8c): W1-a corrected
+  (specification_object_storage_component per D490,
+  specification_scenario_canonical_v05_defaults per D492); W1-c
+  recorded (chunk 3): specification_hardware_rate_fields,
+  specification_part_kind_removable_disk,
+  specification_part_kind_enclosure. For the sync: chunk 3's
+  Revisions (module_hardware_catalogue, specification_hardware_kind_registries,
+  req_hardware_catalogue, req_starting_hardware_catalogue per D491).
+- **Chunk 1 dispatched** after 7de7f8c (chunk 3 waits for a slot).
+- **Owner sign-off (2026-12-14):** "decisions agreed, v0.5 intent ok,
+  ok to update the contract." spec-writer recorded D489/D490 approved
+  as D493 (e234796). documentalist (e358144): 89 business atoms DRAFT →
+  STABLE (the 80 new v0.5 atoms and the 9 v0.4 atoms 5cfbcee revised),
+  Contract 0.2.0 → 0.2.1 with 12 atoms added to its surface (areas 2
+  and 5, chosen by documentalist: object storage, policy kinds, three
+  loss events, the disk gauge; set_policy, the backup and restore
+  buttons, restore test, granted backup reports, backup notices).
+  W1-a/b/c and chunks 1–3's Revisions wait for the sync.
+- **Chunk 2 merged** (65ae748, merge 62c8d28): every Done when met
+  (chain bit-identical incl. a 200-seed × 300-tick reference diff;
+  siblings stop after a down subtree; the I/O queue waits and rejects,
+  M/M/1 exact to 1e-9). Chunk checks pass; goldens and first-server's
+  report unchanged; quality-chunk no figure worse. Calls the spec left
+  open: `Class.Caller` (path index + 1, 0 = previous; chunk 4 sets
+  it), a class's box after its caller's in index order, the full-disk
+  cause wired, `Reached`/`Down`/`Share` outputs. For chunk 4/6's
+  briefs: object storage has RAM 0 (the sim's memory integrals must
+  skip it); an I/O backlog at a box with no I/O class that tick is
+  dropped silently; the tree walk's O(n²) per path unmeasured (M1 at
+  the gate). Figures: 1 agents, 48 tool calls, 4.4M tokens in / 71k
+  out, max context 126k, $2.90 at API prices.
+- **Chunk 3 dispatched** after chunk 2's merge.
+- **Chunk 3 stopped** (WIP c448bfb on `v0.5-c3-hardware-rates`,
+  worktree kept): W1-c contradicts itself. The seven starting models
+  get sourced rates, yet "left out at their defaults" cannot keep v0.4
+  canonical JSON unchanged: canonical JSON writes each named model in
+  full, and `hdd-4tb-nas`/`ssd-1tb` need different `iops` (office-server,
+  power-cut, coworking-space, the hw-* goldens and the wholegame saves
+  name them). Built so far: the `removable_disk` and `enclosure` kinds,
+  the three new model files, tests, the regenerated references, the
+  lexicon entry. Its proposal (a): rate fields optional in the kind
+  spec, required of catalogue files by `hardware check`, and kept in a
+  resolved scenario only when it uses them (chunks 6, 10). Sent to
+  spec-writer to rule, then documentalist to correct W1-c.
+- **Chunk 3 ruling** (spec-writer, 16988b3): the owner said re-recorded
+  replays are acceptable; D494 (option c: a model resolved in full,
+  rates included; the v0.4 hardware replays and three wholegame saves
+  re-recorded once, only rates and derived hashes moving) and D495
+  (rate values, sourced or stated assumptions; removable disk calls
+  accepted; enclosure and removable disk placement limits added to
+  chunks 6, 10); MS §5 and §14.3 amended; plan v4. Both for the
+  owner's review. documentalist sent to correct W1-c.
+- **Chunk 1 merged** (4deed07, merge f3cdd74): every Done when met
+  (six-box fixture loads and round-trips; an invalid fixture per code;
+  every committed hash unchanged, `TestHashesUnchangedWithoutHardware`).
+  Chunk checks pass; goldens and first-server's report unchanged;
+  quality-chunk no figure worse. Outside its lists: `registry/engine.go`
+  (`Component.Profile()`, `BoxSpec.LatencyMs`, `JourneyStep` fields,
+  `StepFields`/`ReadSteps`), `content/journey_mix.go`,
+  `scenario/values.go`, `validate/report_test.go` (six-box report
+  skipped until chunks 4–6 play it). Deviations: workload drivers not
+  yet registry entries (chunk 5 to move them; plan note owed); the
+  site `latency_ms` of 1 left to chunk 6; `topology_not_supported`
+  gone; zero segments refused as `no_active_segment`. Figures: 1 agents,
+  138 tool calls, 23.5M tokens in / 115k out, max context 269k, $8.26
+  at API prices (over the ~250k mark: the chunk ran 138 calls in one
+  context, near its split line).
+- **Owner on D494 (2026-12-14):** "indeed i expect the engine to evolve
+  with version, so it stand to reason that replays will get to evolve
+  as time goes on as well." Sent to spec-writer to record (with chunk
+  1's notes for chunks 5, 6: drivers into registry entries, the site
+  `latency_ms` of 1, the six-box report skip).
+- **W1-c corrected** (documentalist, f21bb6d): five atoms per D494/D495.
+  Flagged: `rule_more_boxes_changes_nothing_for_old_games` (STABLE)
+  says old scenarios "hash as before"; its proposed one-sentence
+  exception put to the owner.
+- **Chunk 3 resumed** from WIP c448bfb with D494/D495 in its brief.
+- **D496** (spec-writer, c6eb140): D494 owner-approved; MS §5 now
+  states the general rule, golden replays evolve with the engine,
+  re-recorded with a reason and logged, byte-identical where nothing
+  calls for a change; Read first follows. Chunk 5 moves the workload
+  drivers into registry entries; chunk 6 sets the site `latency_ms`
+  of 1; the second of chunks 5, 6 to merge lifts the six-box report
+  skip.
+- **Owner (2026-12-14):** "replays can't be blocking engine
+  evolution." documentalist revised, STABLE kept:
+  `rule_more_boxes_changes_nothing_for_old_games` and
+  `specification_scenario_canonical_v05_defaults`' interface (464516b),
+  `req_more_boxes` lines 56, 63 (fff807f): old scenarios play as
+  before; hash, saves and replays change only for a logged engine
+  change. Then: "golden replays are here to validate drift within a
+  known version. Note though: we should still be somewhat smart about
+  trashing old replays." spec-writer recorded D497 (19655e7): a replay
+  guards drift within a version; a changed one that still exercises
+  something is re-recorded, dropped only when its coverage is gone or
+  duplicated, said and logged (MS §5, Read first).
+- **Owner (2026-12-14):** "old test scenario may need to be upgraded
+  as the engine evolve". D498 (spec-writer, d70fdfa): committed
+  scenarios and fixtures are upgraded rather than the engine bent,
+  re-validated, replays re-recorded, reason logged; MS §5, §29 item 1,
+  Read first (which reads every "unchanged" in chunks 4, 7, 12, 13,
+  15, 17, 19 and the chunk checks as "or upgraded with its reason
+  logged"); a `scenarios/` change goes through the game master.
+  documentalist (c9df6ed): `req_more_boxes`,
+  `rule_more_boxes_changes_nothing_for_old_games`, `rule_golden_replays`,
+  `rule_old_scenarios_play_unchanged` aligned. Contract's "format 1
+  loads in every later engine under this MINOR" kept: loading is not
+  playing; the owner expects scenario upgrades "especially ... when we
+  add the software layer", which the driver proposes as a contract
+  MAJOR and scenario format 2 with an upgrade path in that version's
+  spec (owner's answer pending).
+- **Owner (2026-12-14):** "old records/replay may be kept to ensure
+  comparison and checks (should it prove necessary). We won't keep
+  them forever." D499 (spec-writer, c570e94): kept beside the new one,
+  marked with its version, pruned at the latest at the upgrading
+  version's milestone archive (spec-writer's default timing).
+- **Chunk 3 merged** (dec9183, merge f97323b): every Done when met.
+  `archgm hardware check` passes (13 models) and refuses a disk or
+  line without its rates; every other replay, save and web golden
+  byte-identical; first-server's report unchanged; `go test ./...`
+  1,859 passed; quality-chunk no figure worse. **Re-recorded (D494),
+  each save's diff only the models' `iops`/`mb_s`/`mbps`,
+  `sources`/`assumption` and the scenario sha256 (scripted check),
+  every checkpoint state hash unchanged:**
+  `testdata/golden/hw-{doers,line-ticket,order,power-cut,power-cut-ups,rebuild,rebuild-ure,shortage,switch}/game.save.json`
+  (streams and results byte-identical);
+  `testdata/wholegame/{office-server,power-cut,coworking-space}-solution/game.save.json`
+  (embedded scenario replaced by the shipped one first; streams,
+  results byte-identical, each still wins); `validation.json` (sha256
+  line only) under `testdata/scenarios/valid/{first-server-hardware,hardware-minimal,hw-cuts-no-ups,hw-hidden-model,hw-past-retirement,hw-priced-size,hw-unrepairable,v04-reference}`
+  and `scenarios/{coworking-space,office-server,power-cut}/` (the
+  latter outside Scope's list, sha256 only). No old copies kept (D499
+  allows it). Calls: rate ranges, a switch always written with its
+  rate, no change needed in `hardware.go`/`catalogue.go`. For the
+  gate: five source URLs (HW-33 to HW-37) left as "exact page to
+  confirm" though D495's researcher found them. Figures: 4 agents,
+  198 tool calls, 14.7M tokens in / 112k out, max context 140k, $6.85
+  at API prices (both owners of chunk 3).
+- **Wave gate** (coding-executor, 2026-12-14, on 2ca8bf8): all pass, no
+  fix. `make lint test` (web 722 tests), `make generate` clean, goldens
+  check mode, `doc-ids lint spec`, `doc-get lint plan` (23 chunks, 0
+  unresolved), first-server report identical (`validate --write` takes
+  the scenario.yaml path), `archgm hardware check`, `make quality` (no
+  figure worse). **M1** (AMD Ryzen 5 PRO 8640HS, Go 1.27.5 amd64
+  GOAMD64=v1, idle, ~14:00 UTC): first-server 296 ns/tick (main 218;
+  ≤ 2 µs), v03-reference 1,513 ns (main 1,200; ≤ 5 µs), v04-reference
+  1,534 ns (main 1,227); allocations unchanged. Chunk 2's tree walk
+  costs ~+30% a tick, within budget. Source URLs HW-33 to HW-37 filled
+  in, HW-08 confirmed (f666c6e; no model file touched).
+- **For the owner (end review):** the Contract's 12-atom list; D495.
+- **Wave sync** (documentalist, 15cebfc, 4a33fe9): chunks 1–3's
+  Revisions applied (`entity_scenario`, `module_content`,
+  `specification_scenario_canonical_json`; `api_flow_step`, the two
+  flow-call atoms, `Class.Caller` ratified; the four hardware catalogue
+  atoms). 14 captures DRAFT → REVIEW; kept DRAFT:
+  `specification_scenario_workloads` (chunk 5),
+  `specification_object_storage_component` (chunk 6),
+  `specification_part_kind_removable_disk` (D495). No tags missing.
+  `entity_scenario_finding`'s stage-3 codes fixed to chunk 1's code
+  (driver-approved record-to-code fix). No dependency changed: no
+  security check. `doc-ids compare main v0.5-w1`: 0 collisions.
+- **Figures** (`agent-stats wave 1`): 1h05, 21 agents, 683 tool calls,
+  68.7M tokens in / 501k out, $29.20 at API prices. By role:
+  chunk-builder $16.11 (55%), driver $4.84, spec-writer $4.62,
+  documentalist $2.90, web-researcher $0.50, coding-executor $0.23. By
+  chunk: 1 $8.26 (max context 269k, the only agent over 250k: 138
+  calls in one context, near its split line), 2 $2.90, 3 $6.85; outside
+  chunks $11.18 (38%: the preflight corrections and six owner rulings
+  mid-wave).
+- **State for the next driver:** wave 1 gated on `v0.5-w1` (worktree
+  `/home/bastien/work/arch_gm-wt/v0.5-w1`), not merged into `main`
+  (G7, owner's word). Chunk branches `v0.5-c{1,2,3}-*` kept (worktrees
+  removed); delete after the merge. The owner allowed wave 2 to go on
+  before the merge: branch `v0.5-w2` from `v0.5-w1`, merge `main` in
+  after. Wave 2's briefs carry: chunk 4 sets `Class.Caller`; object
+  storage has RAM 0 (memory integrals skip it); an I/O backlog at a box
+  with no I/O class is dropped silently; chunk 5 moves the workload
+  drivers into registry entries; chunk 6 sets the site `latency_ms` of
+  1 and restricts the enclosure's placement (D495); the second of 5, 6
+  lifts the six-box report skip (all now in the plan's chunk text).
+  Open with the owner: D495 (rate values, removable-disk calls); the
+  Contract's 12-atom list (e358144); a roadmap note proposed for the
+  software layer (contract MAJOR, scenario format 2, an upgrade path),
+  contract unchanged for v0.5.

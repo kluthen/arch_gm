@@ -335,6 +335,52 @@ func TestMemoryPastRAMRaisesOOM(t *testing.T) {
 	}
 }
 
+// A step's mem_mb is the memory one of its calls holds; a box's memory sums
+// its classes', each with its own or the box's per in-flight request.
+//
+// @test-link [[specification_flow_memory_per_class]]
+// @test-link [[rule_step_memory_cost]]
+// @test-link [[rule_out_of_memory_kill]]
+func TestMemoryPerClass(t *testing.T) {
+	in := Input{
+		Activity: 1,
+		Boxes:    []Box{{Serves: true, VCPUs: 4, RAM: 2048, BaseMem: 300, MemPerInFlight: 2, MaxQueue: 1000}},
+		Journeys: []Journey{
+			{Arrivals: 100, ApdexT: 0.3, Timeout: 3, Path: []Class{{Box: 0, CPU: 0.004, Calls: 1}}},
+			{Arrivals: 20, ApdexT: 0.3, Timeout: 3, Path: []Class{{Box: 0, CPU: 0.004, Calls: 1}}},
+		},
+	}
+	out := runTree(t, &in)
+	light := out[0].Boxes[0].Mem
+	if light != 300+out[0].Boxes[0].InFlight*2 || out[0].Boxes[0].OOM {
+		t.Fatalf("without mem_mb: mem %v, want today's %v", light, 300+out[0].Boxes[0].InFlight*2)
+	}
+
+	// One heavy step: the box's memory sums each class's own.
+	in.Journeys[1].Path[0].MemMB = 500
+	out = runTree(t, &in)
+	a, b := out[0].Boxes[0], out[1].Boxes[0]
+	want := 300 + (a.Admitted*a.Hold*2 + b.Admitted*b.Hold*500)
+	if !closeTo(a.Mem, want) || a.Mem != b.Mem || a.InFlight != b.InFlight {
+		t.Errorf("mem %v and %v, want %v", a.Mem, b.Mem, want)
+	}
+	// 20 calls a second holding ~4 ms each at 500 MB: ~40 MB more.
+	if !(a.Mem > light) || a.OOM {
+		t.Errorf("a heavy step: mem %v against %v, OOM %v", a.Mem, light, a.OOM)
+	}
+
+	// The same rate, at a heavier step: that journey alone kills the box.
+	in.Journeys[0].Arrivals = 0
+	in.Journeys[1].Path[0].MemMB = 1e6
+	if out = runTree(t, &in); !out[1].Boxes[0].OOM || !out[0].Boxes[0].OOM {
+		t.Errorf("one journey's mem_mb past RAM: mem %v, no OOM", out[1].Boxes[0].Mem)
+	}
+	in.Journeys[1].Path[0].MemMB = 0
+	if out = runTree(t, &in); out[1].Boxes[0].OOM {
+		t.Errorf("the same journey without mem_mb: OOM at mem %v", out[1].Boxes[0].Mem)
+	}
+}
+
 // @test-link [[api_flow_step]]
 func TestNonFiniteOutputFailsLoud(t *testing.T) {
 	in := input01{
@@ -372,10 +418,14 @@ func TestInvalidInputRefused(t *testing.T) {
 		{"no such box", func(in *Input) { in.Journeys[0].Path[1].Box = 2 }, "journey 1 step 2: box index 2: no such box"},
 		{"boxes out of order", func(in *Input) {
 			in.Journeys[0].Path[0].Box, in.Journeys[0].Path[1].Box = 1, 0
-		}, "journey 1 step 2: box index 0: a path's boxes come in increasing index order"},
+		}, "journey 1 step 2: box index 0: a class's box comes after its caller's in index order"},
 		{"a box without a class", func(in *Input) { in.Boxes = append(in.Boxes, in.Boxes[0]) }, "box 3: carries no call class"},
 		{"no vCPU", func(in *Input) { in.Boxes[0].VCPUs = 0 }, "box 1: 0 vCPUs"},
 		{"no RAM", func(in *Input) { in.Boxes[0].RAM = 0 }, "box 1: RAM"},
+		{"negative activity", func(in *Input) { in.Activity = -1 }, "activity"},
+		{"negative memory at idle", func(in *Input) { in.Boxes[0].BaseMem = -1 }, "box 1: memory at idle"},
+		{"negative memory per request", func(in *Input) { in.Boxes[0].MemPerInFlight = -1 }, "box 1: memory per in-flight request"},
+		{"negative maximum queue", func(in *Input) { in.Boxes[0].MaxQueue = -1 }, "box 1: maximum queue"},
 		{"backlog past the queue", func(in *Input) { in.Boxes[1].Backlog = 1001 }, "box 2: backlog"},
 		{"negative backlog", func(in *Input) { in.Boxes[1].Backlog = -1 }, "box 2: backlog"},
 		{"an output per journey", func(in *Input) {
@@ -513,10 +563,42 @@ func reduces(t *testing.T, name string, in *input01) *Output {
 	if err := runV01(in, &want); err != nil {
 		t.Fatalf("%s: v0.1: %v", name, err)
 	}
+	if err := chainTree(in, &got, &want); err != nil {
+		t.Fatalf("%s: tick %d: %v", name, in.Tick, err)
+	}
 	if d := diffBits(reflect.ValueOf(got), reflect.ValueOf(want), "Output"); d != "" {
 		t.Fatalf("%s: tick %d: %s", name, in.Tick, d)
 	}
 	return &got
+}
+
+// chainTree checks the outputs v0.5's trees added against what a chain
+// gives them, then copies them into v0.1's outputs, so that the comparison
+// bit for bit is on v0.1's own: every step reached; a step down when its
+// box does not serve or one after it is down; a_n the box's admitted share
+// (to 1e−12, v0.1 not forming it), 0 when it does not serve; no I/O.
+func chainTree(in *input01, got, want *Output) error {
+	down := false
+	for i := len(in.Path) - 1; i >= 0; i-- {
+		g, w := &got.Boxes[i], &want.Boxes[i]
+		serves := in.Path[i].Box.Serves
+		down = down || !serves
+		share := 0.0
+		switch {
+		case serves && w.Arrivals > 0:
+			share = w.Admitted / w.Arrivals
+		case serves:
+			share = 1
+		}
+		if !g.Reached || g.Down != down || !closeTo(g.Share, share) {
+			return fmt.Errorf("step %d: reached %v, down %v, a_n %v; want reached, %v, %v", i+1, g.Reached, g.Down, g.Share, down, share)
+		}
+		if g.IOBacklog != 0 || g.IOUtilisation != 0 || g.IOWait != 0 {
+			return fmt.Errorf("step %d: an I/O queue on a chain without I/O", i+1)
+		}
+		w.Reached, w.Down, w.Share = g.Reached, g.Down, g.Share
+	}
+	return nil
 }
 
 // The single-class reduction (v0.3 MS §6.3, item 4 of its definition of

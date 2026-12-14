@@ -1,6 +1,14 @@
 # v0.5 — Build plan
 
-Status: v2 (2026-12-14): the backups design's API answers written in
+Status: v4 (2026-12-14): spec D494 (a hardware model's rates resolved
+in full; chunk 3's re-recording, Read first) and D495 (the rate values
+and the removable disk's and enclosure's limits, chunks 3, 6, 10).
+v3 (2026-12-14): wave 1's preflight corrections written into
+chunks 1–3 (atoms, revisions, capture W1-c), with spec D489 (the NAS's
+`enclosure` part kind, chunks 3, 6), D490 (object storage's offer,
+chunk 1), D491 (the catalogue's intent revised, chunk 3) and D492; the
+removable disks' place on a box named in chunk 10.
+v2 (2026-12-14): the backups design's API answers written in
 (spec D483–D487): the estimate request and the restore offer in chunk
 14, the refusal codes in chunks 9, 11 and 12, the notice kinds in
 chunks 10–13, a run's share and an encrypted box's mark in chunk 14.
@@ -17,12 +25,37 @@ the plan is corrected.
 
 ## Read first
 
-- **Every v0.1–v0.4 golden replay stays byte-identical** (MS §5, item
-  1): chains, single-class boxes, maps without workloads, gates,
-  cycles, I/O or data create none of v0.5's state, and the customers'
-  new loss input is 0 every minute without a loss. A chunk that cannot
-  keep one says why before re-recording (the owner's rule that saves
-  owe nothing until v1.0 allows it; each re-recording logged).
+- **Golden replays evolve with the engine** (MS §5, item 1; spec
+  D496, D497): they guard against unintended drift within the
+  version. A chunk re-records one when its change needs it, says why,
+  and the re-recording is logged; it drops one only when what it
+  covers is gone or covered by another case, said and logged. Where
+  nothing calls for a change,
+  every v0.1–v0.4 replay stays byte-identical, the proof that v0.5
+  changes nothing for a game that does not use it: chains,
+  single-class boxes, maps without workloads, gates, cycles, I/O or
+  data create none of v0.5's state, and the customers' new loss input
+  is 0 every minute without a loss. Known case: chunk 3 re-records
+  every replay and save of a scenario naming a disk, internet line or
+  switch model, its rates now resolved (MS §5, spec D494); only those
+  bytes move.
+- **Committed scenarios evolve with the engine too** (MS §5, spec
+  D498): `scenarios/`, `testdata/scenarios/` and the golden and
+  whole-game cases' scenarios are not frozen. When a chunk's feature
+  makes an old scenario play differently or no longer fit, the chunk
+  upgrades the scenario rather than bending the engine to keep it: the
+  file changed, re-validated, its replays re-recorded (item above),
+  the reason and the files logged in the wave log. The earlier
+  playtest record or replay may be kept beside the new one, marked
+  with its version, for comparison while useful; it is pruned by
+  v0.5's milestone archive at the latest (spec D499). A scenario under
+  `scenarios/` is changed through the `game-master` agent. Where
+  nothing calls for a change, a map using none of v0.5's mechanics is
+  left as it is and creates none of its state. So every "unchanged",
+  "byte-identical" or "as before" a Done when, a chunk check or a
+  Verification line says of an existing scenario, replay or report
+  (chunks 4, 7, 12, 13, 15, 17, 19 and the chunk checks) reads:
+  unchanged, or upgraded or re-recorded with its reason logged.
 - **The topology limit goes** (`topology()` in
   `internal/scenario/semantics.go`, atoms `rule_supported_topology`,
   `rule_topology_several_segments`): chunk 1 lifts it, under the caps.
@@ -43,10 +76,10 @@ the plan is corrected.
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
 | G1 | The owner approves this plan | owner | every chunk | done (2026-12-14, spec D481) |
-| G2 | The approved master spec ingested as declared intent (BUSINESS atoms; the topology and durability revisions named), arranged by the coordinator | documentalist | wave 1's preflight | open |
+| G2 | The approved master spec ingested as declared intent (BUSINESS atoms; the topology and durability revisions named), arranged by the coordinator | documentalist | wave 1's preflight | done (2026-12-14, 5cfbcee, 23a8367) |
 | G3 | The backups UI design set (policy editor and estimate, the two buttons, restore modes and `restoring`, tests, copies, carried media, notices, the bill's lines), validated by ux-critic, its specimens approved by the owner | ux-writer, owner | chunks 22, 23 | done (2026-12-14, spec D488) |
 | G4 | The more-boxes design set brought in line with the owner's UI rulings: the resize dialog marking sizes whose disk cannot hold the data and the refusal `disk_too_small` on `size` (spec D475, D480; ux Q69), the costs block's month-to-date estimate (D477; ux Q70), Q68, Q71, Q72 closed in `ui_ux/open-questions.md` | ux-writer | chunk 21 | done (2026-12-14, ux D474–D477, D491; spec D488) |
-| G5 | `v0.5-prep` merged into `main` (the spec, the design set, this plan) | owner | wave 1's branch | open |
+| G5 | `v0.5-prep` merged into `main` (the spec, the design set, this plan) | owner | wave 1's branch | done (2026-12-14, da56ecc) |
 | G6 | The game master's brief for the v0.5 reference scenario (the owner's API-gateway map, a gated login, a nightly workload, a payment provider's inbound events, three segments, data, a policy to set, a data-loss event; MS §24) | spec-writer | chunk 17 | open |
 | G7 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 
@@ -54,7 +87,7 @@ the plan is corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3 | G1, G2, G5 | planned |
+| 1 | 1, 2, 3 | G1, G2, G5 | gated (2026-12-14), awaiting merge |
 | 2 | 4, 5, 6 | wave 1 | planned |
 | 3 | 7, 8, 9, 10 | wave 2 | planned |
 | 4 | 11, 12, 13, 18, 19 | wave 3 | planned |
@@ -160,14 +193,17 @@ In-wave edges, each with its capture: 4 → 5 and 4 → 6 (W2-a), 9 → 10
 
 ### Chunk 1 — The scenario format for more boxes
 
-Status: planned
+Status: merged (w1, f3cdd74)
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-a: the scenario types for call trees (`id`,
 `from`), `architecture.third_parties`, `architecture.workloads` and
 their drivers' parameters, `requires`, a step's `mem_mb`, `io_ops`,
-`io_kb`, `writes_kb`, a box's `data`, the `object_storage` kind and
-its fields, the caps; their canonical defaults.
+`io_kb`, `writes_kb`, a box's `data`, a server or database size's
+`iops` and `mb_s`, the `object_storage` kind and its fields (a cloud
+size's `iops`, `mb_s` and `price_gb_month`, the box's `latency_ms`:
+spec D490), the caps; their canonical defaults (a step's `from` and
+`id` at their defaults read and written as absent: D492).
 
 - Goal: a scenario may describe any map up to the caps, with call
   trees, gates, workloads, third parties, data and object storage, and
@@ -176,10 +212,14 @@ its fields, the caps; their canonical defaults.
   stage-3 rules and refusals of MS §6–§11 and §23 (unknown or later
   `from`, duplicate `id`, a call with no line, a tree starting where it
   may not, a `requires` cycle or across segments, a cost on a resource
-  the kind lacks, caps exceeded); lifting `topology()`; the
-  `object_storage` component kind's registry entry and profile; the
-  schema. Out: the simulation (chunks 4–6), the validator's warnings
-  (chunk 7), every durability field (chunk 9).
+  the kind lacks, caps exceeded); lifting `topology()` where it is, in
+  `internal/scenario/semantics.go` (no `topology.go`); the
+  `object_storage` component kind's registry entry and profile, its
+  sizes' fields and its `latency_ms` (D490); the server and database
+  sizes' `iops` and `mb_s`; the schema. The caps are MS §6's but the
+  backup policies' (16), which is chunk 9's. Out: the simulation
+  (chunks 4–6), the validator's warnings (chunk 7), every durability
+  field and the policy cap (chunk 9), the NAS's enclosure (chunk 6).
 - Creates: `internal/content/object_storage.go`,
   `internal/scenario/topology_test.go`,
   `internal/scenario/canonical_v05_test.go`,
@@ -203,20 +243,47 @@ its fields, the caps; their canonical defaults.
   [11.2](master-spec.md#112-the-step-gives-the-costs),
   [11.5](master-spec.md#115-object-storage),
   [23](master-spec.md#23-validator); items 1, 2.
-- Atoms: `rule_supported_topology`, `rule_topology_several_segments`;
-  G2's v0.5 atoms (the wave preflight names them).
-- Revisions: `rule_supported_topology` and
-  `rule_topology_several_segments` to any map under the caps.
+- Atoms: `req_more_boxes`, `rule_supported_topology`,
+  `rule_topology_several_segments`, `rule_map_nodes_and_lines`,
+  `rule_journey_call_tree`, `rule_call_tree_start_points`,
+  `rule_journey_requires_another`, `rule_workloads_beyond_customers`,
+  `rule_workload_drivers`, `rule_third_party_events_lost_when_rejected`,
+  `rule_kind_gives_resources_step_gives_costs`, `rule_step_memory_cost`,
+  `rule_object_storage_kind`, `rule_data_named_apart_from_box`,
+  `rule_topology_caps_are_performance_limits`,
+  `rule_more_boxes_changes_nothing_for_old_games`,
+  `rule_circular_dependencies`, `req_scenario_structure`,
+  `rule_scenario_canonical_json`; W1-a's
+  `specification_scenario_call_tree_types`,
+  `specification_scenario_journey_requires`,
+  `specification_scenario_third_parties`,
+  `specification_scenario_workloads`,
+  `specification_scenario_step_costs`,
+  `specification_scenario_box_data`, `specification_scenario_caps`,
+  `specification_component_resource_profile`,
+  `specification_object_storage_component`,
+  `specification_scenario_canonical_v05_defaults`.
+- Revisions: `entity_scenario` and `module_content` (call trees,
+  workloads, third parties, a third component kind);
+  `specification_scenario_canonical_json` (its list of defaults left
+  out). The topology atoms are already revised (`rule_supported_topology`
+  STABLE at v0.5, "any map under the caps", 23a8367).
 - Done when: the six-box fixture loads and round-trips its canonical
   JSON; every invalid fixture is refused with its code and path; every
   committed scenario's canonical JSON and hash are unchanged.
 - Verification: chunk checks.
+- Record: 4deed07, merged f3cdd74. Differs from the design: the
+  workload drivers are a name-to-spec map in `internal/scenario`, not
+  registry entries (W1-a says "a registry-checked word"; for chunk 5);
+  `latency_ms` defaults to 20 everywhere, the site's 1 left to chunk 6;
+  `topology_not_supported` replaced by the call-tree codes and
+  `limit_exceeded`. Reported in the wave log.
 - Split rule: 1a the map, trees, gates and caps; 1b workloads, third
   parties, step costs, `data`, object storage.
 
 ### Chunk 2 — The flow over call trees, with I/O and memory per class
 
-Status: planned
+Status: merged (w1, 62c8d28)
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-b: the flow's inputs and outputs per call
@@ -240,26 +307,64 @@ single-class reduction kept.
 - Spec sections: [7.3](master-spec.md#73-the-flow),
   [11.3](master-spec.md#113-each-resource),
   [11.4](master-spec.md#114-at-each-limit); item 2.
-- Atoms: G2's v0.5 atoms on the flow.
+- Atoms: `req_flow_model`, `rule_one_queue_per_box`,
+  `rule_call_children_sequential_and_hard`,
+  `rule_failure_follows_call_tree`, `rule_box_used_twice_counts_twice`,
+  `rule_disk_io_is_a_queue`, `rule_step_memory_cost`,
+  `rule_object_storage_kind`, `rule_reach_per_call`,
+  `rule_more_boxes_changes_nothing_for_old_games`,
+  `rule_flow_reduces_to_single_class`, `rule_out_of_memory_kill`,
+  `rule_request_holds_upstream_box`; W1-b's
+  `specification_flow_call_tree`, `specification_flow_io_queue`,
+  `specification_flow_memory_per_class`,
+  `specification_flow_object_storage_response`.
+- Revisions: `api_flow_step` (a box more than once on a path, indices
+  no longer increasing, `Class{Box,CPU,Calls}` gaining the I/O and
+  memory costs); `specification_flow_call_classes_from_journeys`;
+  `specification_flow_call_single_class`.
 - Done when: a chain gives bit-identical results to today's flow on
   every existing flow test; a tree's siblings stop after a down
   subtree; an I/O class waits and is rejected by its own queue.
 - Verification: chunk checks; `internal/flow`'s exact tests.
+- Record: 65ae748, merged 62c8d28. No deviation from the spec. A
+  class names its caller by `Class.Caller` (caller's path index + 1,
+  0 = the class just before), set by chunk 4's layout: for the wave
+  sync to ratify in `api_flow_step`.
 
 ### Chunk 3 — Hardware fields: disk and line rates, removable disks
 
-Status: planned
+Status: merged (w1, f97323b)
 Wave: 1
 Depends on: G1, G2, G5
-Architecture capture: none
+Architecture capture: W1-c: the model fields `iops` and `mb_s` (disk)
+and `mbps` (internet line, switch), required in the disk and internet
+line kinds' specifications, `mbps` on a switch defaulting to 1,000
+(MS §11.3), and resolved in full into every scenario that names the
+model (MS §5, spec D494); the part kind `removable_disk`
+(capacity, `mb_s`, installed at a site box, at most 8, no life or
+failure: D495); the part kind `enclosure`,
+the NAS models' (`bays`, one per object-storage box on a site, price
+at order and lead time, no life or failure: spec D489).
 
 - Goal: disk models carry `iops` and `mb_s`, internet line and switch
-  models `mbps`, cloud sizes `iops` and `mb_s`, and a removable disk is
-  a part kind, all checked and sourced.
-- Scope: in: the model fields and their check, the removable disk part
-  kind (capacity, `mb_s`, bought for a site box), the starting
-  catalogue's values with sources, a NAS model (2-bay, 4-bay), the
-  generated references. Out: their use (chunks 6, 10).
+  models `mbps`, and a removable disk and a NAS's enclosure are part
+  kinds, all checked and sourced.
+- Scope: in: the model fields and their check, the `removable_disk`
+  and `enclosure` part kinds (D489), the starting catalogue's values
+  with sources (D495: the values, which are sourced and which stated
+  assumptions, and the sources to add to `docs/research/sources.md`),
+  the NAS models (`enclosure`, 2-bay $300, 4-bay $600, without disks),
+  the generated references; the rates resolved in full into scenarios
+  (D494) and the one re-recording that follows: `testdata/golden/hw-*`
+  (each case's save, stream and actions wherever they change),
+  `web/tests/golden/hw-*.ndjson` (through `make generate`),
+  `testdata/wholegame/office-server-solution`, `power-cut-solution`
+  and `coworking-space-solution`, and any `validation.json` under
+  `testdata/scenarios/valid/` whose bytes move; the playtest records
+  under `scenarios/*/playtest/` stay as they are unless a test reads
+  them. Out: their use (chunks 6, 10), a box's enclosure in a scenario
+  (chunk 6), a box's removable disks (chunk 10), the sizes' `iops` and
+  `mb_s` (chunk 1).
 - Creates: `hardware/removable-hdd-2tb.yaml`, `hardware/nas-2bay.yaml`,
   `hardware/nas-4bay.yaml`, `internal/hardware/rates_test.go`.
 - Changes: `internal/hardware/model.go`, `internal/hardware/check.go`,
@@ -269,17 +374,35 @@ Architecture capture: none
   `hardware/isp-pro.yaml`, `hardware/isp-enterprise.yaml`,
   `hardware/switch-8p.yaml`, `internal/scenario/hardware.go`.
 - Shared: `.claude/skills/hardware-catalogue/models.md`,
-  `.claude/skills/hardware-catalogue/kinds.md`, `docs/lexicon.md`.
+  `.claude/skills/hardware-catalogue/kinds.md`, `docs/lexicon.md`,
+  `docs/research/sources.md`, the re-recorded files named in Scope.
 - Interfaces: the catalogue's resolution into canonical JSON —
   `internal/scenario/hardware.go`.
 - Spec sections: [11.3](master-spec.md#113-each-resource),
   [14.3](master-spec.md#143-removable-media-owners-ruling),
   [20](master-spec.md#20-money-owners-ruling); item 9.
-- Atoms: v0.4's hardware catalogue atoms; G2's v0.5 atoms.
+- Atoms: `rule_disk_io_is_a_queue`, `rule_line_rate_for_bulk_transfers`,
+  `rule_removable_media_and_courier`, `rule_site_storage_prices`,
+  `rule_object_storage_kind`, `req_hardware_catalogue`,
+  `req_starting_hardware_catalogue`, `rule_validator_hardware_checks`.
+- Revisions: `req_hardware_catalogue` (the rate fields, the kinds
+  `removable_disk` and `enclosure`) and `req_starting_hardware_catalogue`
+  (thirteen models), revised rather than joined by a new rule (D491);
+  `module_hardware_catalogue` (`iops`, `mb_s`, `mbps`);
+  `specification_hardware_kind_registries` (the part-kind list).
 - Done when: `archgm hardware check` passes with the new fields and
-  kinds; every v0.4 scenario's canonical JSON is unchanged (the new
-  fields left out at their defaults where a scenario names a model).
+  kinds, and refuses a disk or internet line model without its rates;
+  the re-recorded files' diff shows only the models' rates and the
+  hashes derived from them moving, every other byte of each replay's
+  state and stream unchanged, logged in the wave log with the list of
+  files (Read first); every replay and save of a scenario naming none
+  of these models is byte-identical.
 - Verification: chunk checks; `archgm hardware check`.
+- Record: dec9183 (WIP c448bfb squashed), merged f97323b. Re-recorded
+  per D494 (files in the wave log); beyond Scope's list,
+  `scenarios/{coworking-space,office-server,power-cut}/validation.json`
+  (sha256 only) and the models' `sources`/`assumption` text in the
+  saves. Five source URLs left as placeholders (wave gate).
 
 ### Chunk 4 — The simulation's layout: order, class index, trees, cycles, gates, reach
 
@@ -296,7 +419,8 @@ sections.
   requests, reach per call.
 - Scope: in: MS §7.4, §7.5, §8, §9.1; `.blocked` per journey; the
   `gates` and `back_edges` sections; M2. Out: workloads (chunk 5),
-  resources and data (chunk 6).
+  resources and data (chunk 6), and so the six-box fixture's
+  `notYetPlayed` skip in the validator's report test (chunks 5, 6).
 - Creates: `internal/sim/layout_index.go`, `internal/sim/gates.go`,
   `internal/sim/layout_index_test.go`, `internal/sim/gates_test.go`,
   `internal/sim/cycles_test.go`.
@@ -329,20 +453,35 @@ Architecture capture: W2-a (the class index's workload entries).
 - Goal: the three drivers load the boxes with internal and inbound
   traffic; a third party's rejected events are counted lost.
 - Scope: in: MS §10: `scheduled`, `per_active_customer`, `steady`
-  (with `follows`), success per workload, `third_party.<id>.lost`.
+  (with `follows`), success per workload, `third_party.<id>.lost`;
+  the drivers made registry entries (W1-a's "registry-checked word"):
+  chunk 1 left them a name-to-spec map, `WorkloadDrivers` in
+  `internal/scenario/values.go`; this chunk moves each driver and its
+  parameters into an entry in `internal/content/workload_drivers.go`,
+  the scenario's checks read the registry, the map goes, and the
+  drivers appear in the game master's catalogue (`make generate`).
   Out: backup runs (chunk 10).
 - Creates: `internal/content/workload_drivers.go`,
   `internal/sim/workloads.go`, `internal/sim/workloads_test.go`.
-- Changes: `internal/content/steady_rate.go`.
+- Changes: `internal/content/steady_rate.go`,
+  `internal/scenario/values.go`.
 - Shared: `internal/content/register.go`, `internal/sim/tick.go`,
-  `internal/sim/observables.go`, `internal/scenario/semantics.go`.
+  `internal/sim/observables.go`, `internal/scenario/semantics.go`,
+  `.claude/skills/scenario-catalog/catalog.md` (generated),
+  `internal/validate/report_test.go`,
+  `testdata/scenarios/valid/gateway-six-boxes/`.
 - Interfaces: the class index — chunk 4; `clock` —
   `internal/sim/clock.go`.
 - Spec sections: [10](master-spec.md#10-traffic-sources-beyond-customers); item 2.
 - Atoms: G2's v0.5 atoms.
+- Six-box fixture: it has workloads and data, so chunks 5 and 6 both
+  play it; the second of them to merge removes its `notYetPlayed` skip
+  in `internal/validate/report_test.go` and commits its expected
+  `validation.json` (the first leaves the skip).
 - Done when: a nightly workload loads the database only in its window;
   a webhook source's lost events rise when its box saturates; no
-  workload, no change.
+  workload, no change; the catalogue lists the three drivers and their
+  parameters, and `WorkloadDrivers` is gone.
 - Verification: chunk checks.
 
 ### Chunk 6 — Resources: disk I/O, memory, data growth, disk full, object storage
@@ -358,18 +497,36 @@ Architecture capture: W2-a (the `io_backlog` and `data` sections).
 - Scope: in: MS §11.1, §11.3, §11.4, §11.5: the I/O capacity from
   sizes and arrays, the rebuilding array's half, data growth per
   minute, disk full, `<box>.disk`, the `io_backlog` and `data`
-  sections, the ledger kind `storage` and its booking on the 1st, a
-  resize below the data refused `disk_too_small` on path `size`. Out:
-  copies on a disk (chunk 10), the resize offer's marks (chunk 8).
+  sections, the ledger kind `storage` and its booking on the 1st
+  (`price_gb_month`, D490), a resize below the data refused
+  `disk_too_small` on path `size`; a NAS's enclosure (D489): a site
+  box's `enclosure` in the scenario, required on an object-storage
+  box on a site and refused elsewhere, its array at most `bays` disks,
+  ordered and installed through v0.4's actions, which accept an
+  enclosure only for a site object-storage box that has none (D495);
+  the site (NAS) object-storage box's `latency_ms` default of 1
+  (MS §11.5): chunk 1 set 20 for every box, so a site box gets 1 when
+  it leaves the field out, and canonical JSON leaves it out at 1 on a
+  site and at 20 in the cloud.
+  Out: copies on a disk (chunk 10), the resize offer's marks (chunk 8).
 - Creates: `internal/sim/disk.go`, `internal/sim/disk_test.go`,
   `internal/ledger/storage.go`, `internal/ledger/storage_test.go`.
 - Changes: `internal/sim/boxes.go`, `internal/sim/hardware.go`,
   `internal/sim/rebuild.go`, `internal/content/resize.go`,
-  `internal/content/host_metrics_basic.go`.
-- Shared: `internal/sim/encode.go`, `internal/sim/decode.go`,
+  `internal/content/host_metrics_basic.go`,
+  `internal/scenario/hardware_semantics.go`,
+  `internal/content/order_part.go`, `internal/content/install_part.go`.
+- Shared: `internal/scenario/types.go`, `internal/scenario/decode.go`,
+  `internal/scenario/canonical.go`, `testdata/scenarios/invalid/`,
+  `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/observables.go`, `internal/ledger/billing.go`,
   `internal/ledger/journal.go`, `internal/content/ledger_entry_kinds.go`,
-  `internal/registry/engine.go`.
+  `internal/registry/engine.go`, `internal/content/object_storage.go`,
+  `internal/validate/report_test.go`,
+  `testdata/scenarios/valid/gateway-six-boxes/`.
+- Six-box fixture: as chunk 5 says, the second of chunks 5 and 6 to
+  merge removes its `notYetPlayed` skip and commits its
+  `validation.json`.
 - Interfaces: the flow's I/O queue — chunk 2; the catalogue's rates —
   chunk 3.
 - Spec sections: [11](master-spec.md#11-how-traffic-loads-a-boxs-resources),
@@ -379,7 +536,10 @@ Architecture capture: W2-a (the `io_backlog` and `data` sections).
 - Done when: a 50 GB read at 125 MB/s holds the disk about seven
   minutes and slows every query's I/O; a database whose data fills its
   disk rejects writes and serves reads; a resize below the data is
-  refused `disk_too_small`; object storage's month is billed on the 1st.
+  refused `disk_too_small`; object storage's month is billed on the 1st;
+  an enclosure ordered for or installed in any other box is refused;
+  a site object-storage box without `latency_ms` adds 1 ms per call,
+  a cloud one 20 ms.
 - Verification: chunk checks.
 
 ### Chunk 7 — The validator for more boxes
@@ -516,8 +676,11 @@ Architecture capture: W3-a (transfers' state and order).
 - Scope: in: MS §14 whole: the read and write classes, the image's
   unqueued rate, reservations and copies using a database's disk, line
   shares and the visiting order, failures said and silent, continuous
-  backup and its window, pile-up when unreachable, removable disks and
-  couriers, `backup`, egress and courier booking, run reports and the
+  backup and its window, pile-up when unreachable, removable disks
+  (a site box's in the scenario, ordered and installed through v0.4's
+  actions, which accept one only for a site box, at most 8 in it:
+  D495) and couriers, `backup`, egress and courier booking, run
+  reports and the
   notices `backup_failed`, `shipping_stopped`, `shipping_caught_up`
   (MS §21.4). Out: restores (chunk 11), `backup_broken`'s source (chunk 13
   sets the flag this chunk honours).
@@ -525,7 +688,9 @@ Architecture capture: W3-a (transfers' state and order).
   `internal/sim/continuous.go`, `internal/sim/continuous_test.go`,
   `internal/sim/couriers.go`, `internal/content/backup.go`,
   `internal/ledger/egress.go`.
-- Changes: `internal/sim/durability.go`, `internal/sim/disk.go`.
+- Changes: `internal/sim/durability.go`, `internal/sim/disk.go`,
+  `internal/scenario/hardware_semantics.go`,
+  `internal/content/order_part.go`, `internal/content/install_part.go`.
 - Shared: `internal/sim/tick.go`, `internal/sim/notices.go`,
   `internal/content/notice_kinds.go`, `internal/ledger/billing.go`,
   `internal/ledger/journal.go`, `internal/content/ledger_entry_kinds.go`,
@@ -539,7 +704,8 @@ Architecture capture: W3-a (transfers' state and order).
   on one line each get half; a continuous policy's window advances and
   stops when its target is unreachable, piling on the source disk; a
   carried disk reaches its site after its travel time; egress counts
-  the free 100 GB; a save mid-transfer resumes identically.
+  the free 100 GB; a save mid-transfer resumes identically; a ninth
+  removable disk, or one for a cloud box, is refused.
 - Verification: chunk checks; M5.
 - Split rule: 10a runs, transfers and the backup button; 10b
   continuous backup, removable disks and couriers.

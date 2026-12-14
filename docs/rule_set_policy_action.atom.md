@@ -1,6 +1,6 @@
 ---
 id: rule_set_policy_action
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.5
 priority: 2

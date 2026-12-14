@@ -1,6 +1,6 @@
 ---
 id: rule_region_outage_event
-status: DRAFT
+status: STABLE
 version: 0.5
 priority: 2
 human_name: Event: a cloud region's outage

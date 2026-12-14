@@ -1,6 +1,6 @@
 ---
 id: rule_validator_durability_warnings
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.5
 priority: 2

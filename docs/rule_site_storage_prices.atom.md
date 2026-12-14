@@ -1,8 +1,9 @@
 ---
 id: rule_site_storage_prices
-status: DRAFT
+status: STABLE
 version: 0.5
-dependents: []
+dependents:
+  - [[specification_part_kind_enclosure]]
 layer: BUSINESS
 priority: 2
 human_name: Site storage and carrying have hardware prices

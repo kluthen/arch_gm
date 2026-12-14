@@ -1,6 +1,6 @@
 ---
 id: rule_backup_throttle
-status: DRAFT
+status: STABLE
 tags: [v0.5,durability,policy]
 parents:
   - [[req_data_durability]]

@@ -112,7 +112,12 @@ type Param struct {
 	// an offset "+30d" from a reference the context gives, an offer's
 	// acceptance (MS v0.3 §8.1).
 	Relative bool
-	Doc      string // what the parameter means, for the catalogue
+	// OmitDefault: a canonical form writes the value only when it departs
+	// from Default, so that a field the format gained after files were
+	// written without it leaves their canonical form and hash alone. The
+	// checked block still holds the default.
+	OmitDefault bool
+	Doc         string // what the parameter means, for the catalogue
 }
 
 // Spec is a registry entry's parameter specification. An entry that takes no
@@ -678,6 +683,19 @@ func parseDuration(text string, latency bool) (time.Duration, error) {
 // defaultRaw is the raw value a default reads as.
 func defaultRaw(p Param) Raw { return defaultRawOf(p.Type, p.Default) }
 
+// DefaultValue is the value an absent parameter is given: its default, read
+// by its type; false for a parameter without a scalar default.
+func (p Param) DefaultValue() (Value, bool) {
+	if p.Default == "" || p.Type == List || p.Type == Record {
+		return Value{}, false
+	}
+	v, err := p.checkScalar(p.Name, defaultRaw(p))
+	if err != nil {
+		return Value{}, false
+	}
+	return v, true
+}
+
 func defaultRawOf(t Type, text string) Raw {
 	if t == Integer || t == Decimal {
 		return Raw{Kind: RawNumber, Text: text}
@@ -721,6 +739,9 @@ func (p Param) validate(elem bool) []error {
 	if _, ok := typeNames[p.Type]; !ok {
 		fail("no type")
 		return errs
+	}
+	if _, ok := p.DefaultValue(); p.OmitDefault && !ok {
+		fail("left out at its default, and it has no scalar default")
 	}
 	ranged := p.Type == Integer || p.Type == Decimal || p.Type == Money || p.Type == Duration || p.Type == DurationOrRange
 	if !ranged && (p.Min != "" || p.Max != "") {

@@ -1,6 +1,6 @@
 ---
 id: rule_reach_per_call
-status: DRAFT
+status: STABLE
 tags: [v0.5,call-tree,sites,network]
 parents:
   - [[req_more_boxes]]

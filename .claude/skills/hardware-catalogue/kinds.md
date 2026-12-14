@@ -9,7 +9,7 @@ A disk in a box's array: the array is degraded when it fails, or lost beyond its
 - **Installed:** in a box's array, as many as the array's level holds
 - **Teaches:** Redundancy buys time, not immunity: a degraded array works on with no margin, and a rebuild can fail on an unrecoverable read error.
 - **When to use:** For every box on a site: its array is made of disks of one or more disk models.
-- **Typical values:** 4,000 GB hard drives, URE class 14 (NAS) or 15 (pro), 150 to 180 MB/s; a 1,000 GB SSD, class 15, 400 MB/s.
+- **Typical values:** 4,000 GB hard drives, URE class 14 (NAS) or 15 (pro), 60 to 75 IOPS, 180 to 220 MB/s, rebuilt at 150 to 180 MB/s; a 1,000 GB SSD, class 15, 88,000 IOPS, 530 MB/s.
 - **A player sees:** Each disk of a box's array, its model, install date, expected retirement date, and its status where someone looks.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
@@ -34,6 +34,8 @@ A disk in a box's array: the array is degraded when it fails, or lost beyond its
 | `medium` | enum |  | one of: hdd, ssd |  | yes | a hard drive or a solid-state drive |
 | `ure_class` | integer |  | 14 to 15 |  | yes | the datasheet's unrecoverable read error rate: one per 10^k bits read |
 | `rebuild_mb_s` | integer | MB/s | 1 to 10000 |  | yes | how fast a rebuild writes onto the disk |
+| `iops` | integer | operations per second | 1 to 1000000 |  | yes | the random operations a second one disk serves; an array's are its disks' that serve reads |
+| `mb_s` | integer | MB/s | 1 to 10000 |  | yes | one disk's sustained throughput; an array's is its disks' that serve reads |
 
 ## psu
 
@@ -71,7 +73,7 @@ A switch at a site, none to two: every box on the site is unreachable when every
 - **Installed:** at a site, 0 to 2 per site
 - **Teaches:** A box can run and still serve nobody: unreachable looks the same as down from afar.
 - **When to use:** On a site whose network the lesson is about; on shared premises the switch is the landlord's.
-- **Typical values:** One switch per site; an 8-port office switch.
+- **Typical values:** One switch per site; an 8-port office switch at 1,000 Mbit/s.
 - **A player sees:** The site's switches in its network, their model and status where someone looks.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
@@ -92,6 +94,7 @@ A switch at a site, none to two: every box on the site is unreachable when every
 | `sources` | list of text |  | at least 0 items |  | no | the research note's references for the model's numbers |
 | `assumption` | text |  |  |  | no | what was assumed, for any number without a source; required when there is no source |
 | `notes` | text |  |  |  | no | for the game master |
+| `mbps` | integer | Mbit/s | 1 to 100000 | 1000 | no | the rate of a line between two boxes of the site, for bulk transfers |
 
 ## isp_line
 
@@ -100,7 +103,7 @@ An internet line at a site, none to two, rented by the month: the site is offlin
 - **Installed:** at a site, 0 to 2 per site
 - **Teaches:** An offline site still runs inside, yet nobody outside reaches it; a better line is a faster repair clock, paid for every month.
 - **When to use:** On a site whose connection the lesson is about; on shared premises the line is the landlord's.
-- **Typical values:** Consumer, best effort in 27 business hours; pro, next business day; enterprise, 4 hours at any time; 0.5 to 2 outages a year.
+- **Typical values:** Consumer, best effort in 27 business hours, 500 Mbit/s up; pro, next business day, 800 Mbit/s; enterprise, 4 hours at any time, 1,000 Mbit/s; 0.5 to 2 outages a year.
 - **A player sees:** The site's lines with their provider and monthly price, their status where someone looks, and a repair ticket to open on one.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
@@ -125,6 +128,7 @@ An internet line at a site, none to two, rented by the month: the site is offlin
 | `repair` | block |  |  |  | yes | the internet service provider's repair clock on a repair ticket |
 | `repair.clock` | enum |  | one of: business, always |  | yes | business counts the site's business hours, Monday to Friday; always counts every hour |
 | `repair.hours` | integer | hours | 1 to 720 |  | yes | the hours the clock counts: next business day is 9 business hours |
+| `mbps` | integer | Mbit/s | 1 to 100000 |  | yes | the upload rate of a line leaving the site, for bulk transfers |
 
 ## ups
 
@@ -179,3 +183,48 @@ A hardware vendor's support contract a box names, paid by the month: failed part
 | `response` | block |  |  |  | yes | the vendor's response clock on a repair ticket |
 | `response.clock` | enum |  | one of: business, always |  | yes | business counts the site's business hours, Monday to Friday; always counts every hour |
 | `response.hours` | integer | hours | 1 to 720 |  | yes | the hours the clock counts: next business day is 9 business hours |
+
+## removable_disk
+
+A removable disk bought for a site box, a backup's target: carried away by a courier, its copy is offline.
+
+- **Installed:** in a box, 0 to 8 per box
+- **Teaches:** An offline copy off the site survives what takes everything connected: ransomware, the site's loss.
+- **When to use:** On a site box whose backups the lesson is about, as the cheap offline copy beside the cloud.
+- **Typical values:** A 2,000 GB portable hard drive at about 120 MB/s; two to four disks rotated.
+- **A player sees:** A box's removable disks, their model, where each is and what copy it holds.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `id` | text |  |  |  | yes | the model's id, its file name: lowercase kebab-case, at most 64 characters |
+| `kind` | text |  |  |  | yes | the part kind |
+| `label` | text |  |  |  | yes | what the player sees, at most 80 characters |
+| `price` | money |  | at least 0 |  | yes | the price at order |
+| `lead_time` | duration | s | 0s to 365d |  | yes | order to delivery, or to installation for a line |
+| `sources` | list of text |  | at least 0 items |  | no | the research note's references for the model's numbers |
+| `assumption` | text |  |  |  | no | what was assumed, for any number without a source; required when there is no source |
+| `notes` | text |  |  |  | no | for the game master |
+| `capacity_gb` | integer | GB | 1 to 100000 |  | yes | what the disk holds: one copy each |
+| `mb_s` | integer | MB/s | 1 to 10000 |  | yes | how fast a copy is written to it and read back from it in its box |
+
+## enclosure
+
+A NAS's housing, one per object storage box on a site: its array holds at most its bays' disks, bought apart.
+
+- **Installed:** in a box, 0 to 1 per box
+- **Teaches:** Owned storage is paid once, housing and disks, and is as far from disaster as the site it sits on.
+- **When to use:** For every object storage box on a site, with its disks and power supplies.
+- **Typical values:** 2 bays for 300.00, 4 bays for 600.00, without disks.
+- **A player sees:** The NAS's model and bays beside its array's disks.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `id` | text |  |  |  | yes | the model's id, its file name: lowercase kebab-case, at most 64 characters |
+| `kind` | text |  |  |  | yes | the part kind |
+| `label` | text |  |  |  | yes | what the player sees, at most 80 characters |
+| `price` | money |  | at least 0 |  | yes | the price at order |
+| `lead_time` | duration | s | 0s to 365d |  | yes | order to delivery, or to installation for a line |
+| `sources` | list of text |  | at least 0 items |  | no | the research note's references for the model's numbers |
+| `assumption` | text |  |  |  | no | what was assumed, for any number without a source; required when there is no source |
+| `notes` | text |  |  |  | no | for the game master |
+| `bays` | integer | disks | 1 to 24 |  | yes | the most disks the box's array holds |

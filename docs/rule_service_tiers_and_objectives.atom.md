@@ -1,6 +1,6 @@
 ---
 id: rule_service_tiers_and_objectives
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.5
 priority: 2

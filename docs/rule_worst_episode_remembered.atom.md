@@ -1,6 +1,6 @@
 ---
 id: rule_worst_episode_remembered
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 human_name: The worst episode is remembered

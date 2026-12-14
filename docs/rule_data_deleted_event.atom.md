@@ -1,6 +1,6 @@
 ---
 id: rule_data_deleted_event
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.5
 priority: 2

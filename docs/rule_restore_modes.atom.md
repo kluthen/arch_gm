@@ -1,6 +1,6 @@
 ---
 id: rule_restore_modes
-status: DRAFT
+status: STABLE
 version: 0.5
 human_name: Restore modes
 tags: [v0.5,durability,restore]

@@ -1,6 +1,6 @@
 ---
 id: rule_lost_array_is_an_outage_only
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.5
 priority: 2

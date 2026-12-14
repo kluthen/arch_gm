@@ -1,6 +1,6 @@
 ---
 id: rule_loss_settles_once
-status: DRAFT
+status: STABLE
 tags: [v0.5,durability,customers]
 parents:
   - [[req_data_durability]]

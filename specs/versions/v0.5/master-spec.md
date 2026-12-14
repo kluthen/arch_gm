@@ -170,20 +170,57 @@ pieces are **log segments**.
   `api` 1, save format 1. Every new field is optional; every new part
   of the state is an optional section present only when the scenario
   uses what it holds (section 22).
-- **Bit for bit.** Every v0.1–v0.4 scenario computes, saves and
-  hashes as before, and every golden replay stays: a chain has no
+- **Golden replays evolve with the engine** (owner's ruling): a
+  golden replay guards against unintended drift while a version is
+  built; it is not frozen across versions. A version that changes the
+  engine re-records the replays its change touches, saying why, each
+  re-recording logged. A changed replay is not deleted for having
+  changed: one that still exercises something is re-recorded, and one
+  is dropped only when what it covers is gone or covered by another
+  case, said and logged.
+- **Committed scenarios evolve with the engine too** (owner's ruling):
+  the scenarios under `scenarios/`, the fixtures under
+  `testdata/scenarios/` and the scenarios of the golden and whole-game
+  cases are not frozen across versions. When a version's new feature
+  makes an old scenario play differently or no longer fit, the
+  scenario is upgraded rather than the engine bent to keep it
+  unchanged: its file is changed, it is re-validated, and its replays
+  are re-recorded as the item above says, the reason said and each
+  upgrade logged. The earlier playtest record (`scenarios/*/playtest/`)
+  or replay may be kept beside the new one, marked with the version it
+  belongs to, for comparison and checks while useful; such kept copies
+  are temporary, and are pruned at the latest when the version that
+  upgraded or re-recorded them is archived. A scenario under
+  `scenarios/` is changed through the game master, as any scenario
+  change is. The default stands where
+  nothing calls for a change: a map that uses none of a version's
+  mechanics creates none of its state, and is left as it is. "As
+  before" in the next item, and section 29's item 1, therefore read:
+  unchanged, or upgraded or re-recorded with its reason logged.
+- **Bit for bit where nothing calls for a change.** Every v0.1–v0.4
+  scenario computes, saves and hashes as before: a chain has no
   siblings, a box with one class keeps the single-class reduction, a
   map without workloads, gates, cycles, input/output or data creates
   none of their state, and no satisfaction model moves without a data
-  loss. This is kept as proof that v0.5 changes nothing for a game
-  that does not use it; a chunk that finds it costly says why and
-  re-records.
+  loss. Its golden replays staying byte-identical is the proof that
+  v0.5 changes nothing for a game that does not use it, so a chunk
+  re-records one only for a reason it states. v0.5's known case: the
+  hardware models' rates (next item) change the bytes, not the play,
+  of every scenario naming a disk, internet line or switch model.
 - **Canonical JSON** keeps v0.4's rule: a field the format gained
   later is written only when the scenario departs from its default.
   Left out at their defaults: a step's `id` (its box id) and `from`
   (the step before), `io_kb` 16, `io_ops` and `writes_kb` 0, a box's
   `image_gb` 20, a cloud box's `reinstall_time` 4 h, `settle_after`
   72 h, object storage's defaults.
+- **A hardware model is resolved in full, its rates included,** as
+  v0.4 resolves it: a scenario naming a disk model carries its `iops`
+  and `mb_s`, one naming an internet line or switch model its `mbps`
+  (section 11.3), whether or not it uses them. A v0.4 scenario naming
+  one therefore changes its canonical JSON and hash, and the golden
+  replays and saves that carry them are re-recorded once; nothing in
+  its play moves, since the rates serve only I/O classes and bulk
+  transfers.
 - **Box states.** The engine's box state is a closed, positional
   enumeration; v0.5 appends one state, `restoring`, after `resizing`,
   so the save's codes keep 0–3 for the earlier states and give it 4.
@@ -713,7 +750,8 @@ same data). Storage: every write within the retention.
 ### 14.3 Removable media (owner's ruling)
 
 A site box may hold **removable disks** (a part kind, with `mb_s` and
-capacity, bought for the box as v0.4's parts are); a policy names them
+capacity, bought for the box as v0.4's parts are; at most 8 in a box;
+no wear-out life and no failure curve in v0.5); a policy names them
 as a target, `removable.<box>`. One copy per disk; the policy rotates
 as many disks as were bought. With `carry_to: <site>`, each written
 disk is carried to that site by a **courier**, at the site's `travel`
@@ -1348,8 +1386,8 @@ personal data (the game's "data" is simulated).
 ## 29. Definition of done
 
 1. Formats stay at 1 (scenario, `api`, save); every v0.1–v0.4 golden
-   replay passes unchanged, or each re-recording is logged with its
-   reason.
+   replay passes unchanged, or each re-recording, and each scenario
+   upgraded (section 5), is logged with its reason.
 2. Any map up to the measured caps: call trees, the order and class
    index, reach per call, cycles, gates and blocked requests,
    workloads and third parties, resources per kind and costs per step,

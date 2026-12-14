@@ -1,13 +1,15 @@
 ---
 id: rule_kind_gives_resources_step_gives_costs
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.5
 human_name: The kind gives the resources, the step gives the costs
 parents:
   - [[req_hardware_catalogue]]
   - [[req_more_boxes]]
-dependents: []
+dependents:
+  - [[specification_component_resource_profile]]
+  - [[specification_scenario_step_costs]]
 type: RULE
 priority: 2
 tags: [v0.5,resources]

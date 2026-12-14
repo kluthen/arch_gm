@@ -1,6 +1,6 @@
 ---
 id: rule_circular_dependencies
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.5

@@ -1,6 +1,6 @@
 ---
 id: req_performance_budget_more_boxes
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 dependents: []
 type: REQUIREMENT

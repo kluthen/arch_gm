@@ -20,7 +20,7 @@ func TestHardwareCheckCommittedCatalogue(t *testing.T) {
 		t.Fatalf("status = %d, stderr %q, stdout:\n%s", status, stderr, stdout)
 	}
 	lines := strings.Split(strings.TrimSpace(stdout), "\n")
-	if lines[0] != "../../hardware: 10 models, every file valid" || len(lines) != 11 {
+	if lines[0] != "../../hardware: 13 models, every file valid" || len(lines) != 14 {
 		t.Fatalf("stdout:\n%s", stdout)
 	}
 	for _, l := range lines[1:] {

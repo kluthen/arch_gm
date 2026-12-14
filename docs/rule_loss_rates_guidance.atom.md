@@ -1,6 +1,6 @@
 ---
 id: rule_loss_rates_guidance
-status: DRAFT
+status: STABLE
 parents:
   - [[req_data_durability]]
   - [[req_scenario_authoring]]

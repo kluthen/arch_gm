@@ -1,6 +1,6 @@
 ---
 id: rule_heavy_hitter_warning
-status: DRAFT
+status: STABLE
 parents:
   - [[req_more_boxes]]
   - [[req_validator]]

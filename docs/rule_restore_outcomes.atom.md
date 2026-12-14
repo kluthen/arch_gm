@@ -1,6 +1,6 @@
 ---
 id: rule_restore_outcomes
-status: DRAFT
+status: STABLE
 human_name: Achieved RPO and RTO
 tags: [v0.5,durability,restore,tiers]
 parents:

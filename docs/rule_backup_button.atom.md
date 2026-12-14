@@ -1,6 +1,6 @@
 ---
 id: rule_backup_button
-status: DRAFT
+status: STABLE
 human_name: The backup button
 tags: [v0.5,durability,actions]
 parents:

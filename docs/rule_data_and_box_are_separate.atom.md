@@ -1,6 +1,6 @@
 ---
 id: rule_data_and_box_are_separate
-status: DRAFT
+status: STABLE
 tags: [v0.5,durability]
 type: RULE
 layer: BUSINESS

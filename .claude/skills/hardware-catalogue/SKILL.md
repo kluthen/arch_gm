@@ -1,6 +1,6 @@
 ---
 name: hardware-catalogue
-description: Use whenever an arch_gm scenario needs a part model — a disk, a power supply, a switch, an internet line, a UPS, a support contract — to choose one from the catalogue under hardware/, or to add one the catalogue lacks, or to correct a model's numbers. Holds the procedure, the template model, and two references generated from the engine: models.md (every model by kind, with its numbers) and kinds.md (every part kind's fields, units and ranges).
+description: Use whenever an arch_gm scenario needs a part model — a disk, a power supply, a switch, an internet line, a UPS, a support contract, a removable disk, a NAS enclosure — to choose one from the catalogue under hardware/, or to add one the catalogue lacks, or to correct a model's numbers. Holds the procedure, the template model, and two references generated from the engine: models.md (every model by kind, with its numbers) and kinds.md (every part kind's fields, units and ranges).
 ---
 
 # Hardware catalogue
@@ -10,7 +10,8 @@ YAML file each under `hardware/` at the repository root,
 `hardware/<id>.yaml`. A model is data: you add one with a file, a check
 and a regenerated reference, and no engine change. A **part kind** (what
 a kind of part does: `disk`, `psu`, `switch`, `isp_line`, `ups`,
-`support_contract`) is engine code: you never add one.
+`support_contract`, `removable_disk`, `enclosure`) is engine code: you
+never add one.
 
 Beside this file:
 
@@ -48,7 +49,11 @@ engine's registries by `archgm catalog --audience hardware`, which
 
 4. **Fill every field** of its kind, as `kinds.md` gives them: the
    template is a disk; for another kind, take out the disk's own fields
-   and put in the kind's, all of them required. Durations in days (`3d`,
+   and put in the kind's, all of them required but a switch's `mbps`
+   (1,000 when absent). A disk's `iops` and `mb_s` and a line's `mbps`
+   are its rates, sourced like any number: a hard disk's IOPS, which no
+   datasheet gives, is an assumption read from its rotation and seek.
+   Durations in days (`3d`,
    `1825d`: a year is 365 days, a month 30), money as a string
    (`"90.00"`). The label is what the player sees, at most 80
    characters; `notes` say, for the next game master, what the model is

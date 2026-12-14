@@ -1,6 +1,6 @@
 ---
 id: rule_object_storage_kind
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.5
@@ -8,7 +8,10 @@ tags: [v0.5,object-storage,boxes]
 parents:
   - [[req_data_durability]]
   - [[req_more_boxes]]
-dependents: []
+dependents:
+  - [[specification_flow_object_storage_response]]
+  - [[specification_object_storage_component]]
+  - [[specification_part_kind_enclosure]]
 priority: 2
 human_name: Object storage is a box kind of its own
 ---

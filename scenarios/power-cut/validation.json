@@ -4,7 +4,7 @@
   "engine": "0.4.0",
   "scenario": {
     "id": "power-cut",
-    "sha256": "f8603d2011747295e622b9d6cd6ea17323d03efec9f6f978050ef924f8dee568"
+    "sha256": "95b11f8e54ed581eae9ede8e0cdc570019c41f2113b330f169e34d0c23009eb6"
   },
   "valid": true,
   "stage": 7,
