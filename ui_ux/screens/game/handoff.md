@@ -444,10 +444,14 @@ listing the lines.
     among the boxes and outside nodes that call it, counting only calls
     to a later column: a box the segments or third parties call
     directly is column 1, a box called only by column-1 boxes column 2,
-    and so on. A call back to an earlier column, or to the same one,
-    does not count (a back line, [Map](#map): Back line), so a cycle
-    never moves a box. A box no call reaches (one only a workload
-    starts at, or one nothing uses) stands in column 1.
+    and so on. A back call does not count: one the engine orders
+    against the boxes' order, which happens only inside a circular
+    dependency ([Map](#map): Back line); so a cycle never moves a box.
+    A box no call reaches (one only a workload starts at, or one
+    nothing uses) stands in column 1.
+  - **Vertical place.** Each column's stack is centred on the drawing's
+    height (in a game with sites, on its band row's), as v0.2's
+    columns are.
   - **Order in a column.** Boxes in one column stack with
     `--map-row-gap` between them, in the order of the mean row of
     their callers in the earlier columns; ties, and boxes with no
@@ -465,8 +469,9 @@ listing the lines.
 - **[v0.5 new]** **Waypoints.** A line between two columns that are not
   side by side passes a waypoint in each column it crosses: an
   invisible slot `--map-waypoint-h` high in that column's stack, placed
-  in the stack's order as a box would be (the mean row of its line's
-  two ends). The line runs through its waypoints with turns rounded by
+  in the stack's order as a box would be, by the row of its line's
+  earlier end (the later end is not placed yet in the one pass), and
+  in that end's band row. The line runs through its waypoints with turns rounded by
   `--map-line-radius` (ui_common.css 5.6), so it never crosses a node.
 - **[v0.5 new]** **Third party.** Each third party the player view lists
   is a node of the first column, under the last segment,
@@ -564,6 +569,11 @@ listing the lines.
   gap does not hold it, and the map key and the line description still
   say it. Selection, alerts, attention, busy and stale marks are the
   full box's.
+  - **[v0.5 new]** **Compact fan-in.** Before the first box column, the
+    gap is `--map-col-gap-compact` plus `--map-fan-x` for each trunk
+    and each segment's own turned line, so trunks never touch.
+  - **[v0.5 new]** **Room kept.** An idle compact box keeps its
+    progress bar's room, so the layout never moves with a state.
 - **[v0.5 changed]** **Site frames.** In a game whose player view lists
   sites, every box on a site sits inside its site's frame, a
   `g.map-site` (`data-site` the site's id) whose `rect.map-site`
@@ -832,7 +842,10 @@ listing the lines.
   31%, with minutes of no data". Alert: "Alert firing: app-nodata." or
   "Alert acknowledged: app-nodata." Action: "Restarting, up at
   10:42:30 UTC." A disk gauge reads as the others: "DISK 62%, range 61
-  to 62%." Not current: each gauge's sentence opens with "Last
+  to 62%." Object storage: "Backups, object storage, in the cloud,
+  $0.023 per GB-month. Not monitored. No alert." / "File store, NAS,
+  on The office, size nas-2, 8 TB. DISK 40%, range 40 to 40%. No
+  alert." Not current: each gauge's sentence opens with "Last
   known" and keeps its range: "Last known CPU 23%, range 18 to 31%.",
   "Last known CPU no data."
 - **Site box accessible name.** In a game with sites,
@@ -908,16 +921,27 @@ listing the lines.
     over it both ways (one tree calls from the earlier box, another
     from the later), it has an arrow at each end
     (`path.map-line-arrow[data-end="start"]` too, ui_common.css 5.6).
-  - **[v0.5 new]** **Tag place.** The tag stands on the line's first
-    stretch between two columns outside every frame; a line with no
-    such stretch (both ends in one frame, side by side) keeps it on its
-    midpoint, as v0.2. In the compact form, no tag ([Map](#map):
-    Compact form).
-- **[v0.5 new]** **Back line.** A line whose every call runs from a
-  later column to an earlier one, or within one column (a circular
-  dependency, `data-back="true"`, ui_common.css 5.6), leaves its
-  caller's top edge, arcs `--map-back-lift` above the highest node it
-  passes over, and enters its callee's top edge, with its arrow there.
+  - **[v0.5 new]** **Tag place.** The tag stands on the line's longest
+    straight horizontal run outside every frame, centred on it; a line
+    with no run as long as its tag keeps it at its first run's middle,
+    the tag drawn over the run's turn. In the compact form, no tag
+    ([Map](#map): Compact form).
+  - **[v0.5 new]** **Shared entry.** A third party's line into a box a
+    fan-in trunk also enters reaches the box's left edge `--space-3`
+    below the trunk's point, so the two lines and their tags stay
+    apart.
+  - **[v0.5 new]** **Through frames.** A line between boxes in two
+    band rows may cross a frame in its way, as a line between two
+    sites crosses frame edges; it is drawn over the frame, never
+    routed around it.
+- **[v0.5 new]** **Back line.** A line whose every call is a back call
+  (`data-back="true"`, ui_common.css 5.6) and whose callee stands in
+  an earlier column than its caller, or the same one, runs as an arc:
+  it leaves its caller's top edge, rises `--map-back-lift` above the
+  highest node of the columns it spans, runs left above them, then
+  descends in the gap before the callee's column and enters its left
+  edge, with its arrow there, so it never crosses a node. A back
+  call whose callee stands in a later column is drawn as any line.
   Its tag, at the arc's top, reads "↺ ⊘ not monitored" (the "↺" in
   `text.map-line-tag-back`). A line used both ways because one of its
   calls runs back to an earlier column (a cycle through it) is drawn

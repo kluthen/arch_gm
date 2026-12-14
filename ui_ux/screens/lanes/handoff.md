@@ -106,12 +106,13 @@ div.map-bar                                   legend: the strands' samples; cont
 
 ### Map Bar in the Lanes View
 
-- **Legend.** `p.map-bar-legend` lists the groups present on the map,
-  in order, each a `.legend-item`: a `.lane-swatch` (an inline SVG
-  holding a short `path.lane-strand` of the group) and its name:
-  "Bakeries", "Accounting firms", the third group's, "Other
-  customers", "Internal traffic", "Third parties"; then " · ⊘ not
-  monitored". "Internal traffic", "Third parties" and "not monitored"
+- **Legend.** `p.map-bar-legend` opens with "⊘ not monitored · ", so
+  a legend cut at its end never loses it, then lists the groups
+  present on the map, in order, each a `.legend-item`: a
+  `.lane-swatch` (an inline SVG holding a short `path.lane-strand` of
+  the group) and its name: "Bakeries", "Accounting firms", the third
+  group's, "Other customers", "Internal traffic", "Third parties".
+  "Internal traffic", "Third parties" and "not monitored"
   are `.term`s (the glossary's "internal traffic", "third party", "not
   monitored"). The swatches are `aria-hidden`.
 - **Controls.** As in the Boxes view
@@ -120,9 +121,11 @@ div.map-bar                                   legend: the strands' samples; cont
 
 ### Lanes Panel
 
-- **Head.** `div.lanes-head`: `h2.caps` "Lanes" (a `.term`: lane);
-  the colour switch; then `.btn .btn-quiet .btn-sm` "Collapse"
-  (`aria-expanded="true"`, `aria-controls` the list), which collapses
+- **Head.** `div.lanes-head`, two rows: first `h2.caps` "Lanes" (a
+  `.term`: lane) and, at the row's end, `.btn .btn-quiet .btn-sm` "‹"
+  (`aria-label` "Collapse the lanes panel", the `.tip` "Collapse",
+  `aria-expanded="true"`, `aria-controls` the list); then the colour
+  switch alone on the second row. The button collapses
   the panel to its head: the panel takes `data-collapsed="true"`
   (ui_common.css 4.42), the button `aria-expanded="false"`; expanding
   removes both. Collapsed, the button is the head's only
@@ -134,7 +137,8 @@ div.map-bar                                   legend: the strands' samples; cont
   on entry, the choice held for the page. Pressing one regroups the
   strands, the legend and the rows' swatches at once.
 - **Group captions.** `li.lanes-group-caption` "Customers", "Internal
-  traffic", "Third parties", each only when it has a lane.
+  traffic", "Third parties", each only when it has a row shown (none
+  for a group the box filter hides whole).
 - **Segment row.** `li.lane-row`: its `.lane-swatch` (the segment's
   group under "Colour by segment"; under "Colour by journey", none:
   its journeys carry theirs), `span.lane-name` the segment's label,
@@ -211,7 +215,10 @@ view, which is not in the player's game.
   `third_party.<id>.lost`, per hour of game time).
 - **Strand width.** A strand's width follows its group's offered calls
   per second on that line, from `--lane-w` up to three times it, on a
-  logarithmic scale, so a heavy hitter's lane stands out.
+  logarithmic scale, so a heavy hitter's lane stands out; strands are
+  then spaced by the line's widest strand plus `--lane-gap`.
+- **Segment row.** No figure of its own: "see its journeys", as the
+  UI adds nothing up.
 - **Boxes.** An "IO" gauge (the disk's busy share) after DISK on a
   box with I/O, and its I/O backlog in the Box tab
   ([screens/box-details](../box-details/handoff.md#omniscient-readings)).

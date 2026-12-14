@@ -175,7 +175,8 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     (a full disk fails writes; the game shows it only through what
     customers feel and the player's own rules). Its range line adds
     the capacity: "Range 61 to 62% · of 50 GB" (the size's disk, or
-    the array's usable capacity). The UI computes no GB in use. "DISK"
+    the array's usable capacity); with no data, "No data · of 50 GB".
+    The UI computes no GB in use. "DISK"
     is marked as a term (disk usage) on its first gauge.
   - **[v0.5 new]** **No metric.** Cloud object storage has no gauge:
     `box-gauges` holds `p.ink-2` "⊘ not monitored: no basic sensor
@@ -387,8 +388,8 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   - **[v0.5 new]** **Billed per GB.** Cloud object storage has no
     monthly price of its own: the `.panel-figure` reads "$0.023 per
     GB-month", from the costs block, and the server's estimate of the
-    month's charge, when it gives one, follows as `.stat-sub` "≈ $9.48
-    this month (estimate)".
+    month's charge, when it gives one, follows as `.stat-sub` "$9.48
+    this month ≈ estimate", per the Estimate state.
   - **Owned hardware.** A box on a site is owned, not billed hosting:
     the costs block gives its entry hosting `0` labelled `owned`, and
     the `.panel-figure` reads "Owned, no hosting charge" in place of a
