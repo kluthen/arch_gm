@@ -99,4 +99,14 @@ pushed. κ = 2.
   138 tool calls, 23.5M tokens in / 115k out, max context 269k, $8.26
   at API prices (over the ~250k mark: the chunk ran 138 calls in one
   context, near its split line).
-- **For the owner (end review):** the Contract's 12-atom list; D494, D495.
+- **Owner on D494 (2026-12-14):** "indeed i expect the engine to evolve
+  with version, so it stand to reason that replays will get to evolve
+  as time goes on as well." Sent to spec-writer to record (with chunk
+  1's notes for chunks 5, 6: drivers into registry entries, the site
+  `latency_ms` of 1, the six-box report skip).
+- **W1-c corrected** (documentalist, f21bb6d): five atoms per D494/D495.
+  Flagged: `rule_more_boxes_changes_nothing_for_old_games` (STABLE)
+  says old scenarios "hash as before"; its proposed one-sentence
+  exception put to the owner.
+- **Chunk 3 resumed** from WIP c448bfb with D494/D495 in its brief.
+- **For the owner (end review):** the Contract's 12-atom list; D495.
