@@ -103,6 +103,42 @@
       }
     }
   ],
+  "loads": [
+    {
+      "box": "app",
+      "sources": [
+        {
+          "source": "bakeries",
+          "calls_share": 0.8367346938775216,
+          "cpu_share": 0.8333333333333333,
+          "memory_share": 0.81813895575662
+        },
+        {
+          "source": "cafes",
+          "calls_share": 0.16326530612247842,
+          "cpu_share": 0.16666666666666666,
+          "memory_share": 0.1818610442433801
+        }
+      ]
+    },
+    {
+      "box": "db",
+      "sources": [
+        {
+          "source": "bakeries",
+          "calls_share": 0.8848920863308518,
+          "cpu_share": 0.8823529411764705,
+          "memory_share": 0.8760371517027864
+        },
+        {
+          "source": "cafes",
+          "calls_share": 0.11510791366914823,
+          "cpu_share": 0.11764705882352941,
+          "memory_share": 0.12396284829721366
+        }
+      ]
+    }
+  ],
   "warnings": [
     {
       "code": "account_not_renewed_in_healthy_run",

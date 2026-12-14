@@ -25,6 +25,15 @@ func ioDemand(box *Box, cl *Class) float64 {
 	return cl.IOOps * max(1/box.IOPS, cl.IOKB/(1024*box.MBps))
 }
 
+// IODemand is D^io_c, the class's seconds of disk per call at the box; 0 at
+// a box without disk input/output.
+func IODemand(box *Box, cl *Class) float64 {
+	if !hasIO(box) {
+		return 0
+	}
+	return ioDemand(box, cl)
+}
+
 // ioStage runs box b's I/O queue on its I/O classes' calls the processor
 // admitted: one device (M/M/1) at their arrival-weighted mean demand, a
 // single class's own taken, with its backlog, its maximum (the box's) and

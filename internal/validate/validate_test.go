@@ -446,6 +446,10 @@ func (g *fakeGame) RenewalDraws() []sim.RenewalDraw  { return nil }
 func (g *fakeGame) PushWon(int) int64                { return 0 }
 func (g *fakeGame) DrawnFailures() []sim.PartFailure { return nil }
 func (g *fakeGame) ServiceFees() []ledger.ServiceFee { return nil }
+func (g *fakeGame) ClassLoads(dst []sim.ClassLoad) []sim.ClassLoad {
+	return dst
+}
+func (g *fakeGame) BoxLoads(dst []sim.BoxLoad) []sim.BoxLoad { return dst }
 
 // CustomerStateHash is the hash of the satisfaction's bits, the customers
 // and the customers not won.

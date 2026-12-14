@@ -81,6 +81,10 @@ type game interface {
 	PushWon(i int) int64
 	DrawnFailures() []sim.PartFailure
 	ServiceFees() []ledger.ServiceFee
+	// ClassLoads and BoxLoads are the last tick's flow's loads, which the
+	// heavy hitters and the map's figures read (MS v0.5 §11.6, §21.5).
+	ClassLoads(dst []sim.ClassLoad) []sim.ClassLoad
+	BoxLoads(dst []sim.BoxLoad) []sim.BoxLoad
 }
 
 // newGame builds a run; the tests replace it.

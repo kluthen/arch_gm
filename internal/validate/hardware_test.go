@@ -165,3 +165,50 @@ func TestCatalogueChangeJudgedOnFiring(t *testing.T) {
 		t.Errorf("the text's catalogue_change line:\n%s", text.String())
 	}
 }
+
+// A NAS's size priced per GB-month is warned of, as a site box's monthly
+// price is: it is never charged; a NAS size priced 0 is not.
+//
+// @test-link [[rule_validator_hardware_warnings]]
+// @test-link [[specification_object_storage_component]]
+func TestNASPricedSizeWarned(t *testing.T) {
+	nas := func(price string) *Outcome {
+		return hardwareEdited(t,
+			"    - {use: psu-550w}\n", "    - {use: psu-550w}\n    - {use: nas-2bay}\n",
+			"    - {id: db-1,    for: database", "    - {id: nas-1, for: object_storage, price_gb_month: \""+price+"\"}\n    - {id: db-1,    for: database",
+			`    - {id: db,  kind: database, label: "Database",   size: db-1}`+"\n",
+			`    - {id: db,  kind: database, label: "Database",   size: db-1}`+"\n"+`    - id: nas
+      kind: object_storage
+      label: "NAS"
+      size: nas-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: n1, model: hdd-4tb-nas}
+            - {id: n2, model: hdd-4tb-nas}
+        psus: [{id: np1, model: psu-550w}]
+        enclosure: {id: e1, model: nas-2bay}
+`,
+			"    - {from: app, to: db}\n", "    - {from: app, to: db}\n    - {from: app, to: nas}\n",
+			"{box: db, cpu_ms: 4, calls: 3}]", "{box: db, cpu_ms: 4, calls: 3}, {box: nas, from: app, io_ops: 1}]",
+			"sizes: {app: [tower-1], db: [db-1]}", "sizes: {app: [tower-1], db: [db-1], nas: [nas-1]}")
+	}
+	priced := func(o *Outcome) []string {
+		var out []string
+		for _, w := range o.Warnings() {
+			if w.Code == WarnPricedSize {
+				out = append(out, w.Message)
+			}
+		}
+		return out
+	}
+	want := "the box nas stands on office, and its size nas-1 has a price, 0.023 USD per GB-month, which is never charged: a NAS stores on its own disks"
+	if got := priced(nas("0.023")); len(got) != 2 || got[1] != want {
+		t.Errorf("priced-size warnings %q; want the app's and %q", got, want)
+	}
+	if got := priced(nas("0.00")); len(got) != 1 || strings.Contains(got[0], "nas") {
+		t.Errorf("priced-size warnings %q; want the app's alone", got)
+	}
+}

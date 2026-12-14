@@ -26,8 +26,6 @@ func Schema() ([]byte, error) {
 	str := func(doc string) *obj { return describe(doc, "type", "string") }
 	integer := func(doc string) *obj { return describe(doc, "type", "integer") }
 	count := func(doc string) *obj { return describe(doc, "type", "integer", "minimum", 0) }
-	number := func(doc string) *obj { return describe(doc, "type", "number") }
-	money := func(doc string) *obj { return describe(doc, "type", "string", "pattern", moneySyntax) }
 	at := func(doc string) *obj { return describe(doc, "type", "string", "pattern", instantSyntax) }
 	outcome := func(doc string) *obj { return describe(doc, "type", "string", "enum", []string{"won", "lost"}) }
 	stage := describe("The stage: 1 parse, 2 schema, 3 references and semantics, 4 the runs, 5 events fire, 6 felt or unnoticed, 7 determinism.",
@@ -51,47 +49,19 @@ func Schema() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	idleSegment, err := closedObject(reflect.TypeFor[IdleSegment](), "", map[string]*obj{
-		"id":                           str("The segment's id."),
-		"customers":                    count("Its customers at the end."),
-		"bad_service_customer_minutes": number("Its customer-minutes of bad service."),
-	})
+	runMap, err := mapSchema()
 	if err != nil {
 		return nil, err
 	}
-	idle, err := closedObject(reflect.TypeFor[IdleSummary](), "The idle run's summary: every event, no player action; null unless valid.", map[string]*obj{
-		"outcome":                      outcome("How the run ended."),
-		"reason":                       str("Why: end, bankrupt or objective_failed:<index>."),
-		"end":                          at("The instant the run ended."),
-		"cash":                         money("The balance at the end."),
-		"lowest_balance":               money("The lowest balance, at the start or at a minute's end."),
-		"lowest_balance_at":            at("The first instant the lowest balance was reached."),
-		"customers":                    count("The customers at the end, every segment."),
-		"bad_service_customer_minutes": number("The customer-minutes of bad service, every segment."),
-		"segments":                     describe("The same per segment, in scenario order; absent for one segment with one journey whose remembered satisfaction is its stock.", "type", "array", "items", idleSegment),
-	})
+	loads, err := loadsSchema()
 	if err != nil {
 		return nil, err
 	}
-	healthySegment, err := closedObject(reflect.TypeFor[HealthySegment](), "", map[string]*obj{
-		"id":                  str("The segment's id."),
-		"customers":           count("Its customers at the end."),
-		"lowest_active_apdex": describe("Its lowest minute Apdex, as it felt it, in its active time; null without an active minute.", "type", []string{"number", "null"}),
-		"mean_response_time":  describe("Its journeys' mean response time, in seconds, weighted by arrivals; null without traffic.", "type", []string{"number", "null"}),
-		"settle_level":        number("The settle level of its remembered satisfaction: the mean over the run's last seven days."),
-	})
+	idle, err := idleSchema(runMap)
 	if err != nil {
 		return nil, err
 	}
-	healthy, err := closedObject(reflect.TypeFor[HealthySummary](), "The healthy run's summary: no event, no player action; null unless valid.", map[string]*obj{
-		"outcome":             outcome("How the run ended."),
-		"reason":              str("Why: end, bankrupt or objective_failed:<index>."),
-		"customers":           count("The customers at the end, every segment."),
-		"lowest_active_apdex": describe("The lowest minute Apdex in active time; null without an active minute, and beyond one segment with one journey.", "type", []string{"number", "null"}),
-		"mean_response_time":  describe("The mean response time, in seconds, weighted by arrivals; null without traffic, and beyond one segment with one journey.", "type", []string{"number", "null"}),
-		"settle_level":        number("The settle level: the mean satisfaction over the run's last seven days, the first segment's."),
-		"segments":            describe("The figures per segment, in scenario order, for every shape; absent for one segment with one journey whose remembered satisfaction is its stock.", "type", "array", "items", healthySegment),
-	})
+	healthy, err := healthySchema(runMap)
 	if err != nil {
 		return nil, err
 	}
@@ -150,6 +120,7 @@ func Schema() ([]byte, error) {
 		"events":        describe("Each event in file order; null unless valid.", "type", []string{"array", "null"}, "items", event),
 		"renewals":      describe("Each contract renewal decided in the healthy or the idle run, paired by account and rank; absent without one.", "type", "array", "items", renewal),
 		"hardware":      hardware,
+		"loads":         loads,
 		"warnings":      describe("What is probably a mistake; warnings do not fail validation. [] when none.", "type", "array", "items", warning),
 	})
 	if err != nil {
@@ -259,6 +230,131 @@ func hardwareSchema() (*obj, error) {
 	})
 }
 
+// idleSchema is the schema of the idle run's summary, its figures of the
+// map runMap's.
+func idleSchema(runMap *obj) (*obj, error) {
+	str := func(doc string) *obj { return describe(doc, "type", "string") }
+	count := func(doc string) *obj { return describe(doc, "type", "integer", "minimum", 0) }
+	number := func(doc string) *obj { return describe(doc, "type", "number") }
+	money := func(doc string) *obj { return describe(doc, "type", "string", "pattern", moneySyntax) }
+	at := func(doc string) *obj { return describe(doc, "type", "string", "pattern", instantSyntax) }
+	idleSegment, err := closedObject(reflect.TypeFor[IdleSegment](), "", map[string]*obj{
+		"id":                           str("The segment's id."),
+		"customers":                    count("Its customers at the end."),
+		"bad_service_customer_minutes": number("Its customer-minutes of bad service."),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return closedObject(reflect.TypeFor[IdleSummary](), "The idle run's summary: every event, no player action; null unless valid.", map[string]*obj{
+		"outcome":                      describe("How the run ended.", "type", "string", "enum", []string{"won", "lost"}),
+		"reason":                       str("Why: end, bankrupt or objective_failed:<index>."),
+		"end":                          at("The instant the run ended."),
+		"cash":                         money("The balance at the end."),
+		"lowest_balance":               money("The lowest balance, at the start or at a minute's end."),
+		"lowest_balance_at":            at("The first instant the lowest balance was reached."),
+		"customers":                    count("The customers at the end, every segment."),
+		"bad_service_customer_minutes": number("The customer-minutes of bad service, every segment."),
+		"segments":                     describe("The same per segment, in scenario order; absent for one segment with one journey whose remembered satisfaction is its stock.", "type", "array", "items", idleSegment),
+		"map":                          runMap,
+	})
+}
+
+// healthySchema is the schema of the healthy run's summary, its figures of
+// the map runMap's.
+func healthySchema(runMap *obj) (*obj, error) {
+	str := func(doc string) *obj { return describe(doc, "type", "string") }
+	count := func(doc string) *obj { return describe(doc, "type", "integer", "minimum", 0) }
+	number := func(doc string) *obj { return describe(doc, "type", "number") }
+	healthySegment, err := closedObject(reflect.TypeFor[HealthySegment](), "", map[string]*obj{
+		"id":                  str("The segment's id."),
+		"customers":           count("Its customers at the end."),
+		"lowest_active_apdex": describe("Its lowest minute Apdex, as it felt it, in its active time; null without an active minute.", "type", []string{"number", "null"}),
+		"mean_response_time":  describe("Its journeys' mean response time, in seconds, weighted by arrivals; null without traffic.", "type", []string{"number", "null"}),
+		"settle_level":        number("The settle level of its remembered satisfaction: the mean over the run's last seven days."),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return closedObject(reflect.TypeFor[HealthySummary](), "The healthy run's summary: no event, no player action; null unless valid.", map[string]*obj{
+		"outcome":             describe("How the run ended.", "type", "string", "enum", []string{"won", "lost"}),
+		"reason":              str("Why: end, bankrupt or objective_failed:<index>."),
+		"customers":           count("The customers at the end, every segment."),
+		"lowest_active_apdex": describe("The lowest minute Apdex in active time; null without an active minute, and beyond one segment with one journey.", "type", []string{"number", "null"}),
+		"mean_response_time":  describe("The mean response time, in seconds, weighted by arrivals; null without traffic, and beyond one segment with one journey.", "type", []string{"number", "null"}),
+		"settle_level":        number("The settle level: the mean satisfaction over the run's last seven days, the first segment's."),
+		"segments":            describe("The figures per segment, in scenario order, for every shape; absent for one segment with one journey whose remembered satisfaction is its stock.", "type", "array", "items", healthySegment),
+		"map":                 runMap,
+	})
+}
+
+// mapSchema is the schema of a run's figures of the map (MS v0.5 §21.5).
+func mapSchema() (*obj, error) {
+	share := func(doc string) *obj { return describe(doc, "type", "number", "minimum", 0, "maximum", 1) }
+	nullShare := func(doc string) *obj {
+		return describe(doc, "type", []string{"number", "null"}, "minimum", 0, "maximum", 1)
+	}
+	journey, err := closedObject(reflect.TypeFor[MapJourney](), "", map[string]*obj{
+		"journey":      describe("The journey, as its segment's: <segment>.<journey>.", "type", "string"),
+		"most_blocked": nullShare("Its highest minute's share of requests blocked by the journey it requires; null when no minute measured it."),
+	})
+	if err != nil {
+		return nil, err
+	}
+	workload, err := closedObject(reflect.TypeFor[MapWorkload](), "", map[string]*obj{
+		"workload":       describe("The workload's id.", "type", "string"),
+		"lowest_success": nullShare("Its lowest minute's successful share of arrivals; null without traffic."),
+	})
+	if err != nil {
+		return nil, err
+	}
+	third, err := closedObject(reflect.TypeFor[MapThirdParty](), "", map[string]*obj{
+		"third_party": describe("The third party's id.", "type", "string"),
+		"lost":        describe("Its events lost over the run: its workloads' rejected and timed-out arrivals.", "type", "number", "minimum", 0),
+	})
+	if err != nil {
+		return nil, err
+	}
+	io, err := closedObject(reflect.TypeFor[MapIOBox](), "", map[string]*obj{
+		"box":             describe("The box's id.", "type", "string"),
+		"highest_busy":    share("Its I/O queue's highest busy share at a minute's end."),
+		"highest_backlog": describe("Its I/O queue's highest backlog at a minute's end, in calls.", "type", "number", "minimum", 0),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return closedObject(reflect.TypeFor[ReportMap](), "The run's figures of the map; absent for a map without a journey that requires another, a workload, a third party or a box whose calls meet an I/O queue.", map[string]*obj{
+		"journeys":      describe("Each journey that requires another, in scenario order.", "type", "array", "items", journey),
+		"workloads":     describe("Each workload, in file order.", "type", "array", "items", workload),
+		"third_parties": describe("Each third party, in file order.", "type", "array", "items", third),
+		"io_boxes":      describe("Each box whose calls meet an I/O queue, in scenario order.", "type", "array", "items", io),
+	})
+}
+
+// loadsSchema is the schema of the healthy run's per-source shares (MS
+// v0.5 §11.6).
+func loadsSchema() (*obj, error) {
+	share := func(doc string) *obj { return describe(doc, "type", "number", "minimum", 0, "maximum", 1) }
+	source, err := closedObject(reflect.TypeFor[LoadShare](), "", map[string]*obj{
+		"source":       describe("The source: a segment, a segment's journey (<segment>.<journey>) or a workload (workload.<id>).", "type", "string"),
+		"calls_share":  share("Its share of the box's calls over the healthy run."),
+		"cpu_share":    share("Its share of the box's processor use at the box's peak of it; absent when none is used."),
+		"io_share":     share("Its share of the box's disk I/O use at the box's peak of it; absent when none is used."),
+		"memory_share": share("Its share of the box's memory held in flight at the box's peak of it; absent when none is held."),
+	})
+	if err != nil {
+		return nil, err
+	}
+	load, err := closedObject(reflect.TypeFor[ReportLoad](), "", map[string]*obj{
+		"box":     describe("The box's id.", "type", "string"),
+		"sources": describe("Each source calling it, in the order of the call trees.", "type", "array", "items", source),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return describe("At each box several sources call, each one's shares of its calls and resources in the healthy run; absent without such a box.", "type", "array", "items", load), nil
+}
+
 func describe(doc string, kv ...any) *obj { return newObj(append([]any{"description", doc}, kv...)...) }
 
 // nullable is the object schema o, admitting null too.
@@ -271,7 +367,7 @@ func nullable(o *obj) *obj { return o.set("type", []string{"object", "null"}) }
 // error.
 func closedObject(t reflect.Type, doc string, props map[string]*obj) (*obj, error) {
 	properties := newObj()
-	var required []string
+	required := []string{}
 	for i := range t.NumField() {
 		name, opts, _ := strings.Cut(t.Field(i).Tag.Get("json"), ",")
 		p, ok := props[name]
