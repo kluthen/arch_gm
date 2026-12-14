@@ -19,6 +19,7 @@ An application server: a machine that runs the service's code and answers the cu
 | `base_mem_mb` | integer | MB | 0 to 1048576 | 512 | no | Memory used at idle; at most the RAM of the box's size and of every size it may be resized to. |
 | `mem_per_inflight_mb` | integer | MB | 0 to 4096 | 2 | no | Memory per request in flight. |
 | `max_queue` | integer | requests | 1 to 100000 | 500 | no | Backlog beyond which requests are rejected. |
+| `image_gb` | decimal | GB | 0.1 to 100000 | 20 | no | The size of the box's image, its installed state without the data, which a backup of image.<box> copies. |
 
 ### database
 
@@ -35,6 +36,7 @@ A database: the machine the application server queries for the service's data.
 | `base_mem_mb` | integer | MB | 0 to 1048576 | 512 | no | Memory used at idle; at most the RAM of the box's size and of every size it may be resized to. |
 | `mem_per_inflight_mb` | integer | MB | 0 to 4096 | 8 | no | Memory per active query in flight. |
 | `max_queue` | integer | requests | 1 to 100000 | 100 | no | Backlog beyond which requests are rejected. |
+| `image_gb` | decimal | GB | 0.1 to 100000 | 20 | no | The size of the box's image, its installed state without the data, which a backup of image.<box> copies. |
 
 ### object_storage
 
@@ -474,6 +476,33 @@ Add a part: a spare power supply into a box's free bay, or a spare switch or UPS
 |---|---|---|---|---|---|---|
 | `model` | identifier |  |  |  | yes | The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, an object storage box's enclosure when it has none, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, given without by: a line with a by is refused, on every site. |
 | `by` | enum |  | one of: self, remote_hands, contractor |  | no | Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer. |
+
+### set_policy
+
+Create, change or delete a backup policy: what is copied, when, where, and for how long.
+
+- **Teaches:** Protection is a policy, not a button: it costs space, money and load, shown in its estimate before it is saved, and it protects only what it names, as often as it runs.
+- **When to use:** List it in availability.actions, or unlock it, in a scenario about backups: with data to lose and somewhere to keep copies (object storage, another database, removable disks).
+- **Typical values:** Its target is the policy's id. A creation sends create: true and the settings; a change the settings, replacing them whole; a delete only delete: true.
+- **A player sees:** The policy editor with its estimate; a refusal under the setting it names, policy_exists and too_many_policies under the name.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `what` | text |  |  |  | no | What the policy protects: a data (data.<id>), a server's or a database's image (image.<box>), or the copies another policy made (copies.<policy>). |
+| `kind` | enum |  | one of: full, incremental, continuous |  | no | full stores everything; incremental what was written since the previous copy; continuous ships the data's writes as they happen (point-in-time recovery). An image or copies are full. |
+| `full_every` | duration | s | 1d to 90d |  | no | An incremental policy's full copy, every so often; required with incremental, refused otherwise. |
+| `method` | enum |  | one of: image, dump | image | no | For a database's data: image (physical, at the disk's and line's rates) or dump (logical: read at 100 GB/h, restored at 15 GB/h). |
+| `every` | duration | s | 1h to 7d |  | no | How often a full or incremental policy runs; refused with continuous. |
+| `at` | text |  |  | 00:00 | no | The UTC time of day, HH:MM, the runs are scheduled from. |
+| `where` | list of text |  | 1 to 3 items |  | no | One to three targets, written in order (the first from the source, the others copied from the first): an object storage box, a database box, the source's own box, or removable.<box>. |
+| `retention` | duration | s | 1d to 365d |  | no | How long copies are kept; a chain goes when its last link expires; a lock outlives it. |
+| `object_lock` | duration | s | 1d to 3650d |  | no | Copies on an object storage target cannot be deleted before the lock expires; object storage targets only. |
+| `throttle_mb_s` | decimal | MB/s | 1 to 100000 |  | no | The rate the run asks of the source; absent, the source disk's mb_s. |
+| `test_every` | duration | s | 1d to 90d |  | no | A restore test of the latest copy, every so often; given with test_into. |
+| `test_into` | identifier |  |  |  | no | The box a test restores into: of the source's kind, not the source. |
+| `carry_to` | identifier |  |  |  | no | A site each written removable disk is carried to by a courier; removable targets only. |
+| `create` | boolean |  |  |  | no | true for a new policy: refused policy_exists when the id has one, too_many_policies past 16. |
+| `delete` | boolean |  |  |  | no | true, alone, deletes the policy: its runs stop, its copies are kept to their retention and any lock. |
 
 ## Event kinds
 

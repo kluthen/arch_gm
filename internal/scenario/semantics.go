@@ -157,6 +157,7 @@ func checkSemantics(reg *registry.Set, s *Scenario, root *Node, in Input) Findin
 	}
 	c.limits()
 	c.activeSegments()
+	c.policies()
 	if c.fs == nil {
 		// On a map whose references hold: a broken reference says more
 		// than the call tree it breaks.

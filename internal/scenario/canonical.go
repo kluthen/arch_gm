@@ -144,6 +144,8 @@ func (e *encoder) scenario(s *Scenario) {
 
 	o.key("architecture").architecture(s)
 
+	e.policies(o, s)
+
 	cu := o.key("customers").open()
 	cu.key("segments").list(len(s.Customers.Segments), func(i int) {
 		g := s.Customers.Segments[i]
@@ -291,6 +293,14 @@ func (e *encoder) size(z Size) {
 	x.close()
 }
 
+// policies writes the backup policies, only when the file has some (MS
+// v0.5 §5).
+func (e *encoder) policies(o *object, s *Scenario) {
+	if len(s.Policies) > 0 {
+		o.key("policies").list(len(s.Policies), func(i int) { e.params(registry.PolicyItemFields(), s.Policies[i].Block) })
+	}
+}
+
 // architecture writes the map: boxes, lines, and the third parties and
 // workloads, written only when the file has them (MS v0.5 §5).
 func (e *encoder) architecture(s *Scenario) {
@@ -421,6 +431,8 @@ func (e *encoder) value(p registry.Param, v registry.Value) {
 		e.str(v.Text)
 	case registry.UTCOffset:
 		e.str(registry.FormatUTCOffset(v.UTCOffset))
+	case registry.Boolean:
+		e.boolean(v.Bool)
 	default:
 		e.composite(p, v)
 	}

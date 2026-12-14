@@ -37,13 +37,14 @@ const (
 	ObjectiveDef                    // an objective as the objectives list writes it, kind and params: an offer effect's
 	EffectList                      // a list of offer effects, each its kind and its fields: an offer's (MS v0.3 §8.1)
 	DurationOrRange                 // a duration, or {from, to} drawn per occurrence: a power cut's (MS v0.4 §8.4)
+	Boolean                         // true or false: an action's flag, set_policy's create and delete (MS v0.5 §21.3)
 )
 
 var typeNames = map[Type]string{
 	Integer: "integer", Decimal: "decimal", Money: "money", Duration: "duration", Instant: "instant",
 	Identifier: "identifier", Enum: "enum", List: "list", UTCOffset: "utc_offset", Text: "text",
 	Period: "period", Record: "block", ObjectiveDef: "objective", EffectList: "effects",
-	DurationOrRange: "duration_range",
+	DurationOrRange: "duration_range", Boolean: "boolean",
 }
 
 // DurationRange is a duration or the range one is drawn from
@@ -165,6 +166,7 @@ type Value struct {
 	Duration  time.Duration // duration
 	Instant   time.Time     // instant, in UTC
 	Text      string        // identifier, enum, text
+	Bool      bool          // boolean
 	UTCOffset int           // utc_offset, in whole minutes east of UTC
 	Period    PeriodValue   // period
 	Range     DurationRange // duration_range
@@ -539,6 +541,12 @@ func (p Param) parse(path string, r Raw) (Value, *big.Rat, *ParamError) {
 			return Value{}, nil, typeError(path, r, "text")
 		}
 		return Value{Type: Text, Text: r.Text}, nil, nil
+
+	case Boolean:
+		if r.Kind != RawBool {
+			return Value{}, nil, typeError(path, r, "true or false")
+		}
+		return Value{Type: Boolean, Bool: r.Text == "true"}, nil, nil
 	}
 	panic(fmt.Sprintf("registry: parameter %s: type %v has no scalar parser", path, p.Type))
 }

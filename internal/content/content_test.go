@@ -78,7 +78,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"segment kinds", s.SegmentKinds.Names(), "contract self_serve"},
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "hardware_health host_metrics_basic"},
-		{"actions", s.Actions.Names(), "accept_offer decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart swap_part"},
+		{"actions", s.Actions.Names(), "accept_offer decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart set_policy swap_part"},
 		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push network_outage opportunity part_failure power_cut"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
@@ -707,7 +707,7 @@ var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.B
 // @test-link [[api_entry_state_access]]
 func TestActions(t *testing.T) {
 	s := set(t)
-	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart swap_part" {
+	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart set_policy swap_part" {
 		t.Fatalf("actions %q", got)
 	}
 	r, _ := s.Actions.Lookup("restart")
@@ -735,6 +735,14 @@ func TestActions(t *testing.T) {
 			// the listing; it answers whatever the boxes do.
 			if !answer.Available(false) || !answer.Available(true) || answer.Accepts() != (name == "accept_offer") {
 				t.Errorf("%s: available %v, %v, accepts %v", name, answer.Available(false), answer.Available(true), answer.Accepts())
+			}
+			continue
+		}
+		if _, ok := a.Impl.(registry.PolicyAction); ok {
+			// A policy's settings are the player's own: no box action bears
+			// on them.
+			if !a.Impl.Available(false) || !a.Impl.Available(true) {
+				t.Errorf("%s: available %v, %v", name, a.Impl.Available(false), a.Impl.Available(true))
 			}
 			continue
 		}

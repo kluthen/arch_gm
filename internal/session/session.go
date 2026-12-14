@@ -119,14 +119,16 @@ type Session struct {
 
 // pending is what was accepted for the tick the game is at.
 type pending struct {
-	boxes  map[string]bool // boxes, sites and parts with an action, by id (one namespace)
-	offers map[string]bool // offers with an answer
-	rules  map[string]bool // rules with an alert action
-	sets   int             // alert_set actions
+	boxes    map[string]bool // boxes, sites and parts with an action, by id (one namespace)
+	offers   map[string]bool // offers with an answer
+	rules    map[string]bool // rules with an alert action
+	policies map[string]bool // policies with a policy action, by id
+	sets     int             // alert_set actions
 }
 
 func (p *pending) reset() {
 	p.boxes, p.offers, p.rules, p.sets = map[string]bool{}, map[string]bool{}, map[string]bool{}, 0
+	p.policies = map[string]bool{}
 }
 
 // New gives the game at tick 0 of a scenario already read and checked by
