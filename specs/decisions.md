@@ -22,7 +22,7 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions; D415–D432 are the roadmap's v0.5 (more
+live for those versions; D415–D437 are the roadmap's v0.5 (more
 boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
@@ -1529,3 +1529,34 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   left as O65. Call for the owner's review. Now in:
   [topology-and-call-trees.md](topology-and-call-trees.md) §3–§5, §9,
   §11, §15.
+- **D433 (2026-12-14): O65 ruled: object storage is a new box kind in
+  v0.5, doing both jobs:** it holds backups and serves journeys (a
+  static-file step). Owner's ruling. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §9.5.
+- **D434 (2026-12-14): O65 ruled: what makes an off-site copy pay
+  off:** mainly data lost to an operator's error or ransomware-style
+  deletion, more rarely a cloud region lost; site loss stays v0.11's
+  (D260). Owner's ruling. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §15.
+- **D435 (2026-12-14): O65 ruled: a physical-media restore costs the
+  site's travel time plus the disk's read rate,** nothing more in
+  v0.5. With D433 and D434. Closes O65. Owner's ruling. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §15.
+- **D436 (2026-12-14): object storage's details.** No CPU or memory:
+  only an I/O queue plus a fixed first-byte latency per call
+  (`latency_ms`); steps there take `io_ops`, `io_kb`, `writes_kb`,
+  `cpu_ms` refused; cloud defaults 5,500 IOPS, 1,000 MB/s, 20 ms,
+  unbounded capacity, billed per GB-month (0.023) on the month's mean
+  stored size, no request fees or egress in v0.5; a NAS on a site is
+  owned hardware with an array; a leaf, and a journey may start at it
+  (static files); the box named by its id, what it holds by each
+  data's id (D407); an `object_lock` retention. Rejected: a CPU queue
+  (nothing worth modelling). Call for the owner's review. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §3, §9.5.
+- **D437 (2026-12-14): the data-loss events:** `data_deleted` (one
+  data, copies untouched), `ransomware` (every data and copy except
+  those under an object lock and media carried off), `region_outage`
+  (every cloud box down, optionally its data lost). A lost data leaves
+  its database serving empty until a restore. Restores, RTO and RPO
+  stay the durability part's. Call for the owner's review. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §15.

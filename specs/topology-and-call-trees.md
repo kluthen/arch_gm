@@ -1,13 +1,13 @@
 # v0.5: more boxes — any map of boxes and lines, journeys as call trees
 
-Status: **settled v5** (2026-12-14). Every rule below is the owner's
+Status: **settled v6** (2026-12-14; v6 adds object storage, §9.5, and
+the off-site rulings, §15). Every rule below is the owner's
 ruling or a call logged for the owner's review: D415–D417 (the part
 itself), D418 (terms), D419–D422 (the owner's rulings and direction),
 D423–D429 (the owner's rulings on O56, O58–O63), D430–D432 (calls
 from the independent review of draft v4, for the owner's review).
-Still open: O64 (v0.6: which sensor reveals what of a lane) and O65
-(the durability part: what holds off-site backups, what makes them
-pay, restoring from carried disks). Feeds the v0.5
+Object storage and the off-site rulings: D433–D437 (O65 closed).
+Still open: O64 (v0.6: which sensor reveals what of a lane). Feeds the v0.5
 master spec once the durability part is drafted. How the document got
 here is in the decisions, not in this text.
 
@@ -56,10 +56,11 @@ failure** at the entry. The first scenario candidate for this part.
   (D423).
 - **A segment may have lines to several boxes;** each journey's first
   step is a box its segment has a line to (D423).
-- **Where a call tree starts** (D423, D432): a customer journey and a
-  third party's traffic start at a `server`; an internal workload
-  starts at any box. **A database makes no calls**; a box never calls
-  itself directly.
+- **Where a call tree starts** (D423, D432, D436): a customer journey
+  starts at a `server` or at an `object_storage` box (static files);
+  a third party's traffic at a `server`; an internal workload at any
+  box. **A database and object storage make no calls**; a box never
+  calls itself directly.
 - **Boxes and lines nothing uses are allowed,** with a validator
   warning unless a workload or the durability part gives them a role
   (D423).
@@ -309,18 +310,20 @@ v0.8's and v0.9's kinds bring their own.
 |---|---|---|---|---|
 | `server` | size's vCPUs | size's RAM | — | — |
 | `database` | size's vCPUs | size's RAM | size's `iops` and `mb_s`, or the array's | size's `disk_gb`, or the array's capacity |
+| `object_storage` | — | — | the offer's `iops` and `mb_s`, or the array's (a NAS) | unbounded in the cloud, billed per GB-month; the array's capacity on a site |
 
 ### 9.2 The step gives the costs
 
 | Step field | Cost per call | Absent |
 |---|---|---|
-| `cpu_ms` | CPU time | required, as today |
+| `cpu_ms` | CPU time | required at a kind with CPU, as today; refused at `object_storage` |
 | `mem_mb` | memory held while in flight | the box's `mem_per_inflight` |
 | `io_ops` | disk I/O operations | 0 |
 | `io_kb` | size of each I/O operation | 16 |
 | `writes_kb` | data added per admitted call | 0 |
 
-A cost on a resource the kind lacks is refused by the validator.
+A cost on a resource the kind lacks is refused by the validator: at
+`object_storage`, a step takes `io_ops`, `io_kb` and `writes_kb` only.
 
 ### 9.3 Each resource
 
@@ -384,7 +387,43 @@ disk, with the CPU calm.
   `mem_mb` alone.
 - **A line saturated:** transfers slow down; requests are unaffected.
 
-### 9.5 Heavy hitters
+### 9.5 Object storage (D433, D436)
+
+A box kind of its own, the owner's "data storage": **object storage**
+when hosted (S3-like), a **NAS** on a site. It does two jobs: it holds
+the durability part's backups, and it serves journeys (a static-file
+step in a call tree).
+
+- **Resources:** disk I/O and throughput, and disk space; **no CPU
+  queue and no memory model**. A call meets only the I/O queue (§9.3),
+  plus a fixed **first-byte latency** per call (`latency_ms`, a
+  property of the box, using no capacity): `R_n = W^io_b + D^io_n +
+  latency_ms`.
+- **In the cloud** (no site): `iops` 5,500 and `mb_s` 1,000 by default,
+  `latency_ms` 20 *(tuning assumptions, the game master's to correct)*;
+  capacity unbounded; **billed per GB-month** on the stored size,
+  averaged over the month from the daily batch and charged with the
+  hosting on the 1st, at a price per GB-month (default 0.023, the
+  research's S3 Standard; costs-and-hosting §3.4). Request fees and
+  egress are not charged in v0.5.
+- **On a site** (a NAS): owned hardware, as v0.4's site boxes, with
+  its disks as parts in an array; capacity, `iops` and `mb_s` from the
+  array (§9.3); `latency_ms` 1 by default; full, its writes fail
+  (§9.4).
+- **In a call tree:** a leaf, like a database. A customer journey may
+  start at it (static files served straight to customers), an
+  exception to "a journey starts at a server" (§3).
+- **Naming (D407):** the box has its own id (`backups-1`); what it
+  holds is named by each data's id — `data.<id>` for static files
+  declared on it as `data: {id, gb}`, and the backups of a database's
+  data by that data's id — never by the box, and the box never by
+  what it holds.
+- **Object lock:** a box may hold copies under an object lock
+  (`object_lock` retention, in days): nothing deletes them before it
+  expires, an operator's error or ransomware included. Its use by the
+  backup policies is the durability part's.
+
+### 9.6 Heavy hitters
 
 A **heavy hitter** is a journey or workload that is a small share of a
 box's calls and a large share of its load (a month-end export, an
@@ -450,7 +489,7 @@ is unchanged:
 | `gates` | each gate journey's `s_g` of the previous tick, per segment and per running push copy | a journey `requires` another |
 | `back_edges` | each back-edge class's caller's admitted calls of the previous tick | the calls graph has a cycle |
 | `io_backlog` | each I/O box's I/O queue backlog | a step has `io_ops` |
-| `data` | each data's size, and its writes summed in the current minute | a box declares `data` |
+| `data` | each data's size, and its writes summed in the current minute; on cloud object storage, the month's stored GB-days for its bill | a box declares `data`, or object storage exists |
 
 A scheduled workload needs no state: whether it runs follows from the
 clock and its `every`, `at` and `runs_for`. Transfers in progress are
@@ -485,7 +524,7 @@ the durability part's.
 Scoped by the v0.5 master spec: the simulation's layout, order and
 class index (§4.4); `buildJourneys`, which today refuses a box twice
 on a path; reachability per call (§4.5); the validator's topology
-check (`topology()`) and its new warnings (§3, §5.2, §9.5); hardware
+check (`topology()`) and its new warnings (§3, §5.2, §9.6); hardware
 placement and the new model fields (`iops`, `mb_s`, `mbps`); the
 generated catalogues and `scenario-writing`'s guidance (D416); the
 player view and the stream (§10).
@@ -513,10 +552,32 @@ player view and the stream (§10).
   rates. Its duration is the longer of the read (at the disk's
   throughput) and the transfer (at the slowest line it crosses, for a
   multi-hop copy) (D432). An off-site target is a box on another site
-  or a cloud box; its transfer crosses the source's and the target's
-  lines, the slowest governing. **Open (O65):** what holds the backups
-  (the owner leans to a new kind, object storage), what makes an
-  off-site copy pay off in v0.5, and restoring from carried disks.
+  or a cloud box, usually object storage (§9.5); its transfer crosses
+  the source's and the target's lines, the slowest governing.
+  - **What makes an off-site copy pay off** (D434): mainly data lost
+    to an operator's error or to ransomware-style deletion (GitLab
+    2017, Atlassian 2022), which an off-site or immutable copy
+    survives; more rarely, a cloud provider's region lost. Site loss
+    (fire, theft) stays v0.11's (D260).
+  - **The data-loss events** (D437), event kinds the game master
+    scripts or draws:
+    - `data_deleted` (an operator's error): one named data is lost on
+      its box; every copy elsewhere is untouched.
+    - `ransomware`: every data and every copy on every box is lost,
+      except copies under an object lock (§9.5) and media carried off
+      (not a box). An off-site copy without a lock is lost with the
+      rest: off-site alone saves you from a site, a lock from an
+      attacker.
+    - `region_outage`: every cloud box (no site) stops serving for a
+      duration; with `data_lost`, their data and copies are lost too.
+      Site boxes and their copies are untouched.
+    A lost data leaves its database serving with nothing in it: its
+    journeys fail until a restore. The restore itself, its duration
+    (RTO) and the data lost since the last good copy (RPO) are the
+    durability part's.
+  - **A restore from physical media** (D435): the site's travel time
+    (D263) plus the time to read the data at the disk model's `mb_s`;
+    nothing more in v0.5.
 - **v0.6:** which sensor reveals what of a lane (O64); `<box>.io`.
 - **v0.8:** modules, placement, `fed_by`, notifications, soft
   dependencies; bytes per call on a line, attributed to the module
@@ -534,3 +595,82 @@ Comparable in size to the durability part. Built first in v0.5: the
 map, the call trees and the class index, then gates, cycles,
 workloads and third parties, then the resources; the durability part
 after, on top of them.
+
+## 17. For ux-writer: what the player sees and does that is new
+
+A self-contained input for the v0.5 design of this part. It states
+behaviour, not screens; the screens are ux-writer's. Every item is
+settled (the decisions named). Owner's review through component
+specimens before integration.
+
+### 17.1 New on the map
+
+- **Any map of boxes and lines** (§3): up to the caps (targets 64
+  boxes; the real figures from `make bench`), several servers,
+  several databases, object storage, lines in any direction, cycles.
+  The layout rule (`rule_map_laid_out_from_architecture`: left to
+  right along the journeys, frames per site) needs a reading for
+  trees, several entry boxes per segment and cycles.
+- **Box kinds the player meets:** `server` (CPU, memory); `database`
+  (CPU, memory, disk I/O, disk space holding data); `object_storage`
+  (disk I/O and space only: backups and static files; hosted in the
+  cloud, or a NAS on a site) (§9.1, §9.5). Several databases on one map
+  is new; object storage is a new kind.
+- **Nodes outside the service:** customer segments, as today, and
+  **third parties** (a payment provider sending webhooks), each with
+  lines to the boxes their traffic enters by (§3, §8).
+- **Lanes** (§10): each traffic source's traffic along its call tree,
+  one lane per source — a segment's journeys (coloured per segment, or
+  per journey), internal traffic (workloads), a third party's inbound
+  events — each kind in its own colours and labelled. The lane view
+  scales by aggregation; the spec sets no lane ceiling (D421).
+
+### 17.2 What the player sees without monitoring (D420)
+
+- **A lane exists, and nothing else:** its source, its name (segment,
+  journey, workload, third party labels) and its route (the boxes and
+  lines it crosses, in call order). Dots are decorative, marked not
+  monitored (`rule_dots_decorative_until_monitored`).
+- **Hidden:** which journey requires which (`requires`), weights,
+  every rate, volume, latency, error or blocked count, per-call costs,
+  a workload's driver and schedule, a third party's lost events, the
+  disk's busy share. Journeys failing or blocked show only through the
+  business signals (customers, tickets, social), as today.
+- **Host metrics** (`host_metrics_basic`, as today, per box): `cpu`
+  and `mem` on servers and databases, each the box's whole load (a box
+  used twice in a tree shows both, D419); **new: `disk`**, the share
+  of a data-holding box's capacity in use (a database, a NAS; "no
+  data" when down or unreachable). Cloud object storage has no
+  capacity to fill; its stored size shows on the bill.
+- **Money:** cloud object storage adds a hosting line billed per
+  GB-month on the 1st (§9.5).
+- Which sensor will reveal what of a lane is v0.6's (O64).
+
+### 17.3 What the player does
+
+No new action in this part: the player meets the map, its lanes and
+its readings; resizing, restarts and v0.4's hardware actions work on
+any box as today; a resize to a disk smaller than the data is refused
+(§9.4). The player has no action on the game master's workloads
+(D427). Backup policies and restores, the player's new actions in
+v0.5, are the durability part's.
+
+### 17.4 What the omniscient view adds (author, validator, playtest debrief)
+
+Each lane's offered and admitted calls per second; per journey rate,
+Apdex, error rate and blocked; per workload rate and success; per
+third party lost events; per I/O box its I/O busy share and backlog;
+per data its size; the `lanes` block in the omniscient stream, keyed by
+source kind, source, journey, step and line (§10.2).
+
+### 17.5 Warnings and lessons the design may want to make visible
+
+- **Heavy hitter** (§9.6): the validator warns of a journey or
+  workload that is a small share of a box's calls and most of one of
+  its resources; for the author and the game master, not the player.
+- **Circular dependency** (§5.2) and unused boxes or lines (§3):
+  validator warnings, the author's.
+- The lessons the map carries for the player: a single point of
+  failure at the entry (§2); a quiet box everything requires (§7); a
+  backup at peak making every query slow while the CPU looks calm
+  (§9.3); someone else's traffic sharing your capacity (§8).

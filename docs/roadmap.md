@@ -309,7 +309,9 @@ P19).
     (spec D415–D432): how a call tree is written, circular
     dependencies, journeys that require another, internal and
     third-party traffic, how traffic loads a box's CPU, memory, disk
-    I/O and space, lines' rates for bulk transfers, and the lanes.
+    I/O and space, lines' rates for bulk transfers, and the lanes;
+    object storage, a new box kind for backups and static files, and
+    the data-loss events off-site copies answer (spec D433–D437).
 - **Data:** the database's size grows over time, and data can be lost.
 - **Backup policy options:**
   - schedule;

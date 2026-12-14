@@ -14,7 +14,8 @@ Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
 (by D266) and O23 (by D267). O29 was reserved there and never used.
 O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306; O37–O41 by D328–D333; O42 by D327; O49 and O50 (the roadmap's v0.8) by D409 and D411. O56 and O58–O63
 (v0.5's more boxes) closed on `v0.5-prep` by the owner's rulings
-D423–D429; O66 was reserved there and never used. Concept-note
+D423–D429, and O65 by D433–D435; O66 was reserved there and never
+used. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -115,41 +116,13 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   disk's busy share, D429), and where each sensor runs
   ([topology-and-call-trees.md](topology-and-call-trees.md) §10.1).
   For the v0.6 master spec. Owner.
-- **O65 (2026-12-14, narrowed the same day) — off-site backups: what
-  holds them, what makes them pay, and restoring from carried disks.**
-  v0.4's sites already place an off-site target: a box on another
-  site (office or shared) or a cloud box (no site). The transfer
-  crosses the source site's ISP line (its `mbps`, D432) and the
-  target's line, the slowest governing; no new kind of map node. Three
-  gaps remain, for the durability part's draft:
-  1. **What holds the backups.** The owner's lean, not yet a ruling:
-     a new box kind, *object storage* (the owner's "data storage";
-     S3-like when hosted, a NAS on a site). Proposal: its resource
-     profile is disk space and disk I/O with throughput, no CPU queue
-     worth modelling; billed per GB-month in the cloud, owned hardware
-     (a NAS and its disks) on a site. To decide: whether it may also
-     serve journeys in v0.5 (static files) or holds backups only; and
-     how it is named under D407 — what it stores is named by each
-     data's id (`data.<id>`), the box by its own id, never the one for
-     the other.
-  2. **What makes an off-site copy pay off in v0.5,** since site loss
-     (theft, fire) was deferred to v0.11 (D260). Options: bring a
-     "site lost" event forward; a cloud provider's region lost; or
-     only operator error and ransomware-style deletion (GitLab 2017,
-     Atlassian 2022), where an off-site or immutable copy also saves
-     the data.
-  3. **Restoring from physical media.** Travel is one time per site,
-     from anywhere (D263). Does carrying the disks back to restore
-     need anything more (the media's own transfer rate, who carries
-     them)?
-  Spec-writer proposes, owner confirms
-  ([topology-and-call-trees.md](topology-and-call-trees.md) §15).
 
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 
 v0.7's (O37–O42) closed on `v0.4-prep`; v0.8's (O49, O50) on
-`roadmap-v0.8-architecture`.
+`roadmap-v0.8-architecture`; v0.5's more boxes (O56, O58–O63, O65) on
+`v0.5-prep`.
 
 v0.4's closed questions O24–O28 and O31–O36 are archived in
 [archive/v0.4-built/open-questions-O24-O36.md](archive/v0.4-built/open-questions-O24-O36.md).
@@ -162,3 +135,11 @@ v0.4's closed questions O24–O28 and O31–O36 are archived in
 - **O42 (2026-12-10) — a network delay for internet-wide events.** Closed by D327 (revised by D412: a hop between machines adds one from v0.8).
 - **O49 (2026-12-11) — where the network and data traffic milestone goes.** Closed by D409: folded into v0.8.
 - **O50 (2026-12-11) — the word for a unit of the service's software, and v0.8's name.** Closed by D411: *module*.
+- **O56 (2026-12-12) — how a journey's call tree is written, and its rules.** Closed by D423.
+- **O58 (2026-12-14) — journeys of different criticality.** Closed by D424.
+- **O59 (2026-12-14) — the data behind a lane view.** Closed by D425 (the player view by D420).
+- **O60 (2026-12-14) — circular dependencies in the box graph.** Closed by D426.
+- **O61 (2026-12-14) — internal traffic in v0.5.** Closed by D427.
+- **O62 (2026-12-14) — inbound traffic from a third party.** Closed by D428.
+- **O63 (2026-12-14) — how traffic loads a box's resources.** Closed by D429.
+- **O65 (2026-12-14) — off-site backups: what holds them, what makes them pay, restoring from carried disks.** Closed by D433–D435.
