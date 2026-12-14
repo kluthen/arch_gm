@@ -313,3 +313,16 @@ pushed. κ = 2.
   segment leaves boxes only its copies reach without their own fields.
   Relayed to chunk 6: it merges second, workload classes need its
   per-class resources. Figures: 1 agents, 109 tool calls, 14.2M tokens in / 66k out, max context 203k, $5.11 at API prices.
+- **D506** (spec-writer, 3ee132c; plan v7): chunk 5's calls ratified
+  as built, no fix: a workload's back edges in `back_edges` after the
+  running pushes' part; `workload` reserved (MS §10,
+  `specs/scenario-format.md` §3, which also gains the missing
+  `social`); the observables' definitions written into MS §10. **For
+  the owner (information):** a new reserved name tightens D501 (a
+  format-1 file with a segment or box named `workload` is now
+  refused), as `social` did in v0.3; no committed scenario uses it.
+  For the wave sync: `specification_state_back_edges_section`,
+  `req_scenario_values`, `specification_observable_names`,
+  `rule_workloads_beyond_customers`, `rule_workload_drivers`,
+  `rule_third_party_events_lost_when_rejected` (and
+  `specification_state_workloads_section` if it describes outputs).
