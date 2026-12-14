@@ -4,7 +4,7 @@
   "engine": "0.4.0",
   "scenario": {
     "id": "office-server",
-    "sha256": "a69c79c75934e271c8e7ef32607299a588c9e39dcaf81e0c5e33972428985492"
+    "sha256": "8d9177b34f9c77760bc527d4651455f6c5e2b50fb9902b036b571bcc9aa3d5e6"
   },
   "valid": true,
   "stage": 7,

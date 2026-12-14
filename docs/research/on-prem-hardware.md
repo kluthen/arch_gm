@@ -378,3 +378,9 @@ only at install, repair and environment change.
 | HW-29 | Electricity price statistics (data extracted Oct 2025) | Eurostat | https://ec.europa.eu/eurostat/statistics-explained/index.php/Electricity_price_statistics | 2026-12-07 (via search summary) | EU non-household €0.19/kWh, H1 2025 |
 | HW-30 | Electricity explained: prices and factors affecting prices | US EIA | https://www.eia.gov/energyexplained/electricity/prices-and-factors-affecting-prices.php | 2026-12-07 (via search summary) | US commercial 13.41 ¢/kWh, 2025 |
 | HW-31 | DiskStation DS224+ | Synology | https://www.synology.com/en-us/products/DS224%2B | 2026-12-07 (price via search summary) | 2-bay NAS ≈$300 list |
+| HW-32 | IronWolf Pro 16TB data sheet (DS1914.12) | Seagate | https://www.seagate.com/www-content/datasheets/pdfs/ironwolf-pro-16tb-DS1914-12-2004US-en_CA.pdf | 2026-12-14 (spec D495) | 4 TB IronWolf Pro, 220 MB/s sustained |
+| HW-33 | Samsung SSD 870 EVO data sheet, Rev 1.1 | Samsung Semiconductor | https://download.semiconductor.samsung.com/ | 2026-12-14 (spec D495; host only, the sheet's exact path to confirm) | 1 TB: 88,000 IOPS random write, 530 MB/s sequential write |
+| HW-34 | Livebox fibre offers (entry tier) | Orange | https://www.orange.fr/ | 2026-12-14 (spec D495; site only, the offer's exact page to confirm) | 500 Mbit/s upload on the entry fibre tier |
+| HW-35 | FTTH offer for professionals | OVHcloud | https://www.ovhcloud.com/ | 2026-12-14 (spec D495; site only, the offer's exact page to confirm) | 800 Mbit/s upload |
+| HW-36 | FTTO (dedicated fibre) offer | OVHcloud | https://www.ovhcloud.com/ | 2026-12-14 (spec D495; site only, the offer's exact page to confirm) | 1,000 Mbit/s symmetrical |
+| HW-37 | TL-SG108 data sheet | TP-Link | https://www.tp-link.com/ | 2026-12-14 (spec D495; site only, the sheet's exact page to confirm) | eight 10/100/1000 Mbit/s ports |

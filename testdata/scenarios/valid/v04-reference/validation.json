@@ -4,7 +4,7 @@
   "engine": "0.4.0",
   "scenario": {
     "id": "v04-reference",
-    "sha256": "8ff512ad04bc4fca942032f9aa521ff9f4b5777e95d270a2a8f0334517ba4625"
+    "sha256": "dcc9132d9865d3d135e9d09f49d70e44ce4b75ef32c9ef72de475e2dc4a77faa"
   },
   "valid": true,
   "stage": 7,

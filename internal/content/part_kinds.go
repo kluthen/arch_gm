@@ -17,6 +17,19 @@ type partKind struct {
 func (k partKind) Installed() registry.Installation { return k.installed }
 func (k partKind) Terms() registry.PartTerms        { return k.terms }
 
+// maxRemovableDisks is the most removable disks one box holds: a rotation
+// of daily, weekly and monthly disks.
+const maxRemovableDisks = 8
+
+// lineRate is a line's rate for bulk transfers (MS v0.5 §11.3), in
+// Mbit/s: required, or with a default.
+//
+// @spec-link [[specification_hardware_rate_fields]]
+func lineRate(def, doc string) registry.Param {
+	return registry.Param{Name: "mbps", Type: registry.Integer, Unit: "Mbit/s", Min: "1", Max: "100000",
+		Required: def == "", Default: def, Doc: doc}
+}
+
 // supplierClock is a wait on a supplier, {clock, hours} (MS v0.4 §9.3).
 func supplierClock(name, doc string) registry.Param {
 	return registry.Param{Name: name, Type: registry.Record, Required: true, Doc: doc, Fields: registry.Spec{
@@ -27,9 +40,16 @@ func supplierClock(name, doc string) registry.Param {
 	}}
 }
 
-// partKindEntries are v0.4's part kinds, in the order of MS v0.4 §7.3.
+// partKindEntries are v0.4's part kinds, in the order of MS v0.4 §7.3,
+// then v0.5's: a removable disk (MS v0.5 §14.3) and a NAS's enclosure
+// (§20, spec D489).
+//
+// @spec-link [[specification_part_kind_removable_disk]]
+// @spec-link [[specification_part_kind_enclosure]]
 func partKindEntries() []registry.Entry[registry.PartKind] {
 	part := registry.PartTerms{LeadTime: true, Life: true, Curve: registry.CurveAFR}
+	// bought: a price at order and a lead time, no life and no curve.
+	bought := registry.PartTerms{LeadTime: true, Curve: registry.CurveNone}
 	return []registry.Entry[registry.PartKind]{
 		{
 			Name: "disk",
@@ -42,13 +62,17 @@ func partKindEntries() []registry.Entry[registry.PartKind] {
 					Doc: "the datasheet's unrecoverable read error rate: one per 10^k bits read"},
 				{Name: "rebuild_mb_s", Type: registry.Integer, Unit: "MB/s", Min: "1", Max: "10000", Required: true,
 					Doc: "how fast a rebuild writes onto the disk"},
+				{Name: "iops", Type: registry.Integer, Unit: "operations per second", Min: "1", Max: "1000000", Required: true,
+					Doc: "the random operations a second one disk serves; an array's are its disks' that serve reads"},
+				{Name: "mb_s", Type: registry.Integer, Unit: "MB/s", Min: "1", Max: "10000", Required: true,
+					Doc: "one disk's sustained throughput; an array's is its disks' that serve reads"},
 			},
 			Impl: partKind{registry.Installation{Place: registry.PlaceArray}, part},
 			Doc: registry.Doc{
 				Summary:       "A disk in a box's array: the array is degraded when it fails, or lost beyond its level's tolerance.",
 				Teaches:       "Redundancy buys time, not immunity: a degraded array works on with no margin, and a rebuild can fail on an unrecoverable read error.",
 				WhenToUse:     "For every box on a site: its array is made of disks of one or more disk models.",
-				TypicalValues: "4,000 GB hard drives, URE class 14 (NAS) or 15 (pro), 150 to 180 MB/s; a 1,000 GB SSD, class 15, 400 MB/s.",
+				TypicalValues: "4,000 GB hard drives, URE class 14 (NAS) or 15 (pro), 60 to 75 IOPS, 180 to 220 MB/s, rebuilt at 150 to 180 MB/s; a 1,000 GB SSD, class 15, 88,000 IOPS, 530 MB/s.",
 				PlayerSees:    "Each disk of a box's array, its model, install date, expected retirement date, and its status where someone looks.",
 			},
 		},
@@ -65,14 +89,16 @@ func partKindEntries() []registry.Entry[registry.PartKind] {
 			},
 		},
 		{
-			Name:   "switch",
-			Params: registry.NoParams,
-			Impl:   partKind{registry.Installation{Place: registry.PlaceSite, Count: registry.Count{Max: 2}}, part},
+			Name: "switch",
+			Params: registry.Spec{
+				lineRate("1000", "the rate of a line between two boxes of the site, for bulk transfers"),
+			},
+			Impl: partKind{registry.Installation{Place: registry.PlaceSite, Count: registry.Count{Max: 2}}, part},
 			Doc: registry.Doc{
 				Summary:       "A switch at a site, none to two: every box on the site is unreachable when every switch has failed.",
 				Teaches:       "A box can run and still serve nobody: unreachable looks the same as down from afar.",
 				WhenToUse:     "On a site whose network the lesson is about; on shared premises the switch is the landlord's.",
-				TypicalValues: "One switch per site; an 8-port office switch.",
+				TypicalValues: "One switch per site; an 8-port office switch at 1,000 Mbit/s.",
 				PlayerSees:    "The site's switches in its network, their model and status where someone looks.",
 			},
 		},
@@ -82,6 +108,7 @@ func partKindEntries() []registry.Entry[registry.PartKind] {
 				{Name: "class", Type: registry.Enum, Values: []string{"consumer", "pro", "enterprise"}, Required: true,
 					Doc: "the offer's class, for the text"},
 				supplierClock("repair", "the internet service provider's repair clock on a repair ticket"),
+				lineRate("", "the upload rate of a line leaving the site, for bulk transfers"),
 			},
 			Impl: partKind{registry.Installation{Place: registry.PlaceSite, Count: registry.Count{Max: 2}},
 				registry.PartTerms{Monthly: true, LeadTime: true, Curve: registry.CurvePerYear, Provider: true}},
@@ -89,7 +116,7 @@ func partKindEntries() []registry.Entry[registry.PartKind] {
 				Summary:       "An internet line at a site, none to two, rented by the month: the site is offline when every line has failed.",
 				Teaches:       "An offline site still runs inside, yet nobody outside reaches it; a better line is a faster repair clock, paid for every month.",
 				WhenToUse:     "On a site whose connection the lesson is about; on shared premises the line is the landlord's.",
-				TypicalValues: "Consumer, best effort in 27 business hours; pro, next business day; enterprise, 4 hours at any time; 0.5 to 2 outages a year.",
+				TypicalValues: "Consumer, best effort in 27 business hours, 500 Mbit/s up; pro, next business day, 800 Mbit/s; enterprise, 4 hours at any time, 1,000 Mbit/s; 0.5 to 2 outages a year.",
 				PlayerSees:    "The site's lines with their provider and monthly price, their status where someone looks, and a repair ticket to open on one.",
 			},
 		},
@@ -121,6 +148,38 @@ func partKindEntries() []registry.Entry[registry.PartKind] {
 				WhenToUse:     "On a site box whose repairs the lesson is about, as the box's support.",
 				TypicalValues: "Next business day, 25.00 a month.",
 				PlayerSees:    "The vendor among the suppliers, covering the boxes under contract, and a repair ticket to open on their parts.",
+			},
+		},
+		{
+			Name: "removable_disk",
+			Params: registry.Spec{
+				{Name: "capacity_gb", Type: registry.Integer, Unit: "GB", Min: "1", Max: "100000", Required: true,
+					Doc: "what the disk holds: one copy each"},
+				{Name: "mb_s", Type: registry.Integer, Unit: "MB/s", Min: "1", Max: "10000", Required: true,
+					Doc: "how fast a copy is written to it and read back from it in its box"},
+			},
+			Impl: partKind{registry.Installation{Place: registry.PlaceBox, Count: registry.Count{Max: maxRemovableDisks}}, bought},
+			Doc: registry.Doc{
+				Summary:       "A removable disk bought for a site box, a backup's target: carried away by a courier, its copy is offline.",
+				Teaches:       "An offline copy off the site survives what takes everything connected: ransomware, the site's loss.",
+				WhenToUse:     "On a site box whose backups the lesson is about, as the cheap offline copy beside the cloud.",
+				TypicalValues: "A 2,000 GB portable hard drive at about 120 MB/s; two to four disks rotated.",
+				PlayerSees:    "A box's removable disks, their model, where each is and what copy it holds.",
+			},
+		},
+		{
+			Name: "enclosure",
+			Params: registry.Spec{
+				{Name: "bays", Type: registry.Integer, Unit: "disks", Min: "1", Max: "24", Required: true,
+					Doc: "the most disks the box's array holds"},
+			},
+			Impl: partKind{registry.Installation{Place: registry.PlaceBox, Count: registry.Count{Max: 1}}, bought},
+			Doc: registry.Doc{
+				Summary:       "A NAS's housing, one per object storage box on a site: its array holds at most its bays' disks, bought apart.",
+				Teaches:       "Owned storage is paid once, housing and disks, and is as far from disaster as the site it sits on.",
+				WhenToUse:     "For every object storage box on a site, with its disks and power supplies.",
+				TypicalValues: "2 bays for 300.00, 4 bays for 600.00, without disks.",
+				PlayerSees:    "The NAS's model and bays beside its array's disks.",
 			},
 		},
 	}

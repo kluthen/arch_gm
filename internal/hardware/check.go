@@ -4,6 +4,7 @@ package hardware
 // @spec-link [[req_hardware_catalogue]]
 // @spec-link [[specification_hardware_kind_registries]]
 // @spec-link [[rule_failure_rate_presets]]
+// @spec-link [[specification_hardware_rate_fields]]
 
 import (
 	"fmt"
@@ -181,13 +182,19 @@ func build(entry registry.Entry[registry.PartKind], b registry.Block) Model {
 	switch entry.Name {
 	case "disk":
 		m.Disk = &Disk{CapacityGB: f["capacity_gb"].Int, Medium: f["medium"].Text,
-			UREClass: f["ure_class"].Int, RebuildMBs: f["rebuild_mb_s"].Int}
+			UREClass: f["ure_class"].Int, RebuildMBs: f["rebuild_mb_s"].Int, IOPS: f["iops"].Int, MBs: f["mb_s"].Int}
 	case "isp_line":
-		m.Line = &Line{Class: f["class"].Text, Repair: clock(f["repair"])}
+		m.Line = &Line{Class: f["class"].Text, Repair: clock(f["repair"]), Mbps: f["mbps"].Int}
+	case "switch":
+		m.Switch = &Switch{Mbps: f["mbps"].Int}
 	case "ups":
 		m.UPS = &UPS{Runtime: f["runtime"].Duration}
 	case "support_contract":
 		m.Support = &Support{Response: clock(f["response"])}
+	case "removable_disk":
+		m.Removable = &Removable{CapacityGB: f["capacity_gb"].Int, MBs: f["mb_s"].Int}
+	case "enclosure":
+		m.Enclosure = &Enclosure{Bays: f["bays"].Int}
 	}
 	return m
 }

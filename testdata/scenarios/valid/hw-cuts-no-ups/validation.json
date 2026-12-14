@@ -4,7 +4,7 @@
   "engine": "0.4.0",
   "scenario": {
     "id": "hw-cuts-no-ups",
-    "sha256": "6a6697881346ccb003dacfcbed389214520a78c52ae72ba34f458c27cdbfe0da"
+    "sha256": "0a93c8dd6510b93f7de59dc26571c21c5270cfba478d47645799d0fa86fd1838"
   },
   "valid": true,
   "stage": 7,

@@ -11,6 +11,8 @@ capacity_gb: 1000
 medium: ssd
 ure_class: 15
 rebuild_mb_s: 400
+iops: 88000
+mb_s: 530
 failure:
   modern:
     - {from: 0d, afr: 1}
@@ -18,4 +20,5 @@ failure:
     - {from: 0d, afr: 2.5}
 sources:
   - "HW-05: Schroeder, Lagisetty & Merchant, FAST '16 (4 to 10% of flash drives replaced over four years)"
+  - "HW-33: Samsung 870 EVO datasheet Rev 1.1 (1 TB: 88,000 IOPS random write, 530 MB/s sequential write, the lower of read and write)"
 assumption: "The rates are a tuning assumption read from replacements over four years, not an annual rate; the price and the 400 MB/s rebuild rate are game figures."

@@ -82,7 +82,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push network_outage opportunity part_failure power_cut"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
-		{"part kinds", s.PartKinds.Names(), "disk isp_line psu support_contract switch ups"},
+		{"part kinds", s.PartKinds.Names(), "disk enclosure isp_line psu removable_disk support_contract switch ups"},
 		{"array levels", s.ArrayLevels.Names(), "raid1 raid5 single"},
 		{"site kinds", s.SiteKinds.Names(), "office shared"},
 		{"supplier kinds", s.SupplierKinds.Names(), "isp landlord vendor"},
