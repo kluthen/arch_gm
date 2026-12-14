@@ -333,7 +333,7 @@ single-class reduction kept.
 
 ### Chunk 3 — Hardware fields: disk and line rates, removable disks
 
-Status: in progress
+Status: merged (w1, f97323b)
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-c: the model fields `iops` and `mb_s` (disk)
@@ -398,6 +398,11 @@ at order and lead time, no life or failure: spec D489).
   files (Read first); every replay and save of a scenario naming none
   of these models is byte-identical.
 - Verification: chunk checks; `archgm hardware check`.
+- Record: dec9183 (WIP c448bfb squashed), merged f97323b. Re-recorded
+  per D494 (files in the wave log); beyond Scope's list,
+  `scenarios/{coworking-space,office-server,power-cut}/validation.json`
+  (sha256 only) and the models' `sources`/`assumption` text in the
+  saves. Five source URLs left as placeholders (wave gate).
 
 ### Chunk 4 — The simulation's layout: order, class index, trees, cycles, gates, reach
 

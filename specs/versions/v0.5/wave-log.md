@@ -148,4 +148,27 @@ pushed. κ = 2.
   them forever." D499 (spec-writer, c570e94): kept beside the new one,
   marked with its version, pruned at the latest at the upgrading
   version's milestone archive (spec-writer's default timing).
+- **Chunk 3 merged** (dec9183, merge f97323b): every Done when met.
+  `archgm hardware check` passes (13 models) and refuses a disk or
+  line without its rates; every other replay, save and web golden
+  byte-identical; first-server's report unchanged; `go test ./...`
+  1,859 passed; quality-chunk no figure worse. **Re-recorded (D494),
+  each save's diff only the models' `iops`/`mb_s`/`mbps`,
+  `sources`/`assumption` and the scenario sha256 (scripted check),
+  every checkpoint state hash unchanged:**
+  `testdata/golden/hw-{doers,line-ticket,order,power-cut,power-cut-ups,rebuild,rebuild-ure,shortage,switch}/game.save.json`
+  (streams and results byte-identical);
+  `testdata/wholegame/{office-server,power-cut,coworking-space}-solution/game.save.json`
+  (embedded scenario replaced by the shipped one first; streams,
+  results byte-identical, each still wins); `validation.json` (sha256
+  line only) under `testdata/scenarios/valid/{first-server-hardware,hardware-minimal,hw-cuts-no-ups,hw-hidden-model,hw-past-retirement,hw-priced-size,hw-unrepairable,v04-reference}`
+  and `scenarios/{coworking-space,office-server,power-cut}/` (the
+  latter outside Scope's list, sha256 only). No old copies kept (D499
+  allows it). Calls: rate ranges, a switch always written with its
+  rate, no change needed in `hardware.go`/`catalogue.go`. For the
+  gate: five source URLs (HW-33 to HW-37) left as "exact page to
+  confirm" though D495's researcher found them. Figures: 4 agents,
+  198 tool calls, 14.7M tokens in / 112k out, max context 140k, $6.85
+  at API prices (both owners of chunk 3).
+- **Wave gate** started on 2026-12-14.
 - **For the owner (end review):** the Contract's 12-atom list; D495.
