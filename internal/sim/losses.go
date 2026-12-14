@@ -6,10 +6,11 @@ package sim
 // it is settled. The broken backup's three states, the region outage's reach
 // and ransomware's encryption live here too.
 //
-// Settling at the deadline, the hold a running restore puts on it and the
-// shock to the customers are the next chunk's (13b): a loss carries its
-// settling record (settled, restored, the achieved RPO and RTO, b), saved,
-// and settleLoss makes it, once, at the end of a covering restore.
+// A loss carries its settling record (settled, restored, the achieved RPO
+// and RTO, b), saved, and settleLoss makes it, once: at the end of the
+// restore that covers it, or settle_after after the loss, a covering restore
+// running holding the deadline. The b it makes waits for the minute's end in
+// the durability state's shocks, which the customers read.
 //
 // @spec-link [[specification_sim_losses]]
 // @spec-link [[rule_data_deleted_event]]
@@ -361,13 +362,58 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 	return effect
 }
 
-// lossPhase ends, at t, a region outage whose time has passed. Settling at
-// the deadline is the next chunk's.
+// lossPhase ends, at t, a region outage whose time has passed, and settles,
+// without a restore, the losses whose deadline has come (MS v0.5 §19): a
+// loss a restore in progress covers waits for its end, and one whose restore
+// failed settles at the first tick after.
 func (g *Game) lossPhase(t int64) {
 	if g.dur.regionUntil > 0 && t >= g.dur.regionUntil {
 		g.dur.regionUntil = 0
 		g.markReach()
 	}
+	if !g.anyLost() {
+		return
+	}
+	after := g.settleAfter()
+	for k := range g.disk.data {
+		for n := range g.disk.data[k].losses {
+			if l := &g.disk.data[k].losses[n]; !l.settled && !l.covered && t >= l.tick+after {
+				g.settleLoss(k, l, false, 0, 0)
+			}
+		}
+	}
+}
+
+// settleAfter is how long after a loss with no restore it is settled, in
+// seconds: the scenario's, 72 h when it sets none.
+func (g *Game) settleAfter() int64 {
+	if g.sc.SettleAfter == 0 {
+		return seconds(scenario.DefaultSettleAfter)
+	}
+	return seconds(g.sc.SettleAfter)
+}
+
+// shock is a settled loss's b waiting for the minute's end: the data it was
+// lost from, so the segments who call its box.
+type shock struct {
+	data int
+	b    float64
+}
+
+// shocksFor are the shocks of the minute's settled losses that segment s
+// feels, in loss order: those of data at a box a step of one of its journeys
+// calls (MS v0.5 §19).
+func (g *Game) shocksFor(s *segment) []float64 {
+	var out []float64
+	for _, sh := range g.dur.shocks {
+		box := g.disk.data[sh.data].box
+		if slices.ContainsFunc(s.journeys, func(j journey) bool {
+			return slices.ContainsFunc(j.path, func(st pathStep) bool { return st.box == box })
+		}) {
+			out = append(out, sh.b)
+		}
+	}
+	return out
 }
 
 // arrayLostData loses the data of site box i, whose array was just lost
@@ -426,8 +472,8 @@ func (g *Game) coverLosses(r *restoreState, o restoreOutcome, t int64) {
 
 // settleLoss settles loss l of data k, once (MS v0.5 §19): with a restore's
 // achieved RPO and RTO in seconds, or without one; it makes the loss's b and
-// judges the loss by the data's tier (MS v0.5 §18). It returns b. What
-// applies b to the customers is the next chunk's.
+// judges the loss by the data's tier (MS v0.5 §18). It returns b, and keeps
+// it for the customers' next minute when above 0.
 func (g *Game) settleLoss(k int, l *lossState, restored bool, rpo, rto int64) float64 {
 	l.settled, l.restored, l.rpo, l.rto = true, restored, rpo, rto
 	l.b = l.share
@@ -435,6 +481,9 @@ func (g *Game) settleLoss(k int, l *lossState, restored bool, rpo, rto int64) fl
 		l.b = min(1, float64(rpo)/3600/24*l.share)
 	}
 	g.judgeLoss(k, restored, rpo, rto)
+	if l.b > 0 {
+		g.dur.shocks = append(g.dur.shocks, shock{data: k, b: l.b})
+	}
 	return l.b
 }
 
@@ -526,6 +575,11 @@ func (g *Game) encodeLosses(e *encoder) {
 		e.bool(d.rpoFailed)
 		e.bool(d.rtoFailed)
 	}
+	e.int(int64(len(g.dur.shocks)))
+	for _, sh := range g.dur.shocks {
+		e.int(int64(sh.data))
+		e.float(sh.b)
+	}
 }
 
 // decodeLosses reads what encodeLosses writes, refusing a count above its
@@ -545,6 +599,19 @@ func (g *Game) decodeLosses(d *decoder) {
 			dt.losses = append(dt.losses, g.decodeLoss(d, dt.id))
 		}
 		dt.rpoFailed, dt.rtoFailed = d.bool(), d.bool()
+	}
+	g.dur.shocks = nil
+	n := d.count(8)
+	for range n {
+		sh := shock{data: int(d.int()), b: d.float()}
+		switch {
+		case d.err != nil:
+			return
+		case sh.data < 0 || sh.data >= len(g.disk.data) || !detmath.IsFinite(sh.b) || sh.b <= 0 || sh.b > 1:
+			d.fail("durability: a shock out of range")
+			return
+		}
+		g.dur.shocks = append(g.dur.shocks, sh)
 	}
 }
 

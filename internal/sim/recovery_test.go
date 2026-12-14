@@ -397,3 +397,51 @@ func TestDecodeRefusesAnInconsistentRecovery(t *testing.T) {
 	encrypt(t, g, "service-a-1")
 	roundTrip(t, g)
 }
+
+// From afar an image restore or a reinstall of a site box needs its console:
+// with the line down it fails unreachable when it applies; on site it
+// starts; a cloud box needs none.
+//
+// @test-link [[rule_bringing_a_box_back]]
+func TestImageRestoreAndReinstallFromAfarNeedTheConsole(t *testing.T) {
+	for _, what := range []string{"image", "reinstall"} {
+		g := siteImageGame(t)
+		loseArray(t, g, true)
+		eventGame(g).FailPart(partLine1)
+		p := siteImage()
+		if what == "reinstall" {
+			p = map[string]string{"what": "image.app"}
+		}
+		n := only(t, act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, p)}))
+		if n.Kind != NoticeActionFailed || field(n, "reason") != registry.ReasonUnreachable || n.Text != "Could not reach App server." {
+			t.Errorf("%s from afar, line down: %+v; want action_failed unreachable", what, n)
+		}
+		g.hw.playerAt = g.hw.siteOf[boxApp]
+		ns := act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, p)})
+		if _, ok := noticeOf(ns, NoticeRestoreStarted); !ok {
+			t.Errorf("%s on site: %+v; want it started", what, ns)
+		}
+	}
+}
+
+// An accepted restore that changes nothing says the restore and its reason
+// in words: a failed member left names no rebuild, a copy gone does not say
+// "Could not reach".
+//
+// @test-link [[rule_bringing_a_box_back]]
+func TestRestoreFailuresNameTheRestoreAndTheReason(t *testing.T) {
+	g := siteImageGame(t)
+	loseArray(t, g, false)
+	n := only(t, act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, siteImage())}))
+	if field(n, "reason") != registry.ReasonNoReplacement || !strings.HasPrefix(n.Text, "Restore of App server") || strings.Contains(n.Text, "Rebuild") {
+		t.Errorf("no_replacement: %+v; want it said of the restore", n)
+	}
+	h := siteImageGame(t)
+	b := restoreBlock(t, h, siteImage())
+	loseArray(t, h, true)
+	h.dur.copies = nil
+	n = only(t, act(t, h, Action{Kind: "restore", Target: "app", Params: b}))
+	if field(n, "reason") != registry.ReasonCopyGone || strings.Contains(strings.ToLower(n.Text), "could not reach") || !strings.HasPrefix(n.Text, "Restore of App server") {
+		t.Errorf("copy_gone: %+v; want the restore's words, no 'could not reach'", n)
+	}
+}

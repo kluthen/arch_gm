@@ -162,6 +162,7 @@ func (g *Game) segmentsMinute(t int64) error {
 			continue
 		}
 		in := s.minuteInputs()
+		in.Losses = g.shocksFor(s)
 		if in.HasTraffic() && in.Apdex() < s.adequacy {
 			s.badMinutes += float64(s.Customers) * in.ActiveShare()
 			if !detmath.IsFinite(s.badMinutes) {
@@ -175,6 +176,7 @@ func (g *Game) segmentsMinute(t int64) error {
 			return err
 		}
 	}
+	g.dur.shocks = g.dur.shocks[:0]
 	return nil
 }
 

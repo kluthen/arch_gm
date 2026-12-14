@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"math"
 	"strconv"
+	"strings"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/rng"
@@ -180,19 +181,62 @@ func (g *Game) consoleAnswers(i int) bool {
 }
 
 // actionFailed emits action_failed for the player's action of that kind on
-// box i, with the reason.
+// box i, with the reason; its text names the action and the reason in words
+// ("could not reach" is for unreachable alone, MS v0.5 §21.4).
 func (g *Game) actionFailed(kind string, i int, reason string) {
 	id, label := g.boxes[i].id, g.sc.Architecture.Boxes[i].Label
-	text := "Could not reach " + label + "."
-	switch reason {
-	case registry.ReasonNoReplacement:
-		text = "Rebuild of " + label + "'s array did not start: no replacement disk is in place yet."
-	case registry.ReasonArrayOK:
-		text = "Rebuild of " + label + "'s array did not start: the array is ok."
-	case registry.ReasonEncrypted, registry.ReasonRestoring:
+	var text string
+	switch {
+	case reason == registry.ReasonUnreachable:
+		text = "Could not reach " + label + "."
+	case reason == registry.ReasonEncrypted || reason == registry.ReasonRestoring:
 		text = label + " is " + reason + ": the action did not start."
+	case kind == actionRebuildArray && reason == registry.ReasonNoReplacement:
+		text = "Rebuild of " + label + "'s array did not start: no replacement disk is in place yet."
+	case kind == actionRebuildArray && reason == registry.ReasonArrayOK:
+		text = "Rebuild of " + label + "'s array did not start: the array is ok."
+	default:
+		text = actionWords(kind) + " of " + label + " did not start: " + reasonWords(reason) + "."
 	}
 	g.notify(NoticeActionFailed, Warning, text, Field{"kind", kind}, Field{"target", id}, Field{"reason", reason})
+}
+
+// The actions whose failures are worded by name, as the registry names them.
+const (
+	actionRebuildArray = "rebuild_array"
+	actionRestore      = "restore"
+)
+
+// actionWords is the action's name in a sentence.
+func actionWords(kind string) string {
+	switch kind {
+	case actionRestore:
+		return "Restore"
+	case actionRebuildArray:
+		return "Rebuild"
+	}
+	return strings.ToUpper(kind[:1]) + strings.ReplaceAll(kind[1:], "_", " ")
+}
+
+// reasonWords is a reason an accepted action changed nothing, in words.
+func reasonWords(reason string) string {
+	switch reason {
+	case registry.ReasonNoReplacement:
+		return "a failed disk has no replacement in place yet"
+	case registry.ReasonArrayOK:
+		return "the box is not down for a lost array or encryption"
+	case registry.ReasonCopyGone:
+		return "the copy is gone"
+	case registry.RefusalBoxDown:
+		return "the box is not up"
+	case registry.RefusalNoRoom:
+		return "the box has no room for it"
+	case registry.RefusalRestoreRunning:
+		return "a restore is already running on the box"
+	case registry.RefusalHardwareWork:
+		return "hardware work is running on the box"
+	}
+	return strings.ReplaceAll(reason, "_", " ")
 }
 
 // rebuildArray applies the player's rebuild_array on site box i, whose

@@ -77,9 +77,20 @@ func (m *AsymmetricStock) Adequacy() float64 { return m.p.Adequacy }
 // Remembered is the stock itself: under asymmetric_stock, R = S.
 func (m *AsymmetricStock) Remembered(st *State) float64 { return st.Satisfaction }
 
-// Minute moves the stock toward the minute's Apdex; a minute without
-// traffic leaves it untouched.
+// Minute moves the stock toward the minute's Apdex, a minute without
+// traffic leaving it untouched; then each loss settled in the minute, in
+// order, takes S ← S · (1 − b/2), read with traffic or not (MS v0.5 §19).
 func (m *AsymmetricStock) Minute(st *State, in MinuteInputs) {
+	m.move(st, in)
+	for _, b := range in.Losses {
+		if b > 0 {
+			st.Satisfaction *= 1 - b/2
+		}
+	}
+}
+
+// move is the stock's move toward the minute's Apdex.
+func (m *AsymmetricStock) move(st *State, in MinuteInputs) {
 	if !in.HasTraffic() {
 		return
 	}
@@ -156,14 +167,30 @@ func (m *PeakEnd) Initial() float64 { return m.p.Stock.Initial }
 // traffic, moves the stock as asymmetric_stock does, raises the worst
 // episode to the minute's badness scaled by who was there, and opens or
 // ends an incident: an incident ending adds a grievance. A minute without
-// traffic neither extends nor ends an incident.
+// traffic neither extends nor ends an incident. Last, each loss settled in
+// the minute, in order, with traffic or not: the stock takes S ← S · (1 −
+// b/2), the worst episode rises to max(P, b), not scaled by who was there,
+// and one grievance is added (MS v0.5 §19).
 func (m *PeakEnd) Minute(st *State, in MinuteInputs) {
 	st.Worst *= m.worstKeep
 	st.Grievances *= m.grievanceKeep
+	m.traffic(st, in)
+	for _, b := range in.Losses {
+		if b > 0 {
+			st.Satisfaction *= 1 - b/2
+			st.Worst = max(st.Worst, b)
+			st.Grievances++
+		}
+	}
+}
+
+// traffic is the minute's own service: the stock's move, the worst episode
+// and the incident.
+func (m *PeakEnd) traffic(st *State, in MinuteInputs) {
 	if !in.HasTraffic() {
 		return
 	}
-	m.stock.Minute(st, in)
+	m.stock.move(st, in)
 	x, adequacy := in.Apdex(), m.p.Stock.Adequacy
 	if adequacy > 0 { // with adequacy 0 no minute is bad
 		b := max(0, adequacy-x) / adequacy

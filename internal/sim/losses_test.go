@@ -405,3 +405,129 @@ func TestAPointInTimeRestoreEndsWithTheCopyPlusTheLog(t *testing.T) {
 		t.Errorf("the data is %v GB after; want the copy's %v plus the log's %v", got, r.copyGB, r.logGB)
 	}
 }
+
+// stepSeeing steps tick by tick until done says so, keeping the shocks the
+// settling put in the durability state, which the minute's end consumes.
+func stepSeeing(t *testing.T, g *Game, done func() bool) []shock {
+	t.Helper()
+	var seen []shock
+	for start := g.tick; !done(); {
+		if g.tick-start > 400_000 {
+			t.Fatal("never done")
+		}
+		before := len(g.dur.shocks)
+		step(t, g, 1)
+		if len(g.dur.shocks) > before {
+			seen = append(seen, g.dur.shocks[before:]...)
+		}
+	}
+	return seen
+}
+
+// A deletion restored from the nightly copy settles with its RPO's shock: b
+// is the hours lost over a day times the loss's share, felt by the segment
+// that calls the data's box once the minute ends; an RPO of 0 settles and
+// shocks no one.
+//
+// @test-link [[rule_loss_shock_on_customers]]
+// @test-link [[rule_loss_settles_once]]
+// @test-link [[rule_zero_loss_changes_nothing]]
+func TestARestoredDeletionSettlesWithItsRPOsShock(t *testing.T) {
+	g := lossesGame(t, "  []")
+	g.sc.Architecture.Boxes[g.disk.data[0].box].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
+	g.hand().DeleteData(0, 0.3, true)
+	lossTick := g.tick
+	step(t, g, 3600)
+	startRestore(t, g, "db-main-1", fullOf("mode", "partial"))
+	i := boxIndex(t, g, "db-main-1")
+	seen := stepSeeing(t, g, func() bool { return g.restoreAt(i) < 0 })
+	rpo := float64(lossTick - tickOf(t, g, "2027-01-03T00:00:00Z"))
+	want := rpo / 3600 / 24 * 0.3
+	if len(seen) != 1 || seen[0].data != 0 || seen[0].b < want-1e-9 || seen[0].b > want+1e-9 || want <= 0 {
+		t.Fatalf("shocks %+v; want one of b %v", seen, want)
+	}
+	if !g.disk.data[0].rpoFailed {
+		t.Error("a nightly copy met a 1 h RPO")
+	}
+	before := g.segments[0].Satisfaction
+	step(t, g, 120)
+	if len(g.dur.shocks) != 0 || g.segments[0].Satisfaction > before-0.01 {
+		t.Errorf("after the minute: %d shocks pending, S %v from %v; want the shock applied", len(g.dur.shocks), g.segments[0].Satisfaction, before)
+	}
+
+	h := lossesGame(t, "  []")
+	h.hand().DeleteData(0, 0.5, true)
+	h.settleLoss(0, &lossState{share: 0.5}, true, 0, 10)
+	if len(h.dur.shocks) != 0 {
+		t.Errorf("an RPO of 0 kept shocks %+v", h.dur.shocks)
+	}
+}
+
+// With no restore a loss settles settle_after after it, once, without a
+// restore (b the share); a covering restore running holds the deadline, and
+// one that failed lets it settle; a restore after settling settles nothing
+// more; a save keeps the shock waiting for the minute.
+//
+// @test-link [[rule_loss_settles_once]]
+// @test-link [[rule_loss_shock_on_customers]]
+func TestALossSettlesAtItsDeadline(t *testing.T) {
+	g := lossesGame(t, "  []")
+	g.sc.Architecture.Boxes[g.disk.data[0].box].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
+	g.hand().DeleteData(0, 0.5, false)
+	l := &g.disk.data[0].losses[0]
+	deadline := l.tick + 72*3600
+	seen := stepSeeing(t, g, func() bool { return g.tick >= deadline })
+	if l.settled || len(seen) != 0 {
+		t.Fatalf("settled before its deadline: %+v", *l)
+	}
+	l.covered = true
+	step(t, g, 10)
+	if l.settled {
+		t.Fatal("a covering restore running did not hold the settling")
+	}
+	l.covered = false
+	seen = stepSeeing(t, g, func() bool { return l.settled })
+	if !l.settled || l.restored || l.b != 0.5 || len(seen) != 1 || seen[0].b != 0.5 || !g.disk.data[0].rpoFailed || !g.disk.data[0].rtoFailed {
+		t.Fatalf("loss %+v, shocks %+v; want settled without a restore, b 0.5, both objectives failed", *l, seen)
+	}
+	if r := roundTrip(t, g); !slices.Equal(r.dur.shocks, g.dur.shocks) || len(r.dur.shocks) != 1 {
+		t.Errorf("a save lost the waiting shock: %+v", r.dur.shocks)
+	}
+	step(t, g, 600)
+	if g.LostShare("main") != 0.5 {
+		t.Fatalf("lost %v after settling; want the data still lost", g.LostShare("main"))
+	}
+	// A restore after settling puts the data back and settles nothing more.
+	startRestore(t, g, "db-main-1", fullOf("mode", "full"))
+	i := boxIndex(t, g, "db-main-1")
+	seen = stepSeeing(t, g, func() bool { return g.restoreAt(i) < 0 })
+	if len(seen) != 0 || g.LostShare("main") != 0 {
+		t.Errorf("shocks %+v, lost %v; want none more and the data back", seen, g.LostShare("main"))
+	}
+}
+
+// A covering restore running at the deadline holds the settling until its
+// end, when it settles the loss with its RPO.
+//
+// @test-link [[rule_loss_settles_once]]
+func TestARunningRestoreHoldsTheDeadline(t *testing.T) {
+	g := lossesGame(t, "  []")
+	g.sc.SettleAfter = 300e9 // below the scenario's floor, so the restore, which takes a half hour to start, is running at it
+	g.hand().DeleteData(0, 0.4, true)
+	lossTick := g.tick
+	step(t, g, 100)
+	startRestore(t, g, "db-main-1", fullOf("mode", "partial"))
+	i := boxIndex(t, g, "db-main-1")
+	seen := stepSeeing(t, g, func() bool { return g.tick > lossTick+400 || g.restoreAt(i) < 0 })
+	if g.restoreAt(i) < 0 {
+		t.Skip("the restore ended before the deadline")
+	}
+	if len(seen) != 0 || g.disk.data[0].losses[0].settled {
+		t.Fatalf("the deadline settled under a running restore: shocks %+v", seen)
+	}
+	seen = stepSeeing(t, g, func() bool { return g.restoreAt(i) < 0 })
+	want := float64(lossTick-tickOf(t, g, "2027-01-03T00:00:00Z")) / 3600 / 24 * 0.4
+	if len(seen) != 1 || seen[0].b < want-1e-9 || seen[0].b > want+1e-9 {
+		t.Errorf("shocks %+v; want one of the restore's own, b %v", seen, want)
+	}
+}

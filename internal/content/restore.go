@@ -70,8 +70,10 @@ func restoreEntry() registry.Entry[registry.Action] {
 				"an image restore names what image.<box> with policy, at and from, a reinstall what alone.",
 			PlayerSees: "A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, " +
 				"restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, " +
-				"unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed with " +
-				"copy_gone or, for an image restore, no_replacement.",
+				"unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed, " +
+				"its text naming the restore and the reason, with that code met when it applied, copy_gone, or, for an image " +
+				"restore or a reinstall, array_ok, no_replacement, or unreachable (a site box from afar needs its console: " +
+				"reachable and powered; a cloud box needs none).",
 		},
 	}
 }

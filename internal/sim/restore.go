@@ -605,6 +605,10 @@ func (g *Game) restoreStart(kind string, i int, p registry.Block) {
 		r, refuse = g.planRestore(i, req, g.tick)
 	}
 	switch {
+	case refuse == nil && (req.image || req.reinstall) && g.SiteBox(i) && !g.consoleAnswers(i):
+		// From afar a site box's recovery needs its console, as rebuild_array
+		// does (MS v0.5 §15.4); a cloud box needs none.
+		g.actionFailed(kind, i, registry.ReasonUnreachable)
 	case refuse == nil && req.image && g.needsSwap(i):
 		// What a lost array needs is hidden state: the outcome, as for
 		// rebuild_array, never the precondition.

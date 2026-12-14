@@ -42,6 +42,9 @@ type durabilityState struct {
 	// 0 for none.
 	broken      []brokenState
 	regionUntil int64
+	// shocks are the losses settled since the customers' last minute, their
+	// b waiting for it, in loss order (group 5).
+	shocks []shock
 	// restores are the restores and tests in progress, in box order;
 	// outcomes the last 64 that ended, oldest first.
 	restores []restoreState
