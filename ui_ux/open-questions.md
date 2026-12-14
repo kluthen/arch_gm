@@ -58,3 +58,13 @@ delegation, the design proceeding on the default stated):
   screen shows every policy and every copy at once, the 3-2-1 rule at a
   glance. Default: none in v0.5; a rail tab would crowd the five
   already there. See screens/box-details/intent.md, Backups.
+- **Q82 (2026-12-14), for spec-writer — what the player view gives for
+  an encrypted box and a run in progress.** The spec puts `encrypted`
+  in the omniscient box `cause` only (v0.4's cause is hidden), yet the
+  map and the Box tab must say a box is encrypted, which the player
+  learns from the ransom note. And a run's report grants start, end
+  and size, no progress share for a bar. Default: a player-view mark
+  on the box (proposed `encrypted: true`) and a run's progress share
+  while it runs; without the share, the run line shows no bar. See
+  screens/game/handoff.md, Map: Box (Encrypted row);
+  screens/box-details/handoff.md, Backups (Policy Rows).

@@ -2,6 +2,8 @@
 
 > **Changes since v0.4**
 > - *New:* v0.5's terms and their forms ([Glossary Entries](#glossary-entries): More boxes entries; More boxes forms)
+> - *New:* the durability part's terms and their forms ([Glossary Entries](#glossary-entries): Durability entries; Durability forms)
+> - *New:* where the backups part, the policy editor, the restore dialog and the new ledger kinds mark terms ([Per Screen and Region](#per-screen-and-region): Box details; Costs)
 > - *Removed:* nothing
 
 Two parts that share one source: the **term tip**, which every game term
@@ -388,6 +390,63 @@ The definitions, verbatim:
   back"; data size: "data"; disk usage: "DISK", "disk"; internal
   traffic: "internal"; lane: "lanes"; lanes view: "Lanes"; third party:
   "third parties", "inbound events".
+- **[v0.5 new]** **Durability entries.** The terms the durability
+  part's screens show: the Box tab's backups part, the policy editor,
+  the restore dialog, the map's restore and encrypted rows, the
+  durability notices and the ledger's new kinds. As for the more boxes
+  entries, the lexicon cells marked **(later)** lose that mark when
+  v0.5 is built, which the Lexicon test needs. Keys as the Lexicon test
+  matches them ("server image" matches "server image (image backup)
+  **(later)**", "full backup / incremental backup" and "logical backup
+  (dump) / physical backup" the cells as written); definitions, in the
+  same columns:
+
+  | Key | Definition | Game |
+  |---|---|---|
+  | 3-2-1 rule | Keep 3 copies of your data, on 2 kinds of media, 1 of them off site. | |
+  | backup | A copy of data taken at a point in time, kept so you can restore it after a loss. Off site when it is stored away from the main site. | |
+  | backup destination | Where a backup policy writes its copies: object storage, another database, the box itself, or removable disks. A policy has one to three, in order. | |
+  | backup run | One run of a backup policy. Its report says when it started and ended, its size, and whether it succeeded or failed and why. A broken backup reports success all the same. | |
+  | courier | Someone paid to carry removable disks between sites, at the site's travel time and cost. | |
+  | egress | Data leaving the cloud for a site, billed per GB once the month's free allowance is used. Data going into the cloud, or moving within it, is free. | |
+  | encrypted | A box ransomware has encrypted: down, and only restoring its image or reinstalling it brings it back. A restart does not. | yes |
+  | full backup / incremental backup | A full backup copies all the data; an incremental copies only what changed since the previous copy: smaller and faster, but restoring it needs the full copy and every incremental after it. | |
+  | log segment | One piece of a database's change log, shipped every minute or so by a continuous backup; a point-in-time recovery replays them. | |
+  | logical backup (dump) / physical backup | A logical backup exports the data as statements: cheap to take, slow to restore, since every index is rebuilt. A physical backup copies the database's files, restored at the speed of the disks and the network. | |
+  | object lock | A setting on copies in object storage that stops anyone deleting or changing them until it expires: not a mistake, not an attacker using your company's credentials. | |
+  | point-in-time recovery | Restoring data to a moment you choose, from a full copy plus the log of every change after it. | |
+  | policy | A standing rule you set: a backup policy says what to copy, when, where, for how long, and shows what it will cost before you save it. | |
+  | policy estimate | What a backup policy will cost and give, worked out before you save it: space at each destination, money per month, egress, the load on disks and lines, the restore time and the worst-case RPO. An estimate, from what you can see. | yes |
+  | proved copy | A copy a restore test has restored successfully. A copy is proved, failed its test, or untested; an untested copy restores more slowly and may turn out unusable. | |
+  | ransomware | An attack that encrypts or deletes a company's data and every copy it can reach, then asks for money. Only copies under an object lock, or on disks carried off site, survive it. | |
+  | removable disk | A disk a backup writes and that can be taken out of its box. Carried to another site, it is offline, out of an attacker's reach and away from a fire; left in its box, it is online like any other copy. | |
+  | restorable window | The span of times a continuous backup can restore to: from its oldest full copy to its last log segment shipped. | |
+  | restore | Putting data back from a copy: everything as at the copy (losing what was written since), only what was lost, or as at a chosen moment. What backups are for. | |
+  | restore test | Restoring a copy into another box, where it harms nothing, to prove it works and to learn how long a real restore takes. | |
+  | restoring | A box a restore is writing into: it serves nothing until the restore ends. | yes |
+  | retention | How long copies are kept before they are deleted: how far back you can restore, and how much storage the copies use. | |
+  | RPO | Recovery point objective: how much recent data you can afford to lose, as time. The achieved RPO of a restore is the time, and the data, lost since the copy it used. | |
+  | RTO | Recovery time objective: how long you can afford to be down. The achieved RTO of a restore is the time from the loss to the service back. | |
+  | server image | A copy of a server's installed state, restored to bring back a lost or encrypted server faster than installing it again. A database's image holds no data. | |
+  | service tier | The protection the business asks of a piece of data, as an RPO target and an RTO target. Matching each data to its tier is the skill; protecting it more is a cost. | |
+- **[v0.5 new]** **Durability forms.** backup: "backups", "backed up",
+  "back up"; backup destination: "destination", "destinations";
+  backup run: "run", "runs", "last run", "next run"; courier:
+  "couriers", "carried"; egress: "Egress"; encrypted: "ENCRYPTED",
+  "encryption"; full backup / incremental backup: "full",
+  "incremental"; log segment: "log segments"; logical backup (dump) /
+  physical backup: "dump", "logical", "physical"; object lock:
+  "locked", "locked until"; point-in-time recovery: "PITR", "point in
+  time"; policy: "backup policy", "policies"; policy estimate:
+  "estimate"; proved copy: "proved", "PROVED", "untested",
+  "UNTESTED", "failed test", "FAILED TEST", "copy", "copies";
+  ransomware: "ransom note"; removable disk: "removable disks",
+  "carried disk"; restore: "restores", "full restore", "partial
+  restore"; restore test: "test", "tests", "Testing a copy"; restoring:
+  "Restoring"; retention: "kept for"; RPO: "achieved RPO", "worst-case
+  RPO", "RPO target"; RTO: "achieved RTO", "restore time", "RTO
+  target"; server image: "image", "image restore"; service tier:
+  "tier", "targets".
 
 
 ## Where Terms Are Marked
@@ -479,6 +538,18 @@ The definitions, verbatim:
     array" and "Install a part" are controls.
   - **Resize dialog.** None: its title is the action's label as the
     server words it ("resize" is in the drawer).
+  - **[v0.5 new]** **Backups part and its dialogs.** The Box tab's
+    backups part, the policy editor
+    ([screens/backup-policy](../backup-policy/handoff.md)) and the
+    restore dialog ([screens/restore](../restore/handoff.md)) each
+    mark the durability entries they show, once per panel (each dialog
+    is a panel of its own), on the headings and field labels their
+    handoffs place them on. A copy's state chip ("● PROVED", "○
+    UNTESTED", "◆ FAILED TEST"), the box's "◆ ENCRYPTED" chip, a
+    run's reported result, the estimate's figures and the restore
+    dialog's summary sentence carry none: they are chips, values, or
+    text rewritten on every choice. The map's restore and encrypted
+    rows carry none either (not inside the map's SVG).
 - **Site** ([screens/site](../site/handoff.md)):
   - **Site tab.** Each term once in the panel, on its first heading or
     label, as the Site tab places them (Components and Content: Terms):
@@ -508,6 +579,9 @@ The definitions, verbatim:
       ledger's kind cells ("Hardware purchase", "Travel", "Remote hands
       fee", "Contractor fee", "Service fee") are values and carry none:
       their terms are in the drawer.
+    - **[v0.5 new]** **Costs tab durability.** The ledger's kind cells
+      "Storage", "Egress" and "Courier" are values and carry none:
+      "egress" and "courier" are in the drawer.
 - **Customers and cash**
   ([screens/customers-and-cash](../customers-and-cash/handoff.md)):
   - **Customers tab.** "customer" on its heading

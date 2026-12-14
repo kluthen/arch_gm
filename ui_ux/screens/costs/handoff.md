@@ -2,6 +2,7 @@
 
 > **Changes since v0.4**
 > - *New:* cloud object storage's row, billed per GB stored ([Components and Content](#components-and-content): Hosting table; Object storage row)
+> - *Changed:* the ledger's kinds for storage, egress and couriers ([Components and Content](#components-and-content): Ledger table)
 > - *Removed:* nothing
 
 The rail's "Costs" tab panel in `rail-tabs` ([screens/game](../game/handoff.md)):
@@ -152,7 +153,7 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   History Chart): caption "Unbilled hosting", observable `unbilled`,
   money.
 - **Ledger heading.** `.panel-head` "Ledger", marked as a term.
-- **Ledger table.** `.data-table`, header cells "Time (UTC)", "Kind",
+- **[v0.5 changed]** **Ledger table.** `.data-table`, header cells "Time (UTC)", "Kind",
   "Label", "Amount" (`th.num`, over its figures); one row per entry,
   newest first; every entry kept,
   no paging in v0.2.
@@ -170,6 +171,18 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     in `.data`. A cell is a value, so it carries no term: "remote
     hands", "contractor", "hardware purchase", "travel cost" and
     "service fee" are in the glossary drawer.
+  - **[v0.5 new]** **Durability kinds.** `storage` "Storage": cloud
+    object storage, per GB-month on the month's mean stored size,
+    booked on the 1st with the hosting; `egress` "Egress": data leaving
+    the cloud for a site, booked as it moves, once the month's 100 GB
+    free are used; `courier` "Courier": one trip of a carried disk, at
+    its site's travel cost, as the server books it. Each row's Label is the server's
+    as sent (which object storage, which transfer, which disk and
+    site); the UI adds nothing to it. No costs block row comes with
+    them beyond the object storage row: egress and couriers follow
+    from what policies and restores move, not from anything rented, so
+    they are read in the ledger, and "egress" and "courier" are in the
+    glossary drawer.
   - **Label.** The entry's label as sent.
   - **Amount.** `td.num`, signed, per
     [screens/game](../game/handoff.md#formats) (Formats: Amount) with a

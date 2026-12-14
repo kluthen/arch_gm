@@ -1326,3 +1326,14 @@ autonomous work), for the owner's end review with v0.4's specimens.
 - **D488 (2026-12-14): lexicon.** Added: backup destination, backup
   run, proved copy (with untested and failed test), restoring (box
   state), egress. Now in: [docs/lexicon.md](../docs/lexicon.md).
+
+- **D489 (2026-12-14): the write-up's own calls in the durability
+  part.** A test into another box hides Mode (a test restores the whole
+  copy); a refused restore keeps its dialog open (several choices to
+  correct), unlike a resize; instants in Short time ("Mon 02:00:00
+  UTC"); "Copies held here" counts copies, sums no size; a restore test
+  starting raises no notice, only its end; refusal codes proposed and
+  worded in their dialogs. Delegated call. Now in:
+  [screens/restore](screens/restore/handoff.md);
+  [flows/connection](flows/connection/handoff.md#refusals-in-words)
+  (Durability refusals).

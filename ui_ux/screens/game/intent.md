@@ -2,6 +2,7 @@
 
 > **Changes since v0.4**
 > - *New:* the map at v0.5's scale ([More Boxes](#more-boxes))
+> - *New:* what the map and the notices say of backups and restores ([Durability on the Map](#durability-on-the-map))
 > - *Removed:* nothing
 
 The screen a game is played on, and the one a teacher projects. The
@@ -328,3 +329,34 @@ Which traffic crosses which box is the Lanes view's
 ([screens/lanes](../lanes/intent.md)), a second view of the same map
 rather than more marks on this one, which already carries gauges,
 alerts, sites and their gear.
+
+## Durability on the Map
+
+**[v0.5 new]** Backups are read in the Box tab of the box holding what
+they copy; the map carries almost none of it. A policy, a run and a
+copy are not states of the service: the service runs the same whether
+last night's backup worked or not, and a map that drew a mark per
+policy would add a third layer to gauges, alerts and sites for
+something the player checks, not watches. What reaches the map is what
+changes whether a box serves: a restore writing into it, a test
+borrowing it, and ransomware's encryption.
+
+So a restore is a row on its box, like a rebuild: "○ Restoring · ≈
+ends 14:20". Its end carries "≈" because, unlike a rebuild's, it is an
+estimate that moves with the load on the disks and lines the restore
+uses; a learner who watches it slip while the backups run at the same
+hour has met the lesson that a restore competes for the same
+resources. A test into a box reads "Testing a copy", never
+"Restoring", so nobody mistakes a drill for an incident. An encrypted
+box reads "◆ Encrypted", steady, in the place a lost array takes: the
+same family of known trouble, with no end, because only the player's
+restore or reinstall ends it.
+
+The notices carry the rest, worded as the backup tool reports: a run
+that failed says why, a run that "succeeded" says nothing, and the
+broken backup appears only when a test or a restore meets one of its
+copies. The design never tells the player a backup is broken earlier
+than the game does: a backup is worth what its restore proves, and
+the notice that reveals one is where that lesson lands. A slow
+corruption raises nothing at all, on purpose: customers' support
+tickets are its only sign, as they are at work.

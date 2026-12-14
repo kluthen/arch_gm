@@ -10,6 +10,13 @@
 > - *Changed:* not monitored covers lanes and cloud object storage ([Edge-case Mapping](#edge-case-mapping): Not monitored)
 > - *New:* the Read the lanes flow and the Lanes screen; the Box tab's disk and data, the Costs tab's object storage ([Flow Index](#flow-index))
 > - *Changed:* v0.6 fills the lanes' reading slots; v0.9 no longer carries the large map; the durability part's place ([Growth Ahead](#growth-ahead): v0.6, bought monitoring; v0.9, scaling out; v0.5's durability part)
+> - *New:* what v0.5's durability must make visible ([Problem Alignment](#problem-alignment): v0.5, durability)
+> - *New:* a restore at speed ([Context of Use](#context-of-use): A restore at speed)
+> - *New:* a backup is worth its restore; reported is not proved ([Mental Models](#mental-models): A backup is worth its restore; Reported is not proved)
+> - *New:* the durability trade-offs ([Trade-off Analysis](#trade-off-analysis): Backups in the box's tab; The policy editor as a wide dialog; The estimate is the server's; Destination, not target)
+> - *New:* a restoring box, an encrypted box, a copy not yet tested ([Edge-case Mapping](#edge-case-mapping): Restoring; Encrypted; Untested)
+> - *New:* the Protect and restore flow, the Backup policy and Restore screens ([Flow Index](#flow-index))
+> - *Changed:* v0.6 alerting on backups; the durability part designed ([Growth Ahead](#growth-ahead): v0.6, bought monitoring; v0.5's durability part)
 > - *Removed:* nothing
 
 The reasoning behind the browser UI that v0.2 adds to the game. The
@@ -131,6 +138,27 @@ What the interface must make visible, because it is the lesson:
   - **A disk fills.** A database's data grows; its DISK gauge is the
     only warning, neutral like every gauge, and a resize too small for
     the data is refused in words.
+- **[v0.5 new]** **v0.5, durability.** For U1.G2 above all, U1.G1,
+  U1.G3 in part, and U3.G1 (master spec v0.5 §3, §25; the spec's data
+  durability, its section 16 for the UI):
+  - **Every policy shows its price before it is saved.** Space at each
+    destination, money per month, egress, the load on the disks and
+    lines, the restore time and the worst-case RPO, beside the data's
+    tier: U1.G2's trade-off, made before the commitment, and
+    over-protection seen as money spent.
+  - **The restore is the point.** Restores and their tests are
+    first-class: a restore's progress and end on the box, its achieved
+    RPO and RTO when it ends, a copy proved or not; U1.G3's judgement
+    of the tier's objectives reads from them.
+  - **A loss is felt, then traced.** A data loss reaches the player as
+    customers feel it and as a notice says it (U1.G1); a slow
+    corruption only through customers' tickets.
+  - **Hidden until tested.** Whether a backup works stays hidden until
+    a test or a restore meets one of its copies; the tool's own report
+    says "succeeded" either way. The persona tension (hidden
+    information against unfairness) is settled by the spec: a broken
+    backup is the game master's scripted event, and the estimate shows
+    every cost the player can know.
 
 ## Context of Use
 
@@ -188,6 +216,13 @@ Each persona's context of use, and what it forces on the design:
   a compact form that keeps every alert and "no data" mark, and
   scrolls; focus and every "Open box" bring a box into view. Nothing
   essential needs a zoom.
+- **[v0.5 new]** **A restore at speed.** For U1, a restore takes hours
+  of game time and its pace moves with the load: at x1,000 it ends in
+  under a minute, at x1 it outlasts a class. Consequence: a restore
+  never holds a dialog open or claims the speed; it is a row on its box
+  with an expected end marked "≈", and every step (started, paused,
+  resumed, finished with its achieved RPO and RTO, failed) arrives as
+  a notice the player can read after looking away.
 - **Alone, no teacher, leaves when lost (U3).** Consequence: every game
   term the UI shows is a term the player can open for its definition, in
   one hover, focus or tap, and a glossary lists them all.
@@ -248,6 +283,17 @@ Each persona's context of use, and what it forces on the design:
   looked at a server does not know its disks are fine. Three words,
   three glyphs: working, failed, not known; the third never borrows
   the first's colour.
+- **[v0.5 new]** **A backup is worth its restore.** At work a backup is
+  judged by the restore it gives, and the trade's habit is the drill:
+  restore it somewhere harmless and time it. So the restore and the
+  restore test are first-class actions beside the backup, one click
+  from each copy, and a copy's worth is shown as what a test has said
+  of it: proved, failed test, or untested.
+- **[v0.5 new]** **Reported is not proved.** A backup tool's log says
+  "succeeded" when it ran, not when its copy restores; GitLab's 2017
+  outage is the trade's lesson. Each run's result is shown as
+  "Reported", the tool's word, and never turned into a green tick; a
+  copy is never "OK" until a test proves it.
 - **A number, its range, and nothing more.** A gauge shows the last value
   and, under it, the lowest-to-highest range since the last update, so a
   spike between two updates at x10,000 is still seen. It does not judge
@@ -400,6 +446,36 @@ Each persona's context of use, and what it forces on the design:
   has no action on a third party and its lost events are hidden; a
   node that opened nothing would be a dead end. Its lanes are in the
   panel.
+- **[v0.5 new]** **Backups in the box's tab.** A box's backups (its
+  data's tiers, its policies, their runs and copies, the restore) are
+  read in the Box tab of the box holding what a policy copies; the map
+  shows only a restore's or a test's row and an encrypted box.
+  Rejected: a sixth rail tab for every policy (five tabs already share
+  the rail's width at compact) and a mark per policy on the map (a
+  backup is checked, not watched). The cost: no screen shows every
+  policy at once, the 3-2-1 rule at a glance; it is held for the
+  owner's review. Favours U1's path from a box to its protection.
+- **[v0.5 new]** **The policy editor as a wide dialog.** A policy has
+  up to a dozen settings and an estimate that must stay beside them,
+  so it is a wide modal dialog: the settings on the left in the spec's
+  order, the estimate and the tier on the right, and a strip of the
+  estimate in its foot that every scroll keeps in view. Settings that
+  cannot apply are absent, not disabled. Rejected: a form inside the
+  Box tab (400 px leaves no room for the estimate beside the
+  settings) and a step-by-step wizard (the trade-off is seeing every
+  setting move the price at once).
+- **[v0.5 new]** **The estimate is the server's.** The UI computes no
+  game figure, so the estimate is requested from the server as the
+  settings change and shown line by line, marked "≈ estimate", the
+  worst-case RPO and restore time beside the tier's targets with "✓
+  within the target" or "△ over the target", a comparison of two
+  server figures. Over-protection shows in the money, never as a
+  warning: protecting more than the tier asks is a choice, not an
+  error.
+- **[v0.5 new]** **Destination, not target.** The spec's `where`
+  names "targets"; on screen they are destinations, and "target" is
+  kept for a tier's RPO and RTO, so one dialog never uses one word for
+  two things.
 - **No bundled web font.** The system sans and monospace stacks keep the
   UI inside its size budget, need no font loading under the strict
   content security policy, and give tabular numbers on every desktop
@@ -466,6 +542,21 @@ states below that it can be in, with the same names.
   the deadline and the answer buttons; in Watching and Ended the card
   shows without them. An answer refused (the offer closed meanwhile)
   is worded under the buttons, and the card follows the server's state.
+- **[v0.5 new]** **Restoring.** A box a restore or a restore test
+  writes into shows it as an action in progress does: a row on the
+  map ("○ Restoring · ≈ ends 14:20", "○ Testing a copy"), the phase
+  and progress in the Box tab, an end marked "≈" because it moves with
+  the load, and "paused" with no reason while it waits. Restart and
+  resize are not offered on a `restoring` box.
+- **[v0.5 new]** **Encrypted.** A box ransomware encrypted shows "◆
+  Encrypted" as a known trouble, steady, and the Box tab says what
+  brings it back (its image restored, or a reinstall); a restart is
+  not offered.
+- **[v0.5 new]** **Untested.** Whether a copy is usable is hidden until
+  a test or a restore meets it, as every hidden figure is: the copy
+  reads "○ UNTESTED", never "OK", and a run reads as its report says.
+  A broken backup appears only in the notice of the test or restore
+  that found it.
 - **Not known.** A part's status, an array's state or a
   site's power the player cannot see (the site unattended and no
   hardware sensor reaching it) reads "? NOT KNOWN" in a dashed neutral
@@ -492,17 +583,20 @@ states below that it can be in, with the same names.
 | Offers | An offer arrives, is read, accepted or declined, or lapses; an offer still open on return | [flows/offers/](flows/offers/intent.md) |
 | Repair hardware | Go on site, order parts, swap or install a part with a chosen doer, rebuild an array, open a repair ticket, and read each outcome | [flows/repair-hardware/](flows/repair-hardware/intent.md) |
 | **[v0.5 new]** Read the lanes | Switch to the Lanes view, regroup the colours, show a lane's route, see the lanes through a box | [flows/read-the-lanes/](flows/read-the-lanes/intent.md) |
+| **[v0.5 new]** Protect and restore | Set a backup policy against its estimate and the data's tier, back up now, test a copy, restore a data or a box's image, and read each outcome | [flows/protect-and-restore/](flows/protect-and-restore/intent.md) |
 
 | Screen | What | Documents |
 |---|---|---|
 | Home | The games list and the scenarios | [screens/home/](screens/home/intent.md) |
 | Briefing | A scenario's briefing and objectives, and the start; also the in-game briefing drawer | [screens/briefing/](screens/briefing/intent.md) |
-| **[v0.5 changed]** Game | The game screen: top bar, clock, speed control, alert strip, banners, the map (any tree of boxes, third parties, its bar), notices, the rail | [screens/game/](screens/game/intent.md) |
+| **[v0.5 changed]** Game | The game screen: top bar, clock, speed control, alert strip, banners, the map (any tree of boxes, third parties, its bar, a restore's and an encrypted box's rows), notices (the durability notices too), the rail | [screens/game/](screens/game/intent.md) |
 | **[v0.5 new]** Lanes | The map's Lanes view: strands, the lanes panel, a route shown, the lanes through a box | [screens/lanes/](screens/lanes/intent.md) |
-| **[v0.5 changed]** Box details | The rail's Box tab: specs, price, gauges (disk usage too), its data, the backups' place, history, actions, the resize confirmation; a site box's hardware (array, parts, rebuild) | [screens/box-details/](screens/box-details/intent.md) |
+| **[v0.5 changed]** Box details | The rail's Box tab: specs, price, gauges (disk usage too), its data, its backups (tiers, policies, runs, copies, the restore), history, actions, the resize confirmation; a site box's hardware (array, parts, rebuild) | [screens/box-details/](screens/box-details/intent.md) |
+| **[v0.5 new]** Backup policy | The policy editor dialog: a policy's settings, its live estimate beside the data's tier, save and delete | [screens/backup-policy/](screens/backup-policy/intent.md) |
+| **[v0.5 new]** Restore | The restore dialog: what, which copy or point in time, the mode, into this box or a test into another, and what it will do | [screens/restore/](screens/restore/intent.md) |
 | Suppliers | The Suppliers drawer: each supplier, its repair tickets open and resolved, and a new repair ticket | [screens/suppliers/](screens/suppliers/intent.md) |
 | Site | The rail's first tab when a site is selected: where the player is, power, network gear, the asset inventory, spares, orders, repair tickets, the shop | [screens/site/](screens/site/intent.md) |
-| **[v0.5 changed]** Costs | The rail's Costs tab: monthly cost, hosting (object storage billed per GB too), expenses, unbilled hosting, ledger | [screens/costs/](screens/costs/intent.md) |
+| **[v0.5 changed]** Costs | The rail's Costs tab: monthly cost, hosting (object storage billed per GB too), expenses, unbilled hosting, ledger (storage, egress and courier lines too) | [screens/costs/](screens/costs/intent.md) |
 | Customers and cash | The rail's Customers tab: customers, segments and accounts, signals, MRR, cash, overdraft, the next 30 days, receivables, their history | [screens/customers-and-cash/](screens/customers-and-cash/intent.md) |
 | Alert rules | The rail's Alerts tab: the rules, the new-rule form, the alert log | [screens/alert-rules/](screens/alert-rules/intent.md) |
 | Offers | The rail's Offers tab: open offers with their terms, effects, deadline and answer; the answered and lapsed ones | [screens/offers/](screens/offers/intent.md) |
@@ -526,6 +620,11 @@ paint them into a corner:
   the spec's to settle.
   The notices feed will need grouping at speed ("customers lost ×14 in
   the last game hour").
+  **[v0.5 new]** Alerting on backups: a rule on a run's failure, a
+  continuous backup's shipping, a copy's age or a disk's busy share
+  (`<box>.io`) belongs to v0.6's sensors and joins the Alerts tab; the
+  backups part's "Reported" column and the notices are where it
+  starts from.
 - **[v0.5 changed]** **v0.8, the service's software architecture.** The
   service's modules are separated from the machines they run on,
   linked by placement, and the player edits both. Editing needs an edit
@@ -540,10 +639,12 @@ paint them into a corner:
   instances of a box. v0.5's layered layout and compact form carry the
   larger map; a load balancer's lanes, split across instances, are
   what colouring by journey prepares.
-- **[v0.5 new]** **v0.5's durability part.** Backup policies, backups
-  now and restores apply to every box kind: each box's Box tab keeps a
-  place after its actions for the policy's summary and its two
-  buttons, and a restore will show as the box's action in progress.
+- **[v0.5 new]** **v0.5's durability part.** Designed: each box's Box
+  tab holds its backups after its actions, the policy editor and the
+  restore are dialogs, and a restore shows on the map as the box's row
+  in progress. What it will strain: an overview of every policy and
+  copy (the 3-2-1 rule at a glance) if the owner asks for one, and
+  more destinations, kinds and regions as later versions bring them.
 - **[v0.5 changed]** **v0.12, regions.** The Control Room direction's region frames and
   collapsible region tiles, with numbers hidden below a zoom threshold.
 - **v1.0, the post-mortem.** The result screen is designed as its first

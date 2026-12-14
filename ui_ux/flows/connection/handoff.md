@@ -2,6 +2,7 @@
 
 > **Changes since v0.4**
 > - *New:* a resize to a disk smaller than the data, refused in words ([Refusals in Words](#refusals-in-words): Data larger than the disk)
+> - *New:* the durability refusals, worded in their dialogs ([Refusals in Words](#refusals-in-words): Durability refusals)
 > - *Removed:* nothing
 
 How the game screen connects to a game and stays connected: what it
@@ -329,6 +330,15 @@ as markup.
   only when the data grew past a size between the listing and the
   send, or when the offer marked nothing ("no data"). The listing is
   re-read as after any refusal.
+- **[v0.5 new]** **Durability refusals:** worded where they are met,
+  codes proposed until the build names them: `policy_exists` and
+  `too_many_policies` in the policy editor
+  ([screens/backup-policy](../../screens/backup-policy/handoff.md):
+  Field refusal); `box_down`, `no_room`, `restore_running` and
+  `hardware_work` in the restore dialog
+  ([screens/restore](../../screens/restore/handoff.md): Refused); a
+  queued restart or resize failing `restoring` or `encrypted` is the
+  notices' ([screens/game](../../screens/game/handoff.md#notice-wording)).
 - **Codes the UI never meets:** `view_forbidden` (the omniscient view,
   which the UI never asks for), `author_only` (saves and games from a
   document, which the UI never sends) and `playtest_limit` (a playtest

@@ -20,6 +20,13 @@
 > - *New:* the map's keys at v0.5's scale and the map bar's keys ([Focus and Keyboard](#focus-and-keyboard): Map keys; Map bar keys)
 > - *Changed:* the map bar at every range; the form chosen per range ([Responsive Behavior](#responsive-behavior): Map key; Compact form by range)
 > - *Changed:* not monitored at v0.5 ([States](#states): Not monitored)
+> - *New:* a restore's or a test's row on the box, and an encrypted box's ([Map](#map): Box)
+> - *Changed:* a restore or a test marks the box busy ([Map](#map): Box attributes)
+> - *New:* a box's name while restoring, testing or encrypted ([Map](#map): Restore and encrypted names)
+> - *Changed:* a durability notice's "Open box" ([Notices Strip](#notices-strip): Notice row)
+> - *Changed:* a restore's expected end as a wait; durations and data sizes ([Formats](#formats): Wait; Duration; Data size)
+> - *New:* the durability notices, and the reasons a queued action fails on a box restoring or encrypted ([Notice Wording](#notice-wording): Durability notices)
+> - *New:* a restoring and an encrypted box ([States](#states): Restoring; Encrypted)
 > - *Removed:* nothing
 
 The game screen at `/games/{id}`: the top bar, the banners, the alert
@@ -826,13 +833,70 @@ listing the lines.
     end never cuts, as the array row's: "○ Reinstall · ends 22:40" in
     Projection mode, the end wrapping where it still does not fit. The
     boot that follows is the progress row's "Booting".
-- **Box attributes.** On the `g.map-box-hit`, where the CSS hooks of
+  - **[v0.5 new]** **Restore row.** A restore or a restore test writing
+    into the box, on any box kind, in the same `div.map-progress`, from
+    the backup tool's report of it (its phase, progress and expected
+    end; the phase itself is the Box tab's,
+    [screens/box-details](../box-details/handoff.md#backups)):
+    - **Restoring.** A restore into the box, whatever its mode (full,
+      partial, to a point in time), an image restore included: "○
+      Restoring · ≈ ends 14:20" ([Formats](#formats): Wait), with the
+      `.progress` under it. The bar's fill is the restore's reported
+      progress, never a share of time between its start and its end: a
+      restore's pace moves with the load on the disks and lines it
+      uses, so its end is the server's estimate, marked "≈", and moves
+      when the server's estimate does. A full or point-in-time restore
+      leaves the box `restoring`, serving nothing; a partial one leaves
+      it serving, its gauges as usual, under the same row.
+    - **Restore paused.** A restore that waits for a line or for the
+      copy's destination: "○ Restore paused", the bar held where it
+      stopped with `data-paused="true"` (as the Box tab's), no end. It never says why: a line down and a
+      destination down look alike from afar.
+    - **Testing.** A restore test into the box: "○ Testing a copy · ≈
+      ends 14:20"; paused, "○ Test paused". A data test leaves the box
+      serving its own data; an image test's spare box is `restoring`
+      for the test and reads "Testing a copy" all the same, since
+      nothing on it is being recovered.
+    - **No end given.** Until the report gives an expected end, the
+      words alone with the bar: "○ Restoring", "○ Testing a copy".
+    - **Reinstall by the restore button.** With no usable image, the
+      restore button's reinstall is the reinstall row above, unchanged.
+      The boot after an image restore or a reinstall is the progress
+      row's "Booting".
+    - **Precedence.** While it runs the restore row takes the place of
+      the array row and of the encrypted row; restart and resize are
+      not offered on a `restoring` box, so no other action competes
+      for the row.
+    - **End never cut.** As the array row's: the
+      `.map-progress-label` carries `data-row="array"` (ui_common.css
+      5.1's hook for a row whose end never cuts) and the end is a
+      `span.map-progress-end` ("≈ ends 14:20"). In Projection mode the
+      words shorten first, "○ Restore · ≈ ends 14:20", "○ Test · ≈
+      ends 14:20"; where the line still does not fit, the end wraps to
+      a second line inside the progress row.
+    - **Room kept for a restore.** In a game where `restore` is
+      available or unlockable, every server and database box keeps
+      room for that second line, as a site box does, so the map's
+      layout never moves with a restore.
+  - **[v0.5 new]** **Encrypted row.** While the player view marks the
+    box encrypted by ransomware (proposed: the box's `encrypted` mark,
+    the player's counterpart of the omniscient view's `cause`
+    `encrypted`), on a server or database box, site or cloud: "◆
+    Encrypted", a known trouble, as "◆ Array lost", in the array row's
+    place and with its hook; steady, no end and no bar. It stays until
+    an image restore or a reinstall ends, which take its place while
+    they run (the restore row, the reinstall row). On a site box it
+    outranks the array state's words: an encrypted box's array is not
+    lost. In the compact form its words are in the accessible name, as
+    the array row's.
+- **[v0.5 changed]** **Box attributes.** On the `g.map-box-hit`, where the CSS hooks of
   ui_common.css 5.1 read them: `data-selected="true"` when selected;
   `data-alert="firing"` or `"acknowledged"` as for the alert glyph;
   `data-new="true"` for the attention pulse, set only by a live `alert`
   message and only for `--attention-cycles` cycles, in step with the
   strip's row; `data-busy="true"` while the box has an action, a
-  rebuild, reinstall or boot included;
+  rebuild, reinstall or boot included, and while a restore or a test
+  writes into it (never for the encrypted row alone);
   `data-stale="true"` while the data is not current.
 - **[v0.5 changed]** **Box accessible name.** Its `aria-label`, rebuilt as values change
   (it is not a live region): label, kind, size, each gauge, then the
@@ -858,6 +922,12 @@ listing the lines.
   22:40 UTC." A boot is the action sentence: "Booting, up at 22:44:00
   UTC." The array words open with "Last known" while not current,
   as the gauges'.
+- **[v0.5 new]** **Restore and encrypted names.** While the restore row
+  or the encrypted row shows, the box's accessible name, on any box
+  kind, says it before the alert: "Restoring, expected end 14:20 UTC."
+  / "Restoring, end not known." / "Restore paused." / "Testing a copy,
+  expected end 14:20 UTC." / "Test paused." / "Encrypted." The words
+  open with "Last known" while not current, as the array words do.
 - **No hardware hint.** A box the player cannot reach
   and a box that is down both show "no data", exactly as a crashed box
   does ([Gauge Values](#gauge-values): No data): no frame mark, no
@@ -1056,10 +1126,11 @@ region.
     pilot"). It opens the Offers tab on that offer, open or answered
     ([Tab Switching](#tab-switching): Offer opens Offers). It reads
     only, so it is present in every mode.
-  - **Site and box links.** A v0.4 hardware notice row
-    adds, after its words, a `.link` button "Open site" or "Open box",
-    as [Notice Wording](#notice-wording): Hardware notices gives for
-    its kind, whose accessible name adds the site's or the box's label
+  - **[v0.5 changed]** **Site and box links.** A v0.4 hardware notice
+    row, and a v0.5 durability notice row that names one box, adds,
+    after its words, a `.link` button "Open site" or "Open box", as
+    [Notice Wording](#notice-wording): Hardware notices and Durability
+    notices give for its kind, whose accessible name adds the site's or the box's label
     ("Open site: The office", "Open box: App server"). It selects that
     site or box and shows its tab ([Tab Switching](#tab-switching):
     Site opens Site; Notice opens Box). It reads only, so it is present
@@ -1535,6 +1606,23 @@ the same formats.
   rebuild ending 18:20, a reinstall ending 22:40, an order arriving Thu
   2027-02-11 10:00, a repair ticket expected Wed 2027-02-10 17:00, a
   battery running out at 11:32.
+  - **[v0.5 new]** **Expected end.** A restore's or a restore test's
+    end is the server's estimate, which moves with the load on the
+    disks and lines it uses: on the map "≈ " before the verb, "≈ ends
+    14:20", its accessible text "expected end 14:20 UTC"; in the rail
+    the Box tab's progress line words it, "expected end ≈ 14:20:00 UTC"
+    ([screens/box-details](../box-details/handoff.md#backups): Restore
+    progress line). It is replaced whenever
+    the server's estimate changes, never counted down by the UI past
+    the server's figure.
+- **[v0.5 new]** **Duration.** A span of game time the server measures
+  (a restore's time, an achieved RTO or RPO, a test's measured restore
+  time), in the Time left form without "left": "6 h 40 min", "3 d 2 h",
+  "under 1 min". The UI computes none.
+- **[v0.5 new]** **Data size.** An amount of data (data lost, a copy's
+  size, a run's size) as the server sends it, in GB, with thousands
+  separators: "1.2 GB", "1,450 GB". The UI rounds and converts
+  nothing.
 - **Invoicing.** An account's invoicing and payment
   terms: `annual` "Annual", `quarterly` "Quarterly", `monthly`
   "Monthly" (an unknown period as sent), then ", net" and the payment
@@ -1764,11 +1852,160 @@ given for each kind.
   `array_ok` "Rebuild of App server's array did not start: the array
   is ok.", "Open box". A reason not listed here falls back to the
   text.
+- **[v0.5 new]** **Durability notices.** The kinds that follow,
+  `backup_failed` to `data_lost`, come with v0.5's durability part, in
+  a game whose state holds its durability section. Their kinds and
+  fields are proposed: the spec lists what each says (data durability
+  §16.4, master spec §21.4), not their names. Every sentence is the
+  backup tool's own report or the provider's, never a hidden figure.
+  Naming:
+  - **Policy.** By its id, as sent, in parentheses after what it
+    copies: "Orders (orders-nightly)".
+  - **What.** A data by its label from the state ("Orders"); a box's
+    image as "Main database's image"; another policy's copies as
+    "orders-nightly's copies".
+  - **Destination.** Where a policy writes, always "destination",
+    never "target" (a target is a tier's RPO or RTO): an object
+    storage or database box by its label ("Backups"), the box itself
+    as "Main database itself", removable disks as "Office server's
+    removable disks".
+  - **Copy.** By its point in time, as a Minute instant: "the copy of
+    Mon 2027-02-08 02:00 UTC"; a point-in-time restore's moment the
+    same way.
+  - **Figures.** Durations and data sizes per
+    [Formats](#formats): Duration; Data size; an expected end per
+    Formats: Wait (Expected end), in words: "expected to end about
+    14:20:00 UTC".
+  - **Open box.** The row's "Open box" opens the box where the player
+    reads the outcome: for a run or a test, the box holding what the
+    policy copies (its backups are listed there); for a restore, the
+    box restored into; for an encryption, the box encrypted. A notice
+    naming several boxes, or none, has no link.
+  - **Clauses.** A field a wording reads for one clause only, when
+    absent, drops that clause and its punctuation, as for the hardware
+    notices.
+  - **Terms.** None: a notice's text carries no term
+    ([screens/glossary](../glossary/handoff.md#where-terms-are-marked)),
+    and RPO, RTO, restore test and the rest are marked in the Box tab's
+    backups part and the dialogs.
+- **backup_failed.** `policy`, `what`, `destination`,
+  `reason` (warning), "Open box": "Backup of Orders (orders-nightly)
+  failed: " then, by `reason`:
+  - **Destination full.** `destination_full` "the destination Backups
+    is full."
+  - **Destination unreachable.** `destination_unreachable` "the
+    destination Backups could not be reached."
+  - **Source down.** `source_down` "its source, Main database, did not
+    answer." It never says whether the source was down or out of
+    reach: from afar the two look alike.
+  - **Other reason.** Any other reason falls back to the text.
+  - **Reported success.** A broken backup's run reports success and
+    raises nothing: no notice says a backup is broken until a test or
+    a restore meets one of its copies.
+- **shipping_stopped.** `policy`, `what`, `destination` (warning),
+  "Open box": "Continuous backup of Orders (orders-wal) stopped
+  shipping log segments to Backups. What is written now is not
+  protected until it catches up."
+- **shipping_caught_up.** `policy`, `what`, `destination` (info),
+  "Open box": "Continuous backup of Orders (orders-wal) caught up:
+  every log segment is shipped to Backups."
+- **test_finished.** `policy`, `what`, the copy's `point`, `into` (the
+  box tested into), `usable`, and `duration` when usable; "Open box"
+  (the source's box):
+  - **Usable copy.** (info) "Restore test of Orders' copy of Mon
+    2027-02-08 02:00 UTC into Test database: usable, restored in 1 h
+    12 min. The copy is proved."
+  - **Unusable copy.** (critical, so announced) "Restore test of
+    Orders' copy of Mon 2027-02-08 02:00 UTC into Test database: the
+    copy is unusable. The backup that made it is broken, though its
+    runs reported success." The broken backup is revealed here, and
+    only here or by a restore.
+- **restore_started.** `box`, `what`, `mode`, the copy's `point` (or
+  `to` for a point in time), `source` for an image restore or a
+  reinstall, and `ends` when known (info), "Open box", worded by mode:
+  - **Full.** `full` "Full restore of Orders on Main database started
+    from the copy of Mon 2027-02-08 02:00 UTC; what was written since
+    is lost. It is expected to end about 14:20:00 UTC."
+  - **Partial.** `partial` "Partial restore of Orders on Main database
+    started from the copy of Mon 2027-02-08 02:00 UTC: only what was
+    lost. It is expected to end about 14:20:00 UTC."
+  - **Point in time.** `point_in_time` "Restore of Orders on Main
+    database to Mon 2027-02-08 09:41 UTC started. It is expected to end
+    about 14:20:00 UTC."
+  - **Image.** An image restore: "Image restore of Main database
+    started from the copy of Mon 2027-02-08 02:00 UTC. It is expected
+    to end about 14:20:00 UTC."
+  - **Reinstall.** A reinstall by the restore button, no usable image
+    left: "Reinstall of Main database started: no usable image. It is
+    expected to end about 18:40:00 UTC."
+  - **Test start.** A restore test starting raises no notice: the box
+    tested into shows its row, and its end is `test_finished`.
+- **restore_paused.** `box`, `what` (warning), "Open box": "Restore of
+  Orders on Main database paused: its copy cannot be reached. It
+  carries on once it can." It never says whether a line or the
+  destination is down. An image restore: "Image restore of Main
+  database paused: …".
+- **restore_resumed.** `box`, `what`, `ends` when known (info), "Open
+  box": "Restore of Orders on Main database resumed. It is expected to
+  end about 15:05:00 UTC."
+- **restore_finished.** `box`, `what`, then `rpo_time`, `rpo_gb` and
+  `rto` when the server gives them (info), "Open box": "Restore of
+  Orders on Main database finished. Achieved RPO: 6 h 40 min of writes
+  lost (1.2 GB). Achieved RTO: 3 h 5 min from the loss to service
+  back." An image restore or a reinstall: "Image restore of Main
+  database finished; it boots." / "Reinstall of Main database
+  finished; it boots.", then, on a database box, " Its data is empty
+  until restored."
+- **restore_failed.** `box`, `what`, `reason` (critical, so
+  announced), "Open box": "Restore of Orders on Main database failed."
+  Then, by `reason`:
+  - **Copy unusable.** `copy_unusable` adds " The copy of Mon
+    2027-02-08 02:00 UTC is unusable, found after the whole restore
+    time. The backup that made it is broken, though its runs reported
+    success."
+  - **Power lost.** `power_lost` adds " Main database lost its power.
+    The box is as it was before the restore; start it again once the
+    power is back."
+  - **Region outage.** `region_outage` adds " Main database's cloud
+    region went out. The box is as it was before the restore; start it
+    again once the region is back."
+  - **Array lost during a restore.** `array_lost` adds " Main
+    database's array was lost during the restore."
+  - **Other failure.** Any other reason adds nothing, and the row
+    keeps its words, as a `rebuild_failed` cause does.
+- **box_encrypted.** `box` (critical, so announced), "Open box", one
+  notice per box: "Main database is encrypted by ransomware. It is down
+  until its image is restored or it is reinstalled; a restart does not
+  bring it back."
+- **data_lost.** `cause`, then by cause (critical, so announced):
+  - **Operator's error.** `operator_error`, `data`, `box`, `share`,
+    "Open box": "An operator's mistake deleted 30% of Orders on Main
+    database. Its copies elsewhere are untouched." The whole data
+    (`share` 1): "An operator's mistake deleted Orders on Main
+    database. …" (Formats: Percentage).
+  - **Ransomware.** `ransomware`, `data` (a list), `boxes` (a list), no
+    link: "Ransom note: ransomware deleted Orders and Customers, and
+    every copy not under an object lock or on a carried disk. It
+    encrypted Main database and App server." Each encrypted box also
+    has its `box_encrypted`.
+  - **Region outage.** `region_outage`, `data` (a list), no link, or
+    "Open box" when it names one box: "The cloud provider reports a
+    region outage: Orders on Main database is lost, and every copy
+    stored in that region."
+  - **Other cause.** Any other cause falls back to the text.
+- **Slow corruption.** A loss the team did not see happen raises no
+  notice: no row, no chip, no mark on the map. Customers' support
+  tickets are its only sign, and copies taken after it hold it.
+- **Restoring or encrypted reasons.** `action_failed` gains two
+  reasons, for an action queued before the box became so (warning),
+  "Open box": `restoring` "Restart of Main database did not run: a
+  restore is writing into it."; `encrypted` "Restart of Main database
+  did not run: it is encrypted." (the action's word per Action kinds).
 - **Action kinds.** `restart` reads "Restart",
   `resize` "Resize", `rebuild_array` "Reinstall" (its only
   `action_started` is a reinstall), and `reinstall` "Reinstall" too,
   should the server name the action so.
-- **Fallback to the text.** A kind not in this list, or a notice whose
+- **[v0.5 changed]** **Fallback to the text.** A kind not in this list, or a notice whose
   fields the wording cannot use (a field it needs is missing, a field
   it does not know is present, a box, segment, account, offer or site
   id the state does not have, a part neither the inventory nor the
@@ -1779,9 +2016,10 @@ given for each kind.
   result's Outcome Wording does not know, a known incident's part the
   inventory does not hold), shows the notice's `text` as
   the server words it, by interpolation. Its severity chip and time
-  are shown as for any notice. Two unlisted values keep the row's
-  words instead: a `rebuild_failed` cause (it adds nothing) and a
-  repair ticket's status (shown as sent).
+  are shown as for any notice. Three unlisted values keep the row's
+  words instead: a `rebuild_failed` cause and a `restore_failed`
+  reason (each adds nothing) and a repair ticket's status (shown as
+  sent).
 
 ## Without a Game
 
@@ -2061,6 +2299,14 @@ Limit reached does not apply here (`screens/alert-rules`).
 - **Action in progress:** the box's progress row and
   `data-busy="true"`; the box's details say the same
   (`screens/box-details`).
+- **[v0.5 new]** **Restoring:** the box's restore row ("○ Restoring · ≈
+  ends 14:20", "○ Restore paused", "○ Testing a copy · ≈ ends 14:20")
+  and `data-busy="true"`; its gauges show what its readings give, as
+  any box's; the phase and the progress in the Box tab
+  ([Map](#map): Box; `screens/box-details`).
+- **[v0.5 new]** **Encrypted:** the box's "◆ Encrypted" row, steady,
+  until an image restore or a reinstall takes its place; what brings it
+  back is the Box tab's ([Map](#map): Box; `screens/box-details`).
 - **Held:** the faster speeds and Run until shown held, the reason line
   naming the alerts (`flows/control-speed`, Held).
 - **Watching:** the Watching banner; controls per [Controls by
