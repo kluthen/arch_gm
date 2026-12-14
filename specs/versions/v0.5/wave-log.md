@@ -41,5 +41,13 @@ pushed. κ = 2.
   Revisions (module_hardware_catalogue, specification_hardware_kind_registries,
   req_hardware_catalogue, req_starting_hardware_catalogue per D491).
 - **Chunk 1 dispatched** after 7de7f8c (chunk 3 waits for a slot).
-- **For the owner (end review):** the DRAFT v0.5 atoms' confirmation;
-  the Contract PATCH bump (5cfbcee); D489, D490.
+- **Owner sign-off (2026-12-14):** "decisions agreed, v0.5 intent ok,
+  ok to update the contract." spec-writer recorded D489/D490 approved
+  as D493 (e234796). documentalist (e358144): 89 business atoms DRAFT →
+  STABLE (the 80 new v0.5 atoms and the 9 v0.4 atoms 5cfbcee revised),
+  Contract 0.2.0 → 0.2.1 with 12 atoms added to its surface (areas 2
+  and 5, chosen by documentalist: object storage, policy kinds, three
+  loss events, the disk gauge; set_policy, the backup and restore
+  buttons, restore test, granted backup reports, backup notices).
+  W1-a/b/c and chunks 1–3's Revisions wait for the sync.
+- **For the owner (end review):** the Contract's 12-atom list.
