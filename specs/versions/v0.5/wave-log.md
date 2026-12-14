@@ -1288,3 +1288,19 @@ pushed. κ = 2.
   (332k): one owner for four event kinds, the broken backup, the
   objectives and four corrections, with D532 relayed mid-chunk; its
   split rule's 13a was the heavy half. Chunk 19 297k, chunk 11 283k.
+- **Merged** into `main` as f36f9ae (2026-12-14); `v0.5-w4` and its
+  worktree removed; not pushed (G7).
+- **State for wave 5:** chunks 14, 15, 20, 21 (G4 done). Carried into
+  them by plans v17–v22: chunk 14 builds D529 (object storage's
+  cpu/mem observables refused), the restore offer's choices in full
+  (D531), restore outcomes into `sim.Result` (D528); chunk 15 builds
+  D534's three corrections (ransomware and logs, a broken backup
+  breaking a continuous log, `Window` over broken ranges), D535 (one
+  shock per restore, share from the achieved RPO), the restore
+  outcomes in the validator's report, and a test link for
+  `rule_lost_array_loses_declared_data`; chunk 21 the Box tab's DISK
+  gauge with the NAS case (D530). Held for the owner: the
+  `rule_restore_button` interface edit, the Contract question, and the
+  end-review list above. The owner's standing clearance holds: run
+  every wave, merge gated waves, never push. Promised: the global
+  review at v0.5's end.
