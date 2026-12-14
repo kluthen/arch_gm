@@ -90,6 +90,42 @@
       }
     }
   ],
+  "loads": [
+    {
+      "box": "app",
+      "sources": [
+        {
+          "source": "europe",
+          "calls_share": 0.4557119365093758,
+          "cpu_share": 0,
+          "memory_share": 0
+        },
+        {
+          "source": "sydney",
+          "calls_share": 0.5442880634906241,
+          "cpu_share": 1,
+          "memory_share": 1
+        }
+      ]
+    },
+    {
+      "box": "db",
+      "sources": [
+        {
+          "source": "europe",
+          "calls_share": 0.4557119365093758,
+          "cpu_share": 0,
+          "memory_share": 0
+        },
+        {
+          "source": "sydney",
+          "calls_share": 0.5442880634906241,
+          "cpu_share": 1,
+          "memory_share": 1
+        }
+      ]
+    }
+  ],
   "warnings": [
     {
       "code": "runway_longer_than_game",

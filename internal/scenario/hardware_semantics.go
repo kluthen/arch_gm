@@ -73,6 +73,9 @@ func (c *semantics) eachPart(f func(path string, p Part)) {
 		if p := b.Hardware.Enclosure; p != nil {
 			f(fmt.Sprintf("architecture.boxes[%d].hardware.enclosure", i), *p)
 		}
+		for j, p := range b.Hardware.Removable {
+			f(fmt.Sprintf("architecture.boxes[%d].hardware.removable_disks[%d]", i, j), p)
+		}
 	}
 }
 
@@ -142,6 +145,11 @@ func (c *semantics) boxHardware(hw string, b Box, listed map[string]bool, resolv
 		c.housing(join(path, "model"), "a box's power supplies", p.Model, resolved, false)
 	}
 	c.enclosure(hw, b, resolved, part)
+	for j, p := range b.Hardware.Removable {
+		path := fmt.Sprintf("%s.removable_disks[%d]", hw, j)
+		part(path, "a box's removable disks", p, registry.PlaceBox)
+		c.removable(join(path, "model"), p.Model, resolved)
+	}
 	if s := b.Hardware.Support; s != "" {
 		if resolve(c, join(hw, "support"), "model in hardware.models", s, listed) {
 			c.placed(join(hw, "support"), "a box's support", s, resolved, registry.PlaceNone)
@@ -179,6 +187,17 @@ func (c *semantics) enclosure(hw string, b Box, resolved map[string]hardware.Mod
 	if n := int64(len(b.Hardware.Array.Disks)); ok && m.Enclosure != nil && n > m.Enclosure.Bays {
 		c.add(join(hw, "array.disks"), CodeArrayDisks,
 			fmt.Sprintf("the enclosure %q has %d bays: the box %q's array holds at most %d disks, not %d", p.Model, m.Enclosure.Bays, b.ID, m.Enclosure.Bays, n))
+	}
+}
+
+// removable refuses a model of another kind among a box's removable disks
+// (spec D495: a removable disk goes only in a site box, at most 8).
+//
+// @spec-link [[specification_part_kind_removable_disk]]
+// @spec-link [[rule_removable_media_and_courier]]
+func (c *semantics) removable(path, id string, resolved map[string]hardware.Model) {
+	if m, ok := resolved[id]; ok && m.Removable == nil {
+		c.add(path, CodePartMisplaced, fmt.Sprintf("the model %q is a %s, which does not go in a box's removable disks", id, m.Kind))
 	}
 }
 

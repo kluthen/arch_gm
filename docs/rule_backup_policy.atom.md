@@ -5,7 +5,9 @@ type: RULE
 layer: BUSINESS
 version: 0.5
 priority: 2
-dependents: []
+dependents:
+  - [[specification_scenario_policies]]
+  - [[specification_state_durability_section]]
 human_name: The backup policy
 tags: [v0.5,durability,policy]
 parents:

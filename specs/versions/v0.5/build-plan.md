@@ -1,6 +1,29 @@
 # v0.5 — Build plan
 
-Status: v8 (2026-12-14): spec D507 (chunk 6's points ruled: step
+Status: v14 (2026-12-14): spec D518 (chunk 10b's calls ratified) and
+D519 (10b's three corrections, chunk 11: a continuous policy's one
+target, its log kept on a change, the courier leaving at the run's
+end).
+v13 (2026-12-14): spec D516 (run reports in the policies
+group, `stopped`, built in 10b; W3-a widened) and D517 (chunk 10a's
+calls ratified), chunk 10.
+v12 (2026-12-14): spec D514 (chunk 9's calls ratified:
+starting copies, the listing, `more_locked`, a copy's expiry and
+chain, the estimate's assumptions, chunks 10, 11) and D515 (a starting
+copy's chain extended by an incremental run; one egress price, chunk
+10).
+v11 (2026-12-14): spec D511 (chunk 7's calls ratified; chunk
+15 extends the unused check and the I/O boxes), D512 (chunk 8's calls
+ratified, its names in MS §21.5) and D513 (a data's optional `label`,
+chunk 13).
+v10 (2026-12-14): spec D510 (`set_policy`'s `create` flag,
+when `policy_exists` fires, chunk 9).
+v9 (2026-12-14): wave 3's preflight corrections, spec D508
+(`set_policy`'s shape and delete, chunk 9) and D509 (the lanes'
+`internal` kind and chunk 8's key names, chunk 8; the durability
+section's order, `method`, its presence built per chunk, chunks 9–11,
+13).
+v8 (2026-12-14): spec D507 (chunk 6's points ruled: step
 costs at object storage checked in chunk 7, a NAS's size and its
 price warning in chunk 7, the refusal path `params.size` in chunks 6,
 8, 18, the disk gauge on every database and the data cap in chunk 10).
@@ -102,7 +125,7 @@ the plan is corrected.
 |---|---|---|---|
 | 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-14, adfe073) |
 | 2 | 4, 5, 6 | wave 1 | merged (2026-12-14) |
-| 3 | 7, 8, 9, 10 | wave 2 | planned |
+| 3 | 7, 8, 9, 10 | wave 2 | gated (2026-12-14) |
 | 4 | 11, 12, 13, 18, 19 | wave 3 | planned |
 | 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | planned |
 | 6 | 16, 17, 22, 23 | wave 5; G3 (chunks 22, 23); G6 (chunk 17) | planned |
@@ -586,7 +609,10 @@ check sent to spec-writer (wave log).
 
 ### Chunk 7 — The validator for more boxes
 
-Status: planned
+Status: merged (w3, 8422ed1)
+Record: 590ffb0, merged 8422ed1. No deviation; silent calls (cycles
+per group, heavy hitters' measure, the report's `map` and `loads`
+blocks, an I/O box) and new sim/flow read accessors in the wave log.
 Wave: 3
 Depends on: chunks 4, 5, 6
 Architecture capture: none
@@ -632,18 +658,24 @@ Architecture capture: none
 
 ### Chunk 8 — The view, the API, the stream and the CLI for more boxes
 
-Status: planned
+Status: merged (w3, 7562c3c)
+Record: 8c75abd, merged 7562c3c. Differs from MS §21.1: a box's data
+has no label (the format has none), sent to spec-writer; lanes in the
+player view on every map; two wave-2 crashes fixed (wave log).
 Wave: 3
 Depends on: chunks 4, 5, 6
 Architecture capture: W3-b: the player view's v0.5 fields (third
 parties, lanes' existence and routes, a box's data names, `<box>.disk`,
 the resize offer's disk usage and marks), the omniscient `lanes` block
-and its keys: the names the UI and the golden streams use.
+and its keys. The spec gives no JSON key names: the chunk's owner
+chooses them, and the UI and the golden streams read them.
 
 - Goal: everything the player may know of more boxes reaches the API,
   the stream and the CLI, in the names the design set reads.
 - Scope: in: MS §21.1–§21.3, §21.5 for part one: lanes (source, name,
-  route) without numbers; third parties; a box's data by name (sizes
+  route) without numbers, the source's kind `segment`, `internal` (a
+  workload with no `source`) or `third_party` (a workload sourced by
+  that third party; D509); third parties; a box's data by name (sizes
   omniscient); `<box>.disk`; object storage's month-to-date estimate in
   the costs block; the resize offer's current disk usage beside each
   size and its marks; the omniscient `lanes` block, per journey
@@ -684,22 +716,30 @@ and its keys: the names the UI and the golden streams use.
 
 ### Chunk 9 — Policies, the estimate and `set_policy`
 
-Status: planned
+Status: in progress
 Wave: 3
 Depends on: chunks 1, 6
 Architecture capture: W3-a: the durability state section's layout
-(policies, copies, transfers, losses, continuous windows, removable
-disks, broken-backup events, egress, per-box recovery, the transfer
-sequence number) and its presence rule; the policy's fields.
+(policies, copies, the transfer sequence number, transfers, losses,
+continuous windows, removable disks, broken-backup events, egress,
+per-box recovery) and its presence rule; the policy's fields.
 
 - Goal: the player creates, changes and deletes backup policies, each
   showing its estimate before it is saved.
 - Scope: in: MS §12 (images, `image_gb`), §13 (the policy's fields,
-  its validation, existing copies in a starting state, the estimate's
-  lines from player-visible figures only), the `set_policy` action and
-  its refusals `policy_exists` and `too_many_policies` (MS §21.3), a
+  `method` (`dump` | `image`, default `image`) among them, its
+  validation, existing copies in a starting state, the estimate's
+  lines from player-visible figures only), the `set_policy` action
+  (target the policy's id; a creation `create: true`, refused
+  `policy_exists` on an existing id (D510); a change replacing the
+  settings whole; a delete `params: {delete: true}` alone: D508) and
+  its refusals
+  `policy_exists` and `too_many_policies`, path `target` (MS §21.3), a
   deleted policy's copies kept to their retention, the durability
-  section's presence and its policies and copies, the policy cap. Out:
+  section's policies, copies and transfer sequence number, the policy
+  cap; the section's presence for what exists by then (`set_policy`
+  available or unlockable, policies, an explicit `image_gb`, object
+  storage), each later chunk adding its own (D509). Out:
   runs (chunk 10), restores (chunk 11), the estimate request (chunk
   14).
 - Creates: `internal/scenario/policies.go`,
@@ -717,7 +757,9 @@ sequence number) and its presence rule; the policy's fields.
   [13](master-spec.md#13-the-policy-and-its-estimate),
   [22](master-spec.md#22-state-and-saves); items 3, 6.
 - Atoms: G2's v0.5 atoms.
-- Done when: a policy is saved, changed and deleted; its estimate's
+- Done when: a policy is saved, changed and deleted (a delete with a
+  setting refused `invalid_params`; a creation on an existing id
+  refused `policy_exists`, the policy unchanged); its estimate's
   lines match a hand computation; the section is absent for every
   earlier scenario (default images do not make it present).
 - Verification: chunk checks.
@@ -727,11 +769,16 @@ sequence number) and its presence rule; the policy's fields.
 
 ### Chunk 10 — Runs and transfers, continuous backup, removable media, the backup button
 
-Status: planned
+Status: merged (w3, a6353dd)
+Record: split by the driver per its rule: 10a da18071 (merge b4c27a0),
+10b 3479b0e (merge a6353dd). 10b moved a finished transfer's end to
+the next tick's run phase (a save in the tick a run ended would not
+load); silent calls sent to spec-writer (wave log).
 Wave: 3
 Depends on: chunk 9 (W3-a)
 Architecture capture: W3-a (transfers' state and order; the
-`io_backlog` section's backup half, D504).
+`io_backlog` section's backup half, D504; each policy's run reports
+in the policies group, D516).
 
 - Goal: policies run: transfers progress tick by tick with equal line
   shares; continuous backup ships log segments; removable disks are
@@ -752,13 +799,23 @@ Architecture capture: W3-a (transfers' state and order; the
   D495) and couriers, `backup`, egress and courier booking, run
   reports and the
   notices `backup_failed`, `shipping_stopped`, `shipping_caught_up`
-  (MS §21.4). Out: restores (chunk 11), `backup_broken`'s source (chunk 13
+  (MS §21.4); the durability section present also when `backup` is
+  available or unlockable (D509); copies made with their policy,
+  `what` and expiry, chained under the sequence number of the run
+  that made their full, an incremental run free to extend a starting
+  copy's chain (MS §13, D514, D515); expired copies deleted by their
+  stored expiry, a chain when its last link expires, locks permitting;
+  a run's way the estimate's (MS §13.2); the egress price one constant
+  the ledger and `internal/sim/estimate.go` share (D515); `backup`
+  outside `more_locked` without the durability section (MS §21.3).
+  Out: restores (chunk 11), `backup_broken`'s source (chunk 13
   sets the flag this chunk honours).
 - Creates: `internal/sim/transfers.go`, `internal/sim/transfers_test.go`,
   `internal/sim/continuous.go`, `internal/sim/continuous_test.go`,
   `internal/sim/couriers.go`, `internal/content/backup.go`,
   `internal/ledger/egress.go`.
-- Changes: `internal/sim/durability.go`, `internal/sim/disk.go`,
+- Changes: `internal/sim/durability.go`, `internal/sim/estimate.go`,
+  `internal/sim/disk.go`,
   `internal/scenario/hardware_semantics.go`,
   `internal/content/order_part.go`, `internal/content/install_part.go`.
 - Shared: `internal/sim/tick.go`, `internal/sim/notices.go`,
@@ -781,7 +838,12 @@ Architecture capture: W3-a (transfers' state and order; the
   a database's disk stop its data's growth and never cut it.
 - Verification: chunk checks; M5.
 - Split rule: 10a runs, transfers and the backup button; 10b
-  continuous backup, removable disks and couriers.
+  continuous backup, removable disks and couriers, and the run
+  reports: each policy's last 32 (start, end, size, `succeeded`,
+  `failed` with reason and target, `skipped`, `stopped`) in the
+  durability section's policies group, written at 10a's run ends,
+  skips and stops, a change reporting its stopped run `stopped`
+  (MS §14.1, §22; D516); their view is chunk 14's.
 
 ### Chunk 11 — The restore button: modes, phases, outcomes, tests
 
@@ -802,12 +864,22 @@ at full capacity, the outcome record (achieved RPO and RTO).
   per box; the refusals `box_down`, `no_room`, `restore_running` and
   the notices `test_finished`, `restore_started`, `restore_paused`,
   `restore_resumed`, `restore_finished`, `restore_failed` (MS §21.3,
-  §21.4). Out: image restores and reinstalls (chunk 12), settling
+  §21.4); the durability section present also when `restore` is
+  available or unlockable (D509); `restore` outside `more_locked`
+  without the durability section (MS §21.3, D514); a carried disk's
+  fetch through chunk 10's `sendCourier`. Three corrections to chunk
+  10b (D519): a continuous policy refused with more than one target,
+  in the file and in `set_policy` (MS §13.1); a change keeping its
+  log, waiting and shipped, unless it changes `what` or the target
+  (MS §14.2); the courier leaving at the run's end, not when its disk
+  is written (MS §14.3). Out: image restores and reinstalls (chunk 12), settling
   losses (chunk 13).
 - Creates: `internal/sim/restore.go`, `internal/sim/restore_test.go`,
   `internal/content/restore.go`.
 - Changes: `internal/registry/engine.go`, `internal/sim/boxes.go`,
-  `internal/sim/transfers.go`, `internal/sim/durability.go`.
+  `internal/sim/transfers.go`, `internal/sim/durability.go`,
+  `internal/sim/continuous.go`, `internal/sim/couriers.go`,
+  `internal/scenario/policies.go`, `internal/content/set_policy.go`.
 - Shared: `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/notices.go`, `internal/content/notice_kinds.go`,
   `internal/content/register.go`.
@@ -818,7 +890,9 @@ at full capacity, the outcome record (achieved RPO and RTO).
 - Done when: each mode restores as specified, with its time from a
   hand computation; an untested copy takes 50% longer; a test proves a
   copy and measures its time; `restoring` encodes as 4 and every
-  earlier state keeps its code.
+  earlier state keeps its code; a continuous policy re-saved unchanged
+  keeps its restorable window; a run to a removable disk then a cloud
+  target sends its courier only once the second copy is made.
 - Verification: chunk checks.
 
 ### Chunk 12 — Bringing a box back: image restores, reinstalls, encryption
@@ -877,7 +951,12 @@ record.
   (`targets`, `rpo_met`, `rto_met`), §19 (a lost share failing calls,
   settling, `settle_after`, the shock in `asymmetric_stock` and
   `peak_end`, `b = 0` changing nothing, tickets); the notices
-  `box_encrypted`, `data_lost`, `region_outage` (MS §21.4). Out: the
+  `box_encrypted`, `data_lost`, `region_outage` (MS §21.4); the
+  durability section present also for data targets, `settle_after`
+  and the four loss events (MS §22, D509), the presence rule then
+  whole; beside `targets`, the data block's optional `label` (the id
+  when absent) and the player view's `boxes[].data[].label` (MS §11.3,
+  §21.5; D513). Out: the rest of the
   view (chunk 14).
 - Creates: `internal/content/data_loss_events.go`,
   `internal/content/rpo_met.go`, `internal/content/rto_met.go`,
@@ -887,7 +966,11 @@ record.
   `internal/customers/segment.go`, `internal/content/asymmetric_stock.go`,
   `internal/content/peak_end.go`, `internal/sim/segments.go`,
   `internal/sim/reach.go`, `internal/sim/transfers.go`,
-  `internal/sim/objectives.go`.
+  `internal/sim/objectives.go`, `internal/scenario/decode.go`,
+  `internal/scenario/canonical.go`, `internal/scenario/schema.go`,
+  `internal/view/view.go`; `schema/scenario-v1.schema.json`,
+  `schema/api-v1.schema.json`, `web/src/api/types.gen.ts`,
+  `.claude/skills/scenario-catalog/catalog.md` (generated).
 - Shared: `internal/content/register.go`, `internal/sim/tick.go`,
   `internal/sim/notices.go`, `internal/sim/result.go`,
   `internal/scenario/semantics.go`.
@@ -962,10 +1045,15 @@ Architecture capture: none
   reports each loss's outcome on the idle run.
 - Scope: in: MS §23's durability warnings (no policy, a tier no policy
   could meet, an estimate over a target's free space, a `carry_to`
-  not a site) and the report's achieved RPO and RTO and tier outcomes.
+  not a site) and the report's achieved RPO and RTO and tier outcomes;
+  chunk 7's unused-box and unused-line check extended to count a
+  policy's source and targets as a use, and the `map` block's I/O
+  boxes widened to every box whose kind has I/O when a backup can run
+  (MS §23, D511).
 - Creates: `internal/validate/durability.go`,
   `internal/validate/durability_test.go`.
-- Changes: `internal/validate/report.go`, `internal/validate/schema.go`;
+- Changes: `internal/validate/report.go`, `internal/validate/schema.go`,
+  `internal/validate/topology.go`;
   `schema/validation-report-v1.schema.json` (generated).
 - Shared: `internal/validate/warnings.go`, `testdata/scenarios/invalid/`.
 - Interfaces: the estimate — chunk 9; losses — chunk 13.

@@ -64,20 +64,8 @@ func writeState(w io.Writer, z localTimes, d view.Document) {
 			writeAccounts(w, z, s.ID, *s.Accounts)
 		}
 	}
-	for _, b := range d.Boxes {
-		fmt.Fprintf(w, "box %s (%s, %s):", b.ID, b.Kind, b.Size.ID)
-		for _, name := range sortedKeys(b.Metrics) {
-			if m := b.Metrics[name]; m != nil {
-				fmt.Fprintf(w, " %s %d", name, *m)
-			} else {
-				fmt.Fprintf(w, " %s nodata", name)
-			}
-		}
-		if b.Action != nil {
-			fmt.Fprintf(w, "; %s, up at %s", b.Action.Kind, z.at(b.Action.UpAt))
-		}
-		fmt.Fprintln(w)
-	}
+	writeBoxes(w, z, d.Boxes)
+	writeLanes(w, d)
 	writeHardware(w, z, d)
 	for _, o := range d.Objectives {
 		fmt.Fprintf(w, "objective %d, %s: %s\n", o.Index, o.Kind, o.Status)
@@ -328,5 +316,65 @@ func writeHardwareTruth(w io.Writer, z localTimes, h *view.OmniscientHardware) {
 		if b.Cause != nil {
 			fmt.Fprintf(w, "box %s: cause %s\n", b.ID, *b.Cause)
 		}
+	}
+}
+
+// writeLanes prints the third parties, then each lane: its source, its
+// name and its route, each call as the line it crosses, and no number,
+// its dots not monitored.
+//
+// @spec-link [[specification_v05_view_documents]]
+// @spec-link [[rule_lanes_exist_without_monitoring]]
+func writeLanes(w io.Writer, d view.Document) {
+	for _, tp := range d.ThirdParties {
+		fmt.Fprintf(w, "third party %s: %s\n", tp.ID, tp.Label)
+	}
+	for _, l := range d.Lanes {
+		fmt.Fprintf(w, "lane %s %s", l.Source.Kind, l.Source.ID)
+		if name := l.Journey + l.Workload; name != "" && name != l.Source.ID {
+			fmt.Fprintf(w, " %s", name)
+		}
+		if l.Label != "" {
+			fmt.Fprintf(w, " (%s)", l.Label)
+		}
+		calls := make([]string, 0, len(l.Route))
+		for _, c := range l.Route {
+			if c.From == "" {
+				calls = append(calls, c.Box)
+			} else {
+				calls = append(calls, c.From+">"+c.Box)
+			}
+		}
+		fmt.Fprintf(w, ": %s", strings.Join(calls, ", "))
+		if !l.Monitored {
+			fmt.Fprint(w, "; not monitored")
+		}
+		fmt.Fprintln(w)
+	}
+}
+
+// writeBoxes prints each box: its kind and size, its metrics (a disk gauge
+// with its capacity), the data it holds by name, and its action in
+// progress.
+func writeBoxes(w io.Writer, z localTimes, boxes []view.Box) {
+	for _, b := range boxes {
+		fmt.Fprintf(w, "box %s (%s, %s):", b.ID, b.Kind, b.Size.ID)
+		for _, name := range sortedKeys(b.Metrics) {
+			if m := b.Metrics[name]; m != nil {
+				fmt.Fprintf(w, " %s %d", name, *m)
+			} else {
+				fmt.Fprintf(w, " %s nodata", name)
+			}
+		}
+		if b.CapacityGB != nil {
+			fmt.Fprintf(w, " of %d GB", *b.CapacityGB)
+		}
+		for _, dt := range b.Data {
+			fmt.Fprintf(w, "; holds %s", dt.Name)
+		}
+		if b.Action != nil {
+			fmt.Fprintf(w, "; %s, up at %s", b.Action.Kind, z.at(b.Action.UpAt))
+		}
+		fmt.Fprintln(w)
 	}
 }

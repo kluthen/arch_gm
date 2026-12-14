@@ -68,9 +68,15 @@ func (s *Session) Act(kind, target string, params map[string]json.RawMessage) (i
 	if err := s.checkRefused(entry.Impl, listed, block); err != nil {
 		return 0, err
 	}
+	if err := s.checkPolicy(listed, target, block, params); err != nil {
+		return 0, err
+	}
 	pending := s.pending.boxes
-	if listed.TargetKind == avail.TargetOffer {
+	switch listed.TargetKind {
+	case avail.TargetOffer:
 		pending = s.pending.offers
+	case avail.TargetPolicy:
+		pending = s.pending.policies
 	}
 	if pending[target] {
 		return 0, &Error{Code: CodeAlreadyPending, Path: "target",
@@ -148,6 +154,31 @@ func (s *Session) checkRefused(impl registry.Action, listed avail.ListedAction, 
 	}
 	if r := ra.Refuse(s.g, box, block); r != nil {
 		return &Error{Code: r.Code, Path: "params." + r.Param, Message: r.Message}
+	}
+	return nil
+}
+
+// checkPolicy refuses a policy action (set_policy, backup) the state rules
+// out (MS v0.5 §21.3): a target that is not an id, or not one the action
+// may take, as invalid_params on target; a delete beside a setting or
+// create on params.delete; settings stage 3 would refuse on their
+// parameter; policy_exists and too_many_policies on target; a backup of no
+// policy, of a continuous one, or of one whose run is in progress, on
+// target.
+//
+// @spec-link [[rule_set_policy_action]]
+// @spec-link [[rule_backup_button]]
+// @spec-link [[specification_scenario_policies]]
+func (s *Session) checkPolicy(listed avail.ListedAction, target string, block registry.Block, params map[string]json.RawMessage) *Error {
+	if listed.TargetKind != avail.TargetPolicy {
+		return nil
+	}
+	id := registry.Param{Name: "target", Type: registry.Identifier}
+	if _, errs := id.CheckValue(registry.Raw{Kind: registry.RawString, Text: target}); len(errs) > 0 {
+		return &Error{Code: CodeInvalidParams, Path: "target", Message: "target: " + errs[0].Msg}
+	}
+	if r := s.g.CheckPolicyAction(listed.Kind, target, block, slices.Sorted(maps.Keys(params))); r != nil {
+		return &Error{Code: r.Code, Path: r.Path, Message: r.Message}
 	}
 	return nil
 }

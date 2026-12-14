@@ -175,6 +175,121 @@
             ],
             "additionalProperties": false
           }
+        },
+        "map": {
+          "description": "The run's figures of the map; absent for a map without a journey that requires another, a workload, a third party or a box whose calls meet an I/O queue.",
+          "type": "object",
+          "properties": {
+            "journeys": {
+              "description": "Each journey that requires another, in scenario order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "journey": {
+                    "description": "The journey, as its segment's: <segment>.<journey>.",
+                    "type": "string"
+                  },
+                  "most_blocked": {
+                    "description": "Its highest minute's share of requests blocked by the journey it requires; null when no minute measured it.",
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "journey",
+                  "most_blocked"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "workloads": {
+              "description": "Each workload, in file order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "workload": {
+                    "description": "The workload's id.",
+                    "type": "string"
+                  },
+                  "lowest_success": {
+                    "description": "Its lowest minute's successful share of arrivals; null without traffic.",
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "workload",
+                  "lowest_success"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "third_parties": {
+              "description": "Each third party, in file order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "third_party": {
+                    "description": "The third party's id.",
+                    "type": "string"
+                  },
+                  "lost": {
+                    "description": "Its events lost over the run: its workloads' rejected and timed-out arrivals.",
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "third_party",
+                  "lost"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "io_boxes": {
+              "description": "Each box whose calls meet an I/O queue, in scenario order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "box": {
+                    "description": "The box's id.",
+                    "type": "string"
+                  },
+                  "highest_busy": {
+                    "description": "Its I/O queue's highest busy share at a minute's end.",
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "highest_backlog": {
+                    "description": "Its I/O queue's highest backlog at a minute's end, in calls.",
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "box",
+                  "highest_busy",
+                  "highest_backlog"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -281,6 +396,121 @@
             ],
             "additionalProperties": false
           }
+        },
+        "map": {
+          "description": "The run's figures of the map; absent for a map without a journey that requires another, a workload, a third party or a box whose calls meet an I/O queue.",
+          "type": "object",
+          "properties": {
+            "journeys": {
+              "description": "Each journey that requires another, in scenario order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "journey": {
+                    "description": "The journey, as its segment's: <segment>.<journey>.",
+                    "type": "string"
+                  },
+                  "most_blocked": {
+                    "description": "Its highest minute's share of requests blocked by the journey it requires; null when no minute measured it.",
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "journey",
+                  "most_blocked"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "workloads": {
+              "description": "Each workload, in file order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "workload": {
+                    "description": "The workload's id.",
+                    "type": "string"
+                  },
+                  "lowest_success": {
+                    "description": "Its lowest minute's successful share of arrivals; null without traffic.",
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "workload",
+                  "lowest_success"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "third_parties": {
+              "description": "Each third party, in file order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "third_party": {
+                    "description": "The third party's id.",
+                    "type": "string"
+                  },
+                  "lost": {
+                    "description": "Its events lost over the run: its workloads' rejected and timed-out arrivals.",
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "third_party",
+                  "lost"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "io_boxes": {
+              "description": "Each box whose calls meet an I/O queue, in scenario order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "box": {
+                    "description": "The box's id.",
+                    "type": "string"
+                  },
+                  "highest_busy": {
+                    "description": "Its I/O queue's highest busy share at a minute's end.",
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "highest_backlog": {
+                    "description": "Its I/O queue's highest backlog at a minute's end, in calls.",
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "box",
+                  "highest_busy",
+                  "highest_backlog"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -565,6 +795,66 @@
       ],
       "additionalProperties": false
     },
+    "loads": {
+      "description": "At each box several sources call, each one's shares of its calls and resources in the healthy run; absent without such a box.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "box": {
+            "description": "The box's id.",
+            "type": "string"
+          },
+          "sources": {
+            "description": "Each source calling it, in the order of the call trees.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source": {
+                  "description": "The source: a segment, a segment's journey (<segment>.<journey>) or a workload (workload.<id>).",
+                  "type": "string"
+                },
+                "calls_share": {
+                  "description": "Its share of the box's calls over the healthy run.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "cpu_share": {
+                  "description": "Its share of the box's processor use at the box's peak of it; absent when none is used.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "io_share": {
+                  "description": "Its share of the box's disk I/O use at the box's peak of it; absent when none is used.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "memory_share": {
+                  "description": "Its share of the box's memory held in flight at the box's peak of it; absent when none is held.",
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "source",
+                "calls_share"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "box",
+          "sources"
+        ],
+        "additionalProperties": false
+      }
+    },
     "warnings": {
       "description": "What is probably a mistake; warnings do not fail validation. [] when none.",
       "type": "array",
@@ -596,7 +886,11 @@
               "hw_priced_size",
               "hw_past_retirement",
               "hw_hidden_model",
-              "hw_cuts_no_ups"
+              "hw_cuts_no_ups",
+              "circular_dependency",
+              "unused_box",
+              "unused_line",
+              "heavy_hitter"
             ]
           },
           "message": {

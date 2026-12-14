@@ -190,6 +190,8 @@ func param(p registry.Param) *obj {
 			set("required", []string{"from", "to"}).set("additionalProperties", false)
 	case registry.Text:
 		o.set("type", "string")
+	case registry.Boolean:
+		o.set("type", "boolean")
 	case registry.List:
 		if p.Fields != nil {
 			o.set("type", "array").set("items", block(p.Fields))
@@ -288,6 +290,7 @@ func (g *schemaGen) scenario() *obj {
 			"lines", array(closed([]string{"from", "to"}, "from", param(pRef), "to", param(pRef))),
 			"third_parties", array(closed([]string{"id", "label"}, "id", param(pID), "label", param(pLabel))),
 			"workloads", array(g.workload())),
+		"policies", array(block(registry.PolicyItemFields())),
 		"customers", closed([]string{"segments"}, "segments", array(g.segment()), "reputation", block(ReputationSpec)),
 		"economy", closed([]string{"starting_cash", "recurring_expenses"},
 			"starting_cash", param(pCash),
@@ -423,7 +426,8 @@ func (g *schemaGen) boxFields() *obj {
 		"site", param(registry.Param{Type: registry.Identifier, Doc: "The site the box stands on; absent for a box rented in the cloud."}),
 		"hardware", closed([]string{"array", "psus"},
 			"array", closed([]string{"level", "disks"}, "level", names(g.reg.ArrayLevels), "disks", param(pDisks)),
-			"psus", param(pPSUs), "enclosure", param(pEnclosure), "support", param(pSupport), "reinstall_time", param(pReinstall)).
+			"psus", param(pPSUs), "enclosure", param(pEnclosure), "removable_disks", param(pRemovable),
+			"support", param(pSupport), "reinstall_time", param(pReinstall)).
 			set("description", "A site box's hardware: required with site, refused without."),
 		"params", newObj("type", "object"),
 		"data", closed([]string{"id", "gb"},

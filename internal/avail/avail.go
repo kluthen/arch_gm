@@ -64,6 +64,19 @@ type ListedAction struct {
 	ExpectedBy string    `json:"expected_by,omitempty"`
 	Cost       string    `json:"cost,omitempty"`
 	CostNote   string    `json:"cost_note,omitempty"`
+	// DiskInUse is a resize's, on a box with a disk gauge: its disk in use
+	// as the gauge's last reading gives it (MS v0.5 §21.3).
+	DiskInUse *DiskInUse `json:"disk_in_use,omitempty"`
+}
+
+// DiskInUse is a box's disk in use as the player reads it, from the
+// <box>.disk gauge's last minute and never from a hidden figure: the
+// gauge's percent and the GB it stands for of the box's disk, both null
+// for no data, and the disk itself, in GB.
+type DiskInUse struct {
+	Percent *int64   `json:"percent"`
+	UsedGB  *float64 `json:"used_gb"`
+	DiskGB  int64    `json:"disk_gb"`
 }
 
 // Supplier names a supplier: its id, kind and label.
@@ -83,6 +96,9 @@ const (
 	TargetOffer = "offer"
 	TargetSite  = "site"
 	TargetPart  = "part"
+	// TargetPolicy: a backup policy's action (set_policy), listed once with
+	// an empty target, the policy's id the player names (MS v0.5 §21.3).
+	TargetPolicy = "policy"
 )
 
 // ParamChoice describes a parameter: an enum with its values, or any other
@@ -104,6 +120,9 @@ type Option struct {
 	RAMMB         int64  `json:"ram_mb,omitempty"`
 	DiskGB        int64  `json:"disk_gb,omitempty"`
 	PricePerMonth string `json:"price_per_month,omitempty"`
+	// TooSmall marks a resize's size whose disk cannot hold the box's disk
+	// in use; the size is refused (disk_too_small).
+	TooSmall bool `json:"too_small,omitempty"`
 	// A part model's: its label, its price in the shop now (per month for
 	// a line), its lead time in whole seconds and, for order_part, the most
 	// the order may take of it now.
@@ -137,9 +156,12 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 	// to answer, so a v0.1 scenario's listing stays as it was. Nor does an
 	// array action or a hardware action in a scenario without a hardware
 	// block, which has nothing for it to act on.
+	// Nor does a policy action in a game without backups (no durability
+	// section), which a scenario before v0.5 never has.
 	for _, e := range set.Actions.Entries() {
 		_, hardware := e.Impl.(registry.HardwareAction)
-		if isAnswer(e.Impl) || ((isArrayAction(e.Impl) || hardware) && sc.Hardware == nil) {
+		if isAnswer(e.Impl) || ((isArrayAction(e.Impl) || hardware) && sc.Hardware == nil) ||
+			(isPolicyAction(e.Impl) && !g.HasDurability()) {
 			continue
 		}
 		if !slices.Contains(kinds, e.Name) {
@@ -150,7 +172,7 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 		own := g.OwnActionInProgress(i)
 		for _, kind := range kinds {
 			entry, err := set.Actions.Lookup(kind)
-			if err != nil || isAnswer(entry.Impl) {
+			if err != nil || isAnswer(entry.Impl) || isPolicyAction(entry.Impl) {
 				continue
 			}
 			if h, ok := entry.Impl.(registry.HardwareAction); ok {
@@ -176,6 +198,7 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 						listed = false
 						break
 					}
+					a.DiskInUse = diskInUse(g, sc, i, b.ID, values)
 					a.Params[p.Name] = ParamChoice{Type: registry.Enum.String(), Values: values}
 					continue
 				}
@@ -187,6 +210,7 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 		}
 	}
 	l.Actions = append(l.Actions, hardwareEntries(g, sc, set, kinds)...)
+	l.Actions = append(l.Actions, policyEntries(set, kinds)...)
 	for _, o := range g.Offers() {
 		if o.Status != sim.OfferOpen {
 			continue
@@ -373,16 +397,49 @@ func isAnswer(a registry.Action) bool {
 	return ok
 }
 
+// isPolicyAction reports whether an action acts on a backup policy.
+func isPolicyAction(a registry.Action) bool {
+	_, ok := a.(registry.PolicyAction)
+	return ok
+}
+
+// policyEntries are the policy actions available, each listed once with
+// an empty target, for any policy id, its parameters by their types, an
+// enum with its values, each optional.
+//
+// @spec-link [[rule_set_policy_action]]
+func policyEntries(set *registry.Set, kinds []string) []ListedAction {
+	var out []ListedAction
+	for _, kind := range kinds {
+		entry, err := set.Actions.Lookup(kind)
+		if err != nil || !isPolicyAction(entry.Impl) {
+			continue
+		}
+		a := ListedAction{Kind: kind, Target: "", TargetKind: TargetPolicy, Label: entry.Words.Default,
+			Params: map[string]ParamChoice{}}
+		for _, p := range entry.Params {
+			c := ParamChoice{Type: p.Type.String(), Optional: true}
+			if p.Type == registry.Enum {
+				c.Values = enumOptions(p.Values)
+			}
+			a.Params[p.Name] = c
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
 // isArrayAction reports whether an action acts on a site box's array.
 func isArrayAction(a registry.Action) bool {
 	_, ok := a.(registry.ArrayAction)
 	return ok
 }
 
-// Find gives the listed action of that kind on that target, or false.
+// Find gives the listed action of that kind on that target, or false; a
+// policy action, listed with an empty target, is found on any.
 func (l Listing) Find(kind, target string) (ListedAction, bool) {
 	for _, a := range l.Actions {
-		if a.Kind == kind && a.Target == target {
+		if a.Kind == kind && (a.Target == target || a.TargetKind == TargetPolicy) {
 			return a, true
 		}
 	}
@@ -418,4 +475,38 @@ func sizes(sc *scenario.Scenario, allowed []string, current string) []Option {
 		}
 	}
 	return out
+}
+
+// diskName is the disk gauge's observable, after the box's id.
+const diskName = ".disk"
+
+// diskInUse is box i's disk in use, as its resize offer shows it beside
+// the sizes values, nil on a box without a disk gauge: the gauge's last
+// reading, as the player reads it, of the box's current size's disk. Each
+// size whose disk cannot hold it is marked too small; none is while the
+// reading is no data.
+//
+// @spec-link [[rule_resize_offer_shows_disk_usage]]
+// @spec-link [[specification_v05_view_documents]]
+func diskInUse(g *sim.Game, sc *scenario.Scenario, i int, id string, values []Option) *DiskInUse {
+	k, ok := g.Lookup(id + diskName)
+	if !ok {
+		return nil
+	}
+	d := &DiskInUse{}
+	for _, z := range sc.Catalogue.Sizes {
+		if z.ID == g.BoxSize(i) {
+			d.DiskGB = z.DiskGB
+		}
+	}
+	v := g.Value(k)
+	if !v.Data {
+		return d
+	}
+	used := float64(v.Int*d.DiskGB) / 100
+	d.Percent, d.UsedGB = &v.Int, &used
+	for n := range values {
+		values[n].TooSmall = float64(values[n].DiskGB) < used
+	}
+	return d
 }

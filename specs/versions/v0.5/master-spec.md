@@ -385,8 +385,9 @@ of caller, so per call and per box agree.
 ## 8. Circular dependencies
 
 A call tree stays a tree; the **box graph** may have a cycle
-(A → B → A → C). The validator warns of each, naming its boxes and
-journeys.
+(A → B → A → C). The validator warns once per group of boxes that
+call each other round (a strongly connected group), naming its boxes
+and the journeys and workloads making those calls.
 
 ### 8.1 The flow with a cycle
 
@@ -489,6 +490,9 @@ a **driver**, and for inbound traffic `source: <third party id>`.
   arrivals were below 1e-9, as a journey's `.apdex`),
   `third_party.<id>.lost` the minute's lost events. Before the first
   minute ends, all three show no data.
+- **A box's own figures count a workload's calls** as any other:
+  `<box>.calls`, `.admitted_calls` and `.response` cover every class
+  the box serves, a box only a workload calls included.
 - **`workload` is a reserved identifier**, beside `customers`, `mrr`,
   `cash`, `unbilled`, `time`, `journey` and `social`: a segment named
   `workload` would give its journeys observables named as a
@@ -540,7 +544,8 @@ A cost on a resource the kind lacks is refused by the validator.
 - **A rebuilding array** lends half its IOPS and throughput to the
   rebuild. The rebuild's duration stays v0.4's.
 - **Disk space:** a database's **data**, declared on the box as
-  `data: {id, gb}` (the size at the start), is named `data.<id>`
+  `data: {id, label, gb}` (the size at the start; `label` optional,
+  the id when absent), is named `data.<id>`
   wherever a policy, an observable or a restore refers to it, never by
   the box. It grows by `Σ λadm · writes_kb` over the box's classes,
   summed per minute and applied at the minute's end (1 GB = 1024² KB).
@@ -611,7 +616,13 @@ box's calls and a large share of its load. The validator reports each
 source's share of each resource beside its share of calls, and warns
 when a source is under a tenth of a box's calls but over half of one
 resource's use at its peak, or when its own peak alone exceeds the
-box's capacity or memory. A warning, not a refusal.
+box's capacity or memory. A warning, not a refusal. It is judged on
+the healthy run: a source's share of calls over the whole run, its
+share of each resource at the box's own peak of that resource (CPU
+and I/O from calls offered, memory from calls in flight), against a
+capacity of the box's vCPUs, an I/O busy share of 1, and its RAM;
+only at a box two or more sources call, at most one warning per
+source and box.
 
 ---
 
@@ -654,6 +665,7 @@ policies:
     what: data.main-data       # a data, a box's image (image.<box>), or copies.<policy>
     kind: incremental          # full | incremental | continuous
     full_every: 7d             # incremental: a full copy every 7 days
+    method: image              # dump | image; a database's data only; default image
     every: 1d                  # full, incremental: 1h–7d
     at: "02:00"                # UTC
     where: [backups-1, removable.db-1]   # 1 to 3 targets; the first written, the others copied from it
@@ -667,6 +679,18 @@ policies:
 
 A scenario may declare policies and existing copies in its starting
 state; the player creates, changes and deletes them in play.
+`policies` is a top-level block, after `architecture`. A policy's
+starting copies are `copies: [{at, target, gb}]`: `at` before the
+game's start and within the retention, `target` one of the policy's
+targets, `gb` optional (the protected thing's size at the start);
+each is a full copy, a chain of its own, at most 400 per policy.
+
+**Retention is kept on each copy** as its expiry: set when the copy
+is made, recomputed for a policy's copies when the policy is changed,
+kept as it was when the policy is deleted. A chain is named by the
+transfer sequence number of the run that made its full copy; a
+starting copy's chain by a negative number. A later incremental run
+may extend a starting copy's chain, as a run's full.
 
 ### 13.1 The settings
 
@@ -681,8 +705,11 @@ state; the player creates, changes and deletes them in play.
   100 GB/h; restored at 15 GB/h, a single stream) or `image`
   (physical: at the disk's and line's rates, both ways). Default
   `image`. A dump is cheap to take and slow to restore.
-- **When.** `every` and `at`. A run that would start while the
-  previous one of the policy still runs is skipped and reported.
+- **When.** `every` and `at`. A run starts at each tick where the
+  seconds since the Unix epoch, less `at`, are a multiple of `every`
+  (tick 0 included; a 7-day policy so runs on Thursdays). A run that
+  would start while the previous one of the policy still runs is
+  skipped and reported.
 - **Where.** One to three targets, written in order (the first from
   the source, the others copied from the first): an object storage
   box (cloud or NAS), another database box, **the source's own box**
@@ -697,6 +724,13 @@ state; the player creates, changes and deletes them in play.
   A dump asks the lower of the throttle and 100 GB/h.
 - **Testing** (`test_every`, `test_into`): section 16.
 - **Carrying** (`carry_to`, a site id): section 14.3.
+- **Which settings go together** (refused otherwise, in the file and
+  in `set_policy`): an image or `copies.<policy>` is `full`;
+  `continuous` needs a `full` or `incremental` policy on the same
+  data, and has one target; `full_every` only with `incremental`; no `every` with
+  `continuous`; `dump` only of a data; `object_lock` needs an object
+  storage target; `carry_to` needs a removable target; `test_into` a
+  box of the source's kind, not the source.
 
 ### 13.2 The estimate
 
@@ -718,13 +752,27 @@ The estimate is a projection, labelled so; the reports say what
 actually happened. It reveals nothing hidden: no write rate, no copy's
 usability, no other transfer's share of a line.
 
+Its assumptions: the way is the one a run takes (between two boxes of
+a site, its switch, 1,000 Mbit/s by default; leaving a site, its
+internet line; between cloud boxes, a cloud line of 1,000); copies
+kept = ⌈retention / every⌉, of which, for an incremental,
+retention / `full_every` fulls; a continuous policy keeps no copies,
+its space 5% of the data a day over the retention, its RPO 60 s; the
+restore is from the first target, untested, over the whole chain, a
+continuous one replaying a day's 5% more at 100 MB/s; egress per run
+at $0.09 per GB, without the month's free 100 GB (the month's other
+runs use it); a target's free space its capacity less what the box
+uses now; a removable disk keeps one copy.
+
 ## 14. Runs and transfers
 
 ### 14.1 A backup run
 
 A run moves a copy from its source to its first target, then from the
 first target to each further one (each a **transfer** of its own,
-started when the one before it completes).
+started when the one before it completes). A transfer that finishes
+ends in the next tick's run phase: the copy is made and the next one
+starts then, so a save taken in any tick resumes.
 
 - **At the source:** a workload class of 1 MB reads in the source's
   I/O queue, plus 2,000 ms of CPU per GB read on a database or server
@@ -736,7 +784,8 @@ started when the one before it completes).
   I/O queue; a removable disk writes at its `mb_s`, unqueued.
 - **Space:** a run reserves its expected size at the target when it
   starts (the data's size for a full, the writes since the last copy
-  for an incremental, `image_gb` for an image); with less free space
+  for an incremental: the data's size now less its chain's copies at
+  the first target, never below 0; `image_gb` for an image); with less free space
   it fails "target full". **On a database box** the reservation and
   the copies kept there use the box's capacity, count in `<box>.disk`,
   and can make the database's own writes fail.
@@ -757,13 +806,41 @@ night does not. Its state is the KB still to move.
   transfers created in the game, saved), which no two share.
 - **Bound:** at most 16 policies (the cap, measured), each with at most
   three targets, plus one restore or test per box at a time.
+- **Its chain:** an incremental extends the latest chain at the first
+  target while that chain's full copy is younger than `full_every`;
+  otherwise the run is a full.
+- **At a database target** the write class costs 2,000 ms of CPU per
+  GB, as the read. A server's own box as a target, a server's image
+  read, and a removable disk both ways are rate caps, with no class.
+- **The lines a transfer crosses:** a site's switch between two boxes
+  of the site, a site's internet line leaving or entering it, and one
+  cloud line per pair of cloud boxes.
+- **Unthrottled** (the default), a run asks the source disk's whole
+  rate and so takes I/O from the customers, a little at night and
+  much at peak: the throttle and the hour are the player's answer.
+- **Changing or deleting a policy** stops its run in progress and
+  frees its reservation; a change reports the run `stopped`, with no
+  notice.
 
 A run **fails and says so** when its source or a target does not serve
 or cannot be reached, a target is full, or a line on the way is down:
-no copy is made at that target, the reservation is freed. A run
+no copy is made at that target, the reservation is freed. Each tick
+the reasons are checked in the order `source_down`, `line_down` (the
+way's sites cannot reach each other), `unreachable`; `target_full`
+when a transfer starts. The first transfer failing ends the run; a
+later one failing goes on to the next target, from the first. A run
 **fails silently** under a broken backup (section 17): it reports
 success with the size a good copy would have had, keeps that space,
 and its copy is unusable.
+
+**Run reports.** Each policy keeps its last 32 runs' reports: start
+(a skipped run's scheduled time), end, size, and what the tool
+reported: `succeeded`, `failed` with its reason and the target it
+names, `skipped`, or `stopped`. A run that fails at a later target
+reports `failed`, naming the first failure. A deleted policy's
+reports go with it; its copies stay. A changed policy keeps its
+reports. A skipped run's end is its start; a button run refused when
+it is applied leaves no report.
 
 ### 14.2 Continuous backup: point-in-time recovery (owner's ruling)
 
@@ -776,11 +853,22 @@ same data). Storage: every write within the retention.
 
 - **The restorable window** runs from the oldest full copy within
   retention to the end of the last log segment shipped whole; a broken
-  log segment ends a window at it.
-- **When the target is unreachable,** log segments pile up at the
+  log segment ends a window at it. Its start is computed from the
+  copies (the oldest full copy of the same data since the log
+  started), not saved. A starting-state continuous policy's log
+  reaches back before the game's start.
+- **The shipped log** is kept at the target per UTC day, dropped once
+  the day's end plus the retention has passed (so up to a day longer
+  than the retention).
+- **When the target is unreachable,** or anything on the way fails,
+  the source being down included, log segments pile up at the
   source, on its disk, counted in `<box>.disk`, until they can be
   shipped; a notice when shipping stops and one when it has caught up.
   A long outage can fill the database's disk.
+- **A change** keeps the log, waiting and shipped, under the new
+  retention, unless it changes `what` or the target: then the log is
+  dropped and starts again. A re-save unchanged, the fix of a broken
+  backup, so keeps the window.
 
 ### 14.3 Removable media (owner's ruling)
 
@@ -799,10 +887,28 @@ To restore from a carried disk, the courier first brings it back to
 its box's site, at that site's `travel`; it is then read at its `mb_s`
 in the box and the copy goes on over the lines as any other.
 
+- **In the scenario:** `hardware.removable_disks: [{id, model}]` on a
+  site box, at most 8.
+- **Rotation:** a run writes a disk in its box large enough for the
+  copy, a blank one first, else the one holding the oldest copy (that
+  copy overwritten). No disk in the box fails it `unreachable`; none
+  large enough, `target_full`.
+- **The courier leaves when the run ends**, not when its disk is
+  written, so a later target still reads the copy from the disk in its
+  box.
+- **Bringing one back:** when a carried disk lands and its box has no
+  disk left, in it or on the way back, the courier brings back the
+  disk holding the oldest copy among the others resting at that site,
+  at the box's site's `travel` time and cost. With a single disk and
+  `carry_to`, later runs fail `unreachable` until the player buys
+  another: rotation needs two disks at least.
+
 ### 14.4 The backup button
 
 **Backup** runs a policy now, outside its schedule, with all its
-settings: before a risky change, or to try a new policy.
+settings: before a risky change, or to try a new policy. Its target
+is the policy's id; an id with no policy, a continuous policy, or one
+whose run is in progress is refused `invalid_params` (path `target`).
 
 ## 15. The restore button
 
@@ -1037,7 +1143,10 @@ v0.5 has, and it copies the deletion.
   may offer a specialist at $0.008 or an infrequent-access tier at
   $0.0125. No request fees in v0.5.
 - **Egress:** data leaving the cloud for a site, $0.09 per GB after
-  100 GB free each calendar month, charged as it moves; into and
+  100 GB free each calendar month, charged as it moves: booked at
+  each transfer's end, done or failed, and at each 1st 00:00 UTC for
+  what moved before it, with the source box as subject; nothing for
+  what stays within the free GB; into and
   within the cloud, free.
 - **On a site:** a NAS $300 (2-bay) to $600 (4-bay) without disks, a
   hard disk about $45 per TB, as hardware catalogue models; removable
@@ -1109,7 +1218,12 @@ Which sensor reveals what of a lane is v0.6's.
   now), `restore` (a copy or a point in time, with its mode, into its
   box; into another box, a test; on an image, or a reinstall, to bring
   a box back). Each is a player action under v0.2's rules, listed in
-  `availability.actions` and unlockable as any other.
+  `availability.actions` and unlockable as any other. In a game
+  without the durability section (section 22) they do not count
+  toward `more_locked`, having nothing to act on, as the hardware
+  actions without a hardware block. `set_policy` is listed once,
+  target `""`, target kind `policy`, matching any id; its parameters
+  are all optional, enums carrying their values.
 - **Changed:** `restart` and `resize` are not offered on an encrypted
   or `restoring` box; `rebuild_array` is refused while the restore
   button's recovery runs on the box, and the restore button while
@@ -1118,7 +1232,8 @@ Which sensor reveals what of a lane is v0.6's.
   Beside each size the player may resize to, the offer shows the box's
   disk in use (copies kept on the box included) against that size's
   disk, from the `<box>.disk` reading the player already sees (its
-  last minute), never from a hidden figure, and **marks the sizes
+  last minute: its whole percent × the box's disk / 100), never from a
+  hidden figure, and **marks the sizes
   whose disk cannot hold it**. CPU and memory are not annotated. A
   marked size is refused; the server's refusal stays the backstop:
   code `disk_too_small`, path `size`, the message naming the box, the
@@ -1127,15 +1242,27 @@ Which sensor reveals what of a lane is v0.6's.
   disk too small.
 - v0.4's hardware actions buy disks, removable disks and a NAS. The
   player has no action on the game master's workloads.
+- **`set_policy`'s shape.** Its target is the policy's id. A creation
+  sends `create: true` beside the settings; on an id that has a policy
+  it is refused `policy_exists`, so a new policy never overwrites one.
+  Without `create`, an existing policy is changed, its settings
+  replaced whole by those sent (as a creation takes them). A delete is
+  `params: {delete: true}` and nothing else. A change or a delete on
+  an id with no policy is `invalid_params` (path `target`); `delete`
+  beside a setting or beside `create` is `invalid_params` (path
+  `params.delete`).
 - **Deleting a policy** stops its runs; its copies are kept until
-  their retention (and any lock) ends, then deleted as before; the
-  delete confirmation says so.
+  their retention (and any lock) ends, then deleted as before, a disk
+  on a courier's way landing as planned; a continuous policy's log
+  goes with it (its waiting segments and its shipped log); the delete
+  confirmation says so.
 - **The estimate of an unsaved policy** is a read-only request,
   `POST /v1/games/{id}/policies/estimate`, taking `set_policy`'s
   parameters and answering the estimate's lines (section 13.2). No game
   time moves and nothing is saved; it is refused as `set_policy` would
   be for invalid parameters (`invalid_params`). The UI sends it after a
-  short pause in editing; its delay is the design's.
+  short pause in editing; its delay is the design's. It takes no
+  `delete`; a `create` changes nothing in it.
 - **The restore offer,** the listing's `restore` entry for each box,
   carries as its parameters' choices: the copies of each `what` on the
   box (point in time, size, target, locked until, proved, failed test
@@ -1154,8 +1281,8 @@ Which sensor reveals what of a lane is v0.6's.
 
 | Code | Path | When |
 |---|---|---|
-| `policy_exists` | `id` | creating a policy whose id is taken |
-| `too_many_policies` | `id` | creating one past the policy cap |
+| `policy_exists` | `target` | a creation (`create: true`) on an id that has a policy |
+| `too_many_policies` | `target` | creating one past the policy cap |
 | `box_down` | `box` | restoring data into a box that is not up |
 | `no_room` | `box` or `into` | the restore's or the test's box lacks the space |
 | `restore_running` | `box` | a restore or a test already runs on the box; also `rebuild_array` while one does |
@@ -1196,11 +1323,33 @@ is revealed. A slow corruption raises none.
 - A `lanes` block in the omniscient stream, one entry per call each
   minute, keyed by source kind (`segment`, `internal`, `third_party`),
   source, journey, step id and the line's two ends: a display feed,
-  not observables.
+  not observables. `internal` is a workload with no `source`,
+  `third_party` a workload whose `source` is that third party; a
+  workload's entry names the workload in the journey's place. Each
+  frame carries the latest whole minute's means; before the first
+  minute ends they are null. The block is present only on a map with
+  something of this version (a third party, a workload, a data,
+  object storage, a `requires`, or a call tree no v0.4 map could
+  write), so earlier maps' streams keep their bytes. The player
+  view's lanes are on every map, an earlier one's included.
 - The box `cause` (v0.4 §5) gains `encrypted`.
 
 The API schema, the stream schema and the UI's generated types carry
 every field above; the box state's listed values gain `restoring`.
+
+**The names, as built.** Player view: `lanes[]`, each `{source: {kind,
+id, label}, journey, workload, label, route: [{step, box, from,
+depth}], monitored}` (`journey`, `workload`, `label` and `from` left
+out where they do not apply; a segment's single journey has no id, so
+its lane has neither `journey` nor `label`);
+`third_parties[]` `{id, label}`; on a box, `capacity_gb` and `data[]`
+`{id, name, label}` (`name` is `data.<id>`); the gauge `metrics.disk`;
+in the costs block, per box `price_gb_month`, `month_to_date`,
+`estimate`. The listing's resize offer: `disk_in_use {percent,
+used_gb, disk_gb}`, and `too_small` on each size it marks. The
+omniscient stream: `omniscient.lanes[]` keyed `source_kind`,
+`source`, `journey`, `step`, `from`, `to`, with `offered` and
+`admitted`.
 
 ## 22. State and saves
 
@@ -1241,9 +1390,10 @@ scenario with a loss and no backups still has losses to settle and
 boxes encrypted). The default image does not make it present. It
 holds:
 
-- policies, with when each was last saved;
-- copies: target, point, size, chain, lock end, usable (hidden),
-  proved or failed;
+- policies, with when each was last saved, and each policy's run
+  reports (a count, then each);
+- copies: policy, what, target, point, size, chain, expiry, lock
+  end, usable (hidden), proved or failed;
 - the next transfer sequence number;
 - transfers in progress (runs, second-target copies, tests,
   restores): phase, the phase's end tick or KB still to move, the
@@ -1285,7 +1435,17 @@ caps exceeded.
 
 The validator's report adds each loss's achieved RPO and RTO and each
 tier objective's outcome on the idle run, and the omniscient figures
-of section 21.5 for the author.
+of section 21.5 for the author: per run an optional `map` block (per
+journey that `requires` another, the most blocked in a minute; per
+workload, its lowest minute's success; per third party, its events
+lost in all; per I/O box, its highest busy share and backlog at a
+minute's end; an I/O box is one a step with `io_ops` reaches, every
+box whose kind has I/O when a backup can run), and an optional
+top-level `loads` block (each source's shares at each box two or more
+sources call).
+
+A box or line counts as used when a call tree crosses it or traffic
+enters through it, or a policy reads from it or writes to it.
 
 ## 24. Scenarios, the game master and the playtester
 

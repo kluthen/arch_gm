@@ -4,7 +4,8 @@ status: STABLE
 layer: BUSINESS
 version: 0.5
 priority: 2
-dependents: []
+dependents:
+  - [[specification_scenario_policies]]
 type: RULE
 human_name: Action: set a policy
 tags: [v0.5,durability,actions]

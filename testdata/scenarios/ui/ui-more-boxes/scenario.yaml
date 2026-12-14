@@ -1,0 +1,204 @@
+# ui-more-boxes: a test scenario of the view, the stream and the browser
+# tests for more boxes (MS v0.5 §21), under its own root so that a server
+# pointed at testdata/scenarios lists none of the validator's fixtures.
+# The six-box map behind an API gateway (MS v0.5 §6), the bakeries' log
+# in gating their checkout, catalogue images served from cloud object
+# storage, a nightly batch and a nightly export (internal traffic), a
+# payment provider's webhooks (a third party), and a NAS in the office.
+# The main database's data (50 GB) does not fit db-1's 40 GB disk: the
+# resize offer marks it.
+format: archgm/scenario
+version: 1
+id: ui-more-boxes
+title: "Behind the gateway, with a NAS"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-01-18T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly: a gateway in front of three services, two databases,
+  object storage for the catalogue's images, and a NAS in the office.
+gm_notes: |
+  The UI chunks' fixture for more boxes: lanes of every source kind, data
+  by name, the disk gauge and the resize offer's marks.
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00"}
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00"}
+    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "25.00"}
+    - {id: db-2, for: database, vcpu: 2, ram_mb: 4096, disk_gb: 100, price_per_month: "50.00", iops: 6000, mb_s: 250}
+    - {id: db-3, for: database, vcpu: 4, ram_mb: 8192, disk_gb: 200, price_per_month: "100.00", iops: 6000, mb_s: 250}
+    - {id: s3-std, for: object_storage, price_gb_month: "0.023"}
+    - {id: nas-1,  for: object_storage, price_gb_month: "0.00"}
+
+hardware:
+  models:
+    - {use: hdd-4tb-nas}
+    - {use: psu-550w}
+    - {use: nas-2bay}
+    - {use: switch-8p}
+    - {use: isp-pro}
+  sites:
+    - id: office
+      kind: office
+      label: "The office"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "6.00"}
+      remote_hands: {cost: "60.00"}
+      contractor: {cost: "90.00"}
+      parts:
+        - {id: sw1, model: switch-8p, installed: "2025-09-01T00:00:00Z"}
+        - {id: line1, model: isp-pro}
+
+architecture:
+  boxes:
+    - {id: api-gateway-1, kind: server,   label: "API gateway",   size: vm-1}
+    - {id: service-a-1,   kind: server,   label: "Auth service",  size: vm-1}
+    - {id: service-b-1,   kind: server,   label: "Invoices",      size: vm-1}
+    - {id: service-c-1,   kind: server,   label: "Payments",      size: vm-1}
+    - {id: db-main-1,     kind: database, label: "Main database", size: db-2, data: {id: orders, gb: 50}}
+    - {id: db-auth-1,     kind: database, label: "Auth database", size: db-2, data: {id: accounts, gb: 2}}
+    - {id: assets-1,      kind: object_storage, label: "Catalogue images", size: s3-std}
+    - id: nas-1
+      kind: object_storage
+      label: "Office NAS"
+      size: nas-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: n1, model: hdd-4tb-nas, installed: "2026-06-01T00:00:00Z"}
+            - {id: n2, model: hdd-4tb-nas, installed: "2026-06-01T00:00:00Z"}
+        psus: [{id: np1, model: psu-550w}]
+        enclosure: {id: e1, model: nas-2bay}
+  lines:
+    - {from: bakeries, to: api-gateway-1}
+    - {from: bakeries, to: assets-1}
+    - {from: firms, to: api-gateway-1}
+    - {from: payment-provider, to: api-gateway-1}
+    - {from: api-gateway-1, to: service-a-1}
+    - {from: api-gateway-1, to: service-b-1}
+    - {from: api-gateway-1, to: service-c-1}
+    - {from: api-gateway-1, to: db-auth-1}
+    - {from: service-a-1, to: db-auth-1}
+    - {from: service-b-1, to: db-main-1}
+    - {from: service-c-1, to: db-main-1}
+    - {from: service-b-1, to: nas-1}
+  third_parties:
+    - {id: payment-provider, label: "Payment provider"}
+  workloads:
+    - id: nightly-batch
+      label: "Nightly invoice run"
+      driver: {kind: scheduled, rate: 20, every: "1d", at: "2027-01-04T02:00:00Z", runs_for: "2h"}
+      steps:
+        - {box: db-main-1, cpu_ms: 30, io_ops: 40, io_kb: 64}
+    - id: nightly-export
+      label: "Nightly export"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T03:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: service-b-1, cpu_ms: 40}
+        - {box: nas-1, io_ops: 8, io_kb: 1024}
+    - id: webhooks
+      label: "Inbound events"
+      source: payment-provider
+      driver: {kind: per_active_customer, segments: [bakeries], rate: 0.002}
+      steps:
+        - {box: api-gateway-1, cpu_ms: 2}
+        - {box: service-c-1, cpu_ms: 10}
+        - {box: db-main-1, cpu_ms: 2, io_ops: 2, writes_kb: 1}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0.3,0.3,0.3,0.3,0.3],
+                      weekend: [0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3,0.3]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: login
+            label: "Log in"
+            weight: 3
+            requests_per_customer_per_second: 0.01
+            apdex_t: "500ms"
+            timeout: "10s"
+            steps:
+              - {box: api-gateway-1, cpu_ms: 2}
+              - {box: db-auth-1, cpu_ms: 1, io_ops: 2}
+          - id: checkout
+            label: "Checkout"
+            requires: login
+            requests_per_customer_per_second: 0.2
+            apdex_t: "300ms"
+            timeout: "10s"
+            steps:
+              - {box: api-gateway-1, cpu_ms: 2}
+              - {box: service-a-1, cpu_ms: 5, mem_mb: 4}
+              - {box: db-auth-1, cpu_ms: 1}
+              - {box: service-b-1, cpu_ms: 20, from: api-gateway-1}
+              - {box: db-main-1, cpu_ms: 3, calls: 2, io_ops: 4, writes_kb: 2}
+          - id: images
+            label: "Catalogue images"
+            requests_per_customer_per_second: 0.1
+            apdex_t: "500ms"
+            timeout: "10s"
+            steps:
+              - {box: assets-1, io_ops: 1, io_kb: 256}
+    - id: firms
+      kind: self_serve
+      label: "Accounting firms"
+      initial_customers: 6
+      price_per_month: "79.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.3,1,1,1,1,1,1,1,1,1,0.5,0.2,0.2,0.2,0.2,0.2,0.2],
+                      weekend: [0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2,0.2]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: login
+            label: "Log in"
+            requests_per_customer_per_second: 0.01
+            apdex_t: "500ms"
+            timeout: "10s"
+            steps:
+              - {box: api-gateway-1, cpu_ms: 2}
+              - {box: db-auth-1, cpu_ms: 1, io_ops: 2}
+          - id: reports
+            label: "Reports"
+            requests_per_customer_per_second: 0.1
+            apdex_t: "1s"
+            timeout: "30s"
+            steps:
+              - {box: api-gateway-1, cpu_ms: 2}
+              - {box: service-c-1, cpu_ms: 30}
+              - {box: db-main-1, cpu_ms: 4, calls: 3, io_ops: 3}
+
+economy:
+  starting_cash: "3000.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, resize]
+  sizes:
+    api-gateway-1: [vm-1, vm-2]
+    service-a-1: [vm-1, vm-2]
+    service-b-1: [vm-1, vm-2]
+    service-c-1: [vm-1, vm-2]
+    db-main-1: [db-1, db-2, db-3]
+    db-auth-1: [db-1, db-2]
+    assets-1: [s3-std]
+    nas-1: [nas-1]
+
+objectives:
+  - {kind: survive}
+
+events: []

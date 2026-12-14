@@ -321,7 +321,10 @@ type Game struct {
 	sizes   map[string]*scenario.Size
 	// disk is the boxes' disks: their I/O queues' backlogs, the data they
 	// hold and cloud object storage's month (disk.go).
-	disk    diskState
+	disk diskState
+	// dur is the backups: policies, copies and the transfer sequence
+	// number (durability.go).
+	dur     durabilityState
 	sensors []sensor
 	// hwObservables are the hardware sensors' observables, sensors in
 	// registry order (known.go).
@@ -452,6 +455,9 @@ type queuedAction struct {
 	// index within targetKind's list.
 	hardware   bool
 	targetKind registry.TargetKind
+	// policy is set for an action on a backup policy: its target is the
+	// policy's id, box unused.
+	policy bool
 
 	alert       bool
 	alertAction AlertAction
@@ -509,6 +515,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	g.planContract()
 	g.buildMeterOrder()
 	g.buildDisk()
+	g.buildDurability()
 	g.layoutFlow()
 	if err := g.buildObjectives(); err != nil {
 		return nil, err

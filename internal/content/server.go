@@ -8,8 +8,9 @@ import "github.com/kluthen/arch_gm/internal/registry"
 // server is the component `server` (MS §11.1): the application server.
 func server() registry.Entry[registry.Component] {
 	return registry.Entry[registry.Component]{
-		Name:   "server",
-		Params: componentParams(componentDefaults{bootTime: "60s", baseMemMB: "512", memPerInflightMB: "2", maxQueue: "500"}, "request"),
+		Name: "server",
+		Params: append(componentParams(componentDefaults{bootTime: "60s", baseMemMB: "512", memPerInflightMB: "2", maxQueue: "500"}, "request"),
+			imageGB()),
 		Impl: component{registry.Profile{CPU: true, Memory: true, Caller: true, Entry: true,
 			IOPS: volumeIOPS, MBs: volumeMBs}},
 		Doc: registry.Doc{

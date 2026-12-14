@@ -8,6 +8,7 @@ human_name: Line dots are decorative while nothing monitors the line
 tags: [v0.2, ui, game-screen, motion]
 dependents:
   - [[rule_lanes_exist_without_monitoring]]
+  - [[specification_v05_view_documents]]
 layer: BUSINESS
 parents:
   - [[req_ui_game_screen]]

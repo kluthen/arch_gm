@@ -107,6 +107,22 @@ type (
 		// declines it.
 		Accepts() bool
 	}
+	// PolicyAction is an action on a backup policy (`set_policy`, MS v0.5
+	// §21.3) rather than on a box: its target is the policy's id, one the
+	// player names, and its Apply is never called: the simulation creates,
+	// changes or deletes the policy from the parameters.
+	PolicyAction interface {
+		Action
+		// OnPolicy marks the action as acting on a policy.
+		OnPolicy()
+	}
+	// PolicyRun is the policy action that runs the policy now (`backup`,
+	// MS v0.5 §14.4) rather than setting it: it takes no parameter.
+	PolicyRun interface {
+		PolicyAction
+		// RunsNow marks the action as running its policy now.
+		RunsNow()
+	}
 	// HardwareAction is a player action on a site or a part, or on a box
 	// with a precondition that reads the hardware (MS v0.4 §10;
 	// api_hardware_action_entries). Its Action methods, a box action's,
@@ -1152,6 +1168,14 @@ const (
 	// RefusalDiskTooSmall: a resize to a disk smaller than the data (MS
 	// v0.5 §21.3).
 	RefusalDiskTooSmall = "disk_too_small"
+	// RefusalPolicyExists: a creation (create: true) on an id that has a
+	// policy; RefusalTooManyPolicies: creating one past the policy cap
+	// (MS v0.5 §21.3, path target).
+	RefusalPolicyExists    = "policy_exists"
+	RefusalTooManyPolicies = "too_many_policies"
+	// RefusalInvalidParams: parameters the action cannot take, with their
+	// path (a policy action's unknown id, its delete beside a setting).
+	RefusalInvalidParams = "invalid_params"
 )
 
 // The reasons an accepted action fails (action_failed's reason).

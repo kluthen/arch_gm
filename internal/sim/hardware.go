@@ -14,6 +14,7 @@ package sim
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/kluthen/arch_gm/internal/hardware"
@@ -33,6 +34,10 @@ const (
 // kindEnclosure is a NAS's housing (MS v0.5 §20): it fails in no way of
 // its own, and is placed in its box.
 const kindEnclosure = "enclosure"
+
+// kindRemovable is a removable disk (MS v0.5 §14.3): a backup's target in
+// a site box, written and carried; it fails in no way of its own.
+const kindRemovable = "removable_disk"
 
 // ArrayState is a box's array state (MS v0.4 §8.3), given back by the
 // state, never encoded.
@@ -277,6 +282,11 @@ func (g *Game) buildBoxHardware(i int, b scenario.Box) error {
 			return err
 		}
 	}
+	for _, p := range b.Hardware.Removable {
+		if _, err := g.addScenarioPart(p, registry.PlaceBox, i); err != nil {
+			return err
+		}
+	}
 	hw.array[i] = len(hw.arrays)
 	hw.arrays = append(hw.arrays, a)
 	return nil
@@ -477,13 +487,13 @@ func (g *Game) installPart(id string, place registry.PartPlace, at int, model st
 }
 
 // placePart puts installed part i where it goes: a box's power supply
-// among its power supplies; a NAS's enclosure and a site's part need
-// nothing more here.
+// among its power supplies; a NAS's enclosure, a removable disk and a
+// site's part need nothing more here.
 func (hw *hardwareState) placePart(i, boxes, sites int) error {
 	p := &hw.parts[i]
 	switch p.place {
 	case registry.PlaceBox:
-		if p.at < 0 || p.at >= boxes || hw.array[p.at] < 0 || (p.kind != kindPSU && p.kind != kindEnclosure) {
+		if p.at < 0 || p.at >= boxes || hw.array[p.at] < 0 || !slices.Contains([]string{kindPSU, kindEnclosure, kindRemovable}, p.kind) {
 			return fmt.Errorf("part %s: a %s in box %d", p.id, p.kind, p.at)
 		}
 		if p.kind == kindPSU {

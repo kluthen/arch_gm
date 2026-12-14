@@ -454,3 +454,305 @@ pushed. κ = 2.
   without their own fields (pre-existing). G6 (reference-scenario
   brief) still open before chunk 17. The owner said wave 2 could merge
   and push; wave 3 starts in a fresh session.
+
+## Wave 3 — chunks 7, 8, 9, 10
+
+- **Started** 2026-12-14 (fresh driver session): `v0.5-w3` cut from
+  `main` at fe9a8cd, worktree `/home/bastien/work/arch_gm-wt/v0.5-w3`.
+- **Wave preflight** (documentalist, cd3d08a): 7 PROCEED; 8, 9, 10
+  PROCEED with notes. Captures (DRAFT, ARCHITECTURE): W3-a
+  `specification_state_durability_section`,
+  `specification_scenario_policies`, `specification_sim_transfers`,
+  `specification_state_io_backlog_section` revised (present when a
+  backup can run, then every I/O box, D504); W3-b
+  `specification_v05_view_documents`,
+  `specification_omniscient_lanes_block`. No Vision or Contract
+  change. Chunk 7's step-cost refusals and chunk 10's never-shrink cap
+  and every-database gauge lose their "not yet" caveats at the sync.
+- **Sent to spec-writer** (plan corrections, before chunks 8–10): the
+  durability section's order (transfer sequence number after copies,
+  MS §22); `method` missing from MS §13's `policies:` example;
+  `set_policy`'s delete shape undecided (to rule and log for the
+  owner's end review); `internal` lane source covering workloads;
+  chunk 8's owner choosing the JSON key names; the durability
+  presence rule built per chunk as its fields land.
+- **Chunk 7** dispatched beside the corrections (none touches its
+  text), on `v0.5-c7-validator`.
+- **For the owner:** `specification_observable_names` (STABLE v0.1)
+  names neither `<box>.disk` nor `<journey>.blocked`, both built;
+  documentalist proposes one bullet each, applied at the wave sync
+  with the owner's sign-off. Chunk 8 is where the names reach hello
+  and the stream.
+- **Corrections applied** (spec-writer, ee3991c; plan v9): D508
+  (`set_policy`'s target is the policy's id, settings replaced whole,
+  a delete `params: {delete: true}` alone; `policy_exists` and
+  `too_many_policies` path `target`, not D487's `id`), D509 (MS §13's
+  `method`; `internal` = a workload with no `source`, `third_party` =
+  a workload sourced by that third party; chunk 8's owner chooses the
+  JSON keys; the durability presence rule grows per chunk: 9, 10, 11,
+  13). Follow-up D510 (8ddef2a; plan v10): a creation sends
+  `create: true`, refused `policy_exists` on an id that has a policy,
+  so a new policy never overwrites one. **D508, D510 are calls for the
+  owner's end review.**
+- **Aligned:** documentalist b444aba, e20cfb0 (the four W3 captures to
+  D508–D510); ux-writer 48e15ac (ux D494: path `target` in the
+  backup-policy handoff and specimen), 4f056f8 (ux D495: New's Save
+  sends `create: true`, Edit's doesn't).
+- **Chunk 8** dispatched after b444aba, on `v0.5-c8-view`; chunk 9
+  waits for a free slot (κ = 2).
+- **Chunk 7 merged** (590ffb0, merge 8422ed1). Done when met: fixtures
+  `circular-dependency`, `unused-box`, `unused-line`, `heavy-hitter`;
+  invalid `cost-required-io-ops`, `cost-not-for-kind-writes` (a
+  workload's step), `writes-without-data`; NAS priced 0.023 warned;
+  first-server report identical; goldens untouched; quality no figure
+  worse. Beyond its lists: `internal/sim/validator_reads.go`
+  (`ClassLoads`, `BoxLoads`, read-only), `flow.IODemand` exported,
+  the validator's `game` interface and ablation run. **Silent calls,
+  to ratify:** one cycle warning per strongly connected group; heavy
+  hitters on the healthy run, a source's share at the box's own peak,
+  judged only at boxes with two or more sources, one warning per
+  source and box; the report's optional per-run `map` block and
+  top-level `loads` block; an "I/O box" is one where a step gives
+  `io_ops`. Valid fixture reports re-recorded (`gateway-six-boxes`
+  now warns an unused line and a heavy hitter, `two-segments`,
+  `ends-on-renewal`, `account-not-renewed-in-healthy-run`). **For the
+  gate:** `scenarios/launch-week` and `two-time-zones` committed
+  `validation.json` now differ (a new `loads` block, warnings
+  unchanged): re-validated through `game-master` (D498). Figures: 1 agents, 110 tool calls, 15.3M tokens in / 77k out, max context 220k, $5.66 at API prices.
+- **Chunk 9** dispatched on `v0.5-c9-policies`.
+- **Chunk 8 merged** (8c75abd, merge 7562c3c). Done when met
+  (`TestMoreBoxesPlayerView`, `TestResizeOfferMarksSizesTooSmall`,
+  `TestOmniscientStreamCarriesLanes`, `TestMoreBoxesFramesValidate`);
+  goldens and first-server report unchanged; web 723 tests; quality no
+  figure worse. **Wave-2 bugs the fixture exposed, fixed in the
+  chunk:** a workload on a map with hardware crashed
+  (`markWorkloadReach`, index −1; `TestWorkloadOnAMapWithHardware`);
+  a box only a workload calls read NaN as `<box>.response`
+  (`boxClassValue` now counts workload classes, moving
+  `.calls`/`.admitted_calls`/`.response` where workloads call a box;
+  `TestBoxOnlyAWorkloadCalls`). Beyond its lists: `internal/sim/calls.go`,
+  `internal/session/observe.go`, `internal/stream/lanes.go`,
+  `internal/cli/author_*.go`, `web/src/refusals.ts` and
+  `messages.ts` (`disk_too_small` worded from the design, context
+  `size`, `disk`). **Open, sent to spec-writer:** a box's data has no
+  label in the format (MS §21.1 and the design name one); the player
+  view's `lanes` on every map, the omniscient `lanes` only on a
+  "more boxes" map (`view.moreBoxes`); the lanes block's minute means
+  (the last whole minute, null before); the key names; the resize
+  mark from the gauge's rounded percent. **For the gate:** e2e home
+  listing with a new `ui-` scenario; bench (per-tick call rates).
+  Figures: 1 agents, 152 tool calls, 27.3M tokens in / 101k out, max context 293k, $8.85 at API prices
+- **Rulings on chunks 7, 8** (spec-writer, 9bd4d16; plan v11): D511
+  ratifies chunk 7's calls (MS §8, §11.6, §23; the "I/O box" widens to
+  every box whose kind has I/O when a backup can run, and the unused
+  check counts a policy's source and targets: both in chunk 15). D512
+  ratifies chunk 8's (lanes on every player map, omniscient `lanes`
+  only on a v0.5 map, the latest whole minute's means, the key names
+  in MS §21.5 "The names, as built", the resize mark's rounding,
+  `<box>.calls`/`.admitted_calls`/`.response` over every class, MS
+  §10). **D513, a call for the owner's end review:** the data block
+  gains an optional `label` (default the id), the view's
+  `boxes[].data[]` `{id, name, label}`, built in chunk 13 (wave 4).
+  **For the wave sync (documentalist):** `specification_v05_view_documents`
+  (key names, data `label`), `specification_omniscient_lanes_block`
+  (presence, minute means), chunk 7's validator atoms (D511), the
+  data block's atom (D513).
+- **Owner (2026-12-14):** "ok agreed for both the new and old changes
+  you wanted me to review": signs off adding `<box>.disk` and
+  `<journey>.blocked` to `specification_observable_names` (applied at
+  the wave sync), and approves this wave's end-review calls D508
+  (`set_policy`'s shape, path `target`), D510 (`create: true`,
+  `policy_exists`) and D513 (the data's optional `label`).
+- **Chunk 9 merged** (d4acd35, merge 294f60e; one test-list conflict in
+  `internal/avail/avail_test.go`, both kept). Done when met
+  (`TestSetPolicyThroughTheSession`, `TestSetPolicyRefusals`,
+  `TestSetPolicyCreatesChangesDeletes`,
+  `TestEstimateMatchesAHandComputation`, `TestDurabilitySectionPresence`);
+  goldens and first-server report unchanged; `go test ./internal/...`
+  1979; quality no figure worse. Beyond its lists: registry `Boolean`
+  parameter type, `PolicyAction`, `internal/registry/policy.go`
+  (the policy's one format), session submission refusals and a policy
+  pending namespace. **Silent calls, sent to spec-writer:** starting
+  copies `copies: [{at, target, gb?}]` (≤ 400 per policy);
+  `set_policy` listed once with `target_kind: policy`; `more_locked`
+  ignores policy actions without the durability section (revises
+  `module_availability`); a copy's `expires` and `what`, chain ids
+  (negative for starting copies); the estimate's ways, counts,
+  continuous figures, egress $0.09/GB without the free 100 GB, and new
+  stage-3 rules. Atoms for the sync: `module_availability`,
+  `specification_state_durability_section` (`expires`).
+  Figures: 1 agents, 172 tool calls, 28.0M tokens in / 125k out, max context 286k, $9.43 at API prices
+- **Chunk 10** dispatched on `v0.5-c10-runs`.
+- **Chunk 10 split** by the driver, per its own split rule (five new
+  source files; `chunk-cost` projected 220k, flags new>5, listed>8;
+  chunks 8 and 9 ran 286–293k). 10a (runs, transfers, the button,
+  egress, the backlog's backup half, the gauge, the never-shrink cap,
+  `backup_failed`) dispatched on `v0.5-c10a-runs`; 10b (continuous,
+  removable disks, couriers, the shipping notices, M5's map) after
+  its merge. Chunk 9's calls sent to spec-writer meanwhile.
+- **Rulings on chunk 9** (spec-writer, 46c0497; plan v12): D514
+  ratifies its five calls (MS §13, §13.1, §13.2, §21.3, §22); **a call
+  for the owner's end review:** a changed policy recomputes its
+  copies' expiry, so a shorter retention removes older copies sooner
+  (locked ones excepted). D515: a later incremental may extend a
+  starting copy's chain; a run's way is the estimate's; one egress
+  constant shared by the ledger and the estimate (the estimate per run
+  without the free 100 GB). Chunk 11 gains `restore`'s `more_locked`
+  exception. Passed to 10a's owner (running). No design change (the
+  specimen's "about 2 min" RPO is an example; the server says 60 s).
+  **For the wave sync:** `module_availability`,
+  `specification_scenario_policies`,
+  `specification_state_durability_section`, the estimate's atom.
+- **Owner (2026-12-14):** "agreed": approves D514 (a changed policy
+  recomputes its copies' expiry).
+- **Chunk 10a merged** (da18071, merge b4c27a0; branch fast-forwarded
+  to 46c0497 first). Done when met: `TestBackupAtPeakTakesLonger`,
+  `TestTwoTransfersOnOneLineEachGetHalf`, `TestEgressCountsTheFreeHundredGB`
+  and `TestEgressCountsTheFreeGB` (−$2.70 for 130 GB),
+  `TestSaveMidTransferResumesIdentically`,
+  `TestDatalessDatabaseShowsItsCopies` (with the D504 backlog),
+  `TestCopiesStopGrowthNeverCut` (60 GB stays 60; chunk 6's cut gone).
+  D514/D515 built (`ledger.EgressPerGB` shared; `expireCopies`).
+  `go test ./...` 2054, web 723, goldens 22 unchanged, first-server
+  identical, quality no figure worse (`flowPhase`/`addMinute` split).
+  Beyond its lists: `sim/segments.go`, `sim/boxes.go`,
+  `session/act.go`, `view/notices.go`, registry `PolicyRun`. **Gap,
+  sent to spec-writer:** run reports have no place in the state
+  (in-progress runs via `Game.Runs()` only). **Calls, sent to
+  spec-writer:** the schedule from the epoch, the incremental size,
+  database-target CPU, unqueued ends, a changed policy stopping its
+  run, the button's refusals and skipped overlaps, egress booking, the
+  failure order, layout groups 4 and 9, line identity; risk: an
+  uncapped run fills a database's I/O queue even at night. Figures:
+  1 agents, 102 tool calls, 15.2M tokens in / 90k out, max context
+  231k, $5.92 at API prices.
+- **Rulings on 10a** (spec-writer, 0dda3f9; plan v13): **D516**, run
+  reports kept in the state: each policy's last 32 (start, end, size,
+  `succeeded` | `failed` reason and target | `skipped` | `stopped`) in
+  the durability section's policies group, built by 10b, shown by
+  chunk 14; the W3-a capture names them. **D517** ratifies 10a's
+  calls; a skipped scheduled run is a `skipped` report, a changed
+  policy's stopped run `stopped`. **Calls for the owner's end review:**
+  D516; D517's weekly runs falling on Thursdays (schedule from the
+  Unix epoch), CPU charged at a database target (2,000 ms/GB), and
+  the unthrottled default taking I/O from customers (the throttle and
+  the hour are the player's answer).
+- **Chunk 10b** dispatched on `v0.5-c10b-continuous`. Meanwhile:
+  documentalist aligns `specification_state_durability_section` and
+  `specification_sim_transfers` (D514–D517) for 10b; ux-writer words
+  `stopped` in the box-details Runs table and Last run line (D516).
+  **For the wave sync:** `rule_backup_run`, egress booking's atom.
+- **Aligned for 10b:** documentalist 1b4759a (durability section's run
+  reports and copy fields, transfers' chains, lines, failure order).
+  ux-writer 6910346 (ux D496): `stopped` reads "stopped: the policy was
+  changed" on the Last run line and in the Runs table; the
+  owner-approved specimen `ui_ux/specimens/backups-v05.html` (D492)
+  changed: its Thu run is now the stopped one, Thu's copy swapped for
+  a Mon copy. **For the owner:** a glance at that specimen.
+- **Chunk 10b merged** (3479b0e, merge a6353dd). Done when met:
+  `TestContinuousWindowStopsAndPilesUp` (`shipping_stopped` once,
+  29+ segments piling on the source disk, `shipping_caught_up`),
+  `TestCarriedDiskReachesItsSite` (vault at arrival, courier $30.00,
+  rotation, one copy per disk), `TestNinthOrCloudRemovableDiskRefused`
+  and `invalid/out-of-range-removable-disks.yaml`, `TestRunReports`,
+  `TestRunFailingLaterReportsItsFirstFailure`; saves with backlog,
+  disks, trips and reports resume identically; 10a's tests pass;
+  goldens and first-server unchanged; web 723 (types.gen +1.3k lines,
+  `removable_disks` in every box variant); quality no figure worse.
+  **10a defect fixed in 10b:** a save in the tick a run's transfer
+  ended would not load (flow outputs saved against a changed layout);
+  a finished transfer now ends in the next tick's run phase, so a run
+  ends, copies and starts its next leg one tick later. Beyond its
+  lists: `scenario/{hardware,schema,canonical}.go` (the box's
+  `hardware.removable_disks`), `sim/hardware.go`, the M5 map
+  `testdata/scenarios/valid/v05-backups/` (run: `make bench
+  BENCH_SCENARIO=…` against the same file without `policies:`).
+  **Silent calls, sent to spec-writer:** the field name; disk rotation
+  and couriers bringing the oldest disk home; continuous to
+  `where[0]` only; the log counted per UTC day (kept up to a day too
+  long), the window's start computed from copies; a changed or deleted
+  continuous policy drops its log; any way failure stops shipping; a
+  skipped run's end = its start; a changed policy keeps its reports;
+  no report for a button run refused at apply. Figures: 10b 1 agents,
+  138 tool calls, 21.4M tokens in / 117k out, max context 246k, $7.78;
+  chunk 10 whole: 2 agents, 240 tool calls, 36.6M in / 207k out, max
+  context 246k, $13.70 at API prices.
+- **Every chunk merged.** Before the gate: game-master re-validates
+  `scenarios/launch-week` and `two-time-zones` (chunk 7's `loads`
+  block, D498).
+- **Rulings on 10b** (spec-writer, e79c8fe; plan v14): **D518**
+  ratifies the timing fix, the field, rotation and the courier's
+  return, the per-day log and computed window, a delete dropping the
+  log, any way failure stopping shipping, the smaller calls, disks in
+  transit landing. **D519** corrects three, built in chunk 11 (its
+  scope, Changes and Done when revised): a continuous policy refused
+  with more than one target; a change keeps the continuous log unless
+  it changes `what` or the target (re-saving unchanged no longer wipes
+  the window); the courier leaves at the run's end, not when its disk
+  is written. **Calls for the owner's end review:** rotation and the
+  single-disk failure; a delete dropping the log; one target for
+  continuous; the log kept across a change; the courier at the run's
+  end. Sent to ux-writer: the delete confirmation (the log and window
+  go) and one destination for continuous. **For the wave sync:**
+  `rule_backup_run`, `specification_sim_transfers`,
+  `specification_scenario_policies`, the continuous and removable
+  atoms.
+- **Re-validation** (game-master): `two-time-zones` gains only
+  `loads`; the five others identical. `launch-week` also gains a
+  `heavy_hitter` (shops.report: 3.2% of app's calls, 57.1% of its
+  processor at peak). Driver's call, logged for the owner: a true
+  positive of D511's warning, accepted, explained in its `brief.md`.
+- **ux D497** (ux-writer, 7e4fcde): a continuous policy shows one
+  destination; its delete confirmation says the log and restorable
+  window go; **its own addition, for the owner:** an edit changing
+  What or the destination warns before Save that the log is dropped.
+- **Wave gate** (coding-executor, 2026-12-14 ~19:35–19:55, on 7e4fcde):
+  all pass, no fix. `make lint test` (web 723), `make generate` clean,
+  goldens 22 in check mode, `doc-ids lint spec`, `doc-get lint plan`
+  (23 chunks, 0 unresolved), all seven `scenarios/` reports identical
+  (first-server included), `archgm hardware check`, `make quality`
+  (no figure worse, baseline unmoved). **M1** (Ryzen 5 PRO 8640HS,
+  go1.27.5 amd64 GOAMD64=v1, load 1.3–2): first-server ~329 ns
+  (≤ 2 µs), v03-reference ~1,033 ns (≤ 5 µs), v04-reference ~1,058 ns;
+  met. first-server across the merges: fe9a8cd 312, 8422ed1 287,
+  7562c3c 305, 294f60e 295, b4c27a0 327, a6353dd 324, head 321–328
+  (+4–5% on wave 2, the step at 10a; drift, far inside budget). **M5**
+  (`v05-backups`, 7 alternating pairs): four policies running median
+  1,128 ns/tick, idle 396 ns/tick (2.85×; no threshold set, no
+  pathology).
+- **Wave sync** (documentalist, 98869cf): no Revisions lines on chunks
+  7–10. 13 atoms updated: `specification_omniscient_lanes_block`,
+  `specification_scenario_step_costs` (caveat lifted),
+  `specification_part_kind_removable_disk`,
+  `specification_scenario_box_data` (D513 label, not yet built),
+  `specification_state_io_backlog_section` → REVIEW;
+  `specification_observable_names` (STABLE, owner-approved:
+  `<box>.disk`, `.blocked`; D512's classes), `entity_validation_report`
+  (D511), `module_availability`, `rule_retention_and_lock` (forced on
+  the owner's D514 approval) updated, no Contract bump;
+  `specification_v05_view_documents`, `specification_scenario_policies`,
+  `specification_state_durability_section`, `specification_sim_transfers`
+  stay DRAFT (each holds a not-yet item: chunks 11, 13). No tag
+  missing (189 resolve). Drift checked by the driver: the player
+  state document gains `lanes` on every map (chunk 8; D512), streams
+  and goldens unchanged: the atom's amendment holds. **Held for the
+  owner (STABLE BUSINESS, guard refused, no Contract bump):** caveat
+  lifts on `rule_disk_gauge_host_metric` (Contract surface 5, no
+  guarantee changed) and `rule_disk_full_rejects_writes`; D511–D519's
+  refinements to `rule_circular_dependencies`,
+  `rule_heavy_hitter_warning`, `rule_backup_run`,
+  `rule_continuous_backup`, `rule_removable_media_and_courier`,
+  `rule_cloud_storage_billing`, `rule_egress_charged`,
+  `rule_policy_estimate`, `rule_data_named_apart_from_box` (once chunk
+  13 builds the label). Chunks 11 and 13 lift the remaining not-yet
+  marks. No dependency changed: no security check. `doc-ids compare
+  main v0.5-w3`: 0 collisions.
+- **Figures** (`agent-stats wave 3`): 2h21, 13 agents, 994 tool calls,
+  138.5M tokens in / 728k out, max context 293k, $52.73 at API prices.
+  By role: chunk-builder $37.64 (71%), spec-writer $6.45, driver $3.87,
+  documentalist $2.63, ux-writer $1.57, game-master $0.37,
+  coding-executor $0.20. By chunk: 7 $5.66, 8 $8.85, 9 $9.43, 10a
+  $5.92, 10b $7.78; outside chunks $15.09 (29%: six rulings D508–D519,
+  their alignments, the re-validation, the gate, the sync). No agent
+  over 300k (chunk 8 293k, chunk 9 286k: both near; chunk 10's split
+  kept its halves at 231k and 246k).

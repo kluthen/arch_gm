@@ -1553,6 +1553,8 @@ export const messages = {
     tooManyRules:
       "This game already has {limit} rules, the most it can hold. Delete one to set another.",
     noSuchRule: "Rule {rule} no longer exists.",
+    diskTooSmall:
+      "The data on {box} does not fit on {size}'s {disk} disk. Choose a size with a larger disk.",
     notFiring: "This alert is no longer firing, or was already acknowledged.",
     noSuchGame: "There is no game {game} on this server. It may have been deleted.",
     scenarioNotLoaded:

@@ -31,6 +31,7 @@ dependents:
   - [[rule_validator_more_boxes_warnings]]
   - [[rule_workload_drivers]]
   - [[rule_workloads_beyond_customers]]
+  - [[specification_v05_view_documents]]
 type: REQUIREMENT
 priority: 1
 human_name: More boxes

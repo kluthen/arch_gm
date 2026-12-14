@@ -359,7 +359,8 @@ A cost on a resource the kind lacks is refused by the validator: at
   rate), unchanged; a v0.4 scenario has no I/O class, so nothing of
   it changes (D432).
 - **Disk space:** a database's **data**, declared on the box as
-  `data: {id, gb}` (the size at the start), named `data` plus its id
+  `data: {id, label, gb}` (the size at the start; `label` optional,
+  the id when absent: D513), named `data` plus its id
   wherever a policy, an observable or a restore refers to it, never by
   the box (D407, D432). It grows by `Σ λadm · writes_kb` over the
   box's classes, summed per minute and applied at the minute's end.
@@ -423,7 +424,7 @@ step in a call tree).
   exception to "a journey starts at a server" (§3).
 - **Naming (D407):** the box has its own id (`backups-1`); what it
   holds is named by each data's id — `data.<id>` for static files
-  declared on it as `data: {id, gb}`, and the backups of a database's
+  declared on it as `data: {id, label, gb}`, and the backups of a database's
   data by that data's id — never by the box, and the box never by
   what it holds.
 - **Object lock:** a box may hold copies under an object lock

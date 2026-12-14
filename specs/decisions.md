@@ -1991,3 +1991,100 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   Spec-writer's call. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §11.2–§11.5, §20, §21.1, §21.3, §22, §23;
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 6, 7, 8, 10, 18.
+- **D508 (2026-12-14): `set_policy`'s shape: the target is the policy's
+  id (new creates, existing changes, settings replaced whole); a delete
+  is `params: {delete: true}` alone; `policy_exists` and
+  `too_many_policies` take path `target`, amending D487's `id`** (wave 3
+  preflight): as the backups design sends it; a path names the request's
+  field, as `already_pending`'s `target` does on the same action. Call
+  for the owner's end review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 9.
+- **D509 (2026-12-14): wave 3's preflight corrections: `method` in the
+  policy's example; a lane's `internal` kind is a workload with no
+  `source`, `third_party` one sourced by a third party, the workload in
+  the journey's place; chunk 8's owner names the JSON keys; the
+  durability section's presence built per chunk as its fields land**
+  (wave 3 preflight). Spec-writer's call. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §13, §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 8–11, 13.
+- **D510 (2026-12-14): `set_policy` creates only with `create: true`;
+  `policy_exists` (path `target`) refuses a creation on an id that has
+  a policy; without `create`, an unknown id is `invalid_params`
+  (`target`)** (follow-up to D508, which left `policy_exists` no case):
+  a new policy must never overwrite another silently, as the design's
+  Name refusal expects. Rejected: dropping the code (an overwrite risk).
+  Call for the owner's end review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 9.
+- **D511 (2026-12-14): chunk 7's validator calls ratified as built:**
+  one cycle warning per strongly connected group (its boxes, journeys
+  and workloads); heavy hitters judged on the healthy run as built; the
+  report's per-run `map` and top-level `loads` blocks; an I/O box one a
+  step with `io_ops` reaches, widened, with the unused check counting
+  policies, by chunk 15 (chunk 7's report). Spec-writer's call. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §8,
+  §11.6, §23; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 15.
+- **D512 (2026-12-14): chunk 8's calls ratified as built:** the player
+  view's lanes on every map, the omniscient `lanes` block only on a map
+  using v0.5, each frame the last whole minute's means (null before);
+  its key names; the resize mark from the gauge's whole percent; a
+  box's `.calls`, `.admitted_calls`, `.response` counting workloads'
+  classes (chunk 8's report). Spec-writer's call. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §10,
+  §21.3, §21.5.
+- **D513 (2026-12-14): a data gains an optional `label`, its id when
+  absent, shown as `boxes[].data[].label`; built in chunk 13 beside
+  `targets`** (chunk 8's gap): MS §21.1 and the box-details design name
+  a label the format lacked. Rejected: dropping it (the design reads
+  "Orders · data.orders"). Call for the owner's end review. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §11.3,
+  §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 13.
+- **D514 (2026-12-14): chunk 9's calls ratified as built:** starting
+  copies `copies: [{at, target, gb}]`, fulls, own chains, ≤ 400 per
+  policy, `policies` after `architecture`; `set_policy` listed once
+  (target `""`, kind `policy`); policy actions outside `more_locked`
+  without the durability section; a copy's `what` and expiry
+  (recomputed on a change, kept on a delete), chain ids; the settings'
+  pairing rules; the estimate's assumptions (chunk 9's report). Call for
+  the owner's end review (the expiry recomputed on a change). Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §13,
+  §13.1, §13.2, §21.3, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 10, 11.
+- **D515 (2026-12-14): an incremental run may extend a starting copy's
+  chain, as a run's full; the egress price is one constant the ledger
+  and the estimate share** (chunk 9's report left both to chunk 10):
+  a starting full is a full; two prices would drift. Spec-writer's
+  call. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §13; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 10.
+- **D516 (2026-12-14): run reports are state: each policy keeps its
+  last 32 (start, end, size, `succeeded`, `failed` with reason and
+  target, `skipped`, `stopped`) in the durability section's policies
+  group; a change stops the run in progress and reports it `stopped`;
+  chunk 10b builds them, chunk 14 shows them** (chunk 10a's gap): MS
+  §21.1 grants run reports and the design's Runs table reads them;
+  notices and copies hold neither skips nor failures' ends. Call for
+  the owner's end review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §14.1, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 10.
+- **D517 (2026-12-14): chunk 10a's calls ratified as built:** the
+  schedule from the Unix epoch; an incremental's size and chain; CPU
+  at a database target; the unqueued ends; the backup button's
+  refusals; egress booking; the failure order and later legs; the
+  durability groups 4 and 9; the lines' identity; an unthrottled run
+  taking customers' I/O, the intended lesson (chunk 10a's report). Call
+  for the owner's end review (the Thursday weeks, CPU at the target,
+  the unthrottled default). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §13.1, §14.1, §14.4, §20.
+- **D518 (2026-12-14): chunk 10b's calls ratified as built:** a
+  finished transfer ending in the next tick's run phase; the scenario's
+  `removable_disks`; rotation (a blank disk first, else the oldest
+  copy's) and the courier bringing one back, rotation needing two
+  disks; the log kept per UTC day; the window's start computed; a
+  delete dropping the log; shipping stopped on any way failure; the
+  smaller report rules (chunk 10b's report). Call for the owner's end
+  review (player-visible: rotation, single disk, a delete dropping the
+  log). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §14.1–§14.3, §21.3.
+- **D519 (2026-12-14): three corrections to chunk 10b, built in chunk
+  11:** a continuous policy has one target (refused otherwise, not
+  silently shipped to the first); a change keeps its log unless `what`
+  or the target changes, so the broken-backup re-save keeps the
+  window; the courier leaves at the run's end, so no later target
+  reads a disk on its way. Call for the owner's end review
+  (player-visible). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §13.1, §14.2, §14.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 11.

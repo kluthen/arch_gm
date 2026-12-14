@@ -157,7 +157,21 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   - **Add a destination.** `.btn .btn-sm` "Add a destination" while
     fewer than 3 rows, at its own width at the field's start, never
     stretched across it; it adds a row with the first destination not
-    yet chosen. Absent at 3.
+    yet chosen. Absent at 3, and absent for continuous.
+  - **Continuous, one destination.** A continuous policy ships to one
+    destination: while Kind is Continuous only the first row shows,
+    the legend reads "Destination", no Remove, no order buttons, and
+    the hint is "A continuous policy ships its log to one
+    destination." Rows 2 and 3 are hidden, not discarded, and not
+    sent: back to Full or Incremental, they show again. The server's
+    refusal of a second target is the backstop, worded as any
+    refusal on `where` (Field refusal).
+  - **Log kept or dropped.** Edit of a continuous policy only: when
+    What or the destination differs from the saved policy's, a
+    `.field-hint` under Destinations says "Saved this way, its log
+    is dropped: the restorable window starts again from the next full
+    copy." ("restorable window" a `.term`). Any other change keeps
+    the log and the window.
 - **Retention.** `.field` "Kept for" (a `.term`, retention), `.input
   type="number"` with `.input-suffix` "days", min and max the
   listing's, "14" by default; `.field-hint` "Older copies are deleted,
@@ -189,12 +203,13 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   there it is offline, safe from ransomware and from the site's loss.
   Each trip is billed."
 - **Field refusal.** A refusal naming a setting (`path`
-  `where.1`, `retention`, `id`…) shows its words in `.field-error`
+  `where.1`, `retention`, `target`…) shows its words in `.field-error`
   under that field, the field `aria-invalid="true"` and its
   `aria-describedby`, worded per
   [flows/connection](../../flows/connection/handoff.md#refusals-in-words)
   (invalid_params: On an action's settings). Two codes the listing's
-  bounds cannot prevent, both with `path` `id`, so both under Name:
+  bounds cannot prevent, both with `path` `target` (the policy's name,
+  sent as the action's target), so both under Name:
   `policy_exists`, "A policy called {policy} already exists. Choose
   another name."; `too_many_policies`, "This game already has {limit}
   policies, the most it can hold. Delete one to set another." It
@@ -206,7 +221,10 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
 - **Delete.** Edit only, last in the settings: `.btn .btn-danger
   .btn-sm` "Delete policy…". It turns into `.inline-confirm`: "Delete
   policy orders-nightly? Its runs stop. Its copies are kept until their
-  retention, and any lock, ends, then deleted." with `.btn .btn-danger .btn-sm` "Delete" and `.btn
+  retention, and any lock, ends, then deleted." For a continuous
+  policy: "Delete policy orders-log? Shipping stops and its log goes
+  with it, shipped and waiting: its restorable window ends. The full
+  copies of its companion policy stay." Both with `.btn .btn-danger .btn-sm` "Delete" and `.btn
   .btn-sm` "Keep it". Delete sends `{kind: "set_policy", target:
   "orders-nightly", params: {delete: true}}` (the parameter's name is
   the build's), `aria-busy` until the answer; accepted, the dialog
@@ -221,7 +239,10 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   "set_policy", target: "<name>", params: {what, kind, full_every,
   method, every, at, where, retention, object_lock, throttle_mb_s,
   test_every, test_into, carry_to}}` (the settings present; names as
-  the spec's policy), `aria-busy` until the answer; Cancel stays
+  the spec's policy). New adds `create: true` to the params, so a name
+  that already has a policy is refused `policy_exists` (Field
+  refusal) rather than replacing it; Edit sends no `create`.
+  `aria-busy` until the answer; Cancel stays
   usable. Accepted: the dialog closes, the Box tab re-reads the state
   and `backups-status` says "Policy orders-nightly saved."
 - **Alert slot.** `.dialog-alert-slot`, as the resize confirmation's
@@ -236,7 +257,7 @@ what the player can see. The UI computes none of it.
 
 - **Request.** After any setting changes and the settings have rested
   for `--estimate-delay`, the UI sends the draft, the same params as
-  Save, to `POST /v1/games/{id}/policies/estimate` (read-only: no game
+  Save (`create` included on New; it changes nothing there), to `POST /v1/games/{id}/policies/estimate` (read-only: no game
   time moves, nothing is saved; it answers the lines below). A newer
   draft supersedes an answer still awaited: only the
   latest draft's answer is shown. On opening, the draft as preset is

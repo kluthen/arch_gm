@@ -276,7 +276,7 @@ func TestUnknownNamesListWhatTheEngineKnows(t *testing.T) {
 		{"{kind: survive}", "{kind: thrive}", CodeUnknownKind, "objectives[0].kind", "this engine knows: account_renews, customer_count, keep_cash_above, push_prospects_lost_at_most, survive"},
 		{"actions: [restart, resize]", "actions: [restart, rollback]", CodeUnknownAction, "availability.actions[1]", "this engine knows: accept_offer, decline_offer, resize, restart"},
 		{"timing: {at:", "timing: {every:", CodeUnknownTiming, "events[0].timing.every", "this engine knows: at, background, when, window"},
-		{"currency: USD", "currency: USD\nnotes: x", CodeUnknownField, "notes", "this engine knows: architecture, availability, briefing, catalogue, currency, customers, economy, end, events, format, gm_notes, hardware, id, objectives, seed, start, title, version"},
+		{"currency: USD", "currency: USD\nnotes: x", CodeUnknownField, "notes", "this engine knows: architecture, availability, briefing, catalogue, currency, customers, economy, end, events, format, gm_notes, hardware, id, objectives, policies, seed, start, title, version"},
 		{"label: \"Bakeries\"", "label: \"Bakeries\"\n      region: eu", CodeUnknownField, "customers.segments[0].region", "this engine knows: acquisition, active, activity, billing, churn, id, initial_customers, journey, kind, label, price_per_month, satisfaction, signals, utc_offset"},
 		{"{box: app, cpu_ms: 40}", "{box: app, cpu_ms: 40, gpu_ms: 1}", CodeUnknownField, "customers.segments[0].journey.steps[0].gpu_ms", "this engine knows: box, calls, cpu_ms"},
 		{"{model: asymmetric_stock}", "{model: asymmetric_stock, mood: 1}", CodeUnknownField, "customers.segments[0].satisfaction.mood", "this engine knows: adequacy, fall_time, initial, model, rise_time"},

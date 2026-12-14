@@ -3,6 +3,7 @@ package content
 // @spec-link [[rule_notice_kinds]]
 // @spec-link [[module_content]]
 // @spec-link [[rule_hardware_notice_kinds]]
+// @spec-link [[rule_backup_notices]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -142,5 +143,16 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 			"no_fault_found (the part was working) or known_incident (the outage it met has ended).",
 			"A ticket says how it ended: fixed, nothing to fix, or the supplier's own incident.",
 			"The supplier, the part and how the ticket ended."),
+		entry("backup_failed", "Warning, when a backup run fails and says so: no copy is made at the target, its "+
+			"reservation freed, with its reason: target_full, unreachable, source_down or line_down.",
+			"A backup is real traffic on real boxes and lines: it fails when they do, and a full target keeps no copy.",
+			"The policy, the target and the reason."),
+		entry("shipping_stopped", "Warning, when a continuous policy's target becomes unreachable: its log segments pile up "+
+			"on the source's disk until they can be shipped.",
+			"Point-in-time recovery depends on the way to its target: while it is cut, the window stops and the source's disk fills.",
+			"The policy and the target."),
+		entry("shipping_caught_up", "Info, when a continuous policy whose shipping stopped has shipped its waiting log segments.",
+			"Once the way is back, the piled-up log drains and the window moves again.",
+			"The policy."),
 	}
 }

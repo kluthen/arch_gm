@@ -1700,6 +1700,35 @@
                     "additionalProperties": false,
                     "description": "A NAS's enclosure, an enclosure model listed in hardware.models: required on an object storage box, refused on any other."
                   },
+                  "removable_disks": {
+                    "description": "The box's removable disks, removable_disk models listed in hardware.models: a backup's target removable.<box>, at most 8.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "description": "The part's id, unique beside box and segment ids.",
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                        },
+                        "model": {
+                          "description": "A model listed in hardware.models.",
+                          "type": "string"
+                        },
+                        "installed": {
+                          "description": "When it was installed, at or before the start; the start (new) by default.",
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "model"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 8
+                  },
                   "support": {
                     "description": "A support_contract model listed in hardware.models, or absent.",
                     "type": "string"
@@ -1808,6 +1837,17 @@
                           "minimum": 1,
                           "maximum": 100000,
                           "default": 100
+                        },
+                        "image_gb": {
+                          "description": "The size of the box's image, its installed state without the data, which a backup of image.<box> copies.",
+                          "type": [
+                            "number",
+                            "string"
+                          ],
+                          "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                          "minimum": 0.1,
+                          "maximum": 100000,
+                          "default": "20"
                         }
                       },
                       "additionalProperties": false
@@ -1902,6 +1942,17 @@
                           "minimum": 1,
                           "maximum": 100000,
                           "default": 500
+                        },
+                        "image_gb": {
+                          "description": "The size of the box's image, its installed state without the data, which a backup of image.<box> copies.",
+                          "type": [
+                            "number",
+                            "string"
+                          ],
+                          "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                          "minimum": 0.1,
+                          "maximum": 100000,
+                          "default": "20"
                         }
                       },
                       "additionalProperties": false
@@ -2275,6 +2326,166 @@
         "lines"
       ],
       "additionalProperties": false
+    },
+    "policies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "The policy's id: its name.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+          },
+          "what": {
+            "description": "What the policy protects: a data (data.<id>), a server's or a database's image (image.<box>), or the copies another policy made (copies.<policy>).",
+            "type": "string"
+          },
+          "kind": {
+            "description": "full stores everything; incremental what was written since the previous copy; continuous ships the data's writes as they happen (point-in-time recovery). An image or copies are full.",
+            "type": "string",
+            "enum": [
+              "full",
+              "incremental",
+              "continuous"
+            ]
+          },
+          "full_every": {
+            "description": "An incremental policy's full copy, every so often; required with incremental, refused otherwise.",
+            "type": "string",
+            "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+            "minLength": 2,
+            "x-range": {
+              "minimum": "1d",
+              "maximum": "90d"
+            }
+          },
+          "method": {
+            "description": "For a database's data: image (physical, at the disk's and line's rates) or dump (logical: read at 100 GB/h, restored at 15 GB/h).",
+            "type": "string",
+            "enum": [
+              "image",
+              "dump"
+            ],
+            "default": "image"
+          },
+          "every": {
+            "description": "How often a full or incremental policy runs; refused with continuous.",
+            "type": "string",
+            "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+            "minLength": 2,
+            "x-range": {
+              "minimum": "1h",
+              "maximum": "7d"
+            }
+          },
+          "at": {
+            "description": "The UTC time of day, HH:MM, the runs are scheduled from.",
+            "type": "string",
+            "default": "00:00"
+          },
+          "where": {
+            "description": "One to three targets, written in order (the first from the source, the others copied from the first): an object storage box, a database box, the source's own box, or removable.<box>.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "maxItems": 3
+          },
+          "retention": {
+            "description": "How long copies are kept; a chain goes when its last link expires; a lock outlives it.",
+            "type": "string",
+            "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+            "minLength": 2,
+            "x-range": {
+              "minimum": "1d",
+              "maximum": "365d"
+            }
+          },
+          "object_lock": {
+            "description": "Copies on an object storage target cannot be deleted before the lock expires; object storage targets only.",
+            "type": "string",
+            "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+            "minLength": 2,
+            "x-range": {
+              "minimum": "1d",
+              "maximum": "3650d"
+            }
+          },
+          "throttle_mb_s": {
+            "description": "The rate the run asks of the source; absent, the source disk's mb_s.",
+            "type": [
+              "number",
+              "string"
+            ],
+            "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+            "minimum": 1,
+            "maximum": 100000
+          },
+          "test_every": {
+            "description": "A restore test of the latest copy, every so often; given with test_into.",
+            "type": "string",
+            "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+            "minLength": 2,
+            "x-range": {
+              "minimum": "1d",
+              "maximum": "90d"
+            }
+          },
+          "test_into": {
+            "description": "The box a test restores into: of the source's kind, not the source.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+          },
+          "carry_to": {
+            "description": "A site each written removable disk is carried to by a courier; removable targets only.",
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+          },
+          "copies": {
+            "description": "The copies the policy has made before the start, each a full copy.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "description": "The copy's point in time, before the start and within the retention.",
+                  "type": "string",
+                  "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                },
+                "target": {
+                  "description": "Where it is kept: one of the policy's targets.",
+                  "type": "string"
+                },
+                "gb": {
+                  "description": "Its size; absent, the size of what it protects at the start.",
+                  "type": [
+                    "number",
+                    "string"
+                  ],
+                  "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                  "minimum": 0.001,
+                  "maximum": 1000000
+                }
+              },
+              "required": [
+                "at",
+                "target"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 400
+          }
+        },
+        "required": [
+          "id",
+          "what",
+          "kind",
+          "where"
+        ],
+        "additionalProperties": false
+      }
     },
     "customers": {
       "type": "object",
@@ -4380,6 +4591,7 @@
             "type": "string",
             "enum": [
               "accept_offer",
+              "backup",
               "decline_offer",
               "go_on_site",
               "install_part",
@@ -4388,6 +4600,7 @@
               "rebuild_array",
               "resize",
               "restart",
+              "set_policy",
               "swap_part"
             ]
           }

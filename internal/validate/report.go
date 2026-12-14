@@ -51,7 +51,11 @@ type Report struct {
 	// Hardware is the idle run's drawn failures, for a scenario with a
 	// hardware block; absent without one (MS v0.4 §14).
 	Hardware *ReportHardware `json:"hardware,omitempty"`
-	Warnings []Warning       `json:"warnings"`
+	// Loads are, at each box several sources call, each one's shares of
+	// its calls and resources in the healthy run; absent without such a
+	// box (MS v0.5 §11.6).
+	Loads    []ReportLoad `json:"loads,omitempty"`
+	Warnings []Warning    `json:"warnings"`
 }
 
 // ReportScenario is the scenario validated, once stages 1 to 3 passed.
@@ -84,6 +88,8 @@ type IdleSummary struct {
 	// Segments are the same figures per segment, when the report is per
 	// segment (Outcome.PerSegment).
 	Segments []IdleSegment `json:"segments,omitempty"`
+	// Map is the run's figures of the map (MS v0.5 §21.5).
+	Map *ReportMap `json:"map,omitempty"`
 }
 
 // IdleSegment is a segment's part of the idle run's summary.
@@ -107,6 +113,8 @@ type HealthySummary struct {
 	// report is per segment; the top-level Apdex and response time are then
 	// null beyond one segment with one journey.
 	Segments []HealthySegment `json:"segments,omitempty"`
+	// Map is the run's figures of the map (MS v0.5 §21.5).
+	Map *ReportMap `json:"map,omitempty"`
 }
 
 // HealthySegment is a segment's part of the healthy run's summary.
@@ -191,7 +199,7 @@ func (o *Outcome) Report() *Report {
 	r.Idle = &IdleSummary{
 		Outcome: idle.Result.Outcome, Reason: idle.Result.Reason, End: instant(idle.Result.End),
 		Cash: idle.Result.Cash.Display(), LowestBalance: idle.LowestBalance.Display(),
-		LowestBalanceAt: o.at(idle.LowestBalanceTick), Customers: customersEnd(idle),
+		LowestBalanceAt: o.at(idle.LowestBalanceTick), Customers: customersEnd(idle), Map: idle.Map,
 	}
 	for k, sg := range idle.Result.Omniscient.Segments {
 		r.Idle.BadServiceCustomerMinutes += sg.BadServiceCustomerMinutes
@@ -205,7 +213,7 @@ func (o *Outcome) Report() *Report {
 	}
 	r.Healthy = &HealthySummary{
 		Outcome: healthy.Result.Outcome, Reason: healthy.Result.Reason,
-		Customers: customersEnd(healthy), SettleLevel: healthy.SettleLevel(0),
+		Customers: customersEnd(healthy), SettleLevel: healthy.SettleLevel(0), Map: healthy.Map,
 	}
 	if healthy.ActiveMinutes > 0 {
 		apdex := healthy.LowestActiveApdex
@@ -250,7 +258,17 @@ func (o *Outcome) Report() *Report {
 	}
 	r.Renewals = o.renewals()
 	r.Hardware = o.hardwareReport()
+	r.Loads = o.loads()
 	return r
+}
+
+// loads are the healthy run's per-source shares at each box several
+// sources call; nil without a healthy run that followed them.
+func (o *Outcome) loads() []ReportLoad {
+	if o.Healthy == nil || o.Healthy.Loads == nil {
+		return nil
+	}
+	return o.Healthy.Loads.shares(o.Scenario)
 }
 
 // renewals pairs the healthy and the idle runs' renewals by account and
@@ -295,6 +313,52 @@ func customersEnd(r *Run) int64 {
 		n += sg.CustomersEnd
 	}
 	return n
+}
+
+// mapLines writes a run's figures of the map, nothing without any.
+func mapLines(line func(format string, args ...any), m *ReportMap) {
+	if m == nil {
+		return
+	}
+	none := func(x *float64, d decimals, empty string) string {
+		if x == nil {
+			return empty
+		}
+		return measure(*x, d)
+	}
+	for _, j := range m.Journeys {
+		line("  journey %s: most blocked in a minute %s", j.Journey, none(j.MostBlocked, fractionOfOne, "none (no minute measured)"))
+	}
+	for _, w := range m.Workloads {
+		line("  workload %s: lowest minute success %s", w.Workload, none(w.LowestSuccess, fractionOfOne, "none (no traffic)"))
+	}
+	for _, t := range m.ThirdParties {
+		line("  third party %s: %s events lost", t.ThirdParty, measure(t.Lost, inCalls))
+	}
+	for _, b := range m.IOBoxes {
+		line("  box %s: I/O busy share at most %s, I/O backlog at most %s", b.Box, measure(b.HighestBusy, fractionOfOne), measure(b.HighestBacklog, inCalls))
+	}
+}
+
+// loadLines writes the healthy run's per-source shares, nothing without
+// any.
+func loadLines(line func(format string, args ...any), loads []ReportLoad) {
+	if len(loads) > 0 {
+		line("")
+		line("loads in the healthy run (share of calls; of each resource at its peak)")
+	}
+	for _, l := range loads {
+		line("  %s", l.Box)
+		for _, s := range l.Sources {
+			shares := "calls " + percent(s.CallsShare)
+			for r, share := range []*float64{s.CPUShare, s.IOShare, s.MemoryShare} {
+				if share != nil {
+					shares += ", " + resourceNames[r] + " " + percent(*share)
+				}
+			}
+			line("    %s: %s", s.Source, shares)
+		}
+	}
 }
 
 // Encode is the report as it is written: keys in the type's order,
@@ -380,6 +444,7 @@ func (o *Outcome) WriteText(w io.Writer) error {
 	for _, sg := range r.Idle.Segments {
 		line("  %s: %d customers, %s bad-service customer-minutes", sg.ID, sg.Customers, measure(sg.BadServiceCustomerMinutes, inCustomerMinutes))
 	}
+	mapLines(line, r.Idle.Map)
 	if r.RunwayMonths != nil {
 		line("runway at zero customers: %s months", measure(*r.RunwayMonths, inMonths))
 	} else {
@@ -417,6 +482,8 @@ func (o *Outcome) WriteText(w io.Writer) error {
 		line("  %s: %d customers, lowest active Apdex %s, mean response time %s, settle level %s",
 			sg.ID, sg.Customers, apdex, rt, measure(sg.SettleLevel, fractionOfOne))
 	}
+	mapLines(line, r.Healthy.Map)
+	loadLines(line, r.Loads)
 	line("")
 	if len(r.Events) == 0 {
 		line("events: none")

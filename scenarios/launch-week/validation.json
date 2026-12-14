@@ -59,10 +59,50 @@
       "customers_lost": -4
     }
   ],
+  "loads": [
+    {
+      "box": "app",
+      "sources": [
+        {
+          "source": "shops.check",
+          "calls_share": 0.967741935482892,
+          "cpu_share": 0.4285714285714285,
+          "memory_share": 0.7158730547267501
+        },
+        {
+          "source": "shops.report",
+          "calls_share": 0.032258064517108,
+          "cpu_share": 0.5714285714285714,
+          "memory_share": 0.28412694527324983
+        }
+      ]
+    },
+    {
+      "box": "db",
+      "sources": [
+        {
+          "source": "shops.check",
+          "calls_share": 0.967741935482892,
+          "cpu_share": 0.5454545454545454,
+          "memory_share": 0.5946932551319648
+        },
+        {
+          "source": "shops.report",
+          "calls_share": 0.032258064517108,
+          "cpu_share": 0.4545454545454546,
+          "memory_share": 0.40530674486803525
+        }
+      ]
+    }
+  ],
   "warnings": [
     {
       "code": "runway_longer_than_game",
       "message": "the runway at zero customers, 20.0 months, is longer than the game, 1.4 months: bankruptcy cannot happen"
+    },
+    {
+      "code": "heavy_hitter",
+      "message": "shops.report is 3.2% of app's calls and 57.1% of its processor use at its peak: a heavy hitter"
     }
   ]
 }

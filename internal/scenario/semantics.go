@@ -80,7 +80,8 @@ const (
 	CodeCallFromLeaf    = "call_from_leaf"           // a call made by a box that makes none (a database, object storage)
 	CodeSelfCall        = "self_call"                // a box calling itself directly
 	CodeCostNotForKind  = "cost_not_for_kind"        // a step cost on a resource its box's kind lacks
-	CodeCostRequired    = "cost_required"            // no cpu_ms on a step at a kind with a processor
+	CodeCostRequired    = "cost_required"            // no cpu_ms on a step at a kind with a processor, no io_ops at one with only an I/O queue
+	CodeWritesWithout   = "writes_without_data"      // writes_kb at a box that may hold data and declares none
 	CodeRequiresAcross  = "requires_across_segments" // a requires naming another segment's journey
 	CodeRequiresCycle   = "requires_cycle"           // a requires closing a cycle through the chain
 )
@@ -156,6 +157,7 @@ func checkSemantics(reg *registry.Set, s *Scenario, root *Node, in Input) Findin
 	}
 	c.limits()
 	c.activeSegments()
+	c.policies()
 	if c.fs == nil {
 		// On a map whose references hold: a broken reference says more
 		// than the call tree it breaks.
@@ -610,6 +612,42 @@ func segmentJourneys(i int, g Segment) []journeyBlock {
 	return out
 }
 
+// TreeSource is where a call tree's traffic comes from: a segment's journey
+// or a workload.
+type TreeSource struct {
+	// Segment is the journey's segment, and Journey its id, empty for a
+	// request_response segment's one journey; both empty for a workload.
+	Segment, Journey string
+	// Workload is the workload's id, empty for a journey.
+	Workload string
+}
+
+// Name is the source as the observables name it: the segment, the
+// segment's journey (bakeries.browse) or the workload (workload.<id>).
+func (t TreeSource) Name() string {
+	switch {
+	case t.Workload != "":
+		return "workload." + t.Workload
+	case t.Journey != "":
+		return t.Segment + "." + t.Journey
+	}
+	return t.Segment
+}
+
+// TreeSources lists each call tree's source, in the order of CallTrees.
+func (s *Scenario) TreeSources() []TreeSource {
+	var out []TreeSource
+	for i, g := range s.Customers.Segments {
+		for _, jn := range segmentJourneys(i, g) {
+			out = append(out, TreeSource{Segment: g.ID, Journey: jn.block[paramJourneyID].Text})
+		}
+	}
+	for _, w := range s.Architecture.Workloads {
+		out = append(out, TreeSource{Workload: w.ID})
+	}
+	return out
+}
+
 // limits refuses more events or objectives than a scenario may have (MS
 // v0.3 §15.2), and a map above one of its caps (MS v0.5 §6).
 func (c *semantics) limits() {
@@ -983,23 +1021,32 @@ func (c *semantics) caps() {
 // and each step's costs against its box's resource profile (§11.2). Any map
 // of boxes and lines under the caps is played.
 func (c *semantics) topology() {
-	profiles := map[string]registry.Profile{}
+	m := treeMap{profiles: map[string]registry.Profile{}, data: map[string]bool{}, lines: map[[2]string]bool{}}
 	for _, b := range c.s.Architecture.Boxes {
 		if k, err := c.reg.Components.Lookup(b.Kind); err == nil {
-			profiles[b.ID] = k.Impl.Profile()
+			m.profiles[b.ID] = k.Impl.Profile()
 		}
+		m.data[b.ID] = b.Data != nil
 	}
-	lines := map[[2]string]bool{}
 	for _, l := range c.s.Architecture.Lines {
-		lines[[2]string{l.From, l.To}], lines[[2]string{l.To, l.From}] = true, true
+		m.lines[[2]string{l.From, l.To}], m.lines[[2]string{l.To, l.From}] = true, true
 	}
 	for _, t := range c.trees() {
-		c.tree(t, profiles, lines)
+		c.tree(t, m)
 	}
 }
 
+// treeMap is what the call tree checks read of the map: each box's resource
+// profile and whether it declares data, and the lines both ways.
+type treeMap struct {
+	profiles map[string]registry.Profile
+	data     map[string]bool
+	lines    map[[2]string]bool
+}
+
 // tree checks one call tree.
-func (c *semantics) tree(t tree, profiles map[string]registry.Profile, lines map[[2]string]bool) {
+func (c *semantics) tree(t tree, m treeMap) {
+	profiles, lines := m.profiles, m.lines
 	ids := map[string]int{}
 	boxes := make([]string, len(t.steps))
 	for k, st := range t.steps {
@@ -1015,7 +1062,7 @@ func (c *semantics) tree(t tree, profiles map[string]registry.Profile, lines map
 		} else {
 			ids[id] = k
 		}
-		c.stepCosts(at, st, box, profiles[box])
+		c.stepCosts(at, st, box, profiles[box], m.data[box])
 		caller := k - 1
 		if v, ok := st[registry.StepFrom]; ok {
 			from := join(at, registry.StepFrom)
@@ -1072,10 +1119,18 @@ func (c *semantics) call(at, from, to string, p registry.Profile, lines map[[2]s
 
 // stepCosts checks a step's costs against its box's resource profile: a
 // cost on a resource the kind lacks is refused, cpu_ms is required where
-// it has a processor. A cost written at its default reads as absent.
-func (c *semantics) stepCosts(at string, st registry.Block, box string, p registry.Profile) {
+// it has a processor, io_ops where a call meets only the I/O queue; data is
+// added only at a box that declares the data it holds. A cost written at
+// its default reads as absent.
+func (c *semantics) stepCosts(at string, st registry.Block, box string, p registry.Profile, declares bool) {
 	if _, ok := st[registry.StepCPUms]; p.CPU && !ok {
 		c.add(join(at, registry.StepCPUms), CodeCostRequired, fmt.Sprintf("the box %s has a processor: its step gives cpu_ms", box))
+	}
+	if v, ok := st[registry.StepIOOps]; p.IO && !p.CPU && (!ok || atDefault(registry.StepIOOps, v)) {
+		c.add(join(at, registry.StepIOOps), CodeCostRequired, fmt.Sprintf("a call to %s meets only its disk I/O queue: its step gives io_ops above 0", box))
+	}
+	if v, ok := st[registry.StepWritesKB]; ok && p.Data && !declares && !atDefault(registry.StepWritesKB, v) {
+		c.add(join(at, registry.StepWritesKB), CodeWritesWithout, fmt.Sprintf("the box %s declares no data: its step adds none, writes_kb", box))
 	}
 	for _, r := range []struct {
 		name string
@@ -1086,7 +1141,7 @@ func (c *semantics) stepCosts(at string, st registry.Block, box string, p regist
 		{registry.StepMemMB, p.Memory, "memory model"},
 		{registry.StepIOOps, p.IO, "disk I/O queue"},
 		{registry.StepIOKB, p.IO, "disk I/O queue"},
-		{registry.StepWritesKB, p.Space, "disk space"},
+		{registry.StepWritesKB, p.Data, "data of its own"},
 	} {
 		if v, ok := st[r.name]; ok && !r.has && !atDefault(r.name, v) {
 			c.add(join(at, r.name), CodeCostNotForKind, fmt.Sprintf("the box %s has no %s: its step takes no %s", box, r.what, r.name))

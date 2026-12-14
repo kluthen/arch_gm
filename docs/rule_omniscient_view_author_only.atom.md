@@ -9,7 +9,8 @@ layer: BUSINESS
 version: 0.1
 parents:
   - [[req_access_model]]
-dependents: []
+dependents:
+  - [[specification_omniscient_lanes_block]]
 ---
 
 # The omniscient view is for authors only

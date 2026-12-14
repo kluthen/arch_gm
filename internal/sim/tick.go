@@ -171,6 +171,7 @@ func (g *Game) step() (fired bool, err error) {
 	g.storageDay(t)
 	g.begin(LayerQueue)
 	g.queuePhase(t)
+	g.runPhase(t)
 	g.end(LayerQueue)
 
 	g.begin(LayerFlow)
@@ -455,6 +456,7 @@ func (g *Game) flowPhase(t int64) error {
 		}
 	}
 	g.workloadArrivals(now)
+	g.askTransfers()
 	for b := range g.boxes {
 		k := g.inBox[b]
 		if k < 0 {
@@ -493,14 +495,11 @@ func (g *Game) flowPhase(t int64) error {
 		}
 	}
 	g.addWrites()
+	if err := g.moveTransfers(t); err != nil {
+		return err
+	}
 	g.flowRan = true
-	if err := g.addMinute(t); err != nil {
-		return err
-	}
-	if err := g.addPushMinute(t); err != nil {
-		return err
-	}
-	if err := g.addWorkloadMinute(t); err != nil {
+	if err := g.addMinutes(t); err != nil {
 		return err
 	}
 	meters := g.ledger.Meters()
@@ -508,6 +507,18 @@ func (g *Game) flowPhase(t int64) error {
 		meters.Add(i, g.boxes[i].billed)
 	}
 	return nil
+}
+
+// addMinutes adds the tick to the minute integrals: the segments' and the
+// boxes', the running pushes', the workloads'.
+func (g *Game) addMinutes(t int64) error {
+	if err := g.addMinute(t); err != nil {
+		return err
+	}
+	if err := g.addPushMinute(t); err != nil {
+		return err
+	}
+	return g.addWorkloadMinute(t)
 }
 
 // addMinute adds the tick to the minute integrals: per journey its
@@ -562,6 +573,12 @@ func (g *Game) addMinute(t int64) error {
 			bm.MemShareSum += float64(bx.spec.BaseMemMB) / float64(g.sizeOf(bx.size).RAMMB)
 		}
 	}
+	return g.checkBoxMinute(t)
+}
+
+// checkBoxMinute fails on a NaN or an infinity in a box's minute sums,
+// naming the tick.
+func (g *Game) checkBoxMinute(t int64) error {
 	for _, b := range g.meterOrder {
 		bm := &g.boxMinute[b]
 		if !detmath.IsFinite(bm.BusySum) {
@@ -580,6 +597,10 @@ func (g *Game) addMinute(t int64) error {
 // minute.
 func (g *Game) minutePhase(t int64) error {
 	if err := g.segmentsMinute(t); err != nil {
+		return err
+	}
+	g.expireCopies(t)
+	if err := g.closeSegments(t); err != nil {
 		return err
 	}
 	if err := g.growData(t); err != nil {

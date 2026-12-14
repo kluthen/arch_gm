@@ -40,11 +40,16 @@ func (a installPart) AvailableOn(v registry.HardwareView, kind registry.TargetKi
 // spares on its site's shelf and, on a site, the internet lines shown in
 // the shop. A disk is never installed: an array's level is fixed. An
 // enclosure's free place is only in an object storage box on a site that
-// has none (spec D495).
+// has none, a removable disk's only in a site box, at most 8 (spec D495):
+// a box in the cloud has none.
 //
 // @spec-link [[specification_part_kind_enclosure]]
+// @spec-link [[specification_part_kind_removable_disk]]
 func (installPart) ModelChoices(v registry.HardwareView, kind registry.TargetKind, target int) []registry.ModelChoice {
 	site := v.SiteOf(kind, target)
+	if site < 0 {
+		return nil
+	}
 	want := registry.PlaceSite
 	if kind == registry.TargetBox {
 		want = registry.PlaceBox

@@ -179,6 +179,14 @@ func (g *Game) apply(i int) {
 		g.applyHardwareAction(a.Kind, a.impl.(registry.HardwareAction), a.targetKind, a.box, a.Params)
 		return
 	}
+	if a.policy {
+		if _, run := a.impl.(registry.PolicyRun); run {
+			g.backupNow(a.Target)
+			return
+		}
+		g.applyPolicy(a.Target, a.Params)
+		return
+	}
 	eg := &entryGame{g: g, player: true, kind: a.Kind}
 	a.impl.Apply(eg, a.box, a.Params)
 	if eg.noticed {
@@ -211,6 +219,10 @@ func (g *Game) Queue(a Action) {
 			panic(fmt.Sprintf("sim: Queue: no open offer %q", a.Target))
 		}
 		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, answer: true, offer: k})
+		return
+	}
+	if _, ok := e.Impl.(registry.PolicyAction); ok {
+		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, policy: true})
 		return
 	}
 	if h, ok := e.Impl.(registry.HardwareAction); ok {

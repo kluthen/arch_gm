@@ -173,6 +173,13 @@ take the reputation to 0.8; a longer game would show it more.
   customers won and lost, not cash; the cost shows as the revenue and MRR
   the lost shops no longer bring.
 
+- `heavy_hitter` (from v0.5, D511): `shops.report`, the stock report
+  export, is 3.2% of `app`'s calls (one request in 31) and 57.1% of its
+  processor use at its peak. That is the traffic mix the lesson is built
+  on: a small, rare, heavy request makes most of the server's load and
+  makes the cheap stock checks wait behind it in the one queue. The
+  warning says what the scenario means; nothing to fix.
+
 - The v0.3 warning `customer_count_above_start` is gone with the 75
   customers objective (v0.4, below).
 

@@ -40,6 +40,9 @@ export interface RefusalContext {
   readonly observable?: string;
   /** The rules endpoint's limit, for too_many_rules. */
   readonly limit?: number;
+  /** The size sent and its disk in words ("20 GB"), for disk_too_small. */
+  readonly size?: string;
+  readonly disk?: string;
 }
 
 /**
@@ -161,6 +164,14 @@ export const wordings: Readonly<Record<string, Wording>> = {
       refused,
     ),
   not_firing: () => words(m.notFiring),
+  disk_too_small: (refused, context) =>
+    withValues(
+      m.diskTooSmall,
+      context.box === undefined || context.size === undefined || context.disk === undefined
+        ? undefined
+        : { box: context.box, size: context.size, disk: context.disk },
+      refused,
+    ),
   no_such_game: (refused, context) =>
     withValues(
       m.noSuchGame,

@@ -1375,3 +1375,37 @@ autonomous work), for the owner's end review with v0.4's specimens.
   writes it). Correction only. Now in:
   [flows/connection](flows/connection/handoff.md#refusals-in-words);
   [specimens/box-v05.html](specimens/box-v05.html).
+
+- **D494 (2026-12-14): `set_policy`'s `policy_exists` and
+  `too_many_policies` refusals have path `target`,** not `id`, as spec
+  D508 rules (a refusal path names the request's field; the name is
+  sent as the action's target). Both still show under Name.
+  Correction only. Now in:
+  [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content);
+  [specimens/policy-editor-v05.html](specimens/policy-editor-v05.html).
+
+- **D495 (2026-12-14): the policy editor's New sends `create: true`
+  in `set_policy`'s params; Edit sends none,** as spec D510 rules: a
+  name that already has a policy is then refused `policy_exists`
+  (path `target`, under Name) instead of being replaced. The estimate
+  carries the same params; there `create` changes nothing. Now in:
+  [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content);
+  [screens/backup-policy](screens/backup-policy/handoff.md#estimate).
+
+- **D496 (2026-12-14): a run stopped by its policy's change reads
+  "stopped: the policy was changed",** on Last run's line and in the
+  Runs table (End when it stopped, Size "—", no glyph: the player's
+  own change, nothing failed), as spec D516 adds the `stopped`
+  outcome. Now in:
+  [screens/box-details](screens/box-details/handoff.md#policy-rows);
+  [screens/box-details](screens/box-details/handoff.md#copies-and-runs);
+  [specimens/backups-v05.html](specimens/backups-v05.html).
+
+- **D497 (2026-12-14): a continuous policy's editor shows one
+  destination, and its delete says the log goes,** as spec D518 and
+  spec D519 rule (one target, refused otherwise; a delete drops the
+  log and its window; a change drops it only when `what` or the
+  target changes). Rows 2 and 3 are hidden, not discarded, so
+  switching Kind back loses nothing; an edit that would drop the log
+  says so before Save. Now in:
+  [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content).

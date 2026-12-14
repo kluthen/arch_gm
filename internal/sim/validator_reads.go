@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/kluthen/arch_gm/internal/customers"
+	"github.com/kluthen/arch_gm/internal/flow"
 )
 
 // validatorReads are what the validator reads of a run beyond its
@@ -173,4 +174,109 @@ func (g *Game) SegmentTickResponse(i int) (weighted, arrivals float64) {
 		}
 	}
 	return weighted, arrivals
+}
+
+// ClassLoad is one call class's load at its box in the last tick's flow,
+// what the validator reads each source's share of a box's resources from
+// (MS v0.5 §11.6).
+type ClassLoad struct {
+	// Tree is its call tree's index in scenario.CallTrees: a marketing
+	// push's copy of a journey counts as that journey.
+	Tree int
+	// Box is its box's index among the scenario's boxes.
+	Box int
+	// Calls are λ_c, the calls per second offered to the box.
+	Calls float64
+	// CPU is the processor seconds per second those calls ask, λ_c · D_c;
+	// 0 at a box without a processor.
+	CPU float64
+	// IO is the disk seconds per second they ask, λ_c · D^io_c; 0 at a box
+	// without disk input/output.
+	IO float64
+	// Mem is the memory its calls in flight hold, λadm_c · hold_c · m_c, in
+	// MB; 0 at a box without a memory model.
+	Mem float64
+}
+
+// BoxLoad is one box's capacity and I/O queue in the last tick's flow.
+type BoxLoad struct {
+	// Reached reports a class of the tick's flow at the box; the other
+	// fields are 0 without one.
+	Reached bool
+	// VCPUs is the processor's capacity, in seconds per second, and RAM its
+	// memory, in MB; 0 at a box without either.
+	VCPUs, RAM float64
+	// IOBusy is its I/O queue's busy share, min(ρ^io, 1), and IOBacklog its
+	// backlog, in calls; 0 without an I/O queue.
+	IOBusy, IOBacklog float64
+}
+
+// ClassLoads appends to dst the last tick's flow's call classes' loads, in
+// the flow's order; none before a tick has run.
+func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
+	if !g.flowRan {
+		return dst
+	}
+	scen := make([]int, len(g.in.Boxes)) // each flow box's scenario index
+	for b, k := range g.inBox {
+		if k >= 0 {
+			scen[k] = b
+		}
+	}
+	add := func(tree, out int) {
+		fj := &g.in.Journeys[out]
+		for k := range fj.Path {
+			cl, o := &fj.Path[k], &g.outs[out].Boxes[k]
+			box := &g.in.Boxes[cl.Box]
+			l := ClassLoad{Tree: tree, Box: scen[cl.Box], Calls: o.Arrivals, IO: o.Arrivals * flow.IODemand(box, cl)}
+			if !box.ObjectStorage {
+				m := cl.MemMB
+				if m == 0 {
+					m = box.MemPerInFlight
+				}
+				l.CPU, l.Mem = o.Arrivals*cl.CPU, o.Admitted*o.Hold*m
+			}
+			dst = append(dst, l)
+		}
+	}
+	first := make([]int, len(g.segments)) // each segment's first journey's tree
+	tree := 0
+	for i := range g.segments {
+		first[i] = tree
+		for k := range g.segments[i].journeys {
+			if out := g.segments[i].journeys[k].out; out >= 0 {
+				add(tree, out)
+			}
+			tree++
+		}
+	}
+	for i := range g.pushes {
+		p := &g.pushes[i]
+		for k := range g.segments[p.segment].journeys {
+			add(first[p.segment]+k, p.out+k)
+		}
+	}
+	for i := range g.workloads {
+		add(tree+i, g.workloads[i].out)
+	}
+	return dst
+}
+
+// BoxLoads appends to dst each box's load in the last tick's flow, in the
+// scenario's order of the boxes.
+func (g *Game) BoxLoads(dst []BoxLoad) []BoxLoad {
+	for b := range g.boxes {
+		k, ref := g.inBox[b], g.boxAt[b]
+		if !g.flowRan || k < 0 || ref.out < 0 {
+			dst = append(dst, BoxLoad{})
+			continue
+		}
+		box, o := &g.in.Boxes[k], &g.outs[ref.out].Boxes[ref.step]
+		l := BoxLoad{Reached: true, IOBusy: min(o.IOUtilisation, 1), IOBacklog: o.IOBacklog}
+		if !box.ObjectStorage {
+			l.VCPUs, l.RAM = float64(box.VCPUs), box.RAM
+		}
+		dst = append(dst, l)
+	}
+	return dst
 }

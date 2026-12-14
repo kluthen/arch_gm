@@ -1,0 +1,65 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.4.0",
+  "scenario": {
+    "id": "circular-dependency",
+    "sha256": "9adcc07f4c88b281b1947eecdacc7cbf3c6e1d9df12f43a82f0669f33e5b02f5"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "end": "2027-02-02T00:00:00Z",
+    "cash": "348.13",
+    "lowest_balance": "5.00",
+    "lowest_balance_at": "2027-01-27T00:00:00Z",
+    "customers": 7,
+    "bad_service_customer_minutes": 13009.999999999924
+  },
+  "runway_months": 0.05263157894736842,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 11,
+    "lowest_active_apdex": 0.9996214322406142,
+    "mean_response_time": 0.06752181526193209,
+    "settle_level": 0.9625984417226163
+  },
+  "events": [
+    {
+      "id": "night-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "unnoticed",
+      "windowed": false,
+      "tick": 93600,
+      "time": "2027-01-28T02:00:00Z",
+      "outcome": "fired_with_effect",
+      "measured": "unnoticed",
+      "max_satisfaction_difference": 0,
+      "customers_lost": 0
+    },
+    {
+      "id": "day-crash",
+      "kind": "crash",
+      "target": "app",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 126827,
+      "time": "2027-01-28T11:13:47Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.9702126400319933,
+      "customers_lost": 4
+    }
+  ],
+  "warnings": [
+    {
+      "code": "circular_dependency",
+      "message": "the boxes app, auth call one another round a cycle, through bakeries: a failure there feeds back on itself"
+    }
+  ]
+}

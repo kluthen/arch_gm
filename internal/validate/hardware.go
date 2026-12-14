@@ -8,7 +8,9 @@ package validate
 
 import (
 	"slices"
+	"strconv"
 
+	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
@@ -120,7 +122,8 @@ func (o *Outcome) unrepairableWarnings(parts []placedPart, add func(code, format
 }
 
 // pricedSizeWarnings warns of each site box whose size has a price that is
-// never charged.
+// never charged: a monthly price, or a NAS's price per GB-month (MS v0.5
+// §11.5).
 func pricedSizeWarnings(s *scenario.Scenario, add func(code, format string, args ...any)) {
 	for _, b := range s.Architecture.Boxes {
 		if b.Site == "" {
@@ -130,6 +133,10 @@ func pricedSizeWarnings(s *scenario.Scenario, add func(code, format string, args
 			if z.ID == b.Size && z.PricePerMonth > 0 {
 				add(WarnPricedSize, "the box %s stands on %s, and its size %s has a price, %s %s a month, which is never charged: a site box books no hosting",
 					b.ID, b.Site, z.ID, z.PricePerMonth.Display(), s.Currency)
+			}
+			if z.ID == b.Size && z.PriceGBMonth > 0 {
+				add(WarnPricedSize, "the box %s stands on %s, and its size %s has a price, %s %s per GB-month, which is never charged: a NAS stores on its own disks",
+					b.ID, b.Site, z.ID, strconv.FormatFloat(float64(z.PriceGBMonth)/money.MicrosPerUnit, 'f', -1, 64), s.Currency)
 			}
 		}
 	}

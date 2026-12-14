@@ -13,9 +13,11 @@ type ledgerEntryKind struct{}
 
 // ledgerEntryKindEntries are v0.1's ledger entry kinds, then those v0.3
 // adds (MS v0.3 §9.5), then owned hardware's (MS v0.4 §13), then cloud
-// object storage's (MS v0.5 §20).
+// object storage's, egress and couriers (MS v0.5 §20).
 //
 // @spec-link [[rule_cloud_storage_billing]]
+// @spec-link [[rule_egress_charged]]
+// @spec-link [[rule_removable_media_and_courier]]
 func ledgerEntryKindEntries() []registry.Entry[registry.LedgerEntryKind] {
 	const (
 		whenToUse = "The engine books it; a scenario never names it."
@@ -65,5 +67,13 @@ func ledgerEntryKindEntries() []registry.Entry[registry.LedgerEntryKind] {
 			"from the stored GB summed at each daily batch over the month's days, times the size's price_gb_month.",
 			"Storage has a price that grows with what is kept: every copy kept in the cloud is paid for each month.",
 			"A line of the ledger for each cloud object storage box, its mean GB-month and its price."),
+		entry("egress", "Negative, as data leaves the cloud for a site: at $0.09 a GB after the calendar month's first "+
+			"100 GB, booked when a transfer ends and at each month's start for what moved before it.",
+			"Moving data out of the cloud costs money: a copy kept on a site, or a restore to one, pays for each GB.",
+			"A line of the ledger for each transfer out of the cloud, the box it left, the GB moved and charged."),
+		entry("courier", "Negative, when a courier sets off carrying a removable disk: the travel cost of the site it is carried to, "+
+			"booked at once.",
+			"An offline copy off the site has a price on every trip: the disk does not carry itself.",
+			"A line of the ledger for each courier's trip, the site the disk is carried to."),
 	}
 }

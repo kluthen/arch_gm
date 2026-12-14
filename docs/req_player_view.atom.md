@@ -23,6 +23,7 @@ dependents:
   - [[specification_ui_v03_store_slices]]
   - [[specification_v03_view_documents]]
   - [[specification_v04_view_documents]]
+  - [[specification_v05_view_documents]]
 layer: BUSINESS
 human_name: What the player view shows and hides
 ---

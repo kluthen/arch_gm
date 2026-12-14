@@ -102,3 +102,14 @@ func (s *Session) ArrivedSince(since int64) bool { return s.g.ArrivedSince(since
 //
 // @spec-link [[rule_hardware_rev_moves_on_known_change]]
 func (s *Session) HardwareRev() (int64, bool) { return s.g.HardwareRev() }
+
+// LaneCalls are the omniscient lanes block's entries, without their
+// figures, nil for a scenario without more boxes (view.LaneCalls).
+//
+// @spec-link [[specification_omniscient_lanes_block]]
+func (s *Session) LaneCalls() []view.LaneCall { return view.LaneCalls(s.g, s.sc) }
+
+// AddCallRates adds the last tick's calls per second offered and admitted
+// at each call to offered and admitted, in LaneCalls' order
+// (sim.Game.AddCallRates).
+func (s *Session) AddCallRates(offered, admitted []float64) { s.g.AddCallRates(offered, admitted) }
