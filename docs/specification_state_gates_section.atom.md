@@ -1,6 +1,6 @@
 ---
 id: specification_state_gates_section
-status: DRAFT
+status: REVIEW
 layer: ARCHITECTURE
 version: 0.5
 human_name: The gates section of the state

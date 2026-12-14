@@ -1,6 +1,6 @@
 ---
 id: specification_sim_class_index
-status: DRAFT
+status: REVIEW
 type: SPECIFICATION
 version: 0.5
 priority: 2

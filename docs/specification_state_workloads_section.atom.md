@@ -1,6 +1,6 @@
 ---
 id: specification_state_workloads_section
-status: DRAFT
+status: REVIEW
 version: 0.5
 human_name: The workloads section of the state
 type: SPECIFICATION
