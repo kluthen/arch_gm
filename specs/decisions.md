@@ -22,7 +22,7 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions; D415–D422 are the roadmap's v0.5 (more
+live for those versions; D415–D432 are the roadmap's v0.5 (more
 boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
@@ -1462,3 +1462,70 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   an infrequent journey can be a heavy hitter. Reopens draft v3's "no
   I/O resource"; the details stay proposed (O63). Owner's direction.
   Now in: [topology-and-call-trees.md](topology-and-call-trees.md) §10.2.
+- **D423 (2026-12-14): O56 ruled: how a call tree is written and its
+  rules,** as spec-writer recommended: flat `steps` with `id` and
+  `from`; children in sequence; a box more than once; calls along
+  lines usable either way; unused boxes and lines warned of; the cap
+  targets. Closes O56. Owner's ruling. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §3, §4.
+- **D424 (2026-12-14): O58 ruled: prerequisite journeys.** `requires`,
+  no criticality class; blocked requests out of the flow and counted
+  failed; the gate's previous tick; no sessions; soft dependencies to
+  v0.8. Closes O58. Owner's ruling. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §7.
+- **D425 (2026-12-14): O59 ruled: the lane data** in the omniscient
+  view and stream, keyed by source, journey, step and line, and the
+  v0.5 reference scenario's budget. Closes O59. Owner's ruling. Now
+  in: [topology-and-call-trees.md](topology-and-call-trees.md) §10.2, §12.
+- **D426 (2026-12-14): O60 ruled: circular dependencies allowed,** a
+  back edge read from the previous tick, the validator warning of
+  each; start-up order to v0.10. Closes O60. Owner's ruling. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §5;
+  [roadmap](../docs/roadmap.md) v0.10.
+- **D427 (2026-12-14): O61 ruled: internal traffic as workloads,**
+  drivers `scheduled`, `per_active_customer`, `steady`; no player
+  action on the game master's workloads; modules and `fed_by` v0.8's.
+  Closes O61. Owner's ruling. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §8.
+- **D428 (2026-12-14): O62 ruled: third parties' inbound traffic,**
+  lost events counted, no retry, no business effect at v0.5; inbound
+  integrations under v0.14. Closes O62. Owner's ruling. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §3, §8;
+  [roadmap](../docs/roadmap.md) v0.14.
+- **D429 (2026-12-14): O63 ruled: how traffic loads a box's
+  resources,** spec-writer's six recommendations: per-step `mem_mb`
+  and `io_ops`; an I/O queue after the CPU's; IOPS from sizes and disk
+  models; a rebuild lending half its I/O; `<box>.io` v0.6's; the
+  heavy-hitter warning; with data growth, disk full failing writes,
+  line rates for bulk transfers and `<box>.disk`. Closes O63. Owner's
+  ruling. Now in: [topology-and-call-trees.md](topology-and-call-trees.md) §9, §10.1.
+- **D430 (2026-12-14): a per-box class index, the cap scenario's
+  honest cost, and quality.md §4 read for it.** `layoutFlow` indexes
+  each box's classes in journey-then-step order (bit for bit), as
+  `eachClass`'s full scans would cost ~1M visits a tick at the caps;
+  the estimate at the caps is 100–150 µs, so caps come down until the
+  budget holds; the x10,000 row applies within 95 µs a tick, and the
+  macro-step's trigger is read on the reference scenarios only, the
+  macro-step unbuilt in v0.5. Rejected: building the macro-step now
+  (a large change for scenarios that rarely sit quiet). From the
+  independent review of draft v4. Call for the owner's review. Now
+  in: [topology-and-call-trees.md](topology-and-call-trees.md) §4.4,
+  §12; [quality.md](quality.md) §4, §7.
+- **D431 (2026-12-14): a throughput limit beside IOPS.** An I/O
+  operation costs `max(1/IOPS, io_kb/MBps)`, a step's `io_kb`
+  defaulting to 16; sizes and disk models gain `mb_s` (cloud default
+  125). Without it, 1 MB reads at 3,000 IOPS model ~3 GB/s and the
+  backup-at-peak lesson barely shows. From the review. Call for the
+  owner's review. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §9.2, §9.3.
+- **D432 (2026-12-14): the review's precision fixes:** rejection and
+  `p_admit` per call class; reachability per call; the boxes' order
+  covering workloads; workloads created in play add no call edge; a
+  back edge from a caller now down; data named `data` plus an id
+  (D407); where trees start; v0.4's rebuild duration unchanged; the
+  new state sections; disk usage capped at 1 and a resize below the
+  data refused; switch models' `mbps` for lines within a site; a
+  backup's duration the longer of read and transfer. Off-site targets
+  left as O65. Call for the owner's review. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §3–§5, §9,
+  §11, §15.

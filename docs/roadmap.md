@@ -304,7 +304,12 @@ P19).
     that assumes "the server, then the database" (the simulation's
     order, the validator, the map's layout, the player view, hardware
     placement, the generated catalogues) is scoped by v0.5's master
-    spec. How a call tree is written: O56.
+    spec. Settled in
+    [topology-and-call-trees.md](../specs/topology-and-call-trees.md)
+    (spec D415–D432): how a call tree is written, circular
+    dependencies, journeys that require another, internal and
+    third-party traffic, how traffic loads a box's CPU, memory, disk
+    I/O and space, lines' rates for bulk transfers, and the lanes.
 - **Data:** the database's size grows over time, and data can be lost.
 - **Backup policy options:**
   - schedule;
@@ -445,8 +450,12 @@ plan: its master spec comes when it is prepared.
   - **the hardware:** the machines, sites and lines v0.4 brought;
   - **placement,** which links them: which module runs on which
     machine. The player manages both.
-- **Workloads drive load in different ways.** The game does not care
-  why a module exists, only what it does:
+- **Workloads drive load in different ways.** v0.5 already brings
+  workloads on boxes, scheduled, per active customer or steady, for
+  internal traffic and third parties' inbound traffic (spec D427,
+  D428); v0.8 attaches them to modules and adds the one fed by another
+  module. The game does not care why a module exists, only what it
+  does:
   - per request: the customers' journeys, as today;
   - per active customer: e.g. checking traffic for every family on a
     trip, which grows with the customers using the service, not with
@@ -553,6 +562,9 @@ plan: its master spec comes when it is prepared.
   needs downtime, and that lesson can show up earlier as a single "patch
   needs a reboot" event. After v0.9, the player can buy the downtime
   away.
+- **Start-up order** (spec D426): a box that cannot come back up
+  because its dependency needs it, the cold-start trap of a circular
+  dependency, which v0.5's maps may hold.
 - Incident material: Knight 2012, CrowdStrike 2024, Cloudflare 2019 and
   2025, Fastly 2021.
 
@@ -620,11 +632,11 @@ plan: its master spec comes when it is prepared.
   rate limits.
 - **Patterns:** timeouts, retries with backoff and jitter, circuit
   breakers, fallbacks, graceful degradation, a second provider.
-- **Inbound integrations belong here beside outbound** (a note,
-  2026-12-14, spec O62, proposed): third parties that send events into
-  the service (a payment provider's webhooks, a partner's
-  integration). v0.5 may bring the source, its lane and its load, with
-  events it fails to accept lost and counted; here, the sender's
+- **Inbound integrations belong here beside outbound** (spec D428):
+  third parties that send events into the service (a payment
+  provider's webhooks, a partner's integration). v0.5 brings the
+  source, its lane and its load, with events it fails to accept lost
+  and counted; here, the sender's
   behaviour (its retry policy, delivery delays, rate limits), events
   tied to the business (one per invoice), what a lost or late event
   costs, and a contract or SLA with the partner. A sender's burst of

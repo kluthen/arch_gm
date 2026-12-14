@@ -110,7 +110,7 @@ master spec (and to its draft, while the drafts are kept).
 | [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293, D303–D305, D307, D308; a forward note for v0.8, D408); versioned, change record per version, never archived |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [sites-and-hardware.md](sites-and-hardware.md) | v0.4: sites, parts, failures, arrays, power, reachability, the player's location and who acts, actions, what the player sees | draft v1, feeds the v0.4 master spec §6–§13 |
-| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | draft v4 (D415–D422; proposals waiting for the owner: O56, O58–O63; O64 for v0.6), feeds the v0.5 master spec |
+| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v5 (D415–D432; open: O64 for v0.6, O65 for the durability part), feeds the v0.5 master spec |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |
@@ -124,10 +124,10 @@ master spec (and to its draft, while the drafts are kept).
 | [api.md](api.md) | Live games in the server, alert rules, the wait, the CLI (player, author, headless), HTTP and its guards (inside a container too), the stream, the author path | draft v11, feeds master §14 |
 | [saves-and-replay.md](saves-and-replay.md) | Save format, who writes it, replay, golden replays, reference solutions, snapshots | draft v8, feeds master §15 |
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references; shared game-master data (§8, D320) | draft v9, feeds master §16 |
-| [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
-| [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-11 (D406) | draft v9 (more boxes in the v0.5 row, D415; its proposals, O56, O58–O62), feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O45, O51–O64 open; O49, O50, the roadmap's v0.8's, closed by D409, D411; v0.7's O37–O42 closed by D327–D333; O24–O28 closed by D296–D300, O31–O35 by D303–D307 and O36 by D349, archived once v0.4 was built; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.4's D310 onwards (D318–D320, D322 and D327–D335 the roadmap's v0.7; D405–D412 its v0.8; D415–D422 its v0.5's more boxes), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 and D259–D309 archived) | live |
+| [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v9 (v0.5's budget §7, D430), feeds master §17 |
+| [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-11 (D406) | draft v10 (more boxes in the v0.5 row, settled, D415–D432), feeds master §19 |
+| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O45, O51–O55, O57, O64, O65 open; O56, O58–O63 closed by D423–D429; O49, O50, the roadmap's v0.8's, closed by D409, D411; v0.7's O37–O42 closed by D327–D333; O24–O28 closed by D296–D300, O31–O35 by D303–D307 and O36 by D349, archived once v0.4 was built; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.4's D310 onwards (D318–D320, D322 and D327–D335 the roadmap's v0.7; D405–D412 its v0.8; D415–D432 its v0.5's more boxes), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 and D259–D309 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md) and [v0.4-built](archive/v0.4-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10; v0.4-built 2026-12-11 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved
@@ -182,54 +182,43 @@ preflight corrections, six STABLE revisions forced for G8. Plan v15
   part of v0.4 by the owner's ruling (D293). A board meeting
   milestone on the roadmap, candidate (D294).
 
-## Status snapshot — the roadmap's v0.5, more boxes, planned at roadmap level
+## Status snapshot — v0.5's first part, more boxes, settled
 
 Added 2026-12-12 on `v05-more-boxes` ([roadmap](../docs/roadmap.md)
-v0.5; [topology-and-call-trees.md](topology-and-call-trees.md)); no
-master spec yet. Draft v2 on `v0.5-prep` (2026-12-14) works in the
-owner's five inputs; draft v3 the same day records the owner's
-rulings D419–D421 and proposes how traffic loads a box's resources
-(O63); draft v4 works in the owner's direction D422 on resources.
-Every remaining proposal waits for the owner: O56, O58–O63; O64 is
-v0.6's.
+v0.5); worked on `v0.5-prep` and settled 2026-12-14:
+[topology-and-call-trees.md](topology-and-call-trees.md) v5, every
+rule the owner's ruling (D415–D429) or a call from the independent
+review logged for the owner's review (D430–D432). No master spec yet:
+it waits for the durability part's draft. Open: O64 (v0.6), O65 (an
+off-site target on the map, for the durability part).
 
-- More boxes move into v0.5, on the hardware layer only, its own part
-  and built first (backups to "another box" need it): any map of
-  boxes and lines, journeys as call trees, failure along the tree;
-  v0.8 keeps modules, placement, splitting, the hop's delay and
-  message queues, its partial failure narrowed to a module's; v0.9
-  keeps load balancers and instances (D415, revising D202's deferral).
-- Box naming (`api-gateway-1`) is the game master's guidance, not a
-  rule (D416). Terms: API gateway, topology, call tree, single point of
-  failure (D417).
-- How a call tree is written and its rules: O56, proposal ready — a
-  flat `steps` list with an optional `id` and `from` on each step, old
-  files unchanged; children one after the other *(proposed)*.
-- Caps are performance limits measured by `make bench`, the lane view
-  scaling by aggregation (D421); targets 64 boxes, 16 segments, 12
-  journeys each, 16 steps, 32 workloads, 16 third parties (O56,
-  *proposed*).
-- A box used twice is its load twice: CPU, queue, memory, host
-  metrics (D419). Cycles in the box graph allowed, a call tree staying
-  a tree; the flow reads a back edge from the previous tick (O60,
-  *proposed*).
-- A journey may `require` another (login): blocked requests never
-  reach the boxes and count as failed at their weight; no criticality
-  class (O58, *proposed*).
-- Traffic sources beyond customers: `workloads` (scheduled, per active
-  customer, steady) for internal traffic, which the backups build on
-  (O61), and third parties sending inbound events, lost when refused,
-  no business effect before v0.14 (O62) *(proposed)*.
-- Without monitoring a lane shows existence only: source, name,
-  route; `requires`, weight, schedules and every number hidden (D420);
-  which sensor reveals what is v0.6's (O64). Lane traffic in the
-  omniscient stream (O59, *proposed*); the lane view ux-writer's.
-- A box's kind gives its resources, each step its costs per call on
-  them, so a rare journey can be a heavy hitter (D422). Proposed (O63):
-  per-step `mem_mb` and `io_ops`; an I/O queue after the CPU's at a
-  database; data grown by `writes_kb` against the disk, disk full
-  failing writes; lines carry bulk transfers only, at a rate;
-  `<box>.disk` a basic host metric, `<box>.io` v0.6's. Terms: D418.
+- More boxes in v0.5, its own part, built first; v0.8 keeps modules
+  and placement, v0.9 load balancers and instances (D415). Naming the
+  game master's guidance (D416); terms (D417, D418).
+- Call trees as a flat `steps` list with `id` and `from`, old files
+  unchanged; children in sequence; a box more than once; calls along
+  lines; caps as performance limits from `make bench`, targets 64
+  boxes, 16 segments, 12 journeys, 16 steps, 32 workloads, 16 third
+  parties (D421, D423).
+- A box used twice is its load twice (D419); cycles allowed, a back
+  edge read from the previous tick; start-up order to v0.10 (D426).
+- `requires` between journeys: blocked requests counted failed at
+  their weight; no criticality class (D424).
+- Workloads (scheduled, per active customer, steady) for internal
+  traffic and third parties' inbound traffic, lost when refused, no
+  business effect before v0.14 (D427, D428).
+- Resources by component kind, costs per step (`cpu_ms`, `mem_mb`,
+  `io_ops`, `io_kb`, `writes_kb`); an I/O queue after the CPU's at a
+  database, IOPS and throughput; data named apart from its box; disk
+  full fails writes; lines carry bulk transfers at a rate;
+  `<box>.disk` a basic host metric, `<box>.io` v0.6's; heavy hitters
+  warned of (D422, D429, D431, D432).
+- Without monitoring a lane shows existence only (D420); lane traffic
+  in the omniscient stream (D425); the lane view ux-writer's, scaling
+  by aggregation (D421).
+- A per-box class index; the cap scenario's honest cost 100–150 µs a
+  tick, so the caps come down until its 100 µs budget holds;
+  quality.md §4 read for it (D430).
 
 ## Status snapshot — the roadmap's v0.7 (the world around the company), planned at roadmap level
 
