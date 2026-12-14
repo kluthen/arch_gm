@@ -457,6 +457,10 @@ service's software (the owner's "service") is a **module**, modules
 deployed together a **deployable unit** (spec D411). A roadmap-level
 plan: its master spec comes when it is prepared.
 
+- **Old scenarios are upgraded, not kept loading as they are** (spec
+  D498, D501): the software layer changes what a scenario is, so it
+  brings a contract MAJOR, scenario format 2 and an upgrade path for
+  earlier scenarios.
 - **The software apart from the hardware.** Until now a box is at once
   the software and the machine. v0.8 separates:
   - **the software:** the service's modules, units of its code, each

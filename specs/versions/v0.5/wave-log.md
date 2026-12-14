@@ -211,7 +211,12 @@ pushed. κ = 2.
   drivers into registry entries; chunk 6 sets the site `latency_ms` of
   1 and restricts the enclosure's placement (D495); the second of 5, 6
   lifts the six-box report skip (all now in the plan's chunk text).
-  Open with the owner: D495 (rate values, removable-disk calls); the
-  Contract's 12-atom list (e358144); a roadmap note proposed for the
-  software layer (contract MAJOR, scenario format 2, an upgrade path),
-  contract unchanged for v0.5.
+  Nothing open with the owner from wave 1: on 2026-12-14 the owner
+  said "agreed for the contract and d495": D500 (D495 approved), D501
+  (contract unchanged for v0.5; the software layer, v0.8, brings a
+  contract MAJOR, scenario format 2 and an upgrade path; spec 224fcaa,
+  roadmap note in `docs/roadmap.md`); documentalist f392ab4 (the 12
+  Contract atoms confirmed, the two hardware catalogue requirements
+  STABLE, `specification_part_kind_removable_disk` REVIEW). Still open
+  for later: G6 (spec-writer's reference-scenario brief, before chunk
+  17). Wave 2 is cleared by the owner; start it in a fresh session.
