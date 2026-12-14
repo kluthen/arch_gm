@@ -22,7 +22,7 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions; D415–D487 are the roadmap's v0.5 (more
+live for those versions; D415–D488 are the roadmap's v0.5 (more
 boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
@@ -1828,3 +1828,9 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   `rebuild_array`), `hardware_work` (`box`), as ux-writer proposed,
   with their paths. Call for the owner's review. Now in:
   [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3.
+- **D488 (2026-12-14): the owner approves v0.5's UI specimens, the
+  backups set included** ("agreed with ux"): G3 passed. G4 checked
+  done: ux D474–D477 and D491 (merged b37acaa) bring the handoffs in
+  line with D475, D477 and D480 and close ux Q68–Q72. Owner's ruling.
+  Now in: [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md)
+  (Gates).
