@@ -1421,3 +1421,21 @@ pushed. κ = 2.
 - **Owner end-review additions (wave 5 so far):** D536 (player-visible
   API names), D537's ransomware-hole limit and `carry_to_not_site`, the
   `v05-backups` healthy-run oddity without its continuous policy.
+- **Chunk 21 merged** (f214cec, merged ef6ef2a). Done when met: a
+  database's Box tab shows CPU, MEM, DISK with "of 50 GB" in DISK's
+  range line; a NAS DISK alone ("of 8 TB"), never an empty panel;
+  cloud object storage "not monitored", no gauge, no history; DISK
+  "no data" while the box is down; the resize offer's hint names the
+  disk in use, a size too small stays listed and `disabled`, every
+  size marked disables the select; `disk_too_small` reads in words
+  (chunk 18's `diskTooSmallContext` now used); the costs row's "≈"
+  before the 1st. Also: the Box tab's Data part, a "Disk usage" chart.
+  Checks: vitest 34 files / 789 tests, `npm run lint`, `box-v05.spec.ts`
+  on Chromium 3/3 with axe, `quality-chunk` no figure worse; no Go
+  change. Calls (to ux-writer): costs kinds words; disk rules counted
+  in the rules line and marking the gauge (design says cpu/mem only);
+  DISK not marked as a term (axe vs `Gauge.vue`'s aria-hidden label:
+  needs a design call or a `Gauge` change); the DISK range line absent
+  before the first frame; cloud vs NAS by the box's site; the Data
+  part on both kinds. Tags placed for the sync. Figures: 1 agent, 63 tool calls, 6.6M in / 42k out, max context
+  156k, $1.44.

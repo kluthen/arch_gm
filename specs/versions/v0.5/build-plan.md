@@ -1517,7 +1517,13 @@ Architecture capture: none
 
 ### Chunk 21 — The Box tab's disk and data, the resize offer, the costs block
 
-Status: planned
+Status: merged (w5, ef6ef2a)
+Record: f214cec, merged ef6ef2a. Design calls for ux-writer (wave
+log): the costs kinds "Storage", "Egress", "Courier"; `<box>.disk`
+rules counted and marking the gauge; DISK not marked as a term
+(`Gauge.vue`'s label is aria-hidden inside `role="img"`); cloud versus
+NAS told by the box's site. `web/src/actions.ts` (`SizeOption`,
+refusal context on `sendAction`) and `messages.ts` touched.
 Wave: 5
 Depends on: chunk 19, G4
 Architecture capture: none
