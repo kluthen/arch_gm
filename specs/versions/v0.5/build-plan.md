@@ -518,7 +518,7 @@ spec-writer (wave log).
 
 ### Chunk 6 — Resources: disk I/O, memory, data growth, disk full, object storage
 
-Status: in progress
+Status: merged (w2, febe7da)
 Wave: 2
 Depends on: chunks 3, 4 (W2-a)
 Architecture capture: W2-a (the `io_backlog` and `data` sections;
@@ -575,6 +575,10 @@ Architecture capture: W2-a (the `io_backlog` and `data` sections;
   a site object-storage box without `latency_ms` adds 1 ms per call,
   a cloud one 20 ms.
 - Verification: chunk checks.
+
+Record: 7c9567e (merge febe7da). Refusal path written `params.size`;
+`writes_kb` at object storage, a NAS's size price and the `io_ops`
+check sent to spec-writer (wave log).
 
 ### Chunk 7 — The validator for more boxes
 

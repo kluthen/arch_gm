@@ -326,3 +326,25 @@ pushed. κ = 2.
   `rule_workloads_beyond_customers`, `rule_workload_drivers`,
   `rule_third_party_events_lost_when_rejected` (and
   `specification_state_workloads_section` if it describes outputs).
+- **Chunk 6 merged** (7c9567e, merge febe7da), second: the six-box
+  fixture's `notYetPlayed` skip removed and its `validation.json`
+  committed. Every Done when met (50 GB read holds the disk 6.8 min and
+  slows the queries' I/O; a full disk rejects writes and serves reads;
+  `disk_too_small`; storage billed on the 1st, across a save; the
+  enclosure refused out of place; NAS 1 ms, cloud 20 ms). On the merged
+  result: go test 1,414 + 90 passed, goldens 22 unchanged, generate
+  clean, first-server identical, hardware check, quality-chunk no
+  figure worse. Slip caught by the builder: its squashed commit first
+  reverted D506's spec edits; restored (`specs/` identical to
+  f1e8e40, checked). Beyond its lists: `internal/scenario/{hardware,schema}.go`
+  (the box's `enclosure`), `internal/sim/{state,segments,workloads,tick,orders}.go`,
+  `internal/session/act.go` (`checkRefused`), `internal/content/part_kinds.go`,
+  new registry surfaces (`RefusingAction`, `StateView`, `Refusal`,
+  `Profile.Housed`, `SiteDefaults`, `Installation.Housing`).
+  **Open, sent to spec-writer:** `writes_kb` at an object-storage step
+  grows nothing (no stored-size slot; cloud storage lines $0 until
+  chunk 10's copies); a NAS's size still needs `price_gb_month`
+  against D490; refusal path `params.size` vs the spec's `size`; an
+  object-storage step without `io_ops` may fail the flow (validator
+  unchecked). Figures: 1 agents, 191 tool calls, 37.4M tokens in / 122k out, max context 328k, $11.46 at API prices. **Over 300k context (332k):** one owner,
+  190 calls, the chunk at its projected peak plus chunk 5's merge.
