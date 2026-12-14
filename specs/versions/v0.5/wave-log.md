@@ -1372,3 +1372,37 @@ pushed. κ = 2.
   conditions; "Part two's names, as built"), §31 known limit (the
   omniscient moved rate reads 0 right after a load, until a tick).
   Marked for the owner's end review (player-visible API names).
+- **Chunk 15 merged** (729dcb1, merged 7d92f9c; the wave branch
+  builds and vets after both merges). Done when met: a fixture per
+  warning (valid `data-no-policy`, `tier-unmet`,
+  `estimate-over-free-space`, `data-lost-in-idle-run`; invalid
+  `carry-to-not-a-site`); first-server's report unchanged; ransomware
+  with no lock leaves no window and refuses a point-in-time restore to
+  before it, with a lock keeps the last lock's log (tested with a
+  1-day lock, not 7, for game length); region outage with `data_lost`
+  empties the cloud log; broken ranges hidden in `Window`, a test
+  crossing one ends unusable and reveals it; D535's three shocks
+  (`b = 0.5`, `rpo h / 24 × 0.2`, `0.1`); `@test-link` for
+  `rule_lost_array_loses_declared_data` on the new
+  `TestALostArrayOnADatabaseWithDataLeavesTheDataLost`; goldens
+  unchanged. Also: policies' sources, targets and lines count as used;
+  map I/O boxes widen when a backup can run; `idle.durability` in the
+  report (losses with achieved RPO/RTO, `rpo_met`/`rto_met`, restores
+  and tests). **Re-recorded (D498):** `v05-backups`'s validation.json
+  (object storage in `map.io_boxes`, its `unused_box` gone),
+  `gateway-six-boxes`'s (two `data_no_policy`). Checks: `lint-go`,
+  `go test` on sim, scenario, save, cli, httpapi, validate; generate
+  clean; `atd check`; `quality-chunk` no figure worse. Calls (to
+  spec-writer): the kept log after ransomware with a lock starts at
+  `attack − lock`, days cut pro rata; the window spans the hole between
+  the attack and the log resuming; broken ranges `[close−59, close]`
+  per segment, merged when touching; region outage empties the shipped
+  log (cloud target) or the waiting log (cloud source) and resets the
+  log's start; a partial restore's share sums the losses it newly
+  settles, capped at 1, none settled → no shock; `tier_unmet` and
+  `estimate_over_free_space` criteria, `data_no_policy` taking
+  precedence. For the owner's end review: `carry_to_not_site` is
+  unreachable; `v05-backups` without its continuous policy raises
+  `healthy_apdex_below_adequacy` on its healthy run (pre-existing, odd).
+  Figures: 1 agent, 111 tool calls, 17.6M in / 76k out, max context
+  232k, $3.07.

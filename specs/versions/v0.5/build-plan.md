@@ -1270,7 +1270,13 @@ outcomes, windows, removable disks, losses' notices, the bill's lines,
 
 ### Chunk 15 — The validator for durability
 
-Status: planned
+Status: merged (w5, 7d92f9c)
+Record: 729dcb1, merged 7d92f9c. Re-recorded (D498): `v05-backups`'s
+and `gateway-six-boxes`'s `validation.json` (object storage now an I/O
+box; two `data_no_policy`). `carry_to_not_site` is unreachable on a
+valid scenario (stage 3 refuses first). `LossRecords()` exported from
+`internal/sim/losses.go` for the report. Calls on D534/D535's details,
+for spec-writer's ratification (wave log).
 Wave: 5
 Depends on: chunks 9–13
 Architecture capture: none
