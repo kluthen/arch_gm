@@ -1848,6 +1848,17 @@
                           "minimum": 0.1,
                           "maximum": 100000,
                           "default": "20"
+                        },
+                        "reinstall_time": {
+                          "description": "How long a reinstall of this cloud box takes, when no usable image restores it; a box on a site takes its hardware's reinstall_time.",
+                          "type": "string",
+                          "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                          "minLength": 2,
+                          "x-range": {
+                            "minimum": "10m",
+                            "maximum": "7d"
+                          },
+                          "default": "4h"
                         }
                       },
                       "additionalProperties": false
@@ -1953,6 +1964,17 @@
                           "minimum": 0.1,
                           "maximum": 100000,
                           "default": "20"
+                        },
+                        "reinstall_time": {
+                          "description": "How long a reinstall of this cloud box takes, when no usable image restores it; a box on a site takes its hardware's reinstall_time.",
+                          "type": "string",
+                          "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                          "minLength": 2,
+                          "x-range": {
+                            "minimum": "10m",
+                            "maximum": "7d"
+                          },
+                          "default": "4h"
                         }
                       },
                       "additionalProperties": false

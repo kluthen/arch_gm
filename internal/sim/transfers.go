@@ -163,7 +163,7 @@ func (g *Game) CheckBackup(id string) *PolicyRefusal {
 // policy's standing transfer stopping its shipping instead. The flow is
 // laid out again when a transfer started or ended since it was.
 func (g *Game) runPhase(t int64) {
-	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && len(g.dur.restores) == 0 && !g.dur.relayout {
+	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && len(g.dur.restores) == 0 && !g.dur.relayout && !g.recovering() {
 		return
 	}
 	if t > 0 && g.startsMonth(t) {
@@ -175,6 +175,7 @@ func (g *Game) runPhase(t int64) {
 	g.finishTransfers(t)
 	g.arrivals(t)
 	g.restorePhase(t)
+	g.recoveryPhase(t)
 	for k := range g.dur.policies {
 		p := &g.dur.policies[k]
 		switch {

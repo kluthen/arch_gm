@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"slices"
 	"testing"
-	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 )
@@ -311,7 +310,7 @@ func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
 //
 // @test-link [[rule_restoring_box_state]]
 // @test-link [[specification_sim_restore]]
-func TestRestorePausesAndResumesAndAGuardFails(t *testing.T) {
+func TestRestorePausesAndResumesAndFailsOnARegionOutage(t *testing.T) {
 	g := restoreGame(t, restorePolicies)
 	startRestore(t, g, "db-main-1", fullOf())
 	step(t, g, 2700+100)
@@ -343,12 +342,17 @@ func TestRestorePausesAndResumesAndAGuardFails(t *testing.T) {
 	if crash.Impl.Fire(eventGame(g), boxIndex(t, g, "db-main-1"), registry.Block{}) || !g.RestoreRunning(boxIndex(t, g, "db-main-1")) {
 		t.Error("a crash touched a restoring box")
 	}
-	// A restart over it fails the restore: its box is no longer restoring.
-	g.change(boxIndex(t, g, "db-main-1"), registry.BoxChange{To: registry.BoxRestarting, For: time.Minute}, g.tick, true)
+	// A restart queued over it fails as restoring and leaves the restore be.
+	if n := only(t, act(t, g, Action{Kind: "restart", Target: "db-main-1", Params: registry.Block{}})); n.Kind != NoticeActionFailed ||
+		field(n, "reason") != registry.ReasonRestoring || !g.RestoreRunning(boxIndex(t, g, "db-main-1")) {
+		t.Errorf("a restart over a restore: %+v", n)
+	}
+	// A region's outage reaching the box fails the restore, the box back up.
+	g.RegionOutage(boxIndex(t, g, "db-main-1"))
 	ns = g.TakeNotices()
-	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "power_lost" || g.RestoreRunning(boxIndex(t, g, "db-main-1")) ||
-		len(g.dur.transfers) != 0 {
-		t.Errorf("notices %+v, restores %+v, transfers %+v; want restore_failed power_lost and nothing left", ns, g.dur.restores, g.dur.transfers)
+	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "region_outage" || g.RestoreRunning(boxIndex(t, g, "db-main-1")) ||
+		len(g.dur.transfers) != 0 || g.boxes[boxIndex(t, g, "db-main-1")].state != registry.BoxUp {
+		t.Errorf("notices %+v, restores %+v, transfers %+v; want restore_failed region_outage, the box up and nothing left", ns, g.dur.restores, g.dur.transfers)
 	}
 }
 

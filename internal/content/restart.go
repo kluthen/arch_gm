@@ -10,6 +10,15 @@ import "github.com/kluthen/arch_gm/internal/registry"
 // restart is the action `restart` (MS §11.3).
 type restart struct{}
 
+var _ registry.RecoveryExcluded = restart{}
+
+// NotOnRecovery: a restart is not offered on an encrypted or restoring box,
+// and one queued before the box became so fails with the reason encrypted or
+// restoring (MS v0.5 §15.5).
+//
+// @spec-link [[rule_encrypted_box_cannot_run]]
+func (restart) NotOnRecovery() {}
+
 // Available when no restart or resize of the player's is in progress on the
 // box, whatever else its state: up, down and restarting after running out
 // of memory look the same to the player.
@@ -41,7 +50,8 @@ func restartEntry() registry.Entry[registry.Action] {
 			WhenToUse: "List it in availability.actions whenever the player should be able to recover a box, " +
 				"which is almost always: a manual crash needs it.",
 			TypicalValues: "None: it takes no parameter. Its downtime is the box's boot_time.",
-			PlayerSees: "A Restart action on each box while no restart or resize of theirs is in progress there; " +
+			PlayerSees: "A Restart action on each box while no restart or resize of theirs is in progress there, and the box " +
+				"is neither encrypted nor restoring (one queued before fails with action_failed, reason encrypted or restoring); " +
 				"the action_started and action_completed notices, or action_failed (unreachable) for a site box that could not be reached.",
 		},
 	}

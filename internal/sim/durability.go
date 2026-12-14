@@ -44,6 +44,9 @@ type durabilityState struct {
 	// outcomes the last 64 that ended, oldest first.
 	restores []restoreState
 	outcomes []restoreOutcome
+	// rec is each box's recovery record, in scenario order: nil until a
+	// box is first encrypted or recovered.
+	rec []recoveryState
 
 	// flows are the transfers' places in the flow's input, and relayout
 	// tells that a transfer started or ended since it was laid out. Not
@@ -550,6 +553,7 @@ func (g *Game) encodeDurability(e *encoder) {
 	g.encodeShips(e)
 	g.encodeMedia(e)
 	e.float(dur.egressUsed)
+	g.encodeRecovery(e)
 }
 
 // encodeTransfer writes one transfer, its source box by id.
@@ -627,6 +631,7 @@ func (g *Game) decodeDurability(d *decoder) {
 	if d.err == nil && (!detmath.IsFinite(g.dur.egressUsed) || g.dur.egressUsed < 0) {
 		d.fail("durability: free egress used %v negative or not finite", g.dur.egressUsed)
 	}
+	g.decodeRecovery(d)
 	g.restock()
 	g.layoutFlow()
 }

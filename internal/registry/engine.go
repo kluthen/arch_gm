@@ -1172,8 +1172,19 @@ type StateView interface {
 	// CheckRestore is the refusal of a restore of the parameters p on
 	// the box (MS v0.5 §15.1, §21.3), nil when it is accepted.
 	CheckRestore(box int, p Block) *Refusal
-	// RestoreRunning tells whether a restore or a test runs on the box.
+	// RestoreRunning tells whether a restore, a test, an image restore or
+	// a reinstall runs on the box.
 	RestoreRunning(box int) bool
+}
+
+// RecoveryExcluded marks a box action that is not offered on an encrypted
+// or restoring box, and that fails with the reason ReasonEncrypted or
+// ReasonRestoring when it was queued before the box became so (`restart`
+// and `resize`, MS v0.5 §15.5).
+type RecoveryExcluded interface {
+	Action
+	// NotOnRecovery marks the action.
+	NotOnRecovery()
 }
 
 // Refusal is an action's refusal: its code, the parameter it names, or,
@@ -1214,6 +1225,10 @@ const (
 	ReasonArrayOK       = "array_ok"
 	// ReasonCopyGone: the copy a restore names is gone when it applies.
 	ReasonCopyGone = "copy_gone"
+	// ReasonEncrypted and ReasonRestoring: a restart or a resize queued
+	// when the box became encrypted or restoring (MS v0.5 §15.5).
+	ReasonEncrypted = "encrypted"
+	ReasonRestoring = "restoring"
 )
 
 // ModelChange is what a catalogue change sets on a model of the shop: each

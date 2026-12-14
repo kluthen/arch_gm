@@ -41,6 +41,8 @@ const (
 	reasonCopyUnusable = "copy_unusable"
 	reasonPowerLost    = "power_lost"
 	reasonArrayLost    = "array_lost"
+
+	reasonRegionOutage = "region_outage"
 )
 
 // The restore's fixed times: a start of 30 minutes, 45 untested.
@@ -83,6 +85,7 @@ const maxOutcomes = 64
 type restoreState struct {
 	box, src int
 	test     bool
+	image    bool
 	data     int
 	mode     uint8
 	policy   string
@@ -106,7 +109,7 @@ type restoreState struct {
 }
 
 // restoreOutcome is what a restore made when it ended (MS v0.5 §15.3): its
-// tick, data, mode, whether it was a test and whether it succeeded, its
+// tick, data (image.<box> for an image restore), mode, whether it was a test and whether it succeeded, its
 // achieved RPO in seconds and in GB, its achieved RTO in seconds.
 type restoreOutcome struct {
 	tick   int64
@@ -150,11 +153,39 @@ func (g *Game) restoreAt(i int) int {
 	return slices.IndexFunc(g.dur.restores, func(r restoreState) bool { return r.box == i })
 }
 
-// RestoreRunning tells whether a restore or a test runs on box i.
-func (g *Game) RestoreRunning(i int) bool { return g.restoreAt(i) >= 0 }
+// RestoreRunning tells whether a restore, a test, an image restore or a
+// reinstall runs on box i.
+func (g *Game) RestoreRunning(i int) bool { return g.restoreRunning(i) }
+
+// subject is what restore r restores: the data's id, or image.<box> for an
+// image restore.
+func (g *Game) subject(r *restoreState) string {
+	if r.image {
+		return registry.WhatImage + g.boxes[r.src].id
+	}
+	return g.disk.data[r.data].id
+}
+
+// what is subject as the notices and the view name it: data.<id> or
+// image.<box>.
+func (g *Game) what(r *restoreState) string {
+	if r.image {
+		return g.subject(r)
+	}
+	return registry.WhatData + g.subject(r)
+}
 
 // HoldsData tells whether box i holds data of its own.
 func (g *Game) HoldsData(i int) bool { return g.disk.dataAt[i] >= 0 }
+
+// imageFits tells whether restore r names what it can: data its box holds,
+// or an image restore that is a full, whole restore of the box's own image.
+func (r *restoreState) imageFits() bool {
+	if !r.image {
+		return r.data >= 0
+	}
+	return !r.test && r.mode == restoreFull && r.share == 1 && r.logGB == 0 && r.box == r.src
+}
 
 // restoring tells whether box i is restoring: a full or a point-in-time
 // restore into it, not a test.
@@ -177,23 +208,34 @@ type RestoreView struct {
 
 var restorePhaseNames = []string{"start", "fetch", "copy", "log", "replay"}
 
-// Restores are the restores and tests in progress, in box order.
+// Restores are the restores, tests, image restores and reinstalls in
+// progress, in box order.
 func (g *Game) Restores() []RestoreView {
-	out := make([]RestoreView, len(g.dur.restores))
-	for k, r := range g.dur.restores {
-		p := 0.0
-		if r.phase >= restoreCopying {
-			p = 1
-			if x := g.restoreTransfer(r.box); x >= 0 {
-				if t := &g.dur.transfers[x]; t.gb > 0 {
-					p = 1 - t.kb/(t.gb*kbPerGB)
-				}
-			}
+	out := make([]RestoreView, 0, len(g.dur.restores))
+	for i := range g.boxes {
+		if g.reinstalling(i) {
+			out = append(out, g.reinstallView(i))
 		}
-		out[k] = RestoreView{Box: g.boxes[r.box].id, What: registry.WhatData + g.disk.data[r.data].id, Mode: restoreModeNames[r.mode],
-			Phase: restorePhaseNames[r.phase], Test: r.test, Progress: p, Paused: r.paused}
+		if k := g.restoreAt(i); k >= 0 {
+			out = append(out, g.restoreView(&g.dur.restores[k]))
+		}
 	}
 	return out
+}
+
+// restoreView is restore r as the player sees it.
+func (g *Game) restoreView(r *restoreState) RestoreView {
+	p := 0.0
+	if r.phase >= restoreCopying {
+		p = 1
+		if x := g.restoreTransfer(r.box); x >= 0 {
+			if t := &g.dur.transfers[x]; t.gb > 0 {
+				p = 1 - t.kb/(t.gb*kbPerGB)
+			}
+		}
+	}
+	return RestoreView{Box: g.boxes[r.box].id, What: g.what(r), Mode: restoreModeNames[r.mode],
+		Phase: restorePhaseNames[r.phase], Test: r.test, Progress: p, Paused: r.paused}
 }
 
 // restoreTransfer is the index of the transfer moving the restore into box i,
@@ -209,6 +251,8 @@ func (g *Game) restoreTransfer(i int) int {
 // time, the chosen tick and the continuous policy's log.
 type restoreReq struct {
 	data       int
+	image      bool
+	reinstall  bool
 	mode       uint8
 	policy     string
 	from       string
@@ -226,9 +270,12 @@ func invalidRestore(param, msg string) *registry.Refusal {
 // on the parameter that fails (MS v0.5 §21.3).
 func (g *Game) readRestore(i int, p registry.Block) (restoreReq, *registry.Refusal) {
 	req := restoreReq{into: -1, continuous: -1}
-	ref, refuse := g.readWhat(i, p[registry.RestoreWhat].Text)
+	ref, image, refuse := g.readWhat(i, p[registry.RestoreWhat].Text)
 	if refuse != nil {
 		return req, refuse
+	}
+	if image {
+		return g.readImage(i, ref, p)
 	}
 	req.data = slices.IndexFunc(g.disk.data, func(d dataState) bool { return d.id == ref && d.box == i })
 	if req.data < 0 {
@@ -257,16 +304,42 @@ func (g *Game) readRestore(i int, p registry.Block) (restoreReq, *registry.Refus
 	return req, g.findCopy(&req, registry.WhatData+ref)
 }
 
-// readWhat reads what a restore restores, the id of the data it names.
-func (g *Game) readWhat(i int, what string) (string, *registry.Refusal) {
+// readWhat reads what a restore restores: the id of the data it names, or,
+// for an image (image true), the box.
+func (g *Game) readWhat(i int, what string) (ref string, image bool, refuse *registry.Refusal) {
 	prefix, ref, _ := registry.SplitRef(what, registry.WhatData, registry.WhatImage)
-	switch prefix {
-	case registry.WhatImage:
-		return "", invalidRestore(registry.RestoreWhat, "an image restore is not built yet: what is data.<id>")
-	case "":
-		return "", invalidRestore(registry.RestoreWhat, "what is data.<id>, the data the box holds")
+	if prefix == "" {
+		return "", false, invalidRestore(registry.RestoreWhat, "what is data.<id>, the data the box holds, or image.<box>, the box's image")
 	}
-	return ref, nil
+	return ref, prefix == registry.WhatImage, nil
+}
+
+// readImage reads an image restore's, or a reinstall's, parameters on box i
+// (MS v0.5 §15.4, §21.3): what is the box's own image; the copy is named by
+// policy, at and from, a reinstall naming none; mode is full, into is none.
+// Only a server or database box down for a lost array or encryption takes
+// one, as the offer lists it.
+func (g *Game) readImage(i int, ref string, p registry.Block) (restoreReq, *registry.Refusal) {
+	req := restoreReq{into: -1, continuous: -1, data: -1, image: true}
+	id := g.boxes[i].id
+	_, hasAt := p[registry.RestoreAt]
+	policy, from := p[registry.RestorePolicy].Text, p[registry.RestoreFrom].Text
+	switch {
+	case ref != id || !g.hasImage(i):
+		return req, invalidRestore(registry.RestoreWhat, fmt.Sprintf("%q is not the image of a server or a database box %s", registry.WhatImage+ref, id))
+	case p[registry.RestoreMode].Text != "" && p[registry.RestoreMode].Text != registry.ModeFull:
+		return req, invalidRestore(registry.RestoreMode, "an image is restored in full")
+	case p[registry.RestoreInto].Text != "":
+		return req, invalidRestore(registry.RestoreInto, "an image restore is never a test: it takes no into")
+	case policy == "" && from == "" && !hasAt:
+		req.reinstall = true
+		return req, nil
+	case !hasAt:
+		return req, invalidRestore(registry.RestoreAt, "at is missing")
+	}
+	req.policy, req.from = policy, from
+	req.at = g.clock.ticksTo(p[registry.RestoreAt].Instant)
+	return req, g.findCopy(&req, registry.WhatImage+id)
 }
 
 // readInto reads a test's box: another box of the kind of box i, never
@@ -393,9 +466,16 @@ func (g *Game) restoreRefusal(i int, req restoreReq, gb float64) *registry.Refus
 	}
 	id := g.boxes[dest].id
 	switch {
-	case g.restoreAt(dest) >= 0:
+	case g.restoreRunning(dest):
 		return &registry.Refusal{Code: registry.RefusalRestoreRunning, Path: "target",
-			Message: fmt.Sprintf("a restore or a test is already running on box %s", id)}
+			Message: fmt.Sprintf("a restore, a test or a reinstall is already running on box %s", id)}
+	case req.image && g.OwnWorkInProgress(dest):
+		return &registry.Refusal{Code: registry.RefusalHardwareWork, Path: "target",
+			Message: fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id)}
+	case req.image && !g.downForRecovery(dest):
+		return invalidRestore(registry.RestoreWhat, fmt.Sprintf("box %s is not down for a lost array or encryption", id))
+	case req.image:
+		return nil
 	case g.boxes[dest].state != registry.BoxUp:
 		return &registry.Refusal{Code: registry.RefusalBoxDown, Path: "target",
 			Message: fmt.Sprintf("box %s is %s: data is restored only into a box that is up", id, g.boxes[dest].state)}
@@ -428,9 +508,14 @@ func gbText(gb float64) string { return strconv.FormatFloat(math.Ceil(gb*10)/10,
 func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *registry.Refusal) {
 	c := g.dur.copies[req.copy]
 	set := g.dur.policies[g.policyIndex(c.policy)].set
-	r := restoreState{box: i, src: i, test: req.into >= 0, data: req.data, mode: req.mode, policy: c.policy, from: c.target,
+	r := restoreState{box: i, src: i, test: req.into >= 0, image: req.image, data: req.data, mode: req.mode, policy: c.policy, from: c.target,
 		point: c.point, at: c.point, share: 1, proved: c.test == copyProved, usable: c.usable, dump: set.Method == registry.MethodDump,
-		disk: -1, started: t, lossAt: t, sizeGB: g.disk.data[req.data].gb, phase: restoreStarting}
+		disk: -1, started: t, lossAt: t, phase: restoreStarting}
+	if r.image {
+		r.sizeGB = g.imageGB(i)
+	} else {
+		r.sizeGB = g.disk.data[req.data].gb
+	}
 	if r.test {
 		r.box = req.into
 	}
@@ -479,6 +564,9 @@ func (g *Game) CheckRestore(i int, p registry.Block) *registry.Refusal {
 	if refuse != nil {
 		return refuse
 	}
+	if req.reinstall {
+		return g.restoreRefusal(i, req, 0)
+	}
 	_, refuse = g.planRestore(i, req, g.tick)
 	return refuse
 }
@@ -488,18 +576,33 @@ func (g *Game) CheckRestore(i int, p registry.Block) *registry.Refusal {
 // copy gone as copy_gone.
 func (g *Game) restoreStart(kind string, i int, p registry.Block) {
 	req, refuse := g.readRestore(i, p)
-	if refuse == nil {
-		var r restoreState
-		if r, refuse = g.planRestore(i, req, g.tick); refuse == nil {
-			g.beginRestore(r)
-			return
+	var r restoreState
+	switch {
+	case refuse != nil:
+	case req.reinstall:
+		refuse = g.restoreRefusal(i, req, 0)
+	default:
+		r, refuse = g.planRestore(i, req, g.tick)
+	}
+	switch {
+	case refuse == nil && req.image && g.needsSwap(i):
+		// What a lost array needs is hidden state: the outcome, as for
+		// rebuild_array, never the precondition.
+		g.actionFailed(kind, i, registry.ReasonNoReplacement)
+	case refuse == nil && req.reinstall:
+		g.beginReinstall(i, g.tick)
+	case refuse == nil:
+		g.beginRestore(r)
+	default:
+		reason := refuse.Code
+		switch {
+		case reason == registry.RefusalInvalidParams && req.image && refuse.Param == registry.RestoreWhat:
+			reason = registry.ReasonArrayOK
+		case reason == registry.RefusalInvalidParams:
+			reason = registry.ReasonCopyGone
 		}
+		g.actionFailed(kind, i, reason)
 	}
-	reason := refuse.Code
-	if reason == registry.RefusalInvalidParams {
-		reason = registry.ReasonCopyGone
-	}
-	g.actionFailed(kind, i, reason)
 }
 
 // beginRestore starts restore r: the box restoring, unless a partial
@@ -507,16 +610,16 @@ func (g *Game) restoreStart(kind string, i int, p registry.Block) {
 func (g *Game) beginRestore(r restoreState) {
 	k, _ := slices.BinarySearchFunc(g.dur.restores, r.box, func(o restoreState, box int) int { return o.box - box })
 	g.dur.restores = slices.Insert(g.dur.restores, k, r)
+	if r.image {
+		rec := g.rec(r.box)
+		rec.kind, rec.before, rec.started, rec.end = recoveryImage, g.boxes[r.box].state, r.started, 0
+	}
 	if r.restoring() {
-		b := &g.boxes[r.box]
-		b.state, b.backlog, b.own, b.pending = registry.BoxRestoring, 0, false, -1
-		b.gen++
-		g.dropIO(r.box)
-		g.markReach()
+		g.enterRestoring(r.box)
 	}
 	g.restock()
 	end := g.expectedEnd(&g.dur.restores[k])
-	what := registry.WhatData + g.disk.data[r.data].id
+	what := g.what(&r)
 	text := fmt.Sprintf("Restore of %s into %s started; it ends about %s.", what, g.boxes[r.box].id, instantText(g.clock.instant(end)))
 	if r.test {
 		text = fmt.Sprintf("Restore test of %s into %s started; it ends about %s.", what, g.boxes[r.box].id, instantText(g.clock.instant(end)))
@@ -651,7 +754,7 @@ func (g *Game) nextPhase(r *restoreState, t int64) {
 // box from into the restored box.
 func (g *Game) startRestoreLeg(r *restoreState, from int, phase uint8, gb float64, t int64) {
 	x := transfer{seq: g.dur.nextTransfer, from: from, to: g.boxes[r.box].id, start: t, phase: phase, kb: gb * kbPerGB,
-		what: registry.WhatData + g.disk.data[r.data].id, point: r.point, gb: gb, usable: r.usable}
+		what: g.what(r), point: r.point, gb: gb, usable: r.usable}
 	g.dur.nextTransfer++
 	n, _ := slices.BinarySearchFunc(g.dur.transfers, x, visitOrder)
 	g.dur.transfers = slices.Insert(g.dur.transfers, n, x)
@@ -734,8 +837,11 @@ func (g *Game) finishRestore(i int, t int64) {
 	r := g.dur.restores[k]
 	g.dur.restores = slices.Delete(g.dur.restores, k, k+1)
 	g.restock()
-	box, what := g.boxes[r.box].id, registry.WhatData+g.disk.data[r.data].id
-	o := restoreOutcome{tick: t, data: g.disk.data[r.data].id, mode: r.mode, test: r.test, ok: r.usable, policy: r.policy,
+	if r.image {
+		g.finishImage(r, t)
+		return
+	}
+	o := restoreOutcome{tick: t, data: g.subject(&r), mode: r.mode, test: r.test, ok: r.usable, policy: r.policy,
 		rto: t - r.lossAt}
 	if r.mode == restorePartial {
 		o.rpo = r.lossAt - r.point
@@ -748,6 +854,17 @@ func (g *Game) finishRestore(i int, t int64) {
 		b.state, b.gen, b.own, b.pending = registry.BoxUp, b.gen+1, false, -1
 		g.markReach()
 	}
+	g.settleCopy(r)
+	if r.usable && !r.test && r.mode != restorePartial {
+		g.disk.data[r.data].gb = r.copyGB
+	}
+	g.addOutcome(o)
+	g.noteRestore(r, o, t)
+}
+
+// settleCopy marks the copy restore r read proved by a test, or failed by
+// a test or a restore that found it unusable.
+func (g *Game) settleCopy(r restoreState) {
 	if c := slices.IndexFunc(g.dur.copies, func(c copyState) bool {
 		return c.policy == r.policy && c.target == r.from && c.point == r.point
 	}); c >= 0 && r.test {
@@ -758,10 +875,12 @@ func (g *Game) finishRestore(i int, t int64) {
 	} else if c >= 0 && !r.usable {
 		g.dur.copies[c].test = copyFailed
 	}
-	if r.usable && !r.test && r.mode != restorePartial {
-		g.disk.data[r.data].gb = r.copyGB
-	}
-	g.addOutcome(o)
+}
+
+// noteRestore says how restore r ended at t: a test's finish, a copy found
+// unusable, or a restore that ended well.
+func (g *Game) noteRestore(r restoreState, o restoreOutcome, t int64) {
+	box, what := g.boxes[r.box].id, g.what(&r)
 	secs := t - r.started
 	switch {
 	case r.test:
@@ -799,10 +918,9 @@ func (g *Game) addOutcome(o restoreOutcome) {
 	}
 }
 
-// abortRestore fails the restore into box i, which is leaving restoring by
-// other than the restore's end (interim, until chunk 12's events): its
-// transfer gone, the copy untouched, and said so. The box's state is left
-// to the caller.
+// abortRestore fails the restore into box i by an event of §15.5 (power
+// lost, its array lost, a region's outage): its transfer gone, the copy
+// untouched, and said so. The box's state is left to the caller.
 func (g *Game) abortRestore(i int, reason string) {
 	k := g.restoreAt(i)
 	if k < 0 {
@@ -814,21 +932,50 @@ func (g *Game) abortRestore(i int, reason string) {
 	}
 	g.dur.restores = slices.Delete(g.dur.restores, k, k+1)
 	g.restock()
-	box, what := g.boxes[i].id, registry.WhatData+g.disk.data[r.data].id
-	g.addOutcome(restoreOutcome{tick: g.tick, data: g.disk.data[r.data].id, mode: r.mode, test: r.test, rto: g.tick - r.lossAt,
+	box, what := g.boxes[i].id, g.what(&r)
+	g.addOutcome(restoreOutcome{tick: g.tick, data: g.subject(&r), mode: r.mode, test: r.test, rto: g.tick - r.lossAt,
 		rpo: r.started - r.at, rpoGB: r.share * r.sizeGB, policy: r.policy})
 	g.notify(NoticeRestoreFailed, Warning, fmt.Sprintf("The restore of %s into %s failed: %s.", what, box, reason),
 		Field{"box", box}, Field{"what", what}, Field{"reason", reason})
 }
 
-// leavesRestoring is called when box i's state changes away from restoring:
-// the restore fails, its reason the array lost or the power lost.
-func (g *Game) leavesRestoring(i int) {
-	reason := reasonPowerLost
-	if g.hw != nil && g.hw.array[i] >= 0 && g.hw.arrays[g.hw.array[i]].lost {
-		reason = reasonArrayLost
+// finishImage ends the image restore into box r.box at t, its restore record
+// gone (MS v0.5 §15.5): a site box's array takes v0.4's reinstall effects,
+// and if a member failed beyond its tolerance meanwhile, or the copy is
+// unusable, the restore fails and the box is back in the state it had before;
+// otherwise the encryption is cleared and the box boots when it can run.
+func (g *Game) finishImage(r restoreState, t int64) {
+	i := r.box
+	rec := g.rec(i)
+	reason := ""
+	switch {
+	case !r.usable:
+		reason = reasonCopyUnusable
+	case g.SiteBox(i):
+		g.remakeArray(i)
+		if g.arrayLost(i) {
+			reason = reasonArrayLost
+		}
 	}
-	g.abortRestore(i, reason)
+	g.settleCopy(r)
+	box, what := g.boxes[i].id, g.what(&r)
+	o := restoreOutcome{tick: t, data: g.subject(&r), mode: r.mode, ok: reason == "", policy: r.policy, rto: t - r.lossAt,
+		rpo: r.started - r.at, rpoGB: r.sizeGB}
+	g.addOutcome(o)
+	if reason != "" {
+		before := rec.before
+		rec.kind = recoveryNone
+		g.leaveRestoring(i, before)
+		g.notify(NoticeRestoreFailed, Warning, fmt.Sprintf("The restore of %s into %s failed at its end: %s.", what, box, reason),
+			Field{"box", box}, Field{"what", what}, Field{"reason", reason})
+		return
+	}
+	rec.kind, rec.encrypted = recoveryNone, false
+	g.notify(NoticeRestoreFinished, Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
+		hoursText(o.rpo), gbRound(o.rpoGB), timeSecs(o.rto)),
+		Field{"box", box}, Field{"what", what}, Field{"mode", restoreModeNames[r.mode]},
+		Field{"rpo_hours", hoursText(o.rpo)}, Field{"rpo_gb", gbRound(o.rpoGB)}, Field{"rto", intText(o.rto)})
+	g.bootAfterRecovery(i)
 }
 
 // policyTests starts, at t, the restore test each policy with test_every
@@ -908,7 +1055,7 @@ func (g *Game) encodeRestores(e *encoder) {
 		e.string(g.boxes[r.box].id)
 		e.string(g.boxes[r.src].id)
 		e.bool(r.test)
-		e.string(g.disk.data[r.data].id)
+		e.string(g.subject(&r))
 		e.byte(r.mode)
 		e.string(r.policy)
 		e.string(r.from)
@@ -1001,7 +1148,12 @@ func (g *Game) decodeRestore(d *decoder) restoreState {
 	if d.err != nil {
 		return r
 	}
-	r.data = slices.IndexFunc(g.disk.data, func(dd dataState) bool { return dd.id == data && dd.box == r.src })
+	if prefix, ref, _ := registry.SplitRef(data, registry.WhatImage); prefix != "" {
+		r.image = ref == g.boxes[r.src].id && g.hasImage(r.src)
+		r.data = -1
+	} else {
+		r.data = slices.IndexFunc(g.disk.data, func(dd dataState) bool { return dd.id == data && dd.box == r.src })
+	}
 	if part != "" {
 		k, ok := -1, false
 		if g.hw != nil {
@@ -1038,8 +1190,8 @@ func (g *Game) checkRestore(d *decoder, r restoreState) {
 	state := g.boxes[r.box].state
 	fig := []float64{r.share, r.copyGB, r.logGB, r.sizeGB}
 	switch {
-	case r.data < 0:
-		d.fail("durability: a restore of data its box does not hold")
+	case !r.imageFits():
+		d.fail("durability: a restore into box %s of data or an image it does not hold, or an image restore that is not whole", box)
 	case slices.ContainsFunc(g.dur.restores, func(o restoreState) bool { return o.box >= r.box }):
 		d.fail("durability: restores out of order or twice on box %s", box)
 	case r.test != (r.box != r.src) || (r.test && r.mode == restorePartial):
@@ -1052,16 +1204,6 @@ func (g *Game) checkRestore(d *decoder, r restoreState) {
 		d.fail("durability: box %s is %s under a restore that does not fit it", box, state)
 	case r.phase == restoreStarting && r.end < r.started:
 		d.fail("durability: the restore into box %s ends before it starts", box)
-	}
-}
-
-// checkRestoringBoxes refuses a box restoring with no restore in progress.
-func (g *Game) checkRestoringBoxes(d *decoder) {
-	for i := range g.boxes {
-		if d.err == nil && g.boxes[i].state == registry.BoxRestoring &&
-			!slices.ContainsFunc(g.dur.restores, func(r restoreState) bool { return r.box == i && r.restoring() }) {
-			d.fail("box %s is restoring with no restore in progress", g.boxes[i].id)
-		}
 	}
 }
 

@@ -10,7 +10,7 @@ func server() registry.Entry[registry.Component] {
 	return registry.Entry[registry.Component]{
 		Name: "server",
 		Params: append(componentParams(componentDefaults{bootTime: "60s", baseMemMB: "512", memPerInflightMB: "2", maxQueue: "500"}, "request"),
-			imageGB()),
+			imageGB(), reinstallTime()),
 		Impl: component{registry.Profile{CPU: true, Memory: true, Caller: true, Entry: true,
 			IOPS: volumeIOPS, MBs: volumeMBs}},
 		Doc: registry.Doc{

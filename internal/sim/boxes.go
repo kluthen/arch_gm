@@ -95,11 +95,9 @@ func (g *Game) change(i int, c registry.BoxChange, from int64, player bool) {
 	g.endBoot(i)
 	b := &g.boxes[i]
 	if b.state == registry.BoxRestoring {
-		// A box leaving restoring other than by its restore's end fails
-		// the restore (interim, until image restores bring their own
-		// rules); its new state follows.
-		defer g.markReach()
-		g.leavesRestoring(i)
+		// A restoring box leaves it by its recovery's end or failure only
+		// (MS v0.5 §15.5): never by a change.
+		panic(fmt.Sprintf("sim: box %s: a change to %v while restoring", b.id, c.To))
 	}
 	switch c.To {
 	case registry.BoxDown, registry.BoxRestarting:
@@ -199,6 +197,12 @@ func (g *Game) apply(i int) {
 		}
 		g.applyPolicy(a.Target, a.Params)
 		return
+	}
+	if _, ok := a.impl.(registry.RecoveryExcluded); ok {
+		if reason := g.recoveryReason(a.box); reason != "" {
+			g.actionFailed(a.Kind, a.box, reason)
+			return
+		}
 	}
 	eg := &entryGame{g: g, player: true, kind: a.Kind}
 	a.impl.Apply(eg, a.box, a.Params)

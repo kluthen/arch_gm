@@ -189,6 +189,8 @@ func (g *Game) actionFailed(kind string, i int, reason string) {
 		text = "Rebuild of " + label + "'s array did not start: no replacement disk is in place yet."
 	case registry.ReasonArrayOK:
 		text = "Rebuild of " + label + "'s array did not start: the array is ok."
+	case registry.ReasonEncrypted, registry.ReasonRestoring:
+		text = label + " is " + reason + ": the action did not start."
 	}
 	g.notify(NoticeActionFailed, Warning, text, Field{"kind", kind}, Field{"target", id}, Field{"reason", reason})
 }
@@ -342,14 +344,9 @@ func (g *Game) endRebuild(i int) {
 // and in sync, unless a member failed meanwhile beyond its tolerance; the
 // box boots when it can run, its boot the work's last step.
 func (g *Game) endReinstall(i int) {
-	hw := g.hw
-	a := &hw.arrays[hw.array[i]]
 	w := g.work(i)
 	w.kind, w.end = workNone, 0
-	for k := range a.inSync {
-		a.inSync[k] = true
-	}
-	a.lost = a.outOfService(hw) > a.level.Tolerates(len(a.disks))
+	g.remakeArray(i)
 	g.notify(NoticeReinstallFinished, Info, fmt.Sprintf("Reinstall of %s finished.", g.sc.Architecture.Boxes[i].Label),
 		Field{"box", g.boxes[i].id})
 	b := &g.boxes[i]
@@ -358,6 +355,20 @@ func (g *Game) endReinstall(i int) {
 	}
 	g.change(i, registry.BoxChange{To: registry.BoxRestarting, For: b.spec.BootTime}, g.tick, false)
 	w.kind, w.end = workReinstall, b.pending
+}
+
+// remakeArray applies a reinstall's effects to site box i's array: every
+// member in sync, its loss recomputed, lost again when a member failed
+// beyond its tolerance. An image restore's end applies it too.
+//
+// @spec-link [[specification_sim_recovery_record]]
+func (g *Game) remakeArray(i int) {
+	hw := g.hw
+	a := &hw.arrays[hw.array[i]]
+	for k := range a.inSync {
+		a.inSync[k] = true
+	}
+	a.lost = a.outOfService(hw) > a.level.Tolerates(len(a.disks))
 }
 
 // encodeWork writes, per site box in scenario order, its rebuild count and

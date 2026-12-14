@@ -174,7 +174,7 @@ func (g *Game) powerReturns(k int) {
 		return
 	}
 	for i, at := range g.hw.siteOf {
-		if at == k && g.boxes[i].state != registry.BoxUp {
+		if at == k && g.boxes[i].state != registry.BoxUp && g.boxes[i].state != registry.BoxRestoring && !g.encrypted(i) {
 			g.change(i, registry.BoxChange{To: registry.BoxRestarting, For: g.boxes[i].spec.BootTime}, g.tick, false)
 		}
 	}

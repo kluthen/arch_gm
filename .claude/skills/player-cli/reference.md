@@ -36,10 +36,10 @@ An offer is a deal the game proposes: its terms, what it requires, in words, and
 The alert actions are always available; they are under Alert rules.
 
 - `restart`: Turn a box off and on again: it serves nothing for its boot time, then comes back with an empty backlog.
-  - A player sees: A Restart action on each box while no restart or resize of theirs is in progress there; the action_started and action_completed notices, or action_failed (unreachable) for a site box that could not be reached.
+  - A player sees: A Restart action on each box while no restart or resize of theirs is in progress there, and the box is neither encrypted nor restoring (one queued before fails with action_failed, reason encrypted or restoring); the action_started and action_completed notices, or action_failed (unreachable) for a site box that could not be reached.
 - `resize`: Move a box to another size: it is down for its boot time, billed at the new size from now, then up at the new size.
   - Parameter `size` (identifier, required): The new size: one the scenario allows for this box, other than its current one, whose disk holds the box's data (else disk_too_small).
-  - A player sees: A Resize action on each box while no restart or resize of theirs is in progress there, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices; a size whose disk cannot hold the box's data refused as disk_too_small.
+  - A player sees: A Resize action on each box while no restart or resize of theirs is in progress there and it is neither encrypted nor restoring, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices; a size whose disk cannot hold the box's data refused as disk_too_small.
 - `accept_offer`: Accept an open offer: its effects apply, in order, at the action's tick.
   - A player sees: An Accept action on each open offer, up to its deadline; then the offer_accepted notice.
 - `decline_offer`: Decline an open offer: it closes, and nothing it offered applies.
@@ -83,13 +83,13 @@ The alert actions are always available; they are under Alert rules.
 - `backup`: Run a backup policy now, outside its schedule, with all its settings.
   - A player sees: A button on each policy; the run's progress and its report, or a backup_failed notice.
 - `restore`: Restore a copy, or a point in time, of a box's data into the box, or into another box as a test.
-  - Parameter `what` (text, required): What to restore: data.<id>, the data the box holds.
+  - Parameter `what` (text, required): What to restore: data.<id>, the data the box holds, or image.<box>, the box's own image: with a copy named, an image restore; with none, a reinstall of the box.
   - Parameter `mode` (enum, optional): full replaces the data with the copy, the box serving nothing meanwhile; partial restores only the share an event lost, the box serving, never with into; point_in_time is a full restore to a chosen time of a continuous policy.
   - Parameter `policy` (identifier, optional): The policy that made the copy; for point_in_time, the continuous policy.
   - Parameter `at` (instant, optional): The copy's point in time; for point_in_time, the chosen time within the policy's restorable window.
   - Parameter `from` (text, optional): The target the copy is read from; for point_in_time, the target of the full copy read first, the latest full copy of the data there at or before the chosen time.
   - Parameter `into` (identifier, optional): A test's box: another box of the same kind, up, with room for the copy; the restore is then a test.
-  - A player sees: A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed with copy_gone.
+  - A player sees: A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed with copy_gone or, for an image restore, no_replacement.
 
 ## Observables
 

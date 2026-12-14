@@ -20,6 +20,7 @@ An application server: a machine that runs the service's code and answers the cu
 | `mem_per_inflight_mb` | integer | MB | 0 to 4096 | 2 | no | Memory per request in flight. |
 | `max_queue` | integer | requests | 1 to 100000 | 500 | no | Backlog beyond which requests are rejected. |
 | `image_gb` | decimal | GB | 0.1 to 100000 | 20 | no | The size of the box's image, its installed state without the data, which a backup of image.<box> copies. |
+| `reinstall_time` | duration | s | 10m to 7d | 4h | no | How long a reinstall of this cloud box takes, when no usable image restores it; a box on a site takes its hardware's reinstall_time. |
 
 ### database
 
@@ -37,6 +38,7 @@ A database: the machine the application server queries for the service's data.
 | `mem_per_inflight_mb` | integer | MB | 0 to 4096 | 8 | no | Memory per active query in flight. |
 | `max_queue` | integer | requests | 1 to 100000 | 100 | no | Backlog beyond which requests are rejected. |
 | `image_gb` | decimal | GB | 0.1 to 100000 | 20 | no | The size of the box's image, its installed state without the data, which a backup of image.<box> copies. |
+| `reinstall_time` | duration | s | 10m to 7d | 4h | no | How long a reinstall of this cloud box takes, when no usable image restores it; a box on a site takes its hardware's reinstall_time. |
 
 ### object_storage
 
@@ -361,7 +363,7 @@ Turn a box off and on again: it serves nothing for its boot time, then comes bac
 - **Teaches:** The first response to a box in trouble, and its price: a restart clears a stuck or crashed box, but every request in flight is lost and the box serves nothing while it boots. A site box restarted from afar must be reachable and able to answer, and a failed restart never says why.
 - **When to use:** List it in availability.actions whenever the player should be able to recover a box, which is almost always: a manual crash needs it.
 - **Typical values:** None: it takes no parameter. Its downtime is the box's boot_time.
-- **A player sees:** A Restart action on each box while no restart or resize of theirs is in progress there; the action_started and action_completed notices, or action_failed (unreachable) for a site box that could not be reached.
+- **A player sees:** A Restart action on each box while no restart or resize of theirs is in progress there, and the box is neither encrypted nor restoring (one queued before fails with action_failed, reason encrypted or restoring); the action_started and action_completed notices, or action_failed (unreachable) for a site box that could not be reached.
 
 Takes no parameter.
 
@@ -372,7 +374,7 @@ Move a box to another size: it is down for its boot time, billed at the new size
 - **Teaches:** Vertical scaling, with its real costs: like a stop-and-start resize of a cloud machine, it costs downtime, so resizing in business hours is felt, and the bigger size costs more every month.
 - **When to use:** List it in availability.actions, with the sizes each box may have in availability.sizes, when the scenario's lesson includes capacity: a box too small for the load, or one paid for and idle.
 - **Typical values:** Two or three sizes per box, each about double the one before in vCPUs, RAM and price.
-- **A player sees:** A Resize action on each box while no restart or resize of theirs is in progress there, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices; a size whose disk cannot hold the box's data refused as disk_too_small.
+- **A player sees:** A Resize action on each box while no restart or resize of theirs is in progress there and it is neither encrypted nor restoring, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices; a size whose disk cannot hold the box's data refused as disk_too_small.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
@@ -520,13 +522,13 @@ Takes no parameter.
 Restore a copy, or a point in time, of a box's data into the box, or into another box as a test.
 
 - **Teaches:** A backup is only a backup once it has been restored: the restore takes its start, its copy and, for a point in time, its replay, an untested copy takes half as long again, and a test measures the time to expect.
-- **When to use:** List it in availability.actions, or unlock it, beside set_policy in a scenario about backups, with data on a box and policies that copy it.
-- **Typical values:** Its target is the box that holds the data. A full restore names what, policy, at and from; a point in time names the continuous policy, the time and the target of its full copy; into makes a test.
-- **A player sees:** A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed with copy_gone.
+- **When to use:** List it in availability.actions, or unlock it, beside set_policy in a scenario about backups, with data on a box and policies that copy it; policies on image.<box> let it bring back a server or database box down for a lost array or encryption, which a reinstall (reinstall_time, 4 h by default) does with no image.
+- **Typical values:** Its target is the box that holds the data. A full restore names what, policy, at and from; a point in time names the continuous policy, the time and the target of its full copy; into makes a test; an image restore names what image.<box> with policy, at and from, a reinstall what alone.
+- **A player sees:** A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed with copy_gone or, for an image restore, no_replacement.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `what` | text |  |  |  | yes | What to restore: data.<id>, the data the box holds. |
+| `what` | text |  |  |  | yes | What to restore: data.<id>, the data the box holds, or image.<box>, the box's own image: with a copy named, an image restore; with none, a reinstall of the box. |
 | `mode` | enum |  | one of: full, partial, point_in_time | full | no | full replaces the data with the copy, the box serving nothing meanwhile; partial restores only the share an event lost, the box serving, never with into; point_in_time is a full restore to a chosen time of a continuous policy. |
 | `policy` | identifier |  |  |  | no | The policy that made the copy; for point_in_time, the continuous policy. |
 | `at` | instant |  |  |  | no | The copy's point in time; for point_in_time, the chosen time within the policy's restorable window. |

@@ -397,7 +397,7 @@ func (g *Game) decodeState(state []byte) error {
 		g.consistency(d)
 	}
 	if d.err == nil {
-		g.checkRestoringBoxes(d)
+		g.checkRecovery(d)
 	}
 	// The remembered satisfaction is the satisfaction model's, from the
 	// state just read.
