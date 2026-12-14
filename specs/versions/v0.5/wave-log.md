@@ -367,3 +367,18 @@ pushed. κ = 2.
   format mid-wave. Atom changes for the sync listed in D507.
 - **Sent:** ux-writer for the two `params.size` corrections.
 - **ux D493** (ux-writer, de11c65): the resize refusal's path `params.size` in `ui_ux/flows/connection/handoff.md` and `ui_ux/specimens/box-v05.html` (D507).
+- **Wave gate** (coding-executor, 2026-12-14, on 8b89232 → fdf958f):
+  all pass, no fix. `make lint test` (24 Go packages, web 722 tests),
+  `make generate` clean, goldens check mode, `doc-ids lint spec`,
+  `doc-get lint plan` (23 chunks, 0 unresolved), first-server report
+  identical, `archgm hardware check`, `make quality` (no figure
+  worse). **M1** (Ryzen 5 PRO 8640HS, go1.27.5 amd64 GOAMD64=v1,
+  ~15:30 UTC, load 2.5, not fully idle): first-server 382 ns (≤ 2 µs),
+  v03-reference 1,247 ns (≤ 5 µs), v04-reference 1,292 ns; met.
+  **M2 failed:** first-server against dc30d7e, alternating pairs,
+  ~308 → ~405 ns. Driver's bisect (same machine, warm medians):
+  dc30d7e ~308, chunk 4 ~348 (+40), chunk 5 ~360 (+10), chunk 6 ~435
+  (+75). v03/v04 references faster than base (~1,600 → ~1,250). The
+  six-box map can't be compared (the base refuses it). **Sent:**
+  coding-executor to remove the chain map's cost without changing
+  behaviour (gate fixes on `v0.5-w2`).
