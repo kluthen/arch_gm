@@ -101,6 +101,7 @@ func (g *Game) change(i int, c registry.BoxChange, from int64, player bool) {
 	}
 	b.state = c.To
 	b.backlog = 0
+	g.dropIO(i)
 	b.gen++
 	b.own = player
 	b.pending = -1

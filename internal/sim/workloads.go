@@ -116,7 +116,7 @@ func (g *Game) readPath(steps []registry.JourneyStep) ([]pathStep, error) {
 		if n == 0 {
 			calls = 1
 		}
-		path = append(path, pathStep{box: b, cpu: st.CPUms / 1000, calls: calls, caller: st.Caller})
+		path = append(path, stepCosts(pathStep{box: b, cpu: st.CPUms / 1000, calls: calls, caller: st.Caller}, st))
 	}
 	return path, nil
 }

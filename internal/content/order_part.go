@@ -38,8 +38,11 @@ func (a orderPart) AvailableOn(v registry.HardwareView, kind registry.TargetKind
 }
 
 // ModelChoices are the models of a part kind kept as spares, shown in the
-// shop, that the site may hold, each with room under the limit: at most
-// 10, or what is left under 20.
+// shop, that the site may hold (an enclosure only where an object storage
+// box stands without one, spec D495), each with room under the limit: at
+// most 10, or what is left under 20.
+//
+// @spec-link [[specification_part_kind_enclosure]]
 func (orderPart) ModelChoices(v registry.HardwareView, _ registry.TargetKind, site int) []registry.ModelChoice {
 	var out []registry.ModelChoice
 	for _, m := range v.Models() {
@@ -67,7 +70,8 @@ func orderPartEntry() registry.Entry[registry.Action] {
 		Name: "order_part",
 		Params: registry.Spec{
 			{Name: registry.ParamModel, Type: registry.Identifier, Required: true,
-				Doc: "The model ordered: a part kept as a spare, shown in the shop, that the site may hold."},
+				Doc: "The model ordered: a part kept as a spare, shown in the shop, that the site may hold; " +
+					"an enclosure only for a site where an object storage box stands without one."},
 			{Name: registry.ParamCount, Type: registry.Integer, Required: true, Min: "1", Max: "10",
 				Doc: "How many: 1 to 10, and at most the room left under 20 of the model at the site, spares and orders in transit counted."},
 		},

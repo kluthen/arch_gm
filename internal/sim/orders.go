@@ -92,9 +92,22 @@ func (g *Game) partKind(name string) registry.PartKind {
 }
 
 // Holds tells whether site k may hold a part of the model: never network
-// gear on a site whose network is the landlord's.
+// gear on a site whose network is the landlord's; a box's housing (an
+// enclosure) only on a site with a box it may house that has none (spec
+// D495).
+//
+// @spec-link [[specification_part_kind_enclosure]]
 func (g *Game) Holds(k int, model string) bool {
-	return g.sc.Hardware.Sites[k].Landlord == nil || !scenario.NetworkGear(g.hw.models[g.hw.modelAt[model]].Kind)
+	kind := g.hw.models[g.hw.modelAt[model]].Kind
+	if g.partKind(kind).Installed().Housing {
+		for i := range g.boxes {
+			if g.hw.siteOf[i] == k && g.Free(registry.TargetBox, i, kind) > 0 {
+				return true
+			}
+		}
+		return false
+	}
+	return g.sc.Hardware.Sites[k].Landlord == nil || !scenario.NetworkGear(kind)
 }
 
 // PartModel is the id of part i's current model.
@@ -151,7 +164,7 @@ func (g *Game) Free(kind registry.TargetKind, target int, partKind string) int {
 		return 0
 	}
 	inst := g.partKind(partKind).Installed()
-	if inst.Place != place {
+	if inst.Place != place || (inst.Housing && !g.boxes[target].prof.Housed) {
 		return 0
 	}
 	return max(inst.Count.Max-g.placed(place, kind, target, partKind), 0)

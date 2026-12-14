@@ -755,7 +755,7 @@ func (d *decoder) box(n *Node) Box {
 	if x := f["kind"]; x != nil {
 		if e, ok := lookup(d, x, d.reg.Components, CodeUnknownKind); ok {
 			b.Kind = e.Name
-			b.Params = d.params(e.Params, n, f["params"])
+			b.Params = d.params(BoxParams(e, b.Site != ""), n, f["params"])
 			if y := f["data"]; y != nil && !e.Impl.Profile().Data {
 				d.addAt(y, CodeBadValue, fmt.Sprintf("a %s box holds no data of its own: data goes on a database box", e.Name))
 			}

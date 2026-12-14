@@ -249,6 +249,7 @@ func (g *Game) layoutFlow() {
 	}
 	g.in.Journeys = g.in.Journeys[:0]
 	g.outs = g.outs[:0]
+	g.disk.writes = g.disk.writes[:0]
 	for i := range g.segments {
 		s := &g.segments[i]
 		if !s.active {
@@ -294,15 +295,15 @@ func (g *Game) layoutJourney(j *journey) {
 }
 
 // layoutPath appends a call tree's flow journey, of that Apdex threshold
-// and timeout, and its output to the input.
+// and timeout, and its output to the input, each step a class with its
+// costs; the writing classes are listed for the data's growth.
 func (g *Game) layoutPath(apdexT, timeout float64, path []pathStep) {
 	fj := flow.Journey{ApdexT: apdexT, Timeout: timeout, Path: make([]flow.Class, len(path))}
 	for n, st := range path {
-		c := flow.Class{Box: g.inBox[st.box], CPU: st.cpu, Calls: st.calls, Back: st.back}
-		if st.caller >= 0 && st.caller != n-1 {
-			c.Caller = st.caller + 1
+		fj.Path[n] = g.class(st, n)
+		if st.writesKB > 0 {
+			g.disk.writes = append(g.disk.writes, writeRef{j: len(g.in.Journeys), k: n, box: st.box, kb: st.writesKB})
 		}
-		fj.Path[n] = c
 	}
 	g.in.Journeys = append(g.in.Journeys, fj)
 	g.outs = append(g.outs, flow.Output{Boxes: make([]flow.BoxOutput, len(path))})
@@ -341,7 +342,7 @@ func (g *Game) buildJourneys(seg *segment, id string, js []registry.Journey) err
 			if n == 0 {
 				calls = 1
 			}
-			j.path = append(j.path, pathStep{box: b, cpu: st.CPUms / 1000, calls: calls, caller: st.Caller})
+			j.path = append(j.path, stepCosts(pathStep{box: b, cpu: st.CPUms / 1000, calls: calls, caller: st.Caller}, st))
 		}
 		if len(j.path) == 0 {
 			return fmt.Errorf("sim: segment %s: a journey has no step", id)

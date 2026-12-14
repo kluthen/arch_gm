@@ -38,8 +38,8 @@ The alert actions are always available; they are under Alert rules.
 - `restart`: Turn a box off and on again: it serves nothing for its boot time, then comes back with an empty backlog.
   - A player sees: A Restart action on each box while no restart or resize of theirs is in progress there; the action_started and action_completed notices, or action_failed (unreachable) for a site box that could not be reached.
 - `resize`: Move a box to another size: it is down for its boot time, billed at the new size from now, then up at the new size.
-  - Parameter `size` (identifier, required): The new size: one the scenario allows for this box, other than its current one.
-  - A player sees: A Resize action on each box while no restart or resize of theirs is in progress there, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices.
+  - Parameter `size` (identifier, required): The new size: one the scenario allows for this box, other than its current one, whose disk holds the box's data (else disk_too_small).
+  - A player sees: A Resize action on each box while no restart or resize of theirs is in progress there, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices; a size whose disk cannot hold the box's data refused as disk_too_small.
 - `accept_offer`: Accept an open offer: its effects apply, in order, at the action's tick.
   - A player sees: An Accept action on each open offer, up to its deadline; then the offer_accepted notice.
 - `decline_offer`: Decline an open offer: it closes, and nothing it offered applies.
@@ -52,7 +52,7 @@ The alert actions are always available; they are under Alert rules.
   - Parameter `about` (enum, optional): What the player says is wrong, recorded on the ticket: down, slow or other; optional, with no effect on the outcome.
   - A player sees: An Open ticket action on each part a supplier covers while no ticket is open on it, naming the supplier, the expected-by instant and its cost, 0.00, included; the ticket_opened notice, then ticket_resolved, or ticket_updated for a known incident.
 - `order_part`: Order parts for a site's shelf: price × count is booked at once, and the parts join the site's spares after the model's lead time, both the shop's when the order is placed.
-  - Parameter `model` (identifier, required): The model ordered: a part kept as a spare, shown in the shop, that the site may hold.
+  - Parameter `model` (identifier, required): The model ordered: a part kept as a spare, shown in the shop, that the site may hold; an enclosure only for a site where an object storage box stands without one.
   - Parameter `count` (integer, required): How many: 1 to 10, and at most the room left under 20 of the model at the site, spares and orders in transit counted.
   - A player sees: An Order part action on each site with a model they may order, each model with its price, lead time and the most they may take; the hardware_purchase entry in the ledger, then the parts_delivered notice.
 - `swap_part`: Replace a part by a spare from its site's shelf: a new part, installed now, by the player on site, the site's remote hands or contractor at their cost, or the player from afar on arrival.
@@ -60,7 +60,7 @@ The alert actions are always available; they are under Alert rules.
   - Parameter `by` (enum, optional): Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer.
   - A player sees: A Swap part action on each part with a spare for it, each doer with its delay and cost; the part_swapped notice, and the doer's fee or the travel in the ledger.
 - `install_part`: Add a part: a spare power supply into a box's free bay, or a spare switch or UPS on a site, by a doer as a swap is; or subscribe an internet line, which its provider installs after its lead time and which pays its monthly fee from the first 1st after that, at the shop's price on the day it was subscribed.
-  - Parameter `model` (identifier, required): The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, given without by: a line with a by is refused, on every site.
+  - Parameter `model` (identifier, required): The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, an object storage box's enclosure when it has none, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, given without by: a line with a by is refused, on every site.
   - Parameter `by` (enum, optional): Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer.
   - A player sees: An Install part action on each site box with a free power supply bay and on each site with a free place, each model with its price and lead time and each doer with its delay and cost; the part_installed or line_installed notice.
 

@@ -12,7 +12,10 @@ import "github.com/kluthen/arch_gm/internal/registry"
 type ledgerEntryKind struct{}
 
 // ledgerEntryKindEntries are v0.1's ledger entry kinds, then those v0.3
-// adds (MS v0.3 §9.5), then owned hardware's (MS v0.4 §13).
+// adds (MS v0.3 §9.5), then owned hardware's (MS v0.4 §13), then cloud
+// object storage's (MS v0.5 §20).
+//
+// @spec-link [[rule_cloud_storage_billing]]
 func ledgerEntryKindEntries() []registry.Entry[registry.LedgerEntryKind] {
 	const (
 		whenToUse = "The engine books it; a scenario never names it."
@@ -58,5 +61,9 @@ func ledgerEntryKindEntries() []registry.Entry[registry.LedgerEntryKind] {
 		entry("service_fee", "Negative, one per internet line in use (none on a shared site, whose landlord's line the rent covers) then one per support contract on each 1st, for the month starting, after the recurring expenses; the start's month is not charged.",
 			"Lines and support contracts are subscriptions: they cost every month, whether the part works that month or not.",
 			"A line of the ledger for each internet line and support contract, the part or box it is for."),
+		entry("storage", "Negative, one per cloud object storage box on each 1st, with the hosting: the month's mean stored size, "+
+			"from the stored GB summed at each daily batch over the month's days, times the size's price_gb_month.",
+			"Storage has a price that grows with what is kept: every copy kept in the cloud is paid for each month.",
+			"A line of the ledger for each cloud object storage box, its mean GB-month and its price."),
 	}
 }

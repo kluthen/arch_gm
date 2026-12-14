@@ -100,6 +100,8 @@ type box struct {
 	own     bool   // the player's own restart or resize is in progress
 	pending int64  // the tick of its pending completion, −1 when none
 	backlog float64
+	// prof is its component's resource profile (MS v0.5 §11.1).
+	prof registry.Profile
 	// readings are each sensor's latest readings, sensors in registry
 	// order, readings in their observables' order.
 	readings []registry.Reading
@@ -272,6 +274,13 @@ type pathStep struct {
 	// caller's in the boxes' order (layout_index.go).
 	caller int
 	back   bool
+	// The step's costs beyond CPU (MS v0.5 §11.2): its disk operations and
+	// their size, the memory a call holds when the step gives it (ownMem),
+	// and the data a call admitted adds, in KB.
+	ioOps, ioKB float64
+	memMB       float64
+	ownMem      bool
+	writesKB    float64
 }
 
 // Failure is one failure of the game's final tick: bankruptcy, or an
@@ -310,6 +319,9 @@ type Game struct {
 	boxes   []box
 	boxByID map[string]int // lookup only, never iterated
 	sizes   map[string]scenario.Size
+	// disk is the boxes' disks: their I/O queues' backlogs, the data they
+	// hold and cloud object storage's month (disk.go).
+	disk    diskState
 	sensors []sensor
 	// hwObservables are the hardware sensors' observables, sensors in
 	// registry order (known.go).
@@ -496,6 +508,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	g.buildReputation()
 	g.planContract()
 	g.buildMeterOrder()
+	g.buildDisk()
 	g.layoutFlow()
 	if err := g.buildObjectives(); err != nil {
 		return nil, err
@@ -553,7 +566,7 @@ func (g *Game) buildBoxes() error {
 		}
 		g.boxByID[b.ID] = i
 		g.boxes = append(g.boxes, box{
-			id: b.ID, spec: comp.Impl.Box(b.Params), state: registry.BoxUp,
+			id: b.ID, spec: comp.Impl.Box(b.Params), prof: comp.Impl.Profile(), state: registry.BoxUp,
 			size: b.Size, billed: b.Size, pending: -1,
 			readings: make([]registry.Reading, g.readingsPerBox()),
 		})

@@ -37,6 +37,9 @@ import (
 // (action_unavailable), as an answer to an offer not open is not; its
 // parameters do not fit the listed action's (invalid_params, with the
 // parameter's path), as a by given with a model needing no hands does;
+// a box action's own refusal of a parameter the state rules out (a resize
+// to a disk smaller than the box's data: disk_too_small, with the
+// parameter's path);
 // another action on the same target (boxes, sites and parts sharing one
 // namespace), or another answer to the same offer, was accepted for this
 // tick (already_pending). A refused action changes
@@ -60,6 +63,9 @@ func (s *Session) Act(kind, target string, params map[string]json.RawMessage) (i
 		return 0, perr
 	}
 	if err := s.checkHandsFree(entry.Impl, block, params); err != nil {
+		return 0, err
+	}
+	if err := s.checkRefused(entry.Impl, listed, block); err != nil {
 		return 0, err
 	}
 	pending := s.pending.boxes
@@ -125,6 +131,25 @@ func checkParams(spec registry.Spec, listed map[string]avail.ParamChoice, params
 		return nil, err
 	}
 	return block, nil
+}
+
+// checkRefused gives a box action's own refusal of parameters the state
+// rules out (disk_too_small), its path the parameter's.
+//
+// @spec-link [[rule_resize_action]]
+func (s *Session) checkRefused(impl registry.Action, listed avail.ListedAction, block registry.Block) *Error {
+	ra, ok := impl.(registry.RefusingAction)
+	if !ok || listed.TargetKind != avail.TargetBox {
+		return nil
+	}
+	box, ok := s.g.BoxIndex(listed.Target)
+	if !ok {
+		return nil
+	}
+	if r := ra.Refuse(s.g, box, block); r != nil {
+		return &Error{Code: r.Code, Path: "params." + r.Param, Message: r.Message}
+	}
+	return nil
 }
 
 // checkHandsFree refuses a by given to a modelled action whose model needs

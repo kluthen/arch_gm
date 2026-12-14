@@ -128,6 +128,9 @@ type Part struct {
 type BoxHardware struct {
 	Array Array
 	PSUs  []Part
+	// Enclosure is the housing of an object storage box on a site (a NAS,
+	// MS v0.5 §20), nil for any other box.
+	Enclosure *Part
 	// Support is the box's support contract model, empty for none.
 	Support       string
 	ReinstallTime time.Duration
@@ -162,6 +165,8 @@ var (
 	pDisks = registry.Param{Name: "disks", Type: registry.List, Fields: partSpec, MinItems: 1, MaxItems: 8, Required: true,
 		Doc: "The array's disks, as many as its level holds."}
 	pSupport   = registry.Param{Name: "support", Type: registry.Text, Doc: "A support_contract model listed in hardware.models, or absent."}
+	pEnclosure = registry.Param{Name: "enclosure", Type: registry.Record, Fields: partSpec,
+		Doc: "A NAS's enclosure, an enclosure model listed in hardware.models: required on an object storage box, refused on any other."}
 	pReinstall = registry.Param{Name: "reinstall_time", Type: registry.Duration, Unit: "s", Min: "10m", Max: "7d", Default: "4h",
 		Doc: "How long reinstalling takes after a lost array."}
 
@@ -200,7 +205,7 @@ var hoursSyntax = regexp.MustCompile(`^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$`)
 var (
 	hardwareFields    = []string{"preset", "disclose", "player_at", "models", "sites"}
 	siteFields        = []string{"id", "kind", "label", "utc_offset", "business_hours", "travel", "remote_hands", "contractor", "landlord", "parts", "spares", "sensors"}
-	boxHardwareFields = []string{"array", "psus", "support", "reinstall_time"}
+	boxHardwareFields = []string{"array", "psus", "enclosure", "support", "reinstall_time"}
 )
 
 // hardware reads the hardware block. Its models are read as written: stage
@@ -458,6 +463,12 @@ func (d *decoder) boxHardware(n *Node) *BoxHardware {
 			h.PSUs = append(h.PSUs, partOf(b))
 		}
 	}
+	if x := f["enclosure"]; x != nil {
+		if g := d.mapping(x); g != nil {
+			p := partOf(d.block(partSpec, x, x.Path(), g))
+			h.Enclosure = &p
+		}
+	}
 	if x := f["support"]; x != nil {
 		h.Support = d.value(x, pSupport).Text
 	}
@@ -485,6 +496,9 @@ func (s *Scenario) fillInstalled() {
 		if b.Hardware != nil {
 			fill(b.Hardware.Array.Disks)
 			fill(b.Hardware.PSUs)
+			if e := b.Hardware.Enclosure; e != nil && e.Installed.IsZero() {
+				e.Installed = s.Start
+			}
 		}
 	}
 }
