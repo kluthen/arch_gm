@@ -171,7 +171,7 @@ In-wave edges, each with its capture: 4 → 5 and 4 → 6 (W2-a), 9 → 10
 
 ### Chunk 1 — The scenario format for more boxes
 
-Status: in progress
+Status: merged (w1, f3cdd74)
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-a: the scenario types for call trees (`id`,
@@ -250,6 +250,12 @@ spec D490), the caps; their canonical defaults (a step's `from` and
   JSON; every invalid fixture is refused with its code and path; every
   committed scenario's canonical JSON and hash are unchanged.
 - Verification: chunk checks.
+- Record: 4deed07, merged f3cdd74. Differs from the design: the
+  workload drivers are a name-to-spec map in `internal/scenario`, not
+  registry entries (W1-a says "a registry-checked word"; for chunk 5);
+  `latency_ms` defaults to 20 everywhere, the site's 1 left to chunk 6;
+  `topology_not_supported` replaced by the call-tree codes and
+  `limit_exceeded`. Reported in the wave log.
 - Split rule: 1a the map, trees, gates and caps; 1b workloads, third
   parties, step costs, `data`, object storage.
 

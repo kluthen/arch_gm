@@ -76,4 +76,27 @@ pushed. κ = 2.
   spec, required of catalogue files by `hardware check`, and kept in a
   resolved scenario only when it uses them (chunks 6, 10). Sent to
   spec-writer to rule, then documentalist to correct W1-c.
-- **For the owner (end review):** the Contract's 12-atom list.
+- **Chunk 3 ruling** (spec-writer, 16988b3): the owner said re-recorded
+  replays are acceptable; D494 (option c: a model resolved in full,
+  rates included; the v0.4 hardware replays and three wholegame saves
+  re-recorded once, only rates and derived hashes moving) and D495
+  (rate values, sourced or stated assumptions; removable disk calls
+  accepted; enclosure and removable disk placement limits added to
+  chunks 6, 10); MS §5 and §14.3 amended; plan v4. Both for the
+  owner's review. documentalist sent to correct W1-c.
+- **Chunk 1 merged** (4deed07, merge f3cdd74): every Done when met
+  (six-box fixture loads and round-trips; an invalid fixture per code;
+  every committed hash unchanged, `TestHashesUnchangedWithoutHardware`).
+  Chunk checks pass; goldens and first-server's report unchanged;
+  quality-chunk no figure worse. Outside its lists: `registry/engine.go`
+  (`Component.Profile()`, `BoxSpec.LatencyMs`, `JourneyStep` fields,
+  `StepFields`/`ReadSteps`), `content/journey_mix.go`,
+  `scenario/values.go`, `validate/report_test.go` (six-box report
+  skipped until chunks 4–6 play it). Deviations: workload drivers not
+  yet registry entries (chunk 5 to move them; plan note owed); the
+  site `latency_ms` of 1 left to chunk 6; `topology_not_supported`
+  gone; zero segments refused as `no_active_segment`. Figures: 1 agents,
+  138 tool calls, 23.5M tokens in / 115k out, max context 269k, $8.26
+  at API prices (over the ~250k mark: the chunk ran 138 calls in one
+  context, near its split line).
+- **For the owner (end review):** the Contract's 12-atom list; D494, D495.
