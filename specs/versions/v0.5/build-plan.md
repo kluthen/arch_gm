@@ -412,7 +412,7 @@ at order and lead time, no life or failure: spec D489).
 
 ### Chunk 4 — The simulation's layout: order, class index, trees, cycles, gates, reach
 
-Status: in progress
+Status: merged (w2, 156da9f)
 Wave: 2
 Depends on: chunks 1, 2
 Architecture capture: W2-a: the boxes' order and the per-box class
@@ -456,9 +456,14 @@ among the optional sections.
   hash; every golden replay is unchanged.
 - Verification: chunk checks; M2.
 
+Record: 2d38b09, e338990 (merge 156da9f). Beyond its lists: the class
+index and back edges in `internal/flow/{flow,tree}.go`,
+`Scenario.CallTrees()` and `Requires()` in `internal/scenario/types.go`
+(wave log). Running pushes' copies per D505 (supersedes D502's slots).
+
 ### Chunk 5 — Workloads and third parties' inbound traffic
 
-Status: planned
+Status: in progress
 Wave: 2
 Depends on: chunk 4 (W2-a)
 Architecture capture: W2-a (the class index's workload entries; the
@@ -504,7 +509,7 @@ Architecture capture: W2-a (the class index's workload entries; the
 
 ### Chunk 6 — Resources: disk I/O, memory, data growth, disk full, object storage
 
-Status: planned
+Status: in progress
 Wave: 2
 Depends on: chunks 3, 4 (W2-a)
 Architecture capture: W2-a (the `io_backlog` and `data` sections;

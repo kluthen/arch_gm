@@ -284,3 +284,14 @@ pushed. κ = 2.
   (documentalist, 1aa55dc).
 - **Sent:** a fresh chunk-builder to resume chunk 4 from 2d38b09 with
   D505.
+- **Chunk 4 merged** (2d38b09, e338990; merge 156da9f): every Done
+  when met, D505's included (`TestRunningPushesResumeAcrossASave`:
+  an offer's push and two overlapping background occurrences saved
+  mid-run resume to the same hash; fails on the old encoding).
+  Goldens 22 unchanged, first-server report identical, `go test` on
+  sim/flow/scenario/save 1,216 passed, quality-chunk no figure worse.
+  Calls: a shared `pushCount` helper and its refusal message. Risk: the
+  new test relies on the fixed seed's draws putting two occurrences in
+  two days (fails loudly otherwise).
+  Figures: 3 agents, 170 tool calls, 21.1M tokens in / 130k out, max context 254k, $8.54 at API prices (both owners).
+- **Sent:** chunks 5 and 6 side by side (κ = 2).
