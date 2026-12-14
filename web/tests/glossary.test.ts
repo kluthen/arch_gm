@@ -507,7 +507,8 @@ describe("the glossary drawer", () => {
     const shown = dts.map((dt) => dt.text().replace(" (this game's word)", ""));
     const order = [...shown].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
     expect(shown).toEqual(order);
-    expect(shown[0]).toBe("Account");
+    expect(shown[0]).toBe("3-2-1 rule");
+    expect(shown[1]).toBe("Account");
     expect(
       wrapper
         .findAll("dt")
@@ -515,7 +516,9 @@ describe("the glossary drawer", () => {
         .text(),
     ).toBe("Box (this game's word)");
     expect(wrapper.find(".field-hint").text()).toBe(`${glossary.length} terms`);
-    expect(wrapper.find("dd").text()).toBe(glossary.find((e) => e.key === "account")!.definition);
+    expect(wrapper.find("dd").text()).toBe(
+      glossary.find((e) => e.key === "3-2-1 rule")!.definition,
+    );
     expect(wrapper.find("#drawer-glossary .term").exists()).toBe(false);
   });
 

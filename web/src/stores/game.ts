@@ -12,7 +12,9 @@
 // @spec-link [[rule_hardware_rev_moves_on_known_change]]
 // @spec-link [[req_player_view]]
 // @spec-link [[specification_ui_v05_store_slices]]
+// @spec-link [[specification_ui_v05_durability_slices]]
 import { reactive } from "vue";
+import { applyDurability } from "../durability";
 import * as api from "../api/client";
 import { requestError, type ApiError, type Unreachable } from "../api/client";
 import { StreamFollower, forgetLease, readLease, type FollowOptions } from "../api/stream";
@@ -753,6 +755,7 @@ export class GameStore {
         const held = state.objectives.find((o) => o.index === objective.index);
         if (held !== undefined) held.status = objective.status;
       }
+      applyDurability(state.durability, m.durability);
     }
     this.notify({ message: m, time: m.time });
     this.statusChanged();

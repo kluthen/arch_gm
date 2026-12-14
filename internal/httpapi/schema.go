@@ -44,7 +44,7 @@ var (
 		"rule_exists", "too_many_rules", "no_such_rule", "not_firing", "view_forbidden",
 		"author_only", "forbidden_origin", "too_large", "invalid_request", "playtest_limit",
 		"no_such_game", "shutting_down", "internal_error", "no_such_lease",
-		"disk_too_small",
+		"disk_too_small", "policy_exists", "too_many_policies",
 	}
 )
 

@@ -52,6 +52,8 @@ import {
 } from "../src/stores/game";
 import { boxDiskReading, lanes, markedSizes, thirdParties } from "../src/lanes";
 import { uiMoreBoxes, uiMoreBoxesListing } from "./ui-more-boxes";
+import { copies, policies, policyOf, setPolicyEntry } from "../src/durability";
+import { uiBackupsActions, uiBackupsState } from "./ui-backups";
 
 // Vitest runs in web/ (its root), with happy-dom's page addresses.
 const goldenDir = resolve(process.cwd(), "tests/golden") + "/";
@@ -1350,5 +1352,88 @@ describe("v0.5's slices", () => {
     expect(store.model.state?.lanes).toBeUndefined();
     expect(lanes(store.model.state)).toEqual([]);
     expect(thirdParties(store.model.state)).toEqual([]);
+  });
+});
+
+// @test-link [[specification_ui_v05_durability_slices]]
+describe("v0.5's durability slices", () => {
+  /** A store whose state is ui-backups's, with a run in progress on ledger-incr. */
+  async function onBackups(withBackups: boolean) {
+    const server = new GoldenServer(golden("resize"));
+    const reads: GameReads = {
+      getGame: async () => {
+        const state = await server.getGame();
+        if (!withBackups) return state;
+        const held = structuredClone(uiBackupsState);
+        const incr = held.durability!.policies.find((x) => x.id === "ledger-incr")!;
+        incr.running = { target: "backups", started: "2027-01-04T01:00:00Z", progress: 0.1 };
+        return { ...state, boxes: held.boxes, durability: held.durability! };
+      },
+      getAlerts: () => server.getAlerts(),
+      getActions: async () => (withBackups ? uiBackupsActions : server.getActions()),
+      getNotices: (id, since) => server.getNotices(id, since),
+      getAlertLog: (id, since) => server.getAlertLog(id, since),
+      getLedger: (id, since) => server.getLedger(id, since),
+    };
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: server.open },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    return { store, server };
+  }
+
+  it("holds the policies, copies, disks and the listing's entry as sent", async () => {
+    const { store } = await onBackups(true);
+    expect(store.model.state?.durability?.disks).toEqual(uiBackupsState.durability!.disks);
+    expect(policies(store.model.state).map((p) => p.id)).toEqual([
+      "ledger-full",
+      "ledger-incr",
+      "ledger-pitr",
+      "app-img",
+    ]);
+    expect(copies(store.model.state)).toEqual(uiBackupsState.durability!.copies);
+    expect(setPolicyEntry(store.model.actions)?.kind).toBe("set_policy");
+    // The estimate is the server's: held, never derived.
+    expect(policyOf(store.model.state, "ledger-full")?.estimate.worst_rpo_seconds).toBe(86400);
+  });
+
+  it("lays a frame's run progress and window over the policies, and nothing else", async () => {
+    const { store, server } = await onBackups(true);
+    const base = golden("resize").filter(
+      (m): m is FrameMessage => m.type === "frame" && m.tick > 0,
+    )[0]!;
+    const frame = {
+      ...base,
+      durability: {
+        runs: [{ policy: "ledger-incr", target: "backups", progress: 0.4 }],
+        restores: [],
+        windows: [
+          { policy: "ledger-pitr", from: "2027-01-04T00:00:00Z", to: "2027-01-04T00:30:00Z" },
+        ],
+      },
+    } as FrameMessage;
+    server.tick = frame.tick + 1;
+    server.streams[0]!.push(frame);
+    await settle();
+    const incr = policyOf(store.model.state, "ledger-incr")!;
+    expect(incr.running?.progress).toBe(0.4);
+    expect(policyOf(store.model.state, "ledger-pitr")?.window).toEqual({
+      from: "2027-01-04T00:00:00Z",
+      to: "2027-01-04T00:30:00Z",
+    });
+    // A policy with no run in the frame keeps its report as the state sent it.
+    expect(policyOf(store.model.state, "ledger-full")?.reports).toEqual([]);
+  });
+
+  it("holds none in a game without durability, and reads as before", async () => {
+    const { store } = await onBackups(false);
+    expect(store.model.state?.durability).toBeUndefined();
+    expect(policies(store.model.state)).toEqual([]);
+    expect(copies(store.model.state)).toEqual([]);
+    expect(setPolicyEntry(store.model.actions)).toBeUndefined();
   });
 });

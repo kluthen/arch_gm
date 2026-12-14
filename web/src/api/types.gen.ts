@@ -8502,7 +8502,9 @@ export interface ErrorDocument {
     | "shutting_down"
     | "internal_error"
     | "no_such_lease"
-    | "disk_too_small";
+    | "disk_too_small"
+    | "policy_exists"
+    | "too_many_policies";
   /**
    * What was refused and why, for people.
    */
