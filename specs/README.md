@@ -189,8 +189,11 @@ v0.5); worked on `v0.5-prep` and settled 2026-12-14:
 [topology-and-call-trees.md](topology-and-call-trees.md) v5, every
 rule the owner's ruling (D415–D429) or a call from the independent
 review logged for the owner's review (D430–D432). No master spec yet:
-it waits for the durability part's draft. Open: O64 (v0.6), O65 (an
-off-site target on the map, for the durability part).
+it waits for the durability part's draft. Open: O64 (v0.6), O65 (for
+the durability part: what holds off-site backups — the owner leans to
+a new kind, object storage — what makes them pay, restoring from
+carried disks; an off-site target is already a box on another site or
+in the cloud).
 
 - More boxes in v0.5, its own part, built first; v0.8 keeps modules
   and placement, v0.9 load balancers and instances (D415). Naming the

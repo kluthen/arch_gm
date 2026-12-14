@@ -115,13 +115,34 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   disk's busy share, D429), and where each sensor runs
   ([topology-and-call-trees.md](topology-and-call-trees.md) §10.1).
   For the v0.6 master spec. Owner.
-- **O65 (2026-12-14) — how an off-site backup target sits on the
-  map.** The durability part's backups to an off-site target need a
-  destination the transfers can reach over lines with rates: a node
-  outside the service with a line (as a third party), a site of its
-  own (v0.4's sites), or a rented cloud box. It decides where the
-  data is when the office burns, and what the transfer crosses. For
-  the durability part's draft; spec-writer proposes, owner confirms
+- **O65 (2026-12-14, narrowed the same day) — off-site backups: what
+  holds them, what makes them pay, and restoring from carried disks.**
+  v0.4's sites already place an off-site target: a box on another
+  site (office or shared) or a cloud box (no site). The transfer
+  crosses the source site's ISP line (its `mbps`, D432) and the
+  target's line, the slowest governing; no new kind of map node. Three
+  gaps remain, for the durability part's draft:
+  1. **What holds the backups.** The owner's lean, not yet a ruling:
+     a new box kind, *object storage* (the owner's "data storage";
+     S3-like when hosted, a NAS on a site). Proposal: its resource
+     profile is disk space and disk I/O with throughput, no CPU queue
+     worth modelling; billed per GB-month in the cloud, owned hardware
+     (a NAS and its disks) on a site. To decide: whether it may also
+     serve journeys in v0.5 (static files) or holds backups only; and
+     how it is named under D407 — what it stores is named by each
+     data's id (`data.<id>`), the box by its own id, never the one for
+     the other.
+  2. **What makes an off-site copy pay off in v0.5,** since site loss
+     (theft, fire) was deferred to v0.11 (D260). Options: bring a
+     "site lost" event forward; a cloud provider's region lost; or
+     only operator error and ransomware-style deletion (GitLab 2017,
+     Atlassian 2022), where an off-site or immutable copy also saves
+     the data.
+  3. **Restoring from physical media.** Travel is one time per site,
+     from anywhere (D263). Does carrying the disks back to restore
+     need anything more (the media's own transfer rate, who carries
+     them)?
+  Spec-writer proposes, owner confirms
   ([topology-and-call-trees.md](topology-and-call-trees.md) §15).
 
 

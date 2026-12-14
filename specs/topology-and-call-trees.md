@@ -6,7 +6,8 @@ itself), D418 (terms), D419–D422 (the owner's rulings and direction),
 D423–D429 (the owner's rulings on O56, O58–O63), D430–D432 (calls
 from the independent review of draft v4, for the owner's review).
 Still open: O64 (v0.6: which sensor reveals what of a lane) and O65
-(the durability part: an off-site target on the map). Feeds the v0.5
+(the durability part: what holds off-site backups, what makes them
+pay, restoring from carried disks). Feeds the v0.5
 master spec once the durability part is drafted. How the document got
 here is in the decisions, not in this text.
 
@@ -511,9 +512,11 @@ player view and the stream (§10).
   backup runs as workloads, their reads' I/O, their transfers on line
   rates. Its duration is the longer of the read (at the disk's
   throughput) and the transfer (at the slowest line it crosses, for a
-  multi-hop copy) (D432). **Open: how an off-site target sits on the
-  map** — a node outside the service with a line, as a third party, or
-  a site of its own (O65).
+  multi-hop copy) (D432). An off-site target is a box on another site
+  or a cloud box; its transfer crosses the source's and the target's
+  lines, the slowest governing. **Open (O65):** what holds the backups
+  (the owner leans to a new kind, object storage), what makes an
+  off-site copy pay off in v0.5, and restoring from carried disks.
 - **v0.6:** which sensor reveals what of a lane (O64); `<box>.io`.
 - **v0.8:** modules, placement, `fed_by`, notifications, soft
   dependencies; bytes per call on a line, attributed to the module
