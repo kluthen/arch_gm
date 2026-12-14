@@ -1363,8 +1363,8 @@ autonomous work), for the owner's end review with v0.4's specimens.
 
 - **D492 (2026-12-14): the owner approves v0.5's specimens,** more
   boxes and backups, with no change asked: "agreed with ux" (via the
-  coordinator; the seven `specimens/*-v05.html` pages and the index's
-  v0.5 part). The owner's ruling. The pages stay in `specimens/` until
+  coordinator; the six `specimens/*-v05.html` pages, `map-v05.js` and
+  the index's v0.5 part). The owner's ruling. The pages stay in `specimens/` until
   v0.5's freeze and move then to `versions/v0.5/specimens/` with the
   index's v0.5 part, as v0.4's did. Now in:
   [specimens/index.html](specimens/index.html).
