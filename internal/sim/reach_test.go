@@ -410,3 +410,72 @@ func TestThePlayerReaches(t *testing.T) {
 		})
 	}
 }
+
+// reachPerCall puts the database on the office beside the server, and
+// adds a cloud server, web, through which a second segment, the cafes,
+// call the same database.
+func reachPerCall() []string {
+	return edits(dbOn("office"), []string{
+		"    - {id: db-1,    for: database",
+		"    - {id: vm-1,    for: server,   vcpu: 1, ram_mb: 2048,  disk_gb: 40,   price_per_month: \"15.00\"}\n    - {id: db-1,    for: database",
+		"  lines:\n    - {from: bakeries, to: app}\n",
+		"    - {id: web, kind: server, label: \"Web server\", size: vm-1}\n  lines:\n    - {from: bakeries, to: app}\n" +
+			"    - {from: cafes, to: web}\n    - {from: web, to: db}\n",
+		"      acquisition:   {model: steady_rate, per_month: 4}\n",
+		"      acquisition:   {model: steady_rate, per_month: 4}\n" + `    - id: cafes
+      kind: self_serve
+      label: "Cafes"
+      initial_customers: 10
+      price_per_month: "39.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: web, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
+      satisfaction:  {model: asymmetric_stock}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 4}
+`,
+		"sizes: {app: [tower-1], db: [db-1]}", "sizes: {app: [tower-1], db: [db-1], web: [vm-1]}",
+	})
+}
+
+// Reach is per call (MS v0.5 §7.5): with the office's line failed, the
+// database on it is still reached by the server beside it and serves, the
+// cafes' call to it from the cloud server fails, and the box's other class
+// is served; the server, reached from outside only, does not serve.
+//
+// @test-link [[rule_reach_per_call]]
+// @test-link [[rule_site_box_serves_when_reachable]]
+func TestReachIsPerCall(t *testing.T) {
+	g := powerGame(t, reachPerCall()...)
+	web := boxIndex(t, g, "web")
+	step(t, g, 10*3600-3600) // 11:00 local, Monday
+	bakeries, cafes := g.segments[0].journeys[0].out, g.segments[1].journeys[0].out
+	if g.outs[cafes].ErrorRate != 0 || g.outs[bakeries].ErrorRate != 0 {
+		t.Fatalf("online: error rates %v, %v; want 0", g.outs[bakeries].ErrorRate, g.outs[cafes].ErrorRate)
+	}
+	fail(t, g, "line1")
+	if !g.serves(boxDB) || g.serves(boxApp) || !g.serves(web) || g.BoxCause(boxDB) != "" {
+		t.Fatalf("line failed: database serves %v (cause %q), server %v, web %v; want yes, no, yes",
+			g.serves(boxDB), g.BoxCause(boxDB), g.serves(boxApp), g.serves(web))
+	}
+	for _, c := range []struct {
+		out, k int
+		want   bool
+	}{{bakeries, 0, true}, {bakeries, 1, false}, {cafes, 0, false}, {cafes, 1, true}} {
+		if got := g.in.Journeys[c.out].Path[c.k].Unreached; got != c.want {
+			t.Errorf("journey %d step %d: unreached %v, want %v", c.out+1, c.k+1, got, c.want)
+		}
+	}
+	step(t, g, 1)
+	if o := g.outs[cafes]; o.ErrorRate != 1 || o.Boxes[1].Admitted != 0 || !o.Boxes[1].Serves {
+		t.Errorf("the cafes' call cut off: error rate %v, admitted %v at a serving database %v; want 1, 0, serving",
+			o.ErrorRate, o.Boxes[1].Admitted, o.Boxes[1].Serves)
+	}
+	eventGame(g).RestorePart(part(t, g, "line1"))
+	if g.in.Journeys[cafes].Path[1].Unreached || !g.serves(boxApp) {
+		t.Error("line restored: the cafes' call still unreached, or the server still cut off")
+	}
+}

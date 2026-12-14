@@ -149,7 +149,7 @@ func runV01(in *input01, out *Output) error {
 	out.PAdmit = pAdmit
 	out.RTot = hold
 	out.Apdex, out.ErrorRate = apdexAndErrorRate(out.Exposure, pAdmit, hold, in.ApdexT, in.Timeout, detmath.Exp)
-	return checkOutput(out, "")
+	return checkOutput(out, 0)
 }
 
 // @test-link [[rule_down_box_fails_every_request]]
@@ -857,6 +857,7 @@ func TestClassesAcrossServerAndDatabase(t *testing.T) {
 func BenchmarkFlowStepV01(b *testing.B) {
 	v := v01Input()
 	in := classes(&v)
+	in.ByBox = withIndex(&in).ByBox // the class index, laid out once as the simulation does
 	out := make([]Output, 1)
 	b.ReportAllocs()
 	for b.Loop() {

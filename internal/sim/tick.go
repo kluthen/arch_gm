@@ -449,8 +449,7 @@ func (g *Game) flowPhase(t int64) error {
 			g.in.Activity, first = s.activity, false
 		}
 		for k := range s.journeys {
-			j := &s.journeys[k]
-			g.in.Journeys[j.out].Arrivals = float64(s.people()) * j.rate * s.activity
+			g.demand(s, k, float64(s.people())*s.journeys[k].rate*s.activity)
 		}
 	}
 	for b := range g.boxes {
@@ -471,9 +470,12 @@ func (g *Game) flowPhase(t int64) error {
 		}
 	}
 	if len(g.in.Journeys) > 0 {
+		g.feedBackEdges()
 		if err := flow.Run(&g.in, g.outs); err != nil {
 			return err
 		}
+		g.keepBackEdges()
+		g.keepGates()
 	}
 	for b := range g.boxes {
 		if ref := g.boxAt[b]; ref.out >= 0 {
@@ -516,12 +518,7 @@ func (g *Game) addMinute(t int64) error {
 		s.asum += s.activity
 		for k := range s.journeys {
 			j := &s.journeys[k]
-			o := &g.outs[j.out]
-			if o.Exposure {
-				j.e += o.Arrivals
-				j.xe += o.Arrivals * o.Apdex
-				j.errE += o.Arrivals * o.ErrorRate
-			}
+			j.addJourneyMinute(&g.outs[j.out])
 			for _, q := range [...]struct {
 				name string
 				v    float64

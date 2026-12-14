@@ -245,6 +245,36 @@ func (s *Scenario) DayLevelCash() bool {
 // anniversary model.
 func (s *Scenario) Anniversary() bool { return s.billedBy(BillingAnniversary) }
 
+// CallTrees lists the scenario's call trees in the order the simulation
+// first reaches their boxes in (MS v0.5 §7.4): each segment's journeys, in
+// scenario then file order, then the workloads in file order, each tree's
+// steps read with their callers.
+func (s *Scenario) CallTrees() [][]registry.JourneyStep {
+	var out [][]registry.JourneyStep
+	for i, g := range s.Customers.Segments {
+		for _, jn := range segmentJourneys(i, g) {
+			out = append(out, registry.ReadSteps(jn.block[paramSteps].Blocks))
+		}
+	}
+	for _, w := range s.Architecture.Workloads {
+		out = append(out, registry.ReadSteps(w.Steps))
+	}
+	return out
+}
+
+// Requires reports whether a journey of the scenario requires another
+// (MS v0.5 §9.1).
+func (s *Scenario) Requires() bool {
+	for i, g := range s.Customers.Segments {
+		for _, jn := range segmentJourneys(i, g) {
+			if _, ok := jn.block[paramRequires]; ok {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // billedBy reports whether the scenario has a segment billed by model.
 func (s *Scenario) billedBy(model string) bool {
 	for _, g := range s.Customers.Segments {
