@@ -124,5 +124,8 @@ pushed. κ = 2.
   before; hash, saves and replays change only for a logged engine
   change. Then: "golden replays are here to validate drift within a
   known version. Note though: we should still be somewhat smart about
-  trashing old replays." Sent to spec-writer to refine D496 and MS §5.
+  trashing old replays." spec-writer recorded D497 (19655e7): a replay
+  guards drift within a version; a changed one that still exercises
+  something is re-recorded, dropped only when its coverage is gone or
+  duplicated, said and logged (MS §5, Read first).
 - **For the owner (end review):** the Contract's 12-atom list; D495.
