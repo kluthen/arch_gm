@@ -1927,7 +1927,11 @@ given for each kind.
   shipped." (what it copies from the state's policy).
 - **test_finished.** `policy` or `copy`, `box` (the box tested into),
   `usable`, and `duration` when usable; what and the copy's point in
-  time read from the state's copy; "Open box" (the source's box):
+  time read from the state's copy; "Open box" (the source's box).
+  Sent with `policy` only, the copy is the policy's latest at the
+  test's start, which the state names; if the state no longer lists
+  it, the clause "'s copy of {point}" drops (Clauses: "Restore test of
+  Orders (orders-nightly) into Test database: …"):
   - **Usable copy.** (info) "Restore test of Orders' copy of Mon
     2027-02-08 02:00 UTC into Test database: usable, restored in 1 h
     12 min. The copy is proved."

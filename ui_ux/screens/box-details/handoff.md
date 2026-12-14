@@ -644,9 +644,11 @@ disks of "Office server", kept 14 days, carried to "Home") and
   (Continuous).
   - **Failed run.** `data-result="failed"`: "Last run 02:00:00 UTC ·
     ◆ reported failed: Backups is full", the glyph in `span.glyph`.
-    The reasons in words: target full "{destination} is full";
-    unreachable "{destination} could not be reached"; source down
-    "{box} was down"; skipped "skipped: the previous run still ran"
+    The reasons in words, as the notices word them: target full
+    "{destination} is full"; unreachable "{destination} could not be
+    reached"; line down "a line on the way to {destination} is down";
+    source down "{box} did not answer" (never whether it was down or
+    out of reach); skipped "skipped: the previous run still ran"
     (no glyph: nothing failed). An unknown reason, as sent.
   - **No run yet.** "No run yet."
 - **Run in progress.** While the state carries one: `p.policy-line`
@@ -698,6 +700,14 @@ disks of "Office server", kept 14 days, carried to "Home") and
   (`aria-expanded`, `aria-controls` its body; closed by default, and
   each row's own; kept open while the box stays selected). Its body,
   `.part-more-body` (ui_common.css 4.26), holds the two tables below.
+- **Deleted policy.** A deleted policy whose copies the state still
+  lists (kept until their retention, and any lock, ends) keeps a
+  `.policy-row` of its own after the others: its id then `span.ink-2`
+  "deleted", the line "Runs stopped · its copies are kept until they
+  expire", no summary, no run lines, no buttons, and its Copies and
+  runs toggle with the copies table only. The row goes with its last
+  copy. The No policy sentence still shows when no live policy has its
+  source here: the copies are restorable through Restore….
 
 ### Copies and Runs
 

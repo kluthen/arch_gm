@@ -188,7 +188,7 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
   - **No room.** `no_room`: with `path` `into`, under Into, "Replica
     database has no room for this copy. Choose another box."; with
     `path` `box`, in `restore-error`, "Main database has no room for
-    this copy. Free some space on it, then restore."
+    this copy." (no remedy named: none is sure to exist).
   - **Already running.** `restore_running`: "A restore or a test
     already runs on Main database. Wait for it to end."
   - **Own work.** `hardware_work`: "A rebuild or a reinstall runs on
