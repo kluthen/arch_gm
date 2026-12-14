@@ -136,7 +136,7 @@ the plan is corrected.
 | 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-14, adfe073) |
 | 2 | 4, 5, 6 | wave 1 | merged (2026-12-14) |
 | 3 | 7, 8, 9, 10 | wave 2 | merged (2026-12-14, a6c37a6) |
-| 4 | 11, 12, 13, 18, 19 | wave 3; G8 (chunk 13) | planned |
+| 4 | 11, 12, 13, 18, 19 | wave 3; G8 (chunk 13) | in progress |
 | 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | planned |
 | 6 | 16, 17, 22, 23 | wave 5; G3 (chunks 22, 23); G6 (chunk 17) | planned |
 
@@ -1221,7 +1221,11 @@ validator's limits).
 
 ### Chunk 18 — The UI's data layer for v0.5
 
-Status: planned
+Status: merged (w4, 55c42a8)
+Record: 64fac06, merged 55c42a8. No deviation. A data's `label` read
+as optional in `web/src/lanes.ts` (chunk 13 builds it); "log segment"
+left to chunk 22's glossary entries; the glossary's "disk" still says
+capacity only, for ux-writer at the wave gate (wave log).
 Wave: 4
 Depends on: chunk 8
 Architecture capture: W4-b: the store's v0.5 slices (lanes, third

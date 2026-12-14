@@ -884,3 +884,39 @@ pushed. κ = 2.
   the log kept across a re-save, the courier at the run's end) and
   chunk 13 (D513's data label, also in the disk gauge atom); their
   syncs lift them. `atd lint` clean, `atd check` 11/11.
+- **Resumed (2026-12-14, fresh driver).** κ = 2. Chunk 18 dispatched
+  fresh from 1ec3daa; chunk 11's spec-silent points, its files outside
+  the lists and its split sent to spec-writer first.
+- **Owner (2026-12-14), O79:** "target". Recorded D524.
+- **Chunk 18 merged** (64fac06, merge 55c42a8). Done when met: the
+  store holds `ui-more-boxes`' view through `web/src/lanes.ts`'s
+  selectors (no new store slice: `state` and `actions` already hold
+  the documents), fixture `web/tests/ui-more-boxes.ts` from the real
+  `author state`/`author actions`; `disk_too_small` in words via
+  `diskTooSmallContext`. Nine glossary terms; eight lexicon
+  **(later)** marks lifted. `notices.ts` unchanged (v0.5's §21.4
+  notices are all durability, chunk 22's). Checks: lint, 743 web unit
+  tests, generate clean, 22 golden replays, quality-chunk no worse.
+  **For the wave gate:** ux-writer to reword the glossary's "disk"
+  (capacity only; the lexicon says it shows use from v0.5).
+  Figures: 2 agents, 110 tool calls, 8.4M tokens in / 61k out, max
+  context 140k, $3.34 at API prices.
+- **Chunk 19** dispatched after 55c42a8.
+- **Owner (2026-12-14): cleared to run through every wave without
+  interruption.** The driver merges each gated wave into `main`, never
+  pushes (G7 stands for pushes), and logs owner-level calls for the
+  end review instead of asking.
+- **Plan v17** (spec-writer, 2d7ed9c): D524 (O79: refusals on the
+  restore's box carry path `target`; extended by spec-writer to
+  `no_room` on the box itself, `no_room` on a test keeps
+  `params.into`), D525 (the restore's params `what`, `mode`, `policy`,
+  `at`, `from`, `into`; new reason `copy_gone`), D526 (RPO GB = share ×
+  size at start; untested divides the dump cap by 1.5;
+  `restore_paused` reasons `line_down`, `unreachable`), D527 (partial
+  refused in play until chunk 13, which fills its loss read in
+  `restore.go`; a crash leaves a `restoring` box alone; interim
+  `power_lost` guard until chunk 12; chunk 11 gains `reach.go`,
+  `segments.go`, `tick.go`; not split: projected 214.5k, 3 files).
+  Chunk 13 projected 247.5k (has its split rule).
+  **For the owner's end review:** D525's parameter names (player API),
+  D526's readings, `copy_gone`, `no_room` on path `target`.
