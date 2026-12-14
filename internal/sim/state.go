@@ -318,7 +318,7 @@ type Game struct {
 
 	boxes   []box
 	boxByID map[string]int // lookup only, never iterated
-	sizes   map[string]scenario.Size
+	sizes   map[string]*scenario.Size
 	// disk is the boxes' disks: their I/O queues' backlogs, the data they
 	// hold and cloud object storage's month (disk.go).
 	disk    diskState
@@ -483,9 +483,9 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err != nil {
 		return nil, err
 	}
-	g := &Game{sc: s, set: set, hook: opt.LayerHook, clock: c, boxByID: map[string]int{}, sizes: map[string]scenario.Size{}}
-	for _, z := range s.Catalogue.Sizes {
-		g.sizes[z.ID] = z
+	g := &Game{sc: s, set: set, hook: opt.LayerHook, clock: c, boxByID: map[string]int{}, sizes: map[string]*scenario.Size{}}
+	for i := range s.Catalogue.Sizes {
+		g.sizes[s.Catalogue.Sizes[i].ID] = &s.Catalogue.Sizes[i]
 	}
 	if err := g.buildSensors(); err != nil {
 		return nil, err
@@ -875,8 +875,9 @@ var backgroundSection = &optionalSection{
 	},
 }
 
-// sizeOf is a size of the catalogue; an unknown id is a bug.
-func (g *Game) sizeOf(id string) scenario.Size {
+// sizeOf is a size of the catalogue, read in place (a copy of it costs
+// more than the read); an unknown id is a bug.
+func (g *Game) sizeOf(id string) *scenario.Size {
 	z, ok := g.sizes[id]
 	if !ok {
 		panic(fmt.Sprintf("sim: unknown size %q", id))
