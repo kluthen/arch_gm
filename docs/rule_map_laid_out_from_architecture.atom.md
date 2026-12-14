@@ -5,7 +5,7 @@ tags: [v0.2, ui, game-screen, map]
 parents:
   - [[req_ui_game_screen]]
 layer: BUSINESS
-version: 0.2
+version: 0.5
 human_name: The UI lays out the map from the architecture
 dependents: []
 type: RULE
@@ -18,7 +18,7 @@ priority: 2
 The same game always draws the same map, without scenarios having to say where boxes go.
 
 ## THE RULE / LOGIC
-The UI lays out the map itself, left to right along the customers' journey: the segments first, then the boxes in the order requests reach them. The layout depends only on the architecture and, in a game with sites, on which site each box is on: each site, and the cloud, is a frame around its boxes' columns, which keep the journey's order; a site with no box is a frame of its own. Scenarios carry no map positions.
+The UI lays out the map itself, left to right along the customers' journey: the segments first, then the boxes, each box's column its call depth (forward calls only), and the third parties as first-column nodes beside the segments; a line whose calls only run back is drawn as an arc marked as calling back. The same rule serves call trees, several entry boxes and cycles. The layout depends only on the architecture and, in a game with sites, on which site each box is on: each site, and the cloud, is a frame around its boxes' columns, which keep the journey's order; a site with no box is a frame of its own. Scenarios carry no map positions.
 
 ## TECHNICAL INTERFACE
 The player view's segments, boxes and lines.
