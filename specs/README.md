@@ -111,7 +111,7 @@ master spec (and to its draft, while the drafts are kept).
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [sites-and-hardware.md](sites-and-hardware.md) | v0.4: sites, parts, failures, arrays, power, reachability, the player's location and who acts, actions, what the player sees | draft v1, feeds the v0.4 master spec §6–§13 |
 | [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v7 (D415–D437; v7 in line with D452, D453, D456, D459; §17 ux-writer's input; open: O64 for v0.6), feeds the v0.5 master spec |
-| [data-durability.md](data-durability.md) | v0.5's second part: data, backup policies and copies, restores (full, partial, point-in-time), carried media, the restore test, events, RPO/RTO and service tiers, replication, what customers feel, the player's view and actions, money, the engine's blast radius | settled v4 (the owner's D438–D440, D445–D452; calls D441–D444 and, from the independent review, D453–D462, for the owner's review; §16 ux-writer's input), feeds the v0.5 master spec |
+| [data-durability.md](data-durability.md) | v0.5's second part: data, backup policies and copies, restores (full, partial, point-in-time), carried media, the restore test, events, RPO/RTO and service tiers, replication, what customers feel, the player's view and actions, money, the engine's blast radius | settled v5 (the owner's D438–D440, D445–D452; calls D441–D444 and, from the independent review, D453–D467, for the owner's review; §16 ux-writer's input), feeds the v0.5 master spec |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |
@@ -222,7 +222,7 @@ spec yet; the durability part is settled too (below). Open: O64
 - A per-box class index; the cap scenario's honest cost 100–150 µs a
   tick, so the caps come down until its 100 µs budget holds;
   quality.md §4 read for it (D430).
-- **The durability part, settled v4** (2026-12-14,
+- **The durability part, settled v5** (2026-12-14,
   [data-durability.md](data-durability.md)): backups for every box
   kind (D438), the policy at the centre with its cost shown when set
   (D439), the player's surface policies plus two buttons, backup and
@@ -240,7 +240,11 @@ spec yet; the durability part is settled too (below). Open: O64
   or image (D457); a loss settled at its restore or after 72 h, with
   its exact shock (D458); egress supersedes D436's clause (D459); the
   save section (D460); copies on a database use its disk (D461);
-  precision fixes (D462). Its §16 is ux-writer's input for this part.
+  precision fixes (D462). v5 answers the re-review: encryption and
+  `restoring` fitted to the engine's box states (D463); the save
+  section's presence (D464); the shock's edges (D465); a transfer
+  sequence number and a policy cap (D466); a removable disk in its box
+  online (D467). Its §16 is ux-writer's input for this part.
 - Object storage, a new box kind: backups and static files, I/O and
   space only, billed per GB-month in the cloud, a NAS on a site, an
   object lock (D433, D436). Off-site copies pay off against an

@@ -22,7 +22,7 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions; D415–D462 are the roadmap's v0.5 (more
+live for those versions; D415–D467 are the roadmap's v0.5 (more
 boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
@@ -1690,3 +1690,31 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   `removable.<box>`, couriered at `travel`, fetched back to the box's
   site. Call for the owner's review. Now in:
   [data-durability.md](data-durability.md) §3, §4, §5.2, §7, §8.
+- **D463 (2026-12-14): encryption and `restoring` in the engine's box
+  states:** an encrypted box cannot run (`runs` false, site or cloud)
+  nor answer, so a restart or a power return leaves it down; restart
+  and resize refused while encrypted or `restoring`; `rebuild_array`
+  and the restore button exclude each other; a `restoring` box is
+  judged by its power only; a restore fails on power lost, pauses on a
+  line or target down; an image restore ends with `endReinstall`'s
+  array effects; a `restoring` box serves its restore's classes at
+  full capacity and rejects the rest. Call for the owner's review. Now
+  in: [data-durability.md](data-durability.md) §5.4, §5.5.
+- **D464 (2026-12-14): the durability section's presence** also
+  follows D437's loss events, an explicit `image_gb` (never the
+  default image) and `settle_after`. Call for the owner's review. Now
+  in: [data-durability.md](data-durability.md) §14.
+- **D465 (2026-12-14): the shock's edges:** `b = 0` changes nothing,
+  so no grievance without a loss; the shock lands after the minute's
+  fades and stock move; an RPO of 0 settles with `b = 0`; a covering
+  restore running at 72 h holds the settling until it ends. Call for
+  the owner's review. Now in: [data-durability.md](data-durability.md) §11.
+- **D466 (2026-12-14): a transfer sequence number** breaks the last
+  tie in the visiting order; policies are capped (target 16, measured
+  by `make bench`, a performance limit as D421's), one restore or test
+  per box at a time. Call for the owner's review. Now in:
+  [data-durability.md](data-durability.md) §4.1.
+- **D467 (2026-12-14): a removable disk left in its box is online:**
+  ransomware takes it; only a carried disk is offline. Call for the
+  owner's review. Now in: [data-durability.md](data-durability.md)
+  §4.3, §8.

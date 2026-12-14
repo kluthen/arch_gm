@@ -1,8 +1,8 @@
 # v0.5: data durability — policies, backup and restore
 
-Status: **settled v4** (2026-12-14). Every rule is the owner's ruling
+Status: **settled v5** (2026-12-14). Every rule is the owner's ruling
 (D433–D435, D438–D440, D445–D452) or a call logged for the owner's
-review (D436, D437, D441–D444, D453–D462); no question is open. How it
+review (D436, D437, D441–D444, D453–D467); no question is open. How it
 got here is in the decisions. §16 is ux-writer's input for this part.
 v0.5's second part, built on the first
 ([topology-and-call-trees.md](topology-and-call-trees.md) v7: data
@@ -179,11 +179,15 @@ move.
   tick; a transfer's line share is the **lowest** of its shares on
   every line it crosses, multi-hop alike. A share one transfer cannot
   use is not handed to the others. Transfers are visited in a fixed
-  order: by start tick, then policy id, then target order.
+  order: by start tick, then policy id, then target order, then the
+  transfer's **sequence number** (a counter of transfers created in
+  the game, saved), which no two share (D466).
 - **Its cost** is one or two classes and a few line entries per
-  transfer: within D430's per-tick budget, measured by `make bench`
-  with the most transfers a scenario can run at once (every policy and
-  one restore).
+  transfer. The transfers at once are bounded: **policies are capped**
+  (target 16, the real figure from `make bench`, a performance limit
+  as D421's caps are), each with at most three targets, plus one
+  restore or test per box at a time. `make bench` measures that worst
+  case against D430's per-tick budget (D466).
 
 A run **fails and says so** when its source or a target does not
 serve or cannot be reached, a target is full, or a line on the way is
@@ -225,8 +229,9 @@ disk is carried to that site by a **courier**, at the site's `travel`
 To restore from one, the disk is first brought **back to its box's
 site** by the courier, at that site's `travel`; then it is read at its
 `mb_s` in the box and the copy goes on over the lines as any other
-(D435). A disk with no `carry_to` stays in its box: offline only in
-that it is not reachable by ransomware.
+(D435). A disk with no `carry_to` stays in its box and is **online**:
+ransomware takes its copy as any other's. Only a carried disk is
+offline (D467).
 
 ### 4.4 The backup button (D440)
 
@@ -312,6 +317,50 @@ down, billed as up; its progress and expected end show.
   `rebuild_array` does not apply. Its record (encrypted, the work in
   progress) lives in this part's state section, for site and cloud
   boxes alike, never in v0.4's `hwWork`.
+- An image restore or a reinstall by the restore button is offered
+  only on a server or database box that is down for a lost array or
+  encryption.
+
+### 5.5 How it fits the engine's box states (D463)
+
+- **Encrypted means it cannot run.** `runs(i)` (`hardware.go`) is
+  false for an encrypted box, site or cloud, checked before its "a box
+  with no site always can"; and an encrypted box does not answer. So a
+  restart is refused, a power return does not boot it (`settleBox`),
+  and nothing but the end of an image restore or a reinstall clears
+  it.
+- **Restart and resize are refused** on an encrypted or `restoring`
+  box, with the reason (`encrypted`, `restoring`; new action-failed
+  reasons), and not offered there.
+- **`rebuild_array` and the restore button exclude each other** on a
+  box: `rebuild_array` is refused while an image restore or a reinstall
+  of the restore button runs there, and the restore button refused
+  while `OwnWorkInProgress` (`rebuild.go`) is true.
+- **A `restoring` box is judged by its power only.** `settleBox` leaves
+  a `restoring` box as it is unless it loses its power (its site off,
+  or every power supply failed); its array being lost does not stop an
+  image restore, which remakes it.
+- **What events do to a restore in progress:**
+  - **power lost** at the destination: the restore **fails** (a
+    notice, the copy untouched), the box `down` as before it; the
+    player starts it again once the power is back;
+  - **the destination's array lost** during a data restore: it fails
+    likewise; during an image restore, it carries on;
+  - **a line down, or the copy's target down or unreachable:** the
+    restore **pauses**, moving nothing, and carries on when the way is
+    back; the courier's trip, the start and the replay are not paused
+    by lines;
+  - **a disk failing** without losing the array: it carries on.
+- **An image restore's end applies v0.4's `endReinstall` effects** to
+  a site box's array: every member in sync, `lost` recomputed. If a
+  member failed beyond the array's tolerance meanwhile, the array is
+  lost again and the restore fails. Then the encryption is cleared and
+  the box boots when it can run, as after a reinstall.
+- **While `restoring`,** the box's queues serve the restore's own
+  classes at the box's full capacity, and reject everything else:
+  every call and every other workload fails there as at a box down.
+  So a restore into a `restoring` box progresses; a data restore into
+  a `down` box is refused (§5.1).
 
 ## 6. Testing (D444, D447)
 
@@ -364,7 +413,7 @@ v0.4's hardware actions buy disks, removable disks and a NAS.
 | Event | Effect |
 |---|---|
 | `data_deleted` | an operator's error: one data lost, whole or a `share`; copies elsewhere untouched; every disk of an array alike (D437) |
-| `ransomware` | every data and copy lost, except copies under an object lock and removable disks; every server and database box encrypted, down until its image is restored or it is reinstalled (§5.4; D437, D441, D455) |
+| `ransomware` | every data and copy lost, except copies under an object lock and carried removable disks; every server and database box encrypted, down until its image is restored or it is reinstalled (§5.4; D437, D441, D455) |
 | `region_outage` | every cloud box down for a duration; with `data_lost`, their data and copies gone (D437) |
 | `backup_broken` (D447, D457) | names a `target`, `data.<id>` or `image.<box>`: every policy on it, including any created while the event is active, makes unusable copies that report success |
 | disk failure | v0.4's part failures; a lost array loses the data on it where data is declared (D446; v0.4's D261 unchanged otherwise) |
@@ -422,15 +471,27 @@ the deletion (§8).
   no restore, 72 h after the loss (`settle_after`, *tuning default*).
   A restore covers every loss of the data since its copy's point;
   their shares add up, capped at 1.
+- **At 72 h** (D465): a covering restore already running holds the
+  settling until its end: if it succeeds, the loss settles with its
+  RPO; if it fails, the loss settles then without a restore. A restore
+  started after the loss settled settles nothing more: it puts the
+  data back for the calls only, and reports its achieved RPO and RTO.
 - **Its size:** `b = min(1, hours_lost / 24 × share)`, with
   `hours_lost` and `share` the achieved RPO's (§5.3); a loss settled
-  without a restore has `b = share`.
+  without a restore has `b = share`. **A loss with an achieved RPO of
+  0** (a point-in-time restore to the loss's very minute) has `b = 0`:
+  settled, judged by the tier's objectives, and felt by no one.
+- **`b = 0` changes nothing** in any model: no stock move, no worst
+  episode, no grievance. With no loss, the field is 0 every minute and
+  every v0.3–v0.4 golden replay stays as it is (D465).
 - **Who:** every segment with a journey whose call tree has a step at
   the data's box.
 - **Its input to `internal/customers`:** a new field of the minute's
   inputs, the minute's loss `b`, read whether or not the minute has
-  traffic. `asymmetric_stock` sets `S ← S · (1 − b/2)`; `peak_end` does
-  the same to its stock, raises its worst episode to `max(P, b)` (not
+  traffic, and applied **after** the minute's fades and stock move
+  (so it is not faded in the minute it lands). When `b > 0`:
+  `asymmetric_stock` sets `S ← S · (1 − b/2)`; `peak_end` does the
+  same to its stock, raises its worst episode to `max(P, b)` (not
   scaled by who was there: everyone's data) and adds one grievance.
   Tickets in proportion to `b` (*tuning default*). Several losses
   settled in one minute apply one after the other, in loss order.
@@ -460,7 +521,7 @@ and `writes_kb` so the yearly growth lands near the research's 100 MB
 per active user per year (range 12–1,200 MB, [A] research §7.1), index
 overhead included.
 
-## 14. Blast radius on the engine and the format (D460)
+## 14. Blast radius on the engine and the format (D460, D463, D464)
 
 - **Format 1 additions,** all optional: `policies` (and a starting
   state's existing copies), `image_gb` on servers and databases,
@@ -475,14 +536,20 @@ overhead included.
   the format only; in the engine the enum is closed and positional.
 - **The durability section of the save** is present when the scenario
   makes `set_policy`, `backup` or `restore` available or unlockable
-  (`availability.actions`, unlock effects), or declares policies,
-  images, data targets, object storage or a `backup_broken` event:
-  read from the scenario alone, as every optional section is
-  (`encode.go`). Absent otherwise, writing nothing. It holds what an
+  (`availability.actions`, unlock effects), or declares policies, an
+  explicit `image_gb` on a box, data targets, `settle_after`, object
+  storage, or an event of kind `backup_broken`, `data_deleted`,
+  `ransomware` or `region_outage` with `data_lost` (a scenario with a
+  loss and no backups still has losses to settle and boxes encrypted)
+  (D464). A server's or database's default image does not make it
+  present, so every v0.1–v0.4 scenario stays without it. Presence is
+  read from the scenario alone, as for every optional section
+  (`encode.go`); an absent section writes nothing. It holds what an
   identical resume needs:
   - policies, with when each was last saved;
   - copies: target, point, size, chain, lock end, usable (hidden),
     proved or failed;
+  - the next transfer sequence number (§4.1);
   - transfers in progress (runs, second-target copies, tests,
     restores): phase, phase end tick or KB still to move, reservation;
   - per data: each unsettled loss (its tick, share, `noticed`), and
@@ -572,6 +639,10 @@ the owner reviews through component specimens before integration.
   fail; it shows its phase (start, courier, copy, replay), progress and
   expected end, like v0.4's rebuilds and reinstalls. A restore's pace
   changes with the load on the disks and lines it uses.
+- **Restart and resize are refused** on a `restoring` or encrypted
+  box; a restart does not undo ransomware (D463).
+- **A restore pauses** while a line or the copy's target is down, and
+  carries on after; it **fails** if its box loses power (D463).
 - A restore the box cannot take (down, no room) is refused with its
   reason.
 
@@ -589,15 +660,16 @@ the owner reviews through component specimens before integration.
   unusable" after the whole restore time spent.
 - **Continuous policies:** the restorable window (from, to).
 - **Carried media** (D451): which removable disk holds which copy and
-  which site it is at; a carried disk is offline; restoring from one
+  which site it is at; a carried disk is offline, one left in its box
+  online; restoring from one
   costs the courier's trip back plus the read.
 
 ### 16.4 Notices
 
 A run failed (with its reason); a continuous policy stopped shipping,
 and caught up; a test found a copy unusable (and so a broken backup);
-a restore started, finished (with achieved RPO and RTO) or failed; a
-box encrypted; data lost by an operator's error (`data_deleted`),
+a restore started, paused, resumed, finished (with achieved RPO and
+RTO) or failed; a box encrypted; data lost by an operator's error (`data_deleted`),
 ransomware (a ransom note: data and unlocked copies gone, servers and
 databases encrypted) or a cloud region's outage. A slow corruption
 (`noticed: false`) raises none: customers' tickets are its only sign.
