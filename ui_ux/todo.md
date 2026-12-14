@@ -79,7 +79,8 @@ None is left.
 
 ## Next Unit of Work
 
-0. v0.5: the owner reviews the durability specimens and D478–D491. The
+0. v0.5: specimens approved (D492); at v0.5's freeze, move the `-v05`
+   pages to `versions/v0.5/specimens/`. The
    spec's `rule_map_laid_out_from_architecture`
    atom needs the reading of screens/game, Map: Columns (documentalist,
    at the build).
