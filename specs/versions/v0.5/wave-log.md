@@ -1547,3 +1547,38 @@ pushed. κ = 2.
   push.
 - **Merged** into `main` as 908926d (2026-12-15); `v0.5-w5`, its
   worktree and the chunk branches removed; not pushed (G7).
+
+## Wave 6 (2026-12-15)
+
+- **Start:** `v0.5-w6` cut from `main` at 8170525 (wave 5 merged as
+  908926d), worktree `/home/bastien/work/arch_gm-wt/v0.5-w6`. Chunks
+  16, 17, 22, 23. G3 done; G6 (the GM brief) open, spec-writer
+  writing it on this branch. Standing clearance holds.
+- **Preflight** (documentalist, f2bcba9): PROCEED for 16 and 22;
+  PROCEED-WITH-SIGNOFF-PENDING for 17 (G6 open; the golden atoms
+  `rule_golden_replays`, STABLE BUSINESS, and
+  `specification_golden_layout` list cases only to v0.4, a Revision
+  adding v0.5's cases needs the owner) and 23 (a Revision of
+  `specification_ui_connection_reads`, STABLE ARCHITECTURE, adding the
+  durability notices' re-reads). Captures: W6-a
+  `specification_cap_scenario_bench` (figures recorded when measured),
+  W6-b `specification_ui_v05_durability_slices`. Atoms map/trace did
+  not run (no LLM); D2 from the tags and the code.
+- **Plan corrections** (to spec-writer, after G6): Atoms lines for
+  16, 17, 22, 23; 22's and 23's Creates and Design docs lines (G3 is
+  done; its handoffs name no file; specimens `backups-v05.html`,
+  `policy-editor-v05.html`, `restore-v05.html`); chunk 17's golden
+  path is `testdata/golden/<name>/`, plus `internal/save/golden_test.go`;
+  the caps live in `internal/scenario/types.go` and
+  `internal/registry/policy.go` (checked in `scenario/policies.go`, not
+  `caps()`: drift with `specification_scenario_caps`, to settle);
+  `BENCH_SCENARIOS` and `scenarios/api-gateway/`; goldens and the G6
+  brief avoid the held items (continuous with a broken backup,
+  `carry_to` a non-site); chunk 23's Revisions line; chunk 16 states
+  no object-storage cpu/mem by hand.
+- **Sent to ux-writer:** which durability notices re-read the state
+  or the listing (for chunk 23), and the component boundaries G3
+  implies.
+- **Owner end review (added):** the golden atoms' Revision and the
+  connection-reads Revision are held for sign-off; the chunks build
+  meanwhile and the sync proposes the text.
