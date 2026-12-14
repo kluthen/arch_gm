@@ -26,3 +26,4 @@ Driver fields.
 
 ## EXPECTATION
 - A scheduled workload running every day at 02:00 for two hours loads its box only in that window.
+- A driver reads 0 from a segment that is not active.

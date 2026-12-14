@@ -19,10 +19,10 @@ priority: 2
 A disk filling up is a classic outage with a calm look: the box stays up and reads go on.
 
 ## THE RULE / LOGIC
-At the minute's end the data at a box is capped at its capacity; from the next tick every write call at that box is rejected, reads go on, and the box stays up. The box's disk reading never exceeds 1. Room comes back by resizing (cloud), more or larger disks (site), or by deleting copies kept there. A resize to a disk smaller than the data is refused.
+At the minute's end the data at a box is capped at its capacity, net of the copies kept there (not yet built: the cap never shrinks the data below its size at the minute's start); from the next tick every write call at that box is rejected, reads go on, and the box stays up. The box's disk reading never exceeds 1. Room comes back by resizing (cloud), more or larger disks (site), or by deleting copies kept there. A resize to a disk smaller than the data is refused.
 
 ## TECHNICAL INTERFACE
-Observable <box>.disk; action refusal code disk_too_small, path size.
+Observable <box>.disk; action refusal code disk_too_small, path params.size.
 
 ## EXPECTATION
 - A database whose data fills its disk rejects writes and serves reads.
