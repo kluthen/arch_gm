@@ -147,7 +147,9 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   - **Order buttons.** `.dest-buttons`: `.btn .btn-quiet .btn-sm` "Move
     up" (absent on the first row), "Move down" (absent on the last),
     "Remove" (absent while one row remains); accessible names "Move
-    destination 2 up", "Remove destination 2". Order matters: the
+    up destination 2", "Move down destination 2", "Remove destination
+    2": the visible words first, so the name holds them (WCAG 2.5.3,
+    label in name). Order matters: the
     first is written from the source, each next is copied from it.
   - **Row alignment.** Every row shares one column layout, the
     buttons' column `--dest-buttons-w` wide whatever buttons the row
@@ -158,6 +160,10 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
     fewer than 3 rows, at its own width at the field's start, never
     stretched across it; it adds a row with the first destination not
     yet chosen. Absent at 3, and absent for continuous.
+  - **First destination.** New: one row, preset to the first object
+    storage box other than the source (the usual home of copies),
+    else the first other destination offered, else this box (a local
+    copy).
   - **Continuous, one destination.** A continuous policy ships to one
     destination: while Kind is Continuous only the first row shows,
     the legend reads "Destination", no Remove, no order buttons, and
@@ -181,13 +187,20 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   a `.term`, object lock) and, when checked, `.input type="number"`
   with `.input-suffix` "days" (default the retention's value);
   `.field-hint` "A locked copy cannot be deleted before its lock ends:
-  not by retention, not by anyone, not by ransomware." With two object
-  storage destinations, one checkbox each.
+  not by retention, not by anyone, not by ransomware."
+  - **Several object storages.** The lock is one setting of the
+    policy, `object_lock`, for every object storage destination at
+    once: one checkbox and one days field, the checkbox naming them
+    all, joined with ", " and a final " and ": "Lock the copies on
+    Backups and Archive".
 - **Throttle.** `.field` "Read at most", `.input type="number"` with
-  `.input-suffix` "MB/s", default the source disk's rate as the
-  listing gives it ("125"); `.field-hint` "Fast holds the disk at its
-  peak; slow lasts longer." A logical method adds "A dump reads at most
-  100 GB an hour."
+  `.input-suffix` "MB/s", empty by default: empty sends no
+  `throttle_mb_s`, and the server reads at the source disk's rate. Its
+  placeholder is that rate from the latest estimate ("125"; none
+  before the first answer). `.field-hint` "Empty reads at the source
+  disk's full rate. Fast holds the disk at its peak; slow lasts
+  longer." (the meaning in words, not left to the placeholder). A
+  logical method adds "A dump reads at most 100 GB an hour."
 - **Testing.** `.field` with `.choice` checkbox "Test the latest copy"
   (a `.term`, restore test); when checked, a `.cluster` of `.field`
   "Every" (`.select`, the listing's values, "7 days" by default) and
@@ -214,8 +227,8 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   another name."; `too_many_policies`, "This game already has {limit}
   policies, the most it can hold. Delete one to set another." It
   stays until that field changes.
-- **Number fields.** A number field empty or outside the listing's
-  bounds is marked by the browser's own validity: `aria-invalid`, and
+- **Number fields.** A number field empty (Throttle excepted) or
+  outside the listing's bounds is marked by the browser's own validity: `aria-invalid`, and
   `.field-error` "Enter a number of days from 1 to 365." ("… MB/s from
   1 to 125."). No other client-side check: the server checks the rest.
 - **Delete.** Edit only, last in the settings: `.btn .btn-danger
@@ -228,8 +241,8 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   .btn-sm` "Keep it". Delete sends `{kind: "set_policy", target:
   "orders-nightly", params: {delete: true}}` (the parameter's name is
   the build's), `aria-busy` until the answer; accepted, the dialog
-  closes and the Box tab re-reads; the copies stay in Copies and runs
-  until they expire.
+  closes and the Box tab re-reads (Applied); the copies stay in Copies
+  and runs until they expire.
 - **Cancel.** `.btn` "Cancel": closes and sends nothing; no
   confirmation, even with changes (nothing was saved, and the policy
   as it was still runs).
@@ -243,8 +256,15 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   that already has a policy is refused `policy_exists` (Field
   refusal) rather than replacing it; Edit sends no `create`.
   `aria-busy` until the answer; Cancel stays
-  usable. Accepted: the dialog closes, the Box tab re-reads the state
+  usable. Accepted: the dialog closes, the Box tab re-reads (Applied)
   and `backups-status` says "Policy orders-nightly saved."
+- **Applied.** A saved or deleted policy is an action the game applies
+  at its next tick, and the answer is stamped with the tick it was
+  sent at ([flows/connection](../../flows/connection/handoff.md#connecting):
+  Apply). Accepted, the state and the listing are re-read at once,
+  then again once a frame arrives with a later tick than the
+  answer's: the second read is the one that shows the new row, or
+  no row after a delete.
 - **Alert slot.** `.dialog-alert-slot`, as the resize confirmation's
   ([screens/box-details](../box-details/handoff.md#resize-confirmation):
   Alert slot): one `.alert-row` per firing, unacknowledged alert, with
@@ -288,14 +308,19 @@ what the player can see. The UI computes none of it.
   this order:
   - "Space on Backups" "14.2 GB · no limit"; on a NAS or a disk, "of
     1.8 TB free"; one line per destination;
-  - "Storage" "$0.33 a month" ("none: owned disks" on a site);
+  - "Storage" "$0.33 a month" ("none: owned disks" on a site); with
+    several destinations, one line each, "Storage on Backups";
   - "Egress" "$0.18 per run" ("none" when nothing leaves the cloud for
     a site);
   - "Source disk" "125 MB/s of 125 MB/s · a run takes about 2 min";
   - "Line" "Office line: 12.5 MB/s of 12.5 MB/s · about 14 min" (none
     for a local copy);
   - "Restore time" "about 1 h 5 min from the latest copy";
-  - "Worst-case RPO" "24 h" (continuous: "about 2 min").
+  - "Worst-case RPO" "1 d" (continuous: "about 2 min").
+
+  Every duration is in [screens/game](../game/handoff.md#formats)'s
+  Duration form, zero parts dropped: 86,400 s reads "1 d", not
+  "24 h".
   ("Egress" and "RPO" `.term`s.)
 - **Over the free space.** A destination whose space exceeds its free
   space: its `dd` ends, after the figure and its "≈ estimate", with
@@ -303,7 +328,7 @@ what the player can see. The UI computes none of it.
   inside the estimate's column. Runs to it would fail "is full".
 - **Tier checks.** Above the lines, for a data with targets, two
   `p.tier-check`:
-  - **RPO check.** "Worst-case RPO 24 h · target 1 h · " then
+  - **RPO check.** "Worst-case RPO 1 d · target 1 h · " then
     `span.tier-verdict` "△ over the target" (`data-meets="false"`) or
     "✓ within the target" (`data-meets="true"`).
   - **RTO check.** "Restore time 1 h 5 min · target 4 h · ✓ within the
@@ -318,12 +343,16 @@ what the player can see. The UI computes none of it.
   joined by " · ": the worst-case RPO and the restore time, each a
   `span.tier-check` with its `data-meets`, the figure then " · " and
   its `span.tier-verdict`; then the money, a `span` with `.estimate`.
-  It reads "RPO 24 h · △ over the target · Restore 1 h 5 min · ✓
+  It reads "RPO 1 d · △ over the target · Restore 1 h 5 min · ✓
   within the target · $0.33 a month ≈ estimate". Without a tier, the
-  two figures without verdicts. It follows the aside's states
+  two figures without verdicts.
+  - **Money.** The destinations' monthly storage amounts as the server
+    sends them, those that cost, joined with " + " then " a month":
+    "$0.33 + $0.12 a month"; none costs: "no storage cost". The UI
+    adds no prices. It follows the aside's states
   (`data-pending`, empty while not estimated).
 - **Announced.** When an answer arrives, `estimate-status` says the
-  verdicts in one sentence: "Worst-case RPO 24 h, over the target 1 h.
+  verdicts in one sentence: "Worst-case RPO 1 d, over the target 1 h.
   Restore time 1 h 5 min, within the target 4 h." (or "Estimate
   updated." with no tier).
 

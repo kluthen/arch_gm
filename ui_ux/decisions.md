@@ -1580,3 +1580,54 @@ autonomous work), for the owner's end review with v0.4's specimens.
   notices), [Stream to Screen](screens/game/handoff.md#stream-to-screen)
   (Durability re-read), [Formats](screens/game/handoff.md#formats)
   (Expected end); [screens/box-details](screens/box-details/handoff.md#restore-progress).
+
+- **D521 (2026-12-15): the throttle starts empty** (chunk 22's call,
+  ratified): its placeholder the estimate's source rate, empty sends
+  nothing and the server reads at the disk's rate, so a resize is
+  followed. The hint says it in words; `.input::placeholder` gets ink-3.
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content)
+  (Throttle; Number fields); ui_common.css 4.9.
+
+- **D522 (2026-12-15): the strip's money is the server's amounts joined
+  with " + "** (chunk 22's call, ratified): the destinations that cost,
+  then " a month"; none, "no storage cost"; the UI adds no prices.
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#estimate)
+  (Lines; Estimate strip: Money).
+
+- **D523 (2026-12-15): one lock checkbox for every object storage
+  destination** (chunk 22's call, ratified; corrects the design's one
+  each): `object_lock` is one setting. Its words join the names with
+  ", " and " and ", not " and " alone (a correction for three).
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content)
+  (Object lock: Several object storages).
+
+- **D524 (2026-12-15): a new policy's first destination is the first
+  object storage box** (chunk 22's call, ratified), else the first
+  other destination, else a local copy.
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content)
+  (Destinations: First destination).
+
+- **D525 (2026-12-15): Save and Delete re-read twice** (chunk 22's
+  call, ratified): state and listing at once, then once a frame passes
+  the answer's tick, since the action applies at the next tick.
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content)
+  (Applied); [flows/protect-and-restore](flows/protect-and-restore/handoff.md#setting-a-policy).
+
+- **D526 (2026-12-15): the order buttons' names start with their
+  visible words** (chunk 22's call, ratified; corrects the design):
+  "Move up destination 2", "Move down destination 2" (WCAG 2.5.3).
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content)
+  (Order buttons).
+
+- **D527 (2026-12-15): the editor's durations follow the Duration
+  form** (chunk 22's call, ratified; corrects the design's examples):
+  zero parts dropped, 86,400 s reads "1 d", not "24 h".
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#estimate)
+  (Lines), [intent](screens/backup-policy/intent.md#the-focal-point).
+
+- **D528 (2026-12-15): the editor's alert slot is the resize
+  confirmation's, in a shared component** (chunk 22's call, ratified):
+  the design asks for the same slot, not a shared file, so ResizeDialog
+  keeping its own copy is no design drift; moving it onto the shared
+  component is a code follow-up for the driver, not a correction.
+  Design unchanged: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content) (Alert slot).

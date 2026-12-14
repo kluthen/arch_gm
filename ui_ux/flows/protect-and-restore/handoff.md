@@ -80,12 +80,16 @@ flowchart TD
   `--estimate-delay`, asks the server for the draft's estimate; the
   tier checks and the foot's strip follow it
   ([screens/backup-policy](../../screens/backup-policy/handoff.md#estimate)).
-- **Save.** Accepted: the dialog closes, the policy row shows on the
-  source's box with its summary and next run, focus on its id.
-  Refused: words under the field the refusal names; the dialog stays.
+- **Save.** Accepted: the dialog closes; the policy applies at the
+  game's next tick, so the state and the listing are re-read at once
+  and again once a frame passes the answer's tick
+  ([screens/backup-policy](../../screens/backup-policy/handoff.md#components-and-content):
+  Applied); then the policy row shows on the source's box with its
+  summary and next run, focus on its id. Refused: words under the
+  field the refusal names; the dialog stays.
 - **Delete.** From the editor only, with its inline confirm; accepted,
-  the row leaves and its runs stop; its copies stay until their
-  retention, and any lock, ends.
+  re-read as Save is, the row leaves and its runs stop; its copies
+  stay until their retention, and any lock, ends.
 
 ## Running and Reading
 

@@ -31,6 +31,14 @@ Read this first. Then [open-questions.md](open-questions.md).
   Stream to Screen: Durability re-read), and the durability notices'
   fields and severities, re-aligned to spec D539 by D520 (gate G9
   done; Q83 closed). Not yet through `ux-critic`.
+- **v0.5 wave 6, chunk 22's calls: settled** (ux D521–D528): throttle
+  empty by default, the strip's money, one lock checkbox, the first
+  destination, the twice re-read after Save and Delete, the order
+  buttons' names, durations in the Duration form, the shared alert
+  slot. Two code fixes to make (the lock's list words, the throttle
+  hint). The listing-driven choices and bounds, the broken mark, the
+  shipping chip and "Limit reached" wait on spec-writer. Not yet
+  through `ux-critic`.
 
 - **v0.2: released and frozen as built** in
   [versions/v0.2/](versions/v0.2/README.md); its working record in

@@ -937,7 +937,9 @@ a.btn-danger:hover { color: var(--color-crit); }
    States: default, hover, focus-visible (ring plus ink-1 edge),
    disabled ([disabled] / [aria-disabled="true"]), error
    ([aria-invalid="true"]: crit edge, and .field-error under it with the
-   ◆ glyph and the words).                                              */
+   ◆ glyph and the words), placeholder (v0.5 new: ink-3, 5.3:1 on
+   canvas; a hint of what empty means, never a value, and always said
+   again in the field's hint).                                          */
 .field { display: flex; flex-direction: column; gap: var(--space-1); }
 .field-label { font-size: var(--text-sm); color: var(--color-ink-2); }
 .field-hint { font-size: var(--text-sm); color: var(--color-ink-3); }
@@ -955,6 +957,7 @@ a.btn-danger:hover { color: var(--color-crit); }
 .input[aria-invalid="true"], .select[aria-invalid="true"] { border-color: var(--color-crit); }
 .field-error { font-size: var(--text-sm); color: var(--color-crit); }
 .field-error::before { content: "◆ "; }
+.input::placeholder { color: var(--color-ink-3); opacity: 1; }  /* v0.5 new */
 .input-suffix { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-data); color: var(--color-ink-2); }
 
 /* ---- 4.10 Data table (games list, ledger, cost rows, alert log) --------
