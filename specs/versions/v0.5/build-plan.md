@@ -1684,7 +1684,13 @@ Architecture capture: none
 
 ### Chunk 22 — The backups place and the policy editor
 
-Status: planned
+Status: merged (w6, 3e1ca75)
+Record: dce4663, merged 3e1ca75. Gaps against the design for
+spec-writer (the listing's `set_policy` carries no choices or bounds;
+no broken marker, shipping state or policy-limit reason in the view)
+and calls for ux-writer (wave log). `policy_exists` and
+`too_many_policies` added to the API's error codes; `DialogAlerts.vue`
+and `format.ts`'s `fieldNumber` added.
 Wave: 6
 Depends on: chunk 14, G3
 Architecture capture: W6-b: the store's durability slices.

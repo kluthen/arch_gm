@@ -1647,3 +1647,27 @@ pushed. κ = 2.
   reference names `<box>.disk` (the sensor's doc and `cli/catalog.go`'s
   lists; a build gap, not a spec change). Chunk 23's Interfaces and
   Done when say `expected_end` may be absent.
+- **Chunk 22 merged** (dce4663, merged 3e1ca75). Done when met: G3's
+  backups place on every box of a game with backups, the policy
+  editor with its live estimate and tier verdicts, refusals in words,
+  the store's durability slice; `policies.spec.ts` 5/5 on Chromium and
+  on Firefox with axe. Checks: lint, vitest 861 (37 files) after the
+  merge, `go test ./internal/httpapi`, goldens, generate clean,
+  `quality-chunk` no figure worse. Outside its lists: `policy_exists`
+  and `too_many_policies` added to the API's error codes (schema and
+  `types.gen.ts` regenerated); 11 lexicon rows lose "(later)", 20
+  glossary terms; `DialogAlerts.vue`; `fieldNumber`. **Gaps against
+  the design (to spec-writer):** the listing's `set_policy` carries no
+  whats, destinations, test boxes, sites or bounds (MS §21.3), so the
+  editor derives choices from the state and holds bounds and presets
+  as constants (the server's refusal the backstop); no source in the
+  view for the broken-backup mark, the shipping chip and "Shipping
+  stopped" line, or the "Limit reached" reason. **Calls (to
+  ux-writer):** throttle empty with the source rate as placeholder;
+  the strip's money as the destinations' amounts joined; one lock box
+  for several object-storage destinations; the default destination;
+  re-reads after Save/Delete (now and once a frame passes the
+  answer's tick); "Move up destination 2" for axe; "1 d" rather than
+  "24 h". Figures: 1 agent, 164 tool calls, 32.3M in / 149k out, max
+  context **341k** (over 300k: two components, a dialog, an estimate,
+  a store slice and words across 20 files, two browsers' E2E), $5.54.
