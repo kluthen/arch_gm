@@ -1004,3 +1004,20 @@ pushed. κ = 2.
   Figures: 2 agents, 145 tool calls, 23.2M tokens in / 132k out, max
   context 283k, $5.32 at API prices.
 - Chunk branches 11, 18, 19 deleted (merged).
+- **Design points settled** (ux-writer, 314e298; ux D498–D501, none
+  for the owner): the glossary's "disk" shows use (D498); the back
+  line enters the callee's left edge, the specimen corrected (D499);
+  a back line never crosses a box: it leaves the caller's right side
+  below the middle, rises in the gap after its column, enters the
+  callee's left below the middle, labels drawn in a layer above all
+  lines (D500); object storage has no `cpu`/`mem` (MS §21.1, §11.5):
+  cloud object storage "⊘ not monitored", a NAS shows DISK alone
+  (D501). The 1440×900 compact fit is expected (the fixture has eight
+  boxes and a site row). Not yet checked by ux-critic (small
+  corrections; at the end review if wanted).
+  Engine gap found: `internal/view/view.go` sends `cpu: 0`, `mem: 0`
+  for object-storage boxes, against MS §21.1.
+- **Fix dispatched** (coding-executor, own branch from v0.5-w4,
+  beside chunk 12): the glossary's "disk", `arcPoints()` and the
+  label layer, a NAS's gauges, the view's object-storage metrics and
+  observables.
