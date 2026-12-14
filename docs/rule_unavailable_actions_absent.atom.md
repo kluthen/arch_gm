@@ -13,6 +13,7 @@ dependents:
   - [[api_session]]
   - [[entity_actions_listing]]
   - [[module_availability]]
+  - [[specification_ui_v05_durability_slices]]
 ---
 
 # Unavailable actions are absent

@@ -6,6 +6,7 @@ version: 0.5
 human_name: Notices of backups and losses
 tags: [v0.5,durability,notices]
 dependents:
+  - [[specification_ui_v05_durability_slices]]
   - [[specification_v05_durability_view]]
 priority: 2
 parents:

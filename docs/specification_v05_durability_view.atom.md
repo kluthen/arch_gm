@@ -18,7 +18,8 @@ parents:
 type: SPECIFICATION
 priority: 2
 tags: [v0.5,architecture,durability,visibility,api,stream]
-dependents: []
+dependents:
+  - [[specification_ui_v05_durability_slices]]
 ---
 
 # The player view's durability fields

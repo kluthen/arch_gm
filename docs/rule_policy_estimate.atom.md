@@ -10,6 +10,7 @@ parents:
   - [[req_data_durability]]
 version: 0.5
 dependents:
+  - [[specification_ui_v05_durability_slices]]
   - [[specification_v05_durability_view]]
 ---
 
