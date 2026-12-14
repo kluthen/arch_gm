@@ -353,11 +353,11 @@ Every source cited in the research notes, by id. The "what it supports" column s
 | HW-30 | Electricity explained: prices and factors affecting prices | US EIA | https://www.eia.gov/energyexplained/electricity/prices-and-factors-affecting-prices.php |
 | HW-31 | DiskStation DS224+ | Synology | https://www.synology.com/en-us/products/DS224%2B |
 | HW-32 | IronWolf Pro 16TB data sheet (DS1914.12) | Seagate | https://www.seagate.com/www-content/datasheets/pdfs/ironwolf-pro-16tb-DS1914-12-2004US-en_CA.pdf |
-| HW-33 | Samsung SSD 870 EVO data sheet, Rev 1.1 | Samsung Semiconductor | https://download.semiconductor.samsung.com/ |
-| HW-34 | Livebox fibre offers (entry tier) | Orange | https://www.orange.fr/ |
-| HW-35 | FTTH offer for professionals | OVHcloud | https://www.ovhcloud.com/ |
-| HW-36 | FTTO (dedicated fibre) offer | OVHcloud | https://www.ovhcloud.com/ |
-| HW-37 | TL-SG108 data sheet | TP-Link | https://www.tp-link.com/ |
+| HW-33 | Samsung SSD 870 EVO data sheet, Rev 1.1 | Samsung Semiconductor | https://download.semiconductor.samsung.com/resources/data-sheet/Samsung_SSD_870_EVO_Data_Sheet_Rev1.1_230509_10129500053000.pdf |
+| HW-34 | Livebox fibre offers (entry tier) | Orange | https://boutique.orange.fr/internet-mobile/internet/offre/livebox-up-fibre |
+| HW-35 | FTTH offer for professionals | OVHcloud | https://www.ovhcloud.com/fr/internet/fibre/ftth/ |
+| HW-36 | FTTO (dedicated fibre) offer | OVHcloud | https://www.ovhcloud.com/fr/internet/fibre/ftto/ |
+| HW-37 | TL-SG108 data sheet | TP-Link | https://static.tp-link.com/2018/201805/20180529/TL-SG116%20V1TL-SG105(UN)V4%20TL-SG108(UN)V4Datasheet.pdf |
 
 ## Data durability ([data-durability.md](data-durability.md)) — 46
 
@@ -423,4 +423,3 @@ Every source cited in the research notes, by id. The "what it supports" column s
 - https://sre.google/sre-book/addressing-cascading-failures/ — SRE-06, SIM-31
 - https://www.backblaze.com/cloud-storage/pricing — COST-31, DUR-10
 - https://www.brendangregg.com/usemethod.html — GREGG-01, SIM-26
-- https://www.ovhcloud.com/ — HW-35, HW-36
