@@ -483,3 +483,20 @@ pushed. κ = 2.
   documentalist proposes one bullet each, applied at the wave sync
   with the owner's sign-off. Chunk 8 is where the names reach hello
   and the stream.
+- **Corrections applied** (spec-writer, ee3991c; plan v9): D508
+  (`set_policy`'s target is the policy's id, settings replaced whole,
+  a delete `params: {delete: true}` alone; `policy_exists` and
+  `too_many_policies` path `target`, not D487's `id`), D509 (MS §13's
+  `method`; `internal` = a workload with no `source`, `third_party` =
+  a workload sourced by that third party; chunk 8's owner chooses the
+  JSON keys; the durability presence rule grows per chunk: 9, 10, 11,
+  13). Follow-up D510 (8ddef2a; plan v10): a creation sends
+  `create: true`, refused `policy_exists` on an id that has a policy,
+  so a new policy never overwrites one. **D508, D510 are calls for the
+  owner's end review.**
+- **Aligned:** documentalist b444aba, e20cfb0 (the four W3 captures to
+  D508–D510); ux-writer 48e15ac (ux D494: path `target` in the
+  backup-policy handoff and specimen), 4f056f8 (ux D495: New's Save
+  sends `create: true`, Edit's doesn't).
+- **Chunk 8** dispatched after b444aba, on `v0.5-c8-view`; chunk 9
+  waits for a free slot (κ = 2).
