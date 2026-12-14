@@ -97,7 +97,8 @@ term of the engine's code and its API, not shown to the player;
 | region / availability zone **(later)** | A region is a geographic area of a provider (e.g. Frankfurt); an availability zone is an independent data centre within it. | "global customers" → customers in several regions |
 | CDN **(later)** | Content delivery network: servers close to customers that serve cached content. | |
 | site | Where hardware physically stands. From v0.4: the office, or shared premises; later a colocation facility or a provider's data centre. A box with no site is rented from a provider (the cloud). | location (the player's location is where the player is) |
-| third party **(later)** | A service run by someone else that the architecture depends on: a payment provider, an email sender, a DNS provider. | |
+| third party **(later)** | A service run by someone else that the architecture depends on (a payment provider, an email sender, a DNS provider), or that sends events into it (inbound). From v0.5, proposed: a node on the map outside the service, sending *inbound events*; its outages, prices and limits, both ways, are v0.14's (spec O62). | partner (fine in conversation for one sending events; *provider* for one we call) |
+| webhook / inbound integration **(later)** | A third party calling into our service to tell it something happened: a payment provider's "payment received", a partner's order. The calls are *inbound events* (partner traffic). From v0.5, proposed: a workload with a third party as its source; an event the service does not accept is lost (spec O62). | callback (fine in conversation), partner calls |
 
 ## Load and performance
 
@@ -119,7 +120,11 @@ term of the engine's code and its API, not shown to the player;
 | endpoint | One operation the service offers (list invoices, export a month), with its own cost per request. In the game, each endpoint a segment uses is one of its journeys. | route, page (fine in conversation) |
 | traffic mix | How a box's traffic splits between endpoints of different costs: a rare, heavy export can be most of the load. | |
 | read/write ratio | The share of requests that read data versus those that change it. Writes usually cost the database more. In the game, written as separate journeys. | |
-| call class **(engine)** | One step of one journey of one segment, as a box sees it: its calls per second and the CPU each needs. A box serves all its classes in one queue. | |
+| call class **(engine)** | One step of one journey of one segment (or of one workload), as a box sees it: its calls per second and the CPU each needs. A box serves all its classes in one queue; a box called twice in one call tree carries two classes. | |
+| traffic source **(game)** **(later)** | Where a box's traffic comes from: a customer segment's journeys, internal traffic, or a third party's inbound events. From v0.5, proposed: each its own lane on the map (spec O61, O62). | |
+| internal traffic **(later)** | Load the service puts on itself rather than a customer's request: scheduled jobs, batch work, backups, syncs and keep-alives. It has no Apdex of its own; customers feel it only through the boxes it slows. From v0.5, proposed (spec O61). | background traffic (fine), "internal calls" |
+| per-customer workload **(later)** | Work that grows with the number of (active) customers rather than with their requests: syncing each customer's data, keeping sessions alive, a notification per customer. In the game from v0.5, proposed, the workload driver `per_active_customer` (spec O61). | |
+| lane **(game)** **(later)** | One traffic source's share of the traffic along the lines of its call tree, drawn on the map: a journey's, a segment's, a workload's or a third party's. Its dots carry rates only once something monitors the line. From v0.5, proposed (spec O59); its look is ux-writer's. | track, stream |
 | flash crowd | A sudden surge of visitors, e.g. after a launch or a viral post. | traffic spike (fine) |
 
 ## Seeing what happens (monitoring and alerting)
@@ -158,6 +163,10 @@ term of the engine's code and its API, not shown to the player;
 | SRE | Site reliability engineering: running services with engineering methods, measuring reliability as users experience it. | |
 | high availability (HA) | Designing a service to keep working when parts fail, usually through redundancy and failover. | |
 | single point of failure (SPOF) | One part whose failure stops the whole service, because everything goes through it: one API gateway at the entry, one database every journey needs. | weak link |
+| hard dependency | Something a request (or a journey) cannot succeed without: if it fails, what depends on it fails. In series, availabilities multiply. In the game every call in a call tree is one, and from v0.5, proposed, a journey that `requires` another has one on it (spec O58). | strong link |
+| soft dependency | Something the caller can do without: if it fails, the caller still answers, degraded (the page without its recommendations). Not in the game until v0.8's partial failure (spec O58). Said of a dependency, not of a journey: a journey nobody needs is a *non-critical journey*. | "grumble" dependency |
+| circular dependency | Two parts that each depend on the other, directly or round a loop: A calls B, which calls back into A. Under load A's capacity is held twice; with fixed pools it can jam (a deadlock), and neither may be able to start without the other. From v0.5, proposed: allowed on the map, warned of by the validator (spec O60). | loop (fine in conversation) |
+| start-up order (boot order) **(later)** | The order parts must start in because each needs the ones it depends on already up; a circular dependency can make a cold start impossible. Its home on the roadmap is open (spec O60). | |
 | redundancy | Having more than one of something, so one can fail. Helps only if they do not fail together. | |
 | failover | Switching to a standby when the main one fails. | |
 | incident | An unplanned event that harms or threatens the service, and the response to it. | |
@@ -185,8 +194,12 @@ term of the engine's code and its API, not shown to the player;
 | segment | A group of customers sharing a price, a usage pattern and expectations. | customer kind, profile |
 | local time (a segment's) | The time of day where a segment's customers are, from its UTC offset: what sets their busy hours. Game time stays in UTC. | |
 | subscription | A self-serve customer's paid plan, monthly or, as an annual plan, yearly. Cancelling it is churn. | |
-| call tree **(later)** | From v0.5: a journey's steps when a box calls several others, one after the other (the gateway calls the auth database, then service B, which calls its database). Until v0.4 a journey is a chain, one box after another. | chain (only for the single-branch case) |
-| journey | What a segment's customer does: one endpoint of the service, a path of steps through boxes (a call tree from v0.5) with its own request rate, Apdex threshold and timeout. A segment has 1 to 6 (`journey_mix`), each with a **weight**: how much it matters to the customer, whatever its share of requests. | |
+| call tree **(later)** | From v0.5: a journey's steps when a box calls several others, one after the other (the gateway calls the auth database, then service B, which calls its database). Until v0.4 a journey is a chain, one box after another. A call tree is always a tree, even when a box appears in it twice (A → B → A → C). | chain (only for the single-branch case) |
+| journey | What a segment's customer does: one endpoint of the service, a path of steps through boxes (a call tree from v0.5) with its own request rate, Apdex threshold and timeout. A segment has 1 to 6 (`journey_mix`), each with a **weight**: how much it matters to the customer, whatever its share of requests. | call scenario, user scenario |
+| critical user journey (CUJ) | A journey that is a core part of what customers come for, ranked by business impact (checking out before browsing). SLOs start from them. In the game a journey's criticality is not written down: it follows from its weight and, from v0.5, proposed, from the journeys that require it (spec O58). | key scenario |
+| criticality | How much a journey's failure hurts customers: its own weight, plus everything that cannot be done without it. Login is a small share of the requests and the most critical journey once every other journey requires it. | priority (fine in conversation) |
+| prerequisite journey **(game)** **(later)** | From v0.5, proposed: a journey others `require`, such as login; when it fails, the requests of the journeys behind it are *blocked* (spec O58). | gate (fine in conversation) |
+| blocked request **(game)** **(later)** | From v0.5, proposed: a request a customer would have made but could not, because a journey it requires failed; it never reaches the service and counts as failed for the customer (spec O58). | |
 | Apdex | A standard score of how well requests are served: satisfied requests count fully, tolerating ones count half. | |
 | satisfaction **(game)** | A segment's remembered experience, 0 to 1: falls fast on bad service, recovers slowly. | happiness (fine on screen) |
 | churn | Customers leaving. "Churn rate": the share leaving per period. | |
@@ -359,10 +372,10 @@ they run" (spec D405, D411); its terms (D410, D411).
 | placement **(later)** | Which module runs on which machine: the link between the logical view and the physical view. | mapping, hosting (fine in conversation) |
 | logical view (component view) **(later)** | The map of the service's software: its modules and how they call each other, whatever runs them. | software map |
 | physical view (deployment view) **(later)** | The map of the hardware: machines, sites, lines, and which modules are placed on each. The map of v0.2 to v0.7 is this view. | infrastructure map |
-| workload **(later)** | The work a module does and what drives it: requests (a journey), active customers, a schedule, or another module feeding it. | activity |
+| workload **(later)** | The work a module does and what drives it: requests (a journey), active customers, a schedule, or another module feeding it. From v0.5, proposed, internal and inbound traffic on boxes is written as workloads with a driver (`scheduled`, `per_active_customer`, `steady`); on modules and fed by another module from v0.8 (spec O61). | activity |
 | load profile **(later)** | How a module's load moves over time: a daily curve, a spike three times a day, steady per customer on a trip. | load curve (fine) |
-| scheduled job **(later)** | Work that runs at set times rather than on request, e.g. fetching event listings three times a day (*cron job*). | timed task |
-| batch job **(later)** | Work done on a large set at once rather than one request at a time, often a scheduled job: a nightly export, a month-end invoice run. | |
+| scheduled job (background job) **(later)** | Work that runs at set times rather than on request, e.g. fetching event listings three times a day (*cron job*). From v0.5, proposed, the workload driver `scheduled` (spec O61); not the `background` timing of an event, which is a random recurrence. | timed task |
+| batch job **(later)** | Work done on a large set at once rather than one request at a time, often a scheduled job: a nightly export, a month-end invoice run. From v0.5, proposed, as a scheduled workload (spec O61). | |
 | message queue **(later)** | A buffer between two modules: one puts messages in, the other takes them out at its own pace, so a slow or stopped receiver does not stop the sender. The other way is a *direct call*, which waits for the answer. | mailbox |
 | network hop **(later)** | One crossing of the network, between modules on two machines: a network delay added to the response time, and one more thing that can fail. Modules on one machine call each other without the network delay, and only that: the call still costs its work, and fails if the module called is down (spec D412). | jump |
 | shared fate **(later)** | Things that fail together because they share something: two modules on one machine go down with it. | |

@@ -620,6 +620,15 @@ plan: its master spec comes when it is prepared.
   rate limits.
 - **Patterns:** timeouts, retries with backoff and jitter, circuit
   breakers, fallbacks, graceful degradation, a second provider.
+- **Inbound integrations belong here beside outbound** (a note,
+  2026-12-14, spec O62, proposed): third parties that send events into
+  the service (a payment provider's webhooks, a partner's
+  integration). v0.5 may bring the source, its lane and its load, with
+  events it fails to accept lost and counted; here, the sender's
+  behaviour (its retry policy, delivery delays, rate limits), events
+  tied to the business (one per invoice), what a lost or late event
+  costs, and a contract or SLA with the partner. A sender's burst of
+  retries on recovery is v0.9's retry storm.
 - **Events:** a provider outage, a provider changing its API or prices,
   an expired certificate, a time-related bug.
 - Incident material: left-pad, Let's Encrypt root 2021, Google User ID

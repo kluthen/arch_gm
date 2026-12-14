@@ -94,7 +94,18 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   children called one after the other (no parallel fan-out), a box
   appearing more than once as several call classes, each call
   following a line, no cycle among the box-to-box lines. For the v0.5
-  master spec; spec-writer proposes, owner confirms.
+  master spec; spec-writer proposes, owner confirms. **Proposal ready
+  (2026-12-14,
+  [topology-and-call-trees.md](topology-and-call-trees.md) draft v2
+  §3–§4):** a flat `steps` list, each step an optional `id` (default
+  its box id) and `from` (an earlier step; absent, the step just
+  before, today's meaning); children called in list order, one after
+  the other, a later sibling not called once an earlier one's subtree
+  reaches a box that does not serve; a box more than once as several
+  classes; each call along a line, usable either way; a tree starts at
+  a server, a database makes no calls; unused boxes and lines allowed
+  with a warning; caps 16 boxes, 8 steps per journey. "No cycle"
+  replaced by O60. Owner.
 - **O57 (2026-12-12) — can an account end its contract early after
   repeated SLA breaches?** Today an account leaves only at renewal
   (`logistic_renewal`, no churn between renewals), so in big-deal
@@ -112,6 +123,59 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   renewal, does an ended contract count as lost in the result) and
   with the account manager's outlook (a warning before termination,
   as 30 days before a renewal). For the v0.13 master spec. Owner.
+- **O58 (2026-12-14) — journeys of different criticality: a journey
+  that gates others.** The owner's input: a failed login makes most
+  of the service unreachable, a minor journey failing only makes
+  people grumble. Proposal
+  ([topology-and-call-trees.md](topology-and-call-trees.md) §7):
+  `requires` on a gated journey (same segment, chains allowed, no
+  cycle), no criticality class (criticality follows from weight and
+  what requires the journey); blocked requests kept out of the flow
+  and counted failed at the blocked journey's weight; the gate's
+  success read from the previous tick; no sessions modelled; a
+  non-critical journey is a low weight nothing requires; soft
+  dependencies inside a tree left to v0.8. Owner.
+- **O59 (2026-12-14) — the data behind a lane view of the call
+  trees.** The owner's input: each journey's call tree its own lane on
+  the map, coloured per journey or segment, groundwork for v0.8 and
+  v0.9. Proposal (§9): the routes (journeys, workloads, third parties,
+  their calls, `requires`) visible to the player as architecture,
+  their numbers hidden; lanes decorative until v0.6's sensors; per-call
+  minute means and per-journey blocked in the omniscient view and a
+  `lanes` block in the omniscient stream; the performance budget
+  (v0.5 reference ≤ 10 µs a tick, a cap scenario ≤ 30 µs). The screen
+  is ux-writer's v0.5 design (§9.4, an input). Owner.
+- **O60 (2026-12-14) — circular dependencies in the box graph.** The
+  owner expects journeys such as A → B → A → C. Proposal (§5): a call
+  tree stays a tree, the box graph may have a cycle; the flow takes
+  the previous tick's admitted calls on a back edge (one pass, state
+  only on a cyclic map), a fixed point rejected; the validator warns of
+  each cycle; v0.5 teaches the capacity held twice (memory, OOM);
+  exhaustion and deadlock under load wait for v0.9's connection pools;
+  start-up order (a box that cannot boot because its dependency needs
+  it) noted for the roadmap, home to choose: v0.8 or v0.10. Owner.
+- **O61 (2026-12-14) — internal traffic in v0.5.** The owner's input:
+  load not from customers' requests (scheduled jobs, batch, per active
+  customer). v0.5's backups need it. Proposal (§8.1): an optional
+  `architecture.workloads` block, each a call tree with a driver
+  (`scheduled`, `per_active_customer`, `steady`; a registry), no Apdex
+  or exposure, its failure reaching customers only through the boxes
+  it loads, its success share kept for the backups part; no player
+  action on the game master's workloads; modules, `fed_by` and
+  notifications stay v0.8's. Whether `per_active_customer` is in v0.5
+  or cut if v0.5 grows too large. Owner.
+- **O62 (2026-12-14) — inbound traffic from a third party.** The
+  owner's input: a payment provider's notifications, a partner's
+  integration (a webhook) sending events in. Proposal (§8.2):
+  `architecture.third_parties` as map nodes with lines to boxes; their
+  traffic a workload with `source`; rejected events lost and counted
+  (`third_party.<id>.lost`), no retry, no business consequence at
+  v0.5; retries and the burst on recovery v0.9's; delivery delays,
+  rate limits, events tied to invoices, a partner SLA, what a lost
+  event costs v0.14's, with a roadmap note that inbound integrations
+  belong there beside outbound. Alternative left open: a small,
+  explicit ledger effect for a `payments` source at v0.5. Owner.
+
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 

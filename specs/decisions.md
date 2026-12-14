@@ -22,7 +22,7 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions; D415–D417 are the roadmap's v0.5 (more
+live for those versions; D415–D418 are the roadmap's v0.5 (more
 boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
@@ -1429,3 +1429,13 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   owner's "service A" is a `server` box at v0.5, a module from v0.8.
   Spec-writer's, by the lexicon rule. Now in:
   [lexicon](../docs/lexicon.md).
+- **D418 (2026-12-14): more boxes' draft v2 terms** in the lexicon:
+  *critical user journey*, *criticality*, *hard* and *soft
+  dependency*, *circular dependency*, *start-up order*, *internal
+  traffic*, *per-customer workload*, *traffic source*, *lane*,
+  *prerequisite journey*, *blocked request*, *webhook / inbound
+  integration*; the owner's "call scenario" is a *journey*, the
+  "grumble" journey a *non-critical journey*; *scheduled job*, *batch
+  job*, *workload* and *third party* reworded for v0.5's proposals
+  (O58–O62). Spec-writer's, by the lexicon rule. Now in:
+  [lexicon](../docs/lexicon.md); [topology-and-call-trees.md](topology-and-call-trees.md).
