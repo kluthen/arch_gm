@@ -812,3 +812,15 @@ pushed. κ = 2.
   (chunk 13); `module_availability`'s `more_locked` gains `restore`
   (chunk 11).
 - **Chunk 18** dispatched (no corrections to wait for).
+- **Plan v15** (spec-writer, 72b7024): the seven corrections applied
+  (D520); chunk 13 ordered after chunk 12, an accepted three-chunk
+  chain 11 → 12 → 13, all its interfaces captured by this wave's one
+  preflight (D521); G8 opened for O78; O79 opened (the restore
+  refusals' path `box` vs `target`, MS §21.3; chunks 11, 12 build `box`
+  until the owner rules).
+- **Owner (2026-12-14), O78:** "Spec wins": MS §19 holds;
+  `rule_no_traffic_no_satisfaction_change` gains an exception for a
+  settled loss, applied at the wave sync. Recorded D523, G8 done, plan
+  v16 (7a3a8ae). The owner is handling wave 3's held STABLE edits in
+  another session: the driver leaves them alone.
+- **Chunk 11** dispatched after 72b7024 (κ = 2 with chunk 18).
