@@ -32,4 +32,4 @@ internal/scenario/types.go (the step type's id and from, and its resolved caller
 ## EXPECTATION
 - The six-box fixture loads with a step called by a step that is not the one before it.
 - Each refusal above has a fixture in testdata/scenarios/invalid/ and is reported with its code and path.
-- A v0.1 to v0.4 scenario's canonical JSON and hash are unchanged.
+- A v0.1 to v0.4 scenario's canonical JSON and hash are unchanged by the call tree fields (the rates of the hardware models it names are the one thing that moves them).

@@ -15,7 +15,7 @@ human_name: What v0.5 adds to the canonical JSON
 # What v0.5 adds to the canonical JSON
 
 ## INTENT
-Every field v0.5 adds is written in a scenario's canonical JSON only when the scenario departs from its default, so every earlier scenario keeps its text and its hash.
+Every field v0.5 adds is written in a scenario's canonical JSON only when the scenario departs from its default, so every earlier scenario keeps its text and its hash; the one exception is the rates of the hardware models a scenario names, which are resolved in full.
 
 ## THE RULE / LOGIC
 - Left out at the default: a step's id (when equal to its box id), from (when it names the step before), mem_mb, io_ops (0), io_kb (16), writes_kb (0); a journey's requires; a size's iops and mb_s (3,000 and 125 for a server or database; 5,500 and 1,000 for an object storage size); an object storage box's latency_ms (20); a box's data; the architecture's third_parties and workloads when empty.
@@ -27,6 +27,6 @@ Every field v0.5 adds is written in a scenario's canonical JSON only when the sc
 internal/scenario/canonical.go; internal/scenario/canonical_v05_test.go (the round trip and the unchanged hash of every committed scenario).
 
 ## EXPECTATION
-- Every committed scenario's canonical JSON and hash are unchanged.
+- Every committed scenario that names no disk, internet line or switch model keeps its canonical JSON and hash; one that names such a model carries the model's rates in full and its hash moves once, as the hardware rate fields' specification states.
 - The six-box fixture round-trips its canonical JSON.
 - A step written with from naming the step before it, and one with id equal to its box id, hash as the same scenario without them.
