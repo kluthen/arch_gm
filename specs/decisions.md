@@ -2037,3 +2037,19 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   "Orders · data.orders"). Call for the owner's end review. Now in:
   [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §11.3,
   §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 13.
+- **D514 (2026-12-14): chunk 9's calls ratified as built:** starting
+  copies `copies: [{at, target, gb}]`, fulls, own chains, ≤ 400 per
+  policy, `policies` after `architecture`; `set_policy` listed once
+  (target `""`, kind `policy`); policy actions outside `more_locked`
+  without the durability section; a copy's `what` and expiry
+  (recomputed on a change, kept on a delete), chain ids; the settings'
+  pairing rules; the estimate's assumptions (chunk 9's report). Call for
+  the owner's end review (the expiry recomputed on a change). Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §13,
+  §13.1, §13.2, §21.3, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 10, 11.
+- **D515 (2026-12-14): an incremental run may extend a starting copy's
+  chain, as a run's full; the egress price is one constant the ledger
+  and the estimate share** (chunk 9's report left both to chunk 10):
+  a starting full is a full; two prices would drift. Spec-writer's
+  call. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §13; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 10.

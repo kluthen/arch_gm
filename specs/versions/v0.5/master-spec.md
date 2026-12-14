@@ -679,6 +679,18 @@ policies:
 
 A scenario may declare policies and existing copies in its starting
 state; the player creates, changes and deletes them in play.
+`policies` is a top-level block, after `architecture`. A policy's
+starting copies are `copies: [{at, target, gb}]`: `at` before the
+game's start and within the retention, `target` one of the policy's
+targets, `gb` optional (the protected thing's size at the start);
+each is a full copy, a chain of its own, at most 400 per policy.
+
+**Retention is kept on each copy** as its expiry: set when the copy
+is made, recomputed for a policy's copies when the policy is changed,
+kept as it was when the policy is deleted. A chain is named by the
+transfer sequence number of the run that made its full copy; a
+starting copy's chain by a negative number. A later incremental run
+may extend a starting copy's chain, as a run's full.
 
 ### 13.1 The settings
 
@@ -709,6 +721,13 @@ state; the player creates, changes and deletes them in play.
   A dump asks the lower of the throttle and 100 GB/h.
 - **Testing** (`test_every`, `test_into`): section 16.
 - **Carrying** (`carry_to`, a site id): section 14.3.
+- **Which settings go together** (refused otherwise, in the file and
+  in `set_policy`): an image or `copies.<policy>` is `full`;
+  `continuous` needs a `full` or `incremental` policy on the same
+  data; `full_every` only with `incremental`; no `every` with
+  `continuous`; `dump` only of a data; `object_lock` needs an object
+  storage target; `carry_to` needs a removable target; `test_into` a
+  box of the source's kind, not the source.
 
 ### 13.2 The estimate
 
@@ -729,6 +748,18 @@ the sizes and line rates of the boxes involved):
 The estimate is a projection, labelled so; the reports say what
 actually happened. It reveals nothing hidden: no write rate, no copy's
 usability, no other transfer's share of a line.
+
+Its assumptions: the way is the one a run takes (between two boxes of
+a site, its switch, 1,000 Mbit/s by default; leaving a site, its
+internet line; between cloud boxes, a cloud line of 1,000); copies
+kept = ⌈retention / every⌉, of which, for an incremental,
+retention / `full_every` fulls; a continuous policy keeps no copies,
+its space 5% of the data a day over the retention, its RPO 60 s; the
+restore is from the first target, untested, over the whole chain, a
+continuous one replaying a day's 5% more at 100 MB/s; egress per run
+at $0.09 per GB, without the month's free 100 GB (the month's other
+runs use it); a target's free space its capacity less what the box
+uses now; a removable disk keeps one copy.
 
 ## 14. Runs and transfers
 
@@ -1121,7 +1152,12 @@ Which sensor reveals what of a lane is v0.6's.
   now), `restore` (a copy or a point in time, with its mode, into its
   box; into another box, a test; on an image, or a reinstall, to bring
   a box back). Each is a player action under v0.2's rules, listed in
-  `availability.actions` and unlockable as any other.
+  `availability.actions` and unlockable as any other. In a game
+  without the durability section (section 22) they do not count
+  toward `more_locked`, having nothing to act on, as the hardware
+  actions without a hardware block. `set_policy` is listed once,
+  target `""`, target kind `policy`, matching any id; its parameters
+  are all optional, enums carrying their values.
 - **Changed:** `restart` and `resize` are not offered on an encrypted
   or `restoring` box; `rebuild_array` is refused while the restore
   button's recovery runs on the box, and the restore button while
@@ -1287,8 +1323,8 @@ boxes encrypted). The default image does not make it present. It
 holds:
 
 - policies, with when each was last saved;
-- copies: target, point, size, chain, lock end, usable (hidden),
-  proved or failed;
+- copies: policy, what, target, point, size, chain, expiry, lock
+  end, usable (hidden), proved or failed;
 - the next transfer sequence number;
 - transfers in progress (runs, second-target copies, tests,
   restores): phase, the phase's end tick or KB still to move, the

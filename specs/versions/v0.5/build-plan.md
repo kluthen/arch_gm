@@ -1,6 +1,11 @@
 # v0.5 — Build plan
 
-Status: v11 (2026-12-14): spec D511 (chunk 7's calls ratified; chunk
+Status: v12 (2026-12-14): spec D514 (chunk 9's calls ratified:
+starting copies, the listing, `more_locked`, a copy's expiry and
+chain, the estimate's assumptions, chunks 10, 11) and D515 (a starting
+copy's chain extended by an incremental run; one egress price, chunk
+10).
+v11 (2026-12-14): spec D511 (chunk 7's calls ratified; chunk
 15 extends the unused check and the I/O boxes), D512 (chunk 8's calls
 ratified, its names in MS §21.5) and D513 (a data's optional `label`,
 chunk 13).
@@ -783,13 +788,22 @@ Architecture capture: W3-a (transfers' state and order; the
   reports and the
   notices `backup_failed`, `shipping_stopped`, `shipping_caught_up`
   (MS §21.4); the durability section present also when `backup` is
-  available or unlockable (D509). Out: restores (chunk 11), `backup_broken`'s source (chunk 13
+  available or unlockable (D509); copies made with their policy,
+  `what` and expiry, chained under the sequence number of the run
+  that made their full, an incremental run free to extend a starting
+  copy's chain (MS §13, D514, D515); expired copies deleted by their
+  stored expiry, a chain when its last link expires, locks permitting;
+  a run's way the estimate's (MS §13.2); the egress price one constant
+  the ledger and `internal/sim/estimate.go` share (D515); `backup`
+  outside `more_locked` without the durability section (MS §21.3).
+  Out: restores (chunk 11), `backup_broken`'s source (chunk 13
   sets the flag this chunk honours).
 - Creates: `internal/sim/transfers.go`, `internal/sim/transfers_test.go`,
   `internal/sim/continuous.go`, `internal/sim/continuous_test.go`,
   `internal/sim/couriers.go`, `internal/content/backup.go`,
   `internal/ledger/egress.go`.
-- Changes: `internal/sim/durability.go`, `internal/sim/disk.go`,
+- Changes: `internal/sim/durability.go`, `internal/sim/estimate.go`,
+  `internal/sim/disk.go`,
   `internal/scenario/hardware_semantics.go`,
   `internal/content/order_part.go`, `internal/content/install_part.go`.
 - Shared: `internal/sim/tick.go`, `internal/sim/notices.go`,
@@ -834,7 +848,8 @@ at full capacity, the outcome record (achieved RPO and RTO).
   the notices `test_finished`, `restore_started`, `restore_paused`,
   `restore_resumed`, `restore_finished`, `restore_failed` (MS §21.3,
   §21.4); the durability section present also when `restore` is
-  available or unlockable (D509). Out: image restores and reinstalls (chunk 12), settling
+  available or unlockable (D509); `restore` outside `more_locked`
+  without the durability section (MS §21.3, D514). Out: image restores and reinstalls (chunk 12), settling
   losses (chunk 13).
 - Creates: `internal/sim/restore.go`, `internal/sim/restore_test.go`,
   `internal/content/restore.go`.
