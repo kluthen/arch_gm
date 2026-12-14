@@ -520,3 +520,25 @@ pushed. κ = 2.
   `validation.json` now differ (a new `loads` block, warnings
   unchanged): re-validated through `game-master` (D498). Figures: 1 agents, 110 tool calls, 15.3M tokens in / 77k out, max context 220k, $5.66 at API prices.
 - **Chunk 9** dispatched on `v0.5-c9-policies`.
+- **Chunk 8 merged** (8c75abd, merge 7562c3c). Done when met
+  (`TestMoreBoxesPlayerView`, `TestResizeOfferMarksSizesTooSmall`,
+  `TestOmniscientStreamCarriesLanes`, `TestMoreBoxesFramesValidate`);
+  goldens and first-server report unchanged; web 723 tests; quality no
+  figure worse. **Wave-2 bugs the fixture exposed, fixed in the
+  chunk:** a workload on a map with hardware crashed
+  (`markWorkloadReach`, index −1; `TestWorkloadOnAMapWithHardware`);
+  a box only a workload calls read NaN as `<box>.response`
+  (`boxClassValue` now counts workload classes, moving
+  `.calls`/`.admitted_calls`/`.response` where workloads call a box;
+  `TestBoxOnlyAWorkloadCalls`). Beyond its lists: `internal/sim/calls.go`,
+  `internal/session/observe.go`, `internal/stream/lanes.go`,
+  `internal/cli/author_*.go`, `web/src/refusals.ts` and
+  `messages.ts` (`disk_too_small` worded from the design, context
+  `size`, `disk`). **Open, sent to spec-writer:** a box's data has no
+  label in the format (MS §21.1 and the design name one); the player
+  view's `lanes` on every map, the omniscient `lanes` only on a
+  "more boxes" map (`view.moreBoxes`); the lanes block's minute means
+  (the last whole minute, null before); the key names; the resize
+  mark from the gauge's rounded percent. **For the gate:** e2e home
+  listing with a new `ui-` scenario; bench (per-tick call rates).
+  Figures: 1 agents, 152 tool calls, 27.3M tokens in / 101k out, max context 293k, $8.85 at API prices

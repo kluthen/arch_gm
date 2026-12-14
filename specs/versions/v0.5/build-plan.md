@@ -642,7 +642,10 @@ Architecture capture: none
 
 ### Chunk 8 — The view, the API, the stream and the CLI for more boxes
 
-Status: planned
+Status: merged (w3, 7562c3c)
+Record: 8c75abd, merged 7562c3c. Differs from MS §21.1: a box's data
+has no label (the format has none), sent to spec-writer; lanes in the
+player view on every map; two wave-2 crashes fixed (wave log).
 Wave: 3
 Depends on: chunks 4, 5, 6
 Architecture capture: W3-b: the player view's v0.5 fields (third
