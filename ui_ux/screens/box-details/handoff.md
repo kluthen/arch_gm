@@ -841,7 +841,10 @@ disks of "Office server", kept 14 days, carried to "Home") and
 - **Restore progress line.** A restore, a test or a reinstall running
   into this box shows in `box-progress` ([Components and
   Content](#components-and-content): Progress line), its words from
-  the state's phase, progress and expected end:
+  the restore's phase and progress, as the latest state read or frame
+  gives them, and its expected end, as the restore's start notice
+  gives it ([screens/game](../game/handoff.md#stream-to-screen):
+  Durability re-read):
   - **Phases.** "Restoring Orders from the copy of 02:00:00 UTC ·
     copying · 45% · expected end ≈ 14:20:00 UTC"; the phase words
     "starting", "the courier is bringing the disk back", "copying",
@@ -870,9 +873,12 @@ disks of "Office server", kept 14 days, carried to "Home") and
   - **Reinstall.** As v0.4's: "Reinstalling · ends 14:40:00 UTC · 3 h
     58 min left", then the boot.
 - **Restore ends.** The restore's notice is the feed's
-  ([screens/game](../game/handoff.md#notice-wording)); the panel
-  re-reads the state, `box-progress` leaves and Last restore shows the
-  outcome.
+  ([screens/game](../game/handoff.md#notice-wording)); the state and
+  the listing are re-read on it, as on every durability notice that
+  starts or ends a run, a test or a restore
+  ([screens/game](../game/handoff.md#stream-to-screen): Durability
+  re-read): `box-progress` leaves, Last restore shows the outcome, and
+  the box's actions come back as listed.
 
 ### What the Part Never Shows
 

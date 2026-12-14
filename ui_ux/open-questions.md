@@ -30,4 +30,17 @@ and the owner's answers (spec D482 to spec D487, applied by D491) and
 archived in
 [archive/2026-12-14-v0.5-durability-answers/](archive/2026-12-14-v0.5-durability-answers/README.md).
 
-No question is open.
+- **Q83 — for spec-writer: the durability notices as built fall short
+  of the design** (found 2026-12-15, wave 6; handoffs aligned to the
+  build by ux D519). (a) `test_finished` is always info and
+  `restore_failed` a warning: the design wanted an unusable copy and
+  a failed restore critical, so announced, as the moment a broken
+  backup is revealed. (b) `restore_started` has no `test` field, so a
+  test's start reads as a restore into another box; the row falls
+  back to its text. (c) No read gives a restore's expected end: only
+  the start notice's, which stops holding after a pause; the design
+  meant an estimate that moves (a field on the state's and the
+  frame's restore). See
+  [screens/game](screens/game/handoff.md#notice-wording) (Durability
+  notices) and [Stream to Screen](screens/game/handoff.md#stream-to-screen)
+  (Durability re-read: Expected end).

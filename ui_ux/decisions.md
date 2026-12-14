@@ -1545,3 +1545,27 @@ autonomous work), for the owner's end review with v0.4's specimens.
   re-read), the strands still drawn. Now in:
   [screens/lanes](screens/lanes/handoff.md#states) (Loading; Error);
   ui_common.css 4.42.
+
+- **D518 (2026-12-15): what each durability notice and frame re-reads,**
+  for chunk 23: state and listing on `backup_failed`, `test_finished`,
+  `restore_started`, `restore_finished`, `restore_failed`,
+  `box_encrypted`, `data_lost`, `region_outage`; the state alone on
+  the two shipping notices; no read on `restore_paused` and
+  `restore_resumed` (the frames carry them). A run's start and a good
+  run's end raise no notice, so a change in a frame's runs or restores
+  re-reads both; a courier's arrival too. A copy's expiry waits for the
+  next read; the expected end is the start notice's. Now in:
+  [screens/game](screens/game/handoff.md#stream-to-screen) (Durability
+  re-read); [screens/box-details](screens/box-details/handoff.md#restore-progress)
+  (Restore progress line; Restore ends).
+
+- **D519 (2026-12-15): the durability notices' fields and severities
+  are the build's** (`internal/sim`): `restore_started` and
+  `test_finished` carry `policy`, `from`, `at`; `restore_finished`
+  `rpo_hours`, `rpo_gb`, `rto`; `restore_failed` and `region_outage`
+  are warnings, `test_finished` info. A test's `restore_started`, not
+  told apart, falls back to its text. The design's wish (an unusable
+  copy and a failed restore announced, a `test` field, a moving
+  expected end) goes to spec-writer as Q83. Now in:
+  [screens/game](screens/game/handoff.md#notice-wording) (Durability
+  notices: test_finished to region_outage).
