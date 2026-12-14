@@ -74,8 +74,11 @@ read-only request with the draft.
 Where copies go is the 3-2-1 rule in practice: how many copies, on
 how many kinds of media, how many off site. So each destination row
 says, in words from the boxes' sites, what that copy survives: "off
-site", "on the same site", "lost with the box", "offline once
-carried". The player builds the rule by reading the rows, without the
+site", "in the same cloud", "on the same site", "lost with the box",
+"offline once carried". A cloud source copied to a cloud destination
+reads "in the same cloud", never "off site": a region's outage reaches
+both, and the 3-2-1 rule's off-site copy is not met by it. The player
+builds the rule by reading the rows, without the
 editor scoring it. Order matters (the first is written from the
 source, the others copied from it), so the rows are numbered and move
 up and down with buttons rather than by dragging, which the keyboard

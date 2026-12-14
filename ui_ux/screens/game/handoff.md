@@ -873,10 +873,15 @@ listing the lines.
     - **End never cut.** As the array row's: the
       `.map-progress-label` carries `data-row="array"` (ui_common.css
       5.1's hook for a row whose end never cuts) and the end is a
-      `span.map-progress-end` ("≈ ends 14:20"). In Projection mode the
+      `span.map-progress-end` holding its own separator, "· ≈ ends
+      14:20", so an end that wraps never leaves a " · " hanging at the
+      end of the first line. In Projection mode the
       words shorten first, "○ Restore · ≈ ends 14:20", "○ Partial · ≈
-      ends 14:20", "○ Test · ≈ ends 14:20"; where the line still does not fit, the end wraps to
-      a second line inside the progress row.
+      ends 14:20", "○ Test · ≈ ends 14:20"; where the line still does
+      not fit, the end wraps to a second line inside the progress row,
+      at the default display too ("○ Testing a copy · ≈ ends 14:20"
+      does not fit a full box there): the room kept for that line
+      holds it.
     - **Room kept for a restore.** In a game where `restore` is
       available or unlockable, every server and database box keeps
       room for that second line, as a site box does, so the map's
@@ -886,7 +891,8 @@ listing the lines.
     the player's counterpart of the omniscient view's `cause`
     `encrypted`), on a server or database box, site or cloud: "◆
     Encrypted", a known trouble, as "◆ Array lost", in the array row's
-    place and with its hook; steady, no end and no bar. It stays until
+    place and with its hook; steady, no end and no bar. The box is
+    down, so its gauges show "⊘ no data". It stays until
     an image restore or a reinstall ends, which take its place while
     they run (the restore row, the reinstall row). On a site box it
     outranks the array state's words: an encrypted box's array is not

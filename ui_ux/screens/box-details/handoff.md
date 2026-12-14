@@ -201,6 +201,12 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     computed from rates or ticks; while the restore is paused,
     `data-paused="true"` (its fill in ink-3) and the words say so
     ([Backups](#backups): Restore progress line).
+    - **Restore bar's text.** `aria-valuetext` "Restore 45%, expected
+      end 14:20:00 UTC"; a test "Test 45%, expected end 14:20:00 UTC";
+      a partial restore "Partial restore 45%, expected end 14:20:00
+      UTC"; paused, "Restore paused at 45%" ("Test paused at 45%",
+      "Partial restore paused at 45%"); with no end given yet, the
+      words stop after the percentage.
 - **Gauges.** `gauge-cpu` labelled "CPU" and `gauge-mem` labelled "MEM",
   `.gauge`, with the same data and states as the box's gauges on the map
   ([screens/game](../game/handoff.md)): last value "23%", the whisker
@@ -347,12 +353,15 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     is marked.
   - **[v0.5 new]** **Too small.** A size the server marks as unable to
     hold the disk in use stays in the select, `disabled`, its words
-    ending "· too small for 31 GB in use"; the select's
+    its mark right after its size id, "db-1 · too small for 31 GB in
+    use · 1 vCPU · 2 GB · 20 GB disk · $15.00/mo", so a select too
+    narrow for the option cuts the price, never the mark; the select's
     `aria-describedby` is the Disk in use hint. The default is
-    the first size not marked; when every size is marked, the select
-    stays (showing them), "Review resize…" is absent and a
-    `.field-hint` says "No size offered has a disk that holds the data
-    in use." CPU and memory are not annotated.
+    the first size not marked. CPU and memory are not annotated.
+    - **Every size too small.** When every size is marked, the select
+      itself is `disabled` (no tab stop), showing the first size;
+      "Review resize…" is absent and a `.field-hint` says "No size
+      offered has a disk that holds the data in use."
   - **Site box.** The listing never offers resize for a box on a site,
     so a site box shows no resize control: nothing to draw.
   - **More sizes.** For a cloud box, when the game's shop lists, in
@@ -433,7 +442,7 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   data size) with the capacity in `.panel-figure`: "50 GB", "8 TB" on a
   NAS, "No limit" on cloud object storage. Then one `li` per data the
   box holds, as the player view lists it, in its order: its label,
-  "Orders", then `span.data .ink-2` "data.orders" (as policies and
+  "Orders", then " · " and `span.data .ink-2` "data.orders" (as policies and
   observables name it), and `.field-hint` under the list: "Each data
   grows with every write. When the disk is full, writes fail and reads
   go on." (on a cloud box: "Billed per GB stored, on the 1st."). A
@@ -629,16 +638,17 @@ disks of "Office server", kept 14 days, carried to "Home") and
   every 7 days → Backups, then the removable disks of Office server ·
   kept 14 days · carried to Home". An image's: "Full, every 7 days at
   03:00 UTC → Backups · kept 28 days".
-- **Last run.** `p.policy-line`: "Last run Mon 02:00:00 UTC · reported
-  succeeded · 1.2 GB" (on the clock's day the weekday is dropped:
-  "Last run 02:00:00 UTC · …"), the start, the word "reported", the
-  tool's result and its size.
+- **Last run.** `p.policy-line`: "Last run 02:00:00 UTC · reported
+  succeeded · 1.2 GB" (on another game day than the clock's: "Last
+  run Sun 02-07 02:00:00 UTC · …"), the start, the word "reported", the
+  tool's result and its size. None for a continuous policy
+  (Continuous).
   - **Failed run.** `data-result="failed"`: "Last run 02:00:00 UTC ·
     ◆ reported failed: Backups is full", the glyph in `span.glyph`.
     The reasons in words: target full "{destination} is full";
     unreachable "{destination} could not be reached"; source down
-    "{box} was down"; skipped "skipped: the previous run was still
-    running" (no glyph: nothing failed). An unknown reason, as sent.
+    "{box} was down"; skipped "skipped: the previous run still ran"
+    (no glyph: nothing failed). An unknown reason, as sent.
   - **No run yet.** "No run yet."
 - **Run in progress.** While the state carries one: `p.policy-line`
   "Running since 02:00:00 UTC · copying to Backups" (then "copying to
@@ -649,7 +659,9 @@ disks of "Office server", kept 14 days, carried to "Home") and
   the server, the line alone, no bar.
 - **Next run.** `p.policy-line` "Next run Tue 02-09 02:00:00 UTC", the
   server's instant. None for a continuous policy.
-- **Continuous.** For a continuous policy, in place of the next run:
+- **Continuous.** For a continuous policy, in place of the last and
+  the next run (its shipping state and restorable window stand for
+  them):
   `p.policy-line` "Restorable window: from Mon 02-01 02:00:00 UTC to
   10:41:00 UTC" (the words "restorable window" a `.term`); none yet:
   "Restorable window: none yet: it starts with a full copy of Orders."
@@ -684,8 +696,8 @@ disks of "Office server", kept 14 days, carried to "Home") and
   another box is selected.
 - **Copies and runs toggle.** `.part-more-toggle` "Copies and runs"
   (`aria-expanded`, `aria-controls` its body; closed by default, and
-  each row's own; kept open while the box stays selected). Its body
-  holds the two tables below.
+  each row's own; kept open while the box stays selected). Its body,
+  `.part-more-body` (ui_common.css 4.26), holds the two tables below.
 
 ### Copies and Runs
 
@@ -713,11 +725,17 @@ disks of "Office server", kept 14 days, carried to "Home") and
   "Reported":
   - **Reported cell.** The tool's result as it reported it:
     "succeeded"; "◆ failed: Backups is full" (the run reasons of Last
-    run); "skipped: the previous run was still running". The column
+    run); "skipped: the previous run still ran". The column
     is named "Reported" because the tool may report success for a copy
     that is unusable; the cell never says more than the tool did.
   - **Start cell.** The row's `th scope="row"`: the run's start.
   - **Running row.** End "running", Size "—" until the run ends.
+  - **Failed row.** Start, End the instant it failed, Size "—",
+    Reported "◆ failed: Backups is full" with the cell
+    `data-result="failed"` and the "◆" in `span.glyph`, in crit, as a
+    failed Last run's line.
+  - **Skipped row.** Start its scheduled time, End "—", Size "—",
+    Reported "skipped: the previous run still ran" (no glyph).
   - **Long runs table.** As the copies, "Show all 30 runs".
   - **No run.** "No run yet." in place of the table.
 
@@ -743,17 +761,24 @@ disks of "Office server", kept 14 days, carried to "Home") and
 
 - **Copies held here.** On a box that is a destination of a policy
   whose source is elsewhere: `h4.group-head` "Copies held here", then
-  a `.media-list`, one `.media-row` per such policy: `span.media-name`
-  "orders-nightly", then "copies of Orders from Main database · 6
-  copies · latest 02:00:00 UTC" (the count is the reports' list,
-  counted; no size is summed), then `.btn .btn-quiet .btn-sm` "Open
-  Main database", which selects that box as a map click does.
+  a `.media-list`, one `.media-row` per such policy, one line per
+  source: `span.media-name` "orders-nightly", then " · " and what it
+  copies with its count (the reports' list, counted; no size is
+  summed), then `.btn .btn-quiet .btn-sm` "Open Main database", which
+  selects that box as a map click does:
+  - a data's policy: "orders-nightly · Orders from Main database: 5
+    copies";
+  - an image's: "db-image · Main database's image: 4 copies";
+  - a copy policy's: "orders-offsite · copies of orders-nightly: 5
+    copies".
+
+  A site box's removable disks show under Removable disks, not here.
 - **Removable disks.** On a site box with removable disks:
   `h4.group-head` "Removable disks" (a `.term`, removable disk), then a
   `.media-list`, one `.media-row` per disk in the inventory's order:
-  `span.media-name` "Removable disk r1", then its copy, "copy of
-  orders-nightly from Sun 02-07 02:00:00 UTC" or "empty", then where it
-  is:
+  `span.media-name` "Removable disk r1", then " · " and its copy,
+  "copy of orders-nightly from Sun 02-07 02:00:00 UTC" or "empty", then
+  " · " and where it is:
   - "in its box (online)";
   - "at Home (offline)";
   - "with the courier to Home, arrives Tue 02-09 09:00 UTC · 22 h 18
@@ -764,7 +789,7 @@ disks of "Office server", kept 14 days, carried to "Home") and
   colour. The disks' part rows stay the Hardware part's.
 - **Last restore.** After a restore into this box: `h4.group-head`
   "Last restore", then `dl.facts.data`: "Restored" "Orders from the
-  copy of Mon 02:00:00 UTC", "Ended" its instant, "Achieved RPO" "8 h
+  copy of 02:00:00 UTC", "Ended" its instant, "Achieved RPO" "8 h
   20 min · 0.9 GB lost", "Achieved RTO" "3 h 5 min" ("RPO" and "RTO"
   `.term`s). A restore that met an unusable copy: "Outcome" "copy
   unusable: the data is still lost", and no achieved figures. A test
@@ -776,7 +801,7 @@ disks of "Office server", kept 14 days, carried to "Home") and
   into this box shows in `box-progress` ([Components and
   Content](#components-and-content): Progress line), its words from
   the state's phase, progress and expected end:
-  - **Phases.** "Restoring Orders from the copy of Mon 02:00:00 UTC ·
+  - **Phases.** "Restoring Orders from the copy of 02:00:00 UTC ·
     copying · 45% · expected end ≈ 14:20:00 UTC"; the phase words
     "starting", "the courier is bringing the disk back", "copying",
     "replaying the log"; a point-in-time restore names its time: "to
@@ -787,7 +812,7 @@ disks of "Office server", kept 14 days, carried to "Home") and
     two is down), the bar `data-paused="true"`, no end; it goes back
     to the phase line when the restore carries on. A test: "Test
     paused: waiting for Backups or a line · …".
-  - **Partial.** "Partial restore of Orders from the copy of Mon
+  - **Partial.** "Partial restore of Orders from the copy of
     02:00:00 UTC · copying · 45% · expected end ≈ 14:20:00 UTC"; the
     box is not restoring: it keeps serving, its actions as listed
     (paused: "Partial restore paused: waiting for Backups or a line ·
@@ -1164,7 +1189,8 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   runs: its progress line ([Backups](#backups): Restore progress line:
   Partial); the box keeps serving, gauges and actions as usual; only
   Restore… is not offered while it runs.
-- **[v0.5 new]** **Encrypted.** The header's `encrypted-line`; restart
+- **[v0.5 new]** **Encrypted.** The header's `encrypted-line`; the box
+  is down, so its gauges show "⊘ no data"; restart
   and resize not offered, `actions-none` says how to bring it back;
   Restore… is the part's `.btn-primary`. Once an image restore or a
   reinstall runs, Restoring applies beside the line; at its end the

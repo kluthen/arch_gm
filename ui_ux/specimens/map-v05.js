@@ -370,11 +370,13 @@
         if (st.row && !compact) {
           /* v0.5 durability: a row whose end never cuts (screens/game,
              Map: Restore row, Encrypted row; 5.1's data-row="array"
-             hook). st.row: { words, end, fill (null: no bar), paused }. */
+             hook). st.row: { words, end, fill (null: no bar), paused }.
+             The end's span holds its own " · ", so a wrapped end never
+             leaves a separator hanging on the first line. */
           var rr = h("div", "map-progress", stk), rl = h("div", "map-progress-label", rr);
           rl.setAttribute("data-row", "array");
-          rl.appendChild(document.createTextNode(st.row.words + (st.row.end ? " · " : "")));
-          if (st.row.end) h("span", "map-progress-end", rl, st.row.end);
+          rl.appendChild(document.createTextNode(st.row.words + (st.row.end ? " " : "")));
+          if (st.row.end) h("span", "map-progress-end", rl, "· " + st.row.end);
           if (st.row.fill != null) {
             var rb = h("div", "progress", rr);
             if (st.row.paused) rb.setAttribute("data-paused", "true");

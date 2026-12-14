@@ -37,7 +37,7 @@ rewrites the sentence in place.
 
 The dialog's focal point is one or two plain sentences: what the box
 will do while it runs ("it serves nothing until the restore ends"),
-and what is lost ("What was written after Mon 02:00:00 UTC is lost").
+and what is lost ("What was written after 02:00:00 UTC is lost").
 A restore is the rare action where the player trades data for
 service, and the trade must be read in words before the button, not
 learned from a notice after. An untested copy adds that it takes 50%
@@ -57,8 +57,11 @@ press as the risky one.
 
 ## Copies as the Box Tab Shows Them
 
-The copy table uses the Box tab's chips: "● PROVED", "○ UNTESTED",
-"◆ FAILED TEST". A copy a test found unusable stays in the list,
+The copy list uses the Box tab's chips: "● PROVED", "○ UNTESTED",
+"◆ FAILED TEST". Each copy is a two-line row, its point in time and
+its state on the first line, so what the player chooses a copy by is
+read first and never needs a sideways scroll in the dialog's width;
+its size, place and lock follow on the second line. A copy a test found unusable stays in the list,
 disabled with its reason, so the player sees why the newest copy is
 not the one to pick. The dialog shows what the restore offer and the
 backup reports give, and nothing more; how much the offer lists is

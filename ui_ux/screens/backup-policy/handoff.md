@@ -48,9 +48,9 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
 │        ├─ tier checks        (.stack: two p.tier-check, or "No tier set for this data")
 │        ├─ estimate lines     (dl.facts.data; dd each ending in .estimate)
 │        └─ estimate-status    (p.estimate-status, aria-live="polite")
-└─ .dialog-foot
+└─ .dialog-foot                (wraps; see Foot rows)
+   ├─ save-error               (.field-error; only for a refusal with no field; a full row)
    ├─ estimate-strip           (.estimate-strip, aria-hidden="true"; see Estimate)
-   ├─ save-error               (.field-error; only for a refusal with no field)
    └─ .cluster                 Cancel (.btn) · Save (.btn-primary)
 ```
 
@@ -66,6 +66,10 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
 - **Foot in view.** The foot never scrolls: the estimate strip and
   Save stay in view at every range, the body scrolling between head
   and foot (`.dialog-wide`, ui_common.css 4.44).
+- **Foot rows.** The foot wraps: `save-error`, when shown, takes a
+  full row above the strip and the buttons; the strip sits left of
+  the buttons on one row, and takes a full row above them at compact
+  (Responsive Behavior). Cancel and Save always stay side by side.
 
 ## Components and Content
 
@@ -134,8 +138,10 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
     offered again.
   - **Fact words.** `span.dest-facts` after the select, from the boxes'
     sites (the UI compares the destination's site with the source's,
-    computing nothing): "off site" (another site, or the cloud from a
-    site), "on the same site", "lost with the box" (this box), and for
+    computing nothing): "off site" (from a site to another site or to
+    the cloud, from the cloud to a site), "in the same cloud" (a cloud
+    source to a cloud destination: a region's outage reaches both),
+    "on the same site", "lost with the box" (this box), and for
     removable disks "offline once carried" when Carry to is set,
     "online in its box" when not. Words, never colour.
   - **Order buttons.** `.dest-buttons`: `.btn .btn-quiet .btn-sm` "Move
@@ -143,11 +149,15 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
     "Remove" (absent while one row remains); accessible names "Move
     destination 2 up", "Remove destination 2". Order matters: the
     first is written from the source, each next is copied from it.
+  - **Row alignment.** Every row shares one column layout, the
+    buttons' column `--dest-buttons-w` wide whatever buttons the row
+    holds, so every row's select has the same width.
   - **Destinations hint.** `.field-hint`: "The first is written from
     the source; each next is copied from the first."
   - **Add a destination.** `.btn .btn-sm` "Add a destination" while
-    fewer than 3 rows; it adds a row with the first destination not yet
-    chosen. Absent at 3.
+    fewer than 3 rows, at its own width at the field's start, never
+    stretched across it; it adds a row with the first destination not
+    yet chosen. Absent at 3.
 - **Retention.** `.field` "Kept for" (a `.term`, retention), `.input
   type="number"` with `.input-suffix` "days", min and max the
   listing's, "14" by default; `.field-hint` "Older copies are deleted,
@@ -232,7 +242,9 @@ what the player can see. The UI computes none of it.
   latest draft's answer is shown. On opening, the draft as preset is
   sent at once.
 - **Estimating.** While an answer is awaited, `.policy-estimate`
-  `data-pending="true"`: the last lines stay, in ink-3, and
+  `data-pending="true"`: the last lines stay, in ink-3, the tier
+  verdicts in ink-3 and regular weight too (a stale verdict never
+  looks current), and
   `estimate-status` says "Estimating…" (after
   `--skeleton-label-after`, so a fast answer does not flash it). On
   opening, before any answer: the lines' `.skeleton` rows.
@@ -243,8 +255,13 @@ what the player can see. The UI computes none of it.
   lines, "Could not estimate this policy." and `.btn .btn-sm` "Try
   again", which sends the current draft. Save stays usable: the
   estimate informs, it does not gate.
+  - **Targets kept.** For a data with targets, the two `p.tier-check`
+    stay above the error, showing the targets alone, "RPO target 1 h"
+    and "RTO target 4 h", no attribute and no verdict.
 - **Lines.** `dl.facts.data`, each `dd` the server's figure then
-  `.estimate` (ui_common.css 4.21, "≈ estimate"), in this order:
+  `.estimate` (ui_common.css 4.21, "≈ estimate"), then, for a
+  destination over its free space, its mark (Over the free space), in
+  this order:
   - "Space on Backups" "14.2 GB · no limit"; on a NAS or a disk, "of
     1.8 TB free"; one line per destination;
   - "Storage" "$0.33 a month" ("none: owned disks" on a site);
@@ -257,8 +274,9 @@ what the player can see. The UI computes none of it.
   - "Worst-case RPO" "24 h" (continuous: "about 2 min").
   ("Egress" and "RPO" `.term`s.)
 - **Over the free space.** A destination whose space exceeds its free
-  space: its `dd` ends, after the figure, with `span.estimate-over`
-  "◆ more than the free space". Runs to it would fail "is full".
+  space: its `dd` ends, after the figure and its "≈ estimate", with
+  `span.estimate-over` "◆ more than the free space", which may wrap
+  inside the estimate's column. Runs to it would fail "is full".
 - **Tier checks.** Above the lines, for a data with targets, two
   `p.tier-check`:
   - **RPO check.** "Worst-case RPO 24 h · target 1 h · " then
@@ -272,10 +290,13 @@ what the player can see. The UI computes none of it.
   warning. No tier: `p.tier-check` "No tier set for this data" ("for
   this image", "for these copies"), no attribute.
 - **Estimate strip.** In the foot, left of the buttons, `aria-hidden`
-  (the aside holds the same words for a screen reader):
-  "RPO 24 h", `span.tier-verdict` "△ over 1 h"; "Restore 1 h 5 min",
-  "✓ within 4 h"; "$0.33 a month" with `.estimate`. Without a tier,
-  the two figures without verdicts. It follows the aside's states
+  (the aside holds the same words for a screen reader): three `span`s
+  joined by " · ": the worst-case RPO and the restore time, each a
+  `span.tier-check` with its `data-meets`, the figure then " · " and
+  its `span.tier-verdict`; then the money, a `span` with `.estimate`.
+  It reads "RPO 24 h · △ over the target · Restore 1 h 5 min · ✓
+  within the target · $0.33 a month ≈ estimate". Without a tier, the
+  two figures without verdicts. It follows the aside's states
   (`data-pending`, empty while not estimated).
 - **Announced.** When an answer arrives, `estimate-status` says the
   verdicts in one sentence: "Worst-case RPO 24 h, over the target 1 h.
@@ -315,8 +336,8 @@ what the player can see. The UI computes none of it.
 ## Responsive Behavior
 
 - **Compact.** `--dialog-w-wide` narrows to one column: the estimate
-  follows the settings, not sticky; the foot's strip wraps above the
-  buttons when the line is short. A destination row puts its fact
+  follows the settings, not sticky; the foot's strip takes a full row
+  above the buttons (Foot rows). A destination row puts its fact
   words and buttons on a second line.
 - **Standard.** As designed: two columns, the estimate sticky at the
   right.
@@ -335,7 +356,8 @@ what the player can see. The UI computes none of it.
 - **Error.** The estimate's ([Estimate](#estimate): Estimate error);
   the settings stay usable.
 - **Refused.** Under the field the refusal's `path` names, else in
-  `save-error` above the buttons; the dialog stays open as it was.
+  `save-error` above the strip and the buttons; the dialog stays open
+  as it was.
 - **Estimate.** Every estimate line carries "≈ estimate"; none is shown
   as a fact.
 - **Not monitored.** The estimate shows nothing hidden: no write rate,

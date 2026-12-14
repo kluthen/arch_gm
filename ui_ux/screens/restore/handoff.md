@@ -29,7 +29,7 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
 ├─ .dialog-head             "Restore Main database"
 ├─ .dialog-body             (form; scrolls, the head and the foot do not)
 │  ├─ fs-what               (fieldset .restore-fieldset: .choice radios, or p when one)
-│  ├─ fs-copy               (fieldset .restore-fieldset: .table-scroll > table.data-table.copy-pick;
+│  ├─ fs-copy               (fieldset .restore-fieldset: ul.copy-pick of two-line label.copy-row;
 │  │                         then, for a continuous policy, the point-in-time .choice and its fields;
 │  │                         absent for a reinstall)
 │  ├─ fs-mode               (fieldset .restore-fieldset: .choice radios, or p when one; absent for a
@@ -72,16 +72,23 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
     as the offer gives it) when no usable image is left. No data
     restore is offered there: the box must be up first.
 - **Copy.** `fieldset.restore-fieldset`, legend "Copy", then
-  `table.data-table.copy-pick` in a `.table-scroll`, newest first,
-  columns "Point in time" | "Size" | "Where" | "State" | "Locked until",
-  one row per copy of the chosen what:
-  - **Copy row.** Its first cell is the row's `th scope="row"`: a radio
-    (`name="copy"`) labelled by its point in time, "Mon 02:00:00 UTC",
-    then `span.ink-2` "incremental · orders-nightly". The whole row is
-    the hit area.
-  - **Copy facts.** Size as sent, "1.2 GB"; Where "Backups", or
-    "Removable disk r1 · at Home (offline)"; Locked until its instant
-    or "not locked".
+  `ul.copy-pick`, newest first, one `li` per copy of the chosen what,
+  each a two-line `label.copy-row` (no table, no columns): it fits
+  `--dialog-w` with no sideways scroll at any range.
+  - **Copy row.** A radio (`name="copy"`), then two lines. The whole
+    row is the label, so the whole row is the hit area. The radio's
+    `aria-labelledby` is its point in time, its `aria-describedby` the
+    rest of the row.
+  - **Line one.** `span.copy-when`: the point in time, a Short time
+    ([screens/game](../game/handoff.md#formats), Formats: Short time),
+    "02:00:00 UTC" ("Sun 02-07 02:00:00 UTC" on another game day),
+    then `span.ink-2` "incremental · orders-nightly", then the copy's
+    state chip (Copy state).
+  - **Line two.** `span.copy-facts`, in ink-2, its parts joined by
+    " · ", none breaking inside: the size as sent, "1.2 GB"; where,
+    "Backups" or "Removable disk r1 · at Home (offline)"; the lock,
+    "locked until Mon 03-08 02:00:00 UTC" or "not locked". It reads
+    "1.2 GB · Backups · not locked".
   - **Copy state.** The Box tab's chips
     ([screens/box-details](../box-details/handoff.md#backups): State
     cell): "● PROVED" `.chip-ok` with `span.stat-sub` "restores in 1 h
@@ -89,10 +96,11 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
     `.chip-crit`. A copy the offer does not list, a failed test among
     them, is a row with its radio `disabled`, its reason after its chip:
     "a test found it unusable", "its chain is incomplete", or the
-    server's words.
+    server's words. A disabled row is all in the disabled ink, its
+    chip and spans included.
   - **Default copy.** The newest copy the offer lists.
   - **Point in time.** For a what a continuous policy protects, after
-    the table: a `.choice` radio in the same group, "A point in time",
+    the list: a `.choice` radio in the same group, "A point in time",
     and, when chosen, a `.cluster` of `.field` "Date (UTC)" (`.input
     type="date"`) and `.field` "Time (UTC)" (`.input type="time"`, to
     the minute), as the run-until popover's
@@ -103,8 +111,9 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
     `aria-invalid` and `.field-error` "Choose a time in the restorable
     window."
   - **No copy.** When the chosen what has no copy: `p` "No copy of
-    Orders yet. A backup policy makes them." in place of the table; the
-    send button is `aria-disabled`, described by that sentence.
+    Orders to restore yet." in place of the list. Mode and the
+    consequence are absent, and so is the foot's send button: Cancel
+    alone.
 - **Mode.** `fieldset.restore-fieldset`, legend "Mode", the modes the
   offer lists for the chosen copy, as `.choice` radios:
   - "Full: everything back as at the copy" (default);
@@ -123,7 +132,7 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
 - **Consequence.** `p.restore-consequence`, composed from the choices,
   updated in place (`aria-live="polite"`), its sentences in this order:
   - **Recovery.** Full: "Main database will be restoring: it serves
-    nothing until the restore ends. What was written after Mon
+    nothing until the restore ends. What was written after
     02:00:00 UTC is lost." Point in time: the same with the chosen
     time. Partial: "Main database keeps serving. The lost share of
     Orders comes back as at the copy when the restore ends."
@@ -138,7 +147,8 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
     h. A reinstalled database is empty: restore its data after."
   - **Untested copy.** Added for an untested copy: "An untested copy
     takes 50% longer to restore." For a proved one: "A test restored
-    this copy in 1 h 50 min."
+    this copy in 1 h 50 min." A point in time takes the sentence of
+    the full copy it starts from.
   - **Carried disk.** Added for a copy on a carried disk: "The courier
     first brings the disk back from Home to The office; the trip is
     billed."
@@ -147,7 +157,8 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
   weight by the choice: into this box, `.btn-danger` "Restore" (a
   recovery loses what was written since); into another box,
   `.btn-primary` "Start test"; a reinstall, `.btn-danger` "Reinstall".
-  Its accessible description is the consequence.
+  Its accessible description is the consequence. Absent while the
+  chosen what has no copy (No copy).
 - **Sending.** `POST /v1/games/{id}/actions` `{kind: "restore", target:
   "db", params: {what: "data.orders", copy: "<copy id>", mode: "full",
   into: "db"}}`; a point in time, `{…, at: "<instant>", mode:
@@ -188,7 +199,7 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
 - **On open.** Focus on the What fieldset's checked radio; with What as
   text, on the checked copy row's radio. Focus stays in the dialog.
 - **Tab order.** The alert slot's Acknowledge buttons, What, the copy
-  table's radio group (one tab stop: Up and Down move and check, as
+  list's radio group (one tab stop: Up and Down move and check, as
   native radios), the point-in-time fields when shown, Mode, Into,
   Cancel, the send button.
 - **Choice changes.** Focus stays on the radio the player moved; a
@@ -202,15 +213,16 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
 
 ## Responsive Behavior
 
-- **Compact.** `--dialog-w` stays; the copy table scrolls sideways in
-  its `.table-scroll`, the point in time kept in view; the date and
+- **Compact.** `--dialog-w` stays; the copy rows keep their two lines,
+  a line wrapping between its parts, never sideways; the date and
   time fields wrap under each other.
 - **Standard.** As designed.
 - **Wide.** As standard.
 - **Short.** The body scrolls between the head and the foot; the
   consequence and the send button stay reachable, the foot always in
   view.
-- **Projection mode.** Tokens only; the table scrolls sideways.
+- **Projection mode.** Tokens only; the copy rows wrap between their
+  parts as at compact, never sideways.
 
 ## States
 
