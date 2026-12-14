@@ -7,7 +7,9 @@ human_name: Performance budget, measured
 tags: [v0.1, quality, performance]
 dependents:
   - [[req_performance_budget_customers_in_depth]]
+  - [[req_performance_budget_more_boxes]]
   - [[req_performance_budget_sites_and_hardware]]
+  - [[rule_topology_caps_are_performance_limits]]
 type: REQUIREMENT
 layer: BUSINESS
 parents:

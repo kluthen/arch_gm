@@ -9,11 +9,13 @@ dependents:
   - [[req_generated_references]]
   - [[req_hardware_scenarios]]
   - [[req_playtest]]
+  - [[rule_data_growth_guidance]]
   - [[rule_game_master_never_edits_engine]]
   - [[rule_guidance_customer_count_is_a_floor]]
   - [[rule_guidance_mrr_at_least_floor_unless_offer]]
   - [[rule_guidance_offers_say_who_brings_them]]
   - [[rule_guidance_pushes_are_marketings]]
+  - [[rule_loss_rates_guidance]]
   - [[user_story_game_master_adds_a_hardware_model]]
   - [[user_story_game_master_writes_a_scenario]]
 type: REQUIREMENT

@@ -8,6 +8,7 @@ parents:
   - [[req_simplest_catalogue]]
 dependents:
   - [[module_availability]]
+  - [[rule_resize_offer_shows_disk_usage]]
   - [[rule_site_box_never_resized]]
 version: 0.4
 priority: 2

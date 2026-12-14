@@ -8,6 +8,7 @@ parents:
   - [[req_flow_model]]
 dependents:
   - [[api_flow_step]]
+  - [[rule_step_memory_cost]]
 type: RULE
 priority: 2
 layer: BUSINESS

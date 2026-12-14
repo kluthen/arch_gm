@@ -10,7 +10,10 @@ parents:
 dependents:
   - [[entity_state_document]]
   - [[module_view]]
+  - [[rule_backup_reports_granted]]
   - [[rule_cash_timing_in_view]]
+  - [[rule_disk_gauge_host_metric]]
+  - [[rule_lanes_exist_without_monitoring]]
   - [[rule_player_view_costs_block]]
   - [[rule_segment_customers_at_start_shown]]
   - [[rule_segment_utc_offset_visible]]

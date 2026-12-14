@@ -7,6 +7,7 @@ parents:
   - [[req_flow_model]]
 dependents:
   - [[api_flow_step]]
+  - [[rule_failure_follows_call_tree]]
 human_name: A box that does not serve fails every request through it
 tags: [v0.1, flow-model]
 type: RULE

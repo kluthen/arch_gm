@@ -6,6 +6,7 @@ parents:
   - [[req_parts_and_failures]]
 dependents:
   - [[rule_lost_array_is_an_outage_only]]
+  - [[rule_lost_array_loses_declared_data]]
   - [[rule_rebuild_window]]
   - [[specification_hardware_kind_registries]]
 type: RULE

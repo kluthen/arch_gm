@@ -10,6 +10,7 @@ dependents:
   - [[api_hardware_action_entries]]
   - [[api_hardware_listing_options]]
   - [[req_supplier_interface]]
+  - [[rule_bringing_a_box_back]]
   - [[rule_go_on_site_action]]
   - [[rule_install_part_action]]
   - [[rule_listing_target_kind]]
@@ -19,6 +20,8 @@ dependents:
   - [[rule_rebuild_array_action]]
   - [[rule_repair_clocks]]
   - [[rule_restart_on_a_site_box]]
+  - [[rule_restore_and_rebuild_exclusive]]
+  - [[rule_server_image]]
   - [[rule_swap_part_action]]
   - [[rule_who_acts_on_a_repair]]
 layer: BUSINESS

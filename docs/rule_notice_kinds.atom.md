@@ -5,6 +5,7 @@ parents:
   - [[req_visibility_and_availability]]
 dependents:
   - [[entity_notice]]
+  - [[rule_backup_notices]]
   - [[rule_hardware_notice_kinds]]
   - [[specification_ui_notice_wording]]
   - [[specification_v03_stream_additions]]

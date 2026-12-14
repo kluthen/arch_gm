@@ -12,6 +12,7 @@ parents:
 dependents:
   - [[api_flow_step]]
   - [[entity_flow_minute_integrals]]
+  - [[rule_call_children_sequential_and_hard]]
   - [[rule_down_box_fails_every_request]]
   - [[rule_one_queue_per_box]]
   - [[rule_out_of_memory_kill]]
