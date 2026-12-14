@@ -25,6 +25,7 @@ dependents:
   - [[specification_state_gates_section]]
   - [[specification_state_io_backlog_section]]
   - [[specification_state_optional_sections]]
+  - [[specification_state_workloads_section]]
 layer: BUSINESS
 human_name: New state encoded only when present
 ---

@@ -19,7 +19,7 @@ version: 0.5
 A save keeps each disk queue's backlog, so a saturated disk replays across a save as it runs uninterrupted.
 
 ## THE RULE / LOGIC
-- An optional section named io_backlog, registered right after the back-edges section and before the data section. Present when some step of the scenario has io_ops; decided from the scenario alone.
+- An optional section named io_backlog, registered right after the workloads section and before the data section. Present when some step of the scenario has io_ops; decided from the scenario alone.
 - It holds, as one float64 each, the I/O queue backlog of each box that carries an I/O class, in the boxes' scenario order. A box carries one when its kind has input/output and some step of the scenario that reaches it has io_ops. The count is fixed by the scenario, so nothing is prefixed.
 - A backlog at a box with no I/O class is dropped, never written. Decoding refuses a value negative, not finite or above the box's maximum queue.
 

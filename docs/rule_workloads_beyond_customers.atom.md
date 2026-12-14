@@ -10,6 +10,7 @@ human_name: Workloads: traffic that is not a customer journey
 dependents:
   - [[specification_scenario_workloads]]
   - [[specification_sim_class_index]]
+  - [[specification_state_workloads_section]]
 type: RULE
 tags: [v0.5,workloads]
 ---
