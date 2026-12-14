@@ -594,7 +594,7 @@ func TestResizeShowsTheDiskInUse(t *testing.T) {
 // @test-link [[rule_set_policy_action]]
 // @test-link [[module_availability]]
 func TestSetPolicyListedOnce(t *testing.T) {
-	g, sc, set := game(t, "actions: [restart, resize]", "actions: [restart, resize, backup, set_policy]")
+	g, sc, set := game(t, "actions: [restart, resize]", "actions: [restart, resize, backup, set_policy, restore]")
 	l := List(g, sc, set)
 	last := l.Actions[len(l.Actions)-1]
 	if last.Kind != "set_policy" || last.Target != "" || last.TargetKind != TargetPolicy || last.Label != "Set backup policy" {

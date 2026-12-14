@@ -161,7 +161,7 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 	for _, e := range set.Actions.Entries() {
 		_, hardware := e.Impl.(registry.HardwareAction)
 		if isAnswer(e.Impl) || ((isArrayAction(e.Impl) || hardware) && sc.Hardware == nil) ||
-			(isPolicyAction(e.Impl) && !g.HasDurability()) {
+			((isPolicyAction(e.Impl) || isRestoreAction(e.Impl)) && !g.HasDurability()) {
 			continue
 		}
 		if !slices.Contains(kinds, e.Name) {
@@ -185,6 +185,10 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 				if !g.SiteBox(i) || !entry.Impl.Available(g.OwnWorkInProgress(i)) {
 					continue
 				}
+			} else if isRestoreAction(entry.Impl) {
+				if !g.HoldsData(i) {
+					continue
+				}
 			} else if !entry.Impl.Available(own) {
 				continue
 			}
@@ -202,7 +206,11 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 					a.Params[p.Name] = ParamChoice{Type: registry.Enum.String(), Values: values}
 					continue
 				}
-				a.Params[p.Name] = ParamChoice{Type: p.Type.String()}
+				c := ParamChoice{Type: p.Type.String()}
+				if isRestoreAction(entry.Impl) && p.Type == registry.Enum {
+					c.Values = enumOptions(p.Values)
+				}
+				a.Params[p.Name] = c
 			}
 			if listed {
 				l.Actions = append(l.Actions, a)
@@ -394,6 +402,12 @@ func doerOptions(doers []sim.Doer) []Option {
 // on a box.
 func isAnswer(a registry.Action) bool {
 	_, ok := a.(registry.OfferAction)
+	return ok
+}
+
+// isRestoreAction reports whether an action restores the data a box holds.
+func isRestoreAction(a registry.Action) bool {
+	_, ok := a.(registry.RestoreAction)
 	return ok
 }
 

@@ -1132,6 +1132,21 @@ type Game interface {
 	// member is replaced; otherwise, or when the player cannot reach its
 	// console, it fails with the reason.
 	RebuildArray(box int)
+	// Restore starts the restore the checked parameters p name, into the
+	// box (a restore) or into p.into (a test), or fails the action with
+	// the reason when what it needs changed since it was accepted
+	// (MS v0.5 §15, §16).
+	Restore(box int, p Block)
+}
+
+// RestoreAction is the action that restores a copy or a point in time of
+// the data a box holds (`restore`, MS v0.5 §15): listed on a box that holds
+// data, with its parameters' choices, and refused with the state's
+// reasons when it is submitted.
+type RestoreAction interface {
+	RefusingAction
+	// OnData marks the action as acting on the data a box holds.
+	OnData()
 }
 
 // RefusingAction is a box action that refuses, when it is submitted, some
@@ -1154,12 +1169,19 @@ type StateView interface {
 	DataGB(box int) float64
 	// SizeDiskGB is the disk of the size, in GB.
 	SizeDiskGB(size string) int64
+	// CheckRestore is the refusal of a restore of the parameters p on
+	// the box (MS v0.5 §15.1, §21.3), nil when it is accepted.
+	CheckRestore(box int, p Block) *Refusal
+	// RestoreRunning tells whether a restore or a test runs on the box.
+	RestoreRunning(box int) bool
 }
 
-// Refusal is an action's refusal: its code and the parameter it names.
+// Refusal is an action's refusal: its code, the parameter it names, or,
+// for a path that is none (target), its whole Path, and a message.
 type Refusal struct {
 	Code    string
 	Param   string
+	Path    string
 	Message string
 }
 
@@ -1173,6 +1195,13 @@ const (
 	// (MS v0.5 §21.3, path target).
 	RefusalPolicyExists    = "policy_exists"
 	RefusalTooManyPolicies = "too_many_policies"
+	// The restore button's refusals (MS v0.5 §21.3): the box is not up, it
+	// lacks the room, a restore or a test already runs there (also
+	// rebuild_array's), v0.4's own work runs there.
+	RefusalBoxDown        = "box_down"
+	RefusalNoRoom         = "no_room"
+	RefusalRestoreRunning = "restore_running"
+	RefusalHardwareWork   = "hardware_work"
 	// RefusalInvalidParams: parameters the action cannot take, with their
 	// path (a policy action's unknown id, its delete beside a setting).
 	RefusalInvalidParams = "invalid_params"
@@ -1183,6 +1212,8 @@ const (
 	ReasonUnreachable   = "unreachable"
 	ReasonNoReplacement = "no_replacement"
 	ReasonArrayOK       = "array_ok"
+	// ReasonCopyGone: the copy a restore names is gone when it applies.
+	ReasonCopyGone = "copy_gone"
 )
 
 // ModelChange is what a catalogue change sets on a model of the shop: each
@@ -1260,9 +1291,12 @@ const (
 	BoxDown
 	BoxRestarting
 	BoxResizing
+	// BoxRestoring is appended: every earlier state keeps its code.
+	BoxRestoring
 )
 
-var boxStateNames = map[BoxState]string{BoxUp: "up", BoxDown: "down", BoxRestarting: "restarting", BoxResizing: "resizing"}
+var boxStateNames = map[BoxState]string{BoxUp: "up", BoxDown: "down", BoxRestarting: "restarting", BoxResizing: "resizing",
+	BoxRestoring: "restoring"}
 
 func (s BoxState) String() string {
 	if n, ok := boxStateNames[s]; ok {
@@ -1273,7 +1307,7 @@ func (s BoxState) String() string {
 
 // BoxChange is a change of a box's state.
 type BoxChange struct {
-	To   BoxState      // BoxDown, BoxRestarting or BoxResizing
+	To   BoxState      // BoxDown, BoxRestarting or BoxResizing (never BoxRestoring: the restore puts it there)
 	For  time.Duration // until the box is back up; 0: no scheduled return
 	Size string        // for BoxResizing only, the new size id
 }

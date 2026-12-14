@@ -59,4 +59,10 @@ var NoticeKinds = []NoticeKind{
 	{Kind: "backup_failed", Fields: []string{"policy", "target", "reason"}},
 	{Kind: "shipping_stopped", Fields: []string{"policy", "target"}},
 	{Kind: "shipping_caught_up", Fields: []string{"policy"}},
+	{Kind: "test_finished", Fields: []string{"policy", "from", "at", "box", "usable", "duration"}},
+	{Kind: "restore_started", Fields: []string{"box", "what", "mode", "policy", "from", "at", "expected_end"}},
+	{Kind: "restore_paused", Fields: []string{"box", "reason"}},
+	{Kind: "restore_resumed", Fields: []string{"box"}},
+	{Kind: "restore_finished", Fields: []string{"box", "what", "mode", "rpo_hours", "rpo_gb", "rto"}},
+	{Kind: "restore_failed", Fields: []string{"box", "what", "reason"}},
 }

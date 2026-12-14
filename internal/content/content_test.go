@@ -78,7 +78,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"segment kinds", s.SegmentKinds.Names(), "contract self_serve"},
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "hardware_health host_metrics_basic"},
-		{"actions", s.Actions.Names(), "accept_offer backup decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart set_policy swap_part"},
+		{"actions", s.Actions.Names(), "accept_offer backup decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart restore set_policy swap_part"},
 		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push network_outage opportunity part_failure power_cut"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
 		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
@@ -131,7 +131,8 @@ func TestNoticeKinds(t *testing.T) {
 		"action_failed", "rebuild_failed", "rebuild_finished", "rebuild_started", "reinstall_finished",
 		"ticket_opened", "ticket_resolved", "ticket_updated",
 		"parts_delivered", "part_swapped", "part_installed", "line_installed", "backup_failed",
-		"shipping_stopped", "shipping_caught_up"}
+		"shipping_stopped", "shipping_caught_up", "test_finished", "restore_started", "restore_paused", "restore_resumed",
+		"restore_finished", "restore_failed"}
 	slices.Sort(want)
 	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
 		t.Fatalf("notice kinds %v, want %v", got, want)
@@ -495,6 +496,7 @@ type fakeGame struct {
 	unanswered map[int]bool
 	failures   []string
 	rebuilds   []int
+	restores   []int
 	// trips are the sites GoOnSite was given.
 	trips []int
 	// tickets are the parts and abouts OpenTicket was given.
@@ -513,6 +515,7 @@ func (g *fakeGame) OpenTicket(part int, about string) {
 func (g *fakeGame) Answers(box int) bool                { return !g.unanswered[box] }
 func (g *fakeGame) ActionFailed(box int, reason string) { g.failures = append(g.failures, reason) }
 func (g *fakeGame) RebuildArray(box int)                { g.rebuilds = append(g.rebuilds, box) }
+func (g *fakeGame) Restore(box int, _ registry.Block)   { g.restores = append(g.restores, box) }
 
 type fakeCut struct {
 	site int
@@ -710,7 +713,7 @@ var allStates = []registry.BoxState{registry.BoxUp, registry.BoxDown, registry.B
 // @test-link [[api_entry_state_access]]
 func TestActions(t *testing.T) {
 	s := set(t)
-	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer backup decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart set_policy swap_part" {
+	if got := strings.Join(s.Actions.Names(), " "); got != "accept_offer backup decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart restore set_policy swap_part" {
 		t.Fatalf("actions %q", got)
 	}
 	r, _ := s.Actions.Lookup("restart")
@@ -744,6 +747,13 @@ func TestActions(t *testing.T) {
 		if _, ok := a.Impl.(registry.PolicyAction); ok {
 			// A policy's settings are the player's own: no box action bears
 			// on them.
+			if !a.Impl.Available(false) || !a.Impl.Available(true) {
+				t.Errorf("%s: available %v, %v", name, a.Impl.Available(false), a.Impl.Available(true))
+			}
+			continue
+		}
+		if _, ok := a.Impl.(registry.RestoreAction); ok {
+			// The state refuses what a restore cannot take (TestRestoreAction).
 			if !a.Impl.Available(false) || !a.Impl.Available(true) {
 				t.Errorf("%s: available %v, %v", name, a.Impl.Available(false), a.Impl.Available(true))
 			}
@@ -1267,3 +1277,45 @@ func TestContractInvoiceModel(t *testing.T) {
 		t.Errorf("invoicing %v, the ledger's differ", got)
 	}
 }
+
+// A restore hands the box to the game's restore and asks the game for its
+// refusals; a rebuild is refused while a restore runs on its box.
+//
+// @test-link [[rule_restore_button]]
+// @test-link [[rule_restoring_box_state]]
+func TestRestoreAction(t *testing.T) {
+	s := set(t)
+	r, err := s.Actions.Lookup("restore")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := &fakeGame{states: []registry.BoxState{registry.BoxUp}}
+	r.Impl.Apply(g, 0, registry.Block{})
+	if !slices.Equal(g.restores, []int{0}) {
+		t.Errorf("restores %v", g.restores)
+	}
+	names := []string{}
+	for _, p := range r.Params {
+		names = append(names, p.Name)
+	}
+	if got := strings.Join(names, " "); got != "what mode policy at from into" {
+		t.Errorf("restore's parameters %q", got)
+	}
+	rb, _ := s.Actions.Lookup("rebuild_array")
+	ref := rb.Impl.(registry.RefusingAction).Refuse(runningView{}, 0, registry.Block{})
+	if ref == nil || ref.Code != registry.RefusalRestoreRunning || ref.Path != "target" {
+		t.Errorf("rebuild during a restore: %+v", ref)
+	}
+	if ref := rb.Impl.(registry.RefusingAction).Refuse(runningView{none: true}, 0, registry.Block{}); ref != nil {
+		t.Errorf("rebuild with no restore: %+v", ref)
+	}
+}
+
+// runningView is a StateView whose box has a restore running, unless none.
+type runningView struct{ none bool }
+
+func (runningView) BoxID(int) string                                   { return "db" }
+func (runningView) DataGB(int) float64                                 { return 0 }
+func (runningView) SizeDiskGB(string) int64                            { return 0 }
+func (runningView) CheckRestore(int, registry.Block) *registry.Refusal { return nil }
+func (v runningView) RestoreRunning(int) bool                          { return !v.none }

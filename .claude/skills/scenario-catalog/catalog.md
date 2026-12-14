@@ -515,6 +515,24 @@ Run a backup policy now, outside its schedule, with all its settings.
 
 Takes no parameter.
 
+### restore
+
+Restore a copy, or a point in time, of a box's data into the box, or into another box as a test.
+
+- **Teaches:** A backup is only a backup once it has been restored: the restore takes its start, its copy and, for a point in time, its replay, an untested copy takes half as long again, and a test measures the time to expect.
+- **When to use:** List it in availability.actions, or unlock it, beside set_policy in a scenario about backups, with data on a box and policies that copy it.
+- **Typical values:** Its target is the box that holds the data. A full restore names what, policy, at and from; a point in time names the continuous policy, the time and the target of its full copy; into makes a test.
+- **A player sees:** A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed with copy_gone.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `what` | text |  |  |  | yes | What to restore: data.<id>, the data the box holds. |
+| `mode` | enum |  | one of: full, partial, point_in_time | full | no | full replaces the data with the copy, the box serving nothing meanwhile; partial restores only the share an event lost, the box serving, never with into; point_in_time is a full restore to a chosen time of a continuous policy. |
+| `policy` | identifier |  |  |  | no | The policy that made the copy; for point_in_time, the continuous policy. |
+| `at` | instant |  |  |  | no | The copy's point in time; for point_in_time, the chosen time within the policy's restorable window. |
+| `from` | text |  |  |  | no | The target the copy is read from; for point_in_time, the target of the full copy read first, the latest full copy of the data there at or before the chosen time. |
+| `into` | identifier |  |  |  | no | A test's box: another box of the same kind, up, with room for the copy; the restore is then a test. |
+
 ## Event kinds
 
 ### crash
@@ -1224,6 +1242,72 @@ Info, when a continuous policy whose shipping stopped has shipped its waiting lo
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** The policy.
+
+Takes no parameter.
+
+### test_finished
+
+Info, when a restore test ends: whether the copy is usable and how long the restore took.
+
+- **Teaches:** A backup is only a backup once it has been restored: a test proves a copy, or fails it, and measures the time to expect.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The policy or the copy, the box tested into, whether it was usable and its duration.
+
+Takes no parameter.
+
+### restore_started
+
+Info, when a restore starts: the box, what, its mode, the copy or the point, and its expected end.
+
+- **Teaches:** A restore has a start, a copy and sometimes a replay: its time is told before it is spent.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box, what, the mode, the copy or the point in time and the expected end.
+
+Takes no parameter.
+
+### restore_paused
+
+Warning, when a restore's copy stops moving: a line on its way, or the copy's target, is down or unreachable.
+
+- **Teaches:** A restore moves data over the same lines as a backup: it waits when they do.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box and the reason, line_down or unreachable.
+
+Takes no parameter.
+
+### restore_resumed
+
+Info, when the way is back and a paused restore carries on.
+
+- **Teaches:** Nothing was lost but the time.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box.
+
+Takes no parameter.
+
+### restore_finished
+
+Info, when a restore ends well: its achieved RPO, in hours and GB, and its achieved RTO.
+
+- **Teaches:** The achieved RPO and RTO are outcomes before they are targets: what the copies and the restore really gave.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box, what, the achieved RPO in hours and GB, and the achieved RTO.
+
+Takes no parameter.
+
+### restore_failed
+
+Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, or a region's outage.
+
+- **Teaches:** A copy never restored is a hope: the cruellest lesson of a broken backup is the time already spent.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box, what and the reason: copy_unusable, power_lost, region_outage or array_lost.
 
 Takes no parameter.
 

@@ -465,7 +465,7 @@ func (g *Game) flowPhase(t int64) error {
 		bx := &g.boxes[b]
 		z := g.sizeOf(bx.size)
 		g.in.Boxes[k] = flow.Box{
-			Serves:         g.serves(b),
+			Serves:         g.flowServes(b),
 			VCPUs:          int(z.VCPU),
 			RAM:            float64(z.RAMMB),
 			BaseMem:        float64(bx.spec.BaseMemMB),

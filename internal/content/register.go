@@ -24,7 +24,7 @@ func Register(s *registry.Set) error {
 			delayedSignalsEntry(), logisticRenewalEntry(), contractInvoiceEntry()),
 		registerAll(s.Actions, restartEntry(), resizeEntry(), acceptOfferEntry(), declineOfferEntry(), goOnSiteEntry(),
 			rebuildArrayEntry(), openTicketEntry(), orderPartEntry(), swapPartEntry(), installPartEntry(), setPolicyEntry(),
-			backupEntry()),
+			backupEntry(), restoreEntry()),
 		registerAll(s.EventKinds, crashEntry(), marketingPushEntry(), opportunityEntry(), partFailureEntry(),
 			catalogueChangeEntry(), powerCutEntry(), networkOutageEntry()),
 		registerAll(s.EventTimings, timingEntries()...),

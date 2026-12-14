@@ -82,6 +82,14 @@ The alert actions are always available; they are under Alert rules.
   - A player sees: The policy editor with its estimate; a refusal under the setting it names, policy_exists and too_many_policies under the name.
 - `backup`: Run a backup policy now, outside its schedule, with all its settings.
   - A player sees: A button on each policy; the run's progress and its report, or a backup_failed notice.
+- `restore`: Restore a copy, or a point in time, of a box's data into the box, or into another box as a test.
+  - Parameter `what` (text, required): What to restore: data.<id>, the data the box holds.
+  - Parameter `mode` (enum, optional): full replaces the data with the copy, the box serving nothing meanwhile; partial restores only the share an event lost, the box serving, never with into; point_in_time is a full restore to a chosen time of a continuous policy.
+  - Parameter `policy` (identifier, optional): The policy that made the copy; for point_in_time, the continuous policy.
+  - Parameter `at` (instant, optional): The copy's point in time; for point_in_time, the chosen time within the policy's restorable window.
+  - Parameter `from` (text, optional): The target the copy is read from; for point_in_time, the target of the full copy read first, the latest full copy of the data there at or before the chosen time.
+  - Parameter `into` (identifier, optional): A test's box: another box of the same kind, up, with room for the copy; the restore is then a test.
+  - A player sees: A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed with copy_gone.
 
 ## Observables
 
@@ -229,6 +237,18 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The policy and the target.
 - `shipping_caught_up`: Info, when a continuous policy whose shipping stopped has shipped its waiting log segments.
   - A player sees: The policy.
+- `test_finished`: Info, when a restore test ends: whether the copy is usable and how long the restore took.
+  - A player sees: The policy or the copy, the box tested into, whether it was usable and its duration.
+- `restore_started`: Info, when a restore starts: the box, what, its mode, the copy or the point, and its expected end.
+  - A player sees: The box, what, the mode, the copy or the point in time and the expected end.
+- `restore_paused`: Warning, when a restore's copy stops moving: a line on its way, or the copy's target, is down or unreachable.
+  - A player sees: The box and the reason, line_down or unreachable.
+- `restore_resumed`: Info, when the way is back and a paused restore carries on.
+  - A player sees: The box.
+- `restore_finished`: Info, when a restore ends well: its achieved RPO, in hours and GB, and its achieved RTO.
+  - A player sees: The box, what, the achieved RPO in hours and GB, and the achieved RTO.
+- `restore_failed`: Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, or a region's outage.
+  - A player sees: The box, what and the reason: copy_unusable, power_lost, region_outage or array_lost.
 
 ## The player's advice
 

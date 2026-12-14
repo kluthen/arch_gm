@@ -148,6 +148,9 @@ func TestPolicyRefusals(t *testing.T) {
 		{"  - {id: p, what: data.main, kind: full, where: [backups-1], retention: 7d}\n", CodeMissingField, "policies[0].every"},
 		{full(`, at: "24:00"`), CodeBadValue, "policies[0].at"},
 		{"  - {id: p, what: data.main, kind: full, every: 1d, where: [backups-1, backups-1], retention: 7d}\n", CodeDuplicateID, "policies[0].where[1]"},
+		{`  - {id: base, what: data.main, kind: full, every: 1d, where: [backups-1], retention: 7d}
+  - {id: log, what: data.main, kind: continuous, where: [backups-1, db-auth-1], retention: 7d}
+`, CodeBadValue, "policies[1].where"},
 		{"  - {id: p, what: data.main, kind: full, every: 1d, where: [service-a-1], retention: 7d}\n", CodeBadValue, "policies[0].where[0]"},
 		{"  - {id: p, what: data.main, kind: full, every: 1d, where: [removable.db-main-1], retention: 7d}\n", CodeBadValue, "policies[0].where[0]"},
 		{"  - {id: p, what: data.main, kind: full, every: 1d, where: [db-auth-1], retention: 7d, object_lock: 30d}\n", CodeBadValue, "policies[0].object_lock"},

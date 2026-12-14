@@ -106,7 +106,7 @@ func (g *Game) encodeSegments(e *encoder) {
 }
 
 // boxStateCode numbers a box state from 0 in its declared order: up, down,
-// restarting, resizing.
+// restarting, resizing, restoring.
 func boxStateCode(s registry.BoxState) uint8 {
 	return uint8(s - registry.BoxUp)
 }

@@ -4600,6 +4600,7 @@
               "rebuild_array",
               "resize",
               "restart",
+              "restore",
               "set_policy",
               "swap_part"
             ]
