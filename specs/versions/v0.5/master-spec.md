@@ -170,16 +170,19 @@ pieces are **log segments**.
   `api` 1, save format 1. Every new field is optional; every new part
   of the state is an optional section present only when the scenario
   uses what it holds (section 22).
-- **Bit for bit.** Every v0.1–v0.4 scenario computes, saves and
-  hashes as before, and every golden replay stays: a chain has no
+- **Golden replays evolve with the engine** (owner's ruling): they
+  are not frozen across versions, and a version re-records one when
+  its change needs it, saying why, each re-recording logged.
+- **Bit for bit where nothing calls for a change.** Every v0.1–v0.4
+  scenario computes, saves and hashes as before: a chain has no
   siblings, a box with one class keeps the single-class reduction, a
   map without workloads, gates, cycles, input/output or data creates
   none of their state, and no satisfaction model moves without a data
-  loss. This is kept as proof that v0.5 changes nothing for a game
-  that does not use it; a chunk that finds it costly says why and
-  re-records. One known exception: the hardware models' rates (next
-  item) change the bytes, not the play, of every scenario naming a
-  disk, internet line or switch model.
+  loss. Its golden replays staying byte-identical is the proof that
+  v0.5 changes nothing for a game that does not use it, so a chunk
+  re-records one only for a reason it states. v0.5's known case: the
+  hardware models' rates (next item) change the bytes, not the play,
+  of every scenario naming a disk, internet line or switch model.
 - **Canonical JSON** keeps v0.4's rule: a field the format gained
   later is written only when the scenario departs from its default.
   Left out at their defaults: a step's `id` (its box id) and `from`
@@ -193,8 +196,7 @@ pieces are **log segments**.
   one therefore changes its canonical JSON and hash, and the golden
   replays and saves that carry them are re-recorded once; nothing in
   its play moves, since the rates serve only I/O classes and bulk
-  transfers (owner's statement: recorded replays may be re-recorded
-  when needed).
+  transfers.
 - **Box states.** The engine's box state is a closed, positional
   enumeration; v0.5 appends one state, `restoring`, after `resizing`,
   so the save's codes keep 0–3 for the earlier states and give it 4.

@@ -1891,3 +1891,13 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   object-storage box, a removable disk only in a site box. Call for
   the owner's review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §14.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 3, 6, 10.
+- **D496 (2026-12-14): the owner approves D494, and states the rule
+  behind it: golden replays evolve with the engine.** The owner: "ok:
+  indeed i expect the engine to evolve with version, so it stand to
+  reason that replays will get to evolve as time goes on as well." A
+  version re-records a replay when its change needs it, saying why,
+  each re-recording logged; byte-identity stays the proof where nothing
+  calls for a change. D494 is an owner's ruling now; D495 still waits
+  on the review. Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §5;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first.

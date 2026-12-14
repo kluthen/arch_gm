@@ -25,15 +25,17 @@ the plan is corrected.
 
 ## Read first
 
-- **Every v0.1–v0.4 golden replay stays byte-identical** (MS §5, item
-  1): chains, single-class boxes, maps without workloads, gates,
-  cycles, I/O or data create none of v0.5's state, and the customers'
-  new loss input is 0 every minute without a loss. A chunk that cannot
-  keep one says why before re-recording (the owner's rule that saves
-  owe nothing until v1.0 allows it; each re-recording logged). Known
-  exception: chunk 3 re-records every replay and save of a scenario
-  naming a disk, internet line or switch model, its rates now resolved
-  (MS §5, spec D494); only those bytes move.
+- **Golden replays evolve with the engine** (MS §5, item 1; spec
+  D496): a chunk re-records one when its change needs it, says why,
+  and the re-recording is logged. Where nothing calls for a change,
+  every v0.1–v0.4 replay stays byte-identical, the proof that v0.5
+  changes nothing for a game that does not use it: chains,
+  single-class boxes, maps without workloads, gates, cycles, I/O or
+  data create none of v0.5's state, and the customers' new loss input
+  is 0 every minute without a loss. Known case: chunk 3 re-records
+  every replay and save of a scenario naming a disk, internet line or
+  switch model, its rates now resolved (MS §5, spec D494); only those
+  bytes move.
 - **The topology limit goes** (`topology()` in
   `internal/scenario/semantics.go`, atoms `rule_supported_topology`,
   `rule_topology_several_segments`): chunk 1 lifts it, under the caps.
@@ -392,7 +394,8 @@ sections.
   requests, reach per call.
 - Scope: in: MS §7.4, §7.5, §8, §9.1; `.blocked` per journey; the
   `gates` and `back_edges` sections; M2. Out: workloads (chunk 5),
-  resources and data (chunk 6).
+  resources and data (chunk 6), and so the six-box fixture's
+  `notYetPlayed` skip in the validator's report test (chunks 5, 6).
 - Creates: `internal/sim/layout_index.go`, `internal/sim/gates.go`,
   `internal/sim/layout_index_test.go`, `internal/sim/gates_test.go`,
   `internal/sim/cycles_test.go`.
@@ -425,20 +428,35 @@ Architecture capture: W2-a (the class index's workload entries).
 - Goal: the three drivers load the boxes with internal and inbound
   traffic; a third party's rejected events are counted lost.
 - Scope: in: MS §10: `scheduled`, `per_active_customer`, `steady`
-  (with `follows`), success per workload, `third_party.<id>.lost`.
+  (with `follows`), success per workload, `third_party.<id>.lost`;
+  the drivers made registry entries (W1-a's "registry-checked word"):
+  chunk 1 left them a name-to-spec map, `WorkloadDrivers` in
+  `internal/scenario/values.go`; this chunk moves each driver and its
+  parameters into an entry in `internal/content/workload_drivers.go`,
+  the scenario's checks read the registry, the map goes, and the
+  drivers appear in the game master's catalogue (`make generate`).
   Out: backup runs (chunk 10).
 - Creates: `internal/content/workload_drivers.go`,
   `internal/sim/workloads.go`, `internal/sim/workloads_test.go`.
-- Changes: `internal/content/steady_rate.go`.
+- Changes: `internal/content/steady_rate.go`,
+  `internal/scenario/values.go`.
 - Shared: `internal/content/register.go`, `internal/sim/tick.go`,
-  `internal/sim/observables.go`, `internal/scenario/semantics.go`.
+  `internal/sim/observables.go`, `internal/scenario/semantics.go`,
+  `.claude/skills/scenario-catalog/catalog.md` (generated),
+  `internal/validate/report_test.go`,
+  `testdata/scenarios/valid/gateway-six-boxes/`.
 - Interfaces: the class index — chunk 4; `clock` —
   `internal/sim/clock.go`.
 - Spec sections: [10](master-spec.md#10-traffic-sources-beyond-customers); item 2.
 - Atoms: G2's v0.5 atoms.
+- Six-box fixture: it has workloads and data, so chunks 5 and 6 both
+  play it; the second of them to merge removes its `notYetPlayed` skip
+  in `internal/validate/report_test.go` and commits its expected
+  `validation.json` (the first leaves the skip).
 - Done when: a nightly workload loads the database only in its window;
   a webhook source's lost events rise when its box saturates; no
-  workload, no change.
+  workload, no change; the catalogue lists the three drivers and their
+  parameters, and `WorkloadDrivers` is gone.
 - Verification: chunk checks.
 
 ### Chunk 6 — Resources: disk I/O, memory, data growth, disk full, object storage
@@ -460,7 +478,11 @@ Architecture capture: W2-a (the `io_backlog` and `data` sections).
   box's `enclosure` in the scenario, required on an object-storage
   box on a site and refused elsewhere, its array at most `bays` disks,
   ordered and installed through v0.4's actions, which accept an
-  enclosure only for a site object-storage box that has none (D495).
+  enclosure only for a site object-storage box that has none (D495);
+  the site (NAS) object-storage box's `latency_ms` default of 1
+  (MS §11.5): chunk 1 set 20 for every box, so a site box gets 1 when
+  it leaves the field out, and canonical JSON leaves it out at 1 on a
+  site and at 20 in the cloud.
   Out: copies on a disk (chunk 10), the resize offer's marks (chunk 8).
 - Creates: `internal/sim/disk.go`, `internal/sim/disk_test.go`,
   `internal/ledger/storage.go`, `internal/ledger/storage_test.go`.
@@ -474,7 +496,12 @@ Architecture capture: W2-a (the `io_backlog` and `data` sections).
   `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/observables.go`, `internal/ledger/billing.go`,
   `internal/ledger/journal.go`, `internal/content/ledger_entry_kinds.go`,
-  `internal/registry/engine.go`.
+  `internal/registry/engine.go`, `internal/content/object_storage.go`,
+  `internal/validate/report_test.go`,
+  `testdata/scenarios/valid/gateway-six-boxes/`.
+- Six-box fixture: as chunk 5 says, the second of chunks 5 and 6 to
+  merge removes its `notYetPlayed` skip and commits its
+  `validation.json`.
 - Interfaces: the flow's I/O queue — chunk 2; the catalogue's rates —
   chunk 3.
 - Spec sections: [11](master-spec.md#11-how-traffic-loads-a-boxs-resources),
@@ -485,7 +512,9 @@ Architecture capture: W2-a (the `io_backlog` and `data` sections).
   minutes and slows every query's I/O; a database whose data fills its
   disk rejects writes and serves reads; a resize below the data is
   refused `disk_too_small`; object storage's month is billed on the 1st;
-  an enclosure ordered for or installed in any other box is refused.
+  an enclosure ordered for or installed in any other box is refused;
+  a site object-storage box without `latency_ms` adds 1 ms per call,
+  a cloud one 20 ms.
 - Verification: chunk checks.
 
 ### Chunk 7 — The validator for more boxes
