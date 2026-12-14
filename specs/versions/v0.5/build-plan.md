@@ -1,6 +1,9 @@
 # v0.5 — Build plan
 
-Status: v23 (2026-12-14): wave 5's preflight corrections (atoms
+Status: v24 (2026-12-15): G6 cleared, spec D538 (the reference
+scenario's brief, [gm-brief-api-gateway.md](gm-brief-api-gateway.md),
+named in chunk 17).
+v23 (2026-12-14): wave 5's preflight corrections (atoms
 named in chunks 14 and 15, chunk 15's `@test-link` for a lost
 array's data, chunk 21's marked sizes shown and not selectable).
 v22 (2026-12-14): spec D535 (chunk 13b's calls ratified; one
@@ -150,7 +153,7 @@ the plan is corrected.
 | G3 | The backups UI design set (policy editor and estimate, the two buttons, restore modes and `restoring`, tests, copies, carried media, notices, the bill's lines), validated by ux-critic, its specimens approved by the owner | ux-writer, owner | chunks 22, 23 | done (2026-12-14, spec D488) |
 | G4 | The more-boxes design set brought in line with the owner's UI rulings: the resize dialog marking sizes whose disk cannot hold the data and the refusal `disk_too_small` on `size` (spec D475, D480; ux Q69), the costs block's month-to-date estimate (D477; ux Q70), Q68, Q71, Q72 closed in `ui_ux/open-questions.md` | ux-writer | chunk 21 | done (2026-12-14, ux D474–D477, D491; spec D488) |
 | G5 | `v0.5-prep` merged into `main` (the spec, the design set, this plan) | owner | wave 1's branch | done (2026-12-14, da56ecc) |
-| G6 | The game master's brief for the v0.5 reference scenario (the owner's API-gateway map, a gated login, a nightly workload, a payment provider's inbound events, three segments, data, a policy to set, a data-loss event; MS §24) | spec-writer | chunk 17 | open |
+| G6 | The game master's brief for the v0.5 reference scenario (the owner's API-gateway map, a gated login, a nightly workload, a payment provider's inbound events, three segments, data, a policy to set, a data-loss event; MS §24): [gm-brief-api-gateway.md](gm-brief-api-gateway.md) | spec-writer | chunk 17 | done (2026-12-15, COMMIT, spec D538) |
 | G7 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G8 | The owner rules O78: the STABLE `rule_no_traffic_no_satisfaction_change` (a minute without traffic leaves satisfaction untouched) against MS §19's loss `b`, read whether or not the minute has traffic | owner | chunk 13 | done (2026-12-14, spec D523) |
 
@@ -1394,7 +1397,9 @@ validator's limits).
 - Scope: in: new golden cases (a tree, a gate, a cycle, a workload, a
   backup at peak, a restore of each mode, a ransomware recovery, a
   broken backup); the reference scenario written by the `game-master`
-  agent from G6's brief, validated and playtested; the cap scenario;
+  agent from G6's brief,
+  [gm-brief-api-gateway.md](gm-brief-api-gateway.md) (its "For chunk
+  17's owner" says how), validated and playtested; the cap scenario;
   M3, M4; the caps set; `first-server`'s report re-recorded with
   v0.5's fields if they appear (logged).
 - Creates: `scenarios/api-gateway/scenario.yaml`,

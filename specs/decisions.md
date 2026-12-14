@@ -2251,3 +2251,9 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   16, 17, 22, 23 need no change. Now in:
   [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §17,
   §19, §23, §31; [data-durability.md](data-durability.md) §11, §14.
+- **D538 (2026-12-15): G6 cleared: the v0.5 reference scenario's
+  brief.** Its calls, for the owner's end review: a durability lesson
+  on an unprotected `main` (tier 24 h / 4 h, image met, dump missed)
+  with no topology event; a seventh box, `backups-1`; one partial
+  `data_deleted`, week 2. Now in:
+  [versions/v0.5/gm-brief-api-gateway.md](versions/v0.5/gm-brief-api-gateway.md).
