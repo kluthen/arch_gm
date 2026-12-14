@@ -256,3 +256,21 @@ pushed. κ = 2.
   io_backlog section follows it. Optional-section order: hardware,
   gates, back_edges, workloads, io_backlog, data, then durability
   (W3-a).
+- **Chunk 4 built, stopped before merge** (2d38b09 on
+  `v0.5-c4-layout`, worktree kept): every Done when met and every
+  chunk check green (goldens 22 unchanged, first-server report
+  identical, quality-chunk no figure worse). Stopped on an uncaptured
+  layout gap: D502's per-push-event slots in the gates (and, by the
+  builder's choice, back_edges) sections leave offer-started pushes
+  without a slot and make overlapping occurrences of one push event
+  share one; a save resumed while such a push runs differs. Builder
+  proposes a length-prefixed list over the running pushes. **Sent to
+  spec-writer** for a ruling. M2 (laptop, Ryzen 5 PRO 8640HS, go1.27.5,
+  2026-12-14): first-server chain tick ~349 ns before and after (no
+  measurable cost); v0.3/v0.4 references ~1,580/1,600 → ~1,220 ns, 7 →
+  0 allocs; new six-box bench ~1,270 ns. Files outside its lists:
+  `internal/flow/{flow,tree}.go` and tests (class index, back edges),
+  `internal/scenario/types.go` (`CallTrees()`, `Requires()`). Expected
+  drift at the sync, added: `api_flow_step` (`Back`, `Prev`, `ByBox`,
+  `ClassRef`). Slip: one `sed -i` and one python splice in
+  `internal/flow/flow.go`, covered by tests.
