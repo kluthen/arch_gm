@@ -55,6 +55,23 @@ honest answer, "because it does not exist here", is better given by
 its absence. Each setting appears in its fixed place when it starts to
 apply, so the form grows downward and nothing jumps sideways.
 
+## The Offer, Exactly
+
+Every choice, bound and preset the editor shows is the listing's
+policy offer: what the server would accept in the game's state now,
+so the editor never offers a destination the server would refuse nor
+holds a rule of its own that could drift from the engine's. Only the
+prefills are the design's (14 days kept, 02:00, every day, a full copy
+weekly, a weekly test): they are a starting point the player sees and
+sends, never something the server assumes behind the player's back.
+
+A saved value off the presets, such as a scenario's policy running
+every 5 hours, shows as it is, as one more option in its place. Snapping
+it to the nearest preset would change the policy on the next save
+without the player having chosen to, and an empty select would hide
+what the game is running. The player can pick a preset; the old value
+stays there to come back to.
+
 ## Empty Means the Disk's Rate
 
 The throttle starts empty, its placeholder the source disk's rate, and

@@ -36,9 +36,14 @@ Read this first. Then [open-questions.md](open-questions.md).
   destination, the twice re-read after Save and Delete, the order
   buttons' names, durations in the Duration form, the shared alert
   slot. Two code fixes to make (the lock's list words, the throttle
-  hint). The listing-driven choices and bounds, the broken mark, the
-  shipping chip and "Limit reached" wait on spec-writer. Not yet
-  through `ux-critic`.
+  hint). Not yet through `ux-critic`.
+- **v0.5 wave 6, gate G10: done** (ux D529, 2026-12-15): the editor
+  and the policy rows aligned to spec D542–D543 (the policy offer's
+  choices, bounds and presets; prefills sent explicitly; a saved value
+  off the presets kept as an option; "Shipping stopped" without its
+  time; one broken sentence on every policy of the data or image;
+  Limit reached from the offer), for chunk 24. Not yet through
+  `ux-critic`.
 
 - **v0.2: released and frozen as built** in
   [versions/v0.2/](versions/v0.2/README.md); its working record in

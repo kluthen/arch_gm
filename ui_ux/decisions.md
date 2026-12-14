@@ -1631,3 +1631,18 @@ autonomous work), for the owner's end review with v0.4's specimens.
   keeping its own copy is no design drift; moving it onto the shared
   component is a code follow-up for the driver, not a correction.
   Design unchanged: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content) (Alert slot).
+
+- **D529 (2026-12-15): the editor and the rows read spec D542's policy
+  offer and spec D543's marks** (gate G10): choices, bounds, presets,
+  the throttle's placeholder and Limit reached from the listing; the
+  prefills stay the design's, sent explicitly; a saved value off the
+  presets shows as one more option in place (my call: snapping it
+  would change the policy unasked); "Shipping stopped" loses its time,
+  the chip stopped until caught up; one broken sentence, on every
+  policy of the data or image, cleared by any one's re-save.
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content)
+  (Data sources; Broken note; States: Limit reached),
+  [intent](screens/backup-policy/intent.md#the-offer-exactly);
+  [screens/box-details](screens/box-details/handoff.md#policy-rows)
+  (Continuous; Broken backup revealed; Restore and New Policy);
+  [flows/protect-and-restore](flows/protect-and-restore/handoff.md#setting-a-policy).

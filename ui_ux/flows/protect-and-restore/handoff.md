@@ -76,6 +76,11 @@ flowchart TD
 - **Open.** "New policy…" opens the editor with What preset to the
   box's first data (a server: its image); "Edit…" opens it on that
   policy ([screens/backup-policy](../../screens/backup-policy/handoff.md)).
+  Its choices, bounds and presets are the listing's policy offer.
+- **Limit reached.** When the game holds as many policies as it can,
+  New policy… is disabled with that reason; Edit… stays
+  ([screens/box-details](../../screens/box-details/handoff.md#restore-and-new-policy):
+  New policy).
 - **Estimate live.** Each change, once the settings rest for
   `--estimate-delay`, asks the server for the draft's estimate; the
   tier checks and the foot's strip follow it
@@ -101,7 +106,9 @@ flowchart TD
 - **Copies and runs.** The row's disclosure shows the copies (with
   their state chips) and the runs (with the tool's "Reported" result).
 - **Continuous.** No run lines: the restorable window and the shipping
-  chip; shipping stopped and caught up are notices.
+  chip; shipping stopped and caught up are notices. The chip reads
+  stopped from the first notice until the second, the catch-up
+  included.
 
 ## Restoring
 
@@ -133,8 +140,10 @@ flowchart TD
 - **By the policy.** A policy with testing runs the same test on its
   schedule.
 - **Result.** A usable copy becomes "● PROVED" with its measured
-  restore time; an unusable one "◆ FAILED TEST", and its policy row
-  shows the broken backup revealed, its fix being a re-save.
+  restore time; an unusable one "◆ FAILED TEST", and every policy of
+  that data or image shows the broken backup revealed, the same
+  words as after a failed restore; re-saving any one of them fixes
+  it and clears the mark from all.
 
 ## Bringing a Box Back
 

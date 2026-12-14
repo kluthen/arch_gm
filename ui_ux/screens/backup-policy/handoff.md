@@ -73,30 +73,57 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
 
 ## Components and Content
 
-- **Data sources.** The listing's `set_policy` entry gives the choices
-  each setting offers (its `params` enums and bounds: the
-  whats, kinds, methods, the Every and Full every values, the
-  destinations, the test boxes, the sites to carry to, the retention,
-  lock and throttle bounds); the state gives the policy being edited,
-  the boxes' labels, kinds and sites, the data's tiers. The estimate is
-  the server's ([Estimate](#estimate)).
+- **Data sources.** The listing's `set_policy` entry holds the policy
+  offer, and the editor offers exactly it: no choice, bound or preset
+  of the editor's own.
+  - **The offer.** `ListedAction.policy`: the whats, in its order,
+    each with the kinds, the methods, the destinations and the test
+    boxes it may take, and its source disk's rate (`source_mb_s`); the
+    sites a removable destination may be carried to; the policy cap
+    (`max_policies`) and whether the game holds that many
+    (`limit_reached`). The settings offer the chosen what's choices:
+    changing What changes them.
+  - **The params.** `set_policy`'s params: each number field's `min`,
+    `max` and `unit` (Kept for, the lock's days, Read at most);
+    `where`'s `max_items`, the most destinations; `presets` on
+    `every`, `full_every` and `test_every`, the values their selects
+    offer.
+  - **The state.** The policy being edited, the boxes' labels, kinds
+    and sites, the data's tiers. The estimate is the server's
+    ([Estimate](#estimate)).
+  - **Prefills.** The design's own figures, not the offer's: Kept for
+    14 days, At 02:00, Every 1 day, A full copy every 7 days, the
+    test's Every 7 days, the lock's days the retention's. The UI sends
+    each one explicitly, as any setting; the server assumes none of
+    them. A prefill not among its field's presets takes the first
+    preset above it, else the last; one outside a number field's
+    bounds takes the nearer bound.
+  - **Saved off the presets.** On edit, a saved Every, Full every or
+    test Every that is not a preset (a scenario's `every: 5h`) shows
+    as it is: one more option in its select, at its place in the
+    order, worded as the others ("5 h"), selected. It stays offered
+    while the dialog is open, so the player can come back to it, and
+    is sent as saved. The server takes any value within the bounds.
 - **Title.** `.dialog-head`: new, "New backup policy for Main
   database" (the box it was opened from); edit, "Edit policy
   orders-nightly".
-- **Broken note.** On edit, when a test or a restore found a copy of
-  this policy unusable and it has not been saved since: `p.policy-broken`
-  first in the body, "◆ A test found a copy of this policy unusable.
-  Its backup is misconfigured: save the policy again, even unchanged,
-  and its runs are good from the next one. Copies already made stay
-  unusable." It is Save's
-  `aria-describedby`.
+- **Broken note.** On edit, while the policy carries the broken mark
+  (the view's policy `broken`): `p.policy-broken` first in the body,
+  one sentence whether a test or a restore revealed it: "◆ A copy of
+  Orders was found unusable. Its backup is misconfigured: save this
+  policy again, even unchanged, and its runs are good from the next
+  one. Copies already made stay unusable." (an image: "A copy of Main
+  database's image"). It is Save's `aria-describedby`. The mark is on
+  every policy of the revealed data or image and goes from all of them
+  when any one is saved; a policy of another policy's copies never
+  carries it.
 - **Name.** New: `.field` "Name", `.input` prefilled with the data's id
   and the kind, "orders-incremental" (an image: "db-image"), following
   What and Kind until the player types in it. `.field-hint` "Letters,
   digits and hyphens. Alert rules and notices use it." Edit: `p.data`
   "orders-nightly" and the hint "A policy's name cannot change."
 - **What.** `.field` "What", a `.select` with three `optgroup`s, the
-  listing's whats in its order: "Data" ("Orders (data.orders) on Main
+  offer's whats in its order: "Data" ("Orders (data.orders) on Main
   database"), "Box images" ("Main database's image"), "Copies of
   another policy" ("Copies of orders-nightly, held on Backups").
   Preset on new to the opening box's first data, or its image on a
@@ -106,32 +133,35 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
 - **Kind.** `.field` "Kind" (a `.term`, full backup / incremental
   backup): `.seg-control .view-switch`, `role="radiogroup"`, its
   `.seg-option`s `role="radio"` with `aria-checked`: "Full" ·
-  "Incremental" · "Continuous", the kinds the listing offers for this
-  what. Default on new: Incremental for a data, Full otherwise. An
-  image offers only full: the control is absent and `p` "Full: an image
-  is always copied whole." stands in its place. `.field-hint` for
+  "Incremental" · "Continuous", the kinds the offer gives this what.
+  Default on new: Incremental for a data, Full otherwise (when not
+  offered, the first offered). A what offered only full (an image):
+  the control is absent and `p` "Full: an image is always copied
+  whole." stands in its place. `.field-hint` for
   continuous: "Ships every write as log segments, closed every minute.
   It needs a full or incremental policy on the same data for its full
   copies." ("log segments" a `.term`).
 - **Full every.** Incremental only: `.field` "A full copy every",
-  `.select` of the listing's values, "7 days" by default, and
+  `.select` of `full_every`'s presets, "7 days" by default (Prefills), and
   `.field-hint` "A restore needs the last full copy and every
   incremental after it."
-- **Method.** For a database's data only: `.field` "Method", a
+- **Method.** When the offer gives the what methods (a database's
+  data): `.field` "Method", a
   radiogroup `.seg-control` "Physical" · "Logical (dump)", Physical by
   default ("physical", "logical" `.term`s in the hint), `.field-hint`
   "Physical copies the disk's files, fast both ways. Logical exports
   the data: cheap to take, slow to restore."
 - **When.** Not for continuous: a `.cluster` of `.field` "Every"
-  (`.select`: the listing's values, "1 h" to "7 days"; "1 day" by
+  (`.select`: `every`'s presets, "1 h" to "7 days"; "1 day" by
   default) and `.field` "At (UTC)" (`.input type="time"`, to the
-  minute; "02:00" by default). `.field-hint` under them: "A run that
+  minute; "02:00" by default; Prefills). `.field-hint` under them: "A run that
   would start while the previous one still runs is skipped."
 - **Destinations.** `fieldset.field`, legend "Destinations" (a
-  `.term`, backup destination), then `ol.dest-list` of 1 to 3
-  `li.dest-row`, then the hint and the add button:
+  `.term`, backup destination), then `ol.dest-list` of 1 to `where`'s
+  `max_items` (3) `li.dest-row`, then the hint and the add button:
   - **Destination row.** `span.dest-num` "1", a `.select` labelled
-    "Destination 1" (`aria-label`): the listing's destinations, each
+    "Destination 1" (`aria-label`): the offer's destinations for the
+    chosen what, each
     worded by kind: "Backups (object storage)", "Replica database
     (database)", "This box (a local copy)", "Removable disks of Office
     server". A destination already chosen in another row is not
@@ -157,9 +187,9 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   - **Destinations hint.** `.field-hint`: "The first is written from
     the source; each next is copied from the first."
   - **Add a destination.** `.btn .btn-sm` "Add a destination" while
-    fewer than 3 rows, at its own width at the field's start, never
+    fewer rows than `max_items`, at its own width at the field's start, never
     stretched across it; it adds a row with the first destination not
-    yet chosen. Absent at 3, and absent for continuous.
+    yet chosen. Absent at `max_items`, and absent for continuous.
   - **First destination.** New: one row, preset to the first object
     storage box other than the source (the usual home of copies),
     else the first other destination offered, else this box (a local
@@ -169,9 +199,10 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
     the legend reads "Destination", no Remove, no order buttons, and
     the hint is "A continuous policy ships its log to one
     destination." Rows 2 and 3 are hidden, not discarded, and not
-    sent: back to Full or Incremental, they show again. The server's
-    refusal of a second target is the backstop, worded as any
-    refusal on `where` (Field refusal).
+    sent: back to Full or Incremental, they show again. The rule is the
+    design's wording, not the offer's (the offer gives destinations
+    per what, not per kind); the server's refusal of a second target
+    is the backstop, worded as any refusal on `where` (Field refusal).
   - **Log kept or dropped.** Edit of a continuous policy only: when
     What or the destination differs from the saved policy's, a
     `.field-hint` under Destinations says "Saved this way, its log
@@ -179,8 +210,8 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
     copy." ("restorable window" a `.term`). Any other change keeps
     the log and the window.
 - **Retention.** `.field` "Kept for" (a `.term`, retention), `.input
-  type="number"` with `.input-suffix` "days", min and max the
-  listing's, "14" by default; `.field-hint` "Older copies are deleted,
+  type="number"` with `.input-suffix` "days", `min` and `max` the
+  params', "14" by default (Prefills); `.field-hint` "Older copies are deleted,
   a whole chain at once, unless a lock holds them."
 - **Object lock.** Only while a destination is object storage:
   `.field` with `.choice` checkbox "Lock the copies on Backups" ("Lock"
@@ -196,22 +227,22 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
 - **Throttle.** `.field` "Read at most", `.input type="number"` with
   `.input-suffix` "MB/s", empty by default: empty sends no
   `throttle_mb_s`, and the server reads at the source disk's rate. Its
-  placeholder is that rate from the latest estimate ("125"; none
-  before the first answer). `.field-hint` "Empty reads at the source
+  placeholder is that rate, the chosen what's `source_mb_s` in the
+  offer ("125"); `min` and `max` the params'. `.field-hint` "Empty reads at the source
   disk's full rate. Fast holds the disk at its peak; slow lasts
   longer." (the meaning in words, not left to the placeholder). A
   logical method adds "A dump reads at most 100 GB an hour."
 - **Testing.** `.field` with `.choice` checkbox "Test the latest copy"
   (a `.term`, restore test); when checked, a `.cluster` of `.field`
-  "Every" (`.select`, the listing's values, "7 days" by default) and
-  `.field` "Into" (`.select` of the boxes of the source's kind the
-  listing offers, "Replica database"); `.field-hint` "A test restores
+  "Every" (`.select`, `test_every`'s presets, "7 days" by default) and
+  `.field` "Into" (`.select` of the offer's test boxes for the chosen
+  what, "Replica database"); `.field-hint` "A test restores
   into that box and proves the copy, or finds it unusable. It changes
-  nothing in play." With no box to test into: the checkbox is absent
+  nothing in play." With no test box in the offer: the checkbox is absent
   and `p.field-hint` "A test needs another box of this kind."
 - **Carry to.** Only while a destination is removable disks: `.field`
   "Carry the disks to" (a `.term`, courier), `.select`: "Not carried:
-  they stay in their box, online", then each site the listing offers,
+  they stay in their box, online", then each site the offer gives,
   "Home"; `.field-hint` "A courier carries each written disk away;
   there it is offline, safe from ransomware and from the site's loss.
   Each trip is billed."
@@ -228,9 +259,9 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   policies, the most it can hold. Delete one to set another." It
   stays until that field changes.
 - **Number fields.** A number field empty (Throttle excepted) or
-  outside the listing's bounds is marked by the browser's own validity: `aria-invalid`, and
+  outside the params' `min` and `max` is marked by the browser's own validity: `aria-invalid`, and
   `.field-error` "Enter a number of days from 1 to 365." ("… MB/s from
-  1 to 125."). No other client-side check: the server checks the rest.
+  1 to 125."), its figures and unit the params'. No other client-side check: the server checks the rest.
 - **Delete.** Edit only, last in the settings: `.btn .btn-danger
   .btn-sm` "Delete policy…". It turns into `.inline-confirm`: "Delete
   policy orders-nightly? Its runs stop. Its copies are kept until their
@@ -424,7 +455,8 @@ what the player can see. The UI computes none of it.
   game screen's Ended mode takes over.
 - **Watching.** No editor: Edit… and New policy… are absent. One open
   when the mode begins (Game left, Ended) closes without sending.
-- **Limit reached.** When the game holds as many policies as it can,
-  the listing's `set_policy` entry says so: New policy… in
-  the Box tab is `aria-disabled` with that reason as its `.field-hint`;
-  Edit… stays.
+- **Limit reached.** While the offer's `limit_reached` is true: New
+  policy… in the Box tab is `aria-disabled`, described by a
+  `.field-hint` "This game holds {max_policies} policies, the most it
+  can. Delete one to set another." ([screens/box-details](../box-details/handoff.md#restore-and-new-policy):
+  New policy); Edit… stays.

@@ -1558,8 +1558,9 @@ are applied (`flows/connection`, Connecting).
     disks and the costs block's storage and egress lines follow the
     state.
   - **State alone.** On `shipping_stopped` and `shipping_caught_up`:
-    the policy's shipping chip and its "Shipping stopped since" line
-    come from the state; the listing offers the same as before.
+    the policy's shipping chip and its "Shipping stopped" line come
+    from the state (the policy's `shipping`); the listing offers the
+    same as before.
   - **No read.** On `restore_paused` and `restore_resumed`: each
     frame's restore carries its phase, its progress and `paused`, and
     the progress lines follow the frames.
