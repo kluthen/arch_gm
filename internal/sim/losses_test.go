@@ -532,3 +532,84 @@ func TestARunningRestoreHoldsTheDeadline(t *testing.T) {
 		t.Errorf("shocks %+v; want one of the restore's own, b %v", seen, want)
 	}
 }
+
+// A restore gives the customers one shock, not one per loss it covers
+// (MS v0.5 §19, D535): a full restore of a 10 % deletion, its copy half a
+// day old, b = 0.5 (its RPO's hours over a day, the share 1); a partial one
+// of two 10 % deletions, b = RPO hours over a day times 0.2; a deletion left
+// to settle keeps its own share, 0.1.
+//
+// @test-link [[rule_loss_shock_on_customers]]
+// @test-link [[specification_sim_losses]]
+func TestARestoreGivesOneShockSizedByItsAchievedRPO(t *testing.T) {
+	g := lossesGame(t, "  []")
+	g.hand().DeleteData(0, 0.1, true)
+	// The copy is dated so that the restore starts 12 h after it.
+	g.dur.copies[0].point = g.tick - 12*3600
+	startRestore(t, g, "db-main-1", fullOf("at", instantText(g.clock.instant(g.dur.copies[0].point))))
+	i := boxIndex(t, g, "db-main-1")
+	seen := stepSeeing(t, g, func() bool { return g.restoreAt(i) < 0 })
+	if o := g.RestoreOutcomes(); len(o) != 1 || len(seen) != 1 || o[0].RPOSecs != 12*3600 || seen[0].b != 0.5 {
+		t.Errorf("outcomes %+v, shocks %+v; want one shock of b = 0.5, the whole data's RPO over a day", g.RestoreOutcomes(), seen)
+	}
+
+	h := lossesGame(t, "  []")
+	h.hand().DeleteData(0, 0.1, true)
+	step(t, h, 600)
+	h.hand().DeleteData(0, 0.1, true)
+	step(t, h, 3600)
+	startRestore(t, h, "db-main-1", fullOf("mode", "partial"))
+	seen = stepSeeing(t, h, func() bool { return h.restoreAt(i) < 0 })
+	o := h.RestoreOutcomes()
+	if len(o) != 1 || len(seen) != 1 || o[0].RPOSecs <= 0 {
+		t.Fatalf("outcomes %+v, shocks %+v; want one shock", o, seen)
+	}
+	if want := float64(o[0].RPOSecs) / 3600 / 24 * 0.2; seen[0].b < want-1e-9 || seen[0].b > want+1e-9 {
+		t.Errorf("b %v; want the RPO's hours over a day times the two shares, %v", seen[0].b, want)
+	}
+
+	k := lossesGame(t, "  []")
+	k.hand().DeleteData(0, 0.1, false)
+	l := &k.disk.data[0].losses[0]
+	seen = stepSeeing(t, k, func() bool { return l.settled })
+	if len(seen) != 1 || seen[0].b != 0.1 {
+		t.Errorf("shocks %+v; want a deletion left to settle to keep b = 0.1", seen)
+	}
+}
+
+// A lost array on a database with declared data loses the data: it stays
+// lost, the box down, until a restore gives it back.
+//
+// @test-link [[rule_lost_array_loses_declared_data]]
+func TestALostArrayOnADatabaseWithDataLeavesTheDataLost(t *testing.T) {
+	g := newHardwareGame(t, noDraws,
+		`    - {id: db,  kind: database, label: "Database",   size: db-1}`,
+		`    - id: db
+      kind: database
+      label: "Database"
+      size: db-1
+      site: office
+      data: {id: ledger, gb: 5}
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d3, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+            - {id: d4, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+        psus: [{id: p2, model: psu-550w}]`)
+	step(t, g, 60)
+	if g.LostShare("ledger") != 0 {
+		t.Fatalf("lost %v before any failure", g.LostShare("ledger"))
+	}
+	eg := eventGame(g)
+	eg.FailPart(partP1 + 1)
+	eg.FailPart(partP1 + 2)
+	db := boxIndex(t, g, "db")
+	if g.BoxState(db) != registry.BoxDown || g.BoxCause(db) != causeArrayLost {
+		t.Fatalf("box %v, cause %q; want down, array_lost", g.BoxState(db), g.BoxCause(db))
+	}
+	step(t, g, 600)
+	if g.LostShare("ledger") != 1 {
+		t.Errorf("lost %v after the array was lost; want the whole data, until a restore", g.LostShare("ledger"))
+	}
+}

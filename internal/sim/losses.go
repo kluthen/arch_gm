@@ -280,6 +280,9 @@ func (e *entryGame) Ransomware() bool {
 		}
 	}
 	g.dur.copies = kept
+	if g.ransomLogs() {
+		effect = true
+	}
 	for i := range g.boxes {
 		if !g.hasImage(i) {
 			continue
@@ -361,10 +364,86 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 			}
 		}
 		g.dur.copies = kept
+		if g.regionLogs() {
+			effect = true
+		}
 		g.restock()
 	}
 	g.markReach()
 	return effect
+}
+
+// ransomLogs applies ransomware to the continuous policies' logs (MS v0.5
+// §17): the log waiting at the source is lost with its data; the log
+// shipped is lost, but the segments closed within the policy's object lock
+// before the attack, the log then starting at the oldest of them (the whole
+// shipped log without a lock). It tells whether any log was touched.
+func (g *Game) ransomLogs() bool {
+	touched := false
+	for k := range g.dur.ships {
+		s := &g.dur.ships[k]
+		if g.dropWaiting(s) {
+			touched = true
+		}
+		lock := seconds(g.dur.policies[g.policyIndex(s.policy)].set.ObjectLock)
+		if len(s.log) == 0 && len(s.broken) == 0 {
+			continue
+		}
+		touched = true
+		if lock <= 0 {
+			g.dropLog(s)
+			continue
+		}
+		keep := g.tick - lock
+		if keep <= s.since {
+			continue
+		}
+		s.log = slices.DeleteFunc(s.log, func(l logDay) bool {
+			ds := l.day*secondsPerDay - g.clock.start
+			lo, hi := max(ds, s.since), min(ds+secondsPerDay, s.shipped)
+			return hi <= keep || hi <= lo
+		})
+		g.keepLogFrom(s, keep)
+		s.broken = slices.DeleteFunc(s.broken, func(b [2]int64) bool { return b[1] < keep })
+	}
+	g.restock()
+	return touched
+}
+
+// keepLogFrom shortens the shipped log of s to what closed at or after tick
+// keep: each UTC day's KB, spread evenly over the part of the day the log
+// covers, keeps the share of that part from keep on; the log starts at keep.
+func (g *Game) keepLogFrom(s *shipState, keep int64) {
+	for n := range s.log {
+		l := &s.log[n]
+		ds := l.day*secondsPerDay - g.clock.start
+		lo, hi := max(ds, s.since), min(ds+secondsPerDay, s.shipped)
+		if from := max(lo, keep); hi > lo && from > lo {
+			l.kb *= float64(hi-from) / float64(hi-lo)
+		}
+	}
+	s.since = max(s.since, keep)
+}
+
+// regionLogs applies a region outage with data_lost to the continuous
+// policies' logs (MS v0.5 §17): a log shipped to a cloud target and one
+// waiting at a cloud source are lost whole. It tells whether any was.
+func (g *Game) regionLogs() bool {
+	touched := false
+	for k := range g.dur.ships {
+		s := &g.dur.ships[k]
+		set := g.dur.policies[g.policyIndex(s.policy)].set
+		if src := g.sourceBox(set.What, 0); src >= 0 && g.cloudBox(src) && g.dropWaiting(s) {
+			touched = true
+		}
+		if _, _, removable := registry.SplitRef(set.Where[0], registry.WhereRemovable); !removable && g.cloudBox(g.targetBox(set.Where[0])) &&
+			(len(s.log) > 0 || len(s.broken) > 0) {
+			g.dropLog(s)
+			touched = true
+		}
+	}
+	g.restock()
+	return touched
 }
 
 // lossPhase ends, at t, a region outage whose time has passed, and settles,
@@ -454,14 +533,19 @@ func (g *Game) uncover(r *restoreState) {
 }
 
 // coverLosses ends restore r's cover (a usable restore, ended with outcome
-// o at t): each loss it covers is settled by it unless it settled already,
-// and is gone, the data back.
+// o at t): each loss it covers is gone, the data back, and each not settled
+// yet is settled by it, with one shock for the restore (MS v0.5 §19, D535):
+// b = min(1, achieved RPO hours / 24 x share), the share 1 for a full and a
+// point-in-time restore, the shares of the losses it settles, capped at 1,
+// for a partial one.
 func (g *Game) coverLosses(r *restoreState, o restoreOutcome, t int64) {
 	if r.test || r.image {
 		return
 	}
 	d := &g.disk.data[r.data]
 	var kept []lossState
+	var settling []lossState
+	var share float64
 	for n := range d.losses {
 		l := d.losses[n]
 		if !l.covered {
@@ -469,27 +553,48 @@ func (g *Game) coverLosses(r *restoreState, o restoreOutcome, t int64) {
 			continue
 		}
 		if !l.settled {
-			g.settleLoss(r.data, &l, true, o.rpo, o.rto)
+			settling = append(settling, l)
+			share += l.share
 		}
 	}
 	d.losses = kept
+	if r.mode != restorePartial {
+		share = 1
+	}
+	b := min(1, float64(o.rpo)/3600/24*min(share, 1))
+	for _, l := range settling {
+		g.recordSettled(r.data, &l, true, o.rpo, o.rto, b)
+	}
+	if len(settling) > 0 && b > 0 {
+		g.dur.shocks = append(g.dur.shocks, shock{data: r.data, b: b})
+	}
 }
 
-// settleLoss settles loss l of data k, once (MS v0.5 §19): with a restore's
-// achieved RPO and RTO in seconds, or without one; it makes the loss's b and
-// judges the loss by the data's tier (MS v0.5 §18). It returns b, and keeps
-// it for the customers' next minute when above 0.
+// settleLoss settles loss l of data k on its own, once (MS v0.5 §19): a
+// loss settled without a restore has b its share; it judges the loss by the
+// data's tier (MS v0.5 §18) and keeps b as the shock for the customers' next
+// minute. It returns b.
 func (g *Game) settleLoss(k int, l *lossState, restored bool, rpo, rto int64) float64 {
-	l.settled, l.restored, l.rpo, l.rto = true, restored, rpo, rto
-	l.b = l.share
+	b := l.share
 	if restored {
-		l.b = min(1, float64(rpo)/3600/24*l.share)
+		b = min(1, float64(rpo)/3600/24*l.share)
 	}
-	g.judgeLoss(k, restored, rpo, rto)
+	g.recordSettled(k, l, restored, rpo, rto, b)
 	if l.b > 0 {
 		g.dur.shocks = append(g.dur.shocks, shock{data: k, b: l.b})
 	}
 	return l.b
+}
+
+// recordSettled writes loss l's settling record, with b, and judges it by
+// the data's tier; b is 0 for an achieved RPO of 0.
+func (g *Game) recordSettled(k int, l *lossState, restored bool, rpo, rto int64, b float64) {
+	l.settled, l.restored, l.rpo, l.rto = true, restored, rpo, rto
+	l.b = b
+	if restored && rpo == 0 {
+		l.b = 0
+	}
+	g.judgeLoss(k, restored, rpo, rto)
 }
 
 // judgeLoss judges a loss settled of data k by its tier: rpo_met fails when
