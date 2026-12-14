@@ -427,3 +427,30 @@ pushed. κ = 2.
   context 328k, the only agent over 300k: 191 calls in one context
   plus chunk 5's merge); outside chunks $10.47 (29%: four rulings, the
   gate, the M2 fix, the sync).
+- **Owner (2026-12-14):** "Approve, no Contract bump" for the ten
+  STABLE BUSINESS changes of D506/D507; the tightening treated like
+  `social` in v0.3, the Contract as D501 says. Applied (documentalist,
+  18d74fe): chunk 7's refusals "not yet enforced", chunk 10's
+  never-shrink cap and every-database gauge "not yet built".
+- **Merged** into `main` on the owner's word ("ok commit merge push",
+  "once everything's done"), `--no-ff`, and pushed; wave worktree,
+  `v0.5-w2` and the chunk branches removed.
+- **State for the next driver:** wave 3 (chunks 7, 8, 9, 10) branches
+  `v0.5-w3` from `main` after this merge. Its briefs carry: chunk 7
+  builds D507's step-cost refusals (`cost_required` for `io_ops` at
+  object storage, `writes_kb` refused at object storage
+  `cost_not_for_kind` and at a database without `data`
+  `writes_without_data`) and `hw_priced_size`'s NAS warning; chunk 8
+  writes `params.size` and its fixture's NAS size priced 0; chunk 10
+  builds the I/O backlog's backup half (D504, W3-a revises
+  `specification_state_io_backlog_section`), the `<box>.disk` gauge on
+  every database when a backup can run, and the data cap that never
+  shrinks data (chunk 6's `growData` cuts it today; D507), and keeps
+  `g.disk.writes` built through `layoutPath`. All in the plan's chunk
+  text (v8). Open, not blocking: whether
+  `specification_observable_names` lists `<box>.disk` and `.blocked`;
+  the flow's per-tick `checkIndex` (~8 ns, a contract change to skip);
+  a push on an inactive segment leaves boxes only its copies reach
+  without their own fields (pre-existing). G6 (reference-scenario
+  brief) still open before chunk 17. The owner said wave 2 could merge
+  and push; wave 3 starts in a fresh session.
