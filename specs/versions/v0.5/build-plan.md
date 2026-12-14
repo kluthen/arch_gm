@@ -972,7 +972,12 @@ at full capacity, the outcome record (achieved RPO and RTO).
 
 ### Chunk 12 — Bringing a box back: image restores, reinstalls, encryption
 
-Status: planned
+Status: merged (w4, 0e9b962)
+Record: 8edebb6, merged 0e9b962. Spec-silent calls sent to
+spec-writer for ratification (wave log); beyond its lists:
+`internal/content/server.go`, `database.go` (`reinstall_time`),
+`internal/registry/policy.go`, `internal/sim/transfers.go`,
+`power.go`, `boxes.go`.
 Wave: 4
 Depends on: chunk 11 (W4-a)
 Architecture capture: W4-a (the per-box recovery record, never
@@ -1023,7 +1028,7 @@ Architecture capture: W4-a (the per-box recovery record, never
 
 ### Chunk 13 — Data-loss events, the broken backup, settling and the shock, tier objectives
 
-Status: planned
+Status: in progress (split by the driver per its rule: 13a, then 13b)
 Wave: 4
 Depends on: chunk 12 (W4-a; D521), G8
 Architecture capture: W4-c: the customers' minute input for a loss

@@ -1055,3 +1055,39 @@ pushed. κ = 2.
   (wave 5); D530, chunk 21's Box tab DISK gauge names the NAS case
   (DISK alone, never an empty panel). **For the owner's end review:**
   D529 (player API: those rules and history now refused).
+- **Chunk 12 merged** (8edebb6, merge 0e9b962). Done when met: an
+  encrypted box stays down through a restart and a power return
+  (`runs()` reads encryption first; a queued restart fails
+  `encrypted`); an image restore on a lost array ends with the array
+  in sync (`endReinstall`'s effect extracted as `remakeArray`; a member
+  failed beyond tolerance meanwhile fails it `array_lost`); a power cut
+  fails a restore, `power_lost`, the box back down; a save with an
+  encrypted box up refused (also: restoring with no restore, a
+  reinstall on an up box); v0.4's rebuild tests unchanged, `hwWork`
+  untouched. Built: `internal/sim/recovery.go`, the durability
+  section's last group; an image restore reuses chunk 11's restore
+  record, a reinstall only the recovery record; cloud `reinstall_time`
+  a server/database param (default 4h); restart and resize marked
+  `registry.RecoveryExcluded`; `rebuild_array` refused
+  `restore_running` during a reinstall; the interim guard now a panic.
+  Checks: lint-go, generate, golden replays unchanged, first-server
+  identical, quality-chunk no worse; the full `go test ./...` not
+  re-run after its last regenerate (packages cli, save, content,
+  registry, scenario re-run): the wave gate covers it.
+  **Its spec-silent calls (to spec-writer):** an image restore or
+  reinstall on a box not down for a lost array or encryption refused
+  `invalid_params` on `what`, `array_ok` if that changes in the queue;
+  a failed member left fails it `no_replacement` at apply; no console
+  reach needed from afar; a reinstall makes no outcome record; the
+  recovery record's fields; the before state always down.
+  **Risks:** `change()` on a restoring box panics: any event changing
+  a box's state must check `restoring` (chunk 13's events told so).
+  The restore offer's copy detail is not built (the listing shows
+  `restore` on a recoverable box only): to place.
+  Figures: 1 agent, 120 tool calls, 17.7M tokens in / 87k out, max
+  context 229k, $3.17 at API prices.
+- **Chunk 13 split by the driver per its rule** (`chunk-cost plan`:
+  6 new files, flag new>5; projected peak 233k): 13a (the events, the
+  broken backup, the tier objectives, chunk 11's four corrections),
+  then 13b (settling, the customers' shock), each its own owner, in
+  that order. 13a dispatched after 0e9b962.
