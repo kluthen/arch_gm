@@ -807,3 +807,15 @@ func TestBoxStateIsAnOpenString(t *testing.T) {
 		}
 	}
 }
+
+// A frame's restore carries its test mark and expected end, read from the
+// state's.
+//
+// @test-link [[specification_restore_expected_end]]
+func TestFrameRestoreCarriesTestAndExpectedEnd(t *testing.T) {
+	d := frameDurability(&view.Durability{Restores: []view.Restore{
+		{Box: "db", What: "data.ledger", Phase: "copy", Test: true, ExpectedEnd: "2027-01-04T08:00:00Z"}}})
+	if r := d.Restores; len(r) != 1 || !r[0].Test || r[0].ExpectedEnd != "2027-01-04T08:00:00Z" {
+		t.Errorf("frame restores %+v; want the test mark and the expected end", r)
+	}
+}

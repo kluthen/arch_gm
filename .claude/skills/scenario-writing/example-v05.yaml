@@ -1,0 +1,221 @@
+# A v0.5 example, beside the template and the v0.3 and v0.4 examples: the
+# same format, with more boxes and data durability in use. Read it for how
+# each block is written; copy the template, not this file, and take from
+# here only the blocks a brief needs. It validates as it stands
+# (archgm validate .claude/skills/scenario-writing/example-v05.yaml).
+#
+# What it shows, block by block, each with its note in tuning-capacity.md
+# (the call trees, gates, workloads and a heavy journey) and tuning-data.md
+# (data, policies, tiers, loss events):
+#   - six boxes named as in the trade (api-gateway-1, db-auth-1), a payment
+#     provider beyond the map, three segments on three time zones;
+#   - call trees: `from` names the caller, `id` tells a box's second
+#     appearance, the gateway calling the services and the auth database;
+#   - a gate: `browse` requires `login`; with the gateway or the auth
+#     database down, the bakeries' browse is blocked, not served;
+#   - three workloads: a nightly batch on the main database, a payment
+#     provider's webhooks, health checks that follow the hotels;
+#   - a heavy journey (the bakeries' export): memory and I/O by the hand
+#     arithmetic of tuning-capacity.md "A heavy journey";
+#   - data with a tier (`targets`), growing by `writes_kb`; object storage
+#     for backups; policies (full, incremental, continuous), a restore test;
+#   - a data-loss event (`data_deleted`, a share lost and told) and the
+#     objectives `rpo_met` and `rto_met` that judge it.
+# Six boxes behind an API gateway (MS v0.5 §6, the owner's worked example):
+# three segments enter at the gateway, which calls three services and the
+# auth database; the services share the main database. The bakeries log in
+# before they browse (a gate), a nightly batch loads the main database,
+# and a payment provider's webhooks come in through the gateway.
+format: archgm/scenario
+version: 1
+id: example-v05
+title: "Behind the gateway"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-01-18T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly: a gateway in front of three services and two databases.
+  Bakeries, cafes and hotels trust you with their invoices; the team agreed
+  a tier for the main ledger, a day's work lost at most and four hours to
+  have it back.
+gm_notes: |
+  With the gateway down every journey fails while the five boxes behind it
+  stay up, idle and healthy-looking. The main data grows about 100 MB per
+  active customer a year (tuning-data.md "Data growth"). The nightly full
+  copy is the tier's answer; a deletion at 10:00 (a third of the ledger)
+  tests whether the player restores the share, in time, from the copy.
+  Warnings left, and why: the example is a two-week sketch (resize_pointless,
+  runway_longer_than_game, felt_event_after_last_billing); the heavy hitters
+  are the lesson (a rare export holds the memory, a login the auth disk's
+  I/O); service A's line to the main database carries nothing here;
+  `accounts` has no policy on purpose, to show data_no_policy.
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00"}
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00"}
+    - {id: db-1, for: database, vcpu: 2, ram_mb: 4096, disk_gb: 200, price_per_month: "50.00", iops: 6000, mb_s: 250}
+    - {id: s3, for: object_storage, price_gb_month: "0.023"}
+
+architecture:
+  boxes:
+    - {id: api-gateway-1, kind: server,   label: "API gateway",   size: vm-1}
+    - {id: service-a-1,   kind: server,   label: "Auth service",  size: vm-1}
+    - {id: service-b-1,   kind: server,   label: "Invoices",      size: vm-1}
+    - {id: service-c-1,   kind: server,   label: "Payments",      size: vm-1}
+    - {id: db-main-1,     kind: database, label: "Main database", size: db-1,
+       data: {id: main, label: "The ledger", gb: 50, targets: {rpo: 24h, rto: 4h}}}
+    - {id: db-auth-1,     kind: database, label: "Auth database", size: db-1, data: {id: accounts, gb: 2}}
+    - {id: backups-1,     kind: object_storage, label: "Backups", size: s3}
+  lines:
+    - {from: bakeries, to: api-gateway-1}
+    - {from: cafes, to: api-gateway-1}
+    - {from: hotels, to: api-gateway-1}
+    - {from: payment-provider, to: api-gateway-1}
+    - {from: api-gateway-1, to: service-a-1}
+    - {from: api-gateway-1, to: service-b-1}
+    - {from: api-gateway-1, to: service-c-1}
+    - {from: api-gateway-1, to: db-auth-1}
+    - {from: service-a-1, to: db-auth-1}
+    - {from: service-a-1, to: db-main-1}
+    - {from: service-b-1, to: db-main-1}
+    - {from: service-c-1, to: db-main-1}
+  third_parties:
+    - {id: payment-provider, label: "Payment provider"}
+  workloads:
+    - id: nightly-batch
+      label: "Nightly invoice run"
+      driver: {kind: scheduled, rate: 20, every: "1d", at: "2027-01-04T02:00:00Z", runs_for: "2h"}
+      steps:
+        - {box: db-main-1, cpu_ms: 30, io_ops: 40, io_kb: 64}
+    - id: webhooks
+      label: "Payment webhooks"
+      source: payment-provider
+      driver: {kind: per_active_customer, segments: [bakeries, cafes], rate: 0.002}
+      steps:
+        - {box: api-gateway-1, cpu_ms: 2}
+        - {box: service-c-1, cpu_ms: 10}
+        - {box: db-main-1, cpu_ms: 2, io_ops: 2, writes_kb: 1}
+    - id: health-checks
+      label: "Health checks"
+      driver: {kind: steady, rate: 1, follows: hotels}
+      steps:
+        - {box: api-gateway-1, cpu_ms: 1}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: login
+            label: "Log in"
+            weight: 3
+            requests_per_customer_per_second: 0.01
+            apdex_t: "500ms"
+            timeout: "10s"
+            steps:
+              - {box: api-gateway-1, cpu_ms: 2}
+              - {box: db-auth-1, cpu_ms: 1, io_ops: 2}            # called by the gateway
+          - id: browse
+            label: "Browse invoices"
+            requires: login
+            requests_per_customer_per_second: 0.4
+            apdex_t: "300ms"
+            timeout: "10s"
+            steps:
+              - {box: api-gateway-1, cpu_ms: 2}
+              - {box: service-a-1, cpu_ms: 5, mem_mb: 4}
+              - {box: db-auth-1, cpu_ms: 1}                       # called by the auth service
+              - {box: service-b-1, cpu_ms: 20, from: api-gateway-1}
+              - {box: db-main-1, cpu_ms: 3, calls: 2, io_ops: 4}  # called by service B
+          - id: export                 # the heavy journey: 0.004 request/s, 1 GB of reads
+            label: "Export the year"
+            requires: login
+            weight: 3
+            requests_per_customer_per_second: 0.004
+            apdex_t: "5s"
+            timeout: "60s"
+            steps:
+              - {box: api-gateway-1, cpu_ms: 2}
+              - {box: service-b-1, id: exporter, cpu_ms: 400, mem_mb: 200, from: api-gateway-1}
+              - {box: db-main-1, cpu_ms: 20, io_ops: 200, io_kb: 1024}
+    - id: cafes
+      kind: self_serve
+      label: "Cafes"
+      initial_customers: 8
+      price_per_month: "39.00"
+      utc_offset: "-05:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0.3,1,1,1,1,1,1,1,1,0.5,0.2,0,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0.5,1,1,1,1,1,1,1,0.5,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.3,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: api-gateway-1, cpu_ms: 2}, {box: service-b-1, cpu_ms: 30},
+                              {box: db-main-1, cpu_ms: 4, calls: 3, io_ops: 3, writes_kb: 0.03}]}
+    - id: hotels
+      kind: self_serve
+      label: "Hotels"
+      initial_customers: 4
+      price_per_month: "99.00"
+      utc_offset: "+00:00"
+      activity:      {model: weekly_table, weekdays: [0.2,0.2,0.2,0.2,0.2,0.2,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,0.5,0.5,0.2,0.2],
+                      weekend: [0.2,0.2,0.2,0.2,0.2,0.2,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,0.5,0.5,0.2,0.2]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.2,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: api-gateway-1, cpu_ms: 2}, {box: service-c-1, cpu_ms: 15},
+                              {box: db-main-1, cpu_ms: 2, writes_kb: 2}]}
+
+economy:
+  starting_cash: "2000.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, resize, backup, set_policy, restore]
+  sizes:
+    api-gateway-1: [vm-1, vm-2]
+    service-a-1: [vm-1, vm-2]
+    service-b-1: [vm-1, vm-2]
+    service-c-1: [vm-1, vm-2]
+    db-main-1: [db-1]
+    db-auth-1: [db-1]
+    backups-1: [s3]
+
+# The policies the player starts with: the nightly full copy of the ledger,
+# kept two weeks and tested weekly into the auth database (which has room);
+# the player sets the others (continuous shipping, the accounts' copy).
+policies:
+  - id: main-nightly
+    what: data.main
+    kind: full
+    every: 1d
+    at: "01:00"
+    where: [backups-1]
+    retention: 14d
+    test_every: 7d
+    test_into: db-auth-1
+    copies:
+      - {at: "2027-01-03T01:00:00Z", target: backups-1}
+
+objectives:
+  - {kind: survive}
+  - {kind: rpo_met}
+  - {kind: rto_met}
+
+events:
+  - id: bad-delete
+    kind: data_deleted
+    target: data.main
+    timing: {at: "2027-01-08T10:00:00Z"}
+    params: {share: 0.3, noticed: true}
+    expect: felt

@@ -238,17 +238,17 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The policy and the target.
 - `shipping_caught_up`: Info, when a continuous policy whose shipping stopped has shipped its waiting log segments.
   - A player sees: The policy.
-- `test_finished`: Info, when a restore test ends: whether the copy is usable and how long the restore took.
+- `test_finished`: Critical when a restore test ends on an unusable copy (a broken backup, revealed), info when the copy is usable: with how long the restore took.
   - A player sees: The policy or the copy, the box tested into, whether it was usable and its duration.
-- `restore_started`: Info, when a restore starts: the box, what, its mode, the copy or the point, and its expected end.
-  - A player sees: The box, what, the mode, the copy or the point in time and the expected end.
+- `restore_started`: Info, when a restore starts: the box, what, its mode, the copy or the point, whether it is a test, and its expected end.
+  - A player sees: The box, what, the mode, the copy or the point in time, whether a test (true or false) and the expected end.
 - `restore_paused`: Warning, when a restore's copy stops moving: a line on its way, or the copy's target, is down or unreachable.
   - A player sees: The box and the reason, line_down or unreachable.
 - `restore_resumed`: Info, when the way is back and a paused restore carries on.
   - A player sees: The box.
 - `restore_finished`: Info, when a restore ends well: its achieved RPO, in hours and GB, and its achieved RTO.
   - A player sees: The box, what, the achieved RPO in hours and GB, and the achieved RTO.
-- `restore_failed`: Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, a region's outage, or an attack.
+- `restore_failed`: Critical, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, a region's outage, or an attack.
   - A player sees: The box, what and the reason: an unusable copy, power lost, a region's outage, a lost array or an attack.
 - `box_encrypted`: Critical, when an attack encrypts a server or database box: the ransom note.
   - A player sees: The box.

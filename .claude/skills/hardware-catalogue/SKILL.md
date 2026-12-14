@@ -83,6 +83,30 @@ engine's registries by `archgm catalog --audience hardware`, which
    report again. A scenario's canonical form carries every model it uses
    in full, so its hash moves with a model's numbers.
 
+## The rates v0.5 reads
+
+A backup, a restore and a test move data at the model's rates, and a
+query's disk I/O is queued behind them, so these fields set a
+scenario's durability lessons (`kinds.md` gives each one's range):
+
+- **A disk's `iops` and `mb_s`:** one disk's random operations a second
+  and sustained throughput. An array's are its disks' that serve reads
+  (those neither failed nor out of sync), so a mirror reads at twice a
+  single disk and a degraded one at half; a rebuild lends half of them.
+  Aim: a 7,200 rpm hard disk about 100 to 200 IOPS and 150 to 250 MB/s;
+  a SATA solid-state disk tens of thousands of IOPS and about 500 MB/s.
+  A hard disk's IOPS is an assumption (rotation and seek): name it in
+  `assumption`.
+- **A line's `mbps`** (an internet line's upload, a switch's between two
+  boxes of the site, 1,000 by default) in megabits a second: a 50 GB copy
+  over 100 Mbit/s takes about 66 minutes (50 × 8,192 ÷ 100 = 4,096 s at
+  full rate). It is the limit a backup to the cloud meets first.
+- **A removable disk's `mb_s`:** how fast a copy is written to it and
+  read back in its box; it is carried by a courier, whose trip is the
+  site's `travel` (`tuning-data.md`, "What a backup costs").
+- **A NAS** (an `enclosure` with its disks) is the site's object storage:
+  its array's rates, not the cloud's, and a latency of 1 ms.
+
 ## What a model is never changes
 
 A model's id names one part. **What it is never changes:** its kind, and

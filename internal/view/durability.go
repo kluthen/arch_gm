@@ -151,7 +151,8 @@ type Copy struct {
 // Restore is a restore, a test, an image restore or a reinstall in
 // progress: its box, what it restores, its mode, its phase (start, fetch,
 // copy, log or replay), its progress share of the copy, whether a test and
-// whether the way is down.
+// whether the way is down, and the instant it is expected to end, worked
+// out on each read (@spec-link [[specification_restore_expected_end]]).
 type Restore struct {
 	Box      string  `json:"box"`
 	What     string  `json:"what"`
@@ -160,6 +161,8 @@ type Restore struct {
 	Test     bool    `json:"test"`
 	Progress float64 `json:"progress"`
 	Paused   bool    `json:"paused"`
+
+	ExpectedEnd string `json:"expected_end"`
 }
 
 // RestoreOutcome is the outcome of a restore or a test that ended: the tick
@@ -276,7 +279,7 @@ func durability(g *sim.Game, sc *scenario.Scenario) *Durability {
 	}
 	for _, r := range g.Restores() {
 		d.Restores = append(d.Restores, Restore{Box: r.Box, What: r.What, Mode: r.Mode, Phase: r.Phase, Test: r.Test,
-			Progress: r.Progress, Paused: r.Paused})
+			Progress: r.Progress, Paused: r.Paused, ExpectedEnd: tickInstant(sc, r.ExpectedEnd)})
 	}
 	d.Outcomes = restoreOutcomes(g.RestoreOutcomes(), sc)
 	for _, k := range g.Disks() {

@@ -1,6 +1,6 @@
 ---
 name: scenario-writing
-description: Use whenever an arch_gm scenario is written from a brief, changed, or tuned — writing scenarios/<id>/scenario.yaml and brief.md, choosing the lesson and its events, setting the customers, capacity, Apdex threshold and economy, the sites and their hardware, running archgm validate until it passes and its warnings are understood, and checking a player's line of play on the author path. Holds the procedure, the template scenario (template.yaml), a v0.3 example (example-v03.yaml), a v0.4 example with sites and hardware (example-v04.yaml) and the tuning notes, one file per topic (tuning-capacity.md, tuning-money.md, tuning-customers.md, tuning-hardware.md), indexed by tuning.md.
+description: Use whenever an arch_gm scenario is written from a brief, changed, or tuned — writing scenarios/<id>/scenario.yaml and brief.md, choosing the lesson and its events, setting the customers, capacity, Apdex threshold and economy, the sites and their hardware, the boxes' call trees, gates and workloads, the data, its growth, backups, tiers and loss events, running archgm validate until it passes and its warnings are understood, and checking a player's line of play on the author path. Holds the procedure, the template scenario (template.yaml), a v0.3 example (example-v03.yaml), a v0.4 example with sites and hardware (example-v04.yaml), a v0.5 example with more boxes and data durability (example-v05.yaml) and the tuning notes, one file per topic (tuning-capacity.md, tuning-money.md, tuning-customers.md, tuning-hardware.md, tuning-data.md), indexed by tuning.md.
 ---
 
 # Scenario writing
@@ -15,15 +15,19 @@ the Apdex threshold, time zones, a heavy journey), `tuning-money.md`
 (the reference P&L, the end, cash timing), `tuning-customers.md` (what
 outages cost, memory and word of mouth, signals, contracts, pushes,
 offers) and `tuning-hardware.md` (presets, the shop, travel and repair
-delays, arrays, the sensor, hardware events); `tuning.md` is their
+delays, arrays, the sensor, hardware events) and `tuning-data.md` (box
+names, data growth, tiers, loss rates, backups' money, policies);
+`tuning.md` is their
 index, naming each section's file, and holds "Tuning on the author
 path". `template.yaml` is the scenario to copy; `example-v03.yaml`,
 beside it, shows v0.3's mechanics written out (several segments, a
 journey mix, the full customer model, signals, contracts, cash timing,
 a marketing push, an offer), and `example-v04.yaml` v0.4's (two sites,
 mirrored disks, a UPS, spares, a support contract, the hardware sensor
-on one site, the hardware events, a shortage): take from them the
-blocks a brief needs.
+on one site, the hardware events, a shortage) and `example-v05.yaml`
+v0.5's (six boxes, call trees, a gate, workloads, a heavy journey, data
+with a tier and policies, a data-loss event): take from them the blocks
+a brief needs.
 
 `archgm` below is the engine's command line, `bin/archgm` from the
 repository root, built by `make build`. Every command named here is
@@ -102,9 +106,21 @@ and `briefing`, the text the player sees when the game starts.
      player.
    - `start` and `end`: whole minutes, UTC; mind "Ending after a 1st"
      in `tuning-money.md`.
-   - the sizes, the boxes and their lines: 1 to 8 segments, one server,
-     one database; a line from every segment to the server and one from
-     the server to the database ("Segments and time zones").
+   - the sizes, the boxes and their lines: 1 to 8 segments and the
+     boxes the map needs (servers, databases, object storage), named
+     as in the trade, `api-gateway-1`, `db-auth-1` ("Naming boxes", in
+     `tuning-data.md`; guidance only), and a line wherever a call
+     goes, from each segment to the box it enters at ("Segments and time
+     zones"). Beyond the customers, a `third_parties` entry and
+     `workloads` load the boxes with traffic of their own.
+   - each journey's call tree: `steps` with `id` and `from`, `mem_mb`
+     and `io_ops` where the lesson is a heavy call, `requires` for a
+     gate ("A heavy journey", in `tuning-capacity.md`).
+   - the data a database holds, `data: {id, label, gb, targets}`, its
+     growth by `writes_kb` (about 100 MB per active user a year), the
+     object storage and the `policies` that copy it, the tier it must
+     meet ("Data growth", "Tiers: RPO and RTO", "What a backup costs",
+     "Policies, tests and the policy editor", in `tuning-data.md`).
    - `hardware`, when a box stands on a site: the preset, where the
      player starts, the models and their shop marks, the sites; and on
      each site box its `site` and `hardware` (array, power supplies,
@@ -117,10 +133,12 @@ and `briefing`, the text the player sees when the game starts.
      journey"), its satisfaction, churn, acquisition, billing and
      signals models ("What outages cost", "Memory, word of mouth and
      reputation", "Signals", "Contracts and the renewal draw").
-   - `economy` ("The reference P&L", "Cash timing"), `availability`
-     (`accept_offer` and `decline_offer` when there is an offer; the
-     hardware actions when there are sites), `objectives`, `events`
-     ("Marketing pushes", "Offers", "Hardware events").
+   - `economy` ("The reference P&L", "Backups' money", "Cash timing"),
+     `availability` (`accept_offer` and `decline_offer` when there is
+     an offer; the hardware actions when there are sites; `backup`,
+     `set_policy` and `restore` when there is data to keep),
+     `objectives` (`rpo_met` and `rto_met` for a tier), `events`
+     ("Marketing pushes", "Offers", "Hardware events", "Loss rates").
    Leave a parameter out to take its default; set it only when the
    lesson needs another value, and say why in `gm_notes`.
 
@@ -208,6 +226,26 @@ teaches it, and its tuning note in `tuning-hardware.md`:
 
 A scenario with no `hardware` block plays exactly as v0.3; every site,
 part and hardware event is off until the scenario writes one.
+
+## v0.5's lessons
+
+Each lesson v0.5's boxes and data can teach, the mechanic that teaches
+it, and its tuning note:
+
+| Lesson | Mechanic | Tuning note |
+|---|---|---|
+| The gateway's failure takes down boxes that look healthy | a call tree through `api-gateway-1`; a box down while the others idle | `tuning-capacity.md` "A heavy journey" |
+| Login is a tiny share of requests and the most critical | `requires`, a gate | `tuning-capacity.md` "A heavy journey" |
+| A rare heavy call is the memory or the disk's whole load | `mem_mb`, `io_ops`, `io_kb` | `tuning-capacity.md` "A heavy journey" |
+| A batch at night loads the database the day depends on | a `workload`, scheduled | `tuning-capacity.md` "A heavy journey" |
+| A mirror is not a backup | `data_deleted`, a policy, a restore | `tuning-data.md` "Loss rates" |
+| A copy never restored is a hope | `backup_broken`, `test_every` | `tuning-data.md` "Policies, tests and the policy editor" |
+| A tier is what the business requires, not what you have | `targets`, `rpo_met`, `rto_met` | `tuning-data.md` "Tiers: RPO and RTO" |
+| What the attacker cannot delete survives | `ransomware`, `object_lock`, carried disks | `tuning-data.md` "Loss rates" |
+| Backups cost money and capacity | object storage, egress, courier | `tuning-data.md` "What a backup costs" |
+
+A scenario with no workload, gate, data or policy plays as before: every
+v0.5 mechanic is off until the scenario writes it.
 
 ## The hardware block
 

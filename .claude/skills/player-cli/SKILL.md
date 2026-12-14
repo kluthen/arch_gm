@@ -1,6 +1,6 @@
 ---
 name: player-cli
-description: The arch_gm player's commands and what they show — commands, actions, observables, alert rules and their conditions, the wait, notices, offers, signals, receivables and upcoming payments, sites and their hardware, and the player's advice. Use whenever playing an arch_gm game through `archgm game ...`, before writing a command, an alert condition or an action, before answering an offer, and whenever an answer or a refusal needs reading.
+description: The arch_gm player's commands and what they show — commands, actions, observables, alert rules and their conditions, the wait, notices, offers, signals, receivables and upcoming payments, sites and their hardware, the backups and restores of the data, and the player's advice. Use whenever playing an arch_gm game through `archgm game ...`, before writing a command, an alert condition or an action, before answering an offer, and whenever an answer or a refusal needs reading.
 ---
 
 # The player's command line
@@ -133,3 +133,57 @@ the sites, their boxes, their parts and the spares on their shelves.
   parameters, refusals and notices.
 - An action on a box you cannot reach changes nothing: it ends with
   `action_failed` and the reason `unreachable`, whatever the cause.
+
+## Backups, restores and lost data
+
+A box may hold data (`data.<id>`), and the service's copies of it are
+yours to keep. `archgm game state` lists each policy, its next run, its
+reports, its copies (what, when, where, whether proved, failed or
+untested), each continuous policy's restorable window, the restores and
+tests in progress, and the removable disks. The Actions section of
+`reference.md` gives the parameters of each action below.
+
+- **`set_policy`** creates, changes or deletes a policy: what it
+  protects (`data.<id>`, `image.<box>`, or another policy's copies),
+  its kind (`full`, `incremental`, `continuous`), when, where (one to
+  three targets, in order), how long it keeps copies, whether it
+  tests them. **`archgm game estimate`** gives a policy's estimate with
+  nothing saved: its run's size and time, what it asks of the source and
+  the line, and the restore from its latest copy. Read it before saving.
+- **`backup`** runs a policy now, outside its schedule.
+- **`restore`** brings back a copy of a data, a point in time, a share of
+  it (a partial restore) or a box's image; with `into` it is a **test**:
+  the copy is restored into another box and discarded, to prove it. A
+  restore on a box whose array was lost, or which an attack encrypted,
+  has two sources: an image copy, or a **reinstall** when none is usable.
+  The box is `restoring` while it runs: it serves nothing, billed as up.
+- **A copy is only a backup once it has been restored.** An untested copy
+  restores 1.5 times slower and starts later; a test proves it, or
+  fails it. A test that finds an unusable copy ends with a **critical**
+  `test_finished` and `usable` false; so does a restore with a critical
+  `restore_failed`: the broken backup is revealed, and re-saving the
+  policy on that target is the fix.
+- **Every restore says when it ends.** `restore_started` tells the box,
+  what, the mode, whether it is a test (`test` true or false) and the
+  expected end; `archgm game state` shows each restore's phase, progress
+  and expected end, worked out again at each read from where the restore
+  stands, at nominal rates from now: a paused one's is as if the way
+  came back now, so it moves later while the way is down.
+- **The way matters.** A restore moves data over lines: a line or the
+  copy's target down pauses it (`restore_paused`, then `restore_resumed`
+  when the way is back); an image restore of a site box needs its
+  console reachable, as `rebuild_array` does; a carried removable disk
+  waits for the courier.
+- **Lost data is told, or it is not.** `data_lost` (critical) says what
+  was lost, the cause and the share; a slow corruption raises none, and
+  customers' tickets are its only sign. A lost share fails that share of
+  the calls at the box until a restore. `box_encrypted` (critical) is the
+  ransom note. Copies taken after a corruption hold it: only a copy from
+  before the loss gives the data back.
+- **Disk space:** `<box>.disk`, the share of a data-holding box's
+  capacity in use (copies kept there included), is read with the host
+  metrics sensor, and an alert may watch it: a full disk rejects writes
+  while reads go on. Object storage has no CPU or memory to read; its
+  stored size shows on the bill.
+- **Money:** storage is billed with the hosting on the 1st, egress as
+  data leaves the cloud for a site, a courier at each trip.
