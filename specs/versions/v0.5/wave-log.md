@@ -1151,3 +1151,19 @@ pushed. κ = 2.
   mid-chunk), $5.47 at API prices.
 - **13b** dispatched after 06dab58; 13a's calls to spec-writer in
   parallel.
+- **Plan v21** (spec-writer, f25ff36; spec D534): chunk 13a's calls
+  ratified (MS §17, §18, §19, §22: the region outage's end tick at the
+  end of the broken-backup item, the section present for any
+  `region_outage`; group 5's wider content; events' defaults;
+  `rpo_met`/`rto_met` whole-game; `settle_after` top-level, 72 h; the
+  reveal from any unusable copy of the target; a region outage's
+  "no data" through `PlayerReaches`). Corrected in chunk 15 (wave 5):
+  ransomware loses shipped logs except segments closed under the
+  policy's `object_lock`, a region outage with `data_lost` loses cloud
+  logs; a broken backup breaks a continuous policy's log
+  (`shipState.broken` never appended); `Window` runs over broken ranges
+  (a broken backup must look healthy), crossing one fails
+  `copy_unusable` and reveals it. Nothing to relay to 13b.
+  **For the owner's end review (D534):** the reveal rule; only locked
+  log segments survive ransomware; a region outage with `data_lost`
+  loses locked copies and logs too.
