@@ -82,8 +82,9 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
 - **Broken note.** On edit, when a test or a restore found a copy of
   this policy unusable and it has not been saved since: `p.policy-broken`
   first in the body, "◆ A test found a copy of this policy unusable.
-  Fix the cause, then save it again, even unchanged: its runs are good
-  from the next one. Copies already made stay unusable." It is Save's
+  Its backup is misconfigured: save the policy again, even unchanged,
+  and its runs are good from the next one. Copies already made stay
+  unusable." It is Save's
   `aria-describedby`.
 - **Name.** New: `.field` "Name", `.input` prefilled with the data's id
   and the kind, "orders-incremental" (an image: "db-image"), following

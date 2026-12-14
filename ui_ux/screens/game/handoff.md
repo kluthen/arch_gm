@@ -838,16 +838,18 @@ listing the lines.
     the backup tool's report of it (its phase, progress and expected
     end; the phase itself is the Box tab's,
     [screens/box-details](../box-details/handoff.md#backups)):
-    - **Restoring.** A restore into the box, whatever its mode (full,
-      partial, to a point in time), an image restore included: "○
-      Restoring · ≈ ends 14:20" ([Formats](#formats): Wait), with the
+    - **Restoring.** A full or point-in-time restore into the box, an
+      image restore included: "○ Restoring · ≈ ends 14:20"
+      ([Formats](#formats): Wait), with the
       `.progress` under it. The bar's fill is the restore's reported
       progress, never a share of time between its start and its end: a
       restore's pace moves with the load on the disks and lines it
       uses, so its end is the server's estimate, marked "≈", and moves
-      when the server's estimate does. A full or point-in-time restore
-      leaves the box `restoring`, serving nothing; a partial one leaves
-      it serving, its gauges as usual, under the same row.
+      when the server's estimate does. The box is `restoring`, serving
+      nothing.
+    - **Partial restore.** A partial restore leaves the box in its own
+      state, serving, its gauges as usual: "○ Partial restore · ≈ ends
+      14:20", never "Restoring"; paused, "○ Partial restore paused".
     - **Restore paused.** A restore that waits for a line or for the
       copy's destination: "○ Restore paused", the bar held where it
       stopped with `data-paused="true"` (as the Box tab's), no end. It never says why: a line down and a
@@ -858,7 +860,8 @@ listing the lines.
       for the test and reads "Testing a copy" all the same, since
       nothing on it is being recovered.
     - **No end given.** Until the report gives an expected end, the
-      words alone with the bar: "○ Restoring", "○ Testing a copy".
+      words alone with the bar: "○ Restoring", "○ Partial restore",
+      "○ Testing a copy".
     - **Reinstall by the restore button.** With no usable image, the
       restore button's reinstall is the reinstall row above, unchanged.
       The boot after an image restore or a reinstall is the progress
@@ -871,8 +874,8 @@ listing the lines.
       `.map-progress-label` carries `data-row="array"` (ui_common.css
       5.1's hook for a row whose end never cuts) and the end is a
       `span.map-progress-end` ("≈ ends 14:20"). In Projection mode the
-      words shorten first, "○ Restore · ≈ ends 14:20", "○ Test · ≈
-      ends 14:20"; where the line still does not fit, the end wraps to
+      words shorten first, "○ Restore · ≈ ends 14:20", "○ Partial · ≈
+      ends 14:20", "○ Test · ≈ ends 14:20"; where the line still does not fit, the end wraps to
       a second line inside the progress row.
     - **Room kept for a restore.** In a game where `restore` is
       available or unlockable, every server and database box keeps
@@ -925,7 +928,9 @@ listing the lines.
 - **[v0.5 new]** **Restore and encrypted names.** While the restore row
   or the encrypted row shows, the box's accessible name, on any box
   kind, says it before the alert: "Restoring, expected end 14:20 UTC."
-  / "Restoring, end not known." / "Restore paused." / "Testing a copy,
+  / "Restoring, end not known." / "Restore paused." / "Partial
+  restore, expected end 14:20 UTC." / "Partial restore paused." /
+  "Testing a copy,
   expected end 14:20 UTC." / "Test paused." / "Encrypted." The words
   open with "Last known" while not current, as the array words do.
 - **No hardware hint.** A box the player cannot reach
@@ -1867,8 +1872,10 @@ given for each kind.
   - **Destination.** Where a policy writes, always "destination",
     never "target" (a target is a tier's RPO or RTO): an object
     storage or database box by its label ("Backups"), the box itself
-    as "Main database itself", removable disks as "Office server's
-    removable disks".
+    as "Main database itself (a local copy)", removable disks as "the
+    removable disks of Office server", one disk as "Removable disk r1",
+    a carried one's place as "at Home (offline)", as the Box tab and
+    the dialogs name them.
   - **Copy.** By its point in time, as a Minute instant: "the copy of
     Mon 2027-02-08 02:00 UTC"; a point-in-time restore's moment the
     same way.

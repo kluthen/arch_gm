@@ -165,8 +165,11 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
   [flows/connection](../../flows/connection/handoff.md#refusals-in-words)
   (invalid_params: On an action's settings; an unknown code, the
   server's message). Proposed codes and their words:
-  - **Box down.** `box_down`: "Main database is down: bring it back by
-    its image or a reinstall first, then restore its data."
+  - **Box down.** `box_down`: "Main database is down, so it cannot
+    take a restore of its data now. Restore once it is up." (A box
+    down for a lost array or encryption is offered its image or a
+    reinstall instead, so this refusal names no remedy it cannot
+    offer.)
   - **No room.** `no_room`, under Into: "Replica database has no room
     for this copy. Choose another box."
   - **Already running.** `restore_running`: "A restore or a test

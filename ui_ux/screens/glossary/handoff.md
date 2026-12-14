@@ -423,7 +423,7 @@ The definitions, verbatim:
   | restorable window | The span of times a continuous backup can restore to: from its oldest full copy to its last log segment shipped. | |
   | restore | Putting data back from a copy: everything as at the copy (losing what was written since), only what was lost, or as at a chosen moment. What backups are for. | |
   | restore test | Restoring a copy into another box, where it harms nothing, to prove it works and to learn how long a real restore takes. | |
-  | restoring | A box a restore is writing into: it serves nothing until the restore ends. | yes |
+  | restoring | A box a full, point-in-time or image restore is writing into: it serves nothing until the restore ends. A partial restore leaves the box serving. | yes |
   | retention | How long copies are kept before they are deleted: how far back you can restore, and how much storage the copies use. | |
   | RPO | Recovery point objective: how much recent data you can afford to lose, as time. The achieved RPO of a restore is the time, and the data, lost since the copy it used. | |
   | RTO | Recovery time objective: how long you can afford to be down. The achieved RTO of a restore is the time from the loss to the service back. | |

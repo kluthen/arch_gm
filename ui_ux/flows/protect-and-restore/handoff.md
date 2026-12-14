@@ -84,7 +84,8 @@ flowchart TD
   source's box with its summary and next run, focus on its id.
   Refused: words under the field the refusal names; the dialog stays.
 - **Delete.** From the editor only, with its inline confirm; accepted,
-  the row leaves and its copies stay until their retention ends.
+  the row leaves; its copies stay until their retention ends
+  (proposed: the server's to settle).
 
 ## Running and Reading
 

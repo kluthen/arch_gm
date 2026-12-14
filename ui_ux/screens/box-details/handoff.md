@@ -10,7 +10,7 @@
 > - *New:* an encrypted box's chip and sentence in the header ([Components and Content](#components-and-content): Encrypted)
 > - *Changed:* the empty actions' words on a restoring or encrypted box ([Components and Content](#components-and-content): No actions)
 > - *New:* focus after Back up now, the editor and the restore dialog ([Focus and Keyboard](#focus-and-keyboard): Back up now; Editor closes; Restore dialog closes; Copies and runs toggle)
-> - *New:* the Restoring, Encrypted, Testing and No policy states ([States](#states): Restoring; Encrypted; Testing; No policy)
+> - *New:* the Restoring, Partial restore, Encrypted, Testing and No policy states ([States](#states): Restoring; Partial restore; Encrypted; Testing; No policy)
 > - *New:* the backups part at compact and projected ([Responsive Behavior](#responsive-behavior): Compact; Projection mode)
 > - *Changed:* Watching and Reconnecting cover the backups part ([States](#states): Watching; Reconnecting)
 > - *Changed:* cloud object storage's size and price ([Components and Content](#components-and-content): Size and price; Specs)
@@ -618,7 +618,9 @@ disks of "Office server", kept 14 days, carried to "Home") and
   - for an incremental, ", a full copy every 7 days";
   - " → " and the destinations by label in their order, the second
     and third after ", then ": "Backups, then the removable disks of
-    Office server";
+    Office server"; the source's own box as "Main database itself (a
+    local copy)" (the editor's "This box (a local copy)" seen from
+    outside the dialog);
   - " · kept 14 days"; with a lock, " · locked 30 days"; with
     carrying, " · carried to Home"; with testing, " · tested every 7
     days into Replica database".
@@ -658,8 +660,8 @@ disks of "Office server", kept 14 days, carried to "Home") and
 - **Broken backup revealed.** When a test or a restore found a copy of
   this policy unusable and the policy has not been saved since: the
   row gets `data-broken="true"` and, above its buttons,
-  `p.policy-broken` "◆ A test found a copy unusable: fix the cause,
-  then re-save the policy" (after a restore: "A restore found a copy
+  `p.policy-broken` "◆ A test found a copy unusable: save the policy
+  again to fix its runs" (after a restore: "A restore found a copy
   unusable: …"), the row's Edit…'s `aria-describedby`. It goes when the
   re-read state no longer marks the policy.
 - **Back up now.** For the listing's `backup` entry on this policy:
@@ -694,7 +696,8 @@ disks of "Office server", kept 14 days, carried to "Home") and
     when the table scrolls): the copy's instant, then `span.ink-2`
     "full" or "incremental" (an image's copies say "image").
   - **Where cell.** The destination's label, "Backups"; a removable
-    disk's "Removable disk r1 · at Home".
+    disk's "Removable disk r1 · at Home (offline)", "· in its box
+    (online)" while it stays in its box.
   - **State cell.** The copy's chip: "● PROVED" `.chip-ok`, with
     `span.stat-sub` "restores in 1 h 50 min" (the test's measured
     time); "○ UNTESTED" `.chip-neutral`; "◆ FAILED TEST" `.chip-crit`.
@@ -784,6 +787,11 @@ disks of "Office server", kept 14 days, carried to "Home") and
     two is down), the bar `data-paused="true"`, no end; it goes back
     to the phase line when the restore carries on. A test: "Test
     paused: waiting for Backups or a line · …".
+  - **Partial.** "Partial restore of Orders from the copy of Mon
+    02:00:00 UTC · copying · 45% · expected end ≈ 14:20:00 UTC"; the
+    box is not restoring: it keeps serving, its actions as listed
+    (paused: "Partial restore paused: waiting for Backups or a line ·
+    …").
   - **No end given.** Until the server gives an expected end, the line
     stops after the percentage.
   - **Test.** Into this box: "Testing a copy of Orders from Main
@@ -1143,14 +1151,19 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   data while the box is down. On the `action_completed` notice
   `box-progress` leaves, and the panel re-reads the state (the new size
   and price) and the listing.
-- **[v0.5 new]** **Restoring.** A restore into the box runs: the
-  progress line and bar show its phase, progress and expected end
-  ([Backups](#backups): Restore progress line); the box serves
+- **[v0.5 new]** **Restoring.** A full, point-in-time or image restore
+  into the box runs: the progress line and bar show its phase,
+  progress and expected end ([Backups](#backups): Restore progress
+  line); the box serves
   nothing, and its gauges show what the frames carry; restart and resize are
   not offered, and `actions-none` says "Actions return when the
   restore ends." In the backups part, Restore… is not offered while
   it runs (one restore or test per box); Back up now and Edit… stay
   as the listing offers them.
+- **[v0.5 new]** **Partial restore.** A partial restore into the box
+  runs: its progress line ([Backups](#backups): Restore progress line:
+  Partial); the box keeps serving, gauges and actions as usual; only
+  Restore… is not offered while it runs.
 - **[v0.5 new]** **Encrypted.** The header's `encrypted-line`; restart
   and resize not offered, `actions-none` says how to bring it back;
   Restore… is the part's `.btn-primary`. Once an image restore or a
