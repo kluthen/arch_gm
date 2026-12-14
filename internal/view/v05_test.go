@@ -184,6 +184,17 @@ func TestMoreBoxesPlayerView(t *testing.T) {
 	if boxOf(t, d, "nas-1").Data != nil || boxOf(t, d, "assets-1").Data != nil {
 		t.Error("object storage holds data of its own")
 	}
+	// Object storage has no CPU queue and no memory model (MS 11.5, 21.1).
+	for _, id := range []string{"nas-1", "assets-1"} {
+		for _, name := range []string{"cpu", "mem"} {
+			if _, ok := boxOf(t, d, id).Metrics[name]; ok {
+				t.Errorf("%s carries a %s metric", id, name)
+			}
+		}
+	}
+	if _, ok := boxOf(t, d, "db-main-1").Metrics["cpu"]; !ok {
+		t.Error("a database lost its cpu metric")
+	}
 }
 
 // The player view leaves out a lane of a segment not active; the

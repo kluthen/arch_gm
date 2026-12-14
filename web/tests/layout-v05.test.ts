@@ -267,16 +267,79 @@ describe("back lines", () => {
     const pts = arc?.points ?? [];
     const c = node(l, "c");
     const a = node(l, "a");
-    // Leaves the caller's top edge, rises above every node it spans, enters the callee's left edge.
-    expect(pts[0]).toEqual({ x: c.x + c.w / 2, y: c.y });
-    const apex = pts[1]?.y ?? 0;
+    // Leaves the caller's right edge --space-3 below its middle, rises in the gap after
+    // its column, runs over every node it spans, comes down before the callee and enters
+    // its left edge --space-3 below its middle.
+    const s3 = metrics.entryDrop;
+    const gapAfter = metrics.colGap;
+    const rx = c.x + c.w + gapAfter / 2 + s3;
+    const apex = pts[2]?.y ?? 0;
+    expect(pts[0]).toEqual({ x: c.x + c.w, y: c.y + c.h / 2 + s3 });
+    expect(pts[1]).toEqual({ x: rx, y: c.y + c.h / 2 + s3 });
+    expect(pts[2]).toEqual({ x: rx, y: apex });
     for (const id of ["a", "b", "c"])
       expect(apex).toBeLessThanOrEqual(node(l, id).y - metrics.backLift);
-    expect(pts.at(-1)).toEqual({ x: a.x, y: a.y + a.h / 2 });
+    expect(pts[3]).toEqual({ x: a.x - metrics.colGap / 2, y: apex });
+    expect(pts[4]).toEqual({ x: a.x - metrics.colGap / 2, y: a.y + a.h / 2 + s3 });
+    expect(pts.at(-1)).toEqual({ x: a.x, y: a.y + a.h / 2 + s3 });
+    expect(pts).toHaveLength(6);
     expect(apex).toBeGreaterThanOrEqual(metrics.pad);
-    expect(arc?.tag?.y).toBe(apex);
+    expect(arc?.tag).toEqual({ x: (rx + (a.x - metrics.colGap / 2)) / 2, y: apex });
+    // No point of the line is inside a box.
+    for (const q of pts)
+      for (const id of ["a", "b", "c"]) {
+        const n = node(l, id);
+        const inside = q.x > n.x && q.x < n.x + n.w && q.y > n.y && q.y < n.y + n.h;
+        expect(inside).toBe(false);
+      }
+    // The drawing is wide enough: --map-pad past the line's right turn.
+    expect(l.width).toBeGreaterThanOrEqual(rx + metrics.pad);
     // The forward lines are drawn as any, and no second line for the pair.
     expect(l.lines).toHaveLength(4);
+  });
+
+  const withBack = (from: string, to: string) => {
+    const arch = sixBoxes(false);
+    const back = { from, to };
+    const l = layOut(
+      { ...arch, lines: [...arch.lines, back], calls: [...(arch.calls ?? []), back] },
+      heights,
+      metrics,
+    );
+    const arc = l.lines.find((x) => x.back === true);
+    expect(arc?.from).toBe(from);
+    return { l, points: arc?.points ?? [] };
+  };
+
+  it("leaves a middle column's box into the gap after its column, not the last one's colGap", () => {
+    const chain: Architecture = {
+      segments: [{ id: "s" }],
+      boxes: [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }],
+      lines: [
+        { from: "s", to: "a" },
+        { from: "a", to: "b" },
+        { from: "b", to: "c" },
+        { from: "c", to: "d" },
+        { from: "c", to: "a" },
+      ],
+    };
+    const l = layOut(chain, heights, metrics);
+    const arc = l.lines.find((x) => x.back === true);
+    const c = node(l, "c");
+    const d = node(l, "d");
+    const s3 = metrics.entryDrop;
+    expect(arc?.from).toBe("c");
+    expect(arc?.points[0]).toEqual({ x: c.x + c.w, y: c.y + c.h / 2 + s3 });
+    expect(arc?.points[1]?.x).toBe(c.x + c.w + (d.x - (c.x + c.w)) / 2 + s3);
+  });
+
+  it("enters a gateway the third party also enters 2 x --space-3 below its middle", () => {
+    const { l, points } = withBack("db-main-1", "api-gateway-1");
+    const gateway = node(l, "api-gateway-1");
+    expect(points.at(-1)).toEqual({
+      x: gateway.x,
+      y: gateway.y + gateway.h / 2 + 2 * metrics.entryDrop,
+    });
   });
 
   it("moves no box for a cycle: the same boxes in the same columns with and without it", () => {

@@ -227,7 +227,7 @@
     "key": "disk",
     "term": "disk",
     "forms": [],
-    "definition": "A box's storage, part of its size; its capacity is shown, not its use. On a site, also a part: a drive that can fail, alone or in an array.",
+    "definition": "A box's storage, part of its size. On a box that holds data, its use shows as DISK; when it is full, writes fail. On a site, also a part: a drive that can fail, alone or in an array.",
     "game": false
   },
   {

@@ -1198,3 +1198,36 @@ describe("the Box tab's hardware", () => {
     expect(w.find('[data-part="size"] dl').text()).toContain("tower-1");
   });
 });
+
+describe("an object storage's gauges", () => {
+  const storage = (id: string) => ({
+    id,
+    kind: "object_storage",
+    label: "Storage",
+    size: { id: "s3-std", vcpu: 0, ram_mb: 0, disk_gb: 0, price_per_month: "0.00" },
+    action: null,
+    metrics: { cpu: 0, mem: 0, disk: 0 },
+  });
+
+  it("holds no cpu or mem gauge nor history, even when the state carries them", async () => {
+    serve();
+    const { screen } = screenFor({
+      state: { ...structuredClone(state), boxes: [storage("nas-1")] } as unknown as State,
+    });
+    const w = mountTab(screen, "nas-1");
+    await flushPromises();
+    expect(w.find('[data-part="gauges"]').exists()).toBe(true);
+    expect(w.find('[data-metric="cpu"]').exists()).toBe(false);
+    expect(w.find('[data-metric="mem"]').exists()).toBe(false);
+    expect(w.findAll(".gauge-label").map((x) => x.text())).toEqual([]);
+  });
+
+  it("keeps a server's cpu and mem gauges", async () => {
+    serve();
+    const { screen } = screenFor({});
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    expect(w.find('[data-metric="cpu"]').exists()).toBe(true);
+    expect(w.find('[data-metric="mem"]').exists()).toBe(true);
+  });
+});

@@ -11,7 +11,9 @@
 // with its corners rounded; a line used both ways has an arrow at each
 // end; a back line (Map: Back line) is an arc, its tag "↺ ⊘ not monitored"
 // at the arc's top, and the tag of a line a cycle runs over has the "↺" too.
-// The compact form draws no tag: the map key and the description say it.
+// The map draws every line twice over: the lines layer (path, arrows, dots),
+// then, after all of them, the labels layer (the tags), so no line is drawn
+// over a tag. The compact form draws no tag: the map key and the description say it.
 // Not interactive, not focusable; the map's description reads it.
 // @spec-link [[rule_dots_decorative_until_monitored]]
 import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
@@ -21,6 +23,8 @@ import { arrowPath, dotsOn, lineShape, roundedPath, tagPoint, type Point } from 
 defineOptions({ name: "MapLine" });
 
 const props = defineProps<{
+  /** What this draws: the line itself, or its tag (drawn after every line). */
+  layer: "lines" | "labels";
   /** The line's points, from the node a request leaves to the node it reaches. */
   points: readonly Point[];
   /** A fanned line (data-fan), its dots counted from its end. */
@@ -108,15 +112,21 @@ const dots = computed(() =>
 <template>
   <g aria-hidden="true">
     <path
+      v-if="layer === 'lines'"
       class="map-line"
       :d="linePath"
       :data-fan="fan ? 'true' : undefined"
       :data-back="back ? 'true' : undefined"
     />
-    <path v-if="marked" class="map-line-arrow" :d="arrowD" />
-    <path v-if="both" class="map-line-arrow" data-end="start" :d="startArrowD" />
+    <path v-if="layer === 'lines' && marked" class="map-line-arrow" :d="arrowD" />
+    <path
+      v-if="layer === 'lines' && both"
+      class="map-line-arrow"
+      data-end="start"
+      :d="startArrowD"
+    />
     <rect
-      v-if="marked && !bare"
+      v-if="layer === 'labels' && marked && !bare"
       class="map-line-tag-bg"
       :x="tagBg.x"
       :y="tagBg.y"
@@ -124,7 +134,7 @@ const dots = computed(() =>
       :height="tagBg.height"
     />
     <text
-      v-if="marked && !bare"
+      v-if="layer === 'labels' && marked && !bare"
       ref="tag"
       class="map-line-tag"
       :x="mid.x"
@@ -135,6 +145,13 @@ const dots = computed(() =>
       <tspan v-if="back || cycle" class="map-line-tag-back"
         >{{ messages.map.callsBackGlyph }} </tspan>{{ messages.map.notMonitored }}
     </text>
-    <circle v-for="(dot, i) in dots" :key="i" class="map-dot" :cx="dot.cx" :cy="dot.cy" :r="dotR" />
+    <circle
+      v-for="(dot, i) in layer === 'lines' ? dots : []"
+      :key="i"
+      class="map-dot"
+      :cx="dot.cx"
+      :cy="dot.cy"
+      :r="dotR"
+    />
   </g>
 </template>

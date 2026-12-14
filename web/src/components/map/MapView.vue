@@ -797,6 +797,31 @@ onBeforeUnmount(() => {
           <MapLine
             v-for="l in drawnLines"
             :key="`${l.from}>${l.to}`"
+            layer="lines"
+            :points="l.points"
+            :fan="l.fan"
+            :marked="l.marked"
+            :tag-x="l.tagX"
+            :tag-at="l.tag"
+            :back="l.back === true"
+            :both="l.both === true"
+            :cycle="l.cycle === true"
+            :radius="tokens.radius"
+            :bare="drawn === 'compact'"
+            :arrow="geo.s2"
+            :half="geo.s1"
+            :lift="tokens.lift"
+            :reach="geo.s1"
+            :dot-gap="tokens.dotGap"
+            :dot-r="tokens.dotR"
+            :phase="phase"
+          />
+        </g>
+        <g>
+          <MapLine
+            v-for="l in drawnLines"
+            :key="`${l.from}>${l.to}`"
+            layer="labels"
             :points="l.points"
             :fan="l.fan"
             :marked="l.marked"

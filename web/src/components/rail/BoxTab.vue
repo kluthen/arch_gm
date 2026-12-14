@@ -171,6 +171,12 @@ watch(action, (now) => {
 type Metric = "cpu" | "mem";
 const METRICS: readonly Metric[] = ["cpu", "mem"];
 
+/** The box's cpu and mem gauges: object storage, cloud or NAS, has neither. */
+function metricsOf(x: { kind: string; metrics: Record<string, unknown> }): Metric[] {
+  if (x.kind === "object_storage") return [];
+  return METRICS.filter((m) => m in x.metrics);
+}
+
 /** The metric's reading: the last frame's, or the state's value before any frame. */
 function reading(metric: Metric): GaugeReading | null {
   const x = box.value;
@@ -214,7 +220,7 @@ function gaugeAlert(metric: Metric): { alert: "firing" | "acknowledged" | null; 
 const gauges = computed(() => {
   const x = box.value;
   if (x === null) return [];
-  return METRICS.filter((m) => m in x.metrics).map((metric) => {
+  return metricsOf(x).map((metric) => {
     const r = reading(metric);
     return {
       metric,
@@ -625,7 +631,7 @@ const chartRange = rangesOf(store);
 const charts = computed(() => {
   const x = box.value;
   if (x === null) return [];
-  return METRICS.filter((m) => m in x.metrics).map((metric) => {
+  return metricsOf(x).map((metric) => {
     const observable = `${x.id}.${metric}`;
     // A rule comparing the observable with a number draws its line; a
     // "no data" rule draws none.

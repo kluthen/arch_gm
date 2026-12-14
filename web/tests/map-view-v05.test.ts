@@ -14,6 +14,7 @@ import MapView from "../src/components/map/MapView.vue";
 import { gameMode, gameScreenKey, tryAgainWait, type GameScreen } from "../src/gameScreen";
 import { SpeedTracker } from "../src/speed";
 import { GameStore } from "../src/stores/game";
+import { uiHardware } from "./ui-hardware";
 import { uiMoreBoxes } from "./ui-more-boxes";
 
 const lines = [
@@ -128,5 +129,39 @@ describe("the map for more boxes", () => {
       "Auth database calls back to API gateway, a circular dependency, not monitored.",
     );
     loop.unmount();
+  });
+
+  it("draws every line's tag after every line, a back line's included", () => {
+    const loop = mountMap({
+      lines: [...lines, { from: "db-auth-1", to: "api-gateway-1" }],
+      lanes: [],
+    });
+    const parts = loop.findAll("path.map-line, .map-line-tag").map((x) => x.classes()[0]);
+    const firstTag = parts.indexOf("map-line-tag");
+    expect(firstTag).toBeGreaterThan(0);
+    expect(parts.slice(0, firstTag).every((c) => c === "map-line")).toBe(true);
+    expect(parts.slice(firstTag).every((c) => c === "map-line-tag")).toBe(true);
+    loop.unmount();
+  });
+
+  it("gives a NAS its DISK gauge alone, whatever the state carries", () => {
+    const withNas = mountMap({
+      lines: [...lines, { from: "service-b-1", to: "nas-1" }],
+      boxes: uiMoreBoxes.boxes
+        .filter((b) => [...lines, { from: "service-b-1", to: "nas-1" }].some((l) => l.to === b.id))
+        .map((b) => (b.id === "nas-1" ? { ...b, metrics: { cpu: 0, disk: 0, mem: 0 } } : b)),
+      sites: uiHardware.sites,
+      inventory: [
+        {
+          ...uiHardware.inventory[0],
+          arrays: [{ box: "nas-1", level: "raid1", state: "ok", rebuild: null }],
+        },
+      ],
+    } as unknown as Partial<State>);
+    const name = withNas.find('[data-node="nas-1"]').attributes("aria-label") ?? "";
+    expect(name).toContain("DISK 0%");
+    expect(name).not.toContain("CPU");
+    expect(name).not.toContain("MEM");
+    withNas.unmount();
   });
 });
