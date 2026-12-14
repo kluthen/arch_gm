@@ -48,8 +48,9 @@ type diskState struct {
 	// there, in GB. No copy is kept before the durability's runs keep one.
 	stored []float64
 	// writes are the classes of the flow's input that write, rebuilt with
-	// the layout.
-	writes []writeRef
+	// the layout; writeBox tells, per box, that one of them is its.
+	writes   []writeRef
+	writeBox []bool
 }
 
 // dataState is one data: its id, its box, its size in GB at the end of
@@ -82,6 +83,7 @@ func (g *Game) buildDisk() {
 	d := &g.disk
 	n := len(g.boxes)
 	d.ioBox, d.ioBacklog, d.dataAt, d.stored = make([]bool, n), make([]float64, n), make([]int, n), make([]float64, n)
+	d.writeBox = make([]bool, n)
 	for _, tree := range g.sc.CallTrees() {
 		for _, st := range tree {
 			if b, ok := g.boxByID[st.Box]; ok && st.IOOps > 0 && g.boxes[b].prof.IO {
@@ -126,13 +128,14 @@ func (g *Game) class(st pathStep, n int) flow.Class {
 // I/O capacity, its I/O backlog, whether its data fills its disk, and for
 // object storage, its first-byte latency. A box no class of I/O calls has
 // no I/O queue to size (the flow reads the capacity only for an I/O
-// class), so it is given none; its disk's fullness still is.
+// class), so it is given none; the fullness of its disk is read only for a
+// box a write class calls, the one class it rejects.
 func (g *Game) diskInput(i int, fb *flow.Box) {
 	bx := &g.boxes[i]
 	if !bx.prof.IO {
 		return
 	}
-	fb.DiskFull = g.diskFull(i)
+	fb.DiskFull = g.disk.writeBox[i] && g.diskFull(i)
 	if !g.disk.ioBox[i] && bx.prof.CPU {
 		return
 	}
