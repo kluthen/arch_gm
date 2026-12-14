@@ -366,3 +366,4 @@ pushed. κ = 2.
   scenario affected); a NAS keeps an unused size rather than change the
   format mid-wave. Atom changes for the sync listed in D507.
 - **Sent:** ux-writer for the two `params.size` corrections.
+- **ux D493** (ux-writer, de11c65): the resize refusal's path `params.size` in `ui_ux/flows/connection/handoff.md` and `ui_ux/specimens/box-v05.html` (D507).
