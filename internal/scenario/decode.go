@@ -690,8 +690,8 @@ func (d *decoder) architecture(n *Node) Architecture {
 	return a
 }
 
-// workload reads a workload: its call tree, its driver, a kind of
-// WorkloadDrivers with that kind's parameters beside it, and its source.
+// workload reads a workload: its call tree, its driver, a workload
+// driver's name with its parameters beside it, and its source.
 //
 // @spec-link [[specification_scenario_workloads]]
 func (d *decoder) workload(n *Node) Workload {
@@ -722,18 +722,12 @@ func (d *decoder) workload(n *Node) Workload {
 		d.add(join(x.Path(), "kind"), x.Line, x.Column, CodeMissingField, `missing required field "kind"`)
 		return w
 	}
-	kind, ok := d.text(k)
+	e, ok := lookup(d, k, d.reg.WorkloadDrivers, CodeUnknownKind)
 	if !ok {
 		return w
 	}
-	spec, known := WorkloadDrivers[kind]
-	if !known {
-		u := &registry.UnknownError{What: "workload driver", Name: kind, Known: driverNames()}
-		d.addAt(k, CodeUnknownKind, u.Error())
-		return w
-	}
 	delete(g, "kind")
-	w.Driver = Driver{Kind: kind, Params: d.block(spec, x, x.Path(), g)}
+	w.Driver = Driver{Kind: e.Name, Params: d.block(e.Params, x, x.Path(), g)}
 	return w
 }
 

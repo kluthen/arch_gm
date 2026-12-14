@@ -1624,3 +1624,49 @@ One per support contract model in use: its provider, covering every part of the 
 - **A player sees:** The hardware vendor, by the model's provider name, with the boxes it covers and its response clock.
 
 Takes no parameter.
+
+## Workload drivers
+
+### scheduled
+
+A batch job: it arrives at a steady rate while each run lasts, runs repeating from a start instant.
+
+- **Teaches:** A nightly batch shares the boxes with the customers: in its window their queries wait behind it, and outside it nothing shows.
+- **When to use:** Internal batches and syncs the company runs on a timetable: a nightly report, an hourly export, a weekly reindex.
+- **Typical values:** every 1d, at 02:00 UTC, runs_for 2h, rate a few tens of requests per second for a database batch; every 1h, runs_for 5m for a frequent sync.
+- **A player sees:** Nothing of the workload itself: its boxes' load in the window. Its rate and success are in the omniscient view.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `rate` | decimal | requests per second | 0 to 100000 |  | yes | Arrivals per second while a run lasts. |
+| `every` | duration | s | 1h to 30d |  | yes | The time from one run's start to the next. |
+| `at` | instant |  |  |  | yes | A run's start (UTC), from which the runs repeat every every. |
+| `runs_for` | duration | s | 1m to 30d |  | yes | How long each run lasts. |
+
+### per_active_customer
+
+Work the customers make without waiting for it: per active customer of the named segments, a rate of arrivals.
+
+- **Teaches:** Background work grows with the business: more customers, or a busier hour, load the boxes behind the scenes too.
+- **When to use:** Work that follows the customers' use but is not their journey: notifications to send, search indexing, usage metering.
+- **Typical values:** rate 0.01 to 0.1 requests per second per active customer.
+- **A player sees:** Nothing of the workload itself: its boxes' load. Its rate and success are in the omniscient view.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `segments` | list of identifier |  | at least 1 items |  | yes | The segments whose active customers (users, for a contract segment) make the work. |
+| `rate` | decimal | requests per second | 0 to 1000 |  | yes | Arrivals per second per active customer. |
+
+### steady
+
+Traffic at a constant rate, or at a rate following a segment's activity through the day and week.
+
+- **Teaches:** Someone else's traffic shares your capacity: a partner's webhooks or a steady sync take their part of a box whatever the customers do.
+- **When to use:** A third party's inbound events (with the workload's source), or constant internal traffic: health checks, a replication stream.
+- **Typical values:** rate 1 to 50 requests per second; follows the segment whose business drives the partner's events, if any.
+- **A player sees:** Nothing of the workload itself: its boxes' load. Its rate and success, and a third party's lost events, are in the omniscient view.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `rate` | decimal | requests per second | 0 to 100000 |  | yes | Arrivals per second, or at full activity when it follows a segment. |
+| `follows` | identifier |  |  |  | no | A segment whose activity the rate follows; absent, the rate is constant. |

@@ -387,6 +387,11 @@ func TestJourneyIsReserved(t *testing.T) {
 	}
 	segment := rename("id: bakeries", "id: journey", "from: bakeries", "from: journey")
 	one(t, findings(t, reg, segment, Input{}), StageSemantics, CodeReservedID, "customers.segments[0].id")
+	// The workloads' observables are named workload.<id>, so a segment
+	// named workload would share their names; third_party is no
+	// identifier.
+	segment = rename("id: bakeries", "id: workload", "from: bakeries", "from: workload")
+	one(t, findings(t, reg, segment, Input{}), StageSemantics, CodeReservedID, "customers.segments[0].id")
 }
 
 // realEntries is the registry with the real content entries.

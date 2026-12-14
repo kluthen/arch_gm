@@ -106,7 +106,7 @@ type Workload struct {
 }
 
 // Driver is a workload's driver: its kind and the kind's parameters,
-// defaults filled in (WorkloadDrivers).
+// defaults filled in (the registry's workload drivers).
 type Driver struct {
 	Kind   string
 	Params registry.Block

@@ -6,7 +6,6 @@ package scenario
 
 import (
 	"fmt"
-	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -25,7 +24,7 @@ var Versions = []int64{1}
 
 // ReservedNames are the identifiers no id may take: they are observable
 // names, the journey's among them (MS §10.3).
-var ReservedNames = []string{"cash", "customers", "journey", "mrr", "social", "time", "unbilled"}
+var ReservedNames = []string{"cash", "customers", "journey", "mrr", "social", "time", "unbilled", "workload"}
 
 // MaxSeed is the largest scenario seed, 2^53 − 1: every seed is exact in
 // JSON (MS §6.4).
@@ -68,45 +67,6 @@ var (
 	pDataGB    = registry.Param{Name: "gb", Type: registry.Decimal, Min: "0", Max: "1048576", Required: true, Unit: "GB", Doc: "The data's size at the start, in GB."}
 	pSteps     = registry.Param{Name: "steps", Type: registry.List, MinItems: 1, Required: true, Fields: registry.StepFields(), Doc: "The workload's call tree: a flat list, each step called by the one before it or by the one its from names."}
 )
-
-// The workload drivers (MS v0.5 §10): each its parameters, the arrivals at
-// its tree's first step.
-const (
-	DriverScheduled         = "scheduled"
-	DriverPerActiveCustomer = "per_active_customer"
-	DriverSteady            = "steady"
-)
-
-// WorkloadDrivers are the drivers' parameter specifications, by kind.
-//
-// @spec-link [[rule_workload_drivers]]
-var WorkloadDrivers = map[string]registry.Spec{
-	DriverScheduled: {
-		{Name: "rate", Type: registry.Decimal, Unit: "requests per second", Min: "0", Max: "100000", Required: true,
-			Doc: "Arrivals per second while a run lasts."},
-		{Name: "every", Type: registry.Duration, Unit: "s", Min: "1h", Max: "30d", Required: true,
-			Doc: "The time from one run's start to the next."},
-		{Name: "at", Type: registry.Instant, Required: true,
-			Doc: "A run's start (UTC), from which the runs repeat every every."},
-		{Name: "runs_for", Type: registry.Duration, Unit: "s", Min: "1m", Max: "30d", Required: true,
-			Doc: "How long each run lasts."},
-	},
-	DriverPerActiveCustomer: {
-		{Name: "segments", Type: registry.List, MinItems: 1, Required: true, Elem: &registry.Param{Type: registry.Identifier},
-			Doc: "The segments whose active customers (users, for a contract segment) make the work."},
-		{Name: "rate", Type: registry.Decimal, Unit: "requests per second", Min: "0", Max: "1000", Required: true,
-			Doc: "Arrivals per second per active customer."},
-	},
-	DriverSteady: {
-		{Name: "rate", Type: registry.Decimal, Unit: "requests per second", Min: "0", Max: "100000", Required: true,
-			Doc: "Arrivals per second, or at full activity when it follows a segment."},
-		{Name: "follows", Type: registry.Identifier,
-			Doc: "A segment whose activity the rate follows; absent, the rate is constant."},
-	},
-}
-
-// driverNames are the drivers' kinds, sorted.
-func driverNames() []string { return slices.Sorted(maps.Keys(WorkloadDrivers)) }
 
 // ReputationSpec is the block customers.reputation (MS v0.3 §7.4): the
 // company's reputation at the start, what each social spike takes off it,

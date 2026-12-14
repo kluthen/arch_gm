@@ -161,6 +161,7 @@ func (g *Game) buildOrder() {
 			}
 		}
 	}
+	g.markWorkloadBackEdges(l.pos)
 	g.gates = g.sc.Requires()
 }
 
@@ -220,6 +221,7 @@ func (g *Game) layoutBackEdges() {
 			}
 		}
 	}
+	g.layoutWorkloadBackEdges()
 }
 
 // feedBackEdges gives each back-edge class its caller's admitted calls of
@@ -256,7 +258,7 @@ func pushCount(g *Game, d *decoder, section string) bool {
 // order, its journeys in file order, their steps in order; then the
 // running pushes' part (pushCount): per running push in the list's order,
 // its own copy of each of its segment's journeys' back edges, 0 at its
-// start.
+// start; then each workload's back edges, in scenario then step order.
 var backEdgesSection = &optionalSection{
 	name: "back_edges",
 	present: func(s *scenario.Scenario) bool {
@@ -286,6 +288,10 @@ var backEdgesSection = &optionalSection{
 		for i := range g.pushes {
 			p := &g.pushes[i]
 			write(g.segments[p.segment].journeys, func(k int) []float64 { return p.back[k] })
+		}
+		for i := range g.workloads {
+			w := &g.workloads[i]
+			write([]journey{{path: w.path}}, func(int) []float64 { return w.back })
 		}
 	},
 	decode: func(g *Game, d *decoder) {
@@ -317,6 +323,10 @@ var backEdgesSection = &optionalSection{
 		for i := range g.pushes {
 			p := &g.pushes[i]
 			read(g.segments[p.segment].journeys, func(k, n int, v float64) { p.back[k][n] = v })
+		}
+		for i := range g.workloads {
+			w := &g.workloads[i]
+			read([]journey{{path: w.path}}, func(_, n int, v float64) { w.back[n] = v })
 		}
 	},
 }

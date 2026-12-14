@@ -37,6 +37,7 @@ func Register(s *registry.Set) error {
 		registerAll(s.ArrayLevels, arrayLevelEntries()...),
 		registerAll(s.SiteKinds, siteKindEntries()...),
 		registerAll(s.SupplierKinds, supplierKindEntries()...),
+		registerAll(s.WorkloadDrivers, workloadDriverEntries()...),
 	)
 }
 

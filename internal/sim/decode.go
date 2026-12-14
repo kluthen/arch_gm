@@ -174,6 +174,9 @@ func (g *Game) EncodeOutputs() []byte {
 			}
 		}
 	}
+	// v0.5's: each workload's last minute's arrivals and successes, then
+	// each third party's lost events; nothing in a scenario without them.
+	g.encodeWorkloadOutputs(e)
 	return e.buf
 }
 
@@ -459,5 +462,6 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 			}
 		}
 	}
+	g.decodeWorkloadOutputs(d)
 	return d.done()
 }

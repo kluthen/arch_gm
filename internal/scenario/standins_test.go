@@ -392,6 +392,10 @@ func standIns(t testing.TB) *registry.Set {
 	for _, e := range real.ArrayLevels.Entries() {
 		must(s.ArrayLevels.Register(e))
 	}
+	// The workload drivers are read by the checks for their parameters.
+	for _, e := range real.WorkloadDrivers.Entries() {
+		must(s.WorkloadDrivers.Register(e))
+	}
 	for _, e := range real.Sensors.Entries() {
 		if _, ok := e.Impl.(registry.HardwareSensor); ok {
 			must(s.Sensors.Register(e))

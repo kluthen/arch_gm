@@ -326,7 +326,7 @@ func (e *encoder) workload(w Workload) {
 	x.key("steps").value(pSteps, registry.Value{Type: registry.List, Blocks: w.Steps})
 	d := x.key("driver").open()
 	d.key("kind").str(w.Driver.Kind)
-	e.fields(d, WorkloadDrivers[w.Driver.Kind], w.Driver.Params)
+	e.fields(d, spec(e, e.reg.WorkloadDrivers, w.Driver.Kind), w.Driver.Params)
 	d.close()
 	if w.Source != "" {
 		x.key("source").str(w.Source)
