@@ -1178,7 +1178,15 @@ record.
 
 ### Chunk 14 — The view, the API, the stream and the CLI for durability
 
-Status: planned
+Status: merged (w5, a6a6adf)
+Record: 6b9eb4c, merged a6a6adf. Calls where the spec was silent, for
+spec-writer's ratification: the view's `durability` block (policies,
+copies, restores, restore_outcomes, disks, egress) and its omniscient
+twin; the estimate request `{target?, params}` at
+`POST /v1/games/{id}/policies/estimate`; the offer in
+`ListedAction.restore`; omniscient sizes, usability and transfer rates
+as a block, not observables. Read accessors in the new
+`internal/sim/durability_view.go`; `game estimate` in the CLI.
 Wave: 5
 Depends on: chunks 9–13
 Architecture capture: W5-a: the player view's durability fields

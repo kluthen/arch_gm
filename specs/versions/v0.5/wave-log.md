@@ -1338,3 +1338,31 @@ pushed. κ = 2.
   a window at it".
 - **Order:** 14 and 15 first (κ = 2; Go, disjoint but for the shared
   `testdata/scenarios/invalid/`), then 20 and 21 (web).
+- **Chunk 14 merged** (6b9eb4c, merged a6a6adf). Done when met item by
+  item: `ui-backups` fixture and `TestBackupsPlayerView` (estimate as a
+  projection, next run, running share, window, copies `untested` with
+  no `usable`/`lost_share`/rate key in the player JSON, a restore's
+  phase then outcome, `encrypted: true`); the estimate request at
+  session, HTTP and CLI levels moves neither time nor the save; the
+  restore offer (`avail.RestoreOffer`) per `what`, `partial` only after
+  a told loss, image copies and the reinstall on a box down for
+  encryption; `Result.RestoreOutcomes` in both result documents; D529
+  (`<box>.cpu`/`.mem` not built for object storage, `alert_set` and
+  `history` refused `unknown_observable`, `nas.disk` still reads);
+  validator fixture `conditional-nas-cpu.yaml` (stage 3, so skipped in
+  the loader's fixture test). Checks: `go test ./internal/...` 2116
+  passed, `lint-go`, `quality-chunk` no figure worse, generate
+  committed, goldens and first-server unchanged; no web check (only
+  `types.gen.ts` moved). Calls (to spec-writer for ratification): key
+  names, the estimate body (absent `target` = a new policy; refused
+  `action_unavailable` when `set_policy` is not listed), omniscient
+  figures as a block, `durability` block on every frame of a game with
+  a durability section, the egress counter in the view with the bill
+  left alone, shared docs in `view.SharedDocs`, generic shared names
+  exempted in `TestPlayerStateCarriesNoOmniscientOnlyField`. Risks: the
+  omniscient `moved_rate_mb_s` reads 0 on the first view after a load
+  until a tick; `quality-chunk` listed `restoreStart` complexity and
+  three dead web exports outside the chunk (no figure worse; for the
+  gate). Figures: 1 agent, 146 tool calls, 28.1M in / 106k out, max
+  context **317k** (over 300k: one owner for view, API, stream, CLI,
+  offer, result and D529 across 20+ files), $4.63.
