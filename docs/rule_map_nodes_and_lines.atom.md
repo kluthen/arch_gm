@@ -9,7 +9,9 @@ human_name: The map: boxes, lines and nodes outside
 parents:
   - [[req_more_boxes]]
   - [[req_scenario_structure]]
-dependents: []
+dependents:
+  - [[specification_scenario_call_tree_types]]
+  - [[specification_scenario_third_parties]]
 type: RULE
 ---
 

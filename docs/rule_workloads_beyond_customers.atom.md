@@ -7,7 +7,8 @@ layer: BUSINESS
 version: 0.5
 priority: 2
 human_name: Workloads: traffic that is not a customer journey
-dependents: []
+dependents:
+  - [[specification_scenario_workloads]]
 type: RULE
 tags: [v0.5,workloads]
 ---

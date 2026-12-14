@@ -10,7 +10,8 @@ parents:
   - [[req_data_durability]]
   - [[req_more_boxes]]
 layer: BUSINESS
-dependents: []
+dependents:
+  - [[specification_scenario_box_data]]
 ---
 
 # Data is named apart from its box

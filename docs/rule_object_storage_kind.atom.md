@@ -8,7 +8,9 @@ tags: [v0.5,object-storage,boxes]
 parents:
   - [[req_data_durability]]
   - [[req_more_boxes]]
-dependents: []
+dependents:
+  - [[specification_flow_object_storage_response]]
+  - [[specification_object_storage_component]]
 priority: 2
 human_name: Object storage is a box kind of its own
 ---

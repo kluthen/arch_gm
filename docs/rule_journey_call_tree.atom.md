@@ -9,7 +9,8 @@ priority: 2
 parents:
   - [[req_more_boxes]]
   - [[req_segments_and_journeys]]
-dependents: []
+dependents:
+  - [[specification_scenario_call_tree_types]]
 type: RULE
 ---
 

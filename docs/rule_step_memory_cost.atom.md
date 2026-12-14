@@ -8,7 +8,9 @@ human_name: One heavy journey can exhaust a box's memory
 parents:
   - [[req_more_boxes]]
   - [[rule_out_of_memory_kill]]
-dependents: []
+dependents:
+  - [[specification_flow_memory_per_class]]
+  - [[specification_scenario_step_costs]]
 layer: BUSINESS
 tags: [v0.5,resources,memory]
 ---

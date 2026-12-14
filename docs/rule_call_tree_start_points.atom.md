@@ -9,7 +9,9 @@ tags: [v0.5,topology,validator]
 layer: BUSINESS
 parents:
   - [[req_more_boxes]]
-dependents: []
+dependents:
+  - [[specification_scenario_call_tree_types]]
+  - [[specification_scenario_workloads]]
 ---
 
 # Where a call tree may start

@@ -7,7 +7,8 @@ parents:
 type: RULE
 layer: BUSINESS
 tags: [v0.5,call-tree,flow]
-dependents: []
+dependents:
+  - [[specification_flow_memory_per_class]]
 version: 0.5
 priority: 2
 ---

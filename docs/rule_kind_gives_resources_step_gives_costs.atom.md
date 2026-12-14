@@ -7,7 +7,9 @@ human_name: The kind gives the resources, the step gives the costs
 parents:
   - [[req_hardware_catalogue]]
   - [[req_more_boxes]]
-dependents: []
+dependents:
+  - [[specification_component_resource_profile]]
+  - [[specification_scenario_step_costs]]
 type: RULE
 priority: 2
 tags: [v0.5,resources]

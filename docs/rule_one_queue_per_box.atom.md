@@ -12,6 +12,7 @@ dependents:
   - [[rule_flow_reduces_to_single_class]]
   - [[specification_flow_call_classes_from_journeys]]
   - [[specification_flow_call_single_class]]
+  - [[specification_flow_io_queue]]
 type: RULE
 priority: 2
 ---

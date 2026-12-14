@@ -7,7 +7,8 @@ priority: 2
 tags: [v0.5,workloads]
 parents:
   - [[req_more_boxes]]
-dependents: []
+dependents:
+  - [[specification_scenario_workloads]]
 type: RULE
 human_name: The three workload drivers
 ---

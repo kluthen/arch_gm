@@ -10,7 +10,8 @@ type: RULE
 layer: BUSINESS
 version: 0.5
 tags: [v0.5,call-tree,flow]
-dependents: []
+dependents:
+  - [[specification_flow_call_tree]]
 ---
 
 # Children are called one after the other, every call is a hard dependency

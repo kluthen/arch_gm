@@ -8,7 +8,8 @@ human_name: The topology the engine supports
 tags: [v0.1, scenario-format, validator]
 parents:
   - [[req_scenario_contract]]
-dependents: []
+dependents:
+  - [[specification_scenario_caps]]
 type: RULE
 ---
 

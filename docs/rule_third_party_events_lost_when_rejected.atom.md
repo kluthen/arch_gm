@@ -6,7 +6,8 @@ tags: [v0.5,workloads,third-party]
 version: 0.5
 parents:
   - [[req_more_boxes]]
-dependents: []
+dependents:
+  - [[specification_scenario_third_parties]]
 type: RULE
 layer: BUSINESS
 priority: 2
