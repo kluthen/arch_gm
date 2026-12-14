@@ -1368,6 +1368,13 @@ describe("the Box tab's disk and data", () => {
       "Memory utilisation",
       "Disk usage",
     ]);
+    // The "disk usage" term mark sits on the disk chart's caption (D504), not
+    // on the DISK gauge; the CPU and MEM captions carry none.
+    const captions = w.findAll('[data-part="history"] [data-part="caption"]');
+    expect(
+      captions.map((c) => c.findAll("button.term").map((t) => t.attributes("data-term"))),
+    ).toEqual([[], [], ["disk usage"]]);
+    expect(w.find('[data-metric="disk"] .gauge-label').find("button.term").exists()).toBe(false);
   });
 
   it("reads DISK as no data, the capacity kept, while its box is down", async () => {
@@ -1425,6 +1432,9 @@ describe("the Box tab's disk and data", () => {
     expect(w.find('[data-metric="disk"] .stat-sub').text()).toContain("of 8 TB");
     expect(w.find(".kind-tag").text()).toBe("NAS");
     expect(w.find('[data-part="history"]').findAll("figure").length).toBe(1);
+    expect(
+      w.find('[data-part="history"] [data-part="caption"] button.term').attributes("data-term"),
+    ).toBe("disk usage");
     expect(w.find('[data-part="size"] .panel-figure').text()).toBe("Owned, no hosting charge");
     const facts = w.findAll('[data-part="size"] dl dt').map((x) => x.text());
     expect(facts).toEqual(["Size", "Array", "Capacity"]);

@@ -1231,7 +1231,11 @@ const charts = computed(() => {
         :stale="stale"
         :wait="wait"
         :active="mode !== 'ended'"
-      />
+      >
+        <template v-if="chart.metric === 'disk'" #caption
+          ><TermTip term="disk usage">{{ chart.caption }}</TermTip></template
+        >
+      </HistoryChart>
     </div>
 
     <ResizeDialog
