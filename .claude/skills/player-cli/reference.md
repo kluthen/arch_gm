@@ -247,8 +247,14 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The box.
 - `restore_finished`: Info, when a restore ends well: its achieved RPO, in hours and GB, and its achieved RTO.
   - A player sees: The box, what, the achieved RPO in hours and GB, and the achieved RTO.
-- `restore_failed`: Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, or a region's outage.
-  - A player sees: The box, what and the reason: copy_unusable, power_lost, region_outage or array_lost.
+- `restore_failed`: Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, a region's outage, or an attack.
+  - A player sees: The box, what and the reason: an unusable copy, power lost, a region's outage, a lost array or an attack.
+- `box_encrypted`: Critical, when an attack encrypts a server or database box: the ransom note.
+  - A player sees: The box.
+- `data_lost`: Critical, when a data is lost and the team is told: an operator's deletion (not a slow corruption), an attack, a region's outage that loses data, or a lost array.
+  - A player sees: The data, the cause (a deletion, an attack, a region's outage or a lost array) and the share lost.
+- `region_outage`: Warning, when a cloud region's outage starts: the provider says so.
+  - A player sees: When the outage ends, as the provider expects it.
 
 ## The player's advice
 

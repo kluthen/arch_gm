@@ -642,6 +642,56 @@ The site is offline for the duration: its line may work, but the network beyond 
 |---|---|---|---|---|---|---|
 | `duration` | duration_range | s | 1m to 7d |  | yes | How long the site is offline: a duration, or {from, to}, drawn uniformly in whole seconds at each occurrence, both ends included; from may not be after to. |
 
+### data_deleted
+
+An operator's mistake: the target data (data.<id>) is lost, whole or a share. Copies elsewhere are untouched; every disk of an array is alike, so a mirror copies the deletion. The box keeps serving, with nothing in that share: that share of the calls at it fails until a restore, and the data's size, so the disk gauge, does not move.
+
+- **Teaches:** A mirror is not a backup: it copies the deletion. Only a copy from before the loss gives the data back, and retention long enough to reach back is what saves a silent corruption.
+- **When to use:** To test whether the player's copies reach back far enough: a whole deletion, noticed, for the restore drill; a share with noticed false for the slow corruption, which only the tickets reveal. Rates for tuning: about once in 3 years.
+- **Typical values:** target data.orders, share 0.3, noticed true; or share 0.1 with noticed false and a nightly copy kept 30 days.
+- **A player sees:** A data_lost notice when noticed (the team knows what it ran); never one for a slow corruption. A partial restore is then offered for the lost share.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `share` | decimal |  | 0.0001 to 1 | 1 | no | The share of the data lost, from just above 0 to 1 (the whole data). |
+| `noticed` | boolean |  |  |  | no | True by default: whether the team knows what it ran and says so (a data_lost notice). False is a slow corruption: no notice, customers' tickets the only sign, and every copy taken after it holds it. |
+
+### ransomware
+
+An attacker with credentials: every data and every copy is lost, except the copies under an object lock and the removable disks carried off, and every server and database box is encrypted: down until its image is restored or it is reinstalled. A restore or a test in progress on a box it encrypts, or reading a copy it deletes, fails.
+
+- **Teaches:** What survives an attacker is what the attacker cannot delete: locked copies and offline disks. An off-site copy without a lock is lost with the rest.
+- **When to use:** To test the backups' last line: a scenario whose only surviving copies are locked or carried. About 2% a year for a small SaaS, for tuning.
+- **Typical values:** None: it takes no parameter and no target.
+- **A player sees:** A box_encrypted notice with the ransom note for each box, and a data_lost notice for each data.
+
+Takes no parameter.
+
+### region_outage
+
+A cloud provider's region goes out for the duration: every cloud box (no site) stops serving and cannot be reached, its state unchanged; a restore it reaches fails, a copy on it cannot be read. With data_lost, their data and copies are gone. Site boxes and their copies are untouched.
+
+- **Teaches:** A backup in the same region as the box is lost with it; a copy on a site, or in another place, is not.
+- **When to use:** To test whether the copies sit in one place. About 0.3 a year, a multi-hour outage, for tuning.
+- **Typical values:** A 2- to 6-hour outage, {from: 2h, to: 6h}; data_lost for the rare region lost for good.
+- **A player sees:** A region_outage notice from the provider, with its end; a data_lost notice for each data lost.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `duration` | duration_range | s | 1m to 7d |  | yes | How long the region is out: a duration, or {from, to}, drawn uniformly in whole seconds at each occurrence. |
+| `data_lost` | boolean |  |  |  | no | False by default: whether the region's data and copies are gone for good, not only unreachable. |
+
+### backup_broken
+
+From its time, every policy on the target (data.<id> or image.<box>), those created while it is active included, makes unusable copies that report success. A test or a restore that meets such a copy reveals it (a notice); re-saving any policy on the target after the reveal ends it, as GitLab's was its tool's configuration.
+
+- **Teaches:** A backup nobody has restored is a hope: only a test shows whether it works.
+- **When to use:** To teach restore tests: break the target's backups before a loss, and see whether the player tested. It is the game master's event, never a random draw.
+- **Typical values:** target data.orders at the start of the game's second week.
+- **A player sees:** Nothing at first: the runs report success. A notice when a test or a restore meets a copy it made.
+
+Takes no parameter.
+
 ## Event timings
 
 ### at
@@ -802,6 +852,32 @@ Meet a launch's visitors well: over its push, from the push's start to its end, 
 |---|---|---|---|---|---|---|
 | `push` | identifier |  |  |  | yes | The marketing_push event whose prospects count, by its id: its timing fixed (at) or windowed, never background or conditional (when). |
 | `at_most` | integer | prospects | 0 to 1000000 |  | yes | The most of the push's prospects that may go unwon to poor service. |
+
+### rpo_met
+
+Keep the data's RPO target: each loss is judged when it is settled, failed if its achieved RPO exceeds the data's targets.rpo, or if it was settled without a restore; met at the game's end if no settled loss failed it and no loss is still unsettled. It takes neither on nor during.
+
+- **Teaches:** What the business can lose is a requirement to meet with a copy as often, not a wish: a nightly copy gives an RPO of 24 h.
+- **When to use:** On a scenario with data-loss events, over data that carry targets: a tier of 1h and a nightly copy fails it.
+- **Typical values:** No parameter, to judge every data with an rpo target; data to judge one.
+- **A player sees:** The objective in the briefing and the result; the objective_failed notice when it is judged.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `data` | identifier |  |  |  | no | The data, by its id, whose losses are judged. Every data with a target of this kind by default. |
+
+### rto_met
+
+Keep the data's RTO target: each loss is judged when it is settled, failed if its achieved RTO exceeds the data's targets.rto, or if it was settled without a restore; met at the game's end if no settled loss failed it and no loss is still unsettled. It takes neither on nor during.
+
+- **Teaches:** How long the business can wait is a requirement the restore's time must meet: a slow copy, an untested one, a far one all cost time.
+- **When to use:** On a scenario with data-loss events, over data that carry targets.
+- **Typical values:** No parameter, to judge every data with an rto target; data to judge one.
+- **A player sees:** The objective in the briefing and the result; the objective_failed notice when it is judged.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `data` | identifier |  |  |  | no | The data, by its id, whose losses are judged. Every data with a target of this kind by default. |
 
 ## Sensors
 
@@ -1304,12 +1380,45 @@ Takes no parameter.
 
 ### restore_failed
 
-Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, or a region's outage.
+Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, a region's outage, or an attack.
 
 - **Teaches:** A copy never restored is a hope: the cruellest lesson of a broken backup is the time already spent.
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
-- **A player sees:** The box, what and the reason: copy_unusable, power_lost, region_outage or array_lost.
+- **A player sees:** The box, what and the reason: an unusable copy, power lost, a region's outage, a lost array or an attack.
+
+Takes no parameter.
+
+### box_encrypted
+
+Critical, when an attack encrypts a server or database box: the ransom note.
+
+- **Teaches:** The attacker is in: the box is down until its image is restored or it is reinstalled, and only locked copies and carried disks are left.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The box.
+
+Takes no parameter.
+
+### data_lost
+
+Critical, when a data is lost and the team is told: an operator's deletion (not a slow corruption), an attack, a region's outage that loses data, or a lost array.
+
+- **Teaches:** A lost data leaves its box serving with nothing in that share; only a restore gives it back.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The data, the cause (a deletion, an attack, a region's outage or a lost array) and the share lost.
+
+Takes no parameter.
+
+### region_outage
+
+Warning, when a cloud region's outage starts: the provider says so.
+
+- **Teaches:** A provider's outage takes every cloud box with it, backups included if they sit there.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** When the outage ends, as the provider expects it.
 
 Takes no parameter.
 

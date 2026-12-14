@@ -316,6 +316,7 @@ export const uiMoreBoxes: Required<Pick<State, "lanes" | "third_parties" | "boxe
         {
           id: "orders",
           name: "data.orders",
+          label: "orders",
         },
       ],
     },
@@ -341,6 +342,7 @@ export const uiMoreBoxes: Required<Pick<State, "lanes" | "third_parties" | "boxe
         {
           id: "accounts",
           name: "data.accounts",
+          label: "accounts",
         },
       ],
     },

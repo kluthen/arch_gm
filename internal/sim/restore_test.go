@@ -411,6 +411,7 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 	}
 	req.mode = restorePartial
 	loss := p.tick - 3600
+	p.disk.data[0].losses = []lossState{{tick: loss, share: 0.2, noticed: true}}
 	plan, ref := p.planRestore(db, req, p.tick)
 	if ref != nil {
 		t.Fatal(ref)

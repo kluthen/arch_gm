@@ -191,10 +191,21 @@ func (r *restoreState) imageFits() bool {
 // restore into it, not a test.
 func (r *restoreState) restoring() bool { return !r.test && r.mode != restorePartial }
 
-// toldLoss is the loss of data k a partial restore restores: its tick and
-// its share. None until chunk 13's losses exist.
-func (g *Game) toldLoss(k int) (at int64, share float64, ok bool) {
-	return 0, 0, false
+// toldLoss is the loss of data k a partial restore restores (MS v0.5 §15.1,
+// D527): the losses the team told the player of, at or after tick since (a
+// copy's point); its tick is the earliest's, its share their sum capped at
+// 1. ok is false with none.
+func (g *Game) toldLoss(k int, since int64) (at int64, share float64, ok bool) {
+	for _, l := range g.disk.data[k].losses {
+		if !l.noticed || l.tick < since {
+			continue
+		}
+		if !ok {
+			at, ok = l.tick, true
+		}
+		share += l.share
+	}
+	return at, min(share, 1), ok
 }
 
 // RestoreView is a restore in progress as the player sees it: the box, what,
@@ -292,7 +303,7 @@ func (g *Game) readRestore(i int, p registry.Block) (restoreReq, *registry.Refus
 	if refuse := g.readInto(i, &req, p[registry.RestoreInto].Text); refuse != nil {
 		return req, refuse
 	}
-	if _, _, ok := g.toldLoss(req.data); req.mode == restorePartial && !ok {
+	if _, _, ok := g.toldLoss(req.data, math.MinInt64); req.mode == restorePartial && !ok {
 		return req, invalidRestore(registry.RestoreMode, "partial offers only a data with a lost share you were told of")
 	}
 	req.policy, req.from = p[registry.RestorePolicy].Text, p[registry.RestoreFrom].Text
@@ -443,13 +454,20 @@ func (g *Game) chainUsable(c copyState) bool {
 }
 
 // logKBBetween is the KB of the log a continuous policy shipped between two
-// ticks, each UTC day's figure spread evenly over it.
+// ticks: each UTC day's figure is spread evenly over the part of that day
+// the log covers, from the later of the day's start and the log's start to
+// the earlier of the day's end and the close of the last segment shipped
+// whole (MS v0.5 §15.2).
 func (g *Game) logKBBetween(s *shipState, from, to int64) float64 {
 	var kb float64
 	for _, l := range s.log {
 		ds := l.day*secondsPerDay - g.clock.start
-		if over := min(to, ds+secondsPerDay) - max(from, ds); over > 0 {
-			kb += l.kb * float64(over) / secondsPerDay
+		lo, hi := max(ds, s.since), min(ds+secondsPerDay, s.shipped)
+		if hi <= lo {
+			continue
+		}
+		if over := min(to, hi) - max(from, lo); over > 0 {
+			kb += l.kb * float64(over) / float64(hi-lo)
 		}
 	}
 	return kb
@@ -465,23 +483,27 @@ func (g *Game) restoreRefusal(i int, req restoreReq, gb float64) *registry.Refus
 		dest = req.into
 	}
 	id := g.boxes[dest].id
+	// A test's refusals name its parameter into, a restore's its target.
+	state := func(code, msg string) *registry.Refusal {
+		r := &registry.Refusal{Code: code, Path: "target", Message: msg}
+		if req.into >= 0 {
+			r.Path, r.Param = "", registry.RestoreInto
+		}
+		return r
+	}
 	switch {
 	case g.restoreRunning(dest):
-		return &registry.Refusal{Code: registry.RefusalRestoreRunning, Path: "target",
-			Message: fmt.Sprintf("a restore, a test or a reinstall is already running on box %s", id)}
+		return state(registry.RefusalRestoreRunning, fmt.Sprintf("a restore, a test or a reinstall is already running on box %s", id))
 	case req.image && g.OwnWorkInProgress(dest):
-		return &registry.Refusal{Code: registry.RefusalHardwareWork, Path: "target",
-			Message: fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id)}
+		return state(registry.RefusalHardwareWork, fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id))
 	case req.image && !g.downForRecovery(dest):
 		return invalidRestore(registry.RestoreWhat, fmt.Sprintf("box %s is not down for a lost array or encryption", id))
 	case req.image:
 		return nil
 	case g.boxes[dest].state != registry.BoxUp:
-		return &registry.Refusal{Code: registry.RefusalBoxDown, Path: "target",
-			Message: fmt.Sprintf("box %s is %s: data is restored only into a box that is up", id, g.boxes[dest].state)}
+		return state(registry.RefusalBoxDown, fmt.Sprintf("box %s is %s: data is restored only into a box that is up", id, g.boxes[dest].state))
 	case g.OwnWorkInProgress(dest):
-		return &registry.Refusal{Code: registry.RefusalHardwareWork, Path: "target",
-			Message: fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id)}
+		return state(registry.RefusalHardwareWork, fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id))
 	}
 	if c, bounded := g.capacityGB(dest); bounded && req.mode != restorePartial {
 		held := g.disk.stored[dest]
@@ -489,12 +511,7 @@ func (g *Game) restoreRefusal(i int, req restoreReq, gb float64) *registry.Refus
 			held = g.usedGB(dest)
 		}
 		if held+gb > c {
-			r := &registry.Refusal{Code: registry.RefusalNoRoom, Path: "target",
-				Message: fmt.Sprintf("box %s lacks the room for %s GB of the copy", id, gbText(gb))}
-			if req.into >= 0 {
-				r.Path, r.Param = "", registry.RestoreInto
-			}
-			return r
+			return state(registry.RefusalNoRoom, fmt.Sprintf("box %s lacks the room for %s GB of the copy", id, gbText(gb)))
 		}
 	}
 	return nil
@@ -523,7 +540,10 @@ func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *regis
 	r.usable = g.chainUsable(c)
 	switch req.mode {
 	case restorePartial:
-		at, share, _ := g.toldLoss(req.data)
+		at, share, ok := g.toldLoss(req.data, c.point)
+		if !ok {
+			return r, invalidRestore(registry.RestoreMode, "partial offers only a data with a lost share you were told of, which the copy predates")
+		}
 		r.lossAt, r.share = at, share
 		r.copyGB *= share
 	case restorePointInTime:
@@ -617,6 +637,7 @@ func (g *Game) beginRestore(r restoreState) {
 	if r.restoring() {
 		g.enterRestoring(r.box)
 	}
+	g.cover(&g.dur.restores[k])
 	g.restock()
 	end := g.expectedEnd(&g.dur.restores[k])
 	what := g.what(&r)
@@ -855,11 +876,27 @@ func (g *Game) finishRestore(i int, t int64) {
 		g.markReach()
 	}
 	g.settleCopy(r)
+	if !r.usable {
+		g.revealBroken(g.protects(r.policy)) // a test or a restore met an unusable copy
+		g.uncover(&r)
+	}
 	if r.usable && !r.test && r.mode != restorePartial {
-		g.disk.data[r.data].gb = r.copyGB
+		g.disk.data[r.data].gb = r.copyGB + r.logGB // the copy's size, plus the log replayed for a point in time
+	}
+	if r.usable {
+		g.coverLosses(&r, o, t)
+		g.markReach()
 	}
 	g.addOutcome(o)
 	g.noteRestore(r, o, t)
+}
+
+// protects is what policy id protects, data.<id> or image.<box>.
+func (g *Game) protects(id string) string {
+	if k := g.policyIndex(id); k >= 0 {
+		return g.dur.policies[k].set.What
+	}
+	return ""
 }
 
 // settleCopy marks the copy restore r read proved by a test, or failed by
@@ -931,6 +968,7 @@ func (g *Game) abortRestore(i int, reason string) {
 		g.endTransfer(x)
 	}
 	g.dur.restores = slices.Delete(g.dur.restores, k, k+1)
+	g.uncover(&r)
 	g.restock()
 	box, what := g.boxes[i].id, g.what(&r)
 	g.addOutcome(restoreOutcome{tick: g.tick, data: g.subject(&r), mode: r.mode, test: r.test, rto: g.tick - r.lossAt,

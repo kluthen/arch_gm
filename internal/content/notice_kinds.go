@@ -170,8 +170,18 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 			"The achieved RPO and RTO are outcomes before they are targets: what the copies and the restore really gave.",
 			"The box, what, the achieved RPO in hours and GB, and the achieved RTO."),
 		entry("restore_failed", "Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power "+
-			"or its array, or a region's outage.",
+			"or its array, a region's outage, or an attack.",
 			"A copy never restored is a hope: the cruellest lesson of a broken backup is the time already spent.",
-			"The box, what and the reason: copy_unusable, power_lost, region_outage or array_lost."),
+			"The box, what and the reason: an unusable copy, power lost, a region's outage, a lost array or an attack."),
+		entry("box_encrypted", "Critical, when an attack encrypts a server or database box: the ransom note.",
+			"The attacker is in: the box is down until its image is restored or it is reinstalled, and only locked copies and carried disks are left.",
+			"The box."),
+		entry("data_lost", "Critical, when a data is lost and the team is told: an operator's deletion (not a slow corruption), "+
+			"an attack, a region's outage that loses data, or a lost array.",
+			"A lost data leaves its box serving with nothing in that share; only a restore gives it back.",
+			"The data, the cause (a deletion, an attack, a region's outage or a lost array) and the share lost."),
+		entry("region_outage", "Warning, when a cloud region's outage starts: the provider says so.",
+			"A provider's outage takes every cloud box with it, backups included if they sit there.",
+			"When the outage ends, as the provider expects it."),
 	}
 }

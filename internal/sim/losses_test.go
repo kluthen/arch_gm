@@ -1,0 +1,407 @@
+package sim
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
+)
+
+// lossesGame is the restore game with its starting copy, set_policy
+// available, and the events given in place of none.
+func lossesGame(t *testing.T, events string) *Game {
+	t.Helper()
+	return restoreGame(t, restorePolicies,
+		"actions: [restart, resize, backup, restore]", "actions: [restart, resize, backup, restore, set_policy]",
+		"events: []", "events:\n"+events)
+}
+
+// atGame is a game whose events' own gives are fired by hand through its
+// entry game.
+func (g *Game) hand() *entryGame { return &entryGame{g: g} }
+
+// The data's lost share fails that share of the calls at its box, the team
+// is told, and the data's size, so the disk gauge, does not move.
+//
+// @test-link [[rule_data_deleted_event]]
+// @test-link [[rule_lost_data_leaves_box_serving]]
+func TestADeletionFailsItsShareOfCallsAndLeavesTheSize(t *testing.T) {
+	g := lossesGame(t, "  []")
+	runTo(t, g, tickOf(t, g, "2027-01-04T10:00:00Z"))
+	db := boxIndex(t, g, "db-main-1")
+	step(t, g, 60)
+	j := g.segments[0].journeys[1].out
+	before := g.outs[j].PAdmit
+	g.TakeNotices()
+	size, disk := g.usedGB(db), g.diskValue(db)
+	g.hand().DeleteData(0, 0.5, true)
+	if g.usedGB(db) != size {
+		t.Errorf("the size moved: %v GB; want %v", g.usedGB(db), size)
+	}
+	step(t, g, 2)
+	n, ok := noticeOf(g.TakeNotices(), NoticeDataLost)
+	if !ok || fieldOf(n, "data") != "data.main" || fieldOf(n, "cause") != "data_deleted" || fieldOf(n, "share") != "0.5" {
+		t.Fatalf("data_lost %+v; want data.main, data_deleted, 0.5", n)
+	}
+	if got := g.outs[j].PAdmit; before <= 0 || got < before*0.49 || got > before*0.51 {
+		t.Errorf("the journey admits %v after the loss, %v before; want half", got, before)
+	}
+	if g.diskValue(db) != disk {
+		t.Errorf("the gauge moved: %v; want %v", g.diskValue(db), disk)
+	}
+	if g.boxes[db].state != registry.BoxUp || g.LostShare("main") != 0.5 {
+		t.Errorf("the box is %v, lost %v; want up serving with half lost", g.boxes[db].state, g.LostShare("main"))
+	}
+}
+
+// A deletion fired by its event, with noticed false (a slow corruption),
+// raises no notice and offers no partial restore.
+//
+// @test-link [[rule_slow_corruption]]
+func TestASlowCorruptionRaisesNoNotice(t *testing.T) {
+	g := lossesGame(t, `  - {id: rot, kind: data_deleted, target: data.main, timing: {at: "2027-01-04T03:00:00Z"}, params: {share: 0.3, noticed: false}, expect: unnoticed}`+"\n")
+	runTo(t, g, tickOf(t, g, "2027-01-04T04:00:00Z"))
+	if _, ok := noticeOf(g.TakeNotices(), NoticeDataLost); ok {
+		t.Error("a slow corruption raised a notice")
+	}
+	if g.LostShare("main") != 0.3 {
+		t.Fatalf("lost %v; want 0.3", g.LostShare("main"))
+	}
+	if _, _, ok := g.toldLoss(0, 0); ok {
+		t.Error("a slow corruption is told")
+	}
+	b := restoreBlock(t, g, fullOf("mode", "partial"))
+	if r := g.CheckRestore(boxIndex(t, g, "db-main-1"), b); r == nil || r.Param != registry.RestoreMode {
+		t.Errorf("a partial restore of a silent loss: %+v; want refused on mode", r)
+	}
+}
+
+// A deletion the team was told of is restored by a partial restore, which
+// covers it: the box serves, the share is gone at its end, its achieved RPO
+// runs from the copy to the loss; a loss older than the copy's point is not
+// covered by a full restore of it.
+//
+// @test-link [[specification_sim_restore]]
+// @test-link [[rule_loss_settles_once]]
+func TestAToldDeletionIsRestoredByAPartialRestore(t *testing.T) {
+	g := lossesGame(t, "  []")
+	db := boxIndex(t, g, "db-main-1")
+	g.hand().DeleteData(0, 0.3, true)
+	lossTick := g.tick
+	step(t, g, 3600)
+	ns := startRestore(t, g, "db-main-1", fullOf("mode", "partial"))
+	if _, ok := noticeOf(ns, NoticeRestoreStarted); !ok || g.boxes[db].state != registry.BoxUp {
+		t.Fatalf("partial restore: notices %+v, box %v", ns, g.boxes[db].state)
+	}
+	runRestore(t, g, "db-main-1")
+	n, ok := noticeOf(g.TakeNotices(), NoticeRestoreFinished)
+	if !ok || fieldOf(n, "mode") != "partial" || g.LostShare("main") != 0 || len(g.disk.data[0].losses) != 0 {
+		t.Errorf("finished %+v, lost %v; want the loss covered and gone", n, g.LostShare("main"))
+	}
+	if o := g.RestoreOutcomes(); len(o) != 1 || o[0].RPOSecs != lossTick-tickOf(t, g, "2027-01-03T00:00:00Z") {
+		t.Errorf("outcomes %+v; want an RPO from the copy to the loss", o)
+	}
+
+	// A loss before the copy's point is not covered by it.
+	h := lossesGame(t, "  []")
+	h.disk.data[0].losses = []lossState{{tick: h.tick - 3600, share: 0.4, noticed: true}}
+	newer := h.dur.copies[0]
+	newer.point, newer.expires, newer.chain = h.tick-100, h.tick+86400, -2
+	h.dur.copies = append(h.dur.copies, newer)
+	startRestore(t, h, "db-main-1", fullOf("at", instantText(h.clock.instant(newer.point))))
+	runRestore(t, h, "db-main-1")
+	if h.LostShare("main") != 0.4 {
+		t.Errorf("lost %v after restoring a copy newer than the loss; want 0.4 still", h.LostShare("main"))
+	}
+}
+
+// Ransomware loses every data and every copy but those under an object
+// lock and the removable disks carried off, and encrypts the servers and
+// databases, down, saying so.
+//
+// @test-link [[rule_ransomware_event]]
+func TestRansomwareSparesLockedCopiesAndCarriedDisks(t *testing.T) {
+	g := lossesGame(t, "  []")
+	locked := g.dur.copies[0]
+	locked.point++
+	locked.lockEnd = g.tick + 3600
+	g.dur.copies = append(g.dur.copies, locked)
+	if !g.hand().Ransomware() {
+		t.Fatal("no effect")
+	}
+	if len(g.dur.copies) != 1 || g.dur.copies[0].lockEnd < 0 {
+		t.Errorf("copies %+v; want only the locked one", g.dur.copies)
+	}
+	for i := range g.boxes {
+		if g.hasImage(i) && (!g.encrypted(i) || g.boxes[i].state != registry.BoxDown) {
+			t.Errorf("box %s: encrypted %v, %v; want encrypted and down", g.boxes[i].id, g.encrypted(i), g.boxes[i].state)
+		}
+	}
+	ns := g.TakeNotices()
+	if n, ok := noticeOf(ns, NoticeBoxEncrypted); !ok || fieldOf(n, "box") == "" {
+		t.Errorf("notices %+v; want box_encrypted", ns)
+	}
+	if g.LostShare("main") != 1 || g.LostShare("accounts") != 1 {
+		t.Errorf("lost %v and %v; want every data", g.LostShare("main"), g.LostShare("accounts"))
+	}
+
+	// A disk carried off keeps its copy; one in its box does not.
+	r := removableGame(t)
+	runBackup(t, r, "app-img")
+	r.hand().Ransomware()
+	if len(r.dur.copies) != 1 {
+		t.Fatalf("copies %+v; want the carried disk's copy spared", r.dur.copies)
+	}
+	h := removableGame(t)
+	runBackup(t, h, "app-img")
+	h.dur.media = nil // the disk back in its box, not carried
+	h.hand().Ransomware()
+	if len(h.dur.copies) != 0 {
+		t.Errorf("copies %+v; want the disk in its box lost", h.dur.copies)
+	}
+}
+
+// Ransomware on a restoring box fails the restore, reason ransomware, and
+// leaves the box down and encrypted, with no panic (MS v0.5 §15.5, D532).
+//
+// @test-link [[rule_events_during_a_restore]]
+func TestRansomwareDuringARestoreFailsIt(t *testing.T) {
+	g := lossesGame(t, "  []")
+	db := boxIndex(t, g, "db-main-1")
+	startRestore(t, g, "db-main-1", fullOf())
+	step(t, g, 100)
+	g.hand().Ransomware()
+	n, ok := noticeOf(g.TakeNotices(), NoticeRestoreFailed)
+	if !ok || fieldOf(n, "reason") != "ransomware" {
+		t.Fatalf("restore_failed %+v; want reason ransomware", n)
+	}
+	if g.restoreAt(db) >= 0 || g.boxes[db].state != registry.BoxDown || !g.encrypted(db) {
+		t.Errorf("restore %d, box %v, encrypted %v; want none, down, encrypted", g.restoreAt(db), g.boxes[db].state, g.encrypted(db))
+	}
+	step(t, g, 10)
+
+	// An image restore in progress on an encrypted box fails too.
+	h := cloudRecoveryGame(t)
+	i := encrypt(t, h, "service-a-1")
+	startRestore(t, h, "service-a-1", imageOf())
+	step(t, h, 100)
+	h.hand().Ransomware()
+	if n, ok := noticeOf(h.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "ransomware" || h.boxes[i].state != registry.BoxDown || !h.encrypted(i) {
+		t.Errorf("image restore: %+v, box %v", n, h.boxes[i].state)
+	}
+}
+
+// A region outage cuts every cloud box off and ends; with data_lost the
+// cloud copies and data go, a site's stay.
+//
+// @test-link [[rule_region_outage_event]]
+func TestARegionOutageCutsTheCloudOffAndEnds(t *testing.T) {
+	g := lossesGame(t, `  - {id: out, kind: region_outage, timing: {at: "2027-01-04T03:00:00Z"}, params: {duration: 2h, data_lost: true}, expect: felt}`+"\n")
+	runTo(t, g, tickOf(t, g, "2027-01-04T03:30:00Z"))
+	db := boxIndex(t, g, "db-main-1")
+	if g.serves(db) || g.PlayerReaches(db) || g.boxes[db].state != registry.BoxUp {
+		t.Errorf("serves %v, reached %v, state %v; want a box up, cut off", g.serves(db), g.PlayerReaches(db), g.boxes[db].state)
+	}
+	if n, ok := noticeOf(g.TakeNotices(), NoticeRegionOutage); !ok || fieldOf(n, "until") != "2027-01-04T05:00:00Z" {
+		t.Errorf("region_outage %+v", n)
+	}
+	if len(g.dur.copies) != 0 || g.LostShare("main") != 1 {
+		t.Errorf("copies %+v, lost %v; want the cloud's gone", g.dur.copies, g.LostShare("main"))
+	}
+	runTo(t, g, tickOf(t, g, "2027-01-04T05:01:00Z"))
+	if !g.serves(db) || !g.PlayerReaches(db) {
+		t.Error("the box is still cut off after the outage")
+	}
+}
+
+// A broken backup makes unusable copies that report success, is revealed
+// by a restore that meets one, and ended by a re-save after it; a re-save
+// before changes nothing.
+//
+// @test-link [[rule_broken_backup]]
+func TestABrokenBackupIsRevealedByARestoreAndEndedByAResave(t *testing.T) {
+	g := lossesGame(t, `  - {id: bb, kind: backup_broken, target: data.main, timing: {at: "2027-01-04T01:00:00Z"}, expect: unnoticed}`+"\n")
+	if g.BrokenBackups()["bb"] != "active" {
+		t.Fatalf("states %v; want active", g.BrokenBackups())
+	}
+	runBackup(t, g, "main-full")
+	last := g.dur.copies[len(g.dur.copies)-1]
+	if last.usable || len(g.RunReports("main-full")) == 0 || g.RunReports("main-full")[0].Outcome != "succeeded" {
+		t.Fatalf("copy %+v, reports %+v; want an unusable copy reported as a success", last, g.RunReports("main-full"))
+	}
+	resave := func() {
+		k := g.policyIndex("main-full")
+		set := g.dur.policies[k].set
+		g.Queue(Action{Kind: "set_policy", Target: "main-full", Params: setPolicyBlock(t, g, map[string]registry.Raw{
+			"what": str(set.What), "kind": str(set.Kind), "every": str("1d"), "at": str("23:00"), "retention": str("14d"),
+			"where": {Kind: registry.RawList, Items: []registry.Raw{str("backups-1")}}})})
+		step(t, g, 1)
+	}
+	resave()
+	if g.BrokenBackups()["bb"] != "active" {
+		t.Errorf("a re-save before the reveal gave %v", g.BrokenBackups())
+	}
+	at := instantText(g.clock.instant(last.point))
+	startRestore(t, g, "db-main-1", fullOf("at", at))
+	runRestore(t, g, "db-main-1")
+	if n, ok := noticeOf(g.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "copy_unusable" || g.BrokenBackups()["bb"] != "revealed" {
+		t.Fatalf("notice %+v, states %v; want a failed restore and a revealed break", n, g.BrokenBackups())
+	}
+	resave()
+	if g.BrokenBackups()["bb"] != "ended" {
+		t.Errorf("states %v; want ended by a re-save", g.BrokenBackups())
+	}
+	runBackup(t, g, "main-full")
+	if !g.dur.copies[len(g.dur.copies)-1].usable {
+		t.Error("a run after the break ended is still unusable")
+	}
+}
+
+// The tier objectives judge a settled loss: a nightly copy against a tier
+// of 1 h fails rpo_met, a restore inside the RTO passes rto_met; a loss
+// settled without a restore fails both; an unsettled loss fails at the end.
+//
+// @test-link [[rule_service_tiers_and_objectives]]
+func TestTierObjectivesJudgeSettledLosses(t *testing.T) {
+	g := lossesGame(t, "  []")
+	g.sc.Architecture.Boxes[g.disk.data[0].box].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
+	rpo, _ := g.set.Objectives.Lookup("rpo_met")
+	rto, _ := g.set.Objectives.Lookup("rto_met")
+	holds := func(final bool) (bool, bool) {
+		in := g.objectiveInputs(false)
+		in.Final = final
+		return rpo.Impl.Holds(*in, nil), rto.Impl.Holds(*in, nil)
+	}
+	if a, b := holds(true); !a || !b {
+		t.Fatal("no loss: both should hold")
+	}
+	g.hand().DeleteData(0, 1, true)
+	if a, b := holds(false); !a || !b {
+		t.Error("an unsettled loss fails before the end")
+	}
+	if a, b := holds(true); a || b {
+		t.Error("an unsettled loss must fail both at the end")
+	}
+	l := &g.disk.data[0].losses[0]
+	if b := g.settleLoss(0, l, true, 24*3600, 3600); b != 1 {
+		t.Errorf("b = %v; want 1 for a day lost of the whole data", b)
+	}
+	if a, b := holds(true); a || !b {
+		t.Errorf("rpo_met %v, rto_met %v; want a nightly copy to fail the 1 h RPO and a 1 h restore to meet the RTO", a, b)
+	}
+	h := lossesGame(t, "  []")
+	h.sc.Architecture.Boxes[h.disk.data[0].box].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
+	h.hand().DeleteData(0, 0.5, true)
+	if b := h.settleLoss(0, &h.disk.data[0].losses[0], false, 0, 0); b != 0.5 || !h.disk.data[0].rpoFailed || !h.disk.data[0].rtoFailed {
+		t.Errorf("no restore: b %v, failed %v %v; want 0.5 and both failed", b, h.disk.data[0].rpoFailed, h.disk.data[0].rtoFailed)
+	}
+	if b := h.settleLoss(0, &lossState{share: 0.5}, true, 0, 10); b != 0 {
+		t.Errorf("an RPO of 0 gave b %v; want 0", b)
+	}
+}
+
+// A save keeps the losses, their covers and the broken backups' states.
+//
+// @test-link [[specification_state_durability_section]]
+func TestASaveKeepsLossesAndBrokenBackups(t *testing.T) {
+	g := lossesGame(t, `  - {id: bb, kind: backup_broken, target: data.main, timing: {at: "2027-01-04T01:00:00Z"}, expect: unnoticed}`+"\n")
+	g.hand().DeleteData(0, 0.3, true)
+	g.hand().DeleteData(0, 0.1, false)
+	startRestore(t, g, "db-main-1", fullOf("mode", "partial"))
+	step(t, g, 50)
+	r := roundTrip(t, g)
+	if !slices.Equal(r.disk.data[0].losses, g.disk.data[0].losses) || r.BrokenBackups()["bb"] != "active" {
+		t.Errorf("restored losses %+v, states %v", r.disk.data[0].losses, r.BrokenBackups())
+	}
+	g.dur.regionUntil = g.tick + 100
+	if r := roundTrip(t, g); r.dur.regionUntil != g.dur.regionUntil {
+		t.Error("the region outage's end is lost")
+	}
+}
+
+// A test into a box that is not up is refused box_down on params.into; a
+// test into a box with a restore running, restore_running there.
+//
+// @test-link [[rule_restore_test]]
+func TestATestIntoABoxDownIsRefusedOnInto(t *testing.T) {
+	g := restoreGame(t, restorePolicies)
+	g.change(boxIndex(t, g, "db-auth-1"), registry.BoxChange{To: registry.BoxDown}, g.tick, false)
+	req, ref := g.readRestore(boxIndex(t, g, "db-main-1"), restoreBlock(t, g, fullOf("into", "db-auth-1")))
+	if ref != nil {
+		t.Fatal(ref)
+	}
+	r := g.restoreRefusal(boxIndex(t, g, "db-main-1"), req, 1)
+	if r == nil || r.Code != registry.RefusalBoxDown || r.Param != registry.RestoreInto {
+		t.Errorf("refusal %+v; want box_down on params.into", r)
+	}
+}
+
+// A point-in-time restore to midday of the current day replays the day's
+// log over the hours the log covers, and leaves the data the copy's size
+// plus that log.
+//
+// @test-link [[rule_restore_phases_and_time]]
+func TestAPointInTimeRestoreLeavesTheCopyPlusItsLog(t *testing.T) {
+	g := backupGame(t, mainPITR, "actions: [restart, resize, backup]", "actions: [restart, resize, backup, restore]")
+	runTo(t, g, tickOf(t, g, "2027-01-04T13:00:00Z"))
+	s := &g.dur.ships[0]
+	// The day's log, 12 GB over the part of the day it covers (00:00 to the last segment shipped).
+	covered := s.shipped - (tickOf(t, g, "2027-01-04T00:00:00Z"))
+	if len(s.log) == 0 {
+		t.Fatal("no log")
+	}
+	day := s.log[len(s.log)-1]
+	from, to := tickOf(t, g, "2027-01-04T00:00:00Z"), tickOf(t, g, "2027-01-04T12:00:00Z")
+	want := day.kb * float64(to-max(from, s.since)) / float64(min(s.shipped, from+secondsPerDay)-max(from, s.since))
+	if got := g.logKBBetween(s, from, to); got < want*0.999 || got > want*1.001 || covered <= 0 {
+		t.Errorf("log between midnight and noon %v KB; want %v (the day's %v over the part it covers)", got, want, day.kb)
+	}
+}
+
+// An image restore's box reads no data for its cpu while it runs; a data
+// restore's box reads as up.
+//
+// @test-link [[rule_restoring_box_state]]
+func TestAnImageRestoreBoxReadsNoData(t *testing.T) {
+	g := cloudRecoveryGame(t)
+	i := encrypt(t, g, "service-a-1")
+	startRestore(t, g, "service-a-1", imageOf())
+	step(t, g, 200)
+	k, ok := g.Lookup("service-a-1.cpu")
+	if !ok {
+		t.Fatal("no cpu observable")
+	}
+	if v := g.Value(k); v.Data {
+		t.Errorf("cpu %+v during an image restore; want no data", v)
+	}
+	_ = i
+
+	h := restoreGame(t, restorePolicies)
+	startRestore(t, h, "db-main-1", fullOf())
+	step(t, h, 200)
+	k, _ = h.Lookup("db-main-1.cpu")
+	if v := h.Value(k); !v.Data {
+		t.Errorf("cpu %+v during a data restore; want a reading", v)
+	}
+}
+
+// A point-in-time restore ends with the data the copy's size plus the log it
+// replayed.
+//
+// @test-link [[rule_restore_modes]]
+func TestAPointInTimeRestoreEndsWithTheCopyPlusTheLog(t *testing.T) {
+	g := backupGame(t, mainPITR, "actions: [restart, resize, backup]", "actions: [restart, resize, backup, restore]")
+	runTo(t, g, tickOf(t, g, "2027-01-05T13:00:00Z"))
+	g.TakeNotices()
+	startRestore(t, g, "db-main-1", map[string]string{"what": "data.main", "mode": "point_in_time", "policy": "main-pitr",
+		"at": "2027-01-05T12:00:00Z", "from": "backups-1"})
+	r := g.dur.restores[0]
+	if r.logGB <= 0 || r.copyGB <= 0 {
+		t.Fatalf("restore %+v; want a copy and a log to replay", r)
+	}
+	runRestore(t, g, "db-main-1")
+	if got, want := g.disk.data[0].gb, r.copyGB+r.logGB; got != want {
+		t.Errorf("the data is %v GB after; want the copy's %v plus the log's %v", got, r.copyGB, r.logGB)
+	}
+}

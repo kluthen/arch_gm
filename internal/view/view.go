@@ -273,10 +273,12 @@ type Box struct {
 }
 
 // BoxData is a data a box holds, by name (MS v0.5 §21.1): its id and the
-// name policies and observables give it, data.<id>.
+// name policies and observables give it, data.<id>, and its label, the id
+// when the scenario gives none (D513).
 type BoxData struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Label string `json:"label"`
 }
 
 // BoxAction is the action in progress the view shows on a box
