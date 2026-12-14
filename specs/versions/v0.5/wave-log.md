@@ -201,12 +201,11 @@ pushed. κ = 2.
   calls in one context, near its split line), 2 $2.90, 3 $6.85; outside
   chunks $11.18 (38%: the preflight corrections and six owner rulings
   mid-wave).
-- **State for the next driver:** wave 1 gated on `v0.5-w1` (worktree
-  `/home/bastien/work/arch_gm-wt/v0.5-w1`), not merged into `main`
-  (G7, owner's word). Chunk branches `v0.5-c{1,2,3}-*` kept (worktrees
-  removed); delete after the merge. The owner allowed wave 2 to go on
-  before the merge: branch `v0.5-w2` from `v0.5-w1`, merge `main` in
-  after. Wave 2's briefs carry: chunk 4 sets `Class.Caller`; object
+- **Merged** into `main` on the owner's word ("yes", 2026-12-14):
+  adfe073. Wave worktree, `v0.5-w1` and the chunk branches removed;
+  nothing pushed.
+- **State for the next driver:** wave 2 branches `v0.5-w2` from `main`
+  (adfe073 or later). Wave 2's briefs carry: chunk 4 sets `Class.Caller`; object
   storage has RAM 0 (memory integrals skip it); an I/O backlog at a box
   with no I/O class is dropped silently; chunk 5 moves the workload
   drivers into registry entries; chunk 6 sets the site `latency_ms` of
