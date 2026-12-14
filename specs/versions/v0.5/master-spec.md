@@ -1284,8 +1284,13 @@ v0.5 has, and it copies the deletion.
   its reason; an incremental run's size, the tool's own report, hints
   at the write rate, accepted as such); each copy (what, point in time,
   size, where, locked until, proved, failed test or untested); each
-  continuous policy's restorable window; each removable disk's copy
-  and site; each restore's and test's phase, progress, expected end
+  continuous policy's restorable window and its shipping state
+  (shipping, or stopped from the `shipping_stopped` notice until the
+  `shipping_caught_up` one); a policy's broken-backup mark while a
+  broken backup on what it protects is revealed and not yet ended
+  (section 17: the player was told by the critical notice, so the mark
+  reveals nothing hidden; never while it is only active); each
+  removable disk's copy and site; each restore's and test's phase, progress, expected end
   and outcome, a test told apart from a restore; a
   data's tier targets.
 - **The bill:** the storage, egress and courier lines. **Before the
@@ -1328,6 +1333,20 @@ Which sensor reveals what of a lane is v0.6's.
   actions without a hardware block. `set_policy` is listed once,
   target `""`, target kind `policy`, matching any id; its parameters
   are all optional, enums carrying their values.
+- **The policy offer** (spec D542), `set_policy`'s listed entry, as the
+  restore offer is `restore`'s: its bounded parameters carry their
+  bounds (`min`, `max`, `unit`; `where` its most targets), and
+  `every`, `full_every` and `test_every` the values the editor offers
+  (the server still takes any value within the bounds); then, as its
+  parameters' choices, exactly what `set_policy` would accept in the
+  game's state now: each `what` (each data, each server's and
+  database's image, each policy's copies) with the kinds, the methods,
+  the targets and the test boxes it may take and its source disk's
+  rate (the throttle's default, the figure the estimate already
+  shows); the sites a removable target may be carried to; the policy
+  cap and whether the game holds that many. A test box of
+  `copies.<policy>` is one of the kind of the box holding what that
+  policy protects, not that box, and `set_policy` checks it so.
 - **Changed:** `restart` and `resize` are not offered on an encrypted
   or `restoring` box; `rebuild_array` is refused while the restore
   button's recovery runs on the box, and the restore button while
@@ -1481,7 +1500,9 @@ its lane has neither `journey` nor `label`);
 `third_parties[]` `{id, label}`; on a box, `capacity_gb` and `data[]`
 `{id, name, label}` (`name` is `data.<id>`); the gauge `metrics.disk`;
 in the costs block, per box `price_gb_month`, `month_to_date`,
-`estimate`. The listing's resize offer: `disk_in_use {percent,
+`estimate`. The listing's policy offer: `ListedAction.policy`, and
+on `set_policy`'s params `min`, `max`, `unit`, `max_items` and
+`presets` (spec D542). The listing's resize offer: `disk_in_use {percent,
 used_gb, disk_gb}`, and `too_small` on each size it marks. The
 omniscient stream: `omniscient.lanes[]` keyed `source_kind`,
 `source`, `journey`, `step`, `from`, `to`, with `offered` and
@@ -1490,7 +1511,8 @@ omniscient stream: `omniscient.lanes[]` keyed `source_kind`,
 **Part two's names, as built.** Player view: a `durability` block,
 present in a game with the durability section (section 22), holding
 `policies[]` (settings, `saved`, `estimate`, `next_run`, `running`
-with its `progress`, `window`, `reports[]`), `copies[]` (`test`:
+with its `progress`, `window`, `reports[]`; `shipping` on a
+continuous policy and `broken` once revealed, spec D543), `copies[]` (`test`:
 proved, failed or untested, never usability), `restores[]` (phase,
 progress, `paused`), `restore_outcomes[]`, `disks[]` (removable disks
 and where each is) and `egress` (`used_gb`, `free_gb`, `per_gb`,

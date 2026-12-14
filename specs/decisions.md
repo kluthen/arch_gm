@@ -2279,3 +2279,25 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   6's gate. Now in:
   [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §15.4,
   §21.4; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 23.
+- **D542 (2026-12-15): chunk 22's gap ruled an engine addition: the
+  listing's `set_policy` entry carries the policy offer** (its whats
+  with kinds, methods, targets, test boxes and source rate; sites;
+  the cap and `limit_reached`) and its params' bounds and presets;
+  the design stands. The STABLE `rule_ui_offers_exactly_the_listing`
+  and `rule_ui_holds_no_rule` forbid the editor's own choices and
+  bounds. Call for the owner's end review. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3,
+  §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 24, G10.
+- **D543 (2026-12-15): the view's policy carries `shipping`
+  (continuous) and `broken` (once revealed, until ended); the design
+  trims to them.** The "since" of "Shipping stopped" and the
+  test-or-restore wording of the broken line need saved state the
+  engine lacks; the notices carry both. Call for the owner's end
+  review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.1, §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) G10.
+- **D544 (2026-12-15): where D542 and D543 land.** One coding-executor
+  fix builds the Go side before chunk 24 (as D541's); a new chunk 24,
+  after chunk 23 in wave 6, makes the UI read it; chunk 23 is
+  unchanged and not split. Keeps chunk 23 near its measured 223k and
+  startable on D541's fix alone. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) waves, chunk 24.
