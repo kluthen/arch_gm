@@ -1545,3 +1545,5 @@ pushed. κ = 2.
   spec-writer's) blocks chunk 17. Then the release gate (`v0.5-rg`),
   then the promised global review. Standing clearance holds; never
   push.
+- **Merged** into `main` as 908926d (2026-12-15); `v0.5-w5`, its
+  worktree and the chunk branches removed; not pushed (G7).
