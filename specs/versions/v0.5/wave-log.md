@@ -250,3 +250,9 @@ pushed. κ = 2.
   calls, no behaviour change; none needs the owner.
 - **Sent:** documentalist to revise the gates and io_backlog captures
   and record `specification_state_workloads_section` before chunk 4.
+- **Captures after v5** (documentalist, a35d8f2): the gates section
+  gains the blocked minute integrals (D502);
+  `specification_state_workloads_section` recorded (D503, DRAFT); the
+  io_backlog section follows it. Optional-section order: hardware,
+  gates, back_edges, workloads, io_backlog, data, then durability
+  (W3-a).

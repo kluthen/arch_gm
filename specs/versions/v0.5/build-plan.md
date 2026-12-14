@@ -92,7 +92,7 @@ the plan is corrected.
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-14, adfe073) |
-| 2 | 4, 5, 6 | wave 1 | planned |
+| 2 | 4, 5, 6 | wave 1 | in progress |
 | 3 | 7, 8, 9, 10 | wave 2 | planned |
 | 4 | 11, 12, 13, 18, 19 | wave 3 | planned |
 | 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | planned |
@@ -410,7 +410,7 @@ at order and lead time, no life or failure: spec D489).
 
 ### Chunk 4 — The simulation's layout: order, class index, trees, cycles, gates, reach
 
-Status: planned
+Status: in progress
 Wave: 2
 Depends on: chunks 1, 2
 Architecture capture: W2-a: the boxes' order and the per-box class
