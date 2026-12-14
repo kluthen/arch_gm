@@ -931,22 +931,37 @@ can lift this without changing the format.
 The box must be up to restore data into it; a box down for a lost
 array or encryption comes back first by its image or a reinstall
 (section 15.4). A restore the box cannot take (down, no room, another
-restore or test running there) is refused with its reason.
+restore or test running there) is refused with its reason; the room
+is checked when the restore starts only (the data's growth meanwhile
+fills the disk as any growth does).
 
 ### 15.2 Its phases and its time
 
 1. **Start:** a fixed 30 min (the research's range 15–60 min), as an
    end tick.
 2. **Fetch** (carried removable media only): the courier's trip back,
-   as an end tick.
+   sent when the start ends, at the travel time and cost of the
+   disk's box's own site, as an end tick.
 3. **Copy,** tick by tick as section 14.1, from the copy's target into
    the box; for a `dump`, the asked rate is also capped at 15 GB/h.
-   From an incremental, the whole chain; for a point-in-time restore,
-   the full copy from its target and then the log segments from
-   theirs, one after the other.
+   From an incremental, the whole chain (its size the chain's); for a
+   point-in-time restore, the full copy from its target and then the
+   log segments from theirs, one after the other.
 4. **Replay** (point-in-time only): the log between the copy and the
-   chosen time, at 100 MB/s asked of the box's I/O, tick by tick.
+   chosen time, at 100 MB/s asked of the box's I/O, tick by tick. Its
+   size: the shipped log is kept per UTC day (section 14.2), so each
+   day's KB are spread evenly over the part of that day the log
+   covers (from the later of the day's start and the log's start to
+   the earlier of the day's end and the end of the last log segment
+   shipped whole), and the replay takes the share between the copy's
+   point and the chosen time. A model approximation: a day's writes
+   are taken as even, and counted on the day they were shipped. No
+   log within that span, no replay phase.
 
+- **At its end,** a `full` restore leaves the data the copy's size
+  (the chain's, for an incremental) and a `point_in_time` one the
+  copy's plus the log replayed: what was written after is lost. A
+  `partial` restore leaves the size as it is.
 - **An untested copy takes 50% longer:** the start is 45 min and every
   asked rate, a dump's 15 GB/h cap included, is divided by 1.5
   (surprises, missing credentials, version mismatch). A copy proved by a test restores at the nominal pace.
@@ -965,7 +980,10 @@ restore or test running there) is refused with its reason.
 - **Achieved RTO:** from the loss to the restore's end.
 - Both in a notice, the result and the validator's report; they settle
   the loss for customers (section 19) and the tier's objectives
-  (section 18).
+  (section 18). The game keeps the last 64 restores' and tests'
+  outcomes (its tick, the data, the mode, the copy's policy, test or
+  not, succeeded or not, achieved RPO in seconds and GB, achieved
+  RTO); the result and the validator's report list them, oldest first.
 
 ### 15.4 Bringing a box back
 
@@ -1175,7 +1193,11 @@ v0.5 has, and it copies the deletion.
   declares `data`, a NAS, and, when a backup can run, every database;
   copies kept there included; a whole percent rounded half up, never
   above 100; "no data" when down or unreachable). Cloud object storage
-  has no capacity to fill; its stored size shows on the bill.
+  has no capacity to fill; its stored size shows on the bill. **A box
+  restoring data counts as up** for all three: it runs, and its
+  readings show the restore's own load and its disk filling. During
+  an image restore or a reinstall, its system being remade, it shows
+  "no data", as a box down.
 - **The backup tool's own reports,** granted by the game as the
   player's actions' progress is: each policy, its estimate and its next
   run; each run's report (start, end, size, succeeded or failed with
@@ -1264,8 +1286,9 @@ Which sensor reveals what of a lane is v0.6's.
   be for invalid parameters (`invalid_params`). The UI sends it after a
   short pause in editing; its delay is the design's. It takes no
   `delete`; a `create` changes nothing in it.
-- **The restore offer,** the listing's `restore` entry for each box,
-  carries as its parameters' choices: the copies of each `what` on the
+- **The restore offer,** the listing's `restore` entry for each box
+  holding data (and, from section 15.4, each box down for a lost array
+  or encryption), carries as its parameters' choices: the copies of each `what` on the
   box (point in time, size, target, locked until, proved, failed test
   or untested, on a carried disk and its site), each continuous
   policy's restorable window, the modes that apply (`partial` only for
@@ -1276,8 +1299,9 @@ Which sensor reveals what of a lane is v0.6's.
   exists) and the reinstall.
 - **The restore's parameters.** `what` (`data.<id>` or
   `image.<box>`); `mode` (`full`, `partial`, `point_in_time`), for a
-  data only, `partial` never with `into`; the copy, named by `policy`
-  (its policy), `at` (its point in time) and `from` (its target); for
+  data only, optional, `full` when absent, `partial` never with `into`;
+  the copy, named by `policy` (its policy), `at` (its point in time,
+  an instant as the API writes every other) and `from` (its target); for
   `point_in_time`, `policy` is the continuous policy, `at` the chosen
   time within its window, and `from` the target of the full copy read
   first, the latest full copy of the data there at or before `at`;
@@ -1297,10 +1321,10 @@ Which sensor reveals what of a lane is v0.6's.
 |---|---|---|
 | `policy_exists` | `target` | a creation (`create: true`) on an id that has a policy |
 | `too_many_policies` | `target` | creating one past the policy cap |
-| `box_down` | `target` | restoring data into a box that is not up |
-| `no_room` | `target` or `into` | the restore's or the test's box lacks the space |
-| `restore_running` | `target` | a restore or a test already runs on the box; also `rebuild_array` while one does |
-| `hardware_work` | `target` | v0.4's own rebuild or reinstall runs on the box |
+| `box_down` | `target`, or `into` for a test | restoring data into a box that is not up |
+| `no_room` | `target`, or `into` for a test | the restore's or the test's box lacks the space |
+| `restore_running` | `target`, or `into` for a test | a restore or a test already runs on the box; also `rebuild_array` while one does |
+| `hardware_work` | `target`, or `into` for a test | v0.4's own rebuild or reinstall runs on the box |
 | `disk_too_small` | `size` | a resize to a disk smaller than the data |
 
 Other malformed parameters are `invalid_params`, as today.
@@ -1409,6 +1433,8 @@ holds:
 - copies: policy, what, target, point, size, chain, expiry, lock
   end, usable (hidden), proved or failed;
 - the next transfer sequence number;
+- the restores and tests in progress, then the last 64 outcomes
+  (section 15.3);
 - transfers in progress (runs, second-target copies, tests,
   restores): phase, the phase's end tick or KB still to move, the
   reservation;

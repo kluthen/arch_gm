@@ -2134,3 +2134,15 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   214.5k projected, three files created (under the model's rule; its
   halves would share three files, a four-chunk chain). Now in:
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 11–13.
+- **D528 (2026-12-14): chunk 11's calls ratified as built, four
+  corrected in chunk 13 (13a):** ratified: the restore listed per box
+  holding data, `mode` optional (`full`), `at` an instant, a chain's
+  size, the courier at the start's end, room checked at the start,
+  copies proved or failed, outcomes (last 64) in group 4, a data
+  restore's box up in host metrics. Corrected: a test's box refusals
+  on `params.into`; a point-in-time restore's size gains its replay;
+  the log spread over the hours each day covers; an image restore's
+  box "no data". Outcomes into the result (chunk 14), the report (15).
+  Call for the owner's end review (player-visible: the paths, the
+  metrics, the log approximation). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §15.1–§15.3, §21.1, §21.3, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 13–15.
