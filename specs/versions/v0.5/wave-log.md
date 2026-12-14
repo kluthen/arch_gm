@@ -1690,3 +1690,11 @@ pushed. κ = 2.
   new chunk 24 (web, 199.9k, a fresh owner) reads it after chunk 23;
   new gate G10 (ux-writer) blocks 24; chunk 23 unchanged. For the
   owner: D542, D543.
+- **D541 fix** (coding-executor, 1253294, merged 21676a3): no rate,
+  no expected end (engine −1, notice `none` and "its end is not known
+  yet", absent from view and frame, CLI ", no expected end", schemas
+  optional, regenerated); `<box>.disk` in the host-metrics reference
+  and the catalogue, one shared `sim.DiskMetric`. Tested on a
+  `removable.db` restore with a zero rate (the cross-site no-line case
+  untested: no fixture has it). `go test ./...` 2175, lint, goldens,
+  first-server, `quality-chunk`, web lint and tests pass.
