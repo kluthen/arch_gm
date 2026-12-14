@@ -22,8 +22,8 @@ A save keeps every backup item in flight, so a run, a copy, a carried disk, an u
 ## THE RULE / LOGIC
 - One optional section named durability, registered right after the data section. Present when the scenario has what the durability mechanics need, decided from the scenario alone and built per chunk as each field lands: chunk 9 adds set_policy available or unlockable, policies, an explicit image_gb and object storage; chunk 10 adds backup available or unlockable; chunk 11 adds restore; chunk 13 adds data targets, settle_after and an event of kind backup_broken, data_deleted, ransomware, or region_outage with data_lost. The default image does not make it present.
 - Its groups, in this order, each written as a count then its items where the scenario does not fix the count (policies, copies, transfers, removable-disk trips, continuous-policy ranges), and with nothing prefixed where it does (per data, per box, per backup_broken event):
-  1. policies: each policy's fields (specification_scenario_policies) and the tick it was last saved.
-  2. copies: for each, its policy and what it protects, target, point in time, size, chain, lock end, usable (hidden from the player), proved or failed.
+  1. policies: each policy's fields (specification_scenario_policies) and the tick it was last saved, then its last 32 run reports, a count then each: start (a skipped run's scheduled time), end, size and outcome (succeeded; failed, with its reason and the target it names; skipped; or stopped).
+  2. copies: for each, its policy and what it protects, target, point in time, size, chain (the run sequence number of the run that made the chain's full copy, negative for a starting copy's chain), expiry, lock end, usable (hidden from the player), proved or failed.
   3. the next transfer sequence number, a counter of the transfers created in the game.
   4. transfers in progress (runs, second-target copies, tests, restores), as specification_sim_transfers lays them out.
   5. per data in scenario order: each unsettled loss (its tick, share, noticed) and the shares a restore in progress covers.
