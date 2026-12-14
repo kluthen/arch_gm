@@ -320,13 +320,15 @@ as markup.
   ([Reconnecting](#reconnecting): Other error answers), since the next
   attempt finds the server gone (Server unreachable) or back.
 - **[v0.5 new]** **Data larger than the disk:** a resize whose size's
-  disk is smaller than the box's data (the code the build names for
-  it, proposed `disk_too_small` with `path` `size`): "The data on
+  disk is smaller than the box's data (`disk_too_small`, `path`
+  `size`), the backstop behind the resize offer's marks: "The data on
   {box label} does not fit on {size}'s {disk} disk. Choose a size with
   a larger disk." (`{disk}` the size's disk, "20 GB", from the specs).
   Under the resize action in the Box tab, after the dialog closes
-  (`screens/box-details`, Resize Confirmation: Refused). The listing
-  is not re-read: the size stays offered, as the server offers it.
+  (`screens/box-details`, Resize Confirmation: Refused). It is met
+  only when the data grew past a size between the listing and the
+  send, or when the offer marked nothing ("no data"). The listing is
+  re-read as after any refusal.
 - **Codes the UI never meets:** `view_forbidden` (the omniscient view,
   which the UI never asks for), `author_only` (saves and games from a
   document, which the UI never sends) and `playtest_limit` (a playtest

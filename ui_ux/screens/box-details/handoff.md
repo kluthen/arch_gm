@@ -8,6 +8,7 @@
 > - *New:* the backups' place on every box ([Components and Content](#components-and-content): Backups place)
 > - *Changed:* cloud object storage's size and price ([Components and Content](#components-and-content): Size and price; Specs)
 > - *Changed:* the disk usage history chart ([Components and Content](#components-and-content): History charts)
+> - *New:* the disk in use on the resize offer, and the sizes too small for it marked ([Components and Content](#components-and-content): Resize)
 > - *New:* the disk in use beside a resize, and a resize below the data refused ([Resize Confirmation](#resize-confirmation): Comparison; Refused)
 > - *New:* the omniscient readings, proposed ([Omniscient Readings](#omniscient-readings))
 > - *Changed:* the states of a box whose disk is full or holds no data ([States](#states): Disk full)
@@ -288,7 +289,7 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     notices feed says "Could not reach App server."
     ([screens/game](../game/handoff.md#notice-wording)), and this panel
     words no cause.
-- **Resize.** For a listing entry of kind `resize`: a `.field` whose
+- **[v0.5 changed]** **Resize.** For a listing entry of kind `resize`: a `.field` whose
   `.field-label` is the entry's `label` ("Resize App server"), then a
   `.select` labelled "New size" (`aria-label`) whose options are the
   entry's `params.size` enum values in the listing's order, each worded
@@ -297,6 +298,22 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   [Resize Confirmation](#resize-confirmation) for the chosen size. When
   the enum is empty: `.field-hint` "No other size is available for this
   box." and no button.
+  - **[v0.5 new]** **Disk in use.** On a box with a DISK gauge, the
+    offer shows its disk in use (copies kept on the box included), as
+    the server gives it from the gauge's last minute: a `.field-hint`
+    between the label and the select, "Disk in use: 31 GB of 50 GB
+    (62%)". Each option adds its disk before its price, "db-2 · 2 vCPU
+    · 4 GB · 80 GB disk · $30.00/mo". The UI computes neither figure.
+    When the gauge shows no data: "Disk in use: no data", and nothing
+    is marked.
+  - **[v0.5 new]** **Too small.** A size the server marks as unable to
+    hold the disk in use stays in the select, `disabled`, its words
+    ending "· too small for 31 GB in use"; the select's
+    `aria-describedby` is the Disk in use hint. The default is
+    the first size not marked; when every size is marked, the select
+    stays (showing them), "Review resize…" is absent and a
+    `.field-hint` says "No size offered has a disk that holds the data
+    in use." CPU and memory are not annotated.
   - **Site box.** The listing never offers resize for a box on a site,
     so a site box shows no resize control: nothing to draw.
   - **More sizes.** For a cloud box, when the game's shop lists, in
@@ -369,8 +386,8 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   storage only, after the size: `.panel-head` "Data" (a `.term`:
   data size) with the capacity in `.panel-figure`: "50 GB", "8 TB" on a
   NAS, "No limit" on cloud object storage. Then one `li` per data the
-  box holds, as the player view names it, in its order: `span.data`
-  "data orders" (the word "data" then the data's id, as policies and
+  box holds, as the player view lists it, in its order: its label,
+  "Orders", then `span.data .ink-2` "data.orders" (as policies and
   observables name it), and `.field-hint` under the list: "Each data
   grows with every write. When the disk is full, writes fail and reads
   go on." (on a cloud box: "Billed per GB stored, on the 1st."). A
@@ -387,8 +404,8 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   "$15.00/mo".
   - **[v0.5 new]** **Billed per GB.** Cloud object storage has no
     monthly price of its own: the `.panel-figure` reads "$0.023 per
-    GB-month", from the costs block, and the server's estimate of the
-    month's charge, when it gives one, follows as `.stat-sub` "$9.48
+    GB-month", from the costs block, and the server's month-to-date
+    estimate, before the 1st, follows as `.stat-sub` "$9.48 so far
     this month ≈ estimate", per the Estimate state.
   - **Owned hardware.** A box on a site is owned, not billed hosting:
     the costs block gives its entry hosting `0` labelled `owned`, and
@@ -447,11 +464,11 @@ resize-confirmation  (.dialog, aria-labelledby its head)
   is the box's current size and its costs-block price; "New size" is the
   chosen enum value's specs and `price_per_month`. No difference, no
   percentage, no total.
-  - **[v0.5 new]** **Disk in use.** On a box with a DISK gauge, a row
-    "Disk usage" after "Disk": "Now" the gauge's last value, "62%",
-    "New size" "–". The UI does not judge whether the data fits: the
-    player reads the two disks and the share side by side, and the
-    server refuses a disk smaller than the data.
+  - **[v0.5 new]** **Disk in use row.** On a box with a DISK gauge, a
+    row "Disk in use" after "Disk": "Now" "31 GB of 40 GB", "New size"
+    "31 GB of 80 GB", the server's figure beside each disk; "no data"
+    in both cells when the offer has none. A marked size never reaches
+    the dialog.
 - **Downtime sentence.** `p`: "The box will be down while it restarts at
   its new size. It is billed at the new size from now."
 - **Buttons.** `.btn` "Cancel" and `.btn-primary` "Resize", in
@@ -465,9 +482,10 @@ resize-confirmation  (.dialog, aria-labelledby its head)
 - **[v0.5 changed]** **Refused.** The dialog closes and the refusal's
   words show under the resize action ([Components and
   Content](#components-and-content): Action refusal). A size whose disk
-  is smaller than the data is refused in words
+  is smaller than the data (grown since the offer, or not marked for
+  want of data) is refused in words
   ([flows/connection](../../flows/connection/handoff.md#refusals-in-words):
-  Data larger than the disk).
+  Data larger than the disk), the server's backstop behind the marks.
 - **Alert slot.** `.dialog-alert-slot` holds one `.alert-row` per firing,
   unacknowledged alert, as in the alert strip
   ([screens/game](../game/handoff.md)), each with its `.btn-alert`
@@ -651,8 +669,8 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   `gauge-io` labelled "IO", the disk's busy share, after DISK, with
   its range line and its I/O backlog: "Range 40 to 97% · backlog 212
   calls".
-- **Data sizes.** Each data's `li` adds its size: "data orders · 31.4
-  GB".
+- **Data sizes.** Each data's `li` adds its size: "Orders ·
+  data.orders · 31.4 GB".
 - **Lanes through it.** The Lanes view's filter on this box shows each
   lane's offered and admitted calls per second
   ([screens/lanes](../lanes/handoff.md#omniscient-readings)); the panel

@@ -83,10 +83,11 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     1st with the hosting. Its row: the box's label ("Backups"), in the
     size cell `span.data` "per GB-month · $0.023" (the price from the
     costs block), and in "Per month" the amount the costs block gives
-    for it: the server's estimate of this month's charge as "$9.48"
-    with the "≈ estimate" marking of the Estimate state after it (one
-    "≈" only), or, when the block gives none, "Billed per GB
-    stored" in a `span.ink-2`. The hosting total and the monthly cost
+    for it: before the 1st, the server's month-to-date estimate (the
+    month's stored GB-days so far × its price) as "$9.48 so far" with
+    the "≈ estimate" marking of the Estimate state after it (one "≈"
+    only); when the block gives none (the month's first minutes),
+    "Billed per GB stored" in a `span.ink-2`. The hosting total and the monthly cost
     are the server's, as they come. The ledger's charge on the 1st is
     the server's line, as labelled ("Hosting: Backups, 412.3
     GB-month"). A NAS is owned: the Site box row's "Owned, no hosting

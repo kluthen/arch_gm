@@ -204,12 +204,17 @@ failure the player can only see coming on the DISK gauge, if they look
 or set a rule. So the gauge stays as neutral as CPU and memory, and the
 panel adds no warning at 95%: deciding when a disk is too full is the
 player's, said in an alert rule, as for every other number. The
-capacity sits beside the share ("of 50 GB") so a resize can be weighed,
-and the resize dialog puts the disk in use next to the new size's disk,
-without judging; the server refuses a disk the data will not fit, in
-words that say why.
+capacity sits beside the share ("of 50 GB") so a resize can be weighed.
+The resize offer shows the disk in use and marks, in the select
+itself, each size whose disk cannot hold it (the owner's ruling): the
+learner sees at the moment of choosing that a smaller box also means a
+smaller disk, rather than learning it from a refusal. A marked size
+cannot be chosen; the server still refuses a disk the data has
+outgrown since, in words that say why. Only the disk is annotated: CPU
+and memory "fit" is a judgement about load the player makes from the
+gauges, not a fact the game can state.
 
-The Data part names what the box holds, "data orders", because the
+The Data part names what the box holds, "Orders" (data.orders), because the
 data, not the box, is what a backup or a restore will name: the
 learner should meet the name before the durability part asks for it.
 Backups will apply to every box kind, so every box's panel keeps a

@@ -20,32 +20,41 @@ and archived in
 as are Q63 to Q65 (spec D313, ux D183), Q66 (spec D349, ux D186) and
 Q67 (spec D393, ux D207).
 
-v0.5's questions, for the owner's review (logged under the delegation,
-the design proceeding on the default stated):
+v0.5's first questions, Q68 to Q72, are closed by the owner's rulings
+(D474 to D477) and archived in
+[archive/2026-12-14-v0.5-more-boxes-review/](archive/2026-12-14-v0.5-more-boxes-review/README.md).
+Q73 to Q77 were never issued.
 
-- **Q68 (2026-12-14), for spec-writer — a box's data in the player
-  view.** Does the player view list each data a box holds by name, and
-  is a data's size the player's or the omniscient view's only? Default:
-  names listed, sizes omniscient (the DISK gauge gives the share). See
-  screens/box-details/handoff.md, Components and Content: Data.
-- **Q69 (2026-12-14), for spec-writer — the refusal of a resize below
-  the data.** Its code and path (proposed `disk_too_small`, path
-  `size`); or should the shop instead mark such sizes "not available
-  now" with the server's reason, as v0.4's `more` sizes? See
-  flows/connection/handoff.md, Refusals in Words: Data larger than the
-  disk.
-- **Q70 (2026-12-14), for spec-writer — cloud object storage in the
-  costs block.** Does the block give a per-month estimate of its charge
-  before the 1st, or only its price per GB-month? Default: the row
-  shows the estimate when given, else "Billed per GB stored". See
-  screens/costs/handoff.md, Components and Content: Object storage row.
-- **Q71 (2026-12-14), for the owner — three lane colours.** Only three
-  hues pass on the map beside the state colours; the first three
-  segments (or journeys) get them, the rest are "Other customers".
-  Should the player choose which three, or is showing a route enough?
-  Default: showing a route. See screens/lanes/intent.md, Colour Is
-  Identity, Rationed.
-- **Q72 (2026-12-14), for the owner and spec-writer — the omniscient
-  view in the UI.** Spec O12 leaves it unscheduled. Is it in v0.5? The
-  readings are designed (proposed) but not for this part's build.
-  See screens/lanes/handoff.md, Omniscient Readings.
+v0.5's durability questions, for the owner's review (logged under the
+delegation, the design proceeding on the default stated):
+
+- **Q78 (2026-12-14), for spec-writer — the live estimate of an unsaved
+  policy.** The spec has the estimate shown "before saving" and
+  "recomputed as settings change", but no way for the UI to ask for it
+  without saving, and the UI computes no game figure. Default: a
+  read-only request with the draft policy (proposed `POST
+  /v1/games/{id}/policies/estimate`, the `set_policy` params, answering
+  the estimate's lines), sent after the settings rest for
+  `--estimate-delay`. See screens/backup-policy/handoff.md, Estimate.
+- **Q79 (2026-12-14), for spec-writer — what the restore offer lists.**
+  The dialog needs, per box: the copies of each `what` (with their
+  state), a continuous policy's restorable window, which modes apply
+  (partial only with a known lost share), the boxes that can take a
+  test, and whether an image or a reinstall is offered. Default: the
+  listing's `restore` entry for the box carries them as `params`
+  enums, the backup reports the copies' facts. See
+  screens/restore/handoff.md, Components and Content.
+- **Q80 (2026-12-14), for spec-writer — the durability notices' kinds
+  and fields, and a deleted policy's copies.** The handoff words them
+  under proposed kinds (`backup_failed`, `shipping_stopped`,
+  `shipping_caught_up`, `test_finished`, `restore_started`,
+  `restore_paused`, `restore_resumed`, `restore_finished`,
+  `restore_failed`, `box_encrypted`, `data_lost`). And does deleting a
+  policy keep its copies to their retention? Default: kept, and the
+  delete confirmation says so. See screens/game/handoff.md, Notice
+  Wording; screens/backup-policy/handoff.md, Delete.
+- **Q81 (2026-12-14), for the owner — an overview of every policy.**
+  Backups are read per box (the box holding what a policy copies); no
+  screen shows every policy and every copy at once, the 3-2-1 rule at a
+  glance. Default: none in v0.5; a rail tab would crowd the five
+  already there. See screens/box-details/intent.md, Backups.
