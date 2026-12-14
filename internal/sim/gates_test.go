@@ -140,19 +140,21 @@ func TestASaveKeepsTheGatesSuccess(t *testing.T) {
 }
 
 // A push's visitors pass the gates on the push's own copy of the gate
-// journey; a push not running writes 1 for it, set to 1 at its start; the
-// section's values are a fixed count, and a save mid-push restores them.
+// journey, set to 1 at its start; the section counts the running pushes
+// ahead of their copies, and a save mid-push restores them.
 //
 // @test-link [[specification_state_gates_section]]
 // @test-link [[rule_journey_requires_another]]
 // @test-link [[specification_marketing_push_state]]
 func TestAPushPassesItsOwnGates(t *testing.T) {
 	g := fixtureGame(t, sixBoxes, "events: []\n", pushEvent)
+	// gates is the section's values, the running pushes' count among them:
+	// login's success, the count, each push's login copy, browse's blocked.
 	gates := func(g *Game) []float64 {
 		e := &encoder{}
 		gatesSection.encode(g, e)
 		d := &decoder{buf: e.buf}
-		var out []float64
+		out := []float64{d.float(), float64(d.int())}
 		for d.off < len(d.buf) && d.err == nil {
 			out = append(out, d.float())
 		}
@@ -161,8 +163,8 @@ func TestAPushPassesItsOwnGates(t *testing.T) {
 	step(t, g, tickAt(5, 10, 0)-5)
 	downAuth(t, g)
 	step(t, g, 3)
-	if got := gates(g); len(got) != 3 || got[0] != 0 || got[1] != 1 || !(got[2] > 0) {
-		t.Errorf("before the push: gates %v, want [0 (login failed), 1 (no push), browse's blocked]", got)
+	if got := gates(g); len(got) != 3 || got[0] != 0 || got[1] != 0 || !(got[2] > 0) {
+		t.Errorf("before the push: gates %v, want [0 (login failed), 0 (no push running), browse's blocked]", got)
 	}
 	step(t, g, 3) // the push starts at 10:00, its first visitors the tick after
 	if len(g.pushes) != 1 {
@@ -181,8 +183,8 @@ func TestAPushPassesItsOwnGates(t *testing.T) {
 	if o := g.outs[p.out+browse]; o.Arrivals != 0 || !(p.beta[browse] > 0) {
 		t.Errorf("the push's browse: arrivals %v, blocked %v; want 0, blocked", o.Arrivals, p.beta[browse])
 	}
-	if got := gates(g); got[1] != 0 {
-		t.Errorf("mid-push: the push's login copy %v, want 0", got[1])
+	if got := gates(g); len(got) != 4 || got[1] != 1 || got[2] != 0 {
+		t.Errorf("mid-push: gates %v, want one push running, its login copy 0", got)
 	}
 	r := restored(t, g)
 	step(t, g, 120)

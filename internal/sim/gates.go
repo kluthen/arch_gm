@@ -113,10 +113,10 @@ func unit01(v float64) bool { return v >= 0 && v <= 1 }
 // gatesSection is the gates' optional state section, present only when a
 // journey of the scenario requires another: the previous tick's success of
 // each gate journey, per segment in scenario order, its gate journeys in
-// file order; then, per marketing push event in file order, its own copy
-// of each gate journey of its target segment, 1 while it is not running;
-// then the current minute's blocked requests of each journey that requires
-// another, per segment then file order.
+// file order; then the running pushes' part (pushCount): per running push
+// in the list's order, its own copy of each gate journey of its segment,
+// 1 at its start; then the current minute's blocked requests of each
+// journey that requires another, per segment then file order.
 var gatesSection = &optionalSection{
 	name:    "gates",
 	present: (*scenario.Scenario).Requires,
@@ -128,17 +128,13 @@ var gatesSection = &optionalSection{
 				}
 			}
 		}
-		for _, ev := range g.pushEvents() {
-			p := g.runningPush(ev)
-			for k, j := range g.segments[g.events[ev].target].journeys {
-				if !j.gate {
-					continue
+		e.int(int64(len(g.pushes)))
+		for i := range g.pushes {
+			p := &g.pushes[i]
+			for k, j := range g.segments[p.segment].journeys {
+				if j.gate {
+					e.float(p.success[k])
 				}
-				v := 1.0
-				if p != nil {
-					v = p.success[k]
-				}
-				e.float(v)
 			}
 		}
 		for i := range g.segments {
@@ -170,8 +166,12 @@ var gatesSection = &optionalSection{
 				js[k].success = v
 			}
 		}
-		for _, ev := range g.pushEvents() {
-			for k, j := range g.segments[g.events[ev].target].journeys {
+		if !pushCount(g, d, "gates") {
+			return
+		}
+		for i := range g.pushes {
+			p := &g.pushes[i]
+			for k, j := range g.segments[p.segment].journeys {
 				if !j.gate {
 					continue
 				}
@@ -179,11 +179,7 @@ var gatesSection = &optionalSection{
 				if !ok {
 					return
 				}
-				for q := range g.pushes {
-					if p := &g.pushes[q]; p.origin.kind == originEvent && p.origin.index == int64(ev) {
-						p.success[k] = v
-					}
-				}
+				p.success[k] = v
 			}
 		}
 		for i := range g.segments {

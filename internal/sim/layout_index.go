@@ -238,35 +238,25 @@ func (g *Game) keepBackEdges() {
 	}
 }
 
-// pushEvents are the scenario's events that start a marketing push, by
-// their index among the events, in file order.
-func (g *Game) pushEvents() []int {
-	var out []int
-	for i := range g.events {
-		if g.events[i].push != nil {
-			out = append(out, i)
-		}
+// pushCount reads the running pushes' part's count, which the gates and
+// back_edges sections write ahead of one entry per running push, in the
+// running list's order, whatever the push's origin (the marketing_pushes
+// section, earlier, holds that list); false when the save is refused.
+func pushCount(g *Game, d *decoder, section string) bool {
+	n := d.int()
+	if d.err == nil && n != int64(len(g.pushes)) {
+		d.fail("%s: %d running pushes' copies, and %d pushes running", section, n, len(g.pushes))
 	}
-	return out
-}
-
-// runningPush is the running push event i started last, nil for none.
-func (g *Game) runningPush(i int) *push {
-	var last *push
-	for k := range g.pushes {
-		if p := &g.pushes[k]; p.origin.kind == originEvent && p.origin.index == int64(i) {
-			last = p
-		}
-	}
-	return last
+	return d.err == nil
 }
 
 // backEdgesSection is the back edges' optional state section, present only
 // when the scenario's calls graph has a cycle: each back-edge class's
 // caller's admitted calls of the previous tick, per segment in scenario
-// order, its journeys in file order, their steps in order; then, per
-// marketing push event in file order, its copy of each of its target
-// segment's journeys' back edges, 0 while it is not running.
+// order, its journeys in file order, their steps in order; then the
+// running pushes' part (pushCount): per running push in the list's order,
+// its own copy of each of its segment's journeys' back edges, 0 at its
+// start.
 var backEdgesSection = &optionalSection{
 	name: "back_edges",
 	present: func(s *scenario.Scenario) bool {
@@ -292,14 +282,10 @@ var backEdgesSection = &optionalSection{
 			js := g.segments[i].journeys
 			write(js, func(k int) []float64 { return js[k].back })
 		}
-		for _, ev := range g.pushEvents() {
-			p := g.runningPush(ev)
-			write(g.segments[g.events[ev].target].journeys, func(k int) []float64 {
-				if p == nil || p.back == nil {
-					return nil
-				}
-				return p.back[k]
-			})
+		e.int(int64(len(g.pushes)))
+		for i := range g.pushes {
+			p := &g.pushes[i]
+			write(g.segments[p.segment].journeys, func(k int) []float64 { return p.back[k] })
 		}
 	},
 	decode: func(g *Game, d *decoder) {
@@ -325,14 +311,12 @@ var backEdgesSection = &optionalSection{
 			js := g.segments[i].journeys
 			read(js, func(k, n int, v float64) { js[k].back[n] = v })
 		}
-		for _, ev := range g.pushEvents() {
-			read(g.segments[g.events[ev].target].journeys, func(k, n int, v float64) {
-				for q := range g.pushes {
-					if p := &g.pushes[q]; p.origin.kind == originEvent && p.origin.index == int64(ev) && p.back != nil {
-						p.back[k][n] = v
-					}
-				}
-			})
+		if !pushCount(g, d, "back_edges") {
+			return
+		}
+		for i := range g.pushes {
+			p := &g.pushes[i]
+			read(g.segments[p.segment].journeys, func(k, n int, v float64) { p.back[k][n] = v })
 		}
 	},
 }

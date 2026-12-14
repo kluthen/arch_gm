@@ -94,3 +94,59 @@ func TestACycleResumesAcrossASave(t *testing.T) {
 		t.Error("the restored game runs apart")
 	}
 }
+
+// pushesEdits add to the cycle's game an offer whose acceptance starts a
+// two-day push to the bakeries, and a background push to the hotels, two
+// days long every six hours or so, so that its occurrences overlap.
+var pushesEdits = append(slices.Clone(cycleEdits),
+	"  actions: [restart, resize]\n", "  actions: [restart, resize, accept_offer, decline_offer]\n",
+	"events: []\n", "events:\n"+
+		"  - {id: deal, kind: opportunity, timing: {at: \"2027-01-04T01:00:00Z\"}, params: {category: business, title: Deal, "+
+		"offer: \"A pilot.\", answer_within: \"3d\", effects: [{kind: start_push, segment: bakeries, prospects: 600, duration: \"2d\"}]}, expect: offered}\n"+
+		"  - {id: buzz, kind: marketing_push, target: hotels, timing: {background: {mean_interval: \"6h\"}}, "+
+		"params: {prospects: 300, duration: \"2d\"}, expect: felt}\n")
+
+// A game with a gate and a cycle, saved while an offer's push and two
+// overlapping occurrences of a background push run, resumes to the
+// uninterrupted game's state: each running push's copies of the gates and
+// back edges travel in the running list's order, behind its count.
+//
+// @test-link [[specification_state_gates_section]]
+// @test-link [[specification_state_back_edges_section]]
+// @test-link [[specification_state_optional_sections]]
+func TestRunningPushesResumeAcrossASave(t *testing.T) {
+	g := fixtureGame(t, sixBoxes, pushesEdits...)
+	if !slices.Contains(g.optional, gatesSection) || !slices.Contains(g.optional, backEdgesSection) {
+		t.Fatal("want both the gates and the back_edges sections")
+	}
+	step(t, g, 3601)
+	g.Queue(answer("accept_offer", "deal"))
+	step(t, g, 1)
+	running := func() (offer, background int) {
+		for _, p := range g.pushes {
+			switch p.origin.kind {
+			case originOffer:
+				offer++
+			case originEvent:
+				background++
+			}
+		}
+		return offer, background
+	}
+	for g.Tick() < 2*86400 {
+		if o, b := running(); o == 1 && b >= 2 {
+			break
+		}
+		step(t, g, 60)
+	}
+	if o, b := running(); o != 1 || b < 2 {
+		t.Fatalf("at tick %d: %d offer pushes and %d background pushes running, want 1 and at least 2", g.Tick(), o, b)
+	}
+	step(t, g, 120) // the latest push's copies off their start values
+	r := restored(t, g)
+	step(t, g, 6*3600)
+	step(t, r, 6*3600)
+	if r.Hash() != g.Hash() {
+		t.Error("the restored game runs apart")
+	}
+}
