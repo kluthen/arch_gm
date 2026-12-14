@@ -565,10 +565,13 @@ const (
 	TargetNone                          // nothing: the event has no target
 	TargetPart                          // a part, among the game's parts (its part list's order)
 	TargetSite                          // a site, among the hardware block's sites
+	TargetData                          // a data, written data.<id>, among the game's data (the boxes' order)
+	TargetBackup                        // a backup target: a data (data.<id>) or a box's image (image.<box>), by the data's index, then the number of data plus the box's index
 )
 
 var targetKindNames = map[TargetKind]string{
 	TargetBox: "box", TargetSegment: "segment", TargetNone: "none", TargetPart: "part", TargetSite: "site",
+	TargetData: "data", TargetBackup: "backup target",
 }
 
 func (k TargetKind) String() string {
@@ -928,6 +931,22 @@ type ObjectiveInputs struct {
 	// Pushes are, for each marketing push an objective judged over a push
 	// names, its prospects not won so far, in event file order.
 	Pushes []ObjectivePush
+	// Data are the data's tier figures: each data's id, its targets, the
+	// losses settled that failed them and whether a loss is unsettled.
+	Data []ObjectiveData
+	// Final is set on the game's last tick: an unsettled loss then fails
+	// the tier's objectives.
+	Final bool
+}
+
+// ObjectiveData is one data's figures for the tier objectives (MS v0.5
+// §18): its RPO and RTO targets (0 for none), whether a settled loss failed
+// each, and whether a loss is still unsettled.
+type ObjectiveData struct {
+	ID                   string
+	RPO, RTO             time.Duration
+	RPOFailed, RTOFailed bool
+	Unsettled            bool
 }
 
 // ObjectivePush is a marketing push's prospects not won, rounded down: the
@@ -1109,6 +1128,26 @@ type Game interface {
 	// and says whether it had an effect: an outage during an outage has
 	// one only when it ends later (specification_site_power_state).
 	StartOutage(site int, d DurationRange) (effect bool)
+
+	// The data-loss events (MS v0.5 §17), each at the current tick.
+
+	// DeleteData loses the share of data k (an index among the game's
+	// data) as an operator's mistake, the team told unless it is a slow
+	// corruption (noticed false), and says whether it had an effect.
+	DeleteData(data int, share float64, noticed bool) (effect bool)
+	// Ransomware loses every data and every copy but those under an
+	// object lock and the carried removable disks, and encrypts every
+	// server and database box, and says whether it had an effect.
+	Ransomware() (effect bool)
+	// RegionOutage starts a cloud region's outage for the duration, drawn
+	// by the simulation when it is a range; with dataLost their data and
+	// copies are gone. It says whether it had an effect: an outage during
+	// an outage has one only when it ends later or loses data.
+	RegionOutage(d DurationRange, dataLost bool) (effect bool)
+	// BreakBackup makes every policy on the backup target (TargetBackup's
+	// index) make unusable copies that report success, from now; a second
+	// one on the same target changes nothing, said false.
+	BreakBackup(target int) (effect bool)
 
 	// ChangeModel sets, from the current tick, each field c gives on the
 	// shop's model of that id (specification_shop_state); an order already

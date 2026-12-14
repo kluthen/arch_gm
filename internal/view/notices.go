@@ -65,4 +65,7 @@ var NoticeKinds = []NoticeKind{
 	{Kind: "restore_resumed", Fields: []string{"box"}},
 	{Kind: "restore_finished", Fields: []string{"box", "what", "mode", "rpo_hours", "rpo_gb", "rto"}},
 	{Kind: "restore_failed", Fields: []string{"box", "what", "reason"}},
+	{Kind: "box_encrypted", Fields: []string{"box"}},
+	{Kind: "data_lost", Fields: []string{"data", "cause", "share"}},
+	{Kind: "region_outage", Fields: []string{"until"}},
 }

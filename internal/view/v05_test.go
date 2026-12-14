@@ -150,7 +150,7 @@ func TestMoreBoxesPlayerView(t *testing.T) {
 	}
 
 	main := boxOf(t, d, "db-main-1")
-	if !reflect.DeepEqual(main.Data, []BoxData{{ID: "orders", Name: "data.orders"}}) {
+	if !reflect.DeepEqual(main.Data, []BoxData{{ID: "orders", Name: "data.orders", Label: "orders"}}) {
 		t.Errorf("db-main-1's data %+v; want data.orders by name", main.Data)
 	}
 	b, err := json.Marshal(main.Data)

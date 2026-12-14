@@ -210,7 +210,7 @@ func TestBackupFailsAndRefusals(t *testing.T) {
 // @test-link [[rule_run_fails_loudly_or_silently]]
 func TestBrokenBackupFailsSilently(t *testing.T) {
 	g := backupGame(t, mainToCloud)
-	g.dur.broken = []string{"main-full"}
+	g.dur.broken = []brokenState{{event: 0, target: "data.main", state: brokenActive}}
 	runBackup(t, g, "main-full")
 	if len(g.dur.copies) != 1 || g.dur.copies[0].usable || g.dur.copies[0].gb != 50 ||
 		g.usedGB(boxIndex(t, g, "backups-1")) != 50 {

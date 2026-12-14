@@ -384,6 +384,12 @@ func (g *Game) targetID(e *event) string {
 		return g.hw.parts[e.target].id
 	case e.impl.Target() == registry.TargetSite:
 		return g.sc.Hardware.Sites[e.target].ID
+	case e.impl.Target() == registry.TargetData:
+		return registry.WhatData + g.disk.data[e.target].id
+	case e.impl.Target() == registry.TargetBackup && e.target < len(g.disk.data):
+		return registry.WhatData + g.disk.data[e.target].id
+	case e.impl.Target() == registry.TargetBackup:
+		return registry.WhatImage + g.boxes[e.target-len(g.disk.data)].id
 	}
 	return g.boxes[e.target].id
 }

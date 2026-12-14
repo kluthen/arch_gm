@@ -92,7 +92,9 @@ describe("the third parties and data on ui-more-boxes", () => {
   });
 
   it("give a box's data by name, and no size", () => {
-    expect(boxData(state, "db-main-1")).toEqual([{ id: "orders", name: "data.orders" }]);
+    expect(boxData(state, "db-main-1")).toEqual([
+      { id: "orders", name: "data.orders", label: "orders" },
+    ]);
     expect(dataByName(state, "db-main-1", "data.orders")?.id).toBe("orders");
     expect(dataByName(state, "db-main-1", "data.accounts")).toBeUndefined();
     expect(boxData(state, "assets-1")).toEqual([]);

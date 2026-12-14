@@ -37,9 +37,11 @@ type durabilityState struct {
 	// list's order.
 	ships []shipState
 	media []medium
-	// broken are the policies a broken backup is active on (chunk 13's
-	// events set it, and its group of the section saves it).
-	broken []string
+	// broken are the backup_broken events' states, in the events' order
+	// (group 8); regionUntil the tick a region outage in progress ends,
+	// 0 for none.
+	broken      []brokenState
+	regionUntil int64
 	// restores are the restores and tests in progress, in box order;
 	// outcomes the last 64 that ended, oldest first.
 	restores []restoreState
@@ -412,6 +414,7 @@ func (g *Game) applyPolicy(id string, b registry.Block) {
 		g.stopShipping(id)
 	}
 	g.dur.policies[k] = policyState{id: id, set: set, savedAt: g.tick, reports: g.dur.policies[k].reports}
+	g.endBroken(set.What) // a re-save ends a broken backup revealed on its target
 	for n := range g.dur.copies {
 		if c := &g.dur.copies[n]; c.policy == id {
 			c.expires = c.point + seconds(set.Retention)
@@ -438,8 +441,10 @@ func (g *Game) startContinuous(id string, set registry.PolicySettings) {
 // other than the default, makes a policy action (set_policy, backup)
 // available or unlockable, or has object storage.
 var durabilitySection = &optionalSection{
-	name:    "durability",
-	present: func(s *scenario.Scenario) bool { return len(s.Policies) > 0 || explicitImage(s) },
+	name: "durability",
+	present: func(s *scenario.Scenario) bool {
+		return len(s.Policies) > 0 || explicitImage(s) || usesLosses(s)
+	},
 	presentIn: func(g *Game) bool {
 		return g.anyStores() || g.policyActionReachable()
 	},
@@ -450,6 +455,24 @@ var durabilitySection = &optionalSection{
 // HasDurability tells whether the game has the durability section: the
 // scenario uses backups.
 func (g *Game) HasDurability() bool { return slices.Contains(g.optional, durabilitySection) }
+
+// usesLosses tells whether the scenario has what the losses need (MS v0.5
+// §22): a data with targets, a settle_after, or an event of kind
+// backup_broken, data_deleted, ransomware or region_outage (which, though
+// the spec names it with data_lost only, keeps its end in the section).
+func usesLosses(s *scenario.Scenario) bool {
+	if s.SettleAfter != 0 && s.SettleAfter != scenario.DefaultSettleAfter {
+		return true
+	}
+	for _, b := range s.Architecture.Boxes {
+		if b.Data != nil && b.Data.HasTargets {
+			return true
+		}
+	}
+	return slices.ContainsFunc(s.Events, func(e scenario.Event) bool {
+		return slices.Contains([]string{eventBackupBroken, "data_deleted", "ransomware", "region_outage"}, e.Kind)
+	})
+}
 
 // explicitImage tells whether a box's image_gb departs from its default:
 // the default image does not make the section present.
@@ -550,8 +573,10 @@ func (g *Game) encodeDurability(e *encoder) {
 	for _, x := range dur.transfers {
 		encodeTransfer(e, g, x)
 	}
+	g.encodeLosses(e)
 	g.encodeShips(e)
 	g.encodeMedia(e)
+	g.encodeBroken(e)
 	e.float(dur.egressUsed)
 	g.encodeRecovery(e)
 }
@@ -625,8 +650,10 @@ func (g *Game) decodeDurability(d *decoder) {
 		g.dur.transfers = append(g.dur.transfers, x)
 	}
 	slices.SortFunc(g.dur.transfers, visitOrder)
+	g.decodeLosses(d)
 	g.decodeShips(d)
 	g.decodeMedia(d)
+	g.decodeBroken(d)
 	g.dur.egressUsed = d.float()
 	if d.err == nil && (!detmath.IsFinite(g.dur.egressUsed) || g.dur.egressUsed < 0) {
 		d.fail("durability: free egress used %v negative or not finite", g.dur.egressUsed)

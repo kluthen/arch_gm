@@ -163,6 +163,7 @@ func (g *Game) CheckBackup(id string) *PolicyRefusal {
 // policy's standing transfer stopping its shipping instead. The flow is
 // laid out again when a transfer started or ended since it was.
 func (g *Game) runPhase(t int64) {
+	g.lossPhase(t)
 	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && len(g.dur.restores) == 0 && !g.dur.relayout && !g.recovering() {
 		return
 	}
@@ -286,12 +287,6 @@ func (g *Game) extends(p *policyState, t int64) (chain int64, sum float64, ok bo
 		}
 	}
 	return chain, sum, t-full < seconds(p.set.FullEvery)
-}
-
-// backupBroken tells whether a broken backup is active on the policy: its
-// runs then fail silently. Chunk 13's backup_broken events set the list.
-func (g *Game) backupBroken(policy string) bool {
-	return slices.Contains(g.dur.broken, policy)
 }
 
 // startLeg starts leg k of run x at t, a transfer with the next sequence

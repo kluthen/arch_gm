@@ -64,6 +64,11 @@ type dataState struct {
 	box      int
 	gb       float64
 	writesKB float64
+	// losses are the data's losses not yet restored, oldest first
+	// (losses.go); rpoFailed and rtoFailed tell that a settled loss failed
+	// its tier's objective.
+	losses               []lossState
+	rpoFailed, rtoFailed bool
 }
 
 // writeRef is a class of the flow's input that writes: its journey's and

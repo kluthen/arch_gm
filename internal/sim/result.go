@@ -58,6 +58,7 @@ func (g *Game) checks(t int64, cash tickCash) {
 		}
 		own := *in
 		own.Since = o.since
+		own.Final = last
 		return o.impl.Holds(own, o.params)
 	}
 
@@ -145,7 +146,7 @@ func (g *Game) checks(t int64, cash tickCash) {
 
 // objectiveInputs are a judgment's inputs on the state after the tick.
 func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
-	in := &registry.ObjectiveInputs{Balance: g.ledger.Balance(), Bankrupt: bankrupt, Pushes: g.objectivePushes()}
+	in := &registry.ObjectiveInputs{Balance: g.ledger.Balance(), Bankrupt: bankrupt, Pushes: g.objectivePushes(), Data: g.objectiveData()}
 	for _, r := range g.renewals {
 		in.Renewals = append(in.Renewals, r.ObjectiveRenewal)
 	}

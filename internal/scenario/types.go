@@ -43,7 +43,10 @@ type Scenario struct {
 	Architecture Architecture
 	// Policies are the backup policies of the starting state (MS v0.5
 	// §13), nil when the file has none.
-	Policies     []Policy
+	Policies []Policy
+	// SettleAfter is how long after a data loss with no restore it is
+	// settled (MS v0.5 §19); 0 for the default, DefaultSettleAfter.
+	SettleAfter  time.Duration
 	Customers    Customers
 	Economy      Economy
 	Availability Availability
@@ -121,6 +124,18 @@ type Driver struct {
 type Data struct {
 	ID string
 	GB float64
+	// Label is the name the player's view shows, the id when the file
+	// gives none (MS v0.5 §11.3, D513).
+	Label string
+	// Targets is the data's tier: the RPO and RTO the business asks, each
+	// 0 for none (MS v0.5 §18); HasTargets tells that the file gave a tier.
+	Targets    Targets
+	HasTargets bool
+}
+
+// Targets are a data's tier: its RPO and RTO targets.
+type Targets struct {
+	RPO, RTO time.Duration
 }
 
 // Box is a component in the architecture. Params is its component's

@@ -110,6 +110,7 @@ func (g *Game) callReaches(from, to int) bool {
 // reach as unreached: it fails, and the box's other classes are served.
 func (g *Game) markReach() {
 	defer g.markRestoring()
+	defer g.markLost()
 	if g.hw == nil || g.hw.callers == nil {
 		return
 	}
@@ -152,6 +153,9 @@ func (g *Game) flowServes(i int) bool {
 // reachedByCallers tells whether one of box i's callers reaches it, or it
 // has none.
 func (g *Game) reachedByCallers(i int) bool {
+	if g.regionBlocks(i) {
+		return false
+	}
 	return g.hw == nil || g.hw.reached == nil || g.hw.reached[i]
 }
 
@@ -199,6 +203,9 @@ func (g *Game) gearWorks(k int, kind string, noneEnough bool) bool {
 // player is on S and internal(S), elsewhere and online(S), or on another
 // site T and online(S) and online(T).
 func (g *Game) PlayerReaches(i int) bool {
+	if g.regionBlocks(i) {
+		return false
+	}
 	if g.hw == nil || g.hw.siteOf[i] == outside {
 		return true
 	}

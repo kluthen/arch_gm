@@ -315,6 +315,25 @@ func (d *decoder) minute(n *Node, p registry.Param) time.Time {
 }
 
 // ref reads a reference to an id.
+// eventTarget reads an event's target: an id, or for the data-loss events
+// data.<id> or image.<box> (MS v0.5 §17).
+func (d *decoder) eventTarget(n *Node) string {
+	if n == nil {
+		return ""
+	}
+	for _, p := range []string{registry.WhatData, registry.WhatImage} {
+		if rest, ok := strings.CutPrefix(n.Value, p); ok {
+			c := *n
+			c.Value = rest
+			if id := d.value(&c, pRef).Text; id != "" {
+				return p + id
+			}
+			return ""
+		}
+	}
+	return d.ref(n)
+}
+
 func (d *decoder) ref(n *Node) string {
 	if n == nil {
 		return ""
@@ -492,7 +511,7 @@ func sortedCopy(s []string) []string {
 
 var topFields = []string{
 	"format", "version", "id", "title", "seed", "start", "end", "currency", "briefing", "gm_notes",
-	"catalogue", "hardware", "architecture", "policies", "customers", "economy", "availability", "objectives", "events",
+	"catalogue", "hardware", "architecture", "policies", "settle_after", "customers", "economy", "availability", "objectives", "events",
 }
 
 func (d *decoder) scenario(root *Node) *Scenario {
@@ -540,6 +559,9 @@ func (d *decoder) scenario(root *Node) *Scenario {
 		for _, item := range d.list(n) {
 			s.Policies = append(s.Policies, d.policy(item))
 		}
+	}
+	if n := f["settle_after"]; n != nil {
+		s.SettleAfter = d.value(n, pSettle).Duration
 	}
 	if n := f["customers"]; n != nil {
 		s.Customers = d.customers(n)
@@ -777,8 +799,20 @@ func (d *decoder) box(n *Node) Box {
 // @spec-link [[specification_scenario_box_data]]
 func (d *decoder) data(n *Node) *Data {
 	dt := &Data{}
-	if g := d.mapping(n, "id", "gb"); g != nil {
+	if g := d.mapping(n, "id", "gb", "label", "targets"); g != nil {
 		d.require(n, g, "id", "gb")
+		d.textField(g["label"], &dt.Label)
+		if x := g["targets"]; x != nil {
+			dt.HasTargets = true
+			if t := d.mapping(x, "rpo", "rto"); t != nil {
+				if y := t["rpo"]; y != nil {
+					dt.Targets.RPO = d.value(y, pTargetRPO).Duration
+				}
+				if y := t["rto"]; y != nil {
+					dt.Targets.RTO = d.value(y, pTargetRTO).Duration
+				}
+			}
+		}
 		if x := g["id"]; x != nil {
 			dt.ID = d.value(x, pID).Text
 		}
@@ -1044,7 +1078,7 @@ func (d *decoder) event(n *Node) Event {
 			e.Params = d.params(k.Params, n, f["params"])
 		}
 	}
-	e.Target = d.ref(f["target"])
+	e.Target = d.eventTarget(f["target"])
 	if x := f["timing"]; x != nil {
 		e.Timing = d.timing(x)
 	}

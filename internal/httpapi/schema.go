@@ -240,6 +240,7 @@ var docs = map[string]string{
 	"view.Box.data":                   "Each data the box holds, by name and never by size; left out when it holds none.",
 	"view.BoxData.id":                 "The data's id.",
 	"view.BoxData.name":               "Its name, data.<id>, as policies and observables give it.",
+	"view.BoxData.label":              "The name the player's view shows beside it: the data's label, its id when the scenario gives none.",
 	"view.Document.lanes":             "Every lane, each traffic source's traffic along its call tree: each segment's journeys in scenario then file order (the player view leaves out a segment not active), then the workloads in file order. No number: a lane's figures are the omniscient stream's.",
 	"view.Document.third_parties":     "The third parties outside the service, in file order; left out when the map has none.",
 	"view.Lane.source":                "Where the lane's traffic comes from.",

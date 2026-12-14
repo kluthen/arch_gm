@@ -79,9 +79,9 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"trait models", s.TraitModels.Names(), "anniversary asymmetric_stock bass contract_invoice delayed_signals journey_mix linear_hazard logistic_renewal monthly_calendar none peak_end remembered_hazard request_response steady_rate weekly_table"},
 		{"sensors", s.Sensors.Names(), "hardware_health host_metrics_basic"},
 		{"actions", s.Actions.Names(), "accept_offer backup decline_offer go_on_site install_part open_ticket order_part rebuild_array resize restart restore set_policy swap_part"},
-		{"event kinds", s.EventKinds.Names(), "catalogue_change crash marketing_push network_outage opportunity part_failure power_cut"},
+		{"event kinds", s.EventKinds.Names(), "backup_broken catalogue_change crash data_deleted marketing_push network_outage opportunity part_failure power_cut ransomware region_outage"},
 		{"event timings", s.EventTimings.Names(), "at background when window"},
-		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most survive"},
+		{"objectives", s.Objectives.Names(), "account_renews customer_count customers_lost_at_most keep_cash_above mrr_at_least push_prospects_lost_at_most rpo_met rto_met survive"},
 		{"part kinds", s.PartKinds.Names(), "disk enclosure isp_line psu removable_disk support_contract switch ups"},
 		{"array levels", s.ArrayLevels.Names(), "raid1 raid5 single"},
 		{"site kinds", s.SiteKinds.Names(), "office shared"},
@@ -132,7 +132,7 @@ func TestNoticeKinds(t *testing.T) {
 		"ticket_opened", "ticket_resolved", "ticket_updated",
 		"parts_delivered", "part_swapped", "part_installed", "line_installed", "backup_failed",
 		"shipping_stopped", "shipping_caught_up", "test_finished", "restore_started", "restore_paused", "restore_resumed",
-		"restore_finished", "restore_failed"}
+		"restore_finished", "restore_failed", "box_encrypted", "data_lost", "region_outage"}
 	slices.Sort(want)
 	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
 		t.Fatalf("notice kinds %v, want %v", got, want)
@@ -488,6 +488,8 @@ type fakeGame struct {
 	// cuts are the power cuts CutPower was given; cutEffect what it says.
 	cuts      []fakeCut
 	cutEffect bool
+	// losses are the data-loss events fired, in words.
+	losses []string
 	// outages are the outages StartOutage was given, as cuts.
 	outages []fakeCut
 	// unanswered are the boxes that do not answer the player; failures the
@@ -562,6 +564,22 @@ func (g *fakeGame) CutPower(site int, d registry.DurationRange) bool {
 func (g *fakeGame) StartOutage(site int, d registry.DurationRange) bool {
 	g.outages = append(g.outages, fakeCut{site, d})
 	return g.cutEffect
+}
+func (g *fakeGame) DeleteData(data int, share float64, noticed bool) bool {
+	g.losses = append(g.losses, fmt.Sprintf("delete %d %v %v", data, share, noticed))
+	return true
+}
+func (g *fakeGame) Ransomware() bool {
+	g.losses = append(g.losses, "ransomware")
+	return true
+}
+func (g *fakeGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
+	g.losses = append(g.losses, fmt.Sprintf("region %v %v", d.From, dataLost))
+	return true
+}
+func (g *fakeGame) BreakBackup(target int) bool {
+	g.losses = append(g.losses, fmt.Sprintf("break %d", target))
+	return true
 }
 func (g *fakeGame) GoOnSite(site int) { g.trips = append(g.trips, site) }
 func (g *fakeGame) OrderPart(site int, model string, count int64) {
@@ -1319,3 +1337,67 @@ func (runningView) DataGB(int) float64                                 { return 
 func (runningView) SizeDiskGB(string) int64                            { return 0 }
 func (runningView) CheckRestore(int, registry.Block) *registry.Refusal { return nil }
 func (v runningView) RestoreRunning(int) bool                          { return !v.none }
+
+// The data-loss events call the game as MS v0.5 §17 says, with their
+// defaults: a deletion noticed, a whole share.
+//
+// @test-link [[rule_data_deleted_event]]
+// @test-link [[rule_ransomware_event]]
+// @test-link [[rule_region_outage_event]]
+// @test-link [[rule_broken_backup]]
+func TestDataLossEventsFire(t *testing.T) {
+	s := set(t)
+	g := &fakeGame{}
+	fire := func(name string, target int, p registry.Block) {
+		e, err := s.EventKinds.Lookup(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		e.Impl.Fire(g, target, p)
+	}
+	fire("data_deleted", 1, registry.Block{"share": {Type: registry.Decimal, Decimal: 0.5}})
+	fire("data_deleted", 0, registry.Block{"share": {Type: registry.Decimal, Decimal: 1}, "noticed": {Type: registry.Boolean}})
+	fire("ransomware", -1, nil)
+	fire("region_outage", -1, registry.Block{"duration": {Type: registry.DurationOrRange, Range: registry.DurationRange{From: time.Hour}}, "data_lost": {Type: registry.Boolean, Bool: true}})
+	fire("backup_broken", 2, nil)
+	want := []string{"delete 1 0.5 true", "delete 0 1 false", "ransomware", "region 1h0m0s true", "break 2"}
+	if !slices.Equal(g.losses, want) {
+		t.Errorf("fired %v, want %v", g.losses, want)
+	}
+}
+
+// A tier objective holds while no settled loss failed its target, and at
+// the end only with no loss unsettled; a data without that target is not
+// judged, and one named is judged alone.
+//
+// @test-link [[rule_service_tiers_and_objectives]]
+func TestTierObjectivesHold(t *testing.T) {
+	s := set(t)
+	rpo, _ := s.Objectives.Lookup("rpo_met")
+	rto, _ := s.Objectives.Lookup("rto_met")
+	data := func(rpoFailed, unsettled bool) registry.ObjectiveInputs {
+		return registry.ObjectiveInputs{Data: []registry.ObjectiveData{
+			{ID: "a", RPO: time.Hour, RPOFailed: rpoFailed, Unsettled: unsettled},
+			{ID: "b", RTO: time.Hour, RTOFailed: true}}}
+	}
+	named := registry.Block{"data": {Type: registry.Identifier, Text: "a"}}
+	for _, c := range []struct {
+		name string
+		in   registry.ObjectiveInputs
+		p    registry.Block
+		want bool
+	}{
+		{"failed rpo", data(true, false), nil, false},
+		{"unsettled before the end", data(false, true), nil, true},
+		{"named, failed", data(true, false), named, false},
+	} {
+		if got := rpo.Impl.Holds(c.in, c.p); got != c.want {
+			t.Errorf("rpo_met %s: %v, want %v", c.name, got, c.want)
+		}
+	}
+	end := data(false, true)
+	end.Final = true
+	if rpo.Impl.Holds(end, nil) || rto.Impl.Holds(data(false, false), nil) || !rto.Impl.Holds(data(false, false), named) {
+		t.Error("an unsettled loss at the end, or a failed rto on b, must fail; a named data judges alone")
+	}
+}

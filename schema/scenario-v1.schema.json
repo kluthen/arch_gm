@@ -1772,6 +1772,37 @@
                     "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
                     "minimum": 0,
                     "maximum": 1048576
+                  },
+                  "label": {
+                    "description": "The name the player's view shows beside data.<id>; the id when absent.",
+                    "type": "string"
+                  },
+                  "targets": {
+                    "type": "object",
+                    "properties": {
+                      "rpo": {
+                        "description": "The most data the business accepts to lose, as time: a loss restored to an older point fails rpo_met.",
+                        "type": "string",
+                        "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                        "minLength": 2,
+                        "x-range": {
+                          "minimum": "1m",
+                          "maximum": "30d"
+                        }
+                      },
+                      "rto": {
+                        "description": "The longest the business accepts to wait for the data back: a restore taking longer fails rto_met.",
+                        "type": "string",
+                        "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                        "minLength": 2,
+                        "x-range": {
+                          "minimum": "1m",
+                          "maximum": "30d"
+                        }
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "The data's tier, the business's requirement shown to the player: {rpo, rto}, each a duration."
                   }
                 },
                 "required": [
@@ -2508,6 +2539,17 @@
         ],
         "additionalProperties": false
       }
+    },
+    "settle_after": {
+      "description": "How long after a data loss with no restore it is settled, its shock given to the customers and its tier's objectives judged (72h by default).",
+      "type": "string",
+      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+      "minLength": 2,
+      "x-range": {
+        "minimum": "1h",
+        "maximum": "30d"
+      },
+      "default": "72h"
     },
     "customers": {
       "type": "object",
@@ -4664,6 +4706,8 @@
               "keep_cash_above",
               "mrr_at_least",
               "push_prospects_lost_at_most",
+              "rpo_met",
+              "rto_met",
               "survive"
             ]
           },
@@ -5004,6 +5048,60 @@
             "if": {
               "properties": {
                 "kind": {
+                  "const": "rpo_met"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "description": "The data, by its id, whose losses are judged. Every data with a target of this kind by default.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "rto_met"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "description": "The data, by its id, whose losses are judged. Every data with a target of this kind by default.",
+                      "type": "string",
+                      "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
                   "const": "survive"
                 }
               },
@@ -5038,19 +5136,23 @@
           "kind": {
             "type": "string",
             "enum": [
+              "backup_broken",
               "catalogue_change",
               "crash",
+              "data_deleted",
               "marketing_push",
               "network_outage",
               "opportunity",
               "part_failure",
-              "power_cut"
+              "power_cut",
+              "ransomware",
+              "region_outage"
             ]
           },
           "target": {
-            "description": "What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage; absent for a kind without target.",
             "type": "string",
-            "pattern": "^[a-z][a-z0-9-]{0,39}$"
+            "pattern": "^((data|image)\\.)?[a-z][a-z0-9-]{0,39}$",
+            "description": "What the event acts on, by its kind: a box for a crash, a part for a part_failure, a site for a power_cut or a network_outage, data.<id> for a data_deleted, data.<id> or image.<box> for a backup_broken; absent for a kind without target."
           },
           "timing": {
             "description": "One timing; with when, a delay beside it.",
@@ -5209,8 +5311,8 @@
             "description": "What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it.",
             "type": "string",
             "enum": [
-              "unnoticed",
               "felt",
+              "unnoticed",
               "offered"
             ]
           }
@@ -5223,6 +5325,27 @@
         ],
         "additionalProperties": false,
         "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "backup_broken"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           {
             "if": {
               "properties": {
@@ -5322,6 +5445,43 @@
                   "required": [
                     "recovery"
                   ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "data_deleted"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "share": {
+                      "description": "The share of the data lost, from just above 0 to 1 (the whole data).",
+                      "type": [
+                        "number",
+                        "string"
+                      ],
+                      "pattern": "^-?[0-9]+(\\.[0-9]+)?$",
+                      "minimum": 0.0001,
+                      "maximum": 1,
+                      "default": "1"
+                    },
+                    "noticed": {
+                      "description": "True by default: whether the team knows what it ran and says so (a data_lost notice). False is a slow corruption: no notice, customers' tickets the only sign, and every copy taken after it holds it.",
+                      "type": "boolean"
+                    }
+                  },
                   "additionalProperties": false
                 }
               }
@@ -5635,6 +5795,98 @@
                           "additionalProperties": false
                         }
                       ]
+                    }
+                  },
+                  "required": [
+                    "duration"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "ransomware"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {},
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "region_outage"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "properties": {
+                "params": {
+                  "type": "object",
+                  "properties": {
+                    "duration": {
+                      "description": "How long the region is out: a duration, or {from, to}, drawn uniformly in whole seconds at each occurrence.",
+                      "oneOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                          "minLength": 2,
+                          "x-range": {
+                            "minimum": "1m",
+                            "maximum": "7d"
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string",
+                              "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                              "minLength": 2,
+                              "x-range": {
+                                "minimum": "1m",
+                                "maximum": "7d"
+                              }
+                            },
+                            "to": {
+                              "type": "string",
+                              "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                              "minLength": 2,
+                              "x-range": {
+                                "minimum": "1m",
+                                "maximum": "7d"
+                              }
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    },
+                    "data_lost": {
+                      "description": "False by default: whether the region's data and copies are gone for good, not only unreachable.",
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -6138,6 +6390,8 @@
             "keep_cash_above",
             "mrr_at_least",
             "push_prospects_lost_at_most",
+            "rpo_met",
+            "rto_met",
             "survive"
           ]
         },
@@ -6469,6 +6723,60 @@
                   "push",
                   "at_most"
                 ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "rpo_met"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "description": "The data, by its id, whose losses are judged. Every data with a target of this kind by default.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "rto_met"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "properties": {
+              "params": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "description": "The data, by its id, whose losses are judged. Every data with a target of this kind by default.",
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                  }
+                },
                 "additionalProperties": false
               }
             }

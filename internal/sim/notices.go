@@ -49,6 +49,7 @@ var NoticeKinds = []string{
 	NoticeTicketOpened, NoticeTicketUpdated, NoticeTicketResolved,
 	NoticeBackupFailed, NoticeShippingStopped, NoticeShippingCaughtUp,
 	NoticeTestFinished, NoticeRestoreStarted, NoticeRestorePaused, NoticeRestoreResumed, NoticeRestoreFinished, NoticeRestoreFailed,
+	NoticeBoxEncrypted, NoticeDataLost, NoticeRegionOutage,
 }
 
 // Severity is a notice's severity.

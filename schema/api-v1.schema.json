@@ -532,11 +532,16 @@
                     "name": {
                       "description": "Its name, data.<id>, as policies and observables give it.",
                       "type": "string"
+                    },
+                    "label": {
+                      "description": "The name the player's view shows beside it: the data's label, its id when the scenario gives none.",
+                      "type": "string"
                     }
                   },
                   "required": [
                     "id",
-                    "name"
+                    "name",
+                    "label"
                   ],
                   "additionalProperties": false
                 }
@@ -3163,7 +3168,10 @@
                   "restore_paused",
                   "restore_resumed",
                   "restore_finished",
-                  "restore_failed"
+                  "restore_failed",
+                  "box_encrypted",
+                  "data_lost",
+                  "region_outage"
                 ]
               },
               "severity": {
@@ -4882,6 +4890,86 @@
                     "items": false,
                     "minItems": 3,
                     "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "box_encrypted: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "box_encrypted"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
+              },
+              {
+                "description": "data_lost: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "data_lost"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "data"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "cause"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "share"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "region_outage: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "region_outage"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "until"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
                   }
                 }
               }
@@ -5239,7 +5327,10 @@
                   "restore_paused",
                   "restore_resumed",
                   "restore_finished",
-                  "restore_failed"
+                  "restore_failed",
+                  "box_encrypted",
+                  "data_lost",
+                  "region_outage"
                 ]
               },
               "severity": {
@@ -6958,6 +7049,86 @@
                     "items": false,
                     "minItems": 3,
                     "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "box_encrypted: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "box_encrypted"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "box"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
+                  }
+                }
+              },
+              {
+                "description": "data_lost: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "data_lost"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "data"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "cause"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "share"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 3,
+                    "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "region_outage: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "region_outage"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "until"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
                   }
                 }
               }

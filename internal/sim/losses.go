@@ -1,0 +1,586 @@
+package sim
+
+// The data-loss events and their records (MS v0.5 §17, §18, §19): a loss is
+// recorded per data when it happens, fails its share of the calls at the
+// data's box until a restore covers it, and is judged by the data's tier when
+// it is settled. The broken backup's three states, the region outage's reach
+// and ransomware's encryption live here too.
+//
+// Settling at the deadline, the hold a running restore puts on it and the
+// shock to the customers are the next chunk's (13b): a loss carries its
+// settling record (settled, restored, the achieved RPO and RTO, b), saved,
+// and settleLoss makes it, once, at the end of a covering restore.
+//
+// @spec-link [[specification_sim_losses]]
+// @spec-link [[rule_data_deleted_event]]
+// @spec-link [[rule_ransomware_event]]
+// @spec-link [[rule_region_outage_event]]
+// @spec-link [[rule_broken_backup]]
+// @spec-link [[rule_slow_corruption]]
+// @spec-link [[rule_lost_data_leaves_box_serving]]
+// @spec-link [[rule_service_tiers_and_objectives]]
+// @spec-link [[rule_events_during_a_restore]]
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/kluthen/arch_gm/internal/detmath"
+	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
+)
+
+// The notices of the losses (MS v0.5 §21.4).
+const (
+	NoticeBoxEncrypted = "box_encrypted"
+	NoticeDataLost     = "data_lost"
+	NoticeRegionOutage = "region_outage"
+)
+
+// The causes of a loss, as data_lost names them.
+const (
+	causeDataDeleted = "data_deleted"
+	causeRansomware  = "ransomware"
+	causeRegion      = "region_outage"
+)
+
+// reasonRansomware is the reason a restore fails when ransomware encrypts
+// its box or deletes its copy (MS v0.5 §15.5, §21.4).
+const reasonRansomware = "ransomware"
+
+// maxLosses is how many losses a data keeps.
+const maxLosses = 4096
+
+// lossState is one loss of a data: its tick, its share, whether the team
+// noticed it, whether a restore in progress covers it, and its settling
+// record: settled once, with whether a restore settled it, the achieved
+// RPO and RTO in seconds then, and b, the shock it gives the customers.
+type lossState struct {
+	tick     int64
+	share    float64
+	noticed  bool
+	covered  bool
+	settled  bool
+	restored bool
+	rpo, rto int64
+	b        float64
+}
+
+// The states of a backup_broken event, by their codes: before its time, then
+// active, revealed, ended.
+const (
+	brokenPending uint8 = iota
+	brokenActive
+	brokenRevealed
+	brokenEnded
+	brokenStates
+)
+
+// brokenState is one backup_broken event: its index among the events, its
+// target (data.<id> or image.<box>) and its state.
+type brokenState struct {
+	event  int
+	target string
+	state  uint8
+}
+
+// brokenEvents lists the scenario's backup_broken events, pending.
+func (g *Game) brokenEvents() []brokenState {
+	var out []brokenState
+	for i, ev := range g.sc.Events {
+		if ev.Kind == eventBackupBroken {
+			out = append(out, brokenState{event: i, target: ev.Target})
+		}
+	}
+	return out
+}
+
+// eventBackupBroken is the event kind backup_broken.
+const eventBackupBroken = "backup_broken"
+
+// backupBroken tells whether a broken backup is active, or revealed and not
+// yet ended, on the target the policy protects: its runs then make unusable
+// copies that report success.
+func (g *Game) backupBroken(policy string) bool {
+	k := g.policyIndex(policy)
+	if k < 0 {
+		return false
+	}
+	what := g.dur.policies[k].set.What
+	return slices.ContainsFunc(g.dur.broken, func(b brokenState) bool {
+		return b.target == what && (b.state == brokenActive || b.state == brokenRevealed)
+	})
+}
+
+// revealBroken reveals the active broken backups on the target a test or a
+// restore met an unusable copy of.
+func (g *Game) revealBroken(what string) {
+	for i := range g.dur.broken {
+		if b := &g.dur.broken[i]; b.target == what && b.state == brokenActive {
+			b.state = brokenRevealed
+		}
+	}
+}
+
+// endBroken ends the revealed broken backups on the target a policy was
+// re-saved on.
+func (g *Game) endBroken(what string) {
+	for i := range g.dur.broken {
+		if b := &g.dur.broken[i]; b.target == what && b.state == brokenRevealed {
+			b.state = brokenEnded
+		}
+	}
+}
+
+// BrokenBackups are the states of the backup_broken events, by event id, as
+// the omniscient view and the tests read them.
+func (g *Game) BrokenBackups() map[string]string {
+	out := map[string]string{}
+	for _, b := range g.dur.broken {
+		out[g.events[b.event].id] = [...]string{"pending", "active", "revealed", "ended"}[b.state]
+	}
+	return out
+}
+
+// lostShare is the share of data k that is lost: its losses' shares added
+// up, capped at 1.
+func (g *Game) lostShare(k int) float64 {
+	var s float64
+	for _, l := range g.disk.data[k].losses {
+		s += l.share
+	}
+	return min(s, 1)
+}
+
+// LostShare is the share of data id that is lost, 0 for none or an unknown
+// data: the omniscient view's figure.
+func (g *Game) LostShare(id string) float64 {
+	for k := range g.disk.data {
+		if g.disk.data[k].id == id {
+			return g.lostShare(k)
+		}
+	}
+	return 0
+}
+
+// anyLost tells whether some data has a loss.
+func (g *Game) anyLost() bool {
+	return slices.ContainsFunc(g.disk.data, func(d dataState) bool { return len(d.losses) > 0 })
+}
+
+// markLost sets, on every class of the flow's input at a box holding lost
+// data, the lost share of the calls that fail there (MS v0.5 §19); the
+// classes elsewhere, and all of them once nothing is lost, are set to 0.
+func (g *Game) markLost() {
+	if !g.anyLost() && !g.lostMarked {
+		return
+	}
+	g.lostMarked = g.anyLost()
+	mark := func(out int, path []pathStep) {
+		cls := g.in.Journeys[out].Path
+		for k, st := range path {
+			cls[k].Lost = 0
+			if d := g.disk.dataAt[st.box]; d >= 0 {
+				cls[k].Lost = g.lostShare(d)
+			}
+		}
+	}
+	for i := range g.segments {
+		for _, j := range g.segments[i].journeys {
+			if j.out >= 0 {
+				mark(j.out, j.path)
+			}
+		}
+	}
+	for i := range g.pushes {
+		p := &g.pushes[i]
+		for k, j := range g.segments[p.segment].journeys {
+			mark(p.out+k, j.path)
+		}
+	}
+	for i := range g.workloads {
+		if w := &g.workloads[i]; w.out >= 0 {
+			mark(w.out, w.path)
+		}
+	}
+}
+
+// loseData records a loss of the share of data k at the tick being
+// processed: said when noticed, the box left serving, its calls failing that
+// share until a restore.
+func (g *Game) loseData(k int, share float64, noticed bool, cause string) {
+	d := &g.disk.data[k]
+	if len(d.losses) >= maxLosses {
+		d.losses = slices.Delete(d.losses, 0, 1)
+	}
+	d.losses = append(d.losses, lossState{tick: g.tick, share: share, noticed: noticed})
+	if noticed {
+		g.notify(NoticeDataLost, Critical, fmt.Sprintf("Data %s is lost (%s): share %s.", d.id, cause, gbRound(share)),
+			Field{"data", registry.WhatData + d.id}, Field{"cause", cause}, Field{"share", gbRound(share)})
+	}
+	g.markReach()
+}
+
+// DeleteData is an operator's deletion of data k (MS v0.5 §17).
+func (e *entryGame) DeleteData(k int, share float64, noticed bool) bool {
+	e.g.loseData(k, share, noticed, causeDataDeleted)
+	return true
+}
+
+// BreakBackup makes the backups of the target unusable from now, on behalf of
+// the event being fired.
+func (e *entryGame) BreakBackup(int) bool {
+	g := e.g
+	for i := range g.dur.broken {
+		b := &g.dur.broken[i]
+		if b.event != int(e.origin.index) {
+			continue
+		}
+		if b.state != brokenPending && b.state != brokenEnded {
+			return false
+		}
+		b.state = brokenActive
+		return true
+	}
+	return false
+}
+
+// failRestoreInto fails the restore, test, image restore or reinstall into
+// box i, if any, for the reason; a restoring box leaves its state as the
+// recovery says (MS v0.5 §15.5).
+func (g *Game) failRestoreInto(i int, reason string) {
+	switch {
+	case g.boxes[i].state == registry.BoxRestoring:
+		g.failRecovery(i, reason)
+	case g.restoreAt(i) >= 0:
+		g.abortRestore(i, reason)
+	}
+}
+
+// Ransomware is the attacker with credentials (MS v0.5 §17): every copy
+// lost but those under an object lock and the removable disks carried off,
+// every data lost, every server and database box encrypted and down, a
+// restore or a test on it failed, reason ransomware.
+func (e *entryGame) Ransomware() bool {
+	g := e.g
+	effect := false
+	kept := g.dur.copies[:0:0]
+	for _, c := range g.dur.copies {
+		if g.spared(c) {
+			kept = append(kept, c)
+		} else {
+			effect = true
+		}
+	}
+	g.dur.copies = kept
+	for i := range g.boxes {
+		if !g.hasImage(i) {
+			continue
+		}
+		wasEncrypted := g.encrypted(i)
+		g.rec(i).encrypted = true
+		if g.restoreAt(i) >= 0 || g.reinstalling(i) {
+			effect = true
+		}
+		g.failRestoreInto(i, reasonRansomware)
+		if wasEncrypted {
+			continue
+		}
+		effect = true
+		if g.boxes[i].state != registry.BoxDown {
+			g.change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
+		}
+		g.notify(NoticeBoxEncrypted, Critical, fmt.Sprintf("Box %s is encrypted: pay or restore. Ransom note: your files are gone.", g.boxes[i].id),
+			Field{"box", g.boxes[i].id})
+	}
+	for k := range g.disk.data {
+		g.loseData(k, 1, true, causeRansomware)
+		effect = true
+	}
+	g.restock()
+	g.markReach()
+	return effect
+}
+
+// spared tells whether copy c survives ransomware: under an object lock
+// still in force, or on a removable disk carried away from its box.
+func (g *Game) spared(c copyState) bool {
+	if c.lockEnd > g.tick {
+		return true
+	}
+	if _, _, removable := registry.SplitRef(c.target, registry.WhereRemovable); removable {
+		d := g.copyDisk(c)
+		return d >= 0 && !g.medium(d).home()
+	}
+	return false
+}
+
+// cloudBox tells whether box i is rented in the cloud: it stands on no site.
+func (g *Game) cloudBox(i int) bool { return g.hw == nil || g.hw.siteOf[i] == outside }
+
+// regionBlocks tells whether a region outage in progress cuts box i off.
+func (g *Game) regionBlocks(i int) bool { return g.dur.regionUntil > 0 && g.cloudBox(i) }
+
+// RegionOutage starts a cloud region's outage (MS v0.5 §17): every cloud box
+// stops serving and cannot be reached until it ends, its state unchanged, a
+// restore it reaches failed; with dataLost their data and copies are gone.
+func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
+	g := e.g
+	end := g.tick + g.drawDuration(e.origin, d)
+	effect := false
+	if end > g.dur.regionUntil {
+		g.dur.regionUntil, effect = end, true
+		g.notify(NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", instantText(g.clock.instant(end))),
+			Field{"until", instantText(g.clock.instant(end))})
+	}
+	for i := range g.boxes {
+		if g.cloudBox(i) {
+			g.failRestoreInto(i, reasonRegionOutage)
+		}
+	}
+	if dataLost {
+		for k := range g.disk.data {
+			if g.cloudBox(g.disk.data[k].box) {
+				g.loseData(k, 1, true, causeRegion)
+				effect = true
+			}
+		}
+		kept := g.dur.copies[:0:0]
+		for _, c := range g.dur.copies {
+			if _, _, removable := registry.SplitRef(c.target, registry.WhereRemovable); removable || !g.cloudBox(g.targetBox(c.target)) {
+				kept = append(kept, c)
+			} else {
+				effect = true
+			}
+		}
+		g.dur.copies = kept
+		g.restock()
+	}
+	g.markReach()
+	return effect
+}
+
+// lossPhase ends, at t, a region outage whose time has passed. Settling at
+// the deadline is the next chunk's.
+func (g *Game) lossPhase(t int64) {
+	if g.dur.regionUntil > 0 && t >= g.dur.regionUntil {
+		g.dur.regionUntil = 0
+		g.markReach()
+	}
+}
+
+// arrayLostData loses the data of site box i, whose array was just lost
+// (MS v0.5 §17: a lost array loses the data on it where data is declared).
+func (g *Game) arrayLostData(i int) {
+	if k := g.disk.dataAt[i]; k >= 0 {
+		g.loseData(k, 1, true, causeArrayLost)
+	}
+}
+
+// cover marks the losses restore r covers (MS v0.5 §19): those of its data
+// since its copy's point, or for a partial restore the told ones. A test and
+// an image restore cover none.
+func (g *Game) cover(r *restoreState) {
+	if r.test || r.image {
+		return
+	}
+	for n := range g.disk.data[r.data].losses {
+		l := &g.disk.data[r.data].losses[n]
+		l.covered = l.tick >= r.at && (r.mode != restorePartial || l.noticed)
+	}
+}
+
+// uncover marks no loss of restore r's data covered: the restore ended
+// without giving the data back.
+func (g *Game) uncover(r *restoreState) {
+	if r.test || r.image {
+		return
+	}
+	for n := range g.disk.data[r.data].losses {
+		g.disk.data[r.data].losses[n].covered = false
+	}
+}
+
+// coverLosses ends restore r's cover (a usable restore, ended with outcome
+// o at t): each loss it covers is settled by it unless it settled already,
+// and is gone, the data back.
+func (g *Game) coverLosses(r *restoreState, o restoreOutcome, t int64) {
+	if r.test || r.image {
+		return
+	}
+	d := &g.disk.data[r.data]
+	var kept []lossState
+	for n := range d.losses {
+		l := d.losses[n]
+		if !l.covered {
+			kept = append(kept, l)
+			continue
+		}
+		if !l.settled {
+			g.settleLoss(r.data, &l, true, o.rpo, o.rto)
+		}
+	}
+	d.losses = kept
+}
+
+// settleLoss settles loss l of data k, once (MS v0.5 §19): with a restore's
+// achieved RPO and RTO in seconds, or without one; it makes the loss's b and
+// judges the loss by the data's tier (MS v0.5 §18). It returns b. What
+// applies b to the customers is the next chunk's.
+func (g *Game) settleLoss(k int, l *lossState, restored bool, rpo, rto int64) float64 {
+	l.settled, l.restored, l.rpo, l.rto = true, restored, rpo, rto
+	l.b = l.share
+	if restored {
+		l.b = min(1, float64(rpo)/3600/24*l.share)
+	}
+	g.judgeLoss(k, restored, rpo, rto)
+	return l.b
+}
+
+// judgeLoss judges a loss settled of data k by its tier: rpo_met fails when
+// the achieved RPO exceeds the target, rto_met when the achieved RTO does,
+// both when no restore settled it.
+func (g *Game) judgeLoss(k int, restored bool, rpo, rto int64) {
+	d := &g.disk.data[k]
+	t := g.dataTargets(k)
+	if t.RPO > 0 && (!restored || rpo > seconds(t.RPO)) {
+		d.rpoFailed = true
+	}
+	if t.RTO > 0 && (!restored || rto > seconds(t.RTO)) {
+		d.rtoFailed = true
+	}
+}
+
+// dataTargets are data k's tier targets.
+func (g *Game) dataTargets(k int) scenario.Targets {
+	return g.sc.Architecture.Boxes[g.disk.data[k].box].Data.Targets
+}
+
+// objectiveData are the data's figures the tier objectives are judged on.
+func (g *Game) objectiveData() []registry.ObjectiveData {
+	if len(g.disk.data) == 0 {
+		return nil
+	}
+	out := make([]registry.ObjectiveData, len(g.disk.data))
+	for k, d := range g.disk.data {
+		t := g.dataTargets(k)
+		out[k] = registry.ObjectiveData{ID: d.id, RPO: t.RPO, RTO: t.RTO, RPOFailed: d.rpoFailed, RTOFailed: d.rtoFailed,
+			Unsettled: slices.ContainsFunc(d.losses, func(l lossState) bool { return !l.settled })}
+	}
+	return out
+}
+
+// lossTarget resolves the target of a data-loss event of kind k.
+func (g *Game) lossTarget(k registry.TargetKind, target string) (int, bool) {
+	if k == registry.TargetData {
+		return g.eventTargetData(target)
+	}
+	return g.eventTargetBackup(target)
+}
+
+// eventTargetBackup resolves a backup_broken target, data.<id> or
+// image.<box>: a data's index, or the data count plus the box's index.
+func (g *Game) eventTargetBackup(target string) (int, bool) {
+	prefix, id, _ := registry.SplitRef(target, registry.WhatData, registry.WhatImage)
+	switch prefix {
+	case registry.WhatData:
+		if k := slices.IndexFunc(g.disk.data, func(d dataState) bool { return d.id == id }); k >= 0 {
+			return k, true
+		}
+	case registry.WhatImage:
+		if i, ok := g.boxByID[id]; ok && g.hasImage(i) {
+			return len(g.disk.data) + i, true
+		}
+	}
+	return 0, false
+}
+
+// eventTargetData resolves a data_deleted target, data.<id>.
+func (g *Game) eventTargetData(target string) (int, bool) {
+	id, ok := strings.CutPrefix(target, registry.WhatData)
+	if !ok {
+		return 0, false
+	}
+	k := slices.IndexFunc(g.disk.data, func(d dataState) bool { return d.id == id })
+	return k, k >= 0
+}
+
+// The losses' group of the durability section (group 5): per data in
+// scenario order, its losses, a count then each, then whether a settled loss
+// failed its rpo_met and its rto_met.
+func (g *Game) encodeLosses(e *encoder) {
+	for _, d := range g.disk.data {
+		e.int(int64(len(d.losses)))
+		for _, l := range d.losses {
+			e.int(l.tick)
+			e.float(l.share)
+			e.bool(l.noticed)
+			e.bool(l.covered)
+			e.bool(l.settled)
+			e.bool(l.restored)
+			e.int(l.rpo)
+			e.int(l.rto)
+			e.float(l.b)
+		}
+		e.bool(d.rpoFailed)
+		e.bool(d.rtoFailed)
+	}
+}
+
+// decodeLosses reads what encodeLosses writes, refusing a count above its
+// cap, a tick beyond the game's, and a figure out of range.
+func (g *Game) decodeLosses(d *decoder) {
+	for k := range g.disk.data {
+		dt := &g.disk.data[k]
+		dt.losses = nil
+		n := d.count(8)
+		if d.err == nil && n > maxLosses {
+			d.fail("durability: data %s has %d losses, more than %d", dt.id, n, maxLosses)
+		}
+		for range n {
+			if d.err != nil {
+				return
+			}
+			dt.losses = append(dt.losses, g.decodeLoss(d, dt.id))
+		}
+		dt.rpoFailed, dt.rtoFailed = d.bool(), d.bool()
+	}
+}
+
+// decodeLoss reads one loss of data id.
+func (g *Game) decodeLoss(d *decoder, id string) lossState {
+	l := lossState{tick: d.int(), share: d.float(), noticed: d.bool(), covered: d.bool(), settled: d.bool(),
+		restored: d.bool(), rpo: d.int(), rto: d.int(), b: d.float()}
+	switch {
+	case d.err != nil:
+	case l.tick < 0 || l.tick > g.tick || l.rpo < 0 || l.rto < 0:
+		d.fail("durability: a loss of data %s out of range", id)
+	case !detmath.IsFinite(l.share) || l.share <= 0 || l.share > 1 || !detmath.IsFinite(l.b) || l.b < 0 || l.b > 1:
+		d.fail("durability: a loss of data %s has a figure out of range", id)
+	case l.restored && !l.settled:
+		d.fail("durability: a loss of data %s restored and not settled", id)
+	}
+	return l
+}
+
+// The broken backups' group (group 8): each backup_broken event's state; and
+// the region outage's end tick, 0 for none, which the section also keeps.
+func (g *Game) encodeBroken(e *encoder) {
+	for _, b := range g.dur.broken {
+		e.byte(b.state)
+	}
+	e.int(g.dur.regionUntil)
+}
+
+// decodeBroken reads what encodeBroken writes.
+func (g *Game) decodeBroken(d *decoder) {
+	g.dur.broken = g.brokenEvents()
+	for i := range g.dur.broken {
+		g.dur.broken[i].state = d.enum(brokenStates, "broken backup state")
+	}
+	g.dur.regionUntil = d.int()
+	if d.err == nil && g.dur.regionUntil < 0 {
+		d.fail("durability: a region outage ends at tick %d", g.dur.regionUntil)
+	}
+}

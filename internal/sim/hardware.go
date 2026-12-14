@@ -390,6 +390,9 @@ func (g *Game) failPart(i int) bool {
 	if p.kind == kindDisk {
 		a := &g.hw.arrays[g.hw.array[p.at]]
 		if a.outOfService(g.hw) > a.level.Tolerates(len(a.disks)) {
+			if !a.lost {
+				defer g.arrayLostData(p.at) // the data on it is lost, where declared
+			}
 			a.lost = true
 		}
 	}

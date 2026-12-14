@@ -69,6 +69,7 @@ func (c *semantics) objective(base string, e registry.Entry[registry.Objective],
 			c.renewalInGame(join(base, paramAccount), id.Text, acc.Text)
 		}
 	}
+	c.tierData(base, o.Params)
 	if p, ok := o.Params[paramPush]; ok && modes.Default == registry.ModePush {
 		c.pushTiming(join(base, paramPush), p.Text)
 	}
@@ -164,6 +165,22 @@ func (c *semantics) renewalInGame(path, segment, account string) {
 		}
 	}
 	c.add(path, CodeUnknownReference, fmt.Sprintf("no account %q in the contract segment %q", account, segment))
+}
+
+// tierData refuses a tier objective's data that the scenario does not hold.
+func (c *semantics) tierData(base string, p registry.Block) {
+	if id, ok := p[paramData]; ok && !c.isData(id.Text) {
+		c.add(join(base, paramData), CodeUnknownReference, fmt.Sprintf("no data %q", id.Text))
+	}
+}
+
+func (c *semantics) isData(id string) bool {
+	for _, b := range c.s.Architecture.Boxes {
+		if b.Data != nil && b.Data.ID == id {
+			return true
+		}
+	}
+	return false
 }
 
 func (c *semantics) isSegment(id string) bool {
