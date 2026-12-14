@@ -19,6 +19,7 @@ worktree.
 |---|---|
 | [master-spec.md](master-spec.md) | The v0.5 master spec, approved (adds to v0.1's–v0.4's) |
 | [review.md](review.md) | Every call made in the owner's stead, mapped to the master spec's section 30; all confirmed (D472) |
+| [build-plan.md](build-plan.md) | The build plan: 23 chunks in six waves, gates G1–G7; v1, waiting for the owner's approval (G1) |
 
 **Topic drafts** feeding it, both settled:
 [../../topology-and-call-trees.md](../../topology-and-call-trees.md)
