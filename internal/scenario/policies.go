@@ -178,6 +178,9 @@ func (w policyWorld) schedule(p registry.PolicySettings, what string) *PolicyPro
 // where checks the targets: distinct, each an object storage box, a
 // database box, the source's own box or removable.<box> on a site box.
 func (w policyWorld) where(p registry.PolicySettings, src int) *PolicyProblem {
+	if p.Kind == registry.PolicyContinuous && len(p.Where) > 1 {
+		return problem(registry.PolicyWhere, CodeBadValue, "a continuous policy ships to one target, not %d", len(p.Where))
+	}
 	for k, t := range p.Where {
 		f := fmt.Sprintf("%s[%d]", registry.PolicyWhere, k)
 		if slices.Index(p.Where, t) < k {

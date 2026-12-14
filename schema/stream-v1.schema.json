@@ -572,7 +572,13 @@
             "ticket_resolved",
             "backup_failed",
             "shipping_stopped",
-            "shipping_caught_up"
+            "shipping_caught_up",
+            "test_finished",
+            "restore_started",
+            "restore_paused",
+            "restore_resumed",
+            "restore_finished",
+            "restore_failed"
           ]
         },
         "severity": {
@@ -2026,6 +2032,271 @@
               "items": false,
               "minItems": 1,
               "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "test_finished: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "test_finished"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "policy"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "from"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "at"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "usable"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "duration"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 6,
+              "maxItems": 6
+            }
+          }
+        },
+        {
+          "description": "restore_started: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "restore_started"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "what"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "mode"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "policy"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "from"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "at"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "expected_end"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 7,
+              "maxItems": 7
+            }
+          }
+        },
+        {
+          "description": "restore_paused: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "restore_paused"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "reason"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            }
+          }
+        },
+        {
+          "description": "restore_resumed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "restore_resumed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 1,
+              "maxItems": 1
+            }
+          }
+        },
+        {
+          "description": "restore_finished: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "restore_finished"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "what"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "mode"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "rpo_hours"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "rpo_gb"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "rto"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 6,
+              "maxItems": 6
+            }
+          }
+        },
+        {
+          "description": "restore_failed: its fields, in order.",
+          "properties": {
+            "kind": {
+              "const": "restore_failed"
+            },
+            "fields": {
+              "prefixItems": [
+                {
+                  "properties": {
+                    "name": {
+                      "const": "box"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "what"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
+                      "const": "reason"
+                    }
+                  }
+                }
+              ],
+              "items": false,
+              "minItems": 3,
+              "maxItems": 3
             }
           }
         }

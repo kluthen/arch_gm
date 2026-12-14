@@ -118,21 +118,35 @@ func TestSaveWithAContinuousBacklogResumesIdentically(t *testing.T) {
 	}
 }
 
-// Changing a continuous policy starts its log again; deleting it drops its
-// log and its standing transfer.
+// Changing a continuous policy keeps its log, waiting and shipped, unless the
+// change is to what it protects or to its target, which starts it again; a
+// re-save unchanged keeps the restorable window (D519); deleting it drops
+// its log and its standing transfer.
 //
 // @test-link [[rule_continuous_backup]]
 func TestContinuousChangedAndDeleted(t *testing.T) {
 	g := backupGame(t, mainPITR, "actions: [restart, resize, backup]", "actions: [restart, resize, backup, set_policy]")
 	runTo(t, g, tickOf(t, g, "2027-01-04T09:00:00Z"))
-	params := map[string]registry.Raw{
-		"what": {Kind: registry.RawString, Text: "data.main"}, "kind": {Kind: registry.RawString, Text: "continuous"},
-		"where":     {Kind: registry.RawList, Items: []registry.Raw{{Kind: registry.RawString, Text: "backups-1"}}},
-		"retention": {Kind: registry.RawString, Text: "3d"}}
-	g.Queue(Action{Kind: "set_policy", Target: "main-pitr", Params: setPolicyBlock(t, g, params)})
+	where := func(id string) map[string]registry.Raw {
+		return map[string]registry.Raw{
+			"what": {Kind: registry.RawString, Text: "data.main"}, "kind": {Kind: registry.RawString, Text: "continuous"},
+			"where":     {Kind: registry.RawList, Items: []registry.Raw{{Kind: registry.RawString, Text: id}}},
+			"retention": {Kind: registry.RawString, Text: "3d"}}
+	}
+	before := shipOf(t, g, "main-pitr")
+	since, days := before.since, len(before.log)
+	if days == 0 {
+		t.Fatal("no log to keep")
+	}
+	g.Queue(Action{Kind: "set_policy", Target: "main-pitr", Params: setPolicyBlock(t, g, where("backups-1"))})
+	step(t, g, 1)
+	if s := shipOf(t, g, "main-pitr"); s.since != since || len(s.log) < days {
+		t.Errorf("after a retention change, the log since %d with %d days; want since %d with %d", s.since, len(s.log), since, days)
+	}
+	g.Queue(Action{Kind: "set_policy", Target: "main-pitr", Params: setPolicyBlock(t, g, where("db-auth-1"))})
 	step(t, g, 1)
 	if s := shipOf(t, g, "main-pitr"); s.since != g.tick-1 || len(s.log) != 0 {
-		t.Errorf("after a change, the log since %d with %d days; want since the change, empty", s.since, len(s.log))
+		t.Errorf("after a change of target, the log since %d with %d days; want since the change, empty", s.since, len(s.log))
 	}
 	g.Queue(Action{Kind: "set_policy", Target: "main-pitr", Params: setPolicyBlock(t, g, map[string]registry.Raw{
 		"delete": {Kind: registry.RawBool, Text: "true"}})})

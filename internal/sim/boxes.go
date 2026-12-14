@@ -65,6 +65,12 @@ func (e *entryGame) FailPart(part int) bool {
 }
 func (e *entryGame) ReplacePart(part int, model string) { e.g.replacePart(part, model) }
 func (e *entryGame) RestorePart(part int)               { e.g.restorePart(part) }
+
+// Restore starts the player's restore on the box, or fails the action.
+func (e *entryGame) Restore(box int, p registry.Block) {
+	e.g.restoreStart(e.kind, box, p)
+	e.noticed = true
+}
 func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
 	return e.g.installPart(id, place, at, model)
 }
@@ -88,6 +94,13 @@ func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 func (g *Game) change(i int, c registry.BoxChange, from int64, player bool) {
 	g.endBoot(i)
 	b := &g.boxes[i]
+	if b.state == registry.BoxRestoring {
+		// A box leaving restoring other than by its restore's end fails
+		// the restore (interim, until image restores bring their own
+		// rules); its new state follows.
+		defer g.markReach()
+		g.leavesRestoring(i)
+	}
 	switch c.To {
 	case registry.BoxDown, registry.BoxRestarting:
 	case registry.BoxResizing:

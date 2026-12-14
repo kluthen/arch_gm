@@ -1049,6 +1049,135 @@ export type StreamNotice =
           name?: "policy";
         },
       ];
+    }
+  | {
+      kind?: "test_finished";
+      /**
+       * @minItems 6
+       * @maxItems 6
+       */
+      fields?: [
+        {
+          name?: "policy";
+        },
+        {
+          name?: "from";
+        },
+        {
+          name?: "at";
+        },
+        {
+          name?: "box";
+        },
+        {
+          name?: "usable";
+        },
+        {
+          name?: "duration";
+        },
+      ];
+    }
+  | {
+      kind?: "restore_started";
+      /**
+       * @minItems 7
+       * @maxItems 7
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+        {
+          name?: "what";
+        },
+        {
+          name?: "mode";
+        },
+        {
+          name?: "policy";
+        },
+        {
+          name?: "from";
+        },
+        {
+          name?: "at";
+        },
+        {
+          name?: "expected_end";
+        },
+      ];
+    }
+  | {
+      kind?: "restore_paused";
+      /**
+       * @minItems 2
+       * @maxItems 2
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+        {
+          name?: "reason";
+        },
+      ];
+    }
+  | {
+      kind?: "restore_resumed";
+      /**
+       * @minItems 1
+       * @maxItems 1
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+      ];
+    }
+  | {
+      kind?: "restore_finished";
+      /**
+       * @minItems 6
+       * @maxItems 6
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+        {
+          name?: "what";
+        },
+        {
+          name?: "mode";
+        },
+        {
+          name?: "rpo_hours";
+        },
+        {
+          name?: "rpo_gb";
+        },
+        {
+          name?: "rto";
+        },
+      ];
+    }
+  | {
+      kind?: "restore_failed";
+      /**
+       * @minItems 3
+       * @maxItems 3
+       */
+      fields?: [
+        {
+          name?: "box";
+        },
+        {
+          name?: "what";
+        },
+        {
+          name?: "reason";
+        },
+      ];
     };
 /**
  * POST /v1/games's body: exactly one of scenario, scenario_document and save, or, on a playtest server only, none: the server's own scenario.
@@ -3690,6 +3819,135 @@ export interface Wait {
           },
         ];
       }
+    | {
+        kind?: "test_finished";
+        /**
+         * @minItems 6
+         * @maxItems 6
+         */
+        fields?: [
+          {
+            name?: "policy";
+          },
+          {
+            name?: "from";
+          },
+          {
+            name?: "at";
+          },
+          {
+            name?: "box";
+          },
+          {
+            name?: "usable";
+          },
+          {
+            name?: "duration";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_started";
+        /**
+         * @minItems 7
+         * @maxItems 7
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "what";
+          },
+          {
+            name?: "mode";
+          },
+          {
+            name?: "policy";
+          },
+          {
+            name?: "from";
+          },
+          {
+            name?: "at";
+          },
+          {
+            name?: "expected_end";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_paused";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_resumed";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_finished";
+        /**
+         * @minItems 6
+         * @maxItems 6
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "what";
+          },
+          {
+            name?: "mode";
+          },
+          {
+            name?: "rpo_hours";
+          },
+          {
+            name?: "rpo_gb";
+          },
+          {
+            name?: "rto";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_failed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "what";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -3744,7 +4002,13 @@ export interface Wait {
       | "ticket_resolved"
       | "backup_failed"
       | "shipping_stopped"
-      | "shipping_caught_up";
+      | "shipping_caught_up"
+      | "test_finished"
+      | "restore_started"
+      | "restore_paused"
+      | "restore_resumed"
+      | "restore_finished"
+      | "restore_failed";
     /**
      * Its severity.
      */
@@ -4753,6 +5017,135 @@ export interface Notices {
           },
         ];
       }
+    | {
+        kind?: "test_finished";
+        /**
+         * @minItems 6
+         * @maxItems 6
+         */
+        fields?: [
+          {
+            name?: "policy";
+          },
+          {
+            name?: "from";
+          },
+          {
+            name?: "at";
+          },
+          {
+            name?: "box";
+          },
+          {
+            name?: "usable";
+          },
+          {
+            name?: "duration";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_started";
+        /**
+         * @minItems 7
+         * @maxItems 7
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "what";
+          },
+          {
+            name?: "mode";
+          },
+          {
+            name?: "policy";
+          },
+          {
+            name?: "from";
+          },
+          {
+            name?: "at";
+          },
+          {
+            name?: "expected_end";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_paused";
+        /**
+         * @minItems 2
+         * @maxItems 2
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_resumed";
+        /**
+         * @minItems 1
+         * @maxItems 1
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_finished";
+        /**
+         * @minItems 6
+         * @maxItems 6
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "what";
+          },
+          {
+            name?: "mode";
+          },
+          {
+            name?: "rpo_hours";
+          },
+          {
+            name?: "rpo_gb";
+          },
+          {
+            name?: "rto";
+          },
+        ];
+      }
+    | {
+        kind?: "restore_failed";
+        /**
+         * @minItems 3
+         * @maxItems 3
+         */
+        fields?: [
+          {
+            name?: "box";
+          },
+          {
+            name?: "what";
+          },
+          {
+            name?: "reason";
+          },
+        ];
+      }
   ) & {
     /**
      * The notice's index in the notices journal, from 1: a client re-reading from a tick it partly holds drops the entries it has by it.
@@ -4807,7 +5200,13 @@ export interface Notices {
       | "ticket_resolved"
       | "backup_failed"
       | "shipping_stopped"
-      | "shipping_caught_up";
+      | "shipping_caught_up"
+      | "test_finished"
+      | "restore_started"
+      | "restore_paused"
+      | "restore_resumed"
+      | "restore_finished"
+      | "restore_failed";
     /**
      * Its severity.
      */
@@ -6781,6 +7180,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
       | "rebuild_array"
       | "resize"
       | "restart"
+      | "restore"
       | "set_policy"
       | "swap_part"
     )[];
@@ -7867,7 +8267,13 @@ export interface StreamNotice1 {
     | "ticket_resolved"
     | "backup_failed"
     | "shipping_stopped"
-    | "shipping_caught_up";
+    | "shipping_caught_up"
+    | "test_finished"
+    | "restore_started"
+    | "restore_paused"
+    | "restore_resumed"
+    | "restore_finished"
+    | "restore_failed";
   /**
    * Its severity.
    */
@@ -10067,6 +10473,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
       | "rebuild_array"
       | "resize"
       | "restart"
+      | "restore"
       | "set_policy"
       | "swap_part"
     )[];
