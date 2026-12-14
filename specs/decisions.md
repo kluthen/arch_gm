@@ -2071,3 +2071,20 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   for the owner's end review (the Thursday weeks, CPU at the target,
   the unthrottled default). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §13.1, §14.1, §14.4, §20.
+- **D518 (2026-12-14): chunk 10b's calls ratified as built:** a
+  finished transfer ending in the next tick's run phase; the scenario's
+  `removable_disks`; rotation (a blank disk first, else the oldest
+  copy's) and the courier bringing one back, rotation needing two
+  disks; the log kept per UTC day; the window's start computed; a
+  delete dropping the log; shipping stopped on any way failure; the
+  smaller report rules (chunk 10b's report). Call for the owner's end
+  review (player-visible: rotation, single disk, a delete dropping the
+  log). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §14.1–§14.3, §21.3.
+- **D519 (2026-12-14): three corrections to chunk 10b, built in chunk
+  11:** a continuous policy has one target (refused otherwise, not
+  silently shipped to the first); a change keeps its log unless `what`
+  or the target changes, so the broken-backup re-save keeps the
+  window; the courier leaves at the run's end, so no later target
+  reads a disk on its way. Call for the owner's end review
+  (player-visible). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §13.1, §14.2, §14.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 11.

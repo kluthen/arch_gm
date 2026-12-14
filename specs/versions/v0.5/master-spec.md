@@ -727,7 +727,7 @@ may extend a starting copy's chain, as a run's full.
 - **Which settings go together** (refused otherwise, in the file and
   in `set_policy`): an image or `copies.<policy>` is `full`;
   `continuous` needs a `full` or `incremental` policy on the same
-  data; `full_every` only with `incremental`; no `every` with
+  data, and has one target; `full_every` only with `incremental`; no `every` with
   `continuous`; `dump` only of a data; `object_lock` needs an object
   storage target; `carry_to` needs a removable target; `test_into` a
   box of the source's kind, not the source.
@@ -770,7 +770,9 @@ uses now; a removable disk keeps one copy.
 
 A run moves a copy from its source to its first target, then from the
 first target to each further one (each a **transfer** of its own,
-started when the one before it completes).
+started when the one before it completes). A transfer that finishes
+ends in the next tick's run phase: the copy is made and the next one
+starts then, so a save taken in any tick resumes.
 
 - **At the source:** a workload class of 1 MB reads in the source's
   I/O queue, plus 2,000 ms of CPU per GB read on a database or server
@@ -836,7 +838,9 @@ and its copy is unusable.
 reported: `succeeded`, `failed` with its reason and the target it
 names, `skipped`, or `stopped`. A run that fails at a later target
 reports `failed`, naming the first failure. A deleted policy's
-reports go with it; its copies stay.
+reports go with it; its copies stay. A changed policy keeps its
+reports. A skipped run's end is its start; a button run refused when
+it is applied leaves no report.
 
 ### 14.2 Continuous backup: point-in-time recovery (owner's ruling)
 
@@ -849,11 +853,22 @@ same data). Storage: every write within the retention.
 
 - **The restorable window** runs from the oldest full copy within
   retention to the end of the last log segment shipped whole; a broken
-  log segment ends a window at it.
-- **When the target is unreachable,** log segments pile up at the
+  log segment ends a window at it. Its start is computed from the
+  copies (the oldest full copy of the same data since the log
+  started), not saved. A starting-state continuous policy's log
+  reaches back before the game's start.
+- **The shipped log** is kept at the target per UTC day, dropped once
+  the day's end plus the retention has passed (so up to a day longer
+  than the retention).
+- **When the target is unreachable,** or anything on the way fails,
+  the source being down included, log segments pile up at the
   source, on its disk, counted in `<box>.disk`, until they can be
   shipped; a notice when shipping stops and one when it has caught up.
   A long outage can fill the database's disk.
+- **A change** keeps the log, waiting and shipped, under the new
+  retention, unless it changes `what` or the target: then the log is
+  dropped and starts again. A re-save unchanged, the fix of a broken
+  backup, so keeps the window.
 
 ### 14.3 Removable media (owner's ruling)
 
@@ -871,6 +886,22 @@ its copy as any other's.
 To restore from a carried disk, the courier first brings it back to
 its box's site, at that site's `travel`; it is then read at its `mb_s`
 in the box and the copy goes on over the lines as any other.
+
+- **In the scenario:** `hardware.removable_disks: [{id, model}]` on a
+  site box, at most 8.
+- **Rotation:** a run writes a disk in its box large enough for the
+  copy, a blank one first, else the one holding the oldest copy (that
+  copy overwritten). No disk in the box fails it `unreachable`; none
+  large enough, `target_full`.
+- **The courier leaves when the run ends**, not when its disk is
+  written, so a later target still reads the copy from the disk in its
+  box.
+- **Bringing one back:** when a carried disk lands and its box has no
+  disk left, in it or on the way back, the courier brings back the
+  disk holding the oldest copy among the others resting at that site,
+  at the box's site's `travel` time and cost. With a single disk and
+  `carry_to`, later runs fail `unreachable` until the player buys
+  another: rotation needs two disks at least.
 
 ### 14.4 The backup button
 
@@ -1221,8 +1252,10 @@ Which sensor reveals what of a lane is v0.6's.
   beside a setting or beside `create` is `invalid_params` (path
   `params.delete`).
 - **Deleting a policy** stops its runs; its copies are kept until
-  their retention (and any lock) ends, then deleted as before; the
-  delete confirmation says so.
+  their retention (and any lock) ends, then deleted as before, a disk
+  on a courier's way landing as planned; a continuous policy's log
+  goes with it (its waiting segments and its shipped log); the delete
+  confirmation says so.
 - **The estimate of an unsaved policy** is a read-only request,
   `POST /v1/games/{id}/policies/estimate`, taking `set_policy`'s
   parameters and answering the estimate's lines (section 13.2). No game

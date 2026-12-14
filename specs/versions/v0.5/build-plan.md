@@ -1,6 +1,10 @@
 # v0.5 — Build plan
 
-Status: v13 (2026-12-14): spec D516 (run reports in the policies
+Status: v14 (2026-12-14): spec D518 (chunk 10b's calls ratified) and
+D519 (10b's three corrections, chunk 11: a continuous policy's one
+target, its log kept on a change, the courier leaving at the run's
+end).
+v13 (2026-12-14): spec D516 (run reports in the policies
 group, `stopped`, built in 10b; W3-a widened) and D517 (chunk 10a's
 calls ratified), chunk 10.
 v12 (2026-12-14): spec D514 (chunk 9's calls ratified:
@@ -862,12 +866,20 @@ at full capacity, the outcome record (achieved RPO and RTO).
   `restore_resumed`, `restore_finished`, `restore_failed` (MS §21.3,
   §21.4); the durability section present also when `restore` is
   available or unlockable (D509); `restore` outside `more_locked`
-  without the durability section (MS §21.3, D514). Out: image restores and reinstalls (chunk 12), settling
+  without the durability section (MS §21.3, D514); a carried disk's
+  fetch through chunk 10's `sendCourier`. Three corrections to chunk
+  10b (D519): a continuous policy refused with more than one target,
+  in the file and in `set_policy` (MS §13.1); a change keeping its
+  log, waiting and shipped, unless it changes `what` or the target
+  (MS §14.2); the courier leaving at the run's end, not when its disk
+  is written (MS §14.3). Out: image restores and reinstalls (chunk 12), settling
   losses (chunk 13).
 - Creates: `internal/sim/restore.go`, `internal/sim/restore_test.go`,
   `internal/content/restore.go`.
 - Changes: `internal/registry/engine.go`, `internal/sim/boxes.go`,
-  `internal/sim/transfers.go`, `internal/sim/durability.go`.
+  `internal/sim/transfers.go`, `internal/sim/durability.go`,
+  `internal/sim/continuous.go`, `internal/sim/couriers.go`,
+  `internal/scenario/policies.go`, `internal/content/set_policy.go`.
 - Shared: `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/notices.go`, `internal/content/notice_kinds.go`,
   `internal/content/register.go`.
@@ -878,7 +890,9 @@ at full capacity, the outcome record (achieved RPO and RTO).
 - Done when: each mode restores as specified, with its time from a
   hand computation; an untested copy takes 50% longer; a test proves a
   copy and measures its time; `restoring` encodes as 4 and every
-  earlier state keeps its code.
+  earlier state keeps its code; a continuous policy re-saved unchanged
+  keeps its restorable window; a run to a removable disk then a cloud
+  target sends its courier only once the second copy is made.
 - Verification: chunk checks.
 
 ### Chunk 12 — Bringing a box back: image restores, reinstalls, encryption
