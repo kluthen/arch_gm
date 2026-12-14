@@ -169,7 +169,12 @@ pieces are **log segments**.
   v0.4 §5). v0.5 still makes **additions only**: scenario format 1,
   `api` 1, save format 1. Every new field is optional; every new part
   of the state is an optional section present only when the scenario
-  uses what it holds (section 22).
+  uses what it holds (section 22). The scenario contract is unchanged
+  in v0.5: a format-1 scenario keeps loading in every later engine
+  under the same MINOR. Upgrading a committed scenario (below) concerns
+  how it plays, not whether it loads; the change of format that will
+  need an upgrade path comes with the software layer (the roadmap's
+  v0.8) (owner's ruling).
 - **Golden replays evolve with the engine** (owner's ruling): a
   golden replay guards against unintended drift while a version is
   built; it is not frozen across versions. A version that changes the

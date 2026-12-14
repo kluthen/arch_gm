@@ -1927,3 +1927,17 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   timing is spec-writer's default). Owner's ruling. Now in:
   [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §5;
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first.
+- **D500 (2026-12-14): the owner approves D495 (chunk 3's rate values
+  and the removable disk's and enclosure's limits)** ("agreed for ...
+  d495"): an owner's ruling now, no longer waiting on the end review.
+  Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §14.3;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 3, 6, 10.
+- **D501 (2026-12-14): the scenario contract stays as it is for v0.5;
+  the software layer brings a contract MAJOR, scenario format 2 and an
+  upgrade path for old scenarios** (the driver's proposal, owner:
+  "agreed for the contract"). A format-1 scenario keeps loading under
+  the same MINOR: D498's upgrades concern play, not loading; the owner
+  expects upgrades "especially ... when we add the software layer".
+  Owner's ruling. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §5; [extension-points.md](extension-points.md) v0.8 row; [README.md](README.md) v0.8 snapshot.
