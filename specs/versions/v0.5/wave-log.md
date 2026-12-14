@@ -1698,3 +1698,12 @@ pushed. κ = 2.
   `removable.db` restore with a zero rate (the cross-site no-line case
   untested: no fixture has it). `go test ./...` 2175, lint, goldens,
   first-server, `quality-chunk`, web lint and tests pass.
+- **G10 done** (ux-writer, 1d46ff1, 6ca40a3; ux D529): the editor and
+  the rows read D542's offer and D543's marks; call for the owner: a
+  saved value off the presets shows as one more option, selected (ux
+  D530 was reserved unused; next ux is D531). **Plan v28**
+  (spec-writer, a523c8c): chunk 24's Done when keeps the design's
+  prefills. **Chunk 24 peek** (documentalist): PROCEED; W6-b revised
+  (the offer as the editor's one source; marks from the view), DRAFT;
+  for the sync: `specification_v05_durability_view` gains `shipping`,
+  `broken` and the offer as built.
