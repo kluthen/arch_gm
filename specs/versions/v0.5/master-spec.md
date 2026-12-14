@@ -1169,27 +1169,36 @@ v0.5 has, and it copies the deletion.
   no restore, `settle_after` after the loss (a top-level scenario
   field; 72 h, tuning default). A
   restore covers every loss of the data since its copy's point; their
-  shares add up, capped at 1.
+  shares add up, capped at 1, as the share it puts back.
 - **At the deadline:** a covering restore already running holds the
   settling until its end; if it succeeds, the loss settles with its
   RPO, if it fails, without a restore. A restore started after the
   loss settled settles nothing more: it puts the data back for the
   calls and reports its achieved RPO and RTO.
-- **Its size:** `b = min(1, hours_lost / 24 × share)`, `hours_lost`
-  and `share` the achieved RPO's; a loss settled without a restore has
-  `b = share`. An achieved RPO of 0 gives `b = 0`: settled, judged by
-  the tier's objectives, and felt by no one.
-- **Who:** every segment with a journey whose call tree has a step at
-  the data's box.
+- **Its size:** a restore gives **one** shock for the losses it
+  settles, `b = min(1, hours_lost / 24 × share)`, `hours_lost` its
+  achieved RPO's hours and `share` its achieved RPO's share: 1 for a
+  `full` or `point_in_time` restore (the whole data goes back to the
+  copy, everyone's work since with it), for a `partial` one the shares
+  of the losses it settles, added, capped at 1. Each loss settled
+  without a restore gives its own shock, `b` = its share. An achieved
+  RPO of 0 gives `b = 0`: settled, judged by the tier's objectives,
+  and felt by no one.
+- **Who:** every active segment with a journey whose call tree has a
+  step at the data's box; a segment not yet active feels nothing.
 - **Its input to the customer model:** a new field of the minute's
   inputs, the minute's loss `b`, read whether or not the minute has
   traffic, and applied **after** the minute's fades and stock move.
   When `b > 0`: `asymmetric_stock` sets `S ← S · (1 − b/2)`; `peak_end`
   does the same to its stock, raises its worst episode to `max(P, b)`
   (not scaled by who was there: everyone's data) and adds one
-  grievance. Tickets in proportion to `b` (tuning default). **`b = 0`
+  grievance. Tickets: each of the segment's `n` customers raises
+  `b × tickets_per_hour` (an hour's tickets at full dissatisfaction,
+  scaled by `b`; tuning default), arriving one ticket delay after the
+  minute; no mentions. **`b = 0`
   changes nothing in any model**, so with no loss every earlier replay
-  stays. Several losses settled in one minute apply in loss order.
+  stays. Several shocks in one minute apply one after the other, in
+  loss order (a restore's at its earliest loss).
   Salesforce's NA14 (five hours of data lost) is the shape.
 
 ## 20. Money (owner's ruling)

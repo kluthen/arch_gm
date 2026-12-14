@@ -1,6 +1,7 @@
 # v0.5: data durability — policies, backup and restore
 
-Status: **settled v6** (2026-12-14). Every rule is the owner's ruling
+Status: **settled v7** (2026-12-14; v7: §11's shock sized per restore,
+D535). Every rule is the owner's ruling
 (D433–D435, D438–D440, D445–D452) or a call logged for the owner's
 review (D436, D437, D441–D444, D453–D470); no question is open. How it
 got here is in the decisions. §16 is ux-writer's input for this part.
@@ -488,22 +489,25 @@ the deletion (§8).
   loss is **settled**: the end of the restore that covers it, or, with
   no restore, 72 h after the loss (`settle_after`, *tuning default*).
   A restore covers every loss of the data since its copy's point;
-  their shares add up, capped at 1.
+  their shares add up, capped at 1, as the share it puts back.
 - **At 72 h** (D465): a covering restore already running holds the
   settling until its end: if it succeeds, the loss settles with its
   RPO; if it fails, the loss settles then without a restore. A restore
   started after the loss settled settles nothing more: it puts the
   data back for the calls only, and reports its achieved RPO and RTO.
-- **Its size:** `b = min(1, hours_lost / 24 × share)`, with
-  `hours_lost` and `share` the achieved RPO's (§5.3); a loss settled
-  without a restore has `b = share`. **A loss with an achieved RPO of
+- **Its size (D535):** a restore gives one shock for the losses it
+  settles, `b = min(1, hours_lost / 24 × share)`, with `hours_lost`
+  and `share` its achieved RPO's (§5.3): share 1 for a `full` or
+  `point_in_time` restore, for a `partial` one the shares of the
+  losses it settles, added, capped at 1. Each loss settled without a
+  restore gives its own, `b = share`. **A loss with an achieved RPO of
   0** (a point-in-time restore to the loss's very minute) has `b = 0`:
   settled, judged by the tier's objectives, and felt by no one.
 - **`b = 0` changes nothing** in any model: no stock move, no worst
   episode, no grievance. With no loss, the field is 0 every minute and
   every v0.3–v0.4 golden replay stays as it is (D465).
-- **Who:** every segment with a journey whose call tree has a step at
-  the data's box.
+- **Who:** every active segment with a journey whose call tree has a
+  step at the data's box.
 - **Its input to `internal/customers`:** a new field of the minute's
   inputs, the minute's loss `b`, read whether or not the minute has
   traffic, and applied **after** the minute's fades and stock move
@@ -511,8 +515,10 @@ the deletion (§8).
   `asymmetric_stock` sets `S ← S · (1 − b/2)`; `peak_end` does the
   same to its stock, raises its worst episode to `max(P, b)` (not
   scaled by who was there: everyone's data) and adds one grievance.
-  Tickets in proportion to `b` (*tuning default*). Several losses
-  settled in one minute apply one after the other, in loss order.
+  Tickets: `n × b × tickets_per_hour`, arriving one ticket delay
+  later, no mentions (*tuning default*). Several shocks in one minute
+  apply one after the other, in loss order (a restore's at its
+  earliest loss).
   Salesforce NA14 (five hours lost) is the shape.
 
 ## 12. Money (D452)

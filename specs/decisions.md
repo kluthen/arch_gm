@@ -10,7 +10,7 @@ where each now lives: [archive/v0.1/README.md](archive/v0.1/README.md).
 D168–D175 (v0.1's last rulings, applied) in
 [archive/v0.2-built/decisions-D168-D175.md](archive/v0.2-built/decisions-D168-D175.md);
 where each now lives: [archive/v0.2-built/README.md](archive/v0.2-built/README.md).
-D176 was never issued.
+D176 and D533 were never issued (D533 reserved, then unused).
 D259–D309 (v0.3's partial archive, then v0.4's preparation: the
 owner's rulings and the calls the owner reviewed, W1–W25) in
 [archive/v0.4-built/decisions-D259-D309.md](archive/v0.4-built/decisions-D259-D309.md);
@@ -2199,3 +2199,13 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   owner's end review (player-visible: the reveal, the locked log's
   tail). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §14.2, §17–§19, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 15.
+- **D535 (2026-12-14): chunk 13b's calls ratified as built, one
+  corrected in chunk 15:** ratified: "shares add up, capped at 1" is
+  the share a restore puts back, not `b`; tickets `n·b·tickets_per_hour`
+  one ticket delay later, no mentions; shocks in loss order; an
+  inactive segment feels none. Corrected (MS §19: `share` is the
+  achieved RPO's): a restore gives one shock, its share 1 for `full`
+  and `point_in_time`, the settled losses' shares capped at 1 for
+  `partial`; built, each loss's own share. Call for the owner's end
+  review (player-visible size). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §19; [data-durability.md](data-durability.md) §11; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 15.

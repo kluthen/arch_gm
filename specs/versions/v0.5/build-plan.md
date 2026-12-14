@@ -1,6 +1,9 @@
 # v0.5 — Build plan
 
-Status: v21 (2026-12-14): spec D534 (chunk 13a's calls ratified; three
+Status: v22 (2026-12-14): spec D535 (chunk 13b's calls ratified; one
+correction in chunk 15: a restore's shock sized by its achieved RPO's
+share, one per restore).
+v21 (2026-12-14): spec D534 (chunk 13a's calls ratified; three
 corrections in chunk 15: ransomware and a region outage with
 `data_lost` losing the shipped log, a broken backup breaking a
 continuous policy's log segments, the reported window hiding them).
@@ -1259,7 +1262,8 @@ Architecture capture: none
 
 - Goal: the validator warns of unprotected data and unmet tiers and
   reports each loss's outcome on the idle run; the shipped log is lost
-  and broken as MS §17 says.
+  and broken as MS §17 says; a restore's shock is sized as MS §19
+  says.
 - Scope: in: MS §23's durability warnings (no policy, a tier no policy
   could meet, an estimate over a target's free space, a `carry_to`
   not a site) and the report's achieved RPO and RTO and tier outcomes;
@@ -1281,13 +1285,20 @@ Architecture capture: none
   today nothing appends to `shipState.broken`), and the window the
   tool reports, `Window`, runs over broken ranges (today it ends at
   the first), while a point-in-time restore or test crossing one still
-  fails `copy_unusable` and reveals (MS §14.2, §17).
+  fails `copy_unusable` and reveals (MS §14.2, §17); chunk 13b's
+  correction (spec D535): **a restore's shock** is one per restore,
+  not one per covered loss, `b = min(1, rpo h / 24 × share)` with its
+  achieved RPO's share, 1 for `full` and `point_in_time`, the settled
+  losses' shares added and capped at 1 for `partial` (`coverLosses`,
+  `settleLoss`; today each loss's own share, so a full restore after
+  a small deletion is barely felt); a loss settled without a restore
+  keeps its own shock, `b` = its share (MS §19).
 - Creates: `internal/validate/durability.go`,
   `internal/validate/durability_test.go`.
 - Changes: `internal/validate/report.go`, `internal/validate/schema.go`,
   `internal/validate/topology.go`; `internal/sim/losses.go`,
   `internal/sim/continuous.go`, `internal/sim/losses_test.go`,
-  `internal/sim/continuous_test.go` (D534);
+  `internal/sim/continuous_test.go` (D534, D535);
   `schema/validation-report-v1.schema.json` (generated).
 - Shared: `internal/validate/warnings.go`, `testdata/scenarios/invalid/`.
 - Interfaces: the estimate — chunk 9; losses — chunk 13; `Window`,
@@ -1297,14 +1308,18 @@ Architecture capture: none
   [14.2](master-spec.md#142-continuous-backup-point-in-time-recovery-owners-ruling),
   [17](master-spec.md#17-data-loss-events-and-the-broken-backup); item 7.
 - Atoms: G2's v0.5 atoms; `rule_ransomware_event`,
-  `rule_region_outage_event`, `rule_broken_backup` (D534).
+  `rule_region_outage_event`, `rule_broken_backup` (D534);
+  `specification_sim_losses` (D535).
 - Done when: a fixture per warning; `first-server`'s report unchanged;
   after ransomware, a continuous policy with no lock has no window and
   a point-in-time restore to before the attack is refused, one with a
   7-day lock keeps the last 7 days' log; a region outage with
   `data_lost` empties a cloud target's log; under a broken backup a
   test crossing the log fails `copy_unusable` and reveals it, while
-  the reported window ran over it; every golden replay unchanged.
+  the reported window ran over it; a full restore 12 h after its copy,
+  of a 10 % deletion, gives one shock `b = 0.5`, a partial one of two
+  10 % deletions one shock `b = rpo h / 24 × 0.2`, a deletion left to
+  settle `b = 0.1`; every golden replay unchanged.
 - Verification: chunk checks.
 
 ### Chunk 16 — The game master's, the player's and the playtester's skills
