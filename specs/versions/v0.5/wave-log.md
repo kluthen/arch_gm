@@ -454,3 +454,32 @@ pushed. κ = 2.
   without their own fields (pre-existing). G6 (reference-scenario
   brief) still open before chunk 17. The owner said wave 2 could merge
   and push; wave 3 starts in a fresh session.
+
+## Wave 3 — chunks 7, 8, 9, 10
+
+- **Started** 2026-12-14 (fresh driver session): `v0.5-w3` cut from
+  `main` at fe9a8cd, worktree `/home/bastien/work/arch_gm-wt/v0.5-w3`.
+- **Wave preflight** (documentalist, cd3d08a): 7 PROCEED; 8, 9, 10
+  PROCEED with notes. Captures (DRAFT, ARCHITECTURE): W3-a
+  `specification_state_durability_section`,
+  `specification_scenario_policies`, `specification_sim_transfers`,
+  `specification_state_io_backlog_section` revised (present when a
+  backup can run, then every I/O box, D504); W3-b
+  `specification_v05_view_documents`,
+  `specification_omniscient_lanes_block`. No Vision or Contract
+  change. Chunk 7's step-cost refusals and chunk 10's never-shrink cap
+  and every-database gauge lose their "not yet" caveats at the sync.
+- **Sent to spec-writer** (plan corrections, before chunks 8–10): the
+  durability section's order (transfer sequence number after copies,
+  MS §22); `method` missing from MS §13's `policies:` example;
+  `set_policy`'s delete shape undecided (to rule and log for the
+  owner's end review); `internal` lane source covering workloads;
+  chunk 8's owner choosing the JSON key names; the durability
+  presence rule built per chunk as its fields land.
+- **Chunk 7** dispatched beside the corrections (none touches its
+  text), on `v0.5-c7-validator`.
+- **For the owner:** `specification_observable_names` (STABLE v0.1)
+  names neither `<box>.disk` nor `<journey>.blocked`, both built;
+  documentalist proposes one bullet each, applied at the wave sync
+  with the owner's sign-off. Chunk 8 is where the names reach hello
+  and the stream.
