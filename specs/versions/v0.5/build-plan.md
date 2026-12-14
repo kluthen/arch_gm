@@ -2,8 +2,9 @@
 
 Status: v1 (2026-12-14): written from the approved
 [master spec](master-spec.md) (spec D472–D480) and ux-writer's
-more-boxes design set (ux D216–D230, merged b2e5fe3); waiting for the
-owner's approval (G1). The backups design is in progress (G3).
+more-boxes design set (ux D216–D230, merged b2e5fe3); **approved by
+the owner on 2026-12-14 (spec D481).** The backups design is in progress
+(G3).
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -37,7 +38,7 @@ the plan is corrected.
 
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
-| G1 | The owner approves this plan | owner | every chunk | open |
+| G1 | The owner approves this plan | owner | every chunk | done (2026-12-14, spec D481) |
 | G2 | The approved master spec ingested as declared intent (BUSINESS atoms; the topology and durability revisions named), arranged by the coordinator | documentalist | wave 1's preflight | open |
 | G3 | The backups UI design set (policy editor and estimate, the two buttons, restore modes and `restoring`, tests, copies, carried media, notices, the bill's lines), validated by ux-critic, its specimens approved by the owner | ux-writer, owner | chunks 22, 23 | open (in progress in ux-writer's worktree) |
 | G4 | The more-boxes design set brought in line with the owner's UI rulings: the resize dialog marking sizes whose disk cannot hold the data and the refusal `disk_too_small` on `size` (spec D475, D480; ux Q69), the costs block's month-to-date estimate (D477; ux Q70), Q68, Q71, Q72 closed in `ui_ux/open-questions.md` | ux-writer | chunk 21 | open |

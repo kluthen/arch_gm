@@ -12,7 +12,7 @@ by the owner on `v0.5-prep` (2026-12-14):** every call of its
 [review register](versions/v0.5/review.md) confirmed (D472),
 ux-writer's more-boxes design accepted (D473), the UI questions ruled
 (D474, D475, D477–D480); the [build plan](versions/v0.5/build-plan.md)
-written for the owner's approval. **v0.4 built: all six waves merged into `main` (5dac27c,
+approved by the owner (D481). **v0.4 built: all six waves merged into `main` (5dac27c,
 2026-12-11); its release gate under way on `v0.4-rg`;** not released
 until the owner's items close (G8, the end review of W26–W46; G9–G11).
 What was already closed is archived in
