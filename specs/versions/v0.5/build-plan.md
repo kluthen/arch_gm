@@ -1,6 +1,12 @@
 # v0.5 — Build plan
 
-Status: v24 (2026-12-15): G6 cleared, spec D538 (the reference
+Status: v25 (2026-12-15): wave 6's preflight corrections (atoms in
+chunks 16, 17, 22, 23; chunks 22's and 23's files and design pieces
+named; chunk 17's golden path, bench list and held items; chunk 23's
+revisions), spec D539 (ux Q83: the durability notices' severities,
+`test`, the moving expected end, built in chunk 16; gate G9 on chunk
+23) and D540 (the policies cap into `caps()`, chunk 17).
+v24 (2026-12-15): G6 cleared, spec D538 (the reference
 scenario's brief, [gm-brief-api-gateway.md](gm-brief-api-gateway.md),
 named in chunk 17).
 v23 (2026-12-14): wave 5's preflight corrections (atoms
@@ -156,6 +162,7 @@ the plan is corrected.
 | G6 | The game master's brief for the v0.5 reference scenario (the owner's API-gateway map, a gated login, a nightly workload, a payment provider's inbound events, three segments, data, a policy to set, a data-loss event; MS §24): [gm-brief-api-gateway.md](gm-brief-api-gateway.md) | spec-writer | chunk 17 | done (2026-12-15, 7d076a5, spec D538) |
 | G7 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G8 | The owner rules O78: the STABLE `rule_no_traffic_no_satisfaction_change` (a minute without traffic leaves satisfaction untouched) against MS §19's loss `b`, read whether or not the minute has traffic | owner | chunk 13 | done (2026-12-14, spec D523) |
+| G9 | ux Q83 closed: screens/game's Durability notices and Stream to Screen and screens/box-details' Restore Progress re-aligned to spec D539 (the severities, `test`, the expected end from the state and the frame) | ux-writer | chunk 23 | open |
 
 ## Waves
 
@@ -166,18 +173,20 @@ the plan is corrected.
 | 3 | 7, 8, 9, 10 | wave 2 | merged (2026-12-14, a6c37a6) |
 | 4 | 11, 12, 13, 18, 19 | wave 3; G8 (chunk 13) | merged (2026-12-14, f36f9ae) |
 | 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | merged (2026-12-15, 908926d) |
-| 6 | 16, 17, 22, 23 | wave 5; G3 (chunks 22, 23); G6 (chunk 17) | planned |
+| 6 | 16, 17, 22, 23 | wave 5; G3 (chunks 22, 23); G6 (chunk 17); G9 (chunk 23) | planned |
 
 ```
 1 ─┬─▶ 4 ─┬─▶ 5 ─┬─▶ 7
 2 ─┘      └─▶ 6 ─┼─▶ 8 ──▶ 18 ──▶ 19 ──▶ 20, 21 (G4)
 3 ───────────────┘   └─▶ 9 ──▶ 10 ──▶ 11 ──▶ 12 ──▶ 13 (G8) ──▶ 14, 15 ──▶ 16 ──▶ 17 (G6)
-                                                                14 ──▶ 22 (G3) ──▶ 23
+                                                                14 ──▶ 22 (G3) ──▶ 23 (G9)
+                                                                       16 ─────────▶ 23
 ```
 
 In-wave edges, each with its capture: 4 → 5 and 4 → 6 (W2-a), 9 → 10
 (W3-a), 11 → 12 → 13 (W4-a, W4-c; a chain of three, D521), 18 → 19
-(W4-b), 16 → 17 and 22 → 23 (W6-a, W6-b).
+(W4-b), 16 → 17 and 22 → 23 (W6-a, W6-b), 16 → 23 (W6-c, D539; each
+chain two chunks).
 
 ## Workflow deltas
 
@@ -1357,15 +1366,33 @@ Architecture capture: none
 Status: planned
 Wave: 6
 Depends on: chunks 7, 8, 14, 15
-Architecture capture: none
+Architecture capture: W6-c (D539): `restore_started` gains `test`
+(`true`/`false`); the state's `durability.restores[]` gains
+`expected_end` (an instant), the frame's `durability.restores[]`
+gains `test` and `expected_end`. Added after the wave's preflight:
+the driver asks documentalist for a peek before this chunk starts.
 
-- Goal: the skills and generated references know v0.5.
+- Goal: the skills and generated references know v0.5, and the
+  durability notices and reads tell what ux Q83 asked (D539).
 - Scope: in: MS §24: `scenario-writing` (naming boxes, call trees,
   gates, workloads, data growth, loss rates, tiers, a v0.5 example),
   its tuning notes (a heavy journey's memory and I/O, data growth,
   backups' money), `hardware-catalogue` (the new fields), `player-cli`
   and `playtest` (the new actions, observables and notices), the
-  generated catalogue.
+  generated catalogue. The skills state no object storage `cpu` or
+  `mem` by hand (D529's atom sentence is held for the owner): the
+  generated references follow the registry. **D539's engine part,**
+  first, so chunk 17's goldens record it and chunk 23 reads it (MS
+  §15.4, §21.4, §21.5): `test_finished` critical when its copy is
+  unusable, info when usable; `restore_failed` critical for every
+  reason; `restore_started`'s `test` field; a restore's expected end
+  worked out on each read from where it stands (its current phase's
+  remaining transfer and the phases after it at nominal rates from
+  now, a carried disk's travel if not yet fetched; a paused one's as
+  if the way came back now; a reinstall's its fixed end), on the
+  state's and the frame's restore, the frame gaining `test`; the
+  CLI's restore line naming the expected end; the notice kinds'
+  descriptions. Out: the UI (chunk 23).
 - Creates: `.claude/skills/scenario-writing/example-v05.yaml`,
   `.claude/skills/scenario-writing/tuning-data.md`.
 - Changes: `.claude/skills/scenario-writing/SKILL.md`,
@@ -1375,13 +1402,55 @@ Architecture capture: none
   `.claude/skills/scenario-writing/tuning-money.md`,
   `.claude/skills/hardware-catalogue/SKILL.md`,
   `.claude/skills/player-cli/SKILL.md`,
-  `.claude/skills/playtest/SKILL.md`.
+  `.claude/skills/playtest/SKILL.md`; D539:
+  `internal/sim/restore.go` (the severities, `test`, the expected end
+  on `RestoreView`), `internal/sim/recovery.go` (`reinstallView`'s
+  end), `internal/sim/restore_test.go`,
+  `internal/sim/durability_view_test.go`, `internal/view/durability.go`,
+  `internal/view/durability_test.go`, `internal/stream/frames.go`,
+  `internal/stream/stream_test.go`, `internal/cli/durability.go`,
+  `internal/cli/durability_test.go`; `schema/api-v1.schema.json`,
+  `schema/stream-v1.schema.json`, `web/src/api/types.gen.ts`
+  (generated).
 - Shared: `.claude/skills/scenario-catalog/catalog.md`,
-  `.claude/skills/player-cli/reference.md`.
-- Interfaces: the registries' documentation — chunks 1, 5, 9–13.
-- Spec sections: [24](master-spec.md#24-scenarios-the-game-master-and-the-playtester); item 9.
-- Done when: `example-v05.yaml` validates; the skills' tests pass.
+  `.claude/skills/player-cli/reference.md`,
+  `internal/content/notice_kinds.go`, `internal/sim/notices.go`,
+  `web/tests/golden/` (regenerated if a stream moves, said in the
+  commit).
+- Interfaces: the registries' documentation — chunks 1, 5, 9–13;
+  `expectedEnd`, `restoreView`, `noteRestore`, `beginRestore` —
+  `internal/sim/restore.go`.
+- Spec sections: [24](master-spec.md#24-scenarios-the-game-master-and-the-playtester),
+  [15.4](master-spec.md#154-bringing-a-box-back),
+  [21.4](master-spec.md#214-notices),
+  [21.5](master-spec.md#215-the-omniscient-view-and-the-stream); item 9.
+- Atoms: `user_story_game_master_writes_a_scenario`,
+  `rule_data_growth_guidance`, `rule_loss_rates_guidance`,
+  `rule_game_master_writes_for_the_player_character`,
+  `specification_generated_references_layout`,
+  `rule_player_reference_names_no_scenario`,
+  `user_story_game_master_adds_a_hardware_model`, `req_playtest`;
+  D539: `rule_backup_notices`, `rule_notice_kinds`, `entity_notice`,
+  `rule_restoring_box_state`, `specification_sim_restore`,
+  `specification_v05_durability_view`.
+- Revisions (D539, applied at the wave sync, for the owner's end
+  review): `entity_notice` (a kind's severity fixed except
+  `game_ended`'s and now `test_finished`'s, critical when unusable);
+  `rule_backup_notices` (an unusable test copy and a failed restore
+  critical); `specification_sim_restore` (`restore_started`'s `test`,
+  the expected end on each read); `specification_v05_durability_view`
+  (the restore's `expected_end`, the frame's `test`).
+- Done when: `example-v05.yaml` validates; the skills' tests pass; a
+  test finding an unusable copy raises a critical `test_finished`, a
+  usable one an info one; every `restore_failed` is critical; a
+  test's `restore_started` reads `test=true`, a restore's `false`; a
+  restore's `expected_end` on the state and the frame moves later
+  after a pause and equals the start notice's on its first tick; every
+  golden replay unchanged (none restores).
 - Verification: chunk checks.
+- Split rule: two new files, peak about 222k: kept whole unless
+  `chunk-cost` projects it over 250k; then 16a D539's engine part
+  (17 and 23 waiting on it), 16b the skills.
 
 ### Chunk 17 — Golden cases, the reference and cap scenarios, the budget and the caps
 
@@ -1401,19 +1470,46 @@ validator's limits).
   [gm-brief-api-gateway.md](gm-brief-api-gateway.md) (its "For chunk
   17's owner" says how), validated and playtested; the cap scenario;
   M3, M4; the caps set; `first-server`'s report re-recorded with
-  v0.5's fields if they appear (logged).
+  v0.5's fields if they appear (logged). No golden case holds an
+  item held for the owner's end review: no continuous policy with a
+  broken backup (D534 against `rule_continuous_backup`; the broken
+  backup case uses a nightly policy), no `carry_to` naming a
+  non-site (D537). **The policies cap joins the one list** (D540):
+  its check moves from `policies()` in
+  `internal/scenario/policies.go` into `caps()` in
+  `internal/scenario/semantics.go`, `limit_exceeded` at
+  `policies[16]` like the others; `types.go`'s caps gain
+  `MaxPolicies = registry.MaxPolicies`, the one value the engine
+  reads too; set from M3 like the others.
 - Creates: `scenarios/api-gateway/scenario.yaml`,
   `scenarios/api-gateway/brief.md`,
   `testdata/scenarios/valid/caps/scenario.yaml`, the new cases under
-  `internal/save/testdata/golden/`.
-- Changes: `internal/sim/bench_test.go`, `internal/scenario/semantics.go`
-  (the caps), `Makefile` (`make bench` runs the reference and cap
-  scenarios).
+  `testdata/golden/<name>/` (the golden test's `goldenDir`).
+- Changes: `internal/sim/bench_test.go`,
+  `internal/scenario/types.go` (the caps' constants, `MaxPolicies`),
+  `internal/scenario/semantics.go` (`caps()`),
+  `internal/scenario/policies.go` (its cap check removed),
+  `internal/scenario/policies_test.go`,
+  `internal/registry/policy.go` (`MaxPolicies` if M3 moves it),
+  `internal/save/golden_test.go` (`addedFields`, if the new cases'
+  files need entries), `Makefile` (`BENCH_SCENARIOS` gains
+  `scenarios/api-gateway/scenario.yaml`, the reference in place, and
+  `testdata/scenarios/valid/caps/scenario.yaml`).
+- Shared: `internal/scenario/types.go`, `internal/scenario/semantics.go`,
+  `Makefile`.
 - Interfaces: every chunk.
 - Spec sections: [24](master-spec.md#24-scenarios-the-game-master-and-the-playtester),
   [26](master-spec.md#26-quality-performance-and-limits); items 1, 8, 9.
+- Atoms: `rule_golden_replays`, `specification_golden_layout`,
+  `rule_topology_caps_are_performance_limits`,
+  `specification_scenario_caps`, `req_performance_budget_more_boxes`,
+  `req_performance_budget`, `rule_validator_report_contents`,
+  `user_story_game_master_writes_a_scenario`,
+  `specification_cap_scenario_bench` (W6-a).
 - Done when: M3 and M4 within budget, the caps written into the
-  validator; the reference scenario validates and a playtest completes.
+  validator; 17 policies refused `limit_exceeded` at `policies[16]`;
+  `make bench` runs the reference and cap scenarios; the reference
+  scenario validates and a playtest completes.
 - Verification: chunk checks; M3, M4; `make golden` for the new cases
   only, the existing files byte-identical.
 
@@ -1590,25 +1686,61 @@ Architecture capture: W6-b: the store's durability slices.
   cannot apply not offered, `set_policy`'s refusals in words, the
   store's durability slices, glossary terms. Out: the buttons and
   their outcomes (chunk 23).
-- Creates: the files G3's design set names (the policy editor
-  component, its store slice and tests,
-  `web/tests/e2e/policies.spec.ts`).
-- Changes: `web/src/components/rail/BoxTab.vue`,
-  `web/src/stores/game.ts`.
-- Shared: `web/src/messages.ts`, `web/src/glossary.json`.
-- Interfaces: `web/src/api/types.gen.ts` — chunk 14.
-- Design docs: G3's backups handoffs (named when G3 clears).
+- Creates: `web/src/components/rail/BackupsPart.vue` (the
+  `box-backups` part), `web/src/components/rail/PolicyRow.vue`,
+  `web/src/components/BackupPolicyDialog.vue` (screens/backup-policy),
+  `web/src/components/PolicyEstimate.vue`, `web/src/durability.ts`
+  (the durability words and readings), `web/tests/backups-part.test.ts`,
+  `web/tests/policy-editor.test.ts`, `web/tests/e2e/policies.spec.ts`;
+  `web/src/components/DestinationList.vue` only if the editor's
+  destinations outgrow the dialog.
+- Changes: `web/src/components/rail/BoxTab.vue` (the backups place
+  chunk 21 left empty), `web/tests/game-store.test.ts`.
+- Shared: `web/src/stores/game.ts` (the durability slice),
+  `web/src/messages.ts`, `web/src/glossary.json`,
+  `web/src/refusals.ts`.
+- Interfaces: `web/src/api/types.gen.ts` — chunk 14; `send` —
+  `web/src/api/client.ts` (the estimate request,
+  `POST /v1/games/{id}/policies/estimate`, its wrapper in
+  `durability.ts`); `sendAction` — `web/src/actions.ts`; the
+  `ui-backups` fixture — chunk 14.
+- Design docs: [screens/backup-policy](../../../ui_ux/screens/backup-policy/handoff.md)
+  (Layout Tree; Components and Content; Request; Estimating; Not
+  estimated; Estimate error; Lines; Over the free space; Tier checks;
+  Estimate strip; Announced; Focus and Keyboard; Responsive Behavior;
+  States);
+  [screens/box-details](../../../ui_ux/screens/box-details/handoff.md)
+  (Sources and Words; Tiers; Policy Rows; Restore and New
+  Policy; What the Part Never Shows);
+  [flows/protect-and-restore](../../../ui_ux/flows/protect-and-restore/handoff.md)
+  (Setting a Policy); specimens `ui_ux/specimens/backups-v05.html`,
+  `ui_ux/specimens/policy-editor-v05.html`.
 - Spec sections: [13](master-spec.md#13-the-policy-and-its-estimate),
   [25](master-spec.md#25-the-ui-what-v05-adds-for-ux-writer); item 10.
+- Atoms: `rule_backup_policy`, `rule_policy_estimate`,
+  `rule_estimate_reveals_nothing_hidden`, `rule_set_policy_action`,
+  `rule_unavailable_actions_absent`,
+  `rule_ui_offers_exactly_the_listing`,
+  `rule_ui_shows_refusals_in_words`, `rule_ui_holds_no_rule`,
+  `rule_on_screen_definitions_from_lexicon`,
+  `specification_v05_durability_view`,
+  `specification_ui_v05_store_slices`, `entity_ui_game_store`,
+  `specification_ui_v05_durability_slices` (W6-b).
 - Done when: G3's design pieces are built; its E2E spec passes on both
   browsers.
 - Verification: chunk checks.
+- Split rule: five new source files (six with `DestinationList.vue`),
+  peak about 223k: kept whole unless `chunk-cost` projects it over
+  250k; then 22a the durability slice, `durability.ts`, the backups
+  part and its policy rows (`backups-part.test.ts`); 22b the policy
+  editor, its estimate and destinations (`policy-editor.test.ts`,
+  `policies.spec.ts`), 23 depending on both.
 
 ### Chunk 23 — Backup and restore, tests, copies, notices and the bill
 
 Status: planned
 Wave: 6
-Depends on: chunk 22 (W6-b), G3
+Depends on: chunk 22 (W6-b), chunk 16 (W6-c, D539's fields), G3, G9
 Architecture capture: W6-b.
 
 - Goal: the player runs a backup, restores and tests from the two
@@ -1618,24 +1750,74 @@ Architecture capture: W6-b.
   dialog (modes, point in time, image or reinstall), `restoring` with
   its phase and progress, tests and their results, copies and their
   marks, run reports, carried media, the durability notices' wording,
-  the costs block's storage, egress and courier lines.
-- Creates: the files G3's design set names (the restore dialog and
-  its tests, `web/tests/e2e/restores.spec.ts`).
-- Changes: `web/src/components/rail/BoxTab.vue`,
+  the costs block's storage, egress and courier lines; the re-reads
+  each durability notice and frame calls for (ux D518), the notices'
+  fields and severities as chunk 16 leaves them (ux D519 as G9
+  re-aligns it to D539: an unusable test and a failed restore
+  critical, a test's start told by `test`, the expected end read from
+  the state and the frame).
+- Creates: `web/src/components/RestoreDialog.vue` (screens/restore),
+  `web/src/components/CopyChip.vue`,
+  `web/src/components/rail/BackupTables.vue` (Back up now, "Copies
+  and runs"; the chunk owner may extend `PolicyRow.vue` instead, said
+  in the commit), `web/tests/restore-dialog.test.ts`,
+  `web/tests/e2e/restores.spec.ts`.
+- Changes: `web/src/components/rail/BoxTab.vue` (the restore
+  progress line, Last restore), `web/src/components/map/Box.vue`
+  (`box-progress` for `restoring`),
   `web/src/components/rail/CostsTab.vue`,
-  `web/src/components/map/Box.vue`.
-- Shared: `web/src/messages.ts`, `web/src/notices.ts`,
-  `web/src/glossary.json`, `web/src/refusals.ts`.
-- Interfaces: the policy editor and slices — chunk 22.
-- Design docs: G3's backups handoffs (named when G3 clears).
+  `web/src/components/rail/BackupsPart.vue` and
+  `web/src/components/rail/PolicyRow.vue` (chunk 22's),
+  `web/src/api/stream.ts` (if the frame comparison for ux D518's
+  re-reads lives there), `web/tests/notices.test.ts`,
+  `web/tests/game-store.test.ts`, `web/tests/e2e/parity.spec.ts`.
+- Shared: `web/src/stores/game.ts` (the durability slice's re-reads),
+  `web/src/durability.ts` (chunk 22's), `web/src/messages.ts`,
+  `web/src/notices.ts`, `web/src/glossary.json`,
+  `web/src/refusals.ts`.
+- Interfaces: the policy editor and slices — chunk 22; the restore
+  offer in the listing (`ListedAction.restore`) — chunk 14; the
+  restore's `expected_end` and `test`, `restore_started`'s `test` —
+  chunk 16 (W6-c).
+- Design docs: [screens/restore](../../../ui_ux/screens/restore/handoff.md)
+  (Layout Tree; Components and Content; Focus and Keyboard; Responsive
+  Behavior; States);
+  [screens/box-details](../../../ui_ux/screens/box-details/handoff.md)
+  (Copies and Runs; Restore and New Policy; Copies held here;
+  Removable disks; Last restore; Restore Progress; Modes);
+  [screens/game](../../../ui_ux/screens/game/handoff.md) (Stream to
+  Screen: Durability re-read; Notice Wording: Durability notices);
+  [screens/costs](../../../ui_ux/screens/costs/handoff.md)
+  (Components and Content);
+  [flows/protect-and-restore](../../../ui_ux/flows/protect-and-restore/handoff.md)
+  (Running and Reading; Restoring; Testing; Bringing a Box Back);
+  specimen `ui_ux/specimens/restore-v05.html`.
 - Spec sections: [14.4](master-spec.md#144-the-backup-button),
   [15](master-spec.md#15-the-restore-button),
   [16](master-spec.md#16-restore-tests),
   [21.4](master-spec.md#214-notices); item 10.
+- Atoms: `rule_backup_button`, `rule_restore_button`,
+  `rule_restore_modes`, `rule_restore_test`,
+  `rule_restoring_box_state`, `rule_restore_outcomes`,
+  `rule_restore_phases_and_time`, `rule_backup_notices`,
+  `rule_player_view_costs_block`, `rule_removable_media_and_courier`,
+  `specification_ui_notice_wording`,
+  `specification_ui_connection_reads`,
+  `specification_v05_durability_view`,
+  `specification_ui_v05_durability_slices` (W6-b).
+- Revisions (held for the owner's sign-off at the wave sync; the
+  owner reviews at the end): `specification_ui_connection_reads`
+  (STABLE, ARCHITECTURE) gains ux D518's durability re-reads;
+  `specification_ui_notice_wording` (REVIEW) gains the durability
+  notices' wording (ux D519, as G9 re-aligns it).
 - Done when: a restore runs through its phases on screen and reports
-  its achieved RPO and RTO; the E2E spec passes on both browsers;
+  its achieved RPO and RTO; its expected end moves after a pause; a
+  test's start reads as a test, an unusable copy's test and a failed
+  restore are announced as critical; each durability notice and frame
+  re-reads what ux D518 lists; the E2E spec passes on both browsers;
   parity extended to the new screens.
 - Verification: chunk checks; `parity.spec.ts`.
+- Split rule: three new source files, peak about 223k: kept whole.
 
 ## Release gate
 

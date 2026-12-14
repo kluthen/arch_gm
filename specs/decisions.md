@@ -2257,3 +2257,18 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   with no topology event; a seventh box, `backups-1`; one partial
   `data_deleted`, week 2. Now in:
   [versions/v0.5/gm-brief-api-gateway.md](versions/v0.5/gm-brief-api-gateway.md).
+- **D539 (2026-12-15): ux Q83 ruled, all three in, engine work in
+  chunk 16:** an unusable test copy and every failed restore are
+  critical notices; `restore_started` gains `test`; the state's and the
+  frame's restore carry an expected end worked out on each read (the
+  frame its `test` too). The moment a broken backup is revealed must
+  be told, and MS §15.4 already shows a restore's expected end. In
+  chunk 16 so chunk 17's goldens record it. Call for the owner's end
+  review (player-visible). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §15.4, §21.1, §21.4, §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 16, 23, G9.
+- **D540 (2026-12-15): wave 6's preflight calls:** the policies cap
+  joins `caps()` in chunk 17 (`limit_exceeded` at `policies[16]`,
+  scenario's `MaxPolicies` the registry's one value), so
+  `specification_scenario_caps` holds as written; `make bench` lists
+  `scenarios/api-gateway/scenario.yaml` itself and the cap scenario.
+  Now in: [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 17.

@@ -995,6 +995,10 @@ fills the disk as any growth does).
 
 `restoring` is a new box state (section 5): the box serves nothing, as
 a box down, billed as up; its phase, progress and expected end show.
+The expected end is worked out again on every read of the state and
+every frame, from where the restore stands, at its nominal rates from
+now on (a paused one's as if the way came back now); the start
+notice's is the first such figure.
 
 - **An image restore** (restore on an `image.<box>` copy) brings back a
   server or database box whose array is lost or which ransomware
@@ -1274,7 +1278,8 @@ v0.5 has, and it copies the deletion.
   at the write rate, accepted as such); each copy (what, point in time,
   size, where, locked until, proved, failed test or untested); each
   continuous policy's restorable window; each removable disk's copy
-  and site; each restore's and test's phase, progress and outcome; a
+  and site; each restore's and test's phase, progress, expected end
+  and outcome, a test told apart from a restore; a
   data's tier targets.
 - **The bill:** the storage, egress and courier lines. **Before the
   1st,** the costs block shows cloud object storage's charge so far as
@@ -1411,7 +1416,7 @@ Other malformed parameters are `invalid_params`, as today.
 | `shipping_stopped` | a continuous policy's target becomes unreachable | policy, target |
 | `shipping_caught_up` | its waiting log segments are shipped | policy |
 | `test_finished` | a test ends | policy or copy, box, usable, duration |
-| `restore_started` | a restore starts | box, what, mode, copy or point, expected end |
+| `restore_started` | a restore or a test starts | box, what, mode, copy or point, test or not, expected end |
 | `restore_paused` | a line or the copy's target goes down | box, reason (`line_down`, `unreachable`: the copy's target down or unreachable) |
 | `restore_resumed` | the way is back | box |
 | `restore_finished` | a restore ends well | box, what, achieved RPO (hours, GB), achieved RTO |
@@ -1421,7 +1426,9 @@ Other malformed parameters are `invalid_params`, as today.
 | `region_outage` | a cloud region's outage starts | until |
 
 A test or restore that meets an unusable copy is how a broken backup
-is revealed. A slow corruption raises none.
+is revealed. A slow corruption raises none. A `test_finished` whose
+copy is unusable and every `restore_failed` are critical, so the
+player is told at once; a usable test's is info.
 
 v0.4's `action_failed` also says why an accepted restore changed
 nothing when it applied: a refusal's code met then (`box_down`,
@@ -1486,7 +1493,8 @@ unchanged); on a box, `encrypted`. The listing's restore offer:
 `data[]` (`gb`, `lost_share`), `copies[]` (`usable`) and
 `transfers[]` (`asked_rate_mb_s`, `moved_rate_mb_s`, `lines[]` with
 each line's `share`). Each frame of such a game carries a
-`durability` block (runs' progress, restores' phases, windows); a
+`durability` block (runs' progress, restores' phases, a test told
+apart, expected ends, windows); a
 game without the section has none, so earlier streams keep their
 bytes.
 
