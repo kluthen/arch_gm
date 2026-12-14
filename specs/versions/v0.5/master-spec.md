@@ -177,13 +177,24 @@ pieces are **log segments**.
   none of their state, and no satisfaction model moves without a data
   loss. This is kept as proof that v0.5 changes nothing for a game
   that does not use it; a chunk that finds it costly says why and
-  re-records.
+  re-records. One known exception: the hardware models' rates (next
+  item) change the bytes, not the play, of every scenario naming a
+  disk, internet line or switch model.
 - **Canonical JSON** keeps v0.4's rule: a field the format gained
   later is written only when the scenario departs from its default.
   Left out at their defaults: a step's `id` (its box id) and `from`
   (the step before), `io_kb` 16, `io_ops` and `writes_kb` 0, a box's
   `image_gb` 20, a cloud box's `reinstall_time` 4 h, `settle_after`
   72 h, object storage's defaults.
+- **A hardware model is resolved in full, its rates included,** as
+  v0.4 resolves it: a scenario naming a disk model carries its `iops`
+  and `mb_s`, one naming an internet line or switch model its `mbps`
+  (section 11.3), whether or not it uses them. A v0.4 scenario naming
+  one therefore changes its canonical JSON and hash, and the golden
+  replays and saves that carry them are re-recorded once; nothing in
+  its play moves, since the rates serve only I/O classes and bulk
+  transfers (owner's statement: recorded replays may be re-recorded
+  when needed).
 - **Box states.** The engine's box state is a closed, positional
   enumeration; v0.5 appends one state, `restoring`, after `resizing`,
   so the save's codes keep 0–3 for the earlier states and give it 4.
@@ -713,7 +724,8 @@ same data). Storage: every write within the retention.
 ### 14.3 Removable media (owner's ruling)
 
 A site box may hold **removable disks** (a part kind, with `mb_s` and
-capacity, bought for the box as v0.4's parts are); a policy names them
+capacity, bought for the box as v0.4's parts are; at most 8 in a box;
+no wear-out life and no failure curve in v0.5); a policy names them
 as a target, `removable.<box>`. One copy per disk; the policy rotates
 as many disks as were bought. With `carry_to: <site>`, each written
 disk is carried to that site by a **courier**, at the site's `travel`

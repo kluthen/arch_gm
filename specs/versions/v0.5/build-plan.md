@@ -1,6 +1,9 @@
 # v0.5 — Build plan
 
-Status: v3 (2026-12-14): wave 1's preflight corrections written into
+Status: v4 (2026-12-14): spec D494 (a hardware model's rates resolved
+in full; chunk 3's re-recording, Read first) and D495 (the rate values
+and the removable disk's and enclosure's limits, chunks 3, 6, 10).
+v3 (2026-12-14): wave 1's preflight corrections written into
 chunks 1–3 (atoms, revisions, capture W1-c), with spec D489 (the NAS's
 `enclosure` part kind, chunks 3, 6), D490 (object storage's offer,
 chunk 1), D491 (the catalogue's intent revised, chunk 3) and D492; the
@@ -27,7 +30,10 @@ the plan is corrected.
   cycles, I/O or data create none of v0.5's state, and the customers'
   new loss input is 0 every minute without a loss. A chunk that cannot
   keep one says why before re-recording (the owner's rule that saves
-  owe nothing until v1.0 allows it; each re-recording logged).
+  owe nothing until v1.0 allows it; each re-recording logged). Known
+  exception: chunk 3 re-records every replay and save of a scenario
+  naming a disk, internet line or switch model, its rates now resolved
+  (MS §5, spec D494); only those bytes move.
 - **The topology limit goes** (`topology()` in
   `internal/scenario/semantics.go`, atoms `rule_supported_topology`,
   `rule_topology_several_segments`): chunk 1 lifts it, under the caps.
@@ -303,8 +309,12 @@ Status: blocked (on a ruling: the rate fields against MS §5's unchanged canonic
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-c: the model fields `iops` and `mb_s` (disk)
-and `mbps` (internet line, switch); the part kind `removable_disk`
-(capacity, `mb_s`, installed at a site box); the part kind `enclosure`,
+and `mbps` (internet line, switch), required in the disk and internet
+line kinds' specifications, `mbps` on a switch defaulting to 1,000
+(MS §11.3), and resolved in full into every scenario that names the
+model (MS §5, spec D494); the part kind `removable_disk`
+(capacity, `mb_s`, installed at a site box, at most 8, no life or
+failure: D495); the part kind `enclosure`,
 the NAS models' (`bays`, one per object-storage box on a site, price
 at order and lead time, no life or failure: spec D489).
 
@@ -313,10 +323,20 @@ at order and lead time, no life or failure: spec D489).
   kinds, all checked and sourced.
 - Scope: in: the model fields and their check, the `removable_disk`
   and `enclosure` part kinds (D489), the starting catalogue's values
-  with sources, the NAS models (`enclosure`, 2-bay $300, 4-bay $600,
-  without disks), the generated references. Out: their use (chunks 6,
-  10), a box's enclosure in a scenario (chunk 6), a box's removable
-  disks (chunk 10), the sizes' `iops` and `mb_s` (chunk 1).
+  with sources (D495: the values, which are sourced and which stated
+  assumptions, and the sources to add to `docs/research/sources.md`),
+  the NAS models (`enclosure`, 2-bay $300, 4-bay $600, without disks),
+  the generated references; the rates resolved in full into scenarios
+  (D494) and the one re-recording that follows: `testdata/golden/hw-*`
+  (each case's save, stream and actions wherever they change),
+  `web/tests/golden/hw-*.ndjson` (through `make generate`),
+  `testdata/wholegame/office-server-solution`, `power-cut-solution`
+  and `coworking-space-solution`, and any `validation.json` under
+  `testdata/scenarios/valid/` whose bytes move; the playtest records
+  under `scenarios/*/playtest/` stay as they are unless a test reads
+  them. Out: their use (chunks 6, 10), a box's enclosure in a scenario
+  (chunk 6), a box's removable disks (chunk 10), the sizes' `iops` and
+  `mb_s` (chunk 1).
 - Creates: `hardware/removable-hdd-2tb.yaml`, `hardware/nas-2bay.yaml`,
   `hardware/nas-4bay.yaml`, `internal/hardware/rates_test.go`.
 - Changes: `internal/hardware/model.go`, `internal/hardware/check.go`,
@@ -326,7 +346,8 @@ at order and lead time, no life or failure: spec D489).
   `hardware/isp-pro.yaml`, `hardware/isp-enterprise.yaml`,
   `hardware/switch-8p.yaml`, `internal/scenario/hardware.go`.
 - Shared: `.claude/skills/hardware-catalogue/models.md`,
-  `.claude/skills/hardware-catalogue/kinds.md`, `docs/lexicon.md`.
+  `.claude/skills/hardware-catalogue/kinds.md`, `docs/lexicon.md`,
+  `docs/research/sources.md`, the re-recorded files named in Scope.
 - Interfaces: the catalogue's resolution into canonical JSON —
   `internal/scenario/hardware.go`.
 - Spec sections: [11.3](master-spec.md#113-each-resource),
@@ -342,8 +363,12 @@ at order and lead time, no life or failure: spec D489).
   `module_hardware_catalogue` (`iops`, `mb_s`, `mbps`);
   `specification_hardware_kind_registries` (the part-kind list).
 - Done when: `archgm hardware check` passes with the new fields and
-  kinds; every v0.4 scenario's canonical JSON is unchanged (the new
-  fields left out at their defaults where a scenario names a model).
+  kinds, and refuses a disk or internet line model without its rates;
+  the re-recorded files' diff shows only the models' rates and the
+  hashes derived from them moving, every other byte of each replay's
+  state and stream unchanged, logged in the wave log with the list of
+  files (Read first); every replay and save of a scenario naming none
+  of these models is byte-identical.
 - Verification: chunk checks; `archgm hardware check`.
 
 ### Chunk 4 — The simulation's layout: order, class index, trees, cycles, gates, reach
@@ -428,8 +453,9 @@ Architecture capture: W2-a (the `io_backlog` and `data` sections).
   `disk_too_small` on path `size`; a NAS's enclosure (D489): a site
   box's `enclosure` in the scenario, required on an object-storage
   box on a site and refused elsewhere, its array at most `bays` disks,
-  ordered and installed through v0.4's actions. Out: copies on a disk
-  (chunk 10), the resize offer's marks (chunk 8).
+  ordered and installed through v0.4's actions, which accept an
+  enclosure only for a site object-storage box that has none (D495).
+  Out: copies on a disk (chunk 10), the resize offer's marks (chunk 8).
 - Creates: `internal/sim/disk.go`, `internal/sim/disk_test.go`,
   `internal/ledger/storage.go`, `internal/ledger/storage_test.go`.
 - Changes: `internal/sim/boxes.go`, `internal/sim/hardware.go`,
@@ -452,7 +478,8 @@ Architecture capture: W2-a (the `io_backlog` and `data` sections).
 - Done when: a 50 GB read at 125 MB/s holds the disk about seven
   minutes and slows every query's I/O; a database whose data fills its
   disk rejects writes and serves reads; a resize below the data is
-  refused `disk_too_small`; object storage's month is billed on the 1st.
+  refused `disk_too_small`; object storage's month is billed on the 1st;
+  an enclosure ordered for or installed in any other box is refused.
 - Verification: chunk checks.
 
 ### Chunk 7 — The validator for more boxes
@@ -591,7 +618,8 @@ Architecture capture: W3-a (transfers' state and order).
   shares and the visiting order, failures said and silent, continuous
   backup and its window, pile-up when unreachable, removable disks
   (a site box's in the scenario, ordered and installed through v0.4's
-  actions) and couriers, `backup`, egress and courier booking, run
+  actions, which accept one only for a site box, at most 8 in it:
+  D495) and couriers, `backup`, egress and courier booking, run
   reports and the
   notices `backup_failed`, `shipping_stopped`, `shipping_caught_up`
   (MS §21.4). Out: restores (chunk 11), `backup_broken`'s source (chunk 13
@@ -616,7 +644,8 @@ Architecture capture: W3-a (transfers' state and order).
   on one line each get half; a continuous policy's window advances and
   stops when its target is unreachable, piling on the source disk; a
   carried disk reaches its site after its travel time; egress counts
-  the free 100 GB; a save mid-transfer resumes identically.
+  the free 100 GB; a save mid-transfer resumes identically; a ninth
+  removable disk, or one for a cloud box, is refused.
 - Verification: chunk checks; M5.
 - Split rule: 10a runs, transfers and the backup button; 10b
   continuous backup, removable disks and couriers.

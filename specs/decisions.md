@@ -1866,3 +1866,28 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   wait on the end review. Owner's ruling. Now in:
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 1,
   3, 6.
+- **D494 (2026-12-14): a hardware model is resolved in full, its rates
+  included; the v0.4 replays naming one are re-recorded** (chunk 3's
+  option (c)). The owner, 2026-12-14: "saved replays aren't blocking
+  to be removed (if that's part of our testing framework we will redo
+  the recording, should it becomes necessary)". On merit: one
+  resolution rule as in v0.4, no use-detection shared by chunks 6 and
+  10, and the shop can show a disk's rates. Rejected: (a) rates kept
+  only where used (a second rule to keep the bytes), (b) defaults per
+  medium (catalogue tied to engine defaults). Call for the owner's
+  review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first, chunk 3.
+- **D495 (2026-12-14): chunk 3's values and limits.** Sourced: hdd-4tb-nas
+  180 MB/s (HW-08, ST4000VN008); hdd-4tb-pro 220 MB/s (Seagate IronWolf
+  Pro sheet DS1914.12, seagate.com/www-content/datasheets/pdfs/ironwolf-pro-16tb-DS1914-12-2004US-en_CA.pdf);
+  ssd-1tb 88,000 IOPS, 530 MB/s, the lower of read and write (Samsung
+  870 EVO sheet Rev1.1, download.semiconductor.samsung.com); isp-consumer
+  500, isp-pro 800, isp-enterprise 1,000 Mbit/s upload (Orange Livebox
+  fibre entry tier; OVHcloud FTTH pro; OVHcloud FTTO); switch-8p 1,000
+  (TP-Link TL-SG108 sheet). Stated assumptions: HDD IOPS 60 (5,900 rpm)
+  and 75 (7,200 rpm), from rotation and seek (no datasheet gives it),
+  and the builder's calls: removable disk 120 MB/s, no life or curve,
+  8 per box; lead times 3 d and 5 d. An enclosure goes only in a site
+  object-storage box, a removable disk only in a site box. Call for
+  the owner's review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §14.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 3, 6, 10.
