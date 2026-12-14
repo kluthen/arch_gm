@@ -1366,3 +1366,9 @@ pushed. κ = 2.
   gate). Figures: 1 agent, 146 tool calls, 28.1M in / 106k out, max
   context **317k** (over 300k: one owner for view, API, stream, CLI,
   offer, result and D529 across 20+ files), $4.63.
+- **D536** (spec-writer, f732583): chunk 14's six calls ratified as
+  built, no plan change. MS §21.3 (estimate body and refusals), §21.5
+  (omniscient figures are not nameable by rules, history or
+  conditions; "Part two's names, as built"), §31 known limit (the
+  omniscient moved rate reads 0 right after a load, until a tick).
+  Marked for the owner's end review (player-visible API names).
