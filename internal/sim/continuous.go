@@ -7,6 +7,9 @@ package sim
 // cannot be reached, the segments pile up on the source's disk.
 //
 // @spec-link [[rule_continuous_backup]]
+// @spec-link [[rule_broken_backup]]
+// @spec-link [[rule_ransomware_event]]
+// @spec-link [[rule_region_outage_event]]
 // @spec-link [[rule_backup_notices]]
 // @spec-link [[specification_sim_transfers]]
 // @spec-link [[specification_state_durability_section]]
@@ -95,6 +98,26 @@ func (g *Game) startShipping(id string, t, since int64) {
 	g.restock()
 }
 
+// dropWaiting drops the log waiting at the source, telling whether there
+// was any; the standing transfer has nothing left to move.
+func (g *Game) dropWaiting(s *shipState) bool {
+	if len(s.waiting) == 0 {
+		return false
+	}
+	s.waiting = nil
+	if k := slices.IndexFunc(g.dur.transfers, func(x transfer) bool {
+		return x.policy == s.policy && x.phase == transferShipping
+	}); k >= 0 {
+		g.dur.transfers[k].kb = 0
+	}
+	return true
+}
+
+// dropLog drops the log shipped, lost: it starts again from now.
+func (g *Game) dropLog(s *shipState) {
+	s.log, s.broken, s.since = nil, nil, g.tick
+}
+
 // stopShipping drops policy id's log, changed or deleted: what waits at
 // the source and what was shipped go with it.
 func (g *Game) stopShipping(id string) {
@@ -141,6 +164,7 @@ func (g *Game) ship(x *transfer, kb float64, t int64) {
 			s.log = append(s.log, logDay{day: day, kb: kb})
 		}
 	}
+	broken := g.backupBroken(x.policy)
 	for len(s.waiting) > 0 {
 		take := min(kb, s.waiting[0])
 		s.waiting[0] -= take
@@ -149,10 +173,25 @@ func (g *Game) ship(x *transfer, kb float64, t int64) {
 			break
 		}
 		s.shipped = s.head
+		if broken {
+			s.breakSegment()
+		}
 		s.waiting = slices.Delete(s.waiting, 0, 1)
 		s.head += secondsPerMinute
 	}
 	x.kb = s.waitingKB()
+}
+
+// breakSegment adds the segment shipped whole last, the minute ending at
+// the window's end, to the log's broken ranges, joined to the one before it
+// when they touch (MS v0.5 §17).
+func (s *shipState) breakSegment() {
+	from := s.shipped - secondsPerMinute + 1
+	if n := len(s.broken); n > 0 && s.broken[n-1][1] >= from-1 {
+		s.broken[n-1][1] = s.shipped
+		return
+	}
+	s.broken = append(s.broken, [2]int64{from, s.shipped})
 }
 
 // shipped closes the tick's shipping: a stopped policy whose way is back
@@ -219,8 +258,9 @@ func (s *shipState) logGB() float64 {
 
 // Window is continuous policy id's restorable window (MS v0.5 §14.2): from
 // its data's oldest full copy kept, taken since its log starts, to the
-// close of the last log segment shipped whole, ended at a broken segment;
-// ok false while there is none.
+// close of the last log segment shipped whole, over the broken ones, which
+// the tool hides as an unusable copy is: a restore or test crossing one
+// fails (MS v0.5 §14.2, §17); ok false while there is none.
 func (g *Game) Window(id string) (from, to time.Time, ok bool) {
 	k := g.shipIndex(id)
 	if k < 0 {
@@ -241,11 +281,6 @@ func (g *Game) Window(id string) (from, to time.Time, ok bool) {
 		}
 	}
 	end := s.shipped
-	for _, b := range s.broken {
-		if b[1] >= start {
-			end = min(end, b[0])
-		}
-	}
 	if start == math.MaxInt64 || end < start {
 		return time.Time{}, time.Time{}, false
 	}

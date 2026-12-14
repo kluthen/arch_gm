@@ -24,6 +24,11 @@
           "box": "db",
           "highest_busy": 0.82,
           "highest_backlog": 0
+        },
+        {
+          "box": "backups",
+          "highest_busy": 0.08333333333333333,
+          "highest_backlog": 0
         }
       ]
     }
@@ -41,6 +46,11 @@
         {
           "box": "db",
           "highest_busy": 0.82,
+          "highest_backlog": 0
+        },
+        {
+          "box": "backups",
+          "highest_busy": 0.08333333333333333,
           "highest_backlog": 0
         }
       ]
@@ -81,10 +91,6 @@
     {
       "code": "runway_longer_than_game",
       "message": "the runway at zero customers, 14.6 months, is longer than the game, 1.4 months: bankruptcy cannot happen"
-    },
-    {
-      "code": "unused_box",
-      "message": "the box backups is in no call tree: no journey and no workload uses it"
     }
   ]
 }

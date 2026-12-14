@@ -114,6 +114,9 @@ type Run struct {
 	// (MS v0.5 §11.6, §21.5).
 	Map   *ReportMap
 	Loads *loadWatch
+	// Durability is the run's losses, tier objectives and ended restores;
+	// nil without any (MS v0.5 §15.3, §23).
+	Durability *ReportDurability
 
 	// The series, per segment in scenario order, at the start and at every
 	// minute's end: index m holds tick 60·m, segment k at m·segments+k.
@@ -445,6 +448,7 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 		r.PushWon[i] = g.PushWon(i)
 	}
 	r.Failures = g.DrawnFailures()
+	r.Durability = durabilityFigures(g, v.s, res)
 	return r, nil
 }
 
