@@ -13,6 +13,11 @@ package flow
 // @spec-link [[rule_saturation_builds_backlog_then_rejects]]
 // @spec-link [[rule_request_holds_upstream_box]]
 // @spec-link [[rule_out_of_memory_kill]]
+// @spec-link [[specification_flow_call_tree]]
+// @spec-link [[specification_flow_memory_per_class]]
+// @spec-link [[rule_step_memory_cost]]
+// @spec-link [[rule_box_used_twice_counts_twice]]
+// @spec-link [[rule_more_boxes_changes_nothing_for_old_games]]
 
 import (
 	"fmt"
@@ -29,29 +34,57 @@ const Layer = "flow"
 const maxUtilisation = 0.99
 
 // Box is what the flow needs of one box. Sizes and memory are in MB; the
-// backlog and the maximum queue in calls.
+// backlogs and the maximum queue in calls.
+//
+// A box whose kind has disk input/output has IOPS and MBps, both positive,
+// its capacity for the tick (the caller halves a rebuilding array's); with
+// none, both are 0. Object storage has no processor and no memory: no
+// vCPU, RAM or memory figures are needed of it, only its I/O and Latency.
 type Box struct {
 	Serves         bool    // up; down, restarting and resizing are all false
 	VCPUs          int     // c_b
 	RAM            float64 // RAM_b
 	BaseMem        float64 // base_mem_b, the memory at idle
 	MemPerInFlight float64 // mem_per_inflight_b
-	MaxQueue       float64 // Qmax_b
+	MaxQueue       float64 // Qmax_b, for the processor and the I/O queue alike
 	Backlog        float64 // Q_b carried from the previous tick, in [0, MaxQueue]
+
+	ObjectStorage bool    // a box with an I/O queue only
+	IOPS          float64 // the device's operations per second; 0 without I/O
+	MBps          float64 // the device's throughput in MB/s; 0 without I/O
+	IOBacklog     float64 // Q^io_b carried from the previous tick, in [0, MaxQueue]; 0 without I/O
+	Latency       float64 // object storage's first-byte latency, seconds; 0 elsewhere
+	DiskFull      bool    // the box's data fills its disk: its write classes are rejected
 }
 
 // Class is a call class (v0.3 MS §6.3): one step of a journey's path as its
 // box sees it. It runs on the input's box at index Box, Calls times per
-// request, using CPU seconds of CPU per call.
+// request, using CPU seconds of CPU per call, IOOps operations of IOKB each
+// on the box's disk when the box has I/O, and holding MemMB of memory per
+// call in flight (0: the box's MemPerInFlight).
+//
+// Caller names the class that calls it, by its index on the path plus one;
+// 0 is the class just before it, so a chain leaves it 0, and the first
+// class has none. The caller comes earlier on the path, its box at a lower
+// index.
 type Class struct {
-	Box   int     // the box's index in Input.Boxes
-	CPU   float64 // D_c, in seconds; > 0
-	Calls float64 // calls per request; 1 for the first step
+	Box    int     // the box's index in Input.Boxes
+	CPU    float64 // D_c, in seconds; > 0, ignored at object storage
+	Calls  float64 // calls per request; 1 for the first step
+	Caller int     // p(c) + 1, or 0 for the class just before
+
+	IOOps float64 // io_ops_c, disk operations per call
+	IOKB  float64 // io_kb_c, KB per operation
+	MemMB float64 // m_c, MB held per call in flight; 0 for the box's own
+
+	Unreached bool // its call cannot reach its box (MS §7.5)
+	Writes    bool // it writes to its box's data
 }
 
 // Journey is one journey's traffic for the tick and its path of call
-// classes. Along a path the boxes' indices increase, so every box is
-// computed after the boxes that feed it, and a box appears once on a path.
+// classes, a call tree in step order. Each class's box comes after its
+// caller's in index order, so every box is computed after the boxes that
+// feed it; a box may carry several classes of one path.
 type Journey struct {
 	Arrivals float64 // λ_1, requests per second at the first step
 	ApdexT   float64 // T, in seconds; > 0
@@ -70,22 +103,30 @@ type Input struct {
 }
 
 // BoxOutput is one tick's result at the step of the same index of a
-// journey's path. Arrivals, Admitted, Response and Hold are the step's call
-// class's own; the other fields are its box's, the same for every class the
-// box carries. With a single class at the box the two coincide (v0.1).
+// journey's path. Reached, Down, Share, Arrivals, Admitted, Response and
+// Hold are the step's call class's own; the other fields are its box's, the
+// same for every class the box carries. With a single class at the box the
+// two coincide (v0.1).
 type BoxOutput struct {
 	Serves      bool
+	Reached     bool    // reach(c): no earlier child of its caller is down
+	Down        bool    // down(c): its call fails before any queue, or a child's is down
+	Share       float64 // a_c, the class's admitted share at its box
 	Arrivals    float64 // λ_c, calls per second of the class offered to the box
 	Admitted    float64 // λadm_c, the class's calls per second admitted
 	Backlog     float64 // Q_b after the tick, to carry to the next
 	Utilisation float64 // ρ = Λ_b / μ, unclamped; 0 when the box does not serve
-	Response    float64 // R_c = W_b + D_c, seconds
+	Response    float64 // R_c = W_b + D_c (+ W^io_b + D^io_c), seconds
 	Busy        float64 // busy_b, in [0, 1]
 	Hold        float64 // hold_c: R_c plus the time of the calls it makes downstream
 	InFlight    float64 // L_b = Σ_c λadm_c · hold_c (Little's law)
 	Mem         float64 // mem_b, MB
 	RAM         float64 // RAM_b, MB, copied for the minute integrals
 	OOM         bool    // the box serves and Mem > RAM: the out-of-memory killer
+
+	IOBacklog     float64 // Q^io_b after the tick, to carry to the next
+	IOUtilisation float64 // ρ^io = Λ^io_b · D̄^io_b, unclamped; 0 without an I/O queue
+	IOWait        float64 // W^io_b, seconds
 }
 
 // Output is one journey's result for the tick; Boxes holds one entry per
@@ -104,12 +145,14 @@ type Output struct {
 	Boxes     []BoxOutput
 }
 
-// Run computes one tick of the flow (MS §7.2, v0.3 MS §6.3) into out, one
-// Output per journey of the input, whose Boxes slices it reuses when large
-// enough. Each box is one queue: its classes' arrivals summed, served at
-// their arrival-weighted mean CPU per call, the same queueing wait for every
-// class. A box carrying a single class takes that class's CPU per call and
-// computes every expression as v0.1 did, bit for bit.
+// Run computes one tick of the flow (MS §7.2, §7.3, v0.3 MS §6.3) into out,
+// one Output per journey of the input, whose Boxes slices it reuses when
+// large enough. Each box is one processor queue: its classes' arrivals
+// summed, served at their arrival-weighted mean CPU per call, the same
+// queueing wait for every class; a box with I/O classes has an I/O queue
+// after it. A box carrying a single class takes that class's CPU per call
+// and computes every expression as v0.1 did, bit for bit; a chain computes
+// as v0.3 did.
 //
 // Run changes nothing in the input: the caller carries each box's new
 // backlog to the next tick and acts on the OOM signals. An invalid input, or
@@ -130,108 +173,25 @@ func Run(in *Input, out []Output) error {
 		}
 		o.Boxes = o.Boxes[:n]
 		o.PAdmit = 1
+		markTree(in, j, o.Boxes)
 	}
 
 	// Forward, box by box in index order: the classes' arrivals, then the
-	// box's one queue on their totals, then each class's share of it.
+	// box's processor queue on their totals and each class's share of it,
+	// then its I/O queue.
 	for b := range in.Boxes {
-		box := &in.Boxes[b]
-		var lambda, work, cpuSum float64 // Λ_b, Σ λ_c · D_c, Σ D_c
-		n := 0
-		var only *Class
-		eachClass(in, b, func(j, k int, cl *Class) {
-			l := in.Journeys[j].Arrivals
-			if k > 0 {
-				l = out[j].Boxes[k-1].Admitted * cl.Calls
-			}
-			out[j].Boxes[k] = BoxOutput{Serves: box.Serves, Arrivals: l, RAM: box.RAM}
-			lambda += l
-			work += l * cl.CPU
-			cpuSum += cl.CPU
-			n++
-			only = cl
-		})
-		if !box.Serves {
-			// Every request through it fails (e_b = 1); it holds no backlog.
-			eachClass(in, b, func(j, _ int, _ *Class) { out[j].PAdmit = 0 })
-			continue
-		}
-		var d float64 // D̄_b
-		switch {
-		case n == 1:
-			d = only.CPU // taken, not divided: the single-class reduction
-		case lambda > 0:
-			d = work / lambda
-		default:
-			d = cpuSum / float64(n)
-		}
-		c := float64(box.VCPUs)
-		mu := c / d
-		q := max(0, box.Backlog+lambda-mu)
-		// rej ≤ Λ_b holds exactly; the min keeps it so under rounding at
-		// extreme magnitudes, so e_b stays within [0, 1].
-		rej := min(max(0, q-box.MaxQueue), lambda)
-		q = min(q, box.MaxQueue)
-		e := 0.0
-		if lambda > 0 {
-			e = rej / lambda
-		}
-		adm := lambda - rej
-		rho := lambda / mu
-		a := min(rho, maxUtilisation) * c
-		wait := q/mu + ErlangCWait(box.VCPUs, a, d) // W_b, the same for every class
-		busy := 1.0
-		if q == 0 {
-			busy = min(1, adm*d/c)
-		}
-		eachClass(in, b, func(j, k int, cl *Class) {
-			co := &out[j].Boxes[k]
-			if n == 1 {
-				co.Admitted = adm
-			} else {
-				co.Admitted = co.Arrivals * (1 - e)
-			}
-			co.Backlog = q
-			co.Utilisation = rho
-			co.Response = wait + cl.CPU
-			co.Busy = busy
-			out[j].PAdmit *= 1 - e
-		})
+		cpuStage(in, b, out)
+		ioStage(in, b, out)
 	}
 
 	// Backward along each path: holding times.
 	for j := range in.Journeys {
-		path := in.Journeys[j].Path
-		o := &out[j]
-		hold := 0.0
-		for k := len(path) - 1; k >= 0; k-- {
-			co := &o.Boxes[k]
-			if k == len(path)-1 {
-				hold = co.Response
-			} else {
-				hold = co.Response + path[k+1].Calls*hold
-			}
-			co.Hold = hold
-		}
-		o.RTot = hold
+		out[j].RTot = holdTimes(in.Journeys[j].Path, out[j].Boxes)
 	}
 
 	// Box by box: in-flight requests and memory.
 	for b := range in.Boxes {
-		box := &in.Boxes[b]
-		l := 0.0
-		eachClass(in, b, func(j, k int, _ *Class) {
-			co := &out[j].Boxes[k]
-			l += co.Admitted * co.Hold
-		})
-		mem := box.BaseMem + l*box.MemPerInFlight
-		oom := box.Serves && mem > box.RAM
-		eachClass(in, b, func(j, k int, _ *Class) {
-			co := &out[j].Boxes[k]
-			co.InFlight = l
-			co.Mem = mem
-			co.OOM = oom
-		})
+		memoryStage(in, b, out)
 	}
 
 	for j := range in.Journeys {
@@ -251,6 +211,132 @@ func Run(in *Input, out []Output) error {
 		}
 	}
 	return nil
+}
+
+// cpuStage sets the offered calls of every class box b carries, then runs
+// the box's processor queue on the calls that reach it: their arrivals
+// summed, served at their arrival-weighted mean CPU per call, the same wait
+// for every class, the box's rejection share for every class. A class
+// blocked before the queue (its box down, its call unreached, a write to a
+// full disk) is offered but admitted nowhere. Object storage has no
+// processor queue: its classes pass to the I/O queue whole.
+func cpuStage(in *Input, b int, out []Output) {
+	box := &in.Boxes[b]
+	var lambda, work, cpuSum float64 // Λ_b, Σ λ_c · D_c, Σ D_c
+	n := 0
+	var only *Class
+	eachClass(in, b, func(j, k int, cl *Class) {
+		co := &out[j].Boxes[k]
+		l := offered(&in.Journeys[j], out[j].Boxes, k)
+		co.Arrivals = l
+		cpuSum += cl.CPU
+		n++
+		only = cl
+		if !blocked(box, cl) {
+			lambda += l
+			work += l * cl.CPU
+		}
+	})
+	if !box.Serves {
+		// Every request through it fails (e_b = 1); it holds no backlog.
+		eachClass(in, b, func(j, _ int, _ *Class) { out[j].PAdmit = 0 })
+		return
+	}
+	if box.ObjectStorage {
+		eachClass(in, b, func(j, k int, cl *Class) {
+			if co := &out[j].Boxes[k]; !blocked(box, cl) {
+				co.Admitted, co.Share = co.Arrivals, 1
+			} else {
+				out[j].PAdmit = 0
+			}
+		})
+		return
+	}
+	var d float64 // D̄_b
+	switch {
+	case n == 1:
+		d = only.CPU // taken, not divided: the single-class reduction
+	case lambda > 0:
+		d = work / lambda
+	default:
+		d = cpuSum / float64(n)
+	}
+	c := float64(box.VCPUs)
+	mu := c / d
+	q := max(0, box.Backlog+lambda-mu)
+	// rej ≤ Λ_b holds exactly; the min keeps it so under rounding at
+	// extreme magnitudes, so e_b stays within [0, 1].
+	rej := min(max(0, q-box.MaxQueue), lambda)
+	q = min(q, box.MaxQueue)
+	e := 0.0
+	if lambda > 0 {
+		e = rej / lambda
+	}
+	adm := lambda - rej
+	rho := lambda / mu
+	a := min(rho, maxUtilisation) * c
+	wait := q/mu + ErlangCWait(box.VCPUs, a, d) // W_b, the same for every class
+	busy := 1.0
+	if q == 0 {
+		busy = min(1, adm*d/c)
+	}
+	eachClass(in, b, func(j, k int, cl *Class) {
+		co := &out[j].Boxes[k]
+		switch {
+		case blocked(box, cl):
+			out[j].PAdmit = 0
+		case n == 1:
+			co.Admitted = adm
+			co.Share = 1 - e
+		default:
+			co.Admitted = co.Arrivals * (1 - e)
+			co.Share = 1 - e
+		}
+		co.Backlog = q
+		co.Utilisation = rho
+		co.Response = wait + cl.CPU
+		co.Busy = busy
+		out[j].PAdmit *= 1 - e
+	})
+}
+
+// memoryStage sets box b's in-flight requests, Little's law over its
+// classes, and its memory: its memory at idle plus, over its classes, the
+// calls in flight times each class's memory per call. Without a class's own
+// memory per call at the box, the expression is v0.3's. Object storage has
+// no memory.
+func memoryStage(in *Input, b int, out []Output) {
+	box := &in.Boxes[b]
+	l, perClass := 0.0, false
+	eachClass(in, b, func(j, k int, cl *Class) {
+		co := &out[j].Boxes[k]
+		l += co.Admitted * co.Hold
+		perClass = perClass || cl.MemMB > 0
+	})
+	var mem float64
+	switch {
+	case box.ObjectStorage:
+	case perClass:
+		s := 0.0
+		eachClass(in, b, func(j, k int, cl *Class) {
+			co := &out[j].Boxes[k]
+			m := cl.MemMB
+			if m == 0 {
+				m = box.MemPerInFlight
+			}
+			s += co.Admitted * co.Hold * m
+		})
+		mem = box.BaseMem + s
+	default:
+		mem = box.BaseMem + l*box.MemPerInFlight
+	}
+	oom := box.Serves && mem > box.RAM
+	eachClass(in, b, func(j, k int, _ *Class) {
+		co := &out[j].Boxes[k]
+		co.InFlight = l
+		co.Mem = mem
+		co.OOM = oom
+	})
 }
 
 // eachClass calls f on every class box b carries, journey by journey, in
@@ -309,21 +395,8 @@ func checkInput(in *Input) error {
 		return bad("activity %v: must be finite and non-negative", in.Activity)
 	}
 	for i := range in.Boxes {
-		b := &in.Boxes[i]
-		box := i + 1
-		switch {
-		case b.VCPUs < 1:
-			return bad("box %d: %d vCPUs: must be at least 1", box, b.VCPUs)
-		case !finitePositive(b.RAM):
-			return bad("box %d: RAM %v: must be finite and positive", box, b.RAM)
-		case !finiteNonNegative(b.BaseMem):
-			return bad("box %d: memory at idle %v: must be finite and non-negative", box, b.BaseMem)
-		case !finiteNonNegative(b.MemPerInFlight):
-			return bad("box %d: memory per in-flight request %v: must be finite and non-negative", box, b.MemPerInFlight)
-		case !finiteNonNegative(b.MaxQueue):
-			return bad("box %d: maximum queue %v: must be finite and non-negative", box, b.MaxQueue)
-		case !finiteNonNegative(b.Backlog) || b.Backlog > b.MaxQueue:
-			return bad("box %d: backlog %v: must be within [0, %v]", box, b.Backlog, b.MaxQueue)
+		if err := checkBox(&in.Boxes[i], i+1, bad); err != nil {
+			return err
 		}
 	}
 	for j := range in.Journeys {
@@ -340,19 +413,8 @@ func checkInput(in *Input) error {
 			return bad("journey %d: empty path", journey)
 		}
 		for k := range jn.Path {
-			cl := &jn.Path[k]
-			step := k + 1
-			switch {
-			case cl.Box < 0 || cl.Box >= len(in.Boxes):
-				return bad("journey %d step %d: box index %d: no such box", journey, step, cl.Box)
-			case k > 0 && cl.Box <= jn.Path[k-1].Box:
-				return bad("journey %d step %d: box index %d: a path's boxes come in increasing index order", journey, step, cl.Box)
-			case !finitePositive(cl.CPU):
-				return bad("journey %d step %d: CPU per call %v: must be finite and positive", journey, step, cl.CPU)
-			case k == 0 && cl.Calls != 1:
-				return bad("journey %d step 1: calls %v: the first step is called once per request", journey, cl.Calls)
-			case !finitePositive(cl.Calls):
-				return bad("journey %d step %d: calls %v: must be finite and positive", journey, step, cl.Calls)
+			if err := checkClass(in, jn.Path, k, journey, bad); err != nil {
+				return err
 			}
 		}
 	}
@@ -362,6 +424,97 @@ func checkInput(in *Input) error {
 		if !carried {
 			return bad("box %d: carries no call class", b+1)
 		}
+	}
+	return nil
+}
+
+// checkBox checks box number box (from 1) of the input.
+func checkBox(b *Box, box int, bad func(string, ...any) error) error {
+	if !b.ObjectStorage {
+		switch {
+		case b.VCPUs < 1:
+			return bad("box %d: %d vCPUs: must be at least 1", box, b.VCPUs)
+		case !finitePositive(b.RAM):
+			return bad("box %d: RAM %v: must be finite and positive", box, b.RAM)
+		case b.Latency != 0:
+			return bad("box %d: latency %v: only object storage has one", box, b.Latency)
+		}
+	}
+	switch {
+	case !finiteNonNegative(b.RAM):
+		return bad("box %d: RAM %v: must be finite and non-negative", box, b.RAM)
+	case !finiteNonNegative(b.BaseMem):
+		return bad("box %d: memory at idle %v: must be finite and non-negative", box, b.BaseMem)
+	case !finiteNonNegative(b.MemPerInFlight):
+		return bad("box %d: memory per in-flight request %v: must be finite and non-negative", box, b.MemPerInFlight)
+	case !finiteNonNegative(b.MaxQueue):
+		return bad("box %d: maximum queue %v: must be finite and non-negative", box, b.MaxQueue)
+	case !finiteNonNegative(b.Backlog) || b.Backlog > b.MaxQueue:
+		return bad("box %d: backlog %v: must be within [0, %v]", box, b.Backlog, b.MaxQueue)
+	}
+	return checkBoxIO(b, box, bad)
+}
+
+// checkBoxIO checks box number box's disk and object storage figures.
+func checkBoxIO(b *Box, box int, bad func(string, ...any) error) error {
+	switch {
+	case !finiteNonNegative(b.IOPS) || !finiteNonNegative(b.MBps) || (b.IOPS > 0) != (b.MBps > 0):
+		return bad("box %d: I/O capacity %v IOPS, %v MB/s: both finite and positive, or both 0", box, b.IOPS, b.MBps)
+	case b.ObjectStorage && !hasIO(b):
+		return bad("box %d: object storage without I/O capacity", box)
+	case !finiteNonNegative(b.Latency):
+		return bad("box %d: latency %v: must be finite and non-negative", box, b.Latency)
+	case !finiteNonNegative(b.IOBacklog) || b.IOBacklog > b.MaxQueue || (b.IOBacklog > 0 && !hasIO(b)):
+		return bad("box %d: I/O backlog %v: must be within [0, %v], and 0 without I/O", box, b.IOBacklog, b.MaxQueue)
+	}
+	return nil
+}
+
+// checkClass checks class k of a journey's path (journey numbered from 1).
+func checkClass(in *Input, path []Class, k, journey int, bad func(string, ...any) error) error {
+	cl := &path[k]
+	step := k + 1
+	switch {
+	case cl.Box < 0 || cl.Box >= len(in.Boxes):
+		return bad("journey %d step %d: box index %d: no such box", journey, step, cl.Box)
+	case cl.Caller < 0 || cl.Caller > k:
+		return bad("journey %d step %d: caller %d: must name an earlier step, or 0 for the one before", journey, step, cl.Caller)
+	case k == 0 && cl.Calls != 1:
+		return bad("journey %d step 1: calls %v: the first step is called once per request", journey, cl.Calls)
+	case !finitePositive(cl.Calls):
+		return bad("journey %d step %d: calls %v: must be finite and positive", journey, step, cl.Calls)
+	case !finiteNonNegative(cl.IOOps):
+		return bad("journey %d step %d: I/O operations %v: must be finite and non-negative", journey, step, cl.IOOps)
+	case !finiteNonNegative(cl.IOKB):
+		return bad("journey %d step %d: I/O size %v KB: must be finite and non-negative", journey, step, cl.IOKB)
+	case !finiteNonNegative(cl.MemMB):
+		return bad("journey %d step %d: memory per call %v: must be finite and non-negative", journey, step, cl.MemMB)
+	}
+	return checkClassTree(in, path, k, journey, bad)
+}
+
+// checkClassTree checks class k's place in its tree and its costs at its
+// box.
+func checkClassTree(in *Input, path []Class, k, journey int, bad func(string, ...any) error) error {
+	cl := &path[k]
+	step := k + 1
+	box := &in.Boxes[cl.Box]
+	if p := callerOf(path, k); p >= 0 {
+		caller := path[p].Box
+		switch {
+		case cl.Box <= caller:
+			return bad("journey %d step %d: box index %d: a class's box comes after its caller's in index order", journey, step, cl.Box)
+		case in.Boxes[caller].ObjectStorage:
+			return bad("journey %d step %d: called from step %d: object storage is a leaf", journey, step, p+1)
+		}
+	}
+	switch {
+	case box.ObjectStorage && !(cl.IOOps > 0):
+		return bad("journey %d step %d: I/O operations %v: a call to object storage reads or writes", journey, step, cl.IOOps)
+	case box.ObjectStorage && !finiteNonNegative(cl.CPU):
+		return bad("journey %d step %d: CPU per call %v: must be finite and non-negative", journey, step, cl.CPU)
+	case !box.ObjectStorage && !finitePositive(cl.CPU):
+		return bad("journey %d step %d: CPU per call %v: must be finite and positive", journey, step, cl.CPU)
 	}
 	return nil
 }
@@ -390,6 +543,7 @@ func checkOutput(out *Output, prefix string) error {
 			name string
 			v    float64
 		}{
+			{"a", o.Share},
 			{"lambda", o.Arrivals},
 			{"lambda_adm", o.Admitted},
 			{"Q", o.Backlog},
@@ -399,6 +553,9 @@ func checkOutput(out *Output, prefix string) error {
 			{"hold", o.Hold},
 			{"L", o.InFlight},
 			{"mem", o.Mem},
+			{"Q_io", o.IOBacklog},
+			{"rho_io", o.IOUtilisation},
+			{"W_io", o.IOWait},
 		} {
 			if !finite(q.v) {
 				return detmath.CheckFinite(out.Tick, Layer, fmt.Sprintf("%sstep %d %s", prefix, i+1, q.name), q.v)
