@@ -27,7 +27,8 @@ export interface RefusedRequest {
  * - offer-answer: an offer's Accept or Decline.
  * Any other request needs no op.
  */
-export type RefusalOp = "create" | "join-game" | "box-action" | "alert-action" | "offer-answer";
+export type RefusalOp =
+  "create" | "join-game" | "box-action" | "alert-action" | "offer-answer" | "policy-action";
 
 export interface RefusalContext {
   readonly op?: RefusalOp;
@@ -37,6 +38,9 @@ export interface RefusalContext {
   readonly box?: string;
   /** The rule's id, for already_pending, rule_exists and no_such_rule. */
   readonly rule?: string;
+  /** The policy's name, for policy_exists; the policies held, for too_many_policies. */
+  readonly policy?: string;
+  readonly policies?: number;
   /** The observable the rule form named, for unknown_observable. */
   readonly observable?: string;
   /** The rules endpoint's limit, for too_many_rules. */
@@ -171,6 +175,18 @@ export const wordings: Readonly<Record<string, Wording>> = {
       context.box === undefined || context.size === undefined || context.disk === undefined
         ? undefined
         : { box: context.box, size: context.size, disk: context.disk },
+      refused,
+    ),
+  policy_exists: (refused, context) =>
+    withValues(
+      m.policyExists,
+      context.policy === undefined ? undefined : { policy: context.policy },
+      refused,
+    ),
+  too_many_policies: (refused, context) =>
+    withValues(
+      m.tooManyPolicies,
+      context.policies === undefined ? undefined : { limit: context.policies },
       refused,
     ),
   no_such_game: (refused, context) =>

@@ -992,5 +992,131 @@
     "forms": [],
     "definition": "Opening, read-only, a game another client is playing on this machine.",
     "game": true
+  },
+  {
+    "key": "backup",
+    "term": "backup",
+    "forms": ["backups"],
+    "definition": "A copy of the data taken at a point in time, kept to restore after loss. Off site when stored away from the main site.",
+    "game": false
+  },
+  {
+    "key": "backup destination",
+    "term": "backup destination",
+    "forms": ["destination", "destinations"],
+    "definition": "Where a backup policy writes its copies: object storage, another database, the box itself, or a site box's removable disks; one to three per policy, in order.",
+    "game": false
+  },
+  {
+    "key": "courier",
+    "term": "courier",
+    "forms": [],
+    "definition": "Someone paid to carry removable disks between sites, at the site's travel time and cost.",
+    "game": false
+  },
+  {
+    "key": "egress",
+    "term": "egress",
+    "forms": [],
+    "definition": "Data leaving a provider's network, often billed per GB. Here: data leaving the cloud for a site, $0.09 per GB after 100 GB free each calendar month.",
+    "game": false
+  },
+  {
+    "key": "full backup",
+    "term": "full backup",
+    "forms": ["full"],
+    "definition": "A full backup copies all the data.",
+    "game": false
+  },
+  {
+    "key": "incremental backup",
+    "term": "incremental backup",
+    "forms": ["incremental"],
+    "definition": "An incremental backup copies only what changed since the previous copy: smaller and faster, but restoring it needs the full copy and every incremental after it.",
+    "game": false
+  },
+  {
+    "key": "log segment",
+    "term": "log segment",
+    "forms": ["log segments"],
+    "definition": "One piece of a database's change log, closed and shipped every minute or so by continuous backup; point-in-time recovery replays them.",
+    "game": false
+  },
+  {
+    "key": "logical backup",
+    "term": "logical backup",
+    "forms": ["logical", "dump"],
+    "definition": "A backup that exports the data as statements: cheap to take, slow to restore, since every index is rebuilt.",
+    "game": false
+  },
+  {
+    "key": "physical backup",
+    "term": "physical backup",
+    "forms": ["physical"],
+    "definition": "A backup that copies the database's files or disk, restored at the disk's and network's speed.",
+    "game": false
+  },
+  {
+    "key": "object lock",
+    "term": "object lock",
+    "forms": ["lock", "immutable backup"],
+    "definition": "A retention set on stored copies so that nothing can delete or change them until it expires: not an operator's mistake, not an attacker with the company's credentials.",
+    "game": false
+  },
+  {
+    "key": "removable disk",
+    "term": "removable disk",
+    "forms": ["removable disks", "carried media"],
+    "definition": "A disk written by a backup and taken out of its box; carried to another site, it is offline, out of an attacker's reach and away from a fire. Left in its box, it is online like any other.",
+    "game": false
+  },
+  {
+    "key": "restorable window",
+    "term": "restorable window",
+    "forms": [],
+    "definition": "The span of times a continuous backup can restore to: from its oldest full copy to its last log segment shipped whole.",
+    "game": false
+  },
+  {
+    "key": "restore test",
+    "term": "restore test",
+    "forms": ["restore drill"],
+    "definition": "Restoring a copy somewhere harmless to prove it works and to learn how long a real restore takes. A backup never restored is untested and may be useless.",
+    "game": false
+  },
+  {
+    "key": "retention",
+    "term": "retention",
+    "forms": [],
+    "definition": "How long copies are kept before they are deleted; it sets how far back a restore can go and how much storage the copies use.",
+    "game": false
+  },
+  {
+    "key": "RPO",
+    "term": "RPO",
+    "forms": ["recovery point objective"],
+    "definition": "Recovery point objective: how much recent data you can afford to lose, such as 1 hour. Set by backup frequency.",
+    "game": false
+  },
+  {
+    "key": "RTO",
+    "term": "RTO",
+    "forms": ["recovery time objective"],
+    "definition": "Recovery time objective: how long you can afford to be down. Set by how fast you can restore.",
+    "game": false
+  },
+  {
+    "key": "service tier",
+    "term": "service tier",
+    "forms": ["tier"],
+    "definition": "A level of protection the business asks of a service or its data, as RPO and RTO targets. Matching each to its tier is the skill; over-protecting is a waste.",
+    "game": false
+  },
+  {
+    "key": "3-2-1 rule",
+    "term": "3-2-1 rule",
+    "forms": [],
+    "definition": "Keep 3 copies of data, on 2 kinds of media, 1 of them off site.",
+    "game": false
   }
 ]

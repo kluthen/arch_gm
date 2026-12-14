@@ -44,6 +44,9 @@
 // @spec-link [[rule_resize_offer_shows_disk_usage]]
 // @spec-link [[rule_object_storage_kind]]
 // @spec-link [[specification_ui_v05_store_slices]]
+// The backups part (BackupsPart.vue) takes the place the Box tab keeps for it,
+// after the actions.
+// @spec-link [[specification_v05_durability_view]]
 import type { GameStore } from "../../stores/game";
 import type { ChartRange } from "../HistoryChart.vue";
 
@@ -101,6 +104,7 @@ import ProgressLine from "../Progress.vue";
 import ResizeDialog from "../ResizeDialog.vue";
 import ShareBar from "../ShareBar.vue";
 import TermTip from "../TermTip.vue";
+import BackupsPart from "./BackupsPart.vue";
 import PartRow from "./PartRow.vue";
 
 defineProps<{ request: TabRequest & { tab: "box" } }>();
@@ -1137,6 +1141,14 @@ const charts = computed(() => {
       </template>
       <span class="visually-hidden" aria-live="polite">{{ refusalShown?.words.text ?? "" }}</span>
     </div>
+
+    <BackupsPart
+      v-if="box"
+      :box="box.id"
+      :controls="controls"
+      :reconnecting="reconnecting"
+      :hint-id="ids.hint"
+    />
 
     <div class="panel spread" data-part="rules">
       <button
