@@ -331,7 +331,7 @@ as markup.
   send, or when the offer marked nothing ("no data"). The listing is
   re-read as after any refusal.
 - **[v0.5 new]** **Durability refusals:** worded where they are met,
-  codes proposed until the build names them: `policy_exists` and
+  each code with the path the spec gives it: `policy_exists` and
   `too_many_policies` in the policy editor
   ([screens/backup-policy](../../screens/backup-policy/handoff.md):
   Field refusal); `box_down`, `no_room`, `restore_running` and

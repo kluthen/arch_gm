@@ -573,8 +573,7 @@ disks of "Office server", kept 14 days, carried to "Home") and
 ### Sources and Words
 
 - **Backup data.** From the state, the backup tool's own reports as
-  the player view grants them (field names proposed until the API
-  settles them): each policy with its settings, its last run, its run
+  the player view grants them (master spec §21.1): each policy with its settings, its last run, its run
   in progress, its next run, its runs and copies; a continuous
   policy's restorable window and shipping state; each removable disk's
   copy and place; each box's last restore and its achieved RPO and
@@ -655,8 +654,9 @@ disks of "Office server", kept 14 days, carried to "Home") and
   the removable disks of Office server" for the next destination), and
   under it `.progress` with `.progress-fill`, `role="progressbar"`,
   the fill the server's share moved as sent, drawn not computed,
-  `aria-valuetext` "orders-nightly running, 40%". Without a share from
-  the server, the line alone, no bar.
+  `aria-valuetext` "orders-nightly running, 40%". The share is the KB
+  moved over the run's expected size; a transfer's line share and rate
+  are never shown.
 - **Next run.** `p.policy-line` "Next run Tue 02-09 02:00:00 UTC", the
   server's instant. None for a continuous policy.
 - **Continuous.** For a continuous policy, in place of the last and

@@ -1347,3 +1347,16 @@ autonomous work), for the owner's end review with v0.4's specimens.
   copies as two-line rows, not a five-column table; CSS fixes to
   4.43–4.45. Delegated call. Now in:
   [specimens/index.html](specimens/index.html#v05-durability-points).
+
+- **D491 (2026-12-14): spec-writer's and the owner's answers applied**
+  (closes Q78 to Q82; spec D482 to spec D487). The estimate request
+  is `POST …/policies/estimate`, its refusal marking a field; the
+  restore offer's choices as the spec lists them, partial only for a
+  loss the player was told of; the notices on the spec's kinds and
+  fields, `region_outage` added; a deleted policy's copies kept to
+  their retention and lock; `encrypted: true` and a run's progress
+  share settled; `too_many_policies` under Name; the overview of every
+  policy is v0.6's. Now in:
+  [screens/game](screens/game/handoff.md#notice-wording);
+  [screens/restore](screens/restore/handoff.md#components-and-content);
+  [screens/backup-policy](screens/backup-policy/handoff.md#estimate).

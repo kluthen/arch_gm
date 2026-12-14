@@ -12,9 +12,10 @@ Read this first. Then [open-questions.md](open-questions.md).
   (ux D478–D489): the Box tab's Backups section on every box kind,
   the policy editor (screens/backup-policy), the restore dialog
   (screens/restore), flows/protect-and-restore, restoring and
-  encrypted on the map, the notices, the ledger's kinds. Questions
-  Q78–Q82 for spec-writer and the owner. Specimens `-v05` in
-  [specimens/](specimens/index.html) for the owner's review.
+  encrypted on the map, the notices, the ledger's kinds. Q78–Q82
+  answered (spec D482–D487) and applied (D491); no question open.
+  Specimens `-v05` in [specimens/](specimens/index.html) for the
+  owner's review.
 
 - **v0.2: released and frozen as built** in
   [versions/v0.2/](versions/v0.2/README.md); its working record in
@@ -78,9 +79,7 @@ None is left.
 
 ## Next Unit of Work
 
-0. v0.5: the owner reviews the durability specimens and D478–D489;
-   answers to Q78–Q82 become corrections (refusal codes, notice kinds,
-   the estimate request, the restore offer, the encrypted mark). The
+0. v0.5: the owner reviews the durability specimens and D478–D491. The
    spec's `rule_map_laid_out_from_architecture`
    atom needs the reading of screens/game, Map: Columns (documentalist,
    at the build).
