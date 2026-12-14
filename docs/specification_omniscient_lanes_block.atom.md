@@ -21,7 +21,7 @@ priority: 2
 The author sees the traffic on every call, minute by minute, without the player seeing any of it, as a display feed that is not an observable.
 
 ## THE RULE / LOGIC
-- The omniscient stream carries a lanes block each minute, one entry per call (one lane on one line), keyed by its source kind (segment, internal or third_party), its source, its journey, its step id and the line's two ends (the calling box and the called box). Each entry holds the calls offered and admitted per second, as the minute's means.
+- The omniscient stream carries a lanes block each minute, one entry per call (one lane on one line), keyed by its source kind (segment; internal, a workload with no source; or third_party, a workload sourced by that third party), its source (the segment, the workload or the third party), its journey, its step id and the line's two ends (the calling box and the called box). Each entry holds the calls offered and admitted per second, as the minute's means.
 - It is a display feed: not an observable, not in hello's names, not in alert conditions, history or run stop conditions, and absent from the player view and the player stream.
 - A scenario with no call has no block, and a stream of a scenario without more boxes keeps its frames byte for byte.
 

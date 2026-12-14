@@ -39,7 +39,7 @@ Everything the player may know of more boxes reaches the API, the stream and the
 - A scenario's own box data sizes stay omniscient.
 
 ## TECHNICAL INTERFACE
-internal/view/lanes.go (the lanes and their routes), view.go, scenario.go (the other fields); internal/stream/messages.go, frames.go, schema.go (hello's names and the omniscient frames); internal/httpapi/schema.go (the API schema); internal/cli/game.go (the text); schema/api-v1.schema.json, schema/stream-v1.schema.json and web/src/api/types.gen.ts regenerated, and the player's command reference with them. The key names are fixed by chunk 8's tests and the golden streams.
+internal/view/lanes.go (the lanes and their routes), view.go, scenario.go (the other fields); internal/stream/messages.go, frames.go, schema.go (hello's names and the omniscient frames); internal/httpapi/schema.go (the API schema); internal/cli/game.go (the text); schema/api-v1.schema.json, schema/stream-v1.schema.json and web/src/api/types.gen.ts regenerated, and the player's command reference with them. Chunk 8's owner chooses the JSON key names, which its tests and the golden streams then fix.
 
 ## EXPECTATION
 - The player view of ui-more-boxes shows lanes with their source, name and route and no number, data names with no size, <box>.disk on its databases and NAS, and the resize offer's marks.
