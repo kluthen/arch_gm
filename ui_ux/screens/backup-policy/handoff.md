@@ -189,12 +189,13 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   there it is offline, safe from ransomware and from the site's loss.
   Each trip is billed."
 - **Field refusal.** A refusal naming a setting (`path`
-  `where.1`, `retention`, `id`…) shows its words in `.field-error`
+  `where.1`, `retention`, `target`…) shows its words in `.field-error`
   under that field, the field `aria-invalid="true"` and its
   `aria-describedby`, worded per
   [flows/connection](../../flows/connection/handoff.md#refusals-in-words)
   (invalid_params: On an action's settings). Two codes the listing's
-  bounds cannot prevent, both with `path` `id`, so both under Name:
+  bounds cannot prevent, both with `path` `target` (the policy's name,
+  sent as the action's target), so both under Name:
   `policy_exists`, "A policy called {policy} already exists. Choose
   another name."; `too_many_policies`, "This game already has {limit}
   policies, the most it can hold. Delete one to set another." It

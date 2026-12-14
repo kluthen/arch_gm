@@ -1375,3 +1375,11 @@ autonomous work), for the owner's end review with v0.4's specimens.
   writes it). Correction only. Now in:
   [flows/connection](flows/connection/handoff.md#refusals-in-words);
   [specimens/box-v05.html](specimens/box-v05.html).
+
+- **D494 (2026-12-14): `set_policy`'s `policy_exists` and
+  `too_many_policies` refusals have path `target`,** not `id`, as spec
+  D508 rules (a refusal path names the request's field; the name is
+  sent as the action's target). Both still show under Name.
+  Correction only. Now in:
+  [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content);
+  [specimens/policy-editor-v05.html](specimens/policy-editor-v05.html).
