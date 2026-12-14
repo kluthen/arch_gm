@@ -4,7 +4,8 @@ status: STABLE
 tags: [v0.5,durability,policy]
 parents:
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_scenario_policies]]
 layer: BUSINESS
 priority: 2
 human_name: A run's throttle

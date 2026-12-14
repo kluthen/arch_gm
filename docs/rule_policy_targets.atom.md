@@ -9,7 +9,8 @@ parents:
 version: 0.5
 priority: 2
 human_name: Where a policy writes
-dependents: []
+dependents:
+  - [[specification_scenario_policies]]
 ---
 
 # Where a policy writes

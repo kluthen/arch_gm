@@ -1,7 +1,9 @@
 ---
 id: rule_saves_resume_with_backups_in_flight
 status: STABLE
-dependents: []
+dependents:
+  - [[specification_sim_transfers]]
+  - [[specification_state_durability_section]]
 type: RULE
 layer: BUSINESS
 version: 0.5

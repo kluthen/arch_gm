@@ -12,6 +12,7 @@ parents:
 layer: BUSINESS
 dependents:
   - [[specification_scenario_box_data]]
+  - [[specification_v05_view_documents]]
 ---
 
 # Data is named apart from its box

@@ -9,7 +9,8 @@ version: 0.5
 human_name: Full, incremental and continuous
 parents:
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_scenario_policies]]
 ---
 
 # Full, incremental and continuous

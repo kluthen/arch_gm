@@ -8,6 +8,7 @@ parents:
   - [[req_more_boxes]]
 dependents:
   - [[specification_hardware_rate_fields]]
+  - [[specification_sim_transfers]]
 layer: BUSINESS
 version: 0.5
 human_name: Lines have a rate for bulk transfers

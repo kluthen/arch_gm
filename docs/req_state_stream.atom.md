@@ -14,8 +14,10 @@ dependents:
   - [[rule_frames_carry_span_aggregates]]
   - [[rule_slow_subscriber_dropped]]
   - [[rule_stream_cadence]]
+  - [[specification_omniscient_lanes_block]]
   - [[specification_state_stream]]
   - [[specification_v04_view_documents]]
+  - [[specification_v05_view_documents]]
 ---
 
 # The state stream

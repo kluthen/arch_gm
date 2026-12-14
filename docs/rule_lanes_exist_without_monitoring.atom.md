@@ -1,7 +1,9 @@
 ---
 id: rule_lanes_exist_without_monitoring
 status: STABLE
-dependents: []
+dependents:
+  - [[specification_omniscient_lanes_block]]
+  - [[specification_v05_view_documents]]
 type: RULE
 layer: BUSINESS
 tags: [v0.5,view,monitoring]

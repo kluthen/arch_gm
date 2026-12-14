@@ -9,7 +9,8 @@ parents:
   - [[req_data_durability]]
 type: RULE
 tags: [v0.5,durability,policy]
-dependents: []
+dependents:
+  - [[specification_scenario_policies]]
 ---
 
 # A dump is cheap to take and slow to restore

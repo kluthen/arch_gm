@@ -10,7 +10,8 @@ human_name: The resize offer shows disk usage
 parents:
   - [[req_more_boxes]]
   - [[rule_resize_action]]
-dependents: []
+dependents:
+  - [[specification_v05_view_documents]]
 ---
 
 # The resize offer shows disk usage

@@ -9,7 +9,8 @@ parents:
 layer: BUSINESS
 human_name: Retention and object lock
 tags: [v0.5,durability,policy]
-dependents: []
+dependents:
+  - [[specification_scenario_policies]]
 ---
 
 # Retention and object lock

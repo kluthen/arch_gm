@@ -1,0 +1,45 @@
+---
+id: specification_state_durability_section
+status: DRAFT
+tags: [v0.5,architecture,durability,save]
+parents:
+  - [[rule_backup_policy]]
+  - [[rule_saves_resume_with_backups_in_flight]]
+  - [[rule_state_encoded_only_when_present]]
+human_name: The durability section of the state
+type: SPECIFICATION
+priority: 2
+dependents: []
+layer: ARCHITECTURE
+version: 0.5
+---
+
+# The durability section of the state
+
+## INTENT
+A save keeps every backup item in flight, so a run, a copy, a carried disk, an unsettled loss and an encrypted box replay across a save as they do uninterrupted, and a scenario that uses none of them keeps the bytes it had.
+
+## THE RULE / LOGIC
+- One optional section named durability, registered right after the data section. Present when the scenario makes set_policy, backup or restore available or unlockable, or declares policies, an explicit image_gb, data targets, settle_after, object storage, or an event of kind backup_broken, data_deleted, ransomware, or region_outage with data_lost; decided from the scenario alone. The default image does not make it present.
+- Its groups, in this order, each written as a count then its items where the scenario does not fix the count (policies, copies, transfers, removable-disk trips, continuous-policy ranges), and with nothing prefixed where it does (per data, per box, per backup_broken event):
+  1. policies: each policy's fields (specification_scenario_policies) and the tick it was last saved.
+  2. copies: for each, its policy and what it protects, target, point in time, size, chain, lock end, usable (hidden from the player), proved or failed.
+  3. the next transfer sequence number, a counter of the transfers created in the game.
+  4. transfers in progress (runs, second-target copies, tests, restores), as specification_sim_transfers lays them out.
+  5. per data in scenario order: each unsettled loss (its tick, share, noticed) and the shares a restore in progress covers.
+  6. continuous policies: the KB waiting at the source, the restorable window, the broken log-segment ranges within retention as tick ranges.
+  7. removable disks: where each is, the copy it holds, and the courier trips in progress with their arrival tick.
+  8. each backup_broken event: active, revealed or ended.
+  9. the month's free egress used.
+  10. per box in scenario order: encrypted, and an image restore or a reinstall in progress.
+- A decode check follows the section: a box decoded up while encrypted, or restoring with no restore in progress, refuses the save. It comes after v0.4's check that refuses a box up and unable to run, which runs before this section is read.
+- Decoding refuses a count above its cap (16 policies, 3 targets each), a value negative or not finite, and a reference to a policy, data, box or copy the scenario or the section does not hold.
+- Groups 1 to 4, 6, 7 and 9 hold what policies, runs, continuous backup, removable disks and egress need; groups 5, 8 and 10 hold losses, broken backups and recovery. Each is written at its place in the order above once the mechanic that fills it exists, and a group written empty is a zero count.
+
+## TECHNICAL INTERFACE
+internal/sim/durability.go (the section, its presence condition, encoder and decoder); internal/sim/encode.go and decode.go (its place in optionalSections, after the data section). Built so far: the presence condition, groups 1 to 3 and, with the transfers, group 4; the later groups are written by the chunks that build their mechanics.
+
+## EXPECTATION
+- A scenario with none of the presence conditions has no durability section and the bytes it had; a default image does not make it present.
+- A save taken with a run mid-transfer, a continuous policy behind, a disk on a courier's way or a box encrypted resumes to the same state and the same checkpoints as the uninterrupted game.
+- A save with a box up while encrypted, or restoring with no restore in progress, is refused on loading.

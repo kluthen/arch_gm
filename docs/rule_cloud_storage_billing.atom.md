@@ -12,6 +12,7 @@ parents:
   - [[req_economy]]
 dependents:
   - [[specification_state_data_section]]
+  - [[specification_v05_view_documents]]
 ---
 
 # Cloud object storage is billed by the month's mean size

@@ -12,6 +12,7 @@ human_name: The player view gives the costs
 dependents:
   - [[entity_state_document]]
   - [[specification_v04_view_documents]]
+  - [[specification_v05_view_documents]]
 ---
 
 # The player view gives the costs
