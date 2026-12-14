@@ -705,8 +705,11 @@ may extend a starting copy's chain, as a run's full.
   100 GB/h; restored at 15 GB/h, a single stream) or `image`
   (physical: at the disk's and line's rates, both ways). Default
   `image`. A dump is cheap to take and slow to restore.
-- **When.** `every` and `at`. A run that would start while the
-  previous one of the policy still runs is skipped and reported.
+- **When.** `every` and `at`. A run starts at each tick where the
+  seconds since the Unix epoch, less `at`, are a multiple of `every`
+  (tick 0 included; a 7-day policy so runs on Thursdays). A run that
+  would start while the previous one of the policy still runs is
+  skipped and reported.
 - **Where.** One to three targets, written in order (the first from
   the source, the others copied from the first): an object storage
   box (cloud or NAS), another database box, **the source's own box**
@@ -779,7 +782,8 @@ started when the one before it completes).
   I/O queue; a removable disk writes at its `mb_s`, unqueued.
 - **Space:** a run reserves its expected size at the target when it
   starts (the data's size for a full, the writes since the last copy
-  for an incremental, `image_gb` for an image); with less free space
+  for an incremental: the data's size now less its chain's copies at
+  the first target, never below 0; `image_gb` for an image); with less free space
   it fails "target full". **On a database box** the reservation and
   the copies kept there use the box's capacity, count in `<box>.disk`,
   and can make the database's own writes fail.
@@ -800,13 +804,39 @@ night does not. Its state is the KB still to move.
   transfers created in the game, saved), which no two share.
 - **Bound:** at most 16 policies (the cap, measured), each with at most
   three targets, plus one restore or test per box at a time.
+- **Its chain:** an incremental extends the latest chain at the first
+  target while that chain's full copy is younger than `full_every`;
+  otherwise the run is a full.
+- **At a database target** the write class costs 2,000 ms of CPU per
+  GB, as the read. A server's own box as a target, a server's image
+  read, and a removable disk both ways are rate caps, with no class.
+- **The lines a transfer crosses:** a site's switch between two boxes
+  of the site, a site's internet line leaving or entering it, and one
+  cloud line per pair of cloud boxes.
+- **Unthrottled** (the default), a run asks the source disk's whole
+  rate and so takes I/O from the customers, a little at night and
+  much at peak: the throttle and the hour are the player's answer.
+- **Changing or deleting a policy** stops its run in progress and
+  frees its reservation; a change reports the run `stopped`, with no
+  notice.
 
 A run **fails and says so** when its source or a target does not serve
 or cannot be reached, a target is full, or a line on the way is down:
-no copy is made at that target, the reservation is freed. A run
+no copy is made at that target, the reservation is freed. Each tick
+the reasons are checked in the order `source_down`, `line_down` (the
+way's sites cannot reach each other), `unreachable`; `target_full`
+when a transfer starts. The first transfer failing ends the run; a
+later one failing goes on to the next target, from the first. A run
 **fails silently** under a broken backup (section 17): it reports
 success with the size a good copy would have had, keeps that space,
 and its copy is unusable.
+
+**Run reports.** Each policy keeps its last 32 runs' reports: start
+(a skipped run's scheduled time), end, size, and what the tool
+reported: `succeeded`, `failed` with its reason and the target it
+names, `skipped`, or `stopped`. A run that fails at a later target
+reports `failed`, naming the first failure. A deleted policy's
+reports go with it; its copies stay.
 
 ### 14.2 Continuous backup: point-in-time recovery (owner's ruling)
 
@@ -845,7 +875,9 @@ in the box and the copy goes on over the lines as any other.
 ### 14.4 The backup button
 
 **Backup** runs a policy now, outside its schedule, with all its
-settings: before a risky change, or to try a new policy.
+settings: before a risky change, or to try a new policy. Its target
+is the policy's id; an id with no policy, a continuous policy, or one
+whose run is in progress is refused `invalid_params` (path `target`).
 
 ## 15. The restore button
 
@@ -1080,7 +1112,10 @@ v0.5 has, and it copies the deletion.
   may offer a specialist at $0.008 or an infrequent-access tier at
   $0.0125. No request fees in v0.5.
 - **Egress:** data leaving the cloud for a site, $0.09 per GB after
-  100 GB free each calendar month, charged as it moves; into and
+  100 GB free each calendar month, charged as it moves: booked at
+  each transfer's end, done or failed, and at each 1st 00:00 UTC for
+  what moved before it, with the source box as subject; nothing for
+  what stays within the free GB; into and
   within the cloud, free.
 - **On a site:** a NAS $300 (2-bay) to $600 (4-bay) without disks, a
   hard disk about $45 per TB, as hardware catalogue models; removable
@@ -1322,7 +1357,8 @@ scenario with a loss and no backups still has losses to settle and
 boxes encrypted). The default image does not make it present. It
 holds:
 
-- policies, with when each was last saved;
+- policies, with when each was last saved, and each policy's run
+  reports (a count, then each);
 - copies: policy, what, target, point, size, chain, expiry, lock
   end, usable (hidden), proved or failed;
 - the next transfer sequence number;

@@ -1,6 +1,9 @@
 # v0.5 — Build plan
 
-Status: v12 (2026-12-14): spec D514 (chunk 9's calls ratified:
+Status: v13 (2026-12-14): spec D516 (run reports in the policies
+group, `stopped`, built in 10b; W3-a widened) and D517 (chunk 10a's
+calls ratified), chunk 10.
+v12 (2026-12-14): spec D514 (chunk 9's calls ratified:
 starting copies, the listing, `more_locked`, a copy's expiry and
 chain, the estimate's assumptions, chunks 10, 11) and D515 (a starting
 copy's chain extended by an incremental run; one egress price, chunk
@@ -766,7 +769,8 @@ Status: in progress (10a merged b4c27a0; 10b next)
 Wave: 3
 Depends on: chunk 9 (W3-a)
 Architecture capture: W3-a (transfers' state and order; the
-`io_backlog` section's backup half, D504).
+`io_backlog` section's backup half, D504; each policy's run reports
+in the policies group, D516).
 
 - Goal: policies run: transfers progress tick by tick with equal line
   shares; continuous backup ships log segments; removable disks are
@@ -826,7 +830,12 @@ Architecture capture: W3-a (transfers' state and order; the
   a database's disk stop its data's growth and never cut it.
 - Verification: chunk checks; M5.
 - Split rule: 10a runs, transfers and the backup button; 10b
-  continuous backup, removable disks and couriers.
+  continuous backup, removable disks and couriers, and the run
+  reports: each policy's last 32 (start, end, size, `succeeded`,
+  `failed` with reason and target, `skipped`, `stopped`) in the
+  durability section's policies group, written at 10a's run ends,
+  skips and stops, a change reporting its stopped run `stopped`
+  (MS §14.1, §22; D516); their view is chunk 14's.
 
 ### Chunk 11 — The restore button: modes, phases, outcomes, tests
 

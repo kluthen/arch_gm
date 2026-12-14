@@ -2053,3 +2053,21 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   a starting full is a full; two prices would drift. Spec-writer's
   call. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §13; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 10.
+- **D516 (2026-12-14): run reports are state: each policy keeps its
+  last 32 (start, end, size, `succeeded`, `failed` with reason and
+  target, `skipped`, `stopped`) in the durability section's policies
+  group; a change stops the run in progress and reports it `stopped`;
+  chunk 10b builds them, chunk 14 shows them** (chunk 10a's gap): MS
+  §21.1 grants run reports and the design's Runs table reads them;
+  notices and copies hold neither skips nor failures' ends. Call for
+  the owner's end review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §14.1, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 10.
+- **D517 (2026-12-14): chunk 10a's calls ratified as built:** the
+  schedule from the Unix epoch; an incremental's size and chain; CPU
+  at a database target; the unqueued ends; the backup button's
+  refusals; egress booking; the failure order and later legs; the
+  durability groups 4 and 9; the lines' identity; an unthrottled run
+  taking customers' I/O, the intended lesson (chunk 10a's report). Call
+  for the owner's end review (the Thursday weeks, CPU at the target,
+  the unthrottled default). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §13.1, §14.1, §14.4, §20.
