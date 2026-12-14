@@ -1,6 +1,8 @@
 # v0.5 — Build plan
 
-Status: v5 (2026-12-14): wave 2's preflight corrections, spec D502
+Status: v6 (2026-12-14): spec D505 (the running pushes' copies in the
+gates and back edges sections, one per running push, chunk 4).
+v5 (2026-12-14): wave 2's preflight corrections, spec D502
 (`.blocked` held in the gates section, chunk 4), D503 (the `workloads`
 section, chunks 5, 6) and D504 (the I/O backlog's backup half,
 chunks 6, 10).
@@ -416,14 +418,16 @@ Depends on: chunks 1, 2
 Architecture capture: W2-a: the boxes' order and the per-box class
 index (how workloads created in play join it), the `gates` (with each
 blocked journey's minute integral, D502) and `back_edges` state
-sections and their order among the optional sections.
+sections, the running pushes' copies in both (D505), and their order
+among the optional sections.
 
 - Goal: the simulation runs any map: the order, the class index,
   call trees through `buildJourneys`, back edges, gates and blocked
   requests, reach per call.
 - Scope: in: MS §7.4, §7.5, §8, §9.1; `.blocked` per journey, its
   minute integral held in the `gates` section (D502); the `gates` and
-  `back_edges` sections; M2. Out: workloads (chunk 5),
+  `back_edges` sections, each running push's copies in them, in the
+  running list's order behind its count (D505); M2. Out: workloads (chunk 5),
   resources and data (chunk 6), and so the six-box fixture's
   `notYetPlayed` skip in the validator's report test (chunks 5, 6).
 - Creates: `internal/sim/layout_index.go`, `internal/sim/gates.go`,
@@ -446,8 +450,10 @@ sections and their order among the optional sections.
 - Done when: the six-box fixture runs; the gateway down fails every
   journey; a gate blocks a journey's demand the tick after; a cycle
   runs in one pass; a save taken mid-minute reports the same `.blocked`
-  at the minute's end as the uninterrupted game; every golden replay
-  is unchanged.
+  at the minute's end as the uninterrupted game; a game with a gate and
+  a cycle, saved while an offer's push and two overlapping occurrences
+  of a background push run, resumes to the uninterrupted game's state
+  hash; every golden replay is unchanged.
 - Verification: chunk checks; M2.
 
 ### Chunk 5 — Workloads and third parties' inbound traffic

@@ -1962,3 +1962,10 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   builds the `io_ops` half, chunk 10 the backup half. Spec-writer's call
   on state layout. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 6, 10.
+- **D505 (2026-12-14): the running pushes' copies in the gates and back
+  edges sections are one per running push, in the running list's order
+  behind its count** (chunk 4's stop; supersedes D502's per-push-event
+  slots): those left an offer's push and overlapping occurrences no
+  slot, so a resumed save could differ. Spec-writer's call on state
+  layout. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 4.
