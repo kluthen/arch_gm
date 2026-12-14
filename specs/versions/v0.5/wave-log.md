@@ -1671,3 +1671,11 @@ pushed. κ = 2.
   "24 h". Figures: 1 agent, 164 tool calls, 32.3M in / 149k out, max
   context **341k** (over 300k: two components, a dialog, an estimate,
   a store slice and words across 20 files, two browsers' E2E), $5.54.
+- **ux D521–D528** (ux-writer, 85c64ef): chunk 22's eight calls
+  ratified (D523 replaces "one lock checkbox each" by one naming all;
+  D527 corrects the design's "24 h" to "1 d"); ui_common.css 4.9 gains
+  the placeholder colour and Throttle's exception. Two small code
+  fixes (the throttle hint names what empty means; the lock wording
+  uses `joinAnd`) and D522's "Storage on {box}" estimate lines are
+  folded into chunk 23's brief; moving ResizeDialog onto
+  `DialogAlerts.vue` is optional and left.
