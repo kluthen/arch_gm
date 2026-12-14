@@ -142,6 +142,10 @@ pushed. κ = 2.
   playing; the owner expects scenario upgrades "especially ... when we
   add the software layer", which the driver proposes as a contract
   MAJOR and scenario format 2 with an upgrade path in that version's
-  spec (owner's answer pending). Open: an upgraded scenario's
-  playtest record (`scenarios/*/playtest/`) has no rule yet.
+  spec (owner's answer pending).
+- **Owner (2026-12-14):** "old records/replay may be kept to ensure
+  comparison and checks (should it prove necessary). We won't keep
+  them forever." D499 (spec-writer, c570e94): kept beside the new one,
+  marked with its version, pruned at the latest at the upgrading
+  version's milestone archive (spec-writer's default timing).
 - **For the owner (end review):** the Contract's 12-atom list; D495.
