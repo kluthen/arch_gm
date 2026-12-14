@@ -181,12 +181,15 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 				}
 				continue
 			}
+			if _, excluded := entry.Impl.(registry.RecoveryExcluded); excluded && g.Recovering(i) {
+				continue
+			}
 			if isArrayAction(entry.Impl) {
 				if !g.SiteBox(i) || !entry.Impl.Available(g.OwnWorkInProgress(i)) {
 					continue
 				}
 			} else if isRestoreAction(entry.Impl) {
-				if !g.HoldsData(i) {
+				if !g.HoldsData(i) && !g.Recoverable(i) {
 					continue
 				}
 			} else if !entry.Impl.Available(own) {

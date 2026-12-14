@@ -63,6 +63,10 @@ const (
 // v0.5 §12): a component whose parameters have it has an image.
 const ImageGB = "image_gb"
 
+// ReinstallTime is the parameter of a cloud server's or database's
+// reinstall time (MS v0.5 §15.4).
+const ReinstallTime = "reinstall_time"
+
 // PolicyFields are a policy's settings, without its id, in the file's
 // order: what, kind and method, the schedule, the targets, retention and
 // lock, throttle, testing and carrying. method and at are left out of the

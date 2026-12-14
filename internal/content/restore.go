@@ -4,12 +4,16 @@ package content
 // @spec-link [[rule_restore_modes]]
 // @spec-link [[rule_restore_test]]
 // @spec-link [[specification_sim_restore]]
+// @spec-link [[rule_bringing_a_box_back]]
+// @spec-link [[specification_sim_recovery_record]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
 // restore is the action `restore`: it restores a copy, or a point in time
 // of a continuous policy, into the box that holds the data, or, with
-// `into`, into another box as a test. The simulation starts it; what it may
+// `into`, into another box as a test; on a server or database box down for a
+// lost array or encryption, it restores the box's image (a named copy) or
+// reinstalls it (no copy named). The simulation starts it; what it may
 // restore is checked when it is submitted.
 type restore struct{}
 
@@ -36,7 +40,8 @@ func restoreEntry() registry.Entry[registry.Action] {
 		Name: "restore",
 		Params: registry.Spec{
 			{Name: registry.RestoreWhat, Type: registry.Text, Required: true,
-				Doc: "What to restore: data.<id>, the data the box holds."},
+				Doc: "What to restore: data.<id>, the data the box holds, or image.<box>, the box's own image: with a copy named, " +
+					"an image restore; with none, a reinstall of the box."},
 			{Name: registry.RestoreMode, Type: registry.Enum, Values: []string{registry.ModeFull, registry.ModePartial, registry.ModePointInTime},
 				Default: registry.ModeFull, OmitDefault: true,
 				Doc: "full replaces the data with the copy, the box serving nothing meanwhile; partial restores only the share an " +
@@ -58,12 +63,15 @@ func restoreEntry() registry.Entry[registry.Action] {
 			Teaches: "A backup is only a backup once it has been restored: the restore takes its start, its copy and, " +
 				"for a point in time, its replay, an untested copy takes half as long again, and a test measures the time to expect.",
 			WhenToUse: "List it in availability.actions, or unlock it, beside set_policy in a scenario about backups, " +
-				"with data on a box and policies that copy it.",
+				"with data on a box and policies that copy it; policies on image.<box> let it bring back a server or database " +
+				"box down for a lost array or encryption, which a reinstall (reinstall_time, 4 h by default) does with no image.",
 			TypicalValues: "Its target is the box that holds the data. A full restore names what, policy, at and from; a point " +
-				"in time names the continuous policy, the time and the target of its full copy; into makes a test.",
+				"in time names the continuous policy, the time and the target of its full copy; into makes a test; " +
+				"an image restore names what image.<box> with policy, at and from, a reinstall what alone.",
 			PlayerSees: "A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, " +
 				"restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, " +
-				"unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed with copy_gone.",
+				"unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed with " +
+				"copy_gone or, for an image restore, no_replacement.",
 		},
 	}
 }

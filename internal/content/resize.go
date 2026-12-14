@@ -17,6 +17,14 @@ import (
 type resize struct{}
 
 var _ registry.RefusingAction = resize{}
+var _ registry.RecoveryExcluded = resize{}
+
+// NotOnRecovery: a resize is not offered on an encrypted or restoring box,
+// and one queued before the box became so fails with the reason encrypted or
+// restoring (MS v0.5 §15.5).
+//
+// @spec-link [[rule_encrypted_box_cannot_run]]
+func (resize) NotOnRecovery() {}
 
 // Refuse refuses a size whose disk cannot hold the box's data and the
 // copies kept there: disk_too_small on size (MS v0.5 §21.3), the server's
@@ -71,7 +79,8 @@ func resizeEntry() registry.Entry[registry.Action] {
 			WhenToUse: "List it in availability.actions, with the sizes each box may have in availability.sizes, " +
 				"when the scenario's lesson includes capacity: a box too small for the load, or one paid for and idle.",
 			TypicalValues: "Two or three sizes per box, each about double the one before in vCPUs, RAM and price.",
-			PlayerSees: "A Resize action on each box while no restart or resize of theirs is in progress there, " +
+			PlayerSees: "A Resize action on each box while no restart or resize of theirs is in progress there and it is " +
+				"neither encrypted nor restoring, " +
 				"listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices; " +
 				"a size whose disk cannot hold the box's data refused as disk_too_small.",
 		},
