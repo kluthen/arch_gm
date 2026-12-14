@@ -1,6 +1,9 @@
 # v0.5 — Build plan
 
-Status: v27 (2026-12-15): spec D542–D544 (chunk 22's gaps: the
+Status: v28 (2026-12-15): chunk 24's Done when narrowed to choices,
+bounds and presets, the design's prefills kept (ux D529, G10's
+ruling, named in its Design docs).
+v27 (2026-12-15): spec D542–D544 (chunk 22's gaps: the
 listing's policy offer and bounds, the view's `shipping` and `broken`,
 built engine-side by one coding-executor fix, then read by a new
 chunk 24 after chunk 23; chunk 23 unchanged).
@@ -1891,7 +1894,8 @@ spec D542's and D543's (MS §21.3, §21.5).
   (Components and Content; Limit reached);
   [screens/box-details](../../../ui_ux/screens/box-details/handoff.md)
   (Policy Rows; Restore and New Policy);
-  specimen `ui_ux/specimens/policy-editor-v05.html`.
+  specimen `ui_ux/specimens/policy-editor-v05.html`; G10's ruling,
+  ux D529.
 - Spec sections: [21.1](master-spec.md#211-seen-without-monitoring),
   [21.3](master-spec.md#213-actions); item 10.
 - Atoms: `rule_ui_offers_exactly_the_listing`,
@@ -1899,10 +1903,11 @@ spec D542's and D543's (MS §21.3, §21.5).
   `rule_backup_policy`, `rule_broken_backup`,
   `rule_continuous_backup`, `specification_v05_durability_view`,
   `specification_ui_v05_durability_slices` (W6-b).
-- Done when: no choice, bound, preset or default figure of the
-  editor is held in `web/src` (a test reads the editor's options
-  against the listing's offer in two states: one policy, and the cap
-  reached); a revealed broken backup marks every policy of its data
+- Done when: no choice, bound or preset of the editor is held in
+  `web/src` (the design's prefills, ux D529, are: the UI holds and
+  sends them, the server assumes none, spec D542; a test reads the
+  editor's options against the listing's offer in two states: one
+  policy, and the cap reached); a revealed broken backup marks every policy of its data
   or image until one is re-saved; a continuous policy's chip reads
   stopped from `shipping_stopped` to `shipping_caught_up`; New policy…
   is `aria-disabled` with its reason at the cap; the E2E spec passes
