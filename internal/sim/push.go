@@ -68,6 +68,15 @@ type push struct {
 	// segment. Not state.
 	p   registry.Push
 	out int
+
+	// Its own copies of its segment's journeys' gates and back edges,
+	// per journey of the segment (gates.go, layout_index.go): success,
+	// state, 1 at its start; beta, the tick's blocked visitors' requests,
+	// an output; back, per step, a back edge's caller's admitted calls of
+	// the previous tick, state, 0 at its start. Nil when the scenario has
+	// no gate, or no back edge.
+	success, beta []float64
+	back          [][]float64
 }
 
 // rate is the push's arrivals per second, prospects / duration.
@@ -135,25 +144,44 @@ func (g *Game) pushFlow(t int64) {
 		v := p.visitors(t)
 		s := &g.segments[p.segment]
 		for k := range s.journeys {
-			g.in.Journeys[p.out+k].Arrivals = v * s.journeys[k].rate
+			j := &s.journeys[k]
+			if j.requires < 0 {
+				g.in.Journeys[p.out+k].Arrivals = v * j.rate
+				continue
+			}
+			d := v * j.rate
+			l := d * gateShare(s.journeys, p.success, k)
+			p.beta[k] = d - l
+			g.in.Journeys[p.out+k].Arrivals = l
 		}
 	}
 }
 
 // layoutPushes appends each running push's journeys to the flow's input,
 // after every active segment's, in list order: one per journey of its
-// segment, on the same path.
+// segment, on the same tree. A push laid out for the first time gets its
+// own gates, at 1, and back edges, at 0.
 func (g *Game) layoutPushes() {
 	for i := range g.pushes {
 		p := &g.pushes[i]
 		p.out = len(g.in.Journeys)
-		for _, j := range g.segments[p.segment].journeys {
-			fj := flow.Journey{ApdexT: j.apdexT, Timeout: j.timeout, Path: make([]flow.Class, len(j.path))}
-			for n, st := range j.path {
-				fj.Path[n] = flow.Class{Box: g.inBox[st.box], CPU: st.cpu, Calls: st.calls}
+		js := g.segments[p.segment].journeys
+		if g.gates && p.success == nil {
+			p.success, p.beta = make([]float64, len(js)), make([]float64, len(js))
+			for k := range p.success {
+				p.success[k] = 1
 			}
-			g.in.Journeys = append(g.in.Journeys, fj)
-			g.outs = append(g.outs, flow.Output{Boxes: make([]flow.BoxOutput, len(j.path))})
+		}
+		if p.back == nil && hasBackEdge(js) {
+			p.back = make([][]float64, len(js))
+			for k := range js {
+				if js[k].back != nil {
+					p.back[k] = make([]float64, len(js[k].path))
+				}
+			}
+		}
+		for k := range js {
+			g.layoutJourney(&js[k])
 		}
 	}
 }
@@ -166,6 +194,16 @@ func (g *Game) addPushMinute(t int64) error {
 		p := &g.pushes[i]
 		for k, j := range g.segments[p.segment].journeys {
 			o := &g.outs[p.out+k]
+			if j.requires >= 0 {
+				// Blocked visitors' requests fail: in E_p, not in XE_p.
+				l, x := 0.0, 0.0
+				if o.Exposure {
+					l, x = o.Arrivals, o.Apdex
+				}
+				p.e += j.weight * (l + p.beta[k])
+				p.xe += j.weight * l * x
+				continue
+			}
 			if o.Exposure {
 				p.e += j.weight * o.Arrivals
 				p.xe += j.weight * o.Arrivals * o.Apdex

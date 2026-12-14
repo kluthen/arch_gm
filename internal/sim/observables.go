@@ -107,6 +107,7 @@ const (
 	obsSegTickets
 	obsSocial
 	obsHardware // a hardware sensor's: at is its index among the game's hwObservables
+	obsSegJourneyBlocked
 )
 
 // observable is one observable and where its value lives: idx is a box's
@@ -247,6 +248,16 @@ func (g *Game) buildObservables() {
 	}
 	add(observableSocial, UnitCount, GrantGame, obsSocial, 0, 0)
 	g.addHardwareObservables(add)
+	// v0.5's: each journey that requires another, its requests blocked in
+	// the last minute (MS v0.5 §9.1).
+	for i := range g.segments {
+		s := &g.segments[i]
+		for k, j := range s.journeys {
+			if j.requires >= 0 {
+				add(s.ID+"."+j.id+".blocked", UnitNumber, "", obsSegJourneyBlocked, i, k)
+			}
+		}
+	}
 }
 
 // addHardwareObservables adds, in a game with hardware, each hardware
@@ -378,6 +389,11 @@ func (g *Game) value(i int, at int64) Value {
 			return floatValue(j.last.apdex)
 		}
 		return floatValue(j.last.errorRate)
+	case obsSegJourneyBlocked:
+		if !g.minuteRan {
+			return Value{}
+		}
+		return floatValue(g.segments[o.idx].journeys[o.at].last.blocked)
 	case obsSegJourneyRate:
 		j := &g.segments[o.idx].journeys[o.at]
 		if !g.flowRan || j.out < 0 {

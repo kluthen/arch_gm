@@ -8,6 +8,7 @@ package sim
 // @spec-link [[rule_box_changes_unannounced]]
 // @spec-link [[api_hardware_game_surface]]
 // @spec-link [[specification_site_power_state]]
+// @spec-link [[rule_reach_per_call]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -21,10 +22,10 @@ const (
 // segments, and the player elsewhere.
 const outside = -1
 
-// buildReach lists each box's callers, from every segment's journeys: the
-// segments (outside) for a journey's first step, the box of the step before
-// for the others; then sets the boxes' reach flags. It runs once the
-// segments are built.
+// buildReach lists each box's callers, from every segment's call trees:
+// the segments (outside) for a journey's first step, the box of the step
+// that calls it for the others; then sets the boxes' reach flags. It runs
+// once the segments are built.
 func (g *Game) buildReach() {
 	hw := g.hw
 	if hw == nil {
@@ -33,12 +34,8 @@ func (g *Game) buildReach() {
 	hw.callers = make([][]int, len(g.boxes))
 	for i := range g.segments {
 		for _, j := range g.segments[i].journeys {
-			for n, st := range j.path {
-				caller := outside
-				if n > 0 {
-					caller = j.path[n-1].box
-				}
-				hw.callers[st.box] = appendNew(hw.callers[st.box], caller)
+			for _, st := range j.path {
+				hw.callers[st.box] = appendNew(hw.callers[st.box], callerBox(j.path, st))
 			}
 		}
 	}
@@ -59,11 +56,18 @@ func appendNew(s []int, v int) []int {
 	return append(s, v)
 }
 
+// callerBox is the box that makes step st's call, outside for a tree's
+// first step.
+func callerBox(path []pathStep, st pathStep) int {
+	if st.caller < 0 {
+		return outside
+	}
+	return path[st.caller].box
+}
+
 // updateReach sets each box's reach flag from the hardware state: whether
-// every one of its callers reaches it, only the callee's site checked. A
-// cloud box is always reached: a caller on a site cut off never takes it
-// down. A site box on S needs internal(S) from a caller on S and online(S)
-// from any other. It runs on every hardware change.
+// one of its callers reaches it, or it has none; then each call's reach
+// (markReach). It runs on every hardware change.
 func (g *Game) updateReach() {
 	hw := g.hw
 	if hw.callers == nil {
@@ -73,26 +77,63 @@ func (g *Game) updateReach() {
 		hw.reached = make([]bool, len(g.boxes))
 	}
 	for i := range g.boxes {
-		to := hw.siteOf[i]
-		hw.reached[i] = true
-		if to == outside {
-			continue
-		}
+		hw.reached[i] = len(hw.callers[i]) == 0
 		for _, c := range hw.callers[i] {
-			ok := g.online(to)
-			if c != outside && hw.siteOf[c] == to {
-				ok = g.internal(to)
-			}
-			if !ok {
-				hw.reached[i] = false
+			if g.callReaches(c, i) {
+				hw.reached[i] = true
 				break
 			}
 		}
 	}
+	g.markReach()
 }
 
-// serves tells whether box i serves this tick: up and reached by its
-// callers.
+// callReaches tells whether a call from box from (outside for a segment or
+// a third party) reaches box to, only the callee's site checked (MS v0.5
+// §7.5): a cloud box always; a site box on S needs internal(S) from a
+// caller on S and online(S) from any other. A caller on a site cut off
+// never takes a cloud box down.
+func (g *Game) callReaches(from, to int) bool {
+	s := g.hw.siteOf[to]
+	switch {
+	case s == outside:
+		return true
+	case from != outside && g.hw.siteOf[from] == s:
+		return g.internal(s)
+	default:
+		return g.online(s)
+	}
+}
+
+// markReach marks each call class of the flow's input its call cannot
+// reach as unreached: it fails, and the box's other classes are served.
+func (g *Game) markReach() {
+	if g.hw == nil || g.hw.callers == nil {
+		return
+	}
+	mark := func(out int, path []pathStep) {
+		cls := g.in.Journeys[out].Path
+		for k, st := range path {
+			cls[k].Unreached = !g.callReaches(callerBox(path, st), st.box)
+		}
+	}
+	for i := range g.segments {
+		for _, j := range g.segments[i].journeys {
+			if j.out >= 0 {
+				mark(j.out, j.path)
+			}
+		}
+	}
+	for i := range g.pushes {
+		p := &g.pushes[i]
+		for k, j := range g.segments[p.segment].journeys {
+			mark(p.out+k, j.path)
+		}
+	}
+}
+
+// serves tells whether box i serves this tick: up and reached by one of
+// its callers.
 func (g *Game) serves(i int) bool {
 	return g.boxes[i].state == registry.BoxUp && (g.hw == nil || g.hw.reached == nil || g.hw.reached[i])
 }

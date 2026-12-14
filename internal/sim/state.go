@@ -261,11 +261,17 @@ type sensor struct {
 	n    int // its observables
 }
 
-// pathStep is one step of a journey's path: a box by its scenario index.
+// pathStep is one step of a journey's call tree: a box by its scenario
+// index, and the step that calls it.
 type pathStep struct {
 	box   int
 	cpu   float64 // seconds per call
 	calls float64
+	// caller is the index on the path of the step that calls it, −1 for
+	// the first; back marks a back edge, its box placed at or before its
+	// caller's in the boxes' order (layout_index.go).
+	caller int
+	back   bool
 }
 
 // Failure is one failure of the game's final tick: bankruptcy, or an
@@ -341,13 +347,19 @@ type Game struct {
 	// The flow's input, laid out from the active segments' journeys
 	// (layoutFlow), and its outputs, one per journey of in. meterOrder is
 	// the boxes' order for their minute sums: the server before the
-	// database; inBox is each box's index in in.Boxes, −1 when no journey
-	// reaches it; boxAt is where its own fields are in outs.
+	// database; order is the boxes' order the flow indexes them in, callers
+	// before callees (layout_index.go); inBox is each box's index in
+	// in.Boxes, −1 when no journey reaches it; boxAt is where its own
+	// fields are in outs; backs are the input's back-edge classes.
 	in         flow.Input
 	outs       []flow.Output
 	meterOrder []int
+	order      []int
 	inBox      []int
 	boxAt      []boxRef
+	backs      []backRef
+	// gates says a journey of the scenario requires another (gates.go).
+	gates bool
 	// boxMinute is each box's sums over the minute's ticks it was up, by
 	// scenario index: state.
 	boxMinute []flow.BoxMinute
@@ -469,6 +481,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err := g.buildSegments(); err != nil {
 		return nil, err
 	}
+	g.buildOrder()
 	g.buildReach()
 	g.buildReputation()
 	g.planContract()

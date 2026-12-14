@@ -9,6 +9,7 @@ package flow
 // @spec-link [[rule_reach_per_call]]
 // @spec-link [[rule_box_used_twice_counts_twice]]
 // @spec-link [[rule_request_holds_upstream_box]]
+// @spec-link [[rule_circular_dependencies]]
 
 // callerOf returns the index on path of the class that calls class k, -1
 // for the first.
@@ -59,7 +60,8 @@ func markTree(in *Input, j int, bo []BoxOutput) {
 
 // offered returns class k's offered calls: the journey's arrivals at the
 // first step; after it, its caller's admitted calls times its own calls
-// when it is reached, else none.
+// when it is reached, else none; a back edge's caller's admitted calls are
+// the previous tick's (MS v0.5 §8.1).
 func offered(jn *Journey, bo []BoxOutput, k int) float64 {
 	p := callerOf(jn.Path, k)
 	switch {
@@ -67,6 +69,8 @@ func offered(jn *Journey, bo []BoxOutput, k int) float64 {
 		return jn.Arrivals
 	case !bo[k].Reached:
 		return 0
+	case jn.Path[k].Back:
+		return jn.Path[k].Prev * jn.Path[k].Calls
 	default:
 		return bo[p].Admitted * jn.Path[k].Calls
 	}

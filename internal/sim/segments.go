@@ -39,6 +39,19 @@ type journey struct {
 	out int
 	// last is what the last minute's end left of its integrals.
 	last journeyMinute
+
+	// The gates (gates.go): requires is the index of the journey it
+	// requires, −1 for none; gate says another requires it, and success is
+	// then its success of the previous tick, state; blocked is its
+	// requests blocked in the current minute, Σ β_j, state; beta is the
+	// tick's β_j, an output.
+	requires      int
+	gate          bool
+	success       float64
+	blocked, beta float64
+	// back is, per step, a back edge's caller's admitted calls of the
+	// previous tick, state; nil without a back edge (layout_index.go).
+	back []float64
 }
 
 // journeyMinute is a journey's last minute: whether it had traffic, and
@@ -53,6 +66,8 @@ type journeyMinute struct {
 	// e and xe are the minute's integrals, which the validator's
 	// per-segment figures weigh (SegmentMinuteApdex).
 	e, xe float64
+	// blocked is the minute's blocked requests, Σ β_j, behind .blocked.
+	blocked float64
 }
 
 // segmentStage is one stage of a segment's minute: it reads the segment's
@@ -170,7 +185,7 @@ func (g *Game) recordMinute() {
 	for i := range g.segments {
 		for k := range g.segments[i].journeys {
 			j := &g.segments[i].journeys[k]
-			j.last = journeyMinute{traffic: j.e >= customers.MinTraffic, e: j.e, xe: j.xe}
+			j.last = journeyMinute{traffic: j.e >= customers.MinTraffic, e: j.e, xe: j.xe, blocked: j.blocked}
 			if j.last.traffic {
 				j.last.apdex = j.xe / j.e
 				j.last.errorRate = j.errE / j.e
@@ -186,7 +201,7 @@ func (g *Game) resetMinute() {
 		s.asum = 0
 		for k := range s.journeys {
 			j := &s.journeys[k]
-			j.e, j.xe, j.errE = 0, 0, 0
+			j.e, j.xe, j.errE, j.blocked = 0, 0, 0, 0
 		}
 	}
 	clear(g.boxMinute)
@@ -194,10 +209,11 @@ func (g *Game) resetMinute() {
 
 // layoutFlow lays out the flow's input from the active segments: their
 // journeys in scenario then file order, each step a call class at its
-// box's index among the boxes some journey reaches, in metering order
+// box's index among the boxes some journey reaches, in the boxes' order
 // (the server before the database), then the running marketing pushes'
-// journeys. It runs at New, and again whenever a segment becomes active or
-// a push starts or leaves the running list.
+// journeys; then the class index, the back edges and each call's reach.
+// It runs at New, and again whenever a segment becomes active or a push
+// starts or leaves the running list.
 func (g *Game) layoutFlow() {
 	for b := range g.inBox {
 		g.inBox[b] = -1
@@ -223,7 +239,7 @@ func (g *Game) layoutFlow() {
 		}
 	}
 	g.in.Boxes = g.in.Boxes[:0]
-	for _, b := range g.meterOrder {
+	for _, b := range g.order {
 		if reached[b] {
 			g.inBox[b] = len(g.in.Boxes)
 			g.in.Boxes = append(g.in.Boxes, flow.Box{})
@@ -239,12 +255,7 @@ func (g *Game) layoutFlow() {
 		for k := range s.journeys {
 			j := &s.journeys[k]
 			j.out = len(g.in.Journeys)
-			fj := flow.Journey{ApdexT: j.apdexT, Timeout: j.timeout, Path: make([]flow.Class, len(j.path))}
-			for n, st := range j.path {
-				fj.Path[n] = flow.Class{Box: g.inBox[st.box], CPU: st.cpu, Calls: st.calls}
-			}
-			g.in.Journeys = append(g.in.Journeys, fj)
-			g.outs = append(g.outs, flow.Output{Boxes: make([]flow.BoxOutput, len(j.path))})
+			g.layoutJourney(j)
 		}
 	}
 	g.layoutPushes()
@@ -266,6 +277,25 @@ func (g *Game) layoutFlow() {
 			}
 		}
 	}
+	g.indexClasses()
+	g.layoutBackEdges()
+	g.markReach()
+}
+
+// layoutJourney appends journey j's flow journey and its output to the
+// input, each step a call class at its box's index, naming its caller,
+// marked when it is a back edge.
+func (g *Game) layoutJourney(j *journey) {
+	fj := flow.Journey{ApdexT: j.apdexT, Timeout: j.timeout, Path: make([]flow.Class, len(j.path))}
+	for n, st := range j.path {
+		c := flow.Class{Box: g.inBox[st.box], CPU: st.cpu, Calls: st.calls, Back: st.back}
+		if st.caller >= 0 && st.caller != n-1 {
+			c.Caller = st.caller + 1
+		}
+		fj.Path[n] = c
+	}
+	g.in.Journeys = append(g.in.Journeys, fj)
+	g.outs = append(g.outs, flow.Output{Boxes: make([]flow.BoxOutput, len(j.path))})
 }
 
 // boxRef is where a box's own fields are in the tick's outputs.
@@ -273,8 +303,9 @@ type boxRef struct {
 	out, step int // out −1: the box carries no class
 }
 
-// buildJourneys reads a segment's journeys and their paths. A step's box
-// is one of the scenario's, at most once on a path.
+// buildJourneys reads a segment's journeys, their call trees and what each
+// requires. A step's box is one of the scenario's, its caller an earlier
+// step; a box may be on a tree more than once.
 func (g *Game) buildJourneys(seg *segment, id string, js []registry.Journey) error {
 	if len(js) == 0 {
 		return fmt.Errorf("sim: segment %s: no journey", id)
@@ -283,27 +314,34 @@ func (g *Game) buildJourneys(seg *segment, id string, js []registry.Journey) err
 		j := journey{
 			id: rj.ID, weight: rj.Weight, rate: rj.RequestsPerCustomerPerSecond,
 			apdexT: rj.ApdexT.Seconds(), timeout: rj.Timeout.Seconds(), out: -1,
+			requires: rj.Requires, success: 1,
 		}
-		seen := map[int]bool{}
+		if j.requires >= len(js) {
+			return fmt.Errorf("sim: segment %s: journey %q requires journey %d of %d", id, rj.ID, j.requires+1, len(js))
+		}
 		for n, st := range rj.Steps {
 			b, ok := g.boxByID[st.Box]
 			if !ok {
 				return fmt.Errorf("sim: segment %s: journey step %d: unknown box %q", id, n+1, st.Box)
 			}
-			if seen[b] {
-				return fmt.Errorf("sim: segment %s: journey step %d: box %s is already on the path", id, n+1, st.Box)
+			if st.Caller >= n || (n > 0 && st.Caller < 0) {
+				return fmt.Errorf("sim: segment %s: journey step %d: caller %d is not an earlier step", id, n+1, st.Caller+1)
 			}
-			seen[b] = true
 			calls := float64(st.Calls)
 			if n == 0 {
 				calls = 1
 			}
-			j.path = append(j.path, pathStep{box: b, cpu: st.CPUms / 1000, calls: calls})
+			j.path = append(j.path, pathStep{box: b, cpu: st.CPUms / 1000, calls: calls, caller: st.Caller})
 		}
 		if len(j.path) == 0 {
 			return fmt.Errorf("sim: segment %s: a journey has no step", id)
 		}
 		seg.journeys = append(seg.journeys, j)
+	}
+	for k := range seg.journeys {
+		if r := seg.journeys[k].requires; r >= 0 {
+			seg.journeys[r].gate = true
+		}
 	}
 	return nil
 }

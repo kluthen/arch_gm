@@ -177,6 +177,30 @@ func BenchmarkTickHardwareLeftOut(b *testing.B) {
 	benchScenario(b, withoutHardware(s), set, Options{})
 }
 
+// TestTickAllocsSixBoxes pins the six-box map's run, a gate and a call
+// tree, at no allocation per tick: the class index, the gates and the back
+// edges reuse what the layout laid out.
+//
+// @test-link [[specification_sim_class_index]]
+func TestTickAllocsSixBoxes(t *testing.T) {
+	g := fixtureGame(t, sixBoxes, cycleEdits...)
+	step(t, g, tickAt(5, 14, 0))
+	allocs := testing.AllocsPerRun(1000, func() {
+		if _, err := g.Step(1, false); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if allocs != 0 {
+		t.Errorf("allocations per tick: got %v, want 0", allocs)
+	}
+}
+
+// BenchmarkTickSixBoxes is one tick of the six-box map's idle run (MS v0.5
+// §6's worked example: a gateway, three services, two databases, a gate).
+func BenchmarkTickSixBoxes(b *testing.B) {
+	benchTicks(b, "../../testdata/scenarios/valid/gateway-six-boxes/scenario.yaml", Options{})
+}
+
 // BenchmarkTickLayers runs the same loop timed through the layer hook and
 // reports each layer's ns per tick; the hook's clock readings are in every
 // figure.
