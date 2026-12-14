@@ -1489,3 +1489,30 @@ pushed. κ = 2.
   failed re-read (rows replaced while strands still drawn) or on any
   re-read with no lanes. Both fixes go to the wave gate's
   coding-executor, before the gate's commands.
+- **Wave gate** (coding-executor, 2026-12-14/15, on 26ec49a):
+  first the D511/D517 fix, db8dbf0 (collapse tip anchored on its
+  button, asserted in `lanes.spec.ts`; the panel's Loading and Error
+  states gone, a test that rows stay on a failed re-read; lanes spec
+  passed on Chromium and Firefox, chunk 20's Firefox crash not seen).
+  Then: `make lint test` pass (Go all ok, vitest 811); generate clean;
+  goldens 22 pass; `doc-ids lint spec` 0/0, `doc-get lint plan` 23
+  chunks 0 unresolved; first-server and all seven `scenarios/` reports
+  identical; `hardware check` exit 0; `make quality` no figure worse
+  (baseline not moved); `check-lockfile` pass (368 packages); `make
+  e2e` 219 passed, 8 skipped, 5 failed (3 tests): stale lists without
+  `ui-backups` in `harness.spec.ts` and `home.spec.ts`, and
+  `hardware-box.spec.ts` H2 comparing an app box with a db box that now
+  has a Data section; fixed test-only in 55821c0 (chunks 15, 21) and
+  those specs re-run green on both browsers (the whole run not
+  repeated). Driver: the gate found `testdata/scenarios/valid/`
+  v03- and v04-reference's reports lacking chunk 7's `loads` section
+  (no test reads them); re-recorded, only `loads` moves (D498,
+  f1dfb3e).
+- **M1** (Ryzen 5 PRO 8640HS, go1.27.5, GOAMD64=v1, 2026-12-14, two
+  runs): first-server 343.0 / 342.0 ns (≤ 2 µs), v03-reference
+  1,049.4 / 1,052.2 ns (≤ 5 µs), v04-reference 1,062.1 / 1,087.4 ns;
+  flat against wave 4. Earlier back-to-back runs under load ≈ 3 read
+  higher and were set aside.
+- **M6:** 179,291 B ≈ 179.3 kB gzipped (JS 168.21, CSS 12.94, HTML
+  0.26), +5.5 kB on wave 4's 173.8, v0.4 164.5, ceiling 1 MiB.
+- No dependency changed: no security check.
