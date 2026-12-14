@@ -1,9 +1,7 @@
 # Box details: intent
 
-> **Changes since v0.3**
-> - *New:* why a site box's hardware is here, why rebuild is one press, why the box never hints at unreachable or down ([A Site Box's Hardware](#a-site-boxs-hardware))
-> - *Changed:* a site box's Hardware part comes before the actions ([The Focal Point](#the-focal-point))
-> - *Changed:* architecture editing is now v0.8's, after the roadmap inserted a version at v0.7 ([What Was Left Out](#what-was-left-out): No configuration)
+> **Changes since v0.4**
+> - *New:* the disk, the data and the backups' place ([Disk and Data](#disk-and-data))
 > - *Removed:* nothing
 
 The rail's "Box" tab: everything about the one box the player selected on
@@ -46,7 +44,7 @@ scrolling, even at 1280×720 where the rail's tab area is short. The
 history charts are the tallest part of the tab and the least urgent in
 that moment, so they go last.
 
-**[v0.4 changed]** A box on a site adds its hardware between the gauges
+A box on a site adds its hardware between the gauges
 and the actions. On a site box the cause of "no data" is often a part
 (a failed power supply, a lost array), and a restart clears a crash, not
 its cause: the part rows, the array and the rebuild are what the player
@@ -56,7 +54,7 @@ v0.3's order and its restart above the fold.
 
 ## A Site Box's Hardware
 
-**[v0.4 new]** A box on a site is made of parts: an array of disks and
+A box on a site is made of parts: an array of disks and
 one or two power supplies. This section says why the Box tab shows them
 and how.
 
@@ -198,6 +196,31 @@ tabs use the same chart for the business figures. Its choices:
   long enough to show a night crash from the morning after, short enough
   that minutes are still visible.
 
+## Disk and Data
+
+**[v0.5 new]** A database's data now grows with every write, and a full
+disk fails the writes while the box looks up and the CPU calm: a
+failure the player can only see coming on the DISK gauge, if they look
+or set a rule. So the gauge stays as neutral as CPU and memory, and the
+panel adds no warning at 95%: deciding when a disk is too full is the
+player's, said in an alert rule, as for every other number. The
+capacity sits beside the share ("of 50 GB") so a resize can be weighed,
+and the resize dialog puts the disk in use next to the new size's disk,
+without judging; the server refuses a disk the data will not fit, in
+words that say why.
+
+The Data part names what the box holds, "data orders", because the
+data, not the box, is what a backup or a restore will name: the
+learner should meet the name before the durability part asks for it.
+Backups will apply to every box kind, so every box's panel keeps a
+place for a backup policy's summary and its two actions, after the
+actions, where things the player does live.
+
+Cloud object storage has no gauge at all: nothing in the basic sensors
+measures it and it has no capacity to fill. It says "not monitored", as
+anything the player cannot see does; its cost is what the player can
+watch, on the bill.
+
 ## What Was Left Out
 
 - **The box's state** (up, down, restarting after running out of
@@ -208,5 +231,5 @@ tabs use the same chart for the business figures. Its choices:
 - **No action history per box** in this tab: the notices feed carries
   the action started and completed notices, and v1.0's post-mortem will
   carry the rest.
-- **[v0.4 changed]** **No configuration** of the box: v0.8's architecture editing will grow
+- **No configuration** of the box: v0.8's architecture editing will grow
   here.

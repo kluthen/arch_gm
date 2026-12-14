@@ -10,12 +10,6 @@ Each segment also shows its kind, its MRR and its
 tickets; a contract segment lists its accounts; social mentions follow
 the segments; the next 30 days and the receivables follow the cash.
 
-> **Changes since v0.3**
-> - *Changed:* the segment's tickets read "Support tickets" in every game ([Components and Content](#components-and-content): Tickets)
-> - *Changed:* the unknown support tickets' spoken label ([States](#states): Not yet known)
-> - *New:* the next 30 days list service fees ([Components and Content](#components-and-content): Next 30 days: Service fee movement)
-> - *Removed:* nothing
-
 ## Layout Tree
 
 ```
@@ -44,7 +38,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 │     │     │  └─ .account-item .account-lost ×j  (li: .account-name, p.account-loss)
 │     │     └─ show-all-lost     (.btn .btn-quiet .btn-sm; only past --account-list-initial)
 │     ├─ segment-tickets         (only when hello lists <segment>.tickets; .stack)
-│     │  ├─ .spread: "Support tickets, last hour" + .panel-figure  (v0.4 changed)
+│     │  ├─ .spread: "Support tickets, last hour" + .panel-figure
 │     │  └─ history chart: <segment>.tickets
 │     └─ history chart: <segment>.customers
 ├─ cc-social                     (only when hello lists social; .panel .stack)
@@ -233,18 +227,18 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     without motion; the `account_lost` notice says it. An account an
     accepted offer adds takes its place in the active list's order the
     same way.
-- **[v0.4 changed]** **Tickets.** Only when the stream's `hello` lists
+- **Tickets.** Only when the stream's `hello` lists
   `<segment>.tickets`; after the accounts (contract) or the facts
   (self-serve). Always worded "support tickets", in every game, never a
   bare "tickets": a repair ticket is the company's request to a
   supplier, sent and followed in the Suppliers drawer
   ([screens/suppliers](../suppliers/handoff.md)), its site's open ones
   also listed in the Site tab.
-  - **[v0.4 changed]** **Tickets figure.** A `.spread`: `span.text-sm`
+  - **Tickets figure.** A `.spread`: `span.text-sm`
     "Support tickets, last hour", "Support tickets" marked as a term
     (support ticket), and `.panel-figure` the latest value ("4"),
     `aria-label` "4 support tickets in the last hour".
-  - **[v0.4 changed]** **Tickets chart.** History chart, caption
+  - **Tickets chart.** History chart, caption
     "Support tickets from Bakeries, last hour", observable
     `<segment>.tickets`, count.
 - **An activated segment.** A segment an accepted offer
@@ -296,7 +290,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
     Acme & Co", "Recurring expense: Salaries". The kind says which way
     and why; the label says whose. An unknown kind shows its code in
     `.data`.
-  - **[v0.4 new]** **Service fee movement.** A `service_fee` row, an
+  - **Service fee movement.** A `service_fee` row, an
     internet line's or a support contract's monthly fee on the 1st,
     reads as any movement: "Service fee", a colon, the label the
     server gives ("Service fee: Office internet line", "Service fee:
@@ -418,7 +412,7 @@ tabpanel "Customers"             (rail-tabs; scrolls in .layout-rail-scroll)
 - **Error.** Each chart per its Error, the tickets
   and social charts included; the figures, the accounts and the cash
   timing are not read separately and cannot fail here.
-- **[v0.4 changed]** **Not yet known.** A segment's tickets or the social
+- **Not yet known.** A segment's tickets or the social
   mentions before any frame has carried them (a stopped game, joined or
   reloaded, sends none until it runs; a segment just activated has
   none until the next frame): the `.panel-figure` holds "not yet known"

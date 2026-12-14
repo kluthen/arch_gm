@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Map (v0.5, more boxes)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<script src="map-v05.js" defer></script>
+<style>
+/* SPECIMEN LAYOUT ONLY (v0.5). Nothing here restyles a component of
+   ui_common.css: these rules size the frames the components sit in,
+   and mirror a few state rules under forcing classes. */
+.x-overflow { max-width: 100%; overflow: auto; }
+.x-box { display: inline-block; }
+/* A map region of a fixed width, the map bar under the drawing. */
+.x-region-std { width: calc(1440px - 400px); }      /* 1440 window, standard rail (1.9) */
+.x-region-cmp { width: calc(1280px - 360px); }      /* 1280 window, compact rail (1.12) */
+.x-region-narrow { width: 560px; }
+.x-region { background: var(--color-canvas); border: var(--stroke-hair) solid var(--color-rule); }
+/* Projection mode mirrored on one element (ui_common.css 1.13, the
+   tokens the map bar reads), so it shows beside the default. */
+.x-proj { --text-xs: 14px; --text-sm: 15px; --text-md: 16px; --weight-regular: 500; --color-ink-2: #C3CED9; --color-ink-3: #C3CED9; --color-rule: var(--color-edge); --focus-ring-w: 3px; }
+/* Workaround, reported: a mini gauge is drawn as div.gauge.gauge-mini, so
+   that 4.7's no-data, alert and stale rules (scoped to .gauge) reach it;
+   but .gauge's align-items: center then shrinks the track to nothing in
+   5.7's flex column. Stretch restores 5.7's intent. */
+.gauge.gauge-mini { align-items: stretch; }
+/* The whole screen, framed at 1280x720, shown at 75%. */
+.x-frame-wrap { position: relative; overflow: hidden; border: var(--stroke-hair) solid var(--color-edge); width: calc(1280px * 0.75); height: calc(720px * 0.75); }
+.x-frame-wrap > iframe { position: absolute; top: 0; left: 0; border: 0; transform: scale(0.75); transform-origin: top left; }
+/* Frame mode (this page in its own 1280x720 frame): stand-ins around the map region. */
+.x-screen { width: 1280px; height: 720px; display: grid; grid-template-rows: var(--topbar-h) minmax(0, 1fr) var(--notices-h); grid-template-columns: minmax(0, 1fr) var(--rail-w); }
+.x-standin { padding: var(--space-3) var(--space-4); color: var(--color-ink-3); font-size: var(--text-sm); background: var(--color-panel); border: var(--stroke-hair) solid var(--color-rule); }
+.x-topbar { grid-column: 1 / 3; }
+.x-rail { grid-row: 2 / 4; grid-column: 2; }
+.x-mapcol { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--color-canvas); }
+.x-mapcol > .x-scroll-host { flex: 1 1 auto; min-height: 0; display: flex; }
+</style>
+</head>
+<body class="spec-body">
+
+<header class="spec-header">
+  <h1>Map (v0.5, more boxes)</h1>
+  <nav><a href="index.html" data-spec-carry>All specimens</a> <a href="lanes-v05.html" data-spec-carry>Lanes view</a> <a href="box-v05.html" data-spec-carry>Box tab</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">The map at v0.5's scale: columns by call depth, a line through waypoints, a third party in the first column, one line per pair of boxes with two arrows when calls run both ways, a back line arcing over the boxes, several entry boxes, the new kinds (object storage in the cloud, a NAS on a site, the DISK gauge), the compact form and its states, a larger map in its scroller, sites packed in band rows, and the map bar. The game is screens/game's v0.5 example: the segments Bakeries and Accounting firms, the API gateway, the Auth database, Services A, B and C, the Main database, the third party Payment provider, the cloud object storage Backups serving Catalogue images to Bakeries.</p>
+<p class="spec-note"><b>Review material, not the design:</b> where this page and <code>screens/game/handoff.md</code> (Map) disagree, the handoff is right. The drawings are made by a small script (<code>map-v05.js</code>) from the tokens (<code>--map-box-w</code>, <code>--map-box-w-compact</code>, <code>--map-col-gap</code>, <code>--map-col-gap-compact</code>, <code>--map-col-gap-fan</code>, <code>--map-row-gap</code>, <code>--map-group-gap</code>, <code>--map-waypoint-h</code>, <code>--map-back-lift</code>, <code>--map-line-radius</code>, the site tokens), so Projection mode redraws them at its own sizes. <b>Illustrative:</b> every gauge value, every size line ("vm-2 · 1 vCPU · 2 GB", "db-2 · 2 vCPU · 4 GB", "nas-2 · 8 TB"), the journeys' call trees, the band-row sites and the larger map.</p>
+
+<section class="spec-component" id="example">
+  <h2>The example, full form</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Columns (Call depth, Order in a column), Third party, Line (One line per pair, Tag place), Several entry boxes, Fan-in, Line description, Dots · <b>ui_common.css</b> 5.1 to 5.6</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-overflow"><div class="spec-stage" data-map="example"></div></div><figcaption><b>Columns by call depth.</b> Column 0: the segments, then, <code>--map-group-gap</code> below, the third party Payment provider (dotted outline, not a button). Column 1: the boxes the outside calls directly, Backups (Bakeries' Catalogue images) above the API gateway (its callers' mean row is lower). Column 2: Auth database, Services A, B, C (one caller each, the API gateway: a tie, in the engine's order). Column 3: Main database. <b>Several entry boxes:</b> Bakeries and Accounting firms fan in to the API gateway on one trunk, with one tag; Bakeries' line to Backups is its own, turned once; Payment provider's line is its own, never in the trunk. <b>Both ways:</b> API gateway ↔ Service A has an arrow at each end: the Reports journey calls forward over it, then Service A calls back over the same pair, so by "One line per pair" it is not a back line (see the next case). Nightly export, a workload, draws nothing in the Boxes view. <span class="spec-ref">§ Map › Columns, Third party, Several entry boxes, Line › One line per pair, Tag place</span><span class="spec-ref">Description: “<span data-desc="example"></span>”</span></figcaption></figure>
+  </div>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-overflow"><div class="spec-stage" data-map="back"></div></div><figcaption><b>A back line (illustrative variant).</b> The example's circular dependency as a back line needs a pair whose every call runs back: here Reports reaches Service A through Service B, so Service A stands in column 3 and its call back to the API gateway is that pair's only call. The line leaves Service A's top edge, arcs <code>--map-back-lift</code> above the highest node it passes over, and enters the API gateway's top edge with its arrow; its tag at the arc's top reads "↺ ⊘ not monitored". Back lines are drawn after the other lines, under the nodes. The map bar gains "↺ calls back". <b>Seen while drawing:</b> the API gateway is not its column's top node (Backups is), so an arc entering its top edge crosses Backups; the handoff does not say how an arc reaches a callee with a node above it. <span class="spec-ref">§ Map › Back line · Map key · ui_common.css 5.6</span><span class="spec-ref">Description: “<span data-desc="back"></span>”</span></figcaption></figure>
+  </div>
+  <div class="spec-grid" data-bar-host="back"></div>
+</section>
+
+<section class="spec-component" id="kinds">
+  <h2>The kinds, full form</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Box › Kind tag, Size line, Gauges · Box accessible name · <b>ui_common.css</b> 5.1</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="server" data-form="full"></div><figcaption><b>SERVER.</b> CPU and MEM. <span class="spec-ref">§ Box › Kind tag, Gauges</span><span class="spec-ref">Name: “<span data-name="server:full"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="database" data-form="full"></div><figcaption><b>DATABASE with DISK.</b> CPU, MEM, then DISK: the share of the box's capacity its data fills, neutral at any value. <span class="spec-ref">§ Box › Gauges</span><span class="spec-ref">Name: “<span data-name="database:full"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="object" data-form="full"></div><figcaption><b>OBJECT STORAGE, in the cloud.</b> The size line is its price, "$0.023 per GB-month"; no gauge: "⊘ not monitored" in their place, always. <span class="spec-ref">§ Box › Kind tag, Size line, Gauges</span><span class="spec-ref">Name: “<span data-name="object:full"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="nas" data-form="full"></div><figcaption><b>NAS, on a site.</b> Object storage on a site: its size id and usable capacity, "nas-2 · 8 TB"; CPU, MEM and DISK. <i>Its name's wording ("NAS, on Dock 5 coworking, size nas-2, 8 TB.") is this page's reading: the handoff gives no example.</i> <span class="spec-ref">§ Box › Kind tag, Size line, Gauges · Site box accessible name</span><span class="spec-ref">Name: “<span data-name="nas:full"></span>”</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="compact">
+  <h2>The compact form</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Compact form, Fit (Form chosen by the fit) · Responsive Behavior › Compact form by range · <b>ui_common.css</b> 5.7, tokens --map-box-w-compact, --map-col-gap-compact, --map-row-gap-compact, --map-head-h-compact</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-overflow"><div class="spec-stage" data-map="example-compact"></div></div><figcaption><b>The same map, compact.</b> Boxes <code>--map-box-w-compact</code> wide, columns <code>--map-col-gap-compact</code> apart; segments and the third party keep their full form and width. A compact box: its kind tag and alert glyph in its band, its label, one mini gauge per metric, without numbers; Backups "⊘ not monitored". No line tags: the map bar and the line description still say it. The fan-in's gap is this page's reading (<code>--map-col-gap-compact</code> plus <code>--map-fan-x</code> per trunk and own line): the handoff names no compact fan gap. <span class="spec-ref">§ Map › Compact form</span></figcaption></figure>
+  </div>
+  <h3>Compact box states</h3>
+  <p class="spec-source">ui_common.css 5.7: as the full box (5.1): default, hover, focus-visible, selected, alert firing (with the attention pulse), alert acknowledged, action in progress, stale; and no data (Gauge Values › No data)</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="database" data-form="compact"></div><figcaption><b>Default.</b> <span class="spec-ref">§ Compact form</span><span class="spec-ref">Name (the full box's, unchanged): “<span data-name="database:compact"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="database" data-form="compact" data-state="hover"></div><figcaption><b>Hover.</b> Edge ink-2 (forced). <span class="spec-ref">ui_common.css 5.1 hover</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="database" data-form="compact" data-state="focus"></div><figcaption><b>Focus-visible.</b> The focus ring <code>--map-focus-offset</code> outside (forced). <span class="spec-ref">ui_common.css 5.1 focus-visible</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="database" data-form="compact" data-state="selected"></div><figcaption><b>Selected.</b> 5.1's brackets and offsets. <span class="spec-ref">§ Map › Selection · 5.7</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="database" data-form="compact" data-state="firing"></div><figcaption><b>Alert firing.</b> Amber edge, "▲" in the band, the DISK mini gauge's fill in the alert colour; the attention pulse plays three cycles ("Replay animations"). <span class="spec-ref">§ Box attributes · ui_common.css 5.1 alert firing</span><span class="spec-ref">Name: “<span data-name="database:compact:firing"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="database" data-form="compact" data-state="acknowledged"></div><figcaption><b>Acknowledged.</b> Dashed amber edge, "△", no pulse. <span class="spec-ref">ui_common.css 5.1 acknowledged</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="database" data-form="compact" data-state="nodata"></div><figcaption><b>No data.</b> Each mini gauge's hatched track; no number to drop. <span class="spec-ref">§ Gauge Values › No data · 5.7</span><span class="spec-ref">Name: “<span data-name="database:compact:nodata"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="server" data-form="compact" data-state="busy"></div><figcaption><b>Busy.</b> A full-width <code>.progress</code> under the mini gauges; "Restarting" and its "up at" only in the name and the Box tab. The bar's room is kept when idle (this page's reading: 5.7 does not say; the full site box keeps its row's room). <span class="spec-ref">§ Compact form · 5.7 busy</span><span class="spec-ref">Name: “<span data-name="server:compact:busy"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="database" data-form="compact" data-state="stale"></div><figcaption><b>Stale.</b> Reconnecting past <code>--stale-after</code>: fills in ink-3. <span class="spec-ref">States › Reconnecting · 5.7 stale</span><span class="spec-ref">Name: “<span data-name="database:compact:stale"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="object" data-form="compact"></div><figcaption><b>Object storage, compact.</b> "⊘ not monitored" in the mini gauges' place. <span class="spec-ref">§ Compact form</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-spec-box="server" data-form="compact"></div><figcaption><b>Server, compact.</b> Two mini gauges. <span class="spec-ref">§ Compact form</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="large">
+  <h2>A larger map in its scroller, 1280 × 720</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Fit (Form chosen by the fit, Pan, No zoom), Compact form, Waypoints, Back line · Layout Tree (div.map-scroller) · <b>ui_common.css</b> 5.9</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-frame-wrap"><iframe data-spec-frame="map-v05.html" width="1280" height="720" title="A larger map, compact, in its scroller at 1280 by 720"></iframe></div><figcaption><b>About 30 boxes (illustrative), at 1280 × 720 (shown at 75%): compact tokens apply.</b> Full would fall under <code>--map-scale-min</code>, so the fit chose compact; compact still does not fit at <code>--map-scale-min</code>, so the scroller scrolls both ways with its native scrollbars and is pannable (press and drag on the canvas; try it in the frame). Lines skipping columns pass waypoints, each a <code>--map-waypoint-h</code> slot in the stack; Worker 3's call back to the API gateway arcs over the columns between. The map bar's "Compact" is pressed: the fit's choice. The top bar, the notices and the rail are stand-ins. <span class="spec-ref">§ Map › Fit, Waypoints, Back line · ui_common.css 5.9 pannable</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="bands">
+  <h2>Site frames in band rows</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Site frames (Band rows), Cloud frame, Lines across frames, Waypoints · <b>ui_common.css</b> 5.4, tokens --map-site-pad, --map-site-head-h, --map-site-gap</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-overflow"><div class="spec-stage" data-map="bands"></div></div><figcaption><b>Three sites and the cloud (illustrative).</b> Band row 1: The office (the API gateway, column 1) and Hartley incubator (the Main database, column 3) span columns apart, so they share the row, side by side, one top edge. Band row 2: Dock 5 coworking (Service A, column 2, and the NAS File store, column 3) overlaps Hartley's column, so it opens a row under it, <code>--map-site-gap</code> below. Band row 3: the cloud, last (Backups, column 1, and Service B, column 2), dotted. The API gateway's call straight to the Main database skips column 2: its waypoint sits in band row 1's column 2, between the two frames. Bakeries' line to Backups and the API gateway's to Service B cross down the gaps to the cloud frame. <span class="spec-ref">§ Site frames › Band rows · Cloud frame · Waypoints</span><span class="spec-ref">Description: “<span data-desc="bands"></span>”</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="bar">
+  <h2>The map bar</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Map key (View switch, Box form, Dots toggle) · Responsive Behavior › Map key · Focus and Keyboard › Map bar keys · <b>ui_common.css</b> 4.41</p>
+  <div class="spec-grid" data-bars></div>
+</section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var M;
+  var framed = window.self !== window.top;
+  var STATES = {
+    hover: { force: "spec-hover" }, focus: { force: "spec-focus" }, selected: { selected: true },
+    firing: { alert: "firing", alertGauge: "DISK", pulse: true }, acknowledged: { alert: "acknowledged", alertGauge: "DISK" },
+    nodata: { nodata: true }, busy: { busy: true }, stale: { stale: true }
+  };
+  function boxes() {
+    var mk = M.make, gg = mk.gg;
+    return {
+      server: mk.server("api-gateway-1", "API gateway", "vm-2", [gg("CPU", 23, 18, 31), gg("MEM", 41, 41, 41)]),
+      database: mk.database("db-main-1", "Main database", "db-2", [gg("CPU", 12, 8, 17), gg("MEM", 38, 38, 39), gg("DISK", 62, 61, 62)]),
+      object: mk.objectCloud("backups-1", "Backups", { site: "cloud" }),
+      nas: mk.nas("nas-1", "File store", [gg("CPU", 6, 4, 9), gg("MEM", 22, 22, 22), gg("DISK", 48, 48, 48)], { site: "dock", siteLabel: "Dock 5 coworking" })
+    };
+  }
+  function bar(o) { var f = document.createElement("figure"); f.className = "spec-case spec-case-wide"; return f; }
+  function drawBars() {
+    var host = document.querySelector("[data-bars]");
+    if (!host) return;
+    host.innerHTML = "";
+    var cases = [
+      { cls: "x-region-std", o: { form: "full" }, cap: "<b>Standard (1440 window, 1040 px region), Boxes view, full form.</b> The legend on the left, the controls on the right: the view switch \"Boxes · Lanes\", the box form \"Full · Compact\" (Boxes view only), the dots toggle. \"no data\", \"not monitored\", \"firing\", \"acknowledged\" are terms; the glyphs are not. <span class=\"spec-ref\">§ Map › Map key, View switch, Box form, Dots toggle</span>" },
+      { cls: "x-region-std", o: { form: "full", back: true }, cap: "<b>With a back line.</b> \" · ↺ calls back\" while the map has one (a term: circular dependency). <span class=\"spec-ref\">§ Map › Map key · Back line</span>" },
+      { cls: "x-region-cmp", o: { form: "compact", back: true }, cap: "<b>Compact (1280 window, 920 px region), compact form pressed.</b> One line; the controls never shrink. <span class=\"spec-ref\">§ Responsive Behavior › Map key</span>" },
+      { cls: "x-region-cmp x-proj", o: { form: "compact", back: true }, cap: "<b>Projection mode at compact (mirrored on this bar only).</b> The legend cut at its end with an ellipsis, its whole text the bar's description (<code>aria-describedby</code> on the map); the controls whole. <span class=\"spec-ref\">§ Responsive Behavior › Map key · ui_common.css 1.13</span>" },
+      { cls: "x-region-narrow", o: { form: "full", back: true }, cap: "<b>Any width too short for both.</b> The legend gives way, never the controls. <span class=\"spec-ref\">§ Responsive Behavior › Map key</span>" },
+      { cls: "x-region-std", o: { form: "full", dots: false, force: { ".map-bar-controls .view-switch .seg-option:nth-child(2)": "spec-hover", ".map-bar-controls > .btn": "spec-focus" } }, cap: "<b>Dots stopped, focus on the toggle, hover on \"Lanes\" (forced).</b> \"Moving dots\" unpressed: the player stopped them (stored under <code>archgm.dots</code>). Under the system's reduced motion it is unpressed and <code>aria-disabled</code>, with its tip. <span class=\"spec-ref\">§ Map › Dots toggle · Focus and Keyboard › Map bar keys</span>" }
+    ];
+    cases.forEach(function (c, i) {
+      var f = bar(); var r = document.createElement("div"); r.className = "x-region " + c.cls;
+      c.o.id = "mb" + i; r.appendChild(M.mapBar(c.o)); f.appendChild(r);
+      var cap = document.createElement("figcaption"); cap.innerHTML = c.cap; f.appendChild(cap); host.appendChild(f);
+    });
+    var bh = document.querySelector('[data-bar-host="back"]');
+    if (bh) { bh.innerHTML = ""; var f2 = bar(); var r2 = document.createElement("div"); r2.className = "x-region x-region-std"; r2.appendChild(M.mapBar({ form: "full", back: true, id: "mbb" })); f2.appendChild(r2); var c2 = document.createElement("figcaption"); c2.innerHTML = "<b>The back-line map's bar.</b> <span class=\"spec-ref\">§ Map › Map key</span>"; f2.appendChild(c2); bh.appendChild(f2); }
+  }
+  function drawAll() {
+    M = window.MapV05;
+    var F = M.fixtures;
+    var maps = {
+      example: function (h) { return M.render(h, F.example(), { form: "full" }); },
+      back: function (h) { return M.render(h, F.backVariant(), { form: "full" }); },
+      "example-compact": function (h) { return M.render(h, F.example(), { form: "compact" }); },
+      bands: function (h) { return M.render(h, F.bands(), { form: "full" }); }
+    };
+    document.querySelectorAll("[data-map]").forEach(function (h) {
+      var k = h.getAttribute("data-map"), r = maps[k](h);
+      var dsc = document.querySelector('[data-desc="' + k + '"]'); if (dsc) dsc.textContent = r.description;
+    });
+    var B = boxes();
+    document.querySelectorAll("[data-spec-box]").forEach(function (h) {
+      var k = h.getAttribute("data-spec-box"), form = h.getAttribute("data-form"), s = h.getAttribute("data-state");
+      var name = M.renderBox(h, B[k], form, s ? STATES[s] : {});
+      var key = k + ":" + form + (s ? ":" + s : "");
+      var nm = document.querySelector('[data-name="' + key + '"]'); if (nm) nm.textContent = name;
+    });
+    drawBars();
+  }
+  function drawFramed() {
+    M = window.MapV05;
+    document.body.innerHTML = "";
+    document.body.style.margin = "0";
+    var sc = document.createElement("div"); sc.className = "x-screen";
+    sc.innerHTML = '<div class="x-standin x-topbar">Top bar (stand-in)</div><section class="x-mapcol" aria-label="Map"><div class="x-scroll-host"></div></section><div class="x-standin x-rail">Rail, <code>--rail-w</code> (stand-in)</div><div class="x-standin">Notices strip (stand-in)</div>';
+    document.body.appendChild(sc);
+    var col = sc.querySelector(".x-mapcol"), host = sc.querySelector(".x-scroll-host");
+    var barEl = M.mapBar({ form: "compact", back: true, id: "fr" });
+    col.appendChild(barEl);
+    var w = host.getBoundingClientRect().width, hgt = host.getBoundingClientRect().height;
+    M.render(host, M.fixtures.large(), { form: "compact", scroller: { w: w, h: hgt } });
+  }
+  document.addEventListener("spec-change", function () { if (window.MapV05) (framed ? drawFramed : drawAll)(); });
+})();
+</script>
+</body>
+</html>

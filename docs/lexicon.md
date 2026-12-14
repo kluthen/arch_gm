@@ -137,7 +137,8 @@ term of the engine's code and its API, not shown to the player;
 | traffic source **(game)** **(later)** | Where a box's traffic comes from: a customer segment's journeys, internal traffic, or a third party's inbound events. From v0.5: each its own lane on the map (spec D427, D428). | |
 | internal traffic **(later)** | Load the service puts on itself rather than a customer's request: scheduled jobs, batch work, backups, syncs and keep-alives. It has no Apdex of its own; customers feel it only through the boxes it slows. From v0.5 (spec D427). | background traffic (fine), "internal calls" |
 | per-customer workload **(later)** | Work that grows with the number of (active) customers rather than with their requests: syncing each customer's data, keeping sessions alive, a notification per customer. In the game from v0.5, the workload driver `per_active_customer` (spec D427). | |
-| lane **(game)** **(later)** | One traffic source's share of the traffic along the lines of its call tree, drawn on the map: a journey's, a segment's, a workload's or a third party's. Its dots carry rates only once something monitors the line. From v0.5 (spec D425); its look is ux-writer's. | track, stream |
+| lane **(game)** **(later)** | One traffic source's share of the traffic along the lines of its call tree, drawn on the map: a journey's, a segment's, a workload's or a third party's. Its dots carry rates only once something monitors the line. From v0.5 (spec D425); its look is ux-writer's: a strand along each line it crosses, in the lanes view (ux D223). | track, stream |
+| lanes view **(game)** **(later)** | From v0.5: the map's second view, beside the boxes view, drawing each line as the lanes that cross it (one strand per group: a segment or a journey, internal traffic, third parties), with the list of lanes and each one's route in call order (ux D223, D224). | traffic view, flow view |
 | flash crowd | A sudden surge of visitors, e.g. after a launch or a viral post. | traffic spike (fine) |
 
 ## Seeing what happens (monitoring and alerting)
@@ -220,7 +221,7 @@ term of the engine's code and its API, not shown to the player;
 | self-serve | A segment whose customers sign up and pay by card on their own, without a sales contract, and can cancel any time. | B2C, retail (not the same) |
 | outlook **(game)** | The account manager's read of an account's coming renewal, given 30 days before it: *on track* or *at risk*. | forecast |
 | estimate | A figure the game projects rather than knows, e.g. next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
-| segment | A group of customers sharing a price, a usage pattern and expectations. | customer kind, profile |
+| segment | A group of customers sharing a price, a usage pattern and expectations. | customer kind, customer type, profile |
 | local time (a segment's) | The time of day where a segment's customers are, from its UTC offset: what sets their busy hours. Game time stays in UTC. | |
 | subscription | A self-serve customer's paid plan, monthly or, as an annual plan, yearly. Cancelling it is churn. | |
 | call tree **(later)** | From v0.5: a journey's steps when a box calls several others, one after the other (the gateway calls the auth database, then service B, which calls its database). Until v0.4 a journey is a chain, one box after another. A call tree is always a tree, even when a box appears in it twice (A → B → A → C). | chain (only for the single-branch case) |

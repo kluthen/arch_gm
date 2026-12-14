@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Box tab, disk and data (v0.5, more boxes)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<style>
+/* SPECIMEN LAYOUT ONLY (v0.5). Nothing here restyles a component of
+   ui_common.css: these rules size the frames the components sit in. */
+/* Rail frames pinned to a range, whatever the window: --rail-w as
+   ui_common.css 1.12 (compact 360) and 1.9 (standard 400), and their
+   Projection values (1.13: compact 400, standard 440). */
+.x-rail-compact { --rail-w: 360px; }
+.x-rail-standard { --rail-w: 400px; }
+:root[data-display="projection"] .x-rail-compact { --rail-w: 400px; }
+:root[data-display="projection"] .x-rail-standard { --rail-w: 440px; }
+.x-rail-compact .tabs > .tab { padding-left: var(--space-1); padding-right: var(--space-1); }
+.x-rail-standard .tabs > .tab { padding-left: var(--space-2); padding-right: var(--space-2); }
+/* SPECIMEN CHROME, not a component: where the durability part will put
+   the backups place (screens/box-details, Backups place). Nothing is
+   drawn there in v0.5; this outline only shows the reviewer where. */
+.x-backups-place { margin: var(--space-2) var(--space-4); padding: var(--space-3); border: var(--stroke-hair) dashed var(--color-edge); color: var(--color-ink-3); font-size: var(--text-sm); }
+/* A modal dialog shown in place, over a backdrop of its own. */
+.x-backdrop { padding: var(--space-6); background: var(--color-backdrop); }
+.x-backdrop .dialog { width: var(--dialog-w); }
+</style>
+</head>
+<body class="spec-body">
+
+<header class="spec-header">
+  <h1>Box tab: disk and data (v0.5, more boxes)</h1>
+  <nav><a href="index.html" data-spec-carry>All specimens</a> <a href="map-v05.html" data-spec-carry>Map</a> <a href="lanes-v05.html" data-spec-carry>Lanes view</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">What v0.5 adds to the Box tab: the DISK gauge with its capacity, the Data part naming each data a box holds, the backups' place on every box kind (kept empty for the durability part), the disk usage chart, cloud object storage (no gauge, a price per GB-month, no history) and a NAS; the resize confirmation's "Disk usage" row and the refusal of a size smaller than the data; the alert rule form's disk option; the Costs tab's object storage row; and the omniscient readings (proposed). The rest of the tab is v0.4's and is drawn only to place the new parts.</p>
+<p class="spec-note"><b>Review material, not the design:</b> where this page and <code>screens/box-details/handoff.md</code> disagree, the handoff is right. <b>Clock: Tue 2027-02-09 · 10:42:00 UTC.</b> <b>Illustrative:</b> every gauge and chart value, the sizes db-1 and db-2 and their prices, the data names other than "data orders", the month's estimate, the omniscient figures.</p>
+
+<section class="spec-component" id="database">
+  <h2>A database: DISK, Data, the backups' place, the disk chart</h2>
+  <p class="spec-source"><b>screens/box-details/handoff.md</b> › Layout Tree (Order; Data and backups) · Components and Content › Kind tag, Gauges (Disk gauge, Range line), Backups place, Size and price, Specs, Data, History charts · <b>ui_common.css</b> 4.7, 4.11, 6</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-compact"><div class="spec-rail-frame" data-tab="db"></div></div></div><figcaption><b>Compact rail, 360 px.</b> CPU, MEM, then DISK, its range line with the capacity: "Range 61 to 62% · of 50 GB"; neutral at any value. Then the actions, the backups' place, the alert rules line, the size, the Data part (after the size: slower reading), the share and the three charts. <span class="spec-ref">§ Layout Tree › Order, Data and backups · Gauges › Disk gauge</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-tab="db"></div></div></div><figcaption><b>Standard rail, 400 px.</b> The Data part: its head "Data" (a term) and the capacity "50 GB"; one line per data, "data orders", "data customers", the word "data" then its id, as policies and observables name it; no per-data size (the DISK gauge gives the share); its hint "Each data grows with every write. When the disk is full, writes fail and reads go on." <b>The dashed outline is specimen chrome only:</b> the backups' place, kept for the durability part, not drawn in v0.5. <span class="spec-ref">§ Components and Content › Data, Backups place</span></figcaption></figure>
+  </div>
+  <h3>States of the database's new parts</h3>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-part="full"></div></div></div><figcaption><b>Disk full.</b> Nothing marks it beyond the DISK gauge at 100%, "Range 100 to 100% · of 50 GB": no warning the player did not set. A rule on <code>db-main-1.disk</code> shows it as any alert. <span class="spec-ref">§ States › Disk full</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-part="alert"></div></div></div><figcaption><b>A disk rule firing.</b> The player's rule on <code>db-main-1.disk</code>: the DISK gauge's alert state, "▲" before its value. <span class="spec-ref">§ Gauges · Disk gauge (the same gauge)</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-part="nodata"></div></div></div><figcaption><b>No data.</b> Each gauge hatched, "⊘ no data", range line "No data". <i>Whether the DISK range line keeps " · of 50 GB" with no data is not said; drawn without.</i> <span class="spec-ref">§ States › No data</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-part="nodata-stored"></div></div></div><figcaption><b>No data stored yet.</b> A database holding none: "No data stored yet." <span class="spec-ref">§ Components and Content › Data</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="chart">
+  <h2>The disk usage chart</h2>
+  <p class="spec-source"><b>screens/box-details/handoff.md</b> › History charts · History Chart · <b>ui_common.css</b> 6</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><div class="panel stack-lg" data-chart="disk"></div></div></div></div><figcaption><b>"Disk usage".</b> <code>db-main-1.disk</code> in percent, a database or a NAS only, after CPU and memory: a slow climb, writes only ever adding. Same chart as CPU and memory: range switch, summary. <span class="spec-ref">§ History charts</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><div class="panel stack-lg" data-chart="disk-rule"></div></div></div></div><figcaption><b>With the player's rule.</b> A rule "is at or above 90" on <code>db-main-1.disk</code> draws its threshold, labelled by the rule's id. <span class="spec-ref">§ History Chart (threshold)</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="object">
+  <h2>Cloud object storage, and a NAS</h2>
+  <p class="spec-source"><b>screens/box-details/handoff.md</b> › Kind tag · Gauges › No metric · Size and price › Billed per GB · Specs › Storage specs · Data · History charts · States › Not monitored</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-tab="obj"></div></div></div><figcaption><b>Backups, object storage in the cloud.</b> No gauge: "⊘ not monitored: no basic sensor reads object storage." Its size panel reads "$0.023 per GB-month" and, when the server gives one, "≈ $9.48 this month (estimate)". Specs: Kind object storage, Capacity no limit. Data: "No limit", "data catalogue-images", hint "Billed per GB stored, on the 1st." No history. The backups' place stays (every box kind). <i>The data's id is illustrative.</i> <span class="spec-ref">§ Gauges › No metric · Size and price › Billed per GB · Specs › Storage specs · Data</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-tab="nas"></div></div></div><figcaption><b>File store, a NAS on a site.</b> CPU, MEM, DISK "of 8 TB" (the array's usable capacity); its Hardware part is v0.4's and not redrawn. Owned: "Owned, no hosting charge". Specs: Size nas-2, Array RAID 1 · 2 disks, Capacity 8 TB. Data "8 TB": "data files". The disk usage chart. <span class="spec-ref">§ Gauges › Disk gauge · Size and price › Owned hardware · Specs › Storage specs · Data</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="resize">
+  <h2>Resize: the disk in use, and a size below the data refused</h2>
+  <p class="spec-source"><b>screens/box-details/handoff.md</b> › Resize Confirmation › Comparison (Disk in use), Refused · Components and Content › Action refusal · <b>flows/connection/handoff.md</b> › Refusals in Words › Data larger than the disk · <b>ui_common.css</b> 4.10, 4.14</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-backdrop"><dialog class="dialog spec-inplace" open aria-labelledby="dlg-r1"><div class="dialog-alert-slot"></div><div class="dialog-head" id="dlg-r1">Resize Main database</div><div class="dialog-body"><table class="data-table data"><thead><tr><th></th><th>Now</th><th>New size</th></tr></thead><tbody><tr><td>Size</td><td>db-2</td><td>db-1</td></tr><tr><td>vCPU</td><td class="num">2</td><td class="num">1</td></tr><tr><td>Memory</td><td class="num">4 GB</td><td class="num">2 GB</td></tr><tr><td>Disk</td><td class="num">50 GB</td><td class="num">20 GB</td></tr><tr><td>Disk usage</td><td class="num">62%</td><td class="num">–</td></tr><tr><td>Monthly price</td><td class="num">$40.00</td><td class="num">$25.00</td></tr></tbody></table><p>The box will be down while it restarts at its new size. It is billed at the new size from now.</p></div><div class="dialog-foot"><button type="button" class="btn spec-focus">Cancel</button><button type="button" class="btn btn-primary">Resize</button></div></dialog></div><figcaption><b>Down to a smaller disk.</b> A "Disk usage" row after "Disk": "Now" the gauge's last value, "62%"; "New size" "–". The UI does not judge whether the data fits: 62% of 50 GB is 31 GB, more than db-1's 20 GB, and the player reads that side by side; the server refuses. <span class="spec-ref">§ Resize Confirmation › Comparison › Disk in use</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><div class="panel stack-lg"><div class="panel-head"><button type="button" class="term" aria-expanded="false">Actions</button></div><div class="stack"><button type="button" class="btn" aria-describedby="h-rs">Restart Main database</button><div class="field-hint" id="h-rs">The box is down while it restarts.</div></div><div class="stack field"><label class="field-label" for="sel-r2">Resize Main database</label><select class="select" id="sel-r2" aria-label="New size" aria-describedby="e-r2"><option>db-1 · 1 vCPU · 2 GB · $25.00/mo</option></select><button type="button" class="btn">Review resize…</button><div aria-live="polite"><div class="field-error" id="e-r2">The data on Main database does not fit on db-1's 20 GB disk. Choose a size with a larger disk.</div></div></div></div></div></div></div><figcaption><b>Refused.</b> The dialog closes; the refusal's words under the resize action (its <code>aria-describedby</code>), from the code the build names (proposed <code>disk_too_small</code>, path <code>size</code>). The listing is not re-read: db-1 stays offered, as the server offers it. <span class="spec-ref">§ Resize Confirmation › Refused · flows/connection › Refusals in Words › Data larger than the disk</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="alert-rule">
+  <h2>The alert rule form: disk usage</h2>
+  <p class="spec-source"><b>screens/alert-rules/handoff.md</b> › the observables table, <code>&lt;box&gt;.disk</code> · <b>ui_common.css</b> 4.9</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><form class="panel stack" aria-labelledby="ar-h" novalidate onsubmit="return false"><h4 class="bold" id="ar-h">New alert rule</h4><div class="field"><label class="field-label" for="ar-watch">Watch</label><select class="select" id="ar-watch" size="9"><optgroup label="API gateway"><option>API gateway: CPU</option><option>API gateway: memory</option></optgroup><optgroup label="Main database"><option>Main database: CPU</option><option>Main database: memory</option><option selected>Main database: disk usage</option></optgroup></select></div><div class="stack"><div class="field"><label class="field-label" for="ar-c">Condition</label><select class="select" id="ar-c"><option selected>is at or above</option></select></div><div class="field"><label class="field-label" for="ar-v">Value</label><span class="input-suffix"><input class="input data" id="ar-v" inputmode="decimal" value="90"></span></div></div></form></div></div></div><figcaption><b>"Main database: disk usage".</b> In the box's group, after memory; a database or a NAS. Its words in a condition, "Main database disk usage". The list is shown open (<code>size</code>) only to show the group. Object storage in the cloud has no option: no metric. <span class="spec-ref">screens/alert-rules › <code>&lt;box&gt;.disk</code></span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="costs">
+  <h2>The Costs tab: object storage's row</h2>
+  <p class="spec-source"><b>screens/costs/handoff.md</b> › Components and Content › Hosting table › Object storage row · <b>ui_common.css</b> 4.10, 4.36 (.estimate)</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-costs="estimate"></div></div></div><figcaption><b>The server gives an estimate.</b> "Backups", size cell "per GB-month · $0.023", "Per month" "≈ $9.48" with the "≈ estimate" marking (" estimate" for a screen reader). The hosting total and the monthly cost are the server's, as they come. <span class="spec-ref">§ Object storage row</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-costs="none"></div></div></div><figcaption><b>No estimate given.</b> "Billed per GB stored" in ink-2. The ledger's charge on the 1st is the server's line, "Hosting: Backups, 412.3 GB-month". <i>The hosting total here leaves Backups out, as the block would; illustrative.</i> <span class="spec-ref">§ Object storage row</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="omniscient">
+  <h2>The omniscient Box readings (proposed)</h2>
+  <p class="spec-source"><b>screens/box-details/handoff.md</b> › Omniscient Readings (IO gauge, Data sizes, No state colour)</p>
+  <p class="spec-note"><b>(proposed), not in the player's game:</b> built only with an omniscient view in the UI. Figures illustrative.</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-part="omni"></div></div></div><figcaption><b>IO gauge and data sizes.</b> "IO", the disk's busy share, after DISK, its range line with the I/O backlog: "Range 40 to 97% · backlog 212 calls". Each data's line adds its size: "data orders · 31.4 GB". All neutral. <span class="spec-ref">§ Omniscient Readings › IO gauge, Data sizes, No state colour</span></figcaption></figure>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var SVG = "http://www.w3.org/2000/svg";
+  function term(w) { return '<button type="button" class="term" aria-expanded="false">' + w + "</button>"; }
+  function gauge(label, last, min, max, o) {
+    o = o || {};
+    if (last == null) return '<div class="gauge" data-state="nodata"><span class="gauge-label">' + label + '</span><div class="gauge-track"><div class="gauge-fill"></div><div class="gauge-whisker"></div></div><span class="gauge-value">⊘ no data</span></div><div class="stat-sub">No data</div>';
+    return '<div class="gauge"' + (o.alert ? ' data-state="alert"' : "") + '><span class="gauge-label">' + (o.term ? term(label) : label) + '</span><div class="gauge-track"><div class="gauge-fill" style="width: ' + last + '%"></div><div class="gauge-whisker" style="left: ' + min + "%; width: " + Math.max(1, max - min) + '%"></div></div><span class="gauge-value">' + (o.alert ? "▲ " : "") + last + '%</span></div><div class="stat-sub">Range ' + min + " to " + max + "%" + (o.of ? " · " + o.of : "") + "</div>";
+  }
+  function tabs() { return '<div class="tabs" role="tablist" aria-label="Details"><button type="button" class="tab" role="tab" aria-selected="true" tabindex="0">Box</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Costs</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Customers</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Offers</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Alerts</button></div>'; }
+  function header(kind, title, id) { return '<div class="panel spread"><div class="cluster"><span class="kind-tag">' + kind + '</span><h2 class="panel-figure">' + title + '</h2><span class="data ink-2">' + id + '</span></div><button type="button" class="btn btn-quiet btn-sm" aria-label="Deselect ' + title + '">Deselect</button></div>'; }
+  function gaugesPanel(inner) { return '<div class="panel stack"><div class="panel-head">' + term("Utilisation") + "</div>" + inner + "</div>"; }
+  function actions(title, size) { return '<div class="panel stack-lg"><div class="panel-head">' + term("Actions") + '</div><div class="stack"><button type="button" class="btn">Restart ' + title + '</button><div class="field-hint">The box is down while it restarts.</div></div><div class="stack field"><label class="field-label">Resize ' + title + '</label><select class="select" aria-label="New size"><option>' + size + '</option></select><button type="button" class="btn">Review resize…</button></div></div>'; }
+  var BACKUPS = '<div class="x-backups-place" aria-hidden="true">Backups place: kept for the durability part, not drawn in v0.5 (specimen chrome)</div>';
+  function rules(n) { return '<div class="panel spread">' + (n ? '<a class="link" href="#alert-rule">Alert rules on this box: ' + n + "</a>" : '<p class="ink-2">No ' + term("alert rules") + " on this box.</p>") + '<button type="button" class="btn btn-quiet btn-sm">New rule on this box</button></div>'; }
+  function size(figure, sub, facts) {
+    return '<div class="panel"><div class="panel-head">' + term("Size") + '<span class="panel-figure">' + figure + "</span></div>" + (sub ? '<div class="stat-sub">' + sub + "</div>" : "") + '<dl class="facts data">' + facts.map(function (f) { return "<dt>" + f[0] + "</dt><dd>" + f[1] + "</dd>"; }).join("") + "</dl></div>";
+  }
+  function data(cap, items, hint) {
+    return '<div class="panel stack"><div class="panel-head">' + term("Data") + '<span class="panel-figure">' + cap + "</span></div>" +
+      (items.length ? '<ul class="stack">' + items.map(function (i) { return '<li><span class="data">' + i + "</span></li>"; }).join("") + "</ul>" : '<p class="ink-2">No data stored yet.</p>') +
+      (items.length ? '<p class="field-hint">' + hint + "</p>" : "") + "</div>";
+  }
+  function share(text, grows) { return '<div class="panel stack"><div class="panel-head">Share of monthly cost</div><p class="data">' + text + '</p><div class="share-bar" aria-hidden="true">' + grows.map(function (g, k) { return "<i" + (k === 1 ? ' data-selected="true"' : "") + ' style="flex-grow: ' + g + '"></i>'; }).join("") + "</div></div>"; }
+  /* History chart (screens/box-details, History Chart; ui_common.css 6). */
+  var uid = 0;
+  function series(kind) {
+    var pts = [], i, v;
+    for (i = 0; i <= 320; i += 2) {
+      if (kind === "cpu") v = 12 + 6 * Math.sin(i / 9) + 3 * Math.sin(i / 2.3);
+      else if (kind === "mem") v = 38 + Math.sin(i / 40);
+      else v = 41 + i * 21 / 320;          /* disk: a slow climb */
+      pts.push([i, 100 - v]);
+    }
+    return pts;
+  }
+  function chart(title, kind, rule) {
+    var id = "c" + (++uid), s = series(kind), last = Math.round(100 - s[s.length - 1][1]), lo = 100, hi = 0;
+    s.forEach(function (p) { var v = 100 - p[1]; if (v < lo) lo = v; if (v > hi) hi = v; });
+    var d = "M" + s.map(function (p) { return p[0] + "," + p[1].toFixed(1); }).join("L");
+    return '<figure class="stack" id="' + id + '"><div class="chart-head"><figcaption>' + title + '</figcaption><div class="seg-control view-switch" role="toolbar" aria-label="Range for ' + title + '"><button type="button" class="seg-option" aria-pressed="false" tabindex="-1">1 h</button><button type="button" class="seg-option" aria-pressed="false" tabindex="-1">6 h</button><button type="button" class="seg-option" aria-pressed="true" tabindex="0">24 h</button><button type="button" class="seg-option" aria-pressed="false" tabindex="-1">14 d</button></div></div>' +
+      '<svg class="chart" tabindex="0" role="slider" aria-label="' + title + '" aria-describedby="' + id + '-s"><text class="chart-axis-label" x="11%" dx="-4" y="4%" text-anchor="end" dominant-baseline="hanging">100%</text><text class="chart-axis-label" x="11%" dx="-4" y="78%" text-anchor="end">0%</text><text class="chart-axis-label" x="11%" y="97%">Mon 02-08 10:42:00 UTC</text><text class="chart-axis-label" x="100%" y="97%" text-anchor="end">10:42:00 UTC</text>' +
+      '<svg x="11%" y="4%" width="89%" height="74%" overflow="visible"><rect class="chart-plot" width="100%" height="100%"/><line class="chart-gridline" x1="0" x2="100%" y1="0" y2="0"/><line class="chart-gridline" x1="0" x2="100%" y1="100%" y2="100%"/><svg viewBox="0 0 320 100" preserveAspectRatio="none" width="100%" height="100%" overflow="visible"><path class="chart-line" vector-effect="non-scaling-stroke" d="' + d + '"/></svg>' +
+      (rule ? '<line class="chart-threshold" x1="0" x2="100%" y1="10%" y2="10%"/><text class="chart-threshold-label" x="99%" y="10%" dy="-3" text-anchor="end">' + rule + "</text>" : "") +
+      '</svg></svg><p class="chart-summary" id="' + id + '-s">Last 24 h to 10:42:00 UTC: min ' + Math.round(lo) + "%, max " + Math.round(hi) + "%, last " + last + "%.</p></figure>";
+  }
+  function history(list) { return '<div class="panel stack-lg">' + list.map(function (c) { return chart(c[0], c[1]); }).join("") + "</div>"; }
+
+  var DB_GAUGES = gauge("CPU", 12, 8, 17) + gauge("MEM", 38, 38, 39) + gauge("DISK", 62, 61, 62, { of: "of 50 GB", term: true });
+  var TABS = {
+    db: tabs() + '<div role="tabpanel" aria-label="Box"><section aria-label="Main database">' + header("database", "Main database", "db-main-1") + gaugesPanel(DB_GAUGES) +
+      actions("Main database", "db-3 · 4 vCPU · 8 GB · $80.00/mo") + BACKUPS + rules(1) +
+      size("$40.00/mo", null, [["Size", "db-2"], [term("vCPU"), "2"], ["Memory", "4 GB"], ["Disk", "50 GB"]]) +
+      data("50 GB", ["data orders", "data customers"], "Each data grows with every write. When the disk is full, writes fail and reads go on.") +
+      share("$40.00 of $135.00 a month", [25, 40, 30, 40]) + history([["CPU utilisation", "cpu"], ["Memory utilisation", "mem"], ["Disk usage", "disk"]]) + "</section></div>",
+    obj: tabs() + '<div role="tabpanel" aria-label="Box"><section aria-label="Backups">' + header(term("object storage"), "Backups", "backups-1") +
+      '<div class="panel stack"><div class="panel-head">' + term("Utilisation") + '</div><p class="ink-2">⊘ ' + term("not monitored") + ": no basic sensor reads object storage.</p></div>" +
+      '<div class="panel stack-lg"><div class="panel-head">' + term("Actions") + '</div><p class="empty-state">No actions are available on this box.</p></div>' + BACKUPS + rules(0) +
+      size("$0.023 per GB-month", "≈ $9.48 this month (estimate)", [["Kind", "object storage"], ["Capacity", "no limit"]]) +
+      data("No limit", ["data catalogue-images"], "Billed per GB stored, on the 1st.") +
+      share("≈ $9.48 of $135.00 a month", [25, 9, 30, 40]) + "</section></div>",
+    nas: tabs() + '<div role="tabpanel" aria-label="Box"><section aria-label="File store">' + header(term("NAS"), "File store", "nas-1") +
+      gaugesPanel(gauge("CPU", 6, 4, 9) + gauge("MEM", 22, 22, 22) + gauge("DISK", 48, 48, 48, { of: "of 8 TB", term: true })) +
+      '<div class="panel stack-lg"><div class="panel-head">Hardware</div><p class="ink-2">(v0.4\'s Hardware part: site line, array summary, part rows; not redrawn)</p></div>' +
+      '<div class="panel stack-lg"><div class="panel-head">' + term("Actions") + '</div><div class="stack"><button type="button" class="btn">Restart File store</button><div class="field-hint">The box is down while it restarts.</div></div></div>' + BACKUPS + rules(0) +
+      '<div class="panel"><div class="panel-head">' + term("Size") + '<span class="panel-figure">Owned, no hosting charge</span></div><dl class="facts data"><dt>Size</dt><dd>nas-2</dd><dt>Array</dt><dd>RAID 1 · 2 disks</dd><dt>Capacity</dt><dd>8 TB</dd></dl></div>' +
+      data("8 TB", ["data files"], "Each data grows with every write. When the disk is full, writes fail and reads go on.") +
+      share("No hosting charge, of $135.00 a month", [25, 0, 30, 40]) + history([["CPU utilisation", "cpu"], ["Memory utilisation", "mem"], ["Disk usage", "disk"]]) + "</section></div>"
+  };
+  var PARTS = {
+    full: gaugesPanel(gauge("CPU", 14, 9, 22) + gauge("MEM", 38, 38, 39) + gauge("DISK", 100, 100, 100, { of: "of 50 GB", term: true })),
+    alert: gaugesPanel(gauge("CPU", 14, 9, 22) + gauge("MEM", 38, 38, 39) + gauge("DISK", 93, 92, 93, { of: "of 50 GB", term: true, alert: true })),
+    nodata: gaugesPanel(gauge("CPU", null) + gauge("MEM", null) + gauge("DISK", null)),
+    "nodata-stored": data("50 GB", [], ""),
+    omni: gaugesPanel(gauge("CPU", 12, 8, 17) + gauge("MEM", 38, 38, 39) + gauge("DISK", 62, 61, 62, { of: "of 50 GB", term: true }) + gauge("IO", 71, 40, 97).replace("Range 40 to 97%", "Range 40 to 97% · backlog 212 calls")) +
+      data("50 GB", ["data orders · 31.4 GB", "data customers · 0.6 GB"], "Each data grows with every write. When the disk is full, writes fail and reads go on.")
+  };
+  function costs(variant) {
+    var perMonth = variant === "estimate" ? '<span aria-hidden="true">≈ </span>$9.48<span class="visually-hidden"> estimate</span> <span class="estimate" aria-hidden="true">estimate</span>' : '<span class="ink-2">Billed per GB stored</span>';
+    var total = variant === "estimate" ? "$74.48" : "$65.00";
+    return '<div class="tabs" role="tablist" aria-label="Details"><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Box</button><button type="button" class="tab" role="tab" aria-selected="true" tabindex="0">Costs</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Customers</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Offers</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Alerts</button></div>' +
+      '<div role="tabpanel" aria-label="Costs"><section class="panel stack"><table class="data-table"><caption>' + term("Hosting") + '</caption><thead><tr><th scope="col">Box</th><th scope="col">Size</th><th scope="col">Per month</th></tr></thead><tbody>' +
+      '<tr><td>API gateway</td><td><span class="data">vm-2</span></td><td class="num">$25.00</td></tr><tr><td>Main database</td><td><span class="data">db-2</span></td><td class="num">$40.00</td></tr>' +
+      '<tr><td>Backups</td><td><span class="data">per GB-month · $0.023</span></td><td class="num">' + perMonth + '</td></tr>' +
+      '<tr class="row-total"><td colspan="2">Hosting total</td><td class="num">' + total + "</td></tr></tbody></table></section></div>";
+  }
+  function draw() {
+    document.querySelectorAll("[data-tab]").forEach(function (h) { h.innerHTML = TABS[h.getAttribute("data-tab")]; });
+    document.querySelectorAll("[data-part]").forEach(function (h) { h.innerHTML = PARTS[h.getAttribute("data-part")]; });
+    document.querySelectorAll("[data-costs]").forEach(function (h) { h.innerHTML = costs(h.getAttribute("data-costs")); });
+    document.querySelectorAll("[data-chart]").forEach(function (h) {
+      h.innerHTML = h.getAttribute("data-chart") === "disk" ? chart("Disk usage", "disk") : chart("Disk usage", "disk", "db-disk-high");
+    });
+  }
+  document.addEventListener("DOMContentLoaded", draw);
+})();
+</script>
+</body>
+</html>

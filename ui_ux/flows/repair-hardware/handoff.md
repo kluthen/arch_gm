@@ -1,7 +1,5 @@
 # Repair hardware: handoff
 
-> **New in v0.4.**
-
 From a cause seen to a box serving again: select the site or the box,
 read what is known, go on site, get a part, swap it with a doer, rebuild
 a disk's array, open a repair ticket, install a part, and read each

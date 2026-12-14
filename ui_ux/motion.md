@@ -1,13 +1,8 @@
 # Motion
 
-> **Changes since v0.3**
-> - *New:* sites, gear, power and status chips, the location chip and the "You are here" mark change in one step ([Never Animated](#never-animated): Sites and their chips)
-> - *New:* a trip draws no moving marker ([Never Animated](#never-animated): A trip)
-> - *New:* a rebuild's progress, a trip's and an order's time left move only with game time ([Never Animated](#never-animated): Hardware time)
-> - *New:* no hardware state claims attention ([Never Animated](#never-animated): Hardware states)
-> - *New:* the repair and order forms and the More info and More disclosures open at once ([Never Animated](#never-animated): Disclosures and inline forms)
-> - *New:* reduced motion changes nothing more for sites and hardware ([Reduced Motion](#reduced-motion): Sites and hardware)
-> - *Changed:* nothing
+> **Changes since v0.4**
+> - *New:* lane dots, in the strand's colour, at the same fixed tempo ([Decorative Dots](#decorative-dots): Lane dots)
+> - *New:* the map's views, box forms, a shown route and the pan never animate ([Never Animated](#never-animated): The map's views and forms; A shown route; Panning)
 > - *Removed:* nothing
 
 When arch_gm's interface moves, and when it must not. The timing values
@@ -63,6 +58,18 @@ needs the player now, or something decorative that says so.
 - **Drawn cheaply.** One SVG path per line and a dash offset or a small
   set of circles moved by one animation frame loop shared by all lines;
   the loop stops entirely when the dots stand still.
+- **[v0.5 new]** **Lane dots.** In the Lanes view
+  ([screens/lanes](screens/lanes/handoff.md#strands)), the dots travel
+  along each strand instead of along the line, in the strand's colour
+  (ui_common.css 5.8), at the same fixed tempo, spacing and radius,
+  under the same toggle and the same conditions: a lane's colour is
+  its identity, so a coloured dot claims nothing about health or rate.
+  They travel in the direction of the calls on that line, back lines
+  included; on a line used both ways each strand's dots go its own
+  lane's way. A dimmed strand's dots stand still and dim with it; a
+  shown route's strand carries none, so the route reads as a still,
+  bright path. Internal traffic's and third parties' dots are the
+  neutral ink, as their strands.
 - **Later.** When a sensor grants a line's rate and latency (v0.6),
   density will carry the rate, speed the latency, and colour a hop over
   its threshold. The tempo will still never follow the game speed.
@@ -118,27 +125,39 @@ It is the loudest thing the interface does, and it is bounded.
 - **A segment appearing.** A segment an offer activates
   is drawn on the map at once; the map is laid out again without a
   transition, and the other nodes move to their new places in one step.
-- **[v0.4 new]** **Sites and their chips.** A site's frame, its gear
+- **Sites and their chips.** A site's frame, its gear
   and power chips, a part's, an array's or a site's status chip, the
   attended chip, the location chip and the "◉ You are here" mark change
   in one step, with no transition: a state is replaced, never faded or
   tweened into the next. A frame or a box appearing (a part installed,
   a site opened) lays the map out again at once, as a segment does.
-- **[v0.4 new]** **A trip.** Nothing travels across the map while the
+- **A trip.** Nothing travels across the map while the
   player is on the way. The location chip's words change ("You:
   travelling to The office · arrives 11:22"), and on arrival the "You
   are here" mark appears on the site's frame in one step.
-- **[v0.4 new]** **Hardware time.** A rebuild's progress bar, a trip's
+- **Hardware time.** A rebuild's progress bar, a trip's
   and an order's time left move only as game time moves, as the
   progress of an action does: each is the server's figure, replaced at
   each clock update with no tween.
-- **[v0.4 new]** **Hardware states.** No hardware state has an
+- **Hardware states.** No hardware state has an
   attention pulse or any motion of its own: a failed part, a degraded
   or lost array, a site on battery or with its power off is shown by
   its chip, steady. The attention treatment stays the player's firing
   alert's; a rule the player sets on a hardware observable gets it when
   it fires, as any alert does.
-- **[v0.4 new]** **Disclosures and inline forms.** A part's "More info",
+- **[v0.5 new]** **The map's views and forms.** Switching between
+  Boxes and Lanes, and between the full and compact box forms, redraws
+  the map at once, in one step; the scroll keeps the selected box (or
+  else the drawing's centre) where it was on screen. The lanes panel
+  opens and collapses at once.
+- **[v0.5 new]** **A shown route.** Showing a lane's route dims the
+  other strands and draws the route and its order marks in one step;
+  nothing travels along it to "reveal" it.
+- **[v0.5 new]** **Panning.** The map scrolls as the pointer drags or
+  the scrollbars move, with no momentum and no smooth scrolling of its
+  own; focus moving to a node out of view scrolls it into view at once
+  (`scrollIntoView` with `block: "nearest"`, no `smooth`).
+- **Disclosures and inline forms.** A part's "More info",
   the shop's "More: n not available now", the repair form and the order
   form open and close at once, with no height or fade animation; their
   buttons' hover and press backgrounds change over `--ease-out-fast`,
@@ -156,7 +175,7 @@ reduce`):
 - **Overlays appear and disappear at once.**
 - **The reconnecting spinner** becomes a static "…".
 - **Nothing else changes:** state, wording and layout are the same.
-- **[v0.4 new]** **Sites and hardware.** Nothing more changes for them:
+- **Sites and hardware.** Nothing more changes for them:
   they do not move with motion allowed either.
 
 ## Durations and Easing

@@ -4,10 +4,6 @@ How the interface explains its own words: a tip on each game term, and a
 drawer that lists them all. The buildable structure is in
 [handoff.md](handoff.md).
 
-> **Changes since v0.3**
-> - *New:* the sites and hardware words, the supplier interface's among them ([The Hardware Words](#the-hardware-words))
-> - *Removed:* nothing
-
 ## Whom It Serves
 
 - **U1, the Learner, first.** The interface uses the trade's real words
@@ -110,7 +106,7 @@ for the lexicon, rather than being defined in the UI alone.
 
 ## The Hardware Words
 
-**[v0.4 new]** v0.4 takes the game from the cloud into a room with
+v0.4 takes the game from the cloud into a room with
 hardware in it, and its vocabulary comes with it: site, office, shared
 premises, landlord, remote hands, contractor, part, spare, lead time,
 array, degraded, rebuild, unrecoverable read error, repair ticket,

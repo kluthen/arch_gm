@@ -3,12 +3,6 @@
 Why the briefing is shaped as it is, on its page and in its in-game
 drawer. The buildable structure is in [handoff.md](handoff.md).
 
-> **Changes since v0.3**
-> - *New:* the scenario's sites, before the objectives ([Where the Hardware Stands](#where-the-hardware-stands))
-> - *New:* a customer count above the start reads "Reach at least" ([Objectives in Words](#objectives-in-words))
-> - *New:* a launch's objective is dated only once marketing has announced the push, and names the push by its segment ([Objectives in Words](#objectives-in-words))
-> - *Removed:* nothing
-
 ## The Focal Point
 
 The briefing is read once, carefully, before a clock that never stops
@@ -61,7 +55,7 @@ here. The same words are used on every screen that names an objective,
 so a student reading "Objective 2 failed" on the result recognises the
 line they read before starting.
 
-**[v0.4 new]** A customer count is a floor the player keeps, "Keep at
+A customer count is a floor the player keeps, "Keep at
 least 8 of your 10 customers", because most lessons are about not
 losing what the company has. When a deal brings growth, the count sits
 above the start, and "keep" would ask the player to hold customers
@@ -70,7 +64,7 @@ start. The server says which case it is; the UI does not compare the
 two figures, so a count and its verb can never disagree with the
 judging.
 
-**[v0.4 new]** A launch's objective, "Lose at most 10 of the Bakeries
+A launch's objective, "Lose at most 10 of the Bakeries
 marketing push's prospects to poor service", judges how the service met marketing's
 visitors, so it is judged over the push, and the push's dates are not
 the player's to know before marketing announces them. Until then it
@@ -123,7 +117,7 @@ joins the list there.
 
 ## Where the Hardware Stands
 
-**[v0.4 new]** A v0.4 scenario may put boxes on sites: the company's
+A v0.4 scenario may put boxes on sites: the company's
 office, or shared premises run by a landlord. Before the first failure
 the student needs three things the map will not tell them at a glance:
 how far each site is (travel time and cost), who can act there when
