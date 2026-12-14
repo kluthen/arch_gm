@@ -1206,3 +1206,24 @@ pushed. κ = 2.
   **For the owner's end review (D535):** the whole-data rollback felt
   after a full or point-in-time restore; tickets and no mentions; no
   shock on an inactive segment.
+- **Wave gate** (coding-executor, 2026-12-14, on 4e08eab → db6a463):
+  passes after one fix. `make lint test` (24 Go packages, vitest 34
+  files / 776), `make generate` clean, goldens in check mode,
+  `doc-ids lint spec` (0/0), `doc-get lint plan` (23 chunks, 0
+  unresolved), all seven `scenarios/` reports identical (first-server
+  included), `archgm hardware check`, `make quality` (no figure worse,
+  baseline unmoved), `make check-lockfile` (368 packages), `make e2e`
+  Chromium and Firefox: 204 passed, 8 skipped. **Fix** db6a463
+  (e2e only, no product code): `harness.spec.ts`, `home.spec.ts`
+  lacked chunk 8's `ui-more-boxes` fixture (stale since wave 3);
+  `map-v05.spec.ts`'s drag left the window in Firefox (no `pointerup`),
+  now dragged inside it (chunk 19). No flakes.
+  **M6** (gzip): JS 160.88 kB + CSS 12.92 kB ≈ 173.8 kB, against v0.4's
+  ≈ 164.5 kB (+9.3 kB, +5.7%); ≈ 17% of the 1 MiB ceiling.
+  **M1** (Ryzen 5 PRO 8640HS, go1.27.5 amd64 GOAMD64=v1, load 1.1 at
+  start, 2.3–4.6 during the benches): first-server 344.7 ns (≤ 2 µs),
+  v03-reference 1,055.1 ns (≤ 5 µs), v04-reference 1,079.6 ns; met,
+  +2–5% on wave 3, within noise.
+- **Wave sync** dispatched (documentalist) over `main..v0.5-w4`. No
+  dependency changed (no lockfile, go.mod or base image in the diff):
+  no security check.
