@@ -1004,6 +1004,14 @@ v0.5 has, and it copies the deletion.
 - **A box's data by name:** the player view lists each data a box
   holds (`data.<id>`, its label); a data's size stays the omniscient
   view's, the DISK gauge giving the share in use.
+- **An encrypted box is marked** (`encrypted: true` on the box in the
+  player view) from the tick the ransom note is given, until an image
+  restore or a reinstall clears it: the player learns it from the note,
+  so the mark reveals nothing hidden. v0.4's `cause` stays omniscient.
+- **A run's progress share** while it runs (the KB moved over its
+  expected size), as a restore's is, both the backup tool's own report;
+  a continuous policy shows its restorable window instead. A
+  transfer's line share and rate stay hidden.
 
 ### 21.2 Hidden without monitoring
 
@@ -1041,15 +1049,58 @@ Which sensor reveals what of a lane is v0.6's.
   disk too small.
 - v0.4's hardware actions buy disks, removable disks and a NAS. The
   player has no action on the game master's workloads.
+- **Deleting a policy** stops its runs; its copies are kept until
+  their retention (and any lock) ends, then deleted as before; the
+  delete confirmation says so.
+- **The estimate of an unsaved policy** is a read-only request,
+  `POST /v1/games/{id}/policies/estimate`, taking `set_policy`'s
+  parameters and answering the estimate's lines (section 13.2). No game
+  time moves and nothing is saved; it is refused as `set_policy` would
+  be for invalid parameters (`invalid_params`). The UI sends it after a
+  short pause in editing; its delay is the design's.
+- **The restore offer,** the listing's `restore` entry for each box,
+  carries as its parameters' choices: the copies of each `what` on the
+  box (point in time, size, target, locked until, proved, failed test
+  or untested, on a carried disk and its site), each continuous
+  policy's restorable window, the modes that apply (`partial` only for
+  a data with a lost share the player was told of; a silent corruption
+  offers none), the boxes that can take a test (same kind, up, with
+  room, not the source), and on a box down for a lost array or
+  encryption, an image restore (when a usable-looking image copy
+  exists) and the reinstall.
+- **Refusals** (each with its code and the parameter it names):
+
+| Code | Path | When |
+|---|---|---|
+| `policy_exists` | `id` | creating a policy whose id is taken |
+| `too_many_policies` | `id` | creating one past the policy cap |
+| `box_down` | `box` | restoring data into a box that is not up |
+| `no_room` | `box` or `into` | the restore's or the test's box lacks the space |
+| `restore_running` | `box` | a restore or a test already runs on the box; also `rebuild_array` while one does |
+| `hardware_work` | `box` | v0.4's own rebuild or reinstall runs on the box |
+| `disk_too_small` | `size` | a resize to a disk smaller than the data |
+
+Other malformed parameters are `invalid_params`, as today.
 
 ### 21.4 Notices
 
-A run failed (with its reason); a continuous policy stopped shipping,
-and caught up; a test found a copy unusable (and so a broken backup);
-a restore started, paused, resumed, finished (with achieved RPO and
-RTO) or failed; a box encrypted; data lost by an operator's mistake,
-ransomware (a ransom note) or a cloud region's outage. A slow
-corruption raises none.
+| Kind | When | Fields |
+|---|---|---|
+| `backup_failed` | a run fails and says so | policy, target, reason (`target_full`, `unreachable`, `source_down`, `line_down`) |
+| `shipping_stopped` | a continuous policy's target becomes unreachable | policy, target |
+| `shipping_caught_up` | its waiting log segments are shipped | policy |
+| `test_finished` | a test ends | policy or copy, box, usable, duration |
+| `restore_started` | a restore starts | box, what, mode, copy or point, expected end |
+| `restore_paused` | a line or the copy's target goes down | box, reason |
+| `restore_resumed` | the way is back | box |
+| `restore_finished` | a restore ends well | box, what, achieved RPO (hours, GB), achieved RTO |
+| `restore_failed` | a restore fails | box, what, reason (`copy_unusable`, `power_lost`, `region_outage`, `array_lost`) |
+| `box_encrypted` | ransomware encrypts a box (the ransom note) | box |
+| `data_lost` | a data is lost and the team is told | data, cause (`data_deleted`, `ransomware`, `region_outage`, `array_lost`), share |
+| `region_outage` | a cloud region's outage starts | until |
+
+A test or restore that meets an unusable copy is how a broken backup
+is revealed. A slow corruption raises none.
 
 ### 21.5 The omniscient view and the stream
 
@@ -1481,14 +1532,23 @@ the code.
   more-boxes design; a box's data listed by name; the resize offer
   showing current disk usage and marking the sizes that cannot hold
   it; object storage's month-to-date estimate; no choice of lane
-  colours; no omniscient view in the UI.
+  colours; no omniscient view in the UI; an overview of every backup
+  policy (the 3-2-1 rule at a glance) in v0.6, not v0.5.
+- **Calls for the owner's review, made after approval** (from the
+  backups design's questions; each *low* to reverse): the unsaved
+  policy's estimate as a read-only request; what the restore offer
+  lists; the notice kinds and their fields, and a deleted policy's
+  copies kept to their retention; an encrypted box's mark and a run's
+  progress share in the player view; the durability refusal codes
+  (section 21).
 - **Open question, carried to v0.6:** which monitoring sensor reveals
   what of a lane (its rate and latency, a journey's request metrics),
   whether any sensor reveals `requires` (the leaning: it stays the
   briefing's), whether weight is ever shown (the leaning: never by a
   sensor), a workload's schedule and load, a third party's lost
   events, the disk's busy share, and where each sensor runs.
-- **Deferred:** v0.8 — modules and placement, restoring data into
+- **Deferred:** v0.6 — an overview of every backup policy and copy,
+  the 3-2-1 rule at a glance; v0.8 — modules and placement, restoring data into
   another box, parallel fan-out, soft dependencies, bytes per call on a
   line; v0.9 — load balancers, instances, replicas, the standby and the
   delayed replica, retries, connection pools; v0.10 — start-up order,

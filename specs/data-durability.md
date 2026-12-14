@@ -413,6 +413,19 @@ change, delete; re-saving is the fix of §8) and the two buttons,
 **backup** and **restore** (D440). Nothing else is new in this part;
 v0.4's hardware actions buy disks, removable disks and a NAS.
 
+**The API's details** (D483–D487, calls for the owner's review; the
+master spec §21.1, §21.3 and §21.4 state them in full): the estimate
+of an unsaved policy is a read-only `POST
+/v1/games/{id}/policies/estimate` with `set_policy`'s parameters
+(D483); the restore offer lists the box's copies, windows, the modes
+that apply, the test boxes and the image or reinstall (D484); the
+notice kinds and their fields, and a deleted policy's copies kept to
+their retention (D485); an encrypted box's mark (`encrypted`) from the
+ransom note, and a run's progress share, both the tool's own (D486);
+the refusal codes `policy_exists`, `too_many_policies`, `box_down`,
+`no_room`, `restore_running`, `hardware_work` (D487). An overview of
+every policy is v0.6's (D482).
+
 ## 8. Events
 
 | Event | Effect |

@@ -362,6 +362,10 @@ P19).
   it has headroom, probably with a slider, resting on what monitoring
   measures at peak; the company proposes marketing pushes on it, and an
   over-estimate brings prospects to a failing service.
+- **An overview of every backup policy** (owner's ruling, spec D482):
+  every policy and every copy on one screen, the 3-2-1 rule at a
+  glance (three copies, two kinds of media, one off site); v0.5 reads
+  backups per box only.
 - Incident material: AWS S3 2017 (status page down), Facebook 2021.
 - **Prepares for v0.8** (spec D407; nothing of v0.8 built here):
   - a metric and an alert rule name what they watch by its kind and

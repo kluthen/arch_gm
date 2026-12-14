@@ -1,6 +1,10 @@
 # v0.5 — Build plan
 
-Status: v1 (2026-12-14): written from the approved
+Status: v2 (2026-12-14): the backups design's API answers written in
+(spec D483–D487): the estimate request and the restore offer in chunk
+14, the refusal codes in chunks 9, 11 and 12, the notice kinds in
+chunks 10–13, a run's share and an encrypted box's mark in chunk 14.
+v1 (2026-12-14): written from the approved
 [master spec](master-spec.md) (spec D472–D480) and ux-writer's
 more-boxes design set (ux D216–D230, merged b2e5fe3); **approved by
 the owner on 2026-12-14 (spec D481).** The backups design is in progress
@@ -470,9 +474,12 @@ sequence number) and its presence rule; the policy's fields.
   showing its estimate before it is saved.
 - Scope: in: MS §12 (images, `image_gb`), §13 (the policy's fields,
   its validation, existing copies in a starting state, the estimate's
-  lines from player-visible figures only), the `set_policy` action,
-  the durability section's presence and its policies and copies, the
-  policy cap. Out: runs (chunk 10), restores (chunk 11).
+  lines from player-visible figures only), the `set_policy` action and
+  its refusals `policy_exists` and `too_many_policies` (MS §21.3), a
+  deleted policy's copies kept to their retention, the durability
+  section's presence and its policies and copies, the policy cap. Out:
+  runs (chunk 10), restores (chunk 11), the estimate request (chunk
+  14).
 - Creates: `internal/scenario/policies.go`,
   `internal/scenario/policies_test.go`, `internal/content/set_policy.go`,
   `internal/sim/durability.go`, `internal/sim/estimate.go`,
@@ -510,8 +517,9 @@ Architecture capture: W3-a (transfers' state and order).
   unqueued rate, reservations and copies using a database's disk, line
   shares and the visiting order, failures said and silent, continuous
   backup and its window, pile-up when unreachable, removable disks and
-  couriers, `backup`, egress and courier booking, run reports and their
-  notices. Out: restores (chunk 11), `backup_broken`'s source (chunk 13
+  couriers, `backup`, egress and courier booking, run reports and the
+  notices `backup_failed`, `shipping_stopped`, `shipping_caught_up`
+  (MS §21.4). Out: restores (chunk 11), `backup_broken`'s source (chunk 13
   sets the flag this chunk honours).
 - Creates: `internal/sim/transfers.go`, `internal/sim/transfers_test.go`,
   `internal/sim/continuous.go`, `internal/sim/continuous_test.go`,
@@ -552,7 +560,10 @@ at full capacity, the outcome record (achieved RPO and RTO).
   dump cap, point-in-time reading and replay), `restoring` and its
   queue rule, failure on an unusable copy, outcomes and notices, tests
   (button and policy), copies proved or failed, one restore or test
-  per box. Out: image restores and reinstalls (chunk 12), settling
+  per box; the refusals `box_down`, `no_room`, `restore_running` and
+  the notices `test_finished`, `restore_started`, `restore_paused`,
+  `restore_resumed`, `restore_finished`, `restore_failed` (MS §21.3,
+  §21.4). Out: image restores and reinstalls (chunk 12), settling
   losses (chunk 13).
 - Creates: `internal/sim/restore.go`, `internal/sim/restore_test.go`,
   `internal/content/restore.go`.
@@ -587,7 +598,9 @@ Architecture capture: W4-a (the per-box recovery record, never
   queued failures (`encrypted`, `restoring`), the exclusion with
   `rebuild_array`, `settleBox` judging `restoring` by power, events
   during a restore, `endReinstall`'s array effects at an image
-  restore's end, a region's outage failing a restore, the decode check.
+  restore's end, a region's outage failing a restore, the decode check;
+  `hardware_work` refusing the restore button and `restore_running`
+  refusing `rebuild_array` (MS §21.3).
   Out: the events that encrypt or lose data (chunk 13).
 - Creates: `internal/sim/recovery.go`, `internal/sim/recovery_test.go`.
 - Changes: `internal/sim/hardware.go`, `internal/sim/rebuild.go`,
@@ -624,8 +637,9 @@ record.
   losing data, copies after a slow corruption holding it), §18
   (`targets`, `rpo_met`, `rto_met`), §19 (a lost share failing calls,
   settling, `settle_after`, the shock in `asymmetric_stock` and
-  `peak_end`, `b = 0` changing nothing, tickets). Out: the view (chunk
-  14).
+  `peak_end`, `b = 0` changing nothing, tickets); the notices
+  `box_encrypted`, `data_lost`, `region_outage` (MS §21.4). Out: the
+  view (chunk 14).
 - Creates: `internal/content/data_loss_events.go`,
   `internal/content/rpo_met.go`, `internal/content/rto_met.go`,
   `internal/sim/losses.go`, `internal/sim/losses_test.go`,
@@ -668,8 +682,11 @@ outcomes, windows, removable disks, losses' notices, the bill's lines,
 - Scope: in: MS §21 for part two, the actions' parameters in the
   listing, every new notice's fields in the schema, the omniscient
   per-data lost share and copies' usability, per-transfer rates and
-  shares, the cause `encrypted`; the CLI's output. Out: the UI (chunks
-  22, 23).
+  shares, the cause `encrypted`; the CLI's output; **the read-only
+  estimate request** `POST /v1/games/{id}/policies/estimate` (D483);
+  **the restore offer's choices** in the listing (D484); **an encrypted
+  box's mark and a run's progress share** in the player view (D486).
+  Out: the UI (chunks 22, 23).
 - Creates: `internal/view/durability.go`,
   `internal/view/durability_test.go`,
   `testdata/scenarios/ui/ui-backups/scenario.yaml` (a database with
@@ -677,7 +694,9 @@ outcomes, windows, removable disks, losses' notices, the bill's lines,
   policy, a deletion event: the backups UI chunks' fixture).
 - Changes: `internal/view/view.go`, `internal/view/notices.go`,
   `internal/stream/frames.go`, `internal/stream/schema.go`,
-  `internal/cli/game.go`; `schema/api-v1.schema.json`,
+  `internal/cli/game.go`, `internal/httpapi/routes.go`,
+  `internal/httpapi/httpapi_test.go`, `internal/session/session.go`;
+  `schema/api-v1.schema.json`,
   `schema/stream-v1.schema.json`, `web/src/api/types.gen.ts`,
   `.claude/skills/player-cli/reference.md` (generated).
 - Shared: `internal/httpapi/schema.go`, `internal/avail/avail.go`.
@@ -686,8 +705,11 @@ outcomes, windows, removable disks, losses' notices, the bill's lines,
   [21.4](master-spec.md#214-notices); item 5.
 - Atoms: G2's v0.5 atoms.
 - Done when: the player view of `ui-backups` shows the estimate, run
-  reports, copies (usability hidden until tested), a restore's phase
-  and outcome; nothing hidden reaches the player view.
+  reports with a running run's share, copies (usability hidden until
+  tested), a restore's phase and outcome, an encrypted box's mark;
+  the estimate request answers without moving time or saving; the
+  restore offer lists its choices; nothing hidden reaches the player
+  view.
 - Verification: chunk checks.
 
 ### Chunk 15 — The validator for durability
