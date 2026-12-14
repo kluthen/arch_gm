@@ -11,7 +11,9 @@
 # catalog.md; the machine-readable form: schema/scenario-v1.schema.json.
 # This template takes v0.1's models only; example-v03.yaml, beside it,
 # writes out v0.3's (segments, journeys, contracts, signals, cash timing,
-# pushes, offers).
+# pushes, offers); example-v04.yaml v0.4's (sites, hardware) and
+# example-v05.yaml v0.5's (call trees, gates, workloads, data, policies,
+# tiers, a data-loss event).
 # Comments are allowed anywhere; anchors, aliases, merge keys, tags and
 # duplicate keys are not.
 
@@ -72,7 +74,10 @@ customers:
                       weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
                       weekend:  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
       # The request's path and its CPU per call. tuning-capacity.md
-      # "Capacity" and "The Apdex threshold".
+      # "Capacity" and "The Apdex threshold". A step may name its caller
+      # (`from`, with an `id` when a box appears twice), cost memory
+      # (`mem_mb`), I/O (`io_ops`, `io_kb`) or data (`writes_kb`): "A
+      # heavy journey" and tuning-data.md "Data growth".
       journey:       {model: request_response, requests_per_customer_per_second: 0.5,
                       apdex_t: "500ms", timeout: "30s",
                       steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}

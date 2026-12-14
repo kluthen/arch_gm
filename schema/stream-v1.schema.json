@@ -674,6 +674,10 @@
                     "description": "start, fetch, copy, log or replay.",
                     "type": "string"
                   },
+                  "test": {
+                    "description": "Whether it is a test.",
+                    "type": "boolean"
+                  },
                   "progress": {
                     "description": "The share of the copy moved, from 0 to 1.",
                     "type": "number"
@@ -681,14 +685,20 @@
                   "paused": {
                     "description": "Whether the copy is paused, a line or the copy's target being down.",
                     "type": "boolean"
+                  },
+                  "expected_end": {
+                    "description": "The instant the restore is expected to end, worked out on each read.",
+                    "type": "string"
                   }
                 },
                 "required": [
                   "box",
                   "what",
                   "phase",
+                  "test",
                   "progress",
-                  "paused"
+                  "paused",
+                  "expected_end"
                 ],
                 "additionalProperties": false
               }
@@ -2391,14 +2401,21 @@
                 {
                   "properties": {
                     "name": {
+                      "const": "test"
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "name": {
                       "const": "expected_end"
                     }
                   }
                 }
               ],
               "items": false,
-              "minItems": 7,
-              "maxItems": 7
+              "minItems": 8,
+              "maxItems": 8
             }
           }
         },

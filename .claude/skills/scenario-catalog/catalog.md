@@ -1325,7 +1325,7 @@ Takes no parameter.
 
 ### test_finished
 
-Info, when a restore test ends: whether the copy is usable and how long the restore took.
+Critical when a restore test ends on an unusable copy (a broken backup, revealed), info when the copy is usable: with how long the restore took.
 
 - **Teaches:** A backup is only a backup once it has been restored: a test proves a copy, or fails it, and measures the time to expect.
 - **When to use:** The engine emits it; a scenario never names it.
@@ -1336,12 +1336,12 @@ Takes no parameter.
 
 ### restore_started
 
-Info, when a restore starts: the box, what, its mode, the copy or the point, and its expected end.
+Info, when a restore starts: the box, what, its mode, the copy or the point, whether it is a test, and its expected end.
 
 - **Teaches:** A restore has a start, a copy and sometimes a replay: its time is told before it is spent.
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
-- **A player sees:** The box, what, the mode, the copy or the point in time and the expected end.
+- **A player sees:** The box, what, the mode, the copy or the point in time, whether a test (true or false) and the expected end.
 
 Takes no parameter.
 
@@ -1380,7 +1380,7 @@ Takes no parameter.
 
 ### restore_failed
 
-Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, a region's outage, or an attack.
+Critical, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, a region's outage, or an attack.
 
 - **Teaches:** A copy never restored is a hope: the cruellest lesson of a broken backup is the time already spent.
 - **When to use:** The engine emits it; a scenario never names it.

@@ -579,7 +579,7 @@ func TestRunsInParallel(t *testing.T) {
 func TestScenarioWritingFilesValidate(t *testing.T) {
 	set := entries(t)
 	cat := catalogue(t, set)
-	for _, name := range []string{"template.yaml", "example-v03.yaml", "example-v04.yaml"} {
+	for _, name := range []string{"template.yaml", "example-v03.yaml", "example-v04.yaml", "example-v05.yaml"} {
 		t.Run(name, func(t *testing.T) {
 			o, err := File(set, cat, "../../.claude/skills/scenario-writing/"+name)
 			if err != nil {

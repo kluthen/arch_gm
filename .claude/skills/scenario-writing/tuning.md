@@ -13,8 +13,9 @@ the author path give the real ones, and they decide.
 The notes are split by topic, one file each, in this skill:
 `tuning-capacity.md` (load and response), `tuning-money.md` (revenue,
 costs and cash), `tuning-customers.md` (what customers feel, remember
-and say, pushes and offers) and `tuning-hardware.md` (sites, parts and
-their failures). Read the one the block you are setting needs; a
+and say, pushes and offers), `tuning-hardware.md` (sites, parts and
+their failures) and `tuning-data.md` (data, backups, tiers and loss
+events). Read the one the block you are setting needs; a
 section named in a scenario's comment or another note is in the file
 this table gives.
 
@@ -34,6 +35,13 @@ this table gives.
 | Marketing pushes | `tuning-customers.md` |
 | Offers | `tuning-customers.md` |
 | Tuning on the author path | `tuning.md` (below) |
+| Naming boxes | `tuning-data.md` |
+| Data growth | `tuning-data.md` |
+| Tiers: RPO and RTO | `tuning-data.md` |
+| Loss rates | `tuning-data.md` |
+| What a backup costs | `tuning-data.md` |
+| Policies, tests and the policy editor | `tuning-data.md` |
+| Memory and I/O of a heavy journey | `tuning-capacity.md` ("A heavy journey") |
 | Presets | `tuning-hardware.md` |
 | The shop and shortages | `tuning-hardware.md` |
 | Travel and hands | `tuning-hardware.md` |

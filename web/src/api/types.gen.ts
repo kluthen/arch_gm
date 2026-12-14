@@ -1126,8 +1126,8 @@ export type StreamNotice =
   | {
       kind?: "restore_started";
       /**
-       * @minItems 7
-       * @maxItems 7
+       * @minItems 8
+       * @maxItems 8
        */
       fields?: [
         {
@@ -1147,6 +1147,9 @@ export type StreamNotice =
         },
         {
           name?: "at";
+        },
+        {
+          name?: "test";
         },
         {
           name?: "expected_end";
@@ -3416,6 +3419,10 @@ export interface State {
        * Whether the copy is paused, a line or the copy's target being down.
        */
       paused: boolean;
+      /**
+       * The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now.
+       */
+      expected_end: string;
     }[];
     /**
      * The outcomes of the last 64 restores and tests that ended, oldest first.
@@ -4485,8 +4492,8 @@ export interface Wait {
     | {
         kind?: "restore_started";
         /**
-         * @minItems 7
-         * @maxItems 7
+         * @minItems 8
+         * @maxItems 8
          */
         fields?: [
           {
@@ -4506,6 +4513,9 @@ export interface Wait {
           },
           {
             name?: "at";
+          },
+          {
+            name?: "test";
           },
           {
             name?: "expected_end";
@@ -5816,8 +5826,8 @@ export interface Notices {
     | {
         kind?: "restore_started";
         /**
-         * @minItems 7
-         * @maxItems 7
+         * @minItems 8
+         * @maxItems 8
          */
         fields?: [
           {
@@ -5837,6 +5847,9 @@ export interface Notices {
           },
           {
             name?: "at";
+          },
+          {
+            name?: "test";
           },
           {
             name?: "expected_end";
@@ -9148,6 +9161,10 @@ export interface FrameMessage {
        */
       phase: string;
       /**
+       * Whether it is a test.
+       */
+      test: boolean;
+      /**
        * The share of the copy moved, from 0 to 1.
        */
       progress: number;
@@ -9155,6 +9172,10 @@ export interface FrameMessage {
        * Whether the copy is paused, a line or the copy's target being down.
        */
       paused: boolean;
+      /**
+       * The instant the restore is expected to end, worked out on each read.
+       */
+      expected_end: string;
     }[];
     /**
      * Each continuous policy's restorable window; a policy with none is left out.
@@ -9457,6 +9478,10 @@ export interface FrameMessage {
            */
           phase: string;
           /**
+           * Whether it is a test.
+           */
+          test: boolean;
+          /**
            * The share of the copy moved, from 0 to 1.
            */
           progress: number;
@@ -9464,6 +9489,10 @@ export interface FrameMessage {
            * Whether the copy is paused, a line or the copy's target being down.
            */
           paused: boolean;
+          /**
+           * The instant the restore is expected to end, worked out on each read.
+           */
+          expected_end: string;
         }[];
         /**
          * Each continuous policy's restorable window; a policy with none is left out.
