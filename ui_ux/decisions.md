@@ -1383,3 +1383,11 @@ autonomous work), for the owner's end review with v0.4's specimens.
   Correction only. Now in:
   [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content);
   [specimens/policy-editor-v05.html](specimens/policy-editor-v05.html).
+
+- **D495 (2026-12-14): the policy editor's New sends `create: true`
+  in `set_policy`'s params; Edit sends none,** as spec D510 rules: a
+  name that already has a policy is then refused `policy_exists`
+  (path `target`, under Name) instead of being replaced. The estimate
+  carries the same params; there `create` changes nothing. Now in:
+  [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content);
+  [screens/backup-policy](screens/backup-policy/handoff.md#estimate).

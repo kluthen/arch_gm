@@ -222,7 +222,10 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   "set_policy", target: "<name>", params: {what, kind, full_every,
   method, every, at, where, retention, object_lock, throttle_mb_s,
   test_every, test_into, carry_to}}` (the settings present; names as
-  the spec's policy), `aria-busy` until the answer; Cancel stays
+  the spec's policy). New adds `create: true` to the params, so a name
+  that already has a policy is refused `policy_exists` (Field
+  refusal) rather than replacing it; Edit sends no `create`.
+  `aria-busy` until the answer; Cancel stays
   usable. Accepted: the dialog closes, the Box tab re-reads the state
   and `backups-status` says "Policy orders-nightly saved."
 - **Alert slot.** `.dialog-alert-slot`, as the resize confirmation's
@@ -237,7 +240,7 @@ what the player can see. The UI computes none of it.
 
 - **Request.** After any setting changes and the settings have rested
   for `--estimate-delay`, the UI sends the draft, the same params as
-  Save, to `POST /v1/games/{id}/policies/estimate` (read-only: no game
+  Save (`create` included on New; it changes nothing there), to `POST /v1/games/{id}/policies/estimate` (read-only: no game
   time moves, nothing is saved; it answers the lines below). A newer
   draft supersedes an answer still awaited: only the
   latest draft's answer is shown. On opening, the draft as preset is
