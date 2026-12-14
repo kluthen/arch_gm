@@ -1834,3 +1834,29 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   line with D475, D477 and D480 and close ux Q68–Q72. Owner's ruling.
   Now in: [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md)
   (Gates).
+- **D489 (2026-12-14): a NAS's hardware model is a part of a new kind,
+  `enclosure`** (field `bays`, 1 to 24): one per object-storage box on
+  a site, installed at the box; its array holds at most `bays` disks;
+  price at order and lead time, no life and no failure in v0.5 (its
+  disks and power supplies fail). Answers wave 1's preflight (MS §20
+  names a NAS as a catalogue model; v0.4's part kinds have none). Call for the
+  owner's review. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 3, 6.
+- **D490 (2026-12-14): cloud object storage's offer** is a size
+  `for: object_storage` with `iops` (5,500), `mb_s` (1,000) and
+  `price_gb_month` (0.023), no vCPUs, memory, disk or monthly price;
+  `latency_ms` is the box's parameter, 20 by default, 1 on a site, so
+  a NAS's size carries no rate. The format is chunk 1's, the billing
+  chunk 6's. Call for the owner's review. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 1.
+- **D491 (2026-12-14): the hardware catalogue's intent is revised, not
+  added to:** `req_hardware_catalogue` (the rates, kinds `removable_disk`
+  and `enclosure`) and `req_starting_hardware_catalogue` (thirteen
+  models) list every field and model, so a new rule beside them would
+  leave them false. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 3.
+- **D492 (2026-12-14): a step's `from` naming the step just before it,
+  and an `id` equal to its box id, are read and written as absent**
+  (documentalist's call confirmed): they are MS §7.1's defaults, and a
+  file that writes a default hashes as one that leaves it out. Now in:
+  `specification_scenario_canonical_v05_defaults`.
