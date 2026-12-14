@@ -198,9 +198,15 @@ func (g *Game) buildObservables() {
 	add("unbilled", UnitMoney, GrantGame, obsUnbilled, 0, 0)
 	for i := range g.boxes {
 		at := 0
+		// Object storage has no CPU queue and no memory model: no <box>.cpu
+		// and no <box>.mem (MS v0.5 §11.5, §21.1, D529); its internal
+		// readings are kept, and at counts them.
+		hasHostMetrics := g.sc.Architecture.Boxes[i].Kind != "object_storage"
 		for _, s := range g.sensors {
 			for _, name := range s.impl.Observables() {
-				add(g.boxes[i].id+"."+name, UnitPercent, s.name, obsSensor, i, at)
+				if hasHostMetrics {
+					add(g.boxes[i].id+"."+name, UnitPercent, s.name, obsSensor, i, at)
+				}
 				at++
 			}
 		}

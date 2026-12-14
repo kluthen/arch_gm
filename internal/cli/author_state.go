@@ -67,6 +67,7 @@ func writeState(w io.Writer, z localTimes, d view.Document) {
 	writeBoxes(w, z, d.Boxes)
 	writeLanes(w, d)
 	writeHardware(w, z, d)
+	writeDurability(w, z, d)
 	for _, o := range d.Objectives {
 		fmt.Fprintf(w, "objective %d, %s: %s\n", o.Index, o.Kind, o.Status)
 	}
@@ -371,6 +372,9 @@ func writeBoxes(w io.Writer, z localTimes, boxes []view.Box) {
 		}
 		for _, dt := range b.Data {
 			fmt.Fprintf(w, "; holds %s", dt.Name)
+		}
+		if b.Encrypted {
+			fmt.Fprint(w, "; encrypted")
 		}
 		if b.Action != nil {
 			fmt.Fprintf(w, "; %s, up at %s", b.Action.Kind, z.at(b.Action.UpAt))

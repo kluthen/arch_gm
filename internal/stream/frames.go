@@ -209,8 +209,10 @@ func (c *Cutter) frame(s *session.Session) {
 	if rev, ok := s.HardwareRev(); ok {
 		f.HardwareRev = &rev
 	}
+	f.Durability = frameDurability(d.Durability)
 	if d.Omniscient != nil {
-		f.Omniscient = &FrameOmniscient{Observables: closeAll(c.flows), Boxes: d.Omniscient.Boxes, Lanes: c.lanes.block()}
+		f.Omniscient = &FrameOmniscient{Observables: closeAll(c.flows), Boxes: d.Omniscient.Boxes, Lanes: c.lanes.block(),
+			Durability: d.Omniscient.Durability}
 	}
 	c.from = s.Tick()
 	c.Send(f)
@@ -371,4 +373,27 @@ func Headless(set *registry.Set, doc *save.Document, opt session.ReplayOptions, 
 		c.Close(s)
 	}
 	return s, werr
+}
+
+// frameDurability is what a frame carries of the state document's backups,
+// nil without them.
+//
+// @spec-link [[specification_v05_durability_view]]
+func frameDurability(d *view.Durability) *FrameDurability {
+	if d == nil {
+		return nil
+	}
+	out := &FrameDurability{Runs: []FrameRun{}, Restores: []FrameRestore{}, Windows: []FrameWindow{}}
+	for _, p := range d.Policies {
+		if r := p.Running; r != nil {
+			out.Runs = append(out.Runs, FrameRun{Policy: p.ID, Target: r.Target, Progress: r.Progress})
+		}
+		if w := p.Window; w != nil {
+			out.Windows = append(out.Windows, FrameWindow{Policy: p.ID, From: w.From, To: w.To})
+		}
+	}
+	for _, r := range d.Restores {
+		out.Restores = append(out.Restores, FrameRestore{Box: r.Box, What: r.What, Phase: r.Phase, Progress: r.Progress, Paused: r.Paused})
+	}
+	return out
 }

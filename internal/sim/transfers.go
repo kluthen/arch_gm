@@ -97,6 +97,9 @@ type transfer struct {
 type transferFlow struct {
 	src, dst int
 	asked    float64
+	// moved is the rate it moved last tick, in MB/s: what the omniscient
+	// view reads.
+	moved float64
 }
 
 // visitOrder orders transfers as they are visited: by start tick, policy
@@ -649,6 +652,7 @@ func (g *Game) moveTransfers(t int64) error {
 			}
 		}
 		moved = min(moved, x.kb/transferIOKB)
+		g.dur.flows[k].moved = moved
 		x.kb -= moved * transferIOKB
 		if g.leavesCloud(x) {
 			x.egressKB += moved * transferIOKB

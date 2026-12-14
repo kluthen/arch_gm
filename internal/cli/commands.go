@@ -37,6 +37,7 @@ var commands = []command{
 	gameStateCommand.as(classPlayer),
 	gameActionsCommand.as(classPlayer),
 	gameActCommand.as(classPlayer),
+	gameEstimateCommand.as(classPlayer),
 	gameAlertCommand.as(classPlayer),
 	gameHistoryCommand.as(classPlayer),
 	gameNoticesCommand.as(classPlayer),

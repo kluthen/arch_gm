@@ -145,3 +145,73 @@ func TestRestoreListedOnDataBoxesAndRefusesOnPaths(t *testing.T) {
 		t.Error("restore counted as locked")
 	}
 }
+
+// The estimate of an unsaved policy answers its lines, a projection, without
+// moving time, queueing or saving anything; a create changes nothing in it;
+// it is refused as set_policy refuses invalid parameters, a delete on
+// params.delete, and the policy tool must be listed.
+//
+// @test-link [[rule_policy_estimate]]
+// @test-link [[rule_estimate_reveals_nothing_hidden]]
+func TestPolicyEstimateChangesNothing(t *testing.T) {
+	s := policyGame(t)
+	step(t, s, 10)
+	before, tick := saved(t, s), s.Tick()
+	e, err := s.PolicyEstimate("", params(`{`+authSettings+`}`))
+	if err != nil || !e.Projection || len(e.Targets) != 1 || e.Targets[0].Target != "backups-1" || e.RunGB != 2 {
+		t.Fatalf("estimate %+v, %v; want a projection of one target moving 2 GB", e, err)
+	}
+	withCreate, err := s.PolicyEstimate("", params(`{"create": true, `+authSettings+`}`))
+	if err != nil || withCreate.RunGB != e.RunGB || len(withCreate.Targets) != 1 {
+		t.Errorf("with create: %+v, %v; want the same estimate", withCreate, err)
+	}
+	if s.Tick() != tick || string(saved(t, s)) != string(before) {
+		t.Error("an estimate moved time or changed the save")
+	}
+	for _, c := range []struct{ name, target, params, code, path string }{
+		{"delete", "", `{"delete": true}`, CodeInvalidParams, "params.delete"},
+		{"unknown kind", "", `{"what": "data.accounts", "kind": "weekly", "every": "1d", "where": ["backups-1"], "retention": "7d"}`, CodeInvalidParams, "params.kind"},
+		{"no target to write", "", `{"what": "data.accounts", "kind": "full", "every": "1d", "retention": "7d"}`, CodeInvalidParams, "params.where"},
+		{"a policy that protects nothing", "", `{"what": "data.nowhere", "kind": "full", "every": "1d", "where": ["backups-1"], "retention": "7d"}`, CodeInvalidParams, "params.what"},
+		{"a target not an id", "Weekly!", `{` + authSettings + `}`, CodeInvalidParams, "target"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := s.PolicyEstimate(c.target, params(c.params))
+			var e *Error
+			if !errors.As(err, &e) || e.Code != c.code || e.Path != c.path {
+				t.Errorf("refusal %v; want %s at %s", err, c.code, c.path)
+			}
+		})
+	}
+	if s.Tick() != tick || string(saved(t, s)) != string(before) {
+		t.Error("a refused estimate changed the game")
+	}
+	few := newSession(t, "../../testdata/scenarios/valid/few-days/scenario.yaml")
+	if _, err := few.PolicyEstimate("", params(`{`+authSettings+`}`)); code(err) != CodeActionUnavailable {
+		t.Errorf("a game without the policy tool: %v; want action_unavailable", err)
+	}
+}
+
+// Cloud object storage has no <box>.cpu or <box>.mem: an alert rule or a
+// history request naming one is refused unknown_observable, its disk's share
+// is not an observable either (no capacity to fill), and a server's cpu still
+// reads.
+//
+// @test-link [[rule_object_storage_kind]]
+func TestObjectStorageHasNoProcessorObservables(t *testing.T) {
+	s := policyGame(t)
+	for _, name := range []string{"backups-1.cpu", "backups-1.mem"} {
+		if _, err := s.CheckCondition(view.Player, name+">80"); code(err) != CodeUnknownObservable {
+			t.Errorf("alert on %s: %v; want unknown_observable", name, err)
+		}
+		if _, err := s.CheckCondition(view.Player, name+"=nodata"); code(err) != CodeUnknownObservable {
+			t.Errorf("alert on %s=nodata: %v; want unknown_observable", name, err)
+		}
+		if _, err := s.History(view.Player, name, s.g.Now(), s.g.Now()); code(err) != CodeUnknownObservable {
+			t.Errorf("history of %s: %v; want unknown_observable", name, err)
+		}
+	}
+	if _, err := s.CheckCondition(view.Player, "db-auth-1.cpu>80"); err != nil {
+		t.Errorf("a database's cpu: %v", err)
+	}
+}

@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"strings"
 
@@ -30,28 +31,44 @@ var docs = map[string]string{
 	"stream.Header.seq":  "The message's number in its stream, from 1; a reconnected stream starts afresh at 1.",
 	"stream.Header.tick": "The tick the message is about: an entry's own tick, a frame's to_tick, the tick the stream opened or ended at.",
 
-	"stream.Hello.api":            "The engine API's version.",
-	"stream.Hello.game":           "The game's id in the server; null for a headless stream.",
-	"stream.Hello.scenario":       "The scenario played.",
-	"stream.Hello.start":          "The scenario's start, tick 0's instant.",
-	"stream.Hello.end":            "The scenario's end.",
-	"stream.Hello.view":           "The view the stream is rendered through.",
-	"stream.Hello.observables":    "The observables of the view, in the game's order.",
-	"stream.HelloScenario.id":     "The scenario's id.",
-	"stream.HelloScenario.title":  "The scenario's title.",
-	"stream.ObservableEntry.name": "The observable's stable name.",
-	"stream.ObservableEntry.unit": "Its unit.",
-	"stream.Frame.from_tick":      "The span's first tick.",
-	"stream.Frame.to_tick":        "The tick the span ends at: the ticks from_tick to to_tick - 1 ran in it.",
-	"stream.Frame.time":           "to_tick's instant.",
-	"stream.Frame.status":         "The game's status at the span's end.",
-	"stream.Frame.observables":    "Each box's sampled reading (box.observable), aggregated over the minute samples taken in the span.",
-	"stream.Frame.customers":      "The customers at the span's end.",
-	"stream.Frame.mrr":            "The monthly recurring revenue at the span's end.",
-	"stream.Frame.cash":           "The cash at the span's end.",
-	"stream.Frame.unbilled":       "The usage not yet billed at the span's end.",
-	"stream.Frame.segments":       "The customers per segment at the span's end, by the segment's id.",
-	"stream.Frame.objectives":     "Each objective's status at the span's end, in file order.",
+	"stream.Hello.api":                  "The engine API's version.",
+	"stream.Hello.game":                 "The game's id in the server; null for a headless stream.",
+	"stream.Hello.scenario":             "The scenario played.",
+	"stream.Hello.start":                "The scenario's start, tick 0's instant.",
+	"stream.Hello.end":                  "The scenario's end.",
+	"stream.Hello.view":                 "The view the stream is rendered through.",
+	"stream.Hello.observables":          "The observables of the view, in the game's order.",
+	"stream.HelloScenario.id":           "The scenario's id.",
+	"stream.HelloScenario.title":        "The scenario's title.",
+	"stream.ObservableEntry.name":       "The observable's stable name.",
+	"stream.ObservableEntry.unit":       "Its unit.",
+	"stream.Frame.from_tick":            "The span's first tick.",
+	"stream.Frame.to_tick":              "The tick the span ends at: the ticks from_tick to to_tick - 1 ran in it.",
+	"stream.Frame.time":                 "to_tick's instant.",
+	"stream.Frame.status":               "The game's status at the span's end.",
+	"stream.Frame.observables":          "Each box's sampled reading (box.observable), aggregated over the minute samples taken in the span.",
+	"stream.Frame.customers":            "The customers at the span's end.",
+	"stream.Frame.mrr":                  "The monthly recurring revenue at the span's end.",
+	"stream.Frame.cash":                 "The cash at the span's end.",
+	"stream.Frame.unbilled":             "The usage not yet billed at the span's end.",
+	"stream.Frame.segments":             "The customers per segment at the span's end, by the segment's id.",
+	"stream.Frame.objectives":           "Each objective's status at the span's end, in file order.",
+	"stream.Frame.durability":           "The backups at the span's end, with the durability section only: runs' progress, restores' phases and continuous windows; the same in both views.",
+	"stream.FrameOmniscient.durability": "The backups' hidden state at the span's end, with the durability section only: each data's lost share, each copy's usability, each transfer's rate and line shares.",
+	"stream.FrameDurability.runs":       "Each run in progress.",
+	"stream.FrameDurability.restores":   "Each restore, test, image restore or reinstall in progress.",
+	"stream.FrameDurability.windows":    "Each continuous policy's restorable window; a policy with none is left out.",
+	"stream.FrameRun.policy":            "The run's policy.",
+	"stream.FrameRun.target":            "The target the run is writing.",
+	"stream.FrameRun.progress":          "The share of the run's expected size moved, from 0 to 1.",
+	"stream.FrameRestore.box":           "The box the restore runs on.",
+	"stream.FrameRestore.what":          "What it restores: data.<id> or image.<box>.",
+	"stream.FrameRestore.phase":         "start, fetch, copy, log or replay.",
+	"stream.FrameRestore.progress":      "The share of the copy moved, from 0 to 1.",
+	"stream.FrameRestore.paused":        "Whether the copy is paused, a line or the copy's target being down.",
+	"stream.FrameWindow.policy":         "The continuous policy.",
+	"stream.FrameWindow.from":           "The oldest point in time a restore can reach.",
+	"stream.FrameWindow.to":             "The close of the last log segment shipped whole.",
 	"stream.Frame.hardware_rev": "A counter of the hardware changes the player can know, at the span's end, the same in both views: " +
 		"read the state again when it moves. Only in a game with a hardware block.",
 	"stream.ObjectiveStatus.index":  "The objective's place in the scenario, from 0.",
@@ -512,3 +529,5 @@ func (o *obj) MarshalJSON() ([]byte, error) {
 }
 
 func describe(doc string, kv ...any) *obj { return newObj(append([]any{"description", doc}, kv...)...) }
+
+func init() { maps.Copy(docs, view.SharedDocs) }

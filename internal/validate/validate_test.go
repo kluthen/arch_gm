@@ -595,3 +595,17 @@ func catalogue(t testing.TB, set *registry.Set) *hardware.Catalogue {
 	}
 	return cat
 }
+
+// A conditional event naming the processor of a NAS is refused at stage 3:
+// object storage has no <box>.cpu observable (the same name on a server is
+// the validator's own, read by the idle run).
+//
+// @test-link [[rule_object_storage_kind]]
+func TestConditionalEventOnObjectStorageCPU(t *testing.T) {
+	set := entries(t)
+	o, err := File(set, catalogue(t, set), invalidDir+"/conditional-nas-cpu.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused(t, o, scenario.StageSemantics, sim.CodeUnknownObservable, "events[0].timing.when.observable")
+}

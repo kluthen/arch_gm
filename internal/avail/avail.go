@@ -67,6 +67,60 @@ type ListedAction struct {
 	// DiskInUse is a resize's, on a box with a disk gauge: its disk in use
 	// as the gauge's last reading gives it (MS v0.5 §21.3).
 	DiskInUse *DiskInUse `json:"disk_in_use,omitempty"`
+	// Restore is a restore's offer: the choices of its parameters on this
+	// box (MS v0.5 §21.3, D484, D531).
+	Restore *RestoreOffer `json:"restore,omitempty"`
+}
+
+// RestoreOffer is the choices of a box's restore: what it may restore, each
+// with its copies, windows, modes and test boxes, and whether the box can be
+// reinstalled (what: image.<box> alone). A box down for a lost array or for
+// encryption has its image restore among the whats when a copy of its image
+// looks usable.
+//
+// @spec-link [[specification_v05_durability_view]]
+// @spec-link [[rule_restore_button]]
+type RestoreOffer struct {
+	Whats     []RestoreWhat `json:"whats"`
+	Reinstall bool          `json:"reinstall"`
+}
+
+// RestoreWhat is a data a box holds, or the box's image, with what a restore
+// of it may name: the modes that apply, the copies (by policy, at and from),
+// each continuous policy's restorable window and the boxes that can take a
+// test of it (a data's, never an image's).
+type RestoreWhat struct {
+	What    string          `json:"what"`
+	Modes   []string        `json:"modes"`
+	Copies  []RestoreCopy   `json:"copies"`
+	Windows []RestoreWindow `json:"windows"`
+	Tests   []string        `json:"tests"`
+}
+
+// RestoreCopy is a copy a restore may read: its policy, its target (from),
+// its point in time (at) and size, its lock's end, its test outcome
+// (untested, proved or failed; never whether it is usable) and, on a
+// removable disk, the disk, the site it rests at and the site a courier
+// carries it to.
+type RestoreCopy struct {
+	Policy      string  `json:"policy"`
+	From        string  `json:"from"`
+	At          string  `json:"at"`
+	GB          float64 `json:"gb"`
+	LockedUntil string  `json:"locked_until,omitempty"`
+	Test        string  `json:"test"`
+	Disk        string  `json:"disk,omitempty"`
+	Site        string  `json:"site,omitempty"`
+	CarriedTo   string  `json:"carried_to,omitempty"`
+}
+
+// RestoreWindow is a continuous policy's restorable window and the targets
+// holding a full copy a point in time reads first (from).
+type RestoreWindow struct {
+	Policy  string   `json:"policy"`
+	From    string   `json:"from"`
+	To      string   `json:"to"`
+	Targets []string `json:"targets"`
 }
 
 // DiskInUse is a box's disk in use as the player reads it, from the
@@ -214,6 +268,9 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 					c.Values = enumOptions(p.Values)
 				}
 				a.Params[p.Name] = c
+			}
+			if isRestoreAction(entry.Impl) {
+				a.Restore = restoreOffer(g, i)
 			}
 			if listed {
 				l.Actions = append(l.Actions, a)
@@ -527,3 +584,41 @@ func diskInUse(g *sim.Game, sc *scenario.Scenario, i int, id string, values []Op
 	}
 	return d
 }
+
+// restoreOffer is box i's restore offer, from the game's reads of the copies
+// the player knows of and never of their usability.
+func restoreOffer(g *sim.Game, i int) *RestoreOffer {
+	c := g.RestoreChoices(i)
+	out := &RestoreOffer{Whats: []RestoreWhat{}, Reinstall: c.Reinstall}
+	for _, w := range c.Whats {
+		ow := RestoreWhat{What: w.What, Modes: w.Modes, Copies: []RestoreCopy{}, Windows: []RestoreWindow{}, Tests: []string{}}
+		ow.Tests = append(ow.Tests, w.Tests...)
+		for _, k := range w.Copies {
+			oc := RestoreCopy{Policy: k.Policy, From: k.From, At: instant(k.At), GB: k.GB, Test: testState(k.Proved, k.Failed),
+				Disk: k.Place.Disk, Site: k.Place.At, CarriedTo: k.Place.CarriedTo}
+			if !k.LockedUntil.IsZero() {
+				oc.LockedUntil = instant(k.LockedUntil)
+			}
+			ow.Copies = append(ow.Copies, oc)
+		}
+		for _, k := range w.Windows {
+			ow.Windows = append(ow.Windows, RestoreWindow{Policy: k.Policy, From: instant(k.From), To: instant(k.To), Targets: k.Targets})
+		}
+		out.Whats = append(out.Whats, ow)
+	}
+	return out
+}
+
+// testState is a copy's test outcome as the player knows it.
+func testState(proved, failed bool) string {
+	switch {
+	case proved:
+		return "proved"
+	case failed:
+		return "failed"
+	}
+	return "untested"
+}
+
+// instant writes a time as the API writes every instant.
+func instant(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05Z") }
