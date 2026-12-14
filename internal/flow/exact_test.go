@@ -120,6 +120,52 @@ func TestErlangCWaitExact(t *testing.T) {
 	}
 }
 
+// The I/O queue is one device: at object storage without first-byte
+// latency a call's response is the M/M/1 response time of its I/O; behind a
+// processor it adds that to the processor's W + D.
+//
+// @test-link [[specification_flow_io_queue]]
+// @test-link [[specification_flow_object_storage_response]]
+// @test-link [[rule_disk_io_is_a_queue]]
+func TestIOQueueMM1Exact(t *testing.T) {
+	for _, iops := range []float64{200, 5500} {
+		d := 1 / iops // one small operation per call: IOPS binds
+		for _, rho := range []float64{0.5, 0.8, 0.9, 0.95, 0.99} {
+			lambda := rho * iops
+			in := Input{
+				Activity: 1,
+				Boxes:    []Box{{Serves: true, ObjectStorage: true, MaxQueue: 1e6, IOPS: iops, MBps: 1000}},
+				Journeys: []Journey{{Arrivals: lambda, ApdexT: 0.5, Timeout: 2, Path: []Class{{Box: 0, Calls: 1, IOOps: 1, IOKB: 4}}}},
+			}
+			out := make([]Output, 1)
+			if err := Run(&in, out); err != nil {
+				t.Fatal(err)
+			}
+			got := out[0].Boxes[0]
+			want := exactMM1Response(lambda, d)
+			if e := relErr(got.Response, want); e > 1e-9 || got.IOBacklog != 0 {
+				t.Errorf("IOPS %v ρ=%v: R = %v, exact %v, relative error %.3g, backlog %v", iops, rho, got.Response, want.Text('g', 20), e, got.IOBacklog)
+			}
+
+			// Behind a processor: R = W^cpu + D + W^io + D^io.
+			in.Boxes[0].ObjectStorage = false
+			in.Boxes[0].VCPUs, in.Boxes[0].RAM = 4, 4096
+			in.Journeys[0].Path[0].CPU = 0.001
+			if err := Run(&in, out); err != nil {
+				t.Fatal(err)
+			}
+			cpuR := new(big.Float).SetPrec(exactPrec).Add(exactErlangCWait(4, lambda, 0.001), bigf(0.001))
+			want.Add(want, cpuR)
+			if lambda*0.001 >= 4 {
+				continue // the processor saturates first
+			}
+			if e := relErr(out[0].Boxes[0].Response, want); e > 1e-9 {
+				t.Errorf("behind a processor, IOPS %v ρ=%v: R = %v, exact %v, relative error %.3g", iops, rho, out[0].Boxes[0].Response, want.Text('g', 20), e)
+			}
+		}
+	}
+}
+
 // The research's rounded table of R/S for M/M/1, as a sanity check only
 // (MS §17.1): the exact values above are the test.
 //
