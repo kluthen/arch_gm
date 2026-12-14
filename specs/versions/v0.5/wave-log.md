@@ -603,3 +603,5 @@ pushed. κ = 2.
   **For the wave sync:** `module_availability`,
   `specification_scenario_policies`,
   `specification_state_durability_section`, the estimate's atom.
+- **Owner (2026-12-14):** "agreed": approves D514 (a changed policy
+  recomputes its copies' expiry).
