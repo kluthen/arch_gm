@@ -10,7 +10,8 @@ func server() registry.Entry[registry.Component] {
 	return registry.Entry[registry.Component]{
 		Name:   "server",
 		Params: componentParams(componentDefaults{bootTime: "60s", baseMemMB: "512", memPerInflightMB: "2", maxQueue: "500"}, "request"),
-		Impl:   component{},
+		Impl: component{registry.Profile{CPU: true, Memory: true, Caller: true, Entry: true,
+			IOPS: volumeIOPS, MBs: volumeMBs}},
 		Doc: registry.Doc{
 			Summary: "An application server: a machine that runs the service's code and answers the customers' requests.",
 			Teaches: "A box has a finite capacity: its vCPUs bound how many requests it serves at once, " +

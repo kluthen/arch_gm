@@ -77,7 +77,38 @@ func Load(reg *registry.Set, data []byte, in Input) (*Scenario, error) {
 	if fs := checkSemantics(reg, s, root, in); fs != nil {
 		return nil, fs
 	}
+	s.dropStepDefaults()
 	return s, nil
+}
+
+// dropStepDefaults holds every call tree step's id and from as absent
+// where they are at their default, an id equal to its box id and a from
+// naming the step just before it, so that a file giving them hashes as
+// one leaving them out (MS v0.5 §5). The tree is unchanged.
+//
+// @spec-link [[specification_scenario_canonical_v05_defaults]]
+func (s *Scenario) dropStepDefaults() {
+	var trees [][]registry.Block
+	for i, g := range s.Customers.Segments {
+		for _, jn := range segmentJourneys(i, g) {
+			trees = append(trees, jn.block[paramSteps].Blocks)
+		}
+	}
+	for _, w := range s.Architecture.Workloads {
+		trees = append(trees, w.Steps)
+	}
+	for _, steps := range trees {
+		for k, st := range steps {
+			if f, ok := st[registry.StepFrom]; ok && k > 0 && f.Text == stepID(steps[k-1]) {
+				delete(st, registry.StepFrom)
+			}
+		}
+		for _, st := range steps {
+			if id, ok := st[registry.StepID]; ok && id.Text == st[paramStepBox].Text {
+				delete(st, registry.StepID)
+			}
+		}
+	}
 }
 
 // LoadFile reads the scenario file at path: as JSON when its name ends in
@@ -541,47 +572,102 @@ func (d *decoder) catalogue(n *Node) Catalogue {
 	}
 	c.Sizes = []Size{}
 	for _, item := range d.list(f["sizes"]) {
-		var z Size
-		g := d.mapping(item, "id", "for", "vcpu", "ram_mb", "disk_gb", "price_per_month", "shop", "reason")
-		if g != nil {
-			d.require(item, g, "id", "for", "vcpu", "ram_mb", "disk_gb", "price_per_month")
-			if x := g["id"]; x != nil {
-				z.ID = d.value(x, pID).Text
-			}
-			if x := g["for"]; x != nil {
-				if e, ok := lookup(d, x, d.reg.Components, CodeUnknownKind); ok {
-					z.For = e.Name
-				}
-			}
-			for _, t := range []struct {
-				p    registry.Param
-				into *int64
-			}{{pVCPU, &z.VCPU}, {pRAM, &z.RAMMB}, {pDisk, &z.DiskGB}} {
-				if x := g[t.p.Name]; x != nil {
-					*t.into = d.value(x, t.p).Int
-				}
-			}
-			if x := g["price_per_month"]; x != nil {
-				z.PricePerMonth = d.value(x, pSizePPM).Money
-			}
-			// A size marked shown reads as one left unmarked (MS v0.4 §5).
-			if x := g["shop"]; x != nil {
-				if z.Shop = d.value(x, pShop).Text; z.Shop == ShopShown {
-					z.Shop = ""
-				}
-			}
-			d.textField(g["reason"], &z.Reason)
-		}
-		c.Sizes = append(c.Sizes, z)
+		c.Sizes = append(c.Sizes, d.size(item))
 	}
 	return c
 }
 
+// size reads a catalogue size. Its fields follow its component's profile:
+// a machine's for a kind with a processor, an offer priced per GB-month for
+// one without (MS v0.5 §11.5); its disk rates default to the profile's.
+func (d *decoder) size(item *Node) Size {
+	var z Size
+	g := d.mapping(item, "id", "for", "vcpu", "ram_mb", "disk_gb", "price_per_month", "shop", "reason",
+		"iops", "mb_s", "price_gb_month")
+	if g == nil {
+		return z
+	}
+	machine := true
+	var prof registry.Profile
+	if x := g["for"]; x != nil {
+		if e, ok := lookup(d, x, d.reg.Components, CodeUnknownKind); ok {
+			z.For, prof = e.Name, e.Impl.Profile()
+			machine = prof.CPU
+		}
+	}
+	own, other := []string{"vcpu", "ram_mb", "disk_gb", "price_per_month"}, []string{pPriceGB.Name}
+	if !machine {
+		own, other = other, own
+	}
+	d.require(item, g, append([]string{"id", "for"}, own...)...)
+	for _, name := range other {
+		if x := g[name]; x != nil {
+			d.addAt(x, CodeBadValue, fmt.Sprintf("a size for %s has no %s; it takes %s", z.For, name, strings.Join(own, ", ")))
+		}
+	}
+	if x := g["id"]; x != nil {
+		z.ID = d.value(x, pID).Text
+	}
+	if machine {
+		d.machine(g, &z)
+	} else if x := g[pPriceGB.Name]; x != nil {
+		z.PriceGBMonth = d.value(x, pPriceGB).Money
+	}
+	z.IOPS, z.MBs = prof.IOPS, prof.MBs
+	if x := g[pIOPS.Name]; x != nil {
+		z.IOPS = d.value(x, pIOPS).Int
+	}
+	if x := g[pMBs.Name]; x != nil {
+		z.MBs = d.value(x, pMBs).Int
+	}
+	// A size marked shown reads as one left unmarked (MS v0.4 §5).
+	if x := g["shop"]; x != nil {
+		if z.Shop = d.value(x, pShop).Text; z.Shop == ShopShown {
+			z.Shop = ""
+		}
+	}
+	d.textField(g["reason"], &z.Reason)
+	return z
+}
+
+// machine reads a machine size's vCPUs, memory, disk and monthly price.
+func (d *decoder) machine(g map[string]*Node, z *Size) {
+	for _, t := range []struct {
+		p    registry.Param
+		into *int64
+	}{{pVCPU, &z.VCPU}, {pRAM, &z.RAMMB}, {pDisk, &z.DiskGB}} {
+		if x := g[t.p.Name]; x != nil {
+			*t.into = d.value(x, t.p).Int
+		}
+	}
+	if x := g["price_per_month"]; x != nil {
+		z.PricePerMonth = d.value(x, pSizePPM).Money
+	}
+}
+
 func (d *decoder) architecture(n *Node) Architecture {
 	a := Architecture{}
-	f := d.mapping(n, "boxes", "lines")
+	f := d.mapping(n, "boxes", "lines", "third_parties", "workloads")
 	if f == nil {
 		return a
+	}
+	if x := f["third_parties"]; x != nil {
+		for _, item := range d.list(x) {
+			var t ThirdParty
+			if g := d.mapping(item, "id", "label"); g != nil {
+				d.require(item, g, "id", "label")
+				if y := g["id"]; y != nil {
+					t.ID = d.value(y, pID).Text
+				}
+				d.textField(g["label"], &t.Label)
+			}
+			a.ThirdParties = append(a.ThirdParties, t)
+		}
+	}
+	if x := f["workloads"]; x != nil {
+		for _, item := range d.list(x) {
+			a.Workloads = append(a.Workloads, d.workload(item))
+		}
 	}
 	d.require(n, f, "boxes", "lines")
 	if f["boxes"] != nil {
@@ -604,9 +690,56 @@ func (d *decoder) architecture(n *Node) Architecture {
 	return a
 }
 
+// workload reads a workload: its call tree, its driver, a kind of
+// WorkloadDrivers with that kind's parameters beside it, and its source.
+//
+// @spec-link [[specification_scenario_workloads]]
+func (d *decoder) workload(n *Node) Workload {
+	var w Workload
+	f := d.mapping(n, "id", "label", "steps", "driver", "source")
+	if f == nil {
+		return w
+	}
+	d.require(n, f, "id", "label", "steps", "driver")
+	if x := f["id"]; x != nil {
+		w.ID = d.value(x, pID).Text
+	}
+	d.textField(f["label"], &w.Label)
+	if x := f["steps"]; x != nil {
+		w.Steps = d.value(x, pSteps).Blocks
+	}
+	w.Source = d.ref(f["source"])
+	x := f["driver"]
+	if x == nil {
+		return w
+	}
+	g := d.mapping(x)
+	if g == nil {
+		return w
+	}
+	k := g["kind"]
+	if k == nil {
+		d.add(join(x.Path(), "kind"), x.Line, x.Column, CodeMissingField, `missing required field "kind"`)
+		return w
+	}
+	kind, ok := d.text(k)
+	if !ok {
+		return w
+	}
+	spec, known := WorkloadDrivers[kind]
+	if !known {
+		u := &registry.UnknownError{What: "workload driver", Name: kind, Known: driverNames()}
+		d.addAt(k, CodeUnknownKind, u.Error())
+		return w
+	}
+	delete(g, "kind")
+	w.Driver = Driver{Kind: kind, Params: d.block(spec, x, x.Path(), g)}
+	return w
+}
+
 func (d *decoder) box(n *Node) Box {
 	var b Box
-	f := d.mapping(n, "id", "kind", "label", "size", "site", "hardware", "params")
+	f := d.mapping(n, "id", "kind", "label", "size", "site", "hardware", "params", "data")
 	if f == nil {
 		return b
 	}
@@ -629,9 +762,32 @@ func (d *decoder) box(n *Node) Box {
 		if e, ok := lookup(d, x, d.reg.Components, CodeUnknownKind); ok {
 			b.Kind = e.Name
 			b.Params = d.params(e.Params, n, f["params"])
+			if y := f["data"]; y != nil && !e.Impl.Profile().Data {
+				d.addAt(y, CodeBadValue, fmt.Sprintf("a %s box holds no data of its own: data goes on a database box", e.Name))
+			}
 		}
 	}
+	if y := f["data"]; y != nil {
+		b.Data = d.data(y)
+	}
 	return b
+}
+
+// data reads a box's data: its id and its size at the start.
+//
+// @spec-link [[specification_scenario_box_data]]
+func (d *decoder) data(n *Node) *Data {
+	dt := &Data{}
+	if g := d.mapping(n, "id", "gb"); g != nil {
+		d.require(n, g, "id", "gb")
+		if x := g["id"]; x != nil {
+			dt.ID = d.value(x, pID).Text
+		}
+		if x := g["gb"]; x != nil {
+			dt.GB = d.value(x, pDataGB).Decimal
+		}
+	}
+	return dt
 }
 
 // params checks a typed entry's params: block (an event's, an objective's,

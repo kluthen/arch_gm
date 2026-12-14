@@ -5,6 +5,16 @@ package scenario
 // @spec-link [[specification_event_target_kind]]
 // @spec-link [[api_hardware_game_surface]]
 // @spec-link [[rule_supported_topology]]
+// @spec-link [[rule_map_nodes_and_lines]]
+// @spec-link [[rule_journey_call_tree]]
+// @spec-link [[rule_call_tree_start_points]]
+// @spec-link [[rule_journey_requires_another]]
+// @spec-link [[rule_topology_caps_are_performance_limits]]
+// @spec-link [[rule_kind_gives_resources_step_gives_costs]]
+// @spec-link [[specification_scenario_call_tree_types]]
+// @spec-link [[specification_scenario_journey_requires]]
+// @spec-link [[specification_scenario_step_costs]]
+// @spec-link [[specification_scenario_caps]]
 // @spec-link [[rule_scenario_folder_layout]]
 // @spec-link [[rule_real_utc_calendar]]
 // @spec-link [[req_validator]]
@@ -36,9 +46,8 @@ const (
 	CodeCurrency         = "currency_not_two_decimals"           // a currency without two decimals
 	CodeSizeNotAvailable = "size_not_available"                  // a box's size missing from its availability list
 	CodeNoObjective      = "no_objective"                        // no objective
-	CodeTopology         = "topology_not_supported"              // a map this engine cannot play (MS v0.3 §6.1)
 	CodeNoActiveSegment  = "no_active_segment"                   // every segment declared active: false (MS v0.3 §6.4)
-	CodeLimitExceeded    = "limit_exceeded"                      // more events or objectives than a scenario may have (MS v0.3 §15.2)
+	CodeLimitExceeded    = "limit_exceeded"                      // more events or objectives than a scenario may have (MS v0.3 §15.2), or a map above a cap (MS v0.5 §6)
 	CodeIDNotFolderName  = "id_not_folder_name"                  // a folder's scenario.yaml whose id is not the folder's name
 	CodeBaseMemAboveRAM  = "base_mem_above_ram"                  // a box's base_mem_mb above the RAM of one of its sizes
 	CodeRecoverAfter     = "recover_after_with_auto_only"        // recover_after missing with recovery auto, or given without it
@@ -58,6 +67,22 @@ const (
 	CodeRenewalOutside   = "renewal_outside_game"                // an account_renews whose account does not renew in [start, end) (MS v0.3 §10)
 	CodeOfferAnswers     = "offer_answers_not_available"         // an opportunity event, and availability.actions lacks an answer to it (MS v0.3 §8.1)
 	CodePushObjective    = "push_objective_timing"               // an objective judged over a push naming one whose timing is background or conditional (MS §15.1)
+)
+
+// The finding codes of stage 3 for call trees and their costs (MS v0.5
+// §7.1, §9.1, §11.2, §23).
+const (
+	CodeDuplicateStepID = "duplicate_step_id"        // a step id given twice in one tree
+	CodeFromUnknown     = "from_unknown"             // a from naming no step of its tree
+	CodeFromNotEarlier  = "from_not_earlier"         // a from naming the step itself or a later one
+	CodeCallNoLine      = "call_without_line"        // a call between two nodes with no line between them
+	CodeTreeStart       = "tree_start_not_allowed"   // a tree's first step at a box that cannot start it
+	CodeCallFromLeaf    = "call_from_leaf"           // a call made by a box that makes none (a database, object storage)
+	CodeSelfCall        = "self_call"                // a box calling itself directly
+	CodeCostNotForKind  = "cost_not_for_kind"        // a step cost on a resource its box's kind lacks
+	CodeCostRequired    = "cost_required"            // no cpu_ms on a step at a kind with a processor
+	CodeRequiresAcross  = "requires_across_segments" // a requires naming another segment's journey
+	CodeRequiresCycle   = "requires_cycle"           // a requires closing a cycle through the chain
 )
 
 // The parameters stage 3 relates to one another (MS §12.1) wherever a
@@ -88,6 +113,7 @@ const (
 	paramInitialCust  = "initial_customers"
 	paramJourneys     = "journeys" // journey_mix's list of journeys, each with a journey's parameters
 	paramJourneyID    = "id"
+	paramRequires     = "requires" // a journey_mix journey's, the id of the journey it requires
 	paramFrom         = "from"     // a background timing's first bound
 	paramTo           = "to"       // and its last
 	paramAccounts     = "accounts" // a contract segment's accounts, each with an id, started and term_months
@@ -105,17 +131,11 @@ const (
 // v0.3 §8.2).
 const kindSelfServe = "self_serve"
 
-// The components the topology rule names (MS v0.3 §6.1).
-const (
-	componentServer   = "server"
-	componentDatabase = "database"
-)
-
 // checkSemantics is stage 3, on a scenario stage 2 accepted: ids,
 // references, the hardware (its models resolved against in's catalogue),
 // the game's span and instants, the parameters' relations, the currency,
-// the sizes available, an objective, the v0.1 topology and, for a folder's
-// scenario.yaml, the id against the folder's name.
+// the sizes available, an objective, the limits and caps, the call trees
+// and, for a folder's scenario.yaml, the id against the folder's name.
 func checkSemantics(reg *registry.Set, s *Scenario, root *Node, in Input) Findings {
 	folder := in.Folder
 	c := &semantics{reg: reg, s: s, root: root}
@@ -138,7 +158,7 @@ func checkSemantics(reg *registry.Set, s *Scenario, root *Node, in Input) Findin
 	c.activeSegments()
 	if c.fs == nil {
 		// On a map whose references hold: a broken reference says more
-		// than the topology it breaks.
+		// than the call tree it breaks.
 		c.topology()
 	}
 	if folder != "" && s.ID != folder {
@@ -195,6 +215,10 @@ func (c *semantics) ids() {
 	for i, g := range s.Customers.Segments {
 		ids, paths = append(ids, g.ID), append(paths, fmt.Sprintf("customers.segments[%d].id", i))
 	}
+	// Third parties too: a line names one as it names a segment.
+	for i, t := range s.Architecture.ThirdParties {
+		ids, paths = append(ids, t.ID), append(paths, fmt.Sprintf("architecture.third_parties[%d].id", i))
+	}
 	// Parts and sites share it too (MS v0.4 §6.3): install_part names a box
 	// or a site by its id alone.
 	c.eachPart(func(path string, p Part) {
@@ -208,6 +232,17 @@ func (c *semantics) ids() {
 	block()
 	for i, e := range s.Economy.RecurringExpenses {
 		ids, paths = append(ids, e.ID), append(paths, fmt.Sprintf("economy.recurring_expenses[%d].id", i))
+	}
+	block()
+	for i, w := range s.Architecture.Workloads {
+		ids, paths = append(ids, w.ID), append(paths, fmt.Sprintf("architecture.workloads[%d].id", i))
+	}
+	block()
+	// A data's id is unique across the scenario, named data.<id>.
+	for i, b := range s.Architecture.Boxes {
+		if b.Data != nil {
+			ids, paths = append(ids, b.Data.ID), append(paths, fmt.Sprintf("architecture.boxes[%d].data.id", i))
+		}
 	}
 	block()
 	c.segmentIDs()
@@ -306,6 +341,10 @@ func (c *semantics) references() {
 	for _, g := range s.Customers.Segments {
 		ends[g.ID] = true
 	}
+	thirdParties := map[string]bool{}
+	for _, t := range s.Architecture.ThirdParties {
+		ends[t.ID], thirdParties[t.ID] = true, true
+	}
 	for i, b := range s.Architecture.Boxes {
 		path := fmt.Sprintf("architecture.boxes[%d].size", i)
 		if resolve(c, path, "size", b.Size, sizes) {
@@ -313,15 +352,13 @@ func (c *semantics) references() {
 		}
 	}
 	for i, l := range s.Architecture.Lines {
-		resolve(c, fmt.Sprintf("architecture.lines[%d].from", i), "box or segment", l.From, ends)
-		resolve(c, fmt.Sprintf("architecture.lines[%d].to", i), "box or segment", l.To, ends)
+		resolve(c, fmt.Sprintf("architecture.lines[%d].from", i), "box, segment or third party", l.From, ends)
+		resolve(c, fmt.Sprintf("architecture.lines[%d].to", i), "box, segment or third party", l.To, ends)
 	}
-	for i, g := range s.Customers.Segments {
-		for _, jn := range segmentJourneys(i, g) {
-			for j, step := range jn.block[paramSteps].Blocks {
-				if box, ok := step[paramStepBox]; ok {
-					resolve(c, fmt.Sprintf("%s.%s[%d].%s", jn.path, paramSteps, j, paramStepBox), "box", box.Text, boxes)
-				}
+	for _, t := range c.trees() {
+		for j, step := range t.steps {
+			if box, ok := step[paramStepBox]; ok {
+				resolve(c, fmt.Sprintf("%s[%d].%s", t.path, j, paramStepBox), "box", box.Text, boxes)
 			}
 		}
 	}
@@ -329,6 +366,8 @@ func (c *semantics) references() {
 	for _, g := range s.Customers.Segments {
 		segments[g.ID] = true
 	}
+	c.workloadReferences(thirdParties, segments)
+	c.requiresReferences()
 	parts := map[string]bool{}
 	c.eachPart(func(_ string, p Part) { parts[p.ID] = true })
 	sites := map[string]bool{}
@@ -572,8 +611,7 @@ func segmentJourneys(i int, g Segment) []journeyBlock {
 }
 
 // limits refuses more events or objectives than a scenario may have (MS
-// v0.3 §15.2). The segments' count is the topology's, and a segment's
-// journeys are bounded by their parameter.
+// v0.3 §15.2), and a map above one of its caps (MS v0.5 §6).
 func (c *semantics) limits() {
 	for _, l := range []struct {
 		path, what string
@@ -589,6 +627,7 @@ func (c *semantics) limits() {
 	if n := c.backgroundOccurrences(); n > MaxBackgroundOccurrences {
 		c.add("events", CodeLimitExceeded, fmt.Sprintf("the background events draw %d occurrences; a scenario draws at most %d in all", n, MaxBackgroundOccurrences))
 	}
+	c.caps()
 }
 
 // backgroundOccurrences draws every background event's occurrences, as the
@@ -613,7 +652,11 @@ func (c *semantics) backgroundOccurrences() int {
 // false: one at least is active at the start (MS v0.3 §6.4).
 func (c *semantics) activeSegments() {
 	segs := c.s.Customers.Segments
-	if len(segs) == 0 || slices.ContainsFunc(segs, func(g Segment) bool { return g.Active }) {
+	if slices.ContainsFunc(segs, func(g Segment) bool { return g.Active }) {
+		return
+	}
+	if len(segs) == 0 {
+		c.add("customers.segments", CodeNoActiveSegment, "no segment; at least one is active at the start")
 		return
 	}
 	c.add("customers.segments", CodeNoActiveSegment, "every segment is declared active: false; at least one is active at the start")
@@ -796,62 +839,271 @@ func (c *semantics) availability() {
 	}
 }
 
-// topology checks the v0.3 rule (MS v0.3 §6.1): 1 to 8 segments, exactly
-// one server box and one database box, a line from every segment to the
-// server and one from the server to the database, and every journey's
-// steps the server, then optionally the database.
-func (c *semantics) topology() {
-	s := c.s
-	refuse := func(path, why string) {
-		c.add(path, CodeTopology, "topology not supported by this engine version: "+why)
-	}
-	if n := len(s.Customers.Segments); n < 1 || n > MaxSegments {
-		refuse("customers.segments", fmt.Sprintf("%d segments; this engine plays 1 to %d", n, MaxSegments))
-		return
-	}
-	var server, database []Box
-	for _, b := range s.Architecture.Boxes {
-		switch b.Kind {
-		case componentServer:
-			server = append(server, b)
-		case componentDatabase:
-			database = append(database, b)
+// tree is one call tree of the scenario: a journey's or a workload's
+// steps, at their path, with where its traffic comes from.
+type tree struct {
+	path  string // the steps' path
+	steps []registry.Block
+	// entry is the node outside the service the tree's traffic comes from,
+	// a segment or a third party; empty for an internal workload, which
+	// starts at any box with no line.
+	entry string
+	// start says which boxes the tree may start at, and what, for the
+	// refusal.
+	start func(registry.Profile) bool
+	what  string
+}
+
+// trees lists the scenario's call trees: each segment's journeys, then the
+// workloads, in file order.
+func (c *semantics) trees() []tree {
+	var out []tree
+	for i, g := range c.s.Customers.Segments {
+		for _, jn := range segmentJourneys(i, g) {
+			out = append(out, tree{path: join(jn.path, paramSteps), steps: jn.block[paramSteps].Blocks, entry: g.ID,
+				start: func(p registry.Profile) bool { return p.Entry }, what: "a customer journey starts at a server or at object storage"})
 		}
 	}
-	if len(server) != 1 || len(database) != 1 || len(s.Architecture.Boxes) != 2 {
-		refuse("architecture.boxes", fmt.Sprintf("%d server and %d database boxes among %d; this engine plays exactly one server and one database", len(server), len(database), len(s.Architecture.Boxes)))
-		return
+	for i, w := range c.s.Architecture.Workloads {
+		t := tree{path: fmt.Sprintf("architecture.workloads[%d].steps", i), steps: w.Steps, entry: w.Source,
+			start: func(registry.Profile) bool { return true }}
+		if w.Source != "" {
+			t.start, t.what = func(p registry.Profile) bool { return p.Caller }, "a third party's traffic starts at a server"
+		}
+		out = append(out, t)
 	}
-	app, db := server[0].ID, database[0].ID
-	want := []Line{{app, db}}
-	var segs []string
-	for _, g := range s.Customers.Segments {
-		want = append(want, Line{g.ID, app})
-		segs = append(segs, g.ID+" → "+app)
+	return out
+}
+
+// workloadReferences resolves each workload's source among the third
+// parties and its driver's segments among the segments.
+func (c *semantics) workloadReferences(thirdParties, segments map[string]bool) {
+	for i, w := range c.s.Architecture.Workloads {
+		base := fmt.Sprintf("architecture.workloads[%d]", i)
+		if w.Source != "" {
+			resolve(c, join(base, "source"), "third party", w.Source, thirdParties)
+		}
+		p := w.Driver.Params
+		for k, seg := range p["segments"].Items {
+			resolve(c, fmt.Sprintf("%s.driver.segments[%d]", base, k), "segment", seg.Text, segments)
+		}
+		if f, ok := p["follows"]; ok {
+			resolve(c, join(base, "driver.follows"), "segment", f.Text, segments)
+		}
 	}
-	got := slices.Clone(s.Architecture.Lines)
-	byEnds := func(a, b Line) int { return strings.Compare(a.From+"\x00"+a.To, b.From+"\x00"+b.To) }
-	slices.SortFunc(got, byEnds)
-	slices.SortFunc(want, byEnds)
-	if !slices.Equal(got, want) {
-		refuse("architecture.lines", fmt.Sprintf("the lines are to be exactly %s and %s → %s", strings.Join(segs, ", "), app, db))
+}
+
+// requiresReferences resolves each journey's requires among its own
+// segment's journeys, telling one of another segment apart, and refuses a
+// requires that closes a cycle through the chain (MS v0.5 §9.1).
+func (c *semantics) requiresReferences() {
+	elsewhere := map[string]string{} // a journey id to its first segment
+	for _, g := range c.s.Customers.Segments {
+		for _, jn := range segmentJourneys(0, g) {
+			if id, ok := jn.block[paramJourneyID]; ok {
+				if _, seen := elsewhere[id.Text]; !seen {
+					elsewhere[id.Text] = g.ID
+				}
+			}
+		}
 	}
-	for i, g := range s.Customers.Segments {
+	for i, g := range c.s.Customers.Segments {
 		journeys := segmentJourneys(i, g)
-		if len(journeys) == 0 {
-			refuse(fmt.Sprintf("customers.segments[%d]", i), "the segment has no journey")
+		own := map[string]int{}
+		for k, jn := range journeys {
+			if id, ok := jn.block[paramJourneyID]; ok {
+				own[id.Text] = k
+			}
+		}
+		next := make([]int, len(journeys))
+		for k, jn := range journeys {
+			next[k] = -1
+			r, ok := jn.block[paramRequires]
+			if !ok {
+				continue
+			}
+			path := join(jn.path, paramRequires)
+			switch to, mine := own[r.Text]; {
+			case mine:
+				next[k] = to
+			case elsewhere[r.Text] != "":
+				c.add(path, CodeRequiresAcross, fmt.Sprintf("the journey %q is the segment %s's: a journey requires one of its own segment", r.Text, elsewhere[r.Text]))
+			default:
+				resolve(c, path, "journey of the segment", r.Text, own)
+			}
+		}
+		for k, jn := range journeys {
+			if cycle := requiresCycle(next, k); cycle {
+				c.add(join(jn.path, paramRequires), CodeRequiresCycle, fmt.Sprintf("the journey %q requires itself through the chain of requires", jn.block[paramJourneyID].Text))
+			}
+		}
+	}
+}
+
+// requiresCycle reports whether following requires from journey k comes
+// back to k.
+func requiresCycle(next []int, k int) bool {
+	for at, n := next[k], 0; at >= 0 && n < len(next); at, n = next[at], n+1 {
+		if at == k {
+			return true
+		}
+	}
+	return false
+}
+
+// caps refuses a map above one of its caps (MS v0.5 §6), naming the cap,
+// at the first item past it.
+func (c *semantics) caps() {
+	a := c.s.Architecture
+	over := func(path, what string, n, max int) {
+		if n > max {
+			c.add(fmt.Sprintf("%s[%d]", path, max), CodeLimitExceeded, fmt.Sprintf("%d %s; the cap is %d", n, what, max))
+		}
+	}
+	over("architecture.boxes", "boxes", len(a.Boxes), MaxBoxes)
+	over("customers.segments", "segments", len(c.s.Customers.Segments), MaxSegments)
+	over("architecture.workloads", "workloads", len(a.Workloads), MaxWorkloads)
+	over("architecture.third_parties", "third parties", len(a.ThirdParties), MaxThirdParties)
+	for i, g := range c.s.Customers.Segments {
+		for _, t := range g.Traits {
+			if js, ok := t.Params[paramJourneys]; ok {
+				over(fmt.Sprintf("customers.segments[%d].%s.%s", i, t.Trait, paramJourneys), "journeys in the segment", len(js.Blocks), MaxJourneysPerSegment)
+			}
+		}
+	}
+	for _, t := range c.trees() {
+		over(t.path, "steps in the call tree", len(t.steps), MaxStepsPerTree)
+	}
+}
+
+// topology checks every call tree against the map (MS v0.5 §7.1): step
+// ids unique, each from naming an earlier step, the first step at a box
+// that may start the tree with a line from where its traffic comes, and
+// each call made by a box that makes calls, to another box, along a line;
+// and each step's costs against its box's resource profile (§11.2). Any map
+// of boxes and lines under the caps is played.
+func (c *semantics) topology() {
+	profiles := map[string]registry.Profile{}
+	for _, b := range c.s.Architecture.Boxes {
+		if k, err := c.reg.Components.Lookup(b.Kind); err == nil {
+			profiles[b.ID] = k.Impl.Profile()
+		}
+	}
+	lines := map[[2]string]bool{}
+	for _, l := range c.s.Architecture.Lines {
+		lines[[2]string{l.From, l.To}], lines[[2]string{l.To, l.From}] = true, true
+	}
+	for _, t := range c.trees() {
+		c.tree(t, profiles, lines)
+	}
+}
+
+// tree checks one call tree.
+func (c *semantics) tree(t tree, profiles map[string]registry.Profile, lines map[[2]string]bool) {
+	ids := map[string]int{}
+	boxes := make([]string, len(t.steps))
+	for k, st := range t.steps {
+		at := fmt.Sprintf("%s[%d]", t.path, k)
+		box := st[paramStepBox].Text
+		boxes[k] = box
+		id, idPath := box, join(at, paramStepBox)
+		if v, ok := st[registry.StepID]; ok {
+			id, idPath = v.Text, join(at, registry.StepID)
+		}
+		if first, dup := ids[id]; dup {
+			c.add(idPath, CodeDuplicateStepID, fmt.Sprintf("the step id %q is already the id of %s[%d]: a box appearing twice in a tree needs an id on one of its steps", id, t.path, first))
+		} else {
+			ids[id] = k
+		}
+		c.stepCosts(at, st, box, profiles[box])
+		caller := k - 1
+		if v, ok := st[registry.StepFrom]; ok {
+			from := join(at, registry.StepFrom)
+			switch i, known := ids[v.Text]; {
+			case known && i < k:
+				caller = i
+			case known || slices.ContainsFunc(t.steps[k:], func(b registry.Block) bool { return stepID(b) == v.Text }):
+				c.add(from, CodeFromNotEarlier, fmt.Sprintf("from %q names a step that is not earlier: a step is called by one before it", v.Text))
+				continue
+			default:
+				c.add(from, CodeFromUnknown, fmt.Sprintf("from %q names no step of this tree", v.Text))
+				continue
+			}
+		}
+		if caller < 0 {
+			c.treeStart(t, at, box, profiles[box], lines)
 			continue
 		}
-		for _, jn := range journeys {
-			var steps []string
-			for _, step := range jn.block[paramSteps].Blocks {
-				steps = append(steps, step[paramStepBox].Text)
-			}
-			if !slices.Equal(steps, []string{app}) && !slices.Equal(steps, []string{app, db}) {
-				refuse(join(jn.path, paramSteps), fmt.Sprintf("a journey's steps are to be the server %s, then optionally the database %s", app, db))
-			}
+		c.call(at, boxes[caller], box, profiles[boxes[caller]], lines)
+	}
+}
+
+// stepID is a step's id: its own, else its box's.
+func stepID(b registry.Block) string {
+	if v, ok := b[registry.StepID]; ok {
+		return v.Text
+	}
+	return b[paramStepBox].Text
+}
+
+// treeStart checks a tree's first step: at a box that may start it, with a
+// line from where its traffic comes.
+func (c *semantics) treeStart(t tree, at, box string, p registry.Profile, lines map[[2]string]bool) {
+	if !t.start(p) {
+		c.add(join(at, paramStepBox), CodeTreeStart, fmt.Sprintf("the tree starts at %s, which cannot start it: %s", box, t.what))
+	}
+	if t.entry != "" && !lines[[2]string{t.entry, box}] {
+		c.add(join(at, paramStepBox), CodeCallNoLine, fmt.Sprintf("no line between %s and %s, where its traffic enters", t.entry, box))
+	}
+}
+
+// call checks one call from the caller's box to the callee's.
+func (c *semantics) call(at, from, to string, p registry.Profile, lines map[[2]string]bool) {
+	path := join(at, paramStepBox)
+	switch {
+	case !p.Caller:
+		c.add(path, CodeCallFromLeaf, fmt.Sprintf("%s would call %s, and makes no calls: a database or object storage only answers", from, to))
+	case from == to:
+		c.add(path, CodeSelfCall, fmt.Sprintf("%s would call itself: a box never calls itself directly", to))
+	case !lines[[2]string{from, to}]:
+		c.add(path, CodeCallNoLine, fmt.Sprintf("no line between %s and %s: each call follows a line", from, to))
+	}
+}
+
+// stepCosts checks a step's costs against its box's resource profile: a
+// cost on a resource the kind lacks is refused, cpu_ms is required where
+// it has a processor. A cost written at its default reads as absent.
+func (c *semantics) stepCosts(at string, st registry.Block, box string, p registry.Profile) {
+	if _, ok := st[registry.StepCPUms]; p.CPU && !ok {
+		c.add(join(at, registry.StepCPUms), CodeCostRequired, fmt.Sprintf("the box %s has a processor: its step gives cpu_ms", box))
+	}
+	for _, r := range []struct {
+		name string
+		has  bool
+		what string
+	}{
+		{registry.StepCPUms, p.CPU, "processor"},
+		{registry.StepMemMB, p.Memory, "memory model"},
+		{registry.StepIOOps, p.IO, "disk I/O queue"},
+		{registry.StepIOKB, p.IO, "disk I/O queue"},
+		{registry.StepWritesKB, p.Space, "disk space"},
+	} {
+		if v, ok := st[r.name]; ok && !r.has && !atDefault(r.name, v) {
+			c.add(join(at, r.name), CodeCostNotForKind, fmt.Sprintf("the box %s has no %s: its step takes no %s", box, r.what, r.name))
 		}
 	}
+}
+
+// atDefault reports whether a step field holds the default it is left out
+// at.
+func atDefault(name string, v registry.Value) bool {
+	for _, p := range registry.StepFields() {
+		if p.Name == name {
+			d, ok := p.DefaultValue()
+			return ok && p.OmitDefault && d.Decimal == v.Decimal
+		}
+	}
+	return false
 }
 
 // accountTerms refuses a file account that is not in its current term at

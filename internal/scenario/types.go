@@ -6,6 +6,11 @@ package scenario
 // @spec-link [[specification_daily_batch_queue_entry]]
 // @spec-link [[rule_payroll_last_working_day]]
 // @spec-link [[rule_anniversary_billing]]
+// @spec-link [[specification_scenario_third_parties]]
+// @spec-link [[specification_scenario_workloads]]
+// @spec-link [[specification_scenario_box_data]]
+// @spec-link [[specification_scenario_caps]]
+// @spec-link [[specification_object_storage_component]]
 
 import (
 	"time"
@@ -47,14 +52,22 @@ type Catalogue struct {
 	Sizes []Size
 }
 
-// Size is a machine size a box of its component can have (MS §11.1).
+// Size is a machine size a box of its component can have (MS §11.1), or an
+// object storage offer (MS v0.5 §11.5): the latter has no vCPUs, memory,
+// disk or monthly price, and a price per GB-month instead.
 type Size struct {
 	ID            string
-	For           string // the component it is for: server, database
+	For           string // the component it is for: server, database, object_storage
 	VCPU          int64
 	RAMMB         int64
 	DiskGB        int64
 	PricePerMonth money.Amount
+	// IOPS and MBs are its disk rates, its component's defaults filled in
+	// when the file leaves them out; PriceGBMonth the price per GB-month of
+	// an object storage size, 0 for another.
+	IOPS         int64
+	MBs          int64
+	PriceGBMonth money.Amount
 	// Shop and Reason are the shop's mark and its reason (MS v0.4 §11),
 	// the mark empty when not given or given as shown (read as no mark),
 	// the reason when not given: a size without a mark keeps v0.3's
@@ -63,10 +76,47 @@ type Size struct {
 	Reason string
 }
 
-// Architecture is the map: boxes and the lines between them.
+// Architecture is the map: boxes and the lines between them, the third
+// parties outside the service and the workloads, the traffic that is not a
+// customer journey (MS v0.5 §6, §10). ThirdParties and Workloads are empty,
+// and not written, when the file has none.
 type Architecture struct {
-	Boxes []Box
-	Lines []Line
+	Boxes        []Box
+	Lines        []Line
+	ThirdParties []ThirdParty
+	Workloads    []Workload
+}
+
+// ThirdParty is a node outside the service whose traffic enters it through
+// an inbound workload naming it as its source.
+type ThirdParty struct {
+	ID    string
+	Label string
+}
+
+// Workload is traffic that is not a customer journey: a call tree and the
+// driver saying when and how much of it arrives. Source is the third party
+// it comes from, empty for internal traffic.
+type Workload struct {
+	ID     string
+	Label  string
+	Steps  []registry.Block // checked against registry.StepFields
+	Driver Driver
+	Source string
+}
+
+// Driver is a workload's driver: its kind and the kind's parameters,
+// defaults filled in (WorkloadDrivers).
+type Driver struct {
+	Kind   string
+	Params registry.Block
+}
+
+// Data is the data a database box holds: its id, named data.<id>
+// wherever something refers to it, and its size at the start.
+type Data struct {
+	ID string
+	GB float64
 }
 
 // Box is a component in the architecture. Params is its component's
@@ -81,6 +131,8 @@ type Box struct {
 	Site     string
 	Hardware *BoxHardware
 	Params   registry.Block
+	// Data is the data the box holds, nil when it declares none.
+	Data *Data
 }
 
 // Line connects a segment to a box, or two boxes; requests flow along it.
@@ -115,13 +167,18 @@ type Segment struct {
 	Traits []Trait
 }
 
-// The v0.3 limits on a scenario's size (MS v0.3 §15.2) that this engine's
-// format holds so far; a segment's journeys are bounded by journey_mix's
-// own parameter.
+// The limits on a scenario's size (MS v0.3 §15.2) and the map's caps (MS
+// v0.5 §6), each checked by stage 3 and named by its refusal. The caps are
+// performance limits set from the benchmark, not format limits.
 const (
-	MaxSegments   = 8
-	MaxEvents     = 64
-	MaxObjectives = 32
+	MaxSegments           = 16
+	MaxEvents             = 64
+	MaxObjectives         = 32
+	MaxBoxes              = 64
+	MaxJourneysPerSegment = 12
+	MaxStepsPerTree       = 16
+	MaxWorkloads          = 32
+	MaxThirdParties       = 16
 )
 
 // Trait is a segment trait's model and its parameter block.

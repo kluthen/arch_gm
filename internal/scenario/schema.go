@@ -285,7 +285,9 @@ func (g *schemaGen) scenario() *obj {
 		"hardware", g.hardware(),
 		"architecture", closed([]string{"boxes", "lines"},
 			"boxes", array(g.box()),
-			"lines", array(closed([]string{"from", "to"}, "from", param(pRef), "to", param(pRef)))),
+			"lines", array(closed([]string{"from", "to"}, "from", param(pRef), "to", param(pRef))),
+			"third_parties", array(closed([]string{"id", "label"}, "id", param(pID), "label", param(pLabel))),
+			"workloads", array(g.workload())),
 		"customers", closed([]string{"segments"}, "segments", array(g.segment()), "reputation", block(ReputationSpec)),
 		"economy", closed([]string{"starting_cash", "recurring_expenses"},
 			"starting_cash", param(pCash),
@@ -353,14 +355,68 @@ func (g *schemaGen) objective() *obj {
 	return o
 }
 
+// size is a catalogue size: a machine's fields for a component with a
+// processor, a price per GB-month for one without.
 func (g *schemaGen) size() *obj {
-	return closed([]string{"id", "for", "vcpu", "ram_mb", "disk_gb", "price_per_month"},
+	o := closed([]string{"id", "for"},
 		"id", param(pID), "for", names(g.reg.Components),
 		"vcpu", param(pVCPU), "ram_mb", param(pRAM), "disk_gb", param(pDisk), "price_per_month", param(pSizePPM),
-		"shop", param(pShop), "reason", param(pReason))
+		"shop", param(pShop), "reason", param(pReason),
+		"iops", param(pIOPS), "mb_s", param(pMBs), "price_gb_month", param(pPriceGB))
+	if all := byName(g.reg.Components, "for", func(e registry.Entry[registry.Component]) *obj {
+		own, other := []string{"vcpu", "ram_mb", "disk_gb", "price_per_month"}, []string{pPriceGB.Name}
+		if !e.Impl.Profile().CPU {
+			own, other = other, own
+		}
+		refused := newObj()
+		for _, name := range other {
+			refused.set(name, false)
+		}
+		return newObj("required", own, "properties", refused)
+	}); all != nil {
+		o.set("allOf", all)
+	}
+	return o
+}
+
+// workload is a workload: its call tree, its driver and its source.
+func (g *schemaGen) workload() *obj {
+	kinds := driverNames()
+	driver := newObj("type", "object", "properties", newObj("kind", newObj("type", "string", "enum", kinds)), "required", []string{"kind"})
+	var all []any
+	for _, k := range kinds {
+		props := newObj("kind", newObj("const", k))
+		then := newObj("properties", props, "additionalProperties", false)
+		if required := properties(props, WorkloadDrivers[k]); len(required) > 0 {
+			then.set("required", required)
+		}
+		all = append(all, newObj(
+			"if", newObj("properties", newObj("kind", newObj("const", k)), "required", []string{"kind"}),
+			"then", then))
+	}
+	driver.set("allOf", all)
+	return closed([]string{"id", "label", "steps", "driver"},
+		"id", param(pID), "label", param(pLabel), "steps", param(pSteps), "driver", driver,
+		"source", param(registry.Param{Type: registry.Identifier, Doc: "The third party whose events the workload is; absent for internal traffic."}))
 }
 
 func (g *schemaGen) box() *obj {
+	o := g.boxFields()
+	all, _ := o.vals["allOf"].([]any)
+	for _, e := range g.reg.Components.Entries() {
+		if !e.Impl.Profile().Data {
+			all = append(all, newObj(
+				"if", newObj("properties", newObj("kind", newObj("const", e.Name)), "required", []string{"kind"}),
+				"then", newObj("properties", newObj("data", false))))
+		}
+	}
+	if all != nil {
+		o.set("allOf", all)
+	}
+	return o
+}
+
+func (g *schemaGen) boxFields() *obj {
 	return withParams(g.reg.Components, closed([]string{"id", "kind", "label", "size"},
 		"id", param(pID), "kind", names(g.reg.Components), "label", text("The box's name on the map."),
 		"size", param(pRef),
@@ -369,7 +425,11 @@ func (g *schemaGen) box() *obj {
 			"array", closed([]string{"level", "disks"}, "level", names(g.reg.ArrayLevels), "disks", param(pDisks)),
 			"psus", param(pPSUs), "support", param(pSupport), "reinstall_time", param(pReinstall)).
 			set("description", "A site box's hardware: required with site, refused without."),
-		"params", newObj("type", "object")))
+		"params", newObj("type", "object"),
+		"data", closed([]string{"id", "gb"},
+			"id", param(registry.Param{Type: registry.Identifier, Doc: "The data's id, unique across the scenario: data.<id> names it."}),
+			"gb", param(pDataGB)).
+			set("description", "The data the box holds: on a database box only.")))
 }
 
 // hardware is the hardware block (MS v0.4 §7.4).

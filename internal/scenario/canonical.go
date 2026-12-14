@@ -2,6 +2,8 @@ package scenario
 
 // @spec-link [[specification_scenario_canonical_json]]
 // @spec-link [[rule_scenario_canonical_json]]
+// @spec-link [[specification_scenario_canonical_v05_defaults]]
+// @spec-link [[rule_more_boxes_changes_nothing_for_old_games]]
 
 import (
 	"bytes"
@@ -140,16 +142,7 @@ func (e *encoder) scenario(s *Scenario) {
 		o.key("hardware").hardware(s)
 	}
 
-	a := o.key("architecture").open()
-	a.key("boxes").list(len(s.Architecture.Boxes), func(i int) { e.box(s, s.Architecture.Boxes[i]) })
-	a.key("lines").list(len(s.Architecture.Lines), func(i int) {
-		l := s.Architecture.Lines[i]
-		x := e.open()
-		x.key("from").str(l.From)
-		x.key("to").str(l.To)
-		x.close()
-	})
-	a.close()
+	o.key("architecture").architecture(s)
 
 	cu := o.key("customers").open()
 	cu.key("segments").list(len(s.Customers.Segments), func(i int) {
@@ -259,15 +252,25 @@ func (e *encoder) scenario(s *Scenario) {
 	o.close()
 }
 
-// size writes a size of the catalogue.
+// size writes a size of the catalogue: a machine's fields for a component
+// with a processor, its price per GB-month for one without, and its disk
+// rates when they depart from its component's defaults (MS v0.5 §5).
 func (e *encoder) size(z Size) {
+	var prof registry.Profile
+	if c, err := e.reg.Components.Lookup(z.For); err != nil {
+		e.fail(fmt.Errorf("scenario: canonical JSON: %w", err))
+	} else {
+		prof = c.Impl.Profile()
+	}
 	x := e.open()
 	x.key("id").str(z.ID)
 	x.key("for").str(z.For)
-	x.key("vcpu").int(z.VCPU)
-	x.key("ram_mb").int(z.RAMMB)
-	x.key("disk_gb").int(z.DiskGB)
-	x.key("price_per_month").str(canonicalMoney(z.PricePerMonth))
+	if prof.CPU {
+		x.key("vcpu").int(z.VCPU)
+		x.key("ram_mb").int(z.RAMMB)
+		x.key("disk_gb").int(z.DiskGB)
+		x.key("price_per_month").str(canonicalMoney(z.PricePerMonth))
+	}
 	// The shop's mark, written only when more or hidden (shown reads as no
 	// mark), and its reason when given (MS v0.4 §5).
 	if z.Shop != "" && z.Shop != ShopShown {
@@ -275,6 +278,58 @@ func (e *encoder) size(z Size) {
 	}
 	if z.Reason != "" {
 		x.key("reason").str(z.Reason)
+	}
+	if z.IOPS != prof.IOPS {
+		x.key(pIOPS.Name).int(z.IOPS)
+	}
+	if z.MBs != prof.MBs {
+		x.key(pMBs.Name).int(z.MBs)
+	}
+	if !prof.CPU {
+		x.key(pPriceGB.Name).str(canonicalMoney(z.PriceGBMonth))
+	}
+	x.close()
+}
+
+// architecture writes the map: boxes, lines, and the third parties and
+// workloads, written only when the file has them (MS v0.5 §5).
+func (e *encoder) architecture(s *Scenario) {
+	a := e.open()
+	a.key("boxes").list(len(s.Architecture.Boxes), func(i int) { e.box(s, s.Architecture.Boxes[i]) })
+	a.key("lines").list(len(s.Architecture.Lines), func(i int) {
+		l := s.Architecture.Lines[i]
+		x := e.open()
+		x.key("from").str(l.From)
+		x.key("to").str(l.To)
+		x.close()
+	})
+	if tps := s.Architecture.ThirdParties; len(tps) > 0 {
+		a.key("third_parties").list(len(tps), func(i int) {
+			x := e.open()
+			x.key("id").str(tps[i].ID)
+			x.key("label").str(tps[i].Label)
+			x.close()
+		})
+	}
+	if ws := s.Architecture.Workloads; len(ws) > 0 {
+		a.key("workloads").list(len(ws), func(i int) { e.workload(ws[i]) })
+	}
+	a.close()
+}
+
+// workload writes a workload: its call tree, its driver's kind beside its
+// parameters, and its source when it has one.
+func (e *encoder) workload(w Workload) {
+	x := e.open()
+	x.key("id").str(w.ID)
+	x.key("label").str(w.Label)
+	x.key("steps").value(pSteps, registry.Value{Type: registry.List, Blocks: w.Steps})
+	d := x.key("driver").open()
+	d.key("kind").str(w.Driver.Kind)
+	e.fields(d, WorkloadDrivers[w.Driver.Kind], w.Driver.Params)
+	d.close()
+	if w.Source != "" {
+		x.key("source").str(w.Source)
 	}
 	x.close()
 }
@@ -294,6 +349,13 @@ func (e *encoder) box(s *Scenario, b Box) {
 		x.key("hardware").boxHardware(s, b.Hardware)
 	}
 	x.key("params").params(spec(e, e.reg.Components, b.Kind), b.Params)
+	// A box's data, written only when given (MS v0.5 §5).
+	if b.Data != nil {
+		d := x.key("data").open()
+		d.key("id").str(b.Data.ID)
+		d.key("gb").str(canonicalDecimal(b.Data.GB))
+		d.close()
+	}
 	x.close()
 }
 
@@ -313,13 +375,30 @@ func (e *encoder) params(s registry.Spec, b registry.Block) {
 }
 
 // fields writes a block's parameters into an open object, in specification
-// order, leaving out an absent optional parameter without a default.
+// order, leaving out an absent optional parameter without a default, and a
+// parameter left out at its default (registry.Param.OmitDefault) when it
+// holds it.
 func (e *encoder) fields(o *object, s registry.Spec, b registry.Block) {
 	for _, p := range s {
-		if v, ok := b[p.Name]; ok {
+		if v, ok := b[p.Name]; ok && !e.atDefault(p, v) {
 			o.key(p.Name).value(p, v)
 		}
 	}
+}
+
+// atDefault reports whether a parameter left out at its default holds it:
+// whether its value and its default write the same text.
+func (e *encoder) atDefault(p registry.Param, v registry.Value) bool {
+	def, ok := p.DefaultValue()
+	if !p.OmitDefault || !ok {
+		return false
+	}
+	text := func(v registry.Value) string {
+		x := &encoder{reg: e.reg}
+		x.value(p, v)
+		return x.b.String()
+	}
+	return text(v) == text(def)
 }
 
 func (e *encoder) value(p registry.Param, v registry.Value) {
