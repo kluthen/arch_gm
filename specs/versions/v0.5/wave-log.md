@@ -116,4 +116,13 @@ pushed. κ = 2.
   drivers into registry entries; chunk 6 sets the site `latency_ms`
   of 1; the second of chunks 5, 6 to merge lifts the six-box report
   skip.
+- **Owner (2026-12-14):** "replays can't be blocking engine
+  evolution." documentalist revised, STABLE kept:
+  `rule_more_boxes_changes_nothing_for_old_games` and
+  `specification_scenario_canonical_v05_defaults`' interface (464516b),
+  `req_more_boxes` lines 56, 63 (fff807f): old scenarios play as
+  before; hash, saves and replays change only for a logged engine
+  change. Then: "golden replays are here to validate drift within a
+  known version. Note though: we should still be somewhat smart about
+  trashing old replays." Sent to spec-writer to refine D496 and MS §5.
 - **For the owner (end review):** the Contract's 12-atom list; D495.
