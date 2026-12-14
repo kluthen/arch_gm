@@ -92,6 +92,7 @@ test.describe("the fixtures", () => {
       "ui-crash",
       "ui-hardware",
       "ui-locked",
+      "ui-more-boxes",
       "ui-no-data",
       "ui-offers",
       "ui-push",

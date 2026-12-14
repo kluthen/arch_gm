@@ -116,14 +116,22 @@ test.describe("the map for more boxes", () => {
     // A drag on the canvas, not on a node, pans it.
     const view = await s.boundingBox();
     if (view === null) throw new Error("no scroller");
-    // The canvas' margin left of the first column, inside the scroller.
+    // The canvas' margin left of the first column, inside the scroller. The drag goes right,
+    // inside the window (Firefox drops pointer events past its left edge), from a scroller
+    // already scrolled to its far end.
+    const end = await s.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth;
+      return el.scrollLeft;
+    });
+    expect(end).toBeGreaterThan(10);
     await page.mouse.move(view.x + 8, view.y + 160);
     await page.mouse.down();
     await expect(s).toHaveAttribute("data-panning", "true");
-    await page.mouse.move(view.x - 90, view.y + 100, { steps: 4 });
+    await page.mouse.move(view.x + 18, view.y + 100, { steps: 4 });
     await page.mouse.up();
     await expect(s).not.toHaveAttribute("data-panning", "true");
-    expect(await s.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    const left = await s.evaluate((el) => el.scrollLeft);
+    expect(left).toBeLessThan(end);
     // Focus on a node out of view scrolls it into view.
     await box(page, "db-auth-1").focus();
     const f = await box(page, "db-auth-1").boundingBox();

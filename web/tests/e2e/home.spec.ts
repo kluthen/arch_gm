@@ -44,6 +44,7 @@ test.describe("home", () => {
       "A server that crashes",
       "A server in the office, a database in the colo",
       "A locked month",
+      "Behind the gateway, with a NAS",
       "Two offices gone quiet",
       "Two offers",
       "A launch for the bakeries",
