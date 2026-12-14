@@ -1918,3 +1918,12 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   Owner's ruling. Now in:
   [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §5, §29;
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first.
+- **D499 (2026-12-14): an upgraded scenario's earlier playtest record
+  or replay may be kept for a while, then pruned (refines D497,
+  D498).** The owner: "old records/replay may be kept to ensure
+  comparison and checks (should it prove necessary). We won't keep
+  them forever." Kept beside the new one, marked with its version;
+  pruned at the latest when the upgrading version is archived (that
+  timing is spec-writer's default). Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §5;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first.

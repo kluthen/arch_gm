@@ -186,8 +186,13 @@ pieces are **log segments**.
   scenario is upgraded rather than the engine bent to keep it
   unchanged: its file is changed, it is re-validated, and its replays
   are re-recorded as the item above says, the reason said and each
-  upgrade logged. A scenario under `scenarios/` is changed through the
-  game master, as any scenario change is. The default stands where
+  upgrade logged. The earlier playtest record (`scenarios/*/playtest/`)
+  or replay may be kept beside the new one, marked with the version it
+  belongs to, for comparison and checks while useful; such kept copies
+  are temporary, and are pruned at the latest when the version that
+  upgraded or re-recorded them is archived. A scenario under
+  `scenarios/` is changed through the game master, as any scenario
+  change is. The default stands where
   nothing calls for a change: a map that uses none of a version's
   mechanics creates none of its state, and is left as it is. "As
   before" in the next item, and section 29's item 1, therefore read:

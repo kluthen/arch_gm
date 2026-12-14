@@ -45,7 +45,10 @@ the plan is corrected.
   makes an old scenario play differently or no longer fit, the chunk
   upgrades the scenario rather than bending the engine to keep it: the
   file changed, re-validated, its replays re-recorded (item above),
-  the reason and the files logged in the wave log. A scenario under
+  the reason and the files logged in the wave log. The earlier
+  playtest record or replay may be kept beside the new one, marked
+  with its version, for comparison while useful; it is pruned by
+  v0.5's milestone archive at the latest (spec D499). A scenario under
   `scenarios/` is changed through the `game-master` agent. Where
   nothing calls for a change, a map using none of v0.5's mechanics is
   left as it is and creates none of its state. So every "unchanged",
