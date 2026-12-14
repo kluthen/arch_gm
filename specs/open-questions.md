@@ -15,7 +15,8 @@ Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
 O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306; O37–O41 by D328–D333; O42 by D327; O49 and O50 (the roadmap's v0.8) by D409 and D411. O56 and O58–O63
 (v0.5's more boxes) closed on `v0.5-prep` by the owner's rulings
 D423–D429, and O65 by D433–D435; O66 was reserved there and never
-used. O78 closed at v0.5's wave 4 by the owner's ruling D523. Concept-note
+used. O78 closed at v0.5's wave 4 by the owner's ruling D523; O79
+closed there by the owner's ruling D524. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -118,15 +119,6 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   For the v0.6 master spec; carried as a named gap in the v0.5 master
   spec (§31). Owner.
 
-- **O79 (2026-12-14) — the path of the restore button's refusals on
-  its box.** MS §21.3 gives `box_down`, `restore_running` and
-  `hardware_work` the path `box`, but the restore entry's box is its
-  target (one entry per box), not a parameter: the request has no
-  `box` field, and `set_policy`'s refusals on its target use `target`.
-  Recommendation: `target`, for a client mapping a refusal to the
-  field it sent; until ruled, chunks 11 and 12 build `box` as the
-  master spec says. Not a gate. Owner.
-
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 
 v0.7's (O37–O42) closed on `v0.4-prep`; v0.8's (O49, O50) on
@@ -162,3 +154,5 @@ v0.4's closed questions O24–O28 and O31–O36 are archived in
 - **O74 (2026-12-14) — removable media and carrying them.** Closed by D451.
 - **O75 (2026-12-14) — what the player sees and does.** Closed by D440 (policies and two buttons), details D444.
 - **O76 (2026-12-14) — the money of backups.** Closed by D452.
+- **O78 (2026-12-14) — a settled loss in a minute without traffic.** Closed by D523.
+- **O79 (2026-12-14) — the path of the restore button's refusals on its box.** Closed by D524.

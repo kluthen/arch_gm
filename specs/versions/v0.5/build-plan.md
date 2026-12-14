@@ -1,6 +1,9 @@
 # v0.5 — Build plan
 
-Status: v16 (2026-12-14): spec D523 (O78 ruled, MS §19 holds; G8
+Status: v17 (2026-12-14): spec D524 (O79 ruled: the restore's
+refusals on path `target`, chunks 11, 12), D525–D527 (chunk 11's
+spec-silent points, files and no split; chunks 11–13).
+v16 (2026-12-14): spec D523 (O78 ruled, MS §19 holds; G8
 done; chunk 13's revision of `rule_no_traffic_no_satisfaction_change`).
 v15 (2026-12-14): wave 4's preflight corrections, spec D520
 (chunks 11–13 and 19: files, atoms, revisions; O79 noted on chunk 11)
@@ -867,10 +870,21 @@ at full capacity, the outcome record (achieved RPO and RTO).
   dump cap, point-in-time reading and replay), `restoring` and its
   queue rule, failure on an unusable copy, outcomes and notices, tests
   (button and policy), copies proved or failed, one restore or test
-  per box; the refusals `box_down`, `no_room`, `restore_running` and
-  the notices `test_finished`, `restore_started`, `restore_paused`,
-  `restore_resumed`, `restore_finished`, `restore_failed` (MS §21.3,
-  §21.4); the durability section present also when `restore` is
+  per box; the restore's parameters and `copy_gone` (MS §21.3, spec
+  D525); the refusals `box_down`, `no_room`, `restore_running`, their
+  path `target` (spec D524), and the notices `test_finished`,
+  `restore_started`, `restore_paused`, `restore_resumed`,
+  `restore_finished`, `restore_failed` (MS §21.3, §21.4); the copy
+  phase as a transfer of its own, tied to no policy's target, paused
+  (not failed) by a line or its target (MS §15.2, §15.5); the restoring
+  box serving only the restore's classes (MS §15.5); a crash event
+  leaving a `restoring` box as it is; until chunk 12, a restore whose
+  box leaves `restoring` other than by its end fails, `power_lost`;
+  `partial` built and tested internally, its loss read through one
+  function in `restore.go` that finds none until chunk 13, so refused
+  in play, `invalid_params` on `params.mode` for a data with no told
+  lost share (spec D527); the durability section present also when
+  `restore` is
   available or unlockable (D509); `restore` outside `more_locked`
   without the durability section (MS §21.3, D514); a carried disk's
   fetch through chunk 10's `sendCourier`. Three corrections to chunk
@@ -882,22 +896,39 @@ at full capacity, the outcome record (achieved RPO and RTO).
   losses (chunk 13).
 - Creates: `internal/sim/restore.go`, `internal/sim/restore_test.go`,
   `internal/content/restore.go`.
-- Changes: `internal/registry/engine.go`, `internal/sim/boxes.go`,
-  `internal/sim/transfers.go`, `internal/sim/durability.go`,
+- Changes: `internal/registry/engine.go` (`BoxRestoring`, code 4;
+  `Refusal` gains `Path`, its whole path, for `target`, `Param` kept;
+  the action-failed reason `copy_gone`),
+  `internal/sim/boxes.go`, `internal/sim/transfers.go`,
+  `internal/sim/durability.go` (the restores' group; `decodeTransfer`
+  checking a restore's transfer against its restore, not a policy's
+  targets; the transfers' bound gaining one per box, MS §14.1),
   `internal/sim/continuous.go`, `internal/sim/couriers.go`,
+  `internal/sim/reach.go` (`markReach` and the workloads' reach: at a
+  `restoring` box, every class but the restore's unreached),
+  `internal/sim/segments.go` (reach re-marked when a box enters or
+  leaves `restoring`), `internal/sim/tick.go` (the flow's `Serves`
+  for a `restoring` box),
   `internal/scenario/policies.go`, `internal/content/set_policy.go`,
-  `internal/avail/avail_test.go`, `internal/session/act.go` (the
-  restore's refusals: `checkRefused` writes every refusal's path as
-  `params.<name>`, which fits `into`, not the target's `box`; MS
-  §21.3, O79).
+  `internal/avail/avail_test.go`, `internal/session/act.go`
+  (`checkRefused` writing a `Path` as it is, `params.<Param>`
+  otherwise).
 - Shared: `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/notices.go`, `internal/content/notice_kinds.go`,
   `internal/content/register.go`, `internal/avail/avail.go` (`restore`
   outside `more_locked` without the durability section, as
-  `isPolicyAction` in `List`).
-- Interfaces: transfers — chunk 10.
+  `isPolicyAction` in `List`), `internal/sim/tick.go`'s phase calls;
+  the generated
+  `schema/*.schema.json`, `.claude/skills/scenario-catalog/catalog.md`,
+  `.claude/skills/player-cli/reference.md`, `web/src/api/types.gen.ts`.
+- Interfaces: transfers — chunk 10; `sendCourier` (−1: back to its
+  box's site) — `internal/sim/couriers.go`; the crash event's guard
+  (`BoxUp` only) — `internal/content/crash.go`; `checkParams` —
+  `internal/session/act.go`.
 - Spec sections: [15](master-spec.md#15-the-restore-button),
-  [16](master-spec.md#16-restore-tests); items 3, 4.
+  [16](master-spec.md#16-restore-tests),
+  [21.3](master-spec.md#213-actions),
+  [21.4](master-spec.md#214-notices); items 3, 4.
 - Atoms: `rule_restore_button`, `rule_restore_modes`,
   `rule_restore_phases_and_time`, `rule_restore_outcomes`,
   `rule_restore_test`, `rule_restoring_box_state`,
@@ -915,7 +946,13 @@ at full capacity, the outcome record (achieved RPO and RTO).
   copy and measures its time; `restoring` encodes as 4 and every
   earlier state keeps its code; a continuous policy re-saved unchanged
   keeps its restorable window; a run to a removable disk then a cloud
-  target sends its courier only once the second copy is made.
+  target sends its courier only once the second copy is made; a
+  restore names its copy by `policy`, `at` and `from`, and a copy gone
+  when it applies fails it `copy_gone`; `box_down` and
+  `restore_running` carry the path `target`, `no_room` on a test
+  `params.into`; a line down pauses the copy phase and its return
+  resumes it; a crash event leaves a `restoring` box as it is; a
+  restored share's RPO reports share × size in GB.
 - Verification: chunk checks.
 
 ### Chunk 12 — Bringing a box back: image restores, reinstalls, encryption
@@ -936,7 +973,10 @@ Architecture capture: W4-a (the per-box recovery record, never
   during a restore, `endReinstall`'s array effects at an image
   restore's end, a region's outage failing a restore, the decode check;
   `hardware_work` refusing the restore button and `restore_running`
-  refusing `rebuild_array` (MS §21.3).
+  refusing `rebuild_array`, both on path `target` (MS §21.3, spec
+  D524); the image restore's copy and the reinstall named by the
+  restore's parameters (MS §21.3, spec D525); chunk 11's interim
+  `power_lost` guard replaced by §15.5's events (spec D527).
   Out: the events that encrypt or lose data (chunk 13).
 - Creates: `internal/sim/recovery.go`, `internal/sim/recovery_test.go`.
 - Changes: `internal/sim/hardware.go`, `internal/sim/rebuild.go`,
@@ -1006,7 +1046,9 @@ record.
   the box's data names, `label` included),
   `internal/content/database.go` (`label`'s parameter
   specification), `internal/sim/durability.go` (groups 5 and 8, the
-  presence rule completed); `schema/scenario-v1.schema.json`,
+  presence rule completed), `internal/sim/restore.go` (its loss read
+  finding the data's told loss, so `partial` is offered; spec D527);
+  `schema/scenario-v1.schema.json`,
   `schema/api-v1.schema.json`, `web/src/api/types.gen.ts`,
   `.claude/skills/scenario-catalog/catalog.md` (generated).
 - Shared: `internal/content/register.go`, `internal/sim/tick.go`,
@@ -1014,8 +1056,8 @@ record.
   `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/scenario/semantics.go`, `internal/scenario/types.go`
   (`Data`'s `label`), `internal/httpapi/schema.go` (`BoxData`'s docs).
-- Interfaces: restores' outcomes — chunk 11; the per-box recovery
-  record (encrypted) — chunk 12.
+- Interfaces: restores' outcomes and their loss read — chunk 11; the
+  per-box recovery record (encrypted) — chunk 12.
 - Spec sections: [17](master-spec.md#17-data-loss-events-and-the-broken-backup),
   [18](master-spec.md#18-rpo-rto-and-service-tiers-owners-ruling),
   [19](master-spec.md#19-what-customers-feel); item 3.

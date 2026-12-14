@@ -2109,3 +2109,28 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   settled loss, `b` read even with no traffic. Resolves O78; G8 done.
   Owner's ruling. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §19; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 13.
+- **D524 (2026-12-14): the restore button's refusals on its box carry
+  the path `target`** (`box_down`, `no_room`'s box, `restore_running`,
+  `hardware_work`), as `set_policy`'s on its target. Resolves O79.
+  Owner's ruling ("target"). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 11, 12.
+- **D525 (2026-12-14): the restore's parameters:** a copy named by
+  `policy`, `at` and `from` (as the scenario's starting copies name
+  theirs, `from` apart from the action's target); a point-in-time
+  restore's full copy the latest at `from`; a reinstall naming no copy;
+  `copy_gone`. Spec-silent, chunk 11's reading; chunks 12, 14 read it.
+  Call for the owner's end review (player-visible API). Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3.
+- **D526 (2026-12-14): three restore readings:** the achieved RPO's GB
+  is the share × the data's size at the start (MS §19's `share`); an
+  untested copy divides a dump's cap too; `restore_paused`'s reasons
+  are `line_down` and `unreachable`, as a run's. Spec readings for
+  chunk 11. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §15.2, §15.3, §21.4.
+- **D527 (2026-12-14): chunk 11's plan before its start:** `partial`
+  refused in play until chunk 13 fills its loss read; a crash leaves a
+  `restoring` box alone (MS §15.5, by power only); an interim
+  `power_lost` guard until chunk 12; `reach.go`, `segments.go`,
+  `tick.go` and `Refusal.Path` added to its files. Not split:
+  214.5k projected, three files created (under the model's rule; its
+  halves would share three files, a four-chunk chain). Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 11–13.

@@ -948,8 +948,8 @@ restore or test running there) is refused with its reason.
    chosen time, at 100 MB/s asked of the box's I/O, tick by tick.
 
 - **An untested copy takes 50% longer:** the start is 45 min and every
-  asked rate is divided by 1.5 (surprises, missing credentials, version
-  mismatch). A copy proved by a test restores at the nominal pace.
+  asked rate, a dump's 15 GB/h cap included, is divided by 1.5
+  (surprises, missing credentials, version mismatch). A copy proved by a test restores at the nominal pace.
 - **A partial restore** moves only its share of the copy's size; the
   start is not scaled.
 - **An unusable copy fails the restore at its end,** its whole time
@@ -960,7 +960,8 @@ restore or test running there) is refused with its reason.
 - **Achieved RPO:** for a `full` or `point_in_time` restore, the time
   from the copy's point (or the chosen time) to the restore's start,
   over the whole data; for a `partial` one, from the copy's point to
-  the loss, over its share. Shown in hours and GB.
+  the loss, over its share. Shown in hours and GB: the share (1 for
+  the whole data) × the data's size at the restore's start.
 - **Achieved RTO:** from the loss to the restore's end.
 - Both in a notice, the result and the validator's report; they settle
   the loss for customers (section 19) and the tier's objectives
@@ -1273,8 +1274,21 @@ Which sensor reveals what of a lane is v0.6's.
   room, not the source), and on a box down for a lost array or
   encryption, an image restore (when a usable-looking image copy
   exists) and the reinstall.
-- **Refusals** (each with its code and the parameter it names; an
-  action's parameter is written `params.<name>` in the refusal's path,
+- **The restore's parameters.** `what` (`data.<id>` or
+  `image.<box>`); `mode` (`full`, `partial`, `point_in_time`), for a
+  data only, `partial` never with `into`; the copy, named by `policy`
+  (its policy), `at` (its point in time) and `from` (its target); for
+  `point_in_time`, `policy` is the continuous policy, `at` the chosen
+  time within its window, and `from` the target of the full copy read
+  first, the latest full copy of the data there at or before `at`;
+  `into`, a test's box. A reinstall names no copy (`what:
+  image.<box>` alone). A copy the box does not hold, a time outside
+  the window or a mode the offer does not list is `invalid_params` on
+  that parameter; a copy gone when the action applies fails it, reason
+  `copy_gone`.
+- **Refusals** (each with its code and the path it names: the action's
+  target, `target`, or a parameter, written `params.<name>` in the
+  refusal's path,
   as `invalid_params` writes it, so `disk_too_small`'s path is
   `params.size`; an action's parameter refusal comes after
   `invalid_params` and before `already_pending`):
@@ -1283,10 +1297,10 @@ Which sensor reveals what of a lane is v0.6's.
 |---|---|---|
 | `policy_exists` | `target` | a creation (`create: true`) on an id that has a policy |
 | `too_many_policies` | `target` | creating one past the policy cap |
-| `box_down` | `box` | restoring data into a box that is not up |
-| `no_room` | `box` or `into` | the restore's or the test's box lacks the space |
-| `restore_running` | `box` | a restore or a test already runs on the box; also `rebuild_array` while one does |
-| `hardware_work` | `box` | v0.4's own rebuild or reinstall runs on the box |
+| `box_down` | `target` | restoring data into a box that is not up |
+| `no_room` | `target` or `into` | the restore's or the test's box lacks the space |
+| `restore_running` | `target` | a restore or a test already runs on the box; also `rebuild_array` while one does |
+| `hardware_work` | `target` | v0.4's own rebuild or reinstall runs on the box |
 | `disk_too_small` | `size` | a resize to a disk smaller than the data |
 
 Other malformed parameters are `invalid_params`, as today.
@@ -1300,7 +1314,7 @@ Other malformed parameters are `invalid_params`, as today.
 | `shipping_caught_up` | its waiting log segments are shipped | policy |
 | `test_finished` | a test ends | policy or copy, box, usable, duration |
 | `restore_started` | a restore starts | box, what, mode, copy or point, expected end |
-| `restore_paused` | a line or the copy's target goes down | box, reason |
+| `restore_paused` | a line or the copy's target goes down | box, reason (`line_down`, `unreachable`: the copy's target down or unreachable) |
 | `restore_resumed` | the way is back | box |
 | `restore_finished` | a restore ends well | box, what, achieved RPO (hours, GB), achieved RTO |
 | `restore_failed` | a restore fails | box, what, reason (`copy_unusable`, `power_lost`, `region_outage`, `array_lost`) |
