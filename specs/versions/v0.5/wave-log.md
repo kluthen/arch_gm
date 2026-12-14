@@ -295,3 +295,21 @@ pushed. κ = 2.
   two days (fails loudly otherwise).
   Figures: 3 agents, 170 tool calls, 21.1M tokens in / 130k out, max context 254k, $8.54 at API prices (both owners).
 - **Sent:** chunks 5 and 6 side by side (κ = 2).
+- **Chunk 5 merged** (9df79c8, merge bfad7c3), first of 5 and 6, so
+  the six-box skip stays for chunk 6. Every Done when met (nightly
+  window, webhook lost events under saturation, no workload no change,
+  mid-minute save, the drivers in the catalogue and `WorkloadDrivers`
+  gone). Goldens unchanged, first-server report identical, generate
+  clean, quality-chunk no figure worse. Beyond its lists: the
+  `WorkloadDrivers` registry (sixteen registries) in
+  `internal/registry/`, the scenario's decode/schema/canonical reading
+  it, `internal/sim/{state,segments,reach,layout_index}.go`.
+  **Decided without stopping** (layout, merged; sent to spec-writer to
+  rule): a workload's back edges saved in `back_edges` after the
+  running pushes' part; "workload" a reserved identifier; its silent
+  calls (success = λ1·p_admit, minute observables, 1 s threshold and
+  timeout, internal first step makes no call, 0 on an inactive
+  segment, outputs appended). Risk, pre-existing: a push on an inactive
+  segment leaves boxes only its copies reach without their own fields.
+  Relayed to chunk 6: it merges second, workload classes need its
+  per-class resources. Figures: 1 agents, 109 tool calls, 14.2M tokens in / 66k out, max context 203k, $5.11 at API prices.

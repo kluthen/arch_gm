@@ -463,7 +463,7 @@ index and back edges in `internal/flow/{flow,tree}.go`,
 
 ### Chunk 5 — Workloads and third parties' inbound traffic
 
-Status: in progress
+Status: merged (w2, bfad7c3)
 Wave: 2
 Depends on: chunk 4 (W2-a)
 Architecture capture: W2-a (the class index's workload entries; the
@@ -506,6 +506,10 @@ Architecture capture: W2-a (the class index's workload entries; the
   uninterrupted game; the catalogue lists the three drivers and their
   parameters, and `WorkloadDrivers` is gone.
 - Verification: chunk checks.
+
+Record: 9df79c8 (merge bfad7c3). A workload's back edges saved in
+`back_edges` and "workload" reserved, decided in the chunk and sent to
+spec-writer (wave log).
 
 ### Chunk 6 — Resources: disk I/O, memory, data growth, disk full, object storage
 
