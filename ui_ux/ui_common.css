@@ -1983,12 +1983,15 @@ g.map-site:has(> .map-site-hit:hover) > rect.map-site { stroke: var(--color-ink-
    stack), so it never crosses a node; its turns are rounded by
    --map-line-radius. A line used by calls in both directions has an
    arrow at each end: its second arrow is
-   path.map-line-arrow[data-end="start"]. A line whose calls run only
-   back to an earlier column (or the same one) is a back line
-   ([data-back="true"]): it leaves the caller's top edge, arcs
-   --map-back-lift above the highest node between, and enters the
-   callee's top edge, with its arrow there; its tag reads "↺ ⊘ not
-   monitored", as does a line used both ways by a cycle. States:
+   path.map-line-arrow[data-end="start"]. A line whose every call is a
+   back call (the engine's, only inside a cycle) and whose callee
+   stands in an earlier column or the same one is a back line
+   ([data-back="true"]): it leaves the caller's top edge, rises
+   --map-back-lift above the highest node of the columns it spans,
+   runs left, descends in the gap before the callee's column and
+   enters the callee's left edge, with its arrow there; its tag reads
+   "↺ ⊘ not monitored", as does a line used both ways by a cycle. A
+   back call to a later column is drawn as any line. States:
    default only; lines are not interactive.                            */
 .map-line[data-back="true"] { stroke-linejoin: round; }
 .map-line-arrow[data-end="start"] { fill: var(--color-edge); }   /* the second arrow of a line used both ways */
