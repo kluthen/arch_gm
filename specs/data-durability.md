@@ -1,315 +1,352 @@
-# v0.5: data durability — data, backups, restores
+# v0.5: data durability — policies, backup and restore
 
-Status: draft v1 (2026-12-14). v0.5's second part, built on its first
-([topology-and-call-trees.md](topology-and-call-trees.md) v6, D415–D437:
-data named apart from its box, writes growing it, disk I/O and
+Status: draft v2 (2026-12-14). The owner's rulings D438 (backups
+apply to every box kind), D439 (the policy is the centre of the game)
+and D440 (the player's surface: policies and two buttons, backup and
+restore) reshape draft v1; calls made under them, for the owner's
+review: D441–D444. Still proposed, tagged *(proposed)*: O68–O74, O76
+([open-questions.md](open-questions.md)). v0.5's second part, built on
+the first ([topology-and-call-trees.md](topology-and-call-trees.md)
+v6: data named apart from its box, writes growing it, disk I/O and
 throughput, line rates, workloads, object storage, the data-loss
-events). Settled items are stated as fact with their decision; the
-rest is tagged *(proposed)* and waits for the owner under O67–O76
-([open-questions.md](open-questions.md)). Feeds the v0.5 master spec.
+events D437). Feeds the v0.5 master spec.
 
-Grounding: the [roadmap](../docs/roadmap.md) v0.5;
-research `sre-ha-fundamentals.md` §5 (backups and replication, 3-2-1,
-RPO and RTO, PITR, restore testing), §3.2, §4.1; incidents INC-21
-(GitLab 2017), INC-22 (OVHcloud 2021), INC-23 (Atlassian 2022);
-`costs-and-hosting.md` §2.2, §2.3, §2.5, §3.4. A web researcher's
-`docs/research/data-durability.md` (growth rates, backup and restore
-throughput, prices, real RPO/RTO figures) was not yet written when
-this draft was; its figures replace the defaults below, all marked as
-tuning assumptions.
+Grounding: the [roadmap](../docs/roadmap.md) v0.5; research
+[data-durability.md](../docs/research/data-durability.md) (its §7
+numbers; labels [S] sourced, [D] derived, [A] assumption);
+`sre-ha-fundamentals.md` §5, §3.2, §4.1; incidents INC-21 (GitLab
+2017), INC-22 (OVHcloud 2021), INC-23 (Atlassian 2022), Salesforce
+NA14 2016 (five hours of data not restorable, research §5.3);
+`costs-and-hosting.md` §2.2, §2.3, §2.5. Every figure below says
+whether it is sourced or a **tuning default** (an assumption a
+scenario may change).
 
 ## 1. What this part teaches
 
-- **"No one really wants backups; what people want are restores."**
-  A backup is worth what its restore gives back, and how fast.
-- **An untested backup is a hope** (GitLab 2017: every backup method
-  broken, found out on the day).
-- **A copy next to the original dies with it** (OVHcloud 2021); **a copy
-  an attacker can reach dies with it too** (ransomware); **a mirror
-  copies the mistake** (RAID, replicas).
-- **RPO and RTO are outcomes before they are targets:** the data lost
-  is the time since the last good copy; the time down is the restore.
-- **Protection costs storage, bandwidth, disk time and money;**
-  over-protecting a tier that does not need it is waste (P2).
+- What people want is restores; a backup is worth what its restore
+  gives back, and how fast.
+- An untested backup is a hope (GitLab 2017).
+- A copy next to the original dies with it (OVHcloud 2021); a copy an
+  attacker can reach dies too (ransomware); a mirror copies the
+  mistake (RAID).
+- RPO and RTO are outcomes before they are targets.
+- **Protection is a policy with a price:** what, when, where, how long,
+  for how much money, disk and line (D439). Over-protecting a tier that
+  does not need it is waste (P2).
 
-## 2. Data (settled in the first part)
+## 2. What a backup holds, by box kind (D438, D441)
 
-A database declares its data `data: {id, gb}` and is named by that id,
-never by the box (D407, D432, D436); writes grow it (`writes_kb` per
-admitted call, at the minute layer, D429); full, its writes fail; a
-lost array loses the data on it *(proposed, O69: v0.4's "a lost array
-is an outage only", D261, holds where no data is declared, so every
-v0.4 scenario is unchanged)*. Object storage holds copies and static
-files; its own data (static files) is declared the same way.
+Backups apply to every box kind. What a copy holds, and what restoring
+it buys:
 
-Data growth comes only from writes: customers growing make the data
-grow, which is the lesson (a daily backup takes longer every month).
-The game master sets the start size and `writes_kb`; no separate
-growth rate *(proposed, O67)*.
+| Kind | A copy holds | Restoring it |
+|---|---|---|
+| `database` | its data (`data.<id>`, D407): full, incremental or its change log | puts the data back as at the copy's point; writes since are lost |
+| `object_storage` | its data (static files, `data.<id>`), and/or the copies it holds (a second copy of other backups) | puts the files back; or makes the held copies available again from elsewhere |
+| `server` | its **image**: its installed state, `image_gb` on the box (default 20 GB, *tuning default*) | rebuilds a lost or encrypted server from the image instead of reinstalling it |
 
-## 3. Copies and backup policies *(proposed, O67)*
+- **A server's image against v0.4's reinstall** (D441, a call): v0.4
+  brings a site box back after a lost array by a reinstall taking the
+  box's `reinstall_time` (default 4 h, v0.4 MS §8.3). With a usable
+  image copy, the player may restore it instead: the restore's duration
+  (§5) replaces `reinstall_time`, then the boot as today. A 20 GB image
+  over a 1 Gbit/s line restores in about half an hour plus the fixed
+  start: much faster than 4 h, which is the point. Without an image, or
+  for a cloud box, nothing changes: v0.4's rules and every v0.4
+  scenario stay as they are. A cloud box that ransomware encrypts
+  (§8) is rebuilt by `reinstall_time` too (cloud boxes gain the field,
+  same default) or from its image.
+- **Data and its box are separate:** a database whose array is lost
+  needs both its image (or a reinstall) and its data restored; restoring
+  the data alone onto a box that is not up waits for the box.
 
-### 3.1 A copy
+## 3. The policy (D439, D442)
 
-A **copy** is a point-in-time image of one data: `data`, its point in
-time, its kind (`full`, `incremental`, or log segments for PITR, §5),
-its size, its target box, its lock (until when it cannot be deleted),
-whether it is **usable** (hidden, §7) and whether a restore test has
-proved it. Copies are named by their data: `<data id>@<time>`.
-
-### 3.2 A backup policy
-
-The player sets policies; the scenario may start with some (the game
-master's starting state, perhaps a broken one). A policy belongs to a
-data, not to a box (D407):
+The policy is the centre of this part. It says **what, when, how
+often, where, for how long**, and the game shows **what it costs**
+before the player saves it.
 
 ```yaml
-backups:
-  - id: nightly
-    data: main-data
-    kind: incremental          # full | incremental
-    full_every: 7d             # incremental only: a full copy every 7 days
-    every: 1d                  # 1h–7d
+policies:
+  - id: nightly-main
+    what: data.main-data       # a data, a box's image (image.<box>), or copies.<policy>
+    kind: incremental          # full | incremental | continuous
+    full_every: 7d             # incremental: a full copy every 7 days
+    every: 1d                  # full, incremental: 1h–7d
     at: "02:00"                # UTC
-    retention: 14d             # copies older are deleted (whole chains)
-    target: backups-1          # a box: object storage, a NAS, another database, or the data's own box
-    object_lock: 30d           # optional; object storage only
-    throttle_mb_s: 50          # optional; how fast it reads
+    where: [backups-1, nas-office]   # 1 to 3 targets; the first written, the others copied from it
+    retention: 14d             # copies older are deleted, whole chains, locks permitting
+    object_lock: 30d           # optional; object storage targets only
+    throttle_mb_s: 50          # optional; how fast it reads at the source
+    test_every: 7d             # optional; a restore test of the latest copy (§6)
+    test_into: db-test-1       # the box the test restores into
+    carry_to: home             # optional; removable media only (§4.3)
 ```
 
-- **Full or incremental.** A full copy reads and stores the whole
-  data; an incremental reads and stores what was written since the
-  previous copy (the data's writes over the interval). An incremental
-  is usable only with its full copy and every incremental between: one
-  bad link breaks every later point of its chain.
-- **Target.** Any box with disk space: object storage (cloud or a
-  NAS), another database box, or **the data's own box** (a "local"
-  copy: fast, cheap, and lost with the box, its array or an attacker).
-  The target's capacity is consumed (a NAS, a database); cloud object
-  storage bills per GB-month instead (D436).
-- **Object lock** (object storage only): the copy cannot be deleted
-  before it expires, not by retention, not by an operator, not by
-  ransomware (D437). Retention shorter than the lock waits for it.
-- **Throttle.** Real backup tools limit their read rate: a fast backup
-  holds the disk at peak, a slow one lasts longer. Default: the
-  source disk's `mb_s` *(tuning)*.
+### 3.1 The settings
 
-### 3.3 A backup run
+- **What.** A data (`data.<id>`), a server's image (`image.<box>`), or
+  the copies another policy made (`copies.<policy>`: a second copy
+  elsewhere, the 3-2-1 rule's other medium or off-site copy).
+- **Kind.** `full` reads and stores everything; `incremental` stores
+  what was written since the previous copy, and a restore needs its
+  full and every link after it (research §4.1); `continuous` is
+  point-in-time recovery (§4.2, O68). An image is always `full`.
+- **Method, for a database's data** (D442, a call): `dump` (logical:
+  read at 100 GB/h, *tuning default* [A]; restored at 15 GB/h single
+  stream, research §7.2 [S/D]) or `image` (physical: at the disk's and
+  line's rates, both ways). Default `image`. The lesson: a dump is
+  cheap to take and slow to restore (research §2.2).
+- **When.** `every` and `at`. A run that would start while the
+  previous one of the policy still runs is skipped and reported.
+- **Where.** One to three targets, written in order (the first from
+  the source, the others copied from the first): object storage (cloud
+  or a NAS), another database box, **the source's own box** (a local
+  copy: fast, lost with it), or a removable disk (§4.3).
+- **Retention.** How long copies are kept; a chain goes when its last
+  link expires; a lock outlives retention.
+- **Object lock.** Copies on an object storage target cannot be
+  deleted, by retention, an operator or ransomware, before the lock
+  expires (D436, D437).
+- **Throttle.** Its read rate at the source, default the source disk's
+  `mb_s`: fast holds the disk at peak, slow lasts longer.
+- **Testing** (`test_every`, `test_into`): §6.
 
-At its time, a run starts as a **scheduled workload** (D427) at the
-source database: it offers `throttle_mb_s` of 1 MB reads (D436's I/O
-model) plus `cpu_ms_per_gb` of CPU (default 2,000 ms per GB:
-compression and checksums, *tuning*), competing with the queries in
-the database's queues (the lesson of the first part, §9.3). What it
-reads is sent to the target as a **bulk transfer** over the lines
-between them, the slowest line governing (D432), and written at the
-target's I/O. It ends when the last byte is written: its duration is
-the longest of the three (read, transfer, write). A run started while
-the previous one of the same policy still runs is skipped and reported
-*(proposed)*.
+### 3.2 What the player sees when setting it: the estimate (D439)
 
-A run **fails, and says so,** when its source or target does not serve
-or cannot be reached, when the target is full, or when a line between
-them is down; the copy is not made. A run **fails silently** under the
-event `backup_broken` (§8): it reports success, with a plausible size,
-and its copy is unusable (GitLab 2017: `pg_dump` against the wrong
-version, the failure emails rejected).
+Saving a policy shows its **estimate** (a figure the game projects,
+the lexicon's *estimate*), from what the player can see (the data's
+size behind `<box>.disk`, the copies' past sizes, the sizes and line
+rates of the boxes involved):
 
-## 4. Restores *(proposed, O69)*
+| Line | How it is estimated |
+|---|---|
+| Space at each target | copies kept under retention × their size (a full: the data's size now; an incremental: the mean of its past runs, or 5% of the data a day until it has some, *tuning default*) |
+| Storage money | that space × the target's price per GB-month (cloud object storage); none on owned disks |
+| Egress | what leaves the cloud for a site, per run, at the egress price |
+| Disk load at the source | the throttle against the source disk's `mb_s`, and the run's duration |
+| Line load | the transfer's rate against the slowest line on the way, and its duration |
+| Restore time | the restore's duration from the latest copy (§5), as the rates give it today |
+| Worst-case RPO | the interval between copies (`every`), or the segment for `continuous` |
 
-`restore` is an action on a data, from a chosen copy (or point in
-time, §5), in one of three modes:
+The estimate is a projection; the reports (§7) say what actually
+happened. It reveals nothing hidden: no write rate, no copy's
+usability.
+
+## 4. Runs
+
+### 4.1 A backup run
+
+A run is a **scheduled workload** (D427) at the source: reads of 1 MB
+at the throttle, plus 2,000 ms of CPU per GB on a database or server
+(compression, checksums; *tuning default*), in the source's queues; a
+**bulk transfer** over the lines to the first target, the slowest
+line governing (D432); writes at the target's I/O. Its duration is the
+longest of the three. Each further target is then copied from the
+first, the same way.
+
+A run **fails and says so** when its source or a target does not
+serve or cannot be reached, a target is full, or a line on the way is
+down: no copy is made at that target. A run **fails silently** under
+the event `backup_broken` (§8): it reports success with a plausible
+size, and its copy is unusable.
+
+### 4.2 Continuous: point-in-time recovery *(proposed, O68)*
+
+`kind: continuous` ships the data's writes to the target as they
+happen, as a steady workload of the data's write stream, closing a
+segment every minute (default; with `archive_timeout = 60 s`, an RPO of
+about 1–2 minutes, research §4.4 [S/D]). It needs a full copy before
+it (a `full` or `incremental` policy on the same data). Storage: every
+write within the retention (research: WAL per day about 5% of the
+database's size, [A]). A broken segment ends the restorable window at
+it.
+
+### 4.3 Removable media *(proposed, O74)*
+
+A target may be a **removable disk** (a disk model with `mb_s`, a part
+bought for a site box). With `carry_to: <site>`, each run's disk is
+carried there by a courier (a contractor at the site's travel time and
+cost, D263) and is then **offline**: it survives ransomware and the
+first site's loss. One copy per disk; the policy rotates as many disks
+as the player bought. Restoring from one costs the travel back plus
+the read at the disk's `mb_s` (D435).
+
+### 4.4 The backup button (D440)
+
+**Backup** runs a policy now, outside its schedule, with all its
+settings: before a risky change, or to try a new policy.
+
+## 5. The restore button (D440, D443)
+
+**Restore** takes a copy (or, for `continuous`, a point in time) and a
+destination: the box it came from, or **another box** of the same kind
+with room for it.
 
 | Mode | What it does | While it runs |
 |---|---|---|
-| `full` | replaces the whole data with the copy; everything written since the copy is lost | the database is `restoring`: it serves nothing |
-| `partial` | restores only the share of the data an event lost (§8: `data_deleted` with a `share`), from the copy | the database serves; the lost share stays lost until the end |
-| `point_in_time` | a full restore to a chosen time, from a full copy plus the logs after it (§5) | `restoring` |
+| `full` | replaces the whole data (or image) with the copy; what was written since is lost | the destination is `restoring`: it serves nothing |
+| `partial` | restores only the share an event lost (`data_deleted` with a `share`) | the destination serves; the lost share stays lost until the end |
+| `point_in_time` | a full restore to a chosen time: a full copy plus the log after it | `restoring` |
 
-- **Duration:** the longest of reading the copy at the target's I/O,
-  transferring it over the slowest line, and writing it at the
-  database's I/O — the rates the first part settled — plus a fixed
-  start of 10 minutes *(tuning)*; for a point-in-time restore, plus the
-  logs' replay at `replay_mb_s` (default 50, *tuning*); for a partial
-  restore, the share times the size. A restore from an incremental
-  reads its whole chain.
-- **From carried media** (§6): the site's travel time plus the read at
-  the media disk's `mb_s` (D435).
-- **What is lost:** the writes between the copy's point and the loss
-  (in GB and in hours): the **achieved RPO**. The time from the loss to
-  the end of the restore is the **achieved RTO**. Both are reported in
-  a notice and kept for the result and objectives (§9).
-- **An unusable copy** fails the restore at its end, after its whole
-  duration: the time is spent and the data still lost (GitLab's day).
-  The player then picks another copy.
-- **A box state `restoring`** (box states are open strings, D268):
-  serves nothing, billed as `up`.
+*(Modes proposed, O69.)*
 
-## 5. Point-in-time recovery *(proposed, O68)*
+- **Duration** = a fixed start (30 min, research §7.2 [A] 15–60 min)
+  + the longest of: reading the copy at the target's I/O, the transfer
+  over the slowest line, writing at the destination's I/O (`image`
+  method), or the logical restore rate (`dump`: 15 GB/h [S/D]); for a
+  point-in-time restore, plus the log's replay at 100 MB/s ([A]); for
+  a partial restore, the share of all that; from an incremental, its
+  whole chain. **An untested copy takes 50% longer** (research §7.2
+  [A]: surprises, missing credentials, version mismatch); a copy proved
+  by a test (§6) restores at the nominal time.
+- **From removable media:** the travel back plus the read (§4.3).
+- **An unusable copy fails the restore at its end,** its whole duration
+  spent, the data still lost; the player picks another copy.
+- **Outcomes:** the **achieved RPO** (the time and GB between the
+  copy's point and the loss) and **RTO** (from the loss to the end of
+  the restore), in a notice, the result and the validator's report.
+- **A restore into another box** while the source is fine is a
+  **restore test** (§6).
+- Box state `restoring` (box states are open strings, D268), billed as
+  `up`.
 
-A policy of kind `continuous` (log archiving) ships the data's writes
-to its target as they happen, as a steady workload of the data's write
-rate (its `writes_kb` stream), in segments every `segment: 5m`
-(default). With a full copy before it, any time since that copy can
-be restored, to within one segment: an achieved RPO of minutes. Its
-cost: the stored log volume (all writes within the retention) and the
-continuous transfer. A broken segment (an unusable copy) stops the
-point-in-time window at it.
+## 6. Testing (D444, a call)
 
-## 6. Carried media *(proposed, O74)*
+A restore test is the restore button aimed at another box, or the
+policy's `test_every` and `test_into`. It costs what a restore costs
+(reads, transfer, writes, the destination's space while it runs), does
+not touch the source, and tells the player:
 
-A policy's target may be a **removable disk** at a site box (a disk
-model with `mb_s`, bought as a part, D260's catalogue). A copy on it is
-**offline** once the disk is carried off: the action `carry_media`
-takes it to another site, costing that site's travel time (D263); it
-then survives ransomware and the loss of the first site. A restore
-from it costs the travel back plus the read at the disk's `mb_s`
-(D435). One disk holds one copy at a time; rotating two disks is the
-classic practice, left to the player.
+- whether the copy is **usable** (until then hidden, §7), and marks it
+  proved;
+- its **measured duration**: the RTO the player can expect.
 
-## 7. The restore test *(proposed, O70)*
+A test that finds an unusable copy reveals a `backup_broken` event in
+progress (§8), which ends when the player **re-saves the policy**
+(D444: the fix is the policy's, as GitLab's was its tool's
+configuration); the next run is good. *(The named destination and
+the silent failure proposed, O70.)*
 
-- `test_restore` (an action, or `test_every` on a policy) restores a
-  copy into a **destination the player names**: a database box with
-  room for it, other than the data's own. It costs what a restore
-  costs (reads, transfer, writes, and the destination's disk while it
-  runs) and does not touch the live data.
-- **It reveals** whether the copy is usable, and its measured
-  duration: the RTO the player can expect. An unusable copy found by a
-  test is reported; a `backup_broken` event is then **noticed** and
-  ends when the player runs `repair_backup` on the policy (instant;
-  the next run is good).
-- Until a copy is tested, its usability is hidden: the report says
-  "succeeded", which is what the tool believes.
+## 7. What the player sees, and what is hidden
+
+**Seen** (the backup tool's own reports, granted by the game, as the
+player's actions' progress is):
+
+- each policy, its estimate (§3.2) and its next run;
+- each run's report: start, end, size, "succeeded" or "failed" with
+  its reason;
+- each copy: what, point in time, size, where, locked until, proved by
+  a test or not;
+- each restore's or test's progress and outcome;
+- a data's tier targets (§9); `<box>.disk` on data-holding boxes
+  (D429); the storage and egress lines on the bill.
+
+**Hidden without monitoring:** whether an untested copy is usable; the
+backup's load on the disk (`<box>.io`, v0.6's, D429); the data's write
+rate; transfers' rates on lines. The estimate uses none of these.
+
+**The player's actions:** the policy editor (`set_policy`: create,
+change, delete; re-saving is the fix of §6) and the two buttons,
+**backup** and **restore** (D440). Nothing else is new in this part;
+v0.4's hardware actions buy disks, removable disks and a NAS.
 
 ## 8. Events
 
-The first part settled three data-loss events (D437); this part adds
-the backup-side ones. Every event takes the existing timings (fixed,
-windowed, background, conditional).
-
 | Event | Effect |
 |---|---|
-| `data_deleted` | an operator's error: one data lost, whole or a `share` of it (a table, 10% of the tenants); copies elsewhere untouched; on an array, every mirror loses it alike |
-| `ransomware` | every data and every copy on every box lost, except copies under an object lock and carried media off site (D437) |
+| `data_deleted` | an operator's error: one data lost, whole or a `share`; copies elsewhere untouched; every disk of an array alike (D437) |
+| `ransomware` | every data and copy lost, except copies under an object lock and carried media; every server encrypted, down until restored from an image or reinstalled (D437, D441) |
 | `region_outage` | every cloud box down for a duration; with `data_lost`, their data and copies gone (D437) |
-| `backup_broken` *(proposed)* | a policy's runs report success and make unusable copies, from the event until a test or a restore reveals it and the player repairs it |
-| `target_full` and unreachable targets | not events: they follow from capacity, sites and lines (v0.4's outages, D432) |
-| disk failure | v0.4's part failures; a lost array loses its data (§2) |
+| `backup_broken` *(proposed, O70)* | a policy's runs report success and make unusable copies, until a test or a restore reveals it and the policy is re-saved |
+| disk failure | v0.4's part failures; a lost array loses the data on it *(proposed, O69)* |
 
-**How the player learns of a loss** *(proposed, O75)*: `data_deleted`
-and `ransomware` raise a notice (the team knows what it ran; a ransom
-note); `region_outage` a notice from the provider; a `data_deleted`
-marked `noticed: false` (a slow corruption) shows only through the
-customers' tickets, until the player looks (a test, a restore) — the
-silent kind of loss, for a game master who wants it.
+Unreachable or full targets are not events: they follow from sites,
+lines and capacity. **Rates for the game master's tuning notes**
+(research §7.5): an operator deletion about once in 3 years [A];
+ransomware reaching the backups about 2% a year for a small SaaS
+[A]; a multi-hour outage of a cloud region about 0.3 a year [D].
+
+**How the player learns of a loss:** a notice for `data_deleted` (the
+team knows what it ran), `ransomware` (a ransom note) and
+`region_outage` (the provider); a `data_deleted` marked `noticed:
+false` (a slow corruption) shows only through customers' tickets
+*(proposed, O69)*.
 
 ## 9. RPO, RTO and service tiers *(proposed, O73)*
 
-- **Measured outcomes,** each loss: achieved RPO (time and GB lost)
-  and achieved RTO (time to restored), in the notice, the result and
-  the validator's report.
-- **Service tiers (P2):** the scenario may give a data its tier,
-  `targets: {rpo: 1h, rto: 4h}`, the business's requirement, shown to
-  the player. Two objective kinds judge it: `rpo_met` and `rto_met`
-  (every loss of the data within its targets, `during` a period). A
-  data with no targets has no objective; protecting it more than its
-  tier asks only costs money.
-- **The worst-case RPO now** (the time since the last copy reported
-  good) is what the player can read from the reports; the true one
-  (since the last usable copy) is hidden until tested.
+A data may carry its tier, `targets: {rpo: 1h, rto: 4h}`, the
+business's requirement, shown to the player; objective kinds
+`rpo_met` and `rto_met` judge each loss of it. The research's anchors
+(§7.4): a nightly copy gives an RPO of 24 h [S]; log archiving 1–2 min
+[S/D]; a managed database's point-in-time 5 min [S].
 
-## 10. Replication and backup *(proposed, O72)*
+## 10. Replication *(proposed, O72)*
 
-A replica copies every change, the deletion included. v0.5 has no
-database replicas: read replicas and the standby are v0.9's
-(extension points v0.9 row; costs-and-hosting §2.5's "double the line
-for a minute's failover"). v0.5 teaches the point through what it has:
-**a RAID mirror is a replica** — `data_deleted` and ransomware take
-every disk of an array alike (v0.4's "RAID is not a backup", now with
-data). A delayed replica (GitLab's missing protection) is v0.9's.
+No database replicas in v0.5 (v0.9's, with the standby and the
+delayed replica). A RAID mirror is the replica v0.5 has, and it copies
+the deletion (§8).
 
 ## 11. What customers feel *(proposed, O71)*
 
-- **While restoring:** the database serves nothing; its journeys fail,
-  as for any box down (the customer model as it is).
-- **A partial loss** (`share`): calls to the lost share fail: each
-  class at the database has its admitted share multiplied by `1 −
-  share` until a restore (the first part's per-class `a_n`).
-- **The data lost:** a shock to each segment whose journeys write to
-  the data, beyond the downtime (extension points v0.5 row: "data loss
-  as a customer-model shock"). `peak_end`'s worst episode takes
-  `b = min(1, hours_lost / 24 × share)` and one grievance;
-  `asymmetric_stock` takes `S = S · (1 − b/2)`; the signals add
-  tickets in proportion. A loss of minutes is barely felt; a day of
-  invoices gone is an incident on its own *(tuning)*.
+While restoring, the destination serves nothing (downtime, as any box
+down); a lost share fails that share of the calls at the database
+(its classes' admitted share × `1 − share`); the data lost is a shock
+on top: `b = min(1, hours_lost / 24 × share)` to `peak_end`'s worst
+episode and one grievance (`asymmetric_stock`: `S · (1 − b/2)`),
+tickets in proportion (*tuning default*). Salesforce NA14 (five hours
+lost) is the shape.
 
-## 12. What the player sees and does *(proposed, O75)*
+## 12. Money *(proposed, O76)*
 
-**Sees** (granted by the game: the backup tool's own reports, as the
-player's actions' progress is):
+- **Cloud object storage:** per GB-month, $0.023 by default (big cloud
+  hot tier, [S] research §7.3); a game master may offer a specialist
+  at $0.008 ([S], prices rising in 2026) or an infrequent-access tier
+  at $0.0125 [S].
+- **Egress:** data leaving the cloud for a site, $0.09 per GB after
+  100 GB free each month ([S] COST-01); into and within the cloud,
+  free.
+- **On a site:** a NAS $300 (2-bay) to $600 (4-bay) without disks, HDD
+  about $45 per TB (research §7.3, secondary sources, volatile), as
+  v0.4's hardware catalogue models; removable disks as parts; a
+  courier for carried media at the site's contractor cost.
+- **Tests** cost their load and transfer; policies are free.
+- Minimum-retention penalties and retrieval fees: not in v0.5.
 
-- each policy and its next run;
-- each run's report: start, end, kind, size, "succeeded" or "failed"
-  with its reason (target full, unreachable, source down);
-- each copy: data, point in time, size, target, locked until, tested
-  or not (and the test's result);
-- a restore's or a test's progress and its outcome (achieved RPO and
-  RTO, or "copy unusable");
-- the data's tiers (`targets`);
-- `<box>.disk` on data-holding boxes (D429), and the storage line on
-  the bill.
+## 13. Data growth: guidance for the game master
 
-**Hidden without monitoring:** a copy's usability until tested; the
-backup's load on the database's disk (`<box>.io` is v0.6's, D429);
-the data's write rate; transfers' rates on lines.
-
-**Does:** `set_backup_policy`, `remove_backup_policy`,
-`run_backup_now`, `test_restore`, `restore` (full, partial,
-point-in-time), `carry_media`, `repair_backup`; plus v0.4's hardware
-actions (more disks, a NAS on a site). A policy on a box the player
-cannot reach is accepted and its runs fail, as reported.
-
-## 13. Money *(proposed, O76)*
-
-- **Cloud object storage:** per GB-month stored, 0.023 by default,
-  billed on the 1st (D436); every copy and log segment counts until
-  deleted (retention, or after its lock).
-- **On a site:** disks and NAS boxes as owned hardware (v0.4); removable
-  disks as parts.
-- **Transfer:** data leaving the cloud to a site (a restore to the
-  office, a copy to a NAS) is charged as **egress**, 0.09 per GB by
-  default (costs-and-hosting §2.3); into the cloud and within it, free.
-- **A restore test** costs its transfer and the destination box the
-  player already pays for; nothing else.
-- Policies themselves are free (software the team runs).
+Data grows only by writes (D429): the game master sets the start size
+and `writes_kb` so the yearly growth lands near the research's 100 MB
+per active user per year (range 12–1,200 MB, [A] research §7.1), index
+overhead included.
 
 ## 14. Blast radius on the engine and the format
 
-- **Format 1 additions,** all optional: `backups` (policies and, for a
-  starting state, existing copies), `targets` on a data, event kinds
-  `backup_broken` (and D437's three), objective kinds `rpo_met` and
-  `rto_met`, actions (§12), box state `restoring`, ledger kinds
-  (`storage`, `egress`), notices (backup failed, loss, restore done,
-  test result), a removable disk part kind.
-- **State:** policies, copies (with their hidden usability), runs and
-  transfers in progress, carried media's locations, each data's write
-  history at copy points (the GB written per interval, for
-  incrementals and lost writes). Optional sections, present only when
+- **Format 1 additions,** all optional: `policies` (and a starting
+  state's existing copies), `image_gb` on boxes, `reinstall_time` on
+  cloud boxes, `targets` on a data, event kind `backup_broken` (and
+  D437's three), objective kinds `rpo_met` and `rto_met`, actions
+  `set_policy`, `backup`, `restore`, box state `restoring`, ledger
+  kinds (`storage`, `egress`, `courier`), notices, a removable disk
+  part kind.
+- **State:** policies, copies (their hidden usability, their proof),
+  runs, transfers and restores in progress, carried media's sites, the
+  data's writes at copy points. Optional sections, present only when
   used.
-- **Bit for bit:** a scenario with no data and no backups computes,
-  saves and hashes as before; every v0.1–v0.4 golden replay stays.
-- **Performance:** a backup run or a restore is one workload class at
-  one or two boxes and one transfer; the copies' bookkeeping runs at
-  the minute layer. Within the first part's budget (§12 there).
-- **Validator:** a scenario with a data and no policy is warned of
-  (the lesson may be that), and one whose tier no policy could meet
-  (a daily backup for a one-hour RPO).
+- **Bit for bit:** a scenario with no policies, no data and no images
+  computes, saves and hashes as before; every v0.1–v0.4 golden replay
+  stays.
+- **Performance:** a run, a test or a restore is one or two workload
+  classes and one transfer; copies are kept at the minute layer;
+  within the first part's budget.
+- **Validator:** warns of a data with no policy, of a tier no policy
+  could meet, of a policy whose estimate exceeds its target's free
+  space.
 
 ## 15. Left to later
 
-Database replicas, the standby and the delayed replica (v0.9); a
-backup's failure alerting and its metrics (v0.6); site loss by fire
-or theft (v0.11, D260); cross-region copies (v0.12); backup and
-restore drills as maintenance (v0.10); a provider's own backup product
-and its fine print (v0.14).
+Database replicas, the standby and the delayed replica (v0.9);
+alerting on backups (v0.6); site loss by fire or theft (v0.11, D260);
+cross-region copies (v0.12); restore drills as maintenance (v0.10); a
+provider's own backup product and its fine print, retrieval fees and
+minimum retention (v0.14).

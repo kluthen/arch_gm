@@ -22,7 +22,7 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions; D415–D437 are the roadmap's v0.5 (more
+live for those versions; D415–D444 are the roadmap's v0.5 (more
 boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
@@ -1560,3 +1560,37 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   its database serving empty until a restore. Restores, RTO and RPO
   stay the durability part's. Call for the owner's review. Now in:
   [topology-and-call-trees.md](topology-and-call-trees.md) §15.
+- **D438 (2026-12-14): backups apply to every box kind,** databases,
+  object storage and servers, not only databases. Owner's ruling. Now
+  in: [data-durability.md](data-durability.md) §2.
+- **D439 (2026-12-14): the policy is the centre of the game:** what,
+  when, how often, where, retention, and its cost in money, disk and
+  line, shown to the player when setting it; kinds, PITR, locks,
+  carried media and testing as policy settings. Closes O67. Owner's
+  ruling. Now in: [data-durability.md](data-durability.md) §3.
+- **D440 (2026-12-14): the player's surface is policies and two
+  buttons, backup and restore.** Closes O75. Owner's ruling. Now in:
+  [data-durability.md](data-durability.md) §4.4, §5, §7.
+- **D441 (2026-12-14): a server's copy is its image** (`image_gb`,
+  default 20 GB); restoring it replaces v0.4's `reinstall_time` after
+  a lost array or ransomware; cloud boxes gain `reinstall_time` for
+  ransomware; without an image v0.4's rules stand unchanged. Object
+  storage backs up its data or the copies it holds. Call for the
+  owner's review. Now in: [data-durability.md](data-durability.md) §2.
+- **D442 (2026-12-14): the policy's shape:** `what` (a data, an image,
+  another policy's copies), `kind`, `every`/`at`, one to three
+  targets (the first written, the others copied from it), retention,
+  lock, throttle, test and carry settings; a `dump` or `image` method
+  for a database; the estimate's lines. Call for the owner's review.
+  Now in: [data-durability.md](data-durability.md) §3.
+- **D443 (2026-12-14): the research's numbers replace draft v1's
+  defaults:** restore start 30 min, log replay 100 MB/s, a one-minute
+  log segment, an untested copy 50% slower, a dump read at 100 GB/h
+  and restored at 15 GB/h, egress after 100 GB free, NAS and HDD
+  prices; [A] figures stay tuning defaults. Call for the owner's
+  review. Now in: [data-durability.md](data-durability.md) §3–§5, §12.
+- **D444 (2026-12-14): the other actions folded into D440's surface:**
+  a test is a restore into another box or a policy setting; carrying
+  media a policy setting; repairing a broken backup is re-saving its
+  policy; removing a policy is editing it. Call for the owner's
+  review. Now in: [data-durability.md](data-durability.md) §4.3, §6, §7.

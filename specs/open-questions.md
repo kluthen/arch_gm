@@ -116,34 +116,31 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   disk's busy share, D429), and where each sensor runs
   ([topology-and-call-trees.md](topology-and-call-trees.md) §10.1).
   For the v0.6 master spec. Owner.
-- **O67 (2026-12-14) — backup policies and copies.** Proposal
-  ([data-durability.md](data-durability.md) §2–§3): data grows only by
-  writes; a policy per data (`full` or `incremental` with
-  `full_every`, `every`, `at`, `retention`, a target box — object
-  storage, a NAS, another database or the data's own box —
-  `object_lock`, `throttle_mb_s`); a run is a scheduled workload
-  reading at the throttle, a bulk transfer and a write at the target,
-  its duration the longest of the three; it fails loudly on an
-  unreachable, down or full target, silently under `backup_broken`.
-  Recommendation: accept. Owner.
-- **O68 (2026-12-14) — point-in-time recovery in v0.5.** Proposal
-  (§5): a `continuous` policy shipping the data's writes in 5-minute
-  segments; RPO of minutes; storage of all writes within retention.
-  Recommendation: in v0.5 (it is GitLab's missing protection and the
-  cheapest tier-matching lesson). Owner.
-- **O69 (2026-12-14) — restores.** Proposal (§2, §4): modes `full`,
-  `partial` (the lost share only), `point_in_time`; duration the
-  longest of read, transfer, write plus 10 minutes, plus log replay;
-  an unusable copy fails at the end; a box state `restoring`; achieved
-  RPO and RTO reported; a lost array now loses its data where data is
-  declared (D261 unchanged otherwise). Recommendation: accept. Owner.
-- **O70 (2026-12-14) — the restore test and the silent failure.**
-  Proposal (§7, §8): `test_restore` (or `test_every`) into a database
-  box the player names, with room; reveals usability and the expected
-  RTO; `backup_broken` makes runs report success with unusable copies
-  until a test or restore reveals it and `repair_backup` ends it.
-  Recommendation: accept; the named destination teaches that testing
-  needs capacity. Owner.
+- **O68 (2026-12-14, revised under D439) — point-in-time recovery in
+  v0.5.** Proposal ([data-durability.md](data-durability.md) §4.2):
+  a policy setting, `kind: continuous`, shipping the data's writes in
+  one-minute segments (an RPO of about 1–2 minutes, research §4.4),
+  needing a full copy before it; storage of every write within the
+  retention. Recommendation: in v0.5, as a policy kind. Owner.
+- **O69 (2026-12-14, revised under D440) — what the restore button
+  does.** Proposal (§2, §5, §8): modes `full`, `partial` (the lost
+  share only), `point_in_time`; into the source box or another of its
+  kind; duration a 30-minute start plus the longest of read, transfer,
+  write (or the dump method's 15 GB/h), plus log replay at 100 MB/s,
+  an untested copy 50% longer; an unusable copy fails at the end; a
+  box state `restoring`; achieved RPO and RTO reported; a lost array
+  now loses the data on it where data is declared; `noticed: false`
+  for a silent corruption. Recommendation: accept. Owner.
+- **O70 (2026-12-14, revised under D440) — testing and the silent
+  failure.** Proposal (§6, §8): a test is a restore into another box
+  (the button, or `test_every` and `test_into` on the policy),
+  proving the copy and measuring its restore; `backup_broken` makes
+  runs report success with unusable copies until a test or a restore
+  reveals it and the policy is re-saved. Alternative from the
+  research: a seeded draw making untested copies unusable with a
+  probability (60% restore fully, [A]). Recommendation: accept the
+  event, not the draw: the game master decides when a backup is
+  broken, and the lesson stays readable. Owner.
 - **O71 (2026-12-14) — what customers feel of data lost.** Proposal
   (§11): restoring is downtime; a lost share fails that share of the
   calls; the data lost is a shock, `b = min(1, hours_lost / 24 ×
@@ -155,32 +152,28 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   that copies the deletion. Recommendation: accept. Owner.
 - **O73 (2026-12-14) — service tiers.** Proposal (§9): per-data
   `targets: {rpo, rto}` shown to the player, objective kinds `rpo_met`
-  and `rto_met`; achieved RPO and RTO measured on each loss.
-  Recommendation: accept. Owner.
-- **O74 (2026-12-14) — carried media.** Proposal (§6): a removable
-  disk as a policy target on a site box; `carry_media` to another site
-  at its travel time; offline copies survive ransomware and site loss;
-  restore per D435. Recommendation: accept, minimal (one copy per
-  disk). Owner.
-- **O75 (2026-12-14) — what the player sees, does, and how a loss is
-  learnt.** Proposal (§8, §12): the backup tool's reports, copies,
-  tiers and restores granted by the game; usability, the disk's load
-  and write rates hidden; seven actions; notices for deletion,
-  ransomware and a region outage, `noticed: false` for a silent
-  corruption. Recommendation: accept. Owner.
-- **O76 (2026-12-14) — the economy of durability.** Proposal (§13):
-  object storage per GB-month (D436); egress 0.09 per GB out of the
-  cloud, free in and within; owned disks and NAS on sites; restore
-  tests cost only their load and transfer; policies free.
-  Recommendation: accept, figures to be replaced by the durability
-  research when it lands. Owner.
+  and `rto_met`; the policy's estimate shows its worst-case RPO and
+  restore time beside them. Recommendation: accept. Owner.
+- **O74 (2026-12-14, revised under D439) — carried media.** Proposal
+  (§4.3): a removable disk as a policy target, with `carry_to: <site>`
+  as a policy setting (a courier at the site's travel time and cost);
+  offline copies survive ransomware and the first site's loss; restore
+  per D435. Recommendation: accept, minimal (one copy per disk). Owner.
+- **O76 (2026-12-14, figures from the research) — the economy of
+  durability.** Proposal (§12): cloud object storage $0.023 per
+  GB-month [S], specialist $0.008 or infrequent access $0.0125 as the
+  game master's offers; egress $0.09 per GB after 100 GB free a month
+  [S]; NAS $300–600 and HDD about $45 per TB as catalogue models; a
+  courier at the contractor's cost; tests cost their load; no
+  retrieval fees or minimum retention in v0.5. Recommendation:
+  accept. Owner.
 
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 
 v0.7's (O37–O42) closed on `v0.4-prep`; v0.8's (O49, O50) on
-`roadmap-v0.8-architecture`; v0.5's more boxes (O56, O58–O63, O65) on
-`v0.5-prep`.
+`roadmap-v0.8-architecture`; v0.5's more boxes (O56, O58–O63, O65) and
+durability (O67, O75) on `v0.5-prep`.
 
 v0.4's closed questions O24–O28 and O31–O36 are archived in
 [archive/v0.4-built/open-questions-O24-O36.md](archive/v0.4-built/open-questions-O24-O36.md).
@@ -201,3 +194,5 @@ v0.4's closed questions O24–O28 and O31–O36 are archived in
 - **O62 (2026-12-14) — inbound traffic from a third party.** Closed by D428.
 - **O63 (2026-12-14) — how traffic loads a box's resources.** Closed by D429.
 - **O65 (2026-12-14) — off-site backups: what holds them, what makes them pay, restoring from carried disks.** Closed by D433–D435.
+- **O67 (2026-12-14) — backup policies and copies.** Closed by D439 (the policy at the centre), details D442.
+- **O75 (2026-12-14) — what the player sees and does.** Closed by D440 (policies and two buttons), details D444.
