@@ -124,15 +124,20 @@ func (g *Game) class(st pathStep, n int) flow.Class {
 
 // diskInput sets box i's disk figures in its flow box for the tick: its
 // I/O capacity, its I/O backlog, whether its data fills its disk, and for
-// object storage, its first-byte latency.
+// object storage, its first-byte latency. A box no class of I/O calls has
+// no I/O queue to size (the flow reads the capacity only for an I/O
+// class), so it is given none; its disk's fullness still is.
 func (g *Game) diskInput(i int, fb *flow.Box) {
 	bx := &g.boxes[i]
 	if !bx.prof.IO {
 		return
 	}
+	fb.DiskFull = g.diskFull(i)
+	if !g.disk.ioBox[i] && bx.prof.CPU {
+		return
+	}
 	fb.IOPS, fb.MBps = g.ioRates(i)
 	fb.IOBacklog = g.disk.ioBacklog[i]
-	fb.DiskFull = g.diskFull(i)
 	if !bx.prof.CPU {
 		fb.ObjectStorage = true
 		fb.Latency = bx.spec.LatencyMs / 1000
