@@ -1,6 +1,8 @@
 # v0.5 — Build plan
 
-Status: v9 (2026-12-14): wave 3's preflight corrections, spec D508
+Status: v10 (2026-12-14): spec D510 (`set_policy`'s `create` flag,
+when `policy_exists` fires, chunk 9).
+v9 (2026-12-14): wave 3's preflight corrections, spec D508
 (`set_policy`'s shape and delete, chunk 9) and D509 (the lanes'
 `internal` kind and chunk 8's key names, chunk 8; the durability
 section's order, `method`, its presence built per chunk, chunks 9–11,
@@ -706,8 +708,10 @@ per-box recovery) and its presence rule; the policy's fields.
   `method` (`dump` | `image`, default `image`) among them, its
   validation, existing copies in a starting state, the estimate's
   lines from player-visible figures only), the `set_policy` action
-  (target the policy's id, settings replaced whole, a delete
-  `params: {delete: true}` alone: D508) and its refusals
+  (target the policy's id; a creation `create: true`, refused
+  `policy_exists` on an existing id (D510); a change replacing the
+  settings whole; a delete `params: {delete: true}` alone: D508) and
+  its refusals
   `policy_exists` and `too_many_policies`, path `target` (MS §21.3), a
   deleted policy's copies kept to their retention, the durability
   section's policies, copies and transfer sequence number, the policy
@@ -732,7 +736,8 @@ per-box recovery) and its presence rule; the policy's fields.
   [22](master-spec.md#22-state-and-saves); items 3, 6.
 - Atoms: G2's v0.5 atoms.
 - Done when: a policy is saved, changed and deleted (a delete with a
-  setting refused `invalid_params`); its estimate's
+  setting refused `invalid_params`; a creation on an existing id
+  refused `policy_exists`, the policy unchanged); its estimate's
   lines match a hand computation; the section is absent for every
   earlier scenario (default images do not make it present).
 - Verification: chunk checks.

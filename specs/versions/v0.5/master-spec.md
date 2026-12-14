@@ -1128,12 +1128,15 @@ Which sensor reveals what of a lane is v0.6's.
   disk too small.
 - v0.4's hardware actions buy disks, removable disks and a NAS. The
   player has no action on the game master's workloads.
-- **`set_policy`'s shape.** Its target is the policy's id: an id with
-  no policy creates one, an existing one is changed, its settings
+- **`set_policy`'s shape.** Its target is the policy's id. A creation
+  sends `create: true` beside the settings; on an id that has a policy
+  it is refused `policy_exists`, so a new policy never overwrites one.
+  Without `create`, an existing policy is changed, its settings
   replaced whole by those sent (as a creation takes them). A delete is
-  `params: {delete: true}` and nothing else; `delete` beside a
-  setting, or on an id with no policy, is `invalid_params` (path
-  `params.delete`, or `target`).
+  `params: {delete: true}` and nothing else. A change or a delete on
+  an id with no policy is `invalid_params` (path `target`); `delete`
+  beside a setting or beside `create` is `invalid_params` (path
+  `params.delete`).
 - **Deleting a policy** stops its runs; its copies are kept until
   their retention (and any lock) ends, then deleted as before; the
   delete confirmation says so.
@@ -1143,7 +1146,7 @@ Which sensor reveals what of a lane is v0.6's.
   time moves and nothing is saved; it is refused as `set_policy` would
   be for invalid parameters (`invalid_params`). The UI sends it after a
   short pause in editing; its delay is the design's. It takes no
-  `delete`.
+  `delete`; a `create` changes nothing in it.
 - **The restore offer,** the listing's `restore` entry for each box,
   carries as its parameters' choices: the copies of each `what` on the
   box (point in time, size, target, locked until, proved, failed test
@@ -1162,7 +1165,7 @@ Which sensor reveals what of a lane is v0.6's.
 
 | Code | Path | When |
 |---|---|---|
-| `policy_exists` | `target` | creating a policy whose id is taken |
+| `policy_exists` | `target` | a creation (`create: true`) on an id that has a policy |
 | `too_many_policies` | `target` | creating one past the policy cap |
 | `box_down` | `box` | restoring data into a box that is not up |
 | `no_room` | `box` or `into` | the restore's or the test's box lacks the space |

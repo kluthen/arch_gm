@@ -2006,3 +2006,11 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   durability section's presence built per chunk as its fields land**
   (wave 3 preflight). Spec-writer's call. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §13, §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 8–11, 13.
+- **D510 (2026-12-14): `set_policy` creates only with `create: true`;
+  `policy_exists` (path `target`) refuses a creation on an id that has
+  a policy; without `create`, an unknown id is `invalid_params`
+  (`target`)** (follow-up to D508, which left `policy_exists` no case):
+  a new policy must never overwrite another silently, as the design's
+  Name refusal expects. Rejected: dropping the code (an overwrite risk).
+  Call for the owner's end review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 9.
