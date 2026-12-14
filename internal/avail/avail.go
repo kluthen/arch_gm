@@ -96,6 +96,9 @@ const (
 	TargetOffer = "offer"
 	TargetSite  = "site"
 	TargetPart  = "part"
+	// TargetPolicy: a backup policy's action (set_policy), listed once with
+	// an empty target, the policy's id the player names (MS v0.5 §21.3).
+	TargetPolicy = "policy"
 )
 
 // ParamChoice describes a parameter: an enum with its values, or any other
@@ -153,9 +156,12 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 	// to answer, so a v0.1 scenario's listing stays as it was. Nor does an
 	// array action or a hardware action in a scenario without a hardware
 	// block, which has nothing for it to act on.
+	// Nor does a policy action in a game without backups (no durability
+	// section), which a scenario before v0.5 never has.
 	for _, e := range set.Actions.Entries() {
 		_, hardware := e.Impl.(registry.HardwareAction)
-		if isAnswer(e.Impl) || ((isArrayAction(e.Impl) || hardware) && sc.Hardware == nil) {
+		if isAnswer(e.Impl) || ((isArrayAction(e.Impl) || hardware) && sc.Hardware == nil) ||
+			(isPolicyAction(e.Impl) && !g.HasDurability()) {
 			continue
 		}
 		if !slices.Contains(kinds, e.Name) {
@@ -166,7 +172,7 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 		own := g.OwnActionInProgress(i)
 		for _, kind := range kinds {
 			entry, err := set.Actions.Lookup(kind)
-			if err != nil || isAnswer(entry.Impl) {
+			if err != nil || isAnswer(entry.Impl) || isPolicyAction(entry.Impl) {
 				continue
 			}
 			if h, ok := entry.Impl.(registry.HardwareAction); ok {
@@ -204,6 +210,7 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 		}
 	}
 	l.Actions = append(l.Actions, hardwareEntries(g, sc, set, kinds)...)
+	l.Actions = append(l.Actions, policyEntries(set, kinds)...)
 	for _, o := range g.Offers() {
 		if o.Status != sim.OfferOpen {
 			continue
@@ -390,16 +397,49 @@ func isAnswer(a registry.Action) bool {
 	return ok
 }
 
+// isPolicyAction reports whether an action acts on a backup policy.
+func isPolicyAction(a registry.Action) bool {
+	_, ok := a.(registry.PolicyAction)
+	return ok
+}
+
+// policyEntries are the policy actions available, each listed once with
+// an empty target, for any policy id, its parameters by their types, an
+// enum with its values, each optional.
+//
+// @spec-link [[rule_set_policy_action]]
+func policyEntries(set *registry.Set, kinds []string) []ListedAction {
+	var out []ListedAction
+	for _, kind := range kinds {
+		entry, err := set.Actions.Lookup(kind)
+		if err != nil || !isPolicyAction(entry.Impl) {
+			continue
+		}
+		a := ListedAction{Kind: kind, Target: "", TargetKind: TargetPolicy, Label: entry.Words.Default,
+			Params: map[string]ParamChoice{}}
+		for _, p := range entry.Params {
+			c := ParamChoice{Type: p.Type.String(), Optional: true}
+			if p.Type == registry.Enum {
+				c.Values = enumOptions(p.Values)
+			}
+			a.Params[p.Name] = c
+		}
+		out = append(out, a)
+	}
+	return out
+}
+
 // isArrayAction reports whether an action acts on a site box's array.
 func isArrayAction(a registry.Action) bool {
 	_, ok := a.(registry.ArrayAction)
 	return ok
 }
 
-// Find gives the listed action of that kind on that target, or false.
+// Find gives the listed action of that kind on that target, or false; a
+// policy action, listed with an empty target, is found on any.
 func (l Listing) Find(kind, target string) (ListedAction, bool) {
 	for _, a := range l.Actions {
-		if a.Kind == kind && a.Target == target {
+		if a.Kind == kind && (a.Target == target || a.TargetKind == TargetPolicy) {
 			return a, true
 		}
 	}

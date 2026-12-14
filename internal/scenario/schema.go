@@ -190,6 +190,8 @@ func param(p registry.Param) *obj {
 			set("required", []string{"from", "to"}).set("additionalProperties", false)
 	case registry.Text:
 		o.set("type", "string")
+	case registry.Boolean:
+		o.set("type", "boolean")
 	case registry.List:
 		if p.Fields != nil {
 			o.set("type", "array").set("items", block(p.Fields))
@@ -288,6 +290,7 @@ func (g *schemaGen) scenario() *obj {
 			"lines", array(closed([]string{"from", "to"}, "from", param(pRef), "to", param(pRef))),
 			"third_parties", array(closed([]string{"id", "label"}, "id", param(pID), "label", param(pLabel))),
 			"workloads", array(g.workload())),
+		"policies", array(block(registry.PolicyItemFields())),
 		"customers", closed([]string{"segments"}, "segments", array(g.segment()), "reputation", block(ReputationSpec)),
 		"economy", closed([]string{"starting_cash", "recurring_expenses"},
 			"starting_cash", param(pCash),

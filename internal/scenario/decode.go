@@ -492,7 +492,7 @@ func sortedCopy(s []string) []string {
 
 var topFields = []string{
 	"format", "version", "id", "title", "seed", "start", "end", "currency", "briefing", "gm_notes",
-	"catalogue", "hardware", "architecture", "customers", "economy", "availability", "objectives", "events",
+	"catalogue", "hardware", "architecture", "policies", "customers", "economy", "availability", "objectives", "events",
 }
 
 func (d *decoder) scenario(root *Node) *Scenario {
@@ -535,6 +535,11 @@ func (d *decoder) scenario(root *Node) *Scenario {
 	}
 	if n := f["architecture"]; n != nil {
 		s.Architecture = d.architecture(n)
+	}
+	if n := f["policies"]; n != nil {
+		for _, item := range d.list(n) {
+			s.Policies = append(s.Policies, d.policy(item))
+		}
 	}
 	if n := f["customers"]; n != nil {
 		s.Customers = d.customers(n)

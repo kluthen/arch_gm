@@ -41,6 +41,9 @@ type Scenario struct {
 	// none.
 	Hardware     *Hardware
 	Architecture Architecture
+	// Policies are the backup policies of the starting state (MS v0.5
+	// §13), nil when the file has none.
+	Policies     []Policy
 	Customers    Customers
 	Economy      Economy
 	Availability Availability

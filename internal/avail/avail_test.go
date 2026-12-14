@@ -585,3 +585,45 @@ func TestResizeShowsTheDiskInUse(t *testing.T) {
 		t.Errorf("the server's resize %+v", s)
 	}
 }
+
+// set_policy is listed once, after the boxes' actions, its target empty
+// and found on any policy id, each parameter optional, an enum with its
+// values; it is never listed on a box. In a game without backups it does
+// not count as locked; in one with them, absent, it does.
+//
+// @test-link [[rule_set_policy_action]]
+// @test-link [[module_availability]]
+func TestSetPolicyListedOnce(t *testing.T) {
+	g, sc, set := game(t, "actions: [restart, resize]", "actions: [restart, resize, set_policy]")
+	l := List(g, sc, set)
+	last := l.Actions[len(l.Actions)-1]
+	if last.Kind != "set_policy" || last.Target != "" || last.TargetKind != TargetPolicy || last.Label != "Set backup policy" {
+		t.Fatalf("the last listed action %+v", last)
+	}
+	if c := last.Params["method"]; !c.Optional || c.Type != "enum" || len(c.Values) != 2 || c.Values[0].ID != "image" {
+		t.Errorf("method %+v", c)
+	}
+	if c := last.Params["delete"]; !c.Optional || c.Type != "boolean" {
+		t.Errorf("delete %+v", c)
+	}
+	n := 0
+	for _, a := range l.Actions {
+		if a.Kind == "set_policy" {
+			n++
+		}
+	}
+	if a, ok := l.Find("set_policy", "nightly"); !ok || a.Kind != "set_policy" || n != 1 {
+		t.Errorf("set_policy listed %d times, found on nightly: %v", n, ok)
+	}
+	if l.MoreLocked {
+		t.Error("more_locked with every action available")
+	}
+	if g, sc, set := game(t); List(g, sc, set).MoreLocked {
+		t.Error("the first scenario counts set_policy as locked")
+	}
+	g, sc, set = game(t, `{id: app, kind: server,   label: "App server", size: vm-1}`,
+		`{id: app, kind: server,   label: "App server", size: vm-1, params: {image_gb: 30}}`)
+	if !List(g, sc, set).MoreLocked {
+		t.Error("a game with backups and no set_policy says no action is locked")
+	}
+}

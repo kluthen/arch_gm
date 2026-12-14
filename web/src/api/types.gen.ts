@@ -5962,6 +5962,86 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
       source?: string;
     }[];
   };
+  policies?: {
+    /**
+     * The policy's id: its name.
+     */
+    id: string;
+    /**
+     * What the policy protects: a data (data.<id>), a server's or a database's image (image.<box>), or the copies another policy made (copies.<policy>).
+     */
+    what: string;
+    /**
+     * full stores everything; incremental what was written since the previous copy; continuous ships the data's writes as they happen (point-in-time recovery). An image or copies are full.
+     */
+    kind: "full" | "incremental" | "continuous";
+    /**
+     * An incremental policy's full copy, every so often; required with incremental, refused otherwise.
+     */
+    full_every?: string;
+    /**
+     * For a database's data: image (physical, at the disk's and line's rates) or dump (logical: read at 100 GB/h, restored at 15 GB/h).
+     */
+    method?: "image" | "dump";
+    /**
+     * How often a full or incremental policy runs; refused with continuous.
+     */
+    every?: string;
+    /**
+     * The UTC time of day, HH:MM, the runs are scheduled from.
+     */
+    at?: string;
+    /**
+     * One to three targets, written in order (the first from the source, the others copied from the first): an object storage box, a database box, the source's own box, or removable.<box>.
+     *
+     * @minItems 1
+     * @maxItems 3
+     */
+    where: [string] | [string, string] | [string, string, string];
+    /**
+     * How long copies are kept; a chain goes when its last link expires; a lock outlives it.
+     */
+    retention?: string;
+    /**
+     * Copies on an object storage target cannot be deleted before the lock expires; object storage targets only.
+     */
+    object_lock?: string;
+    /**
+     * The rate the run asks of the source; absent, the source disk's mb_s.
+     */
+    throttle_mb_s?: number | string;
+    /**
+     * A restore test of the latest copy, every so often; given with test_into.
+     */
+    test_every?: string;
+    /**
+     * The box a test restores into: of the source's kind, not the source.
+     */
+    test_into?: string;
+    /**
+     * A site each written removable disk is carried to by a courier; removable targets only.
+     */
+    carry_to?: string;
+    /**
+     * The copies the policy has made before the start, each a full copy.
+     *
+     * @maxItems 400
+     */
+    copies?: {
+      /**
+       * The copy's point in time, before the start and within the retention.
+       */
+      at: string;
+      /**
+       * Where it is kept: one of the policy's targets.
+       */
+      target: string;
+      /**
+       * Its size; absent, the size of what it protects at the start.
+       */
+      gb?: number | string;
+    }[];
+  }[];
   customers: {
     segments: {
       /**
@@ -6032,6 +6112,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
       | "rebuild_array"
       | "resize"
       | "restart"
+      | "set_policy"
       | "swap_part"
     )[];
     /**
@@ -8636,6 +8717,86 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
       source?: string;
     }[];
   };
+  policies?: {
+    /**
+     * The policy's id: its name.
+     */
+    id: string;
+    /**
+     * What the policy protects: a data (data.<id>), a server's or a database's image (image.<box>), or the copies another policy made (copies.<policy>).
+     */
+    what: string;
+    /**
+     * full stores everything; incremental what was written since the previous copy; continuous ships the data's writes as they happen (point-in-time recovery). An image or copies are full.
+     */
+    kind: "full" | "incremental" | "continuous";
+    /**
+     * An incremental policy's full copy, every so often; required with incremental, refused otherwise.
+     */
+    full_every?: string;
+    /**
+     * For a database's data: image (physical, at the disk's and line's rates) or dump (logical: read at 100 GB/h, restored at 15 GB/h).
+     */
+    method?: "image" | "dump";
+    /**
+     * How often a full or incremental policy runs; refused with continuous.
+     */
+    every?: string;
+    /**
+     * The UTC time of day, HH:MM, the runs are scheduled from.
+     */
+    at?: string;
+    /**
+     * One to three targets, written in order (the first from the source, the others copied from the first): an object storage box, a database box, the source's own box, or removable.<box>.
+     *
+     * @minItems 1
+     * @maxItems 3
+     */
+    where: [string] | [string, string] | [string, string, string];
+    /**
+     * How long copies are kept; a chain goes when its last link expires; a lock outlives it.
+     */
+    retention?: string;
+    /**
+     * Copies on an object storage target cannot be deleted before the lock expires; object storage targets only.
+     */
+    object_lock?: string;
+    /**
+     * The rate the run asks of the source; absent, the source disk's mb_s.
+     */
+    throttle_mb_s?: number | string;
+    /**
+     * A restore test of the latest copy, every so often; given with test_into.
+     */
+    test_every?: string;
+    /**
+     * The box a test restores into: of the source's kind, not the source.
+     */
+    test_into?: string;
+    /**
+     * A site each written removable disk is carried to by a courier; removable targets only.
+     */
+    carry_to?: string;
+    /**
+     * The copies the policy has made before the start, each a full copy.
+     *
+     * @maxItems 400
+     */
+    copies?: {
+      /**
+       * The copy's point in time, before the start and within the retention.
+       */
+      at: string;
+      /**
+       * Where it is kept: one of the policy's targets.
+       */
+      target: string;
+      /**
+       * Its size; absent, the size of what it protects at the start.
+       */
+      gb?: number | string;
+    }[];
+  }[];
   customers: {
     segments: {
       /**
@@ -8706,6 +8867,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
       | "rebuild_array"
       | "resize"
       | "restart"
+      | "set_policy"
       | "swap_part"
     )[];
     /**

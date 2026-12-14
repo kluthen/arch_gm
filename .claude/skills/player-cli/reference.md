@@ -63,6 +63,23 @@ The alert actions are always available; they are under Alert rules.
   - Parameter `model` (identifier, required): The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, an object storage box's enclosure when it has none, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, given without by: a line with a by is refused, on every site.
   - Parameter `by` (enum, optional): Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer.
   - A player sees: An Install part action on each site box with a free power supply bay and on each site with a free place, each model with its price and lead time and each doer with its delay and cost; the part_installed or line_installed notice.
+- `set_policy`: Create, change or delete a backup policy: what is copied, when, where, and for how long.
+  - Parameter `what` (text, optional): What the policy protects: a data (data.<id>), a server's or a database's image (image.<box>), or the copies another policy made (copies.<policy>).
+  - Parameter `kind` (enum, optional): full stores everything; incremental what was written since the previous copy; continuous ships the data's writes as they happen (point-in-time recovery). An image or copies are full.
+  - Parameter `full_every` (duration, optional): An incremental policy's full copy, every so often; required with incremental, refused otherwise.
+  - Parameter `method` (enum, optional): For a database's data: image (physical, at the disk's and line's rates) or dump (logical: read at 100 GB/h, restored at 15 GB/h).
+  - Parameter `every` (duration, optional): How often a full or incremental policy runs; refused with continuous.
+  - Parameter `at` (text, optional): The UTC time of day, HH:MM, the runs are scheduled from.
+  - Parameter `where` (list of text, optional): One to three targets, written in order (the first from the source, the others copied from the first): an object storage box, a database box, the source's own box, or removable.<box>.
+  - Parameter `retention` (duration, optional): How long copies are kept; a chain goes when its last link expires; a lock outlives it.
+  - Parameter `object_lock` (duration, optional): Copies on an object storage target cannot be deleted before the lock expires; object storage targets only.
+  - Parameter `throttle_mb_s` (decimal, optional): The rate the run asks of the source; absent, the source disk's mb_s.
+  - Parameter `test_every` (duration, optional): A restore test of the latest copy, every so often; given with test_into.
+  - Parameter `test_into` (identifier, optional): The box a test restores into: of the source's kind, not the source.
+  - Parameter `carry_to` (identifier, optional): A site each written removable disk is carried to by a courier; removable targets only.
+  - Parameter `create` (boolean, optional): true for a new policy: refused policy_exists when the id has one, too_many_policies past 16.
+  - Parameter `delete` (boolean, optional): true, alone, deletes the policy: its runs stop, its copies are kept to their retention and any lock.
+  - A player sees: The policy editor with its estimate; a refusal under the setting it names, policy_exists and too_many_policies under the name.
 
 ## Observables
 
