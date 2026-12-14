@@ -49,7 +49,8 @@ func asymmetricStockEntry() registry.Entry[registry.TraitModel] {
 		Doc: registry.Doc{
 			Summary: "Customers' remembered experience: it falls fast on bad service and recovers slowly.",
 			Teaches: "Trust is lost faster than it is won back: an hour of bad service in business hours costs " +
-				"days of good service to repair, and a minute nobody uses the service changes nothing.",
+				"days of good service to repair, and a minute nobody uses the service changes nothing, except a lost data settled that minute: its shock takes " +
+				"S to S · (1 − b/2), traffic or not.",
 			WhenToUse:     "The v0.1 satisfaction model, taken by default; set its parameters to make customers more or less forgiving.",
 			TypicalValues: "initial 0.95 (a healthy service), adequacy 0.85, fall_time 1h, rise_time 72h.",
 			PlayerSees: "Nothing during play: satisfaction is hidden, felt only through customers leaving and not " +

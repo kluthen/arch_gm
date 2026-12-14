@@ -148,7 +148,7 @@ What a customer's request asks of the boxes: a rate per active customer, the CPU
 
 Customers' remembered experience: it falls fast on bad service and recovers slowly.
 
-- **Teaches:** Trust is lost faster than it is won back: an hour of bad service in business hours costs days of good service to repair, and a minute nobody uses the service changes nothing.
+- **Teaches:** Trust is lost faster than it is won back: an hour of bad service in business hours costs days of good service to repair, and a minute nobody uses the service changes nothing, except a lost data settled that minute: its shock takes S to S · (1 − b/2), traffic or not.
 - **When to use:** The v0.1 satisfaction model, taken by default; set its parameters to make customers more or less forgiving.
 - **Typical values:** initial 0.95 (a healthy service), adequacy 0.85, fall_time 1h, rise_time 72h.
 - **A player sees:** Nothing during play: satisfaction is hidden, felt only through customers leaving and not joining. The post-mortem shows it.
@@ -261,7 +261,7 @@ Takes no parameter.
 
 Customers remember the worst moment and count the incidents: the satisfaction stock, a fading worst episode and grievances past a patience make one remembered satisfaction.
 
-- **Teaches:** Customers judge an experience by its worst moment and by how often it went wrong: one bad hour costs more than an average says, and the fifth short outage this month costs more than the first.
+- **Teaches:** Customers judge an experience by its worst moment and by how often it went wrong: one bad hour costs more than an average says, and the fifth short outage this month costs more than the first. A lost data settled gives the stock asymmetric_stock's shock, raises the worst episode to at least the shock's size b and adds one grievance.
 - **When to use:** With remembered_hazard churn or bass acquisition, which read the remembered satisfaction; with only linear_hazard and steady_rate its memories change nothing but the segment's signals.
 - **Typical values:** asymmetric_stock's initial, adequacy, fall_time and rise_time; worst_weight 0.3, worst_half_life 7d, patience 2, grievance_half_life 30d, grievance_penalty 0.1.
 - **A player sees:** Nothing during play: the stock, the worst episode, the grievances and the remembered satisfaction are hidden, felt only through customers leaving and not joining.
@@ -524,7 +524,7 @@ Restore a copy, or a point in time, of a box's data into the box, or into anothe
 - **Teaches:** A backup is only a backup once it has been restored: the restore takes its start, its copy and, for a point in time, its replay, an untested copy takes half as long again, and a test measures the time to expect.
 - **When to use:** List it in availability.actions, or unlock it, beside set_policy in a scenario about backups, with data on a box and policies that copy it; policies on image.<box> let it bring back a server or database box down for a lost array or encryption, which a reinstall (reinstall_time, 4 h by default) does with no image.
 - **Typical values:** Its target is the box that holds the data. A full restore names what, policy, at and from; a point in time names the continuous policy, the time and the target of its full copy; into makes a test; an image restore names what image.<box> with policy, at and from, a reinstall what alone.
-- **A player sees:** A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed with copy_gone or, for an image restore, no_replacement.
+- **A player sees:** A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed, its text naming the restore and the reason, with that code met when it applied, copy_gone, or, for an image restore or a reinstall, array_ok, no_replacement, or unreachable (a site box from afar needs its console: reachable and powered; a cloud box needs none).
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
@@ -1248,7 +1248,7 @@ Takes no parameter.
 
 ### action_failed
 
-Warning, when an accepted action changed nothing, with its reason: unreachable (the box could not be reached, whatever the cause), no_replacement or array_ok (a rebuild with nothing to rebuild from or for).
+Warning, when an accepted action changed nothing, with its reason: unreachable (the box could not be reached, whatever the cause), no_replacement or array_ok (a rebuild, or a restore of an image, with nothing to rebuild from or for), encrypted or restoring (a restart or resize queued before), and for a restore copy_gone and the refusals' codes met when it applied: box_down, no_room, restore_running, hardware_work. Its text names the action and the reason in words; "could not reach" is said for unreachable alone.
 
 - **Teaches:** From afar, a dead server and a dead switch look the same: the player cannot tell which.
 - **When to use:** The engine emits it; a scenario never names it.

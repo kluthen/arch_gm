@@ -130,6 +130,16 @@ func (s *Signals) Minute(m int64, n, f, b float64) Arrivals {
 	return a
 }
 
+// Shock puts a settled data loss's tickets into minute m's slot of the
+// tickets line, after Minute has taken the minute's own: n customers each
+// raise TicketsPerHour · b of an hour's tickets, arriving one ticket delay
+// later (MS v0.5 §19, a tuning default: in proportion to b).
+func (s *Signals) Shock(m int64, n, b float64) {
+	if b > 0 {
+		s.Tickets[m%int64(len(s.Tickets))] += n * b * s.p.TicketsPerHour
+	}
+}
+
 // TicketsLastHour is the tickets that arrived in the last 60 minutes, as
 // the last minute's end left them.
 func (s *Signals) TicketsLastHour() int64 {

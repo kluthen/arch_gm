@@ -128,7 +128,10 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 			"A lost array costs the time to swap every failed disk, reinstall the system and boot.",
 			"The box, now booting."),
 		entry("action_failed", "Warning, when an accepted action changed nothing, with its reason: unreachable (the box "+
-			"could not be reached, whatever the cause), no_replacement or array_ok (a rebuild with nothing to rebuild from or for).",
+			"could not be reached, whatever the cause), no_replacement or array_ok (a rebuild, or a restore of an image, with nothing "+
+			"to rebuild from or for), encrypted or restoring (a restart or resize queued before), and for a restore copy_gone "+
+			"and the refusals' codes met when it applied: box_down, no_room, restore_running, hardware_work. Its text names "+
+			"the action and the reason in words; \"could not reach\" is said for unreachable alone.",
 			"From afar, a dead server and a dead switch look the same: the player cannot tell which.",
 			"The action, its target and the reason."),
 		entry("ticket_opened", "Info, when the player's open_ticket opens a repair ticket: the ticket, its supplier, "+

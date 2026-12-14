@@ -89,7 +89,7 @@ The alert actions are always available; they are under Alert rules.
   - Parameter `at` (instant, optional): The copy's point in time; for point_in_time, the chosen time within the policy's restorable window.
   - Parameter `from` (text, optional): The target the copy is read from; for point_in_time, the target of the full copy read first, the latest full copy of the data there at or before the chosen time.
   - Parameter `into` (identifier, optional): A test's box: another box of the same kind, up, with room for the copy; the restore is then a test.
-  - A player sees: A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed with copy_gone or, for an image restore, no_replacement.
+  - A player sees: A Restore action on each box that holds data; restore_started, restore_paused, restore_resumed, restore_finished or restore_failed, and test_finished for a test; the box restoring, serving nothing, unless the restore is partial; a refusal as box_down, no_room, restore_running or hardware_work, or action_failed, its text naming the restore and the reason, with that code met when it applied, copy_gone, or, for an image restore or a reinstall, array_ok, no_replacement, or unreachable (a site box from afar needs its console: reachable and powered; a cloud box needs none).
 
 ## Observables
 
@@ -223,7 +223,7 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The box and the cause; the box is down until its array is reinstalled.
 - `reinstall_finished`: Info, when a lost array's reinstall ends: the box then boots.
   - A player sees: The box, now booting.
-- `action_failed`: Warning, when an accepted action changed nothing, with its reason: unreachable (the box could not be reached, whatever the cause), no_replacement or array_ok (a rebuild with nothing to rebuild from or for).
+- `action_failed`: Warning, when an accepted action changed nothing, with its reason: unreachable (the box could not be reached, whatever the cause), no_replacement or array_ok (a rebuild, or a restore of an image, with nothing to rebuild from or for), encrypted or restoring (a restart or resize queued before), and for a restore copy_gone and the refusals' codes met when it applied: box_down, no_room, restore_running, hardware_work. Its text names the action and the reason in words; "could not reach" is said for unreachable alone.
   - A player sees: The action, its target and the reason.
 - `ticket_opened`: Info, when the player's open_ticket opens a repair ticket: the ticket, its supplier, the part and the instant it is expected by.
   - A player sees: The supplier, the part and the expected-by instant.

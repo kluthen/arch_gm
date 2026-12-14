@@ -36,6 +36,11 @@ type MinuteInputs struct {
 	// Reputation is the company's reputation as the acquisition stage reads
 	// it, which bass reads (MS v0.3 §7.4).
 	Reputation float64
+	// Losses are the minute's data losses settled, each as its b in (0, 1],
+	// in loss order, read whether or not the minute has traffic and applied
+	// after the minute's fades and stock move (MS v0.5 §19); none, every
+	// minute without one.
+	Losses []float64
 }
 
 // HasTraffic reports whether anyone used the service in the minute.
