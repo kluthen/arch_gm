@@ -1439,3 +1439,12 @@ pushed. κ = 2.
   before the first frame; cloud vs NAS by the box's site; the Data
   part on both kinds. Tags placed for the sync. Figures: 1 agent, 63 tool calls, 6.6M in / 42k out, max context
   156k, $1.44.
+- **ux D502–D507** (ux-writer, 9685ab9): chunk 21's calls. Ratified:
+  D502 costs kinds words (already in the costs handoff), D503 disk
+  rules in the rules line and the gauge's alert mark (box-details
+  updated), D505 no DISK range line before the first frame, D506 cloud
+  versus NAS by the inventory placing a part or array on the box, D507
+  the Data part on both. Corrected: D504, the "disk usage" term mark
+  moves to the disk history chart's caption (no term in the gauge,
+  which is one `role="img"`); a coding-executor fix on its own branch
+  is dispatched.
