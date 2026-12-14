@@ -1,5 +1,9 @@
 # Alert rules: handoff
 
+> **Changes since v0.4**
+> - *New:* a box's disk usage in the observables ([Composing the Condition](#composing-the-condition): Observable words)
+> - *Removed:* nothing
+
 The rail's "Alerts" tab on the game screen
 ([screens/game](../game/handoff.md), region `rail-tabs`): the player's
 alert rules with their alerts' states, the form that sets a rule, and the
@@ -350,6 +354,7 @@ words; it decides nothing about the condition. The server judges it.
   |---|---|---|
   | `<box>.cpu` | "{box label}: CPU"; words "{box label} CPU" | one group per box, labelled "{box label}", in the map's left-to-right order |
   | `<box>.mem` | "{box label}: memory"; words "{box label} memory" | the box's group, after CPU |
+  | **[v0.5 new]** `<box>.disk` | "{box label}: disk usage"; words "{box label} disk usage" | the box's group, after memory; a database or a NAS |
   | `customers` | "Customers, all segments" | "Customers", the group's first option |
   | `<segment>.customers` | "Customers: {segment label}" | "Customers", in `hello` order |
   | `<part>.status` | "{part label} status", e.g. "Disk d1 of App server status", "Internet line line1 at The office status" | "Hardware", after the box groups, in `hello` order |

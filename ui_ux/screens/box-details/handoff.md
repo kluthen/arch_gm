@@ -1,5 +1,18 @@
 # Box details: handoff
 
+> **Changes since v0.4**
+> - *Changed:* the Data part, the backups' place, the disk chart in the order ([Layout Tree](#layout-tree): Order; Data and backups)
+> - *Changed:* object storage's and a NAS's kind words ([Components and Content](#components-and-content): Kind tag)
+> - *Changed:* the DISK gauge and its capacity line ([Components and Content](#components-and-content): Gauges)
+> - *New:* the Data part ([Components and Content](#components-and-content): Data)
+> - *New:* the backups' place on every box ([Components and Content](#components-and-content): Backups place)
+> - *Changed:* cloud object storage's size and price ([Components and Content](#components-and-content): Size and price; Specs)
+> - *Changed:* the disk usage history chart ([Components and Content](#components-and-content): History charts)
+> - *New:* the disk in use beside a resize, and a resize below the data refused ([Resize Confirmation](#resize-confirmation): Comparison; Refused)
+> - *New:* the omniscient readings, proposed ([Omniscient Readings](#omniscient-readings))
+> - *Changed:* the states of a box whose disk is full or holds no data ([States](#states): Disk full)
+> - *Removed:* nothing
+
 The rail's "Box" tab panel in `rail-tabs` ([screens/game](../game/handoff.md)):
 the selected box's header, the player's action in progress, gauges,
 actions, alert rules, size and price, share of the monthly cost, and
@@ -28,7 +41,9 @@ tabpanel "Box"                    (rail-tabs; scrolls in .layout-rail-scroll)
    ├─ box-gauges                  (.panel .stack)
    │  ├─ .panel-head "Utilisation"
    │  ├─ gauge-cpu                (.gauge) + range line (.stat-sub)
-   │  └─ gauge-mem                (.gauge) + range line (.stat-sub)
+   │  ├─ gauge-mem                (.gauge) + range line (.stat-sub)
+   │  └─ gauge-disk               (v0.5 new; .gauge) + range line and capacity (.stat-sub);
+   │                              each gauge only for a metric the player view grants
    ├─ box-hardware                (.panel .stack-lg; only for a box with a site; see Hardware)
    │  ├─ .panel-head "Hardware"
    │  ├─ site-line                (.cluster: p "Site: The office · office" + Open site .btn .btn-quiet .btn-sm)
@@ -47,19 +62,24 @@ tabpanel "Box"                    (rail-tabs; scrolls in .layout-rail-scroll)
    │  ├─ actions-none             (.empty-state; when the listing has none for this box)
    │  ├─ actions-loading          (.skeleton rows, then p.loading-line) / actions-error (.load-error)
    │  └─ action-locked            (p .ink-2; only when more_locked)
+   ├─ box-backups                 (v0.5 new; .panel; every box kind: kept for the durability part, not drawn in this part)
    ├─ box-alert-rules             (.panel .spread)
    │  ├─ rules-line               (a .link, or p when no rule)
    │  └─ new-rule                 (.btn .btn-quiet .btn-sm; absent in Watching, Ended, Game left)
    ├─ box-size                    (.panel)
    │  ├─ .panel-head "Size" + .panel-figure (monthly price)
    │  └─ specs                    (dl.facts.data)
+   ├─ box-data                    (v0.5 new; .panel .stack; database and object storage only; see Data)
+   │  ├─ .panel-head "Data" + .panel-figure (capacity)
+   │  └─ data list                (ul.stack: one li per data the box holds, by name)
    ├─ box-share                   (.panel .stack)
    │  ├─ .panel-head "Share of monthly cost"
    │  ├─ share-text               (p .data)
    │  └─ .share-bar               (aria-hidden)
    └─ box-history                 (.panel .stack-lg)
       ├─ history chart: CPU       (see History Chart)
-      └─ history chart: memory
+      ├─ history chart: memory
+      └─ history chart: disk      (v0.5 new; database and NAS only)
 resize-confirmation               (.dialog, modal; see Resize Confirmation)
 ```
 
@@ -75,6 +95,9 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     the gauges and the actions, so restart may need a scroll at
     `bp-min` × `bp-short` (proposed): a site box's incident is often a
     part, and its repair starts in the Hardware part.
+  - **[v0.5 new]** **Data and backups.** The Data part is slower
+    reading, after the size; the backups' place follows the actions,
+    as a policy and its two buttons are things the player does.
 - **One scroll.** The whole panel scrolls inside `.layout-rail-scroll`;
   no part of it scrolls on its own, and the dialog is outside the rail.
 
@@ -105,8 +128,10 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
 - **No box selected.** `box-none`, `.empty-state`: "No box selected.
   Select a box on the map to see its gauges, its actions and its
   history." The word "box" in "No box selected." is a `.term` (box).
-- **Kind tag.** `.kind-tag` with the box's kind in words: `server`
-  "server", `database` "database"; any other kind shows its id. The
+- **[v0.5 changed]** **Kind tag.** `.kind-tag` with the box's kind in
+  words: `server` "server", `database` "database", `object_storage`
+  "object storage" in the cloud and "NAS" on a site (the words "object
+  storage" and "NAS" each a `.term`); any other kind shows its id. The
   uppercase comes from `.kind-tag`, not the string.
 - **Title.** `h2` in `.panel-figure`: the box's label ("App server").
 - **Box id.** `.data .ink-2`: the box's id ("app"), as alert rules name
@@ -144,6 +169,17 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   metric is firing, with "▲" before the value while its alert is
   unacknowledged and "△" once acknowledged. The panel head
   "Utilisation" is marked as a term.
+  - **[v0.5 new]** **Disk gauge.** `gauge-disk` labelled "DISK" on a
+    database or a NAS (`<box>.disk`: the share of its capacity its
+    data fills), the same gauge: neutral at any value, 100% included
+    (a full disk fails writes; the game shows it only through what
+    customers feel and the player's own rules). Its range line adds
+    the capacity: "Range 61 to 62% · of 50 GB" (the size's disk, or
+    the array's usable capacity). The UI computes no GB in use. "DISK"
+    is marked as a term (disk usage) on its first gauge.
+  - **[v0.5 new]** **No metric.** Cloud object storage has no gauge:
+    `box-gauges` holds `p.ink-2` "⊘ not monitored: no basic sensor
+    reads object storage." ("not monitored" a `.term`).
   - **Range line.** Under each gauge, `.stat-sub`: "Range 18 to 31%"
     from the frame's min and max, per
     [screens/game](../game/handoff.md#formats) (Formats: Percentage);
@@ -328,9 +364,31 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
 - **New rule on this box.** `.btn .btn-quiet .btn-sm` "New rule on this
   box": opens the Alerts tab's new-rule form with the observable
   prefilled to this box's CPU (`app.cpu`).
+- **[v0.5 new]** **Data.** `box-data`, on a database and on object
+  storage only, after the size: `.panel-head` "Data" (a `.term`:
+  data size) with the capacity in `.panel-figure`: "50 GB", "8 TB" on a
+  NAS, "No limit" on cloud object storage. Then one `li` per data the
+  box holds, as the player view names it, in its order: `span.data`
+  "data orders" (the word "data" then the data's id, as policies and
+  observables name it), and `.field-hint` under the list: "Each data
+  grows with every write. When the disk is full, writes fail and reads
+  go on." (on a cloud box: "Billed per GB stored, on the 1st."). A
+  data's own size is not shown to the player. A box holding no data:
+  "No data stored yet."
+- **[v0.5 new]** **Backups place.** `box-backups`, on every box kind
+  (a server, a database, object storage), right after the actions: the
+  place the durability part fills with the box's backup policy in one
+  summary line and its two actions, "Back up now" and "Restore".
+  Nothing is drawn there in this part; the order keeps the place so
+  the panel's order never changes when it arrives.
 - **Size and price.** `.panel-head` "Size" (marked as a term), with the
   box's monthly price from the costs block in `.panel-figure`:
   "$15.00/mo".
+  - **[v0.5 new]** **Billed per GB.** Cloud object storage has no
+    monthly price of its own: the `.panel-figure` reads "$0.023 per
+    GB-month", from the costs block, and the server's estimate of the
+    month's charge, when it gives one, follows as `.stat-sub` "≈ $9.48
+    this month (estimate)".
   - **Owned hardware.** A box on a site is owned, not billed hosting:
     the costs block gives its entry hosting `0` labelled `owned`, and
     the `.panel-figure` reads "Owned, no hosting charge" in place of a
@@ -340,6 +398,10 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   Memory is `ram_mb` written per
   [screens/game](../game/handoff.md#formats) (Formats: Memory): 2048 →
   "2 GB", 512 → "512 MB".
+  - **[v0.5 new]** **Storage specs.** Object storage has no size:
+    in the cloud "Kind" object storage, "Capacity" no limit; a NAS
+    "Size" its size id, "Array" its level and disks, "Capacity" the
+    array's usable capacity. No "vCPU" or "Memory" row.
 - **Share.** `.panel-head` "Share of monthly cost"; `share-text` "$15.00
   of $80.00 a month": the box's monthly hosting price and the total
   monthly cost, both from the costs block. `.share-bar`, `aria-hidden`:
@@ -352,9 +414,11 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   - **Owned box.** For a box whose costs block entry is labelled
     `owned`, `share-text` reads "No hosting charge, of $80.00 a month";
     its `i` takes no length, as the Costs tab's.
-- **History charts.** Two history charts ([History Chart](#history-chart)):
-  "CPU utilisation" (`<box>.cpu`) and "Memory utilisation" (`<box>.mem`),
-  percentages.
+- **[v0.5 changed]** **History charts.** One history chart
+  ([History Chart](#history-chart)) per metric the box has, in the
+  gauges' order: "CPU utilisation" (`<box>.cpu`), "Memory utilisation"
+  (`<box>.mem`), "Disk usage" (`<box>.disk`, a database or a NAS),
+  percentages. Cloud object storage has none: `box-history` is absent.
 - **Figures.** Money is written per
   [screens/game](../game/handoff.md#formats) (Formats: Amount):
   "$1,250.00", "−$12.00"; a figure is never rounded or recomputed.
@@ -382,6 +446,11 @@ resize-confirmation  (.dialog, aria-labelledby its head)
   is the box's current size and its costs-block price; "New size" is the
   chosen enum value's specs and `price_per_month`. No difference, no
   percentage, no total.
+  - **[v0.5 new]** **Disk in use.** On a box with a DISK gauge, a row
+    "Disk usage" after "Disk": "Now" the gauge's last value, "62%",
+    "New size" "–". The UI does not judge whether the data fits: the
+    player reads the two disks and the share side by side, and the
+    server refuses a disk smaller than the data.
 - **Downtime sentence.** `p`: "The box will be down while it restarts at
   its new size. It is billed at the new size from now."
 - **Buttons.** `.btn` "Cancel" and `.btn-primary` "Resize", in
@@ -392,9 +461,12 @@ resize-confirmation  (.dialog, aria-labelledby its head)
   a request already sent).
 - **Accepted.** The dialog closes; the panel shows the progress line
   "Resizing to vm-2 · up at 10:44:00 UTC" once the state carries it.
-- **Refused.** The dialog closes and the refusal's words show under the
-  resize action ([Components and Content](#components-and-content):
-  Action refusal).
+- **[v0.5 changed]** **Refused.** The dialog closes and the refusal's
+  words show under the resize action ([Components and
+  Content](#components-and-content): Action refusal). A size whose disk
+  is smaller than the data is refused in words
+  ([flows/connection](../../flows/connection/handoff.md#refusals-in-words):
+  Data larger than the disk).
 - **Alert slot.** `.dialog-alert-slot` holds one `.alert-row` per firing,
   unacknowledged alert, as in the alert strip
   ([screens/game](../game/handoff.md)), each with its `.btn-alert`
@@ -569,6 +641,24 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
   ([screens/game](../game/handoff.md#a-failed-parts-try-again)); the
   chart is read again once the state has been.
 
+## Omniscient Readings
+
+> **New in v0.5.** (proposed) What this panel adds when the UI gains an
+> omniscient view for an author; not in the player's game.
+
+- **IO gauge.** On a box with disk I/O (a database, object storage),
+  `gauge-io` labelled "IO", the disk's busy share, after DISK, with
+  its range line and its I/O backlog: "Range 40 to 97% · backlog 212
+  calls".
+- **Data sizes.** Each data's `li` adds its size: "data orders · 31.4
+  GB".
+- **Lanes through it.** The Lanes view's filter on this box shows each
+  lane's offered and admitted calls per second
+  ([screens/lanes](../lanes/handoff.md#omniscient-readings)); the panel
+  repeats none of them.
+- **No state colour.** Every omniscient figure is neutral, as the
+  player's gauges.
+
 ## Focus and Keyboard
 
 - **Selecting a box.** Focus stays where the player selected it (the box
@@ -671,6 +761,13 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
 - **No data.** Each gauge: hatched track, "⊘ no data", range line "No
   data"; the charts draw the gap. Nothing else changes: the actions stay
   as listed.
+- **[v0.5 new]** **Disk full.** Nothing marks it beyond the DISK gauge
+  at 100% (its range line "Range 100 to 100% · of 50 GB"): the panel
+  draws no warning the player did not set. A rule on `<box>.disk`
+  shows it as any alert.
+- **[v0.5 new]** **Not monitored.** Cloud object storage: per
+  [Components and Content](#components-and-content) (Gauges: No
+  metric), no history.
 - **Action in progress.** `box-progress` shown, under the header; the
   actions are as listed (normally `actions-none` "Actions return when
   the box is up."); the gauges show what the frames carry, usually no

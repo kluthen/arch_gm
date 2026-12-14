@@ -1,5 +1,10 @@
 # arch_gm: UI/UX
 
+> **Changes since v0.4**
+> - *New:* v0.5's first part, more boxes, at the root, and its specimens ([The Root](#the-root): v0.5 at the root; v0.5's specimens)
+> - *Changed:* the root's version (the introduction); finding v0.5's changes ([The Root](#the-root): Through v0.4; Finding v0.5's changes)
+> - *Removed:* v0.4's marks at the root, kept in [versions/v0.4/](versions/v0.4/README.md)
+
 The interface design for arch_gm's browser UI, which v0.2 adds to the
 game: a dark operations console (direction A, "Control Room") where the
 player runs a service on a map of boxes and lines, with gauges, a speed
@@ -28,22 +33,29 @@ at its release gate in [versions/v0.4/](versions/v0.4/README.md), with
 the specimens the owner approved, its working record in
 [archive/v0.4/](archive/v0.4/README.md). The owner's end review of the
 calls made in the owner's stead is still to come; a change it asks for
-becomes a correction. The root states v0.4's design, still marked
-against v0.3, until design work on the next version starts.
+becomes a correction.
+
+**[v0.5 new]** The root works toward v0.5. Its first part, "more
+boxes" (any map of boxes and lines, journeys as call trees, third
+parties, object storage, disk usage:
+[specs/topology-and-call-trees.md](../specs/topology-and-call-trees.md),
+section 17 for the UI), is designed at the root, marked against v0.4;
+its second part, durability (backups and restores), is still being
+specified and is not designed yet.
 
 ## The Root
 
 What the root holds, and how its changes are found.
 
-- **Through v0.3.** The root's documents state every version's design
-  up to v0.3 as one, unmarked: offers, several segments on the map,
-  contract accounts with their outlook, signals, cash timing beside
-  cash, objectives over a period, and everything v0.2 built.
-- **Finding v0.4's changes.** As v0.4's design proceeds, each changed
-  document opens with a "Changes since v0.3" block; changed items carry
-  `[v0.4 new]` or `[v0.4 changed]`
-  (`grep -rn "v0.4 new\|v0.4 changed" ui_ux`); a document new in v0.4
-  says so under its title. The token source marks its v0.4 blocks in
+- **[v0.5 changed]** **Through v0.4.** The root's documents state
+  every version's design up to v0.4 as one, unmarked: sites and
+  hardware, offers, several segments, contract accounts, signals, cash
+  timing, and everything v0.2 built.
+- **[v0.5 changed]** **Finding v0.5's changes.** Each changed document
+  opens with a "Changes since v0.4" block; changed items carry
+  `[v0.5 new]` or `[v0.5 changed]`
+  (`grep -rn "v0.5 new\|v0.5 changed" ui_ux`); a document new in v0.5
+  says so under its title. The token source marks its v0.5 blocks in
   comments.
 - **v0.3's specimens.** v0.3's new components are drawn, in every
   state, in [specimens/](specimens/index.html), as v0.2's were before
@@ -51,6 +63,18 @@ What the root holds, and how its changes are found.
   the root until the owner's review of them (gate G7 of
   [v0.3's build plan](../specs/versions/v0.3/build-plan.md)); a change it asks for
   becomes a correction to the design and the build.
+- **[v0.5 new]** **v0.5 at the root.** The map at v0.5's scale
+  (columns by call depth, third parties, back lines of a circular
+  dependency, the compact form, scrolling), the Lanes view and its
+  panel ([screens/lanes](screens/lanes/intent.md), the Read the lanes
+  flow), object storage and a NAS, the DISK gauge, a box's data, the
+  backups' place on every box, object storage on the bill, a resize
+  below the data refused, and the omniscient readings (proposed).
+  Every call is logged for the owner's review.
+- **[v0.5 new]** **v0.5's specimens.** Drawn in
+  [specimens/](specimens/index.html), their pages suffixed `-v05`, for
+  the owner's review before the build. Review material, not design
+  source.
 - **v0.4 at the root.** Sites as frames on the map
   with their network gear, the player's location, the Site tab (the
   asset inventory, power, spares, orders, repair tickets, the shop), a

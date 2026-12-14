@@ -1,5 +1,9 @@
 # Game screen: intent
 
+> **Changes since v0.4**
+> - *New:* the map at v0.5's scale ([More Boxes](#more-boxes))
+> - *Removed:* nothing
+
 The screen a game is played on, and the one a teacher projects. The
 buildable structure is in [handoff.md](handoff.md); the policy it
 applies is in [strategy.md](../../strategy.md).
@@ -292,3 +296,35 @@ nowhere to go once a supplier has no site, as a cloud provider's
 support desk will not. As the briefing and the glossary do, the drawer
 leaves the game running beside it, so a player waiting on the ISP
 still sees the alert strip and the clock.
+
+## More Boxes
+
+**[v0.5 new]** At v0.5 the map can hold dozens of boxes in trees, with
+several entry boxes, third parties, cycles and new kinds. The map
+keeps its one promise, left to right is the order requests reach the
+boxes, by making a column a call depth rather than a step: the gateway
+stands alone in the first column of boxes, the services after it, the
+databases last, and the lesson of a single point of failure at the
+entry is the shape of the drawing before any number. A call back to an
+earlier column is drawn as an arc over the boxes with "↺": a circular
+dependency should look like something that goes backwards.
+
+The map stays a picture of the architecture, so its layout still
+depends on nothing that happens in the game. It does not zoom: a
+zoomed-out console of tiny boxes and unreadable text helps nobody, and
+free zoom brings a slider, a wheel that fights the page's scrolling and
+a keyboard trap. Instead a large map draws its boxes in a compact form,
+label and bare gauge bars, which keeps every alert and "no data" mark
+visible, and scrolls; the player can choose the full form and pan.
+Every number a compact box hides is in its accessible name and one
+click away in the Box tab.
+
+Third parties stand with the segments, outside the service, because
+they are traffic sources too: the learner sees that someone else's
+events enter by the same gateway as the customers. They are not
+buttons: the player has nothing to do with them at v0.5.
+
+Which traffic crosses which box is the Lanes view's
+([screens/lanes](../lanes/intent.md)), a second view of the same map
+rather than more marks on this one, which already carries gauges,
+alerts, sites and their gear.

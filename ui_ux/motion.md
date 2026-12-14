@@ -1,5 +1,10 @@
 # Motion
 
+> **Changes since v0.4**
+> - *New:* lane dots, in the strand's colour, at the same fixed tempo ([Decorative Dots](#decorative-dots): Lane dots)
+> - *New:* the map's views, box forms, a shown route and the pan never animate ([Never Animated](#never-animated): The map's views and forms; A shown route; Panning)
+> - *Removed:* nothing
+
 When arch_gm's interface moves, and when it must not. The timing values
 are tokens in [ui_common.css](ui_common.css) (section 1.11); this page
 says which token applies where and why.
@@ -53,6 +58,18 @@ needs the player now, or something decorative that says so.
 - **Drawn cheaply.** One SVG path per line and a dash offset or a small
   set of circles moved by one animation frame loop shared by all lines;
   the loop stops entirely when the dots stand still.
+- **[v0.5 new]** **Lane dots.** In the Lanes view
+  ([screens/lanes](screens/lanes/handoff.md#strands)), the dots travel
+  along each strand instead of along the line, in the strand's colour
+  (ui_common.css 5.8), at the same fixed tempo, spacing and radius,
+  under the same toggle and the same conditions: a lane's colour is
+  its identity, so a coloured dot claims nothing about health or rate.
+  They travel in the direction of the calls on that line, back lines
+  included; on a line used both ways each strand's dots go its own
+  lane's way. A dimmed strand's dots stand still and dim with it; a
+  shown route's strand carries none, so the route reads as a still,
+  bright path. Internal traffic's and third parties' dots are the
+  neutral ink, as their strands.
 - **Later.** When a sensor grants a line's rate and latency (v0.6),
   density will carry the rate, speed the latency, and colour a hop over
   its threshold. The tempo will still never follow the game speed.
@@ -128,6 +145,18 @@ It is the loudest thing the interface does, and it is bounded.
   its chip, steady. The attention treatment stays the player's firing
   alert's; a rule the player sets on a hardware observable gets it when
   it fires, as any alert does.
+- **[v0.5 new]** **The map's views and forms.** Switching between
+  Boxes and Lanes, and between the full and compact box forms, redraws
+  the map at once, in one step; the scroll keeps the selected box (or
+  else the drawing's centre) where it was on screen. The lanes panel
+  opens and collapses at once.
+- **[v0.5 new]** **A shown route.** Showing a lane's route dims the
+  other strands and draws the route and its order marks in one step;
+  nothing travels along it to "reveal" it.
+- **[v0.5 new]** **Panning.** The map scrolls as the pointer drags or
+  the scrollbars move, with no momentum and no smooth scrolling of its
+  own; focus moving to a node out of view scrolls it into view at once
+  (`scrollIntoView` with `block: "nearest"`, no `smooth`).
 - **Disclosures and inline forms.** A part's "More info",
   the shop's "More: n not available now", the repair form and the order
   form open and close at once, with no height or fade animation; their

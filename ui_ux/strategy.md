@@ -3,6 +3,13 @@
 > **Changes since v0.4**
 > - *New:* the map's logical view of the software beside its physical view, at v0.8 ([Growth Ahead](#growth-ahead): The map's logical view)
 > - *Changed:* the later versions' numbers follow the roadmap's, which inserted the service's software architecture at v0.8; architecture editing stays at v0.8, more boxes move to v0.9, regions to v0.12 ([Growth Ahead](#growth-ahead): v0.8, the service's software architecture; v0.9, scaling out; v0.12, regions)
+> - *New:* what v0.5's more boxes must make visible ([Problem Alignment](#problem-alignment): v0.5, more boxes)
+> - *New:* a map of dozens of boxes on a laptop ([Context of Use](#context-of-use): A large map on a small screen)
+> - *New:* columns as call depth; traffic sources as lanes ([Mental Models](#mental-models): Left to right is call depth; Lanes are whose traffic)
+> - *New:* the v0.5 trade-offs ([Trade-off Analysis](#trade-off-analysis): A compact form, not a zoom; Lanes as a second view; Three hues for customers; The lanes panel in the map; Third parties are not buttons)
+> - *Changed:* not monitored covers lanes and cloud object storage ([Edge-case Mapping](#edge-case-mapping): Not monitored)
+> - *New:* the Read the lanes flow and the Lanes screen; the Box tab's disk and data, the Costs tab's object storage ([Flow Index](#flow-index))
+> - *Changed:* v0.6 fills the lanes' reading slots; v0.9 no longer carries the large map; the durability part's place ([Growth Ahead](#growth-ahead): v0.6, bought monitoring; v0.9, scaling out; v0.5's durability part)
 > - *Removed:* nothing
 
 The reasoning behind the browser UI that v0.2 adds to the game. The
@@ -107,6 +114,23 @@ What the interface must make visible, because it is the lesson:
   - **Age is on demand.** Each part's install date and expected
     retirement are one "More info" away, not on display (owner's
     ruling).
+- **[v0.5 new]** **v0.5, more boxes.** For U1.G1 above all, U1.G2, and
+  U3.G1 (the spec's topology and call trees, its section 17 for the
+  UI):
+  - **The shape is the lesson.** The map lays out any tree of boxes so
+    that what every request crosses stands alone in its column: a
+    single point of failure at the entry reads from the drawing.
+  - **Whose traffic is this.** Every traffic source, customers' journeys,
+    internal work and a third party's events, is a lane the player can
+    follow box by box, and a selected box lists the lanes through it:
+    someone else's traffic sharing your capacity becomes visible
+    without a number.
+  - **Existence, not volume.** Without monitoring a lane shows that it
+    exists and its route, nothing else; its reading reads "not
+    monitored" where a sensor will one day put its figures.
+  - **A disk fills.** A database's data grows; its DISK gauge is the
+    only warning, neutral like every gauge, and a resize too small for
+    the data is refused in words.
 
 ## Context of Use
 
@@ -157,6 +181,13 @@ Each persona's context of use, and what it forces on the design:
   chip on the map says where the player is at every moment, and the
   speed stays the player's: no hardware event changes it except
   through the player's own alert rules.
+- **[v0.5 new]** **A large map on a small screen.** For U1, a v0.5 map
+  may hold up to 64 boxes on a 1366×768 laptop beside a 400 px rail.
+  Consequence: the map lays out by call depth and fits; when the full
+  boxes would fall under the smallest readable scale it draws them in
+  a compact form that keeps every alert and "no data" mark, and
+  scrolls; focus and every "Open box" bring a box into view. Nothing
+  essential needs a zoom.
 - **Alone, no teacher, leaves when lost (U3).** Consequence: every game
   term the UI shows is a term the player can open for its definition, in
   one hover, focus or tap, and a glossary lists them all.
@@ -177,6 +208,15 @@ Each persona's context of use, and what it forces on the design:
   journey: customers on the left, then the boxes in the order a request
   reaches them. A student who knows "browser, server, database" finds
   that order on screen.
+  - **[v0.5 new]** **Left to right is call depth.** With call trees,
+    a column is how many calls deep a box stands: the gateway, then
+    the services, then their databases, as an architecture diagram
+    draws tiers. A call back to an earlier column is an arc marked
+    "↺": it looks like what it is, going backwards.
+- **[v0.5 new]** **Lanes are whose traffic.** A learner who has seen a
+  metro map reads coloured routes sharing a track; a lane is one
+  traffic source's route through the boxes, and a box many lanes cross
+  is a box many things need.
 - **The map is the architecture; the rail is the business.** Everything
   technical (boxes, gauges, lines) is on the map; everything about
   customers and money is in the rail. Selecting a box joins the two: the
@@ -330,6 +370,36 @@ Each persona's context of use, and what it forces on the design:
   rebuilding, lost, on battery, power off); working and not known stay
   in the rail. Favours U1.G1 (the map points at the cause) over
   completeness, which the Site tab gives.
+- **[v0.5 new]** **A compact form, not a zoom.** A large map draws its
+  boxes compact (kind, label, bare gauge bars, every state mark) and
+  scrolls, dragged or by its scrollbars. Rejected: a free zoom (a
+  slider, a wheel fighting the page's scroll, a keyboard trap, and text
+  too small to read when zoomed out); scenario-given positions (the
+  spec keeps none, and an author would have to draw every map); a
+  minimap (no room at 1280×720). Favours U1 on a laptop.
+- **[v0.5 new]** **Lanes as a second view.** The map's bar switches
+  between Boxes and Lanes; the Lanes view draws the same layout in
+  the compact form, its lines as strands. Rejected: strands always on
+  (the map already carries gauges, alerts, sites and gear); lanes in a
+  separate screen (a route only makes sense on the map).
+- **[v0.5 new]** **Three hues for customers.** A lane's colour is
+  identity, never state. Only three hues stay apart from the four
+  state hues and from each other on a map, colour blindness included;
+  they go to the first three customer groups (by segment, or by
+  journey), the rest share "Other customers", and internal traffic and
+  third parties are told by pattern in a neutral ink. A line carries
+  at most six strands, so the view scales by aggregation with no lane
+  ceiling. Rejected: a hue per lane, which past eight cannot be told
+  apart and collides with the alert's amber. Any one lane is found by
+  showing its route.
+- **[v0.5 new]** **The lanes panel in the map.** The list of lanes is
+  docked at the map's left in the Lanes view and collapses. Rejected:
+  a sixth rail tab (no room at compact) and a drawer (it would cover
+  the routes it lists).
+- **[v0.5 new]** **Third parties are not buttons.** At v0.5 the player
+  has no action on a third party and its lost events are hidden; a
+  node that opened nothing would be a dead end. Its lanes are in the
+  panel.
 - **No bundled web font.** The system sans and monospace stacks keep the
   UI inside its size budget, need no font loading under the strict
   content security policy, and give tabular numbers on every desktop
@@ -356,8 +426,10 @@ states below that it can be in, with the same names.
 - **No data.** A metric with no data has a hatched track, the words
   "no data" and the ⊘ glyph, never an empty bar. In a chart, a gap is
   drawn as a gap, with the hatch.
-- **Not monitored.** Something no sensor gives the player (every line in
-  v0.2) is tagged "not monitored" with the ⊘ glyph.
+- **[v0.5 changed]** **Not monitored.** Something no sensor gives the
+  player (every line in v0.2; from v0.5 every lane's reading and cloud
+  object storage, which no basic sensor reads) is tagged "not
+  monitored" with the ⊘ glyph.
 - **Not yet known.** A figure only the stream carries
   (a signal), before any frame has carried it, reads "not yet known"
   in the secondary ink: never 0, which would be a value, and never a
@@ -419,16 +491,18 @@ states below that it can be in, with the same names.
 | Connection | Lose the connection, reconnect, find the server unreachable or the game left; refusals in words | [flows/connection/](flows/connection/intent.md) |
 | Offers | An offer arrives, is read, accepted or declined, or lapses; an offer still open on return | [flows/offers/](flows/offers/intent.md) |
 | Repair hardware | Go on site, order parts, swap or install a part with a chosen doer, rebuild an array, open a repair ticket, and read each outcome | [flows/repair-hardware/](flows/repair-hardware/intent.md) |
+| **[v0.5 new]** Read the lanes | Switch to the Lanes view, regroup the colours, show a lane's route, see the lanes through a box | [flows/read-the-lanes/](flows/read-the-lanes/intent.md) |
 
 | Screen | What | Documents |
 |---|---|---|
 | Home | The games list and the scenarios | [screens/home/](screens/home/intent.md) |
 | Briefing | A scenario's briefing and objectives, and the start; also the in-game briefing drawer | [screens/briefing/](screens/briefing/intent.md) |
-| Game | The game screen: top bar, clock, speed control, alert strip, banners, map, notices, the rail | [screens/game/](screens/game/intent.md) |
-| Box details | The rail's Box tab: specs, price, gauges, history, actions, the resize confirmation; a site box's hardware (array, parts, rebuild) | [screens/box-details/](screens/box-details/intent.md) |
+| **[v0.5 changed]** Game | The game screen: top bar, clock, speed control, alert strip, banners, the map (any tree of boxes, third parties, its bar), notices, the rail | [screens/game/](screens/game/intent.md) |
+| **[v0.5 new]** Lanes | The map's Lanes view: strands, the lanes panel, a route shown, the lanes through a box | [screens/lanes/](screens/lanes/intent.md) |
+| **[v0.5 changed]** Box details | The rail's Box tab: specs, price, gauges (disk usage too), its data, the backups' place, history, actions, the resize confirmation; a site box's hardware (array, parts, rebuild) | [screens/box-details/](screens/box-details/intent.md) |
 | Suppliers | The Suppliers drawer: each supplier, its repair tickets open and resolved, and a new repair ticket | [screens/suppliers/](screens/suppliers/intent.md) |
 | Site | The rail's first tab when a site is selected: where the player is, power, network gear, the asset inventory, spares, orders, repair tickets, the shop | [screens/site/](screens/site/intent.md) |
-| Costs | The rail's Costs tab: monthly cost, hosting, expenses, unbilled hosting, ledger | [screens/costs/](screens/costs/intent.md) |
+| **[v0.5 changed]** Costs | The rail's Costs tab: monthly cost, hosting (object storage billed per GB too), expenses, unbilled hosting, ledger | [screens/costs/](screens/costs/intent.md) |
 | Customers and cash | The rail's Customers tab: customers, segments and accounts, signals, MRR, cash, overdraft, the next 30 days, receivables, their history | [screens/customers-and-cash/](screens/customers-and-cash/intent.md) |
 | Alert rules | The rail's Alerts tab: the rules, the new-rule form, the alert log | [screens/alert-rules/](screens/alert-rules/intent.md) |
 | Offers | The rail's Offers tab: open offers with their terms, effects, deadline and answer; the answered and lapsed ones | [screens/offers/](screens/offers/intent.md) |
@@ -446,6 +520,10 @@ paint them into a corner:
   the lines without a sensor. More metrics per box mean more gauges: the
   box on the map keeps at most three, chosen by the player, and the rest
   move to the Box tab. Alert policies and silences join the Alerts tab.
+  **[v0.5 new]** The lanes panel's reading slots, "⊘ not monitored"
+  until then, are where a lane sensor's figures go, and a strand's
+  width and dots may carry them; which sensor reveals what is still
+  the spec's to settle.
   The notices feed will need grouping at speed ("customers lost ×14 in
   the last game hour").
 - **[v0.5 changed]** **v0.8, the service's software architecture.** The
@@ -458,11 +536,14 @@ paint them into a corner:
   physical (deployment) view of machines, sites and lines, linked by
   placement. Selecting a module shows its machine and the reverse, and a
   machine's fault greys every module placed on it.
-- **[v0.5 changed]** **v0.9, scaling out.** A load balancer, more
-  instances, more boxes. The map's automatic left-to-right layout holds
-  for a chain of a few boxes; branching topologies and more than about
-  eight boxes need either scenario-given positions or a layered layout,
-  plus pan and zoom, which v0.2 leaves out.
+- **[v0.5 changed]** **v0.9, scaling out.** A load balancer and more
+  instances of a box. v0.5's layered layout and compact form carry the
+  larger map; a load balancer's lanes, split across instances, are
+  what colouring by journey prepares.
+- **[v0.5 new]** **v0.5's durability part.** Backup policies, backups
+  now and restores apply to every box kind: each box's Box tab keeps a
+  place after its actions for the policy's summary and its two
+  buttons, and a restore will show as the box's action in progress.
 - **[v0.5 changed]** **v0.12, regions.** The Control Room direction's region frames and
   collapsible region tiles, with numbers hidden below a zoom threshold.
 - **v1.0, the post-mortem.** The result screen is designed as its first

@@ -1,7 +1,41 @@
 # Game screen: handoff
 
+> **Changes since v0.4**
+> - *New:* the v0.5 example game ([Game screen: handoff](#game-screen-handoff))
+> - *Changed:* the map region holds a scroller, and the lanes panel in the Lanes view ([Layout Tree](#layout-tree))
+> - *Changed:* columns by call depth ([Map](#map): Columns)
+> - *New:* waypoints for lines skipping columns ([Map](#map): Waypoints)
+> - *New:* third parties in the first column ([Map](#map): Third party)
+> - *Changed:* the map key becomes the map bar, with the view switch and the box form ([Map](#map): Map key)
+> - *Changed:* fit, pan by scrolling and dragging, no zoom ([Map](#map): Fit)
+> - *New:* the compact form of the boxes ([Map](#map): Compact form)
+> - *New:* sites packed in band rows ([Map](#map): Site frames)
+> - *Changed:* the new kinds' tags, size lines and the DISK gauge ([Map](#map): Box)
+> - *New:* one line per pair, both arrows, the tag's place ([Map](#map): Line)
+> - *New:* back lines of a circular dependency ([Map](#map): Back line)
+> - *Changed:* several entry boxes and their fan-ins ([Map](#map): Several entry boxes)
+> - *Changed:* the line description's new lines ([Map](#map): Line description)
+> - *Changed:* dots follow the calls' direction ([Map](#map): Dots)
+> - *New:* the map's keys at v0.5's scale and the map bar's keys ([Focus and Keyboard](#focus-and-keyboard): Map keys; Map bar keys)
+> - *Changed:* the map bar at every range; the form chosen per range ([Responsive Behavior](#responsive-behavior): Map key; Compact form by range)
+> - *Changed:* not monitored at v0.5 ([States](#states): Not monitored)
+> - *Removed:* nothing
+
 The game screen at `/games/{id}`: the top bar, the banners, the alert
-strip, the map over the notices strip, and the rail's frame.
+strip, the map over the notices strip, and the rail's frame. **[v0.5
+changed]** The map's Lanes view is specified in its own screen,
+[screens/lanes](../lanes/handoff.md).
+
+**[v0.5 new]** Examples of what v0.5 adds use the owner's worked
+example, extended: the segments "Bakeries" and "Accounting firms" call
+`api-gateway-1` ("API gateway"), which calls `db-auth-1` ("Auth
+database") and then `service-a-1`, `service-b-1` or `service-c-1`
+("Service A", "B", "C"), each calling `db-main-1` ("Main database");
+`service-a-1` calls back to `api-gateway-1` in one journey (a circular
+dependency); the third party "Payment provider" sends inbound events
+to `api-gateway-1`; a nightly internal workload "Nightly export" reads
+`db-main-1`; `backups-1` ("Backups") is cloud object storage serving
+the static files of the journey "Catalogue images".
 
 The rail's
 tab panels are specified in their own screens: `screens/box-details`
@@ -59,7 +93,8 @@ div.layout-game                                  (whole viewport)
                            (drawer-suppliers in a game with a supplier; one at a time, over the stage;
                            role=dialog, aria-modal=false, aria-labelledby its heading)
     main.layout-stage                             region "stage"
-      section              region "map"
+      section              region "map"   (v0.5 changed: a row: div.lanes-panel in the
+                           Lanes view only (screens/lanes), then div.map-scroller holding the svg)
         button.location-chip  (a game with sites only: where the player is,
                            over the region's top left; a plain span when it names no site)
         svg.map-canvas     (first, behind everything, the frames, none in a
@@ -79,12 +114,18 @@ div.layout-game                                  (whole viewport)
                                                       text.map-power, text.map-gear × n
                            g.map-site[data-kind="cloud"] holding rect.map-site and a
                            g aria-hidden with its text.map-site-kind only)
-                           segments (g.map-segment-hit, then their words), lines,
-                           boxes (g[data-box]: g.map-box-hit, then the box's words)
-                           (1 to 8 segments stacked in the first column;
-                           with two or more, their lines fan in to one trunk)
-        p map-key          one line under the SVG (.text-sm .ink-2 .nowrap): the map's glyphs
-                           and their terms, then the dots toggle (.btn .btn-quiet .btn-sm, aria-pressed)
+                           segments (g.map-segment-hit, then their words),
+                           third parties (v0.5 new; g.map-third-party-node, not a button),
+                           lines (v0.5 changed: routed through waypoints; back lines last),
+                           in the Lanes view strands instead (v0.5 new; screens/lanes),
+                           boxes (g[data-box]: g.map-box-hit, then the box's words;
+                           v0.5 new: data-form="compact" in the compact form)
+                           (segments, then third parties, stacked in the first column;
+                           boxes one column per call depth; segments calling one box fan in)
+        div.map-bar        map-key (v0.5 changed): p.map-bar-legend (the map's glyphs and their
+                           terms) · div.map-bar-controls: view switch "Boxes | Lanes",
+                           box form "Full | Compact" (Boxes view), dots toggle
+                           (.btn .btn-quiet .btn-sm, aria-pressed)
       section.notices      region "notices-strip"
         div.notices-head   h2.caps "Notices" · span.text-sm.ink-2 "Game time, UTC" · Collapse
         div.notices-body
@@ -392,26 +433,83 @@ key, with the canvas's dot grid (`.map-grid-dot`, a dot every
 `role="group"` labelled "Map", described by a `.visually-hidden` text
 listing the lines.
 
-- **Columns.** The segments form the first column,
-  every segment the player view lists (one to eight), in its order,
-  stacked with `--map-row-gap` between them; the boxes follow in
-  the order requests reach them (the journey's order), one column per
-  step: v0.1's map is "Bakeries", then `app`, then `db`; the "two time
-  zones" map is "Bakeries" over "Accounting firms", then `app`. Boxes
-  in one column stack with `--map-row-gap` between them; columns are
-  `--map-col-gap` apart; every node is `--map-box-w` wide; the drawing
-  has `--map-pad` around it and is centred in the region. The layout
-  depends only on the architecture, so a game always draws the same
-  map.
-- **Map key.** `map-key`, a `p.text-sm.ink-2.nowrap` under the SVG
-  inside the `map` region, one line: "⊘ no data · ⊘ not
-  monitored · ▲ firing · △ acknowledged". The words "no data", "not
-  monitored", "firing" and "acknowledged" are each a `.term` (the
-  glossary's "no data", "not monitored", "firing", "acknowledge"); the
-  glyphs and separators are not. It is the map's only place for
+- **[v0.5 changed]** **Columns.** The segments form the first column,
+  every segment the player view lists, in its order, stacked with
+  `--map-row-gap` between them, then the third parties under them
+  ([Map](#map): Third party). The boxes follow, one column per call
+  depth, so the map still reads left to right in the order requests
+  reach the boxes:
+  - **Call depth.** A box's column is one more than the deepest column
+    among the boxes and outside nodes that call it, counting only calls
+    to a later column: a box the segments or third parties call
+    directly is column 1, a box called only by column-1 boxes column 2,
+    and so on. A call back to an earlier column, or to the same one,
+    does not count (a back line, [Map](#map): Back line), so a cycle
+    never moves a box. A box no call reaches (one only a workload
+    starts at, or one nothing uses) stands in column 1.
+  - **Order in a column.** Boxes in one column stack with
+    `--map-row-gap` between them, in the order of the mean row of
+    their callers in the earlier columns; ties, and boxes with no
+    caller, in the engine's order of the boxes (callers before callees,
+    then first reached by the journeys, then the workloads, then the
+    rest in scenario order), which the state lists the boxes in. One
+    pass, left to right.
+  - **Unchanged maps.** v0.1's map is still "Bakeries", then `app`,
+    then `db`; the "two time zones" map "Bakeries" over "Accounting
+    firms", then `app`: a chain gives one box per column, as before.
+  - **Geometry.** Columns are `--map-col-gap` apart; every node is
+    `--map-box-w` wide; the drawing has `--map-pad` around it. The
+    layout depends only on the architecture and the sites, so a game
+    always draws the same map, whatever happens in it.
+- **[v0.5 new]** **Waypoints.** A line between two columns that are not
+  side by side passes a waypoint in each column it crosses: an
+  invisible slot `--map-waypoint-h` high in that column's stack, placed
+  in the stack's order as a box would be (the mean row of its line's
+  two ends). The line runs through its waypoints with turns rounded by
+  `--map-line-radius` (ui_common.css 5.6), so it never crosses a node.
+- **[v0.5 new]** **Third party.** Each third party the player view lists
+  is a node of the first column, under the last segment,
+  `--map-group-gap` below it, in the view's order, `--map-row-gap`
+  apart: a `g.map-third-party-node` holding `rect.map-third-party`
+  (dotted, ui_common.css 5.5) and its words, `aria-hidden`: the
+  `text.map-kind` "THIRD PARTY", the `text.map-name` its label
+  ("Payment provider") and the `text.map-sub` "Inbound events". A line
+  runs from it to each box its traffic enters by, as a segment's does,
+  with its own arrow; third parties' lines never join the segments'
+  fan-in. It is not a button and not a node of the map's keys: the
+  player has no action on it, its lost events are hidden, and it has
+  no tab. Its name is in the map's description
+  ([Map](#map): Line description) and in the lanes panel.
+- **[v0.5 changed]** **Map key.** `map-key`, the line under the map
+  inside the `map` region, now a `div.map-bar` (ui_common.css 4.41):
+  its legend, `p.map-bar-legend`, on the left, its controls,
+  `div.map-bar-controls`, on the right. In the Boxes view the legend
+  reads "⊘ no data · ⊘ not monitored · ▲ firing · △ acknowledged",
+  then, only on a map with a back line, " · ↺ calls back". The words
+  "no data", "not monitored", "firing", "acknowledged" and "calls
+  back" are each a `.term` (the glossary's "no data", "not
+  monitored", "firing", "acknowledge", "circular dependency"); the
+  glyphs and separators are not. In the Lanes view the legend is the
+  strands' ([screens/lanes](../lanes/handoff.md#map-bar-in-the-lanes-view),
+  Map Bar in the Lanes View). It is the map's only place for
   definitions: nothing inside the SVG is a term trigger. It shows
-  whatever the map holds, from entry on. The line has `--space-4` of
-  padding left and right and `--space-1` above and below.
+  whatever the map holds, from entry on. The controls, in order: the
+  view switch, the box form (Boxes view only), the dots toggle.
+  - **[v0.5 new]** **View switch.** A `.view-switch .seg-control`
+    labelled "Map view" (`aria-label`), options "Boxes" and "Lanes",
+    each a `.seg-option` with `aria-pressed`; "Boxes" is pressed on
+    entry. Pressing "Lanes" shows the Lanes view
+    ([screens/lanes](../lanes/handoff.md)); pressing "Boxes" returns.
+    The choice holds for the page, not stored: a reload opens on
+    Boxes. It changes nothing in the game, so it is present in every
+    mode.
+  - **[v0.5 new]** **Box form.** In the Boxes view only: a
+    `.view-switch .seg-control` labelled "Boxes" (`aria-label` "Box
+    form"), options "Full" and "Compact" ([Map](#map): Compact form).
+    On entry the pressed option is the form the fit chose
+    ([Map](#map): Fit); the player's press holds for the page, not
+    stored, and the fit no longer changes it. The Lanes view always
+    draws compact boxes, so the control is absent there.
   - **Dots toggle.** At the line's end, `--space-2` after the last
     word, a `.btn .btn-quiet .btn-sm`
     with a fixed label, "Moving dots", and `aria-pressed` (`"true"`
@@ -429,9 +527,41 @@ listing the lines.
     (`aria-describedby`). The stored choice applies again when the system stops
     asking. It changes nothing in the game, so it is present in every
     mode, Watching and Ended included.
-- **Fit.** The drawing scales down uniformly to fit the region, never
-  below `--map-scale-min`; below that the region scrolls. It never
-  scales above 1. No pan, no zoom.
+- **[v0.5 changed]** **Fit.** The drawing sits in `div.map-scroller`
+  (ui_common.css 5.9) and scales down uniformly to fit it, never below
+  `--map-scale-min` and never above 1; centred when it fits.
+  - **Form chosen by the fit.** On entry, and at each new layout
+    (a segment appearing, a site opened) until the player presses a
+    form, the map is drawn in its full form when that form fits at
+    `--map-scale-min` or above, and in its compact form otherwise
+    ([Map](#map): Compact form). A map of v0.4's size is always full.
+  - **Pan.** When the drawing at `--map-scale-min` is still larger than
+    the region, the scroller scrolls both ways, with its native
+    scrollbars, and `data-pannable="true"`: a press and drag on the
+    canvas, not on a node, pans it (`data-panning="true"` while
+    dragging). The wheel and the trackpad scroll it as any scrolling
+    area; Ctrl or pinch with the wheel is the browser's page zoom,
+    never the map's.
+  - **No zoom.** The map has no zoom of its own: its scale is the
+    fit's, and the compact form is how a large map gets smaller.
+  - **Into view.** Focus moving to a node out of view, a box selected
+    from the rail, a notice's "Open box" or an alert's box scrolls the
+    scroller so the node is in view, with the least movement
+    ([motion.md](../../motion.md#never-animated): Panning).
+- **[v0.5 new]** **Compact form.** Every box drawn as
+  `g.map-box-hit[data-form="compact"]` (ui_common.css 5.7),
+  `--map-box-w-compact` wide, columns `--map-col-gap-compact` apart
+  and boxes `--map-row-gap-compact`; segments, third parties and frame
+  heads keep their full form and width. A compact box holds its kind
+  tag and alert glyph in its band, its label, and one mini gauge per
+  metric, without numbers; a box with no metric shows
+  "⊘ not monitored" in their place. Its progress is a bar under the
+  gauges; its array row's words and every number stay in its
+  accessible name, which is the full box's, unchanged, and in the Box
+  tab. Lines carry no "⊘ not monitored" tag in the compact form: the
+  gap does not hold it, and the map key and the line description still
+  say it. Selection, alerts, attention, busy and stale marks are the
+  full box's.
 - **Site frames.** In a game whose player view lists
   sites, every box on a site sits inside its site's frame, a
   `g.map-site` (`data-site` the site's id) whose `rect.map-site`
@@ -439,19 +569,29 @@ listing the lines.
   head band (`--map-site-head-h`) across its top. A game without sites
   draws no frame: the map is v0.3's. The columns keep the journey's
   left-to-right order; a frame only encloses the columns its boxes
-  stand in. The topology keeps at most one server and one database, so
-  a frame's boxes are always next to each other: both boxes on one site
-  make one frame across two columns, two sites make two adjacent
-  frames. Where a frame's edge falls between two columns, that frame's
+  stand in.
+  - **[v0.5 new]** **Band rows.** From v0.5 a site's boxes may stand
+    in any columns, and two sites may share a column. Frames are packed
+    into band rows, top to bottom: each site, in the player view's
+    order and the cloud last, goes into the first band row where no
+    frame already there spans a column it spans, and otherwise opens a
+    new band row under the last, `--map-site-gap` below it. In each
+    column, the boxes are stacked by band row, then by the column's
+    order ([Map](#map): Columns), so each frame is one rectangle and
+    frames never overlap. A frame spans every column from its first
+    box's to its last's, holding waypoints of other lines where it
+    has no box. v0.4's maps keep their look: their two sites span
+    columns apart, so they share one band row, side by side.
+  Where a frame's edge falls between two columns, that frame's
   `--map-site-pad` is added outside the column, on top of the gap
   between the columns: two adjacent frames stand the full
   `--map-col-gap` apart, edge to edge, and the segment column stands
   `--map-col-gap` (`--map-col-gap-fan` with a fan-in) from the first
   frame's edge, so a line's stretch outside every frame holds its tag.
   `--map-site-gap` is only the space between stacked frames ([Map](#map):
-  Site with no box). All frames share one top edge, so their boxes stay
-  level with each other. Segments are never inside a frame. A game has
-  at most four sites. Frames are drawn first, behind the lines and the
+  Site with no box). All frames of one band row share one top edge, so
+  their boxes stay level with each other. Segments and third parties
+  are never inside a frame. A game has at most four sites. Frames are drawn first, behind the lines and the
   nodes. The layout still depends only on the architecture and the
   sites, so a game always draws the same map.
 - **Cloud frame.** In a game with sites, every box not
@@ -591,21 +731,30 @@ listing the lines.
   (band height, paddings, the gaps between lines, and the offsets of
   the focus ring, attention outline and selection brackets) is
   ui_common.css 5.1's, from the `--map-*` tokens of 1.9.
-  - **Kind tag.** `text.map-kind`: "SERVER" or "DATABASE", from the
-    box's kind, upper-cased.
+  - **[v0.5 changed]** **Kind tag.** `text.map-kind`, from the box's
+    kind, upper-cased: "SERVER", "DATABASE", and for `object_storage`
+    "OBJECT STORAGE" in the cloud or "NAS" on a site; any other kind
+    shows its id.
   - **Label.** `text.map-name`: the box's label ("App server").
   - **Alert glyph.** `text.map-glyph-alert` at the header's right end:
     "▲" while a rule on one of the box's metrics is firing and
     unacknowledged, "△" while its firing rules are all acknowledged,
     nothing otherwise.
-  - **Size line.** `text.map-sub`: "vm-1 · 1 vCPU · 2 GB" (size id ·
-    vCPU · RAM, [Formats](#formats): Memory).
+  - **[v0.5 changed]** **Size line.** `text.map-sub`: "vm-1 · 1 vCPU · 2
+    GB" (size id · vCPU · RAM, [Formats](#formats): Memory). Object
+    storage has no vCPU or memory: in the cloud, its price, "$0.023 per
+    GB-month", from the costs block; a NAS, its size id and usable
+    capacity, "nas-2 · 8 TB".
   - **Gauges.** One `.gauge` per metric the box's sensors grant, in the
-    player view's order (in v0.2, CPU then MEM), inside a
+    player view's order (CPU, MEM, then from v0.5 DISK on a database
+    and a NAS), inside a
     `foreignObject` in the box's words group, in a `.stack`. A box whose
     sensors grant no metric shows, in their place, one `text.map-sub`
     "⊘ not monitored", and its accessible name says "Not monitored."
-    where the gauges would be. `.gauge-label` "CPU" or "MEM";
+    where the gauges would be: cloud object storage, which has no
+    capacity to fill and whose disk's busy share no basic sensor
+    gives, always shows it. `.gauge-label` "CPU", "MEM" or "DISK"
+    (`<box>.disk`, the share of the box's capacity its data fills);
     the track with `.gauge-fill` from 0 to the last value and
     `.gauge-whisker` from the span's minimum to its maximum;
     `.gauge-value` "23%". Values and marks: [Gauge Values](#gauge-values).
@@ -680,7 +829,8 @@ listing the lines.
   no data: "CPU no data". With a gap in the span: "CPU 23%, range 18 to
   31%, with minutes of no data". Alert: "Alert firing: app-nodata." or
   "Alert acknowledged: app-nodata." Action: "Restarting, up at
-  10:42:30 UTC." Not current: each gauge's sentence opens with "Last
+  10:42:30 UTC." A disk gauge reads as the others: "DISK 62%, range 61
+  to 62%." Not current: each gauge's sentence opens with "Last
   known" and keeps its range: "Last known CPU 23%, range 18 to 31%.",
   "Last known CPU no data."
 - **Site box accessible name.** In a game with sites,
@@ -749,6 +899,27 @@ listing the lines.
   interactive and not focusable. With one segment,
   its line into the server is exactly this straight line; with two or
   more, the segments' lines fan in ([Map](#map): Fan-in).
+  - **[v0.5 new]** **One line per pair.** A line is a connection: the
+    map draws one per pair of nodes the architecture links, whatever
+    the number of calls over it. It is drawn from its earlier column's
+    node to its later one's, through its waypoints; when calls run
+    over it both ways (one tree calls from the earlier box, another
+    from the later), it has an arrow at each end
+    (`path.map-line-arrow[data-end="start"]` too, ui_common.css 5.6).
+  - **[v0.5 new]** **Tag place.** The tag stands on the line's first
+    stretch between two columns outside every frame; a line with no
+    such stretch (both ends in one frame, side by side) keeps it on its
+    midpoint, as v0.2. In the compact form, no tag ([Map](#map):
+    Compact form).
+- **[v0.5 new]** **Back line.** A line whose every call runs from a
+  later column to an earlier one, or within one column (a circular
+  dependency, `data-back="true"`, ui_common.css 5.6), leaves its
+  caller's top edge, arcs `--map-back-lift` above the highest node it
+  passes over, and enters its callee's top edge, with its arrow there.
+  Its tag, at the arc's top, reads "↺ ⊘ not monitored" (the "↺" in
+  `text.map-line-tag-back`). The map key gains "↺ calls back" while
+  the map has one. Back lines are drawn after the other lines, under
+  the nodes.
 - **Lines across frames.** With sites, a line is drawn
   as above and over the frames: a segment's line runs from outside
   every frame into the frame of the box it calls, through its edge, to
@@ -760,6 +931,13 @@ listing the lines.
   part outside the frame. It keeps `--map-tag-lift` above the line.
   No line is drawn to a frame head or a gear chip: the gear is part of
   the site, not a step of the journey.
+- **[v0.5 changed]** **Several entry boxes.** From v0.5 the segments
+  may call several boxes. The segments calling one box fan in to it,
+  as below, one trunk per box they call, the trunks `--map-fan-x`
+  apart in the gap, in their boxes' order; a segment calling two
+  boxes has a line in each trunk. A box only one segment calls gets
+  that segment's own line, straight or turned once. Third parties'
+  lines never join a trunk.
 - **Fan-in.** With two or more segments, each segment's
   `path.map-line` (`data-fan="true"`) leaves its right edge's middle
   horizontally, turns `--map-fan-x` right of the segment column into
@@ -773,15 +951,25 @@ listing the lines.
   segment column and the server's column is then `--map-col-gap-fan`
   instead of `--map-col-gap`, so the last stretch holds the tag with
   the trunk clear of it; the other columns keep `--map-col-gap`.
-- **Line description.** The map's `.visually-hidden`
-  description lists each line, one per segment, in the segments'
-  order: "Lines, in the direction of requests: Bakeries to App server,
-  not monitored. Accounting firms to App server, not monitored." The
-  v0.2 map reads "Lines, in the direction of requests: Bakeries to App
-  server, not monitored. App server to Database, not monitored."
+- **[v0.5 changed]** **Line description.** The map's `.visually-hidden`
+  description lists each line: first the segments' and then the third
+  parties' in their order, then the boxes' lines in the order of their
+  earlier end: "Lines, in the direction of requests: Bakeries to App
+  server, not monitored. Accounting firms to App server, not
+  monitored." The v0.2 map reads "Lines, in the direction of requests:
+  Bakeries to App server, not monitored. App server to Database, not
+  monitored." From v0.5: a third party's "Payment provider, third
+  party, to API gateway, not monitored."; a line used both ways "Auth
+  service to Auth database, and back, not monitored."; a back line
+  "Service A calls back to API gateway, a circular dependency, not
+  monitored."
 - **Dots.** `circle.map-dot` along each line, `--flow-dot-r`, spaced
   `--flow-dot-gap`, travelling at `--flow-dot-speed` from the customers'
-  end towards the database, by one shared animation-frame loop. These
+  end in the direction of the line's calls (both ways on a line used
+  both ways, back towards the callee on a back line), by one shared
+  animation-frame loop. In the Lanes view they travel along the
+  strands instead ([motion.md](../../motion.md#decorative-dots): Lane
+  dots). These
   are the drawing's units: when the map scales down to fit, the dots,
   their spacing and their speed scale with it. They
   move only while the game's status is running, this tab is visible,
@@ -1633,6 +1821,12 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   and the tab bar. A pointer click on a segment moves focus to the
   segment's heading instead
   ([screens/customers-and-cash](../customers-and-cash/handoff.md#opening-at-a-segment)).
+  - **[v0.5 new]** **At v0.5's scale.** Columns are call depths, so
+    Left and Right still move one column, to the node nearest in
+    height; a waypoint is never a node. Third parties are not nodes:
+    the keys pass over them. Moving to a node out of view scrolls it
+    into view ([Map](#map): Fit); the scroller itself is never a Tab
+    stop. In the compact form the keys and the order are the same.
 - **Map focus ring.** `rect.map-focus` drawn outside the box (or
   segment) on `:focus-visible`; on a frame head, outside the whole
   frame ([Map](#map): Frame head); the selection brackets and the focus
@@ -1643,6 +1837,13 @@ order: top bar, banners, alert strip, map, notices strip, rail.
   Tab stop.
 - **Dots toggle keys.** The map key's dots toggle is one Tab stop, after
   the map key's terms; Enter or Space toggles it, and focus stays on it.
+- **[v0.5 new]** **Map bar keys.** After the legend's terms and before
+  the dots toggle: the view switch, then the box form, each option a
+  Tab stop (as the chart ranges' `.view-switch`); Enter or Space
+  presses one and focus stays on it. Switching the view keeps focus on
+  the switch, and the map's roving stop keeps its node. In the Lanes
+  view the lanes panel's stops come before the map's
+  ([screens/lanes](../lanes/handoff.md#focus-and-keyboard)).
 - **Tab bar keys.** The tab bar is one Tab stop; Left and Right move and
   select (automatic activation), Home and End to the first and last;
   Tab moves into the panel.
@@ -1733,9 +1934,17 @@ token overrides of 1.12 apply on their own.
 - **Short.** Notices strip at the short `--notices-h`; one alert row
   before "+n more firing" (`--alert-rows-max`). When two banners show,
   both stay; the map region gives up the height.
-- **Map key.** One line at every range and in both display modes, the
-  dots toggle at its end; its type is never reduced at short (the map
-  region gives up the height).
+- **[v0.5 changed]** **Map key.** One line at every range and in both
+  display modes, the controls at its end; its type is never reduced at
+  short (the map region gives up the height). Where the line cannot
+  hold the legend and the controls (compact, Projection mode below
+  wide), the legend is cut at its end with an ellipsis, its whole text
+  the bar's description (`aria-describedby` on the map), and the
+  controls never shrink.
+- **[v0.5 new]** **Compact form by range.** The fit chooses the form
+  at the range in use ([Map](#map): Fit), so the same map may open full
+  at wide and compact at compact; a resize of the window lays it out
+  again and chooses again until the player has pressed a form.
 - **Gear chips that do not fit.** A frame head is as
   wide as its frame, so a one-column frame at compact, or in
   Projection mode below wide, may not hold every gear chip on its
@@ -1798,8 +2007,12 @@ Limit reached does not apply here (`screens/alert-rules`).
   `flows/connection` (Refusals in Words): under the speed group, in an
   alert row, in a banner. The UI never retries it.
 - **No data:** a gauge per [Gauge Values](#gauge-values): No data.
-- **Not monitored:** every line's "⊘ not monitored"
-  tag; on a fan-in, the one tag on its last stretch.
+- **[v0.5 changed]** **Not monitored:** every line's "⊘ not monitored"
+  tag; on a fan-in, the one tag on its last stretch; a back line's
+  "↺ ⊘ not monitored". In the compact form, the map key and the line
+  description alone say it. Cloud object storage's "⊘ not monitored"
+  in place of gauges. In the Lanes view, every lane's reading slot
+  ([screens/lanes](../lanes/handoff.md#states)).
 - **Not known:** on the map, a gear chip whose part's
   status is not known is quiet, like a working one; a site's power not
   known writes nothing; an array not known shows no array row, except

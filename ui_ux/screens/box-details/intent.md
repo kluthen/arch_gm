@@ -1,5 +1,9 @@
 # Box details: intent
 
+> **Changes since v0.4**
+> - *New:* the disk, the data and the backups' place ([Disk and Data](#disk-and-data))
+> - *Removed:* nothing
+
 The rail's "Box" tab: everything about the one box the player selected on
 the map. The buildable structure is in [handoff.md](handoff.md); this
 page says why it is shaped this way. The tab sits in the game screen's
@@ -191,6 +195,31 @@ tabs use the same chart for the business figures. Its choices:
 - **24 hours by default:** one working day of the customers' local time,
   long enough to show a night crash from the morning after, short enough
   that minutes are still visible.
+
+## Disk and Data
+
+**[v0.5 new]** A database's data now grows with every write, and a full
+disk fails the writes while the box looks up and the CPU calm: a
+failure the player can only see coming on the DISK gauge, if they look
+or set a rule. So the gauge stays as neutral as CPU and memory, and the
+panel adds no warning at 95%: deciding when a disk is too full is the
+player's, said in an alert rule, as for every other number. The
+capacity sits beside the share ("of 50 GB") so a resize can be weighed,
+and the resize dialog puts the disk in use next to the new size's disk,
+without judging; the server refuses a disk the data will not fit, in
+words that say why.
+
+The Data part names what the box holds, "data orders", because the
+data, not the box, is what a backup or a restore will name: the
+learner should meet the name before the durability part asks for it.
+Backups will apply to every box kind, so every box's panel keeps a
+place for a backup policy's summary and its two actions, after the
+actions, where things the player does live.
+
+Cloud object storage has no gauge at all: nothing in the basic sensors
+measures it and it has no capacity to fill. It says "not monitored", as
+anything the player cannot see does; its cost is what the player can
+watch, on the bill.
 
 ## What Was Left Out
 

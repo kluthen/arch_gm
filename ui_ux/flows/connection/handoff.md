@@ -1,5 +1,9 @@
 # Connection: handoff
 
+> **Changes since v0.4**
+> - *New:* a resize to a disk smaller than the data, refused in words ([Refusals in Words](#refusals-in-words): Data larger than the disk)
+> - *Removed:* nothing
+
 How the game screen connects to a game and stays connected: what it
 reads on every connection, what it shows when the stream drops, when
 the server cannot be reached, and when the game was left without the
@@ -315,6 +319,14 @@ as markup.
   shown as a refusal: it counts as failed, as a server error does
   ([Reconnecting](#reconnecting): Other error answers), since the next
   attempt finds the server gone (Server unreachable) or back.
+- **[v0.5 new]** **Data larger than the disk:** a resize whose size's
+  disk is smaller than the box's data (the code the build names for
+  it, proposed `disk_too_small` with `path` `size`): "The data on
+  {box label} does not fit on {size}'s {disk} disk. Choose a size with
+  a larger disk." (`{disk}` the size's disk, "20 GB", from the specs).
+  Under the resize action in the Box tab, after the dialog closes
+  (`screens/box-details`, Resize Confirmation: Refused). The listing
+  is not re-read: the size stays offered, as the server offers it.
 - **Codes the UI never meets:** `view_forbidden` (the omniscient view,
   which the UI never asks for), `author_only` (saves and games from a
   document, which the UI never sends) and `playtest_limit` (a playtest

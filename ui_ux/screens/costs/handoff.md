@@ -1,5 +1,9 @@
 # Costs: handoff
 
+> **Changes since v0.4**
+> - *New:* cloud object storage's row, billed per GB stored ([Components and Content](#components-and-content): Hosting table; Object storage row)
+> - *Removed:* nothing
+
 The rail's "Costs" tab panel in `rail-tabs` ([screens/game](../game/handoff.md)):
 the total monthly cost, the hosting per box, the recurring expenses, the
 unbilled hosting and its history, and the ledger. Reasoning:
@@ -74,6 +78,19 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     `span.ink-2` inside its `td.num`, in place of an amount; its size
     cell shows the size id as any row. The row stays, so every box on
     the map has its line of the bill; selection marks it as any row.
+  - **[v0.5 new]** **Object storage row.** Cloud object storage is
+    billed per GB stored, averaged over the month and charged on the
+    1st with the hosting. Its row: the box's label ("Backups"), in the
+    size cell `span.data` "per GB-month · $0.023" (the price from the
+    costs block), and in "Per month" the amount the costs block gives
+    for it: the server's estimate of this month's charge as "≈ $9.48"
+    with `.visually-hidden` " estimate" and the "≈ estimate" marking of
+    the Estimate state, or, when the block gives none, "Billed per GB
+    stored" in a `span.ink-2`. The hosting total and the monthly cost
+    are the server's, as they come. The ledger's charge on the 1st is
+    the server's line, as labelled ("Hosting: Backups, 412.3
+    GB-month"). A NAS is owned: the Site box row's "Owned, no hosting
+    charge".
   - **Hosting total.** `tr.row-total`: "Hosting total", the costs block's
     hosting total ("$40.00").
 - **Share bar.** `.share-bar` under the hosting table,

@@ -1,5 +1,9 @@
 # Glossary: handoff
 
+> **Changes since v0.4**
+> - *New:* v0.5's terms and their forms ([Glossary Entries](#glossary-entries): More boxes entries; More boxes forms)
+> - *Removed:* nothing
+
 Two parts that share one source: the **term tip**, which every game term
 the UI shows opens in one hover, focus or tap; and the **glossary
 drawer** (`drawer-glossary`) on the game screen, opened from the top
@@ -363,6 +367,27 @@ The definitions, verbatim:
   "spare part", "on the shelf"; support contract: "support
   contracts"; switch: "switches"; travel cost: "travel";
   unrecoverable read error: "URE", "unreadable sector".
+- **[v0.5 new]** **More boxes entries.** The terms v0.5's map, lanes
+  and Box tab mark. Their lexicon cells are marked **(later)** until
+  v0.5 is built; the build's lexicon change removes the mark, which the
+  Lexicon test needs. Keys as the lexicon writes them; definitions, in
+  the same columns:
+
+  | Key | Definition | Game |
+  |---|---|---|
+  | circular dependency | Two boxes that each depend on the other, directly or round a loop: one calls a box that calls back into it. Its load is counted twice on the box that appears twice. | |
+  | data size | How much data a box holds. It grows with every write; when the disk is full, writes fail and reads go on. | |
+  | disk usage | The share of a box's disk capacity its data fills, a basic host metric. | |
+  | internal traffic | Load the service puts on itself rather than a customer's request: scheduled jobs, batch work, syncs. Customers feel it only through the boxes it slows. | |
+  | lane | One traffic source's traffic along the lines of its call tree: a journey's, a segment's, an internal workload's or a third party's. Without monitoring you know it exists and its route, nothing about its volume. | yes |
+  | lanes view | The map's view that draws each line as the lanes crossing it, with the list of lanes and their routes. | yes |
+  | NAS | Network-attached storage: a box on a site holding disks and serving files over the local network; the on-site counterpart of object storage. | |
+  | object storage | Storage for whole files reached over the network rather than as a disk, billed per GB stored per month. The usual home for backups and static files. | |
+  | third party | A service run by someone else that your service depends on or that sends it events, such as a payment provider. Events it sends that your service cannot accept are lost. | |
+- **[v0.5 new]** **More boxes forms.** circular dependency: "calls
+  back"; data size: "data"; disk usage: "DISK", "disk"; internal
+  traffic: "internal"; lane: "lanes"; lanes view: "Lanes"; third party:
+  "third parties", "inbound events".
 
 
 ## Where Terms Are Marked
