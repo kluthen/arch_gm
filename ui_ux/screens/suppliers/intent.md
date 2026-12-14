@@ -1,7 +1,5 @@
 # Suppliers: intent
 
-> **New in v0.4.**
-
 The Suppliers drawer is where the company's dealings with the people it
 buys a service from live: the landlord of shared premises, the ISP of an
 internet line, a hardware vendor under a support contract. The player

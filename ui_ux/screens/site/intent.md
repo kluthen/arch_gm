@@ -1,7 +1,5 @@
 # Site: intent
 
-> **New in v0.4.**
-
 The rail's first tab when a site is selected on the map: everything
 about one site, the place where the player's boxes physically stand.
 The buildable structure is in [handoff.md](handoff.md); this page says

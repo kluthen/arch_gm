@@ -1,11 +1,5 @@
 # Box details: intent
 
-> **Changes since v0.3**
-> - *New:* why a site box's hardware is here, why rebuild is one press, why the box never hints at unreachable or down ([A Site Box's Hardware](#a-site-boxs-hardware))
-> - *Changed:* a site box's Hardware part comes before the actions ([The Focal Point](#the-focal-point))
-> - *Changed:* architecture editing is now v0.8's, after the roadmap inserted a version at v0.7 ([What Was Left Out](#what-was-left-out): No configuration)
-> - *Removed:* nothing
-
 The rail's "Box" tab: everything about the one box the player selected on
 the map. The buildable structure is in [handoff.md](handoff.md); this
 page says why it is shaped this way. The tab sits in the game screen's
@@ -46,7 +40,7 @@ scrolling, even at 1280×720 where the rail's tab area is short. The
 history charts are the tallest part of the tab and the least urgent in
 that moment, so they go last.
 
-**[v0.4 changed]** A box on a site adds its hardware between the gauges
+A box on a site adds its hardware between the gauges
 and the actions. On a site box the cause of "no data" is often a part
 (a failed power supply, a lost array), and a restart clears a crash, not
 its cause: the part rows, the array and the rebuild are what the player
@@ -56,7 +50,7 @@ v0.3's order and its restart above the fold.
 
 ## A Site Box's Hardware
 
-**[v0.4 new]** A box on a site is made of parts: an array of disks and
+A box on a site is made of parts: an array of disks and
 one or two power supplies. This section says why the Box tab shows them
 and how.
 
@@ -208,5 +202,5 @@ tabs use the same chart for the business figures. Its choices:
 - **No action history per box** in this tab: the notices feed carries
   the action started and completed notices, and v1.0's post-mortem will
   carry the rest.
-- **[v0.4 changed]** **No configuration** of the box: v0.8's architecture editing will grow
+- **No configuration** of the box: v0.8's architecture editing will grow
   here.

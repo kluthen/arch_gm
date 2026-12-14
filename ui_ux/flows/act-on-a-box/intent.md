@@ -1,11 +1,5 @@
 # Act on a box: intent
 
-> **Changes since v0.3**
-> - *New:* why a site box's restart from afar may fail without saying why, and why it has no resize ([A Site Box From Afar](#a-site-box-from-afar))
-> - *New:* a site selected in place of a box ([Selection Opens the Box Tab](#selection-opens-the-box-tab))
-> - *Changed:* architecture editing is now v0.8's, after the roadmap inserted a version at v0.7 ([Branches Considered](#branches-considered): Actions on the map box itself)
-> - *Removed:* nothing
-
 The player selects a box, reads its details and history, restarts it or
 resizes it, watches the action run to completion, and deselects it. The
 steps and routing are in [handoff.md](handoff.md); the screens it
@@ -45,7 +39,7 @@ box's row in the cost panel, so the map and the bill agree on "this
 box". The game opens with no box selected, so the rail's first view is
 the business and not an arbitrary box.
 
-**[v0.4 new]** The selection holds a box or a site, one at a time: the
+The selection holds a box or a site, one at a time: the
 first tab follows it and is labelled "Box" or "Site", so selecting a
 site frame's head on the map gives the site's parts and repairs
 ([flows/repair-hardware](../repair-hardware/intent.md)) without a sixth
@@ -93,7 +87,7 @@ is again what the server allows.
 
 ## A Site Box From Afar
 
-**[v0.4 new]** A box on a site is reached through its site's power,
+A box on a site is reached through its site's power,
 switch and internet line. Restarted from afar, it may not answer, and
 the notice then says only "Could not reach App server.": the same words
 whether the box is unreachable, without power, without a working power
@@ -110,7 +104,7 @@ because the listing offers none.
 - **A confirmation for restart too.** Rejected: at x1 during an incident
   each second of reading is a game second of outage, and the restart's
   cost fits in one sentence under the button.
-- **[v0.4 changed]** **Actions on the map box itself.** Rejected for v0.2: the map box is
+- **Actions on the map box itself.** Rejected for v0.2: the map box is
   small, already holds two gauges, and v0.8's editing will need that
   space; the rail is where actions live.
 - **Focus moving into the rail on selection.** Rejected: it breaks

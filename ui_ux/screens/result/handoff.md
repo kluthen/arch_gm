@@ -5,13 +5,6 @@ screen when the game ends, and opens from home's "Review". The reasoning
 is in [intent.md](intent.md); the flow is
 [flows/game-end](../../flows/game-end/handoff.md).
 
-> **Changes since v0.3**
-> - *New:* the result's four totals spent on hardware purchases, travel, interventions (remote hands and contractors) and service fees, in a game with sites ([Money](#money): Owned hardware totals)
-> - *New:* where those totals are read ([What the Result Reads](#what-the-result-reads): Owned hardware totals read)
-> - *Changed:* the money's term tips in the tab order ([Focus and Keyboard](#focus-and-keyboard): Tab order)
-> - *Changed:* the failed objective's example words, as the briefing now words objectives ([Outcome Wording](#outcome-wording): Objective failed)
-> - *Removed:* nothing
-
 ## Layout Tree
 
 ```
@@ -45,7 +38,7 @@ main.layout-page                              (route /games/{id}/result)
           outcome chip
   section.stack  result-money
     h2.caps.ink-3  "Money"
-    div.cluster  money stats                  (.stat.stat-lg each; v0.4 new: then the
+    div.cluster  money stats                  (.stat.stat-lg each; then the
                                                owned hardware totals the result gives)
   (later sections of the post-mortem go here, before the actions)
   div.cluster  result-actions
@@ -207,7 +200,7 @@ main.layout-page                              (route /games/{id}/result)
     at the start" when the result gives a total for the start too. With
     one segment they repeat the table's MRR rows; the money section
     still shows them, beside the cash.
-  - **[v0.4 new]** **Owned hardware totals.** After the MRR, in a game
+  - **Owned hardware totals.** After the MRR, in a game
     with at least one site (the game's state lists one), the result's
     four money totals, one stat each, always all four and in this
     order, a zero shown as "$0.00". A game with no site shows none of
@@ -285,7 +278,7 @@ screen and a short form for home's status line (the games listing's
   [Not ended](#states) state and the result is not read.
 - **No figure of its own.** Every number on the page is the result's;
   the UI formats, never computes.
-- **[v0.4 new]** **Owned hardware totals read.** The four totals,
+- **Owned hardware totals read.** The four totals,
   hardware purchases, travel, interventions (remote hands and
   contractors together) and service fees, are the result's own money
   totals, read under the names its schema gives them; the UI never
@@ -302,7 +295,7 @@ screen and a short form for home's status line (the games listing's
   a screen reader announces "Won" or "Lost" first, then the reason, and
   a sighted keyboard user starts at the top. This holds both when the
   result replaces the game screen and when it opens from home.
-- **[v0.4 changed]** **Tab order.** The term tips in reading order
+- **Tab order.** The term tips in reading order
   (Result, Objectives), the table's scroll region while it overflows,
   the table's term tips (the column heads' "self-serve" and
   "contract", Won, acquisition, marketing pushes, offers, Not won,

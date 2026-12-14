@@ -5,11 +5,6 @@ used and not paid yet, and every money movement so far. The buildable
 structure is in [handoff.md](handoff.md). It sits in the game screen's
 rail ([screens/game](../game/intent.md)), opened by its tab.
 
-> **Changes since v0.3**
-> - *New:* owned hardware, its one-off costs and its service fees on the bill and in the ledger ([Owned Hardware on the Bill](#owned-hardware-on-the-bill))
-> - *Changed:* nothing
-> - *Removed:* nothing
-
 ## Whose Screen It Is
 
 **U1, the Learner** first, for U1.G2 (practise trade-offs under money):
@@ -91,7 +86,7 @@ the 1st" under every line would be noise.
 
 ## Owned Hardware on the Bill
 
-**[v0.4 new]** A box on a site is the company's own: it pays no
+A box on a site is the company's own: it pays no
 hosting. Its hosting row stays, reading "Owned, no hosting charge",
 because the bill is where the player compares what each box costs, and
 a box missing from it would read as a box forgotten, not a box owned.

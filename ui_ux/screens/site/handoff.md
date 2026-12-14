@@ -1,7 +1,5 @@
 # Site: handoff
 
-> **New in v0.4.**
-
 The rail's first tab panel in `rail-tabs`
 ([screens/game](../game/handoff.md#tab-switching)) when a site is
 selected on the map: the tab then reads "Site" (the game screen owns the

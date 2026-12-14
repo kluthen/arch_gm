@@ -6,10 +6,6 @@ with its history. The buildable structure is in [handoff.md](handoff.md).
 It sits in the game screen's rail ([screens/game](../game/intent.md)),
 opened by its tab or by a segment on the map.
 
-> **Changes since v0.3**
-> - *Changed:* the customers' tickets are named support tickets, apart from repair tickets ([Signals Live Here, Not on the Map](#signals-live-here-not-on-the-map))
-> - *Removed:* nothing
-
 ## Whose Screen It Is
 
 **U1, the Learner** first. This is the "what customers felt" half of
@@ -150,7 +146,7 @@ company's, so they get one panel after the segments rather than a copy
 in each. A signal the game does not have (the stream does not list it)
 is absent, not zero: zero is a value the game would have reported.
 
-**[v0.4 new]** From v0.4 the game has a second kind of ticket: a
+From v0.4 the game has a second kind of ticket: a
 repair ticket, the company's own request to a supplier (the ISP, the
 landlord, a vendor under a support contract). The two never meet. The
 customers' signal reads "Support tickets" in every game, scenarios

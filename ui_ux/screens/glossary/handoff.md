@@ -10,22 +10,6 @@ Every visual value below is a token or class of
 [ui_common.css](../../ui_common.css). Every string is given verbatim;
 `{braces}` are filled by the UI.
 
-> **Changes since v0.3**
-> - *New:* the sites and hardware terms, and the money terms they bring ([Glossary Entries](#glossary-entries): Sites and hardware entries)
-> - *New:* their other forms ([Glossary Entries](#glossary-entries): Sites and hardware forms)
-> - *New:* where they are marked: the Site tab, the Box tab's hardware part, the repair form ([Per Screen and Region](#per-screen-and-region): Site; Box tab hardware; Repair form)
-> - *Changed:* "support ticket" says it is not a repair ticket, and "disk" that it is also a part ([Glossary Entries](#glossary-entries))
-> - *Changed:* "support ticket" loses the bare forms "ticket" and "tickets" ([Glossary Entries](#glossary-entries): Support ticket forms)
-> - *Changed:* the map: site frames and the location chip carry none ([Per Screen and Region](#per-screen-and-region): Map)
-> - *Changed:* "unreachable" on an action's failure notice ([Per Screen and Region](#per-screen-and-region): Notices strip)
-> - *New:* the terms marked for owned hardware on the Costs tab, the briefing and the result ([Per Screen and Region](#per-screen-and-region): Costs tab owned hardware; Briefing sites; Result owned hardware)
-> - *Changed:* "support ticket" marked on "Support tickets" ([Per Screen and Region](#per-screen-and-region): Customers tab)
-> - *New:* the supplier interface's terms: supplier, supplier interface, no fault found, known incident; repair ticket's definition says where it is followed and its outcomes ([Glossary Entries](#glossary-entries): Sites and hardware entries; Sites and hardware forms)
-> - *Changed:* the Suppliers drawer among the drawers one at a time ([Glossary Drawer](#glossary-drawer): Only one drawer)
-> - *Changed:* the top bar's Suppliers button carries none ([Per Screen and Region](#per-screen-and-region): Top bar)
-> - *New:* the terms marked in the Suppliers drawer ([Per Screen and Region](#per-screen-and-region): Suppliers drawer)
-> - *Removed:* nothing
-
 ## Layout Tree
 
 ```
@@ -142,7 +126,7 @@ drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its 
   `.term` triggers inside the drawer: it is the definitions already.
 - **Filter empty text.** `.empty-state`: "No term matches
   “{filter}”."
-- **[v0.4 changed]** **Only one drawer.** Opening the briefing drawer (`drawer-briefing`,
+- **Only one drawer.** Opening the briefing drawer (`drawer-briefing`,
   [screens/briefing](../briefing/handoff.md)) or the Suppliers drawer
   (`drawer-suppliers`,
   [screens/suppliers](../suppliers/handoff.md#layout-tree): One drawer
@@ -218,7 +202,7 @@ The definitions, verbatim:
 | customers won | Customers who joined during the game: on their own (organic acquisition), from a marketing push, or through an offer. Not the same as customers not won. | |
 | database | A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped. | |
 | delete | Removing an alert rule. Its alert resolves; setting the rule again is up to you. | |
-| **[v0.4 changed]** disk | A box's storage, part of its size; its capacity is shown, not its use. On a site, also a part: a drive that can fail, alone or in an array. | |
+| disk | A box's storage, part of its size; its capacity is shown, not its use. On a site, also a part: a drive that can fail, alone or in an array. | |
 | estimate | A figure the game projects rather than knows, such as next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
 | firing | An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it, delete its rule, or it resolves. | |
 | game status | Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended. | yes |
@@ -274,7 +258,7 @@ The definitions, verbatim:
 | speed | How many game seconds pass per real second, from x1 to x10,000. The target speed is the one you set; the achieved speed is what the machine delivered. | |
 | subscription | A self-serve customer's paid plan, monthly or, as an annual plan, yearly. Cancelling it is churn. | |
 | subscription revenue | The ledger entry for what a segment's customers pay at a billing: on the 1st, the customers present times the monthly price; with billing dates, the customers whose day it is and those who joined since the previous billing, each paying a period up front. | |
-| **[v0.4 changed]** support ticket | A customer's request for help, such as "I can't save my invoice". Support tickets arrive some time after customers suffer: a signal you get without monitoring. Not the same as a repair ticket, which your company opens with a supplier. | |
+| support ticket | A customer's request for help, such as "I can't save my invoice". Support tickets arrive some time after customers suffer: a signal you get without monitoring. Not the same as a repair ticket, which your company opens with a supplier. | |
 | term | The length of a contract, such as 12 months, from its start to its renewal. | |
 | unbilled hosting | Hosting used this month and not billed yet. It is billed on the 1st. | |
 | user | One person using the service. A self-serve customer is one user; an account has many. | |
@@ -282,7 +266,7 @@ The definitions, verbatim:
 | vCPU | A virtual CPU: one share of a physical processor that a cloud provider rents out. A size's processing power is counted in vCPUs. | |
 | watching | Opening, read-only, a game another client is playing on this machine. | yes |
 
-- **[v0.4 changed]** **Other forms.** The `forms` of the entries
+- **Other forms.** The `forms` of the entries
   above: acknowledge: "acknowledged", "acknowledgement"; alert rule:
   "alert rules", "rule", "rules"; box: "boxes"; customer: "customers";
   customers won: "won"; firing: "fired", "fires"; game status:
@@ -301,10 +285,10 @@ The definitions, verbatim:
   "renews"; signal: "signals"; social mentions, social spike: "social",
   "mentions", "social mentions", "social spike"; support ticket:
   "support tickets"; user: "users".
-- **[v0.4 changed]** **Support ticket forms.** Support ticket's forms
+- **Support ticket forms.** Support ticket's forms
   no longer hold the bare "ticket" and "tickets": the filter still
   finds it, and the repair ticket, by "ticket" in their terms.
-- **[v0.4 new]** **Sites and hardware entries.** The terms of the
+- **Sites and hardware entries.** The terms of the
   lexicon's "Sites and hardware" section that a screen shows, "site"
   from its architecture words, and the money words they bring. Each
   key matches its lexicon cell by the Lexicon test (The Glossary File):
@@ -360,7 +344,7 @@ The definitions, verbatim:
   | unrecoverable read error | A sector a disk cannot read back (URE). During a rebuild, one can lose the whole array. | |
   | unreachable | A box that is running but that nobody can reach through the network. From afar it looks the same as a crashed box: no data. | |
   | UPS | Uninterruptible power supply: a battery that keeps a site running through a power cut, for its runtime. Its battery wears out in 3 to 5 years. | |
-- **[v0.4 new]** **Sites and hardware forms.** The `forms` of the
+- **Sites and hardware forms.** The `forms` of the
   entries above: contractor: "contractors"; failure rate: "AFR";
   failure-rate preset: "preset", "modern", "harsh"; hardware purchase:
   "hardware purchases"; install date: "installed"; internet line:
@@ -409,7 +393,7 @@ The definitions, verbatim:
 ### Per Screen and Region
 
 - **Game screen** ([screens/game](../game/handoff.md)):
-  - **[v0.4 changed]** **Top bar.** "speed" on "achieved" in the speed readout; "held" on
+  - **Top bar.** "speed" on "achieved" in the speed readout; "held" on
     "Held" in the held reason line. The speed control's options carry
     none (controls), and its group label "Speed" is not shown. The
     clock, the title button (which opens the briefing), "Suppliers"
@@ -424,7 +408,7 @@ The definitions, verbatim:
   - **Alert strip.** "held" on "Holds" in the first row's "Holds speed
     at x1". Nothing else: the strip claims attention, and each trigger
     would be a tab stop between the player and Acknowledge.
-  - **[v0.4 changed]** **Map.** Only in the map key, the line under the map's SVG
+  - **Map.** Only in the map key, the line under the map's SVG
     ([screens/game](../game/handoff.md#map), Map: Map key): "no data",
     "not monitored", "firing", and "acknowledge" on "acknowledged".
     Nothing inside the SVG: a site frame's head (its kind, name, local
@@ -434,7 +418,7 @@ The definitions, verbatim:
     "office", "shared premises", "on site", "switch", "internet line",
     "UPS", "power cut") are marked in the Site tab and listed in the
     drawer.
-  - **[v0.4 changed]** **Notices strip.** "notice" on the strip's
+  - **Notices strip.** "notice" on the strip's
     heading "Notices"; "unreachable" on "Could not reach" in an
     action's failure notice, "Could not reach App server."
     ([screens/game](../game/handoff.md#notice-wording),
@@ -455,7 +439,7 @@ The definitions, verbatim:
     rules, that line is a link and carries none); "size" on the "Size"
     heading; "vCPU" on the specs' "vCPU" label. The history charts'
     captions carry none ("utilisation" is marked above).
-  - **[v0.4 new]** **Box tab hardware.** In the Hardware part, for a
+  - **Box tab hardware.** In the Hardware part, for a
     box on a site (the Box tab is one panel, so each term once, after
     the v0.3 marks above): "office" or "shared premises" on the kind in
     the site line; "RAID, array" on the array's level words ("RAID 1");
@@ -470,7 +454,7 @@ The definitions, verbatim:
     array" and "Install a part" are controls.
   - **Resize dialog.** None: its title is the action's label as the
     server words it ("resize" is in the drawer).
-- **[v0.4 new]** **Site** ([screens/site](../site/handoff.md)):
+- **Site** ([screens/site](../site/handoff.md)):
   - **Site tab.** Each term once in the panel, on its first heading or
     label, as the Site tab places them (Components and Content: Terms):
     office or shared premises, attended, on site, remote hands,
@@ -494,14 +478,14 @@ The definitions, verbatim:
     expense" on the expenses table's caption "Recurring expenses";
     "unbilled hosting" on its heading "Unbilled hosting"; "ledger" on
     the ledger's heading "Ledger".
-    - **[v0.4 new]** **Costs tab owned hardware.** "service fee" on the
+    - **Costs tab owned hardware.** "service fee" on the
       service fees table's caption "Service fees", when it shows. The
       ledger's kind cells ("Hardware purchase", "Travel", "Remote hands
       fee", "Contractor fee", "Service fee") are values and carry none:
       their terms are in the drawer.
 - **Customers and cash**
   ([screens/customers-and-cash](../customers-and-cash/handoff.md)):
-  - **[v0.4 changed]** **Customers tab.** "customer" on its heading
+  - **Customers tab.** "customer" on its heading
     "Customers"; "segment" on the heading "Segments"; "MRR" and "cash"
     on their headings; "overdraft" on the "Overdraft" label;
     "bankruptcy" on "Bankruptcy" in the bankruptcy sentence. From
@@ -534,7 +518,7 @@ The definitions, verbatim:
     keeps its own local time."; "objective" on the "Objectives"
     heading; on the page only, "scenario" on the eyebrow "Scenario".
     The briefing's own text and the segment lines carry none.
-    - **[v0.4 new]** **Briefing sites.** With sites: "site" on the
+    - **Briefing sites.** With sites: "site" on the
       "Sites" heading; "on site" in the Sites lead; on the page and in
       the drawer, on the first site's facts, "remote hands" on "Remote
       hands" and "contractor" on "Contractor". The site lines (the kind
@@ -559,12 +543,12 @@ The definitions, verbatim:
     the start"; "cash" on the label "Cash at the end"; "unbilled
     hosting" on the label "Unbilled hosting at the end". The outcome's
     reason sentence, the accounts lists and their chips carry none.
-    - **[v0.4 new]** **Result owned hardware.** When the result gives
+    - **Result owned hardware.** When the result gives
       them: "hardware purchase" on "Hardware purchases"; "travel cost"
       on "Travel"; "remote hands" on "Remote hands" and "contractor" on
       "contractor" in "Remote hands and contractor fees"; "service
       fee" on "Service fees".
-- **[v0.4 new]** **Suppliers** ([screens/suppliers](../suppliers/handoff.md)):
+- **Suppliers** ([screens/suppliers](../suppliers/handoff.md)):
   - **Suppliers drawer.** The drawer is one panel: each term once, on
     its first place in reading order. "supplier" on the heading
     "Suppliers"; "repair ticket" on "repair ticket" in the lead;

@@ -1,7 +1,5 @@
 # Repair hardware: intent
 
-> **New in v0.4.**
-
 The player sees a cause (a firing alert on a hardware observable, a box
 with no data, a notice), selects the site or the box, reads what is
 known, goes on site if they must, gets a part from the shelf, an order

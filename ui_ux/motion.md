@@ -1,15 +1,5 @@
 # Motion
 
-> **Changes since v0.3**
-> - *New:* sites, gear, power and status chips, the location chip and the "You are here" mark change in one step ([Never Animated](#never-animated): Sites and their chips)
-> - *New:* a trip draws no moving marker ([Never Animated](#never-animated): A trip)
-> - *New:* a rebuild's progress, a trip's and an order's time left move only with game time ([Never Animated](#never-animated): Hardware time)
-> - *New:* no hardware state claims attention ([Never Animated](#never-animated): Hardware states)
-> - *New:* the repair and order forms and the More info and More disclosures open at once ([Never Animated](#never-animated): Disclosures and inline forms)
-> - *New:* reduced motion changes nothing more for sites and hardware ([Reduced Motion](#reduced-motion): Sites and hardware)
-> - *Changed:* nothing
-> - *Removed:* nothing
-
 When arch_gm's interface moves, and when it must not. The timing values
 are tokens in [ui_common.css](ui_common.css) (section 1.11); this page
 says which token applies where and why.
@@ -118,27 +108,27 @@ It is the loudest thing the interface does, and it is bounded.
 - **A segment appearing.** A segment an offer activates
   is drawn on the map at once; the map is laid out again without a
   transition, and the other nodes move to their new places in one step.
-- **[v0.4 new]** **Sites and their chips.** A site's frame, its gear
+- **Sites and their chips.** A site's frame, its gear
   and power chips, a part's, an array's or a site's status chip, the
   attended chip, the location chip and the "◉ You are here" mark change
   in one step, with no transition: a state is replaced, never faded or
   tweened into the next. A frame or a box appearing (a part installed,
   a site opened) lays the map out again at once, as a segment does.
-- **[v0.4 new]** **A trip.** Nothing travels across the map while the
+- **A trip.** Nothing travels across the map while the
   player is on the way. The location chip's words change ("You:
   travelling to The office · arrives 11:22"), and on arrival the "You
   are here" mark appears on the site's frame in one step.
-- **[v0.4 new]** **Hardware time.** A rebuild's progress bar, a trip's
+- **Hardware time.** A rebuild's progress bar, a trip's
   and an order's time left move only as game time moves, as the
   progress of an action does: each is the server's figure, replaced at
   each clock update with no tween.
-- **[v0.4 new]** **Hardware states.** No hardware state has an
+- **Hardware states.** No hardware state has an
   attention pulse or any motion of its own: a failed part, a degraded
   or lost array, a site on battery or with its power off is shown by
   its chip, steady. The attention treatment stays the player's firing
   alert's; a rule the player sets on a hardware observable gets it when
   it fires, as any alert does.
-- **[v0.4 new]** **Disclosures and inline forms.** A part's "More info",
+- **Disclosures and inline forms.** A part's "More info",
   the shop's "More: n not available now", the repair form and the order
   form open and close at once, with no height or fade animation; their
   buttons' hover and press backgrounds change over `--ease-out-fast`,
@@ -156,7 +146,7 @@ reduce`):
 - **Overlays appear and disappear at once.**
 - **The reconnecting spinner** becomes a static "…".
 - **Nothing else changes:** state, wording and layout are the same.
-- **[v0.4 new]** **Sites and hardware.** Nothing more changes for them:
+- **Sites and hardware.** Nothing more changes for them:
   they do not move with motion allowed either.
 
 ## Durations and Easing

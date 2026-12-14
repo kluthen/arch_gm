@@ -1,12 +1,5 @@
 # Game screen: intent
 
-> **Changes since v0.3**
-> - *New:* why sites are frames, why gear is not a node, why the map stays quiet about hardware, why the player's place is always on screen, why the first tab follows the selection ([Sites and Hardware](#sites-and-hardware))
-> - *New:* why the suppliers are a drawer, not a tab ([Sites and Hardware](#sites-and-hardware))
-> - *Changed:* the map's restraint admits a known hardware trouble ([The Focal Point](#the-focal-point))
-> - *Changed:* "support tickets", never a bare "tickets" ([Several Segments](#several-segments))
-> - *Removed:* nothing
-
 The screen a game is played on, and the one a teacher projects. The
 buildable structure is in [handoff.md](handoff.md); the policy it
 applies is in [strategy.md](../../strategy.md).
@@ -34,7 +27,7 @@ The map is the focal point: it takes the screen's largest area, on the
 left where reading starts, because the architecture is what the player
 acts on.
 
-**[v0.4 changed]** Its boxes are neutral by default (dark panels, grey
+Its boxes are neutral by default (dark panels, grey
 gauges); nothing on the map is coloured unless the player made it so
 with an alert rule or selected it, or, in a game with sites, the
 server reports a known hardware trouble there (a failed switch, line
@@ -144,7 +137,7 @@ different businesses: a bakery leaves at any time, an accounting firm
 only at its renewal, and a student (U1.G1) reading why customers left
 needs to know which.
 
-**[v0.4 changed]** Support tickets and MRR stay off the map, in the
+Support tickets and MRR stay off the map, in the
 Customers tab: the map is the architecture, and a figure on it would
 compete with the gauges the player acts on.
 
@@ -237,7 +230,7 @@ game.
 
 ## Sites and Hardware
 
-**[v0.4 new]** v0.4 puts boxes on sites, made of parts that fail, and
+v0.4 puts boxes on sites, made of parts that fail, and
 asks U1, the Learner, to find the cause of an outage that is now
 physical as often as it is load (U1.G1), and to choose between paying
 for hands, travelling and waiting (U1.G2).
