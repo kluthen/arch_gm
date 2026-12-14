@@ -111,6 +111,7 @@ const (
 	obsWorkloadRate
 	obsWorkloadSuccess
 	obsThirdPartyLost
+	obsDisk // a data-holding box's disk gauge (disk.go)
 )
 
 // observable is one observable and where its value lives: idx is a box's
@@ -262,6 +263,15 @@ func (g *Game) buildObservables() {
 		}
 	}
 	g.addWorkloadObservables(add)
+	// v0.5's disk gauge, on each data-holding box, granted with its basic
+	// host metrics (MS v0.5 §21.1).
+	if len(g.sensors) > 0 {
+		for i := range g.boxes {
+			if g.diskObservable(i) {
+				add(g.boxes[i].id+".disk", UnitPercent, g.sensors[0].name, obsDisk, i, 0)
+			}
+		}
+	}
 }
 
 // addHardwareObservables adds, in a game with hardware, each hardware
@@ -354,7 +364,7 @@ func (g *Game) OmniscientValue(i int) Value { return g.value(i, g.tick) }
 func (g *Game) playerValue(i int, at int64) Value {
 	o := &g.observables[i]
 	switch {
-	case o.kind == obsSensor && g.hw != nil && g.hw.known.unseen[o.idx]:
+	case (o.kind == obsSensor || o.kind == obsDisk) && g.hw != nil && g.hw.known.unseen[o.idx]:
 		return Value{}
 	case o.kind == obsHardware && !g.sensorReaches(g.targetSite(g.hwObservables[o.at].on, o.idx)):
 		return Value{}
@@ -413,6 +423,8 @@ func (g *Game) value(i int, at int64) Value {
 	case obsSensor:
 		r := g.boxes[o.idx].readings[o.at]
 		return Value{Data: r.Data, Int: r.Value}
+	case obsDisk:
+		return g.diskValue(o.idx)
 	case obsBacklog:
 		return floatValue(g.boxes[o.idx].backlog)
 	case obsReputation:

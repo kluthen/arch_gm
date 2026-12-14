@@ -348,7 +348,11 @@ func (e *encoder) box(s *Scenario, b Box) {
 	if b.Hardware != nil {
 		x.key("hardware").boxHardware(s, b.Hardware)
 	}
-	x.key("params").params(spec(e, e.reg.Components, b.Kind), b.Params)
+	ps := spec(e, e.reg.Components, b.Kind)
+	if c, err := e.reg.Components.Lookup(b.Kind); err == nil {
+		ps = BoxParams(c, b.Site != "")
+	}
+	x.key("params").params(ps, b.Params)
 	// A box's data, written only when given (MS v0.5 §5).
 	if b.Data != nil {
 		d := x.key("data").open()
@@ -596,6 +600,9 @@ func (e *encoder) boxHardware(s *Scenario, h *BoxHardware) {
 	a.key("disks").list(len(h.Array.Disks), func(i int) { e.part(s, h.Array.Disks[i]) })
 	a.close()
 	o.key("psus").list(len(h.PSUs), func(i int) { e.part(s, h.PSUs[i]) })
+	if h.Enclosure != nil {
+		o.key("enclosure").part(s, *h.Enclosure)
+	}
 	if h.Support != "" {
 		o.key("support").str(h.Support)
 	}

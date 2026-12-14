@@ -168,6 +168,7 @@ func (g *Game) step() (fired bool, err error) {
 		g.renewals = g.renewals[:0]
 	}
 	g.sinceStep(t)
+	g.storageDay(t)
 	g.begin(LayerQueue)
 	g.queuePhase(t)
 	g.end(LayerQueue)
@@ -278,14 +279,14 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 // bill books the month's batch, then runs its cash checks once, and queues
 // the next month's: a scenario without day-level cash.
 func (g *Game) bill(t int64) {
-	entries, failures := g.ledger.Bill(t, g.monthlyBills(), g.expenses, g.serviceFees())
+	entries, failures := g.ledger.Bill(t, g.monthlyBills(), g.expenses, g.serviceFees(), g.storageBills()...)
 	g.nextBilling = g.ledger.NextBilling(t)
 	var revenue, charges, expenses money.Amount
 	for _, e := range entries {
 		switch e.Kind {
 		case ledger.KindSubscriptionRevenue:
 			revenue += e.Amount
-		case ledger.KindHostingCharge:
+		case ledger.KindHostingCharge, ledger.KindStorage:
 			charges -= e.Amount
 		case ledger.KindRecurringExpense, ledger.KindServiceFee:
 			expenses -= e.Amount
@@ -307,6 +308,7 @@ func (g *Game) batch(t int64) {
 		b.Segments = g.monthlyBills()
 		b.Expenses = g.expenses
 		b.Fees = g.serviceFees()
+		b.Storage = g.storageBills()
 		g.nextBilling = g.ledger.NextBilling(t)
 	}
 	at := g.clock.instant(t)
@@ -337,7 +339,7 @@ func (g *Game) batch(t int64) {
 			revenue += e.Amount
 		case ledger.KindInvoicePayment:
 			payments += e.Amount
-		case ledger.KindHostingCharge:
+		case ledger.KindHostingCharge, ledger.KindStorage:
 			charges -= e.Amount
 		case ledger.KindRecurringExpense, ledger.KindServiceFee:
 			expenses -= e.Amount
@@ -469,6 +471,7 @@ func (g *Game) flowPhase(t int64) error {
 			MaxQueue:       float64(bx.spec.MaxQueue),
 			Backlog:        bx.backlog,
 		}
+		g.diskInput(b, &g.in.Boxes[k])
 	}
 	if len(g.in.Journeys) > 0 {
 		g.feedBackEdges()
@@ -482,12 +485,14 @@ func (g *Game) flowPhase(t int64) error {
 		if ref := g.boxAt[b]; ref.out >= 0 {
 			o := &g.outs[ref.out].Boxes[ref.step]
 			g.boxes[b].backlog = o.Backlog
+			g.keepIO(b, o)
 			if o.OOM {
 				g.oom(b, t)
 				g.touchKnown()
 			}
 		}
 	}
+	g.addWrites()
 	g.flowRan = true
 	if err := g.addMinute(t); err != nil {
 		return err
@@ -542,7 +547,9 @@ func (g *Game) addMinute(t int64) error {
 			if o := &g.outs[ref.out].Boxes[ref.step]; o.Serves {
 				bm.Up++
 				bm.BusySum += o.Busy
-				bm.MemShareSum += o.Mem / o.RAM
+				if o.RAM > 0 { // object storage has no memory model
+					bm.MemShareSum += o.Mem / o.RAM
+				}
 				continue
 			}
 		}
@@ -551,7 +558,9 @@ func (g *Game) addMinute(t int64) error {
 			continue
 		}
 		bm.Up++
-		bm.MemShareSum += float64(bx.spec.BaseMemMB) / float64(g.sizeOf(bx.size).RAMMB)
+		if bx.prof.Memory {
+			bm.MemShareSum += float64(bx.spec.BaseMemMB) / float64(g.sizeOf(bx.size).RAMMB)
+		}
 	}
 	for _, b := range g.meterOrder {
 		bm := &g.boxMinute[b]
@@ -571,6 +580,9 @@ func (g *Game) addMinute(t int64) error {
 // minute.
 func (g *Game) minutePhase(t int64) error {
 	if err := g.segmentsMinute(t); err != nil {
+		return err
+	}
+	if err := g.growData(t); err != nil {
 		return err
 	}
 	g.sample()

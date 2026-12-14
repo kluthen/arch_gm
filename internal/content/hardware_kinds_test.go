@@ -86,7 +86,7 @@ func TestPartKinds(t *testing.T) {
 				`capacity_gb integer "GB" 1..100000 [] true`,
 				`mb_s integer "MB/s" 1..10000 [] true`,
 			}},
-		{"enclosure", registry.Installation{Place: registry.PlaceBox, Count: registry.Count{Max: 1}},
+		{"enclosure", registry.Installation{Place: registry.PlaceBox, Count: registry.Count{Max: 1}, Housing: true},
 			registry.PartTerms{LeadTime: true, Curve: registry.CurveNone}, []string{
 				`bays integer "disks" 1..24 [] true`,
 			}},

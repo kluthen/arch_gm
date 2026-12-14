@@ -70,6 +70,9 @@ func (c *semantics) eachPart(f func(path string, p Part)) {
 		for j, p := range b.Hardware.PSUs {
 			f(fmt.Sprintf("architecture.boxes[%d].hardware.psus[%d]", i, j), p)
 		}
+		if p := b.Hardware.Enclosure; p != nil {
+			f(fmt.Sprintf("architecture.boxes[%d].hardware.enclosure", i), *p)
+		}
 	}
 }
 
@@ -134,14 +137,65 @@ func (c *semantics) boxHardware(hw string, b Box, listed map[string]bool, resolv
 		part(fmt.Sprintf("%s.array.disks[%d]", hw, j), "a box's array", p, registry.PlaceArray)
 	}
 	for j, p := range b.Hardware.PSUs {
-		part(fmt.Sprintf("%s.psus[%d]", hw, j), "a box's power supplies", p, registry.PlaceBox)
+		path := fmt.Sprintf("%s.psus[%d]", hw, j)
+		part(path, "a box's power supplies", p, registry.PlaceBox)
+		c.housing(join(path, "model"), "a box's power supplies", p.Model, resolved, false)
 	}
+	c.enclosure(hw, b, resolved, part)
 	if s := b.Hardware.Support; s != "" {
 		if resolve(c, join(hw, "support"), "model in hardware.models", s, listed) {
 			c.placed(join(hw, "support"), "a box's support", s, resolved, registry.PlaceNone)
 		}
 	}
 	c.siteBoxSizes(b)
+}
+
+// enclosure checks a site box's housing (MS v0.5 §20, spec D489): a box
+// whose kind is housed on a site (object storage: a NAS) stands in one
+// enclosure, whose bays bound its array's disks; any other box has none.
+//
+// @spec-link [[specification_part_kind_enclosure]]
+func (c *semantics) enclosure(hw string, b Box, resolved map[string]hardware.Model,
+	part func(path, place string, p Part, want registry.PartPlace)) {
+	housed := false
+	if e, err := c.reg.Components.Lookup(b.Kind); err == nil && e.Impl != nil {
+		housed = e.Impl.Profile().Housed
+	}
+	path := join(hw, "enclosure")
+	p := b.Hardware.Enclosure
+	switch {
+	case p == nil && housed:
+		c.add(path, CodeMissingField, fmt.Sprintf("the %s box %q stands on a site: it stands in an enclosure, given as hardware.enclosure", b.Kind, b.ID))
+		return
+	case p == nil:
+		return
+	case !housed:
+		c.add(path, CodePartMisplaced, fmt.Sprintf("the %s box %q stands in no enclosure: an enclosure houses only an object storage box on a site", b.Kind, b.ID))
+		return
+	}
+	part(path, "a box's enclosure", *p, registry.PlaceBox)
+	c.housing(join(path, "model"), "a box's enclosure", p.Model, resolved, true)
+	m, ok := resolved[p.Model]
+	if n := int64(len(b.Hardware.Array.Disks)); ok && m.Enclosure != nil && n > m.Enclosure.Bays {
+		c.add(join(hw, "array.disks"), CodeArrayDisks,
+			fmt.Sprintf("the enclosure %q has %d bays: the box %q's array holds at most %d disks, not %d", p.Model, m.Enclosure.Bays, b.ID, m.Enclosure.Bays, n))
+	}
+}
+
+// housing refuses a model where its kind's housing does not fit: a housing
+// part anywhere but a box's enclosure, any other part there.
+func (c *semantics) housing(path, place, id string, resolved map[string]hardware.Model, want bool) {
+	m, ok := resolved[id]
+	if !ok {
+		return // its own finding
+	}
+	kind, err := c.reg.PartKinds.Lookup(m.Kind)
+	if err != nil || kind.Impl == nil || kind.Impl.Installed().Place != registry.PlaceBox {
+		return // placed reports it
+	}
+	if kind.Impl.Installed().Housing != want {
+		c.add(path, CodePartMisplaced, fmt.Sprintf("the model %q is a %s, which does not go in %s", id, m.Kind, place))
+	}
 }
 
 // models resolves and checks every entry of hardware.models (MS v0.4

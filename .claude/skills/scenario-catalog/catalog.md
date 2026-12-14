@@ -42,13 +42,13 @@ Object storage: a bucket of files rented in the cloud, holding backups and servi
 
 - **Teaches:** Storage has limits of its own: operations per second and throughput, not processor time. A call to it waits for its disk queue and a fixed first-byte latency, however idle the servers are.
 - **When to use:** A scenario with backups to keep, or a static-file journey (a customer journey may start at it); it makes no calls. Its data is named by each data's id, never by the box.
-- **Typical values:** A size for object_storage carries iops (default 5500), mb_s (default 1000) and price_gb_month (0.023), and no vcpu, ram_mb, disk_gb or price_per_month; the box's latency_ms defaults to 20; max_queue 1000.
+- **Typical values:** A size for object_storage carries iops (default 5500), mb_s (default 1000) and price_gb_month (0.023), and no vcpu, ram_mb, disk_gb or price_per_month; the box's latency_ms defaults to 20, and to 1 on a site, where the box is a NAS in an enclosure with its disks; max_queue 1000.
 - **A player sees:** A box on the map with its size and price; its disk queue and space once monitoring shows them.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
 | `max_queue` | integer | requests | 1 to 100000 | 1000 | no | Backlog of disk I/O beyond which calls are rejected. |
-| `latency_ms` | decimal | ms | 0 to 10000 | 20 | no | The fixed first-byte latency of each call, using no capacity: 20 ms in the cloud. |
+| `latency_ms` | decimal | ms | 0 to 10000 | 20 | no | The fixed first-byte latency of each call, using no capacity: 20 ms in the cloud, 1 ms on a site (a NAS) by default. |
 
 ## Segment kinds
 
@@ -370,11 +370,11 @@ Move a box to another size: it is down for its boot time, billed at the new size
 - **Teaches:** Vertical scaling, with its real costs: like a stop-and-start resize of a cloud machine, it costs downtime, so resizing in business hours is felt, and the bigger size costs more every month.
 - **When to use:** List it in availability.actions, with the sizes each box may have in availability.sizes, when the scenario's lesson includes capacity: a box too small for the load, or one paid for and idle.
 - **Typical values:** Two or three sizes per box, each about double the one before in vCPUs, RAM and price.
-- **A player sees:** A Resize action on each box while no restart or resize of theirs is in progress there, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices.
+- **A player sees:** A Resize action on each box while no restart or resize of theirs is in progress there, listing the other sizes allowed with their vCPUs, RAM, disk and price; the action_started and action_completed notices; a size whose disk cannot hold the box's data refused as disk_too_small.
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `size` | identifier |  |  |  | yes | The new size: one the scenario allows for this box, other than its current one. |
+| `size` | identifier |  |  |  | yes | The new size: one the scenario allows for this box, other than its current one, whose disk holds the box's data (else disk_too_small). |
 
 ### accept_offer
 
@@ -444,7 +444,7 @@ Order parts for a site's shelf: price × count is booked at once, and the parts 
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `model` | identifier |  |  |  | yes | The model ordered: a part kept as a spare, shown in the shop, that the site may hold. |
+| `model` | identifier |  |  |  | yes | The model ordered: a part kept as a spare, shown in the shop, that the site may hold; an enclosure only for a site where an object storage box stands without one. |
 | `count` | integer |  | 1 to 10 |  | yes | How many: 1 to 10, and at most the room left under 20 of the model at the site, spares and orders in transit counted. |
 
 ### swap_part
@@ -472,7 +472,7 @@ Add a part: a spare power supply into a box's free bay, or a spare switch or UPS
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `model` | identifier |  |  |  | yes | The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, given without by: a line with a by is refused, on every site. |
+| `model` | identifier |  |  |  | yes | The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, an object storage box's enclosure when it has none, a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, given without by: a line with a by is refused, on every site. |
 | `by` | enum |  | one of: self, remote_hands, contractor |  | no | Who does it: self (the player, on site or travelling there), remote_hands or contractor (the site's, at once, at their cost). Left out, the listing's default doer. |
 
 ## Event kinds
@@ -1274,6 +1274,17 @@ Negative, one per internet line in use (none on a shared site, whose landlord's 
 - **When to use:** The engine books it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** A line of the ledger for each internet line and support contract, the part or box it is for.
+
+Takes no parameter.
+
+### storage
+
+Negative, one per cloud object storage box on each 1st, with the hosting: the month's mean stored size, from the stored GB summed at each daily batch over the month's days, times the size's price_gb_month.
+
+- **Teaches:** Storage has a price that grows with what is kept: every copy kept in the cloud is paid for each month.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each cloud object storage box, its mean GB-month and its price.
 
 Takes no parameter.
 

@@ -1675,6 +1675,31 @@
                     "minItems": 1,
                     "maxItems": 2
                   },
+                  "enclosure": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "description": "The part's id, unique beside box and segment ids.",
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{0,39}$"
+                      },
+                      "model": {
+                        "description": "A model listed in hardware.models.",
+                        "type": "string"
+                      },
+                      "installed": {
+                        "description": "When it was installed, at or before the start; the start (new) by default.",
+                        "type": "string",
+                        "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "model"
+                    ],
+                    "additionalProperties": false,
+                    "description": "A NAS's enclosure, an enclosure model listed in hardware.models: required on an object storage box, refused on any other."
+                  },
                   "support": {
                     "description": "A support_contract model listed in hardware.models, or absent.",
                     "type": "string"
@@ -1814,7 +1839,7 @@
                           "default": 1000
                         },
                         "latency_ms": {
-                          "description": "The fixed first-byte latency of each call, using no capacity: 20 ms in the cloud.",
+                          "description": "The fixed first-byte latency of each call, using no capacity: 20 ms in the cloud, 1 ms on a site (a NAS) by default.",
                           "type": [
                             "number",
                             "string"

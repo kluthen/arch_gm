@@ -1,0 +1,86 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.4.0",
+  "scenario": {
+    "id": "gateway-six-boxes",
+    "sha256": "7bf5c1a4ed14cfbca9ee192b09a0d3c64b42874b534c6b76fddfa045a41aed20"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "won",
+    "reason": "end",
+    "end": "2027-01-18T00:00:00Z",
+    "cash": "2000.00",
+    "lowest_balance": "2000.00",
+    "lowest_balance_at": "2027-01-04T00:00:00Z",
+    "customers": 22,
+    "bad_service_customer_minutes": 0,
+    "segments": [
+      {
+        "id": "bakeries",
+        "customers": 10,
+        "bad_service_customer_minutes": 0
+      },
+      {
+        "id": "cafes",
+        "customers": 8,
+        "bad_service_customer_minutes": 0
+      },
+      {
+        "id": "hotels",
+        "customers": 4,
+        "bad_service_customer_minutes": 0
+      }
+    ]
+  },
+  "runway_months": 10,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 22,
+    "lowest_active_apdex": null,
+    "mean_response_time": null,
+    "settle_level": 0.9823005688066415,
+    "segments": [
+      {
+        "id": "bakeries",
+        "customers": 10,
+        "lowest_active_apdex": 0.9997551613732217,
+        "mean_response_time": 0.03745950465391813,
+        "settle_level": 0.9823005688066415
+      },
+      {
+        "id": "cafes",
+        "customers": 8,
+        "lowest_active_apdex": 0.9999781475405849,
+        "mean_response_time": 0.04841579421980696,
+        "settle_level": 0.9852722896964955
+      },
+      {
+        "id": "hotels",
+        "customers": 4,
+        "lowest_active_apdex": 0.9999999999336155,
+        "mean_response_time": 0.019249250323891267,
+        "settle_level": 0.9946542365318378
+      }
+    ]
+  },
+  "events": [],
+  "warnings": [
+    {
+      "code": "idle_run_won",
+      "message": "the idle run is won: the scenario may need no player action"
+    },
+    {
+      "code": "resize_pointless",
+      "message": "resize is available, and the server's cpu never goes above 50% in the idle run (at most 2%): resize is pointless"
+    },
+    {
+      "code": "runway_longer_than_game",
+      "message": "the runway at zero customers, 10.0 months, is longer than the game, 0.5 months: bankruptcy cannot happen"
+    }
+  ]
+}

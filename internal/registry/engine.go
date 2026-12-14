@@ -394,6 +394,10 @@ func (p PartPlace) String() string {
 type Installation struct {
 	Place PartPlace
 	Count Count
+	// Housing tells that the part houses its box (a NAS's enclosure):
+	// installed only in a site box whose kind is Profile.Housed, and only
+	// in one that has none.
+	Housing bool
 }
 
 // CurveUnit is what a kind's failure curve counts (MS v0.4 §7.3).
@@ -652,6 +656,13 @@ type Profile struct {
 	// IOPS and MBs are a size's iops and mb_s when the size leaves them
 	// out.
 	IOPS, MBs int64
+	// Housed tells that a box of the kind on a site stands in a housing
+	// part (Installation.Housing: a NAS's enclosure), one, required.
+	Housed bool
+	// SiteDefaults are the defaults of some of the kind's parameters for a
+	// box on a site, in place of the entry's (object storage's latency_ms:
+	// 1 on a site, 20 in the cloud); nil for none.
+	SiteDefaults map[string]string
 }
 
 // SegmentSpec is a segment's own parameters.
@@ -1105,6 +1116,42 @@ type Game interface {
 	// console, it fails with the reason.
 	RebuildArray(box int)
 }
+
+// RefusingAction is a box action that refuses, when it is submitted, some
+// parameters the listing offers but the state rules out (`resize` to a disk
+// smaller than the box's data). Its refusal is the server's backstop: the
+// action is not accepted.
+type RefusingAction interface {
+	Action
+	// Refuse is the refusal of the parameters on the box, nil when they
+	// are accepted.
+	Refuse(v StateView, box int, p Block) *Refusal
+}
+
+// StateView is what a RefusingAction reads of the game.
+type StateView interface {
+	// BoxID is the box's id.
+	BoxID(box int) string
+	// DataGB is the disk the box's data uses now, in GB; 0 for a box that
+	// holds none.
+	DataGB(box int) float64
+	// SizeDiskGB is the disk of the size, in GB.
+	SizeDiskGB(size string) int64
+}
+
+// Refusal is an action's refusal: its code and the parameter it names.
+type Refusal struct {
+	Code    string
+	Param   string
+	Message string
+}
+
+// The codes a RefusingAction refuses with.
+const (
+	// RefusalDiskTooSmall: a resize to a disk smaller than the data (MS
+	// v0.5 §21.3).
+	RefusalDiskTooSmall = "disk_too_small"
+)
 
 // The reasons an accepted action fails (action_failed's reason).
 const (

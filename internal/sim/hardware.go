@@ -30,6 +30,10 @@ const (
 	kindPSU  = "psu"
 )
 
+// kindEnclosure is a NAS's housing (MS v0.5 §20): it fails in no way of
+// its own, and is placed in its box.
+const kindEnclosure = "enclosure"
+
 // ArrayState is a box's array state (MS v0.4 §8.3), given back by the
 // state, never encoded.
 type ArrayState string
@@ -268,6 +272,11 @@ func (g *Game) buildBoxHardware(i int, b scenario.Box) error {
 		}
 		hw.psus[i] = append(hw.psus[i], d)
 	}
+	if p := b.Hardware.Enclosure; p != nil {
+		if _, err := g.addScenarioPart(*p, registry.PlaceBox, i); err != nil {
+			return err
+		}
+	}
 	hw.array[i] = len(hw.arrays)
 	hw.arrays = append(hw.arrays, a)
 	return nil
@@ -468,15 +477,18 @@ func (g *Game) installPart(id string, place registry.PartPlace, at int, model st
 }
 
 // placePart puts installed part i where it goes: a box's power supply
-// among its power supplies; a site's part needs nothing more here.
+// among its power supplies; a NAS's enclosure and a site's part need
+// nothing more here.
 func (hw *hardwareState) placePart(i, boxes, sites int) error {
 	p := &hw.parts[i]
 	switch p.place {
 	case registry.PlaceBox:
-		if p.at < 0 || p.at >= boxes || hw.array[p.at] < 0 || p.kind != kindPSU {
+		if p.at < 0 || p.at >= boxes || hw.array[p.at] < 0 || (p.kind != kindPSU && p.kind != kindEnclosure) {
 			return fmt.Errorf("part %s: a %s in box %d", p.id, p.kind, p.at)
 		}
-		hw.psus[p.at] = append(hw.psus[p.at], i)
+		if p.kind == kindPSU {
+			hw.psus[p.at] = append(hw.psus[p.at], i)
+		}
 	case registry.PlaceSite:
 		if p.at < 0 || p.at >= sites {
 			return fmt.Errorf("part %s: on site %d", p.id, p.at)

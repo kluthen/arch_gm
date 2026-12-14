@@ -57,6 +57,10 @@ type optionalSection struct {
 	name string
 	// present reports whether a scenario's games have the section.
 	present func(s *scenario.Scenario) bool
+	// presentIn, when set, also reports it from the game built from the
+	// scenario, for a condition its registry entries decide (an object
+	// storage box): still the scenario's alone.
+	presentIn func(g *Game) bool
 	// encode writes the section with the encoder's primitives.
 	encode func(g *Game, e *encoder)
 	// decode reads what encode writes, failing through d on a value out of
@@ -70,13 +74,14 @@ type optionalSection struct {
 // keep their place.
 var optionalSections = []*optionalSection{dailyBatchSection, anniversarySection, activeSection, memoriesSection, reputationSection,
 	backgroundSection, conditionalSection, signalsSection, accountsSection, pushesSection, sinceSection, invoicesSection,
-	offersSection, availabilitySection, pushLostSection, hardwareSection, gatesSection, backEdgesSection, workloadsSection}
+	offersSection, availabilitySection, pushLostSection, hardwareSection, gatesSection, backEdgesSection, workloadsSection,
+	ioBacklogSection, dataSection}
 
 // buildOptional fixes the optional sections the game has, in registration
 // order, from its scenario.
 func (g *Game) buildOptional() {
 	for _, sec := range optionalSections {
-		if sec.present(g.sc) {
+		if sec.present(g.sc) || (sec.presentIn != nil && sec.presentIn(g)) {
 			g.optional = append(g.optional, sec)
 		}
 	}

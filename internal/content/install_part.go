@@ -38,7 +38,11 @@ func (a installPart) AvailableOn(v registry.HardwareView, kind registry.TargetKi
 
 // ModelChoices are, at a free place of their kind at the target, the
 // spares on its site's shelf and, on a site, the internet lines shown in
-// the shop. A disk is never installed: an array's level is fixed.
+// the shop. A disk is never installed: an array's level is fixed. An
+// enclosure's free place is only in an object storage box on a site that
+// has none (spec D495).
+//
+// @spec-link [[specification_part_kind_enclosure]]
 func (installPart) ModelChoices(v registry.HardwareView, kind registry.TargetKind, target int) []registry.ModelChoice {
 	site := v.SiteOf(kind, target)
 	want := registry.PlaceSite
@@ -95,7 +99,8 @@ func installPartEntry() registry.Entry[registry.Action] {
 		Params: registry.Spec{
 			{Name: registry.ParamModel, Type: registry.Identifier, Required: true,
 				Doc: "The model installed: a spare on the site's shelf with a free place for it (a box's second power supply, " +
-					"a site's second switch, its UPS), or an internet line shown in the shop with a free place for it, " +
+					"an object storage box's enclosure when it has none, a site's second switch, its UPS), " +
+					"or an internet line shown in the shop with a free place for it, " +
 					"given without by: a line with a by is refused, on every site."},
 			byParam,
 		},

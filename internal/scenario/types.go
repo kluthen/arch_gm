@@ -13,6 +13,7 @@ package scenario
 // @spec-link [[specification_object_storage_component]]
 
 import (
+	"slices"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/money"
@@ -133,6 +134,26 @@ type Box struct {
 	Params   registry.Block
 	// Data is the data the box holds, nil when it declares none.
 	Data *Data
+}
+
+// BoxParams is the parameter specification of a box of the component: the
+// entry's, with on a site its profile's site defaults in place of the
+// entry's (object storage's latency_ms of 1 on a site, MS v0.5 §11.5), so
+// that the loader fills them and the canonical JSON leaves them out there.
+//
+// @spec-link [[rule_object_storage_kind]]
+func BoxParams(c registry.Entry[registry.Component], onSite bool) registry.Spec {
+	if !onSite || c.Impl == nil || len(c.Impl.Profile().SiteDefaults) == 0 {
+		return c.Params
+	}
+	defs := c.Impl.Profile().SiteDefaults
+	out := slices.Clone(c.Params)
+	for i := range out {
+		if v, ok := defs[out[i].Name]; ok {
+			out[i].Default = v
+		}
+	}
+	return out
 }
 
 // Line connects a segment to a box, or two boxes; requests flow along it.
