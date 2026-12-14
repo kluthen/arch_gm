@@ -412,7 +412,7 @@ at order and lead time, no life or failure: spec D489).
 
 ### Chunk 4 — The simulation's layout: order, class index, trees, cycles, gates, reach
 
-Status: blocked (on the running pushes' slots in the gates and back_edges sections)
+Status: in progress
 Wave: 2
 Depends on: chunks 1, 2
 Architecture capture: W2-a: the boxes' order and the per-box class

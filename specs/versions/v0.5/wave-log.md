@@ -274,3 +274,13 @@ pushed. κ = 2.
   drift at the sync, added: `api_flow_step` (`Back`, `Prev`, `ByBox`,
   `ClassRef`). Slip: one `sed -i` and one python splice in
   `internal/flow/flow.go`, covered by tests.
+- **D505** (spec-writer, 95eb8a3; plan v6): the gates and back_edges
+  sections save the running pushes' copies as a count then one entry
+  per running push in list order, whatever its origin; supersedes
+  D502's per-push-event slots (D502's blocked integrals stand). A
+  layout call restoring save/resume equivalence; not the owner's.
+  Chunk 4 gains a Done when (an offer's push and two overlapping
+  occurrences saved mid-run resume to the same hash). Captures revised
+  (documentalist, 1aa55dc).
+- **Sent:** a fresh chunk-builder to resume chunk 4 from 2d38b09 with
+  D505.
