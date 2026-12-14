@@ -702,3 +702,21 @@ pushed. κ = 2.
   `heavy_hitter` (shops.report: 3.2% of app's calls, 57.1% of its
   processor at peak). Driver's call, logged for the owner: a true
   positive of D511's warning, accepted, explained in its `brief.md`.
+- **ux D497** (ux-writer, 7e4fcde): a continuous policy shows one
+  destination; its delete confirmation says the log and restorable
+  window go; **its own addition, for the owner:** an edit changing
+  What or the destination warns before Save that the log is dropped.
+- **Wave gate** (coding-executor, 2026-12-14 ~19:35–19:55, on 7e4fcde):
+  all pass, no fix. `make lint test` (web 723), `make generate` clean,
+  goldens 22 in check mode, `doc-ids lint spec`, `doc-get lint plan`
+  (23 chunks, 0 unresolved), all seven `scenarios/` reports identical
+  (first-server included), `archgm hardware check`, `make quality`
+  (no figure worse, baseline unmoved). **M1** (Ryzen 5 PRO 8640HS,
+  go1.27.5 amd64 GOAMD64=v1, load 1.3–2): first-server ~329 ns
+  (≤ 2 µs), v03-reference ~1,033 ns (≤ 5 µs), v04-reference ~1,058 ns;
+  met. first-server across the merges: fe9a8cd 312, 8422ed1 287,
+  7562c3c 305, 294f60e 295, b4c27a0 327, a6353dd 324, head 321–328
+  (+4–5% on wave 2, the step at 10a; drift, far inside budget). **M5**
+  (`v05-backups`, 7 alternating pairs): four policies running median
+  1,128 ns/tick, idle 396 ns/tick (2.85×; no threshold set, no
+  pathology).
