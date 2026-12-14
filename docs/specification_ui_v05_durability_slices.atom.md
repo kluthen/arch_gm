@@ -37,8 +37,13 @@ Every backups screen (the backups place, the policy editor, the two buttons, the
 - Read from one place: one selectors module beside web/src/lanes.ts holds what the screens read (a box's policies, copies and restores, a policy's runs, a copy's marks, a restore's phase and outcome, the box's backups place, the listing's restore choices for a box). A box, a data, a policy, a copy's source and a target are named by their labels in the view, looked up by id; nothing copies a label.
 - Words: web/src/glossary.json gains the lexicon's durability terms, each defined as the lexicon words it; web/src/messages.ts holds every new sentence; web/src/refusals.ts words the refusal codes the three actions raise; web/src/notices.ts words the durability notice kinds of rule_backup_notices from their fields, in its one table, and decides no re-read and no tab.
 
+- The policy editor's one source: its whats, kinds, methods, destinations, test boxes and sites are the listing's policy offer (ListedAction.policy); its number fields' bounds and units and its Every, Full every and test-every choices are set_policy's params' min, max, unit, max_items and presets; the throttle's default is the chosen what's source_mb_s. The UI holds no choice, bound, preset or default figure of its own and derives no choice from the state. New policy... reads as at its limit from the offer's limit_reached, naming the offer's max_policies, shown inert with its reason, never absent.
+- The policy rows' marks are read from the view's policy: a continuous policy's shipping state (its chip and its stopped line) from shipping, and a revealed broken backup's mark, on the row and in the editor, from broken; the UI infers neither from a notice nor from a copy.
+
 ## TECHNICAL INTERFACE
 web/src/stores/game.ts (the slices and the estimate read), a selectors module beside web/src/lanes.ts, web/src/messages.ts, web/src/glossary.json, web/src/refusals.ts and web/src/notices.ts (the words), web/src/api/types.gen.ts (the types, generated, read and never edited). The policy editor, the restore dialog and the store's tests are named by chunks 22 and 23 and added here when they exist.
+
+The policy editor and the policy rows read the offer and the marks through web/src/durability.ts, web/src/components/BackupPolicyDialog.vue, web/src/components/rail/BackupsPart.vue and web/src/components/rail/PolicyRow.vue (chunk 24).
 
 ## EXPECTATION
 - The store on a game with backups holds its policies with their estimates, copies, restores and outcomes, removable disks, egress, marks and the listing's choices as sent.
@@ -46,3 +51,5 @@ web/src/stores/game.ts (the slices and the estimate read), a selectors module be
 - A draft policy's estimate shown is always the latest draft's, and the UI never computes it.
 - An untested copy's usability is never held or shown; a missing value shows as not known, never zero.
 - A refused set_policy, backup or restore reads in words naming what the player sees.
+- The policy editor's options equal the listing's policy offer in each tested state (one policy; the policy limit reached), and no choice, bound, preset or default figure of it is held in web/src.
+- A policy row shows its shipping state and its broken mark from the view's policy; New policy... at the limit is inert and says why.
