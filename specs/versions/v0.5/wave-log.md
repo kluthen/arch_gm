@@ -1021,3 +1021,17 @@ pushed. κ = 2.
   beside chunk 12): the glossary's "disk", `arcPoints()` and the
   label layer, a NAS's gauges, the view's object-storage metrics and
   observables.
+- **Chunk 11's calls ratified** (spec-writer, plan v18, db985f6; spec
+  D528). Ratified as built, MS §15.1–§15.3, §21.3, §22 now saying each;
+  a data restore's box counts as up in host metrics. Corrected, all in
+  chunk 13 (its 13a half): a test's `box_down`, `restore_running`,
+  `hardware_work` on `params.into` (D524 read as "the restore's box",
+  `into` for a test); a point-in-time restore's size = copy + log
+  replayed; each day's log KB spread only over the hours it covers;
+  an image restore's or reinstall's box reads "no data" in host
+  metrics. Restore outcomes: into `sim.Result` by chunk 14, into the
+  validator's report by chunk 15. Chunk 12 unchanged (running).
+  **For the owner's end review (D528):** a test's refusals on
+  `params.into`; host metrics up for a data restore, "no data" for an
+  image restore or reinstall; the per-day log approximation; `mode`
+  defaulting to `full`.
