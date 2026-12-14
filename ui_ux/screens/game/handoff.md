@@ -765,8 +765,11 @@ listing the lines.
     GB-month", from the costs block; a NAS, its size id and usable
     capacity, "nas-2 · 8 TB".
   - **[v0.5 changed]** **Gauges.** One `.gauge` per metric the box's sensors grant, in the
-    player view's order (CPU, MEM, then from v0.5 DISK on a database
-    and a NAS), inside a
+    player view's order: CPU and MEM on a server or a database, then
+    from v0.5 DISK on a box that holds data (a database, a NAS). Object
+    storage has no CPU or memory (master spec 11.5, 21.1): a NAS shows
+    DISK alone, and a cpu or mem reading the state carries for object
+    storage is not drawn. Inside a
     `foreignObject` in the box's words group, in a `.stack`. A box whose
     sensors grant no metric shows, in their place, one `text.map-sub`
     "⊘ not monitored", and its accessible name says "Not monitored."
@@ -1017,19 +1020,33 @@ listing the lines.
     routed around it.
 - **[v0.5 new]** **Back line.** A line whose every call is a back call
   (`data-back="true"`, ui_common.css 5.6) and whose callee stands in
-  an earlier column than its caller, or the same one, runs as an arc:
-  it leaves its caller's top edge, rises `--map-back-lift` above the
-  highest node of the columns it spans, runs left above them, then
-  descends in the gap before the callee's column and enters its left
-  edge, with its arrow there, so it never crosses a node. A back
-  call whose callee stands in a later column is drawn as any line.
+  an earlier column than its caller, or the same one, runs as an arc
+  that never crosses a node, whatever stands above the caller or the
+  callee in their columns. It leaves its caller's right edge
+  `--space-3` below the box's middle, runs right to `--space-3` past
+  the middle of the gap after the caller's column (the map's right
+  margin, `--map-pad`, counted from there when the caller stands in
+  the last column), rises there to `--map-back-lift` above the highest
+  node or frame of the columns it spans, runs left above them, then
+  descends at the middle of the gap before the callee's column and
+  enters the callee's left edge `--space-3` below its middle (or
+  `--space-3` below a third party's shared entry, when the callee has
+  one: Line, Shared entry above), with its arrow there. Below,
+  not above: a line's tag stands above its line, so the arc's
+  stretches beside the two boxes stay clear of the tags of the lines
+  at their middles; the offset past the gap's middle keeps its riser
+  apart from a back line descending in the same gap. A back call whose
+  callee stands in a later column is drawn as any line.
   Its tag, at the arc's top, reads "↺ ⊘ not monitored" (the "↺" in
   `text.map-line-tag-back`). A line used both ways because one of its
   calls runs back to an earlier column (a cycle through it) is drawn
   as a line used both ways, not arced, its tag "↺ ⊘ not monitored"
   too. The map key gains "↺ calls back" while the map has either.
   Back lines are drawn after the other lines, under
-  the nodes.
+  the nodes; every line's tag is drawn after all the lines, back
+  lines included, so a line that crosses a tag (an arc's riser or
+  descent in a gap) passes under the tag's background and the tag
+  stays legible.
 - **Lines across frames.** With sites, a line is drawn
   as above and over the frames: a segment's line runs from outside
   every frame into the frame of the box it calls, through its edge, to

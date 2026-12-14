@@ -2242,10 +2242,15 @@ g.map-site:has(> .map-site-hit:hover) > rect.map-site { stroke: var(--color-ink-
    path.map-line-arrow[data-end="start"]. A line whose every call is a
    back call (the engine's, only inside a cycle) and whose callee
    stands in an earlier column or the same one is a back line
-   ([data-back="true"]): it leaves the caller's top edge, rises
-   --map-back-lift above the highest node of the columns it spans,
-   runs left, descends in the gap before the callee's column and
-   enters the callee's left edge, with its arrow there; its tag reads
+   ([data-back="true"]): it leaves the caller's right edge
+   --space-3 below its middle, rises in the gap after the caller's
+   column (--space-3 past the gap's middle) to --map-back-lift above
+   the highest node or frame of the columns it spans, runs left,
+   descends at the middle of the gap before the callee's column and
+   enters the callee's left edge --space-3 below its middle (below a
+   third party's shared entry when there is one), with its arrow
+   there, so it never crosses a node. Line tags are drawn after every
+   line, back lines included. Its tag reads
    "↺ ⊘ not monitored", as does a line used both ways by a cycle. A
    back call to a later column is drawn as any line. States:
    default only; lines are not interactive.                            */

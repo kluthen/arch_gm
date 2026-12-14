@@ -1409,3 +1409,34 @@ autonomous work), for the owner's end review with v0.4's specimens.
   switching Kind back loses nothing; an edit that would drop the log
   says so before Save. Now in:
   [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content).
+
+- **D498 (2026-12-14): the glossary's "disk" says its use shows,** as
+  the lexicon does from v0.5 (spec D429): "A box's storage, part of
+  its size. On a box that holds data, its use shows as DISK; when it
+  is full, writes fail. On a site, also a part: a drive that can
+  fail, alone or in an array." Raised by chunk 18. Now in:
+  [screens/glossary](screens/glossary/handoff.md#glossary-entries).
+
+- **D499 (2026-12-14): a back line enters the callee's left edge, as
+  the handoff said and chunk 19 built;** the specimen, which drew it
+  into the callee's top (over a box stacked above it), is corrected.
+  Now in: [screens/game](screens/game/handoff.md#map) (Back line);
+  [specimens/map-v05.html](specimens/map-v05.html).
+
+- **D500 (2026-12-14): a back line never crosses a node at either
+  end.** It leaves the caller's right edge and rises in the gap after
+  its column, instead of rising from its top over a box stacked above
+  it; it leaves and enters `--space-3` below the boxes' middles (tags
+  stand above their lines), and line tags are drawn after every line.
+  A line drawn behind a box would read as that box's call. Raised by
+  chunk 19. Now in: [screens/game](screens/game/handoff.md#map) (Back
+  line); [ui_common.css](ui_common.css) 5.6; the specimen.
+
+- **D501 (2026-12-14): object storage has no CPU or MEM gauge,
+  whatever the state carries:** cloud object storage stays "⊘ not
+  monitored", a NAS shows DISK alone, on the map and the Box tab
+  (master spec 11.5 and 21.1: cpu and mem on servers and databases
+  only). The player view sending them for object storage is the
+  engine's departure from the spec, reported to the wave. Now in:
+  [screens/game](screens/game/handoff.md#map) (Box, Gauges);
+  [screens/box-details](screens/box-details/handoff.md#components-and-content).
