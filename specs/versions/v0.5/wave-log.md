@@ -542,3 +542,18 @@ pushed. κ = 2.
   mark from the gauge's rounded percent. **For the gate:** e2e home
   listing with a new `ui-` scenario; bench (per-tick call rates).
   Figures: 1 agents, 152 tool calls, 27.3M tokens in / 101k out, max context 293k, $8.85 at API prices
+- **Rulings on chunks 7, 8** (spec-writer, 9bd4d16; plan v11): D511
+  ratifies chunk 7's calls (MS §8, §11.6, §23; the "I/O box" widens to
+  every box whose kind has I/O when a backup can run, and the unused
+  check counts a policy's source and targets: both in chunk 15). D512
+  ratifies chunk 8's (lanes on every player map, omniscient `lanes`
+  only on a v0.5 map, the latest whole minute's means, the key names
+  in MS §21.5 "The names, as built", the resize mark's rounding,
+  `<box>.calls`/`.admitted_calls`/`.response` over every class, MS
+  §10). **D513, a call for the owner's end review:** the data block
+  gains an optional `label` (default the id), the view's
+  `boxes[].data[]` `{id, name, label}`, built in chunk 13 (wave 4).
+  **For the wave sync (documentalist):** `specification_v05_view_documents`
+  (key names, data `label`), `specification_omniscient_lanes_block`
+  (presence, minute means), chunk 7's validator atoms (D511), the
+  data block's atom (D513).
