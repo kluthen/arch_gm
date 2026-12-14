@@ -1608,3 +1608,10 @@ pushed. κ = 2.
   (skills, D539's engine part); G9 with ux-writer.
 - **Owner end review (added):** D538's five calls, D539 (player-visible
   severities and fields), D540, the four held Revisions above.
+- **G9 done** (ux-writer, 4203d9a, 8059e24; ux D520, Q83 closed): the
+  game and box-details handoffs follow D539 (critical unusable test and
+  failed restore; a test's start by `test`, its own wording; the
+  expected end read from the latest state or frame, never counted
+  down). Call for the owner: a paused restore shows no end on screen
+  (the server's paused figure moves every frame), the end returns,
+  later, on resume. Not yet through ux-critic.
