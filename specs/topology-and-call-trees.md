@@ -1,8 +1,10 @@
 # v0.5: more boxes — any map of boxes and lines, journeys as call trees
 
-Status: **settled v7** (2026-12-14; v7 brings §4.4, §9.1, §9.5, §15
+Status: **settled v8** (2026-12-14; v7 brought §4.4, §9.1, §9.5, §15
 and §17.2 in line with the durability part's D452, D453, D456 and
-D459). Every rule below is the owner's
+D459; v8 aligns the lanes' colours with ux-writer's design, D473;
+consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md),
+approved). Every rule below is the owner's
 ruling or a call logged for the owner's review: D415–D417 (the part
 itself), D418 (terms), D419–D422 (the owner's rulings and direction),
 D423–D429 (the owner's rulings on O56, O58–O63), D430–D432 (calls
@@ -477,8 +479,9 @@ not a refusal. The game master's tuning notes (`tuning-capacity.md`,
 ### 10.3 Input for ux-writer's v0.5 design
 
 Each source its own lane along its call tree: customers coloured per
-segment (or journey), internal and third-party traffic each in
-distinct colours, labelled. **The lane view scales by aggregation,
+segment (or journey), three hues and the rest "Other customers";
+internal and third-party traffic told apart by pattern in a neutral
+ink; labelled (D473, ux D223). **The lane view scales by aggregation,
 with no lane ceiling** (D421). Third parties are nodes on the map's
 edge, like segments. `rule_map_laid_out_from_architecture` needs a
 reading for trees, several entry boxes and cycles. Specimens for the
@@ -628,8 +631,10 @@ specimens before integration.
 - **Lanes** (§10): each traffic source's traffic along its call tree,
   one lane per source — a segment's journeys (coloured per segment, or
   per journey), internal traffic (workloads), a third party's inbound
-  events — each kind in its own colours and labelled. The lane view
-  scales by aggregation; the spec sets no lane ceiling (D421).
+  events — labelled; three lane hues for customers, the rest "Other
+  customers", internal and third-party traffic by pattern in a
+  neutral ink (D473, ux D223). The lane view scales by aggregation;
+  the spec sets no lane ceiling (D421).
 
 ### 17.2 What the player sees without monitoring (D420)
 

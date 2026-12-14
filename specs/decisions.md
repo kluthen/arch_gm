@@ -22,7 +22,7 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions; D415–D471 are the roadmap's v0.5 (more
+live for those versions; D415–D480 are the roadmap's v0.5 (more
 boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
@@ -1740,3 +1740,52 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   listed in its §30. Call for the owner's review. Now in:
   [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md),
   [versions/v0.5/review.md](versions/v0.5/review.md).
+- **D472 (2026-12-14): the owner confirms every call of the v0.5
+  master spec's review,** its §30 items 1–26: D430–D432, D436, D437,
+  D441–D444, D453–D471, accepted as written. Owner's ruling. Now in:
+  [versions/v0.5/review.md](versions/v0.5/review.md) (the record),
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §30.
+- **D473 (2026-12-14): ux-writer's more-boxes design calls accepted**
+  (ux D216–D230, the owner's ruling). Spec-relevant: the map's columns
+  are call depth (ux D217); lanes take three hues, the rest "Other
+  customers", and internal and third-party traffic are told apart by
+  pattern in a neutral ink (ux D223), replacing "each kind in its own
+  colours"; a box's data named in the Box tab (ux D225); a backups
+  place on every box kind (ux D226). Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21,
+  §25; [topology-and-call-trees.md](topology-and-call-trees.md) §10.3,
+  §17.1.
+- **D474 (2026-12-14): the player view lists each data a box holds by
+  name;** a data's size stays the omniscient view's, the DISK gauge
+  giving the share. Closes ux Q68. Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.1.
+- **D475 (2026-12-14): the resize offer shows the box's current usage
+  beside each size and marks the sizes that cannot hold it;** a size
+  smaller than the data stays refused, with code `disk_too_small` on
+  path `size` as the backstop. Closes ux Q69. Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3.
+- **D476 (2026-12-14): "current load" covers CPU, memory and disk,**
+  each from the basic host metric the player already sees (its last
+  minute), never from a hidden figure; CPU and memory annotate and
+  allow, disk annotates and refuses; a metric showing "no data"
+  annotates nothing. The owner's words name load, and CPU and memory
+  are the loads a smaller size fails first. Call for the owner's
+  review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3.
+- **D477 (2026-12-14): the costs block shows a month-to-date estimate
+  of cloud object storage's charge before the 1st.** Closes ux Q70.
+  Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.1.
+- **D478 (2026-12-14): no player choice of lane colours in v0.5;**
+  showing a route is enough. Closes ux Q71. Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §25.
+- **D479 (2026-12-14): the omniscient view in the UI is not in v0.5;**
+  O12 stays unscheduled, ux D229's readings designed but unbuilt.
+  Closes ux Q72. Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §25,
+  §31.
+- **D480 (2026-12-14): "current load" in the resize offer means disk
+  only:** the offer shows the box's current disk usage and marks the
+  sizes whose disk cannot hold it; CPU and memory are not annotated.
+  Supersedes D476 (a call that also covered CPU and memory). Owner's
+  ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3.

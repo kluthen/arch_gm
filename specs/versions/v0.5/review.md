@@ -1,20 +1,27 @@
 # v0.5 — owner review register
 
-Status: opened 2026-12-14 on branch `v0.5-prep` with the
+Status: **closed 2026-12-14: the owner confirmed every call below as
+written (spec D472).** Opened that day on branch `v0.5-prep` with the
 [master spec](master-spec.md) draft. The owner ruled the parts' shape
 and every question raised on them (spec D415–D429, D433–D435,
 D438–D440, D445–D452); the points left to the spec writer were decided
-as calls, each logged in [../../decisions.md](../../decisions.md) and
-listed here for the owner's review. The master spec's section 30 states
-each in plain words with its consequences; this page maps them to the
-log.
+as calls, each logged in [../../decisions.md](../../decisions.md). The
+master spec's section 30 states each in plain words with its
+consequences; this page maps them to the log and stays as the record.
+No item is open.
 
-**How to answer.** For each item: *agree*, *change to …*, or *discuss*.
+At the approval the owner also accepted ux-writer's more-boxes design
+(spec D473) and ruled its UI questions: a box's data listed by name
+(D474), the resize offer showing current disk usage (D475, D480; D476,
+a call that also covered CPU and memory, superseded), object storage's
+month-to-date estimate (D477), no choice of lane colours (D478), no
+omniscient view in the UI (D479).
+
 **Reversal cost** — *low*: a parameter or a paragraph; *medium*: a
 module or a screen reworked, tests regenerated; *high*: pervasive in
 the code.
 
-| MS §30 item | Decision | What | Where (MS) | Reversal cost |
+| MS §30 item (confirmed) | Decision | What | Where (MS) | Reversal cost |
 |---|---|---|---|---|
 | 1 | spec D430 | per-box class index; honest cost at the caps; the speed promise read for it | §7.4, §26 | medium |
 | 2 | spec D431 | a throughput limit beside IOPS | §11.3 | medium |
@@ -43,6 +50,6 @@ the code.
 | 25 | spec D469 | a decode check for encrypted or `restoring` boxes | §22 | low |
 | 26 | spec D471 | the master spec's fill-ins at consolidation | §21.5, §23, §24 | low |
 
-Also for the owner's review, without a §30 item of their own: spec
-D464 (the durability section's presence, folded into item 17) and D470
-(restart and resize not offered, folded into item 20).
+Confirmed with them, without a §30 item of their own: spec D464 (the
+durability section's presence, folded into item 17) and D470 (restart
+and resize not offered, folded into item 20).

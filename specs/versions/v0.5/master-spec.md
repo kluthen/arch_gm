@@ -1,20 +1,21 @@
 # arch_gm v0.5 — master spec: more boxes, and data durability
 
-**Draft for the owner's review** (consolidated 2026-12-14 on branch
-`v0.5-prep`, at the owner's word once the independent review of the
-durability part passed). Written from the owner's rulings and, where
-the owner left a point to the spec writer, from calls taken in the
-owner's stead. Every such call is named in section 30, with what
-changes if the owner decides otherwise; until the owner has reviewed
-them they are this document's proposals, not rulings. The full record
-of each call is in the [review register](review.md).
+**Approved by the owner on 2026-12-14** (consolidated that day on
+branch `v0.5-prep`, once the independent review of the durability part
+passed). Written from the owner's rulings and, where the owner left a
+point to the spec writer, from calls taken in the owner's stead; the
+owner reviewed and confirmed every such call, recorded in section 30
+and in the [review register](review.md), and ruled the UI questions
+ux-writer's more-boxes design raised (sections 21 and 25). Everything
+below is settled.
 
 Companions: the standing [personas document](../../personas.md)
 (section 3); v0.2's [access model](../v0.2/access-model.md), which v0.5
 keeps (section 27); the [lexicon](../../../docs/lexicon.md) (section 4);
 the UI/UX design set in [`ui_ux/`](../../../ui_ux/README.md), which
-ux-writer extends for v0.5 from section 25. The build plan waits for
-the owner's review of this document and for ux-writer's design set.
+ux-writer extends for v0.5 from section 25 (more boxes: done and
+accepted; backups: in progress). The [build plan](build-plan.md)
+builds from this document, its UI chunks from ux-writer's handoffs.
 
 **This document adds to the [v0.1](../v0.1/master-spec.md),
 [v0.2](../v0.2/master-spec.md), [v0.3](../v0.3/master-spec.md) and
@@ -996,7 +997,13 @@ v0.5 has, and it copies the deletion.
   continuous policy's restorable window; each removable disk's copy
   and site; each restore's and test's phase, progress and outcome; a
   data's tier targets.
-- **The bill:** the storage, egress and courier lines.
+- **The bill:** the storage, egress and courier lines. **Before the
+  1st,** the costs block shows cloud object storage's charge so far as
+  a month-to-date estimate (the month's stored GB-days so far × its
+  price), marked as an estimate, beside its price per GB-month.
+- **A box's data by name:** the player view lists each data a box
+  holds (`data.<id>`, its label); a data's size stays the omniscient
+  view's, the DISK gauge giving the share in use.
 
 ### 21.2 Hidden without monitoring
 
@@ -1021,6 +1028,17 @@ Which sensor reveals what of a lane is v0.6's.
   or `restoring` box; `rebuild_array` is refused while the restore
   button's recovery runs on the box, and the restore button while
   v0.4's own work does.
+- **The resize offer shows current disk usage** (owner's ruling).
+  Beside each size the player may resize to, the offer shows the box's
+  disk in use (copies kept on the box included) against that size's
+  disk, from the `<box>.disk` reading the player already sees (its
+  last minute), never from a hidden figure, and **marks the sizes
+  whose disk cannot hold it**. CPU and memory are not annotated. A
+  marked size is refused; the server's refusal stays the backstop:
+  code `disk_too_small`, path `size`, the message naming the box, the
+  size and its disk. When `<box>.disk` shows "no data" (the box down
+  or unreachable) nothing is marked, and the server still refuses a
+  disk too small.
 - v0.4's hardware actions buy disks, removable disks and a NAS. The
   player has no action on the game master's workloads.
 
@@ -1152,10 +1170,10 @@ behaviour, not screens:
   ("For ux-writer: what the player sees and does that is new"): any map
   of boxes and lines up to the caps, and the layout rule's reading for
   trees, several entry boxes and cycles; the three box kinds; third
-  parties as nodes on the map's edge; lanes per traffic source, each
-  kind in its own colours and labelled, scaling by aggregation with no
-  lane ceiling; what shows without monitoring; `<box>.disk`; the
-  omniscient view's additions; the warnings the design may surface.
+  parties as nodes on the map's edge; lanes per traffic source,
+  labelled, scaling by aggregation with no lane ceiling; what shows
+  without monitoring; `<box>.disk`; the warnings the design may
+  surface.
 - **Data durability:** section 16 of the
   [data durability document](../../data-durability.md): the policy
   editor and its live estimate, with the data's tier beside it; the
@@ -1164,11 +1182,34 @@ behaviour, not screens:
   achieved RPO and RTO; carried media; the notices; the bill's new
   lines; what stays hidden.
 
-ux-writer is designing the more-boxes part in its own worktree; its
-design set is merged before the build plan's UI chunks. Interface
-decisions are ux-writer's; the owner reviews each through component
-specimens before integration. Every new term on screen comes from the
-lexicon.
+**The more-boxes design is done and accepted by the owner** (its
+specimens in `ui_ux/specimens/*-v05.html`; the handoffs under
+`ui_ux/screens/` and `ui_ux/flows/`). What it settles that this
+document relies on:
+
+- the map is laid out from the architecture alone, a box's column its
+  call depth (forward calls only); sites packed in band rows, the cloud
+  last; no zoom, a compact box form and scrolling;
+- third parties are first-column nodes; a line whose calls only run
+  back is drawn as an arc marked "calls back";
+- **lanes** are a second map view, strands along the lines, one per
+  group, coloured by segment (default) or journey: **three lane hues,
+  the rest sharing "Other customers"; internal and third-party traffic
+  told apart by pattern in a neutral ink,** at most six strands a
+  line; a lanes panel shows one route at a time, with a reading slot
+  marked not monitored (v0.6's hook). **The player does not choose the
+  lane colours** in v0.5: showing a route is enough;
+- the Box tab's DISK gauge, its Data part naming each data, its disk
+  usage chart; a backups place on every box kind, filled by the
+  durability part;
+- the resize dialog and the costs block as section 21 says.
+
+**The backups design is in progress** in ux-writer's worktree, from
+the durability input above; the build plan's backups UI chunks wait
+for it. **The omniscient view in the UI is not in v0.5:** its readings
+are designed but not built; it stays unscheduled. Interface decisions
+are ux-writer's; the owner reviews through component specimens before
+integration. Every new term on screen comes from the lexicon.
 
 ## 26. Quality, performance and limits
 
@@ -1275,7 +1316,9 @@ personal data (the game's "data" is simulated).
    states as section 15.5 says; the decode check refuses an
    inconsistent save.
 5. The player view, the stream, the API schema and the UI's types
-   carry section 21's fields; the actions and notices work.
+   carry section 21's fields; the actions and notices work; the resize
+   offer annotates sizes as section 21.3 says, and `disk_too_small`
+   refuses a disk too small.
 6. Every new state section is present exactly when section 22 says;
    a save resumes identically with every durability item in flight.
 7. The validator's additions (section 23), each with a fixture.
@@ -1289,13 +1332,15 @@ personal data (the game's "data" is simulated).
 11. The lexicon holds every new term; the recorded intent brought in
     line with this document after the owner's review.
 
-## 30. Open review items: calls awaiting the owner's review
+## 30. Calls confirmed by the owner
 
-These are the points the owner left to the spec writer. Each is
-written into this document as stated, and stays a proposal until the
-owner reviews it. **Reversal cost** — *low*: a parameter or a
-paragraph; *medium*: a module or a screen reworked, tests regenerated;
-*high*: pervasive in the code.
+These were the points the owner left to the spec writer. Each is
+written into this document as stated; **the owner confirmed all 26 on
+2026-12-14, as written.** None is open. The list stays as the record
+of what was confirmed, each with what would have changed otherwise.
+**Reversal cost** — *low*: a parameter or a paragraph; *medium*: a
+module or a screen reworked, tests regenerated; *high*: pervasive in
+the code.
 
 **More boxes**
 
@@ -1432,7 +1477,11 @@ paragraph; *medium*: a module or a screen reworked, tests regenerated;
   kind; the policy at the centre; the two buttons; continuous backup
   and point-in-time recovery; the restore button's modes; restore tests
   and the broken backup; what customers feel; no replicas; service
-  tiers; removable media; the money.
+  tiers; removable media; the money; every call of section 30; the
+  more-boxes design; a box's data listed by name; the resize offer
+  showing current disk usage and marking the sizes that cannot hold
+  it; object storage's month-to-date estimate; no choice of lane
+  colours; no omniscient view in the UI.
 - **Open question, carried to v0.6:** which monitoring sensor reveals
   what of a lane (its rate and latency, a journey's request metrics),
   whether any sensor reveals `requires` (the leaning: it stays the

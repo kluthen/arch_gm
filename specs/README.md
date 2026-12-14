@@ -7,10 +7,12 @@ roadmap, concept notes, research, the [lexicon](../docs/lexicon.md)) is
 [../docs/](../docs/overview.md); it is not rewritten (D1), except the
 lexicon, which every spec change keeps current.
 
-Phase: **v0.5's [master spec](versions/v0.5/master-spec.md) drafted on
-`v0.5-prep` (2026-12-14), waiting for the owner's review;** its calls
-in the [review register](versions/v0.5/review.md) (D430–D432, D436,
-D437, D441–D444, D453–D471); no build plan yet. **v0.4 built: all six waves merged into `main` (5dac27c,
+Phase: **v0.5's [master spec](versions/v0.5/master-spec.md) approved
+by the owner on `v0.5-prep` (2026-12-14):** every call of its
+[review register](versions/v0.5/review.md) confirmed (D472),
+ux-writer's more-boxes design accepted (D473), the UI questions ruled
+(D474, D475, D477–D480); the [build plan](versions/v0.5/build-plan.md)
+written for the owner's approval. **v0.4 built: all six waves merged into `main` (5dac27c,
 2026-12-11); its release gate under way on `v0.4-rg`;** not released
 until the owner's items close (G8, the end review of W26–W46; G9–G11).
 What was already closed is archived in
@@ -113,7 +115,7 @@ master spec (and to its draft, while the drafts are kept).
 | [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293, D303–D305, D307, D308; a forward note for v0.8, D408); versioned, change record per version, never archived |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [sites-and-hardware.md](sites-and-hardware.md) | v0.4: sites, parts, failures, arrays, power, reachability, the player's location and who acts, actions, what the player sees | draft v1, feeds the v0.4 master spec §6–§13 |
-| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v7 (D415–D437; v7 in line with D452, D453, D456, D459; §17 ux-writer's input; open: O64 for v0.6), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md) |
+| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v8 (D415–D437; v7 in line with D452, D453, D456, D459; v8 the lanes' colours, D473; §17 ux-writer's input; open: O64 for v0.6), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md), approved |
 | [data-durability.md](data-durability.md) | v0.5's second part: data, backup policies and copies, restores (full, partial, point-in-time), carried media, the restore test, events, RPO/RTO and service tiers, replication, what customers feel, the player's view and actions, money, the engine's blast radius | settled v6 (the owner's D438–D440, D445–D452; calls D441–D444 and, from the independent reviews, D453–D470, for the owner's review; §16 ux-writer's input), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md) |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
@@ -186,15 +188,21 @@ preflight corrections, six STABLE revisions forced for G8. Plan v15
   part of v0.4 by the owner's ruling (D293). A board meeting
   milestone on the roadmap, candidate (D294).
 
-## Status snapshot — v0.5 (more boxes, data durability), master spec drafted
+## Status snapshot — v0.5 (more boxes, data durability), master spec approved
 
 **The [master spec](versions/v0.5/master-spec.md)** consolidates both
-settled parts (2026-12-14, D471), waiting for the owner's review; its
-§30 lists every call awaiting review in plain words, mapped to the log
-in [versions/v0.5/review.md](versions/v0.5/review.md). Its §25 points
-ux-writer at topology §17 and durability §16; ux-writer designs the
-more-boxes part in its own worktree. No build plan and no intent
-ingestion until the owner has reviewed it.
+settled parts (2026-12-14, D471) and is **approved by the owner**
+(2026-12-14): every call of its §30 confirmed as written (D472), the
+record kept in [versions/v0.5/review.md](versions/v0.5/review.md);
+ux-writer's more-boxes design accepted (ux D216–D230, D473: three lane
+hues, internal and third-party traffic by pattern); a box's data
+listed by name, sizes omniscient (D474); the resize offer showing
+current disk usage and marking sizes that cannot hold it, refused as
+`disk_too_small` on `size` (D475, D480); object storage's
+month-to-date estimate (D477); no lane colour choice (D478); no
+omniscient view in the UI, O12 unscheduled (D479). ux-writer designs
+the backups UI in its own worktree. The intent hand-off is the
+coordinator's to arrange.
 
 ### v0.5's first part, more boxes, settled
 
