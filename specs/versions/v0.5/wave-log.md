@@ -1406,3 +1406,18 @@ pushed. κ = 2.
   `healthy_apdex_below_adequacy` on its healthy run (pre-existing, odd).
   Figures: 1 agent, 111 tool calls, 17.6M in / 76k out, max context
   232k, $3.07.
+- **D537** (spec-writer, f1ba1bd): chunk 15's eight calls ratified as
+  built, no plan change; MS §17, §19, §23, §31 and data-durability
+  §11, §14 updated. Notes: a region outage resets the log's start only
+  at a cloud target (a cloud source loses its waiting log and keeps
+  its start); a new known limit (MS §31): after ransomware or a cloud
+  source's outage the window spans the hole, so a point before the
+  loss inside a waiting backlog reads an achieved RPO better than the
+  log could give, by at most that backlog (a minute or two); fixing it
+  needs per-segment log records, no chunk has them. `idle.durability`
+  lists only losses still carried at the run's end.
+  `carry_to_not_site` kept as a defence; a possible redefinition (warn
+  when `carry_to` names the disk's own site) is for the owner.
+- **Owner end-review additions (wave 5 so far):** D536 (player-visible
+  API names), D537's ransomware-hole limit and `carry_to_not_site`, the
+  `v05-backups` healthy-run oddity without its continuous policy.
