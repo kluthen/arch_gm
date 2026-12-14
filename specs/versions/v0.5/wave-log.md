@@ -1191,3 +1191,18 @@ pushed. κ = 2.
   context 111k, $0.89 at API prices.
 - **Every chunk merged.** Wave gate dispatched (coding-executor) on
   4ddeaf3; 13b's calls to spec-writer in parallel.
+- **Plan v22** (spec-writer, ae438c4; spec D535): 13b's calls
+  ratified (MS §19: "shares add up, capped at 1" is the share a
+  restore puts back; tickets `n·b·tickets_per_hour` one ticket delay
+  later, no mentions; shocks in loss order; only active segments).
+  Corrected in chunk 15: `b` takes its share from the achieved RPO (1
+  for `full` and `point_in_time`, the covered shares for `partial`),
+  one shock per restore; a loss settled without a restore keeps its own
+  share (built: each loss's own share, so a full restore 12 h after its
+  copy following a 10 % deletion gave b = 0.05, not 0.5). D533 never
+  issued (reserved, unused), noted in decisions.md's header.
+  **For the wave sync:** `specification_sim_losses` says the minute's
+  `b` "is the sum"; the code applies shocks in turn; D535's rule.
+  **For the owner's end review (D535):** the whole-data rollback felt
+  after a full or point-in-time restore; tickets and no mentions; no
+  shock on an inactive segment.
