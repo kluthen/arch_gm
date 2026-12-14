@@ -53,11 +53,11 @@ A real service is never one server and one database. The player runs a service o
 - A failure follows the tree: a box that is down fails the journeys that reach it, and only those.
 - What the player sees of all this without monitoring is the lanes that exist, never their numbers; the numbers wait for the monitoring release.
 - Not here: load balancers, instances, replicas, modules and placement, soft dependencies, parallel fan-out, retries and connection pools, start-up order.
-- Scenario format 1, API 1 and save format 1 stay; every earlier scenario plays exactly as before, and hashes as before unless a logged engine change needs otherwise.
+- Scenario format 1, API 1 and save format 1 stay; by default a scenario that uses none of this version's mechanics plays as before and hashes as before; a logged engine change may change its hash, saves and replays. Earlier test scenarios and committed scenarios are not frozen: when a mechanic of this version makes one play differently or no longer fit, the scenario is upgraded (file changed, re-validated, its replays re-recorded), with the reason said and logged, rather than the engine bent to keep it.
 
 ## TECHNICAL INTERFACE
 Scenario blocks: segments' journeys with call trees, architecture.third_parties, architecture.workloads, a box's data, the object_storage kind; the atoms below state each rule.
 
 ## EXPECTATION
 - A scenario of six boxes with a gateway, a gated login, a nightly workload and a payment provider's events loads and plays.
-- Every scenario written for an earlier version validates, plays as before, and hashes as before unless a logged engine change needs otherwise.
+- Every scenario written for an earlier version that uses none of this version's mechanics validates, plays as before, and hashes as before unless a logged engine change needs otherwise; one that this version's mechanics make play differently or no longer fit is upgraded, with its reason logged.
