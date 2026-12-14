@@ -1,6 +1,6 @@
 ---
 id: rule_journey_call_tree
-status: DRAFT
+status: STABLE
 human_name: A journey is a call tree
 tags: [v0.5,call-tree]
 layer: BUSINESS

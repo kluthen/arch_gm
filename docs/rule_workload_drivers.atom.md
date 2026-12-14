@@ -1,6 +1,6 @@
 ---
 id: rule_workload_drivers
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.5
 priority: 2

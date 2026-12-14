@@ -1,6 +1,6 @@
 ---
 id: rule_box_used_twice_counts_twice
-status: DRAFT
+status: STABLE
 human_name: A box used twice is its load twice
 parents:
   - [[req_more_boxes]]

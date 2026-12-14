@@ -1,6 +1,6 @@
 ---
 id: rule_continuous_backup
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.5

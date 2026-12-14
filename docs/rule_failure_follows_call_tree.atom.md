@@ -1,6 +1,6 @@
 ---
 id: rule_failure_follows_call_tree
-status: DRAFT
+status: STABLE
 parents:
   - [[req_more_boxes]]
   - [[rule_down_box_fails_every_request]]

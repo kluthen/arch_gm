@@ -1,6 +1,6 @@
 ---
 id: rule_run_fails_loudly_or_silently
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 priority: 2

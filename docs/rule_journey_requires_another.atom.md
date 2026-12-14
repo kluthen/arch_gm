@@ -1,6 +1,6 @@
 ---
 id: rule_journey_requires_another
-status: DRAFT
+status: STABLE
 version: 0.5
 tags: [v0.5,gates,call-tree]
 dependents:

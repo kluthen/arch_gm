@@ -1,6 +1,6 @@
 ---
 id: rule_topology_caps_are_performance_limits
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.5
 priority: 2

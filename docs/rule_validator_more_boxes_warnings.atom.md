@@ -1,6 +1,6 @@
 ---
 id: rule_validator_more_boxes_warnings
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 priority: 2

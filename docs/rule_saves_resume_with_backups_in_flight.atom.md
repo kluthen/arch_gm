@@ -1,6 +1,6 @@
 ---
 id: rule_saves_resume_with_backups_in_flight
-status: DRAFT
+status: STABLE
 dependents: []
 type: RULE
 layer: BUSINESS

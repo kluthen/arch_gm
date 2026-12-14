@@ -1,6 +1,6 @@
 ---
 id: rule_estimate_reveals_nothing_hidden
-status: DRAFT
+status: STABLE
 human_name: The estimate reveals nothing hidden
 parents:
   - [[req_data_durability]]

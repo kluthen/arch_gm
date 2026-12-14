@@ -1,6 +1,6 @@
 ---
 id: rule_workloads_beyond_customers
-status: DRAFT
+status: STABLE
 parents:
   - [[req_more_boxes]]
 layer: BUSINESS

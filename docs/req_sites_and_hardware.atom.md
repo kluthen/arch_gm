@@ -1,6 +1,6 @@
 ---
 id: req_sites_and_hardware
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 human_name: Sites and hardware
 parents:

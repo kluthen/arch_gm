@@ -1,6 +1,6 @@
 ---
 id: rule_ransomware_event
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 type: RULE
 version: 0.5

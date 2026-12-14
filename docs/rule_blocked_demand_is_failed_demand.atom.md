@@ -1,6 +1,6 @@
 ---
 id: rule_blocked_demand_is_failed_demand
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.5

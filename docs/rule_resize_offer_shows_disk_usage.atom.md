@@ -1,6 +1,6 @@
 ---
 id: rule_resize_offer_shows_disk_usage
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.5

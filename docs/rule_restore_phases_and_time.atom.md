@@ -1,6 +1,6 @@
 ---
 id: rule_restore_phases_and_time
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.5
 priority: 2

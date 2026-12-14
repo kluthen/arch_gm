@@ -1,6 +1,6 @@
 ---
 id: rule_step_memory_cost
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.5
 priority: 2

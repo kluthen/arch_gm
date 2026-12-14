@@ -1,6 +1,6 @@
 ---
 id: rule_data_named_apart_from_box
-status: DRAFT
+status: STABLE
 type: RULE
 version: 0.5
 priority: 2

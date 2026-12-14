@@ -1,6 +1,6 @@
 ---
 id: rule_removable_media_and_courier
-status: DRAFT
+status: STABLE
 version: 0.5
 dependents:
   - [[specification_part_kind_removable_disk]]

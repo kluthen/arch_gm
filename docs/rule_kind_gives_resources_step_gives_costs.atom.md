@@ -1,6 +1,6 @@
 ---
 id: rule_kind_gives_resources_step_gives_costs
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.5
 human_name: The kind gives the resources, the step gives the costs

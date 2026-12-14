@@ -1,6 +1,6 @@
 ---
 id: rule_policy_targets
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 tags: [v0.5,durability,policy]

@@ -1,6 +1,6 @@
 ---
 id: rule_slow_corruption
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 human_name: A slow corruption is silent

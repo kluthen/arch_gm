@@ -1,6 +1,6 @@
 ---
 id: rule_loss_shock_on_customers
-status: DRAFT
+status: STABLE
 tags: [v0.5,durability,customers,customer-model]
 version: 0.5
 priority: 2

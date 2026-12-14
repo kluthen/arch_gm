@@ -1,6 +1,6 @@
 ---
 id: rule_backup_reports_granted
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 priority: 2

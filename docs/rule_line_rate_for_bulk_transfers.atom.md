@@ -1,6 +1,6 @@
 ---
 id: rule_line_rate_for_bulk_transfers
-status: DRAFT
+status: STABLE
 type: RULE
 priority: 2
 tags: [v0.5,network,bulk]

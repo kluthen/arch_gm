@@ -1,6 +1,6 @@
 ---
 id: rule_restoring_box_state
-status: DRAFT
+status: STABLE
 parents:
   - [[req_box_states]]
   - [[req_data_durability]]

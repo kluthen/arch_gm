@@ -1,6 +1,6 @@
 ---
 id: rule_topology_several_segments
-status: DRAFT
+status: STABLE
 priority: 2
 human_name: The topology with several segments
 type: RULE

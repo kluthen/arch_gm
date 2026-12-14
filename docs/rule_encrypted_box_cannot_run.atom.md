@@ -1,6 +1,6 @@
 ---
 id: rule_encrypted_box_cannot_run
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.5

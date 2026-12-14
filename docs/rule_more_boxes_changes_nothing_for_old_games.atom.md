@@ -1,6 +1,6 @@
 ---
 id: rule_more_boxes_changes_nothing_for_old_games
-status: DRAFT
+status: STABLE
 version: 0.5
 priority: 2
 tags: [v0.5,determinism,compatibility]

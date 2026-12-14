@@ -1,6 +1,6 @@
 ---
 id: req_more_boxes
-status: DRAFT
+status: STABLE
 version: 0.5
 dependents:
   - [[rule_blocked_demand_is_failed_demand]]

@@ -1,6 +1,6 @@
 ---
 id: rule_call_children_sequential_and_hard
-status: DRAFT
+status: STABLE
 priority: 2
 human_name: Children are called one after the other, every call is a hard dependency
 parents:

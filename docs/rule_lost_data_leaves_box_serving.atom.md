@@ -1,6 +1,6 @@
 ---
 id: rule_lost_data_leaves_box_serving
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.5
 priority: 2

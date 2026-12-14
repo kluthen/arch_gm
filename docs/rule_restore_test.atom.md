@@ -1,6 +1,6 @@
 ---
 id: rule_restore_test
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 human_name: Restore tests
 tags: [v0.5,durability,restore,testing]

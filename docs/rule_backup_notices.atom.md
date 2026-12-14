@@ -1,6 +1,6 @@
 ---
 id: rule_backup_notices
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.5
 human_name: Notices of backups and losses

@@ -1,6 +1,6 @@
 ---
 id: rule_restore_button
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 human_name: The restore button restores into its own box

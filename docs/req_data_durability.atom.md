@@ -1,6 +1,6 @@
 ---
 id: req_data_durability
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 tags: [v0.5,durability,backups]
 parents:

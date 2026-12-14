@@ -1,6 +1,6 @@
 ---
 id: rule_backup_policy
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.5

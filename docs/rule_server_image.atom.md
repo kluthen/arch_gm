@@ -1,6 +1,6 @@
 ---
 id: rule_server_image
-status: DRAFT
+status: STABLE
 layer: BUSINESS
 version: 0.5
 human_name: A box's image

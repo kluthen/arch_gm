@@ -1,6 +1,6 @@
 ---
 id: rule_site_storage_prices
-status: DRAFT
+status: STABLE
 version: 0.5
 dependents:
   - [[specification_part_kind_enclosure]]

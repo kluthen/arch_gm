@@ -1,6 +1,6 @@
 ---
 id: rule_lanes_exist_without_monitoring
-status: DRAFT
+status: STABLE
 dependents: []
 type: RULE
 layer: BUSINESS

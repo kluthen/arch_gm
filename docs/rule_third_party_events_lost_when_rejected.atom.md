@@ -1,6 +1,6 @@
 ---
 id: rule_third_party_events_lost_when_rejected
-status: DRAFT
+status: STABLE
 human_name: A third party's rejected events are lost
 tags: [v0.5,workloads,third-party]
 version: 0.5

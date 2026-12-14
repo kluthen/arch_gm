@@ -1,6 +1,6 @@
 ---
 id: rule_map_nodes_and_lines
-status: DRAFT
+status: STABLE
 version: 0.5
 tags: [v0.5,topology]
 layer: BUSINESS

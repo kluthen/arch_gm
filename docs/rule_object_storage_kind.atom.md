@@ -1,6 +1,6 @@
 ---
 id: rule_object_storage_kind
-status: DRAFT
+status: STABLE
 type: RULE
 layer: BUSINESS
 version: 0.5

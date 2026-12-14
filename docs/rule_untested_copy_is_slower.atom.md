@@ -1,6 +1,6 @@
 ---
 id: rule_untested_copy_is_slower
-status: DRAFT
+status: STABLE
 dependents: []
 layer: BUSINESS
 version: 0.5
