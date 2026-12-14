@@ -1035,3 +1035,16 @@ pushed. κ = 2.
   `params.into`; host metrics up for a data restore, "no data" for an
   image restore or reinstall; the per-day log approximation; `mode`
   defaulting to `full`.
+- **Design fix merged** (coding-executor, 4327afe, merge 4bfc7ec): the
+  glossary's "disk" (D498); `arcPoints()`'s six points, the drawing
+  widened to the back line's reach, labels in their own layer after
+  every line (D500); a NAS shows DISK alone on the map, no cpu/mem in
+  the Box tab for any object storage (D501); the view sends no `cpu`/
+  `mem` for `object_storage` (D501), fixture `ui-more-boxes.ts` edited
+  to match. Checks: lint, 610 Go tests in view/sim, 776 web unit tests,
+  generate clean (golden streams unmoved), golden replays, first-server
+  identical, quality-chunk no worse, E2E map-v05/map/sites on Chromium.
+  Two gaps it found, sent to spec-writer: the `<box>.cpu`/`<box>.mem`
+  observables still exist for object storage (an alert can name them;
+  the spec does not say); the Box tab has no DISK gauge at all, so a
+  NAS's gauges panel is empty (ux "NAS gauge" item).
