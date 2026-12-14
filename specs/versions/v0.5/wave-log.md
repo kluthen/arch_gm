@@ -397,3 +397,33 @@ pushed. κ = 2.
   per-tick `checkIndex`; skipping it would change the flow's contract,
   so it is left. Driver accepts M2 as met within noise (logged for the
   owner's end review).
+- **Wave sync** (documentalist, dac7838): no Revisions lines on chunks
+  4–6. Nine atoms DRAFT → REVIEW (the W2-a captures,
+  `specification_object_storage_component`,
+  `specification_scenario_workloads`); D506/D507 text into the
+  SPECIFICATION atoms; expected drift aligned
+  (`specification_site_reachability`,
+  `specification_flow_call_classes_from_journeys`, `api_flow_step`,
+  `api_registry_entry_interfaces`, `module_registry`,
+  `specification_component_resource_profile`); one tag added
+  (`internal/registry/engine.go`). **Held back for the owner:** the
+  STABLE BUSINESS atoms D506/D507 touch (`req_scenario_values`,
+  `rule_workloads_beyond_customers`, `rule_workload_drivers`,
+  `rule_third_party_events_lost_when_rejected`,
+  `rule_kind_gives_resources_step_gives_costs`,
+  `rule_object_storage_kind`, `rule_resize_action`,
+  `rule_disk_full_rejects_writes`, `rule_disk_gauge_host_metric`,
+  `rule_cloud_storage_billing`); four are on the Contract's list. Open
+  for later: `<box>.disk` and `.blocked` not named in
+  `specification_observable_names`; the never-shrink data cap
+  (chunk 10). Slip: one `sed -i` on an atom's version line. No
+  dependency changed: no security check. `doc-ids compare main
+  v0.5-w2`: 0 collisions.
+- **Figures** (`agent-stats wave 2`): 2h24, 14 agents, 769 tool calls,
+  98.5M tokens in / 497k out, $35.58 at API prices. By role:
+  chunk-builder $24.50 (69%), spec-writer $4.70, driver $2.99,
+  documentalist $1.88, coding-executor $1.20, ux-writer $0.31. By
+  chunk: 4 $8.54 (two owners, the D505 stop), 5 $5.11, 6 $11.46 (max
+  context 328k, the only agent over 300k: 191 calls in one context
+  plus chunk 5's merge); outside chunks $10.47 (29%: four rulings, the
+  gate, the M2 fix, the sync).
