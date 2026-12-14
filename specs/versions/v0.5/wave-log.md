@@ -1476,3 +1476,16 @@ pushed. κ = 2.
   on the database's and the NAS's captions, none on CPU/MEM or the
   gauge. Lint, 812 unit tests, `box-v05.spec.ts` 3/3 on Chromium with
   axe, `quality-chunk` no figure worse.
+- **ux D509–D517** (ux-writer, bf2b0e4; D508 was taken, so from
+  D509): chunk 20's calls. Ratified: D509 the location chip over the
+  drawing beside the panel, D510 the live region before the panel,
+  D512 route words, D513 order marks, D514 dots (none on a shown
+  route's strands, still on dimmed ones), D515 third-party rows, D516
+  colour slots per open game screen. Corrected: D511, the collapse
+  button's tip wrapper must keep a box (`display: contents` puts the
+  tip at the window's corner); 4.42's rule now hides only
+  `:is(h2, .seg-control)`, `class="contents"` goes. D517, the panel's
+  Loading and Error states are removed: as wired they showed on any
+  failed re-read (rows replaced while strands still drawn) or on any
+  re-read with no lanes. Both fixes go to the wave gate's
+  coding-executor, before the gate's commands.
