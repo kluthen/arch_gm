@@ -121,7 +121,7 @@ the plan is corrected.
 |---|---|---|---|
 | 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-14, adfe073) |
 | 2 | 4, 5, 6 | wave 1 | merged (2026-12-14) |
-| 3 | 7, 8, 9, 10 | wave 2 | planned |
+| 3 | 7, 8, 9, 10 | wave 2 | gate |
 | 4 | 11, 12, 13, 18, 19 | wave 3 | planned |
 | 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | planned |
 | 6 | 16, 17, 22, 23 | wave 5; G3 (chunks 22, 23); G6 (chunk 17) | planned |
@@ -765,7 +765,11 @@ per-box recovery) and its presence rule; the policy's fields.
 
 ### Chunk 10 — Runs and transfers, continuous backup, removable media, the backup button
 
-Status: in progress (10a merged b4c27a0; 10b next)
+Status: merged (w3, a6353dd)
+Record: split by the driver per its rule: 10a da18071 (merge b4c27a0),
+10b 3479b0e (merge a6353dd). 10b moved a finished transfer's end to
+the next tick's run phase (a save in the tick a run ended would not
+load); silent calls sent to spec-writer (wave log).
 Wave: 3
 Depends on: chunk 9 (W3-a)
 Architecture capture: W3-a (transfers' state and order; the

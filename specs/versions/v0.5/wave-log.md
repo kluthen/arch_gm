@@ -649,3 +649,34 @@ pushed. κ = 2.
   owner-approved specimen `ui_ux/specimens/backups-v05.html` (D492)
   changed: its Thu run is now the stopped one, Thu's copy swapped for
   a Mon copy. **For the owner:** a glance at that specimen.
+- **Chunk 10b merged** (3479b0e, merge a6353dd). Done when met:
+  `TestContinuousWindowStopsAndPilesUp` (`shipping_stopped` once,
+  29+ segments piling on the source disk, `shipping_caught_up`),
+  `TestCarriedDiskReachesItsSite` (vault at arrival, courier $30.00,
+  rotation, one copy per disk), `TestNinthOrCloudRemovableDiskRefused`
+  and `invalid/out-of-range-removable-disks.yaml`, `TestRunReports`,
+  `TestRunFailingLaterReportsItsFirstFailure`; saves with backlog,
+  disks, trips and reports resume identically; 10a's tests pass;
+  goldens and first-server unchanged; web 723 (types.gen +1.3k lines,
+  `removable_disks` in every box variant); quality no figure worse.
+  **10a defect fixed in 10b:** a save in the tick a run's transfer
+  ended would not load (flow outputs saved against a changed layout);
+  a finished transfer now ends in the next tick's run phase, so a run
+  ends, copies and starts its next leg one tick later. Beyond its
+  lists: `scenario/{hardware,schema,canonical}.go` (the box's
+  `hardware.removable_disks`), `sim/hardware.go`, the M5 map
+  `testdata/scenarios/valid/v05-backups/` (run: `make bench
+  BENCH_SCENARIO=…` against the same file without `policies:`).
+  **Silent calls, sent to spec-writer:** the field name; disk rotation
+  and couriers bringing the oldest disk home; continuous to
+  `where[0]` only; the log counted per UTC day (kept up to a day too
+  long), the window's start computed from copies; a changed or deleted
+  continuous policy drops its log; any way failure stops shipping; a
+  skipped run's end = its start; a changed policy keeps its reports;
+  no report for a button run refused at apply. Figures: 10b 1 agents,
+  138 tool calls, 21.4M tokens in / 117k out, max context 246k, $7.78;
+  chunk 10 whole: 2 agents, 240 tool calls, 36.6M in / 207k out, max
+  context 246k, $13.70 at API prices.
+- **Every chunk merged.** Before the gate: game-master re-validates
+  `scenarios/launch-week` and `two-time-zones` (chunk 7's `loads`
+  block, D498).
