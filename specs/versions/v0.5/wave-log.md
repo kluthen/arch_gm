@@ -1636,3 +1636,14 @@ pushed. κ = 2.
   and mem only, not `<box>.disk`; `expectedEnd` gives −1 s for a leg
   with a zero rate (pre-existing in `transferSeconds`). Figures: 1
   agent, 80 tool calls, 7.1M in / 44k out, max context 154k, $1.51.
+- **D541** (spec-writer, b9f3c88; plan v26): chunk 16's calls 1–3
+  ratified (a carried disk in transit adds the rest of its trip, at a
+  site the full travel; RFC 3339 on view and frame; the first tick
+  equals the notice). Corrections, as one coding-executor fix before
+  chunk 23: a restore with a phase that has no rate (a missing part:
+  no internet line, no disks) has no expected end (−1 in the engine,
+  `none` in the notice, absent from view and frame, ", no expected
+  end" in the CLI; schemas no longer require it); the host-metrics
+  reference names `<box>.disk` (the sensor's doc and `cli/catalog.go`'s
+  lists; a build gap, not a spec change). Chunk 23's Interfaces and
+  Done when say `expected_end` may be absent.
