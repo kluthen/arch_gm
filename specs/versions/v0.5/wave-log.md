@@ -1471,3 +1471,8 @@ pushed. κ = 2.
   locator then `evaluateAll` over the strands crashed the page; a CSS
   locator avoids it, cause not found. Figures: 1 agent, 90 tool calls,
   11.4M in / 80k out, max context 193k, $2.39.
+- **D504 fix** (coding-executor, eaec204, merged b0435ff): the
+  "disk usage" term on the disk history chart's caption only; tests
+  on the database's and the NAS's captions, none on CPU/MEM or the
+  gauge. Lint, 812 unit tests, `box-v05.spec.ts` 3/3 on Chromium with
+  axe, `quality-chunk` no figure worse.
