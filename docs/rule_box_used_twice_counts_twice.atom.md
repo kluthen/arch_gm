@@ -9,6 +9,7 @@ layer: BUSINESS
 tags: [v0.5,call-tree,flow]
 dependents:
   - [[specification_flow_memory_per_class]]
+  - [[specification_sim_class_index]]
 version: 0.5
 priority: 2
 ---

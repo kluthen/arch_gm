@@ -9,6 +9,7 @@ priority: 2
 human_name: Workloads: traffic that is not a customer journey
 dependents:
   - [[specification_scenario_workloads]]
+  - [[specification_sim_class_index]]
 type: RULE
 tags: [v0.5,workloads]
 ---

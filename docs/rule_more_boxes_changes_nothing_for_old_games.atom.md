@@ -7,6 +7,8 @@ tags: [v0.5,determinism,compatibility]
 dependents:
   - [[specification_flow_call_tree]]
   - [[specification_scenario_canonical_v05_defaults]]
+  - [[specification_sim_box_order]]
+  - [[specification_sim_class_index]]
 human_name: Earlier games compute as before
 parents:
   - [[req_deterministic_simulation]]

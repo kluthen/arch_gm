@@ -6,7 +6,8 @@ layer: BUSINESS
 version: 0.5
 human_name: Blocked demand is failed demand to the customer
 tags: [v0.5,gates,customer-model]
-dependents: []
+dependents:
+  - [[specification_state_gates_section]]
 priority: 2
 parents:
   - [[req_full_customer_model]]

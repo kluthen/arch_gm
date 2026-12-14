@@ -7,7 +7,8 @@ version: 0.5
 tags: [v0.5,data,disk]
 parents:
   - [[req_more_boxes]]
-dependents: []
+dependents:
+  - [[specification_state_data_section]]
 type: RULE
 priority: 2
 ---

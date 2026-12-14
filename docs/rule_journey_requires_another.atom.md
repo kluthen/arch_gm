@@ -5,6 +5,7 @@ version: 0.5
 tags: [v0.5,gates,call-tree]
 dependents:
   - [[specification_scenario_journey_requires]]
+  - [[specification_state_gates_section]]
 layer: BUSINESS
 priority: 2
 human_name: A journey may require another
