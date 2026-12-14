@@ -1105,3 +1105,49 @@ pushed. κ = 2.
   **For the owner's end review:** D531's console-from-afar rule and the
   reuse of `array_ok`/`no_replacement`; D532's `ransomware` reason and
   the box left encrypted.
+- **Chunk 13a merged** (b0e5b9c, merge 06dab58). Done when met, each
+  with its test: ransomware spares locked copies and carried disks
+  (every server and database encrypted and down, `box_encrypted`);
+  D532 (a data restore and an image restore fail `ransomware`, box left
+  down and encrypted, no panic; no case for a copy deleted under a
+  restore on a box not encrypted); a broken backup revealed (by a
+  restore of the unusable copy) and ended by a re-save; golden replays
+  and web golden streams unchanged; a test into a down box refused
+  `box_down` on `params.into`; a point-in-time restore to midday of the
+  current day over the hours shipped, the data ending copy + log; an
+  image restore's box "no data" for `cpu`; a told deletion restored
+  by `partial`, a slow corruption silent; a lost share failing its
+  share of calls, the disk gauge unmoved. Checks: `go test
+  ./internal/...` all, lint-go, generate clean, web lint and 776 unit
+  tests, quality-chunk no worse, first-server unchanged.
+  **Interface for 13b:** each data's `losses []lossState` {tick, share,
+  noticed, covered, settled, restored, rpo, rto, b} and `rpoFailed`,
+  `rtoFailed`, saved in group 5; `settleLoss(k, &loss, restored, rpo,
+  rto)` settles once, computes `b` (= min(1, rpo h / 24 × share), or
+  the share with no restore) and calls `judgeLoss`, run only at a
+  usable covering restore's end (`coverLosses`); `b` not applied to
+  customers; `Scenario.SettleAfter` read, saved, canonicalised, unread
+  (13b re-adds `settleAfter()`, 72 h default).
+  **Its calls (to spec-writer):** the region outage's end tick saved
+  after group 8, outside MS §22's groups, and the section present for
+  any `region_outage`; event targets `data.<id>` (`data_deleted`) and
+  `data.<id>`/`image.<box>` (`backup_broken`), registry target kinds
+  `TargetData`, `TargetBackup`; `settle_after` top-level, default 72 h;
+  `data.targets` {rpo, rto} optional; `noticed` absent = true,
+  `data_lost` absent = false (no Boolean defaults in the registry);
+  `rpo_met`/`rto_met` with an optional `data`, in the whole-game mode, a
+  settled failure failing at the next judging point, an unsettled loss
+  at the last tick; group 5 also keeping settled-unrestored losses,
+  `covered`, the settling record, `rpoFailed`/`rtoFailed`; notice docs
+  worded without event-kind names (the player reference test).
+  **Risks:** a broken backup revealed from any unusable copy in the
+  chain (a broken log segment on a target with an active event could
+  reveal it wrongly); ransomware does not delete shipped logs; a
+  region outage adds no "no data" readings beyond `PlayerReaches`; a
+  lost array's loss notice comes after the part-failure effects.
+  Figures: 1 agent, 166 tool calls, 35.4M tokens in / 114k out, max
+  context **332k** (over 300k: one owner for the events, the broken
+  backup, the objectives and four corrections, plus D532 relayed
+  mid-chunk), $5.47 at API prices.
+- **13b** dispatched after 06dab58; 13a's calls to spec-writer in
+  parallel.
