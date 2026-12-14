@@ -1,6 +1,10 @@
 # v0.5 — Build plan
 
-Status: v25 (2026-12-15): wave 6's preflight corrections (atoms in
+Status: v26 (2026-12-15): spec D541 (chunk 16's calls ratified; a
+restore with no rate on a phase still to run has no expected end,
+fixed engine-side before wave 6's gate, read as absent by chunk 23;
+the host metrics' reference names `<box>.disk`, same fix).
+v25 (2026-12-15): wave 6's preflight corrections (atoms in
 chunks 16, 17, 22, 23; chunks 22's and 23's files and design pieces
 named; chunk 17's golden path, bench list and held items; chunk 23's
 revisions), spec D539 (ux Q83: the durability notices' severities,
@@ -1784,7 +1788,10 @@ Architecture capture: W6-b.
 - Interfaces: the policy editor and slices — chunk 22; the restore
   offer in the listing (`ListedAction.restore`) — chunk 14; the
   restore's `expected_end` and `test`, `restore_started`'s `test` —
-  chunk 16 (W6-c).
+  chunk 16 (W6-c); `expected_end` absent (optional in
+  `types.gen.ts`) when the end is not known, and `restore_started`'s
+  `expected_end` field `none` then (D541, the pre-gate fix): the
+  restore line then shows no end, as while paused.
 - Design docs: [screens/restore](../../../ui_ux/screens/restore/handoff.md)
   (Layout Tree; Components and Content; Focus and Keyboard; Responsive
   Behavior; States);
@@ -1817,7 +1824,8 @@ Architecture capture: W6-b.
   `specification_ui_notice_wording` (REVIEW) gains the durability
   notices' wording (ux D519, as G9 re-aligns it).
 - Done when: a restore runs through its phases on screen and reports
-  its achieved RPO and RTO; its expected end moves after a pause; a
+  its achieved RPO and RTO; its expected end moves after a pause, and
+  a restore without one shows none; a
   test's start reads as a test, an unusable copy's test and a failed
   restore are announced as critical; each durability notice and frame
   re-reads what ux D518 lists; the E2E spec passes on both browsers;

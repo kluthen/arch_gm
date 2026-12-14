@@ -998,7 +998,14 @@ a box down, billed as up; its phase, progress and expected end show.
 The expected end is worked out again on every read of the state and
 every frame, from where the restore stands, at its nominal rates from
 now on (a paused one's as if the way came back now); the start
-notice's is the first such figure.
+notice's is the first such figure. A carried disk still on its way
+adds the rest of its trip, one resting at a site that site's full
+travel time. A restore with a phase still to run that has no rate at
+all (its way crosses a site with no internet line, or its box or its
+copy's target has no disk) has no expected end: the state and the
+frame leave it out, the command line says so, and the start notice
+says its end is not known (its expected end field `none`). A line or
+a box that is down keeps its rate for this figure.
 
 - **An image restore** (restore on an `image.<box>` copy) brings back a
   server or database box whose array is lost or which ransomware
@@ -1416,7 +1423,7 @@ Other malformed parameters are `invalid_params`, as today.
 | `shipping_stopped` | a continuous policy's target becomes unreachable | policy, target |
 | `shipping_caught_up` | its waiting log segments are shipped | policy |
 | `test_finished` | a test ends | policy or copy, box, usable, duration |
-| `restore_started` | a restore or a test starts | box, what, mode, copy or point, test or not, expected end |
+| `restore_started` | a restore or a test starts | box, what, mode, copy or point, test or not, expected end (`none` when not known, section 15.4) |
 | `restore_paused` | a line or the copy's target goes down | box, reason (`line_down`, `unreachable`: the copy's target down or unreachable) |
 | `restore_resumed` | the way is back | box |
 | `restore_finished` | a restore ends well | box, what, achieved RPO (hours, GB), achieved RTO |

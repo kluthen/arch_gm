@@ -2272,3 +2272,10 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   `specification_scenario_caps` holds as written; `make bench` lists
   `scenarios/api-gateway/scenario.yaml` itself and the cap scenario.
   Now in: [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 17.
+- **D541 (2026-12-15): chunk 16's calls ratified (transit, RFC 3339,
+  first tick); corrected: a restore with no rate on a phase still to
+  run has no expected end** (it read 1 s early), and the generated
+  reference's host metrics name `<box>.disk`; both fixed before wave
+  6's gate. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §15.4,
+  §21.4; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 23.
