@@ -30,11 +30,12 @@ function refuse(code: string, context: RefusalContext = {}, path?: string) {
 }
 
 describe("the API's error list", () => {
-  it("holds the codes of v0.1 and v0.2", () => {
+  it("holds the codes of v0.1 and v0.2, and v0.5's disk_too_small", () => {
     expect(codes).toContain("action_unavailable");
     expect(codes).toContain("no_such_lease");
     expect(codes).toContain("shutting_down");
-    expect(codes.length).toBe(24);
+    expect(codes).toContain("disk_too_small");
+    expect(codes.length).toBe(25);
   });
 
   it("is worded code by code, and nothing else is", () => {
@@ -136,6 +137,14 @@ describe("each code's words", () => {
     ],
     ["no_such_rule", { rule: "cpu-high" }, undefined, words("Rule cpu-high no longer exists.")],
     [
+      "disk_too_small",
+      { op: "box-action", box: "Main database", size: "db-1", disk: "20 GB" },
+      "params.size",
+      words(
+        "The data on Main database does not fit on db-1's 20 GB disk. Choose a size with a larger disk.",
+      ),
+    ],
+    [
       "not_firing",
       {},
       undefined,
@@ -191,6 +200,9 @@ describe("the unknown refusal", () => {
   it("stands in for words whose value the context does not give", () => {
     expect(refuse("no_such_game")).toEqual(unknown("the server's message", "no_such_game"));
     expect(refuse("already_pending")).toEqual(unknown("the server's message", "already_pending"));
+    expect(refuse("disk_too_small", { op: "box-action", box: "Main database" })).toEqual(
+      unknown("the server's message", "disk_too_small"),
+    );
     expect(refuse("already_pending", { op: "box-action" })).toEqual(
       unknown("the server's message", "already_pending"),
     );

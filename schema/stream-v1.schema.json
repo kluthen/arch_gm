@@ -414,6 +414,69 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "lanes": {
+              "description": "A scenario with more boxes only: the lanes block, one entry per call (one lane on one line) of every segment's journeys, in scenario then file order, then the workloads, in file order; a display feed, not observables.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source_kind": {
+                    "description": "The call's source's kind: segment, internal (a workload with no source) or third_party (a workload its third party sends).",
+                    "type": "string",
+                    "enum": [
+                      "segment",
+                      "internal",
+                      "third_party"
+                    ]
+                  },
+                  "source": {
+                    "description": "The segment's id, the workload's for internal traffic, or the third party's.",
+                    "type": "string"
+                  },
+                  "journey": {
+                    "description": "The segment's journey's id, or the workload's id in the journey's place; left out for a segment's single journey.",
+                    "type": "string"
+                  },
+                  "step": {
+                    "description": "The call's step id in its tree: its box's id when the scenario names none.",
+                    "type": "string"
+                  },
+                  "from": {
+                    "description": "The line's calling end: the calling box, or for the tree's first call the segment or third party; left out for internal traffic's first step.",
+                    "type": "string"
+                  },
+                  "to": {
+                    "description": "The line's called end: the box the call reaches.",
+                    "type": "string"
+                  },
+                  "offered": {
+                    "description": "The calls per second offered to the box, the last minute's mean; null before the stream's first minute ends.",
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "admitted": {
+                    "description": "The calls per second the box admitted, the last minute's mean; null before the stream's first minute ends.",
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "source_kind",
+                  "source",
+                  "step",
+                  "to",
+                  "offered",
+                  "admitted"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [

@@ -198,9 +198,14 @@ type FrameSpeed struct {
 // observable (the flow quantities, satisfaction, the accumulators)
 // aggregated per tick over the span, samples counting the ticks, and each
 // box's whole state at the frame's end.
+//
+// A scenario with more boxes adds the lanes block (MS v0.5 §21.5): one
+// entry per call, its calls offered and admitted per second as the last
+// minute's means, a display feed and not an observable.
 type FrameOmniscient struct {
 	Observables map[string]Aggregate `json:"observables"`
 	Boxes       []view.BoxStatus     `json:"boxes"`
+	Lanes       []view.LaneCall      `json:"lanes,omitempty"`
 }
 
 // Notice is a notice, as the session journals it.

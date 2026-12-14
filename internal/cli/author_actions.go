@@ -73,6 +73,13 @@ func writeActions(w io.Writer, l avail.Listing) {
 				fmt.Fprintf(w, " (%s)", act.CostNote)
 			}
 		}
+		if d := act.DiskInUse; d != nil {
+			if d.UsedGB == nil {
+				fmt.Fprintf(w, "; disk in use: no data, of %d GB", d.DiskGB)
+			} else {
+				fmt.Fprintf(w, "; disk in use: %g GB of %d GB (%d%%)", *d.UsedGB, d.DiskGB, *d.Percent)
+			}
+		}
 		fmt.Fprintln(w)
 	}
 	if l.MoreLocked {
@@ -90,6 +97,7 @@ func optionText(o avail.Option) string {
 			figures = append(figures, fmt.Sprintf(format, args...))
 		}
 	}
+	add(o.TooSmall, "too small for the disk in use")
 	add(o.Label != "", "%s", o.Label)
 	add(o.VCPU != 0, "%d vCPU", o.VCPU)
 	add(o.RAMMB != 0, "%d MB RAM", o.RAMMB)

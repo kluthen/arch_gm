@@ -192,10 +192,15 @@ func (g *Game) workloadBoxAt() {
 }
 
 // markWorkloadReach marks each workload class whose call cannot reach its
-// box; an internal workload's first step makes no call and is reached.
+// box; an internal workload's first step makes no call and is reached. A
+// workload not laid out yet (the hardware's first reach, built before the
+// layout) has no class to mark.
 func (g *Game) markWorkloadReach() {
 	for i := range g.workloads {
 		w := &g.workloads[i]
+		if w.out < 0 {
+			continue
+		}
 		cls := g.in.Journeys[w.out].Path
 		for k, st := range w.path {
 			from, ok := w.caller(st)

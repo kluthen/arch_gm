@@ -224,3 +224,57 @@ func TestWorkloadBackEdge(t *testing.T) {
 		t.Error("the back edge's previous admitted calls are lost across a save")
 	}
 }
+
+// A workload on a map with a hardware block builds, its call to a site box
+// marked for reach once laid out: the hardware's first reach, built before
+// the layout, has no workload class to mark yet.
+//
+// @test-link [[rule_workloads_beyond_customers]]
+func TestWorkloadOnAMapWithHardware(t *testing.T) {
+	g := newHardwareGame(t, Options{}, "    - {from: app, to: db}\n", `    - {from: app, to: db}
+  workloads:
+    - id: sync
+      label: "Nightly sync"
+      driver: {kind: steady, rate: 2}
+      steps:
+        - {box: app, cpu_ms: 1}
+        - {box: db, cpu_ms: 1}
+`)
+	w := &g.workloads[0]
+	if w.out < 0 {
+		t.Fatal("the workload is not laid out")
+	}
+	stepTill(t, g, 1)
+	if got := g.outs[w.out].Boxes[0].Arrivals; got != 2 {
+		t.Errorf("the workload's first step offered %v, want its rate 2", got)
+	}
+}
+
+// A box only a workload calls has its own calls, admitted calls and
+// response: its workload's class's, never a mean over no class.
+//
+// @test-link [[rule_workloads_beyond_customers]]
+func TestBoxOnlyAWorkloadCalls(t *testing.T) {
+	g := fixtureGame(t, sixBoxes,
+		`    - {id: db-auth-1,     kind: database, label: "Auth database", size: db-1, data: {id: accounts, gb: 2}}
+`, `    - {id: db-auth-1,     kind: database, label: "Auth database", size: db-1, data: {id: accounts, gb: 2}}
+    - {id: batch-1,       kind: server,   label: "Batch",         size: vm-1}
+`,
+		"    - id: health-checks\n", `    - id: batch
+      label: "Batch run"
+      driver: {kind: steady, rate: 3}
+      steps:
+        - {box: batch-1, cpu_ms: 10}
+    - id: health-checks
+`,
+		"    db-auth-1: [db-1]\n", "    db-auth-1: [db-1]\n    batch-1: [vm-1]\n")
+	stepTill(t, g, 1)
+	for name, want := range map[string]float64{"batch-1.calls": 3, "batch-1.admitted_calls": 3} {
+		if v := omniscient(t, g, name); !v.Data || v.Float != want {
+			t.Errorf("%s %+v; want %v", name, v, want)
+		}
+	}
+	if v := omniscient(t, g, "batch-1.response"); !v.Data || !(v.Float > 0) {
+		t.Errorf("batch-1.response %+v; want its class's response", v)
+	}
+}

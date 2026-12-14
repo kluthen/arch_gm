@@ -54,6 +54,7 @@ type Cutter struct {
 	sensors  []series             // the boxes' readings, sampled each minute
 	flows    []series             // the omniscient-only observables, sampled each tick
 	business []session.Observable // v0.3's business figures, each frame carrying its value at its end
+	lanes    *laneMinutes         // the omniscient lanes block, nil without one
 }
 
 // frameFigures are the business observables a frame carries in fields of
@@ -120,6 +121,9 @@ func (c *Cutter) start(s *session.Session, tick int64) {
 		sr.agg.latest, sr.agg.latestData = s.Read(o)
 		*into = append(*into, sr)
 	}
+	if c.v == view.Omniscient {
+		c.lanes = newLaneMinutes(s.LaneCalls())
+	}
 	c.Send(hello)
 }
 
@@ -151,6 +155,7 @@ func (c *Cutter) Feed(s *session.Session) {
 	for i := range c.flows {
 		c.flows[i].agg.add(s.Read(c.flows[i].obs))
 	}
+	c.lanes.add(s, c.at%minute == 0)
 	if c.at%minute == 0 {
 		for i := range c.sensors {
 			c.sensors[i].agg.add(s.Read(c.sensors[i].obs))
@@ -205,7 +210,7 @@ func (c *Cutter) frame(s *session.Session) {
 		f.HardwareRev = &rev
 	}
 	if d.Omniscient != nil {
-		f.Omniscient = &FrameOmniscient{Observables: closeAll(c.flows), Boxes: d.Omniscient.Boxes}
+		f.Omniscient = &FrameOmniscient{Observables: closeAll(c.flows), Boxes: d.Omniscient.Boxes, Lanes: c.lanes.block()}
 	}
 	c.from = s.Tick()
 	c.Send(f)

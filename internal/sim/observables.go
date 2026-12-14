@@ -481,34 +481,42 @@ func (g *Game) boxFlowValue(o *observable) Value {
 
 // boxClassValue is a quantity summed over the classes at box b (calls,
 // admitted calls), or their response's calls-weighted mean, the one
-// class's own with one class.
+// class's own with one class: the active segments' journeys' classes,
+// then the workloads', so that a box only a workload calls has its own.
 func (g *Game) boxClassValue(b int, k obsKind) float64 {
 	var sum, calls, weighted float64
 	n := 0
 	var only float64
-	for i := range g.segments {
-		for _, j := range g.segments[i].journeys {
-			if j.out < 0 {
+	add := func(out int, path []pathStep) {
+		for step, st := range path {
+			if st.box != b {
 				continue
 			}
-			for step, st := range j.path {
-				if st.box != b {
-					continue
-				}
-				c := &g.outs[j.out].Boxes[step]
-				n++
-				switch k {
-				case obsBoxCalls:
-					only, sum = c.Arrivals, sum+c.Arrivals
-				case obsBoxAdmitted:
-					only, sum = c.Admitted, sum+c.Admitted
-				case obsBoxResponse:
-					only = c.Response
-					calls += c.Arrivals
-					weighted += c.Arrivals * c.Response
-					sum += c.Response
-				}
+			c := &g.outs[out].Boxes[step]
+			n++
+			switch k {
+			case obsBoxCalls:
+				only, sum = c.Arrivals, sum+c.Arrivals
+			case obsBoxAdmitted:
+				only, sum = c.Admitted, sum+c.Admitted
+			case obsBoxResponse:
+				only = c.Response
+				calls += c.Arrivals
+				weighted += c.Arrivals * c.Response
+				sum += c.Response
 			}
+		}
+	}
+	for i := range g.segments {
+		for _, j := range g.segments[i].journeys {
+			if j.out >= 0 {
+				add(j.out, j.path)
+			}
+		}
+	}
+	for i := range g.workloads {
+		if w := &g.workloads[i]; w.out >= 0 {
+			add(w.out, w.path)
 		}
 	}
 	switch {

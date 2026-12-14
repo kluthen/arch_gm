@@ -118,6 +118,11 @@ type Document struct {
 	Shop      *Shop        `json:"shop,omitempty"`
 	Suppliers *[]Supplier  `json:"suppliers,omitempty"`
 	Tickets   *[]Ticket    `json:"tickets,omitempty"`
+	// v0.5's (specification_v05_view_documents): every lane, its source,
+	// name and route and no number; the third parties, when the map has
+	// any.
+	Lanes        []Lane       `json:"lanes,omitempty"`
+	ThirdParties []ThirdParty `json:"third_parties,omitempty"`
 }
 
 // ScenarioInfo is what the document tells of the scenario. The briefing
@@ -260,6 +265,18 @@ type Box struct {
 	Size    Size              `json:"size"`
 	Action  *BoxAction        `json:"action"`
 	Metrics map[string]*int64 `json:"metrics"`
+	// v0.5's: on a box with a disk gauge (disk among its metrics), its
+	// disk's capacity in GB; on a box holding data, each data by name,
+	// never its size.
+	CapacityGB *int64    `json:"capacity_gb,omitempty"`
+	Data       []BoxData `json:"data,omitempty"`
+}
+
+// BoxData is a data a box holds, by name (MS v0.5 §21.1): its id and the
+// name policies and observables give it, data.<id>.
+type BoxData struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 // BoxAction is the action in progress the view shows on a box
@@ -446,11 +463,16 @@ type Costs struct {
 }
 
 // BoxCost is a box's monthly hosting price; a box on a site is owned, its
-// price 0.00.
+// price 0.00. Cloud object storage, billed per GB-month on the 1st, has
+// its price per GB-month and, once a day of the month is counted, its
+// charge so far this month, an estimate (rule_cloud_storage_billing).
 type BoxCost struct {
 	ID            string `json:"id"`
 	PricePerMonth string `json:"price_per_month"`
 	Owned         bool   `json:"owned,omitempty"`
+	PriceGBMonth  string `json:"price_gb_month,omitempty"`
+	MonthToDate   string `json:"month_to_date,omitempty"`
+	Estimate      bool   `json:"estimate,omitempty"`
 }
 
 // Expense is a recurring monthly expense line.
@@ -706,6 +728,11 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		cost := BoxCost{ID: b.ID}
 		if b.Site != "" {
 			price, cost.Owned = 0, true // owned: not billed hosting
+		} else if b.Kind == objectStorage {
+			cost.PriceGBMonth = exactMoney(sizes[g.BoxSize(i)].PriceGBMonth)
+			if so, ok := g.StorageSoFar(i); ok {
+				cost.MonthToDate, cost.Estimate = so.Display(), true
+			}
 		}
 		hosting += price
 		cost.PricePerMonth = price.Display()
@@ -721,6 +748,7 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 				}
 			}
 		}
+		diskOf(&box, g, i, b.Data, read)
 		d.Boxes = append(d.Boxes, box)
 	}
 	for _, l := range sc.Architecture.Lines {
@@ -784,6 +812,7 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 	if sc.Hardware != nil {
 		addHardware(&d, g, sc, v)
 	}
+	d.Lanes, d.ThirdParties = lanes(g, sc, v), thirdParties(sc)
 	if v == Omniscient {
 		d.Omniscient = omniscient(g, sc, r, ended, segments)
 		if sc.Hardware != nil {
