@@ -128,4 +128,20 @@ pushed. κ = 2.
   guards drift within a version; a changed one that still exercises
   something is re-recorded, dropped only when its coverage is gone or
   duplicated, said and logged (MS §5, Read first).
+- **Owner (2026-12-14):** "old test scenario may need to be upgraded
+  as the engine evolve". D498 (spec-writer, d70fdfa): committed
+  scenarios and fixtures are upgraded rather than the engine bent,
+  re-validated, replays re-recorded, reason logged; MS §5, §29 item 1,
+  Read first (which reads every "unchanged" in chunks 4, 7, 12, 13,
+  15, 17, 19 and the chunk checks as "or upgraded with its reason
+  logged"); a `scenarios/` change goes through the game master.
+  documentalist (c9df6ed): `req_more_boxes`,
+  `rule_more_boxes_changes_nothing_for_old_games`, `rule_golden_replays`,
+  `rule_old_scenarios_play_unchanged` aligned. Contract's "format 1
+  loads in every later engine under this MINOR" kept: loading is not
+  playing; the owner expects scenario upgrades "especially ... when we
+  add the software layer", which the driver proposes as a contract
+  MAJOR and scenario format 2 with an upgrade path in that version's
+  spec (owner's answer pending). Open: an upgraded scenario's
+  playtest record (`scenarios/*/playtest/`) has no rule yet.
 - **For the owner (end review):** the Contract's 12-atom list; D495.
