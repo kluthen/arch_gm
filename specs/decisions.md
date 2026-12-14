@@ -1910,3 +1910,11 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   another case, said and logged. Owner's ruling. Now in:
   [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §5;
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first.
+- **D498 (2026-12-14): committed scenarios evolve with the engine too;
+  an old one is upgraded, not the engine bent (refines D496, D497).**
+  The owner: "on the same principle: old test scenario may need to be
+  upgraded as the engine evolve". Changed, re-validated, its replays
+  re-recorded, reason logged; untouched where nothing calls for it.
+  Owner's ruling. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §5, §29;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) Read first.

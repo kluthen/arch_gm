@@ -39,6 +39,20 @@ the plan is corrected.
   every replay and save of a scenario naming a disk, internet line or
   switch model, its rates now resolved (MS §5, spec D494); only those
   bytes move.
+- **Committed scenarios evolve with the engine too** (MS §5, spec
+  D498): `scenarios/`, `testdata/scenarios/` and the golden and
+  whole-game cases' scenarios are not frozen. When a chunk's feature
+  makes an old scenario play differently or no longer fit, the chunk
+  upgrades the scenario rather than bending the engine to keep it: the
+  file changed, re-validated, its replays re-recorded (item above),
+  the reason and the files logged in the wave log. A scenario under
+  `scenarios/` is changed through the `game-master` agent. Where
+  nothing calls for a change, a map using none of v0.5's mechanics is
+  left as it is and creates none of its state. So every "unchanged",
+  "byte-identical" or "as before" a Done when, a chunk check or a
+  Verification line says of an existing scenario, replay or report
+  (chunks 4, 7, 12, 13, 15, 17, 19 and the chunk checks) reads:
+  unchanged, or upgraded or re-recorded with its reason logged.
 - **The topology limit goes** (`topology()` in
   `internal/scenario/semantics.go`, atoms `rule_supported_topology`,
   `rule_topology_several_segments`): chunk 1 lifts it, under the caps.

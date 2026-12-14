@@ -178,6 +178,20 @@ pieces are **log segments**.
   changed: one that still exercises something is re-recorded, and one
   is dropped only when what it covers is gone or covered by another
   case, said and logged.
+- **Committed scenarios evolve with the engine too** (owner's ruling):
+  the scenarios under `scenarios/`, the fixtures under
+  `testdata/scenarios/` and the scenarios of the golden and whole-game
+  cases are not frozen across versions. When a version's new feature
+  makes an old scenario play differently or no longer fit, the
+  scenario is upgraded rather than the engine bent to keep it
+  unchanged: its file is changed, it is re-validated, and its replays
+  are re-recorded as the item above says, the reason said and each
+  upgrade logged. A scenario under `scenarios/` is changed through the
+  game master, as any scenario change is. The default stands where
+  nothing calls for a change: a map that uses none of a version's
+  mechanics creates none of its state, and is left as it is. "As
+  before" in the next item, and section 29's item 1, therefore read:
+  unchanged, or upgraded or re-recorded with its reason logged.
 - **Bit for bit where nothing calls for a change.** Every v0.1–v0.4
   scenario computes, saves and hashes as before: a chain has no
   siblings, a box with one class keeps the single-class reduction, a
@@ -1367,8 +1381,8 @@ personal data (the game's "data" is simulated).
 ## 29. Definition of done
 
 1. Formats stay at 1 (scenario, `api`, save); every v0.1–v0.4 golden
-   replay passes unchanged, or each re-recording is logged with its
-   reason.
+   replay passes unchanged, or each re-recording, and each scenario
+   upgraded (section 5), is logged with its reason.
 2. Any map up to the measured caps: call trees, the order and class
    index, reach per call, cycles, gates and blocked requests,
    workloads and third parties, resources per kind and costs per step,
