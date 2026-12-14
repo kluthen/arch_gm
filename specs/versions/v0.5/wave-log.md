@@ -348,3 +348,21 @@ pushed. κ = 2.
   object-storage step without `io_ops` may fail the flow (validator
   unchecked). Figures: 1 agents, 191 tool calls, 37.4M tokens in / 122k out, max context 328k, $11.46 at API prices. **Over 300k context (332k):** one owner,
   190 calls, the chunk at its projected peak plus chunk 5's merge.
+- **D507** (spec-writer, d7d25b6; plan v8): chunk 6's four points
+  and its silent calls. Object storage holds only copies in v0.5:
+  `writes_kb` refused where a box declares no `data`
+  (`cost_not_for_kind` at object storage, new `writes_without_data`
+  at a database), chunk 7; a NAS's size ratified as built,
+  `hw_priced_size` warns on a NAS price ≠ 0 (chunk 7); path
+  `params.size` ratified (chunks 8, 18; ux-writer to correct
+  `ui_ux/flows/connection/handoff.md` and `ui_ux/specimens/box-v05.html`);
+  `io_ops` required at object storage, `cost_required` (chunk 7).
+  Silent calls ratified into MS §11, §20–§23. Two follow-ups into
+  chunk 10: `<box>.disk` on every database when a backup can run;
+  **the data cap must never shrink data** (chunk 6's `growData` cuts
+  data when copies plus a capacity drop exceed it; unreachable before
+  chunk 10's copies). **For the owner (information):** two new
+  stage-3 refusals tighten format 1 as `workload` did (no committed
+  scenario affected); a NAS keeps an unused size rather than change the
+  format mid-wave. Atom changes for the sync listed in D507.
+- **Sent:** ux-writer for the two `params.size` corrections.
