@@ -67,9 +67,10 @@ needs the player now, or something decorative that says so.
   its identity, so a coloured dot claims nothing about health or rate.
   They travel in the direction of the calls on that line, back lines
   included; on a line used both ways each strand's dots go its own
-  lane's way. A dimmed strand's dots stand still and dim with it; a
-  shown route's strand carries none, so the route reads as a still,
-  bright path. Internal traffic's and third parties' dots are the
+  lane's way. A dimmed strand's dots stand still and dim with it,
+  whether a route or a box's filter dims it; while a route is shown,
+  neither the route nor the strands it runs over (those of its lanes'
+  groups) carry dots, so the route reads as a still, bright path. Internal traffic's and third parties' dots are the
   neutral ink, as their strands.
 - **Later.** When a sensor grants a line's rate and latency (v0.6),
   density will carry the rate, speed the latency, and colour a hop over
