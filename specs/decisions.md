@@ -2199,6 +2199,10 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   owner's end review (player-visible: the reveal, the locked log's
   tail). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §14.2, §17–§19, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 15.
+  Note (wave 5 preflight): the window the tool reports (`Window`) runs
+  over broken ranges; what can be restored stops at one (a restore or
+  test crossing it fails `copy_unusable`, reveals); its fit with
+  `rule_continuous_backup` is for the owner's end review.
 - **D535 (2026-12-14): chunk 13b's calls ratified as built, one
   corrected in chunk 15:** ratified: "shares add up, capped at 1" is
   the share a restore puts back, not `b`; tickets `n·b·tickets_per_hour`

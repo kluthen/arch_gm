@@ -1,6 +1,9 @@
 # v0.5 — Build plan
 
-Status: v22 (2026-12-14): spec D535 (chunk 13b's calls ratified; one
+Status: v23 (2026-12-14): wave 5's preflight corrections (atoms
+named in chunks 14 and 15, chunk 15's `@test-link` for a lost
+array's data, chunk 21's marked sizes shown and not selectable).
+v22 (2026-12-14): spec D535 (chunk 13b's calls ratified; one
 correction in chunk 15: a restore's shock sized by its achieved RPO's
 share, one per restore).
 v21 (2026-12-14): spec D534 (chunk 13a's calls ratified; three
@@ -1229,12 +1232,16 @@ outcomes, windows, removable disks, losses' notices, the bill's lines,
 - Shared: `internal/httpapi/schema.go`, `internal/avail/avail.go`,
   `internal/sim/observables.go` (D529),
   `testdata/scenarios/invalid/` (D529's fixture).
-- Interfaces: the durability state — chunks 9–13.
+- Interfaces: the durability state — chunks 9–13; `RestoreOutcomes()`
+  and `RestoreOutcome` — `internal/sim/restore.go`, read only (chunk
+  15 reads them too).
 - Spec sections: [21](master-spec.md#21-the-player-view-observables-actions-and-the-api),
   [21.4](master-spec.md#214-notices),
   [15.3](master-spec.md#153-outcomes),
   [23](master-spec.md#23-validator); item 5.
-- Atoms: G2's v0.5 atoms.
+- Atoms: G2's v0.5 atoms; `specification_v05_durability_view` (W5-a),
+  `rule_restore_outcomes`, `specification_sim_restore` (D528, D531),
+  `rule_object_storage_kind` (D529).
 - Done when: the player view of `ui-backups` shows the estimate, run
   reports with a running run's share, copies (usability hidden until
   tested), a restore's phase and outcome, an encrypted box's mark;
@@ -1292,7 +1299,11 @@ Architecture capture: none
   losses' shares added and capped at 1 for `partial` (`coverLosses`,
   `settleLoss`; today each loss's own share, so a full restore after
   a small deletion is barely felt); a loss settled without a restore
-  keeps its own shock, `b` = its share (MS §19).
+  keeps its own shock, `b` = its share (MS §19); the missing
+  `@test-link` for `rule_lost_array_loses_declared_data`, in
+  `internal/sim/losses_test.go`: a lost array on a database with
+  declared data leaves the data lost until a restore (a new test
+  unless one there already asserts it).
 - Creates: `internal/validate/durability.go`,
   `internal/validate/durability_test.go`.
 - Changes: `internal/validate/report.go`, `internal/validate/schema.go`,
@@ -1309,7 +1320,9 @@ Architecture capture: none
   [17](master-spec.md#17-data-loss-events-and-the-broken-backup); item 7.
 - Atoms: G2's v0.5 atoms; `rule_ransomware_event`,
   `rule_region_outage_event`, `rule_broken_backup` (D534);
-  `specification_sim_losses` (D535).
+  `specification_sim_losses` (D535); `rule_continuous_backup` (D534's
+  window), `rule_loss_shock_on_customers` (D535's shock),
+  `rule_lost_array_loses_declared_data` (its `@test-link`).
 - Done when: a fixture per warning; `first-server`'s report unchanged;
   after ransomware, a continuous policy with no lock has no window and
   a point-in-time restore to before the attack is refused, one with a
@@ -1528,7 +1541,8 @@ Architecture capture: none
   range line naming the capacity; a NAS's shows DISK alone, never an
   empty gauges panel; cloud object storage's shows "not monitored" and
   no history; DISK reads "no data" while its box is down; a size whose
-  disk cannot hold the data is marked and not offered; a refused
+  disk cannot hold the data is marked and not selectable (shown,
+  disabled, never hidden); a refused
   resize reads in words; the costs row shows "≈" before the 1st.
 - Verification: chunk checks.
 
