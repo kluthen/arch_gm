@@ -869,3 +869,18 @@ pushed. κ = 2.
   `v0.5-w4`; the notes above on each (chunk 18's calls, chunk 11's
   proposed design and spec-silent points) stay as input, not as work
   to resume.
+- **Wave 3's held STABLE edits applied (2026-12-14).** Documentalist
+  redrafted the eleven (the sync's text was not kept) against D511–D519
+  and this branch's code; the owner reviewed and approved them in the
+  top-level session, which ran `atd update --force` itself:
+  `rule_disk_gauge_host_metric`, `rule_disk_full_rejects_writes`
+  (caveats lifted), `rule_circular_dependencies`,
+  `rule_heavy_hitter_warning`, `rule_backup_run`,
+  `rule_continuous_backup`, `rule_removable_media_and_courier`,
+  `rule_cloud_storage_billing` (a §20 alignment: no decision in
+  D511–D519 touches it; the owner kept it), `rule_egress_charged`,
+  `rule_policy_estimate`, `rule_data_named_apart_from_box`. No Contract
+  bump. Not-yet marks stand for chunk 11 (D519: one continuous target,
+  the log kept across a re-save, the courier at the run's end) and
+  chunk 13 (D513's data label, also in the disk gauge atom); their
+  syncs lift them. `atd lint` clean, `atd check` 11/11.
