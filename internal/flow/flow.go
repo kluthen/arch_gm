@@ -402,8 +402,10 @@ func apdexAndErrorRate(exposure bool, pAdmit, rTot, t, timeout float64, exp func
 	return x, errRate
 }
 
+// finite reports v neither NaN nor an infinity: v−v is 0 for a finite v,
+// NaN for any other.
 func finite(v float64) bool {
-	return !math.IsNaN(v) && !math.IsInf(v, 0)
+	return v-v == 0
 }
 
 // finiteNonNegative reports v ≥ 0 and finite (false for a NaN).
@@ -455,9 +457,7 @@ func checkInput(in *Input) error {
 		return err
 	}
 	for b := range in.Boxes {
-		carried := false
-		eachClass(in, b, func(int, int, *Class) { carried = true })
-		if !carried {
+		if len(in.ByBox[b]) == 0 {
 			return bad("box %d: carries no call class", b+1)
 		}
 	}
@@ -625,47 +625,29 @@ func checkClassTree(in *Input, path []Class, k, journey int, bad func(string, ..
 // prefixed with the journey when the tick has several (journey, from 1; 0
 // for none). The prefix is only written on a failure.
 func checkOutput(out *Output, journey int) error {
-	for _, q := range [...]struct {
-		name string
-		v    float64
-	}{
-		{"lambda_1", out.Arrivals},
-		{"p_admit", out.PAdmit},
-		{"R_tot", out.RTot},
-		{"X", out.Apdex},
-		{"err", out.ErrorRate},
-	} {
-		if !finite(q.v) {
-			return detmath.CheckFinite(out.Tick, Layer, journeyPrefix(journey)+q.name, q.v)
+	for n, v := range [...]float64{out.Arrivals, out.PAdmit, out.RTot, out.Apdex, out.ErrorRate} {
+		if !finite(v) {
+			return detmath.CheckFinite(out.Tick, Layer, journeyPrefix(journey)+journeyQuantities[n], v)
 		}
 	}
 	for i := range out.Boxes {
 		o := &out.Boxes[i]
-		for _, q := range [...]struct {
-			name string
-			v    float64
-		}{
-			{"a", o.Share},
-			{"lambda", o.Arrivals},
-			{"lambda_adm", o.Admitted},
-			{"Q", o.Backlog},
-			{"rho", o.Utilisation},
-			{"R", o.Response},
-			{"busy", o.Busy},
-			{"hold", o.Hold},
-			{"L", o.InFlight},
-			{"mem", o.Mem},
-			{"Q_io", o.IOBacklog},
-			{"rho_io", o.IOUtilisation},
-			{"W_io", o.IOWait},
-		} {
-			if !finite(q.v) {
-				return detmath.CheckFinite(out.Tick, Layer, fmt.Sprintf("%sstep %d %s", journeyPrefix(journey), i+1, q.name), q.v)
+		for n, v := range [...]float64{o.Share, o.Arrivals, o.Admitted, o.Backlog, o.Utilisation, o.Response,
+			o.Busy, o.Hold, o.InFlight, o.Mem, o.IOBacklog, o.IOUtilisation, o.IOWait} {
+			if !finite(v) {
+				return detmath.CheckFinite(out.Tick, Layer, fmt.Sprintf("%sstep %d %s", journeyPrefix(journey), i+1, stepQuantities[n]), v)
 			}
 		}
 	}
 	return nil
 }
+
+// The names checkOutput gives the quantities it checks, in its order; only
+// a failure reads them.
+var (
+	journeyQuantities = [...]string{"lambda_1", "p_admit", "R_tot", "X", "err"}
+	stepQuantities    = [...]string{"a", "lambda", "lambda_adm", "Q", "rho", "R", "busy", "hold", "L", "mem", "Q_io", "rho_io", "W_io"}
+)
 
 // journeyPrefix names journey (from 1) in an error, nothing for 0.
 func journeyPrefix(journey int) string {
