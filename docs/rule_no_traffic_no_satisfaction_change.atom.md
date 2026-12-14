@@ -18,7 +18,7 @@ version: 0.1
 Only failures customers perceive count.
 
 ## THE RULE / LOGIC
-A minute in which nobody uses the service (offered requests below 1e−9) leaves satisfaction untouched. A crash at 3 a.m. that ends before anyone is active costs nothing. There is no idle drift.
+A minute in which nobody uses the service (offered requests below 1e−9) leaves satisfaction untouched. A crash at 3 a.m. that ends before anyone is active costs nothing. There is no idle drift. The one exception is a data loss settled in the minute: its shock is read with traffic or without, so a loss settled at 3 a.m. still moves satisfaction.
 
 ## TECHNICAL INTERFACE
 Customer model, minute layer.

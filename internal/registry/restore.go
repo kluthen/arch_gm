@@ -1,3 +1,5 @@
+// @spec-link [[specification_sim_restore]]
+
 package registry
 
 // The restore action's parameters and modes (MS v0.5 §15.1, §21.3, D525),

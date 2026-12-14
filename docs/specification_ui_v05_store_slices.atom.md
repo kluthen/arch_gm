@@ -1,6 +1,6 @@
 ---
 id: specification_ui_v05_store_slices
-status: DRAFT
+status: REVIEW
 parents:
   - [[entity_ui_game_store]]
   - [[req_more_boxes]]

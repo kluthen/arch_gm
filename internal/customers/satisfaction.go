@@ -1,3 +1,7 @@
+// @spec-link [[specification_sim_losses]]
+// @spec-link [[rule_zero_loss_changes_nothing]]
+// @spec-link [[rule_loss_shock_on_customers]]
+
 package customers
 
 // @spec-link [[module_customer_segment]]

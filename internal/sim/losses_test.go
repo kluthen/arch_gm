@@ -83,6 +83,7 @@ func TestASlowCorruptionRaisesNoNotice(t *testing.T) {
 // covered by a full restore of it.
 //
 // @test-link [[specification_sim_restore]]
+// @test-link [[specification_sim_losses]]
 // @test-link [[rule_loss_settles_once]]
 func TestAToldDeletionIsRestoredByAPartialRestore(t *testing.T) {
 	g := lossesGame(t, "  []")

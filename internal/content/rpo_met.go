@@ -1,3 +1,5 @@
+// @spec-link [[specification_sim_losses]]
+
 package content
 
 // The tier objectives (MS v0.5 §18): rpo_met and rto_met.

@@ -1,3 +1,5 @@
+// @spec-link [[rule_loss_shock_on_customers]]
+
 package content
 
 // @spec-link [[req_simplest_catalogue]]

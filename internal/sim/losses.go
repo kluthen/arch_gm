@@ -1,3 +1,8 @@
+// @spec-link [[rule_lost_array_loses_declared_data]]
+// @spec-link [[rule_zero_loss_changes_nothing]]
+// @spec-link [[rule_loss_shock_on_customers]]
+// @spec-link [[rule_loss_settles_once]]
+
 package sim
 
 // The data-loss events and their records (MS v0.5 §17, §18, §19): a loss is

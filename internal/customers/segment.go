@@ -1,3 +1,6 @@
+// @spec-link [[specification_sim_losses]]
+// @spec-link [[rule_loss_shock_on_customers]]
+
 // Package customers holds the customer segments (MS §8, §11.2): a segment's
 // state and one model per trait, stepped once a minute on the minute's
 // integrals. It takes nothing from the registry, the flow or the ledger: the

@@ -1,6 +1,6 @@
 ---
 id: specification_ui_map_layout_inputs
-status: DRAFT
+status: REVIEW
 parents:
   - [[rule_disk_gauge_host_metric]]
   - [[rule_dots_decorative_until_monitored]]
@@ -23,8 +23,8 @@ human_name: What the map's layout reads
 The same game always draws the same map, for any number of boxes, because the layout is a pure function of a few named inputs from the store, never of what the player did to the map or of a figure.
 
 ## THE RULE / LOGIC
-- The layout reads from the store only: the segments, the third parties, the boxes (id, kind, label, site), the lines (from, to), the sites and the cloud, and the lanes' routes for the call direction (each route step's box, its from and its depth in the call tree). It reads no gauge, no state of a box, no selection and no scroll position, so a box going down or a selection never moves a node.
-- Columns: the segments and the third parties are the first column; a box's column is its call depth, forward calls only, (forward calls only, read from the lanes' routes); a line whose calls only run back is drawn as an arc marked as calling back. The same rule serves trees, several entry boxes and cycles.
+- The layout reads from the store only: the segments, the third parties, the boxes (id, kind, label, site), the state's lines (from, to), the only source of the segments', the third parties' and the plain lines, the sites and the cloud, and the lanes' routes for the call direction (each route step's box and its from, as calls), the lines and the calls taken once each. It reads no gauge, no state of a box, no selection and no scroll position, so a box going down or a selection never moves a node.
+- Columns: the segments and the third parties are the first column; a box's column is its call depth, forward calls only, (forward calls only, read from the lanes' routes); a call back is found by a depth-first search from the segments, then the third parties, then the boxes in the state's order, never by a box's index, and does not count for depth; a line whose calls only run back is drawn as an arc marked as calling back, which never crosses a box: it leaves the caller's right side below the middle and enters the callee's left. The same rule serves trees, several entry boxes and cycles.
 - Sites: a site, and the cloud last, is a frame around its boxes, the frames packed in band rows; a site with no box is a frame of its own. The boxes of a frame keep the journey's order. There is no zoom: a map larger than its area is laid out in a compact box form and scrolled and dragged.
 - The map key lists what the map shows (the new kinds' tags, the DISK gauge on a box that has one, third-party nodes and back lines) and nothing else.
 - The layout is deterministic: the same inputs give the same coordinates, an input listed in the same order as the view lists it.
