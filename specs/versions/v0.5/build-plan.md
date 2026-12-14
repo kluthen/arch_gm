@@ -1039,14 +1039,16 @@ Architecture capture: W4-a (the per-box recovery record, never
 
 ### Chunk 13 — Data-loss events, the broken backup, settling and the shock, tier objectives
 
-Status: in progress (split by the driver per its rule: 13a merged (w4,
-06dab58); 13b next)
+Status: merged (w4, 06dab58 and 4ddeaf3; split by the driver per its
+rule)
 Record: 13a b0e5b9c, merged 06dab58. Its calls ratified (spec D534),
 three corrections in chunk 15; beyond its lists: `internal/flow/flow.go`
 (`Class.Lost`), `internal/registry/engine.go` (event methods,
 `ObjectiveInputs`' `Data`, `Final`), `internal/scenario/values.go`
 (`label`), `internal/cli/cli_test.go`; `rpo_met` and `rto_met` both
-in `rpo_met.go`.
+in `rpo_met.go`. 13b ab9ad18, merged 4ddeaf3; calls sent to
+spec-writer (wave log); beyond its lists: `internal/sim/signals.go`,
+`internal/sim/durability.go` (pending shocks), `internal/customers/signals.go`.
 Wave: 4
 Depends on: chunk 12 (W4-a; D521), G8
 Architecture capture: W4-c: the customers' minute input for a loss

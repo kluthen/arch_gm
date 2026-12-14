@@ -1167,3 +1167,27 @@ pushed. κ = 2.
   **For the owner's end review (D534):** the reveal rule; only locked
   log segments survive ransomware; a region outage with `data_lost`
   loses locked copies and logs too.
+- **Chunk 13b merged** (ab9ad18, merge 4ddeaf3). Done when met: a
+  restored deletion settles with its RPO's shock (b = hours/24 ×
+  share, the segment's satisfaction drops at the minute's end, a 1 h
+  RPO objective fails); an RPO of 0 keeps no shock, b = 0 changes
+  nothing in either model with or without traffic; settling at the
+  deadline, held by a running restore, once, a restore after settling
+  adding nothing, a save keeping a pending shock; golden replays (22)
+  and web goldens unchanged; first-server identical; D531: an image
+  restore or reinstall from afar fails `unreachable` without the
+  console, starts on site; `actionFailed` names the action and its
+  reason. Checks: check-env, lint-go, generate, quality-chunk no
+  worse, `go test` on sim, customers, content, registry, scenario,
+  httpapi, validate, cli, view (1633).
+  **Its calls (to spec-writer):** b per loss (own share × RPO h / 24),
+  applied in loss order, MS §19's "shares add up, capped at 1" read as
+  the lost share, not b; tickets `n·b·TicketsPerHour` arriving one
+  ticket delay later, no mentions; a shock skips an inactive segment.
+  A test sets `SettleAfter` to 300 s, below the 1 h floor.
+  **For the wave sync:** `entity_customer_minute_inputs` gains `b`;
+  D523's exception on `rule_no_traffic_no_satisfaction_change`.
+  Figures: 1 agent, 46 tool calls, 3.3M tokens in / 30k out, max
+  context 111k, $0.89 at API prices.
+- **Every chunk merged.** Wave gate dispatched (coding-executor) on
+  4ddeaf3; 13b's calls to spec-writer in parallel.
