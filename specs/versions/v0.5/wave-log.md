@@ -1615,3 +1615,24 @@ pushed. κ = 2.
   down). Call for the owner: a paused restore shows no end on screen
   (the server's paused figure moves every frame), the end returns,
   later, on resume. Not yet through ux-critic.
+- **Chunk 16 merged** (49e8860, merged 05396d6; the wave builds).
+  Done when met: `example-v05.yaml` validates and is in
+  `TestScenarioWritingFilesValidate`; D539 (critical unusable
+  `test_finished` and every `restore_failed` path,
+  `restore_started.test`, `TestRestoreNoticesAreCriticalWhenBrokenAndMarkTests`;
+  `expected_end` equal to the notice's on the first tick and later
+  after a 600 s pause, `TestRestoreExpectedEndIsWorkedOutOnEachRead`;
+  view, frame and CLI layers tested); goldens 22 unchanged, none
+  re-recorded. Skills: `example-v05.yaml`, `tuning-data.md` created;
+  scenario-writing, template, tuning pages, hardware-catalogue,
+  player-cli and playtest changed; no object-storage cpu/mem stated.
+  Checks: go test sim (614), view, stream, cli, content, httpapi,
+  avail, validate; lint-go; generate clean; hardware check;
+  first-server identical; `quality-chunk` no figure worse. Calls (to
+  spec-writer): a carried disk in transit adds the remaining trip, one
+  at a site the full travel; `expected_end` RFC 3339 on view and frame;
+  `FrameRestore` lives in `stream/messages.go`; schema descriptions
+  added. Open: `host_metrics_basic.go`'s sensor description names cpu
+  and mem only, not `<box>.disk`; `expectedEnd` gives −1 s for a leg
+  with a zero rate (pre-existing in `transferSeconds`). Figures: 1
+  agent, 80 tool calls, 7.1M in / 44k out, max context 154k, $1.51.

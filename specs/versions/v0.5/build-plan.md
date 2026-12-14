@@ -1363,7 +1363,13 @@ Architecture capture: none
 
 ### Chunk 16 — The game master's, the player's and the playtester's skills
 
-Status: planned
+Status: merged (w6, 05396d6)
+Record: 49e8860, merged 05396d6. D539 built (`expectedEnd` in
+`internal/sim/restore.go`, `FrameRestore` in
+`internal/stream/messages.go`); skills `example-v05.yaml` and
+`tuning-data.md` created. No golden replay moved. Calls for
+spec-writer (wave log). The game master and the playtest were not
+started (no brief in this chunk).
 Wave: 6
 Depends on: chunks 7, 8, 14, 15
 Architecture capture: W6-c (D539): `restore_started` gains `test`
