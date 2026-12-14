@@ -1,6 +1,6 @@
 ---
 id: req_hardware_catalogue
-status: DRAFT
+status: STABLE
 type: REQUIREMENT
 layer: BUSINESS
 human_name: The hardware catalogue

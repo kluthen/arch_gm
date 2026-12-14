@@ -1,6 +1,6 @@
 ---
 id: req_starting_hardware_catalogue
-status: DRAFT
+status: STABLE
 type: REQUIREMENT
 layer: BUSINESS
 version: 0.5

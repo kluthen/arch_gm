@@ -1,13 +1,13 @@
 ---
 id: specification_part_kind_removable_disk
-status: DRAFT
+status: REVIEW
 dependents: []
 human_name: The removable disk part kind
 type: SPECIFICATION
 layer: ARCHITECTURE
 version: 0.5
 priority: 2
-tags: [v0.5
+tags: [v0.5, hardware, removable-disk]
 parents:
   - [[rule_removable_media_and_courier]]
 ---
