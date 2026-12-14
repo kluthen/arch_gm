@@ -24,7 +24,7 @@ Every field v0.5 adds is written in a scenario's canonical JSON only when the sc
 - The format version stays 1; the schema gains the fields as optional.
 
 ## TECHNICAL INTERFACE
-internal/scenario/canonical.go; internal/scenario/canonical_v05_test.go (the round trip and the unchanged hash of every committed scenario).
+internal/scenario/canonical.go; internal/scenario/canonical_v05_test.go (the round trip, and the unchanged hash of every committed scenario that names no hardware model).
 
 ## EXPECTATION
 - Every committed scenario that names no disk, internet line or switch model keeps its canonical JSON and hash; one that names such a model carries the model's rates in full and its hash moves once, as the hardware rate fields' specification states.
