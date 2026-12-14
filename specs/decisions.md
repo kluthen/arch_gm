@@ -2162,3 +2162,25 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   Gauges); the built Box tab has cpu/mem only, so a NAS's panel is
   empty until then. A plan correction, no new behaviour. Now in:
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 21.
+- **D531 (2026-12-14): chunk 12's calls ratified as built, two
+  corrected in chunk 13 (13b):** ratified: an image restore or a
+  reinstall on a box not down for a lost array or encryption refused
+  `invalid_params` on `what`, `array_ok` if that changes before it
+  applies; a failed member left fails it `no_replacement` at apply; a
+  reinstall makes no outcome; the recovery record's fields; its before
+  state always down. Corrected: from afar, a site box's image restore
+  or reinstall needs its console, as `rebuild_array` (else
+  `unreachable`), so the two ways to reinstall keep v0.4's rule;
+  `action_failed` names the restore and its reason, not "Rebuild of…"
+  or "Could not reach". The offer's choices placed in chunk 14. Call
+  for the owner's end review (player-visible: the console, the
+  reasons). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §15.3–§15.5, §21.4, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 12–14.
+- **D532 (2026-12-14): ransomware during a restore fails it,** reason
+  `ransomware`, a test, an image restore and a reinstall included, the
+  box left down and encrypted, not in its earlier state: MS §15.5 was
+  silent, and chunk 12's box states panic on a `restoring` box
+  changed. The attacker is still in; the player starts again. Call for
+  the owner's end review (player-visible reason). Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §15.5, §21.4;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 13 (13a).

@@ -1,6 +1,12 @@
 # v0.5 — Build plan
 
-Status: v19 (2026-12-14): spec D529 (object storage's `cpu`/`mem`
+Status: v20 (2026-12-14): spec D531 (chunk 12's calls ratified; its
+corrections in chunk 13's second half, 13b: the console from afar for
+an image restore or a reinstall of a site box, `action_failed`'s words
+for the restore; the restore offer's choices named in chunk 14) and
+D532 (ransomware during a restore fails it, `ransomware`, the box left
+down and encrypted; chunk 13a).
+v19 (2026-12-14): spec D529 (object storage's `cpu`/`mem`
 observables removed, refused `unknown_observable`; chunk 14) and D530
 (the Box tab's DISK gauge, a NAS's DISK alone, cloud object storage's
 "not monitored", named in chunk 21).
@@ -973,8 +979,9 @@ at full capacity, the outcome record (achieved RPO and RTO).
 ### Chunk 12 — Bringing a box back: image restores, reinstalls, encryption
 
 Status: merged (w4, 0e9b962)
-Record: 8edebb6, merged 0e9b962. Spec-silent calls sent to
-spec-writer for ratification (wave log); beyond its lists:
+Record: 8edebb6, merged 0e9b962. Spec-silent calls ratified, two
+corrected in chunk 13 (13b), the offer's choices in chunk 14 (spec
+D531); beyond its lists:
 `internal/content/server.go`, `database.go` (`reinstall_time`),
 `internal/registry/policy.go`, `internal/sim/transfers.go`,
 `power.go`, `boxes.go`.
@@ -1058,7 +1065,22 @@ record.
   day to the last segment shipped whole and the log's first day from
   its start, not over 24 h (MS §15.2); a box under an image restore or
   a reinstall counted down in its minute's host metrics, a data
-  restore's box up (MS §21.1). Out: the rest of the
+  restore's box up (MS §21.1); ransomware during a restore or a test
+  (D532, in 13a): every one whose box it encrypts or whose copy it
+  deletes fails, `restore_failed` reason `ransomware`, an image
+  restore and a reinstall included, the box left down and encrypted
+  (not its earlier state), so the event never changes a `restoring`
+  box's state while it restores (MS §15.5, §21.4); two corrections to
+  chunk 12 (D531, in 13b): from afar, an image restore or a reinstall
+  of a site box needs its console as `rebuild_array` does (reachable
+  from the player and powered: `consoleAnswers`), else it fails
+  `action_failed` `unreachable` at apply, a cloud box needing none
+  (MS §15.4); `action_failed`'s text names the action and its reason
+  in words for every reason a restore fails with at apply (a refusal's
+  code, `copy_gone`, `array_ok`, `no_replacement`, `unreachable`), not
+  v0.4's rebuild wording or "Could not reach", and the catalogue's
+  `action_failed` and `restore` entries list those reasons (MS §21.4).
+  Out: the rest of the
   view (chunk 14); the restores' outcomes in the result (chunk 14) and
   the validator's report (chunk 15).
 - Creates: `internal/content/data_loss_events.go`,
@@ -1076,7 +1098,12 @@ record.
   `internal/content/database.go` (`label`'s parameter
   specification), `internal/sim/durability.go` (groups 5 and 8, the
   presence rule completed), `internal/sim/restore.go` (its loss read
-  finding the data's told loss, so `partial` is offered; spec D527);
+  finding the data's told loss, so `partial` is offered; spec D527;
+  the console check at apply, D531),
+  `internal/sim/recovery.go` (ransomware failing a recovery, D532),
+  `internal/sim/rebuild.go` (`actionFailed`'s words, D531),
+  `internal/content/notice_kinds.go`, `internal/content/restore.go`
+  (the reasons listed, D531, D532);
   `schema/scenario-v1.schema.json`,
   `schema/api-v1.schema.json`, `web/src/api/types.gen.ts`,
   `.claude/skills/scenario-catalog/catalog.md` (generated).
@@ -1088,7 +1115,10 @@ record.
 - Interfaces: restores' outcomes and their loss read — chunk 11; the
   per-box recovery record (encrypted) — chunk 12.
 - Spec sections: [15.2](master-spec.md#152-its-phases-and-its-time),
+  [15.4](master-spec.md#154-bringing-a-box-back),
+  [15.5](master-spec.md#155-how-it-fits-the-engines-box-states),
   [21.1](master-spec.md#211-seen-without-monitoring),
+  [21.4](master-spec.md#214-notices),
   [21.3](master-spec.md#213-actions),
   [17](master-spec.md#17-data-loss-events-and-the-broken-backup),
   [18](master-spec.md#18-rpo-rto-and-service-tiers-owners-ruling),
@@ -1115,11 +1145,17 @@ record.
   point-in-time restore to midday of the current day replays the
   day's log over the hours shipped, and leaves the data the copy's
   size plus that log; an image restore's box reads "no data" for
-  `cpu`.
+  `cpu`; ransomware during an image restore, a reinstall and a data
+  restore fails each `ransomware`, every box down and encrypted, no
+  panic (13a); from afar with the site's line down, a reinstall fails
+  `unreachable` and on site it starts; an image restore failing
+  `no_replacement` says it of the restore, not of a rebuild, and one
+  failing `copy_gone` does not say "Could not reach" (13b).
 - Verification: chunk checks; `internal/customers`' tests.
-- Split rule: 13a the events, the broken backup, the tier objectives
-  and chunk 11's four corrections; 13b settling and the customers'
-  shock.
+- Split rule: 13a the events (ransomware during a restore included,
+  D532), the broken backup, the tier objectives and chunk 11's four
+  corrections; 13b settling and the customers' shock, and chunk 12's
+  two corrections (D531).
 
 ### Chunk 14 — The view, the API, the stream and the CLI for durability
 
@@ -1138,7 +1174,16 @@ outcomes, windows, removable disks, losses' notices, the bill's lines,
   per-data lost share and copies' usability, per-transfer rates and
   shares, the cause `encrypted`; the CLI's output; **the read-only
   estimate request** `POST /v1/games/{id}/policies/estimate` (D483);
-  **the restore offer's choices** in the listing (D484); **an encrypted
+  **the restore offer's choices** in the listing (D484, D531), built
+  in `internal/avail/avail.go`, whose `restore` entry today names only
+  the box (any box holding data or `Recoverable`) and the enums: per
+  `what` on the box, its copies (`policy`, `at`, `from`, size, locked
+  until, proved, failed test or untested, on a carried disk and its
+  site), each continuous policy's restorable window, the modes that
+  apply (`partial` only for a told loss, none for a silent
+  corruption), the boxes that can take a test; on a `Recoverable` box,
+  its image copies (when a usable-looking one exists) and the
+  reinstall (MS §21.3); **an encrypted
   box's mark and a run's progress share** in the player view (D486);
   **the restores' and tests' outcomes in the result** (MS §15.3, spec
   D528): `RestoreOutcomes()`, the last 64, oldest first, into
@@ -1178,7 +1223,9 @@ outcomes, windows, removable disks, losses' notices, the bill's lines,
   reports with a running run's share, copies (usability hidden until
   tested), a restore's phase and outcome, an encrypted box's mark;
   the estimate request answers without moving time or saving; the
-  restore offer lists its choices; a finished game's result lists its
+  restore offer lists its choices, a database's copies and windows on
+  `ui-backups`, and on a box down for a lost array its image copies
+  and the reinstall; a finished game's result lists its
   restores' outcomes; nothing hidden reaches the player view; on a
   NAS and on cloud object storage, `alert_set` with
   `<box>.cpu>80` or `<box>.mem=nodata` is refused `unknown_observable`

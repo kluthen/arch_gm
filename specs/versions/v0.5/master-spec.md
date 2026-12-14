@@ -984,6 +984,8 @@ fills the disk as any growth does).
   outcomes (its tick, the data, the mode, the copy's policy, test or
   not, succeeded or not, achieved RPO in seconds and GB, achieved
   RTO); the result and the validator's report list them, oldest first.
+  An image restore makes an outcome as any restore; a reinstall,
+  which restores no copy, makes none.
 
 ### 15.4 Bringing a box back
 
@@ -999,11 +1001,23 @@ a box down, billed as up; its phase, progress and expected end show.
   default 4 h), then the boot. The player's surface stays the two
   buttons.
 - An image restore or a reinstall is offered only on a server or
-  database box down for a lost array or encryption.
+  database box down for a lost array or encryption. Asked of another
+  box, it is refused `invalid_params` on `what`; accepted, and its box
+  no longer so when it applies, it fails `array_ok`.
 - **On a site box whose array is lost,** an image restore or a
   reinstall needs no failed member left, as v0.4's reinstall does:
-  failed disks are swapped first. v0.4's `rebuild_array` on such a box
-  stays as built; the image restore is the faster way.
+  failed disks are swapped first. Asked with a failed member left, it
+  is accepted and fails `no_replacement` when it applies (what a lost
+  array needs is hidden, as for `rebuild_array`). v0.4's
+  `rebuild_array` on such a box stays as built; the image restore is
+  the faster way.
+- **From afar,** an image restore or a reinstall of a site box needs
+  its console, as v0.4's `rebuild_array` does: the box reachable from
+  the player and powered (its console, not its system). Otherwise it
+  is accepted and fails `unreachable`; the listing never depends on
+  it. A cloud box needs none. Once started, the reinstall does not
+  depend on the way, and an image restore's copy pauses on it as any
+  restore's (section 15.5).
 - **An encrypted box** is `down` until an image restore or a reinstall
   ends; its array is not lost, so `rebuild_array` does not apply. Its
   record (encrypted, the work in progress) lives in v0.5's state
@@ -1028,8 +1042,15 @@ a box down, billed as up; its phase, progress and expected end show.
   which remakes it.
 - **What events do to a restore in progress:**
   - power lost at the box: the restore **fails** (a notice, the copy
-    untouched), the box back in the state it had before; the player
-    starts it again once the power is back;
+    untouched), the box back in the state it had before (up for a data
+    restore; down for an image restore or a reinstall, which start
+    only on a box down); the player starts it again once the power is
+    back;
+  - ransomware encrypting the box, or deleting the copy it reads: the
+    restore or the test **fails**, reason `ransomware`; a box it
+    encrypts is left down and encrypted, not in its earlier state.
+    This holds for an image restore and a reinstall too: the attacker
+    is still in, and the player starts again;
   - a cloud region's outage reaching the box: treated as power lost,
     the restore fails. The outage changes a cloud box's **reach**, not
     its state, so it never overwrites `restoring`;
@@ -1345,13 +1366,21 @@ Other malformed parameters are `invalid_params`, as today.
 | `restore_paused` | a line or the copy's target goes down | box, reason (`line_down`, `unreachable`: the copy's target down or unreachable) |
 | `restore_resumed` | the way is back | box |
 | `restore_finished` | a restore ends well | box, what, achieved RPO (hours, GB), achieved RTO |
-| `restore_failed` | a restore fails | box, what, reason (`copy_unusable`, `power_lost`, `region_outage`, `array_lost`) |
+| `restore_failed` | a restore fails | box, what, reason (`copy_unusable`, `power_lost`, `region_outage`, `array_lost`, `ransomware`) |
 | `box_encrypted` | ransomware encrypts a box (the ransom note) | box |
 | `data_lost` | a data is lost and the team is told | data, cause (`data_deleted`, `ransomware`, `region_outage`, `array_lost`), share |
 | `region_outage` | a cloud region's outage starts | until |
 
 A test or restore that meets an unusable copy is how a broken backup
 is revealed. A slow corruption raises none.
+
+v0.4's `action_failed` also says why an accepted restore changed
+nothing when it applied: a refusal's code met then (`box_down`,
+`no_room`, `restore_running`, `hardware_work`), `copy_gone`,
+`array_ok`, `no_replacement` or `unreachable` (section 15.4), as
+restart and resize say `encrypted` and `restoring` (section 15.5). Its
+text names the action and the reason in words; "could not reach" is
+said for `unreachable` only.
 
 ### 21.5 The omniscient view and the stream
 
@@ -1451,7 +1480,10 @@ holds:
   trips in progress with their arrival tick;
 - each broken backup event: active, revealed or ended;
 - the month's free egress used;
-- per box: encrypted, and an image restore or reinstall in progress.
+- per box: encrypted, and an image restore or reinstall in progress
+  (which of the two, the box's state before it, always down, and for
+  a reinstall its start and end ticks; an image restore's transfer is
+  the restores' own).
 
 **A decode check** after the durability section, matching v0.4's "up
 and unable to run" (checked before that section is read): a box
