@@ -21,7 +21,7 @@ function json(r: CliResult): Record<string, unknown> {
   return JSON.parse(r.stdout) as Record<string, unknown>;
 }
 
-const map = (page: Page) => page.getByRole("group", { name: "Map" });
+const map = (page: Page) => page.getByRole("group", { name: "Map", exact: true });
 const frame = (page: Page, site: string) => map(page).locator(`g.map-site[data-site="${site}"]`);
 const head = (page: Page, site: string) => frame(page, site).locator(".map-site-hit");
 /** The head's words: the button's sibling, hidden from assistive technology. */

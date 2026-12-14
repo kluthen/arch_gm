@@ -52,7 +52,7 @@ const panel = (page: Page) => page.getByRole("tabpanel");
 const figure = (page: Page, name: string) => panel(page).locator(`[data-figure="${name}"]`);
 const table = (page: Page, name: string) => panel(page).locator(`table[data-table="${name}"]`);
 const bodyRows = (t: Locator) => t.locator("tbody tr");
-const map = (page: Page) => page.getByRole("group", { name: "Map" });
+const map = (page: Page) => page.getByRole("group", { name: "Map", exact: true });
 const option = (page: Page, name: string) =>
   page.getByRole("group", { name: "Speed" }).getByRole("button", { name, exact: true });
 

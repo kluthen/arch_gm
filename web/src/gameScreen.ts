@@ -64,6 +64,9 @@ export function tryAgainWait(m: ModeInputs): string | null {
   }
 }
 
+/** The map's two views: the boxes with their lines, or the lanes along them. */
+export type MapViewName = "boxes" | "lanes";
+
 /** Whether the controls that change the game are in the DOM (enabled or not). */
 export function controlsPresent(mode: Mode): boolean {
   return mode === "playing" || mode === "reconnecting";
