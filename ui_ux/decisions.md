@@ -1368,3 +1368,10 @@ autonomous work), for the owner's end review with v0.4's specimens.
   v0.5's freeze and move then to `versions/v0.5/specimens/` with the
   index's v0.5 part, as v0.4's did. Now in:
   [specimens/index.html](specimens/index.html).
+
+- **D493 (2026-12-14): the resize's `disk_too_small` refusal path is
+  `params.size`,** not `size`, as spec D507 rules (an action
+  parameter's path is written `params.<name>`, as `invalid_params`
+  writes it). Correction only. Now in:
+  [flows/connection](flows/connection/handoff.md#refusals-in-words);
+  [specimens/box-v05.html](specimens/box-v05.html).
