@@ -382,3 +382,18 @@ pushed. κ = 2.
   six-box map can't be compared (the base refuses it). **Sent:**
   coding-executor to remove the chain map's cost without changing
   behaviour (gate fixes on `v0.5-w2`).
+- **M2 gate fixes** (coding-executor, 2026-12-14): c6583ec, aba6716,
+  83042d8 (chunk 6: disk capacity, backlog and latency only for boxes
+  an I/O class reaches or object storage; sizes read by pointer;
+  `DiskFull` only for boxes a write class calls), e0727c6 (chunk 4:
+  `checkOutput` on bare arrays, names only on failure; `finite` as
+  `v-v == 0`). No behaviour change: goldens byte-identical,
+  first-server report identical, `make lint test` (web 722), generate
+  clean, `make quality` no figure worse, 0 allocs a tick. **M2 after**
+  (Ryzen 5 PRO 8640HS, 5 alternating pairs): first-server base dc30d7e
+  median 298.7 ns, head 311.8 ns (+13 ns, ~4%); `BenchmarkTick` base
+  308–316, head 311–313 (within noise); v03-reference ~1,490 → ~1,000,
+  v04-reference ~1,520 → ~1,010. The remaining ~8 ns is the flow's
+  per-tick `checkIndex`; skipping it would change the flow's contract,
+  so it is left. Driver accepts M2 as met within noise (logged for the
+  owner's end review).
