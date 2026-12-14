@@ -789,3 +789,26 @@ pushed. κ = 2.
   scenario's brief) still open before chunk 17. (5) Not blocking: the
   flow's per-tick `checkIndex` (~8 ns); first-server drift +4–5% on
   wave 2.
+
+## Wave 4 — chunks 11, 12, 13, 18, 19
+
+- **Started** 2026-12-14: `v0.5-w4` cut from `main` at b48ec0b, in
+  `/home/bastien/work/arch_gm-wt/v0.5-w4`.
+- **Preflight** (documentalist, 32ed73d): no halt. 11, 12, 13 go with
+  corrections; 18, 19 go. Captures, all DRAFT ARCHITECTURE: W4-a
+  `specification_sim_restore` (11), `specification_sim_recovery_record`
+  (12); W4-c `specification_sim_losses` (13); W4-b
+  `specification_ui_v05_store_slices` (18),
+  `specification_ui_map_layout_inputs` (19: call direction read from
+  the lanes' routes, the chunk 19 owner to confirm). No wave 4 chunk
+  depends on wave 3's eleven held STABLE BUSINESS edits.
+- **Sent to spec-writer** (before chunk 11): seven plan corrections
+  (chunk 11's `avail.go` and Revisions and Atoms; `durability.go` in
+  chunks 12 and 13 and their in-wave clash; chunk 13's files for D513's
+  label and its Revisions; chunk 19's Revisions done by G2), and a new
+  owner gate for chunk 13: STABLE `rule_no_traffic_no_satisfaction_change`
+  against MS §19's loss read with no traffic.
+- **For the wave sync:** `entity_customer_minute_inputs` gains `b`
+  (chunk 13); `module_availability`'s `more_locked` gains `restore`
+  (chunk 11).
+- **Chunk 18** dispatched (no corrections to wait for).
