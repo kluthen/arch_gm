@@ -920,3 +920,8 @@ pushed. κ = 2.
   Chunk 13 projected 247.5k (has its split rule).
   **For the owner's end review:** D525's parameter names (player API),
   D526's readings, `copy_gone`, `no_room` on path `target`.
+- **Promised to the owner (2026-12-14): a global review at v0.5's
+  end**, after the release gate: code quality, adherence to the
+  objectives (master spec, vision), capacity to expand (more hardware,
+  more setups and the like), and anything else worth saying. A
+  report to the owner, not a fix.
