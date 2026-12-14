@@ -71,6 +71,48 @@
       "customers_lost": 5
     }
   ],
+  "loads": [
+    {
+      "box": "app",
+      "sources": [
+        {
+          "source": "bakeries.browse",
+          "calls_share": 0.5813794049076668,
+          "cpu_share": 0.611111111111111,
+          "memory_share": 0.6129794869553727
+        },
+        {
+          "source": "bakeries.export",
+          "calls_share": 0.00726724256139391,
+          "cpu_share": 0.07638888888888888,
+          "memory_share": 0.11235437478057367
+        },
+        {
+          "source": "cafes",
+          "calls_share": 0.4113533525309392,
+          "cpu_share": 0.31249999999999994,
+          "memory_share": 0.27466613826405356
+        }
+      ]
+    },
+    {
+      "box": "db",
+      "sources": [
+        {
+          "source": "bakeries.browse",
+          "calls_share": 0.9836065573770872,
+          "cpu_share": 0.6153846153846153,
+          "memory_share": 0.6469780580075662
+        },
+        {
+          "source": "bakeries.export",
+          "calls_share": 0.016393442622912844,
+          "cpu_share": 0.3846153846153846,
+          "memory_share": 0.3530219419924337
+        }
+      ]
+    }
+  ],
   "warnings": [
     {
       "code": "idle_run_won",

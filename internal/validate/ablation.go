@@ -109,6 +109,11 @@ type Run struct {
 	// Failures are the parts' drawn failures, in the order they happened;
 	// none in the healthy run, which draws none.
 	Failures []sim.PartFailure
+	// Map is the run's figures of the map, nil for a map without any; Loads
+	// the sources' loads on the boxes, followed in the healthy run only
+	// (MS v0.5 §11.6, §21.5).
+	Map   *ReportMap
+	Loads *loadWatch
 
 	// The series, per segment in scenario order, at the start and at every
 	// minute's end: index m holds tick 60·m, segment k at m·segments+k.
@@ -308,6 +313,13 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 	if v.inactive {
 		r.ActiveEver = make([]bool, n)
 	}
+	mw, err := newMapWatch(v.set, v.s, g)
+	if err != nil {
+		return fail(err)
+	}
+	if mw != nil {
+		r.Map = mw.m
+	}
 	var weighted, arrivals float64
 	h := hooks{stop: g.EndTick()}
 	h.minute = func(t int64) {
@@ -322,6 +334,9 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 		}
 		if t%ticksPerMinute != 0 {
 			return
+		}
+		if mw != nil {
+			mw.minute(g)
 		}
 		r.cash = append(r.cash, cash)
 		for k := range n {
@@ -378,7 +393,9 @@ func (v *validator) record(stage int, name string, opt sim.Options, w watchKind)
 			}
 		}
 	case watchHealthy:
+		r.Loads = newLoadWatch(len(v.s.Architecture.Boxes), len(v.s.CallTrees()))
 		h.tick = func() {
+			r.Loads.tick(g)
 			for k := range r.Segments {
 				sr := &r.Segments[k]
 				wt, a := g.SegmentTickResponse(k)

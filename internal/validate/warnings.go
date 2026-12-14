@@ -8,6 +8,7 @@ package validate
 // @spec-link [[rule_validator_warns_customer_count_above_start]]
 // @spec-link [[rule_objective_push_prospects_lost_at_most]]
 // @spec-link [[rule_validator_hardware_warnings]]
+// @spec-link [[rule_validator_more_boxes_warnings]]
 
 import (
 	"fmt"
@@ -58,6 +59,7 @@ var warningCodes = []string{
 	WarnFeltUnheard, WarnAccountNotRenewed, WarnPushConvertsNobody, WarnSegmentNeverActive, WarnOfferAcceptLost,
 	WarnCustomerCountAboveStart, WarnPushObjectiveIdleMet,
 	WarnUnrepairable, WarnPricedSize, WarnPastRetirement, WarnHiddenModel, WarnCutsWithoutUPS,
+	WarnCircular, WarnUnusedBox, WarnUnusedLine, WarnHeavyHitter,
 }
 
 // The objective kind and the offer effects the customer-count warning reads.
@@ -239,6 +241,8 @@ func (o *Outcome) Warnings() []Warning {
 		}
 	}
 	o.hardwareWarnings(add)
+	topologyWarnings(s, add)
+	heavyHitterWarnings(o.loads(), healthy.Loads, s, add)
 	return ws
 }
 

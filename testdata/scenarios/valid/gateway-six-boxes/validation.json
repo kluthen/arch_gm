@@ -34,7 +34,47 @@
         "customers": 4,
         "bad_service_customer_minutes": 0
       }
-    ]
+    ],
+    "map": {
+      "journeys": [
+        {
+          "journey": "bakeries.browse",
+          "most_blocked": 0
+        }
+      ],
+      "workloads": [
+        {
+          "workload": "nightly-batch",
+          "lowest_success": 1
+        },
+        {
+          "workload": "webhooks",
+          "lowest_success": 1
+        },
+        {
+          "workload": "health-checks",
+          "lowest_success": 1
+        }
+      ],
+      "third_parties": [
+        {
+          "third_party": "payment-provider",
+          "lost": 0
+        }
+      ],
+      "io_boxes": [
+        {
+          "box": "db-main-1",
+          "highest_busy": 0.2,
+          "highest_backlog": 0
+        },
+        {
+          "box": "db-auth-1",
+          "highest_busy": 0.000033333333333333335,
+          "highest_backlog": 0
+        }
+      ]
+    }
   },
   "runway_months": 10,
   "healthy": {
@@ -66,9 +106,185 @@
         "mean_response_time": 0.019249250323891267,
         "settle_level": 0.9946542365318378
       }
-    ]
+    ],
+    "map": {
+      "journeys": [
+        {
+          "journey": "bakeries.browse",
+          "most_blocked": 0
+        }
+      ],
+      "workloads": [
+        {
+          "workload": "nightly-batch",
+          "lowest_success": 1
+        },
+        {
+          "workload": "webhooks",
+          "lowest_success": 1
+        },
+        {
+          "workload": "health-checks",
+          "lowest_success": 1
+        }
+      ],
+      "third_parties": [
+        {
+          "third_party": "payment-provider",
+          "lost": 0
+        }
+      ],
+      "io_boxes": [
+        {
+          "box": "db-main-1",
+          "highest_busy": 0.2,
+          "highest_backlog": 0
+        },
+        {
+          "box": "db-auth-1",
+          "highest_busy": 0.000033333333333333335,
+          "highest_backlog": 0
+        }
+      ]
+    }
   },
   "events": [],
+  "loads": [
+    {
+      "box": "api-gateway-1",
+      "sources": [
+        {
+          "source": "bakeries.login",
+          "calls_share": 0.008641675676028197,
+          "cpu_share": 0.01276161306789178,
+          "memory_share": 0.001137160031859422
+        },
+        {
+          "source": "bakeries.browse",
+          "calls_share": 0.34566702704231533,
+          "cpu_share": 0.5104645227156712,
+          "memory_share": 0.5374334003259875
+        },
+        {
+          "source": "cafes",
+          "calls_share": 0.26917900403879585,
+          "cpu_share": 0.3062787136294027,
+          "memory_share": 0.40419434751286826
+        },
+        {
+          "source": "hotels",
+          "calls_share": 0.1657730806291946,
+          "cpu_share": 0.10209290454313424,
+          "memory_share": 0.0519810172267942
+        },
+        {
+          "source": "workload.webhooks",
+          "calls_share": 0.0035228618287850336,
+          "cpu_share": 0.004594180704441042,
+          "memory_share": 0.0017717655889091886
+        },
+        {
+          "source": "workload.health-checks",
+          "calls_share": 0.20721635078488093,
+          "cpu_share": 0.0638080653394589,
+          "memory_share": 0.0034823093135815065
+        }
+      ]
+    },
+    {
+      "box": "service-b-1",
+      "sources": [
+        {
+          "source": "bakeries.browse",
+          "calls_share": 0.5622009569363465,
+          "cpu_share": 0.5263157894736842,
+          "memory_share": 0.5243696245433246
+        },
+        {
+          "source": "cafes",
+          "calls_share": 0.4377990430636536,
+          "cpu_share": 0.47368421052631576,
+          "memory_share": 0.4756303754566754
+        }
+      ]
+    },
+    {
+      "box": "service-c-1",
+      "sources": [
+        {
+          "source": "hotels",
+          "calls_share": 0.9791911030020142,
+          "cpu_share": 0.970873786407767,
+          "memory_share": 0.9682456794986323
+        },
+        {
+          "source": "workload.webhooks",
+          "calls_share": 0.020808896997985826,
+          "cpu_share": 0.029126213592233014,
+          "memory_share": 0.03175432050136782
+        }
+      ]
+    },
+    {
+      "box": "db-main-1",
+      "sources": [
+        {
+          "source": "bakeries.browse",
+          "calls_share": 0.3166913169292952,
+          "cpu_share": 0,
+          "io_share": 0,
+          "memory_share": 0
+        },
+        {
+          "source": "cafes",
+          "calls_share": 0.3699224106289275,
+          "cpu_share": 0,
+          "io_share": 0,
+          "memory_share": 0
+        },
+        {
+          "source": "hotels",
+          "calls_share": 0.07593853493214316,
+          "cpu_share": 0.0005330490405117273,
+          "io_share": 0,
+          "memory_share": 0.0008702950799645478
+        },
+        {
+          "source": "workload.nightly-batch",
+          "calls_share": 0.23583395941592375,
+          "cpu_share": 0.9994669509594883,
+          "io_share": 1,
+          "memory_share": 0.9991297049200355
+        },
+        {
+          "source": "workload.webhooks",
+          "calls_share": 0.001613778093710544,
+          "cpu_share": 0,
+          "io_share": 0,
+          "memory_share": 0
+        }
+      ]
+    },
+    {
+      "box": "db-auth-1",
+      "sources": [
+        {
+          "source": "bakeries.login",
+          "calls_share": 0.024390243902357278,
+          "cpu_share": 0.024390243902439025,
+          "io_share": 1,
+          "memory_share": 0.032258291871468905
+        },
+        {
+          "source": "bakeries.browse",
+          "calls_share": 0.9756097560976427,
+          "cpu_share": 0.975609756097561,
+          "io_share": 0,
+          "memory_share": 0.967741708128531
+        }
+      ]
+    }
+  ],
   "warnings": [
     {
       "code": "idle_run_won",
@@ -81,6 +297,14 @@
     {
       "code": "runway_longer_than_game",
       "message": "the runway at zero customers, 10.0 months, is longer than the game, 0.5 months: bankruptcy cannot happen"
+    },
+    {
+      "code": "unused_line",
+      "message": "the line between service-a-1 and db-main-1 carries nothing: no call and no entering traffic follows it"
+    },
+    {
+      "code": "heavy_hitter",
+      "message": "bakeries.login is 2.4% of db-auth-1's calls and 100.0% of its disk I/O use at its peak: a heavy hitter"
     }
   ]
 }

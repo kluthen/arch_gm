@@ -38,6 +38,7 @@ var warningFolders = []string{
 	"felt-event-unheard", "account-not-renewed-in-healthy-run", "push-converts-nobody", "segment-never-active",
 	"offer-accept-run-lost", "customer-count-above-start", "push-objective-met-in-idle-run",
 	"hw-unrepairable", "hw-priced-size", "hw-past-retirement", "hw-hidden-model", "hw-cuts-no-ups",
+	"circular-dependency", "unused-box", "unused-line", "heavy-hitter",
 }
 
 // alsoWarned are the warnings a warning fixture cannot help raising beside

@@ -212,8 +212,8 @@ func TestCaps(t *testing.T) {
 }
 
 // Object storage: a static-file journey may start at it, it makes no
-// calls, and a step there takes no cpu_ms or mem_mb; its size has no
-// vCPUs and a price per GB-month.
+// calls, and a step there gives io_ops above 0 and takes no cpu_ms, mem_mb
+// or writes_kb; its size has no vCPUs and a price per GB-month.
 //
 // @test-link [[rule_object_storage_kind]]
 // @test-link [[specification_object_storage_component]]
@@ -237,7 +237,10 @@ func TestObjectStorage(t *testing.T) {
 		t.Errorf("latency_ms %v, want 20 by default", spec.LatencyMs)
 	}
 	for _, c := range []struct{ step, path, code string }{
-		{"{box: assets-1, cpu_ms: 1}", "customers.segments[1].journey.steps[0].cpu_ms", CodeCostNotForKind},
+		{"{box: assets-1, io_ops: 1, cpu_ms: 1}", "customers.segments[1].journey.steps[0].cpu_ms", CodeCostNotForKind},
+		{"{box: assets-1}", "customers.segments[1].journey.steps[0].io_ops", CodeCostRequired},
+		{"{box: assets-1, io_ops: 0}", "customers.segments[1].journey.steps[0].io_ops", CodeCostRequired},
+		{"{box: assets-1, io_ops: 1, writes_kb: 8}", "customers.segments[1].journey.steps[0].writes_kb", CodeCostNotForKind},
 		{"{box: assets-1, io_ops: 1, mem_mb: 2}", "customers.segments[1].journey.steps[0].mem_mb", CodeCostNotForKind},
 		{"{box: assets-1, io_ops: 1}, {box: app, cpu_ms: 1}", "customers.segments[1].journey.steps[1].box", CodeCallFromLeaf},
 	} {
