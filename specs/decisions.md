@@ -2014,3 +2014,26 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   Name refusal expects. Rejected: dropping the code (an overwrite risk).
   Call for the owner's end review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §21.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 9.
+- **D511 (2026-12-14): chunk 7's validator calls ratified as built:**
+  one cycle warning per strongly connected group (its boxes, journeys
+  and workloads); heavy hitters judged on the healthy run as built; the
+  report's per-run `map` and top-level `loads` blocks; an I/O box one a
+  step with `io_ops` reaches, widened, with the unused check counting
+  policies, by chunk 15 (chunk 7's report). Spec-writer's call. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §8,
+  §11.6, §23; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 15.
+- **D512 (2026-12-14): chunk 8's calls ratified as built:** the player
+  view's lanes on every map, the omniscient `lanes` block only on a map
+  using v0.5, each frame the last whole minute's means (null before);
+  its key names; the resize mark from the gauge's whole percent; a
+  box's `.calls`, `.admitted_calls`, `.response` counting workloads'
+  classes (chunk 8's report). Spec-writer's call. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §10,
+  §21.3, §21.5.
+- **D513 (2026-12-14): a data gains an optional `label`, its id when
+  absent, shown as `boxes[].data[].label`; built in chunk 13 beside
+  `targets`** (chunk 8's gap): MS §21.1 and the box-details design name
+  a label the format lacked. Rejected: dropping it (the design reads
+  "Orders · data.orders"). Call for the owner's end review. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §11.3,
+  §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 13.

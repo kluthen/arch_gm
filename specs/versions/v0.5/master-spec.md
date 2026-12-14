@@ -385,8 +385,9 @@ of caller, so per call and per box agree.
 ## 8. Circular dependencies
 
 A call tree stays a tree; the **box graph** may have a cycle
-(A → B → A → C). The validator warns of each, naming its boxes and
-journeys.
+(A → B → A → C). The validator warns once per group of boxes that
+call each other round (a strongly connected group), naming its boxes
+and the journeys and workloads making those calls.
 
 ### 8.1 The flow with a cycle
 
@@ -489,6 +490,9 @@ a **driver**, and for inbound traffic `source: <third party id>`.
   arrivals were below 1e-9, as a journey's `.apdex`),
   `third_party.<id>.lost` the minute's lost events. Before the first
   minute ends, all three show no data.
+- **A box's own figures count a workload's calls** as any other:
+  `<box>.calls`, `.admitted_calls` and `.response` cover every class
+  the box serves, a box only a workload calls included.
 - **`workload` is a reserved identifier**, beside `customers`, `mrr`,
   `cash`, `unbilled`, `time`, `journey` and `social`: a segment named
   `workload` would give its journeys observables named as a
@@ -540,7 +544,8 @@ A cost on a resource the kind lacks is refused by the validator.
 - **A rebuilding array** lends half its IOPS and throughput to the
   rebuild. The rebuild's duration stays v0.4's.
 - **Disk space:** a database's **data**, declared on the box as
-  `data: {id, gb}` (the size at the start), is named `data.<id>`
+  `data: {id, label, gb}` (the size at the start; `label` optional,
+  the id when absent), is named `data.<id>`
   wherever a policy, an observable or a restore refers to it, never by
   the box. It grows by `Σ λadm · writes_kb` over the box's classes,
   summed per minute and applied at the minute's end (1 GB = 1024² KB).
@@ -611,7 +616,13 @@ box's calls and a large share of its load. The validator reports each
 source's share of each resource beside its share of calls, and warns
 when a source is under a tenth of a box's calls but over half of one
 resource's use at its peak, or when its own peak alone exceeds the
-box's capacity or memory. A warning, not a refusal.
+box's capacity or memory. A warning, not a refusal. It is judged on
+the healthy run: a source's share of calls over the whole run, its
+share of each resource at the box's own peak of that resource (CPU
+and I/O from calls offered, memory from calls in flight), against a
+capacity of the box's vCPUs, an I/O busy share of 1, and its RAM;
+only at a box two or more sources call, at most one warning per
+source and box.
 
 ---
 
@@ -1119,7 +1130,8 @@ Which sensor reveals what of a lane is v0.6's.
   Beside each size the player may resize to, the offer shows the box's
   disk in use (copies kept on the box included) against that size's
   disk, from the `<box>.disk` reading the player already sees (its
-  last minute), never from a hidden figure, and **marks the sizes
+  last minute: its whole percent × the box's disk / 100), never from a
+  hidden figure, and **marks the sizes
   whose disk cannot hold it**. CPU and memory are not annotated. A
   marked size is refused; the server's refusal stays the backstop:
   code `disk_too_small`, path `size`, the message naming the box, the
@@ -1209,11 +1221,31 @@ is revealed. A slow corruption raises none.
   source, journey, step id and the line's two ends: a display feed,
   not observables. `internal` is a workload with no `source`,
   `third_party` a workload whose `source` is that third party; a
-  workload's entry names the workload in the journey's place.
+  workload's entry names the workload in the journey's place. Each
+  frame carries the latest whole minute's means; before the first
+  minute ends they are null. The block is present only on a map with
+  something of this version (a third party, a workload, a data,
+  object storage, a `requires`, or a call tree no v0.4 map could
+  write), so earlier maps' streams keep their bytes. The player
+  view's lanes are on every map, an earlier one's included.
 - The box `cause` (v0.4 §5) gains `encrypted`.
 
 The API schema, the stream schema and the UI's generated types carry
 every field above; the box state's listed values gain `restoring`.
+
+**The names, as built.** Player view: `lanes[]`, each `{source: {kind,
+id, label}, journey, workload, label, route: [{step, box, from,
+depth}], monitored}` (`journey`, `workload`, `label` and `from` left
+out where they do not apply; a segment's single journey has no id, so
+its lane has neither `journey` nor `label`);
+`third_parties[]` `{id, label}`; on a box, `capacity_gb` and `data[]`
+`{id, name, label}` (`name` is `data.<id>`); the gauge `metrics.disk`;
+in the costs block, per box `price_gb_month`, `month_to_date`,
+`estimate`. The listing's resize offer: `disk_in_use {percent,
+used_gb, disk_gb}`, and `too_small` on each size it marks. The
+omniscient stream: `omniscient.lanes[]` keyed `source_kind`,
+`source`, `journey`, `step`, `from`, `to`, with `offered` and
+`admitted`.
 
 ## 22. State and saves
 
@@ -1298,7 +1330,17 @@ caps exceeded.
 
 The validator's report adds each loss's achieved RPO and RTO and each
 tier objective's outcome on the idle run, and the omniscient figures
-of section 21.5 for the author.
+of section 21.5 for the author: per run an optional `map` block (per
+journey that `requires` another, the most blocked in a minute; per
+workload, its lowest minute's success; per third party, its events
+lost in all; per I/O box, its highest busy share and backlog at a
+minute's end; an I/O box is one a step with `io_ops` reaches, every
+box whose kind has I/O when a backup can run), and an optional
+top-level `loads` block (each source's shares at each box two or more
+sources call).
+
+A box or line counts as used when a call tree crosses it or traffic
+enters through it, or a policy reads from it or writes to it.
 
 ## 24. Scenarios, the game master and the playtester
 

@@ -1,6 +1,10 @@
 # v0.5 — Build plan
 
-Status: v10 (2026-12-14): spec D510 (`set_policy`'s `create` flag,
+Status: v11 (2026-12-14): spec D511 (chunk 7's calls ratified; chunk
+15 extends the unused check and the I/O boxes), D512 (chunk 8's calls
+ratified, its names in MS §21.5) and D513 (a data's optional `label`,
+chunk 13).
+v10 (2026-12-14): spec D510 (`set_policy`'s `create` flag,
 when `policy_exists` fires, chunk 9).
 v9 (2026-12-14): wave 3's preflight corrections, spec D508
 (`set_policy`'s shape and delete, chunk 9) and D509 (the lanes'
@@ -908,7 +912,9 @@ record.
   `box_encrypted`, `data_lost`, `region_outage` (MS §21.4); the
   durability section present also for data targets, `settle_after`
   and the four loss events (MS §22, D509), the presence rule then
-  whole. Out: the
+  whole; beside `targets`, the data block's optional `label` (the id
+  when absent) and the player view's `boxes[].data[].label` (MS §11.3,
+  §21.5; D513). Out: the rest of the
   view (chunk 14).
 - Creates: `internal/content/data_loss_events.go`,
   `internal/content/rpo_met.go`, `internal/content/rto_met.go`,
@@ -918,7 +924,11 @@ record.
   `internal/customers/segment.go`, `internal/content/asymmetric_stock.go`,
   `internal/content/peak_end.go`, `internal/sim/segments.go`,
   `internal/sim/reach.go`, `internal/sim/transfers.go`,
-  `internal/sim/objectives.go`.
+  `internal/sim/objectives.go`, `internal/scenario/decode.go`,
+  `internal/scenario/canonical.go`, `internal/scenario/schema.go`,
+  `internal/view/view.go`; `schema/scenario-v1.schema.json`,
+  `schema/api-v1.schema.json`, `web/src/api/types.gen.ts`,
+  `.claude/skills/scenario-catalog/catalog.md` (generated).
 - Shared: `internal/content/register.go`, `internal/sim/tick.go`,
   `internal/sim/notices.go`, `internal/sim/result.go`,
   `internal/scenario/semantics.go`.
@@ -993,10 +1003,15 @@ Architecture capture: none
   reports each loss's outcome on the idle run.
 - Scope: in: MS §23's durability warnings (no policy, a tier no policy
   could meet, an estimate over a target's free space, a `carry_to`
-  not a site) and the report's achieved RPO and RTO and tier outcomes.
+  not a site) and the report's achieved RPO and RTO and tier outcomes;
+  chunk 7's unused-box and unused-line check extended to count a
+  policy's source and targets as a use, and the `map` block's I/O
+  boxes widened to every box whose kind has I/O when a backup can run
+  (MS §23, D511).
 - Creates: `internal/validate/durability.go`,
   `internal/validate/durability_test.go`.
-- Changes: `internal/validate/report.go`, `internal/validate/schema.go`;
+- Changes: `internal/validate/report.go`, `internal/validate/schema.go`,
+  `internal/validate/topology.go`;
   `schema/validation-report-v1.schema.json` (generated).
 - Shared: `internal/validate/warnings.go`, `testdata/scenarios/invalid/`.
 - Interfaces: the estimate — chunk 9; losses — chunk 13.
