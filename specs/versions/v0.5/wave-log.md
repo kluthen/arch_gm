@@ -934,3 +934,29 @@ pushed. κ = 2.
   gains `restore` (D514); the capture checked against the code, its
   "partial refused in play" sentence dropped once chunk 13 lands.
 - **Chunk 11** dispatched after ff0bf22 (κ = 2 with chunk 19).
+- **Chunk 19 merged** (6fb067b, merge e4ff536). Done when met: the
+  six-box map as the specimen (`layout-v05.test.ts`, 20 tests;
+  `map-v05.spec.ts` on `ui-more-boxes`; screenshots of full and compact
+  forms); every v0.4 map as before (`layout.test.ts` passes, its
+  snapshot only gaining the new metric fields and `"thirds": []`;
+  `map.spec.ts`, `sites.spec.ts` unchanged, 18 E2E on Chromium).
+  Checks: lint, vue-tsc, 770 web unit tests, generate clean, 22 golden
+  replays, quality-chunk no worse. Beyond its lists: `messages.ts`,
+  `Gauge.vue` (a `mini` prop), two new unit test files;
+  `SiteFrame.vue` untouched (needed no change).
+  Its calls: W4-b's capture holds with one widening, the layout reads
+  `state.lines` (the only source of segment, third-party and plain
+  lines) plus the routes' calls, deduplicated; the back call found by
+  a depth-first search (segments, third parties, boxes in state order),
+  not by the boxes' index; back calls do not count for depth; a line
+  between adjacent columns of different heights turns once.
+  **For the wave gate (ux-writer):** the back arc enters the callee's
+  left edge (the handoff) where the specimen draws its top; cloud
+  object storage shows "⊘ not monitored" although the state sends cpu
+  and mem for it (the design says always); a back arc rising from the
+  caller's top can cross a box stacked above it (the design is
+  silent); at 1440×900 the six-box map fits compact.
+  **For the wave sync:** `specification_ui_map_layout_inputs` gains
+  `state.lines` as an input.
+  Figures: 1 agent, 113 tool calls, 21.4M tokens in / 140k out, max
+  context 297k, $4.24 at API prices.

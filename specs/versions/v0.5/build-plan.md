@@ -1255,7 +1255,13 @@ glossary's terms.
 
 ### Chunk 19 — The map for any number of boxes
 
-Status: planned
+Status: merged (w4, e4ff536)
+Record: 6fb067b, merged e4ff536. W4-b's layout inputs widened: the
+layout reads `state.lines` plus the routes' calls (direction from the
+routes), for the wave sync. Back arc enters the callee's left edge
+(the handoff), not its top (the specimen); cloud object storage shows
+"not monitored" though the state sends cpu and mem; both for
+ux-writer at the wave gate (wave log). `Gauge.vue` gains `mini`.
 Wave: 4
 Depends on: chunk 18 (W4-b)
 Architecture capture: W4-b (the layout's inputs).
