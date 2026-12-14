@@ -1569,3 +1569,14 @@ autonomous work), for the owner's end review with v0.4's specimens.
   expected end) goes to spec-writer as Q83. Now in:
   [screens/game](screens/game/handoff.md#notice-wording) (Durability
   notices: test_finished to region_outage).
+
+- **D520 (2026-12-15): the durability notices and the expected end
+  follow spec D539** (closes Q83, gate G9; supersedes D518's and
+  D519's lines on them): an unusable test and a failed restore
+  critical; a test's start told by `test`, in its own words; the end
+  read from the latest state or frame. Paused, no end shows: the
+  server's figure then slides each frame. Now in:
+  [screens/game](screens/game/handoff.md#notice-wording) (Durability
+  notices), [Stream to Screen](screens/game/handoff.md#stream-to-screen)
+  (Durability re-read), [Formats](screens/game/handoff.md#formats)
+  (Expected end); [screens/box-details](screens/box-details/handoff.md#restore-progress).

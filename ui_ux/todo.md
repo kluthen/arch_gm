@@ -26,12 +26,11 @@ Read this first. Then [open-questions.md](open-questions.md).
   "disk usage" mark moved to the disk chart's caption (a code fix to
   make), the range line before the first frame, cloud or NAS by the
   inventory, the Data part on both. No question raised.
-- **v0.5 wave 6, chunk 23's design point: settled** (ux D518, D519):
-  what each durability notice and frame re-reads (screens/game,
+- **v0.5 wave 6, chunk 23's design point: settled** (ux D518, D519,
+  D520): what each durability notice and frame re-reads (screens/game,
   Stream to Screen: Durability re-read), and the durability notices'
-  fields and severities aligned to the build. **Q83 open, for
-  spec-writer**: severities, a `test` field on `restore_started`, a
-  moving expected end. Not yet through `ux-critic`.
+  fields and severities, re-aligned to spec D539 by D520 (gate G9
+  done; Q83 closed). Not yet through `ux-critic`.
 
 - **v0.2: released and frozen as built** in
   [versions/v0.2/](versions/v0.2/README.md); its working record in

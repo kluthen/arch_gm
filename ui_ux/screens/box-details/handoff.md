@@ -841,32 +841,38 @@ disks of "Office server", kept 14 days, carried to "Home") and
 - **Restore progress line.** A restore, a test or a reinstall running
   into this box shows in `box-progress` ([Components and
   Content](#components-and-content): Progress line), its words from
-  the restore's phase and progress, as the latest state read or frame
-  gives them, and its expected end, as the restore's start notice
-  gives it ([screens/game](../game/handoff.md#stream-to-screen):
-  Durability re-read):
+  the restore's phase, progress, `test` and expected end, as the
+  latest state read or frame gives them, the end worked out again by
+  the server on each read, so it moves with the restore
+  ([screens/game](../game/handoff.md#stream-to-screen): Durability
+  re-read: Expected end):
   - **Phases.** "Restoring Orders from the copy of 02:00:00 UTC ·
     copying · 45% · expected end ≈ 14:20:00 UTC"; the phase words
     "starting", "the courier is bringing the disk back", "copying",
     "replaying the log"; a point-in-time restore names its time: "to
     09:30:00 UTC". The percentage and the end are the server's; the
-    end carries "≈", the server's projection.
+    end carries "≈", the server's projection, and the line takes each
+    new figure as it comes, earlier or later, never counting down on
+    its own.
   - **Paused.** "Restore paused: waiting for Backups or a line ·
     copying · 45%" (the copy's destination named, never which of the
-    two is down), the bar `data-paused="true"`, no end; it goes back
-    to the phase line when the restore carries on. A test: "Test
-    paused: waiting for Backups or a line · …".
+    two is down), the bar `data-paused="true"`, no end: the server's
+    figure while paused is the end if the way came back now, which
+    slides with every frame and promises nothing. It goes back to the
+    phase line, with the frame's end, later than before the pause,
+    when the restore carries on. A test: "Test paused: waiting for
+    Backups or a line · …".
   - **Partial.** "Partial restore of Orders from the copy of
     02:00:00 UTC · copying · 45% · expected end ≈ 14:20:00 UTC"; the
     box is not restoring: it keeps serving, its actions as listed
     (paused: "Partial restore paused: waiting for Backups or a line ·
     …").
-  - **No end given.** Until the server gives an expected end, the line
-    stops after the percentage.
-  - **Test.** Into this box: "Testing a copy of Orders from Main
-    database · copying · 45% · expected end ≈ 14:20:00 UTC"; the box
-    keeps serving its own data (an image test excepted: it is
-    restoring).
+  - **No end given.** A read whose restore carries no expected end
+    leaves the line stopping after the percentage.
+  - **Test.** The restore's `test` true, into this box: "Testing a
+    copy of Orders from Main database · copying · 45% · expected end
+    ≈ 14:20:00 UTC"; the box keeps serving its own data (an image
+    test excepted: it is restoring).
   - **Image.** "Restoring Main database's image from the copy of Sun
     02-07 03:00:00 UTC · copying · 70% · expected end ≈ 11:05:00 UTC",
     then "Booting · up at …" as after a reinstall.

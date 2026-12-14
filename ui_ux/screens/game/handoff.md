@@ -862,7 +862,8 @@ listing the lines.
       copy's destination: "○ Restore paused", the bar held where it
       stopped with `data-paused="true"` (as the Box tab's), no end. It never says why: a line down and a
       destination down look alike from afar.
-    - **Testing.** A restore test into the box: "○ Testing a copy · ≈
+    - **Testing.** A restore test into the box (the restore's `test`
+      true): "○ Testing a copy · ≈
       ends 14:20"; paused, "○ Test paused". A data test leaves the box
       serving its own data; an image test's spare box is `restoring`
       for the test and reads "Testing a copy" all the same, since
@@ -1569,8 +1570,9 @@ are applied (`flows/connection`, Connecting).
     that set differs from the one the store holds, from the latest
     state read or frame, whichever is later, the state and the listing
     are re-read. A run's progress, a restore's phase, progress and
-    pause, and the continuous windows call for no read: the frame
-    carries them, and the policy rows and progress lines follow it.
+    pause, its `test` and its expected end, and the continuous
+    windows call for no read: the frame carries them, and the policy
+    rows and progress lines follow it.
   - **Courier arrival.** When a frame's time passes a removable disk's
     `arrives` instant in the state, the state and the listing are
     re-read: the disk's place and the restore offer's copy on it
@@ -1580,11 +1582,17 @@ are applied (`flows/connection`, Connecting).
     state and of the listing, the 00:00 UTC state read at the latest.
     A restore sent on a copy already gone is refused, or fails when it
     applies, in the server's words (`copy_gone`).
-  - **Expected end.** No read gives a restore's or a test's expected
-    end: it is the `expected_end` of the box's latest `restore_started`
-    notice, kept in the notices journal, so a reconnection finds it.
-    Once that restore has paused, the end no longer holds and the
-    progress lines give none (No end given) until the restore ends.
+  - **Expected end.** A restore's or a test's expected end is the
+    `expected_end` of the box's restore in the latest state read or
+    frame, whichever is later: the server works it out again on each
+    read, so it moves with the restore (after a pause, a slower
+    phase, a disk's courier trip) and a reconnection finds it in its
+    opening read. The start notice's figure is only the first; the
+    progress lines and the map never read it. While the restore is
+    paused, the server's figure is the end if the way came back now,
+    which slides with every frame: the progress lines and the map
+    give no end then, and take the frame's again when it carries on.
+    A reinstall's is its fixed end.
 - **Listing re-read.** The actions listing is re-read,
   with the state, on the notices `offer_received`, `offer_accepted`,
   `offer_declined`, `offer_lapsed`, `segment_activated`,
@@ -1688,9 +1696,10 @@ the same formats.
     14:20", its accessible text "expected end 14:20 UTC"; in the rail
     the Box tab's progress line words it, "expected end ≈ 14:20:00 UTC"
     ([screens/box-details](../box-details/handoff.md#backups): Restore
-    progress line). It is the one the restore's start notice gives
+    progress line). It is the `expected_end` of the box's restore in
+    the latest state read or frame, whichever is later
     ([Stream to Screen](#stream-to-screen): Durability re-read),
-    never counted down by the UI past the server's figure.
+    never counted down or worked out by the UI.
 - **[v0.5 new]** **Duration.** A span of game time the server measures
   (a restore's time, an achieved RTO or RPO, a test's measured restore
   time), in the Time left form without "left": "6 h 40 min", "3 d 2 h",
@@ -1993,9 +2002,11 @@ given for each kind.
 - **test_finished.** `policy`, `from` (the copy's destination), `at`
   (the copy's point in time), `box` (the box tested into), `usable`
   and `duration` (seconds, sent either way, read only when usable),
-  all as sent (info); what the policy copies read from the state's
-  policy; "Open box" (the source's box). If the state no longer lists
-  the policy, the wording falls back to the text:
+  all as sent; info when the copy is usable, critical (so announced)
+  when it is unusable, as the server sends it; what the policy copies
+  read from the state's policy; "Open box" (the source's box). If the
+  state no longer lists the policy, the wording falls back to the
+  text:
   - **Usable copy.** "Restore test of Orders' copy of Mon
     2027-02-08 02:00 UTC into Test database: usable, restored in 1 h
     12 min. The copy is proved."
@@ -2003,12 +2014,16 @@ given for each kind.
     Orders' copy of Mon 2027-02-08 02:00 UTC into Test database: the
     copy is unusable. The backup that made it is broken, though its
     runs reported success." The broken backup is revealed here, and
-    only here or by a restore.
+    only here or by a restore; announced, it reaches a player whose
+    eyes are elsewhere at the moment it happens.
 - **restore_started.** `box`, `what`, `mode`, `policy`, `from` (the
   copy's destination) and `at` (the copy's point in time, or the
-  point-in-time restore's moment), and `expected_end` (info); a
-  reinstall sends `box`, `what`, `mode` and `expected_end` alone.
-  "Open box", worded by mode:
+  point-in-time restore's moment), `test` (true for a restore test)
+  and `expected_end` (info); a reinstall sends `box`, `what`, `mode`,
+  `test` (false) and `expected_end` alone. `expected_end` is the
+  first figure of an end that moves (Stream to Screen: Durability
+  re-read); the notice keeps the one it was sent with. "Open box",
+  worded by mode, a test by Test start:
   - **Full.** `full` "Full restore of Orders on Main database started
     from the copy of Mon 2027-02-08 02:00 UTC; what was written since
     is lost. It is expected to end about 14:20:00 UTC."
@@ -2024,11 +2039,13 @@ given for each kind.
   - **Reinstall.** A reinstall by the restore button, no usable image
     left: "Reinstall of Main database started: no usable image. It is
     expected to end about 18:40:00 UTC."
-  - **Test start.** A restore test starting sends `restore_started`
-    too, with nothing that tells it from a restore into another box:
-    when `box` is not the box holding `what` (a test, or a restore
-    sent Into another box), the row shows the notice's text. The box
-    tested into shows its row, and its end is `test_finished`.
+  - **Test start.** `test` true: a restore test starting, `box` the
+    box tested into, "Open box" the source's box (as `test_finished`):
+    "Restore test of Orders' copy of Mon 2027-02-08 02:00 UTC into
+    Test database started. It is expected to end about 14:20:00 UTC."
+    Its end is `test_finished`, never `restore_finished`. A restore
+    sent Into another box has `test` false and its mode's words, the
+    box restored into named.
 - **restore_paused.** `box`, `reason` (warning), "Open box": "Restore of
   Orders on Main database paused: its copy cannot be reached. It
   carries on once it can." Whatever the `reason`, a line down or the
@@ -2047,8 +2064,9 @@ given for each kind.
   database finished; it boots." / "Reinstall of Main database
   finished; it boots.", then, on a database box, " Its data is empty
   until restored."
-- **restore_failed.** `box`, `what`, `reason` (warning),
-  "Open box": "Restore of Orders on Main database failed."
+- **restore_failed.** `box`, `what`, `reason` (critical, so announced,
+  whatever the reason: the box is left without what it was waiting
+  for), "Open box": "Restore of Orders on Main database failed."
   Then, by `reason`:
   - **Copy unusable.** `copy_unusable` adds " The copy of Mon
     2027-02-08 02:00 UTC is unusable, found after the whole restore
