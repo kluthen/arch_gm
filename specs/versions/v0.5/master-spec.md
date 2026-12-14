@@ -1171,11 +1171,17 @@ absent section writes nothing.
 
 | Section | Holds | Present when |
 |---|---|---|
-| gates | each gate journey's success of the previous tick, per segment and per running push copy | a journey `requires` another |
+| gates | each gate journey's success of the previous tick: per segment, its gate journeys; then per marketing push event, its own copy of each gate journey of its target segment (1 while the push is not running, set to 1 when it starts); then each journey that `requires` another, its blocked requests summed in the current minute (`Σ β_j`, behind `.blocked`) | a journey `requires` another |
 | back edges | each back-edge class's caller's admitted calls of the previous tick | the calls graph has a cycle |
-| I/O backlog | each I/O box's I/O queue backlog | a step has `io_ops` |
+| workloads | each workload of the scenario: its arrivals and its successful arrivals summed in the current minute (behind `.rate` and `.success`); each third party: its lost events summed in the current minute (`third_party.<id>.lost`) | a workload or a third party exists |
+| I/O backlog | each I/O box's I/O queue backlog: a box whose kind has I/O that a step with `io_ops` reaches; when a backup can run, every box whose kind has I/O | a step has `io_ops`, or a backup can run: the scenario declares policies, or makes `set_policy`, `backup` or `restore` available or unlockable |
 | data | each data's size and its writes summed in the current minute; on cloud object storage, the month's stored GB-days | a box declares `data`, or object storage exists |
 | durability | everything of part two below | see below |
+
+The sections follow v0.4's last (its hardware section) in the table's
+order; segments, journeys, push events, workloads and third parties in
+scenario order, so every count is fixed by the scenario. A backup
+run's own state is the durability section's.
 
 **The durability section is present** when the scenario makes
 `set_policy`, `backup` or `restore` available or unlockable, or

@@ -1,6 +1,10 @@
 # v0.5 — Build plan
 
-Status: v4 (2026-12-14): spec D494 (a hardware model's rates resolved
+Status: v5 (2026-12-14): wave 2's preflight corrections, spec D502
+(`.blocked` held in the gates section, chunk 4), D503 (the `workloads`
+section, chunks 5, 6) and D504 (the I/O backlog's backup half,
+chunks 6, 10).
+v4 (2026-12-14): spec D494 (a hardware model's rates resolved
 in full; chunk 3's re-recording, Read first) and D495 (the rate values
 and the removable disk's and enclosure's limits, chunks 3, 6, 10).
 v3 (2026-12-14): wave 1's preflight corrections written into
@@ -410,15 +414,16 @@ Status: planned
 Wave: 2
 Depends on: chunks 1, 2
 Architecture capture: W2-a: the boxes' order and the per-box class
-index (how workloads created in play join it), the `gates` and
-`back_edges` state sections and their order among the optional
-sections.
+index (how workloads created in play join it), the `gates` (with each
+blocked journey's minute integral, D502) and `back_edges` state
+sections and their order among the optional sections.
 
 - Goal: the simulation runs any map: the order, the class index,
   call trees through `buildJourneys`, back edges, gates and blocked
   requests, reach per call.
-- Scope: in: MS §7.4, §7.5, §8, §9.1; `.blocked` per journey; the
-  `gates` and `back_edges` sections; M2. Out: workloads (chunk 5),
+- Scope: in: MS §7.4, §7.5, §8, §9.1; `.blocked` per journey, its
+  minute integral held in the `gates` section (D502); the `gates` and
+  `back_edges` sections; M2. Out: workloads (chunk 5),
   resources and data (chunk 6), and so the six-box fixture's
   `notYetPlayed` skip in the validator's report test (chunks 5, 6).
 - Creates: `internal/sim/layout_index.go`, `internal/sim/gates.go`,
@@ -440,7 +445,9 @@ sections.
   `rule_state_encoded_only_when_present`.
 - Done when: the six-box fixture runs; the gateway down fails every
   journey; a gate blocks a journey's demand the tick after; a cycle
-  runs in one pass; every golden replay is unchanged.
+  runs in one pass; a save taken mid-minute reports the same `.blocked`
+  at the minute's end as the uninterrupted game; every golden replay
+  is unchanged.
 - Verification: chunk checks; M2.
 
 ### Chunk 5 — Workloads and third parties' inbound traffic
@@ -448,7 +455,8 @@ sections.
 Status: planned
 Wave: 2
 Depends on: chunk 4 (W2-a)
-Architecture capture: W2-a (the class index's workload entries).
+Architecture capture: W2-a (the class index's workload entries; the
+`workloads` section, between `back_edges` and `io_backlog`, D503).
 
 - Goal: the three drivers load the boxes with internal and inbound
   traffic; a third party's rejected events are counted lost.
@@ -459,13 +467,15 @@ Architecture capture: W2-a (the class index's workload entries).
   `internal/scenario/values.go`; this chunk moves each driver and its
   parameters into an entry in `internal/content/workload_drivers.go`,
   the scenario's checks read the registry, the map goes, and the
-  drivers appear in the game master's catalogue (`make generate`).
+  drivers appear in the game master's catalogue (`make generate`);
+  the `workloads` section (MS §22, D503).
   Out: backup runs (chunk 10).
 - Creates: `internal/content/workload_drivers.go`,
   `internal/sim/workloads.go`, `internal/sim/workloads_test.go`.
 - Changes: `internal/content/steady_rate.go`,
   `internal/scenario/values.go`.
 - Shared: `internal/content/register.go`, `internal/sim/tick.go`,
+  `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/observables.go`, `internal/scenario/semantics.go`,
   `.claude/skills/scenario-catalog/catalog.md` (generated),
   `internal/validate/report_test.go`,
@@ -480,7 +490,9 @@ Architecture capture: W2-a (the class index's workload entries).
   `validation.json` (the first leaves the skip).
 - Done when: a nightly workload loads the database only in its window;
   a webhook source's lost events rise when its box saturates; no
-  workload, no change; the catalogue lists the three drivers and their
+  workload, no change; a save taken mid-minute reports the same
+  workload success and lost events at the minute's end as the
+  uninterrupted game; the catalogue lists the three drivers and their
   parameters, and `WorkloadDrivers` is gone.
 - Verification: chunk checks.
 
@@ -489,15 +501,17 @@ Architecture capture: W2-a (the class index's workload entries).
 Status: planned
 Wave: 2
 Depends on: chunks 3, 4 (W2-a)
-Architecture capture: W2-a (the `io_backlog` and `data` sections).
+Architecture capture: W2-a (the `io_backlog` and `data` sections;
+`io_backlog` follows chunk 5's `workloads`, D503).
 
 - Goal: boxes are loaded on CPU, memory, disk I/O and disk space as
   their kind's profile says; data grows by writes and a full disk fails
   writes; cloud object storage is billed per GB-month.
 - Scope: in: MS §11.1, §11.3, §11.4, §11.5: the I/O capacity from
   sizes and arrays, the rebuilding array's half, data growth per
-  minute, disk full, `<box>.disk`, the `io_backlog` and `data`
-  sections, the ledger kind `storage` and its booking on the 1st
+  minute, disk full, `<box>.disk`, the `io_backlog` section's `io_ops`
+  half (D504) and the `data` section, the ledger kind `storage` and its
+  booking on the 1st
   (`price_gb_month`, D490), a resize below the data refused
   `disk_too_small` on path `size`; a NAS's enclosure (D489): a site
   box's `enclosure` in the scenario, required on an object-storage
@@ -668,14 +682,17 @@ sequence number) and its presence rule; the policy's fields.
 Status: planned
 Wave: 3
 Depends on: chunk 9 (W3-a)
-Architecture capture: W3-a (transfers' state and order).
+Architecture capture: W3-a (transfers' state and order; the
+`io_backlog` section's backup half, D504).
 
 - Goal: policies run: transfers progress tick by tick with equal line
   shares; continuous backup ships log segments; removable disks are
   written and carried; the backup button runs a policy now.
 - Scope: in: MS §14 whole: the read and write classes, the image's
   unqueued rate, reservations and copies using a database's disk, line
-  shares and the visiting order, failures said and silent, continuous
+  shares and the visiting order, the `io_backlog` section widened to
+  every I/O box when a backup can run (MS §22, D504), failures said
+  and silent, continuous
   backup and its window, pile-up when unreachable, removable disks
   (a site box's in the scenario, ordered and installed through v0.4's
   actions, which accept one only for a site box, at most 8 in it:

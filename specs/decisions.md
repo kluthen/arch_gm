@@ -1941,3 +1941,24 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   expects upgrades "especially ... when we add the software layer".
   Owner's ruling. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §5; [extension-points.md](extension-points.md) v0.8 row; [README.md](README.md) v0.8 snapshot.
+- **D502 (2026-12-14): a journey's `.blocked` is a minute integral held
+  in the gates section; the gates' push copies have a fixed length**
+  (wave 2 preflight C1). `Σ β_j` of the current minute is new state, and
+  section 5 may not change; a push not running holds 1, as a gate with
+  no arrivals. Spec-writer's call on state layout, no behaviour change.
+  Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 4.
+- **D503 (2026-12-14): a `workloads` state section, between back edges
+  and I/O backlog** (wave 2 preflight C2, C3): each workload's arrivals
+  and successes, each third party's lost events, summed in the current
+  minute, so a mid-minute save replays them. Present when a workload or
+  a third party exists (both new in v0.5). Spec-writer's call on state
+  layout. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 5, 6.
+- **D504 (2026-12-14): the I/O backlog section covers backups' I/O
+  boxes** (wave 2 preflight C4): a run's 1 MB reads and writes queue at
+  a database or object storage box with no `io_ops` step. Present also
+  when a backup can run, then for every box whose kind has I/O; chunk 6
+  builds the `io_ops` half, chunk 10 the backup half. Spec-writer's call
+  on state layout. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 6, 10.
