@@ -1188,7 +1188,11 @@ v0.5 has, and it copies the deletion.
   lines it crosses, in call order). Lane dots are decorative, marked
   not monitored.
 - **Host metrics** (`host_metrics_basic`, per box): `cpu` and `mem` on
-  servers and databases, each the box's whole load; **new: `<box>.disk`**,
+  servers and databases, each the box's whole load. Object storage,
+  cloud or NAS, has no CPU queue and no memory model (section 11.5), so
+  it has no `<box>.cpu` or `<box>.mem` observable: an alert rule, a
+  history request or a scenario's condition naming one is refused
+  `unknown_observable`, as any name the game lacks. **New: `<box>.disk`**,
   the share of a data-holding box's capacity in use (a database that
   declares `data`, a NAS, and, when a backup can run, every database;
   copies kept there included; a whole percent rounded half up, never
@@ -1465,7 +1469,9 @@ New warnings, each with a fixture:
   policy whose estimate exceeds its target's free space; a `carry_to`
   that is not a site.
 
-New refusals: a cost on a resource the box's kind lacks, `writes_kb`
+New refusals: a conditional event naming `<box>.cpu` or `<box>.mem` on
+object storage (`unknown_observable`, section 21.1); a cost on a
+resource the box's kind lacks, `writes_kb`
 at a box that declares no `data`, a step at object storage without
 `io_ops` (section 11.2); a call tree
 broken by the rules of section 7.1 (an unknown `from`, a `from` to a

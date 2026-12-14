@@ -2146,3 +2146,19 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   Call for the owner's end review (player-visible: the paths, the
   metrics, the log approximation). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §15.1–§15.3, §21.1, §21.3, §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 13–15.
+- **D529 (2026-12-14): object storage has no `<box>.cpu` or
+  `<box>.mem` observable,** cloud or NAS, as it has no gauge (MS §11.5;
+  ux D501): an alert rule or a history request naming one is refused
+  `unknown_observable`, a scenario's conditional event refused by the
+  validator at stage 3 with the same code. The box's internal readings
+  stay (the DISK gauge's "no data" reads them). Placed in chunk 14
+  (wave 5, the player surface's chunk), not chunk 13 (wave 4 under way,
+  already split-sized). Call for the owner's end review (player-visible
+  API). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.1, §23; [api.md](api.md) Rules; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 14.
+- **D530 (2026-12-14): chunk 21 names the Box tab's disk gauges in
+  full:** the DISK gauge with its capacity range line, a NAS's DISK
+  alone, cloud object storage's "not monitored" line (ux box-details,
+  Gauges); the built Box tab has cpu/mem only, so a NAS's panel is
+  empty until then. A plan correction, no new behaviour. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 21.
