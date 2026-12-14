@@ -242,8 +242,8 @@ already share the rail's width, and a list of every policy apart from
 its box would separate the protection from the thing protected, which
 is the confusion the lesson is about. So there is no overview of every
 policy and every copy in v0.5, and the 3-2-1 rule is not readable at a
-glance across the whole architecture; whether one is needed is left
-for the owner's review. A destination box says what it holds for
+glance across the whole architecture; that overview is v0.6's (the
+owner's call). A destination box says what it holds for
 others ("Copies held here"), with a way back to the source, so the
 player can still walk the chain box by box.
 

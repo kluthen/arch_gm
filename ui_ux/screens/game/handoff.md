@@ -887,9 +887,9 @@ listing the lines.
       room for that second line, as a site box does, so the map's
       layout never moves with a restore.
   - **[v0.5 new]** **Encrypted row.** While the player view marks the
-    box encrypted by ransomware (proposed: the box's `encrypted` mark,
-    the player's counterpart of the omniscient view's `cause`
-    `encrypted`), on a server or database box, site or cloud: "◆
+    box encrypted by ransomware (the box's `encrypted: true`, from the
+    ransom note until an image restore or a reinstall clears it; the
+    omniscient view's `cause` stays the author's), on a server or database box, site or cloud: "◆
     Encrypted", a known trouble, as "◆ Array lost", in the array row's
     place and with its hook; steady, no end and no bar. The box is
     down, so its gauges show "⊘ no data". It stays until
@@ -1864,10 +1864,10 @@ given for each kind.
   is ok.", "Open box". A reason not listed here falls back to the
   text.
 - **[v0.5 new]** **Durability notices.** The kinds that follow,
-  `backup_failed` to `data_lost`, come with v0.5's durability part, in
-  a game whose state holds its durability section. Their kinds and
-  fields are proposed: the spec lists what each says (data durability
-  §16.4, master spec §21.4), not their names. Every sentence is the
+  `backup_failed` to `region_outage`, come with v0.5's durability part,
+  in a game whose state holds its durability section, with the kinds
+  and fields of the master spec (§21.4); a policy's `target` field is
+  worded "destination" (Destination, below). Every sentence is the
   backup tool's own report or the provider's, never a hidden figure.
   Naming:
   - **Policy.** By its id, as sent, in parentheses after what it
@@ -1901,13 +1901,16 @@ given for each kind.
     ([screens/glossary](../glossary/handoff.md#where-terms-are-marked)),
     and RPO, RTO, restore test and the rest are marked in the Box tab's
     backups part and the dialogs.
-- **backup_failed.** `policy`, `what`, `destination`,
-  `reason` (warning), "Open box": "Backup of Orders (orders-nightly)
-  failed: " then, by `reason`:
-  - **Destination full.** `destination_full` "the destination Backups
-    is full."
-  - **Destination unreachable.** `destination_unreachable` "the
-    destination Backups could not be reached."
+- **backup_failed.** `policy`, `target`, `reason` (warning), "Open
+  box"; what the policy copies read from the state's policy: "Backup
+  of Orders (orders-nightly) failed: " then, by `reason`:
+  - **Destination full.** `target_full` "the destination Backups is
+    full."
+  - **Destination unreachable.** `unreachable` "the destination
+    Backups could not be reached."
+  - **Line down.** `line_down` "a line on the way to Backups is
+    down." The backup tool's own report: it knows its transfer
+    stopped on a line.
   - **Source down.** `source_down` "its source, Main database, did not
     answer." It never says whether the source was down or out of
     reach: from afar the two look alike.
@@ -1915,16 +1918,20 @@ given for each kind.
   - **Reported success.** A broken backup's run reports success and
     raises nothing: no notice says a backup is broken until a test or
     a restore meets one of its copies.
-- **shipping_stopped.** `policy`, `what`, `destination` (warning),
+- **shipping_stopped.** `policy`, `target` (warning),
   "Open box": "Continuous backup of Orders (orders-wal) stopped
   shipping log segments to Backups. What is written now is not
   protected until it catches up."
-- **shipping_caught_up.** `policy`, `what`, `destination` (info),
-  "Open box": "Continuous backup of Orders (orders-wal) caught up:
-  every log segment is shipped to Backups."
-- **test_finished.** `policy`, `what`, the copy's `point`, `into` (the
-  box tested into), `usable`, and `duration` when usable; "Open box"
-  (the source's box):
+- **shipping_caught_up.** `policy` (info), "Open box": "Continuous
+  backup of Orders (orders-wal) caught up: every log segment is
+  shipped." (what it copies from the state's policy).
+- **test_finished.** `policy` or `copy`, `box` (the box tested into),
+  `usable`, and `duration` when usable; what and the copy's point in
+  time read from the state's copy; "Open box" (the source's box).
+  Sent with `policy` only, the copy is the policy's latest at the
+  test's start, which the state names; if the state no longer lists
+  it, the clause "'s copy of {point}" drops (Clauses: "Restore test of
+  Orders (orders-nightly) into Test database: …"):
   - **Usable copy.** (info) "Restore test of Orders' copy of Mon
     2027-02-08 02:00 UTC into Test database: usable, restored in 1 h
     12 min. The copy is proved."
@@ -1933,9 +1940,9 @@ given for each kind.
     copy is unusable. The backup that made it is broken, though its
     runs reported success." The broken backup is revealed here, and
     only here or by a restore.
-- **restore_started.** `box`, `what`, `mode`, the copy's `point` (or
-  `to` for a point in time), `source` for an image restore or a
-  reinstall, and `ends` when known (info), "Open box", worded by mode:
+- **restore_started.** `box`, `what`, `mode`, the `copy` or the
+  `point` (a point in time), and the expected end when known (info),
+  "Open box", worded by mode:
   - **Full.** `full` "Full restore of Orders on Main database started
     from the copy of Mon 2027-02-08 02:00 UTC; what was written since
     is lost. It is expected to end about 14:20:00 UTC."
@@ -1953,16 +1960,19 @@ given for each kind.
     expected to end about 18:40:00 UTC."
   - **Test start.** A restore test starting raises no notice: the box
     tested into shows its row, and its end is `test_finished`.
-- **restore_paused.** `box`, `what` (warning), "Open box": "Restore of
+- **restore_paused.** `box`, `reason` (warning), "Open box": "Restore of
   Orders on Main database paused: its copy cannot be reached. It
-  carries on once it can." It never says whether a line or the
-  destination is down. An image restore: "Image restore of Main
+  carries on once it can." Whatever the `reason`, a line down or the
+  copy's destination down, the words are the same: the restore waits
+  either way. An image restore: "Image restore of Main
   database paused: …".
-- **restore_resumed.** `box`, `what`, `ends` when known (info), "Open
-  box": "Restore of Orders on Main database resumed. It is expected to
-  end about 15:05:00 UTC."
-- **restore_finished.** `box`, `what`, then `rpo_time`, `rpo_gb` and
-  `rto` when the server gives them (info), "Open box": "Restore of
+- **restore_resumed.** `box` (info), "Open box": "Restore of Orders on
+  Main database resumed." (what is restored read from the box's
+  restore in the state, and its expected end added when it gives one:
+  " It is expected to end about 15:05:00 UTC.").
+- **restore_finished.** `box`, `what`, then the achieved RPO (hours
+  and GB) and the achieved RTO when the server gives them (info), "Open
+  box": "Restore of
   Orders on Main database finished. Achieved RPO: 6 h 40 min of writes
   lost (1.2 GB). Achieved RTO: 3 h 5 min from the loss to service
   back." An image restore or a reinstall: "Image restore of Main
@@ -1990,22 +2000,27 @@ given for each kind.
   notice per box: "Main database is encrypted by ransomware. It is down
   until its image is restored or it is reinstalled; a restart does not
   bring it back."
-- **data_lost.** `cause`, then by cause (critical, so announced):
-  - **Operator's error.** `operator_error`, `data`, `box`, `share`,
-    "Open box": "An operator's mistake deleted 30% of Orders on Main
-    database. Its copies elsewhere are untouched." The whole data
-    (`share` 1): "An operator's mistake deleted Orders on Main
-    database. …" (Formats: Percentage).
-  - **Ransomware.** `ransomware`, `data` (a list), `boxes` (a list), no
-    link: "Ransom note: ransomware deleted Orders and Customers, and
-    every copy not under an object lock or on a carried disk. It
-    encrypted Main database and App server." Each encrypted box also
-    has its `box_encrypted`.
-  - **Region outage.** `region_outage`, `data` (a list), no link, or
-    "Open box" when it names one box: "The cloud provider reports a
-    region outage: Orders on Main database is lost, and every copy
-    stored in that region."
+- **data_lost.** `data`, `cause`, `share` (critical, so announced),
+  one notice per data lost, "Open box" (the data's box, from the
+  state), then by cause:
+  - **Operator's error.** `data_deleted`: "An operator's mistake
+    deleted 30% of Orders on Main database. Its copies elsewhere are
+    untouched." The whole data (`share` 1): "An operator's mistake
+    deleted Orders on Main database. …" (Formats: Percentage).
+  - **Ransomware.** `ransomware`: "Ransom note: ransomware deleted
+    Orders on Main database, and every copy of it not under an object
+    lock or on a carried disk." Each encrypted box has its own
+    `box_encrypted`.
+  - **Region outage.** `region_outage`: "Orders on Main database is
+    lost in the region outage, and every copy of it stored in that
+    region."
+  - **Array lost.** `array_lost`: "Orders on Main database is lost
+    with its array."
   - **Other cause.** Any other cause falls back to the text.
+- **region_outage.** `until` (critical, so announced), no link: "The
+  cloud provider reports a region outage: every cloud box is out of
+  reach until Tue 02-09 18:00:00 UTC." (Formats: Short time). Without
+  `until`: "… out of reach until further notice."
 - **Slow corruption.** A loss the team did not see happen raises no
   notice: no row, no chip, no mark on the map. Customers' support
   tickets are its only sign, and copies taken after it hold it.

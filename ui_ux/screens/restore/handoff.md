@@ -50,14 +50,17 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
 ## Components and Content
 
 - **Data sources.** The listing's `restore` entry on this box gives
-  what the dialog may offer (its `params` enums, proposed until the
-  API settles the offer's contents): the whats, the copies of each
-  (by id), a continuous policy's restorable window, the modes that
-  apply (partial only with a known lost share), the boxes that can take
-  a test, and whether an image or a reinstall is offered. The backup
-  reports in the state give each copy's facts (point in time, size,
-  where, state, locked until, a proved copy's measured restore time).
-  The dialog shows nothing more than those two give.
+  what the dialog may offer, as its parameters' choices: the copies of
+  each what on the box (point in time, size, destination, locked
+  until, proved, failed test or untested, on a carried disk and its
+  site), each continuous policy's restorable window, the modes that
+  apply (partial only for a data with a lost share the player was told
+  of; a silent corruption offers none), the boxes that can take a test
+  (same kind, up, with room, not the source), and, on a box down for a
+  lost array or encryption, an image restore (when a usable-looking
+  image copy exists) and the reinstall. The backup reports in the
+  state add a proved copy's measured restore time. The dialog shows
+  nothing more than those two give.
 - **Title.** `.dialog-head`: "Restore Main database"; on a box down for
   a lost array or encrypted, "Bring Main database back".
 - **What.** `fieldset.restore-fieldset`, legend "What": one `.choice`
@@ -118,8 +121,8 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
 - **Mode.** `fieldset.restore-fieldset`, legend "Mode", the modes the
   offer lists for the chosen copy, as `.choice` radios:
   - "Full: everything back as at the copy" (default);
-  - "Partial: only the share of Orders that was lost" (only with a
-    known lost share);
+  - "Partial: only the share of Orders that was lost" (only when the
+    offer lists it: a loss the player was told of);
   - "Point in time: everything back as at the chosen time" (the only
     mode, shown as text, when "A point in time" is chosen).
 
@@ -164,7 +167,7 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
   "db", params: {what: "data.orders", copy: "<copy id>", mode: "full",
   into: "db"}}`; a point in time, `{…, at: "<instant>", mode:
   "point_in_time"}`; a reinstall, `{what: "image.db", source:
-  "reinstall"}` (params names proposed). The button is `aria-busy`
+  "reinstall"}` (the parameters' names are the build's). The button is `aria-busy`
   until the answer; Cancel stays usable (closing does not withdraw a
   request already sent).
 - **Accepted.** The dialog closes; the Box tab re-reads the state and
@@ -173,17 +176,19 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
   progress line).
 - **Refused.** The dialog stays open as it was. The refusal's words go
   under the fieldset its `path` names (`copy`, `at`, `mode`, `into`),
-  else in `restore-error` above the foot, worded per
+  else (`path` `box`) in `restore-error` above the foot, worded per
   [flows/connection](../../flows/connection/handoff.md#refusals-in-words)
   (invalid_params: On an action's settings; an unknown code, the
-  server's message). Proposed codes and their words:
+  server's message). The codes and their words:
   - **Box down.** `box_down`: "Main database is down, so it cannot
     take a restore of its data now. Restore once it is up." (A box
     down for a lost array or encryption is offered its image or a
     reinstall instead, so this refusal names no remedy it cannot
     offer.)
-  - **No room.** `no_room`, under Into: "Replica database has no room
-    for this copy. Choose another box."
+  - **No room.** `no_room`: with `path` `into`, under Into, "Replica
+    database has no room for this copy. Choose another box."; with
+    `path` `box`, in `restore-error`, "Main database has no room for
+    this copy." (no remedy named: none is sure to exist).
   - **Already running.** `restore_running`: "A restore or a test
     already runs on Main database. Wait for it to end."
   - **Own work.** `hardware_work`: "A rebuild or a reinstall runs on

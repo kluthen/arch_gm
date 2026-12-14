@@ -74,7 +74,7 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
 ## Components and Content
 
 - **Data sources.** The listing's `set_policy` entry gives the choices
-  each setting offers (its `params` enums and bounds, proposed: the
+  each setting offers (its `params` enums and bounds: the
   whats, kinds, methods, the Every and Full every values, the
   destinations, the test boxes, the sites to carry to, the retention,
   lock and throttle bounds); the state gives the policy being edited,
@@ -193,25 +193,25 @@ backup-policy                  (.dialog .dialog-wide, modal, showModal; aria-lab
   under that field, the field `aria-invalid="true"` and its
   `aria-describedby`, worded per
   [flows/connection](../../flows/connection/handoff.md#refusals-in-words)
-  (invalid_params: On an action's settings). Proposed codes the
-  listing's bounds cannot prevent: `policy_exists` under Name, "A policy
-  called {policy} already exists. Choose another name."; `too_many_policies`
-  in `save-error`, "This game already has {limit} policies, the most
-  it can hold. Delete one to set another." It stays until that field
-  changes.
+  (invalid_params: On an action's settings). Two codes the listing's
+  bounds cannot prevent, both with `path` `id`, so both under Name:
+  `policy_exists`, "A policy called {policy} already exists. Choose
+  another name."; `too_many_policies`, "This game already has {limit}
+  policies, the most it can hold. Delete one to set another." It
+  stays until that field changes.
 - **Number fields.** A number field empty or outside the listing's
   bounds is marked by the browser's own validity: `aria-invalid`, and
   `.field-error` "Enter a number of days from 1 to 365." ("… MB/s from
   1 to 125."). No other client-side check: the server checks the rest.
 - **Delete.** Edit only, last in the settings: `.btn .btn-danger
   .btn-sm` "Delete policy…". It turns into `.inline-confirm`: "Delete
-  policy orders-nightly? No more runs. Its copies are kept until their
-  retention ends." with `.btn .btn-danger .btn-sm` "Delete" and `.btn
+  policy orders-nightly? Its runs stop. Its copies are kept until their
+  retention, and any lock, ends, then deleted." with `.btn .btn-danger .btn-sm` "Delete" and `.btn
   .btn-sm` "Keep it". Delete sends `{kind: "set_policy", target:
-  "orders-nightly", params: {delete: true}}` (proposed), `aria-busy`
-  until the answer; accepted, the dialog closes and the Box tab
-  re-reads. What happens to the copies is the server's; the sentence
-  says the default (kept to their retention).
+  "orders-nightly", params: {delete: true}}` (the parameter's name is
+  the build's), `aria-busy` until the answer; accepted, the dialog
+  closes and the Box tab re-reads; the copies stay in Copies and runs
+  until they expire.
 - **Cancel.** `.btn` "Cancel": closes and sends nothing; no
   confirmation, even with changes (nothing was saved, and the policy
   as it was still runs).
@@ -236,9 +236,9 @@ what the player can see. The UI computes none of it.
 
 - **Request.** After any setting changes and the settings have rested
   for `--estimate-delay`, the UI sends the draft, the same params as
-  Save, to the server's estimate request (proposed: `POST
-  /v1/games/{id}/policies/estimate`, read-only, answering the lines
-  below). A newer draft supersedes an answer still awaited: only the
+  Save, to `POST /v1/games/{id}/policies/estimate` (read-only: no game
+  time moves, nothing is saved; it answers the lines below). A newer
+  draft supersedes an answer still awaited: only the
   latest draft's answer is shown. On opening, the draft as preset is
   sent at once.
 - **Estimating.** While an answer is awaited, `.policy-estimate`
@@ -251,6 +251,9 @@ what the player can see. The UI computes none of it.
 - **Not estimated.** While a field is invalid or refused: no request;
   the lines go and `estimate-status` says "Fix the settings marked to
   see the estimate."
+  - **Estimate refused.** The request refused `invalid_params` marks
+    the field its `path` names, as a Field refusal does, and Not
+    estimated applies until that field changes.
 - **Estimate error.** A failed request: a `.load-error` in place of the
   lines, "Could not estimate this policy." and `.btn .btn-sm` "Try
   again", which sends the current draft. Save stays usable: the
@@ -372,6 +375,6 @@ what the player can see. The UI computes none of it.
 - **Watching.** No editor: Edit… and New policy… are absent. One open
   when the mode begins (Game left, Ended) closes without sending.
 - **Limit reached.** When the game holds as many policies as it can,
-  the listing's `set_policy` entry says so (proposed): New policy… in
+  the listing's `set_policy` entry says so: New policy… in
   the Box tab is `aria-disabled` with that reason as its `.field-hint`;
   Edit… stays.

@@ -453,8 +453,8 @@ Each persona's context of use, and what it forces on the design:
   Rejected: a sixth rail tab for every policy (five tabs already share
   the rail's width at compact) and a mark per policy on the map (a
   backup is checked, not watched). The cost: no screen shows every
-  policy at once, the 3-2-1 rule at a glance; it is held for the
-  owner's review. Favours U1's path from a box to its protection.
+  policy at once, the 3-2-1 rule at a glance; the owner places that
+  overview in v0.6. Favours U1's path from a box to its protection.
 - **[v0.5 new]** **The policy editor as a wide dialog.** A policy has
   up to a dozen settings and an estimate that must stay beside them,
   so it is a wide modal dialog: the settings on the left in the spec's
@@ -642,9 +642,9 @@ paint them into a corner:
 - **[v0.5 new]** **v0.5's durability part.** Designed: each box's Box
   tab holds its backups after its actions, the policy editor and the
   restore are dialogs, and a restore shows on the map as the box's row
-  in progress. What it will strain: an overview of every policy and
-  copy (the 3-2-1 rule at a glance) if the owner asks for one, and
-  more destinations, kinds and regions as later versions bring them.
+  in progress. What it will strain: v0.6's overview of every policy
+  and copy (the 3-2-1 rule at a glance), which needs a home outside
+  the five rail tabs, and more destinations, kinds and regions as later versions bring them.
 - **[v0.5 changed]** **v0.12, regions.** The Control Room direction's region frames and
   collapsible region tiles, with numbers hidden below a zoom threshold.
 - **v1.0, the post-mortem.** The result screen is designed as its first
