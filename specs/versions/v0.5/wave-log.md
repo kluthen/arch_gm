@@ -680,3 +680,25 @@ pushed. κ = 2.
 - **Every chunk merged.** Before the gate: game-master re-validates
   `scenarios/launch-week` and `two-time-zones` (chunk 7's `loads`
   block, D498).
+- **Rulings on 10b** (spec-writer, e79c8fe; plan v14): **D518**
+  ratifies the timing fix, the field, rotation and the courier's
+  return, the per-day log and computed window, a delete dropping the
+  log, any way failure stopping shipping, the smaller calls, disks in
+  transit landing. **D519** corrects three, built in chunk 11 (its
+  scope, Changes and Done when revised): a continuous policy refused
+  with more than one target; a change keeps the continuous log unless
+  it changes `what` or the target (re-saving unchanged no longer wipes
+  the window); the courier leaves at the run's end, not when its disk
+  is written. **Calls for the owner's end review:** rotation and the
+  single-disk failure; a delete dropping the log; one target for
+  continuous; the log kept across a change; the courier at the run's
+  end. Sent to ux-writer: the delete confirmation (the log and window
+  go) and one destination for continuous. **For the wave sync:**
+  `rule_backup_run`, `specification_sim_transfers`,
+  `specification_scenario_policies`, the continuous and removable
+  atoms.
+- **Re-validation** (game-master): `two-time-zones` gains only
+  `loads`; the five others identical. `launch-week` also gains a
+  `heavy_hitter` (shops.report: 3.2% of app's calls, 57.1% of its
+  processor at peak). Driver's call, logged for the owner: a true
+  positive of D511's warning, accepted, explained in its `brief.md`.
