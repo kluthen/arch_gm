@@ -9,6 +9,7 @@ version: 0.4
 tags: [v0.1, scenario-format]
 dependents:
   - [[entity_scenario]]
+  - [[rule_map_nodes_and_lines]]
 type: REQUIREMENT
 layer: BUSINESS
 ---

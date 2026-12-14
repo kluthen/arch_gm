@@ -304,7 +304,21 @@ P19).
     that assumes "the server, then the database" (the simulation's
     order, the validator, the map's layout, the player view, hardware
     placement, the generated catalogues) is scoped by v0.5's master
-    spec. How a call tree is written: O56.
+    spec. Settled in
+    [topology-and-call-trees.md](../specs/topology-and-call-trees.md)
+    (spec D415–D432): how a call tree is written, circular
+    dependencies, journeys that require another, internal and
+    third-party traffic, how traffic loads a box's CPU, memory, disk
+    I/O and space, lines' rates for bulk transfers, and the lanes;
+    object storage, a new box kind for backups and static files, and
+    the data-loss events off-site copies answer (spec D433–D437).
+- **Data durability, settled:**
+  [data-durability.md](../specs/data-durability.md): backups for every
+  box kind, the policy at the centre with its cost shown, and two
+  buttons, backup and restore (spec D438–D452).
+- **Status:** both parts consolidated into the
+  [v0.5 master spec](../specs/versions/v0.5/master-spec.md), approved
+  by the owner on 2026-12-14 (spec D472).
 - **Data:** the database's size grows over time, and data can be lost.
 - **Backup policy options:**
   - schedule;
@@ -317,9 +331,10 @@ P19).
 - **Service tiers** with RPO/RTO targets (P2).
 - **RAID is not a backup either:** v0.4's degraded arrays and rebuild
   failures meet backups here.
-- **Events:** disk failure, accidental deletion (it replicates, so
-  replicas don't save you), silent backup failure, an unreachable off-site
-  target.
+- **Events:** disk failure, accidental deletion (a RAID mirror copies
+  it, so the mirror doesn't save you), ransomware, a cloud region's
+  outage, silent backup failure (spec D437, D447). An unreachable or
+  full target is no event: it follows from sites, lines and capacity.
 - Incident material: GitLab 2017, OVHcloud 2021, Atlassian 2022.
 - **Prepares for v0.8** (spec D407; nothing of v0.8 built here):
   - a backup belongs to the data it copies (a database's data), not to
@@ -445,8 +460,12 @@ plan: its master spec comes when it is prepared.
   - **the hardware:** the machines, sites and lines v0.4 brought;
   - **placement,** which links them: which module runs on which
     machine. The player manages both.
-- **Workloads drive load in different ways.** The game does not care
-  why a module exists, only what it does:
+- **Workloads drive load in different ways.** v0.5 already brings
+  workloads on boxes, scheduled, per active customer or steady, for
+  internal traffic and third parties' inbound traffic (spec D427,
+  D428); v0.8 attaches them to modules and adds the one fed by another
+  module. The game does not care why a module exists, only what it
+  does:
   - per request: the customers' journeys, as today;
   - per active customer: e.g. checking traffic for every family on a
     trip, which grows with the customers using the service, not with
@@ -553,6 +572,9 @@ plan: its master spec comes when it is prepared.
   needs downtime, and that lesson can show up earlier as a single "patch
   needs a reboot" event. After v0.9, the player can buy the downtime
   away.
+- **Start-up order** (spec D426): a box that cannot come back up
+  because its dependency needs it, the cold-start trap of a circular
+  dependency, which v0.5's maps may hold.
 - Incident material: Knight 2012, CrowdStrike 2024, Cloudflare 2019 and
   2025, Fastly 2021.
 
@@ -620,6 +642,15 @@ plan: its master spec comes when it is prepared.
   rate limits.
 - **Patterns:** timeouts, retries with backoff and jitter, circuit
   breakers, fallbacks, graceful degradation, a second provider.
+- **Inbound integrations belong here beside outbound** (spec D428):
+  third parties that send events into the service (a payment
+  provider's webhooks, a partner's integration). v0.5 brings the
+  source, its lane and its load, with events it fails to accept lost
+  and counted; here, the sender's
+  behaviour (its retry policy, delivery delays, rate limits), events
+  tied to the business (one per invoice), what a lost or late event
+  costs, and a contract or SLA with the partner. A sender's burst of
+  retries on recovery is v0.9's retry storm.
 - **Events:** a provider outage, a provider changing its API or prices,
   an expired certificate, a time-related bug.
 - Incident material: left-pad, Let's Encrypt root 2021, Google User ID

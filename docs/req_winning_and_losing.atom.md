@@ -25,6 +25,7 @@ dependents:
   - [[rule_objective_status]]
   - [[rule_objective_survive]]
   - [[rule_objectives_added_by_offers]]
+  - [[rule_service_tiers_and_objectives]]
 ---
 
 # Winning and losing

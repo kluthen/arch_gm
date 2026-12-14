@@ -7,7 +7,12 @@ roadmap, concept notes, research, the [lexicon](../docs/lexicon.md)) is
 [../docs/](../docs/overview.md); it is not rewritten (D1), except the
 lexicon, which every spec change keeps current.
 
-Phase: **v0.4 built: all six waves merged into `main` (5dac27c,
+Phase: **v0.5's [master spec](versions/v0.5/master-spec.md) approved
+by the owner on `v0.5-prep` (2026-12-14):** every call of its
+[review register](versions/v0.5/review.md) confirmed (D472),
+ux-writer's more-boxes design accepted (D473), the UI questions ruled
+(D474, D475, D477–D480); the [build plan](versions/v0.5/build-plan.md)
+approved by the owner (D481). **v0.4 built: all six waves merged into `main` (5dac27c,
 2026-12-11); its release gate under way on `v0.4-rg`;** not released
 until the owner's items close (G8, the end review of W26–W46; G9–G11).
 What was already closed is archived in
@@ -110,7 +115,8 @@ master spec (and to its draft, while the drafts are kept).
 | [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293, D303–D305, D307, D308; a forward note for v0.8, D408); versioned, change record per version, never archived |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [sites-and-hardware.md](sites-and-hardware.md) | v0.4: sites, parts, failures, arrays, power, reachability, the player's location and who acts, actions, what the player sees | draft v1, feeds the v0.4 master spec §6–§13 |
-| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees, failure along the tree, the owner's API-gateway example | draft v1 (D415–D417; O56 open), feeds the v0.5 master spec |
+| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v8 (D415–D437; v7 in line with D452, D453, D456, D459; v8 the lanes' colours, D473; §17 ux-writer's input; open: O64 for v0.6), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md), approved |
+| [data-durability.md](data-durability.md) | v0.5's second part: data, backup policies and copies, restores (full, partial, point-in-time), carried media, the restore test, events, RPO/RTO and service tiers, replication, what customers feel, the player's view and actions, money, the engine's blast radius | settled v6 (the owner's D438–D440, D445–D452; calls D441–D444 and, from the independent reviews, D453–D470, for the owner's review; §16 ux-writer's input), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md) |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |
@@ -124,10 +130,10 @@ master spec (and to its draft, while the drafts are kept).
 | [api.md](api.md) | Live games in the server, alert rules, the wait, the CLI (player, author, headless), HTTP and its guards (inside a container too), the stream, the author path | draft v11, feeds master §14 |
 | [saves-and-replay.md](saves-and-replay.md) | Save format, who writes it, replay, golden replays, reference solutions, snapshots | draft v8, feeds master §15 |
 | [agents.md](agents.md) | The game master and the playtester, their skills, the live playtest and its launcher, generated references; shared game-master data (§8, D320) | draft v9, feeds master §16 |
-| [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
-| [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-11 (D406) | draft v8 (more boxes in the v0.5 row, D415), feeds master §19 |
-| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O45, O51–O57 open; O49, O50, the roadmap's v0.8's, closed by D409, D411; v0.7's O37–O42 closed by D327–D333; O24–O28 closed by D296–D300, O31–O35 by D303–D307 and O36 by D349, archived once v0.4 was built; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.4's D310 onwards (D318–D320, D322 and D327–D335 the roadmap's v0.7; D405–D412 its v0.8; D415–D417 its v0.5's more boxes), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 and D259–D309 archived) | live |
+| [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v9 (v0.5's budget §7, D430), feeds master §17 |
+| [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-11 (D406) | draft v10 (more boxes in the v0.5 row, settled, D415–D432), feeds master §19 |
+| [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O45, O51–O55, O57, O64 open; O67–O76 closed by D439, D440, D445–D452; O56, O58–O63, O65 closed by D423–D429, D433–D435; O49, O50, the roadmap's v0.8's, closed by D409, D411; v0.7's O37–O42 closed by D327–D333; O24–O28 closed by D296–D300, O31–O35 by D303–D307 and O36 by D349, archived once v0.4 was built; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.4's D310 onwards (D318–D320, D322 and D327–D335 the roadmap's v0.7; D405–D412 its v0.8; D415–D432 its v0.5's more boxes), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 and D259–D309 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md) and [v0.4-built](archive/v0.4-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10; v0.4-built 2026-12-11 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved
@@ -182,22 +188,94 @@ preflight corrections, six STABLE revisions forced for G8. Plan v15
   part of v0.4 by the owner's ruling (D293). A board meeting
   milestone on the roadmap, candidate (D294).
 
-## Status snapshot — the roadmap's v0.5, more boxes, planned at roadmap level
+## Status snapshot — v0.5 (more boxes, data durability), master spec approved
+
+**The [master spec](versions/v0.5/master-spec.md)** consolidates both
+settled parts (2026-12-14, D471) and is **approved by the owner**
+(2026-12-14): every call of its §30 confirmed as written (D472), the
+record kept in [versions/v0.5/review.md](versions/v0.5/review.md);
+ux-writer's more-boxes design accepted (ux D216–D230, D473: three lane
+hues, internal and third-party traffic by pattern); a box's data
+listed by name, sizes omniscient (D474); the resize offer showing
+current disk usage and marking sizes that cannot hold it, refused as
+`disk_too_small` on `size` (D475, D480); object storage's
+month-to-date estimate (D477); no lane colour choice (D478); no
+omniscient view in the UI, O12 unscheduled (D479). ux-writer designs
+the backups UI in its own worktree. The intent hand-off is the
+coordinator's to arrange.
+
+### v0.5's first part, more boxes, settled
 
 Added 2026-12-12 on `v05-more-boxes` ([roadmap](../docs/roadmap.md)
-v0.5; [topology-and-call-trees.md](topology-and-call-trees.md)); no
-master spec yet; O56 open.
+v0.5); worked on `v0.5-prep` and settled 2026-12-14:
+[topology-and-call-trees.md](topology-and-call-trees.md) v7, every
+rule the owner's ruling (D415–D429, D433–D435) or a call logged for
+the owner's review (D430–D432 from the independent review, D436,
+D437). Its §17 is ux-writer's input for this part's design, started
+on the owner's word ("consolidate and start ux on this"). No master
+spec yet; the durability part is settled too (below). Open: O64
+(v0.6).
 
-- More boxes move into v0.5, on the hardware layer only, its own part
-  and built first (backups to "another box" need it): any map of
-  boxes and lines, journeys as call trees, failure along the tree;
-  v0.8 keeps modules, placement, splitting, the hop's delay and
-  message queues, its partial failure narrowed to a module's; v0.9
-  keeps load balancers and instances (D415, revising D202's deferral).
-- Box naming (`api-gateway-1`) is the game master's guidance, not a
-  rule (D416). Terms: API gateway, topology, call tree, single point of
-  failure (D417).
-- How a call tree is written in the scenario file and its rules: O56.
+- More boxes in v0.5, its own part, built first; v0.8 keeps modules
+  and placement, v0.9 load balancers and instances (D415). Naming the
+  game master's guidance (D416); terms (D417, D418).
+- Call trees as a flat `steps` list with `id` and `from`, old files
+  unchanged; children in sequence; a box more than once; calls along
+  lines; caps as performance limits from `make bench`, targets 64
+  boxes, 16 segments, 12 journeys, 16 steps, 32 workloads, 16 third
+  parties (D421, D423).
+- A box used twice is its load twice (D419); cycles allowed, a back
+  edge read from the previous tick; start-up order to v0.10 (D426).
+- `requires` between journeys: blocked requests counted failed at
+  their weight; no criticality class (D424).
+- Workloads (scheduled, per active customer, steady) for internal
+  traffic and third parties' inbound traffic, lost when refused, no
+  business effect before v0.14 (D427, D428).
+- Resources by component kind, costs per step (`cpu_ms`, `mem_mb`,
+  `io_ops`, `io_kb`, `writes_kb`); an I/O queue after the CPU's at a
+  database, IOPS and throughput; data named apart from its box; disk
+  full fails writes; lines carry bulk transfers at a rate;
+  `<box>.disk` a basic host metric, `<box>.io` v0.6's; heavy hitters
+  warned of (D422, D429, D431, D432).
+- Without monitoring a lane shows existence only (D420); lane traffic
+  in the omniscient stream (D425); the lane view ux-writer's, scaling
+  by aggregation (D421).
+- A per-box class index; the cap scenario's honest cost 100–150 µs a
+  tick, so the caps come down until its 100 µs budget holds;
+  quality.md §4 read for it (D430).
+- **The durability part, settled v6** (2026-12-14,
+  [data-durability.md](data-durability.md)): backups for every box
+  kind (D438), the policy at the centre with its cost shown when set
+  (D439), the player's surface policies plus two buttons, backup and
+  restore (D440); PITR as a policy kind (D445), the restore button's
+  modes and duration (D446), tests and broken backups (D447), data
+  lost felt by customers (D448), no database replicas (D449), service
+  tiers (D450), carried media (D451), money (D452); calls D441–D444
+  (a server's image, the policy's shape, the research's numbers, the
+  folded actions) for the owner's review. v4 answers the independent
+  review with calls D453–D462, for the owner's review: transfers
+  progress tick by tick with equal line shares (D453); a restore goes
+  into its own box, another box being a test (D454); the restore
+  button brings a box back by image or reinstall (D455); a server's
+  image at its system disk's rate (D456); `backup_broken` names a data
+  or image (D457); a loss settled at its restore or after 72 h, with
+  its exact shock (D458); egress supersedes D436's clause (D459); the
+  save section (D460); copies on a database use its disk (D461);
+  precision fixes (D462). v5 answers the re-review: encryption and
+  `restoring` fitted to the engine's box states (D463); the save
+  section's presence (D464); the shock's edges (D465); a transfer
+  sequence number and a policy cap (D466); a removable disk in its box
+  online (D467). v6 folds the third review's items: a region's outage
+  changes reach, not state (D468); a decode check (D469); restart and
+  resize not offered (D470). Its §16 is ux-writer's input for this
+  part.
+- Object storage, a new box kind: backups and static files, I/O and
+  space only, billed per GB-month in the cloud, a NAS on a site, an
+  object lock (D433, D436). Off-site copies pay off against an
+  operator's error, ransomware (only a locked copy survives) and,
+  rarely, a cloud region lost; site loss stays v0.11's (D434, D437).
+  A restore from carried disks: travel plus the disk's read rate
+  (D435).
 
 ## Status snapshot — the roadmap's v0.7 (the world around the company), planned at roadmap level
 

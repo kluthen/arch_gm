@@ -19,6 +19,7 @@ NOTES = [
     ("customer-model", "Customer model"),
     ("time-model", "Time model"),
     ("on-prem-hardware", "On-premises hardware and networking"),
+    ("data-durability", "Data durability"),
 ]
 ID = re.compile(r"^[A-Z]+-\d+[a-z]?$")
 

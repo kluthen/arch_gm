@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Lanes view (v0.5, more boxes)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<script src="map-v05.js" defer></script>
+<style>
+/* SPECIMEN LAYOUT ONLY (v0.5). Nothing here restyles a component of
+   ui_common.css: these rules size the map region the panel and the
+   scroller sit in, and mirror a few state rules under forcing classes. */
+.x-region { display: flex; flex-direction: column; background: var(--color-canvas); border: var(--stroke-hair) solid var(--color-rule); }
+.x-region-std { width: calc(1440px - 400px); height: 600px; }   /* 1440 window, standard rail */
+.x-row { flex: 1 1 auto; min-height: 0; display: flex; }
+.x-row > .x-scroll-host { flex: 1 1 auto; min-width: 0; display: flex; }
+.x-panel-only { height: 520px; display: flex; }
+.x-panel-short { height: 300px; display: flex; }
+/* Mirrors, forced: 4.42's row hover (.lane-row:hover) and 4.1's
+   focus-visible on a row's "Show route". */
+.lane-row.spec-hover { background: var(--color-raised); }
+/* Workaround, reported on the map page: the mini gauge's track. */
+.gauge.gauge-mini { align-items: stretch; }
+.x-skel-row { height: var(--space-6); margin: var(--space-2) var(--space-3); }
+.x-topbar-bit { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-4); background: var(--color-panel); border: var(--stroke-hair) solid var(--color-rule); width: 560px; }
+</style>
+</head>
+<body class="spec-body">
+
+<header class="spec-header">
+  <h1>Lanes view (v0.5, more boxes)</h1>
+  <nav><a href="index.html" data-spec-carry>All specimens</a> <a href="map-v05.html" data-spec-carry>Map</a> <a href="box-v05.html" data-spec-carry>Box tab</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">The map's second view: the same compact map, each line drawn as strands, one per group of traffic sources crossing it; the lanes panel docked at the map region's left; the strands' legend in the map bar; one route shown at a time with its call order on the boxes and in words; a selected box filtering the panel. The example is screens/game's: Bakeries (Log in, Checkout, Catalogue images), Accounting firms (Log in, Reports), the workload Nightly export (it starts at the Main database), the third party Payment provider.</p>
+<p class="spec-note"><b>Review material, not the design:</b> where this page and <code>screens/lanes/handoff.md</code> disagree, the handoff is right. Each region is a standard map region (a 1440 window less the 400 px rail), its map fitted into the scroller beside the panel. Lane colours come only from <code>--color-lane-1</code>, <code>-2</code>, <code>-3</code>, <code>--color-lane-other</code> and <code>--color-lane-neutral</code> with its two dash patterns (ui_common.css 1.4, 5.8). <b>Illustrative:</b> the journeys' call trees (screens/lanes gives Log in's route only), the gauges, the omniscient figures.</p>
+
+<section class="spec-component" id="segment">
+  <h2>Without monitoring: colour by segment</h2>
+  <p class="spec-source"><b>screens/lanes/handoff.md</b> › Layout Tree (Same map, Width) · Strands (Groups, Strands on a line, Entry stubs, Constant width) · Map Bar in the Lanes View · Lanes Panel (Head, Colour switch, Group captions, Segment row, Journey row, Workload row, Third party row, Show route, Reading slot) · States › Not monitored · <b>ui_common.css</b> 4.41, 4.42, 5.8</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div data-view="segment"></div><figcaption><b>The default: "Colour by: Segment".</b> Bakeries <code>--color-lane-1</code>, Accounting firms <code>--color-lane-2</code>, solid; internal traffic dashed and third parties dotted, both in the neutral ink. One strand per group on each line, at most six, <code>--lane-gap</code> apart, all <code>--lane-w</code>: nothing in the player's view says how much a lane carries. The line's arrows stay. Nightly export starts at the Main database: a stub <code>--space-4</code> long into its left edge. Every reading slot "⊘ not monitored". The panel's groups: Customers, Internal traffic, Third parties. <b>Fan-in, this page's reading:</b> the handoff centres each line's strands on its path; Bakeries' and Accounting firms' lines share the trunk, so their strands are given one order across the fan-in and lie side by side on it, instead of on top of each other. <span class="spec-ref">§ Strands › Groups, Strands on a line, Entry stubs, Constant width · Lanes Panel</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="journey">
+  <h2>Colour by journey</h2>
+  <p class="spec-source"><b>screens/lanes/handoff.md</b> › Strands › Groups · Lanes Panel › Colour switch, Segment row · <b>ui_common.css</b> 1.4</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div data-view="journey"></div><figcaption><b>"Colour by: Journey".</b> Log in (of both segments, one group) <code>--color-lane-1</code>, Checkout <code>-2</code>, Catalogue images <code>-3</code>; Reports, the fourth, is "Other customers" (<code>--color-lane-other</code>). A segment row carries no swatch: its journeys carry theirs. <span class="spec-ref">§ Strands › Groups · Lanes Panel › Colour switch, Segment row</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="route">
+  <h2>A route shown</h2>
+  <p class="spec-source"><b>screens/lanes/handoff.md</b> › Route on the Map (Shown route, Out of view, Route announced) · Lanes Panel › Show route, Route in words · <b>ui_common.css</b> 4.42 (route shown), 5.8 (dimmed, route, order marks)</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div data-view="route"></div><figcaption><b>Bakeries' Checkout shown.</b> Every other strand dimmed (<code>--lane-dim</code>); the route drawn over them in <code>--color-lane-route</code> at <code>--lane-route-w</code>, one path per call; each box it reaches gets its call places at its top left: the Auth database, called twice, "2 · 4". The row's "Show route" pressed: the selection bar on the row's left, and the route in words under it: "From Bakeries", "1 API gateway", "2 Auth database, from API gateway", "3 Service C, from API gateway", "4 Auth database, from API gateway". The panel's status says "Route of Bakeries, Checkout, shown: 4 calls, through API gateway, Auth database, Service C, Auth database." <span class="spec-ref">§ Route on the Map · Lanes Panel › Route in words</span></figcaption></figure>
+<figure class="spec-case spec-case-wide"><div data-view="route-reports"></div><figcaption><b>Accounting firms' Reports: the circular dependency.</b> API gateway "1 · 4": Service A calls it back over the line both ways. <span class="spec-ref">§ Route on the Map · Strands on a line (either direction)</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="filter">
+  <h2>Lanes through a selected box</h2>
+  <p class="spec-source"><b>screens/lanes/handoff.md</b> › Lanes Through a Box (Filter, None through it, With a route) · <b>ui_common.css</b> 4.42 (filtered), 5.8 (dimmed)</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div data-view="filter"></div><figcaption><b>Service C selected.</b> The box keeps the game screen's selection (and still opens the Box tab). The panel shows "Through Service C" and "Show all", and lists only the lanes whose route reaches it: Bakeries' Checkout (its segment row stays) and Payment provider's inbound events. "Internal traffic", with no lane through it, is left out: this page's reading of "each only when it has a lane". On the map the strands of groups with no lane through it are dimmed. "Show all" deselects the box. <span class="spec-ref">§ Lanes Through a Box › Filter</span></figcaption></figure>
+<figure class="spec-case"><div class="x-panel-short" data-panel="none"></div><figcaption><b>No lane reaches the box.</b> "No lane reaches Reporting replica." in place of the rows. <i>The box is illustrative: every box of the example is on some lane.</i> <span class="spec-ref">§ Lanes Through a Box › None through it</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="panel">
+  <h2>The panel: collapsed, its rows' states, empty, loading, error, stale</h2>
+  <p class="spec-source"><b>screens/lanes/handoff.md</b> › Lanes Panel › Head · Focus and Keyboard · Responsive Behavior · States (Empty, Loading, Error, Reconnecting) · <b>ui_common.css</b> 4.42</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div data-view="collapsed"></div><figcaption><b>Collapsed.</b> Only its head, a band of <code>--hit-std</code> holding "›" (<code>aria-expanded="false"</code>, "Show the lanes panel", its tip "Lanes"); the map takes the width. At compact it opens collapsed when the region is narrower than the panel plus one compact column and gap; at compact in Projection mode, always. <span class="spec-ref">§ Lanes Panel › Head · Responsive Behavior › Compact, Projection mode</span></figcaption></figure>
+<figure class="spec-case"><div class="x-panel-only" data-panel="rows"></div><figcaption><b>Row states (forced).</b> Hover on Bakeries' row (raised); focus-visible on Log in's "Show route". <span class="spec-ref">ui_common.css 4.42 · § Focus and Keyboard › Rows</span></figcaption></figure>
+<figure class="spec-case"><div class="x-panel-short" data-panel="empty"></div><figcaption><b>Empty.</b> A map no source reaches: "No lanes: no traffic source calls a box on this map."; the map draws its lines as in the Boxes view. <span class="spec-ref">§ States › Empty</span></figcaption></figure>
+<figure class="spec-case"><div class="x-panel-short" data-panel="loading"></div><figcaption><b>Loading.</b> The panel's frame with three <code>.skeleton</code> rows; after <code>--skeleton-label-after</code>, "Loading…". <span class="spec-ref">§ States › Loading</span></figcaption></figure>
+<figure class="spec-case"><div class="x-panel-short" data-panel="error"></div><figcaption><b>Error.</b> "Could not load the lanes." with "Try again"; the map keeps its boxes, its lines as in the Boxes view. <span class="spec-ref">§ States › Error</span></figcaption></figure>
+<figure class="spec-case"><div class="x-panel-only" data-panel="stale"></div><figcaption><b>Reconnecting.</b> The last lanes stay; the reading slots in ink-3 (<code>data-stale="true"</code>); the dots stand still. <span class="spec-ref">§ States › Reconnecting</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="omniscient">
+  <h2>The omniscient readings (proposed)</h2>
+  <p class="spec-source"><b>screens/lanes/handoff.md</b> › Omniscient Readings (Journey row, Call line, Workload row, Third party row, Strand width, Mark) · States › Omniscient</p>
+  <p class="spec-note"><b>(proposed), not in the player's game:</b> built only when the UI gains an omniscient view for an author (spec O12, unscheduled). All figures illustrative.</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="x-topbar-bit"><span class="data">Ten customers, one server</span><span class="chip">OMNISCIENT</span></div><figcaption><b>Mark.</b> A <code>.chip</code> "OMNISCIENT" in the top bar's title area, so a projected game never passes for a player's. <span class="spec-ref">§ Omniscient Readings › Mark</span></figcaption></figure>
+<figure class="spec-case spec-case-wide"><div data-view="omni"></div><figcaption><b>Readings in the slots, strand width by offered rate.</b> A journey row "41.2 req/s · Apdex 0.91 · errors 0.4% · blocked 0.0/s"; the route's call lines add offered and admitted calls per second; the workload row "8.0 calls/s · success 100%"; the third party row "lost 3 events in the last hour". Each strand's width follows its group's offered calls per second on that line, from <code>--lane-w</code> up to three times it, logarithmic. A segment row's omniscient reading is not specified: drawn "⊘ not monitored". <span class="spec-ref">§ Omniscient Readings › Journey row, Workload row, Third party row, Strand width</span></figcaption></figure>
+<figure class="spec-case"><div class="x-panel-only" data-panel="omni-route"></div><figcaption><b>A route's call lines.</b> Bakeries' Log in shown: each line of the route in words adds the call's offered and admitted calls per second, "3 Service B, from API gateway · 9.0/s offered · 8.8/s admitted". <span class="spec-ref">§ Omniscient Readings › Call line</span></figcaption></figure>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var M;
+  var OMNI = { journey: "41.2 req/s · Apdex 0.91 · errors 0.4% · blocked 0.0/s", workload: "8.0 calls/s · success 100%", third: "lost 3 events in the last hour" };
+  function h(tag, cls, parent, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+  function nodeLabel(S, id) { var all = S.segments.concat(S.thirds, S.boxes); for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i].label; return id; }
+  /* The lanes panel (screens/lanes, Lanes Panel; ui_common.css 4.42). */
+  function panel(S, o) {
+    var p = h("div", "lanes-panel");
+    var listId = "ll-" + Math.random().toString(36).slice(2);
+    var head = h("div", "lanes-head", p);
+    if (o.collapsed) {
+      p.setAttribute("data-collapsed", "true");
+      var b = h("button", "btn btn-quiet btn-sm", head, "›"); b.type = "button";
+      b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-controls", listId); b.setAttribute("aria-label", "Show the lanes panel");
+      return p;
+    }
+    var h2 = h("h2", "caps", head); h2.innerHTML = M.term("Lanes");
+    var sw = h("div", "seg-control view-switch", head); sw.setAttribute("role", "group"); sw.setAttribute("aria-label", "Colour by");
+    ["Segment", "Journey"].forEach(function (w) { var bb = h("button", "seg-option", sw, w); bb.type = "button"; bb.setAttribute("aria-pressed", String((o.by || "segment") === w.toLowerCase())); });
+    var cb = h("button", "btn btn-quiet btn-sm", head, "Collapse"); cb.type = "button"; cb.setAttribute("aria-expanded", "true"); cb.setAttribute("aria-controls", listId);
+    if (o.filter) {
+      var f = h("div", "lanes-filter", p); h("span", null, f, "Through " + o.filterLabel);
+      var sa = h("button", "btn btn-quiet btn-sm", f, "Show all"); sa.type = "button";
+    }
+    var ol = h("ol", "lanes-list", p); ol.id = listId;
+    if (o.state === "loading") { for (var i = 0; i < 3; i++) h("li", "skeleton x-skel-row", ol); h("li", "loading-line", ol, "Loading…"); return p; }
+    if (o.state === "error") { var le = h("li", "load-error", ol); h("span", null, le, "Could not load the lanes."); var tb = h("button", "btn btn-sm", le, "Try again"); tb.type = "button"; return p; }
+    if (o.state === "empty") { h("li", "empty-state", ol, "No lanes: no traffic source calls a box on this map."); return p; }
+    if (o.state === "none") { h("li", "empty-state", ol, "No lane reaches " + o.filterLabel + "."); return p; }
+    var G = M.groupsOf(S, o.by || "segment");
+    var through = o.filter ? S.lanes.filter(function (l) { return l.calls.some(function (c) { return c[1] === o.filter; }); }).map(function (l) { return l.id; }) : null;
+    function reading(li, text) { h("div", "lane-reading", li, text || "⊘ not monitored"); }
+    function showBtn(li, name, pressed, force) {
+      var b = h("button", "btn btn-quiet btn-sm lane-show", li, "Show route"); b.type = "button";
+      b.setAttribute("aria-pressed", pressed ? "true" : "false"); b.setAttribute("aria-label", "Show route of " + name);
+      if (force) b.classList.add(force);
+    }
+    function words(li, lane, srcLabel) {
+      var w = h("ol", "lane-route-words", li);
+      h("li", null, w, "From " + srcLabel).setAttribute("data-depth", "0");
+      lane.calls.forEach(function (c, k) {
+        var t = (k + 1) + " " + nodeLabel(S, c[1]) + (c[0] && k ? ", from " + nodeLabel(S, c[0]) : "");
+        if (o.omni) t += " · " + (12 - k * 1.5).toFixed(1) + "/s offered · " + (11.8 - k * 1.5).toFixed(1) + "/s admitted";
+        h("li", null, w, t).setAttribute("data-depth", String(c[2]));
+      });
+    }
+    function row(kind, label, group, lane, depth, srcLabel, sel) {
+      var li = h("li", "lane-row", ol);
+      if (depth) li.setAttribute("data-depth", "1");
+      if (o.stale) li.setAttribute("data-stale", "true");
+      if (group) li.appendChild(M.swatch(group)); else h("span", null, li);
+      h("span", "lane-name", li, label);
+      var pressed = o.route && (o.route === sel);
+      showBtn(li, sel === lane && lane ? srcLabel + ", " + label : label, pressed, o.forceRow && o.forceRow[sel] === "focus" ? "spec-focus" : null);
+      if (o.forceRow && o.forceRow[sel] === "hover") li.classList.add("spec-hover");
+      reading(li, o.omni ? OMNI[kind] : null);
+      if (pressed && lane) words(li, lane, srcLabel);
+      if (through) { var inside = lane ? through.indexOf(lane.id) >= 0 : S.lanes.some(function (l) { return l.seg === sel && through.indexOf(l.id) >= 0; }); if (!inside) li.setAttribute("data-outside", "true"); }
+      return li;
+    }
+    h("li", "lanes-group-caption", ol, "Customers");
+    S.segments.forEach(function (sg) {
+      var segGroup = (o.by || "segment") === "segment" ? G.of[S.lanes.filter(function (l) { return l.seg === sg.id; })[0].id] : null;
+      row("segment", sg.label, segGroup, null, 0, sg.label, sg.id);
+      S.lanes.filter(function (l) { return l.seg === sg.id; }).forEach(function (l) { row("journey", l.label, G.of[l.id], l, 1, sg.label, l.id); });
+    });
+    /* filtered: a caption with no lane through the box is left out (this
+       page's reading of Group captions, "each only when it has a lane") */
+    function anyIn(ls) { return !through || ls.some(function (l) { return through.indexOf(l.id) >= 0; }); }
+    var wl = S.lanes.filter(function (l) { return l.workload; });
+    if (wl.length && anyIn(wl)) { var c1 = h("li", "lanes-group-caption", ol); c1.innerHTML = M.term("Internal traffic"); wl.forEach(function (l) { row("workload", l.label, "internal", l, 0, l.label, l.id); }); }
+    var tl = S.lanes.filter(function (l) { return l.third; });
+    if (tl.length && anyIn(tl)) { var c2 = h("li", "lanes-group-caption", ol); c2.innerHTML = M.term("Third parties"); tl.forEach(function (l) { row("third", l.label, "third", l, 0, "Payment provider", l.id); }); }
+    var st = h("div", "visually-hidden", p); st.setAttribute("role", "status");
+    return p;
+  }
+  function view(host, o) {
+    var S = M.fixtures.example();
+    host.innerHTML = "";
+    var reg = h("div", "x-region x-region-std", host);
+    reg.setAttribute("role", "region"); reg.setAttribute("aria-label", "Map");
+    var row = h("div", "x-row", reg);
+    o.filterLabel = o.filter ? nodeLabel(S, o.filter) : null;
+    row.appendChild(panel(S, o));
+    var sh = h("div", "x-scroll-host", row);
+    var bar = M.mapBar({ view: "lanes", legend: [], id: "lv" + Math.random().toString(36).slice(2, 6) });
+    reg.appendChild(bar);
+    var r0 = sh.getBoundingClientRect();
+    var states = {};
+    if (o.filter) states[o.filter] = { selected: true };
+    var r = M.render(sh, S, { view: "lanes", by: o.by || "segment", route: o.route, filter: o.filter, states: states, scroller: { w: r0.width, h: r0.height }, still: o.stale });
+    bar.replaceWith(M.mapBar({ view: "lanes", legend: r.groups.legend, id: "lv" + Math.random().toString(36).slice(2, 6) }));
+    if (o.omni) {
+      /* Strand width by offered rate (proposed): illustrative rates per group,
+         from --lane-w up to three times it, logarithmic. */
+      var rate = { "1": 40, "2": 6, "third": 2, "internal": 8 };
+      r.svg.querySelectorAll(".lane-strand:not([data-route])").forEach(function (s) {
+        var k = 1 + 2 * Math.log10(rate[s.getAttribute("data-group")] || 1) / Math.log10(40);
+        s.style.strokeWidth = "calc(var(--lane-w) * " + k.toFixed(2) + ")";
+      });
+    }
+  }
+  function draw() {
+    M = window.MapV05;
+    var V = {
+      segment: {}, journey: { by: "journey" }, route: { route: "bakeries/checkout" }, "route-reports": { route: "accounting/reports" },
+      filter: { filter: "service-c-1" }, collapsed: { collapsed: true }, omni: { omni: true }
+    };
+    document.querySelectorAll("[data-view]").forEach(function (hst) { view(hst, V[hst.getAttribute("data-view")]); });
+    var S = M.fixtures.example();
+    var P = {
+      none: { state: "none", filter: "x", filterLabel: "Reporting replica" }, rows: { forceRow: { bakeries: "hover", "bakeries/log-in": "focus" } },
+      "omni-route": { omni: true, route: "bakeries/log-in" }, empty: { state: "empty" }, loading: { state: "loading" }, error: { state: "error" }, stale: { stale: true }
+    };
+    document.querySelectorAll("[data-panel]").forEach(function (hst) { hst.innerHTML = ""; hst.appendChild(panel(S, P[hst.getAttribute("data-panel")])); });
+  }
+  document.addEventListener("spec-change", function () { if (window.MapV05) draw(); });
+})();
+</script>
+</body>
+</html>

@@ -3,10 +3,6 @@
 Why the result is shaped as it is. The buildable structure is in
 [handoff.md](handoff.md).
 
-> **Changes since v0.3**
-> - *New:* what owned hardware cost, in the money part ([What Owned Hardware Cost](#what-owned-hardware-cost))
-> - *Removed:* nothing
-
 ## The Focal Point
 
 The result answers one question first: won or lost, and why. It serves
@@ -112,7 +108,7 @@ placeholder. A student is told what the game knows, and no more.
 
 ## What Owned Hardware Cost
 
-**[v0.4 new]** A game with sites asks a question a cloud game does
+A game with sites asks a question a cloud game does
 not: was owning the hardware worth it? The money part answers it in
 the ledger's own totals, beside the cash: what the parts cost, what
 the trips cost, what remote hands and contractors were paid, and the

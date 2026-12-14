@@ -16,6 +16,7 @@ dependents:
   - [[rule_replay_verifies_checkpoints]]
   - [[rule_save_document_contents]]
   - [[rule_save_input_bounded]]
+  - [[rule_saves_resume_with_backups_in_flight]]
   - [[rule_snapshot_is_a_load_cache]]
   - [[specification_session_replay]]
   - [[specification_snapshot_validity]]

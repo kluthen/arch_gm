@@ -11,6 +11,7 @@ human_name: Quality: tests to the point, CI, whole-game checks
 dependents:
   - [[req_performance_budget]]
   - [[req_performance_budget_customers_in_depth]]
+  - [[req_performance_budget_more_boxes]]
   - [[req_performance_budget_sites_and_hardware]]
   - [[rule_golden_replays]]
   - [[rule_whole_game_checks_by_hand]]

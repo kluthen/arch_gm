@@ -83,7 +83,16 @@ term of the engine's code and its API, not shown to the player;
 | database | A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped. | DB (fine in conversation) |
 | CPU | A box's processor, counted in vCPUs. "CPU" on a gauge or in an alert rule is its CPU utilisation: the share of its vCPUs in use. | processor (fine in conversation) |
 | memory / RAM | A box's working memory, which holds the requests in flight; part of its size. Its utilisation shows as MEM on the map; a box that runs out restarts by itself (OOM). | |
-| disk | A box's storage, part of its size. v0.2 shows its capacity, not its use. From v0.4, on a site, also a part: a drive that can fail, alone or in an array. | |
+| disk | A box's storage, part of its size. v0.2 shows its capacity, not its use. From v0.4, on a site, also a part: a drive that can fail, alone or in an array. From v0.5: a database's data fills it, shown as *disk usage*; full, writes fail (spec D429). | |
+| data size **(later)** | How much data a database holds; it grows with every write. From v0.5: declared on a database as `data: {id, gb}` and named by its id, never by the box (D407); grown by `writes_kb` per write call (spec D429, D432). | database size (fine) |
+| disk usage **(later)** | The share of a box's disk capacity in use, a basic host metric. From v0.5: `<box>.disk` (spec D429). | disk fill |
+| IOPS **(later)** | Input/output operations per second: how many reads and writes a disk can do; a disk saturates on them before it fills. From v0.5: with its throughput (MB/s), a database's I/O capacity, met by each call's `io_ops` in a queue of its own; each operation costs whichever limit binds (spec D422, D429, D431). | disk speed (fine in conversation) |
+| disk throughput (MB/s) **(later)** | How many megabytes a disk can read or write per second: the limit for large sequential reads, such as a backup's, where IOPS limits small random ones. A general-purpose cloud volume gives about 125 MB/s (spec D431). | bandwidth (that is a line's) |
+| USE method | Brendan Gregg's check for every resource of a machine: its **U**tilisation, **S**aturation (queueing) and **E**rrors. It finds the resource that limits, such as a busy disk under a calm CPU. | |
+| heavy hitter | A journey or job that is a small share of the requests and a large share of a box's load, so a few of its calls saturate the box or blow its memory and every other journey on it suffers: a month-end export, an admin bulk job, an *expensive query*. From v0.5: per-step costs on every resource of the box (spec D422, D429). | big request, "monster call" |
+| resource profile **(later)** | The resources a kind of box has and where their capacities come from: a server CPU and memory, a database also disk I/O and disk space. From v0.5 (spec D422). | |
+| bandwidth (line rate) **(later)** | How much data a line can carry per second, in Mbit/s. From v0.5: used only by bulk transfers (backups, restores), not by requests (spec D429). | throughput (that is what is actually carried), speed |
+| bulk transfer **(later)** | Moving a large amount of data over a line at once, such as a backup sent off site: it takes size ÷ bandwidth. | upload, copy |
 | restart | The action that turns a box off and on again: it serves nothing while it boots, the requests in flight are lost, and it comes back with an empty backlog. It clears a crashed or stuck box, not the cause. | reboot (fine in conversation) |
 | line **(game)** | A connection on the map, between a customer segment and a box or between two boxes; requests flow along it. In the scenario file, the `lines` block. | link, pipe |
 | instance | One running copy of a server. "Two instances" means two copies doing the same job. | |
@@ -93,11 +102,18 @@ term of the engine's code and its API, not shown to the player;
 | scale out (horizontal scaling) **(later)** | Adding instances behind a load balancer instead of making one bigger. | replicate (a replica is something else, see below) |
 | load balancer **(later)** | A box that spreads requests over several instances. | proxy (a load balancer is one kind of proxy) |
 | replica **(later)** | A copy of a database kept up to date continuously, which can take over if the main one fails. Not a backup. | |
+| object storage **(later)** | Storage for whole files or blobs ("objects") reached over the network rather than as a disk, billed per GB stored per month: Amazon S3 and its likes. The usual home for backups and static files. In the game from v0.5, the owner's "data storage": the box kind `object_storage`, which holds backups and serves static files; hosted in the cloud, or a NAS on a site (spec D433, D436). | data storage (fine in conversation), bucket (one container in it) |
+| NAS **(later)** | Network-attached storage: a box on a site holding disks and serving files over the local network; the on-site counterpart of object storage; in the game from v0.5, an `object_storage` box on a site (spec D436). Not the "NAS" drive class, a disk model built for such boxes. | file server (close), shared drive |
+| object lock (immutable backup) **(later)** | A retention set on stored copies so that nothing can delete or change them until it expires, not an operator's mistake, not an attacker with the company's credentials. From v0.5, on object storage (spec D436, D437). | read-only backup (close), WORM (the trade's older name) |
+| ransomware **(later)** | An attack that encrypts or deletes a company's data and its reachable copies, then asks for money. From v0.5 an event: only copies under an object lock, or media carried off, survive it (spec D437). | hack (too vague) |
 | backup **(later)** | A copy of the data taken at a point in time, kept to restore after loss. Off-site when stored away from the main site. | |
+| backup destination **(later)** | Where a backup policy writes its copies: object storage, another database, the box itself, or a site box's removable disks; one to three per policy, in order. The spec's `where` (spec D439; ux D482). | target (on screen a target is a service tier's RPO or RTO target, so "target" never names where copies go) |
+| backup run **(later)** | One execution of a backup policy, on its schedule or by the backup button. Its report says start, end, size, and succeeded or failed with the reason (destination full, unreachable, source down). A broken backup's run reports success, with a plausible size: only a restore test or a restore shows it (spec D440, D447; ux D488). | job (fine in conversation) |
 | region / availability zone **(later)** | A region is a geographic area of a provider (e.g. Frankfurt); an availability zone is an independent data centre within it. | "global customers" → customers in several regions |
 | CDN **(later)** | Content delivery network: servers close to customers that serve cached content. | |
 | site | Where hardware physically stands. From v0.4: the office, or shared premises; later a colocation facility or a provider's data centre. A box with no site is rented from a provider (the cloud). | location (the player's location is where the player is) |
-| third party **(later)** | A service run by someone else that the architecture depends on: a payment provider, an email sender, a DNS provider. | |
+| third party **(later)** | A service run by someone else that the architecture depends on (a payment provider, an email sender, a DNS provider), or that sends events into it (inbound). From v0.5: a node on the map outside the service, sending *inbound events*; its outages, prices and limits, both ways, are v0.14's (spec D428). | partner (fine in conversation for one sending events; *provider* for one we call) |
+| webhook / inbound integration **(later)** | A third party calling into our service to tell it something happened: a payment provider's "payment received", a partner's order. The calls are *inbound events* (partner traffic). From v0.5: a workload with a third party as its source; an event the service does not accept is lost (spec D428). | callback (fine in conversation), partner calls |
 
 ## Load and performance
 
@@ -119,7 +135,12 @@ term of the engine's code and its API, not shown to the player;
 | endpoint | One operation the service offers (list invoices, export a month), with its own cost per request. In the game, each endpoint a segment uses is one of its journeys. | route, page (fine in conversation) |
 | traffic mix | How a box's traffic splits between endpoints of different costs: a rare, heavy export can be most of the load. | |
 | read/write ratio | The share of requests that read data versus those that change it. Writes usually cost the database more. In the game, written as separate journeys. | |
-| call class **(engine)** | One step of one journey of one segment, as a box sees it: its calls per second and the CPU each needs. A box serves all its classes in one queue. | |
+| call class **(engine)** | One step of one journey of one segment (or of one workload), as a box sees it: its calls per second and the CPU each needs. A box serves all its classes in one queue; a box called twice in one call tree carries two classes. | |
+| traffic source **(game)** **(later)** | Where a box's traffic comes from: a customer segment's journeys, internal traffic, or a third party's inbound events. From v0.5: each its own lane on the map (spec D427, D428). | |
+| internal traffic **(later)** | Load the service puts on itself rather than a customer's request: scheduled jobs, batch work, backups, syncs and keep-alives. It has no Apdex of its own; customers feel it only through the boxes it slows. From v0.5 (spec D427). | background traffic (fine), "internal calls" |
+| per-customer workload **(later)** | Work that grows with the number of (active) customers rather than with their requests: syncing each customer's data, keeping sessions alive, a notification per customer. In the game from v0.5, the workload driver `per_active_customer` (spec D427). | |
+| lane **(game)** **(later)** | One traffic source's share of the traffic along the lines of its call tree, drawn on the map: a journey's, a segment's, a workload's or a third party's. Its dots carry rates only once something monitors the line. From v0.5 (spec D425); its look is ux-writer's: a strand along each line it crosses, in the lanes view (ux D223). | track, stream |
+| lanes view **(game)** **(later)** | From v0.5: the map's second view, beside the boxes view, drawing each line as the lanes that cross it (one strand per group: a segment or a journey, internal traffic, third parties), with the list of lanes and each one's route in call order (ux D223, D224). | traffic view, flow view |
 | flash crowd | A sudden surge of visitors, e.g. after a launch or a viral post. | traffic spike (fine) |
 
 ## Seeing what happens (monitoring and alerting)
@@ -158,6 +179,11 @@ term of the engine's code and its API, not shown to the player;
 | SRE | Site reliability engineering: running services with engineering methods, measuring reliability as users experience it. | |
 | high availability (HA) | Designing a service to keep working when parts fail, usually through redundancy and failover. | |
 | single point of failure (SPOF) | One part whose failure stops the whole service, because everything goes through it: one API gateway at the entry, one database every journey needs. | weak link |
+| hard dependency | Something a request (or a journey) cannot succeed without: if it fails, what depends on it fails. In series, availabilities multiply. In the game every call in a call tree is one, and from v0.5, a journey that `requires` another has one on it (spec D424). | strong link |
+| soft dependency | Something the caller can do without: if it fails, the caller still answers, degraded (the page without its recommendations). Not in the game until v0.8's partial failure (spec D424). Said of a dependency, not of a journey: a journey nobody needs is a *non-critical journey*. | "grumble" dependency |
+| back edge **(engine)** | In the engine's order of boxes, callers first, a call that goes back to a box placed earlier, as in A → B → A: its arrivals are read from the previous tick (spec D426). | |
+| circular dependency | Two parts that each depend on the other, directly or round a loop: A calls B, which calls back into A. Under load A's capacity is held twice; with fixed pools it can jam (a deadlock), and neither may be able to start without the other. From v0.5: allowed on the map, warned of by the validator (spec D426). | loop (fine in conversation) |
+| start-up order (boot order) **(later)** | The order parts must start in because each needs the ones it depends on already up; a circular dependency can make a cold start impossible. Its home on the roadmap is open (spec D426). | |
 | redundancy | Having more than one of something, so one can fail. Helps only if they do not fail together. | |
 | failover | Switching to a standby when the main one fails. | |
 | incident | An unplanned event that harms or threatens the service, and the response to it. | |
@@ -167,12 +193,29 @@ term of the engine's code and its API, not shown to the player;
 | service credit **(later)** | The usual SLA penalty: a discount on the customer's next invoice for a window in which the SLA was missed. | refund (a refund pays money back) |
 | termination for breach **(later)** | A contract clause letting the customer end the contract before its term when the provider repeatedly misses its obligations, e.g. the SLA. | cancellation (that is a self-serve customer's, any time) |
 | error budget **(later)** | The unreliability an SLO allows (0.1% for 99.9%), spent by incidents and risky changes. | |
-| RPO **(later)** | Recovery point objective: how much recent data you can afford to lose, e.g. 1 hour. Set by backup frequency. | |
-| RTO **(later)** | Recovery time objective: how long you can afford to be down. Set by how fast you can restore. | |
+| RPO **(later)** | Recovery point objective: how much recent data you can afford to lose, e.g. 1 hour. Set by backup frequency. The *achieved* RPO of a loss is the time since the last usable copy; from v0.5, measured on every restore (spec D446, D450). | |
+| RTO **(later)** | Recovery time objective: how long you can afford to be down. Set by how fast you can restore. The *achieved* RTO is the time from the loss to the end of the restore (spec D446, D450). | |
+| service tier | A level of protection the business asks of a service or its data, as RPO and RTO targets (and later SLOs); matching each to its tier is the skill, over-protecting a waste. From v0.5, per data (spec D450). | criticality level |
+| restore | Putting data back from a copy. Full (everything, losing what was written since), partial (only what was lost) or to a point in time. What backups are for. From v0.5 (spec D446). | recovery (fine in conversation) |
+| restore test (restore drill) | Restoring a copy somewhere harmless to prove it works and to learn how long a real restore takes. A backup never restored is untested and may be useless. From v0.5 (spec D447). | backup check |
+| proved copy **(later)** | A copy a restore test has restored successfully. A copy is *proved*, *failed test* (the test found it unusable, which reveals a broken backup) or *untested*; an untested copy restores 50% slower than a proved one and may be unusable. From v0.5 (spec D444, D447, D454; ux D488). | verified, OK (an untested copy is never "OK") |
+| point-in-time recovery (PITR) **(later)** | Restoring data to any chosen moment, from a full copy plus the log of every change after it, shipped continuously; an RPO of minutes. From v0.5 (spec D445). | rollback (that is a software version's) |
+| retention (of backups) | How long copies are kept before they are deleted; it sets how far back a restore can go and how much storage the copies use. | history depth |
+| full backup / incremental backup | A full backup copies all the data; an incremental copies only what changed since the previous copy, smaller and faster, but restoring it needs the full copy and every incremental after it. | differential (close: changes since the last full) |
+| 3-2-1 rule | Keep 3 copies of data, on 2 kinds of media, 1 of them off site. | |
 | planned maintenance **(later)** | Work on the service scheduled in advance, possibly with downtime. | dev downtime |
 | deployment **(later)** | Putting a new version of the software into production. | push (in conversation) |
 | rollback **(later)** | Returning to the previous version after a bad deployment. | |
-| policy | A standing rule the player sets for a box or the service, e.g. a backup policy (how often, where, kept how long). | |
+| policy | A standing rule the player sets for a box or the service, e.g. a backup policy (how often, where, kept how long). From v0.5 a backup policy says what to copy, when, how often, where, for how long, and shows its cost before it is saved: the centre of data durability (spec D439). | |
+| server image (image backup) **(later)** | A copy of a server's installed state, restored to rebuild a lost or encrypted server faster than installing it again. From v0.5, a policy's `what`, for a server or a database box (without its data) (spec D441, D455). | snapshot (close: a provider's copy of a disk) |
+| logical backup (dump) / physical backup **(later)** | A logical backup exports the data as statements (`pg_dump`): cheap to take, slow to restore, since every index is rebuilt; a physical backup copies the database's files or disk, restored at the disk's and network's speed. From v0.5, a policy's `method` (spec D442). | export (fine in conversation) |
+| policy estimate **(game)** **(later)** | What a backup policy will cost and give, shown before it is saved: space at its targets, money per month, egress, the load on disks and lines, the restore time and the worst-case RPO (spec D439). | quote |
+| log segment (WAL segment) **(later)** | One piece of a database's change log, closed and shipped every minute or so by continuous backup; point-in-time recovery replays them. Never just "segment", which is a customer segment's. From v0.5 (spec D445). | |
+| restorable window **(later)** | The span of times a continuous backup can restore to: from its oldest full copy to its last log segment shipped whole. From v0.5 (spec D445). | |
+| removable disk (carried media) **(later)** | A disk written by a backup and taken out of its box; carried to another site, it is offline, out of an attacker's reach and away from a fire. Left in its box, it is online like any other copy. From v0.5 (spec D451, D467). | tape (the trade's older medium; same role) |
+| courier **(later)** | Someone paid to carry removable disks between sites, at the site's travel time and cost. From v0.5 (spec D451). | |
+| encrypted (box) **(game)** **(later)** | A box ransomware has encrypted: down, and nothing but restoring its image or reinstalling it brings it back; a restart does not. From v0.5 (spec D455, D463). | |
+| restoring (box state) **(game)** **(later)** | A box a restore is writing into: it serves nothing, its journeys fail, and it shows the restore's phase, progress and expected end; restart and resize are not offered. A partial restore and a test into a box that keeps serving leave it in its own state. From v0.5 (spec D446, D463; ux D488). | recovering (fine in conversation) |
 
 ## Customers and money
 
@@ -182,11 +225,15 @@ term of the engine's code and its API, not shown to the player;
 | self-serve | A segment whose customers sign up and pay by card on their own, without a sales contract, and can cancel any time. | B2C, retail (not the same) |
 | outlook **(game)** | The account manager's read of an account's coming renewal, given 30 days before it: *on track* or *at risk*. | forecast |
 | estimate | A figure the game projects rather than knows, e.g. next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
-| segment | A group of customers sharing a price, a usage pattern and expectations. | customer kind, profile |
+| segment | A group of customers sharing a price, a usage pattern and expectations. | customer kind, customer type, profile |
 | local time (a segment's) | The time of day where a segment's customers are, from its UTC offset: what sets their busy hours. Game time stays in UTC. | |
 | subscription | A self-serve customer's paid plan, monthly or, as an annual plan, yearly. Cancelling it is churn. | |
-| call tree **(later)** | From v0.5: a journey's steps when a box calls several others, one after the other (the gateway calls the auth database, then service B, which calls its database). Until v0.4 a journey is a chain, one box after another. | chain (only for the single-branch case) |
-| journey | What a segment's customer does: one endpoint of the service, a path of steps through boxes (a call tree from v0.5) with its own request rate, Apdex threshold and timeout. A segment has 1 to 6 (`journey_mix`), each with a **weight**: how much it matters to the customer, whatever its share of requests. | |
+| call tree **(later)** | From v0.5: a journey's steps when a box calls several others, one after the other (the gateway calls the auth database, then service B, which calls its database). Until v0.4 a journey is a chain, one box after another. A call tree is always a tree, even when a box appears in it twice (A → B → A → C). | chain (only for the single-branch case) |
+| journey | What a segment's customer does: one endpoint of the service, a path of steps through boxes (a call tree from v0.5) with its own request rate, Apdex threshold and timeout. A segment has 1 to 6 (`journey_mix`), each with a **weight**: how much it matters to the customer, whatever its share of requests. | call scenario, user scenario |
+| critical user journey (CUJ) | A journey that is a core part of what customers come for, ranked by business impact (checking out before browsing). SLOs start from them. In the game a journey's criticality is not written down: it follows from its weight and, from v0.5, from the journeys that require it (spec D424). | key scenario |
+| criticality | How much a journey's failure hurts customers: its own weight, plus everything that cannot be done without it. Login is a small share of the requests and the most critical journey once every other journey requires it. | priority (fine in conversation) |
+| prerequisite journey **(game)** **(later)** | From v0.5: a journey others `require`, such as login; when it fails, the requests of the journeys behind it are *blocked* (spec D424). | gate (fine in conversation) |
+| blocked request **(game)** **(later)** | From v0.5: a request a customer would have made but could not, because a journey it requires failed; it never reaches the service and counts as failed for the customer (spec D424). | |
 | Apdex | A standard score of how well requests are served: satisfied requests count fully, tolerating ones count half. | |
 | satisfaction **(game)** | A segment's remembered experience, 0 to 1: falls fast on bad service, recovers slowly. | happiness (fine on screen) |
 | churn | Customers leaving. "Churn rate": the share leaving per period. | |
@@ -198,7 +245,7 @@ term of the engine's code and its API, not shown to the player;
 | marketing push | A campaign, a conference talk, a forum post: a burst of prospects who try the service; they sign up according to how it held up while they tried it. Marketing's, never started by the player: the player is informed of it, or asked as an offer whether the platform is ready. | ad event; "the player's campaign" |
 | capacity headroom | How much more load the platform can carry before it saturates. Telling the business there is headroom invites growth, such as a push; the claim is the player's to make and to keep. | spare room |
 | capacity estimate **(later)** | The figure the technical side gives the business: how many customers (or how much load) the platform can hold, so how much headroom is left; the core of *capacity planning*. In the game from v0.6, set by the player, resting on what monitoring measures at peak. | capacity claim, "declare we're strong enough" |
-| retention | Keeping the customers you have; in the game, an objective that is a floor on customers or a bound on customers lost. | |
+| retention (of customers) | Keeping the customers you have; in the game, an objective that is a floor on customers or a bound on customers lost. | |
 | prospect | Someone who might become a customer: reached by a push or by word of mouth, not yet signed up. | lead (a lead is a prospect a sales team tracks) |
 | conversion rate | The share of prospects who become customers. | |
 | market size | How many could ever become customers of a segment. | |
@@ -247,7 +294,7 @@ term of the engine's code and its API, not shown to the player;
 | travel cost | What a trip to a site costs, booked when the player sets off. | |
 | bare metal **(later)** | Physical servers the company owns or rents whole. | |
 | cloud **(later)** | Servers rented by the hour or month from a provider, usually virtual. | |
-| egress **(later)** | Data leaving a provider's network, often billed per GB. | outbound traffic (fine) |
+| egress **(later)** | Data leaving a provider's network, often billed per GB. From v0.5: data leaving the cloud for a site, $0.09 per GB after 100 GB free each calendar month, charged as it moves, a ledger line of its own; into and within the cloud is free (spec D452; ux D488). | outbound traffic (fine) |
 
 ## Writing and checking scenarios
 
@@ -359,14 +406,14 @@ they run" (spec D405, D411); its terms (D410, D411).
 | placement **(later)** | Which module runs on which machine: the link between the logical view and the physical view. | mapping, hosting (fine in conversation) |
 | logical view (component view) **(later)** | The map of the service's software: its modules and how they call each other, whatever runs them. | software map |
 | physical view (deployment view) **(later)** | The map of the hardware: machines, sites, lines, and which modules are placed on each. The map of v0.2 to v0.7 is this view. | infrastructure map |
-| workload **(later)** | The work a module does and what drives it: requests (a journey), active customers, a schedule, or another module feeding it. | activity |
+| workload **(later)** | The work a module does and what drives it: requests (a journey), active customers, a schedule, or another module feeding it. From v0.5, internal and inbound traffic on boxes is written as workloads with a driver (`scheduled`, `per_active_customer`, `steady`); on modules and fed by another module from v0.8 (spec D427). | activity |
 | load profile **(later)** | How a module's load moves over time: a daily curve, a spike three times a day, steady per customer on a trip. | load curve (fine) |
-| scheduled job **(later)** | Work that runs at set times rather than on request, e.g. fetching event listings three times a day (*cron job*). | timed task |
-| batch job **(later)** | Work done on a large set at once rather than one request at a time, often a scheduled job: a nightly export, a month-end invoice run. | |
+| scheduled job (background job) **(later)** | Work that runs at set times rather than on request, e.g. fetching event listings three times a day (*cron job*). From v0.5, the workload driver `scheduled` (spec D427); not the `background` timing of an event, which is a random recurrence. | timed task |
+| batch job **(later)** | Work done on a large set at once rather than one request at a time, often a scheduled job: a nightly export, a month-end invoice run. From v0.5, as a scheduled workload (spec D427). | |
 | message queue **(later)** | A buffer between two modules: one puts messages in, the other takes them out at its own pace, so a slow or stopped receiver does not stop the sender. The other way is a *direct call*, which waits for the answer. | mailbox |
 | network hop **(later)** | One crossing of the network, between modules on two machines: a network delay added to the response time, and one more thing that can fail. Modules on one machine call each other without the network delay, and only that: the call still costs its work, and fails if the module called is down (spec D412). | jump |
 | shared fate **(later)** | Things that fail together because they share something: two modules on one machine go down with it. | |
-| noisy neighbour **(later)** | A module (or tenant) that uses so much of a shared machine that the others on it slow down. | |
+| noisy neighbour | Something that uses so much of a shared resource that the others on it slow down: a heavy hitter among the journeys of one box (from v0.3 on the CPU, from v0.5, on memory and disk I/O too), a module or tenant on a shared machine (v0.8). | |
 | partial failure, degraded service **(later)** | Part of the service failing while the rest works: only the journeys through the failed module fail. Customers feel the service degraded, not down. | partial outage (fine) |
 
 ## Network and data traffic (v0.8, later)

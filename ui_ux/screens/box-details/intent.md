@@ -1,9 +1,10 @@
 # Box details: intent
 
-> **Changes since v0.3**
-> - *New:* why a site box's hardware is here, why rebuild is one press, why the box never hints at unreachable or down ([A Site Box's Hardware](#a-site-boxs-hardware))
-> - *Changed:* a site box's Hardware part comes before the actions ([The Focal Point](#the-focal-point))
-> - *Changed:* architecture editing is now v0.8's, after the roadmap inserted a version at v0.7 ([What Was Left Out](#what-was-left-out): No configuration)
+> **Changes since v0.4**
+> - *New:* the disk, the data and the backups' place ([Disk and Data](#disk-and-data))
+> - *New:* the backups part: why per box, why "Reported", why the copy chips, why one Restore… ([Backups](#backups))
+> - *New:* restoring and encrypted boxes ([Restoring and Encrypted](#restoring-and-encrypted))
+> - *Changed:* a restoring or encrypted box's state is shown ([What Was Left Out](#what-was-left-out): The box's state)
 > - *Removed:* nothing
 
 The rail's "Box" tab: everything about the one box the player selected on
@@ -46,7 +47,7 @@ scrolling, even at 1280×720 where the rail's tab area is short. The
 history charts are the tallest part of the tab and the least urgent in
 that moment, so they go last.
 
-**[v0.4 changed]** A box on a site adds its hardware between the gauges
+A box on a site adds its hardware between the gauges
 and the actions. On a site box the cause of "no data" is often a part
 (a failed power supply, a lost array), and a restart clears a crash, not
 its cause: the part rows, the array and the rebuild are what the player
@@ -56,7 +57,7 @@ v0.3's order and its restart above the fold.
 
 ## A Site Box's Hardware
 
-**[v0.4 new]** A box on a site is made of parts: an array of disks and
+A box on a site is made of parts: an array of disks and
 one or two power supplies. This section says why the Box tab shows them
 and how.
 
@@ -198,15 +199,116 @@ tabs use the same chart for the business figures. Its choices:
   long enough to show a night crash from the morning after, short enough
   that minutes are still visible.
 
+## Disk and Data
+
+**[v0.5 new]** A database's data now grows with every write, and a full
+disk fails the writes while the box looks up and the CPU calm: a
+failure the player can only see coming on the DISK gauge, if they look
+or set a rule. So the gauge stays as neutral as CPU and memory, and the
+panel adds no warning at 95%: deciding when a disk is too full is the
+player's, said in an alert rule, as for every other number. The
+capacity sits beside the share ("of 50 GB") so a resize can be weighed.
+The resize offer shows the disk in use and marks, in the select
+itself, each size whose disk cannot hold it (the owner's ruling): the
+learner sees at the moment of choosing that a smaller box also means a
+smaller disk, rather than learning it from a refusal. A marked size
+cannot be chosen; the server still refuses a disk the data has
+outgrown since, in words that say why. Only the disk is annotated: CPU
+and memory "fit" is a judgement about load the player makes from the
+gauges, not a fact the game can state.
+
+The Data part names what the box holds, "Orders" (data.orders), because the
+data, not the box, is what a backup or a restore will name: the
+learner should meet the name before the durability part asks for it.
+Backups will apply to every box kind, so every box's panel keeps a
+place for a backup policy's summary and its two actions, after the
+actions, where things the player does live.
+
+Cloud object storage has no gauge at all: nothing in the basic sensors
+measures it and it has no capacity to fill. It says "not monitored", as
+anything the player cannot see does; its cost is what the player can
+watch, on the bill.
+
+## Backups
+
+**[v0.5 new]** Backups are read where the thing they protect lives: a
+policy shows in the backups part of the box holding what it copies
+(the data's box, the image's box, a copied policy's first destination).
+The learner (U1, the Learner) meets backups the way an incident brings
+them: a database's data is lost, they select the database, and
+everything that can bring it back is on the panel they are already
+looking at. A sixth rail tab was weighed and set aside: five tabs
+already share the rail's width, and a list of every policy apart from
+its box would separate the protection from the thing protected, which
+is the confusion the lesson is about. So there is no overview of every
+policy and every copy in v0.5, and the 3-2-1 rule is not readable at a
+glance across the whole architecture; whether one is needed is left
+for the owner's review. A destination box says what it holds for
+others ("Copies held here"), with a way back to the source, so the
+player can still walk the chain box by box.
+
+The part puts the box's **service tier** first ("RPO target 1 h · RTO
+target 4 h"), because every policy below is a promise measured against
+it; the editor then sets each estimate beside the same targets. Each
+policy is one sentence in the editor's own words, so the player reads
+what they set rather than a table of settings, then its last run, next
+run and two buttons. **Back up now** sends at once: a run is cheap to
+start and its cost was shown when the policy was saved. Copies and
+runs are behind a disclosure: they matter when something has gone
+wrong, and fourteen rows per policy would push Restore… out of reach.
+
+**Runs read as the tool reported them.** The runs table's last column
+is named "Reported", and the last run line says "reported succeeded".
+A silently broken backup reports success with a plausible size: the
+lesson (GitLab's, in the trade) is that a green "succeeded" is the
+tool's claim, not a proof. Naming the column for what it is keeps the
+interface honest without revealing what the player cannot know.
+
+**A copy is never "OK" until a test proves it.** The copy chips are
+"● PROVED" (a test restored it, with the measured restore time beside
+it), "○ UNTESTED" in a neutral outline, and "◆ FAILED TEST". An
+untested copy is not drawn as good, because whether it is usable is
+hidden without a test, and it restores half again as slowly. When a
+test or a restore finds a copy unusable, the policy row carries the
+fix in words ("re-save the policy"), since the fix is the policy's.
+
+**One Restore… per box**, not one per copy or per policy: a restore
+starts from the box that is hurt, and the dialog then asks what, which
+copy, which mode and into where. A button on every copy row would put
+a destructive action fourteen times on one panel and make the player
+choose the copy before seeing the consequence. On an encrypted box, or
+one whose array is lost, Restore… becomes the part's primary button:
+it is the one way back.
+
+## Restoring and Encrypted
+
+**[v0.5 new]** A restore is the player's own action, so it shows where
+v0.4's rebuilds and reinstalls do: the progress line at the top of the
+panel, with its phase in words ("the courier is bringing the disk
+back", "copying", "replaying the log"), the server's progress and its
+expected end. The phase matters because a restore from a carried disk
+spends hours before a byte moves, and the learner should see why. A
+paused restore says what it waits for. The bar is drawn from the
+server's progress, never computed, because a restore's pace changes
+with the load on the disks and lines it crosses.
+
+An encrypted box gets a crit chip in its header and one sentence that
+says what does not work (a restart) and what does (its image or a
+reinstall). Restart and resize are simply absent, as the listing
+offers neither; the sentence is what stops the player hunting for
+them.
+
 ## What Was Left Out
 
-- **The box's state** (up, down, restarting after running out of
+- **[v0.5 changed]** **The box's state** (up, down, restarting after running out of
   memory) is not shown, as in the API: only the player's own action in
-  progress is. A crashed box shows "no data".
+  progress is. A crashed box shows "no data". From v0.5 two states
+  are shown because the player must act on them: restoring (the
+  player's own restore) and encrypted (the header's chip).
 - **No difference, no percentage, no projected bill** in the resize
   dialog or the share: every figure is the server's.
 - **No action history per box** in this tab: the notices feed carries
   the action started and completed notices, and v1.0's post-mortem will
   carry the rest.
-- **[v0.4 changed]** **No configuration** of the box: v0.8's architecture editing will grow
+- **No configuration** of the box: v0.8's architecture editing will grow
   here.

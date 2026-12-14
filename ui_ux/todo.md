@@ -2,7 +2,19 @@
 
 Read this first. Then [open-questions.md](open-questions.md).
 
-## Status (2026-12-11)
+## Status (2026-12-14)
+
+- **v0.5, "more boxes" (its first part): designed at the root,
+  marked against v0.4** (ux D216–D230), **accepted by the owner**
+  (D474); Q68–Q72 ruled and applied (D474–D477): data by label and
+  id, the resize offer's disk marks, the month-to-date estimate.
+- **v0.5, durability (its second part): designed at the root**
+  (ux D478–D489): the Box tab's Backups section on every box kind,
+  the policy editor (screens/backup-policy), the restore dialog
+  (screens/restore), flows/protect-and-restore, restoring and
+  encrypted on the map, the notices, the ledger's kinds. Questions
+  Q78–Q82 for spec-writer and the owner. Specimens `-v05` in
+  [specimens/](specimens/index.html) for the owner's review.
 
 - **v0.2: released and frozen as built** in
   [versions/v0.2/](versions/v0.2/README.md); its working record in
@@ -66,6 +78,12 @@ None is left.
 
 ## Next Unit of Work
 
+0. v0.5: the owner reviews the durability specimens and D478–D489;
+   answers to Q78–Q82 become corrections (refusal codes, notice kinds,
+   the estimate request, the restore offer, the encrypted mark). The
+   spec's `rule_map_laid_out_from_architecture`
+   atom needs the reading of screens/game, Map: Columns (documentalist,
+   at the build).
 1. When G11 closes: apply any call the owner changes (at the root, and
    to `versions/v0.2/` only as a recorded correction if v0.2 ships it),
    then archive D83 to D108 (skill milestone-archive).
@@ -81,10 +99,5 @@ None is left.
    `versions/v0.4/` (its specimens included) if v0.4 ships it, then
    archive D144 to D213. A ruling on the release gate's keyboard pass
    or hand checks that changes the design is handled the same way.
-5. When design work on the next version starts: clear v0.4's marks at
-   the root in one pass, then mark the new version's against
-   `versions/v0.4/`. The strategy's Growth Ahead already carries v0.5
-   marks and a "Changes since v0.4" block: the forward references
-   follow the roadmap's v0.8 (spec D406), merged after v0.4's freeze
-   (ux D215); keep them in that pass. Before v0.6 / v0.8 / v0.9: the
-   strategy's Growth Ahead section.
+5. Done for v0.5 (ux D216): v0.4's marks cleared. Before v0.6 / v0.8 /
+   v0.9: the strategy's Growth Ahead section.

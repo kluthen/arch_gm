@@ -1,5 +1,9 @@
 # Alert rules: handoff
 
+> **Changes since v0.4**
+> - *New:* a box's disk usage in the observables ([Composing the Condition](#composing-the-condition): Observable words)
+> - *Removed:* nothing
+
 The rail's "Alerts" tab on the game screen
 ([screens/game](../game/handoff.md), region `rail-tabs`): the player's
 alert rules with their alerts' states, the form that sets a rule, and the
@@ -11,17 +15,6 @@ Every visual value below is a token or class of
 [ui_common.css](../../ui_common.css). Every string is given verbatim;
 `{braces}` are filled by the UI. Game terms marked with a `.term` follow
 [screens/glossary](../glossary/handoff.md).
-
-> **Changes since v0.3**
-> - *New:* the hardware sensor's observables, a "Hardware" group in Watch ([Composing the Condition](#composing-the-condition): Hardware observables)
-> - *New:* the values' words beside the threshold, on the now line, the observed line and in the log ([Composing the Condition](#composing-the-condition): Value words)
-> - *Changed:* "has no data" offered on a hardware observable as on a box metric ([Components and Content](#components-and-content): Condition field)
-> - *Changed:* the Value field's unit and hint for a hardware observable and for support tickets ([Components and Content](#components-and-content): Value field)
-> - *Changed:* the now line for a hardware observable ([Components and Content](#components-and-content): Preview)
-> - *Changed:* the observable kinds, their words, their default condition, the condition in words ([Composing the Condition](#composing-the-condition): Observable kinds; Observable words; Default condition; Condition in words)
-> - *Changed:* a segment's tickets are worded "support tickets" ([Composing the Condition](#composing-the-condition): Observable words; Condition in words)
-> - *Changed:* the observed line and the log's Observed column for a hardware observable ([Components and Content](#components-and-content): Observed line; Log table)
-> - *Removed:* nothing
 
 ## Layout Tree
 
@@ -119,14 +112,14 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   in [Composing the Condition](#composing-the-condition): Observable
   words. First option, selected when the form opens empty: "Choose…"
   with an empty value.
-- **[v0.4 changed]** **Condition field.** `.field`, label "Condition", a `.select` with
+- **Condition field.** `.field`, label "Condition", a `.select` with
   "is above", "is at or above", "is below", "is at or below", and, for
   a box metric or a hardware observable only, "has no data". Its default when an observable is
   first chosen is given in Composing the Condition: Default condition.
   Before an observable is chosen, its first option, "Choose…" with an
   empty value, is selected, as Watch's is; that option goes once an
   observable is chosen.
-- **[v0.4 changed]** **Value field.** `.field`, label "Value", an
+- **Value field.** `.field`, label "Value", an
   `.input` (`inputmode` "decimal", `.data`) inside `.input-suffix` with
   the unit: "%" after the input for a box metric, "customers" after it
   for a customer count, "support tickets" after it for a segment's
@@ -153,7 +146,7 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   prefilled from the condition (Composing the Condition: Proposed rule
   id). Hint: "Lowercase letters, digits and hyphens, starting with a
   letter. Proposed from the condition; you may change it."
-- **[v0.4 changed]** **Preview.** Under the fields, three lines:
+- **Preview.** Under the fields, three lines:
   - the sentence, `.ink-1`: "Fires when {condition in words}." (e.g.
     "Fires when App server CPU is above 80%."); until both an
     observable and a condition are chosen: "Choose what to watch and a
@@ -223,7 +216,7 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
   server CPU is above 80%"), then the raw condition in `.data .ink-2`
   (e.g. "app.cpu>80"). A condition the UI cannot word (Composing the
   Condition: Wording a listed rule) shows its raw form only.
-- **[v0.4 changed]** **Observed line.** `.data .ink-2`: "Observed
+- **Observed line.** `.data .ink-2`: "Observed
   {value} · since {time}", e.g. "Observed 92% · since 10:41:00 UTC".
   `{value}` is formatted as the Value field's unit says, a hardware
   observable's with its word ("Observed 1, degraded · since 10:41:00
@@ -291,7 +284,7 @@ alerts-panel (role=tabpanel, labelled by the "Alerts" tab; lives in .layout-rail
     (the solid tag belongs to a live firing alert only);
   - "Observed" (head `th.num`, cell `td.num`): the observed value as on the observed line,
     "⊘ no data" for no data, and an empty cell when the entry carries
-    no value; **[v0.4 changed]** a hardware observable's value with its
+    no value; a hardware observable's value with its
     word, "1, degraded".
   Entries with the same tick keep the server's order, reversed.
 - **Log cell wrapping.** The Time cell is `.nowrap`, as is Change;
@@ -324,7 +317,7 @@ words; it decides nothing about the condition. The server judges it.
   - signal: `<segment>.tickets` for a segment of the game, unit
     tickets; `social`, unit mentions; both count what arrived in the
     last hour;
-  - **[v0.4 new]** hardware: `<part>.status`, `<box>.array`,
+  - hardware: `<part>.status`, `<box>.array`,
     `<site>.power`, the hardware sensor's (Hardware observables); no
     unit, its values in words; "has no data" allowed, as on a box
     metric (the part, the array or the site cannot be reached, or is
@@ -345,7 +338,7 @@ words; it decides nothing about the condition. The server judges it.
   kinds' groups, at their `hello` place. A listed rule on such an
   observable (set outside the UI) shows its raw `condition`, per
   Wording a listed rule, until then.
-- **[v0.4 new]** **Hardware observables.** Only when the stream's
+- **Hardware observables.** Only when the stream's
   `hello` lists them. A name is the hardware kind when its suffix is
   `.status` and its prefix is a part of the asset inventory, `.array`
   and a box of the architecture, or `.power` and a site of the game's
@@ -354,19 +347,20 @@ words; it decides nothing about the condition. The server judges it.
   its site when it sits in none ("Disk d1 of App server", "Internet
   line line1 at The office"), so the UI adds no place of its own; the
   box's label; the site's label.
-- **[v0.4 changed]** **Observable words.** Option text and condition
+- **Observable words.** Option text and condition
   words, from the game's box, part, site and segment labels:
 
   | Observable | Option and words | Group |
   |---|---|---|
   | `<box>.cpu` | "{box label}: CPU"; words "{box label} CPU" | one group per box, labelled "{box label}", in the map's left-to-right order |
   | `<box>.mem` | "{box label}: memory"; words "{box label} memory" | the box's group, after CPU |
+  | **[v0.5 new]** `<box>.disk` | "{box label}: disk usage"; words "{box label} disk usage" | the box's group, after memory; a database or a NAS |
   | `customers` | "Customers, all segments" | "Customers", the group's first option |
   | `<segment>.customers` | "Customers: {segment label}" | "Customers", in `hello` order |
-  | `<part>.status` | "{part label} status", e.g. "Disk d1 of App server status", "Internet line line1 at The office status" | "Hardware", after the box groups, in `hello` order (v0.4 new) |
-  | `<box>.array` | "{box label} array", e.g. "App server array" | "Hardware", in `hello` order (v0.4 new) |
-  | `<site>.power` | "{site label} power", e.g. "The office power" | "Hardware", in `hello` order (v0.4 new) |
-  | `<segment>.tickets` | "Support tickets: {segment label}" (v0.4 changed) | "Signals", after "Customers", in `hello` order |
+  | `<part>.status` | "{part label} status", e.g. "Disk d1 of App server status", "Internet line line1 at The office status" | "Hardware", after the box groups, in `hello` order |
+  | `<box>.array` | "{box label} array", e.g. "App server array" | "Hardware", in `hello` order |
+  | `<site>.power` | "{site label} power", e.g. "The office power" | "Hardware", in `hello` order |
+  | `<segment>.tickets` | "Support tickets: {segment label}" | "Signals", after "Customers", in `hello` order |
   | `social` | "Social mentions" | "Signals", after the segments' tickets |
   | `mrr` | "MRR" | "Money" |
   | `<segment>.mrr` | "MRR: {segment label}" | "Money", after "MRR", in `hello` order |
@@ -388,7 +382,7 @@ words; it decides nothing about the condition. The server judges it.
   signals are a segment's not yet active (Segments not yet active).
   A game whose `hello` lists no hardware observable has no "Hardware"
   group.
-- **[v0.4 new]** **Value words.** Each hardware observable's values,
+- **Value words.** Each hardware observable's values,
   as the hardware sensor defines them, in words:
   - `<part>.status`: 0 "working", 1 "failed";
   - `<box>.array`: 0 "ok", 1 "degraded", 2 "rebuilding", 3 "lost";
@@ -400,7 +394,7 @@ words; it decides nothing about the condition. The server judges it.
   " or ": "is at or above 1 (degraded, rebuilding or lost)", "is above
   0 (failed)"; when it takes in none, "(no value)". The UI lists the
   values the comparison takes in; it never judges which is worse.
-- **[v0.4 changed]** **Default condition.** When an observable is first
+- **Default condition.** When an observable is first
   chosen, Condition takes its kind's default: "is above" for a box
   metric, for unbilled hosting and for a signal, "is below" for
   customers, MRR (a segment's included) and cash, "is at or above"
@@ -423,12 +417,12 @@ words; it decides nothing about the condition. The server judges it.
     e.g. "there are fewer than 9 customers";
   - a segment: the same, followed by " in {segment label}", e.g. "there
     are fewer than 9 customers in Bakeries";
-  - **[v0.4 changed]** a segment's support tickets: "there are more
+  - a segment's support tickets: "there are more
     than 5 support tickets in the last hour from {segment label}"
     (`>`), "at least 5" (`>=`), "fewer than 5" (`<`), "at most 5"
     (`<=`), e.g. "there are at least 5 support tickets in the last
     hour from Bakeries";
-  - **[v0.4 new]** hardware: the option text, the operator in words,
+  - hardware: the option text, the operator in words,
     the threshold and its values' words (Value words): "App server
     array is at or above 1 (degraded, rebuilding or lost)", "Disk d1
     of App server status is at or above 1 (failed)", "The office power

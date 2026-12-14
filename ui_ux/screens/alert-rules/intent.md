@@ -6,12 +6,6 @@ they were away. The buildable structure is in [handoff.md](handoff.md);
 the sequence from setting a rule to its alert resolving is
 [flows/alerts](../../flows/alerts/intent.md).
 
-> **Changes since v0.3**
-> - *New:* the hardware sensor's observables, grouped and worded ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): Hardware, named by what it is; Codes in words)
-> - *Changed:* a segment's tickets are support tickets ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): Signals, watchable like customers)
-> - *Changed:* "has no data" offered on hardware too ([Setting a Rule Without Knowing the Syntax](#setting-a-rule-without-knowing-the-syntax): "has no data" for box metrics and hardware)
-> - *Removed:* nothing
-
 ## Whom It Serves
 
 - **U1, the Learner, first.** U1.G1 (see why a service fails) and U1.G2
@@ -76,7 +70,7 @@ and never has to type it.
   architecture, the rail is the business. Boxes come in the map's
   left-to-right order, so "App server" is where the player's eye
   already puts it. Signals sit between customers and money (below).
-- **[v0.4 changed]** **Signals, watchable like customers.** Support
+- **Signals, watchable like customers.** Support
   tickets and social mentions are business figures, not monitoring: the game hears
   them without any sensor, and a business with no monitoring at all is
   woken by them. So the form offers them as it offers customers, in
@@ -87,7 +81,7 @@ and never has to type it.
   set beside a rule on a box's CPU, it fires half an hour later. They
   read "support tickets" in every game, never a bare "tickets", so a
   rule on them is never mistaken for one on a repair ticket.
-- **[v0.4 new]** **Hardware, named by what it is.** When the scenario
+- **Hardware, named by what it is.** When the scenario
   grants the hardware sensor, the RAID controller's and the UPS's own
   alerts become watchable: each part's status, each box's array, each
   site's power. They get their own "Hardware" group after the boxes,
@@ -97,7 +91,7 @@ and never has to type it.
   array going degraded is the alert that turns a failed disk into a
   calm swap instead of a lost array on the second failure, which is
   the lesson of a v0.4 scenario.
-- **[v0.4 new]** **Codes in words.** The sensor reports codes (0 ok, 1
+- **Codes in words.** The sensor reports codes (0 ok, 1
   degraded, 2 rebuilding, 3 lost), and a threshold on a code means
   nothing without its scale. So the scale sits beside the threshold as
   the hint, the now line says the word with the number ("Now: 1,
@@ -111,7 +105,7 @@ and never has to type it.
 - **Operators in words.** "is at or above" rather than `>=`: the
   difference between above and at-or-above is the kind of thing a
   student gets wrong once and remembers, if it is spelled out.
-- **[v0.4 changed]** **"has no data" for box metrics and hardware.** It is the condition that wins
+- **"has no data" for box metrics and hardware.** It is the condition that wins
   the first scenario, and the API allows it on a box metric and on a
   hardware observable. It is offered
   plainly in the same list as the thresholds, not hidden or suggested:

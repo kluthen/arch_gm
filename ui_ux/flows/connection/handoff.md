@@ -1,5 +1,10 @@
 # Connection: handoff
 
+> **Changes since v0.4**
+> - *New:* a resize to a disk smaller than the data, refused in words ([Refusals in Words](#refusals-in-words): Data larger than the disk)
+> - *New:* the durability refusals, worded in their dialogs ([Refusals in Words](#refusals-in-words): Durability refusals)
+> - *Removed:* nothing
+
 How the game screen connects to a game and stays connected: what it
 reads on every connection, what it shows when the stream drops, when
 the server cannot be reached, and when the game was left without the
@@ -315,6 +320,25 @@ as markup.
   shown as a refusal: it counts as failed, as a server error does
   ([Reconnecting](#reconnecting): Other error answers), since the next
   attempt finds the server gone (Server unreachable) or back.
+- **[v0.5 new]** **Data larger than the disk:** a resize whose size's
+  disk is smaller than the box's data (`disk_too_small`, `path`
+  `size`), the backstop behind the resize offer's marks: "The data on
+  {box label} does not fit on {size}'s {disk} disk. Choose a size with
+  a larger disk." (`{disk}` the size's disk, "20 GB", from the specs).
+  Under the resize action in the Box tab, after the dialog closes
+  (`screens/box-details`, Resize Confirmation: Refused). It is met
+  only when the data grew past a size between the listing and the
+  send, or when the offer marked nothing ("no data"). The listing is
+  re-read as after any refusal.
+- **[v0.5 new]** **Durability refusals:** worded where they are met,
+  codes proposed until the build names them: `policy_exists` and
+  `too_many_policies` in the policy editor
+  ([screens/backup-policy](../../screens/backup-policy/handoff.md):
+  Field refusal); `box_down`, `no_room`, `restore_running` and
+  `hardware_work` in the restore dialog
+  ([screens/restore](../../screens/restore/handoff.md): Refused); a
+  queued restart or resize failing `restoring` or `encrypted` is the
+  notices' ([screens/game](../../screens/game/handoff.md#notice-wording)).
 - **Codes the UI never meets:** `view_forbidden` (the omniscient view,
   which the UI never asks for), `author_only` (saves and games from a
   document, which the UI never sends) and `playtest_limit` (a playtest

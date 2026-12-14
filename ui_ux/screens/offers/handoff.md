@@ -1,9 +1,5 @@
 # Offers: handoff
 
-> **Changes since v0.3**
-> - *Changed:* an added objective's example words, as the briefing now words objectives, and its verb the server's ([Components and Content](#components-and-content): Effects)
-> - *Removed:* nothing
-
 The rail's "Offers" tab panel in `rail-tabs`
 ([screens/game](../game/handoff.md#rail), Rail: Tab bar): the open
 offers, each with its terms, its effects in the server's words, its
@@ -118,7 +114,7 @@ tabpanel "Offers"                  (rail-tabs; scrolls in .layout-rail-scroll)
   "Requirements", then `p.offer-text` with the requirements text, line
   breaks kept: "They expect the service to stay up during UK office
   hours." Absent when the offer has no requirements text.
-- **[v0.4 changed]** **Effects.** `offer-effects`: `p.text-sm.ink-2` "If you accept:",
+- **Effects.** `offer-effects`: `p.text-sm.ink-2` "If you accept:",
   then `ul.effect-list`, one `li` per effect in the server's order: a
   `span` "→" (`aria-hidden="true"`) and the effect's `text`, exactly as
   the server gives it. With the example's two effects:

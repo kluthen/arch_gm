@@ -11,6 +11,7 @@ dependents:
   - [[rule_network_outage_event]]
   - [[rule_player_reaches_site_box]]
   - [[rule_power_cut_event]]
+  - [[rule_reach_per_call]]
   - [[rule_shared_premises_network_is_the_landlords]]
   - [[rule_site_box_never_resized]]
   - [[rule_site_box_not_billed_hosting]]

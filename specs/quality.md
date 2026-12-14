@@ -1,6 +1,8 @@
 # Quality: tests, CI, performance
 
-Status: draft v8 (2026-12-09: v0.3's budget, §6, spec D214); v7 (2026-12-09: §5, what the declared intent covers:
+Status: draft v9 (2026-12-14: v0.5's budget, §7; §4's x10,000 row and
+the macro-step's trigger read for v0.5's cap scenario, spec D430, a
+call for the owner's review); v8 (2026-12-09: v0.3's budget, §6, spec D214); v7 (2026-12-09: §5, what the declared intent covers:
 D83, D173). v6 (2026-12-08: the validator tested without the race
 detector: D127; `Exp`'s accuracy test: D77; one platform,
 no arm64, the development container and the game image: D74–D76;
@@ -89,7 +91,7 @@ never fails on them.
 | Full validation of the simplest scenario | ≤ 60 s | the GM iterates on it |
 | Load and resume from a snapshot, at any point of a game up to 366 days | ≤ 1 s | a server start, a join after a restart, each author command ([saves-and-replay.md](saves-and-replay.md) §4) |
 | A full verified replay of a 60-day game (no snapshot) | ≤ 15 s | `archgm replay --verify`, the first load after an engine change; at the tick target it takes about 10 s |
-| Live game at x10,000 | achieved ≥ 95% of target | the speed ladder must be honest |
+| Live game at x10,000 | achieved ≥ 95% of target, for a scenario whose mean tick is within 95 µs; beyond it (a scenario at v0.5's caps), the achieved speed shown as it is (D430) | the speed ladder must be honest |
 | A player's request in a live game, at any speed | applied or answered within 50 ms | batches last at most 10 ms of real time |
 | Memory, one-year game held by the server | ≤ 200 MB | 14 days of minute history per observable is small |
 
@@ -97,7 +99,9 @@ never fails on them.
 
 - **Quiescent macro-step** (time-model §4.5): not built in v0.1. Built
   when a measured mean tick for a supported topology exceeds 10 µs, or a
-  year-long validation exceeds 10 minutes.
+  year-long validation exceeds 10 minutes. From v0.5 the tick is read
+  on the reference scenarios (the first, v0.3's, v0.5's), not on the
+  cap scenario, whose purpose is to set the caps (D430).
 - **State snapshots** are built in v0.1 ([saves-and-replay.md](saves-and-replay.md)
   §4), not left to the measurement: at the tick target a full replay of
   a 60-day save takes about 10 s and of a year-long one about a minute,
@@ -130,3 +134,16 @@ the atoms.
 - Cost per tick grows with call classes (segments × journeys × steps,
   at most 96) and stays one Erlang C per box; per minute, with
   segments and accounts.
+
+## 7. v0.5: performance budget (D425, D430)
+
+- Every earlier scenario keeps its budget.
+- **The v0.5 reference scenario** (six boxes, a gated login, a nightly
+  workload, a third party's inbound events, three segments): a tick
+  ≤ 10 µs on average (ceiling 30 µs).
+- **The cap scenario** (every cap full): a tick ≤ 100 µs on average
+  (ceiling 250 µs); the caps are set from `make bench` so that it
+  holds (D421). `archgm bench` and `make bench` run both.
+- The flow visits a box's classes through a per-box index built at
+  layout time, never by scanning every journey
+  ([topology-and-call-trees.md](topology-and-call-trees.md) §4.4, §12).

@@ -6,7 +6,8 @@ version: 0.2
 priority: 2
 human_name: Line dots are decorative while nothing monitors the line
 tags: [v0.2, ui, game-screen, motion]
-dependents: []
+dependents:
+  - [[rule_lanes_exist_without_monitoring]]
 layer: BUSINESS
 parents:
   - [[req_ui_game_screen]]

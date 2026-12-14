@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: the backup policy editor (v0.5, durability)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<style>
+/* SPECIMEN LAYOUT ONLY (v0.5). Nothing here restyles a component of
+   ui_common.css: these rules size the frames the components sit in. */
+/* A modal dialog shown in place, over a backdrop of its own. The wide
+   dialog keeps 4.44's column (head, body that scrolls, foot), which
+   specimens.css's .spec-inplace.dialog would otherwise make a block. */
+.x-backdrop { padding: var(--space-6); background: var(--color-backdrop); }
+.x-backdrop .dialog-wide.spec-inplace, .x-framed .dialog-wide.spec-inplace { display: flex; }
+/* The estimate column alone, at its token width, for its states. */
+.x-estimate { width: var(--estimate-col-w); background: var(--color-panel); padding: var(--space-3); }
+/* The settings column alone, for a field's states. */
+.x-settings { width: calc(var(--dialog-w-wide) - var(--estimate-col-w) - var(--space-12) - var(--space-6)); background: var(--color-panel); padding: var(--space-4); }
+/* A foot alone. */
+.x-foot { width: var(--dialog-w-wide); background: var(--color-panel); }
+/* The page framed at 1280 x 900 (the compact range), shown at 75%. */
+.x-frame-wrap { position: relative; overflow: hidden; border: var(--stroke-hair) solid var(--color-edge); width: calc(1280px * 0.75); height: calc(900px * 0.75); }
+.x-frame-wrap > iframe { position: absolute; top: 0; left: 0; border: 0; transform: scale(0.75); transform-origin: top left; }
+.x-framed { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--color-backdrop); }
+</style>
+</head>
+<body class="spec-body">
+
+<header class="spec-header">
+  <h1>The backup policy editor (v0.5, durability)</h1>
+  <nav><a href="index.html" data-spec-carry>All specimens</a> <a href="backups-v05.html" data-spec-carry>Box tab, backups</a> <a href="restore-v05.html" data-spec-carry>Restore dialog</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">The modal opened by "New policy…" and "Edit…" in the Box tab's backups part: the settings in the order a sentence about a backup takes, and beside them the server's estimate of what the policy will cost and protect, checked against the data's service tier, before anything is saved. At standard, two columns with the estimate sticky at the right; at compact, one column. The foot's estimate strip and Save never scroll away.</p>
+<p class="spec-note"><b>Review material, not the design:</b> where this page and <code>screens/backup-policy/handoff.md</code> disagree, the handoff is right. The standard case is drawn for a window of at least 1440 px (ui_common.css 4.44's one-column rule follows the window, not the frame); the compact case is this page in a 1280 × 900 frame. <b>Illustrative:</b> the free space on the removable disks, the policy limit (20), the estimate figures beyond the handoff's own. <b>Points found while drawing, now settled:</b> <a href="index.html#v05-durability-points" data-spec-carry>the index</a>; the captions draw the settled answers.</p>
+
+<section class="spec-component" id="standard">
+  <h2>Edit a policy, standard: two columns, the tier beside the estimate</h2>
+  <p class="spec-source"><b>screens/backup-policy/handoff.md</b> › Layout Tree (Fixed order, Two columns, Foot in view) · Components and Content (Title, Name, What, Kind, Full every, Method, When, Destinations, Retention, Object lock, Throttle, Testing, Carry to, Delete, Cancel, Save) · Estimate (Lines, Over the free space, Tier checks, Estimate strip) · <b>ui_common.css</b> 4.44, 4.15, 4.9, 4.2, 4.21</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-backdrop" data-editor="edit"></div><figcaption><b>"Edit policy orders-nightly".</b> The name as text ("A policy's name cannot change."); What, Orders on Main database, in its group; Kind a radiogroup, Incremental checked (as 4.2's pressed); "A full copy every 7 days"; Method Physical; Every 1 day at 02:00 (UTC). Destinations: 1 Backups, 2 the removable disks of Office server, each with its fact words and its order buttons (no "Move up" on the first, no "Move down" on the last); a destination chosen in one row is not offered in the other. Main database and Backups are both in the cloud: "in the same cloud" (a region's outage reaches both). Every row's select has the same width, the buttons' column <code>--dest-buttons-w</code> in each; "Add a destination" keeps its own width. Kept for 14 days; the lock's checkbox (Backups is object storage); Read at most 125 MB/s; testing every 7 days into Replica database; carried to Home; "Delete policy…". <b>The estimate</b>, sticky at the right: "Worst-case RPO 24 h · target 1 h · △ over the target" (warn, bold), "Restore time 1 h 5 min · target 4 h · ✓ within the target" (ink-1); each line's figure then "≈ estimate"; the removable disks' line over its free space, then "◆ more than the free space" in crit, wrapping inside the column. <b>The foot</b>: the strip "RPO 24 h · △ over the target · Restore 1 h 5 min · ✓ within the target · $0.33 a month ≈ estimate" (hidden from a screen reader: the aside says it), then Cancel and Save. The body scrolls between the head and the foot when the window is short. <span class="spec-ref">§ Components and Content · Estimate</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="compact">
+  <h2>A new policy, compact: one column, estimating</h2>
+  <p class="spec-source"><b>screens/backup-policy/handoff.md</b> › Responsive Behavior › Compact, Short · Estimate › Estimating · Components and Content › Name (new) · <b>ui_common.css</b> 4.44 (compact rule), tokens --dialog-w-wide (compact 640)</p>
+  <div class="spec-grid">
+<figure class="spec-case spec-case-wide"><div class="x-frame-wrap"><iframe data-spec-frame="policy-editor-v05.html" width="1280" height="900" title="The policy editor at 1280 by 900"></iframe></div><figcaption><b>"New backup policy for Main database", at 1280 × 900 (shown at 75%).</b> <code>--dialog-w-wide</code> 640: one column, the estimate after the settings, not sticky; a destination row's fact words and buttons on a second line. The name is prefilled from the data's id and the kind, "orders-incremental", and follows What and Kind until typed in. The estimate is <code>data-pending="true"</code>: the last lines kept in ink-3, the verdicts too at regular weight, "Estimating…" in the status line, the foot's strip in ink-3 too, on a full row above Cancel and Save. The body scrolls; the foot stays (scroll the frame's dialog). <span class="spec-ref">§ Responsive Behavior › Compact · Estimate › Estimating</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="estimate-states">
+  <h2>The estimate's states</h2>
+  <p class="spec-source"><b>screens/backup-policy/handoff.md</b> › Estimate (Estimating, Not estimated, Estimate error, Tier checks: No tier, Announced) · States · <b>ui_common.css</b> 4.44 (.policy-estimate states), 4.17 (.skeleton), 4.18 (.load-error)</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="x-estimate" data-est="opening"></div><figcaption><b>On opening.</b> Before any answer: the lines' skeleton rows, in the track colour so they show on the estimate's raised background. <span class="spec-ref">§ Estimating</span></figcaption></figure>
+<figure class="spec-case"><div class="x-estimate" data-est="pending"></div><figcaption><b>Estimating…</b> A setting changed and rested for <code>--estimate-delay</code>: the last lines stay in ink-3, the verdicts too, at regular weight (a stale verdict never looks current), "Estimating…" after <code>--skeleton-label-after</code>. <span class="spec-ref">§ Estimating</span></figcaption></figure>
+<figure class="spec-case"><div class="x-estimate" data-est="error"></div><figcaption><b>Estimate error.</b> "Could not estimate this policy." and "Try again" in place of the lines. Save stays usable: the estimate informs, it does not gate. The tier checks stay above it, the targets alone, "RPO target 1 h", "RTO target 4 h", no verdict. <span class="spec-ref">§ Estimate error › Targets kept</span></figcaption></figure>
+<figure class="spec-case"><div class="x-estimate" data-est="invalid"></div><figcaption><b>Not estimated.</b> A field is invalid or refused: no request, the lines go, "Fix the settings marked to see the estimate." <span class="spec-ref">§ Not estimated</span></figcaption></figure>
+<figure class="spec-case"><div class="x-estimate" data-est="notier"></div><figcaption><b>No tier.</b> The image has no targets: "No tier set for this image", no verdict; the status line said "Estimate updated." The lines name the source's image (illustrative figures). <span class="spec-ref">§ Tier checks · Announced</span></figcaption></figure>
+<figure class="spec-case"><div class="x-estimate" data-est="within"></div><figcaption><b>Both within.</b> Continuous on Orders: "Worst-case RPO about 2 min · target 1 h · ✓ within the target"; announced "Worst-case RPO about 2 min, within the target 1 h. Restore time 1 h 5 min, within the target 4 h." <span class="spec-ref">§ Tier checks · Announced</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="refusals">
+  <h2>Refusals, a number out of bounds, and the delete confirmation</h2>
+  <p class="spec-source"><b>screens/backup-policy/handoff.md</b> › Components and Content › Field refusal, Number fields, Delete · States › Refused · Focus and Keyboard › Delete confirm, Refused · <b>ui_common.css</b> 4.9, 4.16 (.inline-confirm)</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="x-settings" data-frag="name-taken"></div><figcaption><b>A field refused.</b> <code>policy_exists</code>, path <code>id</code> (proposed): under Name, "A policy called orders-nightly already exists. Choose another name.", the input <code>aria-invalid="true"</code> and described by it; focus moves to it. It stays until the field changes. <span class="spec-ref">§ Field refusal · Focus › Refused</span></figcaption></figure>
+<figure class="spec-case"><div class="x-settings" data-frag="days"></div><figcaption><b>A number out of bounds.</b> The browser's own validity: "Enter a number of days from 1 to 365." No other client-side check. <span class="spec-ref">§ Number fields</span></figcaption></figure>
+<figure class="spec-case"><div class="x-settings" data-frag="delete"></div><figcaption><b>Delete, confirmed in place.</b> "Delete policy…" turns into "Delete policy orders-nightly? No more runs. Its copies are kept until their retention ends." with "Delete" (danger) and "Keep it", focus on "Keep it" (forced ring). <span class="spec-ref">§ Delete · Focus › Delete confirm</span></figcaption></figure>
+<figure class="spec-case spec-case-wide"><div class="x-foot dialog-wide" data-frag="limit"></div><figcaption><b>A refusal with no field.</b> <code>too_many_policies</code> in <code>save-error</code>, on a full row above the strip and the buttons: "This game already has 20 policies, the most it can hold. Delete one to set another." Cancel and Save stay side by side. <span class="spec-ref">§ Layout Tree › Foot rows · Field refusal · States › Refused</span></figcaption></figure>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  function term(w) { return '<button type="button" class="term" aria-expanded="false">' + w + "</button>"; }
+  var n = 0;
+  function id(p) { return p + (++n); }
+  function field(label, control, hint, o) {
+    o = o || {};
+    var i = id("f"), h = hint ? i + "-h" : "";
+    control = control.replace("{id}", i).replace("{desc}", h ? ' aria-describedby="' + h + (o.err ? " " + i + "-e" : "") + '"' : (o.err ? ' aria-describedby="' + i + '-e"' : ""));
+    return '<div class="field"><label class="field-label" for="' + i + '">' + label + "</label>" + control +
+      (o.err ? '<div class="field-error" id="' + i + '-e" tabindex="-1">' + o.err + "</div>" : "") +
+      (hint ? '<div class="field-hint" id="' + h + '">' + hint + "</div>" : "") + "</div>";
+  }
+  function seg(label, opts, checked, hint) {
+    var i = id("g");
+    return '<div class="field"><span class="field-label" id="' + i + '">' + label + '</span><div class="seg-control view-switch" role="radiogroup" aria-labelledby="' + i + '">' +
+      opts.map(function (o, k) { return '<button type="button" class="seg-option" role="radio" aria-checked="' + (k === checked) + '" tabindex="' + (k === checked ? 0 : -1) + '">' + o + "</button>"; }).join("") +
+      "</div>" + (hint ? '<div class="field-hint">' + hint + "</div>" : "") + "</div>";
+  }
+  function select(opts, chosen) { return '<select class="select" id="{id}"{desc}>' + opts.map(function (o) { return "<option" + (o === chosen ? " selected" : "") + ">" + o + "</option>"; }).join("") + "</select>"; }
+  function number(v, unit, invalid) { return '<span class="input-suffix"><input class="input data" type="number" id="{id}"{desc} value="' + v + '"' + (invalid ? ' aria-invalid="true"' : "") + "><span>" + unit + "</span></span>"; }
+  var WHAT = '<select class="select" id="{id}"{desc}><optgroup label="Data"><option selected>Orders (data.orders) on Main database</option><option>Customers (data.customers) on Main database</option></optgroup><optgroup label="Box images"><option>Main database\'s image</option></optgroup><optgroup label="Copies of another policy"><option>Copies of orders-nightly, held on Backups</option></optgroup></select>';
+  var DESTS = ["Backups (object storage)", "Replica database (database)", "This box (a local copy)", "Removable disks of Office server"];
+  /* A destination chosen in another row is not offered again. */
+  function dest(k, chosen, facts, count, taken) {
+    return '<li class="dest-row"><span class="dest-num">' + k + '</span><select class="select" aria-label="Destination ' + k + '">' +
+      DESTS.filter(function (d) { return d === chosen || taken.indexOf(d) < 0; }).map(function (d) { return "<option" + (d === chosen ? " selected" : "") + ">" + d + "</option>"; }).join("") + "</select>" +
+      '<span class="dest-facts">' + facts + '</span><span class="dest-buttons">' +
+      (k > 1 ? '<button type="button" class="btn btn-quiet btn-sm" aria-label="Move destination ' + k + ' up">Move up</button>' : "") +
+      (k < count ? '<button type="button" class="btn btn-quiet btn-sm" aria-label="Move destination ' + k + ' down">Move down</button>' : "") +
+      (count > 1 ? '<button type="button" class="btn btn-quiet btn-sm" aria-label="Remove destination ' + k + '">Remove</button>' : "") + "</span></li>";
+  }
+  function dests(rows) {
+    return '<fieldset class="field"><legend class="field-label">' + term("Destinations") + '</legend><ol class="dest-list">' +
+      rows.map(function (r, k) { return dest(k + 1, r[0], r[1], rows.length, rows.map(function (x) { return x[0]; })); }).join("") + "</ol>" +
+      '<div class="field-hint">The first is written from the source; each next is copied from the first.</div>' +
+      (rows.length < 3 ? '<button type="button" class="btn btn-sm">Add a destination</button>' : "") + "</fieldset>";
+  }
+  function choice(label, checked) { var i = id("c"); return '<label class="choice" for="' + i + '"><input type="checkbox" id="' + i + '"' + (checked ? " checked" : "") + "><span>" + label + "</span></label>"; }
+
+  function settings(mode) {
+    var edit = mode === "edit";
+    var s = '<form class="policy-settings" novalidate onsubmit="return false">';
+    s += edit
+      ? '<div class="field"><span class="field-label">Name</span><p class="data">orders-nightly</p><div class="field-hint">A policy\'s name cannot change.</div></div>'
+      : field("Name", '<input class="input data" id="{id}"{desc} value="orders-incremental">', "Letters, digits and hyphens. Alert rules and notices use it.");
+    s += field("What", WHAT);
+    s += seg(term("Kind"), ["Full", "Incremental", "Continuous"], 1);
+    s += field("A full copy every", select(["1 day", "3 days", "7 days", "14 days"], "7 days"), "A restore needs the last full copy and every incremental after it.");
+    s += seg("Method", ["Physical", "Logical (dump)"], 0, term("Physical") + " copies the disk's files, fast both ways. " + term("Logical") + " exports the data: cheap to take, slow to restore.");
+    s += '<div class="stack"><div class="cluster">' + field("Every", select(["1 h", "6 h", "1 day", "7 days"], "1 day")) + field("At (UTC)", '<input class="input data" type="time" id="{id}"{desc} value="02:00">') + "</div>" +
+      '<div class="field-hint">A run that would start while the previous one still runs is skipped.</div></div>';
+    s += dests(edit ? [["Backups (object storage)", "in the same cloud"], ["Removable disks of Office server", "offline once carried"]] : [["Backups (object storage)", "in the same cloud"]]);
+    s += field(term("Kept for"), number(14, "days"), "Older copies are deleted, a whole chain at once, unless a lock holds them.");
+    s += '<div class="field">' + choice(term("Lock") + " the copies on Backups", false) + '<div class="field-hint">A locked copy cannot be deleted before its lock ends: not by retention, not by anyone, not by ransomware.</div></div>';
+    s += field("Read at most", number(125, "MB/s"), "Fast holds the disk at its peak; slow lasts longer.");
+    s += '<div class="field">' + choice(term("Test the latest copy"), edit) +
+      (edit ? '<div class="cluster">' + field("Every", select(["1 day", "7 days", "30 days"], "7 days")) + field("Into", select(["Replica database"], "Replica database")) + "</div>" : "") +
+      '<div class="field-hint">A test restores into that box and proves the copy, or finds it unusable. It changes nothing in play.</div></div>';
+    if (edit) s += field(term("Carry the disks to"), select(["Not carried: they stay in their box, online", "Home"], "Home"), "A courier carries each written disk away; there it is offline, safe from ransomware and from the site's loss. Each trip is billed.");
+    if (edit) s += '<div><button type="button" class="btn btn-danger btn-sm">Delete policy…</button></div>';
+    return s + "</form>";
+  }
+
+  var E = '<span class="estimate">estimate</span>';
+  function lines(o) {
+    o = o || {};
+    var dl = '<dl class="facts data"><dt>Space on Backups</dt><dd>14.2 GB · no limit ' + E + "</dd>";
+    if (o.disks) dl += "<dt>Space on the removable disks of Office server</dt><dd>61.6 GB · of 40 GB free " + E + ' <span class="estimate-over">◆ more than the free space</span></dd>';
+    dl += "<dt>Storage</dt><dd>$0.33 a month " + E + "</dd><dt>" + term("Egress") + "</dt><dd>$0.18 per run " + E + "</dd>" +
+      "<dt>Source disk</dt><dd>125 MB/s of 125 MB/s · a run takes about 2 min " + E + "</dd>" +
+      (o.disks ? "<dt>Line</dt><dd>Office line: 12.5 MB/s of 12.5 MB/s · about 14 min " + E + "</dd>" : "") +
+      "<dt>Restore time</dt><dd>about 1 h 5 min from the latest copy " + E + "</dd><dt>Worst-case " + term("RPO") + "</dt><dd>" + (o.cont ? "about 2 min" : "24 h") + " " + E + "</dd></dl>";
+    return dl;
+  }
+  function checks(cont) {
+    return '<div class="stack"><p class="tier-check" data-meets="' + (cont ? "true" : "false") + '">Worst-case RPO ' + (cont ? "about 2 min" : "24 h") + ' · target 1 h · <span class="tier-verdict">' + (cont ? "✓ within the target" : "△ over the target") + "</span></p>" +
+      '<p class="tier-check" data-meets="true">Restore time 1 h 5 min · target 4 h · <span class="tier-verdict">✓ within the target</span></p></div>';
+  }
+  function estimate(state) {
+    var i = id("e"), head = '<h3 class="block-head" id="' + i + '">Estimate ' + E + "</h3>", body, status = "";
+    if (state === "opening") body = '<div class="stack"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>';
+    else if (state === "error") body = '<div class="stack"><p class="tier-check">' + term("RPO") + ' target 1 h</p><p class="tier-check">' + term("RTO") + ' target 4 h</p></div><div class="load-error"><span>Could not estimate this policy.</span><button type="button" class="btn btn-sm">Try again</button></div>';
+    else if (state === "invalid") body = "";
+    else if (state === "notier") body = '<div class="stack"><p class="tier-check">No tier set for this image</p></div><dl class="facts data"><dt>Space on Backups</dt><dd>8.2 GB · no limit ' + E + "</dd><dt>Storage</dt><dd>$0.19 a month " + E + "</dd><dt>" + term("Egress") + "</dt><dd>none " + E + "</dd><dt>Source disk</dt><dd>125 MB/s of 125 MB/s · a run takes about 1 min " + E + "</dd><dt>Restore time</dt><dd>about 40 min from the latest copy " + E + "</dd><dt>Worst-case " + term("RPO") + "</dt><dd>7 days " + E + "</dd></dl>";
+    else if (state === "within") body = checks(true) + lines({ cont: true });
+    else body = checks() + lines({ disks: state === "edit" });
+    if (state === "pending") status = "Estimating…";
+    else if (state === "invalid") status = "Fix the settings marked to see the estimate.";
+    else if (state === "notier") status = "Estimate updated.";
+    else if (state === "within") status = "Worst-case RPO about 2 min, within the target 1 h. Restore time 1 h 5 min, within the target 4 h.";
+    else if (state === "edit") status = "Worst-case RPO 24 h, over the target 1 h. Restore time 1 h 5 min, within the target 4 h.";
+    return '<aside class="policy-estimate" aria-labelledby="' + i + '"' + (state === "pending" ? ' data-pending="true"' : "") + ">" + head + body + '<p class="estimate-status" aria-live="polite">' + status + "</p></aside>";
+  }
+  function strip(pending) {
+    return '<div class="estimate-strip" aria-hidden="true"' + (pending ? ' data-pending="true"' : "") + '><span class="tier-check" data-meets="false">RPO 24 h · <span class="tier-verdict">△ over the target</span></span> · <span class="tier-check" data-meets="true">Restore 1 h 5 min · <span class="tier-verdict">✓ within the target</span></span> · <span>$0.33 a month ' + E + "</span></div>";
+  }
+  function editor(mode) {
+    var edit = mode === "edit", h = id("dh");
+    return '<dialog class="dialog dialog-wide spec-inplace" open aria-labelledby="' + h + '"><div class="dialog-alert-slot"></div><div class="dialog-head" id="' + h + '">' + (edit ? "Edit policy orders-nightly" : "New backup policy for Main database") + "</div>" +
+      '<div class="dialog-body"><div class="policy-editor">' + settings(mode) + estimate(edit ? "edit" : "pending") + "</div></div>" +
+      '<div class="dialog-foot">' + strip(!edit) + '<div class="cluster"><button type="button" class="btn">Cancel</button><button type="button" class="btn btn-primary">Save</button></div></div></dialog>';
+  }
+  var FRAG = {
+    "name-taken": '<div class="policy-settings">' + field("Name", '<input class="input data" id="{id}"{desc} value="orders-nightly" aria-invalid="true">', "Letters, digits and hyphens. Alert rules and notices use it.", { err: "A policy called orders-nightly already exists. Choose another name." }) + field("What", WHAT) + "</div>",
+    days: '<div class="policy-settings">' + field(term("Kept for"), number(400, "days", true), "Older copies are deleted, a whole chain at once, unless a lock holds them.", { err: "Enter a number of days from 1 to 365." }) + "</div>",
+    "delete": '<div class="policy-settings">' + field("Carry the disks to", select(["Not carried: they stay in their box, online", "Home"], "Home")) +
+      '<div class="inline-confirm"><span>Delete policy orders-nightly? No more runs. Its copies are kept until their retention ends.</span><button type="button" class="btn btn-danger btn-sm">Delete</button><button type="button" class="btn btn-sm spec-focus">Keep it</button></div></div>',
+    limit: '<div class="dialog-foot"><div class="field-error" tabindex="-1">This game already has 20 policies, the most it can hold. Delete one to set another.</div>' + strip() + '<div class="cluster"><button type="button" class="btn">Cancel</button><button type="button" class="btn btn-primary">Save</button></div></div>'
+  };
+  function draw() {
+    if (window.self !== window.top) {
+      document.body.innerHTML = '<div class="x-framed">' + editor("new") + "</div>";
+      return;
+    }
+    document.querySelectorAll("[data-editor]").forEach(function (h) { h.innerHTML = editor(h.getAttribute("data-editor")); });
+    document.querySelectorAll("[data-est]").forEach(function (h) { h.innerHTML = estimate(h.getAttribute("data-est")); });
+    document.querySelectorAll("[data-frag]").forEach(function (h) { h.innerHTML = FRAG[h.getAttribute("data-frag")]; });
+  }
+  document.addEventListener("DOMContentLoaded", draw);
+})();
+</script>
+</body>
+</html>

@@ -17,10 +17,11 @@ dependents:
   - [[req_ui_sites_and_hardware]]
   - [[rule_hardware_ledger_entry_kinds]]
   - [[rule_omniscient_box_cause]]
+  - [[rule_removable_media_and_courier]]
   - [[rule_validator_hardware_checks]]
   - [[rule_validator_hardware_warnings]]
 type: REQUIREMENT
-version: 0.4
+version: 0.5
 priority: 1
 tags: [v0.4, sites, hardware]
 ---
@@ -37,7 +38,7 @@ A ten-customer business often starts on a server in its office, and failing hard
 - The company's suppliers (the landlord, the internet service providers, the vendor under a support contract) take repair tickets in one simple place, the supplier interface.
 - The hardware catalogue of part models is data the game master owns; a scenario picks models from it, and the shop shows the player what can be bought now.
 - What the player knows of the hardware depends on where they are and on the hardware sensor: an unreachable box and a dead one look the same from afar.
-- Left out: cooling and heat, correlated disk failures, theft and fire; memory, RAID controllers and the machine itself as failing parts; RAID 6 and RAID 10 and changing an array's level during play; data loss as a cost (a lost array is an outage only); a degraded array's slower input/output; a diagnose action; on shared premises, carrier-grade NAT and a static IP add-on, contended bandwidth and a blocklisted shared IP; in the supplier interface, messages, priorities, escalation and cancelling a ticket; colocation, rented dedicated servers and moving between sites; travel times between pairs of sites and longer travel at night or at weekends; depreciation and a P&L view; the player's own time as a cost.
+- Left out: cooling and heat, correlated disk failures, theft and fire; memory, RAID controllers and the machine itself as failing parts; RAID 6 and RAID 10 and changing an array's level during play; a degraded array's slower input/output; a diagnose action; on shared premises, carrier-grade NAT and a static IP add-on, contended bandwidth and a blocklisted shared IP; in the supplier interface, messages, priorities, escalation and cancelling a ticket; colocation, rented dedicated servers and moving between sites; travel times between pairs of sites and longer travel at night or at weekends; depreciation and a P&L view; the player's own time as a cost.
 - Scenario format 1, api 1 and save format 1 stay; a scenario without a hardware block plays exactly as before.
 
 ## TECHNICAL INTERFACE

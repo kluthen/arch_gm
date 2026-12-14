@@ -44,25 +44,33 @@
    - Estimate ≈, always followed by the word "estimate" (a
      figure the server marks as estimated); an open offer ◇ on its tab
      badge, with the count and, in the accessible name, "open".
-   - v0.4 new: hardware states. ● working, array ok, power on;
+   - Hardware states. ● working, array ok, power on;
      △ degraded, on battery; ○ rebuilding; ◆ failed, lost, power off;
      ? not known (the dashed .chip-unknown: never filled in as working);
      ◉ you are here (on the map's site frame) and attended (the Site
      tab's head). A hardware chip always carries its word ("△ DEGRADED",
      "○ REBUILDING", "? NOT KNOWN"), so its △ and ○ never meet a
      notice's or an alert's without words.
-   - v0.4 new: repair ticket statuses (.ticket-status, 4.38). ○ open
+   - Repair ticket statuses (.ticket-status, 4.38). ○ open
      (info); ● fixed (ok hue); ● no fault found in neutral ink: closed,
      nothing was broken, so ● here means "closed" and never the ok hue;
      △ known incident (warn: a network outage at the part's site, the
      repair ticket still open). Always with its word ("● NO FAULT
      FOUND"), so the neutral ● never stands for working.
-   - v0.4 new: on --color-site-fill (a site's frame on the map): ink-1
+   - On --color-site-fill (a site's frame on the map): ink-1
      15.8:1, ink-2 8.5:1, info 7.8:1, warn 10.2:1, crit 6.6:1, the frame's
      --color-edge 3.9:1. On --color-info-tint (the repair, order and
      repair ticket forms): ink-1 13.8:1, ink-2 7.4:1, crit 5.8:1, --color-edge 3.4:1;
      ink-3 (4.7:1) is not used there. The dashed outline of a not-known
      chip is --color-edge (3.4:1 or more on every surface it sits on).
+   - v0.5 new: lanes. The lane hues (1.4) each above 3:1 on the canvas;
+     a lane is never told by its hue alone: its strand's pattern (solid
+     for customers, dashed internal, dotted third party), the legend's
+     name, and the route in words in the lanes panel. ↺ marks a line
+     that calls back to an earlier column (a circular dependency),
+     always with its words in the map key and the line description.
+     A compact box (5.7) keeps every state's glyph and its whole
+     accessible name; its gauges drop their numbers, never their marks.
    ========================================================================== */
 
 
@@ -79,7 +87,6 @@
   --color-grid: #17202A;        /* map canvas grid dots, chart gridlines */
   --color-rule: #2A3644;        /* hairline separators: decorative only */
   --color-edge: #64748A;        /* control and input boundaries (>= 3:1) */
-  /* v0.4 new */
   --color-site-fill: #0E131A;   /* a site's frame on the map: between canvas
                                    and panel, hides the grid inside it */
 
@@ -114,6 +121,30 @@
   --color-flow-decor: #55657A;  /* decorative dots on unmonitored lines */
   --color-chart-line: var(--color-ink-1);
   --color-chart-threshold: var(--color-alert);
+
+  /* v0.5 new: lanes (the map's Lanes view, 5.8; screens/lanes). A lane's
+     colour is its identity, never a state: the three hues sit apart from
+     ok, warn, crit and info and from each other. Validated on
+     --color-canvas with the data-viz palette check, all pairs (a map
+     puts any two side by side): lightness in the dark band, chroma above
+     the floor, worst pair under deuteranopia dE 10.2, normal vision dE
+     23.7, each above 3:1 on the canvas. Nearest state hue: lane 3 to
+     warn, dE 7.2 under deuteranopia, legal only because a lane is never
+     the only mark of anything: each strand has a pattern and a name in
+     the legend, and an alert keeps its glyph and words. Three is the
+     most that pass all pairs; a fourth customer group joins "Other".
+     Customers alone get hues: only what customers feel counts. Internal
+     traffic and third parties are told by pattern (dashed, dotted) in
+     a neutral ink. Fixed order, never cycled.                         */
+  --color-lane-1: #C2552A;      /* first customer group (orange) */
+  --color-lane-2: #A86ADF;      /* second (violet) */
+  --color-lane-3: #82AC2A;      /* third (green) */
+  --color-lane-other: #6B7887;  /* every further customer group, solid */
+  --color-lane-neutral: var(--color-ink-2); /* internal traffic (dashed),
+                                   third parties (dotted) */
+  --color-lane-route: var(--color-select); /* a shown route: the
+                                   selection's white, as the brackets */
+  /* end v0.5 new */
 
   /* ---- 1.5 Type ------------------------------------------------------- */
   /* No bundled web font: system stacks (size budget, strict CSP). */
@@ -153,7 +184,6 @@
   --stroke-chart: 1.5px;  /* chart series */
   --stroke-select: 2px;   /* selection marks */
   --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--color-edge);
-  /* v0.4 new */
   --stroke-unknown: 1px;  /* the dashed outline of a not-known chip (4.23);
                              the map draws nothing for not known (5.4) */
   --stroke-accent: 3px;   /* an inline form's info left edge (4.29, 4.33,
@@ -164,13 +194,13 @@
 
   /* ---- 1.8 Layers (z-index) ------------------------------------------ */
   --z-map: 0;
-  --z-map-overlay: 5;   /* v0.4 new: the location chip over the map */
+  --z-map-overlay: 5;   /* the location chip over the map */
   --z-rail: 10;
   --z-banner: 20;
   --z-drawer: 30;       /* below the top bar and the alert strip */
   --z-topbar: 40;
   --z-alert-strip: 41;
-  /* v0.4 changed: a popover, the View menu and a tip are drawn from the
+  /* A popover, the View menu and a tip are drawn from the
      document's root (a portal), never inside the region that opens
      them, so their layer is compared with the top bar's and the alert
      strip's: they draw over the strip while open. Inside the top bar
@@ -234,8 +264,7 @@
                                      stretch clears the trunk (5.3); it
                                      follows --map-col-gap in every range
                                      and display mode */
-  /* v0.4 new -- from here to "end v0.4 new": sites on the map (5.4) and
-     the Site tab's forms (4.25, 4.33). */
+  /* Sites on the map (5.4) and the Site tab's forms (4.25, 4.33). */
   --map-site-pad: var(--space-4);   /* a site frame's inner padding */
   --map-site-head-h: calc(var(--space-2) + 3 * var(--text-xs) * var(--leading-tight) + var(--text-md) * var(--leading-tight) + 3 * var(--space-1) + var(--space-2));
                                     /* the frame's head band, four lines
@@ -248,7 +277,52 @@
                                           region's top and left edges */
   --count-input-w: 8ch;             /* the order form's count field, with
                                        its stepper */
-  /* end v0.4 new */
+  /* v0.5 new -- from here to "end v0.5 new": the map at v0.5's scale
+     (5.5 to 5.9) and the lanes panel (4.41). */
+  --map-group-gap: var(--space-8);  /* in the first column, between the
+                                       last segment and the first third
+                                       party */
+  --map-waypoint-h: var(--space-2); /* the slot a line skipping columns
+                                       takes in each column it crosses */
+  --map-back-lift: var(--space-6);  /* a line back to an earlier column
+                                       arcs this far above the highest
+                                       node it passes over */
+  --map-line-radius: var(--space-2);/* the rounded turn of a routed line */
+  --map-box-w-compact: 152px;       /* a box in its compact form (5.7) */
+  --map-col-gap-compact: 56px;      /* compact form: no line tag between
+                                       columns, so the gap only holds the
+                                       arrows and the routing */
+  --map-row-gap-compact: var(--space-3);
+  --map-head-h-compact: calc(var(--text-xs) * var(--leading-tight) + 2 * var(--space-1));
+  --lanes-panel-w: 264px;           /* the lanes panel, docked at the map
+                                       region's left in the Lanes view */
+  --lane-w: 2px;                    /* one strand */
+  --lane-gap: 2px;                  /* canvas between parallel strands */
+  --lane-route-w: 4px;              /* a shown route's strand */
+  --lane-dim: 0.3;                  /* other strands' opacity while a route
+                                       is shown */
+  --lane-dash-internal: 6 3;        /* internal traffic */
+  --lane-dash-third: 1 3;           /* a third party's inbound events
+                                       (round caps) */
+  --lane-strands-max: 6;            /* strands a line can carry: three
+                                       hues, other customers, internal,
+                                       third parties (a count, read by the
+                                       app) */
+  --lane-swatch-w: var(--space-6);  /* a legend or panel row's sample */
+  /* end v0.5 new */
+  /* v0.5 new -- from here to "end v0.5 new": backups (4.43 to 4.45). */
+  --dialog-w-wide: 880px;           /* the policy editor (4.44): its
+                                       settings and its estimate side by
+                                       side at standard and wide */
+  --estimate-col-w: 304px;          /* the editor's estimate column */
+  --dest-buttons-w: 216px;          /* a destination row's buttons column
+                                       (4.44): holds Move up, Move down
+                                       and Remove, so every row's select
+                                       has the same width */
+  --backup-rows-initial: 7;         /* copies or runs shown per table in
+                                       the Box tab before "Show all n
+                                       copies" (a count, read by the app) */
+  /* end v0.5 new */
   --speed-reason-w: 28ch;     /* the top bar's reason line, then truncated */
   --topbar-title-min: 6ch;    /* the title button never folds below this */
 
@@ -300,6 +374,9 @@
   --stale-after: 2s;          /* data marked not current after this long
                                  without a frame while reconnecting */
   --skeleton-label-after: 400ms;
+  --estimate-delay: 600ms;    /* v0.5 new: the policy editor asks for its
+                                 estimate once the settings have rested
+                                 this long (a debounce, not motion) */
 
   color-scheme: dark;
 }
@@ -310,6 +387,10 @@
     --rail-w: 360px;
     --map-box-w: 192px;
     --drawer-w: 440px;
+    --map-box-w-compact: 144px;      /* v0.5 new */
+    --lanes-panel-w: 240px;          /* v0.5 new */
+    --dialog-w-wide: 640px;          /* v0.5 new: one column, the
+                                        estimate after the settings */
   }
 }
 @media (min-width: 1920px) {               /* wide */
@@ -317,6 +398,8 @@
     --rail-w: 440px;
     --map-box-w: 224px;
     --map-col-gap: 128px;
+    --map-box-w-compact: 168px;      /* v0.5 new */
+    --lanes-panel-w: 296px;          /* v0.5 new */
     --notices-h: 200px;
     --topbar-h: 60px;          /* holds the clock's three lines with its
                                   main line at --text-xl */
@@ -343,7 +426,7 @@
   --color-ink-2: #C3CED9;                 /* 12.0:1 on panel */
   --color-ink-3: #C3CED9;                 /* no tertiary text at all */
   --color-flow-decor: #6E7F94;
-  --color-site-fill: #080C11;             /* v0.4 new: stays between the
+  --color-site-fill: #080C11;             /* stays between the
                                              darker canvas and panel */
 
   --text-xs: 14px;
@@ -360,8 +443,8 @@
   --stroke-chart: 2.5px;
   --stroke-select: 3px;
   --focus-ring-w: 3px;
-  --stroke-unknown: 2px;                  /* v0.4 new */
-  --dash-cloud: 1 9;                      /* v0.4 new: dots stay apart at
+  --stroke-unknown: 2px;
+  --dash-cloud: 1 9;                      /* dots stay apart at
                                              the 3px line */
 
   --topbar-h: 64px;
@@ -373,11 +456,25 @@
   --whisker-h: 3px;
   --chart-h: 120px;
   --flow-dot-r: 3px;
+  /* v0.5 new */
+  --map-box-w-compact: 184px;
+  --map-col-gap-compact: 72px;
+  --lanes-panel-w: 304px;
+  --lane-w: 3px;
+  --lane-gap: 3px;
+  --lane-route-w: 6px;
+  --lane-dash-third: 1 4;
+  --dialog-w-wide: 1040px;
+  --estimate-col-w: 360px;
+  --dest-buttons-w: 256px;
 }
 @media (max-width: 1439.98px) {
   :root[data-display="projection"] {
     --rail-w: 400px;
     --map-box-w: 224px;
+    --map-box-w-compact: 168px;      /* v0.5 new */
+    --lanes-panel-w: 280px;          /* v0.5 new */
+    --dialog-w-wide: 720px;          /* v0.5 new */
   }
 }
 @media (min-width: 1920px) {               /* wide */
@@ -1220,8 +1317,7 @@ button.topbar-title:hover, button.topbar-title[aria-expanded="true"] { backgroun
    column heads slide under it, not over the kept labels. */
 .table-scroll thead tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--color-canvas); }
 
-/* v0.4 new -- from here to "end v0.4 new": the components of sites and
-   hardware (4.23 to 4.40). Game words on these components are the
+/* The components of sites and hardware (4.23 to 4.40). Game words on these components are the
    lexicon's ("repair ticket", never "ticket"; "shop"). Every date, delay,
    cost and status they show is the server's; none computes one.        */
 
@@ -1650,7 +1746,303 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .ticket-form .field-hint, .ticket-form .facts dt { color: var(--color-ink-2); }
 .ticket-form[aria-busy="true"] { cursor: progress; }
 
-/* end v0.4 new */
+/* v0.5 new -- from here to "end v0.5 new": the map bar and the lanes
+   panel (screens/game, Map: Map bar; screens/lanes).                  */
+
+/* ---- 4.41 Map bar ------------------------------------------------------
+   The line under the map: the legend on the left (v0.2's map key: the
+   glyphs and their terms; in the Lanes view, the strands' samples and
+   their groups), the controls on the right: the view switch "Boxes ·
+   Lanes", the box form "Full · Compact" (Boxes view only), the dots
+   toggle. The controls are .view-switch .seg-control and .btn-quiet
+   .btn-sm, with their own states (4.1, 4.2). The legend never wraps: it
+   cuts at its end with an ellipsis and keeps its whole text as the
+   bar's description; the controls never shrink. Static.               */
+.map-bar { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-1) var(--space-4); min-width: 0; }
+.map-bar-legend { flex: 1 1 auto; min-width: 0; font-size: var(--text-sm); color: var(--color-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-bar-controls { flex: none; display: flex; align-items: center; gap: var(--space-2); }
+.map-bar .view-switch .seg-option { min-height: var(--hit-min); padding: 0 var(--space-2); }
+/* A strand's sample in a legend or a panel row: a short line of the
+   strand's colour and pattern, drawn as an inline SVG (5.8's classes). */
+.lane-swatch { display: inline-block; width: var(--lane-swatch-w); height: var(--space-2); vertical-align: middle; flex: none; }
+.legend-item { display: inline-flex; align-items: center; gap: var(--space-1); margin-right: var(--space-3); }
+
+/* ---- 4.42 Lanes panel --------------------------------------------------
+   States of the panel: open, collapsed ([data-collapsed="true"]: only
+   its head, a vertical band of --hit-std with the "Lanes" toggle; the
+   map takes the width), filtered (a box selected: the filter line
+   shows), empty (no lane: its one sentence), loading and error (the
+   panel's frame with skeleton rows; .load-error), stale (rows' readings
+   in ink-3, as gauges). States of a lane row: default, hover,
+   focus-visible (on its "Show route" button), route shown
+   ([aria-pressed="true"] on the button: the selection bar on the row's
+   left, as a selected cost row, and the route in words under it),
+   dimmed ([data-outside="true"]: a row not through the selected box,
+   hidden while filtered). A group head (a segment with its journeys)
+   is a row of its own with the same states. The reading slot holds
+   "⊘ not monitored" in the player's view; a sensor (v0.6) or the
+   omniscient view fills it.                                           */
+.lanes-panel { display: flex; flex-direction: column; width: var(--lanes-panel-w); min-height: 0; background: var(--color-panel); border-right: var(--stroke-hair) solid var(--color-edge); }
+.lanes-panel[data-collapsed="true"] { width: var(--hit-std); }
+.lanes-panel[data-collapsed="true"] > :not(.lanes-head) { display: none; }
+/* Two rows: the heading and the collapse button, then the colour switch
+   on its own row (it does not fit beside them at --lanes-panel-w). */
+.lanes-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) var(--space-3); border-bottom: var(--stroke-hair) solid var(--color-rule); }
+.lanes-head > .seg-control { flex-basis: 100%; }
+.lanes-panel[data-collapsed="true"] .lanes-head { padding: var(--space-1) 0; justify-content: center; }
+.lanes-panel[data-collapsed="true"] .lanes-head > :not(.btn) { display: none; }
+.lanes-filter { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-1) var(--space-3); background: var(--color-raised); font-size: var(--text-sm); color: var(--color-ink-1); }
+.lanes-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.lanes-group-caption { padding: var(--space-2) var(--space-3) var(--space-1); font-family: var(--font-data); font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-caps); text-transform: uppercase; color: var(--color-ink-3); }
+.lane-row { position: relative; display: grid; grid-template-columns: var(--lane-swatch-w) minmax(0, 1fr) max-content; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-1) var(--space-3); border-bottom: var(--stroke-hair) solid var(--color-rule); font-size: var(--text-sm); }
+.lane-row[data-depth="1"] { padding-left: var(--space-6); }       /* a journey under its segment */
+.lane-row:hover { background: var(--color-raised); }
+.lane-name { color: var(--color-ink-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lane-reading { grid-column: 2 / 4; font-family: var(--font-data); font-size: var(--text-xs); color: var(--color-ink-2); }
+.lane-row[data-stale="true"] .lane-reading { color: var(--color-ink-3); }
+.lane-row:has(> .lane-show[aria-pressed="true"]) { background: var(--color-raised); }
+.lane-row:has(> .lane-show[aria-pressed="true"])::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: var(--stroke-select); background: var(--color-select); }
+.lane-route-words { grid-column: 1 / 4; margin: 0; padding: var(--space-1) 0 var(--space-1) var(--space-2); font-family: var(--font-data); font-size: var(--text-xs); color: var(--color-ink-1); list-style: none; }
+/* A call's depth in its tree indents its line; deeper than three keeps
+   the third indent (the step's "from" words still say who calls it). */
+.lane-route-words li[data-depth="1"] { padding-left: var(--space-3); }
+.lane-route-words li[data-depth="2"] { padding-left: var(--space-6); }
+.lane-route-words li[data-depth="3"] { padding-left: var(--space-8); }
+.lane-row[data-outside="true"] { display: none; }
+.lane-show { white-space: nowrap; }
+
+/* end v0.5 new */
+
+/* v0.5 new -- from here to "end v0.5 new": backups (screens/box-details,
+   Backups; screens/backup-policy; screens/restore). Every figure in
+   them is the server's: a run's size, a copy's state, an estimate's
+   line, a restore's progress. The UI composes words from a policy's
+   settings and compares two server durations; it computes none.      */
+
+/* ---- 4.43 Backups part -------------------------------------------------
+   The Box tab's "Backups" panel (.panel .stack-lg). Its parts:
+   .tier-line      one data's service tier: its label, then "RPO target
+                   1 h · RTO target 4 h" in data type, ink-2. Static.
+   .policy-row     one policy, as a .part-row (4.26) is drawn: a wrapping
+                   head (.policy-row-head: the policy id, .policy-id, in
+                   data type, ink-1, focusable with tabindex -1 as a
+                   focus target; at the right, a continuous policy's
+                   shipping chip), .policy-summary (the settings in one
+                   sentence, ink-1), .policy-line rows (last run, the
+                   run in progress, next run, restorable window: data
+                   type, ink-2), the broken-backup mark, the buttons
+                   (.policy-row-actions, .btn .btn-sm, wrapping), the
+                   "Copies and runs" toggle (.part-more-toggle, 4.26,
+                   with its states) and its body.
+                   States of the row: default; static (its buttons carry
+                   their own: busy, disabled while reconnecting, refused
+                   with a .field-error under .policy-row-actions);
+                   running (a .progress under its run line, 4.8, the
+                   fill the server's share moved, drawn not computed);
+                   broken backup revealed ([data-broken="true"]: the
+                   crit edge at the left, as an alert row's amber one is
+                   the player's, and the .policy-broken line).
+   .policy-line[data-result="failed"]
+                   a run the tool reports failed: the "◆" and the words
+                   in the markup, the line in ink-1, the glyph's span
+                   in crit. Never colour alone.
+   .policy-broken  "◆ A test found a copy unusable: save the policy
+                   again to fix its runs": ink-1 text on the crit tint, its
+                   glyph crit. Static.
+   .backup-table   a .data-table (4.10) in a .table-scroll (4.22): the
+                   copies or the runs; a state cell holds a chip (4.4)
+                   and, for a proved copy, a .stat-sub with its measured
+                   restore time; a failed run's Reported cell
+                   ([data-result="failed"]) its "◆" in a .glyph in crit.
+                   Its head cells, the kept corner included, sit on the
+                   panel's background, not 4.22's canvas. Row states:
+                   default; static.
+   .media-list     the removable disks of a site box and the copies held
+                   on this box: a .stack of .media-row, each a wrapping
+                   line, its name ink-1, the rest data type ink-2; its
+                   time left a .wait-left (4.36). Static.
+   .encrypted-line the header's second row on an encrypted box: the
+                   "◆ ENCRYPTED" .chip-crit, then its sentence in ink-1.
+                   Static.
+   .progress[data-paused="true"]
+                   a restore that pauses: its fill in ink-3, the words
+                   "Restore paused: …" say it; never colour alone.
+   Focus-visible: the base ring on every button and on a focus target
+   (.policy-id, the part's h3). Hover, active, disabled: 4.1's.        */
+.tier-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-size: var(--text-md); color: var(--color-ink-1); }
+.tier-line > .data { font-size: var(--text-sm); color: var(--color-ink-2); }
+.policy-row { position: relative; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0; border-bottom: var(--stroke-hair) solid var(--color-rule); }
+.policy-row[data-broken="true"] { padding-left: var(--space-3); box-shadow: inset var(--stroke-accent) 0 0 var(--color-crit); }
+.policy-row-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); }
+.policy-id { font-family: var(--font-data); font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--color-ink-1); }
+.policy-summary { font-size: var(--text-md); color: var(--color-ink-1); }
+.policy-line { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-2); }
+.policy-line[data-result="failed"] { color: var(--color-ink-1); }
+.policy-line[data-result="failed"] .glyph { color: var(--color-crit); }
+.policy-broken { padding: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--color-ink-1); background: var(--color-crit-tint); }
+.policy-broken .glyph { color: var(--color-crit); }
+.policy-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.backup-table .chip { margin-right: var(--space-1); }
+.backup-table td, .backup-table th { white-space: nowrap; }
+.backup-table td[data-result="failed"] .glyph { color: var(--color-crit); }
+/* The kept point in time and the head's kept corner, in a rail panel:
+   the panel's background, not 4.22's canvas, under the sliding
+   columns. */
+.table-scroll .backup-table th[scope="row"],
+.table-scroll .backup-table thead tr > :first-child { background: var(--color-panel); }
+.media-list { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.media-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-size: var(--text-sm); color: var(--color-ink-2); }
+.media-row > .media-name { font-size: var(--text-md); color: var(--color-ink-1); }
+.encrypted-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); flex-basis: 100%; font-size: var(--text-md); color: var(--color-ink-1); }
+.spread:has(> .encrypted-line) { flex-wrap: wrap; }   /* the header's row wraps to hold it */
+.progress[data-paused="true"] .progress-fill { background: var(--color-ink-3); }
+
+/* ---- 4.44 Policy editor ------------------------------------------------
+   The modal .dialog (4.15) widened: .dialog-wide (--dialog-w-wide; a
+   column holding the head, the body that scrolls, and the foot that
+   never does, so the estimate strip stays in view at every range).
+   .policy-editor  the body's grid: the settings (.policy-settings, a
+                   .stack-lg of .field, 4.9) at the left, the estimate
+                   (.policy-estimate) at the right, --estimate-col-w
+                   wide and sticky at the body's top. Compact: one
+                   column, the estimate after the settings.
+   .seg-option[aria-checked]
+                   a setting chosen in a .seg-control (Kind, Method):
+                   role radio in a radiogroup; checked as 4.2's pressed
+                   (inverted); its other states 4.2's (hover,
+                   focus-visible, active, disabled).
+   .dest-list      the ordered destinations: an ol of .dest-row, each a
+                   grid of its number, its .select, its fact words
+                   (.dest-facts, data type, ink-2, words never colour)
+                   and its buttons (Move up, Move down, Remove: .btn
+                   .btn-quiet .btn-sm with 4.1's states), the buttons'
+                   column --dest-buttons-w in every row, so the selects
+                   align. A row's states: default; static. At compact
+                   the fact words and buttons take a second line. "Add
+                   a destination" after the list keeps its own width.
+   .policy-estimate
+                   the estimate: its head (h3.block-head "Estimate"),
+                   the .tier-check lines, a dl.facts.data of the lines
+                   (each dd ending with .estimate, 4.21) and the status
+                   line (.estimate-status, ink-2). States: default;
+                   estimating ([data-pending="true"]: the lines kept, in
+                   ink-3, and "Estimating…" in the status line); error
+                   (a .load-error in place of the lines); no estimate
+                   (a setting invalid or refused: the status line's
+                   words alone); static otherwise. While pending, the
+                   tier verdicts too go ink-3 at regular weight, so a
+                   stale verdict never looks current. Its skeleton rows
+                   (4.17) are drawn in the track colour, which shows on
+                   its raised background.
+   .estimate-over  a line above the destination's free space: "◆ more
+                   than the free space" after the figure and its
+                   .estimate, the words in crit, the glyph in the
+                   markup; it may wrap inside --estimate-col-w.
+   .tier-check     a figure against its target: "Worst-case RPO 24 h ·
+                   target 1 h · △ over the target". [data-meets="false"]:
+                   the verdict's span (.tier-verdict) in warn, its "△"
+                   and words in the markup; [data-meets="true"]: ink-1,
+                   "✓ within the target". No target: no attribute, the
+                   line's words alone in ink-2. Never colour alone.
+                   Static.
+   .estimate-strip the foot's summary, left of the buttons: the two
+                   .tier-check in their short form and the money, three
+                   spans joined by " · ". Static (it follows the
+                   estimate's states: in ink-3 while pending).
+   .dialog-wide .dialog-foot
+                   wraps: a .field-error (save-error) takes a full row
+                   above the strip and the buttons; at compact the strip
+                   takes a full row above them; the buttons' .cluster
+                   never shrinks, so Cancel and Save stay side by side.
+   Hover, focus-visible, active and disabled of the controls: 4.1, 4.2,
+   4.9. Sending: [aria-busy="true"] on Save (4.1).                    */
+.dialog-wide { width: var(--dialog-w-wide); max-height: calc(100vh - var(--space-12)); flex-direction: column; }
+.dialog-wide[open] { display: flex; }
+.dialog-wide > .dialog-body { min-height: 0; overflow-y: auto; }
+.policy-editor { display: grid; grid-template-columns: minmax(0, 1fr) var(--estimate-col-w); gap: var(--space-6); align-items: start; }
+.policy-settings { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.policy-estimate { position: sticky; top: 0; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); background: var(--color-raised); border-radius: var(--radius-sm); }
+.policy-estimate[data-pending="true"] .facts dd,
+.policy-estimate[data-pending="true"] .tier-check { color: var(--color-ink-3); }
+.estimate-status { font-size: var(--text-sm); color: var(--color-ink-2); }
+.estimate-over { color: var(--color-crit); white-space: normal; }
+.policy-estimate .skeleton { background: var(--color-track); }
+.seg-option[aria-checked="true"] { background: var(--color-ink-1); color: var(--color-on-fill); font-weight: var(--weight-bold); }
+.dest-list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.dest-row { display: grid; grid-template-columns: 2ch minmax(0, 1fr) var(--dest-buttons-w); grid-template-areas: "num select buttons" ". facts facts"; align-items: center; gap: var(--space-1) var(--space-2); }
+.dest-row > .dest-num { grid-area: num; font-family: var(--font-data); color: var(--color-ink-2); }
+.dest-row > .select { grid-area: select; min-width: 0; }
+.dest-row > .dest-facts { grid-area: facts; font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-2); }
+.dest-row > .dest-buttons { grid-area: buttons; display: flex; gap: var(--space-1); }
+.dest-list ~ .btn { align-self: flex-start; }   /* "Add a destination" */
+.tier-check { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-2); }
+.tier-check[data-meets] { color: var(--color-ink-1); }
+.tier-check[data-meets="false"] .tier-verdict { color: var(--color-warn); font-weight: var(--weight-bold); }
+.estimate-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin-right: auto; min-width: 0; }
+.estimate-strip[data-pending="true"] .tier-check { color: var(--color-ink-3); }
+.policy-estimate[data-pending="true"] .tier-verdict,
+.estimate-strip[data-pending="true"] .tier-verdict { color: var(--color-ink-3); font-weight: var(--weight-regular); }
+.dialog-wide .dialog-foot { flex-wrap: wrap; align-items: center; }
+.dialog-wide .dialog-foot > .field-error { flex-basis: 100%; }
+.dialog-wide .dialog-foot > .cluster { flex-shrink: 0; flex-wrap: nowrap; }
+@media (max-width: 1439.98px) {   /* compact */
+  .policy-editor { grid-template-columns: minmax(0, 1fr); }
+  .policy-estimate { position: static; }
+  .dest-row { grid-template-areas: "num select select" ". facts buttons"; }
+  .dialog-wide .dialog-foot > .estimate-strip { flex-basis: 100%; }
+}
+
+/* ---- 4.45 Restore dialog -----------------------------------------------
+   The modal .dialog (4.15) at --dialog-w with .restore-dialog (a
+   column: the head and the foot stay, the body scrolls between them,
+   as .dialog-wide's), its body one form of
+   fieldsets (.restore-fieldset: a legend in .field-label, then its
+   .choice radios, 4.15, stacked), never steps.
+   .copy-pick      a list (ul) of copies, each a .copy-row: a label
+                   holding a radio, then two lines: .copy-when (the
+                   point in time in data type, ink-1, its kind and
+                   policy in .ink-2, the state chip) and .copy-facts
+                   (size · where · lock, data type, ink-2). A line
+                   wraps between its parts, never inside one, so the
+                   list fits --dialog-w with no sideways scroll; the
+                   whole row is the hit area. Row states: default,
+                   hover (raised), focus-visible (the ring around the
+                   row, drawn from its radio's focus), checked (4.10's
+                   selected mark: raised, ink-1, the select-colour bar),
+                   disabled (a copy the offer does not list, a failed
+                   test: the whole row in the disabled ink, its chip
+                   and spans included, not-allowed cursor; its reason
+                   after its chip).
+   .restore-consequence
+                   what the restore will do, one or two sentences, ink-1,
+                   --text-md, at the prose measure; a loss in it is said
+                   in words. Static.
+   The dialog's own states: default; sending ([aria-busy="true"] on its
+   send button, the fieldsets aria-disabled); refused (a .field-error
+   under the fieldset the refusal's path names, else above the foot).
+   Hover, focus-visible, active, disabled of the radios and buttons:
+   4.1, 4.9, .choice's (4.15).                                        */
+.restore-dialog { max-height: calc(100vh - var(--space-12)); flex-direction: column; }
+.restore-dialog[open] { display: flex; }
+.restore-dialog > .dialog-body { min-height: 0; overflow-y: auto; }
+.restore-fieldset { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; border: 0; min-width: 0; }
+.restore-fieldset > legend { margin-bottom: var(--space-1); padding: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.copy-pick { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: var(--stroke-hair) solid var(--color-rule); }
+.copy-row { display: grid; grid-template-columns: var(--space-4) minmax(0, 1fr); align-items: baseline; gap: var(--space-1) var(--space-2); padding: var(--space-2); border-bottom: var(--stroke-hair) solid var(--color-rule); cursor: pointer; }
+.copy-row input { grid-row: 1 / span 2; align-self: center; accent-color: var(--color-ink-1); margin: 0; width: var(--space-4); height: var(--space-4); }
+.copy-when, .copy-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.copy-when { font-size: var(--text-md); color: var(--color-ink-1); }
+.copy-facts { grid-column: 2; font-size: var(--text-sm); color: var(--color-ink-2); }
+.copy-when > *, .copy-facts > * { white-space: nowrap; }
+.copy-row:hover { background: var(--color-raised); }
+.copy-row:has(input:focus-visible) { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: calc(-1 * var(--focus-ring-w)); }
+.copy-row input:focus-visible { outline: none; }   /* the row draws the ring */
+.copy-row:has(input:checked) { background: var(--color-raised); box-shadow: inset var(--stroke-select) 0 0 var(--color-select); }
+.copy-row:has(input:disabled), .copy-row:has(input:disabled) * { color: var(--color-ink-disabled); cursor: not-allowed; }
+.copy-row:has(input:disabled):hover { background: transparent; }
+.restore-consequence { max-width: var(--prose-w); font-size: var(--text-md); color: var(--color-ink-1); }
+
+/* end v0.5 new */
 
 
 /* --------------------------------------------------------------------------
@@ -1698,11 +2090,14 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    line (cut with an ellipsis), then its .progress bar.               */
 .map-progress { display: flex; flex-direction: column; gap: var(--space-1); }
 .map-progress-label { font-family: var(--font-data); font-size: var(--text-xs); color: var(--color-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* v0.4 new: an array or reinstall row never cuts its end: the words,
+/* An array, reinstall or restore row never cuts its end: the words,
    then span.map-progress-end, which wraps whole to a second line when
-   the line does not fit (Projection mode, compact). A site box always
-   keeps room for that line, so the map's layout never moves with a
-   state (screens/game, Map: Box: Array row). */
+   the line does not fit (an array or reinstall row: Projection mode,
+   compact; a restore row: at any display, its " · " inside the end
+   span). A site box, and in a game with restores every server and
+   database box, keeps room for that line, so the map's layout never
+   moves with a state (screens/game, Map: Box: Array row; Restore
+   row). */
 .map-progress-label[data-row="array"] { white-space: normal; overflow: visible; text-overflow: clip; }
 .map-progress-end { white-space: nowrap; }
 
@@ -1741,8 +2136,6 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    server's, so the tag clears the trunk. With one segment the line is
    v0.2's straight line and the gap --map-col-gap. */
 .map-line[data-fan="true"] { stroke-linejoin: miter; }
-
-/* v0.4 new -- from here to "end v0.4 new": sites on the map (5.4).    */
 
 /* ---- 5.4 Map site (a site's frame) -------------------------------------
    Each site box is drawn inside its site's frame; cloud boxes inside one
@@ -1825,7 +2218,114 @@ g.map-site:has(> .map-site-hit:hover) > rect.map-site { stroke: var(--color-ink-
 .map-site-hit[data-stale="true"] ~ g .map-gear,
 .map-site-hit[data-stale="true"] ~ g .map-power { fill: var(--color-ink-2); }
 
-/* end v0.4 new */
+/* v0.5 new -- from here to "end v0.5 new": the map at v0.5's scale.   */
+
+/* ---- 5.5 Map third party -----------------------------------------------
+   A third party sending inbound events, in the first column under the
+   segments (--map-group-gap after the last). Drawn as a segment (5.2)
+   inside its g.map-third-party-node (an unstyled group, aria-hidden,
+   not a button), with a dotted outline (--lane-dash-third, round
+   caps): neither a
+   segment's dashed one nor a site's solid frame. Words: .map-kind
+   "THIRD PARTY", .map-name its label, .map-sub "Inbound events".
+   States: default only. It is not a button and takes no focus: the
+   player has nothing to do with it at v0.5; its name is in the map's
+   description and in the lanes panel.                                 */
+.map-third-party { fill: var(--color-canvas); stroke: var(--color-edge); stroke-width: var(--stroke-line); stroke-dasharray: var(--lane-dash-third); stroke-linecap: round; }
+
+/* ---- 5.6 Routed lines --------------------------------------------------
+   A line between two columns not side by side passes a waypoint in each
+   column it crosses (a slot --map-waypoint-h high in that column's
+   stack), so it never crosses a node; its turns are rounded by
+   --map-line-radius. A line used by calls in both directions has an
+   arrow at each end: its second arrow is
+   path.map-line-arrow[data-end="start"]. A line whose every call is a
+   back call (the engine's, only inside a cycle) and whose callee
+   stands in an earlier column or the same one is a back line
+   ([data-back="true"]): it leaves the caller's top edge, rises
+   --map-back-lift above the highest node of the columns it spans,
+   runs left, descends in the gap before the callee's column and
+   enters the callee's left edge, with its arrow there; its tag reads
+   "↺ ⊘ not monitored", as does a line used both ways by a cycle. A
+   back call to a later column is drawn as any line. States:
+   default only; lines are not interactive.                            */
+.map-line[data-back="true"] { stroke-linejoin: round; }
+.map-line-arrow[data-end="start"] { fill: var(--color-edge); }   /* the second arrow of a line used both ways */
+.map-line-tag-back { fill: var(--color-ink-1); font-family: var(--font-data); font-size: var(--text-xs); }  /* the "↺" before the tag's words */
+
+/* ---- 5.7 Map box, compact form -----------------------------------------
+   States: as the full box (5.1): default, hover, focus-visible,
+   selected, alert firing (with the attention pulse), alert
+   acknowledged, action in progress, stale. Shapes: the same
+   rect.map-attention, rect.map-focus, path.map-select, rect.map-box,
+   with a header band of --map-head-h-compact holding .map-kind and the
+   alert glyph; under it .map-name (cut with an ellipsis); then a
+   foreignObject holding one .gauge-mini per metric, in a row. A
+   .gauge-mini is a .gauge without its value: its label and track, with
+   the fill, the whisker, the hatch for no data, the alert fill, the
+   stale ink and the gap mark. Busy: a .progress, full width, under the
+   mini gauges, its words only in the accessible name and the Box tab.
+   Selected on [data-form="compact"] keeps 5.1's brackets and offsets.  */
+.map-box-hit[data-form="compact"] .map-box-head { fill: var(--color-raised); }
+/* Markup: div.gauge.gauge-mini, so 4.7's state rules (no data, alert,
+   stale, gap) apply unchanged; this block only stacks label over track. */
+.gauge-mini-row { display: flex; gap: var(--space-2); }
+.gauge.gauge-mini { flex: 1 1 0; display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-width: 0; }
+.gauge.gauge-mini .gauge-label { font-size: var(--text-xs); }
+.gauge.gauge-mini .gauge-value { display: none; }
+
+/* ---- 5.8 Lane strands --------------------------------------------------
+   In the Lanes view each line is drawn as up to --lane-strands-max
+   parallel strands, --lane-gap apart, centred on the line's path, one
+   per group crossing it, in the legend's order: lane 1, 2, 3, other
+   customers, internal traffic, third parties. A line's strands sit in
+   one g.lane-line (an unstyled group). Each strand is a
+   path.lane-strand with [data-group="1|2|3|other|internal|third"].
+   Arrows: one per line, in --color-edge, as 5.3. States: default;
+   dimmed ([data-dim="true"]: while a route is shown or a box filters
+   the lanes, a strand outside them); route ([data-route="true"]: the
+   shown route's own path.lane-strand, drawn over the others in
+   --color-lane-route at --lane-route-w). Order marks: a
+   g.lane-order on each box the shown route reaches, at the box's top
+   left corner, outside it: a rect (--color-lane-route) and its
+   text.lane-order-text (on-fill ink) with the call's place in the
+   route, "1", "2"; a box called twice "2 · 4". Lane dots:
+   circle.lane-dot in the strand's colour, motion.md's Decorative Dots
+   (fixed tempo, the dots toggle); on a dimmed strand they stand still
+   and dim with it ([data-dim="true"] on the dot); none on a shown
+   route's strand.                                                     */
+.lane-strand { fill: none; stroke-width: var(--lane-w); stroke-linecap: butt; }
+.lane-strand[data-group="1"] { stroke: var(--color-lane-1); }
+.lane-strand[data-group="2"] { stroke: var(--color-lane-2); }
+.lane-strand[data-group="3"] { stroke: var(--color-lane-3); }
+.lane-strand[data-group="other"] { stroke: var(--color-lane-other); }
+.lane-strand[data-group="internal"] { stroke: var(--color-lane-neutral); stroke-dasharray: var(--lane-dash-internal); }
+.lane-strand[data-group="third"] { stroke: var(--color-lane-neutral); stroke-dasharray: var(--lane-dash-third); stroke-linecap: round; }
+.lane-strand[data-dim="true"] { opacity: var(--lane-dim); }
+.lane-strand[data-route="true"] { stroke: var(--color-lane-route); stroke-width: var(--lane-route-w); stroke-dasharray: none; opacity: 1; }
+.lane-order rect { fill: var(--color-lane-route); }
+.lane-order-text { fill: var(--color-on-fill); font-family: var(--font-data); font-size: var(--text-xs); font-weight: var(--weight-bold); }
+.lane-dot[data-group="1"] { fill: var(--color-lane-1); }
+.lane-dot[data-group="2"] { fill: var(--color-lane-2); }
+.lane-dot[data-group="3"] { fill: var(--color-lane-3); }
+.lane-dot[data-group="other"] { fill: var(--color-lane-other); }
+.lane-dot[data-group="internal"], .lane-dot[data-group="third"] { fill: var(--color-lane-neutral); }
+.lane-dot[data-dim="true"] { opacity: var(--lane-dim); }
+
+/* ---- 5.9 Map scroller --------------------------------------------------
+   The map region's drawing area: it scrolls both ways when the drawing,
+   at --map-scale-min, is larger than the region. A press-and-drag on the
+   canvas (not on a node) pans it. States: default (cursor default),
+   pannable ([data-pannable="true"]: the drawing is larger than the
+   region; cursor grab on the canvas), panning ([data-panning="true"]:
+   cursor grabbing). Its native scrollbars stay: they are the keyboard
+   and assistive technology's way to pan, with focus scrolling a node
+   into view.                                                          */
+.map-scroller { flex: 1 1 auto; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.map-scroller[data-pannable="true"] .map-canvas { cursor: grab; }
+.map-scroller[data-panning="true"] .map-canvas { cursor: grabbing; user-select: none; }
+
+/* end v0.5 new */
 
 
 /* --------------------------------------------------------------------------

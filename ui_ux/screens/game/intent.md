@@ -1,10 +1,8 @@
 # Game screen: intent
 
-> **Changes since v0.3**
-> - *New:* why sites are frames, why gear is not a node, why the map stays quiet about hardware, why the player's place is always on screen, why the first tab follows the selection ([Sites and Hardware](#sites-and-hardware))
-> - *New:* why the suppliers are a drawer, not a tab ([Sites and Hardware](#sites-and-hardware))
-> - *Changed:* the map's restraint admits a known hardware trouble ([The Focal Point](#the-focal-point))
-> - *Changed:* "support tickets", never a bare "tickets" ([Several Segments](#several-segments))
+> **Changes since v0.4**
+> - *New:* the map at v0.5's scale ([More Boxes](#more-boxes))
+> - *New:* what the map and the notices say of backups and restores ([Durability on the Map](#durability-on-the-map))
 > - *Removed:* nothing
 
 The screen a game is played on, and the one a teacher projects. The
@@ -34,7 +32,7 @@ The map is the focal point: it takes the screen's largest area, on the
 left where reading starts, because the architecture is what the player
 acts on.
 
-**[v0.4 changed]** Its boxes are neutral by default (dark panels, grey
+Its boxes are neutral by default (dark panels, grey
 gauges); nothing on the map is coloured unless the player made it so
 with an alert rule or selected it, or, in a game with sites, the
 server reports a known hardware trouble there (a failed switch, line
@@ -144,7 +142,7 @@ different businesses: a bakery leaves at any time, an accounting firm
 only at its renewal, and a student (U1.G1) reading why customers left
 needs to know which.
 
-**[v0.4 changed]** Support tickets and MRR stay off the map, in the
+Support tickets and MRR stay off the map, in the
 Customers tab: the map is the architecture, and a figure on it would
 compete with the gauges the player acts on.
 
@@ -237,7 +235,7 @@ game.
 
 ## Sites and Hardware
 
-**[v0.4 new]** v0.4 puts boxes on sites, made of parts that fail, and
+v0.4 puts boxes on sites, made of parts that fail, and
 asks U1, the Learner, to find the cause of an outage that is now
 physical as often as it is load (U1.G1), and to choose between paying
 for hands, travelling and waiting (U1.G2).
@@ -299,3 +297,66 @@ nowhere to go once a supplier has no site, as a cloud provider's
 support desk will not. As the briefing and the glossary do, the drawer
 leaves the game running beside it, so a player waiting on the ISP
 still sees the alert strip and the clock.
+
+## More Boxes
+
+**[v0.5 new]** At v0.5 the map can hold dozens of boxes in trees, with
+several entry boxes, third parties, cycles and new kinds. The map
+keeps its one promise, left to right is the order requests reach the
+boxes, by making a column a call depth rather than a step: the gateway
+stands alone in the first column of boxes, the services after it, the
+databases last, and the lesson of a single point of failure at the
+entry is the shape of the drawing before any number. A call back to an
+earlier column is drawn as an arc over the boxes with "↺": a circular
+dependency should look like something that goes backwards.
+
+The map stays a picture of the architecture, so its layout still
+depends on nothing that happens in the game. It does not zoom: a
+zoomed-out console of tiny boxes and unreadable text helps nobody, and
+free zoom brings a slider, a wheel that fights the page's scrolling and
+a keyboard trap. Instead a large map draws its boxes in a compact form,
+label and bare gauge bars, which keeps every alert and "no data" mark
+visible, and scrolls; the player can choose the full form and pan.
+Every number a compact box hides is in its accessible name and one
+click away in the Box tab.
+
+Third parties stand with the segments, outside the service, because
+they are traffic sources too: the learner sees that someone else's
+events enter by the same gateway as the customers. They are not
+buttons: the player has nothing to do with them at v0.5.
+
+Which traffic crosses which box is the Lanes view's
+([screens/lanes](../lanes/intent.md)), a second view of the same map
+rather than more marks on this one, which already carries gauges,
+alerts, sites and their gear.
+
+## Durability on the Map
+
+**[v0.5 new]** Backups are read in the Box tab of the box holding what
+they copy; the map carries almost none of it. A policy, a run and a
+copy are not states of the service: the service runs the same whether
+last night's backup worked or not, and a map that drew a mark per
+policy would add a third layer to gauges, alerts and sites for
+something the player checks, not watches. What reaches the map is what
+changes whether a box serves: a restore writing into it, a test
+borrowing it, and ransomware's encryption.
+
+So a restore is a row on its box, like a rebuild: "○ Restoring · ≈
+ends 14:20". Its end carries "≈" because, unlike a rebuild's, it is an
+estimate that moves with the load on the disks and lines the restore
+uses; a learner who watches it slip while the backups run at the same
+hour has met the lesson that a restore competes for the same
+resources. A test into a box reads "Testing a copy", never
+"Restoring", so nobody mistakes a drill for an incident. An encrypted
+box reads "◆ Encrypted", steady, in the place a lost array takes: the
+same family of known trouble, with no end, because only the player's
+restore or reinstall ends it.
+
+The notices carry the rest, worded as the backup tool reports: a run
+that failed says why, a run that "succeeded" says nothing, and the
+broken backup appears only when a test or a restore meets one of its
+copies. The design never tells the player a backup is broken earlier
+than the game does: a backup is worth what its restore proves, and
+the notice that reveals one is where that lesson lands. A slow
+corruption raises nothing at all, on purpose: customers' support
+tickets are its only sign, as they are at work.

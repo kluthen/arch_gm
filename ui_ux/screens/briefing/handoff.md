@@ -6,17 +6,6 @@ non-modal drawer over the map column. The reasoning is in
 [intent.md](intent.md); the flow is
 [flows/home-to-game](../../flows/home-to-game/handoff.md).
 
-> **Changes since v0.3**
-> - *New:* the Sites part, after the Customers part, when the scenario has sites ([The Sites Part](#the-sites-part))
-> - *New:* its heading, lead, site list and start place on the page ([Page](#page): Sites heading; Sites lead; Site list; Start place)
-> - *Changed:* the drawer's content gains the Sites part ([In-game Drawer](#in-game-drawer): Content)
-> - *Changed:* a customer count and an account's renewal are worded as the player character's to keep, a count above the start as one to reach ([Objective Wording](#objective-wording): Customer count; Account renews)
-> - *New:* a marketing push's prospects lost at most, before and once the push is announced ([Objective Wording](#objective-wording): Push prospects lost)
-> - *Changed:* a push's objective judged over its push ([Objective Wording](#objective-wording): Instant or period)
-> - *Changed:* a push named by its segment, an account by the objective's account label, never either's id ([Objective Wording](#objective-wording): Names)
-> - *Changed:* the Suppliers drawer among the drawers one at a time ([In-game Drawer](#in-game-drawer): One drawer at a time)
-> - *Removed:* nothing
-
 ## Layout Tree
 
 ```
@@ -35,7 +24,7 @@ main.layout-page                              (route /scenarios/{id})
     h2.caps.ink-3  "Customers"                (.term: customer)
     p.ink-2  customers lead                   (.term: segment; .term: local time)
     ul.stack  segment-list                    (one li per active segment)
-  section.stack  sites-section                (v0.4 new; the Sites part; only when the
+  section.stack  sites-section                (the Sites part; only when the
                                                scenario has sites)
     h2.caps.ink-3  "Sites"                    (.term: site)
     p.ink-2  sites lead                       (.term: on site)
@@ -69,7 +58,7 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
     h3.caps.ink-3  "Customers"                (.term: customer)
     p.ink-2  customers lead
     ul.stack  segment-list                    (from the game's state)
-    h3.caps.ink-3  "Sites"                    (v0.4 new; .term: site; only with sites)
+    h3.caps.ink-3  "Sites"                    (.term: site; only with sites)
     p.ink-2  sites lead
     ul.stack  site-list                       (from the game's state)
     p  start place                            (from the state's player.started_at)
@@ -108,15 +97,15 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   time" as a `.term` (local time).
 - **Segment list.** A `ul.stack`, one `li` per active
   segment, each worded per [The Customers Part](#the-customers-part).
-- **[v0.4 new]** **Sites heading.** `h2.caps.ink-3` "Sites", marked as
+- **Sites heading.** `h2.caps.ink-3` "Sites", marked as
   a `.term` (site). Shown only when the scenario has sites
   ([The Sites Part](#the-sites-part): No sites).
-- **[v0.4 new]** **Sites lead.** `p.ink-2` "Where your hardware
+- **Sites lead.** `p.ink-2` "Where your hardware
   stands. A repair needs someone on site.", "on site" marked as a
   `.term` (on site).
-- **[v0.4 new]** **Site list.** A `ul.stack`, one `li` per site, each
+- **Site list.** A `ul.stack`, one `li` per site, each
   worded per [The Sites Part](#the-sites-part).
-- **[v0.4 new]** **Start place.** A `p` after the site list, per
+- **Start place.** A `p` after the site list, per
   [The Sites Part](#the-sites-part): Start place.
 - **Objectives heading.** `h2.caps.ink-3` "Objectives", marked as a
   `.term` (objective).
@@ -153,7 +142,7 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   shown only while the game's status is running, whether this tab plays
   it or watches it; not while the drawer is loading (the status is not
   known yet).
-- **[v0.4 changed]** **Content.** The title (`h3`), the dates, the
+- **Content.** The title (`h3`), the dates, the
   briefing text, then "Customers" (`h3.caps.ink-3`, marked as a
   `.term`) with its lead and the segment list, then, when the game has
   sites, "Sites" (`h3.caps.ink-3`, marked as a `.term`) with its lead,
@@ -172,7 +161,7 @@ div.drawer  drawer-briefing                   (in game: inside .layout-game-body
   the objective list follow the game's state while the drawer is open:
   a segment an offer activates, or an objective an offer adds, appears
   at the end of its list in one step, without motion.
-- **[v0.4 changed]** **One drawer at a time.** Opening the glossary
+- **One drawer at a time.** Opening the glossary
   drawer or the Suppliers drawer (`drawer-suppliers`,
   [screens/suppliers](../suppliers/handoff.md#layout-tree): One drawer
   at a time) closes this one, and opening this one closes either; the
@@ -235,7 +224,7 @@ the drawer.
 
 ## The Sites Part
 
-**[v0.4 new]** Where the scenario's hardware stands, what it costs to get there and
+Where the scenario's hardware stands, what it costs to get there and
 who can act for the player there, and where the player starts. The
 same part on the page and in the drawer, after the Customers part.
 Every figure is the server's, written as sent.
@@ -300,7 +289,7 @@ scenarios listing and the game's state give it. The same words are
 used wherever an objective is named: this screen, the drawer, the
 result screen and the home list's reasons.
 
-- **[v0.4 changed]** **Instant or period.** Every objective but
+- **Instant or period.** Every objective but
   `survive`, `account_renews` and `push_prospects_lost_at_most` ends
   with when it is judged, from its `on` (an
   instant) or its `during` (a period, `from` and `to`), as the source
@@ -313,7 +302,7 @@ result screen and the home list's reasons.
     2027-02-15", each bound written as an instant above.
   - **The whole game.** A `during` from the game's start to its end:
     " throughout the game".
-  - **[v0.4 changed]** **Judged.** `survive`, `account_renews` and
+  - **Judged.** `survive`, `account_renews` and
     `push_prospects_lost_at_most` carry `judged` instead:
     `whole_game`, `renewal` and `push`, which their own words below
     say. An
@@ -324,7 +313,7 @@ result screen and the home list's reasons.
     in the scenario arrives as an instant), and is worded as any
     other.
 - **Survive.** `survive`: "Survive to the end without going bankrupt"
-- **[v0.4 changed]** **Customer count.** `customer_count`, `at_least`
+- **Customer count.** `customer_count`, `at_least`
   n, `segment` optional, worded as a floor the player keeps (the
   player character's rule on objectives,
   [specs/player-character.md](../../../specs/player-character.md)
@@ -380,7 +369,7 @@ result screen and the home list's reasons.
     throughout the game".
   - **By an instant.** With an `on`, " by Mon 2027-02-15" takes the
     place of " on …": the losses counted up to that instant.
-- **[v0.4 changed]** **Account renews.** `account_renews`, `segment`,
+- **Account renews.** `account_renews`, `segment`,
   `account`, and the objective's `account_label`: "Keep Northwind
   Books (Accounting firms) at its renewal", as the briefings say it.
   The account is named by `account_label` in plain text, whether the
@@ -391,7 +380,7 @@ result screen and the home list's reasons.
   - **Not usable.** No `account_label`, or no `segment` parameter, or
     a `judged` other than `renewal`: Unknown kind. The account's id is
     never shown in its place.
-- **[v0.4 new]** **Push prospects lost.** `push_prospects_lost_at_most`,
+- **Push prospects lost.** `push_prospects_lost_at_most`,
   `push`, `at_most`, `judged` `push`, and the objective's `segment`,
   the push's target: "Lose at most 10 of the Bakeries marketing
   push's prospects to poor service", followed by when, from `over`.
@@ -428,18 +417,18 @@ result screen and the home list's reasons.
   - **Not usable.** A `push`, an `at_most` or the objective's `segment`
     missing, or a `judged` other than `push`: Unknown kind. The push's
     id is never shown.
-- **[v0.4 changed]** **Names.** A segment is named by its `label`: on
+- **Names.** A segment is named by its `label`: on
   the page, from the scenarios listing's `segments`; in game and on
   the result, from the game's state. The noun "account" follows the
   segment's `kind`
   from the same source. A segment the source does not hold is named by
   its id in `.data`.
-  - **[v0.4 new]** **An account.** An `account_renews` objective's
+  - **An account.** An `account_renews` objective's
     account is named by the objective's own `account_label`, the
     account's label from the scenario, held or not yet: on the page
     the scenarios listing's objectives carry it, in game and on the
     result the game's state's. Never by its id.
-  - **[v0.4 new]** **A push.** A marketing push has no label: it is
+  - **A push.** A marketing push has no label: it is
     named by its target segment, the objective's `segment`, as "the
     {segment} marketing push", as its notices name it ("A marketing
     push for Bakeries starts …"). Never by its id.

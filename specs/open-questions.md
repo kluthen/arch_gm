@@ -12,7 +12,10 @@ at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 [archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md).
 Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
 (by D266) and O23 (by D267). O29 was reserved there and never used.
-O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306; O37–O41 by D328–D333; O42 by D327; O49 and O50 (the roadmap's v0.8) by D409 and D411. Concept-note
+O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306; O37–O41 by D328–D333; O42 by D327; O49 and O50 (the roadmap's v0.8) by D409 and D411. O56 and O58–O63
+(v0.5's more boxes) closed on `v0.5-prep` by the owner's rulings
+D423–D429, and O65 by D433–D435; O66 was reserved there and never
+used. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -85,16 +88,6 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   its lesson (name the right part, or open both). Should a landlord's
   ticket cover its whole network on the site, as a real landlord's
   technician would look? Raised by chunk 24 (D413). Owner.
-- **O56 (2026-12-12) — how a journey's call tree is written, and its
-  rules.** v0.5 turns a journey from a chain into a call tree (D415);
-  today `steps` is a flat list. The shape in the scenario file (nested
-  children, or a `from` on each step), kept an addition under format 1;
-  and the rules proposed in
-  [topology-and-call-trees.md](topology-and-call-trees.md) §4:
-  children called one after the other (no parallel fan-out), a box
-  appearing more than once as several call classes, each call
-  following a line, no cycle among the box-to-box lines. For the v0.5
-  master spec; spec-writer proposes, owner confirms.
 - **O57 (2026-12-12) — can an account end its contract early after
   repeated SLA breaches?** Today an account leaves only at renewal
   (`logistic_renewal`, no churn between renewals), so in big-deal
@@ -112,11 +105,24 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   renewal, does an ended contract count as lost in the result) and
   with the account manager's outlook (a warning before termination,
   as 30 days before a renewal). For the v0.13 master spec. Owner.
+- **O64 (2026-12-14) — for v0.6: which sensor reveals what of a
+  lane.** Without monitoring a lane shows existence only (D420). v0.6
+  must decide which sensor grants a lane's rate and latency, a
+  journey's request metrics (rate, errors, duration), whether any
+  sensor reveals `requires` or it stays the briefing's (the owner
+  accepted spec-writer's leaning: likely the briefing's), whether
+  weight is ever shown (leaning: never by a sensor), a workload's
+  schedule and load, a third party's lost events, `<box>.io` (the
+  disk's busy share, D429), and where each sensor runs
+  ([topology-and-call-trees.md](topology-and-call-trees.md) §10.1).
+  For the v0.6 master spec; carried as a named gap in the v0.5 master
+  spec (§31). Owner.
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 
 v0.7's (O37–O42) closed on `v0.4-prep`; v0.8's (O49, O50) on
-`roadmap-v0.8-architecture`.
+`roadmap-v0.8-architecture`; v0.5's more boxes (O56, O58–O63, O65) and
+durability (O67–O76) on `v0.5-prep`.
 
 v0.4's closed questions O24–O28 and O31–O36 are archived in
 [archive/v0.4-built/open-questions-O24-O36.md](archive/v0.4-built/open-questions-O24-O36.md).
@@ -129,3 +135,21 @@ v0.4's closed questions O24–O28 and O31–O36 are archived in
 - **O42 (2026-12-10) — a network delay for internet-wide events.** Closed by D327 (revised by D412: a hop between machines adds one from v0.8).
 - **O49 (2026-12-11) — where the network and data traffic milestone goes.** Closed by D409: folded into v0.8.
 - **O50 (2026-12-11) — the word for a unit of the service's software, and v0.8's name.** Closed by D411: *module*.
+- **O56 (2026-12-12) — how a journey's call tree is written, and its rules.** Closed by D423.
+- **O58 (2026-12-14) — journeys of different criticality.** Closed by D424.
+- **O59 (2026-12-14) — the data behind a lane view.** Closed by D425 (the player view by D420).
+- **O60 (2026-12-14) — circular dependencies in the box graph.** Closed by D426.
+- **O61 (2026-12-14) — internal traffic in v0.5.** Closed by D427.
+- **O62 (2026-12-14) — inbound traffic from a third party.** Closed by D428.
+- **O63 (2026-12-14) — how traffic loads a box's resources.** Closed by D429.
+- **O65 (2026-12-14) — off-site backups: what holds them, what makes them pay, restoring from carried disks.** Closed by D433–D435.
+- **O67 (2026-12-14) — backup policies and copies.** Closed by D439 (the policy at the centre), details D442.
+- **O68 (2026-12-14) — continuous backup and point-in-time recovery.** Closed by D445.
+- **O69 (2026-12-14) — the restore button: modes, duration, outcomes.** Closed by D446.
+- **O70 (2026-12-14) — restore tests and broken backups.** Closed by D447.
+- **O71 (2026-12-14) — what customers feel of a data loss.** Closed by D448.
+- **O72 (2026-12-14) — replication in v0.5.** Closed by D449.
+- **O73 (2026-12-14) — RPO, RTO and service tiers.** Closed by D450.
+- **O74 (2026-12-14) — removable media and carrying them.** Closed by D451.
+- **O75 (2026-12-14) — what the player sees and does.** Closed by D440 (policies and two buttons), details D444.
+- **O76 (2026-12-14) — the money of backups.** Closed by D452.

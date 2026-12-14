@@ -1,0 +1,27 @@
+---
+id: rule_continuous_backup
+status: DRAFT
+type: RULE
+layer: BUSINESS
+version: 0.5
+priority: 2
+human_name: Continuous backup and point-in-time recovery
+parents:
+  - [[req_data_durability]]
+tags: [v0.5,durability,pitr]
+dependents: []
+---
+
+# Continuous backup and point-in-time recovery
+
+## INTENT
+Shipping every write shrinks the loss to minutes, at the price of storing every write.
+
+## THE RULE / LOGIC
+A continuous policy ships the data's writes to the target as they happen, closing a log segment every minute by default (an RPO of about 1 to 2 minutes). It needs a full copy before it (a full or incremental policy on the same data). Storage is every write within the retention. The restorable window runs from the oldest full copy within retention to the end of the last log segment shipped whole; a broken log segment ends a window at it. When the target is unreachable, log segments pile up at the source, on its disk, counted in its disk reading, until they can be shipped, and a long outage can fill the database's disk; the player gets a notice when shipping stops and one when it has caught up.
+
+## TECHNICAL INTERFACE
+Policy kind continuous; restorable window in the player view.
+
+## EXPECTATION
+- A continuous policy's window advances, stops when its target is unreachable, and the log piles on the source disk.

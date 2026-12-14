@@ -1,16 +1,14 @@
 # Costs: handoff
 
+> **Changes since v0.4**
+> - *New:* cloud object storage's row, billed per GB stored ([Components and Content](#components-and-content): Hosting table; Object storage row)
+> - *Changed:* the ledger's kinds for storage, egress and couriers ([Components and Content](#components-and-content): Ledger table)
+> - *Removed:* nothing
+
 The rail's "Costs" tab panel in `rail-tabs` ([screens/game](../game/handoff.md)):
 the total monthly cost, the hosting per box, the recurring expenses, the
 unbilled hosting and its history, and the ledger. Reasoning:
 [intent.md](intent.md).
-
-> **Changes since v0.3**
-> - *New:* a site box's hosting row ([Components and Content](#components-and-content): Hosting table: Site box row)
-> - *New:* the service fees table, one monthly row per internet line and support contract ([Components and Content](#components-and-content): Service fees table)
-> - *Changed:* the ledger's kinds gain hardware purchase, travel, remote hands fee, contractor fee and service fee ([Components and Content](#components-and-content): Ledger table: Kind)
-> - *Changed:* the share bar gains the service fees ([Components and Content](#components-and-content): Share bar)
-> - *Removed:* nothing
 
 ## Layout Tree
 
@@ -22,10 +20,10 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
 │  ├─ hosting table              (table .data-table, caption "Hosting")
 │  │  ├─ thead                   Box | Size | Per month
 │  │  ├─ hosting row ×box        (tr, data-selected on the selected box's row;
-│  │  │                           v0.4 new: a site box's row per Site box row)
+│  │  │                           a site box's row per Site box row)
 │  │  └─ tr.row-total            "Hosting total"
 │  ├─ .share-bar                 (aria-hidden)
-│  ├─ service fees table         (v0.4 new; only when the costs block has a
+│  ├─ service fees table         (only when the costs block has a
 │  │                              service fee row; table .data-table,
 │  │                              caption "Service fees")
 │  │  ├─ thead                   Service | Per month
@@ -75,15 +73,29 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     map. Its first cell holds `.visually-hidden` "Selected: " before the
     label. No row is marked when no box is selected. Rows are not
     interactive.
-  - **[v0.4 new]** **Site box row.** A box on a site is owned, not
+  - **Site box row.** A box on a site is owned, not
     billed hosting: the costs block gives its hosting as 0, labelled
     `owned`. Its "Per month" cell reads "Owned, no hosting charge" in a
     `span.ink-2` inside its `td.num`, in place of an amount; its size
     cell shows the size id as any row. The row stays, so every box on
     the map has its line of the bill; selection marks it as any row.
+  - **[v0.5 new]** **Object storage row.** Cloud object storage is
+    billed per GB stored, averaged over the month and charged on the
+    1st with the hosting. Its row: the box's label ("Backups"), in the
+    size cell `span.data` "per GB-month · $0.023" (the price from the
+    costs block), and in "Per month" the amount the costs block gives
+    for it: before the 1st, the server's month-to-date estimate (the
+    month's stored GB-days so far × its price) as "$9.48 so far" with
+    the "≈ estimate" marking of the Estimate state after it (one "≈"
+    only); when the block gives none (the month's first minutes),
+    "Billed per GB stored" in a `span.ink-2`. The hosting total and the monthly cost
+    are the server's, as they come. The ledger's charge on the 1st is
+    the server's line, as labelled ("Hosting: Backups, 412.3
+    GB-month"). A NAS is owned: the Site box row's "Owned, no hosting
+    charge".
   - **Hosting total.** `tr.row-total`: "Hosting total", the costs block's
     hosting total ("$40.00").
-- **[v0.4 changed]** **Share bar.** `.share-bar` under the hosting table,
+- **Share bar.** `.share-bar` under the hosting table,
   `aria-hidden`: one `i` per box in the table's order, then one per
   service fee row in the Service fees table's order, then one for the
   expenses total, each sized by its own costs-block amount as a
@@ -91,7 +103,7 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   box's `i` has `data-selected="true"`. The same bar as the Box tab's
   share ([screens/box-details](../box-details/handoff.md), Components and
   Content: Share).
-- **[v0.4 new]** **Service fees table.** Each internet line and each
+- **Service fees table.** Each internet line and each
   support contract is a monthly cost row of the costs block, a service
   fee. The table is shown when the block has at least one; a game with
   neither has none, with nothing in its place. Between the share bar
@@ -141,7 +153,7 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   History Chart): caption "Unbilled hosting", observable `unbilled`,
   money.
 - **Ledger heading.** `.panel-head` "Ledger", marked as a term.
-- **Ledger table.** `.data-table`, header cells "Time (UTC)", "Kind",
+- **[v0.5 changed]** **Ledger table.** `.data-table`, header cells "Time (UTC)", "Kind",
   "Label", "Amount" (`th.num`, over its figures); one row per entry,
   newest first; every entry kept,
   no paging in v0.2.
@@ -149,7 +161,7 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     [screens/game](../game/handoff.md#formats) (Formats: Row time):
     "02-01 00:00:00"; the header says UTC. The full instant (Formats:
     Game instant) is in a `.visually-hidden` span.
-  - **[v0.4 changed]** **Kind.** In words: `subscription_revenue`
+  - **Kind.** In words: `subscription_revenue`
     "Subscription revenue", `hosting_charge` "Hosting charge",
     `recurring_expense` "Recurring expense", `invoice_payment` "Invoice
     payment", `refund` "Refund", `offer_payment` "Offer payment",
@@ -159,6 +171,18 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     in `.data`. A cell is a value, so it carries no term: "remote
     hands", "contractor", "hardware purchase", "travel cost" and
     "service fee" are in the glossary drawer.
+  - **[v0.5 new]** **Durability kinds.** `storage` "Storage": cloud
+    object storage, per GB-month on the month's mean stored size,
+    booked on the 1st with the hosting; `egress` "Egress": data leaving
+    the cloud for a site, booked as it moves, once the month's 100 GB
+    free are used; `courier` "Courier": one trip of a carried disk, at
+    its site's travel cost, as the server books it. Each row's Label is the server's
+    as sent (which object storage, which transfer, which disk and
+    site); the UI adds nothing to it. No costs block row comes with
+    them beyond the object storage row: egress and couriers follow
+    from what policies and restores move, not from anything rented, so
+    they are read in the ledger, and "egress" and "courier" are in the
+    glossary drawer.
   - **Label.** The entry's label as sent.
   - **Amount.** `td.num`, signed, per
     [screens/game](../game/handoff.md#formats) (Formats: Amount) with a

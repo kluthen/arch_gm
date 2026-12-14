@@ -1,5 +1,11 @@
 # Glossary: handoff
 
+> **Changes since v0.4**
+> - *New:* v0.5's terms and their forms ([Glossary Entries](#glossary-entries): More boxes entries; More boxes forms)
+> - *New:* the durability part's terms and their forms ([Glossary Entries](#glossary-entries): Durability entries; Durability forms)
+> - *New:* where the backups part, the policy editor, the restore dialog and the new ledger kinds mark terms ([Per Screen and Region](#per-screen-and-region): Box details; Costs)
+> - *Removed:* nothing
+
 Two parts that share one source: the **term tip**, which every game term
 the UI shows opens in one hover, focus or tap; and the **glossary
 drawer** (`drawer-glossary`) on the game screen, opened from the top
@@ -9,22 +15,6 @@ bar's "Terms" button, which lists them all. Why it is shaped this way:
 Every visual value below is a token or class of
 [ui_common.css](../../ui_common.css). Every string is given verbatim;
 `{braces}` are filled by the UI.
-
-> **Changes since v0.3**
-> - *New:* the sites and hardware terms, and the money terms they bring ([Glossary Entries](#glossary-entries): Sites and hardware entries)
-> - *New:* their other forms ([Glossary Entries](#glossary-entries): Sites and hardware forms)
-> - *New:* where they are marked: the Site tab, the Box tab's hardware part, the repair form ([Per Screen and Region](#per-screen-and-region): Site; Box tab hardware; Repair form)
-> - *Changed:* "support ticket" says it is not a repair ticket, and "disk" that it is also a part ([Glossary Entries](#glossary-entries))
-> - *Changed:* "support ticket" loses the bare forms "ticket" and "tickets" ([Glossary Entries](#glossary-entries): Support ticket forms)
-> - *Changed:* the map: site frames and the location chip carry none ([Per Screen and Region](#per-screen-and-region): Map)
-> - *Changed:* "unreachable" on an action's failure notice ([Per Screen and Region](#per-screen-and-region): Notices strip)
-> - *New:* the terms marked for owned hardware on the Costs tab, the briefing and the result ([Per Screen and Region](#per-screen-and-region): Costs tab owned hardware; Briefing sites; Result owned hardware)
-> - *Changed:* "support ticket" marked on "Support tickets" ([Per Screen and Region](#per-screen-and-region): Customers tab)
-> - *New:* the supplier interface's terms: supplier, supplier interface, no fault found, known incident; repair ticket's definition says where it is followed and its outcomes ([Glossary Entries](#glossary-entries): Sites and hardware entries; Sites and hardware forms)
-> - *Changed:* the Suppliers drawer among the drawers one at a time ([Glossary Drawer](#glossary-drawer): Only one drawer)
-> - *Changed:* the top bar's Suppliers button carries none ([Per Screen and Region](#per-screen-and-region): Top bar)
-> - *New:* the terms marked in the Suppliers drawer ([Per Screen and Region](#per-screen-and-region): Suppliers drawer)
-> - *Removed:* nothing
 
 ## Layout Tree
 
@@ -142,7 +132,7 @@ drawer-glossary (div.drawer; role=dialog, aria-modal=false, aria-labelledby its 
   `.term` triggers inside the drawer: it is the definitions already.
 - **Filter empty text.** `.empty-state`: "No term matches
   “{filter}”."
-- **[v0.4 changed]** **Only one drawer.** Opening the briefing drawer (`drawer-briefing`,
+- **Only one drawer.** Opening the briefing drawer (`drawer-briefing`,
   [screens/briefing](../briefing/handoff.md)) or the Suppliers drawer
   (`drawer-suppliers`,
   [screens/suppliers](../suppliers/handoff.md#layout-tree): One drawer
@@ -218,7 +208,7 @@ The definitions, verbatim:
 | customers won | Customers who joined during the game: on their own (organic acquisition), from a marketing push, or through an offer. Not the same as customers not won. | |
 | database | A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped. | |
 | delete | Removing an alert rule. Its alert resolves; setting the rule again is up to you. | |
-| **[v0.4 changed]** disk | A box's storage, part of its size; its capacity is shown, not its use. On a site, also a part: a drive that can fail, alone or in an array. | |
+| disk | A box's storage, part of its size; its capacity is shown, not its use. On a site, also a part: a drive that can fail, alone or in an array. | |
 | estimate | A figure the game projects rather than knows, such as next month's subscription revenue in the next 30 days: it changes if customers come or go. | |
 | firing | An alert whose condition holds. Firing drops the speed to x1 and holds it there until you acknowledge it, delete its rule, or it resolves. | |
 | game status | Where a game stands: waiting for its player (nobody is playing it, so its clock is stopped), being played, or ended. | yes |
@@ -274,7 +264,7 @@ The definitions, verbatim:
 | speed | How many game seconds pass per real second, from x1 to x10,000. The target speed is the one you set; the achieved speed is what the machine delivered. | |
 | subscription | A self-serve customer's paid plan, monthly or, as an annual plan, yearly. Cancelling it is churn. | |
 | subscription revenue | The ledger entry for what a segment's customers pay at a billing: on the 1st, the customers present times the monthly price; with billing dates, the customers whose day it is and those who joined since the previous billing, each paying a period up front. | |
-| **[v0.4 changed]** support ticket | A customer's request for help, such as "I can't save my invoice". Support tickets arrive some time after customers suffer: a signal you get without monitoring. Not the same as a repair ticket, which your company opens with a supplier. | |
+| support ticket | A customer's request for help, such as "I can't save my invoice". Support tickets arrive some time after customers suffer: a signal you get without monitoring. Not the same as a repair ticket, which your company opens with a supplier. | |
 | term | The length of a contract, such as 12 months, from its start to its renewal. | |
 | unbilled hosting | Hosting used this month and not billed yet. It is billed on the 1st. | |
 | user | One person using the service. A self-serve customer is one user; an account has many. | |
@@ -282,7 +272,7 @@ The definitions, verbatim:
 | vCPU | A virtual CPU: one share of a physical processor that a cloud provider rents out. A size's processing power is counted in vCPUs. | |
 | watching | Opening, read-only, a game another client is playing on this machine. | yes |
 
-- **[v0.4 changed]** **Other forms.** The `forms` of the entries
+- **Other forms.** The `forms` of the entries
   above: acknowledge: "acknowledged", "acknowledgement"; alert rule:
   "alert rules", "rule", "rules"; box: "boxes"; customer: "customers";
   customers won: "won"; firing: "fired", "fires"; game status:
@@ -301,10 +291,10 @@ The definitions, verbatim:
   "renews"; signal: "signals"; social mentions, social spike: "social",
   "mentions", "social mentions", "social spike"; support ticket:
   "support tickets"; user: "users".
-- **[v0.4 changed]** **Support ticket forms.** Support ticket's forms
+- **Support ticket forms.** Support ticket's forms
   no longer hold the bare "ticket" and "tickets": the filter still
   finds it, and the repair ticket, by "ticket" in their terms.
-- **[v0.4 new]** **Sites and hardware entries.** The terms of the
+- **Sites and hardware entries.** The terms of the
   lexicon's "Sites and hardware" section that a screen shows, "site"
   from its architecture words, and the money words they bring. Each
   key matches its lexicon cell by the Lexicon test (The Glossary File):
@@ -360,7 +350,7 @@ The definitions, verbatim:
   | unrecoverable read error | A sector a disk cannot read back (URE). During a rebuild, one can lose the whole array. | |
   | unreachable | A box that is running but that nobody can reach through the network. From afar it looks the same as a crashed box: no data. | |
   | UPS | Uninterruptible power supply: a battery that keeps a site running through a power cut, for its runtime. Its battery wears out in 3 to 5 years. | |
-- **[v0.4 new]** **Sites and hardware forms.** The `forms` of the
+- **Sites and hardware forms.** The `forms` of the
   entries above: contractor: "contractors"; failure rate: "AFR";
   failure-rate preset: "preset", "modern", "harsh"; hardware purchase:
   "hardware purchases"; install date: "installed"; internet line:
@@ -379,6 +369,84 @@ The definitions, verbatim:
   "spare part", "on the shelf"; support contract: "support
   contracts"; switch: "switches"; travel cost: "travel";
   unrecoverable read error: "URE", "unreadable sector".
+- **[v0.5 new]** **More boxes entries.** The terms v0.5's map, lanes
+  and Box tab mark. Their lexicon cells are marked **(later)** until
+  v0.5 is built; the build's lexicon change removes the mark, which the
+  Lexicon test needs. Keys as the lexicon writes them; definitions, in
+  the same columns:
+
+  | Key | Definition | Game |
+  |---|---|---|
+  | circular dependency | Two boxes that each depend on the other, directly or round a loop: one calls a box that calls back into it. Its load is counted twice on the box that appears twice. | |
+  | data size | How much data a box holds. It grows with every write; when the disk is full, writes fail and reads go on. | |
+  | disk usage | The share of a box's disk capacity its data fills, a basic host metric. | |
+  | internal traffic | Load the service puts on itself rather than a customer's request: scheduled jobs, batch work, syncs. Customers feel it only through the boxes it slows. | |
+  | lane | One traffic source's traffic along the lines of its call tree: a journey's, a segment's, an internal workload's or a third party's. Without monitoring you know it exists and its route, nothing about its volume. | yes |
+  | lanes view | The map's view that draws each line as the lanes crossing it, with the list of lanes and their routes. | yes |
+  | NAS | Network-attached storage: a box on a site holding disks and serving files over the local network; the on-site counterpart of object storage. | |
+  | object storage | Storage for whole files reached over the network rather than as a disk, billed per GB stored per month. The usual home for backups and static files. | |
+  | third party | A service run by someone else that your service depends on or that sends it events, such as a payment provider. Events it sends that your service cannot accept are lost. | |
+- **[v0.5 new]** **More boxes forms.** circular dependency: "calls
+  back"; data size: "data"; disk usage: "DISK", "disk"; internal
+  traffic: "internal"; lane: "lanes"; lanes view: "Lanes"; third party:
+  "third parties", "inbound events".
+- **[v0.5 new]** **Durability entries.** The terms the durability
+  part's screens show: the Box tab's backups part, the policy editor,
+  the restore dialog, the map's restore and encrypted rows, the
+  durability notices and the ledger's new kinds. As for the more boxes
+  entries, the lexicon cells marked **(later)** lose that mark when
+  v0.5 is built, which the Lexicon test needs. Keys as the Lexicon test
+  matches them ("server image" matches "server image (image backup)
+  **(later)**", "full backup / incremental backup" and "logical backup
+  (dump) / physical backup" the cells as written); definitions, in the
+  same columns:
+
+  | Key | Definition | Game |
+  |---|---|---|
+  | 3-2-1 rule | Keep 3 copies of your data, on 2 kinds of media, 1 of them off site. | |
+  | backup | A copy of data taken at a point in time, kept so you can restore it after a loss. Off site when it is stored away from the main site. | |
+  | backup destination | Where a backup policy writes its copies: object storage, another database, the box itself, or removable disks. A policy has one to three, in order. | |
+  | backup run | One run of a backup policy. Its report says when it started and ended, its size, and whether it succeeded or failed and why. A broken backup reports success all the same. | |
+  | courier | Someone paid to carry removable disks between sites, at the site's travel time and cost. | |
+  | egress | Data leaving the cloud for a site, billed per GB once the month's free allowance is used. Data going into the cloud, or moving within it, is free. | |
+  | encrypted | A box ransomware has encrypted: down, and only restoring its image or reinstalling it brings it back. A restart does not. | yes |
+  | full backup / incremental backup | A full backup copies all the data; an incremental copies only what changed since the previous copy: smaller and faster, but restoring it needs the full copy and every incremental after it. | |
+  | log segment | One piece of a database's change log, shipped every minute or so by a continuous backup; a point-in-time recovery replays them. | |
+  | logical backup (dump) / physical backup | A logical backup exports the data as statements: cheap to take, slow to restore, since every index is rebuilt. A physical backup copies the database's files, restored at the speed of the disks and the network. | |
+  | object lock | A setting on copies in object storage that stops anyone deleting or changing them until it expires: not a mistake, not an attacker using your company's credentials. | |
+  | point-in-time recovery | Restoring data to a moment you choose, from a full copy plus the log of every change after it. | |
+  | policy | A standing rule you set: a backup policy says what to copy, when, where, for how long, and shows what it will cost before you save it. | |
+  | policy estimate | What a backup policy will cost and give, worked out before you save it: space at each destination, money per month, egress, the load on disks and lines, the restore time and the worst-case RPO. An estimate, from what you can see. | yes |
+  | proved copy | A copy a restore test has restored successfully. A copy is proved, failed its test, or untested; an untested copy restores more slowly and may turn out unusable. | |
+  | ransomware | An attack that encrypts or deletes a company's data and every copy it can reach, then asks for money. Only copies under an object lock, or on disks carried off site, survive it. | |
+  | removable disk | A disk a backup writes and that can be taken out of its box. Carried to another site, it is offline, out of an attacker's reach and away from a fire; left in its box, it is online like any other copy. | |
+  | restorable window | The span of times a continuous backup can restore to: from its oldest full copy to its last log segment shipped. | |
+  | restore | Putting data back from a copy: everything as at the copy (losing what was written since), only what was lost, or as at a chosen moment. What backups are for. | |
+  | restore test | Restoring a copy into another box, where it harms nothing, to prove it works and to learn how long a real restore takes. | |
+  | restoring | A box a full, point-in-time or image restore is writing into: it serves nothing until the restore ends. A partial restore leaves the box serving. | yes |
+  | retention | How long copies are kept before they are deleted: how far back you can restore, and how much storage the copies use. | |
+  | RPO | Recovery point objective: how much recent data you can afford to lose, as time. The achieved RPO of a restore is the time, and the data, lost since the copy it used. | |
+  | RTO | Recovery time objective: how long you can afford to be down. The achieved RTO of a restore is the time from the loss to the service back. | |
+  | server image | A copy of a server's installed state, restored to bring back a lost or encrypted server faster than installing it again. A database's image holds no data. | |
+  | service tier | The protection the business asks of a piece of data, as an RPO target and an RTO target. Matching each data to its tier is the skill; protecting it more is a cost. | |
+- **[v0.5 new]** **Durability forms.** backup: "backups", "backed up",
+  "back up"; backup destination: "destination", "destinations";
+  backup run: "run", "runs", "last run", "next run"; courier:
+  "couriers", "carried"; egress: "Egress"; encrypted: "ENCRYPTED",
+  "encryption"; full backup / incremental backup: "full",
+  "incremental"; log segment: "log segments"; logical backup (dump) /
+  physical backup: "dump", "logical", "physical"; object lock:
+  "locked", "locked until"; point-in-time recovery: "PITR", "point in
+  time"; policy: "backup policy", "policies"; policy estimate:
+  "estimate"; proved copy: "proved", "PROVED", "untested",
+  "UNTESTED", "failed test", "FAILED TEST", "copy", "copies";
+  ransomware: "ransom note"; removable disk: "removable disks",
+  "carried disk"; restore: "restores", "full restore", "partial
+  restore"; restore test: "test", "tests", "Testing a copy"; restoring:
+  "Restoring"; retention: "kept for"; RPO: "achieved RPO", "worst-case
+  RPO", "RPO target"; RTO: "achieved RTO", "restore time", "RTO
+  target"; server image: "image", "image restore"; service tier:
+  "tier", "targets".
 
 
 ## Where Terms Are Marked
@@ -409,7 +477,7 @@ The definitions, verbatim:
 ### Per Screen and Region
 
 - **Game screen** ([screens/game](../game/handoff.md)):
-  - **[v0.4 changed]** **Top bar.** "speed" on "achieved" in the speed readout; "held" on
+  - **Top bar.** "speed" on "achieved" in the speed readout; "held" on
     "Held" in the held reason line. The speed control's options carry
     none (controls), and its group label "Speed" is not shown. The
     clock, the title button (which opens the briefing), "Suppliers"
@@ -424,7 +492,7 @@ The definitions, verbatim:
   - **Alert strip.** "held" on "Holds" in the first row's "Holds speed
     at x1". Nothing else: the strip claims attention, and each trigger
     would be a tab stop between the player and Acknowledge.
-  - **[v0.4 changed]** **Map.** Only in the map key, the line under the map's SVG
+  - **Map.** Only in the map key, the line under the map's SVG
     ([screens/game](../game/handoff.md#map), Map: Map key): "no data",
     "not monitored", "firing", and "acknowledge" on "acknowledged".
     Nothing inside the SVG: a site frame's head (its kind, name, local
@@ -434,7 +502,7 @@ The definitions, verbatim:
     "office", "shared premises", "on site", "switch", "internet line",
     "UPS", "power cut") are marked in the Site tab and listed in the
     drawer.
-  - **[v0.4 changed]** **Notices strip.** "notice" on the strip's
+  - **Notices strip.** "notice" on the strip's
     heading "Notices"; "unreachable" on "Could not reach" in an
     action's failure notice, "Could not reach App server."
     ([screens/game](../game/handoff.md#notice-wording),
@@ -455,7 +523,7 @@ The definitions, verbatim:
     rules, that line is a link and carries none); "size" on the "Size"
     heading; "vCPU" on the specs' "vCPU" label. The history charts'
     captions carry none ("utilisation" is marked above).
-  - **[v0.4 new]** **Box tab hardware.** In the Hardware part, for a
+  - **Box tab hardware.** In the Hardware part, for a
     box on a site (the Box tab is one panel, so each term once, after
     the v0.3 marks above): "office" or "shared premises" on the kind in
     the site line; "RAID, array" on the array's level words ("RAID 1");
@@ -470,7 +538,19 @@ The definitions, verbatim:
     array" and "Install a part" are controls.
   - **Resize dialog.** None: its title is the action's label as the
     server words it ("resize" is in the drawer).
-- **[v0.4 new]** **Site** ([screens/site](../site/handoff.md)):
+  - **[v0.5 new]** **Backups part and its dialogs.** The Box tab's
+    backups part, the policy editor
+    ([screens/backup-policy](../backup-policy/handoff.md)) and the
+    restore dialog ([screens/restore](../restore/handoff.md)) each
+    mark the durability entries they show, once per panel (each dialog
+    is a panel of its own), on the headings and field labels their
+    handoffs place them on. A copy's state chip ("● PROVED", "○
+    UNTESTED", "◆ FAILED TEST"), the box's "◆ ENCRYPTED" chip, a
+    run's reported result, the estimate's figures and the restore
+    dialog's summary sentence carry none: they are chips, values, or
+    text rewritten on every choice. The map's restore and encrypted
+    rows carry none either (not inside the map's SVG).
+- **Site** ([screens/site](../site/handoff.md)):
   - **Site tab.** Each term once in the panel, on its first heading or
     label, as the Site tab places them (Components and Content: Terms):
     office or shared premises, attended, on site, remote hands,
@@ -494,14 +574,17 @@ The definitions, verbatim:
     expense" on the expenses table's caption "Recurring expenses";
     "unbilled hosting" on its heading "Unbilled hosting"; "ledger" on
     the ledger's heading "Ledger".
-    - **[v0.4 new]** **Costs tab owned hardware.** "service fee" on the
+    - **Costs tab owned hardware.** "service fee" on the
       service fees table's caption "Service fees", when it shows. The
       ledger's kind cells ("Hardware purchase", "Travel", "Remote hands
       fee", "Contractor fee", "Service fee") are values and carry none:
       their terms are in the drawer.
+    - **[v0.5 new]** **Costs tab durability.** The ledger's kind cells
+      "Storage", "Egress" and "Courier" are values and carry none:
+      "egress" and "courier" are in the drawer.
 - **Customers and cash**
   ([screens/customers-and-cash](../customers-and-cash/handoff.md)):
-  - **[v0.4 changed]** **Customers tab.** "customer" on its heading
+  - **Customers tab.** "customer" on its heading
     "Customers"; "segment" on the heading "Segments"; "MRR" and "cash"
     on their headings; "overdraft" on the "Overdraft" label;
     "bankruptcy" on "Bankruptcy" in the bankruptcy sentence. From
@@ -534,7 +617,7 @@ The definitions, verbatim:
     keeps its own local time."; "objective" on the "Objectives"
     heading; on the page only, "scenario" on the eyebrow "Scenario".
     The briefing's own text and the segment lines carry none.
-    - **[v0.4 new]** **Briefing sites.** With sites: "site" on the
+    - **Briefing sites.** With sites: "site" on the
       "Sites" heading; "on site" in the Sites lead; on the page and in
       the drawer, on the first site's facts, "remote hands" on "Remote
       hands" and "contractor" on "Contractor". The site lines (the kind
@@ -559,12 +642,12 @@ The definitions, verbatim:
     the start"; "cash" on the label "Cash at the end"; "unbilled
     hosting" on the label "Unbilled hosting at the end". The outcome's
     reason sentence, the accounts lists and their chips carry none.
-    - **[v0.4 new]** **Result owned hardware.** When the result gives
+    - **Result owned hardware.** When the result gives
       them: "hardware purchase" on "Hardware purchases"; "travel cost"
       on "Travel"; "remote hands" on "Remote hands" and "contractor" on
       "contractor" in "Remote hands and contractor fees"; "service
       fee" on "Service fees".
-- **[v0.4 new]** **Suppliers** ([screens/suppliers](../suppliers/handoff.md)):
+- **Suppliers** ([screens/suppliers](../suppliers/handoff.md)):
   - **Suppliers drawer.** The drawer is one panel: each term once, on
     its first place in reading order. "supplier" on the heading
     "Suppliers"; "repair ticket" on "repair ticket" in the lead;

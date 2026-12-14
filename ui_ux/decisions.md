@@ -1119,3 +1119,231 @@ autonomous work), for the owner's end review with v0.4's specimens.
   version's pass clears v0.4's marks. Now in:
   [strategy.md](strategy.md#growth-ahead) (v0.8, the service's software
   architecture; The map's logical view; v0.9, scaling out; v0.12, regions).
+
+- **D216 (2026-12-14): v0.5's design starts at the root.** v0.4's marks
+  cleared in one pass (ux D215's v0.5 marks kept); v0.5's changes marked
+  against `versions/v0.4/`; its specimens drawn in `specimens/`,
+  suffixed `-v05`. Delegated call, for the owner's review. Now in:
+  [README.md](README.md#the-root).
+
+- **D217 (2026-12-14): the map's columns are call depth.** A box's
+  column is one more than its deepest caller's, counting forward calls
+  only; order in a column by the callers' mean row, ties in the
+  engine's box order; a line skipping columns runs through waypoints.
+  Layout from the architecture only. Rejected: scenario-given
+  positions (the spec has none; every author would draw every map).
+  Delegated call. Now in: [screens/game](screens/game/handoff.md#map)
+  (Columns; Waypoints).
+
+- **D218 (2026-12-14): sites packed in band rows.** A site shares a
+  band row with sites whose columns do not overlap its own, else opens
+  a row below; cloud last. v0.4's maps keep their side-by-side look.
+  Delegated call. Now in: [screens/game](screens/game/handoff.md#map)
+  (Site frames: Band rows).
+
+- **D219 (2026-12-14): no zoom; a compact box form and scrolling.** The
+  fit picks full or compact (compact when full would fall under
+  `--map-scale-min`); the player's "Full · Compact" holds for the page;
+  the map scrolls and drags; no line tags in compact. Rejected: free
+  zoom (slider, wheel conflict, keyboard trap, unreadable text), a
+  minimap (no room at 1280×720). Delegated call. Now in:
+  [strategy.md](strategy.md#trade-off-analysis) (A compact form, not a
+  zoom); [screens/game](screens/game/handoff.md#map) (Fit; Compact form).
+
+- **D220 (2026-12-14): the new kinds' words.** Kind tags "OBJECT
+  STORAGE" (cloud) and "NAS" (site); DISK gauge after CPU and MEM on a
+  database or NAS; cloud object storage shows "⊘ not monitored" and
+  its price per GB-month as its size line. Delegated call. Now in:
+  [screens/game](screens/game/handoff.md#map) (Box);
+  [screens/box-details](screens/box-details/handoff.md#components-and-content).
+
+- **D221 (2026-12-14): third parties are first-column nodes, not
+  buttons.** Dotted outline, "THIRD PARTY", "Inbound events"; their
+  lines never join a fan-in. Rejected: a tab (nothing to show at v0.5).
+  Delegated call. Now in: [screens/game](screens/game/handoff.md#map)
+  (Third party).
+
+- **D222 (2026-12-14): back lines.** A line whose calls only run back is
+  an arc over the nodes with "↺"; a line used both ways has two arrows;
+  the map key adds "↺ calls back". Delegated call. Now in:
+  [screens/game](screens/game/handoff.md#map) (Line; Back line).
+
+- **D223 (2026-12-14): the Lanes view.** A second map view: lines drawn
+  as strands, one per group; colour by segment (default) or journey;
+  three lane hues (validated all pairs on the canvas, apart from the
+  state hues), then "Other customers"; internal and third-party traffic
+  by pattern in a neutral ink, a deviation from the spec's "each kind
+  in its own colours" for want of hues; at most six strands a line.
+  Delegated call. Now in: [screens/lanes](screens/lanes/handoff.md#strands);
+  [ui_common.css](ui_common.css) (1.4, 5.8).
+
+- **D224 (2026-12-14): the lanes panel.** Docked in the map, rows by
+  source kind, a reading slot "⊘ not monitored" (v0.6's hook, spec O64
+  left open), one route shown at a time with its call order on the
+  boxes and in words; a selected box filters the panel. Delegated call.
+  Now in: [screens/lanes](screens/lanes/handoff.md#lanes-panel);
+  [flows/read-the-lanes](flows/read-the-lanes/handoff.md).
+
+- **D225 (2026-12-14): disk and data in the Box tab.** DISK gauge with
+  "of 50 GB"; a Data part naming each data ("data orders"), no per-data
+  size (Q68); a disk usage chart; no warning beyond the neutral gauge.
+  Delegated call. Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Gauges: Disk gauge; Data; History charts).
+
+- **D226 (2026-12-14): a backups place on every box kind** (owner's
+  update via the coordinator, 2026-12-14: backups apply to servers,
+  databases and object storage; a policy summary and "Back up now",
+  "Restore"). Kept empty after the actions until the durability part.
+  Now in: [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Backups place).
+
+- **D227 (2026-12-14): a resize below the data.** The dialog shows the
+  disk in use beside the new disk without judging; the refusal says
+  why, code pending (Q69). Delegated call. Now in:
+  [screens/box-details](screens/box-details/handoff.md#resize-confirmation);
+  [flows/connection](flows/connection/handoff.md#refusals-in-words)
+  (Data larger than the disk).
+
+- **D228 (2026-12-14): cloud object storage on the bill.** Its hosting
+  row shows "per GB-month · $0.023" and the server's month estimate as
+  "≈", else "Billed per GB stored" (Q70). Delegated call. Now in:
+  [screens/costs](screens/costs/handoff.md#components-and-content)
+  (Object storage row).
+
+- **D229 (2026-12-14): the omniscient readings, proposed.** Lane and
+  journey figures in the reading slots, strand width by offered rate,
+  IO gauge and backlog, per-data size, an "OMNISCIENT" chip; built only
+  with an omniscient view in the UI (spec O12; Q72). Delegated call.
+  Now in: [screens/lanes](screens/lanes/handoff.md#omniscient-readings);
+  [screens/box-details](screens/box-details/handoff.md#omniscient-readings).
+
+- **D230 (2026-12-14): lexicon.** "lanes view" added; "customer type"
+  listed under segment's "instead of" (the owner's word for a segment).
+  Now in: [docs/lexicon.md](../docs/lexicon.md).
+
+- **D474 (2026-12-14): the owner accepts D216 to D230** (via the
+  coordinator; spec master spec approved). Q71 closed: no choice of
+  lane colours, showing a route is enough. Q72 closed: no omniscient
+  view in v0.5's UI; its readings stay on file, marked (proposed). No
+  change to the design. Now in:
+  [screens/lanes](screens/lanes/handoff.md#omniscient-readings).
+
+- **D475 (2026-12-14): a box's data listed by label and id** (owner's
+  ruling, closes Q68): "Orders" then "data.orders"; sizes stay the
+  omniscient view's. Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Data).
+
+- **D476 (2026-12-14): the resize offer marks the sizes too small for
+  the disk in use** (owner's ruling, closes Q69; disk only, no CPU or
+  memory). The offer shows "Disk in use: 31 GB of 50 GB (62%)", each
+  option its disk; a marked size is a disabled option "· too small for
+  31 GB in use"; `disk_too_small` stays the backstop. Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Resize: Disk in use; Too small);
+  [flows/connection](flows/connection/handoff.md#refusals-in-words).
+
+- **D477 (2026-12-14): cloud object storage's month-to-date estimate**
+  (owner's ruling, closes Q70): "$9.48 so far ≈ estimate" before the
+  1st; "Billed per GB stored" while the block gives none. Now in:
+  [screens/costs](screens/costs/handoff.md#components-and-content)
+  (Object storage row).
+
+- **D478 (2026-12-14): backups live in the source box's Box tab.** A
+  policy shows in the backups part of the box holding what it copies
+  (a data's box, an image's box, a copied policy's first destination);
+  no sixth rail tab (five already share the rail's width) and no
+  backup mark on the map beyond a restore's or a test's progress row
+  and the encrypted row. Delegated call; an overview is Q81. Now in:
+  [screens/box-details](screens/box-details/handoff.md#backups).
+
+- **D479 (2026-12-14): the backups part.** Each data's tier, one row per
+  policy (its settings in one sentence, its last run as reported, its
+  next run, "Back up now", "Edit…", a disclosure of its copies and
+  runs), one "Restore…" per box, "New policy…", the copies held here
+  and the box's removable disks. Delegated call. Now in:
+  [screens/box-details](screens/box-details/handoff.md#backups).
+
+- **D480 (2026-12-14): the policy editor is a wide modal dialog.** The
+  settings in the spec's order on the left, the estimate on the right
+  with the tier beside it, and an estimate strip in the foot that every
+  range keeps in view; settings that cannot apply are absent, not
+  disabled; Save stays enabled with nothing changed, since re-saving is
+  the fix of a broken backup. Delegated call. Now in:
+  [screens/backup-policy](screens/backup-policy/handoff.md).
+
+- **D481 (2026-12-14): the estimate beside the tier.** The server's
+  estimate, requested as the settings change (Q78), shown line by line,
+  marked "≈ estimate"; worst-case RPO beside the RPO target and restore
+  time beside the RTO target, "✓ within the target" or "△ over the
+  target" (a comparison of two server figures, no arithmetic). Over-
+  protection shows in the money, not as a warning. Delegated call. Now
+  in: [screens/backup-policy](screens/backup-policy/handoff.md#estimate).
+
+- **D482 (2026-12-14): "destination" for where copies go.** The spec's
+  `where` targets are "destinations" on screen; "target" stays the
+  tier's RPO and RTO, so one word never means two things on one
+  dialog. Delegated call. Now in:
+  [docs/lexicon.md](../docs/lexicon.md) (backup destination).
+
+- **D483 (2026-12-14): the restore dialog.** One modal: what, the copy
+  (or a point in time in the restorable window), the mode, and into
+  (this box, a recovery; another box, a test), then what it will do in
+  one sentence; "Restore" is `.btn-danger`, "Start test" `.btn-primary`.
+  On a box down for a lost array or encryption it offers the image or
+  a reinstall. Delegated call; its API surface is Q79. Now in:
+  [screens/restore](screens/restore/handoff.md);
+  [flows/protect-and-restore](flows/protect-and-restore/handoff.md).
+
+- **D484 (2026-12-14): restoring, testing and encrypted boxes.** The
+  map's progress row: "○ Restoring · ≈ ends 14:20", "○ Restore paused",
+  "○ Testing a copy"; "◆ Encrypted" as the array row's known trouble.
+  The Box tab: the phase, its progress and expected end in the
+  progress line; an "◆ ENCRYPTED" chip in the header with what brings
+  it back. Delegated call. Now in:
+  [screens/game](screens/game/handoff.md#map);
+  [screens/box-details](screens/box-details/handoff.md#components-and-content).
+
+- **D485 (2026-12-14): copies and runs as the tool reports them.** A
+  run's result is in a "Reported" column ("succeeded", "failed: …"),
+  so a silently broken backup reads as the tool said; a copy is "●
+  PROVED", "○ UNTESTED" or "◆ FAILED TEST", never "OK" untested.
+  Achieved RPO and RTO stay on the box's last restore. Delegated call.
+  Now in: [screens/box-details](screens/box-details/handoff.md#backups).
+
+- **D486 (2026-12-14): durability notices,** worded per the spec's list
+  under proposed kinds (Q80): runs failed, shipping stopped and caught
+  up, tests, restores started to failed with achieved RPO and RTO,
+  encryption and data lost. A slow corruption has none. Delegated call.
+  Now in: [screens/game](screens/game/handoff.md#notice-wording).
+
+- **D487 (2026-12-14): the bill's new lines.** The ledger's kinds
+  "Storage", "Egress" and "Courier", worded as sent; no new costs
+  block row beyond object storage's. Delegated call. Now in:
+  [screens/costs](screens/costs/handoff.md#components-and-content).
+
+- **D488 (2026-12-14): lexicon.** Added: backup destination, backup
+  run, proved copy (with untested and failed test), restoring (box
+  state), egress. Now in: [docs/lexicon.md](../docs/lexicon.md).
+
+- **D489 (2026-12-14): the write-up's own calls in the durability
+  part.** A test into another box hides Mode (a test restores the whole
+  copy); a refused restore keeps its dialog open (several choices to
+  correct), unlike a resize; instants in Short time ("Mon 02:00:00
+  UTC"); "Copies held here" counts copies, sums no size; a restore test
+  starting raises no notice, only its end; refusal codes proposed and
+  worded in their dialogs. Delegated call. Now in:
+  [screens/restore](screens/restore/handoff.md);
+  [flows/connection](flows/connection/handoff.md#refusals-in-words)
+  (Durability refusals).
+
+- **D490 (2026-12-14): the points found drawing the durability
+  specimens, settled.** A too-small size's mark right after its id; all
+  sizes marked, the select disabled; " · " between parts; a failed or
+  skipped run's words; image and copy-policy lines in Copies held here;
+  Short time for every instant; a cloud destination is "in the same
+  cloud" (a region's outage reaches both), not "off site"; restore
+  copies as two-line rows, not a five-column table; CSS fixes to
+  4.43–4.45. Delegated call. Now in:
+  [specimens/index.html](specimens/index.html#v05-durability-points).
