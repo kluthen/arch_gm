@@ -5,7 +5,8 @@ layer: BUSINESS
 version: 0.5
 human_name: Notices of backups and losses
 tags: [v0.5,durability,notices]
-dependents: []
+dependents:
+  - [[specification_v05_durability_view]]
 priority: 2
 parents:
   - [[req_data_durability]]

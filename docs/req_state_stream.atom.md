@@ -17,6 +17,7 @@ dependents:
   - [[specification_omniscient_lanes_block]]
   - [[specification_state_stream]]
   - [[specification_v04_view_documents]]
+  - [[specification_v05_durability_view]]
   - [[specification_v05_view_documents]]
 ---
 

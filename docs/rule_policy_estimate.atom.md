@@ -9,7 +9,8 @@ tags: [v0.5,durability,policy,view]
 parents:
   - [[req_data_durability]]
 version: 0.5
-dependents: []
+dependents:
+  - [[specification_v05_durability_view]]
 ---
 
 # The estimate shown before saving
