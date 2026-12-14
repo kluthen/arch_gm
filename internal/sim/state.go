@@ -360,6 +360,13 @@ type Game struct {
 	backs      []backRef
 	// gates says a journey of the scenario requires another (gates.go).
 	gates bool
+	// workloads are the scenario's workloads, in file order, and
+	// thirdParties its third parties (workloads.go).
+	workloads    []workload
+	thirdParties []thirdParty
+	// segByID is each segment's index by id, for the workload drivers;
+	// nil without a workload.
+	segByID map[string]int
 	// boxMinute is each box's sums over the minute's ticks it was up, by
 	// scenario index: state.
 	boxMinute []flow.BoxMinute
@@ -479,6 +486,9 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	}
 	g.buildAvailability()
 	if err := g.buildSegments(); err != nil {
+		return nil, err
+	}
+	if err := g.buildWorkloads(); err != nil {
 		return nil, err
 	}
 	g.buildOrder()

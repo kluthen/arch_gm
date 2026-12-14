@@ -39,6 +39,7 @@ func (g *Game) buildReach() {
 			}
 		}
 	}
+	g.addWorkloadCallers(hw.callers)
 	hw.playerAt = outside
 	if k, ok := g.siteIndex(g.sc.Hardware.PlayerAt); ok {
 		hw.playerAt = k
@@ -130,6 +131,7 @@ func (g *Game) markReach() {
 			mark(p.out+k, j.path)
 		}
 	}
+	g.markWorkloadReach()
 }
 
 // serves tells whether box i serves this tick: up and reached by one of

@@ -114,16 +114,17 @@ func TestRegisterRefusesReusedOrMalformedName(t *testing.T) {
 
 // @test-link [[module_registry]]
 // @test-link [[specification_hardware_kind_registries]]
-func TestSetHasTheFifteenRegistries(t *testing.T) {
+func TestSetHasTheSixteenRegistries(t *testing.T) {
 	s := NewSet()
 	whats := []string{
 		s.Components.What(), s.SegmentKinds.What(), s.TraitModels.What(), s.Actions.What(),
 		s.EventKinds.What(), s.EventTimings.What(), s.Objectives.What(), s.Sensors.What(),
 		s.NoticeKinds.What(), s.LedgerEntryKinds.What(), s.Effects.What(),
 		s.PartKinds.What(), s.ArrayLevels.What(), s.SiteKinds.What(), s.SupplierKinds.What(),
+		s.WorkloadDrivers.What(),
 	}
 	want := "component,segment kind,trait model,action,event kind,event timing,objective,sensor,notice kind,ledger entry kind,offer effect," +
-		"part kind,array level,site kind,supplier kind"
+		"part kind,array level,site kind,supplier kind,workload driver"
 	if strings.Join(whats, ",") != want {
 		t.Fatalf("registries %v", whats)
 	}

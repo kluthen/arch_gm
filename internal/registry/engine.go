@@ -331,7 +331,39 @@ type (
 	// v0.4 §12.2). Its coverage and clock are added by the change that
 	// builds the supplier interface.
 	SupplierKind interface{}
+
+	// WorkloadDriver is a workload driver (`scheduled`,
+	// `per_active_customer`, `steady`; MS v0.5 §10): when and how much of a
+	// workload arrives at its tree's first step.
+	WorkloadDriver interface {
+		// Arrivals builds the driver of a workload from its parameters.
+		Arrivals(p Block) ArrivalRate
+	}
 )
+
+// The workload drivers' names (MS v0.5 §10).
+const (
+	DriverScheduled         = "scheduled"
+	DriverPerActiveCustomer = "per_active_customer"
+	DriverSteady            = "steady"
+)
+
+// ArrivalRate is a workload's driver, built from its parameters.
+type ArrivalRate interface {
+	// At is the workload's arrivals per second at its first step in the
+	// tick starting at now, reading the segments through c.
+	At(now time.Time, c SegmentReads) float64
+}
+
+// SegmentReads is what a workload driver reads of the customer segments,
+// each named by its id: a segment not active reads 0.
+type SegmentReads interface {
+	// Activity is the segment's activity A_s(t) in the tick.
+	Activity(segment string) float64
+	// ActiveCustomers is N_s · A_s(t), its customers (its users, for a
+	// contract segment) times its activity in the tick.
+	ActiveCustomers(segment string) float64
+}
 
 // Count is an inclusive range of a number of things.
 type Count struct{ Min, Max int }

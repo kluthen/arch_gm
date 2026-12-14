@@ -452,6 +452,7 @@ func (g *Game) flowPhase(t int64) error {
 			g.demand(s, k, float64(s.people())*s.journeys[k].rate*s.activity)
 		}
 	}
+	g.workloadArrivals(now)
 	for b := range g.boxes {
 		k := g.inBox[b]
 		if k < 0 {
@@ -492,6 +493,9 @@ func (g *Game) flowPhase(t int64) error {
 		return err
 	}
 	if err := g.addPushMinute(t); err != nil {
+		return err
+	}
+	if err := g.addWorkloadMinute(t); err != nil {
 		return err
 	}
 	meters := g.ledger.Meters()
@@ -572,6 +576,7 @@ func (g *Game) minutePhase(t int64) error {
 	g.sample()
 	g.markUnseen()
 	g.recordMinute()
+	g.workloadsMinute()
 	g.evaluateConditionals(t)
 	g.resetMinute()
 	g.resetPushMinute()

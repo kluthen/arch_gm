@@ -86,6 +86,7 @@ func TestRegisterCompleteCatalogue(t *testing.T) {
 		{"array levels", s.ArrayLevels.Names(), "raid1 raid5 single"},
 		{"site kinds", s.SiteKinds.Names(), "office shared"},
 		{"supplier kinds", s.SupplierKinds.Names(), "isp landlord vendor"},
+		{"workload drivers", s.WorkloadDrivers.Names(), "per_active_customer scheduled steady"},
 	} {
 		if got := strings.Join(c.names, " "); got != c.want {
 			t.Errorf("%s: %s, want %s", c.what, got, c.want)

@@ -134,9 +134,10 @@ func TestUnreachedBoxesComeLast(t *testing.T) {
 }
 
 // Each box's list holds its classes in journey then step order: the main
-// database's are browse's, the cafes', the hotels'; a box a tree calls
-// twice lists both classes; and the flow's results with the index equal
-// its scan's, bit for bit, at a busy tick.
+// database's are browse's, the cafes', the hotels', then the workloads',
+// the nightly batch's and the webhooks'; a box a tree calls twice lists
+// both classes; and the flow's results with the index equal its scan's,
+// bit for bit, at a busy tick.
 //
 // @test-link [[specification_sim_class_index]]
 // @test-link [[rule_box_used_twice_counts_twice]]
@@ -146,7 +147,7 @@ func TestClassIndex(t *testing.T) {
 	g := fixtureGame(t, sixBoxes, twice,
 		"{box: db-main-1, cpu_ms: 2, writes_kb: 2}, {box: db-main-1, id: db-again, from: service-c-1, cpu_ms: 1}]}")
 	main := g.inBox[boxIndex(t, g, "db-main-1")]
-	want := []flow.ClassRef{{J: 1, K: 4}, {J: 2, K: 2}, {J: 3, K: 2}, {J: 3, K: 3}}
+	want := []flow.ClassRef{{J: 1, K: 4}, {J: 2, K: 2}, {J: 3, K: 2}, {J: 3, K: 3}, {J: 4, K: 0}, {J: 5, K: 2}}
 	if got := g.in.ByBox[main]; !slices.Equal(got, want) {
 		t.Errorf("the main database's classes %v, want %v", got, want)
 	}
@@ -182,24 +183,28 @@ const pushEvent = `events:
 `
 
 // A push starting adds its copies of the bakeries' journeys to the lists,
-// after every segment's; ending removes them.
+// after every segment's and before the workloads'; ending removes them.
 //
 // @test-link [[specification_sim_class_index]]
 // @test-link [[specification_flow_call_classes_from_journeys]]
 func TestClassIndexFollowsAPush(t *testing.T) {
 	g := fixtureGame(t, sixBoxes, "events: []\n", pushEvent)
 	gw := g.inBox[boxIndex(t, g, "api-gateway-1")]
-	before := len(g.in.ByBox[gw])
+	before := slices.Clone(g.in.ByBox[gw])
+	want := []flow.ClassRef{{J: 0, K: 0}, {J: 1, K: 0}, {J: 2, K: 0}, {J: 3, K: 0}, {J: 5, K: 0}, {J: 6, K: 0}}
+	if !slices.Equal(before, want) {
+		t.Fatalf("the gateway's classes %v, want the four journeys' then the webhooks' and the health checks' %v", before, want)
+	}
 	step(t, g, tickAt(5, 10, 0)+1)
 	if len(g.pushes) != 1 {
 		t.Fatalf("%d pushes running, want 1", len(g.pushes))
 	}
-	got := g.in.ByBox[gw]
-	if len(got) != before+2 || got[before] != (flow.ClassRef{J: 4, K: 0}) || got[before+1] != (flow.ClassRef{J: 5, K: 0}) {
-		t.Errorf("the gateway's classes with the push %v, want the push's two copies after the %d before", got, before)
+	want = []flow.ClassRef{{J: 0, K: 0}, {J: 1, K: 0}, {J: 2, K: 0}, {J: 3, K: 0}, {J: 4, K: 0}, {J: 5, K: 0}, {J: 7, K: 0}, {J: 8, K: 0}}
+	if got := g.in.ByBox[gw]; !slices.Equal(got, want) {
+		t.Errorf("the gateway's classes with the push %v, want the push's two copies after the journeys' %v", got, want)
 	}
 	step(t, g, 3*3600)
-	if len(g.pushes) != 0 || len(g.in.ByBox[gw]) != before {
+	if len(g.pushes) != 0 || !slices.Equal(g.in.ByBox[gw], before) {
 		t.Errorf("after the push: %d running, the gateway's classes %v", len(g.pushes), g.in.ByBox[gw])
 	}
 }
@@ -213,14 +218,15 @@ func TestClassIndexFollowsAPush(t *testing.T) {
 func TestSixBoxesRunAndTheGatewayDownFailsEveryJourney(t *testing.T) {
 	g := fixtureGame(t, sixBoxes)
 	step(t, g, tickAt(5, 14, 0))
-	for k, o := range g.outs {
+	journeys := g.workloads[0].out
+	for k, o := range g.outs[:journeys] {
 		if !o.Exposure || o.ErrorRate >= 1 {
 			t.Errorf("journey %d before: exposure %v, error rate %v; want served", k+1, o.Exposure, o.ErrorRate)
 		}
 	}
 	g.boxes[boxIndex(t, g, "api-gateway-1")].state = registry.BoxDown
 	step(t, g, 1)
-	for k, o := range g.outs {
+	for k, o := range g.outs[:journeys] {
 		if o.Exposure && (o.ErrorRate != 1 || o.Apdex != 0) {
 			t.Errorf("journey %d, gateway down: error rate %v, Apdex %v; want 1, 0", k+1, o.ErrorRate, o.Apdex)
 		}

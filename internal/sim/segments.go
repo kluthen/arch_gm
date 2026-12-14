@@ -211,7 +211,8 @@ func (g *Game) resetMinute() {
 // journeys in scenario then file order, each step a call class at its
 // box's index among the boxes some journey reaches, in the boxes' order
 // (the server before the database), then the running marketing pushes'
-// journeys; then the class index, the back edges and each call's reach.
+// journeys, then the workloads; then the class index, the back edges and
+// each call's reach.
 // It runs at New, and again whenever a segment becomes active or a push
 // starts or leaves the running list.
 func (g *Game) layoutFlow() {
@@ -238,6 +239,7 @@ func (g *Game) layoutFlow() {
 			}
 		}
 	}
+	g.reachWorkloads(reached)
 	g.in.Boxes = g.in.Boxes[:0]
 	for _, b := range g.order {
 		if reached[b] {
@@ -259,6 +261,7 @@ func (g *Game) layoutFlow() {
 		}
 	}
 	g.layoutPushes()
+	g.layoutWorkloads()
 	// Each box's own fields are read once, from the first output whose
 	// path crosses it.
 	for b := range g.boxAt {
@@ -277,6 +280,7 @@ func (g *Game) layoutFlow() {
 			}
 		}
 	}
+	g.workloadBoxAt()
 	g.indexClasses()
 	g.layoutBackEdges()
 	g.markReach()
@@ -286,8 +290,14 @@ func (g *Game) layoutFlow() {
 // input, each step a call class at its box's index, naming its caller,
 // marked when it is a back edge.
 func (g *Game) layoutJourney(j *journey) {
-	fj := flow.Journey{ApdexT: j.apdexT, Timeout: j.timeout, Path: make([]flow.Class, len(j.path))}
-	for n, st := range j.path {
+	g.layoutPath(j.apdexT, j.timeout, j.path)
+}
+
+// layoutPath appends a call tree's flow journey, of that Apdex threshold
+// and timeout, and its output to the input.
+func (g *Game) layoutPath(apdexT, timeout float64, path []pathStep) {
+	fj := flow.Journey{ApdexT: apdexT, Timeout: timeout, Path: make([]flow.Class, len(path))}
+	for n, st := range path {
 		c := flow.Class{Box: g.inBox[st.box], CPU: st.cpu, Calls: st.calls, Back: st.back}
 		if st.caller >= 0 && st.caller != n-1 {
 			c.Caller = st.caller + 1
@@ -295,7 +305,7 @@ func (g *Game) layoutJourney(j *journey) {
 		fj.Path[n] = c
 	}
 	g.in.Journeys = append(g.in.Journeys, fj)
-	g.outs = append(g.outs, flow.Output{Boxes: make([]flow.BoxOutput, len(j.path))})
+	g.outs = append(g.outs, flow.Output{Boxes: make([]flow.BoxOutput, len(path))})
 }
 
 // boxRef is where a box's own fields are in the tick's outputs.

@@ -108,6 +108,9 @@ const (
 	obsSocial
 	obsHardware // a hardware sensor's: at is its index among the game's hwObservables
 	obsSegJourneyBlocked
+	obsWorkloadRate
+	obsWorkloadSuccess
+	obsThirdPartyLost
 )
 
 // observable is one observable and where its value lives: idx is a box's
@@ -258,6 +261,7 @@ func (g *Game) buildObservables() {
 			}
 		}
 	}
+	g.addWorkloadObservables(add)
 }
 
 // addHardwareObservables adds, in a game with hardware, each hardware
@@ -394,6 +398,8 @@ func (g *Game) value(i int, at int64) Value {
 			return Value{}
 		}
 		return floatValue(g.segments[o.idx].journeys[o.at].last.blocked)
+	case obsWorkloadRate, obsWorkloadSuccess, obsThirdPartyLost:
+		return g.workloadValue(o)
 	case obsSegJourneyRate:
 		j := &g.segments[o.idx].journeys[o.at]
 		if !g.flowRan || j.out < 0 {
