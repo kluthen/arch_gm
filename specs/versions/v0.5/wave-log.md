@@ -1679,3 +1679,14 @@ pushed. κ = 2.
   uses `joinAnd`) and D522's "Storage on {box}" estimate lines are
   folded into chunk 23's brief; moving ResizeDialog onto
   `DialogAlerts.vue` is optional and left.
+- **D542–D544** (spec-writer, 881cb41; plan v27): chunk 22's gaps
+  ruled as engine additions (the STABLE `rule_ui_offers_exactly_the_listing`
+  and `rule_ui_holds_no_rule` forbid the editor's own choices): the
+  listing's `set_policy` gains a policy offer (`ListedAction.policy`:
+  whats, kinds, methods, destinations, test boxes, sites, the cap and
+  `limit_reached`) and params' bounds and presets; the view's policy
+  gains `shipping` and `broken` once revealed (the "since" time and the
+  test-or-restore wording trimmed). Go side as a coding-executor fix;
+  new chunk 24 (web, 199.9k, a fresh owner) reads it after chunk 23;
+  new gate G10 (ux-writer) blocks 24; chunk 23 unchanged. For the
+  owner: D542, D543.
