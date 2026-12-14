@@ -1227,3 +1227,64 @@ pushed. κ = 2.
 - **Wave sync** dispatched (documentalist) over `main..v0.5-w4`. No
   dependency changed (no lockfile, go.mod or base image in the diff):
   no security check.
+- **Wave sync** (documentalist, 8f5b716). Applied: `module_availability`
+  gains `restore` (D514); `entity_customer_minute_inputs` gains the
+  loss input, named `Losses []float64` as the code does (a b per loss
+  settled in the minute, in loss order); `rule_no_traffic_no_satisfaction_change`
+  gains D523's exception (forced, owner-approved). Not-yet marks lifted
+  where the code now does it, the STABLE BUSINESS ones forced on the
+  owner's earlier approval of their text ("their syncs lift them",
+  above): `rule_continuous_backup`, `rule_removable_media_and_courier`
+  (D519), `rule_data_named_apart_from_box`, `rule_disk_gauge_host_metric`
+  (D513; on the Contract's surface list, caveat lift only, no bump),
+  `specification_scenario_box_data`, `specification_scenario_policies`,
+  `specification_state_durability_section` (every group now built).
+  Captures: `specification_sim_recovery_record`,
+  `specification_ui_map_layout_inputs` (`state.lines` + routes, the
+  depth-first back call, D500's arc), `specification_ui_v05_store_slices`
+  → REVIEW; `specification_sim_restore` (partial's real rule, D528,
+  D532) and `specification_sim_losses` (a b per loss applied in turn;
+  D535 recorded not yet built) stay DRAFT until chunks 14, 15. Tags
+  added on losses, customers, asymmetric_stock, peak_end, rpo_met,
+  registry/restore; `atd lint`, `atd check` pass (39 atoms in the
+  diff; `rule_lost_array_loses_declared_data` has no test link: for
+  chunk 15).
+  **Held for the owner (not applied):** `rule_restore_button`'s
+  interface line, proposed: "The restore action takes `what`
+  (data.<id> or image.<box>), `mode` (full, partial or point_in_time;
+  default full), `policy`, `at` (an instant), `from` (the copy's
+  target) and `into` (a test's box). The copy is named by policy, at
+  and from. A copy gone when the restore applies fails it
+  `copy_gone`." plus the refusal paths (D524, D528) and the console
+  from afar (D531). Whether `rule_disk_gauge_host_metric`'s caveat lift
+  needs a Contract bump (documentalist: no, additive).
+  Drift, all placed: D535 (chunk 15); restore outcomes in the result
+  and the report (chunks 14, 15); the restore offer's copies (chunk 14);
+  object storage's observables (D529, chunk 14).
+- **Report to the owner** (2026-12-14): chunks 11, 12, 13 (13a, 13b),
+  18, 19 merged, none moved; the design fix (ux D498–D501); gate passed
+  with one e2e fix; M1 and M6 met; sync above. `doc-ids compare main
+  v0.5-w4`: 0 collisions. Merged into `main` on the owner's standing
+  clearance ("run through all waves without interruptions"); not
+  pushed.
+  **Owner end-review list, wave 4:** D524 (O79 ruled) extended to
+  `no_room`; D525's parameter names and `copy_gone`; D526's readings;
+  D528 (a test's refusals on `params.into`, host metrics during a
+  restore, the per-day log, `mode` default `full`); D529 (object
+  storage's cpu/mem observables refused); D531 (the console from afar,
+  `array_ok`/`no_replacement` reused); D532 (`ransomware` failing a
+  restore, the box left encrypted); D534 (the reveal rule, locked log
+  segments, a region outage losing locked copies); D535 (the
+  whole-data rollback felt, tickets, no mentions); the
+  `rule_restore_button` edit and the Contract question above.
+- **Figures** (`agent-stats wave 4`): 2h24, 25 agents, 1,397 tool
+  calls, 167.2M tokens in / 985k out, max context 332k, $46.42 at API
+  prices. By role: chunk-builder $22.43 (48%), spec-writer $10.29
+  (22%), driver $6.46, documentalist $3.29, ux-writer $2.46,
+  coding-executor $1.49. By chunk: 11 $5.32, 12 $3.17, 13a $5.47, 13b
+  $0.89, 18 $3.34, 19 $4.24; outside chunks $23.99 (52%: the restart
+  after the dropped attempt, five ratifications D524–D535, the design
+  points and their fix, the gate, the sync). **Over 300k:** chunk 13a
+  (332k): one owner for four event kinds, the broken backup, the
+  objectives and four corrections, with D532 relayed mid-chunk; its
+  split rule's 13a was the heavy half. Chunk 19 297k, chunk 11 283k.
