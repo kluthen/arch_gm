@@ -187,11 +187,20 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   and memory as today; a database's data size (`data_gb`) growing by
   `writes_kb` per admitted write call, at the minute layer, against
   the size's `disk_gb` or the array's capacity; disk full rejects the
-  write classes, reads go on (alternative: the database stops); no
-  I/O resource, a backup's read being work in the database's one
-  queue (a workload); lines gain a rate (Mbit/s, `mbps` on ISP line
-  models, a cloud default of 1,000) used only by bulk transfers,
-  which share it; `<box>.disk` joins `host_metrics_basic`. Owner.
+  write classes, reads go on (alternative: the database stops); lines
+  gain a rate (Mbit/s, `mbps` on ISP line models, a cloud default of
+  1,000) used only by bulk transfers, which share it; `<box>.disk`
+  joins `host_metrics_basic`. **Revised under the owner's direction
+  D422 (draft v4 §10.2–§10.6):** per-step optional costs `mem_mb`
+  (overriding the box's `mem_per_inflight`) and `io_ops` beside
+  `cpu_ms` and `writes_kb`; at a box whose kind has I/O, a second
+  FIFO queue after the CPU's (M/M/1 at the box's IOPS: a size's
+  `iops`, default 3,000, or the array's from a new `iops` on disk
+  models), the two latencies adding; a rebuilding array lending half
+  its IOPS to the rebuild; a backup's read costing I/O in 1 MB
+  operations; `<box>.io` waiting for v0.6 (alternative: a basic
+  metric from v0.5); heavy hitters warned of by the validator and
+  covered in the GM's tuning notes. Owner.
 - **O64 (2026-12-14) — for v0.6: which sensor reveals what of a
   lane.** Without monitoring a lane shows existence only (D420). v0.6
   must decide which sensor grants a lane's rate and latency, a

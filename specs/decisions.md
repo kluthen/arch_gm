@@ -22,7 +22,7 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions; D415–D421 are the roadmap's v0.5 (more
+live for those versions; D415–D422 are the roadmap's v0.5 (more
 boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
@@ -1455,3 +1455,10 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   lane view scales by aggregation, with no lane ceiling in the spec.
   The targets themselves stay proposed (O56). Owner's ruling. Now in:
   [topology-and-call-trees.md](topology-and-call-trees.md) §3, §9.4, §9.5.
+- **D422 (2026-12-14): a box's resources come from its kind, a call's
+  costs from its step.** The component kind (a registry) declares the
+  resources a box has and their capacities; each journey or workload
+  step carries its cost per call on each of them, as `cpu_ms` does, so
+  an infrequent journey can be a heavy hitter. Reopens draft v3's "no
+  I/O resource"; the details stay proposed (O63). Owner's direction.
+  Now in: [topology-and-call-trees.md](topology-and-call-trees.md) §10.2.

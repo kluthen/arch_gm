@@ -110,7 +110,7 @@ master spec (and to its draft, while the drafts are kept).
 | [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293, D303–D305, D307, D308; a forward note for v0.8, D408); versioned, change record per version, never archived |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [sites-and-hardware.md](sites-and-hardware.md) | v0.4: sites, parts, failures, arrays, power, reachability, the player's location and who acts, actions, what the player sees | draft v1, feeds the v0.4 master spec §6–§13 |
-| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | draft v3 (D415–D421; proposals waiting for the owner: O56, O58–O63; O64 for v0.6), feeds the v0.5 master spec |
+| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | draft v4 (D415–D422; proposals waiting for the owner: O56, O58–O63; O64 for v0.6), feeds the v0.5 master spec |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |
@@ -127,7 +127,7 @@ master spec (and to its draft, while the drafts are kept).
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v7, feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-11 (D406) | draft v9 (more boxes in the v0.5 row, D415; its proposals, O56, O58–O62), feeds master §19 |
 | [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O45, O51–O64 open; O49, O50, the roadmap's v0.8's, closed by D409, D411; v0.7's O37–O42 closed by D327–D333; O24–O28 closed by D296–D300, O31–O35 by D303–D307 and O36 by D349, archived once v0.4 was built; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.4's D310 onwards (D318–D320, D322 and D327–D335 the roadmap's v0.7; D405–D412 its v0.8; D415–D421 its v0.5's more boxes), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 and D259–D309 archived) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.4's D310 onwards (D318–D320, D322 and D327–D335 the roadmap's v0.7; D405–D412 its v0.8; D415–D422 its v0.5's more boxes), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167 and D168–D175 and D259–D309 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md) and [v0.3-built](archive/v0.3-built/README.md) and [v0.4-built](archive/v0.4-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10; v0.4-built 2026-12-11 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved
@@ -189,8 +189,9 @@ v0.5; [topology-and-call-trees.md](topology-and-call-trees.md)); no
 master spec yet. Draft v2 on `v0.5-prep` (2026-12-14) works in the
 owner's five inputs; draft v3 the same day records the owner's
 rulings D419–D421 and proposes how traffic loads a box's resources
-(O63). Every remaining proposal waits for the owner: O56, O58–O63;
-O64 is v0.6's.
+(O63); draft v4 works in the owner's direction D422 on resources.
+Every remaining proposal waits for the owner: O56, O58–O63; O64 is
+v0.6's.
 
 - More boxes move into v0.5, on the hardware layer only, its own part
   and built first (backups to "another box" need it): any map of
@@ -223,10 +224,12 @@ O64 is v0.6's.
   route; `requires`, weight, schedules and every number hidden (D420);
   which sensor reveals what is v0.6's (O64). Lane traffic in the
   omniscient stream (O59, *proposed*); the lane view ux-writer's.
-- A database's data grows by `writes_kb` per write against its disk;
-  disk full fails writes; no I/O resource; lines carry bulk transfers
-  only, at a rate; `<box>.disk` a basic host metric (O63,
-  *proposed*). Terms: D418.
+- A box's kind gives its resources, each step its costs per call on
+  them, so a rare journey can be a heavy hitter (D422). Proposed (O63):
+  per-step `mem_mb` and `io_ops`; an I/O queue after the CPU's at a
+  database; data grown by `writes_kb` against the disk, disk full
+  failing writes; lines carry bulk transfers only, at a rate;
+  `<box>.disk` a basic host metric, `<box>.io` v0.6's. Terms: D418.
 
 ## Status snapshot — the roadmap's v0.7 (the world around the company), planned at roadmap level
 

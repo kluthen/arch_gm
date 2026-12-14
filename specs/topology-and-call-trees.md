@@ -1,6 +1,9 @@
 # v0.5: more boxes — any map of boxes and lines, journeys as call trees
 
-Status: draft v3 (2026-12-14: the owner's rulings D419 (a box used
+Status: draft v4 (2026-12-14: the owner's direction D422 — the box's
+kind gives its resources, each step its costs on them — worked into
+§10: per-step memory and I/O, an I/O queue at a database, heavy
+hitters §10.6; O63 updated). Draft v3 (2026-12-14: the owner's rulings D419 (a box used
 twice is its load twice, §5.2), D420 (lanes without monitoring show
 existence only, §9.1) and D421 (caps are performance limits, §3,
 §9.5); how traffic loads a box's resources proposed, §10, O63; what
@@ -682,9 +685,48 @@ needs; the backups part builds on it.
 | Disk I/O | none |
 | Network | lines carry no volume and have no bandwidth; an ISP line is a part that fails, with no speed |
 
-### 10.2 What a call costs, per resource
+### 10.2 The owner's direction: the kind gives the resources, the step gives the costs
 
-- **CPU and memory: as today.** No change.
+The owner (2026-12-14, D422): a box's usage model depends on its kind,
+and a journey carries its own impact on each box it crosses, so that
+an infrequent journey can be a heavy hitter. Both, together:
+
+- **The component kind decides which resources a box has** and where
+  their capacities come from. Kinds stay a registry: each entry
+  declares its resource profile, so v0.8's and v0.9's kinds (a cache,
+  a message queue, a load balancer) bring their own.
+
+  | Kind | CPU | Memory | Disk I/O | Disk space |
+  |---|---|---|---|---|
+  | `server` | the size's vCPUs | the size's RAM | — | — |
+  | `database` | the size's vCPUs | the size's RAM | the size's `iops`, or the array's on a site box | the size's `disk_gb`, or the array's capacity |
+
+- **Each step carries its cost per call on each resource of its box**
+  *(proposed, O63)*, as `cpu_ms` does today; every new field optional,
+  its absence today's value or 0:
+
+  | Field | Meaning | Absent |
+  |---|---|---|
+  | `cpu_ms` | CPU time per call | required, as today |
+  | `mem_mb` | memory held per call while in flight | the box's `mem_per_inflight`, as today |
+  | `io_ops` | disk I/O operations per call | 0 |
+  | `writes_kb` | data added per admitted call | 0 |
+
+  A cost on a resource the box's kind does not have (`io_ops` on a
+  server) is refused by the validator.
+- **Bit for bit:** a box none of whose classes sets `mem_mb` computes
+  its memory as today (`base_mem + L_b · mem_per_inflight`, the
+  multiplication once, not per class); a box none of whose classes
+  sets `io_ops` has no I/O queue at all; no `writes_kb`, no data. Every
+  earlier scenario computes as before.
+
+### 10.3 What a call costs, per resource
+
+- **CPU: as today.**
+- **Memory:** `mem_b = base_mem_b + Σ_c λadm_c · hold_c · m_c`, with
+  `m_c` the step's `mem_mb` or the box's `mem_per_inflight` *(proposed,
+  O63)*. A heavy export holding 200 MB per call in flight can bring a
+  box to its out-of-memory kill with a handful of requests, alone.
 - **Disk space: writes grow the data.** A database box holds **data**,
   with a size: `data_gb` on the box at the start (optional, default
   0). A step at a database may carry `writes_kb`, the data each
@@ -700,20 +742,45 @@ needs; the backups part builds on it.
   mechanic; a site box's array's usable capacity (its disks' capacity
   by its level). Resizing a cloud box to a size with more disk frees
   room, as the resize does today, with its downtime.
-- **Disk I/O: not a resource of its own at v0.5.** Three ways were
-  weighed:
+- **Disk I/O: a second queue at a box whose kind has I/O** *(proposed,
+  O63; draft v3's "no I/O resource" withdrawn under D422)*. Weighed
+  again with the owner's framing:
 
-  | Way | What it teaches | Cost | Verdict |
+  | Way | What it teaches | Cost per tick | Verdict |
   |---|---|---|---|
-  | a second queue per box for I/O (IOPS capacity, I/O per call) | which resource saturates first (USE method); I/O queueing beyond ~70% (research simulation-models §6.5) | an I/O figure on every step and every size; a second queue per box | later |
-  | I/O folded into service time: while a backup runs, every class's CPU per call slowed by a factor | backups at peak slow everyone | a hidden factor, a special case in the flow | rejected |
-  | **a backup as a workload (§8.1)**: its read of the database is work in the database's one queue | backups at peak slow everyone, through the same queue the customers wait in | nothing new in the flow | **proposed** |
+  | **two queues in sequence within the box:** a call is served by the CPU, then by the disk; each a FIFO queue of its own | which resource saturates first (the USE method); a slow disk with an idle CPU; both latencies add | one more queue per I/O box, a few operations per I/O class | **proposed** |
+  | one queue at the slower of the two rates (`μ = min(μ_cpu, μ_io)`) | the bottleneck only | almost nothing | rejected: it hides the CPU's own wait when the disk limits, and the latencies do not add |
+  | I/O folded into CPU time while a backup runs | backups at peak slow everyone | a special case | rejected: a hidden factor |
 
-  The classic lesson ("the backup at 11:00 made every query slow")
-  comes from the queue v0.5 already has. IOPS as a resource, burst
-  credits (fine for weeks, then slow at the worst moment) and an IOPS
-  slider on a size wait for a version that sells storage tiers (v0.11's
-  hosting models, or v0.9's database work).
+  **The proposal:** at a box with I/O, each class first meets the CPU
+  queue (today's equations, unchanged), then its admitted calls with
+  `io_ops > 0` meet the **I/O queue**: capacity `IOPS_b` operations per
+  second, a class's service time `D^io_c = io_ops_c / IOPS_b`, one
+  server (`c = 1`, M/M/1: the disk as one device, a documented
+  approximation), its own backlog and maximum (the box's `max_queue`),
+  its own rejections. A class's time at the box is `R_c = W_b + D_c +
+  W^io_b + D^io_c`, which feeds `hold` and so memory; its admitted share
+  is the product of both queues'. Classes with no `io_ops` skip the I/O
+  queue. Busy CPU and busy disk are separate figures.
+- **Where the I/O capacity comes from** *(proposed, O63)*: a cloud
+  size gains `iops`, default 3,000 (a general-purpose cloud volume's
+  baseline, research costs-and-hosting §2.2); a site box's array: its
+  disk model's new `iops` field times the disks that serve reads (one
+  for a lone disk, all of a mirror's or a RAID 5's), writes' parity
+  penalty ignored at v0.5. The hardware catalogue's disk models gain
+  `iops` with their sources (the game master's, skill
+  `hardware-catalogue`). A rebuilding array lends half its IOPS to the
+  rebuild *(proposed)*: v0.4's rebuild gains the cost it lacked, and
+  "a rebuild slows the database" meets the backups.
+- **A backup's read** is a workload (§8.1) whose step at the database
+  costs CPU and I/O: the backups part derives its `io_ops` from the
+  data size, read in large operations (1 MB each, *proposed*), so
+  sequential reads count against the same IOPS as the customers'
+  queries. "The backup at 11:00 made every query slow" now shows on
+  the disk, where it happens, with the CPU looking calm. Burst credits
+  (fine for weeks, then slow at the worst moment) and a provisioned
+  IOPS slider wait for a version that sells storage tiers (v0.9's
+  database work or v0.11's hosting models).
 - **Network: bulk transfers only.** Requests use no bandwidth at v0.5.
   A line gains a **rate** (Mbit/s) used only by **bulk transfers**: a
   backup sent to another box or off site, a restore. A transfer of
@@ -726,7 +793,7 @@ needs; the backups part builds on it.
   attributed to the module sending it is v0.8's (D409), latency from
   distance v0.12's.
 
-### 10.3 At each limit
+### 10.4 At each limit
 
 - **Disk full** *(proposed)*: from the tick after the minute the data
   reaches the capacity, **every write class at the database is
@@ -739,12 +806,17 @@ needs; the backups part builds on it.
   The player gets room back by resizing (cloud), by adding disks or a
   larger array (site, v0.4's parts), or by what the backups part
   brings.
-- **I/O saturated:** not modelled (above); a backup's load saturates
-  the database's queue like any other work.
+- **I/O saturated:** the I/O queue's backlog grows, its wait climbs
+  (disks queue early: beyond about 70% busy, research
+  simulation-models §6.5), and once its queue is full the I/O classes
+  are rejected; the CPU may look idle meanwhile. A backup at peak, or
+  a month-end export, is the usual cause.
+- **Memory:** as today, the out-of-memory kill, now reachable by one
+  heavy journey's `mem_mb` alone.
 - **A line saturated:** transfers slow down (they share the rate);
   requests are not affected at v0.5.
 
-### 10.4 What the player sees
+### 10.5 What the player sees
 
 - **`<box>.disk`**, the share of a data-holding box's capacity in
   use, joins `host_metrics_basic` *(proposed)*: disk usage is a basic
@@ -754,24 +826,64 @@ needs; the backups part builds on it.
 - The time left before the disk is full is the player's to work out
   from the curve; a forecast is v0.6's (alert forecasts, extension
   points v0.6 row).
+- **`<box>.io`, the disk's busy share, waits for v0.6** *(proposed,
+  O63)*, sold as a disk sensor. The player who sees a slow service
+  with a calm CPU and memory has a question that v0.6's monitoring
+  answers: the USE method's "check every resource", taught by a basic
+  agent that does not. At v0.5 the player knows their own backup
+  schedule, and the business signals say when it hurts. The
+  alternative, `io` in the basic metrics from v0.5, is for the owner.
 - A transfer's progress is the backups part's to show (its own
-  status), not a line metric. A line's throughput and I/O metrics wait
-  for v0.6's sensors.
+  status), not a line metric. A line's throughput waits for v0.6's
+  sensors.
 
-### 10.5 Bit for bit, budget, later versions
+### 10.6 Heavy hitters
 
-- A scenario with no `data_gb` and no `writes_kb` holds no data, adds
-  nothing to any minute integral and shows no `disk`: every earlier
-  scenario computes and encodes as before. Line rates are read only by
-  transfers, which earlier scenarios do not have.
+A **heavy hitter** is a journey, or a workload, that is a small share
+of the requests and a large share of a box's load: a month-end
+export, a report, an admin bulk job, an expensive query. Its per-call
+cost (`cpu_ms`, `mem_mb`, `io_ops`) is large, so a few of its requests
+saturate a box's CPU or disk, or blow its memory, and every other
+journey sharing the box waits or fails with it: a **noisy neighbour
+within one box**. v0.3's traffic mix already teaches it on the CPU
+(an export a fifth of the server's load from one request in eighty);
+per-step memory and I/O give it two more ways to bite.
+
+- **The validator** reports, per box, each journey's and workload's
+  share of the box's work on each resource beside its share of the
+  requests, and warns when one source is under a tenth of a box's
+  calls but over half of a resource's use at its peak, or when its own
+  calls at their peak would take the box past its capacity or its RAM
+  alone *(proposed, O63)*. A warning, not a refusal: a heavy hitter is
+  a lesson a scenario may want.
+- **The game master's tuning notes** (`scenario-writing`'s
+  `tuning-capacity.md`, "A heavy journey") gain the memory and I/O
+  arithmetic: `rate × mem_mb × hold` against the RAM left, `rate ×
+  io_ops` against the IOPS, and how a heavy hitter timed for a busy
+  hour (the month-end export at 11:00) makes a scenario's lesson.
+
+### 10.7 Bit for bit, budget, later versions
+
+- A scenario with no `data_gb`, `writes_kb`, `mem_mb` or `io_ops`
+  holds no data, has no I/O queue, computes memory as today and shows
+  no `disk`: every earlier scenario computes and encodes as before.
+  Line rates are read only by transfers, which earlier scenarios do
+  not have.
 - Cost: one addition per write class per tick, one comparison per
-  database per minute; transfers advance at the minute layer.
+  database per minute; transfers advance at the minute layer. The I/O
+  queue is one M/M/1 per I/O box (no Erlang C loop, `c = 1`) and a few
+  operations per I/O class: at the caps of §3, with a quarter of the
+  boxes databases, an estimated 10–20% on the tick, inside the cap
+  scenario's 100 µs (§9.5). `make bench` measures it; per-step `mem_mb`
+  costs one multiplication per class on a box that uses it.
 - v0.8: data named apart from the box it sits on (D407); bytes per
   call on a line, attributed to the module sending it (D409), would
   add a per-step `bytes` beside `writes_kb`. v0.9: read replicas
   share the data size and replication copies the writes, which
-  `writes_kb` already measures; connection pools are a third resource
-  per box, as I/O would be.
+  `writes_kb` already measures; connection pools a further resource in
+  a kind's profile, a cache's hit ratio its own; each new kind (cache,
+  message queue, load balancer) declares its resources in the kind
+  registry.
 
 ## 11. What else stops assuming "the server, then the database"
 

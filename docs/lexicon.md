@@ -86,7 +86,9 @@ term of the engine's code and its API, not shown to the player;
 | disk | A box's storage, part of its size. v0.2 shows its capacity, not its use. From v0.4, on a site, also a part: a drive that can fail, alone or in an array. From v0.5, proposed: a database's data fills it, shown as *disk usage*; full, writes fail (spec O63). | |
 | data size **(later)** | How much data a database holds; it grows with every write. From v0.5, proposed: `data_gb` at the start, `writes_kb` per write call (spec O63). | database size (fine) |
 | disk usage **(later)** | The share of a box's disk capacity in use, a basic host metric. From v0.5, proposed: `<box>.disk` (spec O63). | disk fill |
-| IOPS **(later)** | Input/output operations per second: how many reads and writes a disk can do; a disk saturates on them before it fills. Not a resource in v0.5 (spec O63). | disk speed (fine in conversation) |
+| IOPS **(later)** | Input/output operations per second: how many reads and writes a disk can do; a disk saturates on them before it fills. From v0.5, proposed: a database's I/O capacity, met by each call's `io_ops` in a queue of its own (spec D422, O63). | disk speed (fine in conversation) |
+| heavy hitter | A journey or job that is a small share of the requests and a large share of a box's load, so a few of its calls saturate the box or blow its memory and every other journey on it suffers: a month-end export, an admin bulk job, an *expensive query*. From v0.5, proposed: per-step costs on every resource of the box (spec D422, O63). | big request, "monster call" |
+| resource profile **(later)** | The resources a kind of box has and where their capacities come from: a server CPU and memory, a database also disk I/O and disk space. From v0.5, proposed (spec D422). | |
 | bandwidth (line rate) **(later)** | How much data a line can carry per second, in Mbit/s. From v0.5, proposed: used only by bulk transfers (backups, restores), not by requests (spec O63). | throughput (that is what is actually carried), speed |
 | bulk transfer **(later)** | Moving a large amount of data over a line at once, such as a backup sent off site: it takes size ÷ bandwidth. | upload, copy |
 | restart | The action that turns a box off and on again: it serves nothing while it boots, the requests in flight are lost, and it comes back with an empty backlog. It clears a crashed or stuck box, not the cause. | reboot (fine in conversation) |
@@ -384,7 +386,7 @@ they run" (spec D405, D411); its terms (D410, D411).
 | message queue **(later)** | A buffer between two modules: one puts messages in, the other takes them out at its own pace, so a slow or stopped receiver does not stop the sender. The other way is a *direct call*, which waits for the answer. | mailbox |
 | network hop **(later)** | One crossing of the network, between modules on two machines: a network delay added to the response time, and one more thing that can fail. Modules on one machine call each other without the network delay, and only that: the call still costs its work, and fails if the module called is down (spec D412). | jump |
 | shared fate **(later)** | Things that fail together because they share something: two modules on one machine go down with it. | |
-| noisy neighbour **(later)** | A module (or tenant) that uses so much of a shared machine that the others on it slow down. | |
+| noisy neighbour | Something that uses so much of a shared resource that the others on it slow down: a heavy hitter among the journeys of one box (from v0.3 on the CPU, from v0.5, proposed, on memory and disk I/O too), a module or tenant on a shared machine (v0.8). | |
 | partial failure, degraded service **(later)** | Part of the service failing while the rest works: only the journeys through the failed module fail. Customers feel the service degraded, not down. | partial outage (fine) |
 
 ## Network and data traffic (v0.8, later)
