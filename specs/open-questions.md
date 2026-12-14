@@ -105,7 +105,11 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   classes; each call along a line, usable either way; a tree starts at
   a server, a database makes no calls; unused boxes and lines allowed
   with a warning; caps 16 boxes, 8 steps per journey. "No cycle"
-  replaced by O60. Owner.
+  replaced by O60. **Caps revised (2026-12-14)** after the owner's
+  ruling D421 (caps are performance limits, measured by `make
+  bench`): targets 64 boxes, 16 segments, 12 journeys per segment,
+  16 steps per call tree, 32 workloads, 16 third parties; a cap
+  scenario's tick ≤ 100 µs on average (draft v3 §3, §9.5). Owner.
 - **O57 (2026-12-12) — can an account end its contract early after
   repeated SLA breaches?** Today an account leaves only at renewal
   (`logistic_renewal`, no churn between renewals), so in big-deal
@@ -138,15 +142,16 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 - **O59 (2026-12-14) — the data behind a lane view of the call
   trees.** The owner's input: each journey's call tree its own lane on
   the map, coloured per journey or segment, groundwork for v0.8 and
-  v0.9. Proposal (§9): the routes (journeys, workloads, third parties,
-  their calls, `requires`) visible to the player as architecture,
-  their numbers hidden; lanes decorative until v0.6's sensors; per-call
-  minute means and per-journey blocked in the omniscient view and a
-  `lanes` block in the omniscient stream; the performance budget
-  (v0.5 reference ≤ 10 µs a tick, a cap scenario ≤ 30 µs). The screen
-  is ux-writer's v0.5 design (§9.4, an input). Owner.
+  v0.9. The player view is ruled (D420: existence only, `requires`
+  and weight hidden) and the lane ceiling with it (D421). Still
+  proposed (§9.2, §9.5): per-call minute means and per-journey blocked
+  in the omniscient view, a `lanes` block in the omniscient stream
+  keyed by source kind, source, journey, step and line; the v0.5
+  reference scenario's budget (≤ 10 µs a tick). The screen is
+  ux-writer's v0.5 design (§9.4, an input). Owner.
 - **O60 (2026-12-14) — circular dependencies in the box graph.** The
-  owner expects journeys such as A → B → A → C. Proposal (§5): a call
+  owner expects journeys such as A → B → A → C. Ruled: A used twice is
+  A's load twice (D419). Proposal (§5): a call
   tree stays a tree, the box graph may have a cycle; the flow takes
   the previous tick's admitted calls on a back edge (one pass, state
   only on a cyclic map), a fixed point rejected; the validator warns of
@@ -175,6 +180,27 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   event costs v0.14's, with a roadmap note that inbound integrations
   belong there beside outbound. Alternative left open: a small,
   explicit ledger effect for a `payments` source at v0.5. Owner.
+- **O63 (2026-12-14) — how traffic loads a box's resources.** The
+  owner's question: how a box's CPU, memory and disk are affected by
+  traffic. Proposal
+  ([topology-and-call-trees.md](topology-and-call-trees.md) §10): CPU
+  and memory as today; a database's data size (`data_gb`) growing by
+  `writes_kb` per admitted write call, at the minute layer, against
+  the size's `disk_gb` or the array's capacity; disk full rejects the
+  write classes, reads go on (alternative: the database stops); no
+  I/O resource, a backup's read being work in the database's one
+  queue (a workload); lines gain a rate (Mbit/s, `mbps` on ISP line
+  models, a cloud default of 1,000) used only by bulk transfers,
+  which share it; `<box>.disk` joins `host_metrics_basic`. Owner.
+- **O64 (2026-12-14) — for v0.6: which sensor reveals what of a
+  lane.** Without monitoring a lane shows existence only (D420). v0.6
+  must decide which sensor grants a lane's rate and latency, a
+  journey's request metrics (rate, errors, duration), whether any
+  sensor reveals `requires` or it stays the briefing's, whether
+  weight is ever shown, a workload's schedule and load, a third
+  party's lost events, and where each sensor runs
+  ([topology-and-call-trees.md](topology-and-call-trees.md) §9.1).
+  For the v0.6 master spec. Owner.
 
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive

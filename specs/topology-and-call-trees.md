@@ -1,6 +1,10 @@
 # v0.5: more boxes — any map of boxes and lines, journeys as call trees
 
-Status: draft v2 (2026-12-14: the owner's five inputs worked in —
+Status: draft v3 (2026-12-14: the owner's rulings D419 (a box used
+twice is its load twice, §5.2), D420 (lanes without monitoring show
+existence only, §9.1) and D421 (caps are performance limits, §3,
+§9.5); how traffic loads a box's resources proposed, §10, O63; what
+v0.6 must decide for lanes, O64). Draft v2 (2026-12-14: the owner's five inputs worked in —
 journeys of different criticality §7, circular dependencies §5,
 internal traffic and inbound traffic from a third party §8, the data
 behind a lane view §9 — and O56 brought to a proposal, §3–§4; spec
@@ -62,9 +66,14 @@ traffic); retries storming the gateway when it comes back are v0.9's.
 ## 3. Any map of boxes and lines
 
 - Several servers, several databases, any lines between them, within
-  caps: **at most 16 boxes, at most 8 steps per journey** *(proposed,
-  O56; confirmed or moved by `make bench` against §9.5's budget)*.
-  The other caps stand (8 segments, 6 journeys each).
+  caps. **The caps are performance limits, not design limits**
+  (owner's ruling, D421): the master spec writes them as figures
+  measured by `make bench` against the per-tick budget (§9.5), and
+  nothing in the design depends on their values. The targets
+  *(proposed, O56)*: **64 boxes, 16 segments, 12 journeys per
+  segment, 16 steps per call tree, 32 workloads, 16 third parties**
+  (v0.3's 8 segments × 6 journeys are raised; the figures and their
+  cost in §9.5).
 - Boxes already carry `id` and `label` (`{id: app, kind: server,
   label: "App server"}`), so ids such as `api-gateway-1` work as soon
   as the topology limit goes. The `-1` suffix anticipates v0.9's
@@ -124,7 +133,7 @@ chain" in old files and "the root's siblings" in new ones. The flat
 form keeps one meaning, one schema shape, and needs no recursion. A
 tree is finite by construction: every step is listed once and calls
 come only from earlier steps, so recursion without end cannot be
-written; the 8-step cap is its depth cap.
+written; the steps cap (§3) is its depth cap.
 
 ### 4.2 The rules *(proposed, O56)*
 
@@ -221,13 +230,26 @@ file alone; a lag of one game second is invisible at the minute layer.
 
 ### 5.2 What a cycle teaches, and when
 
-- **v0.5: the capacity held twice.** A holds the request while B
-  works, and B holds it while A works again: A's in-flight count is
-  `λadm_A1 · hold_A1 + λadm_A2 · hold_A2`, both on A's memory. Under
-  load A's memory climbs twice as fast and the out-of-memory kill
-  comes early; a slow A slows itself through B. The model already
-  computes this; v0.5 only lets a map have it. A down A fails every
-  journey through either appearance.
+- **v0.5: a box used twice is its load twice** (owner's ruling,
+  D419). In A → B → A → C, both of A's appearances are call classes
+  on A's one queue, and every resource of A counts both:
+  - **CPU:** `Λ_A = λ_A1 + λ_A2`, served at their mean CPU per call;
+    `busy_A = 1` while A has a backlog, else `min(1, (λadm_A1 · D_A1 +
+    λadm_A2 · D_A2) / c_A)`;
+  - **queue:** one backlog, one queueing wait `W_A` for both classes,
+    so the second call waits behind the first's traffic too;
+  - **memory:** `L_A = λadm_A1 · hold_A1 + λadm_A2 · hold_A2`, and
+    `hold_A1` contains `hold_A2` (A holds the request while B works,
+    and B while A works again): the capacity held twice;
+  - **what the player sees:** A's `cpu` and `mem` host metrics
+    (`host_metrics_basic`) are A's whole load, both appearances
+    together, as for any box carrying several classes: a box's usage
+    is everything it serves, whatever the journey or the appearance.
+    Nothing in the player view splits it.
+  Under load A's memory climbs twice as fast and the out-of-memory
+  kill comes early; a slow A slows itself through B. A down A fails
+  every journey through either appearance. The model already
+  computes all of this (flow-model §6); v0.5 only lets a map have it.
 - **v0.5: a teaching warning.** The validator names each circular
   dependency it finds (the boxes and the journeys), so the game master
   knows the map has one *(proposed, O60)*.
@@ -429,8 +451,8 @@ policies. The player has no action on the game master's workloads at
 v0.5 *(proposed, O61)*: moving the nightly batch off peak is a good
 lesson, for the backups part's schedule and v0.10's maintenance.
 
-Caps: at most 8 workloads in all (internal and inbound), their steps
-under the 8-step cap; their classes count in §9.5's budget. A
+Caps: the workloads and third parties caps of §3; their steps under
+the steps cap; their classes count in §9.5's budget. A
 scenario without workloads computes bit for bit as before.
 
 ### 8.2 Inbound traffic from a third party *(proposed, O62)*
@@ -507,28 +529,46 @@ segment, so the player sees where traffic goes; groundwork for v0.8
 Spec-writer's part is the data and the behaviour; the screen is
 ux-writer's v0.5 design, for which §9.4 is an input, not a design.
 
-### 9.1 What the player sees at v0.5 *(proposed, O59)*
+### 9.1 What the player sees at v0.5: existence only
 
-- **The routes, as part of the architecture** (granted by the game,
-  like boxes and lines): per segment, its journeys' `id`, `label` and
-  `requires`; per journey, its calls (step `id`, box, the step that
-  calls it, so the line it follows); the same for each workload (`id`,
-  `label`, driver and schedule, calls) and each third party (`id`,
-  `label`, its lines). The player is the technical co-founder: which
-  endpoint calls what, which journey needs login, what runs at night
-  and which partner sends events where is the team's own design. This
-  changes v0.1's
-  "journey parameters hidden" (visibility-and-availability §2): the
-  route becomes visible, **the numbers stay hidden** — rates, CPU per
-  call, calls per request, weight, Apdex threshold, timeout.
-- **No traffic on a lane without monitoring.** A lane is a part of a
-  line, so `rule_dots_decorative_until_monitored` applies to it: its
-  dots are decorative and the lane marked not monitored until a sensor
-  grants that line's rate and latency; v0.5 adds no such sensor
-  (`rule_observables_granted_by_sensors`; v0.6 sells monitoring). A
-  journey's failure, or its blocked requests, show to the player only
+**Without a sensor, the player sees that a lane exists, and nothing
+else** (owner's ruling, D420): no latency, no volume, no priority or
+criticality.
+
+- **Shown** (existence and naming, granted by the game with the
+  architecture): each lane's source and its name — the segment and
+  journey labels, the workload's label, the third party's label — and
+  its route: the boxes and lines it crosses, in call order (step `id`,
+  box, the step that calls it). A lane that exists on a line is its
+  existence; its route is no more than that.
+- **Not shown without monitoring:**
+  - `requires` (which journey gates which): it reveals priority;
+  - `weight`, and anything else that ranks journeys;
+  - rates, volumes, CPU per call, calls per request, latency, errors,
+    blocked requests, Apdex thresholds, timeouts;
+  - a workload's **driver and schedule** (spec-writer's reading of
+    D420): when and how much it loads the boxes is volume over time.
+    Its label stays, so a game master naming it "Nightly export" says
+    what the name says, as a briefing may describe anything in words;
+  - a third party's lost events.
+- **Motion:** a lane is a part of a line, so
+  `rule_dots_decorative_until_monitored` applies to it: decorative
+  dots, the lane marked not monitored. v0.5 adds no sensor that grants
+  a lane anything (`rule_observables_granted_by_sensors`).
+- A journey's failure, or its blocked requests, show to the player only
   through what the business sees (customers, tickets, social), as
-  today.
+  today. This keeps v0.1's "journey parameters hidden"
+  (visibility-and-availability §2) and adds only the route and the
+  labels.
+- **Which sensor reveals what is v0.6's design** (O64): a line's rate
+  and latency per lane; per-journey request metrics (rate, errors,
+  duration); whether any sensor reveals `requires` (tracing shows who
+  calls whom, not which journey a customer must pass first) or
+  whether it stays the briefing's; whether weight is ever shown (it is
+  what customers value, not a measure: likely never by a sensor);
+  a workload's schedule and load (a job scheduler's metrics?); a third
+  party's lost events (a webhook delivery log?); and where each sensor
+  runs (v0.6's "monitoring that fails with what it watches").
 - **The omniscient view** (the author path, the validator, the game
   master, the playtest debrief) sees every lane with its numbers.
 
@@ -576,9 +616,16 @@ ux-writer's v0.5 design, for which §9.4 is an input, not a design.
   later siblings it no longer calls (§4.2); a gated journey's lane
   thinning when its gate fails (§7) — in the omniscient view only at
   v0.5.
-- Up to 16 boxes, 8 segments × 6 journeys and 8 workloads: up to 56
-  lanes, too many to colour one by one; how lanes aggregate (by
-  segment by default, one journey on focus, say) is ux-writer's call.
+- **The lane view scales by aggregation, with no lane ceiling in the
+  spec** (owner's ruling, D421): the count follows from the caps (§3),
+  which are performance limits and will grow; at the targets proposed,
+  16 segments × 12 journeys, 32 workloads and 16 third parties make
+  240 sources. How lanes aggregate (by segment by default, by source
+  kind, one journey on focus, say) is ux-writer's call; the data keys
+  (§9.2) allow every grouping.
+- In the player view without monitoring a lane has no width or
+  volume to show (§9.1): every lane looks alike but for its source,
+  name and route.
 - Third parties are nodes outside the service, like segments, on the
   map's edge.
 - `rule_map_laid_out_from_architecture` ("left to right, the boxes in
@@ -595,15 +642,138 @@ ux-writer's v0.5 design, for which §9.4 is an input, not a design.
   login, a nightly workload, a payment provider's inbound events,
   three segments): a tick ≤ 10 µs on
   average (ceiling 30 µs).
-- **A cap scenario** (16 boxes, every cap full): a tick ≤ 30 µs on
-  average (ceiling 80 µs), so x10,000 (100 µs per tick) stays within
-  reach. `make bench` runs both; if the cap scenario misses, the caps
-  (§3) come down rather than the budget going up.
-- Cost per tick stays one Erlang C per box plus a few operations per
-  call class; the lane sums add two additions per class; the `lanes`
-  block is sent on the omniscient stream only, once a minute.
+- **A cap scenario** (every cap of §3 full) *(proposed, O56)*: a
+  tick ≤ 100 µs on average (ceiling 250 µs). `make bench` runs both;
+  if the cap scenario misses, the caps come down rather than the
+  budget going up (D421).
+- **What the larger caps cost, and the trade.** A tick costs one
+  Erlang C per box (up to `c` steps, `c` the box's vCPUs) plus a few
+  operations per call class. At the targets, up to 16 × 12 × 16 +
+  (32 + 16) × 16 ≈ 3,800 classes and 64 boxes: an estimate of 50 to
+  100 µs per tick on the reference machine, against 2 to 5 µs today.
+  So:
+  - **x10,000** (100 µs per tick) stays reachable by an ordinary
+    scenario, not guaranteed by a full one: at the caps the game may
+    top out at x4,000 to x10,000; the speed display already shows the
+    target and the achieved speed;
+  - **validation** of a full-cap scenario (its idle and healthy runs
+    over weeks) takes several minutes, against v0.3's 3;
+  - the alternative, v0.3-sized caps (16 boxes, 8 × 6), keeps every
+    scenario at x10,000 and fits a 56-lane map, which the owner ruled
+    too small.
+  The caps are measured, not designed: the estimate is replaced by
+  `make bench`'s figure at the build, and the caps set from it.
+- The lane sums add two additions per class; the `lanes` block is sent
+  on the omniscient stream only, once a minute.
 
-## 10. What else stops assuming "the server, then the database"
+## 10. How traffic loads a box's resources *(proposed, O63)*
+
+The owner's question (2026-12-14): how is traffic itself handled, and
+how are a box's CPU, memory and disk affected? Kept to what v0.5
+needs; the backups part builds on it.
+
+### 10.1 What exists today (read in `flow.go`, flow-model §2, §6)
+
+| Resource | Today |
+|---|---|
+| CPU | per call class `D_c`; one FIFO queue per box, Erlang C below saturation, a backlog above; `busy_b` |
+| Memory | Little's law: `base_mem + L_b · mem_per_inflight`; above the size's RAM, the out-of-memory kill |
+| Disk space | `disk_gb` on a size, "no mechanic" (catalogue §2); on a site box, v0.4's disks as parts that fail in arrays, with a capacity and a rebuild rate, no space used and no performance cost |
+| Disk I/O | none |
+| Network | lines carry no volume and have no bandwidth; an ISP line is a part that fails, with no speed |
+
+### 10.2 What a call costs, per resource
+
+- **CPU and memory: as today.** No change.
+- **Disk space: writes grow the data.** A database box holds **data**,
+  with a size: `data_gb` on the box at the start (optional, default
+  0). A step at a database may carry `writes_kb`, the data each
+  admitted call adds (optional, default 0; reads add none). Per
+  minute, the data grows by `Σ admitted calls · writes_kb` over the
+  database's classes, summed in the minute integrals (one addition per
+  write class per tick), so the growth lives at the minute layer.
+  Nothing shrinks it at v0.5 but what the backups part may add
+  (deleting old data is not a v0.5 action). Data is the data's, not
+  the box's (D407): it is named (`<box>` at v0.5, its own id when v0.8
+  separates them) and the backups copy it.
+- **Capacity:** a cloud box's size's `disk_gb`, which gains its
+  mechanic; a site box's array's usable capacity (its disks' capacity
+  by its level). Resizing a cloud box to a size with more disk frees
+  room, as the resize does today, with its downtime.
+- **Disk I/O: not a resource of its own at v0.5.** Three ways were
+  weighed:
+
+  | Way | What it teaches | Cost | Verdict |
+  |---|---|---|---|
+  | a second queue per box for I/O (IOPS capacity, I/O per call) | which resource saturates first (USE method); I/O queueing beyond ~70% (research simulation-models §6.5) | an I/O figure on every step and every size; a second queue per box | later |
+  | I/O folded into service time: while a backup runs, every class's CPU per call slowed by a factor | backups at peak slow everyone | a hidden factor, a special case in the flow | rejected |
+  | **a backup as a workload (§8.1)**: its read of the database is work in the database's one queue | backups at peak slow everyone, through the same queue the customers wait in | nothing new in the flow | **proposed** |
+
+  The classic lesson ("the backup at 11:00 made every query slow")
+  comes from the queue v0.5 already has. IOPS as a resource, burst
+  credits (fine for weeks, then slow at the worst moment) and an IOPS
+  slider on a size wait for a version that sells storage tiers (v0.11's
+  hosting models, or v0.9's database work).
+- **Network: bulk transfers only.** Requests use no bandwidth at v0.5.
+  A line gains a **rate** (Mbit/s) used only by **bulk transfers**: a
+  backup sent to another box or off site, a restore. A transfer of
+  `S` GB over a line takes `S · 8000 / rate` seconds; several transfers
+  on one line at once share its rate equally. Rates come from the
+  site's ISP line model (a new `mbps` field on `isp_line` models) for a
+  line leaving a site, and from a default for a cloud line
+  *(proposed: 1,000 Mbit/s)*. Bytes per request, a line saturated by
+  requests and the egress charge are later: traffic on a line
+  attributed to the module sending it is v0.8's (D409), latency from
+  distance v0.12's.
+
+### 10.3 At each limit
+
+- **Disk full** *(proposed)*: from the tick after the minute the data
+  reaches the capacity, **every write class at the database is
+  rejected** (its calls fail at once, `e = 1` for that class, before
+  the queue), and read classes go on. The database stays up; the
+  journeys that write fail; the data stops growing. Real databases
+  vary (PostgreSQL can stop altogether when it cannot write its log);
+  the gentler rule teaches the cause and keeps the reads. The
+  alternative, the database stopping, is for the owner (O63).
+  The player gets room back by resizing (cloud), by adding disks or a
+  larger array (site, v0.4's parts), or by what the backups part
+  brings.
+- **I/O saturated:** not modelled (above); a backup's load saturates
+  the database's queue like any other work.
+- **A line saturated:** transfers slow down (they share the rate);
+  requests are not affected at v0.5.
+
+### 10.4 What the player sees
+
+- **`<box>.disk`**, the share of a data-holding box's capacity in
+  use, joins `host_metrics_basic` *(proposed)*: disk usage is a basic
+  host metric in every real agent. Like `cpu` and `mem`, it is "no
+  data" when the box is down or unreachable. A box that holds no data
+  shows none.
+- The time left before the disk is full is the player's to work out
+  from the curve; a forecast is v0.6's (alert forecasts, extension
+  points v0.6 row).
+- A transfer's progress is the backups part's to show (its own
+  status), not a line metric. A line's throughput and I/O metrics wait
+  for v0.6's sensors.
+
+### 10.5 Bit for bit, budget, later versions
+
+- A scenario with no `data_gb` and no `writes_kb` holds no data, adds
+  nothing to any minute integral and shows no `disk`: every earlier
+  scenario computes and encodes as before. Line rates are read only by
+  transfers, which earlier scenarios do not have.
+- Cost: one addition per write class per tick, one comparison per
+  database per minute; transfers advance at the minute layer.
+- v0.8: data named apart from the box it sits on (D407); bytes per
+  call on a line, attributed to the module sending it (D409), would
+  add a per-step `bytes` beside `writes_kb`. v0.9: read replicas
+  share the data size and replication copies the writes, which
+  `writes_kb` already measures; connection pools are a third resource
+  per box, as I/O would be.
+
+## 11. What else stops assuming "the server, then the database"
 
 To be scoped by the v0.5 master spec (each read in the code before it
 is specified):
@@ -622,7 +792,7 @@ is specified):
   references) and `scenario-writing`'s guidance (D416);
 - the performance budget (§9.5).
 
-## 11. Forward compatibility with v0.8 and v0.9
+## 12. Forward compatibility with v0.8 and v0.9
 
 Each choice checked against v0.8 (a v0.5 box read as one module on one
 box, D407) and v0.9 (instances and load balancers):
@@ -638,9 +808,10 @@ box, D407) and v0.9 (instances and load balancers):
 | Workloads `scheduled`, `per_active_customer`, `steady` | attached to modules; `fed_by` another module added as a driver | scaled with their module |
 | Third parties as map nodes, inbound workloads, lost events counted | unchanged | the sender's retries and the burst on recovery |
 | Lanes keyed by step and line | keyed by module too | an instance's line, one more entry |
-| 16 boxes | revisited with modules | revisited with instances, by `make bench` |
+| Caps measured by `make bench` (D421) | revisited with modules | revisited with instances |
+| Data size per database, `writes_kb` per call; bulk transfers on a line's rate (§10) | data named apart from the box (D407); bytes per call on a line, attributed to the module (D409) | replicas copy the writes; read replicas share the data size |
 
-## 12. Cost and sequencing
+## 13. Cost and sequencing
 
 v0.5 grows noticeably: the topology and the call trees are likely
 comparable in size to the backups themselves; gates (§7), cycles (§5),
@@ -649,10 +820,12 @@ validator, and the lane data (§9) to the stream. Sequenced first in
 v0.5's build plan, since "another box" as a backup destination needs
 it; workloads before the backups, which are built on them.
 
-## 13. Open
+## 14. Open
 
-O56 (the call tree's file shape and rules, §3–§4), O58 (journeys of
-different criticality, §7), O59 (the lane view's data, visibility and
-budget, §9), O60 (circular dependencies, §5), O61 (internal traffic,
-§8.1), O62 (inbound traffic from a third party, §8.2). Spec-writer
-proposes; the owner confirms.
+O56 (the call tree's file shape and rules, the caps' targets, §3–§4,
+§9.5), O58 (journeys of different criticality, §7), O59 (the lane
+data in the omniscient view and stream, §9.2), O60 (circular
+dependencies, §5), O61 (internal traffic, §8.1), O62 (inbound traffic
+from a third party, §8.2), O63 (how traffic loads a box's resources,
+§10), O64 (for v0.6: which sensor reveals what of a lane, §9.1).
+Ruled: D419, D420, D421. Spec-writer proposes; the owner confirms.

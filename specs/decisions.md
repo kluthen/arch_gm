@@ -22,7 +22,7 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions; D415–D418 are the roadmap's v0.5 (more
+live for those versions; D415–D421 are the roadmap's v0.5 (more
 boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
@@ -1439,3 +1439,19 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   job*, *workload* and *third party* reworded for v0.5's proposals
   (O58–O62). Spec-writer's, by the lexicon rule. Now in:
   [lexicon](../docs/lexicon.md); [topology-and-call-trees.md](topology-and-call-trees.md).
+- **D419 (2026-12-14): a box used twice is its load twice.** In
+  A → B → A → C both of A's appearances count on A: CPU, queue and
+  memory, and A's host metrics show the sum. The back-edge lag stays
+  proposed (O60). Owner's ruling. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §5.2.
+- **D420 (2026-12-14): without monitoring a lane shows existence
+  only:** its source, name and route; no latency, volume, priority or
+  criticality, so `requires` and `weight` are hidden. Spec-writer's
+  reading: a workload's driver and schedule hidden too, labels shown.
+  Which sensor reveals what is v0.6's (O64). Owner's ruling. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §9.1.
+- **D421 (2026-12-14): the caps are performance limits, not design
+  limits,** measured by `make bench` against the per-tick budget; the
+  lane view scales by aggregation, with no lane ceiling in the spec.
+  The targets themselves stay proposed (O56). Owner's ruling. Now in:
+  [topology-and-call-trees.md](topology-and-call-trees.md) §3, §9.4, §9.5.

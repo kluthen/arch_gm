@@ -83,7 +83,12 @@ term of the engine's code and its API, not shown to the player;
 | database | A box that stores the service's data and answers the server's queries. A slow or stopped database makes the whole service slow or stopped. | DB (fine in conversation) |
 | CPU | A box's processor, counted in vCPUs. "CPU" on a gauge or in an alert rule is its CPU utilisation: the share of its vCPUs in use. | processor (fine in conversation) |
 | memory / RAM | A box's working memory, which holds the requests in flight; part of its size. Its utilisation shows as MEM on the map; a box that runs out restarts by itself (OOM). | |
-| disk | A box's storage, part of its size. v0.2 shows its capacity, not its use. From v0.4, on a site, also a part: a drive that can fail, alone or in an array. | |
+| disk | A box's storage, part of its size. v0.2 shows its capacity, not its use. From v0.4, on a site, also a part: a drive that can fail, alone or in an array. From v0.5, proposed: a database's data fills it, shown as *disk usage*; full, writes fail (spec O63). | |
+| data size **(later)** | How much data a database holds; it grows with every write. From v0.5, proposed: `data_gb` at the start, `writes_kb` per write call (spec O63). | database size (fine) |
+| disk usage **(later)** | The share of a box's disk capacity in use, a basic host metric. From v0.5, proposed: `<box>.disk` (spec O63). | disk fill |
+| IOPS **(later)** | Input/output operations per second: how many reads and writes a disk can do; a disk saturates on them before it fills. Not a resource in v0.5 (spec O63). | disk speed (fine in conversation) |
+| bandwidth (line rate) **(later)** | How much data a line can carry per second, in Mbit/s. From v0.5, proposed: used only by bulk transfers (backups, restores), not by requests (spec O63). | throughput (that is what is actually carried), speed |
+| bulk transfer **(later)** | Moving a large amount of data over a line at once, such as a backup sent off site: it takes size ÷ bandwidth. | upload, copy |
 | restart | The action that turns a box off and on again: it serves nothing while it boots, the requests in flight are lost, and it comes back with an empty backlog. It clears a crashed or stuck box, not the cause. | reboot (fine in conversation) |
 | line **(game)** | A connection on the map, between a customer segment and a box or between two boxes; requests flow along it. In the scenario file, the `lines` block. | link, pipe |
 | instance | One running copy of a server. "Two instances" means two copies doing the same job. | |
