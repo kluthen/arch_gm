@@ -563,3 +563,23 @@ pushed. κ = 2.
   the wave sync), and approves this wave's end-review calls D508
   (`set_policy`'s shape, path `target`), D510 (`create: true`,
   `policy_exists`) and D513 (the data's optional `label`).
+- **Chunk 9 merged** (d4acd35, merge 294f60e; one test-list conflict in
+  `internal/avail/avail_test.go`, both kept). Done when met
+  (`TestSetPolicyThroughTheSession`, `TestSetPolicyRefusals`,
+  `TestSetPolicyCreatesChangesDeletes`,
+  `TestEstimateMatchesAHandComputation`, `TestDurabilitySectionPresence`);
+  goldens and first-server report unchanged; `go test ./internal/...`
+  1979; quality no figure worse. Beyond its lists: registry `Boolean`
+  parameter type, `PolicyAction`, `internal/registry/policy.go`
+  (the policy's one format), session submission refusals and a policy
+  pending namespace. **Silent calls, sent to spec-writer:** starting
+  copies `copies: [{at, target, gb?}]` (≤ 400 per policy);
+  `set_policy` listed once with `target_kind: policy`; `more_locked`
+  ignores policy actions without the durability section (revises
+  `module_availability`); a copy's `expires` and `what`, chain ids
+  (negative for starting copies); the estimate's ways, counts,
+  continuous figures, egress $0.09/GB without the free 100 GB, and new
+  stage-3 rules. Atoms for the sync: `module_availability`,
+  `specification_state_durability_section` (`expires`).
+  Figures: 1 agents, 172 tool calls, 28.0M tokens in / 125k out, max context 286k, $9.43 at API prices
+- **Chunk 10** dispatched on `v0.5-c10-runs`.
