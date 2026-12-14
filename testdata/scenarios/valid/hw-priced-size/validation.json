@@ -4,7 +4,7 @@
   "engine": "0.4.0",
   "scenario": {
     "id": "hw-priced-size",
-    "sha256": "2808f0da7092ce8e39837933d3bdf80b10d7d3014a64dba1cb669e104201853a"
+    "sha256": "4d5ffaea6bb927167efbf3600604493a68e5ebe1bfe35a5d2566b2e735d27276"
   },
   "valid": true,
   "stage": 7,

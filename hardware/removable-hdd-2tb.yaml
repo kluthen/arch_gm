@@ -1,0 +1,14 @@
+# A part model of the game master's catalogue (MS v0.5 §14.3). What it is
+# (its kind and capacity) never changes; its numbers may be corrected in
+# place.
+id: removable-hdd-2tb
+kind: removable_disk
+label: "2 TB removable hard drive"
+price: "75.00"
+lead_time: 3d
+capacity_gb: 2000
+mb_s: 120
+sources:
+  - "MS v0.5 §20: removable disks are parts, a hard disk about $45 per TB (owner's ruling)"
+assumption: "The 120 MB/s is a typical 2.5-inch portable USB hard drive's sustained transfer; the price, a little over $45 per TB for the casing, and the lead time are game figures."
+notes: "The rotated offline copy: one copy per disk, carried away by a courier with carry_to."

@@ -13,7 +13,8 @@
 # The file's name without .yaml: lowercase kebab-case, at most 64
 # characters.
 id: template
-# disk, psu, switch, isp_line, ups or support_contract.
+# disk, psu, switch, isp_line, ups, support_contract, removable_disk or
+# enclosure.
 kind: disk
 # What the player sees, at most 80 characters.
 label: "2 TB NAS hard drive"
@@ -32,14 +33,24 @@ capacity_gb: 2000   # 1 to 100000
 medium: hdd         # hdd or ssd
 ure_class: 14       # 14 or 15: one unrecoverable read error per 10^k bits
 rebuild_mb_s: 150   # 1 to 10000
+iops: 60            # 1 to 1000000 operations per second
+mb_s: 180           # 1 to 10000, sustained
 # An isp_line's, instead (and `provider`, below):
 #   class: pro                          # consumer, pro or enterprise
 #   repair: {clock: business, hours: 9} # business or always; 1 to 720 hours
+#   mbps: 800                           # upload, 1 to 100000 Mbit/s
+# A switch's, optional:
+#   mbps: 1000                          # 1 to 100000 Mbit/s; 1000 when absent
 # A ups's:
 #   runtime: 50m                        # 1m to 24h on battery
 # A support_contract's (and `provider`, below):
 #   response: {clock: business, hours: 9}
-# A psu and a switch have none.
+# A removable_disk's (no life, no failure):
+#   capacity_gb: 2000                   # 1 to 100000
+#   mb_s: 120                           # 1 to 10000
+# An enclosure's (no life, no failure):
+#   bays: 4                             # 1 to 24
+# A psu has none.
 
 # The failure curves, one per preset, at least one of the two: 1 to 8
 # bands each, the first from 0d, each `from` later than the one before.
@@ -60,7 +71,7 @@ sources:
   - "HW-01: Backblaze Drive Stats for 2025 (lifetime AFR 1.30%)"
 # Every number without a source, named, and what was assumed for it.
 # Required when `sources` is empty or absent.
-assumption: "The price is a game price; the 150 MB/s rebuild rate is a typical NAS drive's sustained write; the harsh curve's rates are tuning assumptions."
+assumption: "The price is a game price; the 150 MB/s rebuild rate is a typical NAS drive's sustained write; the 60 IOPS are read from rotation and seek; the 180 MB/s and the harsh curve's rates are tuning assumptions."
 # For an isp_line or a support_contract: the supplier's name the player
 # sees; the label when absent.
 #   provider: "Orange Pro"

@@ -8,6 +8,7 @@ price: "400.00"
 lead_time: 30d
 class: enterprise
 repair: {clock: always, hours: 4}
+mbps: 1000
 failure:
   modern:
     - {from: 0d, per_year: 0.5}
@@ -15,4 +16,5 @@ failure:
     - {from: 0d, per_year: 1}
 sources:
   - "HW-17: Arcep, Guide numérique des entreprises 2026, fiche 23 (guaranteed repair time of 4 hours)"
+  - "HW-36: OVHcloud, FTTO offer (1,000 Mbit/s symmetrical)"
 assumption: "The outage rates and the monthly price are tuning assumptions."

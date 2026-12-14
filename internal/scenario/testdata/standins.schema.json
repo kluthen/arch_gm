@@ -446,6 +446,86 @@
                       "type": "integer",
                       "minimum": 1,
                       "maximum": 10000
+                    },
+                    "iops": {
+                      "description": "the random operations a second one disk serves; an array's are its disks' that serve reads",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 1000000
+                    },
+                    "mb_s": {
+                      "description": "one disk's sustained throughput; an array's is its disks' that serve reads",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "enclosure"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "id": {
+                      "description": "the model's id, its file name: lowercase kebab-case, at most 64 characters",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "the part kind",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "what the player sees, at most 80 characters",
+                      "type": "string"
+                    },
+                    "price": {
+                      "description": "the price at order",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                      "x-range": {
+                        "minimum": "0",
+                        "maximum": ""
+                      }
+                    },
+                    "lead_time": {
+                      "description": "order to delivery, or to installation for a line",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "0s",
+                        "maximum": "365d"
+                      }
+                    },
+                    "sources": {
+                      "description": "the research note's references for the model's numbers",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "assumption": {
+                      "description": "what was assumed, for any number without a source; required when there is no source",
+                      "type": "string"
+                    },
+                    "notes": {
+                      "description": "for the game master",
+                      "type": "string"
+                    },
+                    "bays": {
+                      "description": "the most disks the box's array holds",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 24
                     }
                   }
                 }
@@ -625,6 +705,12 @@
                       ],
                       "additionalProperties": false,
                       "description": "the internet service provider's repair clock on a repair ticket"
+                    },
+                    "mbps": {
+                      "description": "the upload rate of a line leaving the site, for bulk transfers",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
                     }
                   }
                 }
@@ -776,6 +862,80 @@
                     "notes": {
                       "description": "for the game master",
                       "type": "string"
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "kind": {
+                      "const": "removable_disk"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "id": {
+                      "description": "the model's id, its file name: lowercase kebab-case, at most 64 characters",
+                      "type": "string"
+                    },
+                    "kind": {
+                      "description": "the part kind",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "what the player sees, at most 80 characters",
+                      "type": "string"
+                    },
+                    "price": {
+                      "description": "the price at order",
+                      "type": "string",
+                      "pattern": "^-?[0-9]+(\\.[0-9]{1,6})?$",
+                      "x-range": {
+                        "minimum": "0",
+                        "maximum": ""
+                      }
+                    },
+                    "lead_time": {
+                      "description": "order to delivery, or to installation for a line",
+                      "type": "string",
+                      "pattern": "^([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?$",
+                      "minLength": 2,
+                      "x-range": {
+                        "minimum": "0s",
+                        "maximum": "365d"
+                      }
+                    },
+                    "sources": {
+                      "description": "the research note's references for the model's numbers",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "assumption": {
+                      "description": "what was assumed, for any number without a source; required when there is no source",
+                      "type": "string"
+                    },
+                    "notes": {
+                      "description": "for the game master",
+                      "type": "string"
+                    },
+                    "capacity_gb": {
+                      "description": "what the disk holds: one copy each",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000
+                    },
+                    "mb_s": {
+                      "description": "how fast a copy is written to it and read back from it in its box",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10000
                     }
                   }
                 }
@@ -1008,6 +1168,13 @@
                     "notes": {
                       "description": "for the game master",
                       "type": "string"
+                    },
+                    "mbps": {
+                      "description": "the rate of a line between two boxes of the site, for bulk transfers",
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100000,
+                      "default": 1000
                     }
                   }
                 }

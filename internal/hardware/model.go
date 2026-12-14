@@ -8,6 +8,7 @@ package hardware
 // @spec-link [[module_hardware_catalogue]]
 // @spec-link [[req_hardware_catalogue]]
 // @spec-link [[rule_failure_rate_presets]]
+// @spec-link [[specification_hardware_rate_fields]]
 
 import (
 	"time"
@@ -51,11 +52,14 @@ type Model struct {
 
 	// Fields is the kind's own fields as checked against its entry's
 	// parameter specification; the kind's typed view below is set from it.
-	Fields  registry.Block
-	Disk    *Disk
-	Line    *Line
-	UPS     *UPS
-	Support *Support
+	Fields    registry.Block
+	Disk      *Disk
+	Line      *Line
+	Switch    *Switch
+	UPS       *UPS
+	Support   *Support
+	Removable *Removable
+	Enclosure *Enclosure
 }
 
 // Failure is a model's failure curves, one per preset; a preset the model
@@ -93,6 +97,10 @@ type Disk struct {
 	Medium     string // hdd or ssd
 	UREClass   int64  // one unrecoverable read error per 10^UREClass bits
 	RebuildMBs int64
+	// IOPS and MBs are one disk's operations per second and sustained
+	// throughput in MB per second (MS v0.5 §11.3).
+	IOPS int64
+	MBs  int64
 }
 
 // Clock is a supplier's wait, {clock, hours}: business counts business
@@ -106,11 +114,30 @@ type Clock struct {
 type Line struct {
 	Class  string // consumer, pro or enterprise
 	Repair Clock
+	Mbps   int64 // the upload rate, Mbit/s, for bulk transfers (MS v0.5 §11.3)
+}
+
+// Switch is a switch model's own fields: the rate of a line between two
+// boxes of its site, Mbit/s, for bulk transfers (MS v0.5 §11.3).
+type Switch struct {
+	Mbps int64
 }
 
 // UPS is a UPS model's own fields.
 type UPS struct {
 	Runtime time.Duration
+}
+
+// Removable is a removable disk model's own fields (MS v0.5 §14.3).
+type Removable struct {
+	CapacityGB int64
+	MBs        int64 // MB per second, written and read in its box
+}
+
+// Enclosure is a NAS enclosure model's own fields (MS v0.5 §20): the most
+// disks the box's array holds.
+type Enclosure struct {
+	Bays int64
 }
 
 // Support is a support contract model's own fields.

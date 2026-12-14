@@ -28,15 +28,20 @@ func paramText(p registry.Param) string {
 	return text
 }
 
-// The part kinds are MS v0.4 §7.3's, in its order: each one's own fields
-// with their units and ranges, where its parts are installed (§8.1), and
-// which of a model's common fields it takes.
+// The part kinds are MS v0.4 §7.3's, in its order, then v0.5's removable
+// disk and enclosure: each one's own fields with their units and ranges,
+// where its parts are installed (§8.1), and which of a model's common
+// fields it takes.
 //
 // @test-link [[specification_hardware_kind_registries]]
 // @test-link [[req_hardware_catalogue]]
+// @test-link [[specification_part_kind_removable_disk]]
+// @test-link [[specification_part_kind_enclosure]]
+// @test-link [[specification_hardware_rate_fields]]
 func TestPartKinds(t *testing.T) {
 	s := set(t)
-	if got, want := registered(s.PartKinds), []string{"disk", "psu", "switch", "isp_line", "ups", "support_contract"}; !slices.Equal(got, want) {
+	if got, want := registered(s.PartKinds), []string{"disk", "psu", "switch", "isp_line", "ups", "support_contract",
+		"removable_disk", "enclosure"}; !slices.Equal(got, want) {
 		t.Fatalf("part kinds %v, want %v", got, want)
 	}
 	part := registry.PartTerms{LeadTime: true, Life: true, Curve: registry.CurveAFR}
@@ -56,13 +61,18 @@ func TestPartKinds(t *testing.T) {
 			`medium enum "" .. [hdd ssd] true`,
 			`ure_class integer "" 14..15 [] true`,
 			`rebuild_mb_s integer "MB/s" 1..10000 [] true`,
+			`iops integer "operations per second" 1..1000000 [] true`,
+			`mb_s integer "MB/s" 1..10000 [] true`,
 		}},
 		{"psu", registry.Installation{Place: registry.PlaceBox, Count: registry.Count{Min: 1, Max: 2}}, part, nil},
-		{"switch", registry.Installation{Place: registry.PlaceSite, Count: registry.Count{Max: 2}}, part, nil},
+		{"switch", registry.Installation{Place: registry.PlaceSite, Count: registry.Count{Max: 2}}, part, []string{
+			`mbps integer "Mbit/s" 1..100000 [] false`,
+		}},
 		{"isp_line", registry.Installation{Place: registry.PlaceSite, Count: registry.Count{Max: 2}},
 			registry.PartTerms{Monthly: true, LeadTime: true, Curve: registry.CurvePerYear, Provider: true}, []string{
 				`class enum "" .. [consumer pro enterprise] true`,
 				clock("repair"),
+				`mbps integer "Mbit/s" 1..100000 [] true`,
 			}},
 		{"ups", registry.Installation{Place: registry.PlaceSite, Count: registry.Count{Max: 1}}, part, []string{
 			`runtime duration "s" 1m..24h [] true`,
@@ -70,6 +80,15 @@ func TestPartKinds(t *testing.T) {
 		{"support_contract", registry.Installation{Place: registry.PlaceNone},
 			registry.PartTerms{Monthly: true, Curve: registry.CurveNone, Provider: true}, []string{
 				clock("response"),
+			}},
+		{"removable_disk", registry.Installation{Place: registry.PlaceBox, Count: registry.Count{Max: 8}},
+			registry.PartTerms{LeadTime: true, Curve: registry.CurveNone}, []string{
+				`capacity_gb integer "GB" 1..100000 [] true`,
+				`mb_s integer "MB/s" 1..10000 [] true`,
+			}},
+		{"enclosure", registry.Installation{Place: registry.PlaceBox, Count: registry.Count{Max: 1}},
+			registry.PartTerms{LeadTime: true, Curve: registry.CurveNone}, []string{
+				`bays integer "disks" 1..24 [] true`,
 			}},
 	} {
 		e, err := s.PartKinds.Lookup(c.name)
@@ -98,7 +117,7 @@ func TestPartKinds(t *testing.T) {
 // @test-link [[specification_hardware_kind_registries]]
 func TestUnknownPartKind(t *testing.T) {
 	_, err := set(t).PartKinds.Lookup("router")
-	want := `unknown part kind "router"; this engine knows: disk, isp_line, psu, support_contract, switch, ups`
+	want := `unknown part kind "router"; this engine knows: disk, enclosure, isp_line, psu, removable_disk, support_contract, switch, ups`
 	if err == nil || err.Error() != want {
 		t.Fatalf("error %v, want %s", err, want)
 	}

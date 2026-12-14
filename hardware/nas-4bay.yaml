@@ -1,0 +1,13 @@
+# A part model of the game master's catalogue (MS v0.5 §20, spec D489).
+# What it is (its kind and bays) never changes; its numbers may be
+# corrected in place.
+id: nas-4bay
+kind: enclosure
+label: "4-bay NAS"
+price: "600.00"
+lead_time: 5d
+bays: 4
+sources:
+  - "MS v0.5 §20: on a site, a NAS $300 (2-bay) to $600 (4-bay) without disks (owner's ruling)"
+assumption: "The 5-day lead time is a game figure."
+notes: "Sold without disks: its array's disks and its power supply are bought as parts of their own."
