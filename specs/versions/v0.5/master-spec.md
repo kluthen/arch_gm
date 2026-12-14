@@ -474,6 +474,25 @@ a **driver**, and for inbound traffic `source: <third party id>`.
   behaviour, events tied to invoices and a partner's SLA are v0.14's.
 - A scheduled workload needs no state: whether it runs follows from
   the clock.
+- **Where a workload's tree starts.** An internal workload's first step
+  makes no call: it has no caller and is always reached. An inbound
+  workload's first step is called from outside, by its third party,
+  and is reached as a segment's call is (section 7.5).
+- **A driver on a segment not active** reads 0: `per_active_customer`
+  counts nothing from it, and `steady` with `follows` naming it sends
+  nothing.
+- **A workload's success** is `λ_1 · p_admit`, its lost share
+  `λ_1 · (1 − p_admit)` (a third party's `.lost`), section 7.3.
+- **Its figures are the last minute's**, in the omniscient view only
+  (section 21.5): `workload.<id>.rate` the minute's mean arrivals per
+  second, `.success` its successful share of them (no data when its
+  arrivals were below 1e-9, as a journey's `.apdex`),
+  `third_party.<id>.lost` the minute's lost events. Before the first
+  minute ends, all three show no data.
+- **`workload` is a reserved identifier**, beside `customers`, `mrr`,
+  `cash`, `unbilled`, `time`, `journey` and `social`: a segment named
+  `workload` would give its journeys observables named as a
+  workload's.
 
 ## 11. How traffic loads a box's resources
 
@@ -1151,7 +1170,7 @@ is revealed. A slow corruption raises none.
   second, as minute means.
 - Per journey `.rate`, `.apdex`, `.error_rate` and the new `.blocked`;
   per workload `workload.<id>.rate`, `.success`; per third party
-  `third_party.<id>.lost`; per I/O box its I/O busy share and backlog;
+  `third_party.<id>.lost` (section 10); per I/O box its I/O busy share and backlog;
   per data its size, its lost share and its copies' usability; per
   transfer its rate and line shares.
 - A `lanes` block in the omniscient stream, one entry per call each
@@ -1172,7 +1191,7 @@ absent section writes nothing.
 | Section | Holds | Present when |
 |---|---|---|
 | gates | each gate journey's success of the previous tick: per segment, its gate journeys; then the running pushes' copies (below); then each journey that `requires` another, its blocked requests summed in the current minute (`Σ β_j`, behind `.blocked`) | a journey `requires` another |
-| back edges | each back-edge class's caller's admitted calls of the previous tick: per segment, its journeys, their steps in order; then the running pushes' copies (below) | the calls graph has a cycle |
+| back edges | each back-edge class's caller's admitted calls of the previous tick: per segment, its journeys, their steps in order; then the running pushes' copies (below); then the workloads', per workload in scenario order, its steps in order | the calls graph, workloads' calls included, has a cycle |
 | workloads | each workload of the scenario: its arrivals and its successful arrivals summed in the current minute (behind `.rate` and `.success`); each third party: its lost events summed in the current minute (`third_party.<id>.lost`) | a workload or a third party exists |
 | I/O backlog | each I/O box's I/O queue backlog: a box whose kind has I/O that a step with `io_ops` reaches; when a backup can run, every box whose kind has I/O | a step has `io_ops`, or a backup can run: the scenario declares policies, or makes `set_policy`, `backup` or `restore` available or unlockable |
 | data | each data's size and its writes summed in the current minute; on cloud object storage, the month's stored GB-days | a box declares `data`, or object storage exists |

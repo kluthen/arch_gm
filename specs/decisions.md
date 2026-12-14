@@ -1969,3 +1969,13 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   slot, so a resumed save could differ. Spec-writer's call on state
   layout. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §22; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 4.
+- **D506 (2026-12-14): chunk 5's calls ratified as built: a workload's
+  back edges in `back_edges`, after the running pushes' part, per
+  workload then step, fixed length; `workload` a reserved identifier;
+  the workloads' success, figures, first step and drivers as built**
+  (chunk 5's report). The section already holds back-edge load; no
+  committed byte moves. A reserved name, as `social` in v0.3, under D501's
+  MINOR: no committed scenario takes it. Spec-writer's call.
+  Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §10, §21.5, §22; [scenario-format.md](scenario-format.md) §3;
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 5.

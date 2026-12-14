@@ -1,6 +1,9 @@
 # v0.5 — Build plan
 
-Status: v6 (2026-12-14): spec D505 (the running pushes' copies in the
+Status: v7 (2026-12-14): spec D506 (chunk 5's calls ratified: a
+workload's back edges in `back_edges` after the running pushes' part,
+`workload` reserved, the workloads' figures, chunk 5).
+v6 (2026-12-14): spec D505 (the running pushes' copies in the
 gates and back edges sections, one per running push, chunk 4).
 v5 (2026-12-14): wave 2's preflight corrections, spec D502
 (`.blocked` held in the gates section, chunk 4), D503 (the `workloads`
@@ -479,7 +482,9 @@ Architecture capture: W2-a (the class index's workload entries; the
   parameters into an entry in `internal/content/workload_drivers.go`,
   the scenario's checks read the registry, the map goes, and the
   drivers appear in the game master's catalogue (`make generate`);
-  the `workloads` section (MS §22, D503).
+  the `workloads` section (MS §22, D503); a workload's back edges in
+  the `back_edges` section and `workload` a reserved identifier (MS
+  §10, §22, D506).
   Out: backup runs (chunk 10).
 - Creates: `internal/content/workload_drivers.go`,
   `internal/sim/workloads.go`, `internal/sim/workloads_test.go`.
