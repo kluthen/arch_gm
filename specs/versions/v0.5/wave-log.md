@@ -50,4 +50,18 @@ pushed. κ = 2.
   loss events, the disk gauge; set_policy, the backup and restore
   buttons, restore test, granted backup reports, backup notices).
   W1-a/b/c and chunks 1–3's Revisions wait for the sync.
+- **Chunk 2 merged** (65ae748, merge 62c8d28): every Done when met
+  (chain bit-identical incl. a 200-seed × 300-tick reference diff;
+  siblings stop after a down subtree; the I/O queue waits and rejects,
+  M/M/1 exact to 1e-9). Chunk checks pass; goldens and first-server's
+  report unchanged; quality-chunk no figure worse. Calls the spec left
+  open: `Class.Caller` (path index + 1, 0 = previous; chunk 4 sets
+  it), a class's box after its caller's in index order, the full-disk
+  cause wired, `Reached`/`Down`/`Share` outputs. For chunk 4/6's
+  briefs: object storage has RAM 0 (the sim's memory integrals must
+  skip it); an I/O backlog at a box with no I/O class that tick is
+  dropped silently; the tree walk's O(n²) per path unmeasured (M1 at
+  the gate). Figures: 1 agents, 48 tool calls, 4.4M tokens in / 71k
+  out, max context 126k, $2.90 at API prices.
+- **Chunk 3 dispatched** after chunk 2's merge.
 - **For the owner (end review):** the Contract's 12-atom list.

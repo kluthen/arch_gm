@@ -249,7 +249,7 @@ spec D490), the caps; their canonical defaults (a step's `from` and
 
 ### Chunk 2 — The flow over call trees, with I/O and memory per class
 
-Status: in progress
+Status: merged (w1, 62c8d28)
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-b: the flow's inputs and outputs per call
@@ -292,10 +292,14 @@ single-class reduction kept.
   every existing flow test; a tree's siblings stop after a down
   subtree; an I/O class waits and is rejected by its own queue.
 - Verification: chunk checks; `internal/flow`'s exact tests.
+- Record: 65ae748, merged 62c8d28. No deviation from the spec. A
+  class names its caller by `Class.Caller` (caller's path index + 1,
+  0 = the class just before), set by chunk 4's layout: for the wave
+  sync to ratify in `api_flow_step`.
 
 ### Chunk 3 — Hardware fields: disk and line rates, removable disks
 
-Status: ready
+Status: in progress
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-c: the model fields `iops` and `mb_s` (disk)
