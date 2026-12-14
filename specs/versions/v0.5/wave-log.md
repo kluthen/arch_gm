@@ -583,3 +583,10 @@ pushed. κ = 2.
   `specification_state_durability_section` (`expires`).
   Figures: 1 agents, 172 tool calls, 28.0M tokens in / 125k out, max context 286k, $9.43 at API prices
 - **Chunk 10** dispatched on `v0.5-c10-runs`.
+- **Chunk 10 split** by the driver, per its own split rule (five new
+  source files; `chunk-cost` projected 220k, flags new>5, listed>8;
+  chunks 8 and 9 ran 286–293k). 10a (runs, transfers, the button,
+  egress, the backlog's backup half, the gauge, the never-shrink cap,
+  `backup_failed`) dispatched on `v0.5-c10a-runs`; 10b (continuous,
+  removable disks, couriers, the shipping notices, M5's map) after
+  its merge. Chunk 9's calls sent to spec-writer meanwhile.
