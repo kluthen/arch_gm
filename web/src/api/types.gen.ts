@@ -3420,9 +3420,9 @@ export interface State {
        */
       paused: boolean;
       /**
-       * The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now.
+       * The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now; absent when the end is not known (a phase with no rate).
        */
-      expected_end: string;
+      expected_end?: string;
     }[];
     /**
      * The outcomes of the last 64 restores and tests that ended, oldest first.
@@ -9173,9 +9173,9 @@ export interface FrameMessage {
        */
       paused: boolean;
       /**
-       * The instant the restore is expected to end, worked out on each read.
+       * The instant the restore is expected to end, worked out on each read; absent when the end is not known (a phase with no rate).
        */
-      expected_end: string;
+      expected_end?: string;
     }[];
     /**
      * Each continuous policy's restorable window; a policy with none is left out.
@@ -9490,9 +9490,9 @@ export interface FrameMessage {
            */
           paused: boolean;
           /**
-           * The instant the restore is expected to end, worked out on each read.
+           * The instant the restore is expected to end, worked out on each read; absent when the end is not known (a phase with no rate).
            */
-          expected_end: string;
+          expected_end?: string;
         }[];
         /**
          * Each continuous policy's restorable window; a policy with none is left out.

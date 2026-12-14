@@ -170,6 +170,10 @@ func playerReference(s *registry.Set, table []command) []refSection {
 			names = append(names, "`<box>."+n+"`")
 			metrics = append(metrics, "`<box>."+n+"`")
 		}
+		if e.Name == "host_metrics_basic" {
+			names = append(names, "`<box>."+sim.DiskMetric+"`")
+			metrics = append(metrics, "`<box>."+sim.DiskMetric+"`")
+		}
 		observables = append(observables, refItem{
 			Name:       e.Name,
 			Summary:    "A sensor, on each box: grants " + joinList(names, "and") + ", in " + percent + ", each minute.",

@@ -102,7 +102,11 @@ func writeDurability(w io.Writer, z localTimes, d view.Document) {
 		if r.Paused {
 			fmt.Fprint(w, ", paused")
 		}
-		fmt.Fprintf(w, ", ends about %s\n", z.at(r.ExpectedEnd))
+		if r.ExpectedEnd == "" {
+			fmt.Fprint(w, ", no expected end\n")
+		} else {
+			fmt.Fprintf(w, ", ends about %s\n", z.at(r.ExpectedEnd))
+		}
 	}
 	writeOutcomes(w, z, b.Outcomes)
 	for _, k := range b.Disks {

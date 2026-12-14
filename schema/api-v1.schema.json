@@ -3494,7 +3494,7 @@
                     "type": "boolean"
                   },
                   "expected_end": {
-                    "description": "The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now.",
+                    "description": "The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now; absent when the end is not known (a phase with no rate).",
                     "type": "string"
                   }
                 },
@@ -3505,8 +3505,7 @@
                   "phase",
                   "test",
                   "progress",
-                  "paused",
-                  "expected_end"
+                  "paused"
                 ],
                 "additionalProperties": false
               }
