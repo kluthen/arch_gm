@@ -1091,3 +1091,17 @@ pushed. κ = 2.
   broken backup, the tier objectives, chunk 11's four corrections),
   then 13b (settling, the customers' shock), each its own owner, in
   that order. 13a dispatched after 0e9b962.
+- **Plan v20** (spec-writer, 8f57577). D531, chunk 12's calls: six
+  ratified as built (MS §15.3, §15.4, §15.5, §22); corrected in 13b: an
+  image restore or reinstall of a site box asked from afar needs its
+  console (`consoleAnswers`), else `action_failed` `unreachable` (as
+  v0.4's `rebuild_array`); `actionFailed`'s text names the action and
+  its reason (today "Could not reach X." for every restore reason).
+  Chunk 14 names the restore offer's choices in full (copies,
+  windows, modes, test boxes, image copies and the reinstall). D532,
+  ransomware during a restore: the restore or test fails
+  `restore_failed` `ransomware`, the box left down and encrypted; in
+  13a, relayed to its running owner.
+  **For the owner's end review:** D531's console-from-afar rule and the
+  reuse of `array_ok`/`no_replacement`; D532's `ransomware` reason and
+  the box left encrypted.
