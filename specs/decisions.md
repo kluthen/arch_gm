@@ -22,7 +22,7 @@ live for the owner's end review (v0.4's plan gate G8, its
 [review register](versions/v0.4/review.md)); D318–D320, D322 and
 D327–D335 are the roadmap's v0.7, D405–D412 its v0.8 (taken on branch
 `roadmap-v0.8-architecture`, merged after v0.4 was built), all kept
-live for those versions; D415–D467 are the roadmap's v0.5 (more
+live for those versions; D415–D471 are the roadmap's v0.5 (more
 boxes), kept live for v0.5. In them, "MS v0.4" (or "MS" in an
 entry about v0.4) is the [v0.4 master spec](versions/v0.4/master-spec.md).
 
@@ -1718,3 +1718,25 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   ransomware takes it; only a carried disk is offline. Call for the
   owner's review. Now in: [data-durability.md](data-durability.md)
   §4.3, §8.
+- **D468 (2026-12-14): a `region_outage` changes a cloud box's reach,
+  not its state;** a restore into a box it reaches fails, as on power
+  lost, and the box keeps the state it had before the restore. Call
+  for the owner's review. Now in: [data-durability.md](data-durability.md)
+  §5.5, §8.
+- **D469 (2026-12-14): a decode check after the durability section:**
+  a box `up` while encrypted, or `restoring` with no restore, refuses
+  the save, as v0.4's "up and unable to run" does before it. Call for
+  the owner's review. Now in: [data-durability.md](data-durability.md) §14.
+- **D470 (2026-12-14): restart and resize are not offered** on an
+  encrypted or `restoring` box; the failure reasons are for one
+  already queued. Call for the owner's review. Now in:
+  [data-durability.md](data-durability.md) §5.5, §16.2.
+- **D471 (2026-12-14): the v0.5 master spec drafted,** consolidating
+  the two settled parts; its fill-ins at consolidation: the omniscient
+  view's per-data lost share and copies' usability, per-transfer rates
+  and line shares, the box cause `encrypted`; the validator's refusals
+  spelled out from the call tree's rules; the reference scenario with
+  data, a policy and a data-loss event. Every call awaiting review is
+  listed in its §30. Call for the owner's review. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md),
+  [versions/v0.5/review.md](versions/v0.5/review.md).

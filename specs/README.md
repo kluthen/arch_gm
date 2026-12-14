@@ -7,7 +7,10 @@ roadmap, concept notes, research, the [lexicon](../docs/lexicon.md)) is
 [../docs/](../docs/overview.md); it is not rewritten (D1), except the
 lexicon, which every spec change keeps current.
 
-Phase: **v0.4 built: all six waves merged into `main` (5dac27c,
+Phase: **v0.5's [master spec](versions/v0.5/master-spec.md) drafted on
+`v0.5-prep` (2026-12-14), waiting for the owner's review;** its calls
+in the [review register](versions/v0.5/review.md) (D430–D432, D436,
+D437, D441–D444, D453–D471); no build plan yet. **v0.4 built: all six waves merged into `main` (5dac27c,
 2026-12-11); its release gate under way on `v0.4-rg`;** not released
 until the owner's items close (G8, the end review of W26–W46; G9–G11).
 What was already closed is archived in
@@ -110,8 +113,8 @@ master spec (and to its draft, while the drafts are kept).
 | [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293, D303–D305, D307, D308; a forward note for v0.8, D408); versioned, change record per version, never archived |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [sites-and-hardware.md](sites-and-hardware.md) | v0.4: sites, parts, failures, arrays, power, reachability, the player's location and who acts, actions, what the player sees | draft v1, feeds the v0.4 master spec §6–§13 |
-| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v7 (D415–D437; v7 in line with D452, D453, D456, D459; §17 ux-writer's input; open: O64 for v0.6), feeds the v0.5 master spec |
-| [data-durability.md](data-durability.md) | v0.5's second part: data, backup policies and copies, restores (full, partial, point-in-time), carried media, the restore test, events, RPO/RTO and service tiers, replication, what customers feel, the player's view and actions, money, the engine's blast radius | settled v5 (the owner's D438–D440, D445–D452; calls D441–D444 and, from the independent review, D453–D467, for the owner's review; §16 ux-writer's input), feeds the v0.5 master spec |
+| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v7 (D415–D437; v7 in line with D452, D453, D456, D459; §17 ux-writer's input; open: O64 for v0.6), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md) |
+| [data-durability.md](data-durability.md) | v0.5's second part: data, backup policies and copies, restores (full, partial, point-in-time), carried media, the restore test, events, RPO/RTO and service tiers, replication, what customers feel, the player's view and actions, money, the engine's blast radius | settled v6 (the owner's D438–D440, D445–D452; calls D441–D444 and, from the independent reviews, D453–D470, for the owner's review; §16 ux-writer's input), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md) |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |
@@ -183,7 +186,17 @@ preflight corrections, six STABLE revisions forced for G8. Plan v15
   part of v0.4 by the owner's ruling (D293). A board meeting
   milestone on the roadmap, candidate (D294).
 
-## Status snapshot — v0.5's first part, more boxes, settled
+## Status snapshot — v0.5 (more boxes, data durability), master spec drafted
+
+**The [master spec](versions/v0.5/master-spec.md)** consolidates both
+settled parts (2026-12-14, D471), waiting for the owner's review; its
+§30 lists every call awaiting review in plain words, mapped to the log
+in [versions/v0.5/review.md](versions/v0.5/review.md). Its §25 points
+ux-writer at topology §17 and durability §16; ux-writer designs the
+more-boxes part in its own worktree. No build plan and no intent
+ingestion until the owner has reviewed it.
+
+### v0.5's first part, more boxes, settled
 
 Added 2026-12-12 on `v05-more-boxes` ([roadmap](../docs/roadmap.md)
 v0.5); worked on `v0.5-prep` and settled 2026-12-14:
@@ -222,7 +235,7 @@ spec yet; the durability part is settled too (below). Open: O64
 - A per-box class index; the cap scenario's honest cost 100–150 µs a
   tick, so the caps come down until its 100 µs budget holds;
   quality.md §4 read for it (D430).
-- **The durability part, settled v5** (2026-12-14,
+- **The durability part, settled v6** (2026-12-14,
   [data-durability.md](data-durability.md)): backups for every box
   kind (D438), the policy at the centre with its cost shown when set
   (D439), the player's surface policies plus two buttons, backup and
@@ -244,7 +257,10 @@ spec yet; the durability part is settled too (below). Open: O64
   `restoring` fitted to the engine's box states (D463); the save
   section's presence (D464); the shock's edges (D465); a transfer
   sequence number and a policy cap (D466); a removable disk in its box
-  online (D467). Its §16 is ux-writer's input for this part.
+  online (D467). v6 folds the third review's items: a region's outage
+  changes reach, not state (D468); a decode check (D469); restart and
+  resize not offered (D470). Its §16 is ux-writer's input for this
+  part.
 - Object storage, a new box kind: backups and static files, I/O and
   space only, billed per GB-month in the cloud, a NAS on a site, an
   object lock (D433, D436). Off-site copies pay off against an

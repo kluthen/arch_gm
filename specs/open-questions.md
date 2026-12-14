@@ -115,7 +115,8 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   schedule and load, a third party's lost events, `<box>.io` (the
   disk's busy share, D429), and where each sensor runs
   ([topology-and-call-trees.md](topology-and-call-trees.md) §10.1).
-  For the v0.6 master spec. Owner.
+  For the v0.6 master spec; carried as a named gap in the v0.5 master
+  spec (§31). Owner.
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 

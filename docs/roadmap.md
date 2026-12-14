@@ -316,6 +316,9 @@ P19).
   [data-durability.md](../specs/data-durability.md): backups for every
   box kind, the policy at the centre with its cost shown, and two
   buttons, backup and restore (spec D438–D452).
+- **Status:** both parts consolidated into the
+  [v0.5 master spec](../specs/versions/v0.5/master-spec.md)
+  (2026-12-14), waiting for the owner's review.
 - **Data:** the database's size grows over time, and data can be lost.
 - **Backup policy options:**
   - schedule;

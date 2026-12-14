@@ -1,8 +1,8 @@
 # v0.5: data durability — policies, backup and restore
 
-Status: **settled v5** (2026-12-14). Every rule is the owner's ruling
+Status: **settled v6** (2026-12-14). Every rule is the owner's ruling
 (D433–D435, D438–D440, D445–D452) or a call logged for the owner's
-review (D436, D437, D441–D444, D453–D467); no question is open. How it
+review (D436, D437, D441–D444, D453–D470); no question is open. How it
 got here is in the decisions. §16 is ux-writer's input for this part.
 v0.5's second part, built on the first
 ([topology-and-call-trees.md](topology-and-call-trees.md) v7: data
@@ -326,12 +326,13 @@ down, billed as up; its progress and expected end show.
 - **Encrypted means it cannot run.** `runs(i)` (`hardware.go`) is
   false for an encrypted box, site or cloud, checked before its "a box
   with no site always can"; and an encrypted box does not answer. So a
-  restart is refused, a power return does not boot it (`settleBox`),
+  restart is not offered, a power return does not boot it (`settleBox`),
   and nothing but the end of an image restore or a reinstall clears
   it.
-- **Restart and resize are refused** on an encrypted or `restoring`
-  box, with the reason (`encrypted`, `restoring`; new action-failed
-  reasons), and not offered there.
+- **Restart and resize are not offered** on an encrypted or
+  `restoring` box. One already queued when the box became so fails
+  with the reason `encrypted` or `restoring` (new action-failed
+  reasons) (D470).
 - **`rebuild_array` and the restore button exclude each other** on a
   box: `rebuild_array` is refused while an image restore or a reinstall
   of the restore button runs there, and the restore button refused
@@ -342,8 +343,12 @@ down, billed as up; its progress and expected end show.
   image restore, which remakes it.
 - **What events do to a restore in progress:**
   - **power lost** at the destination: the restore **fails** (a
-    notice, the copy untouched), the box `down` as before it; the
-    player starts it again once the power is back;
+    notice, the copy untouched), the box back in the state it had
+    before the restore; the player starts it again once the power is
+    back;
+  - **a `region_outage` reaching a cloud destination:** treated as
+    power lost, the restore fails (D468). The outage changes the
+    box's reach, not its state, so it never overwrites `restoring`;
   - **the destination's array lost** during a data restore: it fails
     likewise; during an image restore, it carries on;
   - **a line down, or the copy's target down or unreachable:** the
@@ -414,7 +419,7 @@ v0.4's hardware actions buy disks, removable disks and a NAS.
 |---|---|
 | `data_deleted` | an operator's error: one data lost, whole or a `share`; copies elsewhere untouched; every disk of an array alike (D437) |
 | `ransomware` | every data and copy lost, except copies under an object lock and carried removable disks; every server and database box encrypted, down until its image is restored or it is reinstalled (§5.4; D437, D441, D455) |
-| `region_outage` | every cloud box down for a duration; with `data_lost`, their data and copies gone (D437) |
+| `region_outage` | every cloud box stops serving and cannot be reached for a duration, its state unchanged (topology §15); with `data_lost`, their data and copies gone (D437, D468) |
 | `backup_broken` (D447, D457) | names a `target`, `data.<id>` or `image.<box>`: every policy on it, including any created while the event is active, makes unusable copies that report success |
 | disk failure | v0.4's part failures; a lost array loses the data on it where data is declared (D446; v0.4's D261 unchanged otherwise) |
 
@@ -563,6 +568,10 @@ overhead included.
   - the month's free egress used;
   - per box: encrypted, and an image restore or reinstall in progress
     (site and cloud boxes alike; v0.4's `hwWork` untouched).
+- **A decode check** after this section, matching v0.4's "up and
+  unable to run" (`hardware.go`, checked before this section is read):
+  a box decoded `up` while encrypted, or `restoring` with no restore in
+  progress, refuses the save (D469).
 - **Bit for bit:** a scenario with none of the above computes, saves
   and hashes as before; every v0.1–v0.4 golden replay stays.
   `image_gb` and a cloud box's `reinstall_time` are left out of the
@@ -639,10 +648,11 @@ the owner reviews through component specimens before integration.
   fail; it shows its phase (start, courier, copy, replay), progress and
   expected end, like v0.4's rebuilds and reinstalls. A restore's pace
   changes with the load on the disks and lines it uses.
-- **Restart and resize are refused** on a `restoring` or encrypted
-  box; a restart does not undo ransomware (D463).
+- **Restart and resize are not offered** on a `restoring` or
+  encrypted box; a restart does not undo ransomware (D463, D470).
 - **A restore pauses** while a line or the copy's target is down, and
-  carries on after; it **fails** if its box loses power (D463).
+  carries on after; it **fails** if its box loses power or its cloud
+  region goes out (D463, D468).
 - A restore the box cannot take (down, no room) is refused with its
   reason.
 

@@ -203,9 +203,14 @@ term of the engine's code and its API, not shown to the player;
 | deployment **(later)** | Putting a new version of the software into production. | push (in conversation) |
 | rollback **(later)** | Returning to the previous version after a bad deployment. | |
 | policy | A standing rule the player sets for a box or the service, e.g. a backup policy (how often, where, kept how long). From v0.5 a backup policy says what to copy, when, how often, where, for how long, and shows its cost before it is saved: the centre of data durability (spec D439). | |
-| server image (image backup) **(later)** | A copy of a server's installed state, restored to rebuild a lost or encrypted server faster than installing it again. From v0.5, a policy's `what` (spec D441). | snapshot (close: a provider's copy of a disk) |
+| server image (image backup) **(later)** | A copy of a server's installed state, restored to rebuild a lost or encrypted server faster than installing it again. From v0.5, a policy's `what`, for a server or a database box (without its data) (spec D441, D455). | snapshot (close: a provider's copy of a disk) |
 | logical backup (dump) / physical backup **(later)** | A logical backup exports the data as statements (`pg_dump`): cheap to take, slow to restore, since every index is rebuilt; a physical backup copies the database's files or disk, restored at the disk's and network's speed. From v0.5, a policy's `method` (spec D442). | export (fine in conversation) |
 | policy estimate **(game)** **(later)** | What a backup policy will cost and give, shown before it is saved: space at its targets, money per month, egress, the load on disks and lines, the restore time and the worst-case RPO (spec D439). | quote |
+| log segment (WAL segment) **(later)** | One piece of a database's change log, closed and shipped every minute or so by continuous backup; point-in-time recovery replays them. Never just "segment", which is a customer segment's. From v0.5 (spec D445). | |
+| restorable window **(later)** | The span of times a continuous backup can restore to: from its oldest full copy to its last log segment shipped whole. From v0.5 (spec D445). | |
+| removable disk (carried media) **(later)** | A disk written by a backup and taken out of its box; carried to another site, it is offline, out of an attacker's reach and away from a fire. Left in its box, it is online like any other copy. From v0.5 (spec D451, D467). | tape (the trade's older medium; same role) |
+| courier **(later)** | Someone paid to carry removable disks between sites, at the site's travel time and cost. From v0.5 (spec D451). | |
+| encrypted (box) **(game)** **(later)** | A box ransomware has encrypted: down, and nothing but restoring its image or reinstalling it brings it back; a restart does not. From v0.5 (spec D455, D463). | |
 
 ## Customers and money
 
