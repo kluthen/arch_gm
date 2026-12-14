@@ -18,7 +18,7 @@
 > - *New:* the disk in use on the resize offer, and the sizes too small for it marked ([Components and Content](#components-and-content): Resize)
 > - *New:* the disk in use beside a resize, and a resize below the data refused ([Resize Confirmation](#resize-confirmation): Comparison; Refused)
 > - *New:* the omniscient readings, proposed ([Omniscient Readings](#omniscient-readings))
-> - *Changed:* the states of a box whose disk is full or holds no data ([States](#states): Disk full)
+> - *Changed:* the states of a box whose disk is full or holds no data ([States](#states): Disk full; No data)
 > - *Removed:* nothing
 
 The rail's "Box" tab panel in `rail-tabs` ([screens/game](../game/handoff.md)):
@@ -1160,8 +1160,9 @@ history-chart          (figure .stack, aria-labelledby the caption's id)
 - **Refused.** The refusal's words under the action that caused it, or
   under the actions' head when the re-read listing no longer offers it
   ([Components and Content](#components-and-content): Action refusal).
-- **No data.** Each gauge: hatched track, "⊘ no data", range line "No
-  data"; the charts draw the gap. Nothing else changes: the actions stay
+- **[v0.5 changed]** **No data.** Each gauge: hatched track, "⊘ no data", range line "No
+  data" (DISK's "No data · of 50 GB", per Gauges: Disk gauge); the
+  charts draw the gap. Nothing else changes: the actions stay
   as listed.
 - **[v0.5 new]** **Disk full.** Nothing marks it beyond the DISK gauge
   at 100% (its range line "Range 100 to 100% · of 50 GB"): the panel

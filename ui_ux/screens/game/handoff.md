@@ -26,7 +26,7 @@
 > - *Changed:* a durability notice's "Open box" ([Notices Strip](#notices-strip): Notice row)
 > - *Changed:* a restore's expected end as a wait; durations and data sizes ([Formats](#formats): Wait; Duration; Data size)
 > - *New:* the durability notices, and the reasons a queued action fails on a box restoring or encrypted ([Notice Wording](#notice-wording): Durability notices)
-> - *New:* a restoring and an encrypted box ([States](#states): Restoring; Encrypted)
+> - *New:* a restoring, a partially restoring and an encrypted box ([States](#states): Restoring; Partial restore; Encrypted)
 > - *Removed:* nothing
 
 The game screen at `/games/{id}`: the top bar, the banners, the alert
@@ -2317,6 +2317,10 @@ Limit reached does not apply here (`screens/alert-rules`).
   and `data-busy="true"`; its gauges show what its readings give, as
   any box's; the phase and the progress in the Box tab
   ([Map](#map): Box; `screens/box-details`).
+- **[v0.5 new]** **Partial restore:** the box's restore row ("○ Partial
+  restore · ≈ ends 14:20", "○ Partial restore paused") and
+  `data-busy="true"`; the box is not `restoring`: it serves, its gauges
+  as usual.
 - **[v0.5 new]** **Encrypted:** the box's "◆ Encrypted" row, steady,
   until an image restore or a reinstall takes its place; what brings it
   back is the Box tab's ([Map](#map): Box; `screens/box-details`).

@@ -78,7 +78,8 @@ restore                     (.dialog .restore-dialog, modal, showModal; aria-lab
   - **Copy row.** A radio (`name="copy"`), then two lines. The whole
     row is the label, so the whole row is the hit area. The radio's
     `aria-labelledby` is its point in time, its `aria-describedby` the
-    rest of the row.
+    rest of the row by id: the kind, the state chip, a disabled row's
+    reason, and line two's facts, so the state is heard with the copy.
   - **Line one.** `span.copy-when`: the point in time, a Short time
     ([screens/game](../game/handoff.md#formats), Formats: Short time),
     "02:00:00 UTC" ("Sun 02-07 02:00:00 UTC" on another game day),

@@ -104,10 +104,13 @@ flowchart TD
 - **Choose.** "Restore…" opens the dialog: what, copy or point in
   time, mode, into
   ([screens/restore](../../screens/restore/handoff.md)).
-- **Recovery.** Into this box: the box is restoring (or keeps serving
-  for a partial restore); the progress line shows the phase, the
-  server's progress and expected end; the map's progress row says
-  "Restoring" ([screens/game](../../screens/game/handoff.md#map)).
+- **Recovery.** Into this box: a full, point-in-time or image restore
+  leaves the box restoring, serving nothing, and the map's progress
+  row says "Restoring"; a partial restore leaves it serving, and the
+  row says "Partial restore"
+  ([screens/game](../../screens/game/handoff.md#map)). The Box tab's
+  progress line shows the phase, the server's progress and expected
+  end.
 - **Paused and resumed.** A line or the copy's destination down pauses
   it ("Restore paused: …"); it carries on by itself when the way is
   back. Notices for both.

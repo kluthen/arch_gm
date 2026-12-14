@@ -2092,9 +2092,12 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 .map-progress-label { font-family: var(--font-data); font-size: var(--text-xs); color: var(--color-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* An array, reinstall or restore row never cuts its end: the words,
    then span.map-progress-end, which wraps whole to a second line when
-   the line does not fit (Projection mode, compact). A site box always
-   keeps room for that line, so the map's layout never moves with a
-   state (screens/game, Map: Box: Array row; Restore row). */
+   the line does not fit (an array or reinstall row: Projection mode,
+   compact; a restore row: at any display, its " · " inside the end
+   span). A site box, and in a game with restores every server and
+   database box, keeps room for that line, so the map's layout never
+   moves with a state (screens/game, Map: Box: Array row; Restore
+   row). */
 .map-progress-label[data-row="array"] { white-space: normal; overflow: visible; text-overflow: clip; }
 .map-progress-end { white-space: nowrap; }
 

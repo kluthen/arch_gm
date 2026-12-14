@@ -97,8 +97,8 @@
     return '<ul class="copy-pick">' +
       rows.map(function (r) {
         var i = id("cp");
-        return '<li><label class="copy-row' + (r[8] ? " " + r[8] : "") + '"><input type="radio" name="' + group + '" aria-labelledby="' + i + '-t" aria-describedby="' + i + '-k ' + i + '-f"' + (r[6] ? " checked" : "") + (r[7] ? " disabled" : "") + '>' +
-          '<span class="copy-when"><span id="' + i + '-t">' + r[0] + '</span><span class="ink-2" id="' + i + '-k">' + r[1] + "</span><span>" + chip(r[4]) + "</span></span>" +
+        return '<li><label class="copy-row' + (r[8] ? " " + r[8] : "") + '"><input type="radio" name="' + group + '" aria-labelledby="' + i + '-t" aria-describedby="' + i + '-k ' + i + '-s ' + i + '-f"' + (r[6] ? " checked" : "") + (r[7] ? " disabled" : "") + '>' +
+          '<span class="copy-when"><span id="' + i + '-t">' + r[0] + '</span><span class="ink-2" id="' + i + '-k">' + r[1] + '</span><span id="' + i + '-s">' + chip(r[4]) + "</span></span>" +
           '<span class="copy-facts" id="' + i + '-f"><span>' + r[2] + "</span><span>· " + r[3] + "</span><span>· " + r[5] + "</span></span></label></li>";
       }).join("") + "</ul>";
   }

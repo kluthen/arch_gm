@@ -174,7 +174,7 @@
     return '<aside class="policy-estimate" aria-labelledby="' + i + '"' + (state === "pending" ? ' data-pending="true"' : "") + ">" + head + body + '<p class="estimate-status" aria-live="polite">' + status + "</p></aside>";
   }
   function strip(pending) {
-    return '<div class="estimate-strip" aria-hidden="true"' + (pending ? ' data-pending="true"' : "") + '><span class="tier-check" data-meets="false">RPO 24 h · <span class="tier-verdict">△ over the target</span></span> · <span class="tier-check" data-meets="true">Restore 1 h 5 min · <span class="tier-verdict">✓ within the target</span></span> · <span class="tier-check">$0.33 a month ' + E + "</span></div>";
+    return '<div class="estimate-strip" aria-hidden="true"' + (pending ? ' data-pending="true"' : "") + '><span class="tier-check" data-meets="false">RPO 24 h · <span class="tier-verdict">△ over the target</span></span> · <span class="tier-check" data-meets="true">Restore 1 h 5 min · <span class="tier-verdict">✓ within the target</span></span> · <span>$0.33 a month ' + E + "</span></div>";
   }
   function editor(mode) {
     var edit = mode === "edit", h = id("dh");

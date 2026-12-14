@@ -49,7 +49,7 @@
   <div class="spec-grid">
 <figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-part="full"></div></div></div><figcaption><b>Disk full.</b> Nothing marks it beyond the DISK gauge at 100%, "Range 100 to 100% · of 50 GB": no warning the player did not set. A rule on <code>db-main-1.disk</code> shows it as any alert. <span class="spec-ref">§ States › Disk full</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-part="alert"></div></div></div><figcaption><b>A disk rule firing.</b> The player's rule on <code>db-main-1.disk</code>: the DISK gauge's alert state, "▲" before its value. <span class="spec-ref">§ Gauges · Disk gauge (the same gauge)</span></figcaption></figure>
-<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-part="nodata"></div></div></div><figcaption><b>No data.</b> Each gauge hatched, "⊘ no data", range line "No data". <i>Whether the DISK range line keeps " · of 50 GB" with no data is not said; drawn without.</i> <span class="spec-ref">§ States › No data</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-part="nodata"></div></div></div><figcaption><b>No data.</b> Each gauge hatched, "⊘ no data", range line "No data"; DISK's keeps its capacity, "No data · of 50 GB". <span class="spec-ref">§ States › No data</span></figcaption></figure>
 <figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-part="nodata-stored"></div></div></div><figcaption><b>No data stored yet.</b> A database holding none: "No data stored yet." <span class="spec-ref">§ Components and Content › Data</span></figcaption></figure>
   </div>
 </section>
@@ -118,7 +118,7 @@
   function term(w) { return '<button type="button" class="term" aria-expanded="false">' + w + "</button>"; }
   function gauge(label, last, min, max, o) {
     o = o || {};
-    if (last == null) return '<div class="gauge" data-state="nodata"><span class="gauge-label">' + label + '</span><div class="gauge-track"><div class="gauge-fill"></div><div class="gauge-whisker"></div></div><span class="gauge-value">⊘ no data</span></div><div class="stat-sub">No data</div>';
+    if (last == null) return '<div class="gauge" data-state="nodata"><span class="gauge-label">' + label + '</span><div class="gauge-track"><div class="gauge-fill"></div><div class="gauge-whisker"></div></div><span class="gauge-value">⊘ no data</span></div><div class="stat-sub">No data' + (o.cap ? " · of " + o.cap : "") + '</div>';
     return '<div class="gauge"' + (o.alert ? ' data-state="alert"' : "") + '><span class="gauge-label">' + (o.term ? term(label) : label) + '</span><div class="gauge-track"><div class="gauge-fill" style="width: ' + last + '%"></div><div class="gauge-whisker" style="left: ' + min + "%; width: " + Math.max(1, max - min) + '%"></div></div><span class="gauge-value">' + (o.alert ? "▲ " : "") + last + '%</span></div><div class="stat-sub">Range ' + min + " to " + max + "%" + (o.of ? " · " + o.of : "") + "</div>";
   }
   function tabs() { return '<div class="tabs" role="tablist" aria-label="Details"><button type="button" class="tab" role="tab" aria-selected="true" tabindex="0">Box</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Costs</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Customers</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Offers</button><button type="button" class="tab" role="tab" aria-selected="false" tabindex="-1">Alerts</button></div>'; }
@@ -210,7 +210,7 @@
     "rs-none": dbActions("Main database", { hint: "Disk in use: 62 GB of 100 GB (62%)", options: [["db-1 · 1 vCPU · 2 GB · 20 GB disk · $25.00/mo", "62 GB"], ["db-2 · 2 vCPU · 4 GB · 50 GB disk · $40.00/mo", "62 GB"]], none: true }),
     "rs-nodata": dbActions("Main database", { hint: "Disk in use: no data", options: [["db-1 · 1 vCPU · 2 GB · 20 GB disk · $25.00/mo"], ["db-3 · 4 vCPU · 8 GB · 100 GB disk · $80.00/mo"], ["db-4 · 8 vCPU · 16 GB · 200 GB disk · $160.00/mo"]], size: 3 }),
     "rs-refused": dbActions("Main database", { hint: "Disk in use: no data", options: [["db-1 · 1 vCPU · 2 GB · 20 GB disk · $25.00/mo"], ["db-3 · 4 vCPU · 8 GB · 100 GB disk · $80.00/mo"]], chosen: 0, error: "The data on Main database does not fit on db-1's 20 GB disk. Choose a size with a larger disk." }),
-    nodata: gaugesPanel(gauge("CPU", null) + gauge("MEM", null) + gauge("DISK", null)),
+    nodata: gaugesPanel(gauge("CPU", null) + gauge("MEM", null) + gauge("DISK", null, null, null, { cap: "50 GB" })),
     "nodata-stored": data("50 GB", [], ""),
     omni: gaugesPanel(gauge("CPU", 12, 8, 17) + gauge("MEM", 38, 38, 39) + gauge("DISK", 62, 61, 62, { of: "of 50 GB", term: true }) + gauge("IO", 71, 40, 97).replace("Range 40 to 97%", "Range 40 to 97% · backlog 212 calls")) +
       data("50 GB", [["Orders", "data.orders", "31.4 GB"], ["Customers", "data.customers", "0.6 GB"]], "Each data grows with every write. When the disk is full, writes fail and reads go on.")
