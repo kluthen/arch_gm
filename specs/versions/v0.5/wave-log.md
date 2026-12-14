@@ -1,0 +1,36 @@
+# v0.5 — Wave log
+
+The wave driver's record of v0.5's build: one entry per wave (start,
+preflight verdicts, chunks and their figures, the gate, the sync, the
+merge). Plan: [build-plan.md](build-plan.md). Authoritative for what
+happened; the plan holds what is to be built.
+
+Each gated wave merges into `main` on the owner's word (G7); nothing is
+pushed. κ = 2.
+
+## Wave 1 — chunks 1, 2, 3
+
+- **Start (2026-12-14):** the owner's word to start wave 1, at most two
+  chunks in flight. G2 found done (ingestion 5cfbcee, sign-offs
+  23a8367), G5 done (`v0.5-prep` merged in da56ecc). Branch `v0.5-w1`
+  from `main` e53d217, worktree `/home/bastien/work/arch_gm-wt/v0.5-w1`.
+  `chunk-cost plan`: peaks 205k (1), 201k (2), 220k (3); no split.
+- **Preflight** (documentalist, 46b15b2): chunks 1, 2, 3 proceed, the
+  v0.5 business atoms still DRAFT (owner confirmation pending, end
+  review). Captures W1-a (chunk 1): specification_scenario_call_tree_types,
+  _journey_requires, _third_parties, _workloads, _step_costs, _box_data,
+  _caps, specification_component_resource_profile,
+  specification_object_storage_component,
+  specification_scenario_canonical_v05_defaults; W1-b (chunk 2):
+  specification_flow_call_tree, _io_queue, _memory_per_class,
+  _object_storage_response. Nine plan corrections found.
+- **Plan v3** (spec-writer, 8d05da6): the nine corrections applied;
+  D489 (NAS models are a new `enclosure` part kind; owner review),
+  D490 (object storage's offer shape, `latency_ms` on the box; owner
+  review, corrects W1-a), D491 (catalogue requirements revised), D492
+  (confirms the `from`/`id` defaults). Chunk 3 gains capture W1-c;
+  chunks 6 and 10 gain the enclosure and the removable disks' place.
+- **Sent:** documentalist to correct W1-a for D490/D492 and record W1-c
+  before chunks 1 and 3 start; chunk 2 dispatched (W1-b unchanged).
+- **For the owner (end review):** the DRAFT v0.5 atoms' confirmation;
+  the Contract PATCH bump (5cfbcee); D489, D490.

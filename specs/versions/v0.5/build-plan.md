@@ -48,10 +48,10 @@ the plan is corrected.
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
 | G1 | The owner approves this plan | owner | every chunk | done (2026-12-14, spec D481) |
-| G2 | The approved master spec ingested as declared intent (BUSINESS atoms; the topology and durability revisions named), arranged by the coordinator | documentalist | wave 1's preflight | open |
+| G2 | The approved master spec ingested as declared intent (BUSINESS atoms; the topology and durability revisions named), arranged by the coordinator | documentalist | wave 1's preflight | done (2026-12-14, 5cfbcee, 23a8367) |
 | G3 | The backups UI design set (policy editor and estimate, the two buttons, restore modes and `restoring`, tests, copies, carried media, notices, the bill's lines), validated by ux-critic, its specimens approved by the owner | ux-writer, owner | chunks 22, 23 | done (2026-12-14, spec D488) |
 | G4 | The more-boxes design set brought in line with the owner's UI rulings: the resize dialog marking sizes whose disk cannot hold the data and the refusal `disk_too_small` on `size` (spec D475, D480; ux Q69), the costs block's month-to-date estimate (D477; ux Q70), Q68, Q71, Q72 closed in `ui_ux/open-questions.md` | ux-writer | chunk 21 | done (2026-12-14, ux D474–D477, D491; spec D488) |
-| G5 | `v0.5-prep` merged into `main` (the spec, the design set, this plan) | owner | wave 1's branch | open |
+| G5 | `v0.5-prep` merged into `main` (the spec, the design set, this plan) | owner | wave 1's branch | done (2026-12-14, da56ecc) |
 | G6 | The game master's brief for the v0.5 reference scenario (the owner's API-gateway map, a gated login, a nightly workload, a payment provider's inbound events, three segments, data, a policy to set, a data-loss event; MS §24) | spec-writer | chunk 17 | open |
 | G7 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 
@@ -59,7 +59,7 @@ the plan is corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3 | G1, G2, G5 | planned |
+| 1 | 1, 2, 3 | G1, G2, G5 | in progress (2026-12-14) |
 | 2 | 4, 5, 6 | wave 1 | planned |
 | 3 | 7, 8, 9, 10 | wave 2 | planned |
 | 4 | 11, 12, 13, 18, 19 | wave 3 | planned |
@@ -165,7 +165,7 @@ In-wave edges, each with its capture: 4 → 5 and 4 → 6 (W2-a), 9 → 10
 
 ### Chunk 1 — The scenario format for more boxes
 
-Status: planned
+Status: ready
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-a: the scenario types for call trees (`id`,
@@ -249,7 +249,7 @@ spec D490), the caps; their canonical defaults (a step's `from` and
 
 ### Chunk 2 — The flow over call trees, with I/O and memory per class
 
-Status: planned
+Status: in progress
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-b: the flow's inputs and outputs per call
@@ -295,7 +295,7 @@ single-class reduction kept.
 
 ### Chunk 3 — Hardware fields: disk and line rates, removable disks
 
-Status: planned
+Status: ready
 Wave: 1
 Depends on: G1, G2, G5
 Architecture capture: W1-c: the model fields `iops` and `mb_s` (disk)
