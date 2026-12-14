@@ -1,6 +1,8 @@
 # v0.5 — Build plan
 
-Status: v15 (2026-12-14): wave 4's preflight corrections, spec D520
+Status: v16 (2026-12-14): spec D523 (O78 ruled, MS §19 holds; G8
+done; chunk 13's revision of `rule_no_traffic_no_satisfaction_change`).
+v15 (2026-12-14): wave 4's preflight corrections, spec D520
 (chunks 11–13 and 19: files, atoms, revisions; O79 noted on chunk 11)
 and D521 (chunk 13 after chunk 12, both writing
 `internal/sim/durability.go`); gate G8 (O78) on chunk 13.
@@ -122,7 +124,7 @@ the plan is corrected.
 | G5 | `v0.5-prep` merged into `main` (the spec, the design set, this plan) | owner | wave 1's branch | done (2026-12-14, da56ecc) |
 | G6 | The game master's brief for the v0.5 reference scenario (the owner's API-gateway map, a gated login, a nightly workload, a payment provider's inbound events, three segments, data, a policy to set, a data-loss event; MS §24) | spec-writer | chunk 17 | open |
 | G7 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
-| G8 | The owner rules O78: the STABLE `rule_no_traffic_no_satisfaction_change` (a minute without traffic leaves satisfaction untouched) against MS §19's loss `b`, read whether or not the minute has traffic | owner | chunk 13 | open |
+| G8 | The owner rules O78: the STABLE `rule_no_traffic_no_satisfaction_change` (a minute without traffic leaves satisfaction untouched) against MS §19's loss `b`, read whether or not the minute has traffic | owner | chunk 13 | done (2026-12-14, spec D523) |
 
 ## Waves
 
@@ -1028,7 +1030,9 @@ record.
   capture `specification_sim_losses`.
 - Revisions: `entity_customer_minute_inputs` gains the loss field `b`
   (the loss wording of the satisfaction models' atoms is already in,
-  by G2).
+  by G2); `rule_no_traffic_no_satisfaction_change` gains an exception
+  for a settled data loss, `b` read even with no traffic (D523,
+  owner-approved, applied at the wave sync).
 - Done when: a deletion restored from a nightly copy settles with its
   RPO's shock; an RPO of 0 changes nothing; ransomware spares locked
   copies and carried disks; a broken backup is revealed by a test and

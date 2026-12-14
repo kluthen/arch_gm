@@ -2103,3 +2103,9 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   wave 4's one preflight captured all three interfaces (W4-a, W4-c)
   and a chunk can't leave a wave whose preflight ran. Now in:
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) (Waves), chunk 13.
+- **D523 (2026-12-14): a settled data loss reaches customers in a
+  minute without traffic** ("Spec wins"): MS §19 holds;
+  `rule_no_traffic_no_satisfaction_change` gains an exception for a
+  settled loss, `b` read even with no traffic. Resolves O78; G8 done.
+  Owner's ruling. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §19; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 13.
