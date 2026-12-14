@@ -960,3 +960,47 @@ pushed. κ = 2.
   `state.lines` as an input.
   Figures: 1 agent, 113 tool calls, 21.4M tokens in / 140k out, max
   context 297k, $4.24 at API prices.
+- **Chunk 11 merged** (629a540, merge b16040e). Done when met, each
+  with its test: the full restore's 3315 s untested (2700 s start +
+  51,200 MB at 125/1.5 MB/s) against 2210 s proved; point in time's
+  phases and 1.00 h RPO; a test proving a copy and measuring it;
+  `restoring` = 4, earlier codes kept, saves byte-identical across
+  phases; a continuous policy's log kept on a retention change,
+  restarted on a target change; the courier leaving at the run's end
+  (and on a stopped run); `policy`/`at`/`from` and `copy_gone`;
+  `target` paths, `no_room` on a test `params.into`; a down copy
+  target pausing (`unreachable`) and resuming (the `line_down` reason
+  shares the path, no test drives a real line outage); a crash leaving
+  `restoring` alone; RPO 0.2 × 50 = 10 GB. D519's three corrections
+  in. Checks: check-env, lint-go, generate clean, `go test
+  ./internal/... ./cmd/...`, golden replays unchanged, first-server's
+  report identical, quality-chunk no worse (after splitting 7 complex
+  functions), the registry documentation test.
+  Beyond its lists: `internal/view/notices.go` (the view's notice
+  table), `internal/registry/restore.go` (new: shared param and mode
+  names), `internal/content/rebuild_array.go`, `internal/sim/rebuild.go`
+  (`actionFailed` text), tests in session, avail, content, scenario,
+  sim.
+  **Its spec-silent calls (sent to spec-writer for ratification):**
+  the restore listed per box holding data, `mode` optional, default
+  `full`; `at` an instant; for a test, `box_down` and
+  `restore_running` on path `target` though the box they describe is
+  `into`; an incremental copy's size is its chain's; a point-in-time
+  log sized by spreading each UTC day's shipped KB evenly (a log with
+  no shipped days replays 0, no log phase); a full restore sets the
+  data's size to the copy's at its end; a test marks a copy proved,
+  a test or restore finding it unusable marks it failed; the fetch's
+  courier sent when the start phase ends, travelling the box's own
+  site's time; the restore's box must be up, room checked at the start
+  only; restores and their last 64 outcomes in group 4 after
+  `nextTransfer`, before the transfers; outcomes (`RestoreOutcomes()`)
+  not wired into `result.go` or the validator report; the interim
+  guard fails `array_lost` too.
+  **Left:** restart and resize still listed on a restoring box and
+  ending it `power_lost` (chunk 12's); image restores and reinstalls
+  refused `invalid_params` on `params.what` (chunk 12); the broken
+  backup's reveal not hooked (chunk 13); `restoring` counts as up in
+  host metrics; point-in-time log sizing approximate until chunk 13.
+  Figures: 2 agents, 145 tool calls, 23.2M tokens in / 132k out, max
+  context 283k, $5.32 at API prices.
+- Chunk branches 11, 18, 19 deleted (merged).

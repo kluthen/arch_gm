@@ -856,7 +856,12 @@ in the policies group, D516).
 
 ### Chunk 11 — The restore button: modes, phases, outcomes, tests
 
-Status: planned
+Status: merged (w4, b16040e)
+Record: 629a540, merged b16040e. Spec-silent calls sent to
+spec-writer for ratification (wave log); beyond its lists:
+`internal/view/notices.go`, `internal/registry/restore.go` (new),
+`internal/content/rebuild_array.go`, `internal/sim/rebuild.go`; the
+interim guard also fails `array_lost` (MS §15.5).
 Wave: 4
 Depends on: chunk 10
 Architecture capture: W4-a: a restore's phases and state, the
