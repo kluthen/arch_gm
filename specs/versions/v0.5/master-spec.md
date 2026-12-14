@@ -1121,10 +1121,22 @@ backup that made it (section 17).
 - **The shipped log under ransomware:** a continuous policy's log at
   its target is lost, except the segments closed within the policy's
   `object_lock` before the attack (none without a lock); the log then
-  starts at the oldest segment kept. The log waiting at the source is
-  lost with its data. **Under a region outage with `data_lost`,** a log
-  shipped to a cloud target and one waiting at a cloud source are lost
-  whole, as the region's copies are, locked or not.
+  starts at `attack − object_lock`, and each UTC day's KB keeps the
+  part of the day kept, in proportion (the log's KB are spread evenly
+  over the day, as a restore's replay reads them). The log waiting at
+  the source is lost with its data. **Under a region outage with
+  `data_lost`,** a log shipped to a cloud target and one waiting at a
+  cloud source are lost whole, as the region's copies are, locked or
+  not; a log lost at its target starts again at the outage's start.
+- **The broken log's ranges:** each log segment shipped while a broken
+  backup is active or revealed on its data is kept as its minute,
+  `[close − 59 s, close]`, joined to the range before it when they
+  touch; segments written before the event and shipped after it are
+  broken too (the tool ships them).
+- **A lost waiting log leaves a hole:** shipping resumes from the next
+  segment written, and the window reported and restorable spans the
+  segments lost (the log keeps day totals, not segments). Known limit,
+  section 31.
 - **A slow corruption** (`data_deleted` with `noticed: false`) raises
   no notice; customers' tickets are its only sign. **Copies taken after
   it hold the corruption:** restoring them gives back none of the lost
@@ -1180,7 +1192,9 @@ v0.5 has, and it copies the deletion.
   achieved RPO's hours and `share` its achieved RPO's share: 1 for a
   `full` or `point_in_time` restore (the whole data goes back to the
   copy, everyone's work since with it), for a `partial` one the shares
-  of the losses it settles, added, capped at 1. Each loss settled
+  of the losses it settles, added, capped at 1. Losses it covers that
+  were settled already add nothing, and a restore that settles no new
+  loss gives no shock. Each loss settled
   without a restore gives its own shock, `b` = its share. An achieved
   RPO of 0 gives `b = 0`: settled, judged by the tier's objectives,
   and felt by no one.
@@ -1555,9 +1569,15 @@ New warnings, each with a fixture:
 - the topology: a circular dependency (its boxes and journeys); a box
   or a line nothing uses (unless a workload or a policy gives it a
   role); a heavy hitter (section 11.6);
-- durability: a data with no policy; a tier no policy could meet; a
-  policy whose estimate exceeds its target's free space; a `carry_to`
-  that is not a site.
+- durability: a data with no policy (`data_no_policy`, which then
+  raises no tier warning); a tier no policy could meet (`tier_unmet`:
+  no single policy on the data has both a worst-case RPO within the RPO
+  target and an estimated restore within the RTO target, a restore that
+  cannot end failing any RTO); a policy whose estimate exceeds its
+  target's free space (`estimate_over_free_space`, bounded targets
+  only, object storage having no bound); a `carry_to` that is not a
+  site (`carry_to_not_site`, a defence only: stage 3 refuses such a
+  scenario first, so a valid one never raises it).
 
 New refusals: a conditional event naming `<box>.cpu` or `<box>.mem` on
 object storage (`unknown_observable`, section 21.1); a cost on a
@@ -1569,19 +1589,27 @@ later step, a duplicate `id`, a call with no line, a tree starting at
 a box that cannot start it); a `requires` cycle or across segments;
 caps exceeded.
 
-The validator's report adds each loss's achieved RPO and RTO and each
-tier objective's outcome on the idle run, and the omniscient figures
+The validator's report adds, on the idle run, a `durability` block:
+each loss the data still carry at the run's end (one a restore put
+back is gone) with its data, time, share, whether and how it was
+settled, its achieved RPO and RTO (null when no restore settled it;
+the idle run makes no restore, so a settled loss there reads null and
+fails its tier) and its shock; each tier objective's outcome
+(`rpo_met`, `rto_met`); the restores and scheduled tests that ended,
+with their outcomes. It adds the omniscient figures
 of section 21.5 for the author: per run an optional `map` block (per
 journey that `requires` another, the most blocked in a minute; per
 workload, its lowest minute's success; per third party, its events
 lost in all; per I/O box, its highest busy share and backlog at a
 minute's end; an I/O box is one a step with `io_ops` reaches, every
-box whose kind has I/O when a backup can run), and an optional
+box whose kind has I/O when a backup can run: the scenario has a
+policy, or offers `backup` or `set_policy`), and an optional
 top-level `loads` block (each source's shares at each box two or more
 sources call).
 
 A box or line counts as used when a call tree crosses it or traffic
-enters through it, or a policy reads from it or writes to it.
+enters through it, or a policy reads from it or writes to it, or a
+policy's copies cross it on the way from its source to its targets.
 
 ## 24. Scenarios, the game master and the playtester
 
@@ -1957,6 +1985,14 @@ the code.
   transfer moved in the last tick and is not saved, so it reads 0 on
   the first view after a save is loaded, until a tick runs. Nothing
   in the game reads it; no player view or UI shows it.
+- **Known limit:** a continuous log keeps its shipped KB per UTC day,
+  not per segment, so the segments lost while waiting at the source
+  (ransomware, or a region outage with `data_lost` at a cloud source)
+  leave an unrecorded hole once shipping resumes: the window spans it.
+  A point in the hole after the loss covers no loss and puts nothing
+  back; a point in it before the loss, which exists only when a
+  backlog was waiting at the loss (normally a minute or two), reads an
+  achieved RPO up to that backlog better than the log could give.
 - **Forward compatibility:**
 
 | v0.5 | v0.8 | v0.9 |
