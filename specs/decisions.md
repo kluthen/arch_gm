@@ -2213,3 +2213,18 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   `partial`; built, each loss's own share. Call for the owner's end
   review (player-visible size). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §19; [data-durability.md](data-durability.md) §11; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 15.
+- **D536 (2026-12-14): chunk 14's calls ratified as built, none
+  corrected:** the player view's `durability` block (`policies`,
+  `copies`, `restores`, `restore_outcomes`, `disks`, `egress`), its
+  omniscient twin and the offer in `ListedAction.restore`; the
+  estimate request's body `{target?, params}`, an unknown target read
+  as a new policy, `action_unavailable` while `set_policy` is not
+  listed; the omniscient figures a block, not observables (the spec
+  gave them no condition use); a `durability` block on every frame of
+  a game with the section, none otherwise; the egress counter beside
+  an unchanged bill. Accepted as a known limit, not corrected: the
+  omniscient `moved_rate_mb_s` reads 0 on the first view after a load
+  (only the view reads it, no UI shows it, the next tick sets it).
+  Chunks 21–23 need no change. Call for the owner's end review
+  (player-visible API names). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.3, §21.5, §31.

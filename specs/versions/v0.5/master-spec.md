@@ -1340,7 +1340,12 @@ Which sensor reveals what of a lane is v0.6's.
   time moves and nothing is saved; it is refused as `set_policy` would
   be for invalid parameters (`invalid_params`). The UI sends it after a
   short pause in editing; its delay is the design's. It takes no
-  `delete`; a `create` changes nothing in it.
+  `delete`; a `create` changes nothing in it. Its body is `{target?,
+  params}`: no `target` is a new policy, a given one the policy it
+  would replace (an id with no policy reads as a new one); `delete`
+  is refused `invalid_params` on `params.delete`, and the request is
+  refused `action_unavailable` while `set_policy` is not listed. The
+  CLI's `game estimate` sends it.
 - **The restore offer,** the listing's `restore` entry for each box
   holding data (and, from section 15.4, each box down for a lost array
   or encryption), carries as its parameters' choices: the copies of each `what` on the
@@ -1420,7 +1425,9 @@ said for `unreachable` only.
   per workload `workload.<id>.rate`, `.success`; per third party
   `third_party.<id>.lost` (section 10); per I/O box its I/O busy share and backlog;
   per data its size, its lost share and its copies' usability; per
-  transfer its rate and line shares.
+  transfer its rate and line shares. These last are a `durability`
+  block of the omniscient document and frame, not observables: no
+  alert rule, history request or scenario condition names them.
 - A `lanes` block in the omniscient stream, one entry per call each
   minute, keyed by source kind (`segment`, `internal`, `third_party`),
   source, journey, step id and the line's two ends: a display feed,
@@ -1451,6 +1458,23 @@ used_gb, disk_gb}`, and `too_small` on each size it marks. The
 omniscient stream: `omniscient.lanes[]` keyed `source_kind`,
 `source`, `journey`, `step`, `from`, `to`, with `offered` and
 `admitted`.
+
+**Part two's names, as built.** Player view: a `durability` block,
+present in a game with the durability section (section 22), holding
+`policies[]` (settings, `saved`, `estimate`, `next_run`, `running`
+with its `progress`, `window`, `reports[]`), `copies[]` (`test`:
+proved, failed or untested, never usability), `restores[]` (phase,
+progress, `paused`), `restore_outcomes[]`, `disks[]` (removable disks
+and where each is) and `egress` (`used_gb`, `free_gb`, `per_gb`,
+`charged`: the month's counter beside the bill, the bill itself
+unchanged); on a box, `encrypted`. The listing's restore offer:
+`ListedAction.restore`. Omniscient: `omniscient.durability` with
+`data[]` (`gb`, `lost_share`), `copies[]` (`usable`) and
+`transfers[]` (`asked_rate_mb_s`, `moved_rate_mb_s`, `lines[]` with
+each line's `share`). Each frame of such a game carries a
+`durability` block (runs' progress, restores' phases, windows); a
+game without the section has none, so earlier streams keep their
+bytes.
 
 ## 22. State and saves
 
@@ -1929,6 +1953,10 @@ the code.
   provider's backup product, retrieval fees, minimum retention, request
   fees; later storage — burst credits, provisioned IOPS, the parity
   write penalty.
+- **Known limit:** the omniscient `moved_rate_mb_s` is the rate a
+  transfer moved in the last tick and is not saved, so it reads 0 on
+  the first view after a save is loaded, until a tick runs. Nothing
+  in the game reads it; no player view or UI shows it.
 - **Forward compatibility:**
 
 | v0.5 | v0.8 | v0.9 |
