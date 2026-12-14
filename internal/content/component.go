@@ -3,6 +3,8 @@ package content
 // @spec-link [[module_content]]
 // @spec-link [[req_simplest_catalogue]]
 // @spec-link [[api_registry_entry_interfaces]]
+// @spec-link [[specification_component_resource_profile]]
+// @spec-link [[rule_kind_gives_resources_step_gives_costs]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -15,9 +17,19 @@ const (
 	paramMaxQueue         = "max_queue"
 )
 
-// component is a box kind: server and database differ only by their
-// defaults.
-type component struct{}
+// The disk rates of a server's or a database's size that leaves them out:
+// a cloud volume's baseline (MS v0.5 §11.1).
+const (
+	volumeIOPS = 3000
+	volumeMBs  = 125
+)
+
+// component is a box kind with a processor: server and database differ by
+// their defaults and their profile.
+type component struct{ profile registry.Profile }
+
+// Profile is the kind's resource profile.
+func (c component) Profile() registry.Profile { return c.profile }
 
 // Box reads the box's parameters.
 func (component) Box(p registry.Block) registry.BoxSpec {

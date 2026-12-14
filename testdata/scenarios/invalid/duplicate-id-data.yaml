@@ -1,4 +1,4 @@
-# Refused: a second segment without its line to the server.
+# Refused: two databases declaring the same data id.
 format: archgm/scenario
 version: 1
 id: first-server                 # same as the folder name
@@ -22,7 +22,8 @@ catalogue:                       # what can be bought, with prices
 architecture:
   boxes:
     - {id: app, kind: server,   label: "App server", size: vm-1}
-    - {id: db,  kind: database, label: "Database",   size: db-1}
+    - {id: db,  kind: database, label: "Database",   size: db-1, data: {id: main, gb: 50}}
+    - {id: db2, kind: database, label: "Reports",    size: db-1, data: {id: main, gb: 5}}
   lines:
     - {from: bakeries, to: app}
     - {from: app, to: db}
@@ -43,20 +44,6 @@ customers:
       satisfaction:  {model: asymmetric_stock}          # all defaults
       churn:         {model: linear_hazard}
       acquisition:   {model: steady_rate, per_month: 4}
-    - id: cafes
-      kind: self_serve
-      label: "Cafes"
-      initial_customers: 10
-      price_per_month: "49.00"
-      utc_offset: "-05:00"
-      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
-                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
-      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
-                      apdex_t: "500ms", timeout: "30s",
-                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3}]}
-      satisfaction:  {model: asymmetric_stock}          # all defaults
-      churn:         {model: linear_hazard}
-      acquisition:   {model: steady_rate, per_month: 4}
 
 economy:
   starting_cash: "800.00"
@@ -66,7 +53,7 @@ economy:
 
 availability:
   actions: [restart, resize]
-  sizes: {app: [vm-1, vm-2], db: [db-1]}
+  sizes: {app: [vm-1, vm-2], db: [db-1], db2: [db-1]}
 
 objectives:
   - {kind: survive}

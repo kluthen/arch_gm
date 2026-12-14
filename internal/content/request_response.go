@@ -3,6 +3,8 @@ package content
 // @spec-link [[req_simplest_catalogue]]
 // @spec-link [[rule_segment_traits_are_models]]
 // @spec-link [[module_content]]
+// @spec-link [[rule_journey_call_tree]]
+// @spec-link [[rule_kind_gives_resources_step_gives_costs]]
 
 import "github.com/kluthen/arch_gm/internal/registry"
 
@@ -24,21 +26,15 @@ func (requestResponse) Journeys(p registry.Block) []registry.Journey {
 }
 
 // readJourney reads a journey's request_response parameters, which
-// journey_mix's journeys share.
+// journey_mix's journeys share: its steps a call tree.
 func readJourney(p registry.Block) registry.Journey {
-	j := registry.Journey{
+	return registry.Journey{
 		RequestsPerCustomerPerSecond: value(p, "requests_per_customer_per_second", registry.Decimal).Decimal,
 		ApdexT:                       value(p, "apdex_t", registry.Duration).Duration,
 		Timeout:                      value(p, "timeout", registry.Duration).Duration,
+		Steps:                        registry.ReadSteps(value(p, "steps", registry.List).Blocks),
+		Requires:                     -1,
 	}
-	for _, step := range value(p, "steps", registry.List).Blocks {
-		j.Steps = append(j.Steps, registry.JourneyStep{
-			Box:   value(step, "box", registry.Identifier).Text,
-			CPUms: value(step, "cpu_ms", registry.Decimal).Decimal,
-			Calls: value(step, "calls", registry.Integer).Int,
-		})
-	}
-	return j
 }
 
 // journeyParams are request_response's parameters, which each of
@@ -52,14 +48,8 @@ func journeyParams() registry.Spec {
 		{Name: "timeout", Type: registry.Duration, Unit: "ms", Max: "300s", Required: true,
 			Doc: "When a waiting request gives up; at least 4 × apdex_t."},
 		{Name: "steps", Type: registry.List, MinItems: 1, Required: true,
-			Doc: "The boxes a request goes through, in order.",
-			Fields: registry.Spec{
-				{Name: "box", Type: registry.Identifier, Required: true, Doc: "The box this step calls."},
-				{Name: "cpu_ms", Type: registry.Decimal, Unit: "ms", Min: "0.01", Max: "60000", Required: true,
-					Doc: "CPU time one call takes on the box."},
-				{Name: "calls", Type: registry.Integer, Unit: "calls", Min: "0", Max: "1000", Default: "1",
-					Doc: "Calls to the box per request."},
-			}},
+			Doc:    "The call tree a request goes through: a flat list, each step called by the one before it or by the one its from names.",
+			Fields: registry.StepFields()},
 	}
 }
 

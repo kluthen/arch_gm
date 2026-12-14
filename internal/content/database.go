@@ -10,7 +10,8 @@ func database() registry.Entry[registry.Component] {
 	return registry.Entry[registry.Component]{
 		Name:   "database",
 		Params: componentParams(componentDefaults{bootTime: "120s", baseMemMB: "512", memPerInflightMB: "8", maxQueue: "100"}, "active query"),
-		Impl:   component{},
+		Impl: component{registry.Profile{CPU: true, Memory: true, IO: true, Space: true, Data: true,
+			IOPS: volumeIOPS, MBs: volumeMBs}},
 		Doc: registry.Doc{
 			Summary: "A database: the machine the application server queries for the service's data.",
 			Teaches: "Every request that needs data waits on the database too: a slow or stopped database " +

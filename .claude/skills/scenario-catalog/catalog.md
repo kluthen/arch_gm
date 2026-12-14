@@ -36,6 +36,20 @@ A database: the machine the application server queries for the service's data.
 | `mem_per_inflight_mb` | integer | MB | 0 to 4096 | 8 | no | Memory per active query in flight. |
 | `max_queue` | integer | requests | 1 to 100000 | 100 | no | Backlog beyond which requests are rejected. |
 
+### object_storage
+
+Object storage: a bucket of files rented in the cloud, holding backups and serving static files.
+
+- **Teaches:** Storage has limits of its own: operations per second and throughput, not processor time. A call to it waits for its disk queue and a fixed first-byte latency, however idle the servers are.
+- **When to use:** A scenario with backups to keep, or a static-file journey (a customer journey may start at it); it makes no calls. Its data is named by each data's id, never by the box.
+- **Typical values:** A size for object_storage carries iops (default 5500), mb_s (default 1000) and price_gb_month (0.023), and no vcpu, ram_mb, disk_gb or price_per_month; the box's latency_ms defaults to 20; max_queue 1000.
+- **A player sees:** A box on the map with its size and price; its disk queue and space once monitoring shows them.
+
+| Parameter | Type | Unit | Range | Default | Required | Meaning |
+|---|---|---|---|---|---|---|
+| `max_queue` | integer | requests | 1 to 100000 | 1000 | no | Backlog of disk I/O beyond which calls are rejected. |
+| `latency_ms` | decimal | ms | 0 to 10000 | 20 | no | The fixed first-byte latency of each call, using no capacity: 20 ms in the cloud. |
+
 ## Segment kinds
 
 ### self_serve
@@ -115,10 +129,16 @@ What a customer's request asks of the boxes: a rate per active customer, the CPU
 | `requests_per_customer_per_second` | decimal | requests per second | 0 to 1000 |  | yes | Requests each active customer sends per second. |
 | `apdex_t` | duration | ms | 10ms to 60s |  | yes | The Apdex threshold T: a response within T satisfies, within 4T is tolerated, later frustrates. |
 | `timeout` | duration | ms | at most 300s |  | yes | When a waiting request gives up; at least 4 × apdex_t. |
-| `steps` | list of blocks |  | at least 1 items |  | yes | The boxes a request goes through, in order. |
+| `steps` | list of blocks |  | at least 1 items |  | yes | The call tree a request goes through: a flat list, each step called by the one before it or by the one its from names. |
 | `steps[].box` | identifier |  |  |  | yes | The box this step calls. |
-| `steps[].cpu_ms` | decimal | ms | 0.01 to 60000 |  | yes | CPU time one call takes on the box. |
-| `steps[].calls` | integer | calls | 0 to 1000 | 1 | no | Calls to the box per request. |
+| `steps[].cpu_ms` | decimal | ms | 0.01 to 60000 |  | no | CPU time one call takes on the box: required at a kind with a processor, refused at one without. |
+| `steps[].calls` | integer | calls | 0 to 1000 | 1 | no | Calls to the box per call of the step that calls it. |
+| `steps[].id` | identifier |  |  |  | no | The step's name in its tree, unique there; its box id when absent, so a box appearing twice needs one. |
+| `steps[].from` | identifier |  |  |  | no | The id of the earlier step that makes this call; absent, the step just before it. |
+| `steps[].mem_mb` | decimal | MB | 0 to 65536 |  | no | Memory one call holds while in flight at the box; absent, the box's mem_per_inflight_mb. |
+| `steps[].io_ops` | decimal | operations | 0 to 10000 | 0 | no | Disk I/O operations per call, at a kind with a disk I/O queue. |
+| `steps[].io_kb` | decimal | KB | 0.5 to 65536 | 16 | no | The size of each I/O operation, at a kind with a disk I/O queue. |
+| `steps[].writes_kb` | decimal | KB | 0 to 1048576 | 0 | no | Data added per admitted call, at a kind with disk space. |
 
 ### asymmetric_stock
 
@@ -203,17 +223,24 @@ Several journeys, each one endpoint of the service with its own rate, cost at ea
 
 | Parameter | Type | Unit | Range | Default | Required | Meaning |
 |---|---|---|---|---|---|---|
-| `journeys` | list of blocks |  | 1 to 6 items |  | yes | The segment's journeys, each one endpoint of the service. |
+| `journeys` | list of blocks |  | at least 1 items |  | yes | The segment's journeys, each one endpoint of the service. |
 | `journeys[].id` | identifier |  |  |  | yes | The journey's id, unique in its segment; its observables are <segment>.<id>.*. |
 | `journeys[].label` | text |  |  |  | yes | The journey's name: the endpoint or operation it is. |
 | `journeys[].weight` | decimal |  | 0.1 to 100 | 1 | no | How much the journey matters to the customer, whatever its share of requests. |
 | `journeys[].requests_per_customer_per_second` | decimal | requests per second | 0 to 1000 |  | yes | Requests each active customer sends per second. |
 | `journeys[].apdex_t` | duration | ms | 10ms to 60s |  | yes | The Apdex threshold T: a response within T satisfies, within 4T is tolerated, later frustrates. |
 | `journeys[].timeout` | duration | ms | at most 300s |  | yes | When a waiting request gives up; at least 4 × apdex_t. |
-| `journeys[].steps` | list of blocks |  | at least 1 items |  | yes | The boxes a request goes through, in order. |
+| `journeys[].steps` | list of blocks |  | at least 1 items |  | yes | The call tree a request goes through: a flat list, each step called by the one before it or by the one its from names. |
 | `journeys[].steps[].box` | identifier |  |  |  | yes | The box this step calls. |
-| `journeys[].steps[].cpu_ms` | decimal | ms | 0.01 to 60000 |  | yes | CPU time one call takes on the box. |
-| `journeys[].steps[].calls` | integer | calls | 0 to 1000 | 1 | no | Calls to the box per request. |
+| `journeys[].steps[].cpu_ms` | decimal | ms | 0.01 to 60000 |  | no | CPU time one call takes on the box: required at a kind with a processor, refused at one without. |
+| `journeys[].steps[].calls` | integer | calls | 0 to 1000 | 1 | no | Calls to the box per call of the step that calls it. |
+| `journeys[].steps[].id` | identifier |  |  |  | no | The step's name in its tree, unique there; its box id when absent, so a box appearing twice needs one. |
+| `journeys[].steps[].from` | identifier |  |  |  | no | The id of the earlier step that makes this call; absent, the step just before it. |
+| `journeys[].steps[].mem_mb` | decimal | MB | 0 to 65536 |  | no | Memory one call holds while in flight at the box; absent, the box's mem_per_inflight_mb. |
+| `journeys[].steps[].io_ops` | decimal | operations | 0 to 10000 | 0 | no | Disk I/O operations per call, at a kind with a disk I/O queue. |
+| `journeys[].steps[].io_kb` | decimal | KB | 0.5 to 65536 | 16 | no | The size of each I/O operation, at a kind with a disk I/O queue. |
+| `journeys[].steps[].writes_kb` | decimal | KB | 0 to 1048576 | 0 | no | Data added per admitted call, at a kind with disk space. |
+| `journeys[].requires` | identifier |  |  |  | no | The id of the journey of the same segment that must succeed first (a login); its blocked requests count as failed. |
 
 ### none
 

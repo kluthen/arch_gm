@@ -18,7 +18,17 @@ import (
 // the trait models', with no behaviour: the loader calls none of them.
 type standIn struct{}
 
-func (standIn) Box(registry.Block) registry.BoxSpec          { return registry.BoxSpec{} }
+func (standIn) Box(registry.Block) registry.BoxSpec { return registry.BoxSpec{} }
+func (standIn) Profile() registry.Profile           { return registry.Profile{} }
+
+// standInComponent is a component with a resource profile, the loader's
+// only call on a component.
+type standInComponent struct {
+	standIn
+	profile registry.Profile
+}
+
+func (c standInComponent) Profile() registry.Profile         { return c.profile }
 func (standIn) Available(bool) bool                          { return false }
 func (standIn) Apply(registry.Game, int, registry.Block)     {}
 func (standIn) Fire(registry.Game, int, registry.Block) bool { return false }
@@ -110,7 +120,7 @@ func doc(summary string) registry.Doc {
 	return registry.Doc{Summary: summary, Teaches: "A test stand-in.", WhenToUse: "In tests.", TypicalValues: "Those of MS §11.", PlayerSees: "Nothing."}
 }
 
-func component(bootTime, memPerInflight, maxQueue string) registry.Entry[registry.Component] {
+func component(profile registry.Profile, bootTime, memPerInflight, maxQueue string) registry.Entry[registry.Component] {
 	return registry.Entry[registry.Component]{
 		Params: registry.Spec{
 			{Name: "boot_time", Type: registry.Duration, Unit: "s", Min: "5s", Max: "30m", Default: bootTime, Doc: "Time from restart, resize or OOM to up."},
@@ -118,7 +128,7 @@ func component(bootTime, memPerInflight, maxQueue string) registry.Entry[registr
 			{Name: "mem_per_inflight_mb", Type: registry.Integer, Unit: "MB", Min: "0", Max: "4096", Default: memPerInflight, Doc: "Memory per request in flight."},
 			{Name: "max_queue", Type: registry.Integer, Min: "1", Max: "100000", Default: maxQueue, Doc: "Backlog beyond which requests are rejected."},
 		},
-		Impl: standIn{},
+		Impl: standInComponent{profile: profile},
 	}
 }
 
@@ -137,11 +147,20 @@ func standIns(t testing.TB) *registry.Set {
 			t.Fatal(err)
 		}
 	}
-	server, database := component("60s", "2", "500"), component("120s", "8", "100")
+	server := component(registry.Profile{CPU: true, Memory: true, Caller: true, Entry: true, IOPS: 3000, MBs: 125}, "60s", "2", "500")
+	database := component(registry.Profile{CPU: true, Memory: true, IO: true, Space: true, Data: true, IOPS: 3000, MBs: 125}, "120s", "8", "100")
 	server.Name, server.Doc = "server", doc("An application server.")
 	database.Name, database.Doc = "database", doc("A database.")
 	must(s.Components.Register(server))
 	must(s.Components.Register(database))
+	must(s.Components.Register(registry.Entry[registry.Component]{
+		Name: "object_storage", Doc: doc("Object storage."),
+		Params: registry.Spec{
+			{Name: "max_queue", Type: registry.Integer, Min: "1", Max: "100000", Default: "1000", Doc: "Backlog."},
+			{Name: "latency_ms", Type: registry.Decimal, Unit: "ms", Min: "0", Max: "10000", Default: "20", OmitDefault: true, Doc: "First-byte latency."},
+		},
+		Impl: standInComponent{profile: registry.Profile{IO: true, Space: true, Entry: true, IOPS: 5500, MBs: 1000}},
+	}))
 
 	must(s.SegmentKinds.Register(registry.Entry[registry.SegmentKind]{
 		Name: "self_serve",
@@ -198,25 +217,18 @@ func standIns(t testing.TB) *registry.Set {
 			{Name: "requests_per_customer_per_second", Type: registry.Decimal, Min: "0", Max: "1000", Required: true, Doc: "Requests per active customer."},
 			{Name: "apdex_t", Type: registry.Duration, Unit: "ms", Min: "10ms", Max: "60s", Required: true, Doc: "The Apdex threshold."},
 			{Name: "timeout", Type: registry.Duration, Unit: "ms", Max: "300s", Required: true, Doc: "When a request gives up."},
-			{Name: "steps", Type: registry.List, MinItems: 1, Doc: "The boxes a request goes through.", Fields: registry.Spec{
-				{Name: "box", Type: registry.Identifier, Required: true, Doc: "The box."},
-				{Name: "cpu_ms", Type: registry.Decimal, Min: "0.01", Max: "60000", Required: true, Doc: "CPU time per call."},
-				{Name: "calls", Type: registry.Integer, Min: "0", Max: "1000", Default: "1", Doc: "Calls per request."},
-			}},
+			{Name: "steps", Type: registry.List, MinItems: 1, Doc: "The boxes a request goes through.", Fields: registry.StepFields()},
 		}},
 		{Name: "journey_mix", Impl: standInModel{registry.TraitJourney}, Params: registry.Spec{
-			{Name: "journeys", Type: registry.List, MinItems: 1, MaxItems: 6, Required: true, Doc: "The journeys.", Fields: registry.Spec{
+			{Name: "journeys", Type: registry.List, MinItems: 1, Required: true, Doc: "The journeys.", Fields: registry.Spec{
 				{Name: "id", Type: registry.Identifier, Required: true, Doc: "The journey's id."},
 				{Name: "label", Type: registry.Text, Required: true, Doc: "The journey's name."},
 				{Name: "weight", Type: registry.Decimal, Min: "0.1", Max: "100", Default: "1", Doc: "How much it matters."},
 				{Name: "requests_per_customer_per_second", Type: registry.Decimal, Min: "0", Max: "1000", Required: true, Doc: "Requests per active customer."},
 				{Name: "apdex_t", Type: registry.Duration, Unit: "ms", Min: "10ms", Max: "60s", Required: true, Doc: "The Apdex threshold."},
 				{Name: "timeout", Type: registry.Duration, Unit: "ms", Max: "300s", Required: true, Doc: "When a request gives up."},
-				{Name: "steps", Type: registry.List, MinItems: 1, Doc: "The boxes a request goes through.", Fields: registry.Spec{
-					{Name: "box", Type: registry.Identifier, Required: true, Doc: "The box."},
-					{Name: "cpu_ms", Type: registry.Decimal, Min: "0.01", Max: "60000", Required: true, Doc: "CPU time per call."},
-					{Name: "calls", Type: registry.Integer, Min: "0", Max: "1000", Default: "1", Doc: "Calls per request."},
-				}},
+				{Name: "steps", Type: registry.List, MinItems: 1, Doc: "The boxes a request goes through.", Fields: registry.StepFields()},
+				{Name: "requires", Type: registry.Identifier, Doc: "The journey it requires."},
 			}},
 		}},
 		{Name: "asymmetric_stock", Impl: standInModel{registry.TraitSatisfaction}, Params: registry.Spec{

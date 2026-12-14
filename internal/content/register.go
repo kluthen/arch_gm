@@ -15,7 +15,7 @@ import "github.com/kluthen/arch_gm/internal/registry"
 // first registration refused.
 func Register(s *registry.Set) error {
 	return firstError(
-		registerAll(s.Components, server(), database()),
+		registerAll(s.Components, server(), database(), objectStorageEntry()),
 		registerAll(s.SegmentKinds, selfServeEntry(), contractEntry()),
 		registerAll(s.TraitModels,
 			weeklyTableEntry(), requestResponseEntry(), asymmetricStockEntry(),

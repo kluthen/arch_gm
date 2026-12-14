@@ -4891,23 +4891,23 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        * The id, unique in its block; boxes and segments share one namespace.
        */
       id: string;
-      for: "database" | "server";
+      for: "database" | "object_storage" | "server";
       /**
        * Virtual CPUs.
        */
-      vcpu: number;
+      vcpu?: number;
       /**
        * Memory, in MB.
        */
-      ram_mb: number;
+      ram_mb?: number;
       /**
        * Disk, in GB: shown and priced only.
        */
-      disk_gb: number;
+      disk_gb?: number;
       /**
        * The size's monthly price.
        */
-      price_per_month: string;
+      price_per_month?: string;
       /**
        * The shop's mark: shown (orderable), more (under more, with the reason, not orderable) or hidden (until unlocked).
        */
@@ -4916,6 +4916,18 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        * Why it cannot be bought, shown under more.
        */
       reason?: string;
+      /**
+       * Disk I/O operations per second; absent, 3000 for a server or database size (a cloud volume's baseline), 5500 for object storage.
+       */
+      iops?: number;
+      /**
+       * Disk throughput, in MB per second; absent, 125 for a server or database size, 1000 for object storage.
+       */
+      mb_s?: number;
+      /**
+       * An object storage size's price per GB-month, on the month's mean stored size; required there, refused on another size.
+       */
+      price_gb_month?: string;
     }[];
   };
   hardware?: {
@@ -5066,7 +5078,7 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        * The id, unique in its block; boxes and segments share one namespace.
        */
       id: string;
-      kind: "database" | "server";
+      kind: "database" | "object_storage" | "server";
       /**
        * The box's name on the map.
        */
@@ -5676,6 +5688,19 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
         reinstall_time?: string;
       };
       params?: {};
+      /**
+       * The data the box holds: on a database box only.
+       */
+      data?: {
+        /**
+         * The data's id, unique across the scenario: data.<id> names it.
+         */
+        id: string;
+        /**
+         * The data's size at the start, in GB.
+         */
+        gb: number | string;
+      };
     }[];
     lines: {
       /**
@@ -5686,6 +5711,116 @@ export interface ArchGmScenarioArchgmScenarioVersion1 {
        * The id of what it refers to.
        */
       to: string;
+    }[];
+    third_parties?: {
+      /**
+       * The id, unique in its block; boxes and segments share one namespace.
+       */
+      id: string;
+      /**
+       * Its name, shown on the map.
+       */
+      label: string;
+    }[];
+    workloads?: {
+      /**
+       * The id, unique in its block; boxes and segments share one namespace.
+       */
+      id: string;
+      /**
+       * Its name, shown on the map.
+       */
+      label: string;
+      /**
+       * The workload's call tree: a flat list, each step called by the one before it or by the one its from names.
+       *
+       * @minItems 1
+       */
+      steps: [
+        {
+          /**
+           * The box this step calls.
+           */
+          box: string;
+          /**
+           * CPU time one call takes on the box: required at a kind with a processor, refused at one without.
+           */
+          cpu_ms?: number | string;
+          /**
+           * Calls to the box per call of the step that calls it.
+           */
+          calls?: number;
+          /**
+           * The step's name in its tree, unique there; its box id when absent, so a box appearing twice needs one.
+           */
+          id?: string;
+          /**
+           * The id of the earlier step that makes this call; absent, the step just before it.
+           */
+          from?: string;
+          /**
+           * Memory one call holds while in flight at the box; absent, the box's mem_per_inflight_mb.
+           */
+          mem_mb?: number | string;
+          /**
+           * Disk I/O operations per call, at a kind with a disk I/O queue.
+           */
+          io_ops?: number | string;
+          /**
+           * The size of each I/O operation, at a kind with a disk I/O queue.
+           */
+          io_kb?: number | string;
+          /**
+           * Data added per admitted call, at a kind with disk space.
+           */
+          writes_kb?: number | string;
+        },
+        ...{
+          /**
+           * The box this step calls.
+           */
+          box: string;
+          /**
+           * CPU time one call takes on the box: required at a kind with a processor, refused at one without.
+           */
+          cpu_ms?: number | string;
+          /**
+           * Calls to the box per call of the step that calls it.
+           */
+          calls?: number;
+          /**
+           * The step's name in its tree, unique there; its box id when absent, so a box appearing twice needs one.
+           */
+          id?: string;
+          /**
+           * The id of the earlier step that makes this call; absent, the step just before it.
+           */
+          from?: string;
+          /**
+           * Memory one call holds while in flight at the box; absent, the box's mem_per_inflight_mb.
+           */
+          mem_mb?: number | string;
+          /**
+           * Disk I/O operations per call, at a kind with a disk I/O queue.
+           */
+          io_ops?: number | string;
+          /**
+           * The size of each I/O operation, at a kind with a disk I/O queue.
+           */
+          io_kb?: number | string;
+          /**
+           * Data added per admitted call, at a kind with disk space.
+           */
+          writes_kb?: number | string;
+        }[],
+      ];
+      driver: {
+        kind: "per_active_customer" | "scheduled" | "steady";
+      };
+      /**
+       * The third party whose events the workload is; absent for internal traffic.
+       */
+      source?: string;
     }[];
   };
   customers: {
@@ -7338,23 +7473,23 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        * The id, unique in its block; boxes and segments share one namespace.
        */
       id: string;
-      for: "database" | "server";
+      for: "database" | "object_storage" | "server";
       /**
        * Virtual CPUs.
        */
-      vcpu: number;
+      vcpu?: number;
       /**
        * Memory, in MB.
        */
-      ram_mb: number;
+      ram_mb?: number;
       /**
        * Disk, in GB: shown and priced only.
        */
-      disk_gb: number;
+      disk_gb?: number;
       /**
        * The size's monthly price.
        */
-      price_per_month: string;
+      price_per_month?: string;
       /**
        * The shop's mark: shown (orderable), more (under more, with the reason, not orderable) or hidden (until unlocked).
        */
@@ -7363,6 +7498,18 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        * Why it cannot be bought, shown under more.
        */
       reason?: string;
+      /**
+       * Disk I/O operations per second; absent, 3000 for a server or database size (a cloud volume's baseline), 5500 for object storage.
+       */
+      iops?: number;
+      /**
+       * Disk throughput, in MB per second; absent, 125 for a server or database size, 1000 for object storage.
+       */
+      mb_s?: number;
+      /**
+       * An object storage size's price per GB-month, on the month's mean stored size; required there, refused on another size.
+       */
+      price_gb_month?: string;
     }[];
   };
   hardware?: {
@@ -7513,7 +7660,7 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        * The id, unique in its block; boxes and segments share one namespace.
        */
       id: string;
-      kind: "database" | "server";
+      kind: "database" | "object_storage" | "server";
       /**
        * The box's name on the map.
        */
@@ -8123,6 +8270,19 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
         reinstall_time?: string;
       };
       params?: {};
+      /**
+       * The data the box holds: on a database box only.
+       */
+      data?: {
+        /**
+         * The data's id, unique across the scenario: data.<id> names it.
+         */
+        id: string;
+        /**
+         * The data's size at the start, in GB.
+         */
+        gb: number | string;
+      };
     }[];
     lines: {
       /**
@@ -8133,6 +8293,116 @@ export interface ArchGmScenarioArchgmScenarioVersion11 {
        * The id of what it refers to.
        */
       to: string;
+    }[];
+    third_parties?: {
+      /**
+       * The id, unique in its block; boxes and segments share one namespace.
+       */
+      id: string;
+      /**
+       * Its name, shown on the map.
+       */
+      label: string;
+    }[];
+    workloads?: {
+      /**
+       * The id, unique in its block; boxes and segments share one namespace.
+       */
+      id: string;
+      /**
+       * Its name, shown on the map.
+       */
+      label: string;
+      /**
+       * The workload's call tree: a flat list, each step called by the one before it or by the one its from names.
+       *
+       * @minItems 1
+       */
+      steps: [
+        {
+          /**
+           * The box this step calls.
+           */
+          box: string;
+          /**
+           * CPU time one call takes on the box: required at a kind with a processor, refused at one without.
+           */
+          cpu_ms?: number | string;
+          /**
+           * Calls to the box per call of the step that calls it.
+           */
+          calls?: number;
+          /**
+           * The step's name in its tree, unique there; its box id when absent, so a box appearing twice needs one.
+           */
+          id?: string;
+          /**
+           * The id of the earlier step that makes this call; absent, the step just before it.
+           */
+          from?: string;
+          /**
+           * Memory one call holds while in flight at the box; absent, the box's mem_per_inflight_mb.
+           */
+          mem_mb?: number | string;
+          /**
+           * Disk I/O operations per call, at a kind with a disk I/O queue.
+           */
+          io_ops?: number | string;
+          /**
+           * The size of each I/O operation, at a kind with a disk I/O queue.
+           */
+          io_kb?: number | string;
+          /**
+           * Data added per admitted call, at a kind with disk space.
+           */
+          writes_kb?: number | string;
+        },
+        ...{
+          /**
+           * The box this step calls.
+           */
+          box: string;
+          /**
+           * CPU time one call takes on the box: required at a kind with a processor, refused at one without.
+           */
+          cpu_ms?: number | string;
+          /**
+           * Calls to the box per call of the step that calls it.
+           */
+          calls?: number;
+          /**
+           * The step's name in its tree, unique there; its box id when absent, so a box appearing twice needs one.
+           */
+          id?: string;
+          /**
+           * The id of the earlier step that makes this call; absent, the step just before it.
+           */
+          from?: string;
+          /**
+           * Memory one call holds while in flight at the box; absent, the box's mem_per_inflight_mb.
+           */
+          mem_mb?: number | string;
+          /**
+           * Disk I/O operations per call, at a kind with a disk I/O queue.
+           */
+          io_ops?: number | string;
+          /**
+           * The size of each I/O operation, at a kind with a disk I/O queue.
+           */
+          io_kb?: number | string;
+          /**
+           * Data added per admitted call, at a kind with disk space.
+           */
+          writes_kb?: number | string;
+        }[],
+      ];
+      driver: {
+        kind: "per_active_customer" | "scheduled" | "steady";
+      };
+      /**
+       * The third party whose events the workload is; absent for internal traffic.
+       */
+      source?: string;
     }[];
   };
   customers: {
