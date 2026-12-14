@@ -642,3 +642,10 @@ pushed. κ = 2.
   `specification_sim_transfers` (D514–D517) for 10b; ux-writer words
   `stopped` in the box-details Runs table and Last run line (D516).
   **For the wave sync:** `rule_backup_run`, egress booking's atom.
+- **Aligned for 10b:** documentalist 1b4759a (durability section's run
+  reports and copy fields, transfers' chains, lines, failure order).
+  ux-writer 6910346 (ux D496): `stopped` reads "stopped: the policy was
+  changed" on the Last run line and in the Runs table; the
+  owner-approved specimen `ui_ux/specimens/backups-v05.html` (D492)
+  changed: its Thu run is now the stopped one, Thu's copy swapped for
+  a Mon copy. **For the owner:** a glance at that specimen.
