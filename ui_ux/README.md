@@ -2,6 +2,7 @@
 
 > **Changes since v0.4**
 > - *New:* v0.5's first part, more boxes, at the root, and its specimens ([The Root](#the-root): v0.5 at the root; v0.5's specimens)
+> - *New:* v0.5's second part, durability, at the root ([The Root](#the-root): v0.5's durability at the root)
 > - *Changed:* the root's version (the introduction); finding v0.5's changes ([The Root](#the-root): Through v0.4; Finding v0.5's changes)
 > - *Removed:* v0.4's marks at the root, kept in [versions/v0.4/](versions/v0.4/README.md)
 
@@ -39,9 +40,13 @@ becomes a correction.
 boxes" (any map of boxes and lines, journeys as call trees, third
 parties, object storage, disk usage:
 [specs/topology-and-call-trees.md](../specs/topology-and-call-trees.md),
-section 17 for the UI), is designed at the root, marked against v0.4;
-its second part, durability (backups and restores), is still being
-specified and is not designed yet.
+section 17 for the UI), is designed at the root, marked against v0.4,
+and accepted by the owner. Its second part, durability
+(backup policies, backups, restores and their tests:
+[specs/data-durability.md](../specs/data-durability.md), section 16
+for the UI; master spec v0.5
+[§25](../specs/versions/v0.5/master-spec.md)), is designed at the root
+too, marked the same way, for the owner's review.
 
 ## The Root
 
@@ -71,6 +76,16 @@ What the root holds, and how its changes are found.
   backups' place on every box, object storage on the bill, a resize
   below the data refused, and the omniscient readings (proposed).
   Every call is logged for the owner's review.
+- **[v0.5 new]** **v0.5's durability at the root.** A box's backups in
+  its Box tab (each data's tier, its policies with their last run as
+  reported and their copies, proved or not, "Back up now", "Restore…"),
+  the policy editor ([screens/backup-policy](screens/backup-policy/intent.md))
+  with its live estimate beside the tier, the restore dialog
+  ([screens/restore](screens/restore/intent.md)), the Protect and
+  restore flow ([flows/protect-and-restore](flows/protect-and-restore/intent.md)),
+  a restore's and an encrypted box's rows on the map, the durability
+  notices, the ledger's storage, egress and courier lines, and their
+  terms. Every call is logged for the owner's review.
 - **[v0.5 new]** **v0.5's specimens.** Drawn in
   [specimens/](specimens/index.html), their pages suffixed `-v05`, for
   the owner's review before the build. Review material, not design

@@ -5,13 +5,16 @@ Read this first. Then [open-questions.md](open-questions.md).
 ## Status (2026-12-14)
 
 - **v0.5, "more boxes" (its first part): designed at the root,
-  marked against v0.4** (ux D216–D230): the map at scale, the Lanes
-  view (screens/lanes, flows/read-the-lanes), disk and data in the Box
-  tab, a backups place on every box kind, object storage on the bill.
-  Questions Q68–Q72 logged for the owner's and spec-writer's review.
-  Specimens in [specimens/](specimens/index.html), pages `-v05`, for
-  the owner's review before the build. Durability, v0.5's second part,
-  is still being specified: not designed.
+  marked against v0.4** (ux D216–D230), **accepted by the owner**
+  (D474); Q68–Q72 ruled and applied (D474–D477): data by label and
+  id, the resize offer's disk marks, the month-to-date estimate.
+- **v0.5, durability (its second part): designed at the root**
+  (ux D478–D489): the Box tab's Backups section on every box kind,
+  the policy editor (screens/backup-policy), the restore dialog
+  (screens/restore), flows/protect-and-restore, restoring and
+  encrypted on the map, the notices, the ledger's kinds. Questions
+  Q78–Q82 for spec-writer and the owner. Specimens `-v05` in
+  [specimens/](specimens/index.html) for the owner's review.
 
 - **v0.2: released and frozen as built** in
   [versions/v0.2/](versions/v0.2/README.md); its working record in
@@ -75,11 +78,10 @@ None is left.
 
 ## Next Unit of Work
 
-0. v0.5: the owner reviews the `-v05` specimens and D216–D230; answers
-   to Q68–Q72 become corrections. When the durability part's spec
-   settles, design it in the Box tab's backups place (every box kind:
-   a policy summary, "Back up now", "Restore") and as an action in
-   progress on the map. The spec's `rule_map_laid_out_from_architecture`
+0. v0.5: the owner reviews the durability specimens and D478–D489;
+   answers to Q78–Q82 become corrections (refusal codes, notice kinds,
+   the estimate request, the restore offer, the encrypted mark). The
+   spec's `rule_map_laid_out_from_architecture`
    atom needs the reading of screens/game, Map: Columns (documentalist,
    at the build).
 1. When G11 closes: apply any call the owner changes (at the root, and

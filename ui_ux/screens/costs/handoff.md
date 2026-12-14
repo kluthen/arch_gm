@@ -2,6 +2,7 @@
 
 > **Changes since v0.4**
 > - *New:* cloud object storage's row, billed per GB stored ([Components and Content](#components-and-content): Hosting table; Object storage row)
+> - *Changed:* the ledger's kinds for storage, egress and couriers ([Components and Content](#components-and-content): Ledger table)
 > - *Removed:* nothing
 
 The rail's "Costs" tab panel in `rail-tabs` ([screens/game](../game/handoff.md)):
@@ -83,10 +84,11 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     1st with the hosting. Its row: the box's label ("Backups"), in the
     size cell `span.data` "per GB-month · $0.023" (the price from the
     costs block), and in "Per month" the amount the costs block gives
-    for it: the server's estimate of this month's charge as "$9.48"
-    with the "≈ estimate" marking of the Estimate state after it (one
-    "≈" only), or, when the block gives none, "Billed per GB
-    stored" in a `span.ink-2`. The hosting total and the monthly cost
+    for it: before the 1st, the server's month-to-date estimate (the
+    month's stored GB-days so far × its price) as "$9.48 so far" with
+    the "≈ estimate" marking of the Estimate state after it (one "≈"
+    only); when the block gives none (the month's first minutes),
+    "Billed per GB stored" in a `span.ink-2`. The hosting total and the monthly cost
     are the server's, as they come. The ledger's charge on the 1st is
     the server's line, as labelled ("Hosting: Backups, 412.3
     GB-month"). A NAS is owned: the Site box row's "Owned, no hosting
@@ -151,7 +153,7 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
   History Chart): caption "Unbilled hosting", observable `unbilled`,
   money.
 - **Ledger heading.** `.panel-head` "Ledger", marked as a term.
-- **Ledger table.** `.data-table`, header cells "Time (UTC)", "Kind",
+- **[v0.5 changed]** **Ledger table.** `.data-table`, header cells "Time (UTC)", "Kind",
   "Label", "Amount" (`th.num`, over its figures); one row per entry,
   newest first; every entry kept,
   no paging in v0.2.
@@ -169,6 +171,18 @@ tabpanel "Costs"                 (rail-tabs; scrolls in .layout-rail-scroll)
     in `.data`. A cell is a value, so it carries no term: "remote
     hands", "contractor", "hardware purchase", "travel cost" and
     "service fee" are in the glossary drawer.
+  - **[v0.5 new]** **Durability kinds.** `storage` "Storage": cloud
+    object storage, per GB-month on the month's mean stored size,
+    booked on the 1st with the hosting; `egress` "Egress": data leaving
+    the cloud for a site, booked as it moves, once the month's 100 GB
+    free are used; `courier` "Courier": one trip of a carried disk, at
+    its site's travel cost, as the server books it. Each row's Label is the server's
+    as sent (which object storage, which transfer, which disk and
+    site); the UI adds nothing to it. No costs block row comes with
+    them beyond the object storage row: egress and couriers follow
+    from what policies and restores move, not from anything rented, so
+    they are read in the ledger, and "egress" and "courier" are in the
+    glossary drawer.
   - **Label.** The entry's label as sent.
   - **Amount.** `td.num`, signed, per
     [screens/game](../game/handoff.md#formats) (Formats: Amount) with a

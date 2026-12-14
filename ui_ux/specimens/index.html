@@ -24,8 +24,10 @@
   the handoffs' v0.5 example: the segments Bakeries and Accounting firms, the API gateway, the
   Auth database, Services A, B and C, the Main database, the third party Payment provider, the
   internal workload Nightly export, and Backups, cloud object storage serving Catalogue images
-  straight to Bakeries. The second part, durability (backups and restores), is not designed
-  yet; only its place in the Box tab is kept.</p>
+  straight to Bakeries. The second part, durability (backups and restores), is drawn on its
+  own three pages: the Box tab's Backups part, the policy editor and the restore dialog, with
+  the handoffs' example (Main database holding Orders, the policies orders-nightly and
+  db-image, Backups, Office server, Home).</p>
   <p class="spec-note"><b>Review material, not the design.</b> The handoffs and
   <code>ui_common.css</code> are authoritative; where a page and a handoff disagree, the handoff
   is right. Each state is labelled with the handoff item it comes from. Gauge values, sizes, call
@@ -46,7 +48,26 @@
     <li><a href="box-v05.html" data-spec-carry><b>Box tab, disk and data</b></a>: the DISK gauge
       and its capacity, the Data part, the backups' place, a full disk, the disk usage chart,
       object storage and a NAS, the resize's "Disk usage" row and its refusal, the alert form's
-      disk option, the bill's object storage row, the omniscient Box readings (proposed).</li>
+      disk option, the bill's object storage row, the omniscient Box readings (proposed); and,
+      since the owner's resize ruling, the offer's "Disk in use", its sizes too small for it
+      marked, the case where every size is, and the confirmation's "Disk in use" row.</li>
+    <li><a href="backups-v05.html" data-spec-carry><b>Box tab, backups</b></a>: the service tier,
+      two policies, "Copies and runs" open (PROVED, UNTESTED, FAILED TEST; the "Reported"
+      column), a backup revealed broken, a run in progress, a failed run, a continuous policy
+      and its restorable window, object storage holding copies, a site box's removable disks
+      at home, in their box and with the courier, no policy, the last restore with its achieved
+      RPO and RTO, Watching; the restoring, paused, partial restore and testing progress line
+      and the encrypted header; the box on the map restoring, paused, partially restoring,
+      testing and encrypted.</li>
+    <li><a href="policy-editor-v05.html" data-spec-carry><b>Policy editor</b></a>: the dialog at
+      standard (two columns, the estimate beside the tier, one target over and one within, a
+      destination over its free space, the foot's strip) and at compact (one column, framed at
+      1280), the estimate's states (opening, estimating, error, not estimated, no tier), a
+      field refused, a number out of bounds, the policy limit, the delete confirmation.</li>
+    <li><a href="restore-v05.html" data-spec-carry><b>Restore dialog</b></a>: a recovery into the
+      box (Restore, danger), a test into another box (Start test), a copy row's states, a point
+      in time in the restorable window, an encrypted box brought back by its image or by a
+      reinstall, refusals under a fieldset and above the foot, a what with no copy.</li>
   </ul>
 </section>
 
@@ -98,6 +119,61 @@
     <li><b>Lanes panel rows.</b> The layout tree nests journey rows inside the segment row's <code>li</code>; drawn as sibling rows (a grid row cannot hold the others). Workload row lists no "Show route" while Show route speaks of every row; drawn with it. Under a filter, a group caption with no lane through the box is left out.</li>
     <li><b>Two "≈" on the bill.</b> Object storage row: "≈ $9.48" plus the Estimate state's "≈ estimate" marking draws "≈ $9.48 ≈ estimate".</li>
     <li><b>Small silences.</b> The DISK range line with no data (kept " · of 50 GB"? drawn without); the accessible names of cloud object storage and a NAS on the map (no example; drawn "Backups, object storage, in the cloud, $0.023 per GB-month. Not monitored.").</li>
+  </ul>
+</section>
+
+<section class="spec-component" id="v05-durability-points">
+  <h2>v0.5 durability: points found while drawing</h2>
+  <p class="spec-lead">Met while drawing the resize ruling, the backups part, the policy editor
+  and the restore dialog. <b>Since drawing, the design has settled them all</b> (the
+  handoffs and ui_common.css), each answer under its point, and the pages are redrawn to
+  match; where a page and a handoff disagree, the handoff wins.</p>
+  <h3>Box tab: resize and data (<code>screens/box-details</code>)</h3>
+  <ul class="stack">
+    <li><b>The "too small" mark is cut off.</b> Components and Content, Resize: Disk in use, Too small. With its disk and price, an option already fills the select at the standard rail (400 px) and overflows it at compact (360 px); "· too small for 31 GB in use", last, is cut away in the closed select and in its open list, so only the disabled ink tells the player. (<a href="box-v05.html#resize" data-spec-carry>box-v05.html#resize</a>)<br><b>Settled:</b> the mark comes right after the size id, "db-1 · too small for 31 GB in use · 1 vCPU · 2 GB · 20 GB disk · $15.00/mo", so a narrow select cuts the price, never the mark.</li>
+    <li><b>Every size marked, closed.</b> Resize: Too small does not say what a closed select whose every option is disabled shows as its value, nor whether it stays a tab stop.<br><b>Settled:</b> the select itself is <code>disabled</code>, not a tab stop, showing the first size; the hint says why; no "Review resize…".</li>
+    <li><b>Data line.</b> Components and Content, Data gives a data's label then its id, with no separator; only the omniscient example writes " · ". Drawn "Orders · data.orders".<br><b>Settled:</b> " · " between a data's label and its id, "Orders · data.orders".</li>
+  </ul>
+  <h3>Box tab: backups (<code>screens/box-details</code> › Backups; <code>ui_common.css</code> 4.43)</h3>
+  <ul class="stack">
+    <li><b>The header corner of a scrolling table.</b> 4.43 moves the kept point in time (<code>th[scope="row"]</code>) to the panel's background, but 4.22's <code>.table-scroll thead tr &gt; :first-child</code> keeps the canvas: the "Point in time" and "Start" head cells are dark blocks in the rail (and the "Point in time" head of the restore dialog's <code>.copy-pick</code>).<br><b>Settled:</b> a <code>.backup-table</code>'s head cells, the kept corner included, keep the panel's background (4.43 overrides 4.22 there); the restore dialog's copies are no longer a table (see its points below), so it has no head cell.</li>
+    <li><b>Runs table.</b> Copies and Runs, Runs table: a failed or a skipped run's End and Size are not given (drawn "—"), nor whether the Reported cell's "◆" is crit as on Last run's line.<br><b>Settled:</b> a failed run: Start, End when it failed, Size "—", "◆ failed: Backups is full", the "◆" a <code>span.glyph</code> in crit (the cell <code>data-result="failed"</code>); a skipped run: Start its scheduled time, End "—", Size "—", "skipped: the previous run still ran".</li>
+    <li><b>Copies and runs body.</b> Policy Rows, Copies and runs toggle names no class for its body; drawn <code>.part-more-body</code> (4.26).<br><b>Settled:</b> <code>.part-more-body</code>, named in the handoff.</li>
+    <li><b>Continuous: last run.</b> Policy Rows, Continuous does not say whether a continuous policy shows a "Last run" line; drawn without.<br><b>Settled:</b> no "Last run" line: its shipping state and restorable window stand for it.</li>
+    <li><b>Instants on the clock's day.</b> Sources and Words, Instants writes them as Short time ("02:00:00 UTC"), but Restore Progress ("the copy of Mon 02:00:00 UTC"), Last restore and screens/restore (Copy row, Consequence) write "Mon 02:00:00 UTC", neither Short time form. Drawn as Short time.<br><b>Settled:</b> every instant is a Short time ("02:00:00 UTC"; "Sun 02-07 02:00:00 UTC" on another game day); the Box tab's and the restore dialog's examples are corrected.</li>
+    <li><b>Copies held here: an image.</b> Held Here, Copies held here words a data's copies ("copies of Orders from Main database"); an image's or a copy policy's wording is not given (drawn "copies of Main database's image from Main database"). A site box that is a destination through its removable disks lists the policy there and its disks under Removable disks: both shown.<br><b>Settled:</b> one line per source: "orders-nightly · Orders from Main database: 5 copies", "db-image · Main database's image: 4 copies", "orders-offsite · copies of orders-nightly: 5 copies"; a site box's removable disks show under Removable disks only.</li>
+    <li><b>Removable disk line.</b> Removable disks gives the name, the copy, then where, with no separator; drawn " · ".<br><b>Settled:</b> " · " between the name, the copy and the place.</li>
+    <li><b>The restore bar's text.</b> Components and Content, Progress bar: Restore bar gives no <code>aria-valuetext</code> for a restore or a test; drawn "Restore 45%".<br><b>Settled:</b> "Restore 45%, expected end 14:20:00 UTC"; paused "Restore paused at 45%"; a test "Test 45%, …"; a partial restore "Partial restore 45%, …".</li>
+  </ul>
+  <h3>Map (<code>screens/game</code> › Map: Restore row, Encrypted row; <code>ui_common.css</code> 5.1)</h3>
+  <ul class="stack">
+    <li><b>"Testing a copy" wraps at the default display.</b> Restore row, End never cut: "○ Testing a copy · ≈ ends 14:20" does not fit a full box at the standard tokens, so its end wraps outside Projection mode and compact too (the kept room holds it). When the end wraps, the " · " is left at the end of the first line.<br><b>Settled:</b> the " · " belongs to <code>span.map-progress-end</code>, "· ≈ ends 14:20", so a wrapped end leaves no separator behind; wrapping at the default display is allowed (the kept room holds it).</li>
+    <li><b>An encrypted box's gauges.</b> Encrypted row does not say what its gauges show; drawn "no data". The specimen script <code>map-v05.js</code> gained a row hook to draw these rows.<br><b>Settled:</b> an encrypted box is down: its gauges show "no data" (Map: Box: Encrypted row; box-details States: Encrypted).</li>
+  </ul>
+  <h3>Policy editor (<code>screens/backup-policy</code>; <code>ui_common.css</code> 4.44)</h3>
+  <ul class="stack">
+    <li><b>"More than the free space" overflows.</b> 4.44's <code>.estimate-over</code> is <code>nowrap</code>: in the <code>--estimate-col-w</code> column at standard, "◆ more than the free space" runs out of the aside.<br><b>Settled:</b> <code>.estimate-over</code> may wrap inside <code>--estimate-col-w</code>.</li>
+    <li><b>Its place in the line.</b> Estimate: Lines ends each <code>dd</code> with <code>.estimate</code>; Over the free space ends it with <code>.estimate-over</code>. Drawn figure, "≈ estimate", then the mark.<br><b>Settled:</b> figure, then "≈ estimate", then "◆ more than the free space"; both handoff items now say so.</li>
+    <li><b>Skeleton rows invisible.</b> On opening, the lines' <code>.skeleton</code> rows (4.17, raised) sit on the estimate's raised background (4.44) and cannot be seen.<br><b>Settled:</b> inside <code>.policy-estimate</code> the skeleton rows take the track colour.</li>
+    <li><b>save-error squeezes the buttons.</b> Layout Tree puts <code>save-error</code> in the foot's row between the strip and the buttons; <code>.dialog-foot</code> does not wrap, so Cancel and Save stack in a column. Field refusal says "above the buttons". The same at compact with no error: Responsive Behavior wants the strip to wrap above the buttons, but the foot keeps one row and the buttons stack instead.<br><b>Settled:</b> <code>.dialog-wide .dialog-foot</code> wraps: <code>save-error</code>, now first in the foot, takes a full row above the strip and the buttons; at compact the strip takes a full row above the buttons; Cancel and Save stay side by side.</li>
+    <li><b>A pending verdict keeps its colour.</b> 4.44 turns the tier checks ink-3 while estimating (in the aside and the strip), but <code>.tier-check[data-meets="false"] .tier-verdict</code> keeps "△ over the target" in warn and bold, so a stale verdict looks current.<br><b>Settled:</b> while <code>data-pending</code>, the verdicts go ink-3 at regular weight.</li>
+    <li><b>Destination rows misalign.</b> Each <code>.dest-row</code> is its own grid with a <code>max-content</code> buttons column, so the first row's select (Move down, Remove) and the second's (Move up, Remove) differ in width.<br><b>Settled:</b> every row's buttons column is <code>--dest-buttons-w</code> (a new token), so every select has the same width.</li>
+    <li><b>"Add a destination" stretches.</b> In <code>fieldset.field</code>, a flex column, the <code>.btn</code> takes the whole width; nothing sets its alignment.<br><b>Settled:</b> it keeps its own width, at the field's start.</li>
+    <li><b>Fact words, cloud to cloud.</b> Destinations, Fact words: Main database and Backups are both in the cloud, which none of "off site", "on the same site", "lost with the box" describes. Drawn "off site".<br><b>Settled:</b> a cloud source to a cloud destination reads "in the same cloud" (a region's outage reaches both); "off site" only between a site and another site or the cloud.</li>
+    <li><b>Estimate strip parts.</b> Estimate strip names no element for the money and no separator between a figure and its verdict; drawn as three spans, the money a <code>.tier-check</code> without attribute.<br><b>Settled:</b> three spans joined by " · "; in the first two the figure, then " · " and the verdict: "RPO 24 h · △ over the target · Restore 1 h 5 min · ✓ within the target · $0.33 a month ≈ estimate".</li>
+    <li><b>Estimate error and the tier checks.</b> Estimate error replaces "the lines"; whether the tier checks stay above it is not said (drawn without).<br><b>Settled:</b> they stay, the targets alone ("RPO target 1 h", "RTO target 4 h"), no verdict.</li>
+  </ul>
+  <h3>Restore dialog (<code>screens/restore</code>; <code>ui_common.css</code> 4.45)</h3>
+  <ul class="stack">
+    <li><b>The copy's state starts out of view.</b> At <code>--dialog-w</code> the copy table's five columns do not fit at any range: State and Locked until, what a player chooses a copy by, need a sideways scroll, while Responsive Behavior speaks of the scroll at compact only.<br><b>Settled:</b> no table: two-line rows in <code>ul.copy-pick</code>, a radio, then the point in time and the state chip, then in ink-2 size · where · lock; it fits <code>--dialog-w</code> with no sideways scroll at any range.</li>
+    <li><b>Copy cells wrap.</b> 4.45 keeps only the first cell on one line; sizes break ("1.2 / GB") and a removable disk's Where runs to four lines. <code>.backup-table</code> (4.43) sets <code>nowrap</code>.<br><b>Settled:</b> each part of a row's line is unbreakable; the line wraps between parts.</li>
+    <li><b>A disabled row's inner ink.</b> 4.45 sets the disabled ink on the cells; the <code>span.ink-2</code> after the time ("incremental · orders-nightly") and the chip keep their own colours.<br><b>Settled:</b> a disabled row is all in the disabled ink, its chip and spans included.</li>
+    <li><b>Point in time and the copy sentences.</b> Consequence: whether "An untested copy takes 50% longer" or "A test restored this copy in …" applies to a point in time is not said (drawn without).<br><b>Settled:</b> a point in time takes the sentence of the full copy it starts from.</li>
+    <li><b>No copy.</b> Copy, No copy: Mode and the consequence with nothing to restore are not said (drawn absent and empty).<br><b>Settled:</b> Copy reads "No copy of Orders to restore yet."; Mode, the consequence and the foot's Restore are absent.</li>
+  </ul>
+  <h3>Box tab specimen (<code>box-v05.html</code>)</h3>
+  <ul class="stack">
+    <li><b>Object storage's month-to-date estimate.</b> The page drew "≈ $9.48 this month (estimate)", not the handoff's words.<br><b>Settled:</b> it reads "$9.48 so far this month ≈ estimate", as Size and price: Billed per GB says.</li>
   </ul>
 </section>
 

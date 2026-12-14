@@ -3,6 +3,7 @@
 > **Changes since v0.4**
 > - *New:* lane dots, in the strand's colour, at the same fixed tempo ([Decorative Dots](#decorative-dots): Lane dots)
 > - *New:* the map's views, box forms, a shown route and the pan never animate ([Never Animated](#never-animated): The map's views and forms; A shown route; Panning)
+> - *New:* a restore's progress, the policy estimate, a copy's state and an encrypted box never animate ([Never Animated](#never-animated): A restore's progress; The policy estimate; Durability states)
 > - *Removed:* nothing
 
 When arch_gm's interface moves, and when it must not. The timing values
@@ -157,6 +158,23 @@ It is the loudest thing the interface does, and it is bounded.
   the scrollbars move, with no momentum and no smooth scrolling of its
   own; focus moving to a node out of view scrolls it into view at once
   (`scrollIntoView` with `block: "nearest"`, no `smooth`).
+- **[v0.5 new]** **A restore's progress.** A restore's or a restore
+  test's bar moves only as the server's reported progress does, and
+  its expected end is replaced in one step when the server's estimate
+  changes, never tweened; a pause holds the bar where it stopped. The
+  durability part adds no motion beyond the progress bars that exist.
+- **[v0.5 new]** **The policy estimate.** The policy editor's estimate
+  lines, its foot strip and the "✓ within the target" or "△ over the
+  target" marks are replaced in one step when the server's answer
+  arrives: no count-up, no fade, no highlight of the line that
+  changed. What shows while one is awaited is the editor's
+  ([screens/backup-policy](screens/backup-policy/handoff.md)), and
+  never moves either.
+- **[v0.5 new]** **Durability states.** A copy's state chip turning
+  proved or failed test, a run's reported result, a box's "◆
+  Encrypted" row and its "◆ ENCRYPTED" chip appear in one step, with
+  no attention pulse: an encryption is the game's event, announced by
+  its critical notice, and the pulse stays the player's firing alert's.
 - **Disclosures and inline forms.** A part's "More info",
   the shop's "More: n not available now", the repair form and the order
   form open and close at once, with no height or fade animation; their

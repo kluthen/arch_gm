@@ -310,6 +310,19 @@
                                        app) */
   --lane-swatch-w: var(--space-6);  /* a legend or panel row's sample */
   /* end v0.5 new */
+  /* v0.5 new -- from here to "end v0.5 new": backups (4.43 to 4.45). */
+  --dialog-w-wide: 880px;           /* the policy editor (4.44): its
+                                       settings and its estimate side by
+                                       side at standard and wide */
+  --estimate-col-w: 304px;          /* the editor's estimate column */
+  --dest-buttons-w: 216px;          /* a destination row's buttons column
+                                       (4.44): holds Move up, Move down
+                                       and Remove, so every row's select
+                                       has the same width */
+  --backup-rows-initial: 7;         /* copies or runs shown per table in
+                                       the Box tab before "Show all n
+                                       copies" (a count, read by the app) */
+  /* end v0.5 new */
   --speed-reason-w: 28ch;     /* the top bar's reason line, then truncated */
   --topbar-title-min: 6ch;    /* the title button never folds below this */
 
@@ -361,6 +374,9 @@
   --stale-after: 2s;          /* data marked not current after this long
                                  without a frame while reconnecting */
   --skeleton-label-after: 400ms;
+  --estimate-delay: 600ms;    /* v0.5 new: the policy editor asks for its
+                                 estimate once the settings have rested
+                                 this long (a debounce, not motion) */
 
   color-scheme: dark;
 }
@@ -373,6 +389,8 @@
     --drawer-w: 440px;
     --map-box-w-compact: 144px;      /* v0.5 new */
     --lanes-panel-w: 240px;          /* v0.5 new */
+    --dialog-w-wide: 640px;          /* v0.5 new: one column, the
+                                        estimate after the settings */
   }
 }
 @media (min-width: 1920px) {               /* wide */
@@ -446,6 +464,9 @@
   --lane-gap: 3px;
   --lane-route-w: 6px;
   --lane-dash-third: 1 4;
+  --dialog-w-wide: 1040px;
+  --estimate-col-w: 360px;
+  --dest-buttons-w: 256px;
 }
 @media (max-width: 1439.98px) {
   :root[data-display="projection"] {
@@ -453,6 +474,7 @@
     --map-box-w: 224px;
     --map-box-w-compact: 168px;      /* v0.5 new */
     --lanes-panel-w: 280px;          /* v0.5 new */
+    --dialog-w-wide: 720px;          /* v0.5 new */
   }
 }
 @media (min-width: 1920px) {               /* wide */
@@ -1791,6 +1813,237 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
 
 /* end v0.5 new */
 
+/* v0.5 new -- from here to "end v0.5 new": backups (screens/box-details,
+   Backups; screens/backup-policy; screens/restore). Every figure in
+   them is the server's: a run's size, a copy's state, an estimate's
+   line, a restore's progress. The UI composes words from a policy's
+   settings and compares two server durations; it computes none.      */
+
+/* ---- 4.43 Backups part -------------------------------------------------
+   The Box tab's "Backups" panel (.panel .stack-lg). Its parts:
+   .tier-line      one data's service tier: its label, then "RPO target
+                   1 h · RTO target 4 h" in data type, ink-2. Static.
+   .policy-row     one policy, as a .part-row (4.26) is drawn: a wrapping
+                   head (.policy-row-head: the policy id, .policy-id, in
+                   data type, ink-1, focusable with tabindex -1 as a
+                   focus target; at the right, a continuous policy's
+                   shipping chip), .policy-summary (the settings in one
+                   sentence, ink-1), .policy-line rows (last run, the
+                   run in progress, next run, restorable window: data
+                   type, ink-2), the broken-backup mark, the buttons
+                   (.policy-row-actions, .btn .btn-sm, wrapping), the
+                   "Copies and runs" toggle (.part-more-toggle, 4.26,
+                   with its states) and its body.
+                   States of the row: default; static (its buttons carry
+                   their own: busy, disabled while reconnecting, refused
+                   with a .field-error under .policy-row-actions);
+                   running (a .progress under its run line, 4.8, the
+                   fill the server's share moved, drawn not computed);
+                   broken backup revealed ([data-broken="true"]: the
+                   crit edge at the left, as an alert row's amber one is
+                   the player's, and the .policy-broken line).
+   .policy-line[data-result="failed"]
+                   a run the tool reports failed: the "◆" and the words
+                   in the markup, the line in ink-1, the glyph's span
+                   in crit. Never colour alone.
+   .policy-broken  "◆ A test found a copy unusable: save the policy
+                   again to fix its runs": ink-1 text on the crit tint, its
+                   glyph crit. Static.
+   .backup-table   a .data-table (4.10) in a .table-scroll (4.22): the
+                   copies or the runs; a state cell holds a chip (4.4)
+                   and, for a proved copy, a .stat-sub with its measured
+                   restore time; a failed run's Reported cell
+                   ([data-result="failed"]) its "◆" in a .glyph in crit.
+                   Its head cells, the kept corner included, sit on the
+                   panel's background, not 4.22's canvas. Row states:
+                   default; static.
+   .media-list     the removable disks of a site box and the copies held
+                   on this box: a .stack of .media-row, each a wrapping
+                   line, its name ink-1, the rest data type ink-2; its
+                   time left a .wait-left (4.36). Static.
+   .encrypted-line the header's second row on an encrypted box: the
+                   "◆ ENCRYPTED" .chip-crit, then its sentence in ink-1.
+                   Static.
+   .progress[data-paused="true"]
+                   a restore that pauses: its fill in ink-3, the words
+                   "Restore paused: …" say it; never colour alone.
+   Focus-visible: the base ring on every button and on a focus target
+   (.policy-id, the part's h3). Hover, active, disabled: 4.1's.        */
+.tier-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-size: var(--text-md); color: var(--color-ink-1); }
+.tier-line > .data { font-size: var(--text-sm); color: var(--color-ink-2); }
+.policy-row { position: relative; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0; border-bottom: var(--stroke-hair) solid var(--color-rule); }
+.policy-row[data-broken="true"] { padding-left: var(--space-3); box-shadow: inset var(--stroke-accent) 0 0 var(--color-crit); }
+.policy-row-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); }
+.policy-id { font-family: var(--font-data); font-size: var(--text-md); font-weight: var(--weight-medium); color: var(--color-ink-1); }
+.policy-summary { font-size: var(--text-md); color: var(--color-ink-1); }
+.policy-line { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-2); }
+.policy-line[data-result="failed"] { color: var(--color-ink-1); }
+.policy-line[data-result="failed"] .glyph { color: var(--color-crit); }
+.policy-broken { padding: var(--space-1) var(--space-2); font-size: var(--text-sm); color: var(--color-ink-1); background: var(--color-crit-tint); }
+.policy-broken .glyph { color: var(--color-crit); }
+.policy-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.backup-table .chip { margin-right: var(--space-1); }
+.backup-table td, .backup-table th { white-space: nowrap; }
+.backup-table td[data-result="failed"] .glyph { color: var(--color-crit); }
+/* The kept point in time and the head's kept corner, in a rail panel:
+   the panel's background, not 4.22's canvas, under the sliding
+   columns. */
+.table-scroll .backup-table th[scope="row"],
+.table-scroll .backup-table thead tr > :first-child { background: var(--color-panel); }
+.media-list { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.media-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); font-size: var(--text-sm); color: var(--color-ink-2); }
+.media-row > .media-name { font-size: var(--text-md); color: var(--color-ink-1); }
+.encrypted-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); flex-basis: 100%; font-size: var(--text-md); color: var(--color-ink-1); }
+.spread:has(> .encrypted-line) { flex-wrap: wrap; }   /* the header's row wraps to hold it */
+.progress[data-paused="true"] .progress-fill { background: var(--color-ink-3); }
+
+/* ---- 4.44 Policy editor ------------------------------------------------
+   The modal .dialog (4.15) widened: .dialog-wide (--dialog-w-wide; a
+   column holding the head, the body that scrolls, and the foot that
+   never does, so the estimate strip stays in view at every range).
+   .policy-editor  the body's grid: the settings (.policy-settings, a
+                   .stack-lg of .field, 4.9) at the left, the estimate
+                   (.policy-estimate) at the right, --estimate-col-w
+                   wide and sticky at the body's top. Compact: one
+                   column, the estimate after the settings.
+   .seg-option[aria-checked]
+                   a setting chosen in a .seg-control (Kind, Method):
+                   role radio in a radiogroup; checked as 4.2's pressed
+                   (inverted); its other states 4.2's (hover,
+                   focus-visible, active, disabled).
+   .dest-list      the ordered destinations: an ol of .dest-row, each a
+                   grid of its number, its .select, its fact words
+                   (.dest-facts, data type, ink-2, words never colour)
+                   and its buttons (Move up, Move down, Remove: .btn
+                   .btn-quiet .btn-sm with 4.1's states), the buttons'
+                   column --dest-buttons-w in every row, so the selects
+                   align. A row's states: default; static. At compact
+                   the fact words and buttons take a second line. "Add
+                   a destination" after the list keeps its own width.
+   .policy-estimate
+                   the estimate: its head (h3.block-head "Estimate"),
+                   the .tier-check lines, a dl.facts.data of the lines
+                   (each dd ending with .estimate, 4.21) and the status
+                   line (.estimate-status, ink-2). States: default;
+                   estimating ([data-pending="true"]: the lines kept, in
+                   ink-3, and "Estimating…" in the status line); error
+                   (a .load-error in place of the lines); no estimate
+                   (a setting invalid or refused: the status line's
+                   words alone); static otherwise. While pending, the
+                   tier verdicts too go ink-3 at regular weight, so a
+                   stale verdict never looks current. Its skeleton rows
+                   (4.17) are drawn in the track colour, which shows on
+                   its raised background.
+   .estimate-over  a line above the destination's free space: "◆ more
+                   than the free space" after the figure and its
+                   .estimate, the words in crit, the glyph in the
+                   markup; it may wrap inside --estimate-col-w.
+   .tier-check     a figure against its target: "Worst-case RPO 24 h ·
+                   target 1 h · △ over the target". [data-meets="false"]:
+                   the verdict's span (.tier-verdict) in warn, its "△"
+                   and words in the markup; [data-meets="true"]: ink-1,
+                   "✓ within the target". No target: no attribute, the
+                   line's words alone in ink-2. Never colour alone.
+                   Static.
+   .estimate-strip the foot's summary, left of the buttons: the two
+                   .tier-check in their short form and the money, three
+                   spans joined by " · ". Static (it follows the
+                   estimate's states: in ink-3 while pending).
+   .dialog-wide .dialog-foot
+                   wraps: a .field-error (save-error) takes a full row
+                   above the strip and the buttons; at compact the strip
+                   takes a full row above them; the buttons' .cluster
+                   never shrinks, so Cancel and Save stay side by side.
+   Hover, focus-visible, active and disabled of the controls: 4.1, 4.2,
+   4.9. Sending: [aria-busy="true"] on Save (4.1).                    */
+.dialog-wide { width: var(--dialog-w-wide); max-height: calc(100vh - var(--space-12)); flex-direction: column; }
+.dialog-wide[open] { display: flex; }
+.dialog-wide > .dialog-body { min-height: 0; overflow-y: auto; }
+.policy-editor { display: grid; grid-template-columns: minmax(0, 1fr) var(--estimate-col-w); gap: var(--space-6); align-items: start; }
+.policy-settings { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.policy-estimate { position: sticky; top: 0; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); background: var(--color-raised); border-radius: var(--radius-sm); }
+.policy-estimate[data-pending="true"] .facts dd,
+.policy-estimate[data-pending="true"] .tier-check { color: var(--color-ink-3); }
+.estimate-status { font-size: var(--text-sm); color: var(--color-ink-2); }
+.estimate-over { color: var(--color-crit); white-space: normal; }
+.policy-estimate .skeleton { background: var(--color-track); }
+.seg-option[aria-checked="true"] { background: var(--color-ink-1); color: var(--color-on-fill); font-weight: var(--weight-bold); }
+.dest-list { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.dest-row { display: grid; grid-template-columns: 2ch minmax(0, 1fr) var(--dest-buttons-w); grid-template-areas: "num select buttons" ". facts facts"; align-items: center; gap: var(--space-1) var(--space-2); }
+.dest-row > .dest-num { grid-area: num; font-family: var(--font-data); color: var(--color-ink-2); }
+.dest-row > .select { grid-area: select; min-width: 0; }
+.dest-row > .dest-facts { grid-area: facts; font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-2); }
+.dest-row > .dest-buttons { grid-area: buttons; display: flex; gap: var(--space-1); }
+.dest-list ~ .btn { align-self: flex-start; }   /* "Add a destination" */
+.tier-check { font-family: var(--font-data); font-variant-numeric: tabular-nums; font-size: var(--text-sm); color: var(--color-ink-2); }
+.tier-check[data-meets] { color: var(--color-ink-1); }
+.tier-check[data-meets="false"] .tier-verdict { color: var(--color-warn); font-weight: var(--weight-bold); }
+.estimate-strip { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); margin-right: auto; min-width: 0; }
+.estimate-strip[data-pending="true"] .tier-check { color: var(--color-ink-3); }
+.policy-estimate[data-pending="true"] .tier-verdict,
+.estimate-strip[data-pending="true"] .tier-verdict { color: var(--color-ink-3); font-weight: var(--weight-regular); }
+.dialog-wide .dialog-foot { flex-wrap: wrap; align-items: center; }
+.dialog-wide .dialog-foot > .field-error { flex-basis: 100%; }
+.dialog-wide .dialog-foot > .cluster { flex-shrink: 0; flex-wrap: nowrap; }
+@media (max-width: 1439.98px) {   /* compact */
+  .policy-editor { grid-template-columns: minmax(0, 1fr); }
+  .policy-estimate { position: static; }
+  .dest-row { grid-template-areas: "num select select" ". facts buttons"; }
+  .dialog-wide .dialog-foot > .estimate-strip { flex-basis: 100%; }
+}
+
+/* ---- 4.45 Restore dialog -----------------------------------------------
+   The modal .dialog (4.15) at --dialog-w with .restore-dialog (a
+   column: the head and the foot stay, the body scrolls between them,
+   as .dialog-wide's), its body one form of
+   fieldsets (.restore-fieldset: a legend in .field-label, then its
+   .choice radios, 4.15, stacked), never steps.
+   .copy-pick      a list (ul) of copies, each a .copy-row: a label
+                   holding a radio, then two lines: .copy-when (the
+                   point in time in data type, ink-1, its kind and
+                   policy in .ink-2, the state chip) and .copy-facts
+                   (size · where · lock, data type, ink-2). A line
+                   wraps between its parts, never inside one, so the
+                   list fits --dialog-w with no sideways scroll; the
+                   whole row is the hit area. Row states: default,
+                   hover (raised), focus-visible (the ring around the
+                   row, drawn from its radio's focus), checked (4.10's
+                   selected mark: raised, ink-1, the select-colour bar),
+                   disabled (a copy the offer does not list, a failed
+                   test: the whole row in the disabled ink, its chip
+                   and spans included, not-allowed cursor; its reason
+                   after its chip).
+   .restore-consequence
+                   what the restore will do, one or two sentences, ink-1,
+                   --text-md, at the prose measure; a loss in it is said
+                   in words. Static.
+   The dialog's own states: default; sending ([aria-busy="true"] on its
+   send button, the fieldsets aria-disabled); refused (a .field-error
+   under the fieldset the refusal's path names, else above the foot).
+   Hover, focus-visible, active, disabled of the radios and buttons:
+   4.1, 4.9, .choice's (4.15).                                        */
+.restore-dialog { max-height: calc(100vh - var(--space-12)); flex-direction: column; }
+.restore-dialog[open] { display: flex; }
+.restore-dialog > .dialog-body { min-height: 0; overflow-y: auto; }
+.restore-fieldset { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; border: 0; min-width: 0; }
+.restore-fieldset > legend { margin-bottom: var(--space-1); padding: 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+.copy-pick { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: var(--stroke-hair) solid var(--color-rule); }
+.copy-row { display: grid; grid-template-columns: var(--space-4) minmax(0, 1fr); align-items: baseline; gap: var(--space-1) var(--space-2); padding: var(--space-2); border-bottom: var(--stroke-hair) solid var(--color-rule); cursor: pointer; }
+.copy-row input { grid-row: 1 / span 2; align-self: center; accent-color: var(--color-ink-1); margin: 0; width: var(--space-4); height: var(--space-4); }
+.copy-when, .copy-facts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); min-width: 0; font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.copy-when { font-size: var(--text-md); color: var(--color-ink-1); }
+.copy-facts { grid-column: 2; font-size: var(--text-sm); color: var(--color-ink-2); }
+.copy-when > *, .copy-facts > * { white-space: nowrap; }
+.copy-row:hover { background: var(--color-raised); }
+.copy-row:has(input:focus-visible) { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: calc(-1 * var(--focus-ring-w)); }
+.copy-row input:focus-visible { outline: none; }   /* the row draws the ring */
+.copy-row:has(input:checked) { background: var(--color-raised); box-shadow: inset var(--stroke-select) 0 0 var(--color-select); }
+.copy-row:has(input:disabled), .copy-row:has(input:disabled) * { color: var(--color-ink-disabled); cursor: not-allowed; }
+.copy-row:has(input:disabled):hover { background: transparent; }
+.restore-consequence { max-width: var(--prose-w); font-size: var(--text-md); color: var(--color-ink-1); }
+
+/* end v0.5 new */
+
 
 /* --------------------------------------------------------------------------
    5. Map (SVG)
@@ -1837,11 +2090,14 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
    line (cut with an ellipsis), then its .progress bar.               */
 .map-progress { display: flex; flex-direction: column; gap: var(--space-1); }
 .map-progress-label { font-family: var(--font-data); font-size: var(--text-xs); color: var(--color-ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* An array or reinstall row never cuts its end: the words,
+/* An array, reinstall or restore row never cuts its end: the words,
    then span.map-progress-end, which wraps whole to a second line when
-   the line does not fit (Projection mode, compact). A site box always
-   keeps room for that line, so the map's layout never moves with a
-   state (screens/game, Map: Box: Array row). */
+   the line does not fit (an array or reinstall row: Projection mode,
+   compact; a restore row: at any display, its " · " inside the end
+   span). A site box, and in a game with restores every server and
+   database box, keeps room for that line, so the map's layout never
+   moves with a state (screens/game, Map: Box: Array row; Restore
+   row). */
 .map-progress-label[data-row="array"] { white-space: normal; overflow: visible; text-overflow: clip; }
 .map-progress-end { white-space: nowrap; }
 

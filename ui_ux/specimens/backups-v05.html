@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>arch_gm specimens: Box tab, backups (v0.5, durability)</title>
+<link rel="stylesheet" href="../ui_common.css">
+<link rel="stylesheet" href="specimens.css">
+<script src="specimens.js" defer></script>
+<script src="map-v05.js" defer></script>
+<style>
+/* SPECIMEN LAYOUT ONLY (v0.5). Nothing here restyles a component of
+   ui_common.css: these rules size the frames the components sit in. */
+/* Rail frames pinned to a range, whatever the window: --rail-w as
+   ui_common.css 1.12 (compact 360) and 1.9 (standard 400), and their
+   Projection values (1.13: compact 400, standard 440). */
+.x-rail-compact { --rail-w: 360px; }
+.x-rail-standard { --rail-w: 400px; }
+:root[data-display="projection"] .x-rail-compact { --rail-w: 400px; }
+:root[data-display="projection"] .x-rail-standard { --rail-w: 440px; }
+.x-box { display: inline-block; }
+/* Workaround carried from map-v05.html (its points): a mini gauge is
+   div.gauge.gauge-mini; unused here, kept so map-v05.js draws alike. */
+.gauge.gauge-mini { align-items: stretch; }
+</style>
+</head>
+<body class="spec-body">
+
+<header class="spec-header">
+  <h1>Box tab: backups (v0.5, durability)</h1>
+  <nav><a href="index.html" data-spec-carry>All specimens</a> <a href="box-v05.html" data-spec-carry>Box tab, disk and data</a> <a href="policy-editor-v05.html" data-spec-carry>Policy editor</a> <a href="restore-v05.html" data-spec-carry>Restore dialog</a></nav>
+  <div id="spec-toolbar"></div>
+</header>
+<main class="spec-main">
+<p class="spec-lead">The Box tab's Backups part, after the actions, on every box kind: the data's service tier, the policies whose source is the box with their last, running and next runs, the copies and runs as the backup tool reports them (PROVED, UNTESTED, FAILED TEST; the "Reported" column), a backup revealed broken, a continuous policy's restorable window, the copies a destination holds, a site box's removable disks wherever they are, a box with no policy, the last restore with its achieved RPO and RTO, and the part read-only while watching. Then a restore, a test and an encrypted box at the top of the tab, and the same box on the map.</p>
+<p class="spec-note"><b>Review material, not the design:</b> where this page and <code>screens/box-details/handoff.md</code> (Backups) or <code>screens/game/handoff.md</code> (Map: Restore row, Encrypted row) disagree, the handoff is right. <b>Clock: Mon 2027-02-08 · 10:42:00 UTC.</b> The example is the handoff's: Main database (<code>db</code>, cloud, 50 GB) holding Orders (<code>data.orders</code>, RPO target 1 h, RTO target 4 h), the policies <code>orders-nightly</code> and <code>db-image</code>, Backups (<code>backups-1</code>), Office server on The office, Home. <b>Illustrative:</b> every size, count and time beyond the handoff's own examples, the rows of the copies and runs tables, the continuous policy <code>orders-log</code>, the gauges. <b>Points found while drawing, now settled:</b> <a href="index.html#v05-durability-points" data-spec-carry>the index</a>; the captions draw the settled answers.</p>
+
+<section class="spec-component" id="database">
+  <h2>A database: its tier, two policies, Restore… and New policy…</h2>
+  <p class="spec-source"><b>screens/box-details/handoff.md</b> › Backups › Sources and Words (Part head, Terms), Tiers (Tier line), Policy Rows (Which policies, Row head, Summary sentence, Last run, Next run, Back up now, Edit, Copies and runs toggle), Restore and New Policy · <b>ui_common.css</b> 4.43, 4.26 (.part-more-toggle)</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-bk="db"></div></div></div><figcaption><b>Standard rail, 400 px, both toggles closed.</b> The head "Backups" (a term; the <code>h3</code> is a focus target). One tier line for Orders, "RPO target 1 h · RTO target 4 h" ("RPO" and "RTO" marked once), and its description ("service tier" a term). <code>orders-nightly</code>: its summary composed from its settings, "Last run 02:00:00 UTC · reported succeeded · 1.2 GB" (the clock's day: no weekday), "Next run Tue 02-09 02:00:00 UTC", "Back up now" and "Edit…", "Copies and runs". <code>db-image</code>: "Full, every 7 days at 03:00 UTC → Backups · kept 28 days". Then "Restore…" for the whole box and "New policy…" (quiet). <span class="spec-ref">§ Backups › Tiers, Policy Rows, Restore and New Policy</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-compact"><div class="spec-rail-frame" data-bk="db-open"></div></div></div><figcaption><b>Compact rail, 360 px, orders-nightly's "Copies and runs" open.</b> "Copies", newest first: the point in time is the row's header, kept in view as the table scrolls sideways; its kind after it ("full", "incremental"); "Where" a destination's label or "Removable disk r1 · at Home"; "State" "● PROVED" with "restores in 1 h 50 min", "○ UNTESTED", "◆ FAILED TEST"; "Locked until". Seven rows (<code>--backup-rows-initial</code>), then "Show all 14 copies". "Runs": the "Reported" column says only what the tool reported, "succeeded" even for the run whose copy later failed its test (Sat). A failed run: its End the instant it failed, Size "—", "◆ failed: Backups is full" with the "◆" in crit. A skipped run: its scheduled time, End "—", Size "—", "skipped: the previous run still ran". The head cells, the kept corner included, sit on the panel's background. The body of "Copies and runs" is <code>.part-more-body</code>. <span class="spec-ref">§ Policy Rows › Copies and runs toggle · Copies and Runs › Copies table, Runs table (Failed row, Skipped row) · Responsive Behavior › Backups at compact</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="rows">
+  <h2>A policy row's states</h2>
+  <p class="spec-source"><b>screens/box-details/handoff.md</b> › Policy Rows › Last run (Failed run, No run yet), Run in progress, Continuous, Broken backup revealed, Row refusal · <b>ui_common.css</b> 4.43 (.policy-row states, .policy-line[data-result="failed"], .policy-broken), 4.8</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><div class="panel" data-prow="broken"></div></div></div></div><figcaption><b>Broken backup revealed.</b> A test found a copy unusable and the policy has not been saved since: <code>data-broken="true"</code> (the crit edge at the left) and, above the buttons, "◆ A test found a copy unusable: save the policy again to fix its runs", the description of "Edit…". It goes when the re-read state no longer marks the policy. <span class="spec-ref">§ Policy Rows › Broken backup revealed</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><div class="panel" data-prow="running"></div></div></div></div><figcaption><b>A run in progress.</b> "Running since 10:30:00 UTC · copying to Backups" (a "Back up now" sent at 10:30), then the bar: the server's share moved, drawn, never computed (<code>aria-valuetext</code> "orders-nightly running, 40%"). No "Back up now" while it runs; "Edit…" stays. <span class="spec-ref">§ Policy Rows › Run in progress, Back up now</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><div class="panel" data-prow="failed"></div></div></div></div><figcaption><b>Last run reported failed, and a refusal.</b> "Last run 02:00:00 UTC · ◆ reported failed: Backups is full": the line in ink-1, its glyph in crit. "Back up now" was refused: its words under the row's buttons (illustrative wording, per flows/connection with the policy's id in the box label's place). <span class="spec-ref">§ Last run › Failed run · Row refusal</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><div class="panel" data-prow="new"></div></div></div></div><figcaption><b>No run yet.</b> A policy just saved: "No run yet.", then its next run. <span class="spec-ref">§ Last run › No run yet</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><div class="panel" data-prow="continuous"></div></div></div></div><figcaption><b>A continuous policy, shipping.</b> The head's chip "● SHIPPING"; the summary has no schedule, ", log segments shipped every minute"; in place of the next run, "Restorable window: from Mon 02-01 02:00:00 UTC to 10:41:00 UTC" ("restorable window" a term). No "Back up now", and no "Last run" line: the shipping state and the restorable window stand for it. <span class="spec-ref">§ Policy Rows › Continuous</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><div class="panel" data-prow="stopped"></div></div></div></div><figcaption><b>Continuous, stopped.</b> "△ STOPPED" and "Shipping stopped since 09:12:00 UTC: log segments wait on Main database's disk." The window keeps its last end. <span class="spec-ref">§ Policy Rows › Continuous</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><div class="panel" data-prow="none-yet"></div></div></div></div><figcaption><b>Continuous, no window yet.</b> "Restorable window: none yet: it starts with a full copy of Orders." <span class="spec-ref">§ Policy Rows › Continuous</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="held">
+  <h2>What a box holds for others: object storage, a site box's removable disks</h2>
+  <p class="spec-source"><b>screens/box-details/handoff.md</b> › Backups › Held Here, Removable Disks, Last Restore (Copies held here, Removable disks), Restore and New Policy (No policy) · <b>ui_common.css</b> 4.43 (.media-list, .media-row), 4.36 (.wait-left)</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-bk="obj"></div></div></div><figcaption><b>Backups, object storage in the cloud.</b> No policy has its source here: "No backup policy protects this box. New policy… sets one." then "New policy…". "Copies held here": one line per source, "orders-nightly · Orders from Main database: 5 copies" and "db-image · Main database's image: 4 copies" (the count counted from the reports; no size summed), each with "Open Main database". A copy policy's line reads "orders-offsite · copies of orders-nightly: 5 copies" (not drawn). <span class="spec-ref">§ Held Here › Copies held here · No policy</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-bk="site"></div></div></div><figcaption><b>Office server, on The office, with removable disks.</b> It is orders-nightly's second destination through its removable disks, so the policy shows under "Removable disks", not under "Copies held here". "Removable disks" (a term): "Removable disk r1 · copy of orders-nightly from Sun 02-07 02:00:00 UTC · at Home (offline)"; r2 "… · with the courier to Home, arrives Tue 02-09 09:00 UTC · 22 h 18 min left" (the rail's Wait, its time left never broken); r3 "empty · in its box (online)". "online" and "offline" in words, never a colour. The disks' part rows stay in the Hardware part (not drawn). <span class="spec-ref">§ Held Here › Removable disks</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-bk="nopolicy"></div></div></div><figcaption><b>No policy.</b> The API gateway, a server with no data: "No backup policy protects this box. New policy… sets one.", then "New policy…" alone: the listing offers no restore here. <span class="spec-ref">§ No policy · States › No policy</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="last-restore">
+  <h2>The last restore</h2>
+  <p class="spec-source"><b>screens/box-details/handoff.md</b> › Held Here, Removable Disks, Last Restore › Last restore · Restore Progress › Restore ends</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><div class="panel stack-lg" data-part="last"></div></div></div></div><figcaption><b>After a restore.</b> "Last restore": "Restored" "Orders from the copy of Sun 02-07 02:00:00 UTC", "Ended" its instant, "Achieved RPO" "8 h 20 min · 0.9 GB lost", "Achieved RTO" "3 h 5 min" ("RPO" and "RTO" terms). <i>Shown alone, after the part's buttons where it stands.</i> <span class="spec-ref">§ Last restore</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame"><div class="panel stack-lg" data-part="last-unusable"></div></div></div></div><figcaption><b>A restore that met an unusable copy.</b> "Outcome" "copy unusable: the data is still lost", no achieved figures. A test writes nothing here: its result is the copy's chip. <span class="spec-ref">§ Last restore</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="watching">
+  <h2>Watching: read-only</h2>
+  <p class="spec-source"><b>screens/box-details/handoff.md</b> › Backups › Modes (Read-only modes) · States › Watching</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-bk="watching"></div></div></div><figcaption><b>Watching, Ended, Game left.</b> No "Back up now", "Edit…", "Restore…" or "New policy…"; the tier, the rows, the tables and the "Copies and runs" toggle stay. <span class="spec-ref">§ Modes › Read-only modes</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="progress">
+  <h2>Restoring, paused, testing, and an encrypted box, at the top of the tab</h2>
+  <p class="spec-source"><b>screens/box-details/handoff.md</b> › Components and Content › Encrypted, Progress line, Progress bar (Restore bar), No actions (Restoring or encrypted) · Backups › Restore Progress, Restore and New Policy (Restore button) · States › Restoring, Encrypted, Testing · <b>ui_common.css</b> 4.43 (.encrypted-line, .progress[data-paused])</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-top="restoring"></div></div></div><figcaption><b>Restoring.</b> Under the header, the progress line from the state's phase, progress and expected end: "Restoring Orders from the copy of 02:00:00 UTC · copying · 45% · expected end ≈ 14:20:00 UTC"; the bar's fill the server's 45%, never computed, its <code>aria-valuetext</code> "Restore 45%, expected end 14:20:00 UTC" (paused: "Restore paused at 45%"; a test: "Test 45%, …"; partial: "Partial restore 45%, …"). The actions: "Actions return when the restore ends." <span class="spec-ref">§ Restore Progress › Phases · Restore bar · States › Restoring</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-top="paused"></div></div></div><figcaption><b>Paused.</b> "Restore paused: waiting for Backups or a line · copying · 45%": the copy's destination named, never which of the two is down; no end; the bar <code>data-paused="true"</code>, its fill in ink-3. <span class="spec-ref">§ Restore Progress › Paused · ui_common.css 4.43 .progress[data-paused]</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-top="testing"></div></div></div><figcaption><b>Testing, into Replica database.</b> "Testing a copy of Orders from Main database · copying · 45% · expected end ≈ 14:20:00 UTC". A data test leaves the box serving: its actions stay as listed. <span class="spec-ref">§ Restore Progress › Test · States › Testing</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-top="partial"></div></div></div><figcaption><b>Partial restore.</b> "Partial restore of Orders from the copy of 02:00:00 UTC · copying · 45% · expected end ≈ 14:20:00 UTC". The box is not restoring: it keeps serving, its gauges and actions as usual; only Restore… is not offered while it runs. <span class="spec-ref">§ Restore Progress › Partial · States › Partial restore</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-top="encrypted"></div></div></div><figcaption><b>Encrypted.</b> The header's second row: "◆ ENCRYPTED" then "Ransomware encrypted this box. A restart does not undo it: restore its image or reinstall it." ("Ransomware" a term), the section's <code>aria-describedby</code>. The actions: "Restart cannot undo the encryption. Bring the box back with Restore… under Backups." In the backups part, "Restore…" is the primary button, described by the header's sentence. <span class="spec-ref">§ Components and Content › Encrypted · No actions › Restoring or encrypted · Restore button · States › Encrypted</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage-panel"><div class="x-rail-standard"><div class="spec-rail-frame" data-top="image"></div></div></div><figcaption><b>Encrypted, its image restoring.</b> The encrypted row stays until the restore ends; the progress line says the image restore beside it: "Restoring Main database's image from the copy of Sun 02-07 03:00:00 UTC · copying · 70% · expected end ≈ 11:05:00 UTC", then "Booting · up at …". The actions: the first sentence. <span class="spec-ref">§ Restore Progress › Image · States › Encrypted</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="spec-component" id="map">
+  <h2>The box on the map: the restore row, paused, testing, encrypted</h2>
+  <p class="spec-source"><b>screens/game/handoff.md</b> › Map › Box › Restore row (Restoring, Restore paused, Testing, No end given, Precedence, End never cut), Encrypted row · Box attributes (<code>data-busy</code>) · Restore and encrypted names · <b>ui_common.css</b> 5.1 (.map-progress-label[data-row="array"], .map-progress-end), 4.43 (.progress[data-paused])</p>
+  <p class="spec-note">Drawn with the map's own script (<code>map-v05.js</code>, its full box), as the map pages draw one box. Switch <b>Projection mode</b> in the toolbar: the words shorten first ("○ Restore · ≈ ends 14:20"), and the end wraps whole to a second line where it still does not fit.</p>
+  <div class="spec-grid">
+<figure class="spec-case"><div class="spec-stage x-box" data-map-box="restoring"></div><figcaption><b>Restoring.</b> "○ Restoring · ≈ ends 14:20": the end the server's estimate, marked "≈", never cut; the bar the restore's reported progress. <code>data-busy="true"</code>. <span class="spec-ref">§ Restore row › Restoring</span><span class="spec-ref">Name: “<span data-name="restoring"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-map-box="paused"></div><figcaption><b>Restore paused.</b> "○ Restore paused", the bar held where it stopped (<code>data-paused="true"</code>), no end, never why. <span class="spec-ref">§ Restore row › Restore paused</span><span class="spec-ref">Name: “<span data-name="paused"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-map-box="partial"></div><figcaption><b>Partial restore.</b> On Main database, serving, its gauges as usual: "○ Partial restore · ≈ ends 14:20" ("○ Partial · ≈ ends 14:20" in Projection mode), never "Restoring"; accessible name "Partial restore, expected end 14:20 UTC." <span class="spec-ref">§ Map › Box › Restore row › Partial restore</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-map-box="testing"></div><figcaption><b>Testing a copy.</b> On Replica database, the box the test restores into: "○ Testing a copy · ≈ ends 14:20"; a data test leaves it serving its own data. The end, " · " included, is one unbreakable span: where the line does not fit, at the default display too, it wraps whole to the second line the box keeps room for. <span class="spec-ref">§ Restore row › Testing</span><span class="spec-ref">Name: “<span data-name="testing"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-map-box="noend"></div><figcaption><b>No end given yet.</b> "○ Restoring" and the bar alone. <span class="spec-ref">§ Restore row › No end given</span><span class="spec-ref">Name: “<span data-name="noend"></span>”</span></figcaption></figure>
+<figure class="spec-case"><div class="spec-stage x-box" data-map-box="encrypted"></div><figcaption><b>Encrypted.</b> "◆ Encrypted", in the array row's place and with its hook: steady, no end, no bar, and no <code>data-busy</code>. The box is down: its gauges show "no data". <span class="spec-ref">§ Encrypted row · Box attributes</span><span class="spec-ref">Name: “<span data-name="encrypted"></span>”</span></figcaption></figure>
+  </div>
+</section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  function term(w) { return '<button type="button" class="term" aria-expanded="false">' + w + "</button>"; }
+  var uid = 0;
+  function nid(p) { return p + (++uid); }
+
+  /* ---- Copies and runs (Copies and Runs) ------------------------------ */
+  function chip(s) {
+    if (s === "proved") return '<span class="chip chip-ok">● PROVED</span><span class="stat-sub">restores in 1 h 50 min</span>';
+    if (s === "failed") return '<span class="chip chip-crit">◆ FAILED TEST</span>';
+    return '<span class="chip chip-neutral">○ UNTESTED</span>';
+  }
+  function table(caption, cols, rows, more) {
+    return '<div class="table-scroll"><table class="data-table backup-table"><caption>' + caption + "</caption><thead><tr>" +
+      cols.map(function (c) { return '<th scope="col">' + c + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      rows.map(function (r) { return '<tr><th scope="row">' + r[0] + "</th>" + r.slice(1).map(function (c) { return Array.isArray(c) ? '<td data-result="' + c[1] + '">' + c[0] + "</td>" : "<td>" + c + "</td>"; }).join("") + "</tr>"; }).join("") +
+      "</tbody></table></div>" + (more ? '<button type="button" class="btn btn-quiet btn-sm">' + more + "</button>" : "");
+  }
+  function pit(t, k) { return t + ' <span class="ink-2">' + k + "</span>"; }
+  var COPIES = table("Copies", ["Point in time", "Size", "Where", "State", "Locked until"], [
+    [pit("02:00:00 UTC", "incremental"), "1.2 GB", "Backups", chip("untested"), "not locked"],
+    [pit("02:00:00 UTC", "incremental"), "1.2 GB", "Removable disk r2 · with the courier", chip("untested"), "not locked"],
+    [pit("Sun 02-07 02:00:00 UTC", "full"), "30.8 GB", "Backups", chip("proved"), "not locked"],
+    [pit("Sun 02-07 02:00:00 UTC", "full"), "30.8 GB", "Removable disk r1 · at Home", chip("untested"), "not locked"],
+    [pit("Sat 02-06 02:00:00 UTC", "incremental"), "1.1 GB", "Backups", chip("failed"), "not locked"],
+    [pit("Fri 02-05 02:00:00 UTC", "incremental"), "1.0 GB", "Backups", chip("untested"), "not locked"],
+    [pit("Thu 02-04 02:00:00 UTC", "incremental"), "1.3 GB", "Backups", chip("untested"), "not locked"]
+  ], "Show all 14 copies");
+  var RUNS = table("Runs", ["Start", "End", "Size", "Reported"], [
+    ["02:00:00 UTC", "02:14:00 UTC", "1.2 GB", "succeeded"],
+    ["Sun 02-07 02:00:00 UTC", "Sun 02-07 03:05:00 UTC", "30.8 GB", "succeeded"],
+    ["Sat 02-06 02:00:00 UTC", "Sat 02-06 02:13:00 UTC", "1.1 GB", "succeeded"],
+    ["Fri 02-05 02:00:00 UTC", "Fri 02-05 02:12:00 UTC", "1.0 GB", "succeeded"],
+    ["Thu 02-04 02:00:00 UTC", "Thu 02-04 02:15:00 UTC", "1.3 GB", "succeeded"],
+    ["Wed 02-03 02:00:00 UTC", "Wed 02-03 02:09:00 UTC", "—", ['<span class="glyph">◆</span> failed: Backups is full', "failed"]],
+    ["Tue 02-02 02:00:00 UTC", "—", "—", "skipped: the previous run still ran"]
+  ], "Show all 30 runs");
+
+  /* ---- A policy row (Policy Rows) ------------------------------------ */
+  function row(o) {
+    var id = nid("pr"), bodyId = id + "-b", brokenId = id + "-k", errId = id + "-e";
+    var s = '<div class="policy-row"' + (o.broken ? ' data-broken="true"' : "") + ">" +
+      '<div class="policy-row-head"><span class="policy-id" tabindex="-1">' + o.id + "</span>" + (o.chip || "") + "</div>" +
+      '<p class="policy-summary">' + o.summary + "</p>" + (o.lines || []).join("") +
+      (o.broken ? '<p class="policy-broken" id="' + brokenId + '"><span class="glyph">◆</span> A test found a copy unusable: save the policy again to fix its runs</p>' : "");
+    if (!o.readonly) {
+      s += '<div class="policy-row-actions">' +
+        (o.backup === false ? "" : '<button type="button" class="btn btn-sm" aria-label="Back up now: ' + o.id + '"' + (o.err ? ' aria-describedby="' + errId + '"' : "") + ">Back up now</button>") +
+        '<button type="button" class="btn btn-sm" aria-label="Edit policy ' + o.id + '"' + (o.broken ? ' aria-describedby="' + brokenId + '"' : "") + ">Edit…</button></div>" +
+        (o.err ? '<div class="field-error" id="' + errId + '">' + o.err + "</div>" : "");
+    }
+    s += '<button type="button" class="part-more-toggle" aria-expanded="' + (o.open ? "true" : "false") + '" aria-controls="' + bodyId + '">Copies and runs</button>' +
+      '<div class="part-more-body stack" id="' + bodyId + '"' + (o.open ? "" : " hidden") + ">" + (o.open ? COPIES + RUNS : "") + "</div></div>";
+    return s;
+  }
+  function line(t, failed) { return '<p class="policy-line"' + (failed ? ' data-result="failed"' : "") + ">" + t + "</p>"; }
+  var NIGHTLY = "Incremental, every day at 02:00 UTC, a full copy every 7 days → Backups, then the removable disks of Office server · kept 14 days · carried to Home";
+  var IMAGE = "Full, every 7 days at 03:00 UTC → Backups · kept 28 days";
+  var LOG = "Continuous, log segments shipped every minute → Backups · kept 14 days";
+  function nightly(o) {
+    o = o || {};
+    return row({ id: "orders-nightly", summary: NIGHTLY, open: o.open, readonly: o.readonly,
+      lines: [line("Last run 02:00:00 UTC · reported succeeded · 1.2 GB"), line("Next run Tue 02-09 02:00:00 UTC")] });
+  }
+  function image(o) {
+    o = o || {};
+    return row({ id: "db-image", summary: IMAGE, readonly: o.readonly,
+      lines: [line("Last run Sun 02-07 03:00:00 UTC · reported succeeded · 4.1 GB"), line("Next run Sun 02-14 03:00:00 UTC")] });
+  }
+  var ROWS = {
+    broken: row({ id: "orders-nightly", summary: NIGHTLY, broken: true,
+      lines: [line("Last run 02:00:00 UTC · reported succeeded · 1.2 GB"), line("Next run Tue 02-09 02:00:00 UTC")] }),
+    running: row({ id: "orders-nightly", summary: NIGHTLY, backup: false,
+      lines: [line("Last run Sun 02-07 02:00:00 UTC · reported succeeded · 30.8 GB"),
+        line("Running since 10:30:00 UTC · copying to Backups") +
+        '<div class="progress" role="progressbar" aria-valuetext="orders-nightly running, 40%"><div class="progress-fill" style="width: 40%"></div></div>',
+        line("Next run Tue 02-09 02:00:00 UTC")] }),
+    failed: row({ id: "orders-nightly", summary: NIGHTLY,
+      lines: [line('Last run 02:00:00 UTC · <span class="glyph">◆</span> reported failed: Backups is full', true), line("Next run Tue 02-09 02:00:00 UTC")],
+      err: "orders-nightly cannot be backed up now: a run is already in progress." }),
+    "new": row({ id: "orders-hourly", summary: "Incremental, every hour, a full copy every 7 days → Backups · kept 14 days",
+      lines: [line("No run yet."), line("Next run 11:00:00 UTC")] }),
+    continuous: row({ id: "orders-log", summary: LOG, backup: false, chip: '<span class="chip chip-ok">● SHIPPING</span>',
+      lines: [line(term("Restorable window") + ": from Mon 02-01 02:00:00 UTC to 10:41:00 UTC")] }),
+    stopped: row({ id: "orders-log", summary: LOG, backup: false, chip: '<span class="chip chip-warn">△ STOPPED</span>',
+      lines: [line("Shipping stopped since 09:12:00 UTC: log segments wait on Main database's disk."), line(term("Restorable window") + ": from Mon 02-01 02:00:00 UTC to 09:12:00 UTC")] }),
+    "none-yet": row({ id: "orders-log", summary: LOG, backup: false, chip: '<span class="chip chip-ok">● SHIPPING</span>',
+      lines: [line(term("Restorable window") + ": none yet: it starts with a full copy of Orders.")] })
+  };
+
+  /* ---- The part (Backups) -------------------------------------------- */
+  function part(inner, status) {
+    var id = nid("bk");
+    return '<section class="panel stack-lg" aria-labelledby="' + id + '"><div class="panel-head"><h3 id="' + id + '" tabindex="-1">' + term("Backups") + "</h3></div>" + inner +
+      '<div class="visually-hidden" role="status">' + (status || "") + "</div></section>";
+  }
+  var TIER = '<div class="stack"><p class="tier-line">Orders <span class="data">' + term("RPO") + " target 1 h · " + term("RTO") + ' target 4 h</span></p><p class="field-hint">The ' + term("service tier") + ": how much recent data, and how much time, the business can afford to lose.</p></div>";
+  function partActions(o) {
+    o = o || {};
+    return '<div class="cluster">' + (o.restore === false ? "" : '<button type="button" class="btn' + (o.primary ? " btn-primary" : "") + '" aria-label="Restore Main database"' + (o.primary ? ' aria-describedby="' + o.primary + '"' : "") + ">Restore…</button>") +
+      '<button type="button" class="btn btn-quiet">New policy…</button></div>';
+  }
+  var NOPOLICY = '<p class="empty-state">No backup policy protects this box. New policy… sets one.</p>';
+  function held(rows) {
+    return '<div class="stack"><h4 class="group-head">Copies held here</h4><ul class="media-list">' + rows.map(function (r) {
+      return '<li class="media-row"><span class="media-name">' + r[0] + "</span><span>· " + r[1] + '</span><button type="button" class="btn btn-quiet btn-sm">Open Main database</button></li>';
+    }).join("") + "</ul></div>";
+  }
+  var DISKS = '<div class="stack"><h4 class="group-head">' + term("Removable disks") + '</h4><ul class="media-list">' +
+    '<li class="media-row"><span class="media-name">Removable disk r1</span><span>· copy of orders-nightly from Sun 02-07 02:00:00 UTC · at Home (offline)</span></li>' +
+    '<li class="media-row"><span class="media-name">Removable disk r2</span><span>· copy of orders-nightly from 02:00:00 UTC · with the courier to Home, arrives Tue 02-09 09:00 UTC · <span class="wait-left">22 h 18 min left</span></span></li>' +
+    '<li class="media-row"><span class="media-name">Removable disk r3</span><span>· empty · in its box (online)</span></li></ul></div>';
+  var LAST = '<div class="stack"><h4 class="group-head">Last restore</h4><dl class="facts data"><dt>Restored</dt><dd>Orders from the copy of Sun 02-07 02:00:00 UTC</dd><dt>Ended</dt><dd>Sun 02-07 13:25:00 UTC</dd><dt>Achieved ' + term("RPO") + "</dt><dd>8 h 20 min · 0.9 GB lost</dd><dt>Achieved " + term("RTO") + "</dt><dd>3 h 5 min</dd></dl></div>";
+  var LAST_BAD = '<div class="stack"><h4 class="group-head">Last restore</h4><dl class="facts data"><dt>Restored</dt><dd>Orders from the copy of Sat 02-06 02:00:00 UTC</dd><dt>Ended</dt><dd>Sun 02-07 13:25:00 UTC</dd><dt>Outcome</dt><dd>copy unusable: the data is still lost</dd></dl></div>';
+
+  /* ---- The tab around it (Layout Tree) ------------------------------- */
+  function header(kind, title, id, enc) {
+    return '<div class="panel spread"><div class="cluster"><span class="kind-tag">' + kind + '</span><h2 class="panel-figure">' + title + '</h2><span class="data ink-2">' + id + '</span></div><button type="button" class="btn btn-quiet btn-sm" aria-label="Deselect ' + title + '">Deselect</button>' +
+      (enc ? '<div class="encrypted-line"><span class="chip chip-crit">◆ ENCRYPTED</span><p id="' + enc + '">' + term("Ransomware") + " encrypted this box. A restart does not undo it: restore its image or reinstall it.</p></div>" : "") + "</div>";
+  }
+  function progress(words, fill, paused, vt) {
+    return '<div class="panel stack"><p class="data" tabindex="-1">' + words + '</p><div class="progress" role="progressbar" aria-valuetext="' + vt + '"' + (paused ? ' data-paused="true"' : "") + '><div class="progress-fill" style="width: ' + fill + '%"></div></div></div>';
+  }
+  function gauges(nodata) {
+    function g(l, v, a, b) {
+      if (nodata) return '<div class="gauge" data-state="nodata"><span class="gauge-label">' + l + '</span><div class="gauge-track"><div class="gauge-fill"></div><div class="gauge-whisker"></div></div><span class="gauge-value">⊘ no data</span></div><div class="stat-sub">No data' + (l === "DISK" ? " · of 50 GB" : "") + "</div>";
+      return '<div class="gauge"><span class="gauge-label">' + l + '</span><div class="gauge-track"><div class="gauge-fill" style="width: ' + v + '%"></div><div class="gauge-whisker" style="left: ' + a + "%; width: " + Math.max(1, b - a) + '%"></div></div><span class="gauge-value">' + v + '%</span></div><div class="stat-sub">Range ' + a + " to " + b + "%" + (l === "DISK" ? " · of 50 GB" : "") + "</div>";
+    }
+    return '<div class="panel stack"><div class="panel-head">' + term("Utilisation") + "</div>" + g("CPU", 6, 4, 9) + g("MEM", 30, 29, 31) + g("DISK", 62, 61, 62) + "</div>";
+  }
+  function actionsNone(words) { return '<div class="panel stack-lg"><div class="panel-head">' + term("Actions") + '</div><p class="empty-state">' + words + "</p></div>"; }
+  function actionsListed() { return '<div class="panel stack-lg"><div class="panel-head">' + term("Actions") + '</div><div class="stack"><button type="button" class="btn">Restart Replica database</button><div class="field-hint">The box is down while it restarts.</div></div></div>'; }
+  function tab(inner, label, desc) { return '<div role="tabpanel" aria-label="Box"><section aria-label="' + label + '"' + (desc ? ' aria-describedby="' + desc + '"' : "") + ">" + inner + "</section></div>"; }
+
+  var BK = {
+    db: part(TIER + nightly() + image() + partActions()),
+    "db-open": part(TIER + nightly({ open: true }) + image() + partActions()),
+    obj: part(NOPOLICY + partActions({ restore: false }) + held([
+      ["orders-nightly", "Orders from Main database: 5 copies"],
+      ["db-image", "Main database's image: 4 copies"]])),
+    site: part(NOPOLICY + partActions({ restore: false }) + DISKS),
+    nopolicy: part(NOPOLICY + partActions({ restore: false })),
+    watching: part(TIER + row({ id: "orders-nightly", summary: NIGHTLY, open: true, readonly: true,
+      lines: [line("Last run 02:00:00 UTC · reported succeeded · 1.2 GB"), line("Next run Tue 02-09 02:00:00 UTC")] }) + image({ readonly: true }) + LAST)
+  };
+  var TOP = {
+    restoring: tab(header("database", "Main database", "db") + progress("Restoring Orders from the copy of 02:00:00 UTC · copying · 45% · expected end ≈ 14:20:00 UTC", 45, false, "Restore 45%, expected end 14:20:00 UTC") + gauges(true) + actionsNone("Actions return when the restore ends."), "Main database"),
+    paused: tab(header("database", "Main database", "db") + progress("Restore paused: waiting for Backups or a line · copying · 45%", 45, true, "Restore paused at 45%") + gauges(true) + actionsNone("Actions return when the restore ends."), "Main database"),
+    partial: tab(header("database", "Main database", "db") + progress("Partial restore of Orders from the copy of 02:00:00 UTC · copying · 45% · expected end ≈ 14:20:00 UTC", 45, false, "Partial restore 45%, expected end 14:20:00 UTC") + gauges() + actionsListed(), "Main database"),
+    testing: tab(header("database", "Replica database", "db-2") + progress("Testing a copy of Orders from Main database · copying · 45% · expected end ≈ 14:20:00 UTC", 45, false, "Test 45%, expected end 14:20:00 UTC") + gauges() + actionsListed(), "Replica database"),
+    encrypted: tab(header("database", "Main database", "db", "enc-1") + gauges(true) + actionsNone("Restart cannot undo the encryption. Bring the box back with Restore… under Backups.") +
+      part(TIER + nightly() + image() + partActions({ primary: "enc-1" })), "Main database", "enc-1"),
+    image: tab(header("database", "Main database", "db", "enc-2") + progress("Restoring Main database's image from the copy of Sun 02-07 03:00:00 UTC · copying · 70% · expected end ≈ 11:05:00 UTC", 70, false, "Restore 70%, expected end 11:05:00 UTC") + gauges(true) + actionsNone("Actions return when the restore ends."), "Main database", "enc-2")
+  };
+
+  /* ---- The map box (screens/game, Map: Restore row, Encrypted row) --- */
+  function mapBoxes() {
+    if (!window.MapV05) return;
+    var M = MapV05.make, gg = M.gg, proj = document.documentElement.getAttribute("data-display") === "projection";
+    var G = [gg("CPU", 6, 4, 9), gg("MEM", 30, 29, 31), gg("DISK", 62, 61, 62)];
+    var db = M.database("db", "Main database", "db-2", G, { site: "cloud" });
+    var rep = M.database("db-2", "Replica database", "db-2", [gg("CPU", 14, 9, 21), gg("MEM", 36, 35, 37), gg("DISK", 40, 40, 40)], { site: "cloud" });
+    var CASES = {
+      restoring: [db, { words: proj ? "○ Restore" : "○ Restoring", end: "≈ ends 14:20", fill: 45 }, true, "Restoring, expected end 14:20 UTC."],
+      paused: [db, { words: "○ Restore paused", fill: 45, paused: true }, true, "Restore paused."],
+      partial: [db, { words: proj ? "○ Partial" : "○ Partial restore", end: "≈ ends 14:20", fill: 45 }, true, "Partial restore, expected end 14:20 UTC."],
+      testing: [rep, { words: proj ? "○ Test" : "○ Testing a copy", end: "≈ ends 14:20", fill: 45 }, true, "Testing a copy, expected end 14:20 UTC."],
+      noend: [db, { words: "○ Restoring", fill: 20 }, true, "Restoring, end not known."],
+      encrypted: [db, { words: "◆ Encrypted" }, false, "Encrypted.", true]
+    };
+    document.querySelectorAll("[data-map-box]").forEach(function (host) {
+      var c = CASES[host.getAttribute("data-map-box")], st = { row: c[1], nodata: c[4] };
+      MapV05.renderBox(host, c[0], "full", st);
+      var name = MapV05.boxName(c[0], { nodata: c[4] }).replace(/ No alert\.$/, " " + c[3] + " No alert.");
+      var hit = host.querySelector(".map-box-hit");
+      hit.setAttribute("aria-label", name);
+      if (c[2]) hit.setAttribute("data-busy", "true");
+      var out = document.querySelector('[data-name="' + host.getAttribute("data-map-box") + '"]');
+      if (out) out.textContent = name;
+    });
+  }
+
+  function draw() {
+    document.querySelectorAll("[data-bk]").forEach(function (h) { h.innerHTML = BK[h.getAttribute("data-bk")]; });
+    document.querySelectorAll("[data-prow]").forEach(function (h) { h.innerHTML = ROWS[h.getAttribute("data-prow")]; });
+    document.querySelectorAll("[data-top]").forEach(function (h) { h.innerHTML = TOP[h.getAttribute("data-top")]; });
+    document.querySelectorAll("[data-part]").forEach(function (h) { h.innerHTML = h.getAttribute("data-part") === "last" ? LAST : LAST_BAD; });
+    mapBoxes();
+  }
+  document.addEventListener("DOMContentLoaded", draw);
+  document.addEventListener("spec-change", mapBoxes);
+})();
+</script>
+</body>
+</html>

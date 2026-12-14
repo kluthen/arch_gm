@@ -107,6 +107,8 @@ term of the engine's code and its API, not shown to the player;
 | object lock (immutable backup) **(later)** | A retention set on stored copies so that nothing can delete or change them until it expires, not an operator's mistake, not an attacker with the company's credentials. From v0.5, on object storage (spec D436, D437). | read-only backup (close), WORM (the trade's older name) |
 | ransomware **(later)** | An attack that encrypts or deletes a company's data and its reachable copies, then asks for money. From v0.5 an event: only copies under an object lock, or media carried off, survive it (spec D437). | hack (too vague) |
 | backup **(later)** | A copy of the data taken at a point in time, kept to restore after loss. Off-site when stored away from the main site. | |
+| backup destination **(later)** | Where a backup policy writes its copies: object storage, another database, the box itself, or a site box's removable disks; one to three per policy, in order. The spec's `where` (spec D439; ux D482). | target (on screen a target is a service tier's RPO or RTO target, so "target" never names where copies go) |
+| backup run **(later)** | One execution of a backup policy, on its schedule or by the backup button. Its report says start, end, size, and succeeded or failed with the reason (destination full, unreachable, source down). A broken backup's run reports success, with a plausible size: only a restore test or a restore shows it (spec D440, D447; ux D488). | job (fine in conversation) |
 | region / availability zone **(later)** | A region is a geographic area of a provider (e.g. Frankfurt); an availability zone is an independent data centre within it. | "global customers" → customers in several regions |
 | CDN **(later)** | Content delivery network: servers close to customers that serve cached content. | |
 | site | Where hardware physically stands. From v0.4: the office, or shared premises; later a colocation facility or a provider's data centre. A box with no site is rented from a provider (the cloud). | location (the player's location is where the player is) |
@@ -196,6 +198,7 @@ term of the engine's code and its API, not shown to the player;
 | service tier | A level of protection the business asks of a service or its data, as RPO and RTO targets (and later SLOs); matching each to its tier is the skill, over-protecting a waste. From v0.5, per data (spec D450). | criticality level |
 | restore | Putting data back from a copy. Full (everything, losing what was written since), partial (only what was lost) or to a point in time. What backups are for. From v0.5 (spec D446). | recovery (fine in conversation) |
 | restore test (restore drill) | Restoring a copy somewhere harmless to prove it works and to learn how long a real restore takes. A backup never restored is untested and may be useless. From v0.5 (spec D447). | backup check |
+| proved copy **(later)** | A copy a restore test has restored successfully. A copy is *proved*, *failed test* (the test found it unusable, which reveals a broken backup) or *untested*; an untested copy restores 50% slower than a proved one and may be unusable. From v0.5 (spec D444, D447, D454; ux D488). | verified, OK (an untested copy is never "OK") |
 | point-in-time recovery (PITR) **(later)** | Restoring data to any chosen moment, from a full copy plus the log of every change after it, shipped continuously; an RPO of minutes. From v0.5 (spec D445). | rollback (that is a software version's) |
 | retention (of backups) | How long copies are kept before they are deleted; it sets how far back a restore can go and how much storage the copies use. | history depth |
 | full backup / incremental backup | A full backup copies all the data; an incremental copies only what changed since the previous copy, smaller and faster, but restoring it needs the full copy and every incremental after it. | differential (close: changes since the last full) |
@@ -212,6 +215,7 @@ term of the engine's code and its API, not shown to the player;
 | removable disk (carried media) **(later)** | A disk written by a backup and taken out of its box; carried to another site, it is offline, out of an attacker's reach and away from a fire. Left in its box, it is online like any other copy. From v0.5 (spec D451, D467). | tape (the trade's older medium; same role) |
 | courier **(later)** | Someone paid to carry removable disks between sites, at the site's travel time and cost. From v0.5 (spec D451). | |
 | encrypted (box) **(game)** **(later)** | A box ransomware has encrypted: down, and nothing but restoring its image or reinstalling it brings it back; a restart does not. From v0.5 (spec D455, D463). | |
+| restoring (box state) **(game)** **(later)** | A box a restore is writing into: it serves nothing, its journeys fail, and it shows the restore's phase, progress and expected end; restart and resize are not offered. A partial restore and a test into a box that keeps serving leave it in its own state. From v0.5 (spec D446, D463; ux D488). | recovering (fine in conversation) |
 
 ## Customers and money
 
@@ -290,7 +294,7 @@ term of the engine's code and its API, not shown to the player;
 | travel cost | What a trip to a site costs, booked when the player sets off. | |
 | bare metal **(later)** | Physical servers the company owns or rents whole. | |
 | cloud **(later)** | Servers rented by the hour or month from a provider, usually virtual. | |
-| egress **(later)** | Data leaving a provider's network, often billed per GB. | outbound traffic (fine) |
+| egress **(later)** | Data leaving a provider's network, often billed per GB. From v0.5: data leaving the cloud for a site, $0.09 per GB after 100 GB free each calendar month, charged as it moves, a ledger line of its own; into and within the cloud is free (spec D452; ux D488). | outbound traffic (fine) |
 
 ## Writing and checking scenarios
 
