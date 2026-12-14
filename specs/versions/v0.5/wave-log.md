@@ -109,4 +109,11 @@ pushed. κ = 2.
   says old scenarios "hash as before"; its proposed one-sentence
   exception put to the owner.
 - **Chunk 3 resumed** from WIP c448bfb with D494/D495 in its brief.
+- **D496** (spec-writer, c6eb140): D494 owner-approved; MS §5 now
+  states the general rule, golden replays evolve with the engine,
+  re-recorded with a reason and logged, byte-identical where nothing
+  calls for a change; Read first follows. Chunk 5 moves the workload
+  drivers into registry entries; chunk 6 sets the site `latency_ms`
+  of 1; the second of chunks 5, 6 to merge lifts the six-box report
+  skip.
 - **For the owner (end review):** the Contract's 12-atom list; D495.
