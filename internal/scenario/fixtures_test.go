@@ -64,6 +64,7 @@ var invalidFixtures = map[string][]fixture{
 	"reserved-id.yaml":                                   {{3, CodeReservedID, 51, "economy.recurring_expenses[0].id"}},
 	"duplicate-id.yaml":                                  {{3, CodeDuplicateID, 32, "customers.segments[0].id"}},
 	"unknown-reference-box-size.yaml":                    {{3, CodeUnknownReference, 24, "architecture.boxes[0].size"}},
+	"carry-to-not-a-site.yaml":                           {{3, CodeUnknownReference, 75, "policies[3].carry_to"}},
 	"unknown-reference-line-end.yaml":                    {{3, CodeUnknownReference, 28, "architecture.lines[1].to"}},
 	"unknown-reference-journey-step.yaml":                {{3, CodeUnknownReference, 42, "customers.segments[0].journey.steps[1].box"}},
 	"unknown-reference-event-target.yaml":                {{3, CodeUnknownReference, 70, "events[1].target"}},

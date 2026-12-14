@@ -170,6 +170,32 @@ func (g *Game) LostShare(id string) float64 {
 	return 0
 }
 
+// LossRecord is a loss the data still carries, as the validator's report
+// reads it (MS v0.5 §15.3, §23): its data, tick and share, whether it was
+// settled, whether a restore settled it, and its achieved RPO and RTO in
+// seconds then, and the shock b it gave.
+type LossRecord struct {
+	Data              string
+	Tick              int64
+	Share             float64
+	Settled, Restored bool
+	RPOSecs, RTOSecs  int64
+	B                 float64
+}
+
+// LossRecords are the losses the data carry, per data in scenario order,
+// each data's in the order they happened: those not put back by a restore.
+func (g *Game) LossRecords() []LossRecord {
+	var out []LossRecord
+	for _, d := range g.disk.data {
+		for _, l := range d.losses {
+			out = append(out, LossRecord{Data: d.id, Tick: l.tick, Share: l.share, Settled: l.settled, Restored: l.restored,
+				RPOSecs: l.rpo, RTOSecs: l.rto, B: l.b})
+		}
+	}
+	return out
+}
+
 // anyLost tells whether some data has a loss.
 func (g *Game) anyLost() bool {
 	return slices.ContainsFunc(g.disk.data, func(d dataState) bool { return len(d.losses) > 0 })

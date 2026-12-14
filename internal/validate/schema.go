@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"strings"
 
+	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim"
 )
 
@@ -57,7 +58,11 @@ func Schema() ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	idle, err := idleSchema(runMap)
+	durability, err := durabilitySchema()
+	if err != nil {
+		return nil, err
+	}
+	idle, err := idleSchema(runMap, durability)
 	if err != nil {
 		return nil, err
 	}
@@ -232,7 +237,7 @@ func hardwareSchema() (*obj, error) {
 
 // idleSchema is the schema of the idle run's summary, its figures of the
 // map runMap's.
-func idleSchema(runMap *obj) (*obj, error) {
+func idleSchema(runMap, durability *obj) (*obj, error) {
 	str := func(doc string) *obj { return describe(doc, "type", "string") }
 	count := func(doc string) *obj { return describe(doc, "type", "integer", "minimum", 0) }
 	number := func(doc string) *obj { return describe(doc, "type", "number") }
@@ -257,6 +262,54 @@ func idleSchema(runMap *obj) (*obj, error) {
 		"bad_service_customer_minutes": number("The customer-minutes of bad service, every segment."),
 		"segments":                     describe("The same per segment, in scenario order; absent for one segment with one journey whose remembered satisfaction is its stock.", "type", "array", "items", idleSegment),
 		"map":                          runMap,
+		"durability":                   durability,
+	})
+}
+
+// durabilitySchema is the schema of the idle run's durability figures (MS
+// v0.5 §15.3, §23).
+func durabilitySchema() (*obj, error) {
+	at := func(doc string) *obj { return describe(doc, "type", "string", "pattern", instantSyntax) }
+	seconds := func(doc string) *obj { return describe(doc, "type", "integer", "minimum", 0) }
+	loss, err := closedObject(reflect.TypeFor[ReportLoss](), "", map[string]*obj{
+		"data":        describe("The data's id.", "type", "string"),
+		"time":        at("The loss's instant."),
+		"share":       describe("The share of the data lost, above 0 and at most 1.", "type", "number", "exclusiveMinimum", 0, "maximum", 1),
+		"settled":     describe("Whether the loss was settled by the end of the run.", "type", "boolean"),
+		"restored":    describe("Whether a restore settled it.", "type", "boolean"),
+		"rpo_seconds": describe("The achieved RPO, in seconds; null when no restore settled the loss.", "type", []string{"integer", "null"}, "minimum", 0),
+		"rto_seconds": describe("The achieved RTO, in seconds; null when no restore settled the loss.", "type", []string{"integer", "null"}, "minimum", 0),
+		"b":           describe("The shock the customers felt, 0 when the loss is not settled.", "type", "number", "minimum", 0, "maximum", 1),
+	})
+	if err != nil {
+		return nil, err
+	}
+	tier, err := closedObject(reflect.TypeFor[ReportTier](), "", map[string]*obj{
+		"objective": describe("The objective's index in the scenario's objectives.", "type", "integer", "minimum", 0),
+		"kind":      describe("The tier objective.", "type", "string", "enum", []string{kindRPOMet, kindRTOMet}),
+		"status":    describe("Its outcome at the end of the idle run.", "type", "string", "enum", []string{"pending", "met", "failed", "unresolved"}),
+	})
+	if err != nil {
+		return nil, err
+	}
+	restore, err := closedObject(reflect.TypeFor[ReportRestore](), "", map[string]*obj{
+		"time":        at("The instant the restore or test ended."),
+		"data":        describe("The data's id, or image.<box> for an image restore.", "type", "string"),
+		"mode":        describe("The restore's mode.", "type", "string", "enum", []string{registry.ModeFull, registry.ModePartial, registry.ModePointInTime}),
+		"policy":      describe("The policy whose copy it read.", "type", "string"),
+		"test":        describe("Whether it was a test.", "type", "boolean"),
+		"succeeded":   describe("Whether it succeeded.", "type", "boolean"),
+		"rpo_seconds": seconds("The achieved RPO, in seconds."),
+		"rpo_gb":      describe("The achieved RPO, in GB.", "type", "number", "minimum", 0),
+		"rto_seconds": seconds("The achieved RTO, in seconds."),
+	})
+	if err != nil {
+		return nil, err
+	}
+	return closedObject(reflect.TypeFor[ReportDurability](), "The idle run's losses, tier objectives and the restores and tests that ended; absent without any.", map[string]*obj{
+		"losses":   describe("The losses the data carry at the end, per data in scenario order.", "type", "array", "items", loss),
+		"tiers":    describe("Each rpo_met and rto_met objective, in the objectives' order.", "type", "array", "items", tier),
+		"restores": describe("The restores and tests that ended, the last 64, oldest first.", "type", "array", "items", restore),
 	})
 }
 

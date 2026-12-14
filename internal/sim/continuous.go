@@ -7,6 +7,9 @@ package sim
 // cannot be reached, the segments pile up on the source's disk.
 //
 // @spec-link [[rule_continuous_backup]]
+// @spec-link [[rule_broken_backup]]
+// @spec-link [[rule_ransomware_event]]
+// @spec-link [[rule_region_outage_event]]
 // @spec-link [[rule_backup_notices]]
 // @spec-link [[specification_sim_transfers]]
 // @spec-link [[specification_state_durability_section]]

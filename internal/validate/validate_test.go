@@ -450,6 +450,12 @@ func (g *fakeGame) ClassLoads(dst []sim.ClassLoad) []sim.ClassLoad {
 	return dst
 }
 func (g *fakeGame) BoxLoads(dst []sim.BoxLoad) []sim.BoxLoad { return dst }
+func (g *fakeGame) Policies() []sim.PolicyInfo               { return nil }
+func (g *fakeGame) Estimate(string, registry.PolicySettings) sim.Estimate {
+	return sim.Estimate{}
+}
+func (g *fakeGame) LossRecords() []sim.LossRecord         { return nil }
+func (g *fakeGame) RestoreOutcomes() []sim.RestoreOutcome { return nil }
 
 // CustomerStateHash is the hash of the satisfaction's bits, the customers
 // and the customers not won.

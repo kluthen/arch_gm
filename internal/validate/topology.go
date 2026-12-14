@@ -77,6 +77,7 @@ func topologyWarnings(s *scenario.Scenario, add func(code, format string, args .
 			follow(entry(s, sources[t]), tree[0].Box)
 		}
 	}
+	policyUses(s, index, used, follow)
 	for _, cycle := range cycles(calls) {
 		var ids, names []string
 		for _, b := range cycle {
@@ -100,6 +101,48 @@ func topologyWarnings(s *scenario.Scenario, add func(code, format string, args .
 			add(WarnUnusedLine, "the line between %s and %s carries nothing: no call and no entering traffic follows it", l.From, l.To)
 		}
 	}
+}
+
+// policyUses counts a policy's source and its targets as used, and the
+// line between its source and each target (MS v0.5 §23).
+func policyUses(s *scenario.Scenario, index map[string]int, used []bool, follow func(a, b string)) {
+	boxes := s.Architecture.Boxes
+	for _, p := range s.Policies {
+		set := p.Settings()
+		src := policySource(s, set.What)
+		if src < 0 {
+			continue
+		}
+		used[src] = true
+		for _, w := range set.Where {
+			if _, id, ok := registry.SplitRef(w, registry.WhereRemovable); ok {
+				w = id
+			}
+			if t, ok := index[w]; ok {
+				used[t] = true
+				follow(boxes[src].ID, boxes[t].ID)
+			}
+		}
+	}
+}
+
+// policySource is the index of the box a policy reads from: a data's box or
+// an image's box; −1 for none.
+func policySource(s *scenario.Scenario, what string) int {
+	prefix, id, _ := registry.SplitRef(what, registry.WhatData, registry.WhatImage)
+	for i, b := range s.Architecture.Boxes {
+		switch {
+		case prefix == registry.WhatData && b.Data != nil && b.Data.ID == id, prefix == registry.WhatImage && b.ID == id:
+			return i
+		}
+	}
+	return -1
+}
+
+// backupCanRun reports whether a backup can run in the scenario: it has a
+// policy, or the player may press backup or set a policy.
+func backupCanRun(s *scenario.Scenario) bool {
+	return len(s.Policies) > 0 || slices.Contains(s.Availability.Actions, "backup") || slices.Contains(s.Availability.Actions, "set_policy")
 }
 
 // entry is the node a source's traffic enters from: its segment, its
@@ -411,11 +454,15 @@ func newMapWatch(set *registry.Set, s *scenario.Scenario, g game) (*mapWatch, er
 }
 
 // ioBox reports a box whose calls meet an I/O queue: its kind has disk
-// input/output and a step there gives io_ops.
+// input/output and a step there gives io_ops, or a backup can run (MS v0.5
+// §23, D511): every box of such a kind then.
 func ioBox(set *registry.Set, s *scenario.Scenario, b scenario.Box) bool {
 	k, err := set.Components.Lookup(b.Kind)
 	if err != nil || !k.Impl.Profile().IO {
 		return false
+	}
+	if backupCanRun(s) {
+		return true
 	}
 	for _, tree := range s.CallTrees() {
 		for _, st := range tree {

@@ -85,6 +85,13 @@ type game interface {
 	// heavy hitters and the map's figures read (MS v0.5 §11.6, §21.5).
 	ClassLoads(dst []sim.ClassLoad) []sim.ClassLoad
 	BoxLoads(dst []sim.BoxLoad) []sim.BoxLoad
+	// Policies and Estimate give the starting policies and their estimates;
+	// LossRecords and RestoreOutcomes the run's losses and ended restores
+	// (MS v0.5 §15.3, §23).
+	Policies() []sim.PolicyInfo
+	Estimate(id string, set registry.PolicySettings) sim.Estimate
+	LossRecords() []sim.LossRecord
+	RestoreOutcomes() []sim.RestoreOutcome
 }
 
 // newGame builds a run; the tests replace it.
@@ -126,6 +133,9 @@ type Outcome struct {
 	// unless the scenario has one segment with one journey whose
 	// remembered satisfaction is its stock, which v0.1's figures say whole.
 	PerSegment bool
+	// policies are the starting policies' estimates, for the durability
+	// warnings.
+	policies []policyFact
 	// pushes reports, per event in file order, whether its kind starts a
 	// marketing push.
 	pushes []bool
@@ -282,6 +292,11 @@ func (v *validator) stages() {
 		return
 	}
 	o.Idle, o.Healthy = idle, healthy
+	var err error
+	if o.policies, err = v.policyFacts(); err != nil {
+		o.Findings = scenario.Findings{engineError(StageRuns, "estimate", err)}
+		return
+	}
 
 	o.Stage = StageEvents
 	if o.Findings = v.fired(idle); o.Findings != nil {

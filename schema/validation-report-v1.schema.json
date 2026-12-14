@@ -290,6 +290,187 @@
           },
           "required": [],
           "additionalProperties": false
+        },
+        "durability": {
+          "description": "The idle run's losses, tier objectives and the restores and tests that ended; absent without any.",
+          "type": "object",
+          "properties": {
+            "losses": {
+              "description": "The losses the data carry at the end, per data in scenario order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "description": "The data's id.",
+                    "type": "string"
+                  },
+                  "time": {
+                    "description": "The loss's instant.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "share": {
+                    "description": "The share of the data lost, above 0 and at most 1.",
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1
+                  },
+                  "settled": {
+                    "description": "Whether the loss was settled by the end of the run.",
+                    "type": "boolean"
+                  },
+                  "restored": {
+                    "description": "Whether a restore settled it.",
+                    "type": "boolean"
+                  },
+                  "rpo_seconds": {
+                    "description": "The achieved RPO, in seconds; null when no restore settled the loss.",
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "rto_seconds": {
+                    "description": "The achieved RTO, in seconds; null when no restore settled the loss.",
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "b": {
+                    "description": "The shock the customers felt, 0 when the loss is not settled.",
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                },
+                "required": [
+                  "data",
+                  "time",
+                  "share",
+                  "settled",
+                  "restored",
+                  "rpo_seconds",
+                  "rto_seconds",
+                  "b"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "tiers": {
+              "description": "Each rpo_met and rto_met objective, in the objectives' order.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "objective": {
+                    "description": "The objective's index in the scenario's objectives.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "kind": {
+                    "description": "The tier objective.",
+                    "type": "string",
+                    "enum": [
+                      "rpo_met",
+                      "rto_met"
+                    ]
+                  },
+                  "status": {
+                    "description": "Its outcome at the end of the idle run.",
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "met",
+                      "failed",
+                      "unresolved"
+                    ]
+                  }
+                },
+                "required": [
+                  "objective",
+                  "kind",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "restores": {
+              "description": "The restores and tests that ended, the last 64, oldest first.",
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "time": {
+                    "description": "The instant the restore or test ended.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "data": {
+                    "description": "The data's id, or image.<box> for an image restore.",
+                    "type": "string"
+                  },
+                  "mode": {
+                    "description": "The restore's mode.",
+                    "type": "string",
+                    "enum": [
+                      "full",
+                      "partial",
+                      "point_in_time"
+                    ]
+                  },
+                  "policy": {
+                    "description": "The policy whose copy it read.",
+                    "type": "string"
+                  },
+                  "test": {
+                    "description": "Whether it was a test.",
+                    "type": "boolean"
+                  },
+                  "succeeded": {
+                    "description": "Whether it succeeded.",
+                    "type": "boolean"
+                  },
+                  "rpo_seconds": {
+                    "description": "The achieved RPO, in seconds.",
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "rpo_gb": {
+                    "description": "The achieved RPO, in GB.",
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "rto_seconds": {
+                    "description": "The achieved RTO, in seconds.",
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "time",
+                  "data",
+                  "mode",
+                  "policy",
+                  "test",
+                  "succeeded",
+                  "rpo_seconds",
+                  "rpo_gb",
+                  "rto_seconds"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "losses",
+            "tiers",
+            "restores"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -890,7 +1071,11 @@
               "circular_dependency",
               "unused_box",
               "unused_line",
-              "heavy_hitter"
+              "heavy_hitter",
+              "data_no_policy",
+              "tier_unmet",
+              "estimate_over_free_space",
+              "carry_to_not_site"
             ]
           },
           "message": {

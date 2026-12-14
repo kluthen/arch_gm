@@ -90,6 +90,9 @@ type IdleSummary struct {
 	Segments []IdleSegment `json:"segments,omitempty"`
 	// Map is the run's figures of the map (MS v0.5 §21.5).
 	Map *ReportMap `json:"map,omitempty"`
+	// Durability is the run's losses, tier objectives and ended restores
+	// (MS v0.5 §15.3, §23).
+	Durability *ReportDurability `json:"durability,omitempty"`
 }
 
 // IdleSegment is a segment's part of the idle run's summary.
@@ -199,7 +202,7 @@ func (o *Outcome) Report() *Report {
 	r.Idle = &IdleSummary{
 		Outcome: idle.Result.Outcome, Reason: idle.Result.Reason, End: instant(idle.Result.End),
 		Cash: idle.Result.Cash.Display(), LowestBalance: idle.LowestBalance.Display(),
-		LowestBalanceAt: o.at(idle.LowestBalanceTick), Customers: customersEnd(idle), Map: idle.Map,
+		LowestBalanceAt: o.at(idle.LowestBalanceTick), Customers: customersEnd(idle), Map: idle.Map, Durability: idle.Durability,
 	}
 	for k, sg := range idle.Result.Omniscient.Segments {
 		r.Idle.BadServiceCustomerMinutes += sg.BadServiceCustomerMinutes
@@ -445,6 +448,7 @@ func (o *Outcome) WriteText(w io.Writer) error {
 		line("  %s: %d customers, %s bad-service customer-minutes", sg.ID, sg.Customers, measure(sg.BadServiceCustomerMinutes, inCustomerMinutes))
 	}
 	mapLines(line, r.Idle.Map)
+	durabilityLines(line, r.Idle.Durability)
 	if r.RunwayMonths != nil {
 		line("runway at zero customers: %s months", measure(*r.RunwayMonths, inMonths))
 	} else {
