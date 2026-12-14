@@ -22,6 +22,7 @@ import (
 // The value syntaxes the schema states.
 const (
 	moneySyntax     = `^-?[0-9]+\.[0-9]{2}$`
+	exactSyntax     = `^-?[0-9]+\.[0-9]{2,6}$`
 	instantSyntax   = `^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$`
 	utcOffsetSyntax = `^[+-][0-9]{2}:[0-9]{2}$`
 	leaseSyntax     = `^[0-9a-f]{32}$`
@@ -42,6 +43,7 @@ var (
 		"rule_exists", "too_many_rules", "no_such_rule", "not_firing", "view_forbidden",
 		"author_only", "forbidden_origin", "too_large", "invalid_request", "playtest_limit",
 		"no_such_game", "shutting_down", "internal_error", "no_such_lease",
+		"disk_too_small",
 	}
 )
 
@@ -233,7 +235,28 @@ var docs = map[string]string{
 	"view.Box.label":                  "Its label.",
 	"view.Box.size":                   "The size it runs at.",
 	"view.Box.action":                 "The action in progress the view shows on it: the player's own, or on a site box the rebuild, reinstall or boot the view shows; null when none.",
-	"view.Box.metrics":                "Each observable its sensors grant, by short name (cpu, mem): an integer percent, null for no data.",
+	"view.Box.metrics":                "Each observable its sensors grant, by short name (cpu, mem; disk on a box holding data and on a NAS): an integer percent, null for no data.",
+	"view.Box.capacity_gb":            "On a box with a disk gauge (disk among its metrics): its disk's capacity, in GB: its size's disk, or on a site its array's usable capacity. Left out otherwise.",
+	"view.Box.data":                   "Each data the box holds, by name and never by size; left out when it holds none.",
+	"view.BoxData.id":                 "The data's id.",
+	"view.BoxData.name":               "Its name, data.<id>, as policies and observables give it.",
+	"view.Document.lanes":             "Every lane, each traffic source's traffic along its call tree: each segment's journeys in scenario then file order (the player view leaves out a segment not active), then the workloads in file order. No number: a lane's figures are the omniscient stream's.",
+	"view.Document.third_parties":     "The third parties outside the service, in file order; left out when the map has none.",
+	"view.Lane.source":                "Where the lane's traffic comes from.",
+	"view.Lane.journey":               "A segment's journey's id; left out for a segment's single journey and for a workload.",
+	"view.Lane.workload":              "A workload's id; left out for a segment's journey.",
+	"view.Lane.label":                 "The journey's or the workload's label; left out for a segment's single journey, which its segment's label names.",
+	"view.Lane.route":                 "Each call of the lane's call tree, in call order.",
+	"view.Lane.monitored":             "Whether a sensor gives the lane's figures: false, its dots decorative and marked not monitored.",
+	"view.LaneSource.kind":            "segment, internal (a workload with no source) or third_party (a workload its third party sends).",
+	"view.LaneSource.id":              "The segment's id, the workload's for internal traffic, or the third party's.",
+	"view.LaneSource.label":           "Its label.",
+	"view.RouteCall.step":             "The call's step id in its tree: its box's id when the scenario names none.",
+	"view.RouteCall.box":              "The box it calls.",
+	"view.RouteCall.from":             "The other end of the line it crosses: the calling box, or for the tree's first call the segment or third party it comes from; left out for internal traffic's first step, which no one calls.",
+	"view.RouteCall.depth":            "Its depth in the call tree, 0 for the first call.",
+	"view.ThirdParty.id":              "The third party's id.",
+	"view.ThirdParty.label":           "Its label.",
 	"view.BoxAction.kind":             "The action, an open string. Known values: restart, resize; on a site box rebuild, reinstall, boot.",
 	"view.BoxAction.size":             "For a resize, the new size; left out otherwise.",
 	"view.BoxAction.up_at":            "The instant the box is due up.",
@@ -311,6 +334,9 @@ var docs = map[string]string{
 	"view.BoxCost.id":                 "The box's id.",
 	"view.BoxCost.price_per_month":    "Its monthly hosting price; 0.00 for a box on a site.",
 	"view.BoxCost.owned":              "true for a box on a site, owned and not billed hosting; left out otherwise.",
+	"view.BoxCost.price_gb_month":     "Cloud object storage's price per GB-month, its monthly price being 0.00; left out for any other box.",
+	"view.BoxCost.month_to_date":      "Cloud object storage's charge so far this month: the month's stored GB-days so far over its days, times the price per GB-month. Left out for any other box and before a day of the month is counted.",
+	"view.BoxCost.estimate":           "true beside month_to_date: the charge so far is an estimate of the bill on the 1st. Left out otherwise.",
 	"view.ServiceFee.subject":         "The line's id, or the box of the support contract.",
 	"view.ServiceFee.label":           "The server's words: the model's label and its site's or box's.",
 	"view.ServiceFee.amount":          "The monthly fee it pays.",
@@ -530,6 +556,11 @@ var docs = map[string]string{
 	"avail.ListedAction.expected_by": "open_ticket's: the instant the repair ticket would be expected by, opened now, from the supplier's clock. Left out for any other action.",
 	"avail.ListedAction.cost":        "open_ticket's: what the repair ticket costs, 0.00. Left out for any other action.",
 	"avail.ListedAction.cost_note":   "open_ticket's: why the cost is what it is, included (the line's and the contract's fees, and the landlord's rent, cover it). Left out for any other action.",
+	"avail.ListedAction.disk_in_use": "resize's, on a box with a disk gauge: its disk in use as the gauge's last reading gives it. Left out otherwise.",
+	"avail.DiskInUse.percent":        "The box's disk gauge's last reading, an integer percent; null for no data.",
+	"avail.DiskInUse.used_gb":        "The GB that reading stands for of the box's disk: percent times disk_gb over 100; null for no data.",
+	"avail.DiskInUse.disk_gb":        "The box's disk now, in GB.",
+	"avail.Option.too_small":         "resize's: true on a size whose disk cannot hold the box's disk in use (refused disk_too_small); left out otherwise, and on every size while the reading is no data.",
 	"avail.Supplier.id":              "The supplier's id: its kind, a colon, then its shared site's or its model's id (landlord:office, isp:isp-pro, vendor:support-nbd).",
 	"avail.Supplier.kind":            "The supplier's kind: landlord, isp or vendor; an open string.",
 	"avail.Supplier.label":           "The supplier's name, for people.",
@@ -677,6 +708,17 @@ var overrides = map[string][]any{
 	"view.Costs.total_per_month":    amount(),
 	"view.Costs.unbilled":           amount(),
 	"view.BoxCost.price_per_month":  amount(),
+	"view.BoxCost.price_gb_month":   {"type", "string", "pattern", exactSyntax},
+	"view.BoxCost.month_to_date":    amount(),
+	"view.BoxCost.estimate":         {"type", "boolean", "const", true},
+	"view.Box.capacity_gb":          count(),
+	"view.RouteCall.depth":          count(),
+	"view.Lane.monitored":           {"type", "boolean"},
+	"view.LaneSource.kind":          oneOfStrings([]string{"segment", "internal", "third_party"}),
+	"avail.DiskInUse.percent":       {"type", []string{"integer", "null"}, "minimum", 0, "maximum", 100},
+	"avail.DiskInUse.used_gb":       {"type", []string{"number", "null"}, "minimum", 0},
+	"avail.DiskInUse.disk_gb":       count(),
+	"avail.Option.too_small":        {"type", "boolean", "const", true},
 	"view.Expense.amount":           amount(),
 	"view.Expense.due":              oneOfStrings([]string{"first_of_month", "last_working_day"}),
 

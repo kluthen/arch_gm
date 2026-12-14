@@ -64,6 +64,19 @@ type ListedAction struct {
 	ExpectedBy string    `json:"expected_by,omitempty"`
 	Cost       string    `json:"cost,omitempty"`
 	CostNote   string    `json:"cost_note,omitempty"`
+	// DiskInUse is a resize's, on a box with a disk gauge: its disk in use
+	// as the gauge's last reading gives it (MS v0.5 §21.3).
+	DiskInUse *DiskInUse `json:"disk_in_use,omitempty"`
+}
+
+// DiskInUse is a box's disk in use as the player reads it, from the
+// <box>.disk gauge's last minute and never from a hidden figure: the
+// gauge's percent and the GB it stands for of the box's disk, both null
+// for no data, and the disk itself, in GB.
+type DiskInUse struct {
+	Percent *int64   `json:"percent"`
+	UsedGB  *float64 `json:"used_gb"`
+	DiskGB  int64    `json:"disk_gb"`
 }
 
 // Supplier names a supplier: its id, kind and label.
@@ -104,6 +117,9 @@ type Option struct {
 	RAMMB         int64  `json:"ram_mb,omitempty"`
 	DiskGB        int64  `json:"disk_gb,omitempty"`
 	PricePerMonth string `json:"price_per_month,omitempty"`
+	// TooSmall marks a resize's size whose disk cannot hold the box's disk
+	// in use; the size is refused (disk_too_small).
+	TooSmall bool `json:"too_small,omitempty"`
 	// A part model's: its label, its price in the shop now (per month for
 	// a line), its lead time in whole seconds and, for order_part, the most
 	// the order may take of it now.
@@ -176,6 +192,7 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 						listed = false
 						break
 					}
+					a.DiskInUse = diskInUse(g, sc, i, b.ID, values)
 					a.Params[p.Name] = ParamChoice{Type: registry.Enum.String(), Values: values}
 					continue
 				}
@@ -418,4 +435,38 @@ func sizes(sc *scenario.Scenario, allowed []string, current string) []Option {
 		}
 	}
 	return out
+}
+
+// diskName is the disk gauge's observable, after the box's id.
+const diskName = ".disk"
+
+// diskInUse is box i's disk in use, as its resize offer shows it beside
+// the sizes values, nil on a box without a disk gauge: the gauge's last
+// reading, as the player reads it, of the box's current size's disk. Each
+// size whose disk cannot hold it is marked too small; none is while the
+// reading is no data.
+//
+// @spec-link [[rule_resize_offer_shows_disk_usage]]
+// @spec-link [[specification_v05_view_documents]]
+func diskInUse(g *sim.Game, sc *scenario.Scenario, i int, id string, values []Option) *DiskInUse {
+	k, ok := g.Lookup(id + diskName)
+	if !ok {
+		return nil
+	}
+	d := &DiskInUse{}
+	for _, z := range sc.Catalogue.Sizes {
+		if z.ID == g.BoxSize(i) {
+			d.DiskGB = z.DiskGB
+		}
+	}
+	v := g.Value(k)
+	if !v.Data {
+		return d
+	}
+	used := float64(v.Int*d.DiskGB) / 100
+	d.Percent, d.UsedGB = &v.Int, &used
+	for n := range values {
+		values[n].TooSmall = float64(values[n].DiskGB) < used
+	}
+	return d
 }

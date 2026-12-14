@@ -546,3 +546,42 @@ func TestStartLabelsInWords(t *testing.T) {
 		}
 	}
 }
+
+// A database's resize shows its disk in use from its gauge's last reading,
+// no data before the first minute ends, and marks a size whose disk
+// cannot hold it; the server's resize shows none.
+//
+// @test-link [[rule_resize_offer_shows_disk_usage]]
+func TestResizeShowsTheDiskInUse(t *testing.T) {
+	g, sc, set := game(t,
+		`    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}`,
+		`    - {id: db-1, for: database, vcpu: 1, ram_mb: 2048, disk_gb: 20, price_per_month: "25.00"}
+    - {id: db-0, for: database, vcpu: 1, ram_mb: 1024, disk_gb: 10, price_per_month: "15.00"}
+    - {id: db-2, for: database, vcpu: 2, ram_mb: 4096, disk_gb: 40, price_per_month: "50.00"}`,
+		`size: db-1}`, `size: db-1, data: {id: main, gb: 12}}`,
+		`db: [db-1]`, `db: [db-0, db-1, db-2]`)
+	resize := func() ListedAction {
+		a, ok := List(g, sc, set).Find("resize", "db")
+		if !ok {
+			t.Fatal("no resize of db")
+		}
+		return a
+	}
+	a := resize()
+	if d := a.DiskInUse; d == nil || d.Percent != nil || d.UsedGB != nil || d.DiskGB != 20 {
+		t.Fatalf("db's disk in use at the start %+v; want no data of 20 GB", d)
+	}
+	if _, err := g.Step(60, false); err != nil {
+		t.Fatal(err)
+	}
+	a = resize()
+	if d := a.DiskInUse; d == nil || d.Percent == nil || *d.Percent != 60 || *d.UsedGB != 12 {
+		t.Fatalf("db's disk in use %+v; want 60%%, 12 GB of 20", d)
+	}
+	if v := a.Params["size"].Values; len(v) != 2 || v[0].ID != "db-0" || !v[0].TooSmall || v[1].TooSmall {
+		t.Errorf("the sizes %+v; want db-0 too small, db-2 not", v)
+	}
+	if s, ok := List(g, sc, set).Find("resize", "app"); !ok || s.DiskInUse != nil {
+		t.Errorf("the server's resize %+v", s)
+	}
+}

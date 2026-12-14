@@ -283,6 +283,28 @@ func (s *Scenario) CallTrees() [][]registry.JourneyStep {
 	return out
 }
 
+// SegmentJourney is one of a segment's journeys as its lanes name it: its
+// id and label, both empty for a segment's single journey (a model of one
+// journey), and its call tree.
+type SegmentJourney struct {
+	ID    string
+	Label string
+	Steps []registry.JourneyStep
+}
+
+// SegmentJourneys lists segment i's journeys in file order, the order
+// CallTrees gives their trees in.
+func (s *Scenario) SegmentJourneys(i int) []SegmentJourney {
+	var out []SegmentJourney
+	for _, jn := range segmentJourneys(i, s.Customers.Segments[i]) {
+		out = append(out, SegmentJourney{
+			ID: jn.block["id"].Text, Label: jn.block["label"].Text,
+			Steps: registry.ReadSteps(jn.block[paramSteps].Blocks),
+		})
+	}
+	return out
+}
+
 // Requires reports whether a journey of the scenario requires another
 // (MS v0.5 §9.1).
 func (s *Scenario) Requires() bool {

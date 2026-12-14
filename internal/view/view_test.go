@@ -190,9 +190,9 @@ func TestFirstScenarioPlayerDocumentAtTickZero(t *testing.T) {
 	  "alerts": [],
 	  "result": null
 	}`
-	// v0.3's additions (MS v0.3 §11.1) and v0.4's (MS §12.3 item 19), which
-	// a v0.1-shaped game's document gains and nothing else: removed, the
-	// document is v0.1's.
+	// v0.3's additions (MS v0.3 §11.1), v0.4's (MS §12.3 item 19) and
+	// v0.5's (its lane, MS v0.5 §21.1), which a v0.1-shaped game's document
+	// gains and nothing else: removed, the document is v0.1's.
 	added := map[string]string{
 		"objectives.1.of":                `10`,
 		"objectives.1.floor":             `true`,
@@ -212,6 +212,8 @@ func TestFirstScenarioPlayerDocumentAtTickZero(t *testing.T) {
 		"offers":                         `[]`,
 		"receivables":                    `{"total":"0.00","invoices":[]}`,
 		"upcoming":                       `[{"date":"2027-02-01T00:00:00Z","kind":"subscription_revenue","subject":"bakeries","label":"Bakeries, billing day 1","amount":"490.00","estimate":true},{"date":"2027-02-01T00:00:00Z","kind":"recurring_expense","subject":"tools","label":"Domain, e-mail, accounting","amount":"-40.00","estimate":false}]`,
+		"lanes": `[{"source":{"kind":"segment","id":"bakeries","label":"Bakeries"},` +
+			`"route":[{"step":"app","box":"app","from":"bakeries","depth":0},{"step":"db","box":"db","from":"app","depth":1}],"monitored":false}]`,
 	}
 	if got := withoutAdded(t, document(t, g, sc, Player), added); got != withoutAdded(t, []byte(want), nil) {
 		t.Errorf("player document at tick 0, v0.3's additions removed:\n got %s\nwant %s", got, compact(t, want))
