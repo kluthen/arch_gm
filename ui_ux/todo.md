@@ -21,6 +21,11 @@ Read this first. Then [open-questions.md](open-questions.md).
   routing round stacked boxes, object storage's gauges. The fit
   choosing compact for the eight-box fixture at 1440×900 is the rule
   working, not a defect. No question raised.
+- **v0.5 wave 5, chunk 21's calls: settled** (ux D502–D507): the
+  ledger's kinds, disk rules in the count and the gauge's alert, the
+  "disk usage" mark moved to the disk chart's caption (a code fix to
+  make), the range line before the first frame, cloud or NAS by the
+  inventory, the Data part on both. No question raised.
 
 - **v0.2: released and frozen as built** in
   [versions/v0.2/](versions/v0.2/README.md); its working record in

@@ -5,6 +5,7 @@
 > - *New:* the durability part's terms and their forms ([Glossary Entries](#glossary-entries): Durability entries; Durability forms)
 > - *New:* where the backups part, the policy editor, the restore dialog and the new ledger kinds mark terms ([Per Screen and Region](#per-screen-and-region): Box details; Costs)
 > - *Changed:* "disk" says its use now shows ([Glossary Entries](#glossary-entries))
+> - *Changed:* "disk usage" on the Box tab's disk chart caption ([Per Screen and Region](#per-screen-and-region): Box details)
 > - *Removed:* nothing
 
 Two parts that share one source: the **term tip**, which every game term
@@ -522,8 +523,14 @@ The definitions, verbatim:
     actions locked" entry (it is not a control); "alert rule" on "alert
     rules" in the no-rule line "No alert rules on this box." (with
     rules, that line is a link and carries none); "size" on the "Size"
-    heading; "vCPU" on the specs' "vCPU" label. The history charts'
-    captions carry none ("utilisation" is marked above).
+    heading; "vCPU" on the specs' "vCPU" label. The CPU and memory
+    history charts' captions carry none ("utilisation" is marked
+    above).
+  - **[v0.5 new]** **Box tab disk.** "disk usage" on the disk history
+    chart's caption "Disk usage" (a database or a NAS). The DISK
+    gauge's label carries none: a gauge is one image, its words hidden
+    from assistive technology, so a tip in it would be a hidden
+    focusable.
   - **Box tab hardware.** In the Hardware part, for a
     box on a site (the Box tab is one panel, so each term once, after
     the v0.3 marks above): "office" or "shared premises" on the kind in

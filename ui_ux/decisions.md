@@ -1440,3 +1440,47 @@ autonomous work), for the owner's end review with v0.4's specimens.
   engine's departure from the spec, reported to the wave. Now in:
   [screens/game](screens/game/handoff.md#map) (Box, Gauges);
   [screens/box-details](screens/box-details/handoff.md#components-and-content).
+
+- **D502 (2026-12-14): the ledger's "Storage", "Egress" and "Courier"
+  are the design's own words,** as chunk 21 built them; nothing to
+  change. Raised by chunk 21. Now in:
+  [screens/costs](screens/costs/handoff.md#components-and-content)
+  (Ledger table: Durability kinds).
+
+- **D503 (2026-12-14): a box's disk rules count and mark like its cpu
+  and mem rules:** the alert rules line counts rules on `<box>.disk`,
+  and a firing one marks the DISK gauge (`data-state="alert"`, ▲/△),
+  as chunk 21 built. A rule the player set on DISK is the only way a
+  full disk shows; leaving it out of the count would hide it. Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Alert rules line; Gauges: Disk alert).
+
+- **D504 (2026-12-14): "disk usage" is marked on the disk chart's
+  caption, not on the DISK gauge.** A gauge is one `role="img"` with
+  its words hidden; a tip there is a hidden focusable (axe). The
+  caption "Disk usage" is the term's own words, on every box with a
+  DISK gauge, through the chart's caption slot as the Costs tab does.
+  Corrects the design; raised by chunk 21. Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Gauges: Disk gauge; History charts);
+  [screens/glossary](screens/glossary/handoff.md#per-screen-and-region)
+  (Box details: Box tab disk).
+
+- **D505 (2026-12-14): before the first frame the DISK range line is
+  absent, capacity included,** as CPU's and MEM's are, as chunk 21
+  built; it comes with the first frame. Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Gauges: Disk gauge).
+
+- **D506 (2026-12-14): object storage is a NAS when the asset
+  inventory places a part or an array on it, cloud otherwise,** as
+  the map reads it and chunk 21 built (the player view's box carries
+  no site of its own). Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Kind tag: Cloud or NAS).
+
+- **D507 (2026-12-14): the Data part shows on object storage, cloud
+  or NAS alike,** as the design meant ("8 TB" on a NAS, "No limit" in
+  the cloud) and chunk 21 built; the wording now says so. Now in:
+  [screens/box-details](screens/box-details/handoff.md#components-and-content)
+  (Data).

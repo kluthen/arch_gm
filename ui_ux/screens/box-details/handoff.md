@@ -19,6 +19,7 @@
 > - *New:* the disk in use beside a resize, and a resize below the data refused ([Resize Confirmation](#resize-confirmation): Comparison; Refused)
 > - *New:* the omniscient readings, proposed ([Omniscient Readings](#omniscient-readings))
 > - *Changed:* the states of a box whose disk is full or holds no data ([States](#states): Disk full; No data)
+> - *Changed:* the alert rules line counts the box's disk rules too ([Components and Content](#components-and-content): Alert rules line)
 > - *Removed:* nothing
 
 The rail's "Box" tab panel in `rail-tabs` ([screens/game](../game/handoff.md)):
@@ -93,7 +94,7 @@ tabpanel "Box"                    (rail-tabs; scrolls in .layout-rail-scroll)
    ├─ box-size                    (.panel)
    │  ├─ .panel-head "Size" + .panel-figure (monthly price)
    │  └─ specs                    (dl.facts.data)
-   ├─ box-data                    (v0.5 new; .panel .stack; database and object storage only; see Data)
+   ├─ box-data                    (v0.5 new; .panel .stack; database and object storage, cloud or NAS; see Data)
    │  ├─ .panel-head "Data" + .panel-figure (capacity)
    │  └─ data list                (ul.stack: one li per data the box holds, by name)
    ├─ box-share                   (.panel .stack)
@@ -157,6 +158,11 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   "object storage" in the cloud and "NAS" on a site (the words "object
   storage" and "NAS" each a `.term`); any other kind shows its id. The
   uppercase comes from `.kind-tag`, not the string.
+  - **[v0.5 new]** **Cloud or NAS.** Object storage is a NAS when the
+    asset inventory places a part or an array on the box (its site),
+    and cloud object storage otherwise, as the map tells them apart;
+    the same reading chooses the gauges, the size, the Data part's
+    capacity and its hint.
 - **Title.** `h2` in `.panel-figure`: the box's label ("App server").
 - **[v0.5 new]** **Encrypted.** On a box the state marks encrypted
   (ransomware), `encrypted-line`, a row of its own under the title:
@@ -222,8 +228,18 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     customers feel and the player's own rules). Its range line adds
     the capacity: "Range 61 to 62% · of 50 GB" (the size's disk, or
     the array's usable capacity); with no data, "No data · of 50 GB".
-    The UI computes no GB in use. "DISK"
-    is marked as a term (disk usage) on its first gauge.
+    Before the box's first frame the line is absent, capacity
+    included, as CPU's and MEM's are (the state's value gives no
+    range); it comes with the first frame. The UI computes no GB in
+    use. The gauge's own "DISK" carries no term: a gauge is one image
+    (`role="img"`, its words `aria-hidden`), and a tip inside it would
+    be a hidden focusable. "disk usage" is marked on the disk history
+    chart's caption instead ([Components and Content](#components-and-content):
+    History charts).
+  - **[v0.5 new]** **Disk alert.** A rule on `<box>.disk` marks
+    `gauge-disk` as a rule on cpu or mem marks theirs:
+    `data-state="alert"`, "▲" while unacknowledged, "△" once
+    acknowledged.
   - **[v0.5 new]** **NAS gauge.** A NAS has no CPU or memory (master
     spec 11.5, 21.1): `box-gauges` holds `gauge-disk` alone, with no
     `gauge-cpu` or `gauge-mem`, even when the state carries a cpu or
@@ -428,8 +444,8 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
     actions' head (after the "Reconnecting…" hint when it shows). If
     the listing offers the action again while the words stand, they
     return under its control.
-- **Alert rules line.** `rules-line`, counting the player's rules whose
-  condition names this box's `cpu` or `mem`:
+- **[v0.5 changed]** **Alert rules line.** `rules-line`, counting the player's rules whose
+  condition names this box's `cpu`, `mem` or `disk`:
   - **No rule.** `p .ink-2` "No alert rules on this box.", the words
     "alert rules" marked as a term (alert rule).
   - **Rules.** `.link` "Alert rules on this box: 2", then, when any
@@ -442,7 +458,7 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   box": opens the Alerts tab's new-rule form with the observable
   prefilled to this box's CPU (`app.cpu`).
 - **[v0.5 new]** **Data.** `box-data`, on a database and on object
-  storage only, after the size: `.panel-head` "Data" (a `.term`:
+  storage, cloud or NAS alike, after the size: `.panel-head` "Data" (a `.term`:
   data size) with the capacity in `.panel-figure`: "50 GB", "8 TB" on a
   NAS, "No limit" on cloud object storage. Then one `li` per data the
   box holds, as the player view lists it, in its order: its label,
@@ -495,6 +511,9 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   gauges' order: "CPU utilisation" (`<box>.cpu`), "Memory utilisation"
   (`<box>.mem`), "Disk usage" (`<box>.disk`, a database or a NAS),
   percentages. Cloud object storage has none: `box-history` is absent.
+  "Disk usage" is marked as a term (disk usage) on its caption, through
+  the chart's caption slot; the CPU and memory captions carry none
+  ("Utilisation" is marked on the gauges' heading).
 - **Figures.** Money is written per
   [screens/game](../game/handoff.md#formats) (Formats: Amount):
   "$1,250.00", "−$12.00"; a figure is never rounded or recomputed.
