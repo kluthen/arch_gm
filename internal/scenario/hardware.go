@@ -131,6 +131,9 @@ type BoxHardware struct {
 	// Enclosure is the housing of an object storage box on a site (a NAS,
 	// MS v0.5 §20), nil for any other box.
 	Enclosure *Part
+	// Removable are a site box's removable disks (MS v0.5 §14.3), at most
+	// 8; nil for none.
+	Removable []Part
 	// Support is the box's support contract model, empty for none.
 	Support       string
 	ReinstallTime time.Duration
@@ -167,6 +170,8 @@ var (
 	pSupport   = registry.Param{Name: "support", Type: registry.Text, Doc: "A support_contract model listed in hardware.models, or absent."}
 	pEnclosure = registry.Param{Name: "enclosure", Type: registry.Record, Fields: partSpec,
 		Doc: "A NAS's enclosure, an enclosure model listed in hardware.models: required on an object storage box, refused on any other."}
+	pRemovable = registry.Param{Name: "removable_disks", Type: registry.List, Fields: partSpec, MaxItems: 8,
+		Doc: "The box's removable disks, removable_disk models listed in hardware.models: a backup's target removable.<box>, at most 8."}
 	pReinstall = registry.Param{Name: "reinstall_time", Type: registry.Duration, Unit: "s", Min: "10m", Max: "7d", Default: "4h",
 		Doc: "How long reinstalling takes after a lost array."}
 
@@ -205,7 +210,7 @@ var hoursSyntax = regexp.MustCompile(`^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$`)
 var (
 	hardwareFields    = []string{"preset", "disclose", "player_at", "models", "sites"}
 	siteFields        = []string{"id", "kind", "label", "utc_offset", "business_hours", "travel", "remote_hands", "contractor", "landlord", "parts", "spares", "sensors"}
-	boxHardwareFields = []string{"array", "psus", "enclosure", "support", "reinstall_time"}
+	boxHardwareFields = []string{"array", "psus", "enclosure", "removable_disks", "support", "reinstall_time"}
 )
 
 // hardware reads the hardware block. Its models are read as written: stage
@@ -463,12 +468,7 @@ func (d *decoder) boxHardware(n *Node) *BoxHardware {
 			h.PSUs = append(h.PSUs, partOf(b))
 		}
 	}
-	if x := f["enclosure"]; x != nil {
-		if g := d.mapping(x); g != nil {
-			p := partOf(d.block(partSpec, x, x.Path(), g))
-			h.Enclosure = &p
-		}
-	}
+	d.boxExtras(f, h)
 	if x := f["support"]; x != nil {
 		h.Support = d.value(x, pSupport).Text
 	}
@@ -476,6 +476,21 @@ func (d *decoder) boxHardware(n *Node) *BoxHardware {
 		h.ReinstallTime = d.value(x, pReinstall).Duration
 	}
 	return h
+}
+
+// boxExtras reads a box's enclosure and removable disks.
+func (d *decoder) boxExtras(f map[string]*Node, h *BoxHardware) {
+	if x := f["enclosure"]; x != nil {
+		if g := d.mapping(x); g != nil {
+			p := partOf(d.block(partSpec, x, x.Path(), g))
+			h.Enclosure = &p
+		}
+	}
+	if x := f["removable_disks"]; x != nil {
+		for _, b := range d.value(x, pRemovable).Blocks {
+			h.Removable = append(h.Removable, partOf(b))
+		}
+	}
 }
 
 // fillInstalled gives every part without an install date the start.
@@ -496,6 +511,7 @@ func (s *Scenario) fillInstalled() {
 		if b.Hardware != nil {
 			fill(b.Hardware.Array.Disks)
 			fill(b.Hardware.PSUs)
+			fill(b.Hardware.Removable)
 			if e := b.Hardware.Enclosure; e != nil && e.Installed.IsZero() {
 				e.Installed = s.Start
 			}

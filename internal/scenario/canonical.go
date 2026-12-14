@@ -615,6 +615,9 @@ func (e *encoder) boxHardware(s *Scenario, h *BoxHardware) {
 	if h.Enclosure != nil {
 		o.key("enclosure").part(s, *h.Enclosure)
 	}
+	if len(h.Removable) > 0 {
+		o.key("removable_disks").list(len(h.Removable), func(i int) { e.part(s, h.Removable[i]) })
+	}
 	if h.Support != "" {
 		o.key("support").str(h.Support)
 	}

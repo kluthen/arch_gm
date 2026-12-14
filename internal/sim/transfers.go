@@ -35,10 +35,12 @@ const (
 	cpuSecondsPerMB = 2.0 / mbPerGB
 )
 
-// The phases of a transfer: a run's transfer only moves; restores and
-// tests add theirs.
+// The phases of a transfer: a run's transfer only moves; a continuous
+// policy's standing transfer ships its log segments; restores and tests
+// add theirs.
 const (
 	transferMoving uint8 = iota
+	transferShipping
 	transferPhases
 )
 
@@ -59,7 +61,9 @@ const NoticeBackupFailed = "backup_failed"
 // started; its phase and the KB still to move; the GB it reserves at its
 // target's box (none on removable disks); the KB it moved out of the
 // cloud not yet charged. Then the copy it makes: what it protects, its
-// point in time, its chain, its size, and whether it is usable.
+// point in time, its chain, its size, and whether it is usable; and the
+// run's first failure, its reason and target ("" for none), which its
+// report names.
 type transfer struct {
 	seq      int64
 	policy   string
@@ -77,6 +81,8 @@ type transfer struct {
 	chain  int64
 	gb     float64
 	usable bool
+
+	failReason, failTarget string
 }
 
 // transferFlow is a transfer's place in the tick's flow input, laid out
@@ -108,6 +114,9 @@ type RunInfo struct {
 func (g *Game) Runs() []RunInfo {
 	out := make([]RunInfo, 0, len(g.dur.transfers))
 	for _, x := range g.dur.transfers {
+		if x.phase == transferShipping {
+			continue
+		}
 		p := 1.0
 		if x.gb > 0 {
 			p = 1 - x.kb/(x.gb*kbPerGB)
@@ -119,7 +128,7 @@ func (g *Game) Runs() []RunInfo {
 
 // running tells whether a run of the policy is in progress.
 func (g *Game) running(policy string) bool {
-	return slices.ContainsFunc(g.dur.transfers, func(x transfer) bool { return x.policy == policy })
+	return slices.ContainsFunc(g.dur.transfers, func(x transfer) bool { return x.policy == policy && x.phase != transferShipping })
 }
 
 // CheckBackup checks a backup of the policy id (MS v0.5 §14.4): a policy
@@ -143,12 +152,13 @@ func (g *Game) CheckBackup(id string) *PolicyRefusal {
 // runPhase starts the runs due at t and settles what the state changes of
 // the queue phase did to the transfers, before the flow: at a month's
 // start, the egress moved before it is charged and the free GB start
-// again; copies whose chain has expired are deleted; each policy due at t
-// starts a run, the ones whose run is still in progress skipped; a
-// transfer whose source, way or target fails fails and says so. The flow
-// is laid out again when a transfer started or ended since it was.
+// again; the couriers due arrive; each policy due at t starts a run, the
+// ones whose run is still in progress skipped and reported so; a transfer
+// whose source, way or target fails fails and says so, a continuous
+// policy's standing transfer stopping its shipping instead. The flow is
+// laid out again when a transfer started or ended since it was.
 func (g *Game) runPhase(t int64) {
-	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && !g.dur.relayout {
+	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && !g.dur.relayout {
 		return
 	}
 	if t > 0 && g.startsMonth(t) {
@@ -157,15 +167,28 @@ func (g *Game) runPhase(t int64) {
 		}
 		g.dur.egressUsed = 0
 	}
+	g.finishTransfers(t)
+	g.arrivals(t)
 	for k := range g.dur.policies {
-		if p := &g.dur.policies[k]; g.runDue(p.set, t) {
+		p := &g.dur.policies[k]
+		switch {
+		case !g.runDue(p.set, t):
+		case g.running(p.id):
+			g.report(p.id, runReport{start: t, end: t, outcome: runSkipped})
+		default:
 			g.startRun(k, t)
 		}
 	}
 	// A failure may start the run's next leg anywhere in the order: the
 	// scan starts again, each check reading the same state.
 	for k := 0; k < len(g.dur.transfers); {
-		if reason := g.wayFails(&g.dur.transfers[k]); reason != "" {
+		reason := g.wayFails(&g.dur.transfers[k])
+		if g.dur.transfers[k].phase == transferShipping {
+			g.shipWay(&g.dur.transfers[k], reason)
+			k++
+			continue
+		}
+		if reason != "" {
 			g.failTransfer(k, reason)
 			k = 0
 			continue
@@ -259,13 +282,18 @@ func (g *Game) backupBroken(policy string) bool {
 // startLeg starts leg k of run x at t, a transfer with the next sequence
 // number: from the source for the first, from the first target for the
 // others, reserving the copy's size at the target's box. A target without
-// the room fails the leg at once, target full.
+// the room fails the leg at once, target full; removable disks with none
+// in the box, unreachable. Past its last target the run ends.
 func (g *Game) startLeg(x transfer, k int, t int64) {
 	p := g.policyIndex(x.policy)
-	if p < 0 || k >= len(g.dur.policies[p].set.Where) {
+	if p < 0 {
 		return
 	}
 	where := g.dur.policies[p].set.Where
+	if k >= len(where) {
+		g.endRun(x, t)
+		return
+	}
 	x.seq, x.leg, x.to, x.start, x.phase = g.dur.nextTransfer, k, where[k], t, transferMoving
 	g.dur.nextTransfer++
 	if k > 0 {
@@ -273,15 +301,18 @@ func (g *Game) startLeg(x transfer, k int, t int64) {
 	}
 	x.kb, x.egressKB, x.reserved = x.gb*kbPerGB, 0, 0
 	box := g.targetBox(x.to)
-	if _, _, removable := registry.SplitRef(x.to, registry.WhereRemovable); !removable {
-		if c, bounded := g.capacityGB(box); bounded && c-g.usedGB(box) < x.gb {
-			g.backupFailed(x, reasonTargetFull)
-			if k > 0 {
-				g.startLeg(x, k+1, t)
-			}
-			return
-		}
+	reason := ""
+	if _, _, removable := registry.SplitRef(x.to, registry.WhereRemovable); removable {
+		_, reason = g.chooseDisk(box, x.gb)
+	} else if c, bounded := g.capacityGB(box); bounded && c-g.usedGB(box) < x.gb {
+		reason = reasonTargetFull
+	} else {
 		x.reserved = x.gb
+	}
+	if reason != "" {
+		g.backupFailed(x, reason)
+		g.legFailed(failedAt(x, reason), t)
+		return
 	}
 	n, _ := slices.BinarySearchFunc(g.dur.transfers, x, visitOrder)
 	g.dur.transfers = slices.Insert(g.dur.transfers, n, x)
@@ -305,15 +336,32 @@ func (g *Game) wayFails(x *transfer) string {
 }
 
 // failTransfer fails transfer k and says so: no copy at its target, its
-// reservation freed, the egress it made charged; the run goes on to its
-// next target from the first, unless the first leg failed.
+// reservation freed, the egress it made charged; the run goes on as
+// legFailed says.
 func (g *Game) failTransfer(k int, reason string) {
 	x := g.dur.transfers[k]
 	g.endTransfer(k)
 	g.backupFailed(x, reason)
+	g.legFailed(failedAt(x, reason), g.tick)
+}
+
+// legFailed goes on after run x's leg failed at t: to its next target from
+// the first, or, when the first leg failed, the run ends.
+func (g *Game) legFailed(x transfer, t int64) {
 	if x.leg > 0 {
-		g.startLeg(x, x.leg+1, g.tick)
+		g.startLeg(x, x.leg+1, t)
+		return
 	}
+	g.endRun(x, t)
+}
+
+// failedAt is run x with its first failure named: the reason and the
+// target of this leg, unless an earlier leg failed.
+func failedAt(x transfer, reason string) transfer {
+	if x.failReason == "" {
+		x.failReason, x.failTarget = reason, x.to
+	}
+	return x
 }
 
 // endTransfer removes transfer k, its egress charged and its reservation
@@ -331,14 +379,20 @@ func (g *Game) backupFailed(x transfer, reason string) {
 		Field{"policy", x.policy}, Field{"target", x.to}, Field{"reason", reason})
 }
 
-// dropTransfers stops the runs of a deleted policy: their transfers go,
-// their reservations freed, their egress charged.
-func (g *Game) dropTransfers(policy string) {
+// dropTransfers stops the run of a changed or deleted policy, and a
+// continuous policy's shipping: their transfers go, their reservations
+// freed, their egress charged. It gives the run's transfer stopped, if one
+// was under way.
+func (g *Game) dropTransfers(policy string) (stopped *transfer) {
 	for k := len(g.dur.transfers) - 1; k >= 0; k-- {
-		if g.dur.transfers[k].policy == policy {
+		if x := g.dur.transfers[k]; x.policy == policy {
+			if x.phase == transferMoving {
+				stopped = &x
+			}
 			g.endTransfer(k)
 		}
 	}
+	return stopped
 }
 
 // chargeEgress books what transfer x moved out of the cloud not yet
@@ -523,6 +577,12 @@ func (g *Game) askTransfers() {
 		for _, l := range g.lines(x.from, to) {
 			asked = min(asked, g.lineRate(l)/float64(crossing[l]))
 		}
+		switch {
+		case x.phase == transferShipping:
+			asked = g.shipAsked(x, asked)
+		case x.kb <= 0:
+			asked = 0 // moved whole, it ends in the next tick's run phase
+		}
 		f := &g.dur.flows[k]
 		f.asked = max(asked, 0)
 		for _, out := range []int{f.src, f.dst} {
@@ -547,10 +607,9 @@ func (g *Game) readMBs(x *transfer) float64 {
 // moveTransfers moves each transfer, after the flow, by the lower of what
 // its source and its target admitted of it this tick (its asked rate where
 // it is unqueued), at most what it has left, counting what leaves the
-// cloud; a transfer with nothing
-// left to move makes its copy and the run goes on to its next target.
+// cloud. A transfer with nothing left to move ends in the next tick's run
+// phase, so that the flow's layout stays the state's until then.
 func (g *Game) moveTransfers(t int64) error {
-	var done []transfer
 	for k := range g.dur.transfers {
 		x := &g.dur.transfers[k]
 		f := g.dur.flows[k]
@@ -565,34 +624,67 @@ func (g *Game) moveTransfers(t int64) error {
 		if g.leavesCloud(x) {
 			x.egressKB += moved * transferIOKB
 		}
+		if x.phase == transferShipping {
+			g.ship(x, moved*transferIOKB, t)
+		}
 		if !detmath.IsFinite(x.kb) {
 			return detmath.CheckFinite(t, flow.Layer, fmt.Sprintf("transfer %d KB to move", x.seq), x.kb)
 		}
-		if x.kb <= 0 {
-			done = append(done, *x)
-		}
 	}
-	if len(done) == 0 {
-		return nil
-	}
-	// The transfers' flow places are those of the layout to come.
-	g.dur.flows = g.dur.flows[:0]
-	for _, x := range done {
-		k := slices.IndexFunc(g.dur.transfers, func(o transfer) bool { return o.seq == x.seq })
-		g.endTransfer(k)
-		g.makeCopy(x)
-		g.startLeg(x, x.leg+1, t)
-	}
+	g.shipped()
 	return nil
 }
 
-// makeCopy keeps the copy transfer x made at its target, its expiry and
-// lock from its policy's settings.
-func (g *Game) makeCopy(x transfer) {
+// finishTransfers ends, at t, the transfers moved whole: each makes its
+// copy and its run goes on to its next target. A new leg may land anywhere
+// in the order: the scan starts again.
+func (g *Game) finishTransfers(t int64) {
+	for k := 0; k < len(g.dur.transfers); {
+		x := g.dur.transfers[k]
+		if x.phase != transferMoving || x.kb > 0 {
+			k++
+			continue
+		}
+		g.endTransfer(k)
+		if reason := g.makeCopy(x, t); reason != "" {
+			g.backupFailed(x, reason)
+			g.legFailed(failedAt(x, reason), t)
+		} else {
+			g.startLeg(x, x.leg+1, t)
+		}
+		k = 0
+	}
+}
+
+// makeCopy keeps the copy transfer x made at its target at t, its expiry
+// and lock from its policy's settings: on removable disks, on the disk the
+// rotation takes, which then goes with the courier when the policy carries
+// it. It gives why no disk takes it, or "".
+func (g *Game) makeCopy(x transfer, t int64) string {
 	set := g.dur.policies[g.policyIndex(x.policy)].set
-	g.dur.copies = append(g.dur.copies, copyState{policy: x.policy, what: x.what, target: x.to, point: x.point, gb: x.gb,
-		chain: x.chain, lockEnd: g.lockEnd(set, x.to, x.point), expires: x.point + seconds(set.Retention), usable: x.usable})
+	c := copyState{policy: x.policy, what: x.what, target: x.to, point: x.point, gb: x.gb,
+		chain: x.chain, lockEnd: g.lockEnd(set, x.to, x.point), expires: x.point + seconds(set.Retention), usable: x.usable}
+	if _, _, removable := registry.SplitRef(x.to, registry.WhereRemovable); removable {
+		part, reason := g.chooseDisk(g.targetBox(x.to), x.gb)
+		if reason != "" {
+			return reason
+		}
+		g.writeDisk(part, c, set.CarryTo, t)
+		return ""
+	}
+	g.dur.copies = append(g.dur.copies, c)
 	g.restock()
+	return ""
+}
+
+// endRun ends run x at t and reports it: failed, naming its first
+// failure, or succeeded (a broken backup's run too).
+func (g *Game) endRun(x transfer, t int64) {
+	r := runReport{start: x.point, end: t, gb: x.gb, outcome: runSucceeded}
+	if x.failReason != "" {
+		r.outcome, r.reason, r.target = runFailed, x.failReason, x.failTarget
+	}
+	g.report(x.policy, r)
 }
 
 // expireCopies deletes, at t, the chains whose every copy has expired and
@@ -610,6 +702,7 @@ func (g *Game) expireCopies(t int64) {
 	n := len(g.dur.copies)
 	g.dur.copies = slices.DeleteFunc(g.dur.copies, func(c copyState) bool { return !keep[c.chain] })
 	if len(g.dur.copies) != n {
+		g.tidyMedia()
 		g.restock()
 	}
 }

@@ -110,7 +110,7 @@ func TestLedgerEntryKindsAreTheLedgersConstants(t *testing.T) {
 	constants := []string{ledger.KindSubscriptionRevenue, ledger.KindHostingCharge, ledger.KindRecurringExpense,
 		ledger.KindInvoicePayment, ledger.KindRefund, ledger.KindOfferPayment,
 		ledger.KindHardwarePurchase, ledger.KindTravel, ledger.KindRemoteHandsFee, ledger.KindContractorFee, ledger.KindServiceFee,
-		ledger.KindStorage, ledger.KindEgress}
+		ledger.KindStorage, ledger.KindEgress, ledger.KindCourier}
 	slices.Sort(constants)
 	if got := set(t).LedgerEntryKinds.Names(); !slices.Equal(got, constants) {
 		t.Fatalf("ledger entry kinds %v, the ledger's constants %v", got, constants)
@@ -130,7 +130,8 @@ func TestNoticeKinds(t *testing.T) {
 		"refund_requested", "renewal_upcoming", "segment_activated", "social_spike", "support_tickets",
 		"action_failed", "rebuild_failed", "rebuild_finished", "rebuild_started", "reinstall_finished",
 		"ticket_opened", "ticket_resolved", "ticket_updated",
-		"parts_delivered", "part_swapped", "part_installed", "line_installed", "backup_failed"}
+		"parts_delivered", "part_swapped", "part_installed", "line_installed", "backup_failed",
+		"shipping_stopped", "shipping_caught_up"}
 	slices.Sort(want)
 	if got := set(t).NoticeKinds.Names(); !slices.Equal(got, want) {
 		t.Fatalf("notice kinds %v, want %v", got, want)

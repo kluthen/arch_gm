@@ -1205,6 +1205,28 @@ Warning, when a backup run fails and says so: no copy is made at the target, its
 
 Takes no parameter.
 
+### shipping_stopped
+
+Warning, when a continuous policy's target becomes unreachable: its log segments pile up on the source's disk until they can be shipped.
+
+- **Teaches:** Point-in-time recovery depends on the way to its target: while it is cut, the window stops and the source's disk fills.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The policy and the target.
+
+Takes no parameter.
+
+### shipping_caught_up
+
+Info, when a continuous policy whose shipping stopped has shipped its waiting log segments.
+
+- **Teaches:** Once the way is back, the piled-up log drains and the window moves again.
+- **When to use:** The engine emits it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** The policy.
+
+Takes no parameter.
+
 ## Ledger entry kinds
 
 ### subscription_revenue
@@ -1347,6 +1369,17 @@ Negative, as data leaves the cloud for a site: at $0.09 a GB after the calendar 
 - **When to use:** The engine books it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
 - **A player sees:** A line of the ledger for each transfer out of the cloud, the box it left, the GB moved and charged.
+
+Takes no parameter.
+
+### courier
+
+Negative, when a courier sets off carrying a removable disk: the travel cost of the site it is carried to, booked at once.
+
+- **Teaches:** An offline copy off the site has a price on every trip: the disk does not carry itself.
+- **When to use:** The engine books it; a scenario never names it.
+- **Typical values:** None: it takes no parameter.
+- **A player sees:** A line of the ledger for each courier's trip, the site the disk is carried to.
 
 Takes no parameter.
 

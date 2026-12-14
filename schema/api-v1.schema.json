@@ -3155,7 +3155,9 @@
                   "ticket_opened",
                   "ticket_updated",
                   "ticket_resolved",
-                  "backup_failed"
+                  "backup_failed",
+                  "shipping_stopped",
+                  "shipping_caught_up"
                 ]
               },
               "severity": {
@@ -4558,6 +4560,57 @@
                     "items": false,
                     "minItems": 3,
                     "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "shipping_stopped: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "shipping_stopped"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "policy"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "target"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "shipping_caught_up: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "shipping_caught_up"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "policy"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
                   }
                 }
               }
@@ -4907,7 +4960,9 @@
                   "ticket_opened",
                   "ticket_updated",
                   "ticket_resolved",
-                  "backup_failed"
+                  "backup_failed",
+                  "shipping_stopped",
+                  "shipping_caught_up"
                 ]
               },
               "severity": {
@@ -6310,6 +6365,57 @@
                     "items": false,
                     "minItems": 3,
                     "maxItems": 3
+                  }
+                }
+              },
+              {
+                "description": "shipping_stopped: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "shipping_stopped"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "policy"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "target"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 2,
+                    "maxItems": 2
+                  }
+                }
+              },
+              {
+                "description": "shipping_caught_up: its fields, in order.",
+                "properties": {
+                  "kind": {
+                    "const": "shipping_caught_up"
+                  },
+                  "fields": {
+                    "prefixItems": [
+                      {
+                        "properties": {
+                          "name": {
+                            "const": "policy"
+                          }
+                        }
+                      }
+                    ],
+                    "items": false,
+                    "minItems": 1,
+                    "maxItems": 1
                   }
                 }
               }

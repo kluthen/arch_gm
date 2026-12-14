@@ -225,6 +225,10 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The supplier, the part and how the ticket ended.
 - `backup_failed`: Warning, when a backup run fails and says so: no copy is made at the target, its reservation freed, with its reason: target_full, unreachable, source_down or line_down.
   - A player sees: The policy, the target and the reason.
+- `shipping_stopped`: Warning, when a continuous policy's target becomes unreachable: its log segments pile up on the source's disk until they can be shipped.
+  - A player sees: The policy and the target.
+- `shipping_caught_up`: Info, when a continuous policy whose shipping stopped has shipped its waiting log segments.
+  - A player sees: The policy.
 
 ## The player's advice
 

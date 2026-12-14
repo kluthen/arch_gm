@@ -53,8 +53,9 @@ func FuzzCanonicalRoundTripRegistered(f *testing.F) {
 // beyondStandIns are the valid fixtures that use models the stand-in
 // registry does not know: the v0.4 reference scenario's bass acquisition,
 // remembered_hazard churn, anniversary billing and network outage (MS v0.4
-// §17.1). The fuzz against the real registry seeds them.
-var beyondStandIns = map[string]bool{"v04-reference": true}
+// §17.1), and v0.5's backups map's policy actions. The fuzz against the
+// real registry seeds them.
+var beyondStandIns = map[string]bool{"v04-reference": true, "v05-backups": true}
 
 // seedCanonical adds every scenario under dirs but the folders in skip, as
 // YAML and as its canonical JSON, and variants of the example to the fuzz's
