@@ -2088,3 +2088,18 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   reads a disk on its way. Call for the owner's end review
   (player-visible). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
   §13.1, §14.2, §14.3; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 11.
+- **D520 (2026-12-14): wave 4's preflight corrections** (documentalist,
+  32ed73d): `restore` kept out of `more_locked` in `avail.go`, and
+  `act.go` for its refusal on the target (chunk 11); `durability.go`
+  for the recovery group and groups 5 and 8 (chunks 12, 13); D513's
+  `label` files (chunk 13); the atoms lines from the preflight; the
+  revisions already done by G2 reworded (chunks 13, 19). Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 11–13, 19.
+- **D521 (2026-12-14): chunk 13 runs after chunk 12 in wave 4,** both
+  writing `internal/sim/durability.go` and 13's ransomware setting the
+  `encrypted` flag of 12's per-box recovery record, a real dependency a
+  shared list would not cover (the section's groups are order-bound).
+  The chain 11 → 12 → 13 exceeds the model's two: accepted, since
+  wave 4's one preflight captured all three interfaces (W4-a, W4-c)
+  and a chunk can't leave a wave whose preflight ran. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) (Waves), chunk 13.

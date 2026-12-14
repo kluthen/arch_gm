@@ -117,6 +117,26 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   ([topology-and-call-trees.md](topology-and-call-trees.md) §10.1).
   For the v0.6 master spec; carried as a named gap in the v0.5 master
   spec (§31). Owner.
+- **O78 (2026-12-14) — does a settled data loss reach customers in a
+  minute without traffic?** The STABLE atom
+  `rule_no_traffic_no_satisfaction_change` says a minute with no
+  traffic leaves satisfaction untouched; the approved MS §19 reads the
+  settled loss `b` whether or not the minute has traffic, after the
+  fades and the stock move. Raised by wave 4's preflight (32ed73d).
+  Recommendation: keep MS §19 and revise the atom to except a settled
+  loss: the atom guards against unseen failures (a 3 a.m. crash), while
+  a loss is settled once and its customers find it whenever they come
+  back; with `b = 0` every earlier expectation holds. The alternative,
+  holding `b` until the segment's next minute with traffic, adds a
+  pending loss to the state. Gate G8, blocking chunk 13. Owner.
+- **O79 (2026-12-14) — the path of the restore button's refusals on
+  its box.** MS §21.3 gives `box_down`, `restore_running` and
+  `hardware_work` the path `box`, but the restore entry's box is its
+  target (one entry per box), not a parameter: the request has no
+  `box` field, and `set_policy`'s refusals on its target use `target`.
+  Recommendation: `target`, for a client mapping a refusal to the
+  field it sent; until ruled, chunks 11 and 12 build `box` as the
+  master spec says. Not a gate. Owner.
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 

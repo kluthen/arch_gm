@@ -1,6 +1,10 @@
 # v0.5 — Build plan
 
-Status: v14 (2026-12-14): spec D518 (chunk 10b's calls ratified) and
+Status: v15 (2026-12-14): wave 4's preflight corrections, spec D520
+(chunks 11–13 and 19: files, atoms, revisions; O79 noted on chunk 11)
+and D521 (chunk 13 after chunk 12, both writing
+`internal/sim/durability.go`); gate G8 (O78) on chunk 13.
+v14 (2026-12-14): spec D518 (chunk 10b's calls ratified) and
 D519 (10b's three corrections, chunk 11: a continuous policy's one
 target, its log kept on a change, the courier leaving at the run's
 end).
@@ -118,6 +122,7 @@ the plan is corrected.
 | G5 | `v0.5-prep` merged into `main` (the spec, the design set, this plan) | owner | wave 1's branch | done (2026-12-14, da56ecc) |
 | G6 | The game master's brief for the v0.5 reference scenario (the owner's API-gateway map, a gated login, a nightly workload, a payment provider's inbound events, three segments, data, a policy to set, a data-loss event; MS §24) | spec-writer | chunk 17 | open |
 | G7 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
+| G8 | The owner rules O78: the STABLE `rule_no_traffic_no_satisfaction_change` (a minute without traffic leaves satisfaction untouched) against MS §19's loss `b`, read whether or not the minute has traffic | owner | chunk 13 | open |
 
 ## Waves
 
@@ -126,21 +131,20 @@ the plan is corrected.
 | 1 | 1, 2, 3 | G1, G2, G5 | merged (2026-12-14, adfe073) |
 | 2 | 4, 5, 6 | wave 1 | merged (2026-12-14) |
 | 3 | 7, 8, 9, 10 | wave 2 | merged (2026-12-14, a6c37a6) |
-| 4 | 11, 12, 13, 18, 19 | wave 3 | planned |
+| 4 | 11, 12, 13, 18, 19 | wave 3; G8 (chunk 13) | planned |
 | 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | planned |
 | 6 | 16, 17, 22, 23 | wave 5; G3 (chunks 22, 23); G6 (chunk 17) | planned |
 
 ```
 1 ─┬─▶ 4 ─┬─▶ 5 ─┬─▶ 7
 2 ─┘      └─▶ 6 ─┼─▶ 8 ──▶ 18 ──▶ 19 ──▶ 20, 21 (G4)
-3 ───────────────┘   └─▶ 9 ──▶ 10 ──▶ 11 ─┬─▶ 12
-                                          └─▶ 13 ──▶ 14, 15 ──▶ 16 ──▶ 17 (G6)
-                                                     14 ──▶ 22 (G3) ──▶ 23
+3 ───────────────┘   └─▶ 9 ──▶ 10 ──▶ 11 ──▶ 12 ──▶ 13 (G8) ──▶ 14, 15 ──▶ 16 ──▶ 17 (G6)
+                                                                14 ──▶ 22 (G3) ──▶ 23
 ```
 
 In-wave edges, each with its capture: 4 → 5 and 4 → 6 (W2-a), 9 → 10
-(W3-a), 11 → 12 and 11 → 13 (W4-a), 18 → 19 (W4-b), 16 → 17 and
-22 → 23 (W6-a, W6-b).
+(W3-a), 11 → 12 → 13 (W4-a, W4-c; a chain of three, D521), 18 → 19
+(W4-b), 16 → 17 and 22 → 23 (W6-a, W6-b).
 
 ## Workflow deltas
 
@@ -879,14 +883,31 @@ at full capacity, the outcome record (achieved RPO and RTO).
 - Changes: `internal/registry/engine.go`, `internal/sim/boxes.go`,
   `internal/sim/transfers.go`, `internal/sim/durability.go`,
   `internal/sim/continuous.go`, `internal/sim/couriers.go`,
-  `internal/scenario/policies.go`, `internal/content/set_policy.go`.
+  `internal/scenario/policies.go`, `internal/content/set_policy.go`,
+  `internal/avail/avail_test.go`, `internal/session/act.go` (the
+  restore's refusals: `checkRefused` writes every refusal's path as
+  `params.<name>`, which fits `into`, not the target's `box`; MS
+  §21.3, O79).
 - Shared: `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/notices.go`, `internal/content/notice_kinds.go`,
-  `internal/content/register.go`.
+  `internal/content/register.go`, `internal/avail/avail.go` (`restore`
+  outside `more_locked` without the durability section, as
+  `isPolicyAction` in `List`).
 - Interfaces: transfers — chunk 10.
 - Spec sections: [15](master-spec.md#15-the-restore-button),
   [16](master-spec.md#16-restore-tests); items 3, 4.
-- Atoms: G2's v0.5 atoms.
+- Atoms: `rule_restore_button`, `rule_restore_modes`,
+  `rule_restore_phases_and_time`, `rule_restore_outcomes`,
+  `rule_restore_test`, `rule_restoring_box_state`,
+  `rule_unusable_copy_fails_restore_at_end`, `rule_backup_policy`,
+  `rule_continuous_backup`, `rule_removable_media_and_courier`,
+  `rule_backup_notices`, `rule_set_policy_action`,
+  `module_availability`, `specification_scenario_policies`,
+  `specification_sim_transfers`,
+  `specification_state_durability_section`, `req_data_durability`;
+  capture `specification_sim_restore`.
+- Revisions: `module_availability`'s `more_locked` bullet gains
+  `restore` (D514).
 - Done when: each mode restores as specified, with its time from a
   hand computation; an untested copy takes 50% longer; a test proves a
   copy and measures its time; `restoring` encodes as 4 and every
@@ -918,14 +939,25 @@ Architecture capture: W4-a (the per-box recovery record, never
 - Creates: `internal/sim/recovery.go`, `internal/sim/recovery_test.go`.
 - Changes: `internal/sim/hardware.go`, `internal/sim/rebuild.go`,
   `internal/sim/restore.go`, `internal/content/restart.go`,
-  `internal/content/resize.go`, `internal/content/rebuild_array.go`.
-- Shared: `internal/registry/engine.go`, `internal/sim/decode.go`,
+  `internal/content/resize.go`, `internal/content/rebuild_array.go`,
+  `internal/sim/durability.go` (the per-box recovery group, the
+  section's last), `internal/sim/decode.go` (the decode check after
+  the durability section: `up` while encrypted, `restoring` with no
+  restore in progress).
+- Shared: `internal/registry/engine.go`, `internal/sim/encode.go`,
+  `internal/sim/decode.go` (the section's place),
   `internal/avail/avail.go`.
 - Interfaces: `runs`, `settleBox` — `internal/sim/hardware.go`;
   `endReinstall`, `OwnWorkInProgress` — `internal/sim/rebuild.go`.
 - Spec sections: [15.4](master-spec.md#154-bringing-a-box-back),
   [15.5](master-spec.md#155-how-it-fits-the-engines-box-states); item 4.
-- Atoms: v0.4's rebuild and reinstall atoms; G2's v0.5 atoms.
+- Atoms: `rule_bringing_a_box_back`, `rule_encrypted_box_cannot_run`,
+  `rule_events_during_a_restore`, `rule_restore_and_rebuild_exclusive`,
+  `rule_restoring_box_state`, `rule_lost_array_is_an_outage_only`,
+  `rule_restart_action`, `rule_resize_action`,
+  `rule_rebuild_array_action`, `rule_restart_on_a_site_box`,
+  `req_box_states`, `specification_state_durability_section`; capture
+  `specification_sim_recovery_record`.
 - Done when: a restart and a power return leave an encrypted box down;
   an image restore on a lost array ends with the array in sync; a power
   cut fails a restore and restores the box's earlier state; a save with
@@ -936,7 +968,7 @@ Architecture capture: W4-a (the per-box recovery record, never
 
 Status: planned
 Wave: 4
-Depends on: chunk 11 (W4-a)
+Depends on: chunk 12 (W4-a; D521), G8
 Architecture capture: W4-c: the customers' minute input for a loss
 (`b`, applied after the fades and the stock move) and the settling
 record.
@@ -968,19 +1000,35 @@ record.
   `internal/sim/reach.go`, `internal/sim/transfers.go`,
   `internal/sim/objectives.go`, `internal/scenario/decode.go`,
   `internal/scenario/canonical.go`, `internal/scenario/schema.go`,
-  `internal/view/view.go`; `schema/scenario-v1.schema.json`,
+  `internal/view/view.go`, `internal/view/lanes.go` (`diskOf` fills
+  the box's data names, `label` included),
+  `internal/content/database.go` (`label`'s parameter
+  specification), `internal/sim/durability.go` (groups 5 and 8, the
+  presence rule completed); `schema/scenario-v1.schema.json`,
   `schema/api-v1.schema.json`, `web/src/api/types.gen.ts`,
   `.claude/skills/scenario-catalog/catalog.md` (generated).
 - Shared: `internal/content/register.go`, `internal/sim/tick.go`,
   `internal/sim/notices.go`, `internal/sim/result.go`,
-  `internal/scenario/semantics.go`.
-- Interfaces: restores' outcomes — chunk 11; recovery — chunk 12.
+  `internal/sim/encode.go`, `internal/sim/decode.go`,
+  `internal/scenario/semantics.go`, `internal/scenario/types.go`
+  (`Data`'s `label`), `internal/httpapi/schema.go` (`BoxData`'s docs).
+- Interfaces: restores' outcomes — chunk 11; the per-box recovery
+  record (encrypted) — chunk 12.
 - Spec sections: [17](master-spec.md#17-data-loss-events-and-the-broken-backup),
   [18](master-spec.md#18-rpo-rto-and-service-tiers-owners-ruling),
   [19](master-spec.md#19-what-customers-feel); item 3.
-- Atoms: `rule_worst_episode_remembered`, `rule_grievance_per_incident`;
-  G2's v0.5 atoms.
-- Revisions: the satisfaction models' atoms gain the loss input.
+- Atoms: `rule_data_deleted_event`, `rule_ransomware_event`,
+  `rule_region_outage_event`, `rule_broken_backup`,
+  `rule_slow_corruption`, `rule_service_tiers_and_objectives`,
+  `rule_loss_settles_once`, `rule_loss_shock_on_customers`,
+  `rule_zero_loss_changes_nothing`, `rule_lost_data_leaves_box_serving`,
+  `rule_worst_episode_remembered`, `rule_grievance_per_incident`,
+  `rule_data_named_apart_from_box`, `specification_scenario_box_data`,
+  `specification_v05_view_documents`, `entity_customer_minute_inputs`;
+  capture `specification_sim_losses`.
+- Revisions: `entity_customer_minute_inputs` gains the loss field `b`
+  (the loss wording of the satisfaction models' atoms is already in,
+  by G2).
 - Done when: a deletion restored from a nightly copy settles with its
   RPO's shock; an RPO of 0 changes nothing; ransomware spares locked
   copies and carried disks; a broken backup is revealed by a test and
@@ -1180,8 +1228,8 @@ Architecture capture: W4-b (the layout's inputs).
   (Map; Responsive Behavior; States).
 - Spec sections: [25](master-spec.md#25-the-ui-what-v05-adds-for-ux-writer); item 10.
 - Atoms: `rule_map_laid_out_from_architecture`.
-- Revisions: `rule_map_laid_out_from_architecture` read for trees,
-  several entry boxes and cycles (columns by call depth).
+- Revisions: none; `rule_map_laid_out_from_architecture` already
+  reads for trees, several entry boxes and cycles (done by G2).
 - Done when: the six-box map lays out as the specimen; every v0.4 map
   looks as before (its E2E specs pass).
 - Verification: chunk checks; `map.spec.ts` and `sites.spec.ts`.
