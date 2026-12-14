@@ -8,11 +8,16 @@
 // game with sites, each site and the cloud is a frame around its boxes,
 // its head band selecting the site and asking for the Site tab, and the
 // location chip says where the player is (Map: Site frames; Location
-// chip). Everything it shows is the player view's: a box's state is never
-// shown.
+// chip). From v0.5 any number of boxes: a box's column is its call depth,
+// the third parties stand under the segments, a map larger than its
+// scroller is drawn in a compact box form (chosen by the fit until the
+// player chooses) and scrolled and dragged, never zoomed. Everything it
+// shows is the player view's: a box's state is never shown.
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[rule_map_laid_out_from_architecture]]
 // @spec-link [[rule_dots_decorative_until_monitored]]
+// @spec-link [[specification_ui_map_layout_inputs]]
+// @spec-link [[rule_map_nodes_and_lines]]
 // @spec-link [[rule_no_data_never_looks_like_zero]]
 // @spec-link [[rule_gauge_shows_last_and_band]]
 // @spec-link [[rule_ui_reads_player_view_only]]
@@ -32,16 +37,19 @@ import {
   siteOfBox,
   sites as sitesOf,
 } from "../../hardware";
+import { lanes as lanesOf, thirdParties as thirdPartiesOf } from "../../lanes";
+import { currencySymbol } from "../../format";
 import { fill, messages } from "../../messages";
 import { tokenLength as length, tokenMs, tokenNumber as number, tokenPx } from "../../tokens";
 import { useCompact, useWide } from "../../viewport";
 import type { GaugeReading } from "../Gauge.vue";
-import MapBox, { type BoxAlerts, type BoxSite, type NodeGeometry } from "./Box.vue";
+import MapBox, { priceLine, type BoxAlerts, type BoxSite, type NodeGeometry } from "./Box.vue";
 import MapLine from "./Line.vue";
 import LocationChip from "./LocationChip.vue";
 import MapKey from "./MapKey.vue";
+import ThirdParty from "./ThirdParty.vue";
 import SiteFrame, { type SiteGeometry } from "./SiteFrame.vue";
-import { dotPhase, fitScale, layOut, nextNode, type MapMetrics } from "./layout";
+import { dotPhase, fitForm, fitScale, layOut, nextNode, scrollBy, type MapMetrics } from "./layout";
 
 const m = messages.map;
 const screen = useGameScreen();
@@ -52,6 +60,10 @@ const id = useId();
 
 interface Tokens {
   metrics: MapMetrics;
+  /** The same metrics in the compact form. */
+  compactMetrics: MapMetrics;
+  /** --map-line-radius. */
+  radius: number;
   geometry: NodeGeometry;
   site: SiteGeometry;
   grid: number;
@@ -62,21 +74,40 @@ interface Tokens {
   scaleMin: number;
 }
 
+/** The layout's metrics for one box form, from the tokens. */
+function metricsOf(compact: boolean): MapMetrics {
+  const nodeW = tokenPx("--map-box-w");
+  const xs = tokenPx("--text-xs");
+  return {
+    nodeW,
+    boxW: compact ? tokenPx("--map-box-w-compact") : nodeW,
+    colGap: compact ? length("--map-col-gap-compact") : tokenPx("--map-col-gap"),
+    rowGap: tokenPx("--map-row-gap"),
+    boxRowGap: compact ? length("--map-row-gap-compact") : tokenPx("--map-row-gap"),
+    pad: tokenPx("--map-pad"),
+    colGapFan: length("--map-col-gap-fan"),
+    fanX: length("--map-fan-x"),
+    sitePad: length("--map-site-pad"),
+    siteHeadH: length("--map-site-head-h"),
+    siteGap: length("--map-site-gap"),
+    groupGap: length("--map-group-gap"),
+    waypointH: length("--map-waypoint-h"),
+    backLift: length("--map-back-lift"),
+    entryDrop: tokenPx("--space-3"),
+    // "⊘ not monitored" in the line tag's type, plus its padding.
+    tagW: 15 * 0.62 * xs + 2 * tokenPx("--space-1"),
+    compact,
+  };
+}
+
 function readTokens(): Tokens {
   return {
-    metrics: {
-      nodeW: tokenPx("--map-box-w"),
-      colGap: tokenPx("--map-col-gap"),
-      rowGap: tokenPx("--map-row-gap"),
-      pad: tokenPx("--map-pad"),
-      colGapFan: length("--map-col-gap-fan"),
-      fanX: length("--map-fan-x"),
-      sitePad: length("--map-site-pad"),
-      siteHeadH: length("--map-site-head-h"),
-      siteGap: length("--map-site-gap"),
-    },
+    metrics: metricsOf(false),
+    compactMetrics: metricsOf(true),
+    radius: length("--map-line-radius"),
     geometry: {
       headH: length("--map-head-h"),
+      headHCompact: length("--map-head-h-compact"),
       nodePad: length("--map-node-pad"),
       s1: tokenPx("--space-1"),
       s2: tokenPx("--space-2"),
@@ -132,39 +163,106 @@ const segments = computed(() => state.value?.segments ?? []);
 const sites = computed(() => sitesOf(state.value));
 const player = computed(() => playerLocation(state.value));
 
-/** The gauges' stack's height at rest, as each box measured it. */
-const restStacks = ref<Record<string, number>>({});
+/** The box form drawn: the player's choice, else the one the fit chose. */
+type Form = "full" | "compact";
+
+/** The gauges' stack's height at rest, as each box measured it, per form. */
+const restStacks = ref<Record<Form, Record<string, number>>>({ full: {}, compact: {} });
 function measured(box: string, h: number): void {
-  if (Math.abs((restStacks.value[box] ?? -1) - h) > 0.5) {
-    restStacks.value = { ...restStacks.value, [box]: h };
+  const form = drawn.value;
+  if (Math.abs((restStacks.value[form][box] ?? -1) - h) > 0.5) {
+    restStacks.value = {
+      ...restStacks.value,
+      [form]: { ...restStacks.value[form], [box]: h },
+    };
   }
 }
 
-const heights = computed(() => {
+function heightsOf(form: Form) {
   const g = geo.value;
   const xsLine = g.xs * g.lead;
-  const top = g.headH + g.s2 + g.md * g.lead + g.s1 + xsLine + g.s2;
-  const stack = Math.max(xsLine, ...Object.values(restStacks.value));
+  const top =
+    form === "compact"
+      ? g.headHCompact + g.s2 + g.md * g.lead + g.s2
+      : g.headH + g.s2 + g.md * g.lead + g.s1 + xsLine + g.s2;
+  const stack = Math.max(xsLine, ...Object.values(restStacks.value[form]));
   const segment = 2 * g.nodePad + 3 * xsLine + g.md * g.lead + 3 * g.s1;
-  return { box: Math.round(top + stack + g.nodePad), segment: Math.round(segment) };
-});
+  const third = 2 * g.nodePad + 2 * xsLine + g.md * g.lead + 2 * g.s1;
+  return {
+    box: Math.round(top + stack + g.nodePad),
+    segment: Math.round(segment),
+    third: Math.round(third),
+  };
+}
+const heights = computed(() => heightsOf(drawn.value));
 
 // The architecture alone: the layout never reads a figure, so it changes
 // only with the architecture, the nodes' sizes and the tokens. A segment
 // an offer activates joins the state's segments at the next read, and the
 // map is laid out again at once, without motion (Map: Segment appearing).
 // In a game with sites, which site each box is on joins it: the frames
-// change only with the architecture and the sites.
+// change only with the architecture and the sites. The lanes' routes give
+// the calls' direction (a route step's `from` to its box).
 const architecture = computed(() => ({
   segments: segments.value.map((s) => ({ id: s.id })),
+  thirds: thirdPartiesOf(state.value).map((t) => ({ id: t.id })),
   boxes: boxes.value.map((b) => ({ id: b.id, site: siteOfBox(state.value, b.id) ?? null })),
   lines: (state.value?.lines ?? []).map((l) => ({ from: l.from, to: l.to })),
+  calls: lanesOf(state.value).flatMap((lane) =>
+    lane.route.flatMap((step) =>
+      step.from === undefined ? [] : [{ from: step.from, to: step.box }],
+    ),
+  ),
   sites: sites.value.map((s) => ({ id: s.id })),
 }));
-const layout = computed(() => layOut(architecture.value, heights.value, tokens.value.metrics));
-const placed = computed(
-  () => new Map(layout.value.nodes.filter((n) => n.kind !== "site").map((n) => [n.id, n])),
+const fullLayout = computed(() =>
+  layOut(architecture.value, heightsOf("full"), tokens.value.metrics),
 );
+const compactLayout = computed(() =>
+  layOut(architecture.value, heightsOf("compact"), tokens.value.compactMetrics),
+);
+
+/** The player's press on the box form control; null until they press one (the fit chooses). */
+const formChoice = ref<Form | null>(null);
+/**
+ * The form the fit chooses: full when that form fits at --map-scale-min or
+ * above, compact otherwise (Map: Fit). Until the room is known, full.
+ */
+const fitChoice = computed<Form>(() =>
+  fitForm(fullLayout.value, room.value, tokens.value.scaleMin),
+);
+const drawn = computed<Form>(() => formChoice.value ?? fitChoice.value);
+const layout = computed(() => (drawn.value === "compact" ? compactLayout.value : fullLayout.value));
+const metrics = computed(() =>
+  drawn.value === "compact" ? tokens.value.compactMetrics : tokens.value.metrics,
+);
+const placed = computed(
+  () =>
+    new Map(
+      [...layout.value.nodes, ...layout.value.thirds]
+        .filter((n) => n.kind !== "site")
+        .map((n) => [n.id, n]),
+    ),
+);
+/** The lines in drawing order: back lines after the others, under the nodes. */
+const drawnLines = computed(() => [
+  ...layout.value.lines.filter((l) => l.back !== true),
+  ...layout.value.lines.filter((l) => l.back === true),
+]);
+/** The map has a call back to an earlier column: the key says so. */
+const callsBack = computed(() =>
+  layout.value.lines.some((l) => l.back === true || l.cycle === true),
+);
+
+/** Each cloud object storage's price line, from the costs block. */
+const prices = computed(() => {
+  const out = new Map<string, string>();
+  const symbol = currencySymbol(state.value?.scenario.currency ?? "USD");
+  for (const b of state.value?.costs.boxes ?? []) {
+    if (b.price_gb_month !== undefined) out.set(b.id, priceLine(symbol, b.price_gb_month));
+  }
+  return out;
+});
 
 /** Where each box stands, in a game with sites (Map: Site box accessible name). */
 const boxSites = computed(() => {
@@ -193,10 +291,15 @@ const clearOfChip = computed(() =>
 const description = computed(() => {
   const labels = new Map<string, string>();
   for (const s of segments.value) labels.set(s.id, s.label);
+  for (const t of thirdPartiesOf(state.value)) labels.set(t.id, t.label);
   for (const b of boxes.value) labels.set(b.id, b.label);
-  const lines = layout.value.lines.map((l) =>
-    fill(m.line, { from: labels.get(l.from) ?? l.from, to: labels.get(l.to) ?? l.to }),
-  );
+  const thirds = new Set(thirdPartiesOf(state.value).map((t) => t.id));
+  const lines = layout.value.lines.map((l) => {
+    const words = { from: labels.get(l.from) ?? l.from, to: labels.get(l.to) ?? l.to };
+    if (l.back === true) return fill(m.lineBack, words);
+    if (l.both === true) return fill(l.cycle === true ? m.lineBothCycle : m.lineBoth, words);
+    return fill(thirds.has(l.from) ? m.thirdLine : m.line, words);
+  });
   return [m.linesLead, ...lines].join(" ");
 });
 
@@ -208,6 +311,61 @@ let roomObserver: ResizeObserver | undefined;
 const scale = computed(() =>
   room.value.width === 0 ? 1 : fitScale(layout.value, room.value, tokens.value.scaleMin),
 );
+/** The drawing, at its scale, is larger than the scroller: it scrolls and can be dragged. */
+const pannable = computed(
+  () =>
+    room.value.width > 0 &&
+    (layout.value.width * scale.value > room.value.width + 0.5 ||
+      layout.value.height * scale.value > room.value.height + 0.5),
+);
+
+// Dragging the canvas, not a node, pans the scroller (Map: Fit, Pan).
+const panning = ref(false);
+let pan: { x: number; y: number; left: number; top: number } | null = null;
+function panStart(event: PointerEvent): void {
+  const el = region.value;
+  if (el === null || event.button !== 0 || !pannable.value) return;
+  if (event.target instanceof Element && event.target.closest('[role="button"]') !== null) return;
+  pan = { x: event.clientX, y: event.clientY, left: el.scrollLeft, top: el.scrollTop };
+  panning.value = true;
+  el.setPointerCapture?.(event.pointerId);
+}
+function panMove(event: PointerEvent): void {
+  const el = region.value;
+  if (el === null || pan === null) return;
+  el.scrollLeft = pan.left - (event.clientX - pan.x);
+  el.scrollTop = pan.top - (event.clientY - pan.y);
+}
+function panEnd(event: PointerEvent): void {
+  if (pan === null) return;
+  pan = null;
+  panning.value = false;
+  region.value?.releasePointerCapture?.(event.pointerId);
+}
+
+/**
+ * Scrolls the scroller so a node is in view, with the least movement
+ * (Map: Fit, Into view); nothing moves when it already is.
+ */
+function reveal(node: string | null): void {
+  const el = region.value;
+  const canvas = svg.value;
+  const at = node === null ? undefined : placed.value.get(node);
+  const frame = node === null ? undefined : layout.value.frames.find((f) => f.site === node);
+  const box = at ?? frame;
+  if (el === null || canvas === null || box === undefined) return;
+  const origin = canvas.getBoundingClientRect();
+  const k = scale.value;
+  const left = origin.left + box.x * k;
+  const top = origin.top + box.y * k;
+  const move = scrollBy(
+    el.getBoundingClientRect(),
+    { left, right: left + box.w * k, top, bottom: top + box.h * k },
+    geo.value.focusOff * k,
+  );
+  el.scrollLeft += move.dx;
+  el.scrollTop += move.dy;
+}
 
 // --- Readings -----------------------------------------------------------------
 
@@ -309,6 +467,7 @@ const unlisten = store.listen({ message: attend });
 
 const selected = computed(() => model.selectedBox);
 const selectedSite = computed(() => model.selectedSite);
+watch([selected, selectedSite], ([box, site]) => reveal(box ?? site), { flush: "post" });
 const focusAt = ref<string | null>(null);
 /** The map's one Tab stop: the node last focused, else the selected box or site, else the first node. */
 const tabStop = computed(() => {
@@ -350,6 +509,7 @@ function activateSegment(segment: string, activation: "click" | "keys"): void {
 const svg = useTemplateRef<SVGSVGElement>("svg");
 function focusNode(node: string): void {
   focusAt.value = node;
+  reveal(node);
   svg.value?.querySelector<SVGGElement>(`[data-node="${CSS.escape(node)}"]`)?.focus();
 }
 
@@ -505,7 +665,17 @@ onBeforeUnmount(() => {
       :stale="screen.stale.value"
       @open="openSite"
     />
-    <div ref="region" class="flex min-h-0 flex-1 overflow-auto" :style="clearOfChip">
+    <div
+      ref="region"
+      class="map-scroller flex"
+      :style="clearOfChip"
+      :data-pannable="pannable ? 'true' : undefined"
+      :data-panning="panning ? 'true' : undefined"
+      @pointerdown="panStart"
+      @pointermove="panMove"
+      @pointerup="panEnd"
+      @pointercancel="panEnd"
+    >
       <svg
         ref="svg"
         class="map-canvas m-auto shrink-0"
@@ -572,13 +742,13 @@ onBeforeUnmount(() => {
               class="map-focus"
               :x="-geo.focusOff"
               :y="-geo.focusOff"
-              :width="tokens.metrics.nodeW + 2 * geo.focusOff"
+              :width="metrics.nodeW + 2 * geo.focusOff"
               :height="heights.segment + 2 * geo.focusOff"
               :rx="geo.radiusMd"
             />
             <rect
               class="map-segment"
-              :width="tokens.metrics.nodeW"
+              :width="metrics.nodeW"
               :height="heights.segment"
               :rx="geo.radiusSm"
             />
@@ -607,13 +777,36 @@ onBeforeUnmount(() => {
           </g>
         </g>
         <g>
+          <ThirdParty
+            v-for="t in layout.thirds"
+            :key="t.id"
+            :label="thirdPartiesOf(state).find((x) => x.id === t.id)?.label ?? t.id"
+            :x="t.x"
+            :y="t.y"
+            :w="t.w"
+            :h="t.h"
+            :node-pad="geo.nodePad"
+            :xs="geo.xs"
+            :md="geo.md"
+            :s1="geo.s1"
+            :lead="geo.lead"
+            :radius="geo.radiusSm"
+          />
+        </g>
+        <g>
           <MapLine
-            v-for="l in layout.lines"
+            v-for="l in drawnLines"
             :key="`${l.from}>${l.to}`"
             :points="l.points"
             :fan="l.fan"
             :marked="l.marked"
             :tag-x="l.tagX"
+            :tag-at="l.tag"
+            :back="l.back === true"
+            :both="l.both === true"
+            :cycle="l.cycle === true"
+            :radius="tokens.radius"
+            :bare="drawn === 'compact'"
             :arrow="geo.s2"
             :half="geo.s1"
             :lift="tokens.lift"
@@ -631,7 +824,9 @@ onBeforeUnmount(() => {
             :box="b"
             :x="placed.get(b.id)?.x ?? 0"
             :y="placed.get(b.id)?.y ?? 0"
-            :w="tokens.metrics.nodeW"
+            :w="metrics.boxW"
+            :compact="drawn === 'compact'"
+            :price="prices.get(b.id) ?? null"
             :geometry="geo"
             :readings="readings[b.id] ?? {}"
             :alerts="alertsByBox.get(b.id) ?? noAlerts"
@@ -651,6 +846,13 @@ onBeforeUnmount(() => {
       </svg>
     </div>
     <p :id="`${id}-lines`" class="visually-hidden">{{ description }}</p>
-    <MapKey class="px-4 py-1" :moving="choice" :reduced="reduced" @toggle="toggleDots" />
+    <MapKey
+      :moving="choice"
+      :reduced="reduced"
+      :calls-back="callsBack"
+      :form="drawn"
+      @toggle="toggleDots"
+      @form="formChoice = $event"
+    />
   </section>
 </template>

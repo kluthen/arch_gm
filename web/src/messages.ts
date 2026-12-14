@@ -327,6 +327,14 @@ export const messages = {
     sizeLine: "{size} · {vcpu} vCPU · {ram}",
     notMonitored: "⊘ not monitored",
     notMonitoredName: "Not monitored.",
+    // v0.5: the kinds with a second face (Map: Kind tag; Size line): object
+    // storage in the cloud, a NAS on a site; any other kind shows its id.
+    objectStorage: "object storage",
+    nas: "NAS",
+    pricePerGbMonth: "{price} per GB-month",
+    terabytes: "{n} TB",
+    gigabytes: "{n} GB",
+    sizeName: "size {size}",
     noAlert: "No alert.",
     alertFiring: "Alert firing: {rules}.",
     alertAcknowledged: "Alert acknowledged: {rules}.",
@@ -347,6 +355,15 @@ export const messages = {
     segmentName: "{label}, {kind} segment, {count}, local time {time}. Opens the Customers tab.",
     linesLead: "Lines, in the direction of requests:",
     line: "{from} to {to}, not monitored.",
+    // v0.5: third parties and the lines a cycle makes (Map: Third party;
+    // Line description).
+    thirdKind: "THIRD PARTY",
+    thirdSub: "Inbound events",
+    thirdLine: "{from}, third party, to {to}, not monitored.",
+    lineBoth: "{from} to {to}, and back, not monitored.",
+    lineBothCycle: "{from} to {to}, and back, a circular dependency, not monitored.",
+    lineBack: "{from} calls back to {to}, a circular dependency, not monitored.",
+    callsBackGlyph: "↺",
     // v0.4: sites on the map (Map: Site frames; Frame head; Site box
     // accessible name; Array row; Location chip). An instant is a Clock
     // time, its accessible text with " UTC".
@@ -417,7 +434,12 @@ export const messages = {
       acknowledgedGlyph: "△",
       acknowledged: "acknowledged",
       separator: " · ",
+      callsBackGlyph: "↺",
+      callsBack: "calls back",
       dots: "Moving dots",
+      form: "Box form",
+      full: "Full",
+      compact: "Compact",
       dotsReduced: "Dots stay still while your system asks for reduced motion.",
     },
   },

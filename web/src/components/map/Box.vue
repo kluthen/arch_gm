@@ -36,6 +36,8 @@ export interface BoxAlerts {
 /** The node's inner geometry, in the drawing's units (ui_common.css 1.9, 5.1). */
 export interface NodeGeometry {
   readonly headH: number;
+  /** --map-head-h-compact: the compact form's header band. */
+  readonly headHCompact: number;
   readonly nodePad: number;
   readonly s1: number;
   readonly s2: number;
@@ -52,7 +54,59 @@ export interface NodeGeometry {
 
 const m = messages.map;
 
-/** The metric's short label: "CPU", "MEM". */
+/** What a box says of itself beyond its readings: where it stands and what its storage costs. */
+export interface BoxWords {
+  /** The box stands on a site: object storage is then a NAS. */
+  readonly onSite: boolean;
+  /** Cloud object storage's price, "$0.023 per GB-month"; null where the costs do not give it. */
+  readonly price: string | null;
+}
+
+/** A box's kind in words: object storage in the cloud, a NAS on a site; any other kind its id. */
+export function kindWord(kind: string, onSite: boolean): string {
+  if (kind !== "object_storage") return kind;
+  return onSite ? m.nas : m.objectStorage;
+}
+
+/** A capacity in GB, "8 TB" from a terabyte up. */
+export function capacityText(gb: number): string {
+  if (gb < 1000) return fill(m.gigabytes, { n: gb });
+  return fill(m.terabytes, { n: Math.round(gb / 100) / 10 });
+}
+
+/** A cloud object storage's price line: "$0.023 per GB-month". */
+export function priceLine(symbol: string, price: string): string {
+  return fill(m.pricePerGbMonth, { price: `${symbol}${price}` });
+}
+
+/** The box's size line: its size, vCPU and memory; object storage's price, or a NAS's size and capacity. */
+export function sizeWords(box: MapBox, words: BoxWords): string {
+  if (box.kind !== "object_storage") {
+    return fill(m.sizeLine, {
+      size: box.size.id,
+      vcpu: box.size.vcpu,
+      ram: memory(box.size.ram_mb),
+    });
+  }
+  if (!words.onSite) return words.price ?? "";
+  const capacity = box.capacity_gb === undefined ? "" : capacityText(box.capacity_gb);
+  return capacity === "" ? box.size.id : `${box.size.id}${m.separator}${capacity}`;
+}
+
+/** An object storage box's first sentence: "Backups, object storage, in the cloud, $0.023 per GB-month." */
+function storageName(box: MapBox, site: BoxSite | null, words: BoxWords): string {
+  const bits = [box.label, kindWord(box.kind, words.onSite)];
+  if (site !== null) bits.push(site.where);
+  if (words.onSite) {
+    bits.push(fill(m.sizeName, { size: box.size.id }));
+    if (box.capacity_gb !== undefined) bits.push(capacityText(box.capacity_gb));
+  } else if (words.price !== null) {
+    bits.push(words.price);
+  }
+  return `${bits.join(", ")}.`;
+}
+
+/** The metric's short label: "CPU", "MEM", "DISK". */
 export const metricLabel = (metric: string) => metric.toUpperCase();
 
 /** The action in progress in words: "Restarting", "Resizing to vm-2". */
@@ -169,6 +223,7 @@ export function boxName(
   stale: boolean,
   site: BoxSite | null = null,
   row: ArrayRow | null = null,
+  words: BoxWords = { onSite: false, price: null },
 ): string {
   const size = {
     label: box.label,
@@ -178,7 +233,11 @@ export function boxName(
     ram: memory(box.size.ram_mb),
   };
   const parts = [
-    site === null ? fill(m.boxName, size) : fill(m.boxNameSited, { ...size, where: site.where }),
+    box.kind === "object_storage"
+      ? storageName(box, site, words)
+      : site === null
+        ? fill(m.boxName, size)
+        : fill(m.boxNameSited, { ...size, where: site.where }),
   ];
   const metrics = Object.keys(box.metrics);
   if (metrics.length === 0) parts.push(m.notMonitoredName);
@@ -242,6 +301,10 @@ const props = defineProps<{
   tabindex: number;
   /** Where it stands in a game with sites; null without sites. */
   site?: BoxSite | null;
+  /** Cloud object storage's price line, from the costs block; null where it gives none. */
+  price?: string | null;
+  /** The compact form (Map: Compact form): kind tag and glyph, label, one mini gauge per metric, a bar. */
+  compact?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -250,9 +313,18 @@ const emit = defineEmits<{
 }>();
 
 const g = computed(() => props.geometry);
-const metrics = computed(() => Object.keys(props.box.metrics));
-const busy = computed(() => props.box.action !== null);
 const onSite = computed(() => props.site?.onSite === true);
+const words = computed<BoxWords>(() => ({ onSite: onSite.value, price: props.price ?? null }));
+/**
+ * The box as the map reads it: cloud object storage has no capacity to
+ * fill, and no basic sensor gives its disk's busy share, so it is always
+ * "not monitored", whatever the state's metrics hold (Map: Gauges).
+ */
+const shown = computed<MapBox>(() =>
+  props.box.kind === "object_storage" && !onSite.value ? { ...props.box, metrics: {} } : props.box,
+);
+const metrics = computed(() => Object.keys(shown.value.metrics));
+const busy = computed(() => props.box.action !== null);
 const row = computed(() =>
   onSite.value ? arrayRow(props.box.action, props.site?.array, props.clock, props.tick) : null,
 );
@@ -281,9 +353,14 @@ watch(
 
 // Vertical places: the header band, the label, the size line, then the
 // stack of gauges and progress (ui_common.css 5.1).
-const labelTop = computed(() => g.value.headH + g.value.s2);
+const headH = computed(() => (props.compact === true ? g.value.headHCompact : g.value.headH));
+const labelTop = computed(() => headH.value + g.value.s2);
 const subTop = computed(() => labelTop.value + g.value.md * g.value.lead + g.value.s1);
-const stackTop = computed(() => subTop.value + g.value.xs * g.value.lead + g.value.s2);
+const stackTop = computed(() =>
+  props.compact === true
+    ? labelTop.value + g.value.md * g.value.lead + g.value.s2
+    : subTop.value + g.value.xs * g.value.lead + g.value.s2,
+);
 const baseline = (top: number, size: number) => top + size * 0.85;
 
 const stack = useTemplateRef<HTMLElement>("stack");
@@ -296,6 +373,11 @@ function measure(): void {
   if (el === null) return;
   const h = el.getBoundingClientRect().height / scaleOf(el);
   stackH.value = h;
+  // The compact form keeps its bar's room, used or not: all of it is at rest.
+  if (props.compact === true) {
+    emit("measured", Math.max(0, h));
+    return;
+  }
   // A site box keeps its progress row's room, used or not.
   const p = onSite.value ? null : progress.value;
   const rest = p === null ? h : h - p.getBoundingClientRect().height / scaleOf(el) - g.value.s2;
@@ -320,11 +402,21 @@ onMounted(() => {
 });
 onBeforeUnmount(() => observer?.disconnect());
 watch(busy, () => queueMicrotask(measure), { flush: "post" });
+// A form change swaps the stack's element: observe the new one.
+watch(
+  () => props.compact,
+  () => {
+    observer?.disconnect();
+    if (stack.value !== null) observer?.observe(stack.value);
+    measure();
+  },
+  { flush: "post" },
+);
 
 const notMonitoredH = computed(() => g.value.xs * g.value.lead);
 /** The plain "not monitored" line, in place of the stack: a box off any site, idle, with no metric. */
 const plainNotMonitored = computed(
-  () => metrics.value.length === 0 && !busy.value && !onSite.value,
+  () => props.compact !== true && metrics.value.length === 0 && !busy.value && !onSite.value,
 );
 const height = computed(() => {
   const body = plainNotMonitored.value ? notMonitoredH.value : stackH.value;
@@ -352,7 +444,7 @@ const glyph = computed(() => {
 
 const name = computed(() =>
   boxName(
-    props.box,
+    shown.value,
     props.readings,
     gaps.value,
     props.alerts,
@@ -360,16 +452,28 @@ const name = computed(() =>
     props.stale,
     props.site ?? null,
     row.value,
+    words.value,
   ),
 );
 
-const sizeLine = computed(() =>
-  fill(m.sizeLine, {
-    size: props.box.size.id,
-    vcpu: props.box.size.vcpu,
-    ram: memory(props.box.size.ram_mb),
-  }),
-);
+/** The kind tag: object storage's "OBJECT STORAGE" in the cloud, a NAS's "NAS" on a site. */
+const kindTag = computed(() => kindWord(props.box.kind, onSite.value).toUpperCase());
+
+/** The label cut with an ellipsis where it does not fit the compact box's width. */
+const compactLabel = computed(() => {
+  const room = Math.max(1, Math.floor((props.w - 2 * g.value.nodePad) / (g.value.md * 0.6)));
+  const label = props.box.label;
+  return label.length <= room ? label : `${label.slice(0, Math.max(1, room - 1))}…`;
+});
+
+/** The compact box's bar: a running action's, or a site box's array row's. */
+const compactBar = computed(() => {
+  if (row.value?.bar != null) return row.value.bar;
+  const a = props.box.action;
+  return a === null ? null : { from: a.started_tick, to: a.done_tick, at: props.tick };
+});
+
+const sizeLine = computed(() => sizeWords(props.box, words.value));
 
 const progressName = computed(() =>
   props.box.action === null
@@ -392,6 +496,7 @@ const progressText = computed(() =>
     <g
       v-bind="$attrs"
       class="map-box-hit"
+      :data-form="compact === true ? 'compact' : undefined"
       role="button"
       :tabindex="tabindex"
       :aria-label="name"
@@ -420,23 +525,23 @@ const progressText = computed(() =>
       />
       <path class="map-select" :d="selectPath" />
       <rect class="map-box" :width="w" :height="height" :rx="geometry.radiusSm" />
-      <rect class="map-box-head" x="1" y="1" :width="w - 2" :height="geometry.headH - 1" />
+      <rect class="map-box-head" x="1" y="1" :width="w - 2" :height="headH - 1" />
     </g>
     <g aria-hidden="true" pointer-events="none">
       <text
         class="map-kind"
         :x="geometry.nodePad"
-        :y="geometry.headH / 2"
+        :y="headH / 2"
         dominant-baseline="central"
         aria-hidden="true"
       >
-        {{ box.kind.toUpperCase() }}
+        {{ kindTag }}
       </text>
       <text
         v-if="glyph"
         class="map-glyph-alert"
         :x="w - geometry.nodePad"
-        :y="geometry.headH / 2"
+        :y="headH / 2"
         text-anchor="end"
         dominant-baseline="central"
         aria-hidden="true"
@@ -449,9 +554,45 @@ const progressText = computed(() =>
         :y="baseline(labelTop, geometry.md)"
         aria-hidden="true"
       >
-        {{ box.label }}
+        {{ compact === true ? compactLabel : box.label }}
       </text>
+      <foreignObject
+        v-if="compact === true"
+        :x="geometry.nodePad"
+        :y="stackTop"
+        :width="Math.max(0, w - 2 * geometry.nodePad)"
+        :height="Math.max(stackH, 1)"
+      >
+        <div ref="stack" class="stack">
+          <div class="gauge-mini-row">
+            <span v-if="metrics.length === 0" class="map-progress-label">{{ m.notMonitored }}</span>
+            <MetricGauge
+              v-for="metric in metrics"
+              :key="metric"
+              mini
+              :label="metricLabel(metric)"
+              :reading="readings[metric] ?? null"
+              :alert="alerts.metrics[metric]?.state ?? null"
+              :nodata-alert="alerts.metrics[metric]?.nodata === true"
+              :stale="stale"
+              aria-hidden="true"
+            />
+          </div>
+          <div class="map-progress" aria-hidden="true">
+            <ProgressLine
+              v-if="compactBar !== null"
+              :from="compactBar.from"
+              :to="compactBar.to"
+              :at="compactBar.at"
+              :label="progressName"
+              :value-text="row?.sentence ?? progressText"
+            />
+            <div v-else class="progress" :style="unused"></div>
+          </div>
+        </div>
+      </foreignObject>
       <text
+        v-if="compact !== true"
         class="map-sub"
         :x="geometry.nodePad"
         :y="baseline(subTop, geometry.xs)"
@@ -469,7 +610,7 @@ const progressText = computed(() =>
         {{ m.notMonitored }}
       </text>
       <foreignObject
-        v-else
+        v-else-if="compact !== true"
         :x="geometry.nodePad"
         :y="stackTop"
         :width="Math.max(0, w - 2 * geometry.nodePad)"

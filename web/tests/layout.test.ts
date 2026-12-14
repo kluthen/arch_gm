@@ -52,8 +52,16 @@ const metrics = {
   sitePad: 16,
   siteHeadH: 80,
   siteGap: 24,
+  boxW: 208,
+  boxRowGap: 32,
+  groupGap: 64,
+  waypointH: 8,
+  backLift: 48,
+  entryDrop: 12,
+  tagW: 100,
+  compact: false,
 };
-const heights = { segment: 90, box: 130 };
+const heights = { segment: 90, third: 70, box: 130 };
 
 describe("columnsOf", () => {
   it("puts the segments first, then the boxes along the journey", () => {
@@ -230,6 +238,7 @@ describe("layOut", () => {
             "y": 48,
           },
         ],
+        "thirds": [],
         "width": 960,
       }
     `);
@@ -356,8 +365,8 @@ describe("several segments", () => {
     // --map-box-w 192px, --map-col-gap 120px, --map-col-gap-fan 168px,
     // --map-fan-x 16px; a segment node as the map measures it (four lines
     // in --map-node-pad), a box with its two gauges.
-    const compact = { ...metrics, nodeW: 192, colGap: 120, colGapFan: 168, fanX: 16 };
-    const sized = { segment: 89, box: 140 };
+    const compact = { ...metrics, nodeW: 192, boxW: 192, colGap: 120, colGapFan: 168, fanX: 16 };
+    const sized = { segment: 89, third: 70, box: 140 };
     const l = layOut(segmentsArch(8), sized, compact);
     expect(l.columns[0]).toHaveLength(8);
     // No two nodes overlap, focus rings (--map-focus-offset) and selection
