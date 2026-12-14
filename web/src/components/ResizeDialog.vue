@@ -29,6 +29,11 @@ const props = defineProps<{
   /** The chosen size, with its price from the listing. */
   chosen: Size;
   currency: string;
+  /**
+   * The offer's disk in use, the server's figures, on a box with a DISK
+   * gauge: the dialog's "Disk in use" row. Absent on a box without one.
+   */
+  diskInUse?: { readonly used_gb: number | null } | null;
   /** The resize is being sent. */
   busy: boolean;
   /** Reconnecting: Resize and Acknowledge are aria-disabled. */
@@ -46,6 +51,15 @@ const dialog = useTemplateRef<HTMLDialogElement>("dialog");
 const cancelButton = useTemplateRef<HTMLButtonElement>("cancelButton");
 
 const money = (decimal: string) => amount(decimal, props.currency);
+
+/** "31 GB of 40 GB", the server's GB in use against a size's disk; "no data" with none. */
+const inUseOf = (diskGb: number): string =>
+  props.diskInUse?.used_gb == null
+    ? r.inUseNoData
+    : fill(r.inUseOf, {
+        used: fill(b.gigabytes, { n: props.diskInUse.used_gb }),
+        disk: fill(b.gigabytes, { n: diskGb }),
+      });
 
 const rows = computed(() => [
   { key: "size", label: b.specSize, now: props.current.size.id, next: props.chosen.id },
@@ -67,6 +81,16 @@ const rows = computed(() => [
     now: fill(b.gigabytes, { n: props.current.size.disk_gb }),
     next: fill(b.gigabytes, { n: props.chosen.disk_gb }),
   },
+  ...(props.diskInUse == null
+    ? []
+    : [
+        {
+          key: "disk-in-use",
+          label: r.diskInUse,
+          now: inUseOf(props.current.size.disk_gb),
+          next: inUseOf(props.chosen.disk_gb),
+        },
+      ]),
   {
     key: "price",
     label: r.monthlyPrice,
