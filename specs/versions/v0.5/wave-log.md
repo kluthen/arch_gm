@@ -861,3 +861,11 @@ pushed. κ = 2.
   split rule) and its files outside the lists. Then 12 → 13
   (D521), and 19 after 18. O79 open (refusal path `box` vs `target`).
   Wave 3's held STABLE edits: the owner is handling them elsewhere.
+- **Owner (2026-12-14): drop both chunks' work, keep the preflight.**
+  `v0.5-c18-ui-data-layer` (0136a41) and `v0.5-c11-restore` (67eaede)
+  deleted with their worktrees; nothing of theirs was merged. The wave
+  branch keeps the preflight and captures (32ed73d), plans v15/v16
+  (D520, D521, D523) and this log. Chunks 11 and 18 start fresh from
+  `v0.5-w4`; the notes above on each (chunk 18's calls, chunk 11's
+  proposed design and spec-silent points) stay as input, not as work
+  to resume.
