@@ -1745,3 +1745,10 @@ pushed. κ = 2.
   tool calls, 40.1M in / 159k out, max context **365k** (over 300k:
   the restore dialog, copies, notices, re-reads, parity and the map
   in one owner; six quality splits), $6.75.
+- **D545** (spec-writer, bcc4eb2): chunk 23's gaps as engine
+  additions: the four restore refusal codes in the API's error codes;
+  the state's restore, the outcome and `restore_failed` carry the
+  copy's `policy`, `from`, `at` (not for a reinstall); the restore
+  offer's `reinstall_seconds`. One coding-executor fix (Go, then the
+  web workarounds replaced) after chunks 17 and 24 merge. For the
+  owner: the copy's time and the reinstall time now show.
