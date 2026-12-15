@@ -249,7 +249,7 @@ func (g *Game) targetEstimate(set registry.PolicySettings, k int, t string, src 
 		from = g.targetBox(set.Where[0])
 		asked = g.writeMBs(set.Where[0], from)
 	}
-	if g.place(from) == outside && g.place(box) != outside {
+	if g.hardware.place(from) == outside && g.hardware.place(box) != outside {
 		te.EgressGB = e.RunGB
 		te.EgressPerRun = money.Amount(math.Floor(e.RunGB * float64(ledger.EgressPerGB)))
 	}
@@ -269,7 +269,7 @@ func (g *Game) freeGB(box int, removable bool) (float64, bool) {
 	if removable {
 		var gb float64
 		for _, p := range g.removableDisks(box) {
-			gb += float64(g.hw.models[g.hw.parts[p].model].Removable.CapacityGB)
+			gb += float64(g.hardware.hw.models[g.hardware.hw.parts[p].model].Removable.CapacityGB)
 		}
 		return gb, true
 	}
@@ -283,12 +283,12 @@ func (g *Game) freeGB(box int, removable bool) (float64, bool) {
 // removableDisks are the removable disks in box i, by index in the part
 // list.
 func (g *Game) removableDisks(i int) []int {
-	if g.hw == nil || i < 0 {
+	if g.hardware.hw == nil || i < 0 {
 		return nil
 	}
 	var out []int
-	for k, p := range g.hw.parts {
-		if p.place == registry.PlaceBox && p.at == i && g.hw.models[p.model].Removable != nil {
+	for k, p := range g.hardware.hw.parts {
+		if p.place == registry.PlaceBox && p.at == i && g.hardware.hw.models[p.model].Removable != nil {
 			out = append(out, k)
 		}
 	}
@@ -310,7 +310,7 @@ func (g *Game) writeMBs(t string, box int) float64 {
 	if _, _, ok := registry.SplitRef(t, registry.WhereRemovable); ok {
 		var best float64
 		for _, p := range g.removableDisks(box) {
-			best = max(best, float64(g.hw.models[g.hw.parts[p].model].Removable.MBs))
+			best = max(best, float64(g.hardware.hw.models[g.hardware.hw.parts[p].model].Removable.MBs))
 		}
 		return best
 	}
@@ -322,7 +322,7 @@ func (g *Game) writeMBs(t string, box int) float64 {
 // internet line's, at each end on a site; between two cloud boxes, a
 // cloud line's.
 func (g *Game) lineMBs(a, b int) float64 {
-	pa, pb := g.place(a), g.place(b)
+	pa, pb := g.hardware.place(a), g.hardware.place(b)
 	switch {
 	case pa == outside && pb == outside:
 		return cloudLineMbps / 8.0
@@ -342,11 +342,11 @@ func (g *Game) lineMBs(a, b int) float64 {
 // def with none.
 func (g *Game) siteLineMbps(site int, kind string, def float64) float64 {
 	best, found := 0.0, false
-	for _, p := range g.hw.parts {
+	for _, p := range g.hardware.hw.parts {
 		if p.place != registry.PlaceSite || p.at != site || p.kind != kind {
 			continue
 		}
-		m := g.hw.models[p.model]
+		m := g.hardware.hw.models[p.model]
 		switch {
 		case m.Line != nil:
 			best, found = max(best, float64(m.Line.Mbps)), true

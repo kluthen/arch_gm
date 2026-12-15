@@ -20,8 +20,8 @@ func (g *Game) Upcoming() []ledger.Upcoming {
 		c.BoxLabels = append(c.BoxLabels, b.Label)
 	}
 	var unissued ledger.Open
-	for i := range g.segments {
-		s := &g.segments[i]
+	for i := range g.market.segments {
+		s := &g.market.segments[i]
 		if !s.active {
 			continue
 		}
@@ -35,8 +35,8 @@ func (g *Game) Upcoming() []ledger.Upcoming {
 				if a.status != accountActive {
 					continue
 				}
-				for n := a.invoices; n < g.term(a).Invoices(); n++ {
-					unissued.Add(g.invoice(i, k, a, n))
+				for n := a.invoices; n < g.market.term(a).Invoices(); n++ {
+					unissued.Add(g.market.invoice(i, k, a, n))
 				}
 			}
 		default:
@@ -45,7 +45,7 @@ func (g *Game) Upcoming() []ledger.Upcoming {
 	}
 	for _, list := range [][]ledger.Invoice{g.books.invoices.List(), unissued.List()} {
 		for _, inv := range list {
-			p := g.paid(inv)
+			p := g.market.paid(inv)
 			c.Invoices = append(c.Invoices, ledger.ComingInvoice{Account: p.Account, Label: p.Label, Amount: inv.Amount, Due: inv.Due})
 		}
 	}

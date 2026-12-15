@@ -87,24 +87,6 @@ func (g *Game) buildOptional() {
 	}
 }
 
-// encodeSegments writes section 4: each segment's figures, in scenario
-// order.
-func (g *Game) encodeSegments(e *encoder) {
-	for i := range g.segments {
-		s := &g.segments[i]
-		e.int(s.Customers)
-		e.float(s.Satisfaction)
-		e.float(s.BaseChurnAcc)
-		e.float(s.DissatisfactionChurnAcc)
-		e.float(s.AcquisitionAcc)
-		e.float(s.NotWon)
-		e.int(s.Won)
-		e.int(s.LostUnhappy)
-		e.int(s.LostOther)
-		e.float(s.badMinutes)
-	}
-}
-
 // boxStateCode numbers a box state from 0 in its declared order: up, down,
 // restarting, resizing, restoring.
 func boxStateCode(s registry.BoxState) uint8 {
@@ -147,45 +129,17 @@ func (g *Game) encode() {
 	g.fleet.encode(e)
 
 	// 4. Segments, in scenario order.
-	g.encodeSegments(e)
+	g.market.encodeSegments(e)
 
 	// 5. The minute integrals: per segment in scenario order, each of its
 	// journeys' E, XE and ErrE in file order, then its Asum; then per box
 	// in metering order (the server, then the database), its sums. One
 	// segment with one journey writes v0.1's E, XE, ErrE, Asum and boxes.
-	for i := range g.segments {
-		s := &g.segments[i]
-		for k := range s.journeys {
-			j := &s.journeys[k]
-			e.float(j.e)
-			e.float(j.xe)
-			e.float(j.errE)
-		}
-		e.float(s.asum)
-	}
+	g.market.encodeMinute(e)
 	g.fleet.encodeMinute(e, g.meterOrder)
 
 	// 6. Ledger.
-	e.int(g.books.nextBilling)
-	meters := g.books.ledger.Meters()
-	for i := range g.fleet.boxes {
-		usage := meters.Usage(i)
-		e.int(int64(len(usage)))
-		for _, u := range usage {
-			e.string(u.Size)
-			e.int(u.Seconds)
-		}
-	}
-	journal := g.books.ledger.Journal()
-	e.int(int64(journal.Len()))
-	for _, j := range journal.Entries(0) {
-		e.int(j.Tick)
-		e.string(string(j.Kind))
-		e.string(j.Subject)
-		e.string(j.Description)
-		e.int(int64(j.Amount))
-		e.int(int64(j.BalanceAfter))
-	}
+	g.books.encode(e, &g.fleet)
 
 	// 7. Events, in file order: a background event's byte is left out or
 	// not fired, its occurrences' outcomes being in background_occurrences.

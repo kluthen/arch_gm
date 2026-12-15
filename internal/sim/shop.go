@@ -57,15 +57,17 @@ func (hw *hardwareState) buildShop() {
 
 // Shop lists the shop's models, in the scenario's order; nil without
 // hardware.
-func (g *Game) Shop() []ShopModel {
-	if g.hw == nil {
+func (g *Game) Shop() []ShopModel { return g.hardware.shop() }
+
+func (h *siteHardware) shop() []ShopModel {
+	if h.hw == nil {
 		return nil
 	}
-	out := make([]ShopModel, len(g.hw.shop))
-	for i, s := range g.hw.shop {
-		m := g.hw.models[i]
+	out := make([]ShopModel, len(h.hw.shop))
+	for i, s := range h.hw.shop {
+		m := h.hw.models[i]
 		var sites []string
-		for _, st := range g.sc.Hardware.Sites {
+		for _, st := range h.block.Sites {
 			if st.Landlord == nil || !scenario.NetworkGear(m.Kind) {
 				sites = append(sites, st.ID)
 			}
@@ -77,17 +79,17 @@ func (g *Game) Shop() []ShopModel {
 }
 
 // shopModelAt is the shop's model of that id; stage 3 checked it is one.
-func (g *Game) shopModelAt(id string) *shopModel {
-	i, ok := g.hw.modelAt[id]
+func (s *siteHardware) shopModelAt(id string) *shopModel {
+	i, ok := s.hw.modelAt[id]
 	if !ok {
 		panic(fmt.Sprintf("sim: the shop has no model %q", id))
 	}
-	return &g.hw.shop[i]
+	return &s.hw.shop[i]
 }
 
 // ChangeModel sets each field c gives on the model.
 func (e *entryGame) ChangeModel(model string, c registry.ModelChange) {
-	m := e.g.shopModelAt(model)
+	m := e.g.hardware.shopModelAt(model)
 	if c.Price != nil {
 		m.price = *c.Price
 	}
@@ -113,7 +115,7 @@ func (e *effectGame) UnlockModels(models []string) {
 		return
 	}
 	for _, id := range models {
-		e.g.shopModelAt(id).mark = uint8(slices.Index(shopMarks, scenario.ShopShown))
+		e.g.hardware.shopModelAt(id).mark = uint8(slices.Index(shopMarks, scenario.ShopShown))
 	}
 }
 

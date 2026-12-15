@@ -97,7 +97,7 @@ func restoreSame(t *testing.T, g *Game) *Game {
 // @test-link [[req_offer_effects]]
 func TestContractSegmentActivated(t *testing.T) {
 	g := activationGame(t, "{kind: activate_segment, segment: firms}, "+cobalt, true, false)
-	firms := &g.segments[0]
+	firms := &g.market.segments[0]
 	if firms.active || firms.journeys[0].out >= 0 {
 		t.Fatal("the firms are active at the start")
 	}
@@ -174,7 +174,7 @@ func TestContractSegmentActivated(t *testing.T) {
 // @test-link [[specification_segment_activation]]
 func TestSelfServeSegmentActivated(t *testing.T) {
 	g := activationGame(t, "{kind: activate_segment, segment: bakeries}", false, true)
-	bakeries := &g.segments[1]
+	bakeries := &g.market.segments[1]
 	restoreSame(t, g)
 	g.TakeNotices()
 	acceptDeal(t, g)
@@ -186,12 +186,12 @@ func TestSelfServeSegmentActivated(t *testing.T) {
 	if !bakeries.active || bakeries.Customers != 10 || bakeries.Won != 10 || bakeries.wonOffer != 10 {
 		t.Fatalf("bakeries: active %v, %d customers, won %d, won_offer %d", bakeries.active, bakeries.Customers, bakeries.Won, bakeries.wonOffer)
 	}
-	if !slices.ContainsFunc(g.monthlyBills(), func(b ledger.SegmentBill) bool { return b.ID == "bakeries" && b.Customers == 10 }) {
-		t.Fatalf("bills %+v", g.monthlyBills())
+	if !slices.ContainsFunc(g.market.monthlyBills(), func(b ledger.SegmentBill) bool { return b.ID == "bakeries" && b.Customers == 10 }) {
+		t.Fatalf("bills %+v", g.market.monthlyBills())
 	}
 	r := restoreSame(t, g)
-	if r.segments[1].wonOffer != 10 {
-		t.Fatalf("restored won_offer %d", r.segments[1].wonOffer)
+	if r.market.segments[1].wonOffer != 10 {
+		t.Fatalf("restored won_offer %d", r.market.segments[1].wonOffer)
 	}
 	stepTo(t, g, offerTick+3*3600)
 	stepTo(t, r, offerTick+3*3600)
@@ -204,7 +204,7 @@ func TestSelfServeSegmentActivated(t *testing.T) {
 	fresh := activationGame(t, "{kind: activate_segment, segment: bakeries}", false, true)
 	stepTo(t, fresh, 1)
 	before := fresh.Encode()
-	fresh.segments[1].active = true
+	fresh.market.segments[1].active = true
 	if bytes.Equal(fresh.Encode(), before) {
 		t.Fatal("the flag is not in the encoding")
 	}

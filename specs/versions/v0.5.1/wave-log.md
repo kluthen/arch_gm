@@ -705,3 +705,252 @@ state and ports, for chunk 22b's architecture document.
   spec`. All passed. No engine code changed, so there was no M1 run.
 - **Figures:** 2 agents, 60 calls, 5.9M in / 51k out, max ctx 155k,
   $2.98.
+
+## Wave 4 — chunks 16, 17, 18 (2026-12-15)
+
+- **Branch:** `v0.5.1-w4` cut from main 5aa3c135 (wave 3 and chunk 24
+  merged).
+- **Preflight** (documentalist, ATD; `atd search` unavailable, tags read
+  per file): 16 PROCEED, 17 PROCEED, 18 PROCEED. No captures, no
+  records changed, nothing for the owner.
+  - Governing, 16: `specification_hardware_state_section`,
+    `rule_hardware_instants_order_in_a_tick`, `rule_seeded_random_streams`,
+    `rule_site_power_and_ups`, `specification_site_reachability`,
+    `specification_shop_state`, `specification_known_hardware_projection`.
+  - Governing, 17: `specification_segment_minute_pipeline`,
+    `rule_segment_minute_order`, `specification_offer_state`,
+    `specification_contract_account_state`,
+    `specification_marketing_push_state`,
+    `specification_offer_effects_registry`, `module_ledger`,
+    `rule_daily_batch`.
+  - Governing, 18: `rule_ui_holds_no_rule`.
+  - Plan correction sent to spec-writer: chunk 18's Atoms line gains
+    `ui_game_screen_regions`, `specification_ui_v04_screen_slots` (both
+    name `rail/BoxTab.vue`; no atom change).
+- **Plan v11** (e4e49e69, spec-writer): chunk 18's Atoms line gains the
+  two atoms; its split rule written: it stays whole (six components cut
+  from one file; halves would both change `BoxTab.vue`; projected peak
+  209k).
+- **Dispatched** (κ = 2): chunk 16 (senior-executor,
+  `v0.5.1-c16-hardware`), chunk 17 (senior-executor,
+  `v0.5.1-c17-market`), both cut from 2cbfc5dd. Chunk 18 (chunk-builder)
+  waits for a slot.
+- **Chunk 16** merged (da07bcf4, merge cf159a6b; senior-executor).
+  - Owned state: `hw` (parts, arrays, power supplies, models and
+    curves, the shop, sites' power, callers and reach flags, the
+    player's place and trip, spares, orders and lines, work,
+    suppliers, tickets, the known-state projection), `hwNext`,
+    `hwObservables`; read-only handed in at build: the scenario's
+    hardware block and boxes, the seed, a copy of the clock,
+    `boxes *fleet`, the part kinds' and actions' registries.
+  - Ports (`hwPorts`, 14, `internal/sim/site_hardware.go`, passed per
+    call, `*Game` implements): `settleBox`, `changeBox`, `runs`,
+    `OwnAction`; `encrypted`, `arrayLostData`; `markReach`;
+    `PlayerReaches`, `consoleAnswers`, `actionFailed`; `notify`;
+    `recordFailure`; `newPartID`, `entryFor`. `*books` passed to
+    `startTrip`, `awaitArrival`, `orderPart`.
+  - The game keeps the cross-subsystem logic in today's order (reach
+    built by `buildReach`, actions and trips, `newPartID`,
+    `drawDuration`); its exported hardware reads are one-line
+    hand-offs.
+  - Checks: lint-go, 705 sim/save tests, 31 golden replays with the
+    sweep, generate clean, quality-chunk "no figure is worse".
+  - M1 not settled: the machine was loaded by chunk 17; against the
+    wave base, run alternately: first-server +1.8 %, `BenchmarkTick`
+    +4.5 %, `BenchmarkTickHardware` +3.4 %, `BenchmarkTickV04Reference`
+    +4.5 %; 0 allocs/tick. Settled at the wave gate on a quiet machine.
+  - For the owner: `siteHardware` has 132 methods (+92 over the soft
+    40; groups: parts and failures, power, reach, location, tickets,
+    orders and shop, known state, work). The ratchet passes
+    (`methods_per_type` 673; `Game` 666 → 566), but the responsibility
+    rule would split it. Not in this release's plan.
+  - Durability still reads `g.hardware.hw` directly (couriers, disk,
+    estimate, restore, recovery, durability_view): chunk 19's ports.
+    `boxes *fleet` points into `Game`, safe while `Game` is never
+    copied by value.
+  - Figures: 1 agents, 70 tool calls, 11.0M tokens in / 109k out, max context 245k, $5.57 at API prices
+- **Dispatched** chunk 18 (chunk-builder, `v0.5.1-c18-boxtab`).
+- **Chunk 18** merged (f59e86cc, merge 8d8be60e; chunk-builder).
+  - `BoxTab.vue` 1333 → 218 lines; parts under `rail/box/`: Progress 69,
+    Gauges 101, Actions 159, Resize 199, Hardware 253, History 263, plus
+    an unlisted `context.ts` (388, the shared state, provided/injected).
+  - Unit suite 987 pass with no mount-point change; one test added (the
+    Alerts tab opened from the rules line and the new-rule button; two
+    handlers no test covered). E2E `box-v05` 3/3, `hardware-box` 2/2,
+    `keyboard-v05` 22/22 (Chromium). lint-web, quality-chunk pass after
+    the builder's own fixes (`createBoxContext` split into four
+    composables, `METRICS` private).
+  - Not verified by the chunk: `make generate`'s diff (output
+    truncated) and the accessibility scans: both at the wave gate.
+  - Flake seen once: `policy-editor.test.ts` ("the live estimate asks
+    at once…"), passed on re-run and three isolated runs.
+  - Deviation: `ResizeDialog` rendered inside `BoxResize` and so
+    unmounted when the listing turns failed or loading while it is
+    open (before, it stayed open). The scope rules behaviour out:
+    sent to a coding-executor to put the dialog back at the section's
+    end, in its own commit. Smaller departures kept (same logic):
+    `focusProgressOnceStarted`, element refs via an `elRef` helper,
+    `useLateLoading` in the context.
+  - Figures: 1 agents, 41 tool calls, 3.0M tokens in / 47k out, max context 100k, $1.01 at API prices
+- **Chunk 17** built (5336883b on `v0.5.1-c17-market`; senior-executor,
+  146 calls, ~300k context), **not merged**: the merge into the wave
+  branch conflicts with chunk 16's renames in `state.go`, `tick.go`
+  (shared) and `reach.go`, `subsystems.go` (not shared). The owner
+  stopped as briefed, with a trial resolution (go vet clean, 705
+  sim/save tests). Its quality-chunk fails `duplication.percentage`
+  0.63 vs 0.62 (a clone `gates.go:71-78` / `layout_index.go:212-219`,
+  pushed over jscpd's threshold by the `g.market.` prefixes): not
+  allowed at the wave gate, so the chunk fixes it. Bench first-server
+  368.1 vs M0 358.3 (+2.7 %), but +9 % against the base binary run
+  alternately with chunk 16 (cause not found). A fresh senior-executor
+  resumes from 5336883b to resolve, fix the clone, recheck and merge.
+- **Fix after chunk 18** (2549406e, merge 5b50fe0f; coding-executor):
+  `ResizeDialog` back at the section's end through a new
+  `box/BoxResizeDialog.vue` (same `v-if`, props, DOM order, hooks); the
+  resize state moved into the context (`useResize`). Test "keeps the
+  resize confirmation open when the listing fails to re-read…" fails
+  on the old code, passes on the fix. Unit 989, `box-v05` 3/3,
+  `hardware-box` 2/2, lint-web, quality-chunk clean.
+  - A second intermittent `web.tests_failed: 1` in quality-chunk (a
+    happy-dom fetch abort suspected, untraced; clean on re-run): with
+    the `policy-editor.test.ts` one in chunk 18, to watch at the gate.
+- **Chunk 17** merged (5336883b, conflicts 980dad61, clone fix
+  1d85594a, merge 6cc876c6; a second senior-executor resumed).
+  - Conflicts resolved as the first owner's trial; `tick.go` checked
+    against both parents: `markUnseen`, then `recordMinute` (which sets
+    `minuteRan` before its journey loop), as today.
+  - Clone fix: `func (p *push) journeys(segments []segment) []journey`,
+    14 call sites in 9 files; same slice, each range evaluates it once.
+    On `push` (5 methods), not `market` (118). Duplication 0.6264 →
+    0.6190.
+  - Owned state: segments, reputation, social, pushes, pushNotices,
+    pushLost, offers, offerOpened, renewals, nextContract. Ports handed
+    once at build (`open`, then `handEvents`), never encoded: `sc`,
+    `set` (read only), a copy of the clock, `*books` (refunds, contract
+    invoices, `PayingBatch`), `*noticeOutbox` (the outbox, now a named
+    type), `*validatorReads` (renewal draws, push wins), `events`
+    (read only, aliasing the game's slice: safe while it never grows
+    after build). Per call: the tick, `pushArrivals`, `addPushMinute`,
+    the losses' shocks per segment, `boxByID`. Kept on the coordinator
+    in today's order: `openOffer`, `answerOffer`, `activateSegment`,
+    `startPush`, `pushFlow`, `segmentsMinute`, the minute phase's
+    `recordMinute`/`resetMinute`, the decode's `layoutFlow` calls and
+    consistency checks. Every market section encoded and decoded by
+    market methods, bodies delegations, order unchanged. The ledger's
+    section 6 by `books.encode(e, *fleet)` / `books.decode(d, *fleet)`.
+  - Checks: lint-go, `go test ./internal/...` 2219, goldens with the
+    sweep, generate clean, quality-chunk "no figure is worse"
+    (`methods_per_type` 682, 7 offenders; duplication 0.62).
+  - Bench first-server best of three 341.0 ns/tick vs M0 358.3, load
+    1.5–1.8. The first owner's +9 % against the base (run beside chunk
+    16) did not reappear; M1 at the gate settles it.
+  - `make bench BENCH_SCENARIO=first-server` fails: the target passes a
+    bare name where `archgm bench` wants a path. Future briefs give the
+    path; an issue to file.
+  - Figures: 2 agents, 195 tool calls, 33.2M tokens in / 129k out, max context 297k, $10.96 at API prices
+- **Wave gate** (driver, wave branch at ddb89dca, idle machine, load
+  1.3 at the start; 2026-12-15, 16:11–16:29): every step passed.
+  - `make lint` ok; `make quality QUALITY_ALLOW="go.shape.methods_per_type
+    go.shape.fields_per_struct"` "no figure is worse" (neither allowed
+    figure was worse: `methods_per_type` 682, 7 offenders, `siteHardware`
+    and `market` among them; `fields_per_struct` 46); Go tests 2244 and
+    the goldens with the sweep inside it.
+  - `make test-race` ok; `make test-web` 989 (39 files), no flake this
+    time; `make e2e` 294 passed, 8 skipped (Chromium and Firefox);
+    `make generate` clean; M2 `check-reports`: the 8 reports identical;
+    `doc-ids lint spec` ok.
+  - M1 (one run, AMD Ryzen 5 PRO 8640HS, 12 threads, bare metal, Go
+    1.27.5): first-server 363.8 ns/tick (M0 358.3, +1.5 %),
+    v03-reference 1080.3 (-0.2 %), v04-reference 1080.1 (-0.6 %),
+    api-gateway 1675.8 (+1.7 %), caps 74883.4 (-1.7 %). Every scenario
+    mean within 5 %: pass. Go: `BenchmarkTick` 363.3 (+5.3 %, as at
+    wave 3's gate, 363.0: not this wave's, and not an M1 figure),
+    TickV05Reference 1626 (-3.3 %), TickHardware 366.6 (+3.7 %).
+    0 allocs per tick in the tick benchmarks. Chunk 17's +9 % against
+    its base did not reappear.
+  - Bundle: `index-*.js` 662.18 kB (gzip 203.65 kB), CSS 70.74 kB.
+  - **Baseline moved** from the gate's report to its gains: duplication
+    (go 0.62, ts 0.67, html 2.9), `go.shape.file_lines` 6161,
+    `web.shape.file_lines` 4877, coverage gains (sim 88.6, httpapi 88.4,
+    web lines 87.98), test counts, the `rail/box/` files' coverage. Held
+    at committed values: `fields_per_struct` (86) and `methods_per_type`
+    (688) under D568; `avail` (98.3) and `save` (89.3) coverage and
+    `web/src/durability.ts` (94.63), so a move doesn't lock in a drop.
+    Compared with the gate's report: "no figure is worse".
+- **Wave sync** (3c1d8c7b, documentalist): `module_simulation`
+  (STABLE, architecture) interface file list gains `site_hardware.go`
+  and `market.go`, and `subsystems.go` is corrected to the three structs
+  still embedded (durability, flowPlan, monitoring). No tags needed (556
+  link ids resolve); no drift; `atd lint` passes. For the owner:
+  `module_simulation`'s file list was already partial (about 19
+  `internal/sim` files unlisted: `books.go`, `fleet.go`, `restore.go`,
+  …): a full pass on the owner's word, or left to chunk 22b's
+  architecture document. `module_ledger` says nothing of the books' save
+  section 6: recording it needs a decision.
+- **Not an issue:** the Makefile documents `BENCH_SCENARIO=<path>`; the
+  failure chunk 17 met was a scenario name passed instead. Briefs give
+  the path.
+- `doc-ids compare main v0.5.1-w4`: 0 collisions.
+- **Report to the owner** (2026-12-15): chunks 16, 17, 18 merged, none
+  moved; the gate passes; the sync above; for the owner: `siteHardware`
+  132 methods and `market` 118 (the responsibility rule), the two atom
+  points above. Merge into main waits on the owner (G3). Branches left:
+  `v0.5.1-c16-hardware`, `v0.5.1-c17-market`, `v0.5.1-c18-boxtab`
+  (worktrees removed), the wave branch and worktree.
+- **Cost:** 13 agents, 502 tool calls, 66.0M tokens in / 413k out, max context 297k, $26.14 at API prices.
+  Largest context: chunk 17's first owner (297k, 146 calls: a full
+  extraction plus a trial merge), under 350k.
+
+### v0.5.1 wave 4
+
+- Time: 2026-12-15 14:04 → 2026-12-15 16:30 (2h26)
+- Agents: 13 · tool calls: 502 · model turns: 499
+- Tokens in: 66.0M (fresh 1k, cache write 1.3M, cache read 64.7M) · out: 413k
+- Max context: 297k (senior-executor: v0.5.1 chunk 17 market)
+- Cost: $26.14 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 4 | 317 | 49.9M | 287k | $19.38 | 74% | 297k |
+| driver (top level) | 2 | 69 | 10.0M | 52k | $4.27 | 16% | 166k |
+| chunk-builder | 1 | 41 | 3.0M | 47k | $1.01 | 4% | 100k |
+| documentalist | 4 | 35 | 1.3M | 12k | $0.66 | 3% | 55k |
+| coding-executor | 1 | 32 | 1.6M | 12k | $0.44 | 2% | 69k |
+| spec-writer | 1 | 8 | 371k | 3k | $0.39 | 1% | 51k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 1 | 70 | 11.0M | 109k | $5.57 | 21% | 245k |
+| 17 | 2 | 195 | 33.2M | 129k | $10.96 | 42% | 297k |
+| 18 | 1 | 41 | 3.0M | 47k | $1.01 | 4% | 100k |
+| 24 | 3 | 64 | 6.0M | 52k | $3.09 | 12% | 155k |
+| outside chunks |  |  |  |  | $5.51 | 21% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 13 | 3% |  | 13k |
+| doc-get | 3 | 1% |  | 8k |
+| plan | 37 | 7% | 8 | 84k |
+| spec | 2 | 0% |  | 2k |
+| intent | 12 | 2% | 3 | 45k |
+| other docs | 14 | 3% | 1 | 36k |
+| source | 57 | 11% | 25 | 147k |
+| checks | 15 | 3% |  | 19k |
+| git | 56 | 11% |  | 86k |
+| shell other | 263 | 52% | 54 | 625k |
+| skills | 4 | 1% |  | 131 |
+| other files | 13 | 3% | 3 | 139k |
+| other tools | 13 | 3% |  | 790 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| senior-executor | v0.5.1 chunk 17 market | 147 | 297k | $9.77 |
+| senior-executor | v0.5.1 chunk 16 site hardware | 70 | 245k | $5.57 |
+| driver (top level) | driver session 612c4a13 | 20 | 166k | $1.38 |
+| senior-executor | v0.5.1 chunk 24 guards | 52 | 155k | $2.85 |
+| driver (top level) | driver session db7ab6f0 | 49 | 148k | $2.88 |

@@ -121,10 +121,10 @@ func TestPartsDrawAtTheStart(t *testing.T) {
 	}
 	next := int64(-1)
 	for i, p := range parts {
-		m, _ := g.hw.modelAt[p.Model]
+		m, _ := g.hardware.hw.modelAt[p.Model]
 		u := rng.New(4242, "part:"+p.ID+":0").Float64()
 		want := int64(-1)
-		if ttf, ok := hardware.TimeToFailure(g.hw.curves[m], p.Kind == "isp_line", -p.Installed, u); ok && ttf < g.clock.endTick {
+		if ttf, ok := hardware.TimeToFailure(g.hardware.hw.curves[m], p.Kind == "isp_line", -p.Installed, u); ok && ttf < g.clock.endTick {
 			want = ttf
 		}
 		if p.Generation != 0 || p.Failed || p.Failure != want {
@@ -134,8 +134,8 @@ func TestPartsDrawAtTheStart(t *testing.T) {
 			next = want
 		}
 	}
-	if g.hwNext != next {
-		t.Errorf("earliest pending instant %d, want %d", g.hwNext, next)
+	if g.hardware.hwNext != next {
+		t.Errorf("earliest pending instant %d, want %d", g.hardware.hwNext, next)
 	}
 	if !slices.ContainsFunc(parts, func(p PartStatus) bool { return p.Failure >= 0 }) {
 		t.Log("no part fails within the game on this seed")
@@ -169,7 +169,7 @@ func TestReplaceLeavesEveryOtherDrawUnchanged(t *testing.T) {
 	d := after[partD1]
 	u := rng.New(4242, "part:d1:1").Float64()
 	want := int64(-1)
-	if ttf, ok := hardware.TimeToFailure(g.hw.curves[0], false, 0, u); ok && ttf < g.clock.endTick-3600 {
+	if ttf, ok := hardware.TimeToFailure(g.hardware.hw.curves[0], false, 0, u); ok && ttf < g.clock.endTick-3600 {
 		want = 3600 + ttf
 	}
 	if d.Generation != 1 || d.Installed != 3600 || d.Failed || d.Failure != want {
@@ -347,8 +347,8 @@ func TestScriptedPartFailure(t *testing.T) {
 // @test-link [[rule_hardware_instants_order_in_a_tick]]
 func TestDrawnFailureAppliesAtItsTick(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true})
-	g.hw.parts[partP1].pending = 500
-	g.planHardware()
+	g.hardware.hw.parts[partP1].pending = 500
+	g.hardware.plan(g)
 	if _, err := g.Step(500, false); err != nil {
 		t.Fatal(err)
 	}
@@ -358,8 +358,8 @@ func TestDrawnFailureAppliesAtItsTick(t *testing.T) {
 	if _, err := g.Step(1, false); err != nil {
 		t.Fatal(err)
 	}
-	if !g.Parts()[partP1].Failed || g.BoxState(0) != registry.BoxDown || g.hwNext == 500 {
-		t.Errorf("at its tick: p1 %+v, box %v, next %d; want failed, down, moved on", g.Parts()[partP1], g.BoxState(0), g.hwNext)
+	if !g.Parts()[partP1].Failed || g.BoxState(0) != registry.BoxDown || g.hardware.hwNext == 500 {
+		t.Errorf("at its tick: p1 %+v, box %v, next %d; want failed, down, moved on", g.Parts()[partP1], g.BoxState(0), g.hardware.hwNext)
 	}
 }
 
@@ -372,8 +372,8 @@ func TestDrawnFailureAppliesAtItsTick(t *testing.T) {
 func TestHardwareInstantsOrder(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true})
 	g.fleet.boxes[0].pending, g.fleet.boxes[1].pending = 700, 700
-	g.hw.parts[partP1].pending, g.hw.parts[partD1].pending = 700, 700
-	g.planHardware()
+	g.hardware.hw.parts[partP1].pending, g.hardware.hw.parts[partD1].pending = 700, 700
+	g.hardware.plan(g)
 	var got []entry
 	for _, e := range g.due(700) {
 		if e.class() == classCompletion {
@@ -389,8 +389,8 @@ func TestHardwareInstantsOrder(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("completions %+v, want %+v", got, want)
 	}
-	if g.hwNext != 700 || len(g.due(699)) != 0 {
-		t.Errorf("next %d, due at 699 %v; want 700 and nothing", g.hwNext, g.due(699))
+	if g.hardware.hwNext != 700 || len(g.due(699)) != 0 {
+		t.Errorf("next %d, due at 699 %v; want 700 and nothing", g.hardware.hwNext, g.due(699))
 	}
 }
 
@@ -408,8 +408,8 @@ func TestWithoutFailureDraws(t *testing.T) {
 			t.Errorf("part %s fails at %d", p.ID, p.Failure)
 		}
 	}
-	if without.hwNext != -1 {
-		t.Errorf("earliest pending instant %d, want none", without.hwNext)
+	if without.hardware.hwNext != -1 {
+		t.Errorf("earliest pending instant %d, want none", without.hardware.hwNext)
 	}
 	a, b := with.Events(), without.Events()
 	for i := range a {
@@ -448,7 +448,7 @@ func TestHardwareSectionRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(r.Encode(), state) || !slices.Equal(r.Parts(), g.Parts()) || r.hwNext != g.hwNext {
+	if !bytes.Equal(r.Encode(), state) || !slices.Equal(r.Parts(), g.Parts()) || r.hardware.hwNext != g.hardware.hwNext {
 		t.Fatalf("restored parts %+v, want %+v", r.Parts(), g.Parts())
 	}
 	if r.BoxState(0) != registry.BoxUp || r.ArrayState(0) != ArrayDegraded {
@@ -456,7 +456,7 @@ func TestHardwareSectionRoundTrips(t *testing.T) {
 	}
 	// The second disk out of service too: an array beyond its tolerance
 	// that is not lost is refused.
-	g.hw.arrays[0].inSync[1] = false
+	g.hardware.hw.arrays[0].inSync[1] = false
 	bad := g.Encode()
 	if _, err := Restore(s, set, bad, outputs); err == nil {
 		t.Error("an array beyond its tolerance, not lost, was restored")
@@ -472,7 +472,7 @@ func TestNoHardwareWithoutTheBlock(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if g.hw != nil || g.hwNext != -1 || g.Parts() != nil || g.ArrayState(0) != "" {
+	if g.hardware.hw != nil || g.hardware.hwNext != -1 || g.Parts() != nil || g.ArrayState(0) != "" {
 		t.Error("a game without hardware has some")
 	}
 	if slices.Contains(g.optional, hardwareSection) {
@@ -496,7 +496,7 @@ var fastDisks = []string{"seed: 4242", "seed: 3", "    - {use: hdd-4tb-nas}\n",
 func TestDrawnFailures(t *testing.T) {
 	g := newHardwareGame(t, Options{}, append(slices.Clone(fastDisks), "events:\n", partFailures("p1", "2027-01-05T00:00:00Z"))...)
 	due := map[string]int64{}
-	for _, p := range g.hw.parts {
+	for _, p := range g.hardware.hw.parts {
 		if p.pending >= 0 {
 			due[p.id] = p.pending
 		}
@@ -545,8 +545,8 @@ func TestFailureEffects(t *testing.T) {
 		{"ups1", FailureUPSDown},
 		{"d1", FailureArrayDegraded}, {"d2", FailureArrayLost},
 	} {
-		i := g.hw.partByID[c.part]
-		if !g.failPart(i) {
+		i := g.hardware.hw.partByID[c.part]
+		if !g.hardware.failPart(i, g) {
 			t.Fatalf("%s: already failed", c.part)
 		}
 		if got := g.failureEffect(i); got != c.effect {

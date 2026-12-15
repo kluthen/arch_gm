@@ -227,16 +227,16 @@ func (g *Game) markLost() {
 			}
 		}
 	}
-	for i := range g.segments {
-		for _, j := range g.segments[i].journeys {
+	for i := range g.market.segments {
+		for _, j := range g.market.segments[i].journeys {
 			if j.out >= 0 {
 				mark(j.out, j.path)
 			}
 		}
 	}
-	for i := range g.pushes {
-		p := &g.pushes[i]
-		for k, j := range g.segments[p.segment].journeys {
+	for i := range g.market.pushes {
+		p := &g.market.pushes[i]
+		for k, j := range p.journeys(g.market.segments) {
 			mark(p.out+k, j.path)
 		}
 	}
@@ -361,7 +361,7 @@ func (g *Game) spared(c copyState) bool {
 }
 
 // cloudBox tells whether box i is rented in the cloud: it stands on no site.
-func (g *Game) cloudBox(i int) bool { return g.place(i) == outside }
+func (g *Game) cloudBox(i int) bool { return g.hardware.place(i) == outside }
 
 // regionBlocks tells whether a region outage in progress cuts box i off.
 func (g *Game) regionBlocks(i int) bool { return g.dur.regionUntil > 0 && g.cloudBox(i) }

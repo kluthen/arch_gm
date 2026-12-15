@@ -413,6 +413,35 @@ describe("the Box tab", () => {
     expect(document.activeElement).toBe(map.querySelector(".map-box-hit"));
   });
 
+  it("opens the Alerts tab from the rules line and from the new-rule button", async () => {
+    serve();
+    const { screen, model, shown } = screenFor({});
+    model.alerts = {
+      api: 1,
+      tick: 60,
+      limit: 32,
+      alerts: [
+        {
+          rule: "app-cpu-high",
+          condition: "app.cpu>80",
+          state: "firing",
+          observable: "app.cpu",
+          op: ">",
+          value: "80",
+          acknowledged: false,
+          observed: 92,
+          since: "2027-01-04T00:00:30Z",
+        },
+      ],
+    };
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    await w.get('[data-part="rules"] .link').trigger("click");
+    expect(shown).toContainEqual({ tab: "alerts" });
+    await w.get('[data-part="new-rule"]').trigger("click");
+    expect(shown).toContainEqual({ tab: "alerts", newRuleOn: "app" });
+  });
+
   it("shows no actions panel while watching, and the progress still", async () => {
     serve();
     const { screen, model } = screenFor({ lease: null });
@@ -575,6 +604,26 @@ describe("the Box tab", () => {
       await flushPromises();
       expect(document.activeElement).toBe(w.find('.field-error[data-refusal="restart"]').element);
     });
+  });
+
+  it("keeps the resize confirmation open when the listing fails to re-read, the Actions panel being replaced", async () => {
+    serve();
+    const { screen, model } = screenFor({});
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    await w.find('[data-kind="resize"] button').trigger("click");
+    await flushPromises();
+    const dialog = () => document.querySelector<HTMLDialogElement>('[data-dialog="resize"]');
+    expect(dialog()).not.toBeNull();
+
+    model.parts.actions = {
+      status: "failed",
+      error: new ApiError(500, "internal_error", "boom"),
+    };
+    await flushPromises();
+    expect(w.find('[data-part="actions"] .load-error').exists()).toBe(true);
+    expect(w.find('[data-kind="resize"]').exists()).toBe(false);
+    expect(dialog()?.querySelector(".dialog-head")?.textContent).toBe("Resize App server");
   });
 
   it("opens the resize confirmation with both sizes, sends nothing on Cancel, the size on Resize", async () => {

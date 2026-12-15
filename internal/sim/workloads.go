@@ -71,9 +71,9 @@ func (g *Game) buildWorkloads() error {
 	if len(g.sc.Architecture.Workloads) == 0 {
 		return nil
 	}
-	g.segByID = make(map[string]int, len(g.segments))
-	for i := range g.segments {
-		g.segByID[g.segments[i].ID] = i
+	g.segByID = make(map[string]int, len(g.market.segments))
+	for i := range g.market.segments {
+		g.segByID[g.market.segments[i].ID] = i
 	}
 	for _, sw := range g.sc.Architecture.Workloads {
 		e, err := g.set.WorkloadDrivers.Lookup(sw.Driver.Kind)
@@ -204,7 +204,7 @@ func (g *Game) markWorkloadReach() {
 		cls := g.in.Journeys[w.out].Path
 		for k, st := range w.path {
 			from, ok := w.caller(st)
-			cls[k].Unreached = ok && !g.callReaches(from, st.box)
+			cls[k].Unreached = ok && !g.hardware.callReaches(from, st.box)
 		}
 	}
 }
@@ -230,8 +230,8 @@ func (g *Game) layoutWorkloadBackEdges() {
 type gameSegments struct{ g *Game }
 
 func (s gameSegments) segment(id string) *segment {
-	if i, ok := s.g.segByID[id]; ok && s.g.segments[i].active {
-		return &s.g.segments[i]
+	if i, ok := s.g.segByID[id]; ok && s.g.market.segments[i].active {
+		return &s.g.market.segments[i]
 	}
 	return nil
 }

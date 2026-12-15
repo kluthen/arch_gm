@@ -1,33 +1,8 @@
 # v0.5.1 — Build plan
 
-Status: v10 (2026-12-15): spec D571 (chunk 24, the guards tightened,
-inserted before wave 4 on its own branch; chunk 16 waits for it); its
-peek's correction (chunk 24's Atoms only).
-v9 (2026-12-15): chunk 13's remainder placed in chunk 17 (the
-ledger's save section, 6, onto `*books`; no save byte changes).
-v8 (2026-12-15): wave 3's preflight corrections (chunks 9,
-15: Atoms and Revisions only, no scope change; chunks 13, 14 none).
-v7 (2026-12-15): spec D569 (the subsystem MS §7.1 named the
-watch is named `monitoring`, the lexicon's term: chunks 11, 21).
-v6 (2026-12-15): wave 2's preflight corrections (chunks 7, 8,
-10: Atoms and Revisions only, no scope change; chunk 8 rewords the
-STABLE atom `api_registry_entry_interfaces`, flagged for the owner's
-review).
-v5 (2026-12-15): spec D568 (the wave gate lightened, the full
-checks at the release gate only; the two shape figures allowed worse
-at a wave gate).
-v4 (2026-12-15): spec D566, D567 (chunk 6: `save` may import
-`jsonschema`; the notice kinds' schema type neutral, `view`'s own kept;
-chunk 8 told).
-v3 (2026-12-15): wave 1's preflight correction, spec D564,
-D565 (chunk 3: a failed game's shape, no schema change; reloaded on
-restart as today).
-v2 (2026-12-15): spec D560, D561 (the architecture document:
-chunk 22 split, 22b writes it; each chunk names its section; M4).
-v1 (2026-12-15): written from the [master spec](master-spec.md)
-draft on `v0.5.1-prep`, under the owner's delegation; the split's
-design from a principal-advisor review of the code. **Approved by the
-owner (2026-12-15, spec D563).**
+Status: v11 (2026-12-15): wave 4's preflight correction (chunk 18's
+Atoms only; its split rule written, it stays whole); approved by the
+owner (spec D563), earlier revisions in git and `decisions.md`.
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -85,9 +60,9 @@ is corrected.
 |---|---|---|---|
 | 1 | 1, 2, 3, 4, 5, 6 | G1, G2 | merged |
 | 2 | 7, 8, 10, 11, 12 | wave 1 | merged |
-| 3 | 9, 13, 14, 15 | wave 2 | gated |
-| — | 24 | wave 3 | planned — one chunk outside a wave (spec D571): the guards chunk 16 relies on, built on its own branch `v0.5.1-guards`, gated at wave-gate depth for the suites it touches, merged on the owner's word (G3) before wave 4's branch is cut |
-| 4 | 16, 17, 18 | wave 3; chunk 24 | planned |
+| 3 | 9, 13, 14, 15 | wave 2 | merged |
+| — | 24 | wave 3 | merged — one chunk outside a wave (spec D571): the guards chunk 16 relies on, built on its own branch `v0.5.1-guards`, gated at wave-gate depth for the suites it touches, merged on the owner's word (G3) before wave 4's branch is cut |
+| 4 | 16, 17, 18 | wave 3; chunk 24 | gated |
 | 5 | 19, 21, 23 | wave 4 | planned |
 | 6 | 20, 22 (22a, 22b) | wave 5; G4 | planned — two chunks: durability's second half and the flow plan's extraction are the end of the critical path, and the game cannot be trimmed, nor its architecture written, before both |
 
@@ -813,7 +788,13 @@ Record: 39a6d73f, merged 3a5c72f8. Four importers outside Changes repointed; `du
 
 ### Chunk 16 — The site hardware extracted
 
-Status: planned
+Status: merged (w4, da07bcf4)
+Record: merge cf159a6b. No spec or design deviation. `runs`,
+`reachedByCallers` and `PlayerReaches` each split in two (the game
+checks durability first, then asks the hardware; pure reads); the
+player's on-site-or-wait branch moved into `siteHardware.awaitArrival`.
+`siteHardware` has 132 methods (+92 over the soft limit; ratchet
+passes, `Game` 666 → 566), raised in the wave log for the owner.
 Wave: 4
 Owner: senior
 Depends on: chunk 14, chunk 24
@@ -853,7 +834,15 @@ Architecture doc: §3.2 (MS §17)
 
 ### Chunk 17 — The market extracted
 
-Status: planned
+Status: merged (w4, 5336883b, 1d85594a)
+Record: merge 6cc876c6 (after 980dad61, chunk 16's conflicts in
+`reach.go`, `subsystems.go`, `state.go`, `tick.go`, resolved by renames).
+No spec or design deviation. Cross-subsystem methods split into a market
+part and a coordinator orchestration, order unchanged; four decoders
+split into helpers, same statements in order; files beyond the Changes
+line (listed in 5336883b's message). A `push.journeys` accessor
+(1d85594a) removes a clone the `g.market.` prefixes pushed over jscpd's
+threshold.
 Wave: 4
 Owner: senior
 Depends on: chunk 13
@@ -895,7 +884,11 @@ Architecture doc: §3.4 (MS §17)
 
 ### Chunk 18 — `BoxTab.vue` split
 
-Status: planned
+Status: merged (w4, f59e86cc)
+Record: merge 8d8be60e. A seventh file, `web/src/components/rail/box/context.ts`
+(the parts' shared state, provided by `BoxTab.vue`). The resize dialog
+moved into `BoxResize` and unmounted with the Actions panel on a failed
+listing, a behaviour change: put back by a wave fix (wave log).
 Wave: 4
 Owner: builder
 Depends on: chunk 15
@@ -915,12 +908,17 @@ Architecture capture: none
 - Changes: `web/src/components/rail/BoxTab.vue`, `web/tests/box-tab.test.ts`.
 - Interfaces: the game store — `web/src/stores/game.ts`.
 - Spec sections: [MS §11](master-spec.md#11-the-ui).
-- Atoms: `rule_ui_holds_no_rule`.
+- Atoms: `rule_ui_holds_no_rule`, `ui_game_screen_regions`,
+  `specification_ui_v04_screen_slots`.
 - Done when: no component over 600 lines; the box-tab unit tests (with
   only their mount points adjusted) and the `box-v05`, `hardware-box`,
   `keyboard-v05` E2E specs pass; the accessibility scans unchanged.
 - Verification: chunk checks; `make e2e` for `box-v05`,
   `hardware-box`, `keyboard-v05`.
+- Split rule: none; it stays whole over `new>5`: the six components
+  are cut from one file (`BoxTab.vue`, 29k tokens), projected peak
+  about 209k; halves would both change `BoxTab.vue` and its test, a
+  chain for no saving.
 
 ### Chunk 19 — Durability extracted, first half: disks, policies, copies
 

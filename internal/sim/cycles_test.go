@@ -84,9 +84,9 @@ func TestACycleResumesAcrossASave(t *testing.T) {
 	g := fixtureGame(t, sixBoxes, cycleEdits...)
 	step(t, g, tickAt(5, 14, 0)+17)
 	r := restored(t, g)
-	if r.segments[2].journeys[0].back[hotelsBack] != g.segments[2].journeys[0].back[hotelsBack] ||
-		g.segments[2].journeys[0].back[hotelsBack] <= 0 {
-		t.Errorf("restored back edge %v, want %v", r.segments[2].journeys[0].back, g.segments[2].journeys[0].back)
+	if r.market.segments[2].journeys[0].back[hotelsBack] != g.market.segments[2].journeys[0].back[hotelsBack] ||
+		g.market.segments[2].journeys[0].back[hotelsBack] <= 0 {
+		t.Errorf("restored back edge %v, want %v", r.market.segments[2].journeys[0].back, g.market.segments[2].journeys[0].back)
 	}
 	step(t, g, 3600)
 	step(t, r, 3600)
@@ -123,7 +123,7 @@ func TestRunningPushesResumeAcrossASave(t *testing.T) {
 	g.Queue(answer("accept_offer", "deal"))
 	step(t, g, 1)
 	running := func() (offer, background int) {
-		for _, p := range g.pushes {
+		for _, p := range g.market.pushes {
 			switch p.origin.kind {
 			case originOffer:
 				offer++

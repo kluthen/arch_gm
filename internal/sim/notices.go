@@ -103,8 +103,17 @@ func (g *Game) TakeNotices() []Notice {
 	return out
 }
 
+// noticeOutbox is the notices emitted and not yet taken, in emission order:
+// the coordinator's, handed to the market as its port to the notices.
+type noticeOutbox []Notice
+
+// notify emits a notice at tick t.
+func (o *noticeOutbox) notify(t int64, kind NoticeKind, sev Severity, text string, fields ...Field) {
+	*o = append(*o, Notice{Tick: t, Kind: kind, Severity: sev, Text: text, Fields: fields})
+}
+
 func (g *Game) notify(kind NoticeKind, sev Severity, text string, fields ...Field) {
-	g.outbox = append(g.outbox, Notice{Tick: g.tick, Kind: kind, Severity: sev, Text: text, Fields: fields})
+	g.outbox.notify(g.tick, kind, sev, text, fields...)
 }
 
 func intText(v int64) string { return strconv.FormatInt(v, 10) }
@@ -127,8 +136,8 @@ func (g *Game) started() {
 
 // customersLost emits customers_lost for a minute in which customers left,
 // with the count by cause.
-func (g *Game) customersLost(segment string, unhappy, other int64) {
-	g.notify(NoticeCustomersLost, Warning,
+func (m *market) customersLost(t int64, segment string, unhappy, other int64) {
+	m.out.notify(t, NoticeCustomersLost, Warning,
 		fmt.Sprintf("%s cancelled their subscription: %d unhappy with the service, %d for other reasons.",
 			customersText(unhappy+other), unhappy, other),
 		Field{"segment", segment}, Field{"unhappy", intText(unhappy)}, Field{"other", intText(other)})
@@ -137,16 +146,16 @@ func (g *Game) customersLost(segment string, unhappy, other int64) {
 // customersWon emits customers_won for a minute in which customers joined,
 // from acquisition or from a marketing push. In a scenario that can start a
 // push it gives their source; without, the notice is v0.1's exactly.
-func (g *Game) customersWon(segment string, count int64, source string) {
+func (m *market) customersWon(t int64, segment string, count int64, source string) {
 	text := customersText(count) + " subscribed."
 	if source == sourcePush {
 		text = customersText(count) + " subscribed, from the marketing push."
 	}
 	fields := []Field{{"segment", segment}, {"count", intText(count)}}
-	if g.pushNotices {
+	if m.pushNotices {
 		fields = append(fields, Field{"source", source})
 	}
-	g.notify(NoticeCustomersWon, Info, text, fields...)
+	m.out.notify(t, NoticeCustomersWon, Info, text, fields...)
 }
 
 // billed emits billing for a batch (MS v0.3 §11.1 item 6): its
@@ -225,29 +234,29 @@ func capitalize(s string) string {
 
 // renewalNotice emits renewal_upcoming: the account manager's outlook for
 // an account's renewal, a warning when at risk.
-func (g *Game) renewalNotice(segment string, a registry.Account, renewal time.Time, outlook string) {
+func (m *market) renewalNotice(t int64, segment string, a registry.Account, renewal time.Time, outlook string) {
 	sev, read := Info, "on track"
 	if outlook == customers.OutlookAtRisk {
 		sev, read = Warning, "at risk"
 	}
-	g.notify(NoticeRenewalUpcoming, sev,
+	m.out.notify(t, NoticeRenewalUpcoming, sev,
 		fmt.Sprintf("%s's contract comes up for renewal on %s; the account manager says it is %s.", a.Label, registry.InstantText(renewal), read),
 		Field{"segment", segment}, Field{"account", a.ID}, Field{"renewal", registry.InstantText(renewal)}, Field{"outlook", outlook})
 }
 
 // accountRenewed emits account_renewed: the account's new term has started.
-func (g *Game) accountRenewed(segment string, a registry.Account, next time.Time) {
-	g.notify(NoticeAccountRenewed, Info,
+func (m *market) accountRenewed(t int64, segment string, a registry.Account, next time.Time) {
+	m.out.notify(t, NoticeAccountRenewed, Info,
 		fmt.Sprintf("%s renewed its contract; its next renewal is on %s.", a.Label, registry.InstantText(next)),
 		Field{"segment", segment}, Field{"account", a.ID}, Field{"next_renewal", registry.InstantText(next)})
 }
 
 // accountLost emits account_lost: the account did not renew, and why.
-func (g *Game) accountLost(segment string, a registry.Account, cause string) {
+func (m *market) accountLost(t int64, segment string, a registry.Account, cause string) {
 	why := "for other reasons"
 	if cause == customers.CauseUnhappy {
 		why = "unhappy with the service"
 	}
-	g.notify(NoticeAccountLost, Critical, fmt.Sprintf("%s did not renew its contract, %s.", a.Label, why),
+	m.out.notify(t, NoticeAccountLost, Critical, fmt.Sprintf("%s did not renew its contract, %s.", a.Label, why),
 		Field{"segment", segment}, Field{"account", a.ID}, Field{"cause", cause})
 }

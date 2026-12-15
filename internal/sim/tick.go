@@ -122,7 +122,7 @@ func (g *Game) StepOn(n int64, on StopOn) (Stop, error) {
 		if fired && on.Alert {
 			return Stop{Reason: StopAlert, Ticks: ran}, nil
 		}
-		if g.offerOpened && !fired && on.Offer && g.status == running {
+		if g.market.offerOpened && !fired && on.Offer && g.status == running {
 			return Stop{Reason: StopOffer, Ticks: ran}, nil
 		}
 		if on.Arrival && g.status == running && g.LastArrival() == g.tick-1 {
@@ -145,8 +145,7 @@ func (g *Game) step() (fired bool, err error) {
 
 	if t > 0 {
 		g.books.cash = tickCash{}
-		g.offerOpened = false
-		g.renewals = g.renewals[:0]
+		g.market.beginTick()
 	}
 	g.sinceStep(t)
 	g.storageDay(t)
@@ -160,7 +159,7 @@ func (g *Game) step() (fired bool, err error) {
 		return false, err
 	}
 	g.end(LayerFlow)
-	g.followKnown()
+	g.hardware.followKnown(g)
 
 	if endsMinute(t) {
 		g.begin(LayerMinute)
@@ -218,7 +217,7 @@ func (g *Game) opening() {
 func (g *Game) queuePhase(t int64) {
 	g.applyDue(t, t == 0)
 	g.actions = g.actions[:0]
-	g.lapseOffers(t)
+	g.market.lapseOffers(t)
 }
 
 // applyDue applies the entries due at t, in the queue's order:
@@ -228,11 +227,11 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 		if actionsOnly && e.class() != classAction {
 			continue
 		}
-		g.touchKnown()
+		g.hardware.touchKnown()
 		switch e.class() {
 		case classBilling:
 			if e.kind == entryContract {
-				g.contractStep(t)
+				g.market.contractStep(t)
 			} else if g.books.dayCash {
 				g.batch(t)
 			} else {
@@ -240,7 +239,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 			}
 		case classCompletion:
 			if e.kind != entryCompletion {
-				g.applyHardware(e)
+				g.hardware.apply(e, g.tick, g)
 			} else {
 				g.complete(int(e.seq), e.gen)
 			}
@@ -249,7 +248,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 			case entryOfferPush:
 				g.startOfferPush(int(e.seq), int(e.gen))
 			case entryAnnouncement:
-				g.announce(int(e.seq), int(e.gen))
+				g.market.announce(int(e.seq), int(e.gen), g.tick)
 			default:
 				g.fire(int(e.seq), int(e.gen))
 			}
@@ -270,7 +269,7 @@ func (g *Game) bill(t int64) {
 // month is what the 1st's billing is computed from, the inputs the books are
 // handed.
 func (g *Game) month() month {
-	return month{segments: g.monthlyBills(), fees: g.serviceFees(), storage: g.storageBills()}
+	return month{segments: g.market.monthlyBills(), fees: g.serviceFees(), storage: g.storageBills()}
 }
 
 // batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
@@ -285,36 +284,12 @@ func (g *Game) batch(t int64) {
 		in := g.month()
 		m = &in
 	}
-	at := g.clock.instant(t)
-	var anniversary []ledger.AnniversaryBill
-	for i := range g.segments {
-		s := &g.segments[i]
-		if s.groups == nil {
-			continue
-		}
-		if n := s.groups.Settle(at); n > 0 {
-			anniversary = append(anniversary, ledger.AnniversaryBill{ID: s.ID, Customers: n, Price: s.plan.Price, Yearly: s.plan.Yearly})
-		}
-	}
-	r, booked := g.books.batch(t, m, anniversary, g.paid)
+	r, booked := g.books.batch(t, m, g.market.anniversaryBills(g.clock.instant(t)), g.market.paid)
 	if !booked {
 		return
 	}
 	g.billed(r.revenue, &r.payments, r.charges, r.expenses, r.balance)
 	g.books.cash.add(r.failures)
-}
-
-// monthlyBills is what each segment billed on the 1st pays: every active
-// segment but the anniversary ones.
-func (g *Game) monthlyBills() []ledger.SegmentBill {
-	bills := make([]ledger.SegmentBill, 0, len(g.segments))
-	for i := range g.segments {
-		s := &g.segments[i]
-		if s.groups == nil && s.contract == nil && s.active {
-			bills = append(bills, ledger.SegmentBill{ID: s.ID, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth})
-		}
-	}
-	return bills
 }
 
 // serviceFees is what the 1st's service fees are for, in booking order:
@@ -339,7 +314,7 @@ func (g *Game) serviceFees() []ledger.ServiceFee {
 // subscribed in play. A line's fee is labelled with its model's label and
 // its site's, a contract's with its model's and its box's.
 func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
-	hw := g.hw
+	hw := g.hardware.hw
 	if hw == nil {
 		return nil
 	}
@@ -391,8 +366,8 @@ func (g *Game) flowPhase(t int64) error {
 	g.in.Tick = t
 	g.pushFlow(t)
 	first := true
-	for i := range g.segments {
-		s := &g.segments[i]
+	for i := range g.market.segments {
+		s := &g.market.segments[i]
 		if !s.active {
 			continue
 		}
@@ -441,7 +416,7 @@ func (g *Game) flowPhase(t int64) error {
 			g.keepIO(b, o)
 			if o.OOM {
 				g.oom(b, t)
-				g.touchKnown()
+				g.hardware.touchKnown()
 			}
 		}
 	}
@@ -466,7 +441,7 @@ func (g *Game) addMinutes(t int64) error {
 	if err := g.addMinute(t); err != nil {
 		return err
 	}
-	if err := g.addPushMinute(t); err != nil {
+	if err := g.market.addPushMinute(t, g.outs); err != nil {
 		return err
 	}
 	return g.addWorkloadMinute(t)
@@ -481,8 +456,8 @@ func (g *Game) addMinutes(t int64) error {
 //
 // @spec-link [[entity_flow_minute_integrals]]
 func (g *Game) addMinute(t int64) error {
-	for i := range g.segments {
-		s := &g.segments[i]
+	for i := range g.market.segments {
+		s := &g.market.segments[i]
 		if !s.active {
 			continue
 		}
@@ -553,12 +528,14 @@ func (g *Game) minutePhase(t int64) error {
 		return err
 	}
 	g.fleet.sample()
-	g.markUnseen()
-	g.recordMinute()
+	g.hardware.markUnseen(g)
+	g.minuteRan = true
+	g.market.recordMinute()
 	g.workloadsMinute()
 	g.evaluateConditionals(t)
-	g.resetMinute()
-	g.resetPushMinute()
+	g.market.resetMinute()
+	clear(g.fleet.boxMinute)
+	g.market.resetPushMinute()
 	return nil
 }
 
@@ -584,36 +561,40 @@ var dailyBatchSection = &optionalSection{
 var anniversarySection = &optionalSection{
 	name:    "anniversary",
 	present: (*scenario.Scenario).Anniversary,
-	encode: func(g *Game, e *encoder) {
-		for i := range g.segments {
-			if gr := g.segments[i].groups; gr != nil {
-				e.int(gr.Pending)
-				for _, c := range gr.Days {
-					e.int(c)
-				}
+	encode:  func(g *Game, e *encoder) { g.market.encodeAnniversary(e) },
+	decode:  func(g *Game, d *decoder) { g.market.decodeAnniversary(d) },
+}
+
+func (m *market) encodeAnniversary(e *encoder) {
+	for i := range m.segments {
+		if gr := m.segments[i].groups; gr != nil {
+			e.int(gr.Pending)
+			for _, c := range gr.Days {
+				e.int(c)
 			}
 		}
-	},
-	decode: func(g *Game, d *decoder) {
-		for i := range g.segments {
-			s := &g.segments[i]
-			if s.groups == nil {
-				continue
-			}
-			s.groups.Pending = d.int()
-			for k := range s.groups.Days {
-				s.groups.Days[k] = d.int()
-			}
-			if d.err != nil {
-				return
-			}
-			negative := s.groups.Pending < 0
-			for _, c := range s.groups.Days {
-				negative = negative || c < 0
-			}
-			if negative || s.groups.Customers() != s.Customers {
-				d.fail("segment %s: billing-day groups holding %d customers, not its %d", s.ID, s.groups.Customers(), s.Customers)
-			}
+	}
+}
+
+func (m *market) decodeAnniversary(d *decoder) {
+	for i := range m.segments {
+		s := &m.segments[i]
+		if s.groups == nil {
+			continue
 		}
-	},
+		s.groups.Pending = d.int()
+		for k := range s.groups.Days {
+			s.groups.Days[k] = d.int()
+		}
+		if d.err != nil {
+			return
+		}
+		negative := s.groups.Pending < 0
+		for _, c := range s.groups.Days {
+			negative = negative || c < 0
+		}
+		if negative || s.groups.Customers() != s.Customers {
+			d.fail("segment %s: billing-day groups holding %d customers, not its %d", s.ID, s.groups.Customers(), s.Customers)
+		}
+	}
 }

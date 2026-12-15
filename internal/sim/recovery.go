@@ -92,7 +92,7 @@ func (g *Game) downForRecovery(i int) bool {
 
 // arrayLost tells whether site box i's array is lost.
 func (g *Game) arrayLost(i int) bool {
-	return g.SiteBox(i) && g.hw.arrays[g.hw.array[i]].lost
+	return g.SiteBox(i) && g.hardware.hw.arrays[g.hardware.hw.array[i]].lost
 }
 
 // Recoverable tells whether the restore button offers box i an image restore
@@ -105,15 +105,15 @@ func (g *Game) needsSwap(i int) bool {
 	if !g.arrayLost(i) {
 		return false
 	}
-	a := &g.hw.arrays[g.hw.array[i]]
-	return slices.ContainsFunc(a.disks, func(d int) bool { return g.hw.parts[d].failed })
+	a := &g.hardware.hw.arrays[g.hardware.hw.array[i]]
+	return slices.ContainsFunc(a.disks, func(d int) bool { return g.hardware.hw.parts[d].failed })
 }
 
 // hasPower tells whether box i has its power: a box with no site always;
 // a site box with its site on and a working power supply. A restoring box is
 // judged by it alone (MS v0.5 §15.5).
 func (g *Game) hasPower(i int) bool {
-	return !g.SiteBox(i) || (g.sitePowered(i) && g.powered(i))
+	return !g.SiteBox(i) || (g.hardware.sitePowered(i) && g.hardware.powered(i))
 }
 
 // reinstallSeconds is the time of box i's reinstall: its hardware's on a
@@ -185,7 +185,7 @@ func (g *Game) finishReinstall(i int) {
 	r := g.rec(i)
 	box := g.fleet.boxes[i].id
 	if g.SiteBox(i) {
-		g.remakeArray(i)
+		g.hardware.remakeArray(i)
 		if g.arrayLost(i) {
 			g.endFailed(i, reasonArrayLost)
 			return

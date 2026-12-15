@@ -35,9 +35,9 @@ func TestSameTickOrder(t *testing.T) {
 				g := newHardwareGame(t, Options{WithoutFailureDraws: true})
 				const at = 700
 				g.fleet.boxes[1].pending, g.fleet.boxes[0].pending = at, at
-				g.hw.parts[partP1].pending, g.hw.parts[partD1].pending = at, at
-				g.hw.sites[0].cutEnd = at
-				g.planHardware()
+				g.hardware.hw.parts[partP1].pending, g.hardware.hw.parts[partD1].pending = at, at
+				g.hardware.hw.sites[0].cutEnd = at
+				g.hardware.plan(g)
 				return g, at
 			},
 			want: []string{
@@ -57,13 +57,13 @@ func TestSameTickOrder(t *testing.T) {
 				const at = 700
 				app := boxIndex(t, g, "app")
 				g.fleet.boxes[app].pending = at
-				g.hw.sites[0].cutEnd = at
-				g.hw.tickets = append(g.hw.tickets, hwTicket{part: partP1, expected: at, status: ticketOpen, knownAt: -1, closed: -1})
-				g.hw.orders = append(g.hw.orders, order{count: 1, at: at})
-				g.hw.trip = &trip{arrive: at}
-				*g.work(app) = hwWork{kind: workRebuild, end: at}
-				g.hw.parts[partD2].pending = at
-				g.planHardware()
+				g.hardware.hw.sites[0].cutEnd = at
+				g.hardware.hw.tickets = append(g.hardware.hw.tickets, hwTicket{part: partP1, expected: at, status: ticketOpen, knownAt: -1, closed: -1})
+				g.hardware.hw.orders = append(g.hardware.hw.orders, order{count: 1, at: at})
+				g.hardware.hw.trip = &trip{arrive: at}
+				*g.hardware.work(app) = hwWork{kind: workRebuild, end: at}
+				g.hardware.hw.parts[partD2].pending = at
+				g.hardware.plan(g)
 				return g, at
 			},
 			want: []string{
@@ -195,7 +195,7 @@ func describe(g *Game, e entry) string {
 		on := fmt.Sprint(e.seq)
 		switch e.kind {
 		case entryFailure:
-			on = g.hw.parts[e.seq].id
+			on = g.hardware.hw.parts[e.seq].id
 		case entryPower:
 			on = "site " + on
 		case entryTicket:
@@ -208,7 +208,7 @@ func describe(g *Game, e entry) string {
 		switch e.kind {
 		case entryOfferPush:
 			k := int(e.seq)
-			return fmt.Sprintf("offer push %s effect %d", g.events[g.offers[k].event].id, e.gen)
+			return fmt.Sprintf("offer push %s effect %d", g.events[g.market.offers[k].event].id, e.gen)
 		case entryAnnouncement:
 			return "announcement " + g.events[e.seq].id
 		}

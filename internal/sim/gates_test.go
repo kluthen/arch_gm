@@ -24,7 +24,7 @@ func downAuth(t *testing.T, g *Game) {
 // demandOf is journey k of segment s's demand d_j at the tick the game is
 // about to run, its activity that of the last tick, the same hour.
 func demandOf(g *Game, s, k int) float64 {
-	seg := &g.segments[s]
+	seg := &g.market.segments[s]
 	return float64(seg.people()) * seg.journeys[k].rate * seg.activity
 }
 
@@ -50,7 +50,7 @@ func restored(t *testing.T, g *Game) *Game {
 func TestAGateBlocksTheTickAfter(t *testing.T) {
 	g := fixtureGame(t, sixBoxes)
 	step(t, g, tickAt(5, 14, 0))
-	bakeries := &g.segments[0]
+	bakeries := &g.market.segments[0]
 	if !bakeries.journeys[login].gate || bakeries.journeys[browse].requires != login {
 		t.Fatal("browse does not require login")
 	}
@@ -94,7 +94,7 @@ func TestBlockedRequestsFailAndASaveKeepsThem(t *testing.T) {
 	downAuth(t, g)
 	step(t, g, 61) // the minute 14:00 to 14:01, then a second into the next
 	v := valueOf(t, g, "bakeries.browse.blocked")
-	j := &g.segments[0].journeys[browse]
+	j := &g.market.segments[0].journeys[browse]
 	if !v.Data || v.Float <= 0 || j.last.errorRate != 1 || j.last.apdex != 0 {
 		t.Errorf("a minute blocked: .blocked %+v, error rate %v, Apdex %v; want blocked, 1, 0", v, j.last.errorRate, j.last.apdex)
 	}
@@ -104,8 +104,8 @@ func TestBlockedRequestsFailAndASaveKeepsThem(t *testing.T) {
 		t.Fatal("no blocked request mid-minute")
 	}
 	r := restored(t, g)
-	if r.segments[0].journeys[browse].blocked != j.blocked {
-		t.Errorf("restored mid-minute blocked %v, want %v", r.segments[0].journeys[browse].blocked, j.blocked)
+	if r.market.segments[0].journeys[browse].blocked != j.blocked {
+		t.Errorf("restored mid-minute blocked %v, want %v", r.market.segments[0].journeys[browse].blocked, j.blocked)
 	}
 	step(t, g, 30)
 	step(t, r, 30)
@@ -128,12 +128,12 @@ func TestASaveKeepsTheGatesSuccess(t *testing.T) {
 	downAuth(t, g)
 	step(t, g, 1)
 	r := restored(t, g)
-	if r.segments[0].journeys[login].success != 0 {
-		t.Fatalf("restored login success %v, want 0", r.segments[0].journeys[login].success)
+	if r.market.segments[0].journeys[login].success != 0 {
+		t.Fatalf("restored login success %v, want 0", r.market.segments[0].journeys[login].success)
 	}
 	step(t, g, 1)
 	step(t, r, 1)
-	gb, rb := g.segments[0].journeys[browse], r.segments[0].journeys[browse]
+	gb, rb := g.market.segments[0].journeys[browse], r.market.segments[0].journeys[browse]
 	if rb.beta != gb.beta || gb.beta <= 0 || r.outs[rb.out].Arrivals != g.outs[gb.out].Arrivals {
 		t.Errorf("restored: browse blocked %v, arrivals %v; want %v, %v", rb.beta, r.outs[rb.out].Arrivals, gb.beta, g.outs[gb.out].Arrivals)
 	}
@@ -167,10 +167,10 @@ func TestAPushPassesItsOwnGates(t *testing.T) {
 		t.Errorf("before the push: gates %v, want [0 (login failed), 0 (no push running), browse's blocked]", got)
 	}
 	step(t, g, 3) // the push starts at 10:00, its first visitors the tick after
-	if len(g.pushes) != 1 {
-		t.Fatalf("%d pushes running, want 1", len(g.pushes))
+	if len(g.market.pushes) != 1 {
+		t.Fatalf("%d pushes running, want 1", len(g.market.pushes))
 	}
-	p := &g.pushes[0]
+	p := &g.market.pushes[0]
 	if p.success[login] != 1 {
 		t.Errorf("the push's start: its login copy %v, want 1", p.success[login])
 	}

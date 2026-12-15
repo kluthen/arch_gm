@@ -146,12 +146,12 @@ func (g *Game) checks(t int64, cash tickCash) {
 
 // objectiveInputs are a judgment's inputs on the state after the tick.
 func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
-	in := &registry.ObjectiveInputs{Balance: g.books.ledger.Balance(), Bankrupt: bankrupt, Pushes: g.objectivePushes(), Data: g.objectiveData()}
-	for _, r := range g.renewals {
+	in := &registry.ObjectiveInputs{Balance: g.books.ledger.Balance(), Bankrupt: bankrupt, Pushes: g.market.objectivePushes(), Data: g.objectiveData()}
+	for _, r := range g.market.renewals {
 		in.Renewals = append(in.Renewals, r.ObjectiveRenewal)
 	}
-	for i := range g.segments {
-		s := &g.segments[i]
+	for i := range g.market.segments {
+		s := &g.market.segments[i]
 		seg := registry.ObjectiveSegment{ID: s.ID, Customers: s.Customers, MRR: s.mrr(), LostUnhappy: s.LostUnhappy, LostOther: s.LostOther}
 		in.Customers += seg.Customers
 		in.MRR += seg.MRR
@@ -163,8 +163,8 @@ func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
 // Customers is the customers of every segment.
 func (g *Game) Customers() int64 {
 	var n int64
-	for i := range g.segments {
-		n += g.segments[i].Customers
+	for i := range g.market.segments {
+		n += g.market.segments[i].Customers
 	}
 	return n
 }
@@ -249,7 +249,7 @@ func (g *Game) Result() (r Result, ok bool) {
 		r.Outcome, r.Reason = OutcomeLost, g.failures[0].String()
 	}
 	journal := g.books.ledger.Journal()
-	if g.hw != nil {
+	if g.hardware.hw != nil {
 		totals := journal.HardwareTotals()
 		r.Hardware = &totals
 	}
@@ -264,8 +264,8 @@ func (g *Game) Result() (r Result, ok bool) {
 	for i := range g.objectives {
 		r.Objectives = append(r.Objectives, ObjectiveResult{Index: i, Kind: g.objectives[i].kind, Status: g.objectives[i].status})
 	}
-	for i := range g.segments {
-		s := &g.segments[i]
+	for i := range g.market.segments {
+		s := &g.market.segments[i]
 		startCustomers, startMRR := s.spec.InitialCustomers, money.Amount(s.spec.InitialCustomers)*s.monthlyValue()
 		switch {
 		case !s.activeAtStart:

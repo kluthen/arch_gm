@@ -110,7 +110,7 @@ func (g *Game) buildDisk() {
 			d.dataAt[i] = len(d.data)
 			d.data = append(d.data, dataState{id: b.Data.ID, box: i, gb: b.Data.GB})
 		}
-		if g.place(i) == outside && g.stores(i) {
+		if g.hardware.place(i) == outside && g.stores(i) {
 			d.clouds = append(d.clouds, i)
 		}
 	}
@@ -169,7 +169,7 @@ func (g *Game) ioRates(i int) (iops, mbs float64) {
 		z := g.fleet.sizeOf(g.fleet.boxes[i].size)
 		return float64(z.IOPS), float64(z.MBs)
 	}
-	hw := g.hw
+	hw := g.hardware.hw
 	a := &hw.arrays[hw.array[i]]
 	sum := func(serving bool) {
 		for k, d := range a.disks {
@@ -202,7 +202,7 @@ func (g *Game) capacityGB(i int) (float64, bool) {
 	case !bx.prof.Space:
 		return 0, false
 	case g.SiteBox(i):
-		hw := g.hw
+		hw := g.hardware.hw
 		a := &hw.arrays[hw.array[i]]
 		n := len(a.disks)
 		smallest := int64(-1)
