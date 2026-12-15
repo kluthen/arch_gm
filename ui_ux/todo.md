@@ -2,55 +2,51 @@
 
 Read this first. Then [open-questions.md](open-questions.md).
 
-## Status (2026-12-14)
+## Status (2026-12-15)
 
-- **v0.5, "more boxes" (its first part): designed at the root,
-  marked against v0.4** (ux D216–D230), **accepted by the owner**
-  (D474); Q68–Q72 ruled and applied (D474–D477): data by label and
-  id, the resize offer's disk marks, the month-to-date estimate.
-- **v0.5, durability (its second part): designed at the root**
-  (ux D478–D489): the Box tab's Backups section on every box kind,
-  the policy editor (screens/backup-policy), the restore dialog
-  (screens/restore), flows/protect-and-restore, restoring and
-  encrypted on the map, the notices, the ledger's kinds. Q78–Q82
-  answered (spec D482–D487) and applied (D491); no question open.
-  Specimens `-v05` in [specimens/](specimens/index.html) for the
-  owner's review.
-- **v0.5 wave 4, chunks 18 and 19's design points: settled** (ux
-  D498–D501): the glossary's "disk", the back line's two ends and its
-  routing round stacked boxes, object storage's gauges. The fit
-  choosing compact for the eight-box fixture at 1440×900 is the rule
-  working, not a defect. No question raised.
-- **v0.5 wave 5, chunk 21's calls: settled** (ux D502–D507): the
-  ledger's kinds, disk rules in the count and the gauge's alert, the
-  "disk usage" mark moved to the disk chart's caption (a code fix to
-  make), the range line before the first frame, cloud or NAS by the
-  inventory, the Data part on both. No question raised.
-- **v0.5 wave 6, chunk 23's design point: settled** (ux D518, D519,
-  D520): what each durability notice and frame re-reads (screens/game,
-  Stream to Screen: Durability re-read), and the durability notices'
-  fields and severities, re-aligned to spec D539 by D520 (gate G9
-  done; Q83 closed). Not yet through `ux-critic`.
-- **v0.5 wave 6, chunk 22's calls: settled** (ux D521–D528): throttle
-  empty by default, the strip's money, one lock checkbox, the first
-  destination, the twice re-read after Save and Delete, the order
-  buttons' names, durations in the Duration form, the shared alert
-  slot. Two code fixes to make (the lock's list words, the throttle
-  hint). Not yet through `ux-critic`.
-- **v0.5 wave 6, gate G10: done** (ux D529, 2026-12-15): the editor
-  and the policy rows aligned to spec D542–D543 (the policy offer's
-  choices, bounds and presets; prefills sent explicitly; a saved value
-  off the presets kept as an option; "Shipping stopped" without its
-  time; one broken sentence on every policy of the data or image;
-  Limit reached from the offer), for chunk 24. Not yet through
-  `ux-critic`.
-- **v0.5 wave 6, chunk 23's unbuilt pieces and calls: settled** (ux
-  D531–D535, 2026-12-15): placement ratified; compact names without
-  a glyph; the copy from the state's restore (spec D545); every
-  unbuilt piece required (room kept, encrypted line and map row, the
-  actions words, focus after "Show all" and Back up now, ten glossary
-  entries), as code fixes for the driver before the wave gate. No
-  question raised. Not yet through `ux-critic`.
+- **v0.5, "more boxes" and durability: released and frozen** at its
+  milestone archive (2026-12-15, branch `v0.5-archive`, after the
+  release gate merged as 51d5012) in
+  [versions/v0.5/](versions/v0.5/README.md), with the specimens the
+  owner approved (D492) moved into
+  [versions/v0.5/specimens/](versions/v0.5/specimens/index.html). Its
+  working record (the status entries of its design rounds, D216 to
+  D535, and Q83) is in [archive/v0.5/](archive/v0.5/README.md); its
+  other questions, Q68 to Q82, were archived as they closed. The root
+  keeps v0.5's marks until design work on the next version starts.
+- **v0.5, open at the freeze** (the design does not settle them yet;
+  each change becomes a correction at the root and in
+  `versions/v0.5/`, since v0.5 shipped without it):
+  - **H1's three focus points:** Q84 (the policy editor's prefilled
+    Name selected on focus), Q85 (which focus trap "focus stays in the
+    dialog" means), Q86 ("Back up now" leaves focus where the player
+    moved it), each with a recommended answer in
+    [open-questions.md](open-questions.md), for the owner's end review.
+  - **The wave 6 rounds not yet through `ux-critic`:** D518 to D535
+    (the durability notices' re-reads, chunk 22's calls, gate G10's
+    alignment, chunk 23's pieces). Run `ux-critic` on screens/game,
+    screens/box-details, screens/backup-policy and screens/restore
+    before the next version builds on them.
+  - **ISS-007, the shop sells no removable disk or NAS enclosure**
+    ([issues/](../issues/README.md), ISS-007): a design gap in
+    [screens/site](screens/site/handoff.md#shop), whose shop groups
+    models by kind and has no group for either, though v0.5's off-site
+    copies by courier need them. Not designed now: the Shop needs a
+    group (or a rule for any kind the listing offers) for both.
+  - **The v0.5 global review's UI findings**
+    ([specs/versions/v0.5/global-review.md](../specs/versions/v0.5/global-review.md),
+    section 2, "The web UI"), noted, not designed now. Those that
+    touch the design: an observable whose name the UI cannot sort
+    (`<box>.disk`) filed under "Other" with its raw name (item 4: the
+    alert rules' Watch list needs observable metadata, or a rule);
+    the policy editor's prefills held in the client (item 5: the
+    listing supplies them, or the design admits the exception; see
+    screens/backup-policy, Prefills); an absent price shown as $0.00
+    and an absent lead time as "under 1 min" (item 7: the edge-case
+    policy's "no data never looks like zero" applied to the shop);
+    which notices stale which screens (item 2: a spec call before
+    v0.8; screens/game, Stream to Screen). Items 1, 3 and 6 are code
+    only.
 
 - **v0.2: released and frozen as built** in
   [versions/v0.2/](versions/v0.2/README.md); its working record in
@@ -89,6 +85,16 @@ Read this first. Then [open-questions.md](open-questions.md).
     (D210, D211) and G11's two follow-ups (D212, D213)
     ([specs/versions/v0.4/review.md](../specs/versions/v0.4/review.md));
     approving the specimens (D185) did not cover them.
+  - **v0.5's end review:** D215 to D535's delegated and build calls
+    (the owner's rulings D474 to D477 and D492 among them, already
+    made), the calls the wave log lists for it (among them D520, a
+    paused restore shows no end, and D529, an off-preset saved value
+    shown as one more option;
+    [specs/versions/v0.5/wave-log.md](../specs/versions/v0.5/wave-log.md)),
+    and H1's three focus points, Q84 to Q86
+    ([specs/versions/v0.5/release-notes.md](../specs/versions/v0.5/release-notes.md),
+    "H1" and "Not done"); approving the specimens (D492) did not cover
+    them.
 
 ## Complete
 
@@ -103,6 +109,10 @@ Read this first. Then [open-questions.md](open-questions.md).
   (ALIGNED), the specimens drawn and approved, the build's calls
   settled, the freeze with its specimens. Record in
   [archive/v0.4/todo.md](archive/v0.4/todo.md).
+- v0.5: more boxes and durability; every unit written, the more-boxes
+  set accepted and the specimens approved by the owner, the build's
+  calls settled round by round, the freeze with its specimens. Record
+  in [archive/v0.5/todo.md](archive/v0.5/todo.md).
 
 ## Small Follow-ups
 
@@ -114,11 +124,11 @@ None is left.
 
 ## Next Unit of Work
 
-0. v0.5: specimens approved (D492); at v0.5's freeze, move the `-v05`
-   pages to `versions/v0.5/specimens/`. The
-   spec's `rule_map_laid_out_from_architecture`
-   atom needs the reading of screens/game, Map: Columns (documentalist,
-   at the build).
+0. v0.5, open at the freeze (Status above): `ux-critic` on the wave 6
+   rounds (D518 to D535); then, as the owner rules, Q84 to Q86, ISS-007's
+   shop groups and the global review's UI items, each applied at the
+   root and as a recorded correction in `versions/v0.5/` if v0.5 ships
+   it.
 1. When G11 closes: apply any call the owner changes (at the root, and
    to `versions/v0.2/` only as a recorded correction if v0.2 ships it),
    then archive D83 to D108 (skill milestone-archive).
@@ -136,3 +146,8 @@ None is left.
    or hand checks that changes the design is handled the same way.
 5. Done for v0.5 (ux D216): v0.4's marks cleared. Before v0.6 / v0.8 /
    v0.9: the strategy's Growth Ahead section.
+6. When v0.5's end review closes: apply any call the owner changes, at
+   the root and as a recorded correction in `versions/v0.5/` (its
+   specimens included) if v0.5 ships it, then archive D215 to D535.
+7. When design work on the next version starts: clear v0.5's marks at
+   the root in one pass first (`versions/v0.5/` keeps them).
