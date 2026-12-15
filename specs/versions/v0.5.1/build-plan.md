@@ -1,33 +1,8 @@
 # v0.5.1 — Build plan
 
-Status: v10 (2026-12-15): spec D571 (chunk 24, the guards tightened,
-inserted before wave 4 on its own branch; chunk 16 waits for it); its
-peek's correction (chunk 24's Atoms only).
-v9 (2026-12-15): chunk 13's remainder placed in chunk 17 (the
-ledger's save section, 6, onto `*books`; no save byte changes).
-v8 (2026-12-15): wave 3's preflight corrections (chunks 9,
-15: Atoms and Revisions only, no scope change; chunks 13, 14 none).
-v7 (2026-12-15): spec D569 (the subsystem MS §7.1 named the
-watch is named `monitoring`, the lexicon's term: chunks 11, 21).
-v6 (2026-12-15): wave 2's preflight corrections (chunks 7, 8,
-10: Atoms and Revisions only, no scope change; chunk 8 rewords the
-STABLE atom `api_registry_entry_interfaces`, flagged for the owner's
-review).
-v5 (2026-12-15): spec D568 (the wave gate lightened, the full
-checks at the release gate only; the two shape figures allowed worse
-at a wave gate).
-v4 (2026-12-15): spec D566, D567 (chunk 6: `save` may import
-`jsonschema`; the notice kinds' schema type neutral, `view`'s own kept;
-chunk 8 told).
-v3 (2026-12-15): wave 1's preflight correction, spec D564,
-D565 (chunk 3: a failed game's shape, no schema change; reloaded on
-restart as today).
-v2 (2026-12-15): spec D560, D561 (the architecture document:
-chunk 22 split, 22b writes it; each chunk names its section; M4).
-v1 (2026-12-15): written from the [master spec](master-spec.md)
-draft on `v0.5.1-prep`, under the owner's delegation; the split's
-design from a principal-advisor review of the code. **Approved by the
-owner (2026-12-15, spec D563).**
+Status: v11 (2026-12-15): wave 4's preflight correction (chunk 18's
+Atoms only; its split rule written, it stays whole); approved by the
+owner (spec D563), earlier revisions in git and `decisions.md`.
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -915,12 +890,17 @@ Architecture capture: none
 - Changes: `web/src/components/rail/BoxTab.vue`, `web/tests/box-tab.test.ts`.
 - Interfaces: the game store — `web/src/stores/game.ts`.
 - Spec sections: [MS §11](master-spec.md#11-the-ui).
-- Atoms: `rule_ui_holds_no_rule`.
+- Atoms: `rule_ui_holds_no_rule`, `ui_game_screen_regions`,
+  `specification_ui_v04_screen_slots`.
 - Done when: no component over 600 lines; the box-tab unit tests (with
   only their mount points adjusted) and the `box-v05`, `hardware-box`,
   `keyboard-v05` E2E specs pass; the accessibility scans unchanged.
 - Verification: chunk checks; `make e2e` for `box-v05`,
   `hardware-box`, `keyboard-v05`.
+- Split rule: none; it stays whole over `new>5`: the six components
+  are cut from one file (`BoxTab.vue`, 29k tokens), projected peak
+  about 209k; halves would both change `BoxTab.vue` and its test, a
+  chain for no saving.
 
 ### Chunk 19 — Durability extracted, first half: disks, policies, copies
 
