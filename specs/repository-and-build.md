@@ -2,14 +2,19 @@
 
 Renamed from `architecture.md` on 2026-12-15 (D561): this page keeps
 the repository and tooling facts; the code's architecture is the
-standing `architecture.md`, written at v0.5.1's end.
-Its §1 package list is superseded by that document once it exists.
+standing [architecture.md](architecture.md), written at v0.5.1's end.
+Its §1 package list, layers and dependency direction are superseded by
+that document.
 
 Status: draft v5 (2026-12-09, Go 1.27.5: D170); v4 (2026-12-08, one platform, the development container
 and the game image: D74–D76; earlier, YAML v4 and pins: D64). Feeds the
 master spec §5; the master spec is authoritative.
 
 ## 1. Repository layout — D3
+
+Superseded for the packages, their layers and their dependency
+direction by [architecture.md](architecture.md) §1–§2; kept for the
+repository's other folders.
 
 ```
 go.mod                       module github.com/kluthen/arch_gm (go 1.27)

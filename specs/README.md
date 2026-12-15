@@ -128,7 +128,7 @@ master spec (and to its draft, while the drafts are kept).
 
 ## How build plans use the architecture document
 
-The owner's rule (D560). `architecture.md` (a link once it exists), the
+The owner's rule (D560). [architecture.md](architecture.md), the
 code's standing architecture document (written at v0.5.1's end, MS
 v0.5.1 §17), is where every build plan starts, from v0.6 on:
 
@@ -139,7 +139,7 @@ v0.5.1 §17), is where every build plan starts, from v0.6 on:
 - a chunk that changes the structure (a subsystem, a package or its
   dependencies, the tick or queue order, the action route, the state's
   sections, an extension point) updates those sections in the same
-  commit; `specs/architecture.md` is a shared list in every plan;
+  commit; [`specs/architecture.md`](architecture.md) is a shared list in every plan;
 - the release gate checks the document against the merged code.
 
 It stays short and current: no history, decisions cited by ID. The
@@ -160,7 +160,7 @@ repository and tooling facts are in
 | [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v9 (D415–D437; v7 in line with D452, D453, D456, D459; v8 the lanes' colours, D473; v9 the caps as measured, D546; §17 ux-writer's input; open: O64 for v0.6), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md), approved |
 | [data-durability.md](data-durability.md) | v0.5's second part: data, backup policies and copies, restores (full, partial, point-in-time), carried media, the restore test, events, RPO/RTO and service tiers, replication, what customers feel, the player's view and actions, money, the engine's blast radius | settled v6 (the owner's D438–D440, D445–D452; calls D441–D444 and, from the independent reviews, D453–D470, for the owner's review; §16 ux-writer's input), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md) |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
-| `architecture.md` | The code's architecture, current state: packages and their direction, the game's coordinator and subsystems, the tick and queue, the action route, state, extension points; where every build plan starts (D560) | written by v0.5.1's chunk 22b; standing, never archived |
+| [architecture.md](architecture.md) | The code's architecture, current state: packages and their direction, the game's coordinator and subsystems, the tick and queue, the action route, state, extension points; where every build plan starts (D560) | written by v0.5.1's chunk 22b; standing, never archived |
 | [repository-and-build.md](repository-and-build.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image (renamed from `architecture.md`, D561) | draft v5, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |
 | [flow-model.md](flow-model.md) | Requests as rates: the v0.1 equations, OOM, box states | draft v2, feeds master §7 |
