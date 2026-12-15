@@ -224,10 +224,7 @@ notice naming this project's origin stays with every copy.
 
 | Name | Date | Status | Severity | Oneliner |
 |---|---|---|---|---|
-| [A panic in one game stops the whole server](issues/ISS-009_20261215_panic_in_one_game_stops_the_server.md) | 2026-12-15 | Open | Medium | The engine uses `panic` for broken invariants (116 calls in non-test code) an... |
-| [The state view panics on a Boolean parameter](issues/ISS-008_20261215_view_param_value_panics_on_boolean.md) | 2026-12-15 | Open | Low | `paramValue` writes a registry parameter into the view. It has a case for eve... |
 | [Removable disks and NAS enclosures cannot be ordered in the browser](issues/ISS-007_20261215_shop_cannot_order_removable_disk_or_nas.md) | 2026-12-15 | Open | Medium | The shop groups models by a hand-kept list of five kinds and drops every othe... |
-| [The alerts listing shows values the player's sensors should hide](issues/ISS-006_20261215_alerts_listing_reads_omniscient_values.md) | 2026-12-15 | Open | High | The player's alerts listing gives, for each rule, the observable's value now ... |
 | [Behind a TLS proxy the browser's https origin is refused](issues/ISS-005_20261210_https_origin_refused_behind_tls.md) | 2026-12-10 | Open | Medium | The server accepts as `Origin` only `http://` + the public address (or `http:... |
 | [A server exposed beyond loopback has no access control and no limits](issues/ISS-004_20261210_public_server_has_no_access_control.md) | 2026-12-10 | Open | High | The server was designed for one local player on loopback (api.md §"no account... |
 | [Firefox's page crashes when axe and Playwright both read ARIA element references](issues/ISS-001_20261209_firefox_axe_scan_crashes_page.md) | 2026-12-09 | Open | Medium | Firefox 159's content process segfaults when Playwright's utility world and t... |

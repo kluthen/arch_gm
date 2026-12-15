@@ -4,7 +4,7 @@
 **Ref:** `ISS-010`
 **Date:** 2026-12-15
 **Severity:** Medium
-**Status:** Open
+**Status:** Resolved
 **Component:** `tools/check-reports.sh`
 **Affects:** `Makefile` (`check-reports`, the plan's M2), `scenarios/*/validation.json`, the v0.5.1 release gate
 **Seen on:** not seen yet; `main` at chunk 2's merge (029cd69) onward
@@ -106,3 +106,4 @@ only when nothing but `engine` moved.
 ## Change log
 
 - **2026-12-15**: filed.
+- **2026-12-15**: resolved by v0.5.1 chunk 24 (branch `v0.5.1-c24-guards`, spec D571): MS §4 item 1 now names the reports' `engine` field among the bytes the version's commit rewrites; `tools/check-reports.sh` still compares byte for byte and, when a report differs only on its `engine` line, names it "only the engine version differs: the version's commit did not rewrite it". Covered by `make check-reports` (shown with `EngineVersion` at 0.5.1: all eight scenarios named with that message; a non-engine difference still named as a plain difference).

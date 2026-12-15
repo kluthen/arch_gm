@@ -13,6 +13,7 @@ package save_test
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -133,6 +134,7 @@ func check(t *testing.T, set *registry.Set, dir string) {
 		t.Errorf("the result differs from %s:\n%s", resultFile, got)
 	}
 	resume(t, set, doc, s)
+	sweep(t, set, doc)
 	if hasSources(t, dir) {
 		built, err := save.Encode(build(t, set, dir).Save())
 		if err != nil {
@@ -159,11 +161,7 @@ func resume(t *testing.T, set *registry.Set, doc *save.Document, full *session.S
 	}
 	at := (len(doc.Checkpoints) - 1) / 2
 	mid := doc.Checkpoints[at].Tick
-	upTo := *doc
-	upTo.Tick, upTo.Status = mid, save.StatusInProgress
-	upTo.Actions = slices.Clone(doc.Actions[:actionsBefore(doc.Actions, mid)])
-	upTo.Checkpoints = slices.Clone(doc.Checkpoints[:at+1])
-	played, err := session.Replay(set, &upTo, session.ReplayOptions{Verify: true})
+	played, err := session.Replay(set, upToCheckpoint(doc, at), session.ReplayOptions{Verify: true})
 	if err != nil {
 		t.Fatalf("the replay to the middle checkpoint (tick %d): %v", mid, err)
 	}
@@ -202,6 +200,141 @@ func resume(t *testing.T, set *registry.Set, doc *save.Document, full *session.S
 	if got, want := result(t, resumed), result(t, full); !bytes.Equal(got, want) {
 		t.Errorf("resumed from the snapshot at tick %d, the result differs from the full replay's:\n%s", mid, got)
 	}
+}
+
+// upToCheckpoint is doc cut at its checkpoint at: in progress at that
+// tick, with the actions stamped before it and the checkpoints up to it.
+func upToCheckpoint(doc *save.Document, at int) *save.Document {
+	tick := doc.Checkpoints[at].Tick
+	upTo := *doc
+	upTo.Tick, upTo.Status = tick, save.StatusInProgress
+	upTo.Actions = slices.Clone(doc.Actions[:actionsBefore(doc.Actions, tick)])
+	upTo.Checkpoints = slices.Clone(doc.Checkpoints[:at+1])
+	return &upTo
+}
+
+// sweepEvery is the stride, in ticks, of the ticks the sweep decodes
+// between two checkpoints, and sweepOffset the first one's distance from
+// the checkpoint: half a minute in, where the minute's integrals (a
+// journey's compensation term) are under way, every ten minutes, so that
+// the hours a box's backlog or a disk's I/O backlog builds up are crossed.
+const (
+	sweepEvery  = 600
+	sweepOffset = 30
+)
+
+// sweep is the snapshot sweep's reach (MS v0.5.1 §4, item 2, spec D571):
+// at every daily checkpoint of the case, the snapshot the session takes
+// there decodes to a game whose state encodes to the same bytes and hashes
+// to the checkpoint, and the save loaded from that snapshot reaches the
+// next checkpoint (each load verified against the save's checkpoints);
+// between two checkpoints, the decoded game is stepped on until the first
+// action stamped after the checkpoint, and at every sweepEvery ticks its
+// state, decoded again, encodes to the same bytes, its outputs too. A
+// stretch with no action that reaches the next checkpoint must hash to
+// it: the stepped game is the replayed one. A section decoded wrongly
+// fails here at the first swept tick where it holds a value its decoder
+// loses; a value no golden case holds at a swept tick is swept by the
+// restore tests of internal/sim (docs/quality.md).
+func sweep(t *testing.T, set *registry.Set, doc *save.Document) {
+	t.Helper()
+	sc, err := scenario.Load(set, doc.Scenario.Document, scenario.Input{JSON: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := session.Replay(set, upToCheckpoint(doc, 0), session.ReplayOptions{Verify: true})
+	if err != nil {
+		t.Fatalf("the replay to the first checkpoint: %v", err)
+	}
+	for k, c := range doc.Checkpoints {
+		snap, err := s.Snapshot()
+		if err != nil {
+			t.Fatal(err)
+		}
+		state, outputs := payloadSim(t, snap.Payload)
+		g, err := sim.Restore(sc, set, state, outputs)
+		if err != nil {
+			t.Fatalf("the snapshot at the checkpoint of tick %d does not decode: %v", c.Tick, err)
+		}
+		if !bytes.Equal(g.Encode(), state) || g.Hash() != c.State {
+			t.Fatalf("the snapshot at the checkpoint of tick %d decodes to another state", c.Tick)
+		}
+		end, next := doc.Tick, ""
+		if k+1 < len(doc.Checkpoints) {
+			end, next = doc.Checkpoints[k+1].Tick, doc.Checkpoints[k+1].State
+		}
+		if n := actionsBefore(doc.Actions, c.Tick); n < len(doc.Actions) && doc.Actions[n].Tick < end {
+			end, next = doc.Actions[n].Tick, ""
+		}
+		between(t, sc, set, g, end, next)
+		if k+1 == len(doc.Checkpoints) {
+			break
+		}
+		upTo := doc
+		if doc.Checkpoints[k+1].Tick < doc.Tick {
+			upTo = upToCheckpoint(doc, k+1)
+		}
+		if s, err = session.Load(set, upTo, session.LoadOptions{Snapshot: snap}); err != nil {
+			t.Fatalf("loaded from the snapshot at tick %d: %v", c.Tick, err)
+		}
+		if !s.FromSnapshot() {
+			t.Fatalf("the snapshot at tick %d was refused", c.Tick)
+		}
+	}
+}
+
+// between steps g, decoded from a checkpoint's snapshot, to tick end,
+// checking at every swept tick that its state and outputs, decoded again,
+// encode to the same bytes; a non-empty next is the hash the game must
+// have at end, the next checkpoint's.
+func between(t *testing.T, sc *scenario.Scenario, set *registry.Set, g *sim.Game, end int64, next string) {
+	t.Helper()
+	for at := g.Tick() + sweepOffset; at < end && !g.Ended(); at += sweepEvery {
+		if _, err := g.Step(at-g.Tick(), false); err != nil {
+			t.Fatal(err)
+		}
+		if g.Ended() {
+			return
+		}
+		state, outputs := g.Encode(), g.EncodeOutputs()
+		r, err := sim.Restore(sc, set, state, outputs)
+		if err != nil {
+			t.Fatalf("the state at tick %d does not decode: %v", at, err)
+		}
+		if !bytes.Equal(r.Encode(), state) || !bytes.Equal(r.EncodeOutputs(), outputs) {
+			t.Fatalf("the state at tick %d, decoded, does not encode to the same bytes", at)
+		}
+	}
+	if next == "" || g.Ended() {
+		return
+	}
+	if _, err := g.Step(end-g.Tick(), false); err != nil {
+		t.Fatal(err)
+	}
+	if g.Hash() != next {
+		t.Fatalf("stepped from its checkpoint's snapshot to tick %d, the game does not hash to the checkpoint there", end)
+	}
+}
+
+// payloadSim is the simulation's two sections of a snapshot's payload,
+// its state and its outputs: the payload is its sections each as an int64
+// byte length, little-endian, then its bytes, the state first, then the
+// outputs, then the session's own (specification_snapshot_validity).
+func payloadSim(t *testing.T, p []byte) (state, outputs []byte) {
+	t.Helper()
+	var sections [2][]byte
+	for i := range sections {
+		if len(p) < 8 {
+			t.Fatal("the snapshot's payload is cut short")
+		}
+		n := binary.LittleEndian.Uint64(p)
+		p = p[8:]
+		if n > uint64(len(p)) {
+			t.Fatal("the snapshot's payload is cut short")
+		}
+		sections[i], p = p[:n], p[n:]
+	}
+	return sections[0], sections[1]
 }
 
 // actionsBefore is the number of actions, in tick order, stamped before

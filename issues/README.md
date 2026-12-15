@@ -7,9 +7,9 @@ Tracked problems in arch_gm. Filed and kept with the
 
 | Ref | File | Severity | Status | Summary |
 |---|---|---|---|---|
-| ISS-012 | [ISS-012_20261215_snapshot_sweep_misses_some_decode_losses.md](ISS-012_20261215_snapshot_sweep_misses_some_decode_losses.md) | Medium | Open | The snapshot sweep misses three planted decode losses (box backlog, `errE`, I/O backlog); only the older restore tests catch them |
-| ISS-011 | [ISS-011_20261215_same_tick_test_misses_hardware_ranks.md](ISS-011_20261215_same_tick_test_misses_hardware_ranks.md) | Medium | Open | The same-tick order test puts no two hardware kinds on one tick: a ticket/delivery rank swap passes every test |
-| ISS-010 | [ISS-010_20261215_check_reports_fails_on_engine_bump.md](ISS-010_20261215_check_reports_fails_on_engine_bump.md) | Medium | Open | `make check-reports` compares the reports' `engine` field, so the release gate's bump to 0.5.1 fails it on every scenario |
+| ISS-012 | [ISS-012_20261215_snapshot_sweep_misses_some_decode_losses.md](ISS-012_20261215_snapshot_sweep_misses_some_decode_losses.md) | Medium | Resolved | The snapshot sweep misses three planted decode losses (box backlog, `errE`, I/O backlog); only the older restore tests catch them |
+| ISS-011 | [ISS-011_20261215_same_tick_test_misses_hardware_ranks.md](ISS-011_20261215_same_tick_test_misses_hardware_ranks.md) | Medium | Resolved | The same-tick order test puts no two hardware kinds on one tick: a ticket/delivery rank swap passes every test |
+| ISS-010 | [ISS-010_20261215_check_reports_fails_on_engine_bump.md](ISS-010_20261215_check_reports_fails_on_engine_bump.md) | Medium | Resolved | `make check-reports` compares the reports' `engine` field, so the release gate's bump to 0.5.1 fails it on every scenario |
 | ISS-009 | [ISS-009_20261215_panic_in_one_game_stops_the_server.md](ISS-009_20261215_panic_in_one_game_stops_the_server.md) | Medium | Open | A panic in one game ends the server process: nothing recovers, and every game loses its progress since its last daily checkpoint |
 | ISS-008 | [ISS-008_20261215_view_param_value_panics_on_boolean.md](ISS-008_20261215_view_param_value_panics_on_boolean.md) | Low | Open | The state view's parameter writer has no Boolean case and panics; latent until an objective or offer effect takes a Boolean |
 | ISS-007 | [ISS-007_20261215_shop_cannot_order_removable_disk_or_nas.md](ISS-007_20261215_shop_cannot_order_removable_disk_or_nas.md) | Medium | Open | The shop lists five kinds by hand: removable disks and NAS enclosures cannot be ordered in the browser |
