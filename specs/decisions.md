@@ -2212,3 +2212,9 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   rewrite). Owner's ruling (item 4). Now in: v0.5.2
   [master spec](versions/v0.5.2/master-spec.md) §7.2;
   [build plan](versions/v0.5.2/build-plan.md) chunk 14.
+- **D588 (2026-12-15): [growth.md](growth.md) signed off (729a8343),
+  with one rule added.** The engine's growth rules, as the architect
+  rewrote them, are the owner's. Its open point (§8) becomes a rule in
+  §7: a new transition of an owned state adds one row to the owner's
+  table of transitions, behind its one guarded route, and nothing else;
+  §8 is dropped. Owner's ruling.

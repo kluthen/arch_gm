@@ -116,9 +116,6 @@ certificate) is added to the system that decides a box's state, because
 that is its one job. The rules prefer one known place over a mechanism
 that lets any system veto another's decision.
 
-## 8. Open, for the owner
-
-- **A new transition of an owned state** (a new way a box's state
-  changes): does it add one row to the owner's table of transitions,
-  behind its one guarded route, and nothing else? The design states it
-  for today's transitions; no ruling makes it the rule for new ones.
+A **new transition of an owned state** (a new way a box's state
+changes) adds one row to the owner's table of transitions, behind its
+one guarded route, and nothing else.
