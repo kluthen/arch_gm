@@ -16,6 +16,7 @@
 // @spec-link [[rule_ui_holds_no_rule]]
 import type { Actions, State } from "./api/types.gen";
 import { actionsFor } from "./actions";
+import { boxOf } from "./boxes";
 import type { ActionEntry } from "./stores/game";
 
 type Listing = Actions | null;
@@ -114,10 +115,6 @@ export function thirdPartyOf(
   id: string,
 ): ThirdParty | undefined {
   return thirdParties(state).find((t) => t.id === id);
-}
-
-function boxOf(state: Pick<State, "boxes"> | null, box: string): StateBox | undefined {
-  return state?.boxes.find((b) => b.id === box);
 }
 
 /** The data a box holds, by name; none for a box that holds none or an unknown box. */

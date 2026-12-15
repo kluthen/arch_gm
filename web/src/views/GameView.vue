@@ -10,6 +10,7 @@
 // @spec-link [[rule_ui_reads_player_view_only]]
 // @spec-link [[rule_ui_shows_result_at_end]]
 // @spec-link [[specification_ui_v04_screen_slots]]
+import { isUnacknowledged } from "../acknowledge";
 import {
   computed,
   nextTick,
@@ -304,9 +305,7 @@ watch(
 const hidden = ref(document.visibilityState === "hidden");
 const onVisibility = () => (hidden.value = document.visibilityState === "hidden");
 document.addEventListener("visibilitychange", onVisibility);
-const firingCount = computed(
-  () => (model.alerts?.alerts ?? []).filter((r) => r.state === "firing" && !r.acknowledged).length,
-);
+const firingCount = computed(() => (model.alerts?.alerts ?? []).filter(isUnacknowledged).length);
 watch(
   () =>
     [

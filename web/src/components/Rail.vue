@@ -8,6 +8,7 @@
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[rule_no_data_never_looks_like_zero]]
 // @spec-link [[specification_ui_v04_screen_slots]]
+import { isAcknowledged, isUnacknowledged } from "../acknowledge";
 import { computed, ref, useId } from "vue";
 import { amount, wholeNumber } from "../format";
 import { TABS, useGameScreen, type Tab, type TabRequest } from "../gameScreen";
@@ -88,9 +89,9 @@ function onKey(event: KeyboardEvent, tab: Tab): void {
 // The Alerts tab's badge: firing alerts, unacknowledged first.
 const badge = computed(() => {
   const rules = model.alerts?.alerts ?? [];
-  const firing = rules.filter((r) => r.state === "firing" && !r.acknowledged).length;
+  const firing = rules.filter(isUnacknowledged).length;
   if (firing > 0) return { alert: true, n: firing };
-  const acknowledged = rules.filter((r) => r.state === "acknowledged" || r.acknowledged).length;
+  const acknowledged = rules.filter(isAcknowledged).length;
   return acknowledged > 0 ? { alert: false, n: acknowledged } : null;
 });
 

@@ -231,3 +231,19 @@ state and ports, for chunk 22b's architecture document.
 - **Dispatch:** 11 and 12 started at once, since the corrections don't
   touch them. 7 started after 2686374. 10 takes the next free slot, and
   8 follows 7's merge.
+- **Chunk 12 merged** (4b55dbb). One helper each for time (`web/src/time.ts`),
+  boxes (`boxOf`/`boxLabel` in `web/src/boxes.ts`), the site label and
+  acknowledgement (`web/src/acknowledge.ts`). Checks: lint clean, vitest 986/986, e2e
+  `alerts`, `sites` and `box-v05` 13/13. Left for the gate:
+  - `make quality-chunk` fails only on `web.tests_failed`: 1–2 tests that
+    also fail on the base under load (`policy-editor` "asks at once for
+    the draft…", `game-store` "money is never computed outside
+    format.ts").
+  - It reports `go.complexity_over_15`: `internal/live/game.go
+    (*Game).loop`, from wave 1's gate fix, not this chunk.
+
+  Risk: `boxOf`'s cache (a WeakMap on the `boxes` array) is rebuilt only
+  when the length changes, so it assumes the store never replaces a box
+  in place. Check at the gate.
+  Figures: 1 agents, 60 tool calls, 4.0M tokens in / 31k out, max
+  context 98k, $0.94 at API prices.

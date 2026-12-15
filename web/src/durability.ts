@@ -18,7 +18,10 @@ import * as api from "./api/client";
 import { ApiError, Unreachable, requestError } from "./api/client";
 import type { Actions, FrameMessage, PolicyEstimate, State } from "./api/types.gen";
 import { amount, fieldNumber, isZeroAmount, shortTime } from "./format";
+import { boxLabel, boxOf } from "./boxes";
+import { siteLabel } from "./hardware";
 import { fill, messages } from "./messages";
+import { DAY_SECONDS, HOUR_SECONDS, MINUTE_SECONDS, dayParts } from "./time";
 import { fieldWords, type FieldWords, type RefusalContext } from "./refusals";
 import { tokenMs } from "./tokens";
 
@@ -222,11 +225,6 @@ export function tierOfWhat(view: Pick<State, "boxes">, what: string): Tier | und
 
 // --- Words ---------------------------------------------------------------------
 
-/** A box's label in the view; its id when the view does not hold it. */
-export function boxLabel(view: Pick<State, "boxes">, id: string): string {
-  return view.boxes.find((b) => b.id === id)?.label ?? id;
-}
-
 /** A destination worded by its box: "Backups", "the removable disks of Office server". */
 export function destinationWords(view: Pick<State, "boxes">, target: string): string {
   return target.startsWith("removable.")
@@ -234,12 +232,12 @@ export function destinationWords(view: Pick<State, "boxes">, target: string): st
     : boxLabel(view, target);
 }
 
-/** A site's label in the view; its id when the view does not hold it. */
-export function siteLabel(view: Pick<State, "sites">, id: string): string {
-  return view.sites?.find((s) => s.id === id)?.label ?? id;
-}
-
-const UNIT_SECONDS: Readonly<Record<string, number>> = { d: 86_400, h: 3600, m: 60, s: 1 };
+const UNIT_SECONDS: Readonly<Record<string, number>> = {
+  d: DAY_SECONDS,
+  h: HOUR_SECONDS,
+  m: MINUTE_SECONDS,
+  s: 1,
+};
 
 /** A setting's duration ("14d", "6h", "1h30m") in whole seconds; null when it is not one. */
 function settingSeconds(text: string): number | null {
@@ -255,27 +253,24 @@ function settingSeconds(text: string): number | null {
 export function settingWords(text: string): string {
   const seconds = settingSeconds(text);
   if (seconds === null) return text;
-  if (seconds % 86_400 === 0)
-    return fill(seconds === 86_400 ? m.oneDay : m.nDays, { n: seconds / 86_400 });
-  if (seconds % 3600 === 0) return fill(m.nHours, { n: seconds / 3600 });
-  if (seconds % 60 === 0) return fill(m.nMinutes, { n: seconds / 60 });
+  if (seconds % DAY_SECONDS === 0)
+    return fill(seconds === DAY_SECONDS ? m.oneDay : m.nDays, { n: seconds / DAY_SECONDS });
+  if (seconds % HOUR_SECONDS === 0) return fill(m.nHours, { n: seconds / HOUR_SECONDS });
+  if (seconds % MINUTE_SECONDS === 0) return fill(m.nMinutes, { n: seconds / MINUTE_SECONDS });
   return text;
 }
 
 /** A schedule's words: "every day", "every hour", "every 6 h", "every 7 days". */
 export function everyWords(text: string): string {
   const seconds = settingSeconds(text);
-  if (seconds === 86_400) return m.everyDay;
-  if (seconds === 3600) return m.everyHour;
+  if (seconds === DAY_SECONDS) return m.everyDay;
+  if (seconds === HOUR_SECONDS) return m.everyHour;
   return fill(m.everyN, { n: settingWords(text) });
 }
 
 /** A server duration in seconds, in the Duration form: "6 h 40 min", "3 d 2 h", "under 1 min". */
 export function duration(seconds: number): string {
-  const total = Math.floor(seconds);
-  const d = Math.floor(total / 86_400);
-  const h = Math.floor((total % 86_400) / 3600);
-  const min = Math.floor((total % 3600) / 60);
+  const { d, h, m: min } = dayParts(seconds);
   if (d > 0) return h > 0 ? fill(m.durDaysHours, { d, h }) : fill(m.durDays, { d });
   if (h > 0) return min > 0 ? fill(m.durHoursMin, { h, m: min }) : fill(m.durHours, { h });
   if (min > 0) return fill(m.durMin, { m: min });
@@ -455,7 +450,7 @@ export function destinationChoices(
     if (w.startsWith("removable.")) {
       return { value: w, words: fill(p.destRemovable, { box: boxLabel(view, w.slice(10)) }) };
     }
-    const kind = view.boxes.find((b) => b.id === w)?.kind;
+    const kind = boxOf(view, w)?.kind;
     if (w === source) return { value: w, words: fill(p.destThisBox, { box: boxLabel(view, w) }) };
     if (kind === "object_storage") {
       return { value: w, words: fill(p.destStorage, { box: boxLabel(view, w) }) };
@@ -502,7 +497,7 @@ export function carrySites(view: Pick<State, "sites">, entry: PolicyEntry | unde
 
 /** Whether a destination is object storage (a lock applies to it). */
 export function isObjectStorage(view: Pick<State, "boxes">, target: string): boolean {
-  return view.boxes.find((b) => b.id === target)?.kind === "object_storage";
+  return boxOf(view, target)?.kind === "object_storage";
 }
 
 /** The kinds a policy of this `what` takes, as the offer gives them. */
@@ -550,7 +545,7 @@ export function boundsOf(param: PolicyParam | undefined): { min?: number; max?: 
   const read = (text: string | undefined): number | undefined => {
     if (text === undefined) return undefined;
     const seconds = settingSeconds(text);
-    if (seconds !== null) return seconds / 86_400;
+    if (seconds !== null) return seconds / DAY_SECONDS;
     return fieldNumber(text) ?? undefined;
   };
   const out: { min?: number; max?: number } = {};
@@ -620,7 +615,7 @@ function prefillNumber(value: number, bounds: { min?: number; max?: number }): s
 
 function daysOf(text: string | undefined, fallback: string): string {
   const seconds = text === undefined ? null : settingSeconds(text);
-  return seconds !== null && seconds % 86_400 === 0 ? String(seconds / 86_400) : fallback;
+  return seconds !== null && seconds % DAY_SECONDS === 0 ? String(seconds / DAY_SECONDS) : fallback;
 }
 
 /** The draft of a policy being edited; a setting it lacks takes the design's prefill. */
@@ -663,7 +658,7 @@ function prefills(entry: PolicyEntry | undefined) {
 /** The draft of a new policy, from the box it is opened from: its first data, or its image. */
 export function newDraft(view: View, box: string, entry: PolicyEntry | undefined): Draft {
   const offered = offerOf(entry)?.whats.map((w) => w.what) ?? [];
-  const b = view.boxes.find((x) => x.id === box);
+  const b = boxOf(view, box);
   const wanted = b?.data?.[0]?.name ?? `image.${box}`;
   const what = offered.includes(wanted) ? wanted : (offered[0] ?? wanted);
   const kinds = kindsFor(entry, what);
@@ -1295,7 +1290,7 @@ function outcomeNames(box: string, held: View["boxes"][number]): Set<string> {
 }
 
 export function lastRestore(view: View, box: string, clock: string): LastRestore | null {
-  const held = view.boxes.find((b) => b.id === box);
+  const held = boxOf(view, box);
   if (held === undefined) return null;
   const names = outcomeNames(box, held);
   const outcomes = view.durability?.restore_outcomes ?? [];

@@ -15,6 +15,7 @@
 // @spec-link [[rule_ui_accessibility]]
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[specification_game_screen_modes]]
+import { isAcknowledged, isUnacknowledged } from "../../acknowledge";
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from "vue";
 import * as api from "../../api/client";
 import { ApiError, Unreachable, requestError } from "../../api/client";
@@ -66,9 +67,6 @@ const rules = computed<Rule[]>(() =>
 const ruleIds = computed(() => rules.value.map((r) => r.rule));
 const limit = computed(() => model.alerts?.limit ?? 32);
 const atLimit = computed(() => loaded.value && rules.value.length >= limit.value);
-
-const unacknowledged = (r: Rule) => r.state === "firing" && !r.acknowledged;
-const acknowledgedFiring = (r: Rule) => r.state === "acknowledged" || r.acknowledged;
 
 // --- A failed read's Try again (screens/game, A Failed Part's Try Again) ----------
 
@@ -251,7 +249,7 @@ const unlisten = store.listen({
     for (const [rule, kind] of lost) {
       const r = rules.value.find((x) => x.rule === rule);
       if (r === undefined) continue;
-      if (kind === "delete" || unacknowledged(r)) ruleErrors[rule] = { text: a.notSent };
+      if (kind === "delete" || isUnacknowledged(r)) ruleErrors[rule] = { text: a.notSent };
     }
     lost.clear();
   },
@@ -266,7 +264,7 @@ function refused(rule: string, kind: "ack" | "delete", err: unknown): void {
     return;
   }
   const r = rules.value.find((x) => x.rule === rule);
-  if (r === undefined || (kind === "ack" && !unacknowledged(r))) return; // already explained
+  if (r === undefined || (kind === "ack" && !isUnacknowledged(r))) return; // already explained
   const words =
     error instanceof ApiError
       ? fieldWords(error, { op: "alert-action", rule })
@@ -315,8 +313,8 @@ async function confirmDelete(rule: string): Promise<void> {
 }
 
 function confirmWords(r: Rule): string {
-  if (unacknowledged(r)) return fill(a.confirmFiring, { rule: r.rule });
-  if (acknowledgedFiring(r)) return fill(a.confirmAcknowledged, { rule: r.rule });
+  if (isUnacknowledged(r)) return fill(a.confirmFiring, { rule: r.rule });
+  if (isAcknowledged(r)) return fill(a.confirmAcknowledged, { rule: r.rule });
   return fill(a.confirmResolved, { rule: r.rule });
 }
 
@@ -336,12 +334,12 @@ const items = computed<Item[]>(() => {
   const clock = model.state?.time ?? null;
   let termShown = false;
   return rules.value.map((r) => {
-    const holds = unacknowledged(r);
+    const holds = isUnacknowledged(r);
     const holdsTerm = holds && !termShown;
     if (holds) termShown = true;
     const chip = holds
       ? { cls: "chip-alert", text: a.chipFiring }
-      : acknowledgedFiring(r)
+      : isAcknowledged(r)
         ? { cls: "chip-warn", text: a.chipAcknowledged }
         : { cls: "chip-ok", text: a.chipResolved };
     const observed = fill(a.observed, {
@@ -388,7 +386,7 @@ async function open(request: AlertsRequest): Promise<void> {
     focusRule(request.rule);
     return;
   }
-  const firing = rules.value.find(unacknowledged);
+  const firing = rules.value.find(isUnacknowledged);
   if (request.firing === true && firing !== undefined) focusRule(firing.rule);
   else focusHeading();
 }

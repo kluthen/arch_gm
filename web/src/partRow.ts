@@ -11,9 +11,11 @@
 // @spec-link [[rule_ui_holds_no_rule]]
 import type { ActionEntry } from "./actions";
 import { amount, count, countOf, isZeroAmount, span, wholeNumber } from "./format";
+import { boxLabel } from "./boxes";
 import type { HardwarePart, ShopModel } from "./hardware";
-import { supplierOf } from "./hardware";
+import { siteLabel, supplierOf } from "./hardware";
 import { fill, messages } from "./messages";
+import { DAY_SECONDS } from "./time";
 import type { State } from "./api/types.gen";
 
 const p = messages.parts;
@@ -62,11 +64,9 @@ export function kindTerm(kind: string): string | undefined {
 /** A free place's row name: "Free place on The office", "Free power supply bay in App server". */
 export function placeName(place: FreePlace, state: Pick<State, "boxes" | "sites"> | null): string {
   if (place.box !== undefined) {
-    const box = state?.boxes.find((b) => b.id === place.box);
-    return fill(p.freeBay, { box: box?.label ?? place.box });
+    return fill(p.freeBay, { box: boxLabel(state, place.box) });
   }
-  const site = state?.sites?.find((s) => s.id === place.site);
-  return fill(p.freePlace, { site: site?.label ?? place.site });
+  return fill(p.freePlace, { site: siteLabel(state, place.site) });
 }
 
 /** Whether the part is the landlord's gear: a landlord's supplier covers it. */
@@ -134,7 +134,7 @@ export function statusChip(status: string | null): { readonly cls: string; reado
 
 type Curve = NonNullable<HardwarePart["failure_curve"]>;
 
-const YEAR = 365 * 86_400;
+const YEAR = 365 * DAY_SECONDS;
 
 /** A band's age in years, as the catalogue writes it (a year of 365 days). */
 function years(seconds: number): string {

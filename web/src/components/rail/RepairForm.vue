@@ -18,7 +18,8 @@ import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from
 import { sendAction, type ActionEntry } from "../../actions";
 import { amount, leadTime } from "../../format";
 import { controlsPresent, useGameScreen, type Mode } from "../../gameScreen";
-import { hardwarePart, sparesOf, type HardwarePart } from "../../hardware";
+import { boxLabel } from "../../boxes";
+import { hardwarePart, siteLabel, sparesOf, type HardwarePart } from "../../hardware";
 import { fill, messages } from "../../messages";
 import {
   doerChoices,
@@ -76,18 +77,16 @@ const site = computed<string>(() => {
   const p = props.part;
   return p === undefined ? "" : (hardwarePart(state.value, p.id)?.site ?? "");
 });
-const siteLabel = computed(
-  () => state.value?.sites?.find((s) => s.id === site.value)?.label ?? site.value,
-);
-const boxLabel = (box: string) => state.value?.boxes.find((b) => b.id === box)?.label ?? box;
+const siteName = computed(() => siteLabel(state.value, site.value));
+const boxName = (box: string) => boxLabel(state.value, box);
 const name = computed(() => (props.part === undefined ? "" : partName(props.part)));
 
 const heading = computed(() => {
   if (props.part !== undefined) return fill(r.swapHeading, { part: name.value });
   const box = props.place?.box;
   return box === undefined
-    ? fill(r.installOnSite, { site: siteLabel.value })
-    : fill(r.installInBox, { box: boxLabel(box) });
+    ? fill(r.installOnSite, { site: siteName.value })
+    : fill(r.installInBox, { box: boxName(box) });
 });
 
 // --- The choice -------------------------------------------------------------------------
@@ -153,8 +152,8 @@ const summaryText = computed(() => {
     onSite: onSite.value,
     part: name.value,
     model: modelLabel.value,
-    site: siteLabel.value,
-    ...(props.place?.box === undefined ? {} : { box: boxLabel(props.place.box) }),
+    site: siteName.value,
+    ...(props.place?.box === undefined ? {} : { box: boxName(props.place.box) }),
     currency: currency.value,
   });
 });
@@ -163,7 +162,7 @@ const summaryText = computed(() => {
 const afterSwap = computed(() => {
   const p = props.part;
   if (p === undefined || p.kind !== "disk" || p.box === null) return null;
-  return fill(r.afterDiskSwap, { box: boxLabel(p.box) });
+  return fill(r.afterDiskSwap, { box: boxName(p.box) });
 });
 
 const confirmWords = computed(() => {

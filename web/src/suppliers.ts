@@ -10,7 +10,8 @@
 // @spec-link [[rule_ui_holds_no_rule]]
 import type { State } from "./api/types.gen";
 import { minuteInstant, utcOffset } from "./format";
-import { hardwarePart, siteOf, type RepairTicket, type Supplier } from "./hardware";
+import { boxLabel } from "./boxes";
+import { hardwarePart, siteLabel, siteOf, type RepairTicket, type Supplier } from "./hardware";
 import { fill, messages } from "./messages";
 import { partName } from "./partRow";
 
@@ -31,9 +32,6 @@ export function joinAnd(labels: readonly string[]): string {
   if (labels.length <= 1) return labels[0] ?? "";
   return `${labels.slice(0, -1).join(s.listComma)}${s.listAnd}${labels.at(-1) ?? ""}`;
 }
-
-const siteLabel = (view: View, site: string) => siteOf(view, site)?.label ?? site;
-const boxLabel = (view: View, box: string) => view?.boxes.find((b) => b.id === box)?.label ?? box;
 
 /** A part by its Part Row name; a part the inventory does not list, its id as sent. */
 export function partWords(view: View, part: string): string {
