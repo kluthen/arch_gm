@@ -1185,3 +1185,12 @@ state and ports, for chunk 22b's architecture document.
   (the document's dependency direction must match the latter; no atom
   covers the three spec files it touches). Nothing for the owner.
 - 22a dispatched to a `senior-executor` (κ = 2, but 22b depends on it).
+- **Owner stopped 22a** (2026-12-15: "stop current chunk and discard
+  its changes if any. work on the architecture.md document."). The
+  senior-executor was stopped mid-checks; it had committed nothing; its
+  31 uncommitted files, worktree and branch were discarded. Main's
+  roadmap rulings (D573, D574) merged into the wave branch (19ce4bcf).
+  spec-writer: plan v14 (7d5f8bf1), spec D575 (22a not built in wave 6;
+  22b written from the code as it stands, the flow plan embedded), gate
+  G6 / O88 (22a's fate: owner), wave 6 now 22b alone.
+- 22b dispatched to a `coding-leader`.
