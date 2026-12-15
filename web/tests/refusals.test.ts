@@ -31,12 +31,14 @@ function refuse(code: string, context: RefusalContext = {}, path?: string) {
 }
 
 describe("the API's error list", () => {
-  it("holds the codes of v0.1 and v0.2, and v0.5's disk_too_small", () => {
+  it("holds the codes of v0.1 and v0.2, and v0.5's disk_too_small and policy codes", () => {
     expect(codes).toContain("action_unavailable");
     expect(codes).toContain("no_such_lease");
     expect(codes).toContain("shutting_down");
     expect(codes).toContain("disk_too_small");
-    expect(codes.length).toBe(25);
+    expect(codes).toContain("policy_exists");
+    expect(codes).toContain("too_many_policies");
+    expect(codes.length).toBe(27);
   });
 
   it("is worded code by code, and nothing else is", () => {
@@ -171,6 +173,27 @@ describe("each code's words", () => {
       {},
       undefined,
       words("The server is shutting down. Start it again, then reload this page."),
+    ],
+    [
+      "policy_exists",
+      { op: "policy-action", policy: "orders-nightly" },
+      "target",
+      words("A policy called orders-nightly already exists. Choose another name."),
+    ],
+    ["policy_exists", {}, "target", unknown(msg, "policy_exists")],
+    [
+      "too_many_policies",
+      { op: "policy-action", policies: 16 },
+      "target",
+      words("This game already has 16 policies, the most it can hold. Delete one to set another."),
+    ],
+    ["too_many_policies", {}, "target", unknown(msg, "too_many_policies")],
+    // A setting the server refused: its own message, under its field.
+    [
+      "invalid_params",
+      { op: "policy-action" },
+      "where.1",
+      words(`The server did not accept these settings: ${msg}`),
     ],
     // The codes the UI never meets show as unknown codes.
     ["view_forbidden", {}, undefined, unknown(msg, "view_forbidden")],

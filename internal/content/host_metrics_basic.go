@@ -43,13 +43,17 @@ func hostMetricsBasicEntry() registry.Entry[registry.Sensor] {
 		Params: registry.NoParams,
 		Impl:   hostMetricsBasic{},
 		Doc: registry.Doc{
-			Summary: "The basic host metrics a hosting provider shows: each minute, the box's cpu and mem as integer percents.",
+			Summary: "The basic host metrics a hosting provider shows: each minute, the box's cpu and mem as integer percents, and its <box>.disk gauge " +
+				"(the share of a data-holding box's capacity in use).",
 			Teaches: "Metrics show load, not customers' experience, and they fail with the box they watch: " +
 				"a box that stopped shows no data, and an alert rule on no data is how a crash is noticed.",
-			WhenToUse:     "On every box in v0.1, free and not removable; a scenario does not name it.",
+			WhenToUse:     "On every box, free and not removable; a scenario does not name it.",
 			TypicalValues: "None: it takes no parameter. History is kept for 14 days.",
 			PlayerSees: "cpu (the mean busy share over the minute's ticks the box was up) and mem (the mean memory " +
-				"over RAM, capped at 100) each minute, or no data for a minute the box was never up.",
+				"over RAM, capped at 100) each minute, or no data for a minute the box was never up. <box>.disk is the share of a data-holding box's capacity " +
+				"in use, a whole percent rounded half up, at most 100, or no data when the box is down or unreachable; " +
+				"it is shown on a database that declares data, on a NAS, and on every database when a backup can run; " +
+				"cloud object storage has none.",
 		},
 	}
 }

@@ -231,6 +231,10 @@ func TestABrokenBackupIsRevealedByARestoreAndEndedByAResave(t *testing.T) {
 	if last.usable || len(g.RunReports("main-full")) == 0 || g.RunReports("main-full")[0].Outcome != "succeeded" {
 		t.Fatalf("copy %+v, reports %+v; want an unusable copy reported as a success", last, g.RunReports("main-full"))
 	}
+	broken := func() bool { return g.Policies()[g.policyIndex("main-full")].Broken }
+	if broken() {
+		t.Error("a policy is marked broken while the break is only active")
+	}
 	resave := func() {
 		k := g.policyIndex("main-full")
 		set := g.dur.policies[k].set
@@ -249,7 +253,13 @@ func TestABrokenBackupIsRevealedByARestoreAndEndedByAResave(t *testing.T) {
 	if n, ok := noticeOf(g.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "copy_unusable" || g.BrokenBackups()["bb"] != "revealed" {
 		t.Fatalf("notice %+v, states %v; want a failed restore and a revealed break", n, g.BrokenBackups())
 	}
+	if !broken() {
+		t.Error("a policy is not marked broken once the break is revealed")
+	}
 	resave()
+	if broken() {
+		t.Error("a policy is marked broken after a re-save ended the break")
+	}
 	if g.BrokenBackups()["bb"] != "ended" {
 		t.Errorf("states %v; want ended by a re-save", g.BrokenBackups())
 	}

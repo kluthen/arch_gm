@@ -271,6 +271,13 @@ untested copy is not drawn as good, because whether it is usable is
 hidden without a test, and it restores half again as slowly. When a
 test or a restore finds a copy unusable, the policy row carries the
 fix in words ("re-save the policy"), since the fix is the policy's.
+The mark sits on every policy of that data or image, in one sentence
+whichever revealed it, and saving any one clears it from all: the
+broken backup belongs to what they protect, and the player who
+re-saves one should not be left with a mark on the others. The
+"Shipping stopped" line carries no time, and the chip stays stopped
+through the catch-up: the notice holds the moment it stopped, and a
+log still catching up is not yet shipping.
 
 **One Restore… per box**, not one per copy or per policy: a restore
 starts from the box that is hurt, and the dialog then asks what, which

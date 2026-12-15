@@ -891,10 +891,12 @@ listing the lines.
       at the default display too ("○ Testing a copy · ≈ ends 14:20"
       does not fit a full box there): the room kept for that line
       holds it.
-    - **Room kept for a restore.** In a game where `restore` is
-      available or unlockable, every server and database box keeps
-      room for that second line, as a site box does, so the map's
-      layout never moves with a restore.
+    - **Room kept for a restore.** In a game whose state carries a
+      durability block (the player's reading of a game where `restore`
+      is available or unlockable), every server and database box keeps
+      its progress row's room, the second line included, used or not,
+      as a site box does, so the map's layout never moves with a
+      restore, a test or the encrypted row.
   - **[v0.5 new]** **Encrypted row.** While the player view marks the
     box encrypted by ransomware (the box's `encrypted: true`, from the
     ransom note until an image restore or a reinstall clears it; the
@@ -942,12 +944,15 @@ listing the lines.
   as the gauges'.
 - **[v0.5 new]** **Restore and encrypted names.** While the restore row
   or the encrypted row shows, the box's accessible name, on any box
-  kind, says it before the alert: "Restoring, expected end 14:20 UTC."
-  / "Restoring, end not known." / "Restore paused." / "Partial
-  restore, expected end 14:20 UTC." / "Partial restore paused." /
-  "Testing a copy,
-  expected end 14:20 UTC." / "Test paused." / "Encrypted." The words
-  open with "Last known" while not current, as the array words do.
+  kind, says it before the alert, with the restore's progress and no
+  glyph: "Restoring, 45%, expected end about 14:20 UTC." /
+  "Restoring, 45%." (no end given) / "Restore paused, 45%." /
+  "Partial restore, 45%, expected end about 14:20 UTC." / "Partial
+  restore paused, 45%." / "Testing a copy, 45%, expected end about
+  14:20 UTC." / "Test paused, 45%." / "Encrypted." The row's bar is
+  named with the same glyph-free words and the box's label
+  ("Restoring App server"). The words open with "Last known" while
+  not current, as the array words do.
 - **No hardware hint.** A box the player cannot reach
   and a box that is down both show "no data", exactly as a crashed box
   does ([Gauge Values](#gauge-values): No data): no frame mark, no
@@ -1558,8 +1563,9 @@ are applied (`flows/connection`, Connecting).
     disks and the costs block's storage and egress lines follow the
     state.
   - **State alone.** On `shipping_stopped` and `shipping_caught_up`:
-    the policy's shipping chip and its "Shipping stopped since" line
-    come from the state; the listing offers the same as before.
+    the policy's shipping chip and its "Shipping stopped" line come
+    from the state (the policy's `shipping`); the listing offers the
+    same as before.
   - **No read.** On `restore_paused` and `restore_resumed`: each
     frame's restore carries its phase, its progress and `paused`, and
     the progress lines follow the frames.

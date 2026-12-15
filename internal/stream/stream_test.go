@@ -819,3 +819,17 @@ func TestFrameRestoreCarriesTestAndExpectedEnd(t *testing.T) {
 		t.Errorf("frame restores %+v; want the test mark and the expected end", r)
 	}
 }
+
+// A restore whose end is not known leaves expected_end out of its frame.
+//
+// @test-link [[specification_restore_expected_end]]
+func TestFrameRestoreLeavesOutAnUnknownEnd(t *testing.T) {
+	d := frameDurability(&view.Durability{Restores: []view.Restore{{Box: "db", What: "data.ledger", Phase: "copy"}}})
+	b, err := json.Marshal(d.Restores[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "expected_end") {
+		t.Errorf("frame restore %s; want no expected_end", b)
+	}
+}

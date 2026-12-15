@@ -2272,3 +2272,40 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   `specification_scenario_caps` holds as written; `make bench` lists
   `scenarios/api-gateway/scenario.yaml` itself and the cap scenario.
   Now in: [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 17.
+- **D541 (2026-12-15): chunk 16's calls ratified (transit, RFC 3339,
+  first tick); corrected: a restore with no rate on a phase still to
+  run has no expected end** (it read 1 s early), and the generated
+  reference's host metrics name `<box>.disk`; both fixed before wave
+  6's gate. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §15.4,
+  §21.4; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 23.
+- **D542 (2026-12-15): chunk 22's gap ruled an engine addition: the
+  listing's `set_policy` entry carries the policy offer** (its whats
+  with kinds, methods, targets, test boxes and source rate; sites;
+  the cap and `limit_reached`) and its params' bounds and presets;
+  the design stands. The STABLE `rule_ui_offers_exactly_the_listing`
+  and `rule_ui_holds_no_rule` forbid the editor's own choices and
+  bounds. Call for the owner's end review. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3,
+  §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 24, G10.
+- **D543 (2026-12-15): the view's policy carries `shipping`
+  (continuous) and `broken` (once revealed, until ended); the design
+  trims to them.** The "since" of "Shipping stopped" and the
+  test-or-restore wording of the broken line need saved state the
+  engine lacks; the notices carry both. Call for the owner's end
+  review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.1, §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) G10.
+- **D544 (2026-12-15): where D542 and D543 land.** One coding-executor
+  fix builds the Go side before chunk 24 (as D541's); a new chunk 24,
+  after chunk 23 in wave 6, makes the UI read it; chunk 23 is
+  unchanged and not split. Keeps chunk 23 near its measured 223k and
+  startable on D541's fix alone. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) waves, chunk 24.
+- **D545 (2026-12-15): chunk 23's gaps ruled engine additions.** The
+  API's error codes gain `box_down`, `no_room`, `restore_running`,
+  `hardware_work` (a build gap: §21.3 already refuses with them); the
+  state's restore, the outcome and `restore_failed` carry the copy's
+  `policy`, `from`, `at`; the offer carries `reinstall_seconds`. W6-b
+  forbids the UI deriving them from the notice journal. Copy time and
+  reinstall time: call for the owner's end review. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3, §21.4, §21.5.

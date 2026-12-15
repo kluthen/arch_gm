@@ -18,6 +18,7 @@ import type {
   Ledger,
   Listing,
   Notices,
+  PolicyEstimate,
   Result,
   Scenarios,
   SpeedRequest,
@@ -171,6 +172,16 @@ export const getActions = (id: string) => request<Actions>("GET", `${game(id)}/a
 /** POST /v1/games/{id}/actions: one of the listing's actions, on its box. */
 export const postAction = (id: string, body: ActionRequest) =>
   request<Accepted>("POST", `${game(id)}/actions`, body);
+
+/**
+ * POST /v1/games/{id}/policies/estimate: the estimate of an unsaved policy,
+ * read-only (nothing is saved, no game time moves); `target` is the policy
+ * it would replace, none for a new one.
+ */
+export const estimatePolicy = (
+  id: string,
+  body: { target?: string; params: Record<string, unknown> },
+) => request<PolicyEstimate>("POST", `${game(id)}/policies/estimate`, body);
 
 /** GET /v1/games/{id}/notices: the notices at or after since, or all. */
 export const getNotices = (id: string, since?: number) =>

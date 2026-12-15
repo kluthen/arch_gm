@@ -166,7 +166,19 @@ type PolicyInfo struct {
 	ID       string
 	Settings registry.PolicySettings
 	SavedAt  time.Time
+	// Broken: a broken backup on what the policy protects is revealed and
+	// not yet ended (never while it is only active). Shipping, for a
+	// continuous policy, is ShippingStopped or ShippingOn, else empty (MS
+	// v0.5 §21.1, D543).
+	Broken   bool
+	Shipping string
 }
+
+// The shipping states of a continuous policy as the view tells them.
+const (
+	ShippingOn      = "shipping"
+	ShippingStopped = "stopped"
+)
 
 // CopyInfo is a copy as the player may know it: its policy, what it
 // protects, its target, its point in time, its size, its lock's end (zero
@@ -183,8 +195,14 @@ type CopyInfo struct {
 func (g *Game) Policies() []PolicyInfo {
 	out := make([]PolicyInfo, len(g.dur.policies))
 	for k, p := range g.dur.policies {
-		out[k] = PolicyInfo{ID: p.id, Settings: p.set, SavedAt: g.clock.instant(p.savedAt)}
+		out[k] = PolicyInfo{ID: p.id, Settings: p.set, SavedAt: g.clock.instant(p.savedAt), Broken: g.revealedBroken(p.set.What)}
 		out[k].Settings.Where = slices.Clone(p.set.Where)
+		if p.set.Kind == registry.PolicyContinuous {
+			out[k].Shipping = ShippingOn
+			if s := g.shipIndex(p.id); s >= 0 && g.dur.ships[s].stopped {
+				out[k].Shipping = ShippingStopped
+			}
+		}
 	}
 	return out
 }

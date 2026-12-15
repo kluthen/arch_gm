@@ -41,6 +41,7 @@ import type {
 } from "../src/api/types.gen";
 import {
   GameStore,
+  DURABILITY_REREADS,
   HARDWARE_REREADS,
   accountOf,
   frameFigure,
@@ -52,6 +53,8 @@ import {
 } from "../src/stores/game";
 import { boxDiskReading, lanes, markedSizes, thirdParties } from "../src/lanes";
 import { uiMoreBoxes, uiMoreBoxesListing } from "./ui-more-boxes";
+import { copies, policies, policyOf, setPolicyEntry } from "../src/durability";
+import { uiBackupsActions, uiBackupsState } from "./ui-backups";
 
 // Vitest runs in web/ (its root), with happy-dom's page addresses.
 const goldenDir = resolve(process.cwd(), "tests/golden") + "/";
@@ -1350,5 +1353,236 @@ describe("v0.5's slices", () => {
     expect(store.model.state?.lanes).toBeUndefined();
     expect(lanes(store.model.state)).toEqual([]);
     expect(thirdParties(store.model.state)).toEqual([]);
+  });
+});
+
+// @test-link [[specification_ui_v05_durability_slices]]
+describe("v0.5's durability slices", () => {
+  /** A store whose state is ui-backups's, with a run in progress on ledger-incr. */
+  async function onBackups(withBackups: boolean) {
+    const server = new GoldenServer(golden("resize"));
+    const reads: GameReads = {
+      getGame: async () => {
+        const state = await server.getGame();
+        if (!withBackups) return state;
+        const held = structuredClone(uiBackupsState);
+        const incr = held.durability!.policies.find((x) => x.id === "ledger-incr")!;
+        incr.running = { target: "backups", started: "2027-01-04T01:00:00Z", progress: 0.1 };
+        return { ...state, boxes: held.boxes, durability: held.durability! };
+      },
+      getAlerts: () => server.getAlerts(),
+      getActions: async () => (withBackups ? uiBackupsActions : server.getActions()),
+      getNotices: (id, since) => server.getNotices(id, since),
+      getAlertLog: (id, since) => server.getAlertLog(id, since),
+      getLedger: (id, since) => server.getLedger(id, since),
+    };
+    const store = new GameStore("g1", {
+      reads,
+      follow: { open: server.open },
+      lease: () => null,
+      forget: () => {},
+    });
+    store.start();
+    await settle();
+    return { store, server };
+  }
+
+  it("holds the policies, copies, disks and the listing's entry as sent", async () => {
+    const { store } = await onBackups(true);
+    expect(store.model.state?.durability?.disks).toEqual(uiBackupsState.durability!.disks);
+    expect(policies(store.model.state).map((p) => p.id)).toEqual([
+      "ledger-full",
+      "ledger-incr",
+      "ledger-pitr",
+      "app-img",
+    ]);
+    expect(copies(store.model.state)).toEqual(uiBackupsState.durability!.copies);
+    expect(setPolicyEntry(store.model.actions)?.kind).toBe("set_policy");
+    // The estimate is the server's: held, never derived.
+    expect(policyOf(store.model.state, "ledger-full")?.estimate.worst_rpo_seconds).toBe(86400);
+  });
+
+  it("lays a frame's run progress and window over the policies, and nothing else", async () => {
+    const { store, server } = await onBackups(true);
+    const base = golden("resize").filter(
+      (m): m is FrameMessage => m.type === "frame" && m.tick > 0,
+    )[0]!;
+    const frame = {
+      ...base,
+      durability: {
+        runs: [{ policy: "ledger-incr", target: "backups", progress: 0.4 }],
+        restores: [],
+        windows: [
+          { policy: "ledger-pitr", from: "2027-01-04T00:00:00Z", to: "2027-01-04T00:30:00Z" },
+        ],
+      },
+    } as FrameMessage;
+    server.tick = frame.tick + 1;
+    server.streams[0]!.push(frame);
+    await settle();
+    const incr = policyOf(store.model.state, "ledger-incr")!;
+    expect(incr.running?.progress).toBe(0.4);
+    expect(policyOf(store.model.state, "ledger-pitr")?.window).toEqual({
+      from: "2027-01-04T00:00:00Z",
+      to: "2027-01-04T00:30:00Z",
+    });
+    // A policy with no run in the frame keeps its report as the state sent it.
+    expect(policyOf(store.model.state, "ledger-full")?.reports).toEqual([]);
+  });
+
+  it("holds none in a game without durability, and reads as before", async () => {
+    const { store } = await onBackups(false);
+    expect(store.model.state?.durability).toBeUndefined();
+    expect(policies(store.model.state)).toEqual([]);
+    expect(copies(store.model.state)).toEqual([]);
+    expect(setPolicyEntry(store.model.actions)).toBeUndefined();
+  });
+});
+
+// ux D518's durability re-reads: which notices and frames call for the
+// state and the listing, which for the state alone, and which for none.
+describe("v0.5's durability re-reads", () => {
+  /** A connected store whose state holds ui-backups's durability, a restore of Orders running on db. */
+  async function backed() {
+    const { server, store, calls } = await connected();
+    const held = structuredClone(uiBackupsState.durability!);
+    held.restores = [
+      {
+        box: "db",
+        what: "data.ledger",
+        mode: "full",
+        phase: "copy",
+        test: false,
+        progress: 0.2,
+        paused: false,
+        expected_end: "2027-01-04T10:00:00Z",
+      },
+    ];
+    store.model.state!.durability = held;
+    const sameDay = golden("resize").filter(
+      (m): m is FrameMessage => m.type === "frame" && m.tick > 0 && m.time.startsWith("2027-01-04"),
+    );
+    return { server, store, calls, frames: sameDay };
+  }
+  const frameWith = (
+    base: FrameMessage,
+    durability: NonNullable<FrameMessage["durability"]>,
+  ): FrameMessage => ({ ...base, durability });
+  const same = {
+    runs: [],
+    restores: [
+      {
+        box: "db",
+        what: "data.ledger",
+        phase: "copy",
+        test: false,
+        progress: 0.5,
+        paused: false,
+        expected_end: "2027-01-04T11:30:00Z",
+      },
+    ],
+    windows: [],
+  };
+
+  it("reads the state and the listing on the notices that start or end a run, a test or a restore", async () => {
+    expect([...DURABILITY_REREADS]).toEqual([
+      "backup_failed",
+      "test_finished",
+      "restore_started",
+      "restore_finished",
+      "restore_failed",
+      "box_encrypted",
+      "data_lost",
+      "region_outage",
+    ]);
+    for (const kind of DURABILITY_REREADS) {
+      const { server, calls } = await connected();
+      server.streams[0]!.push(notice(kind));
+      await settle();
+      expect(calls, kind).toMatchObject({ getGame: 2, getActions: 2 });
+    }
+  });
+
+  it.each(["shipping_stopped", "shipping_caught_up"])(
+    "reads the state alone on %s: the listing offers the same as before",
+    async (kind) => {
+      const { server, calls } = await connected();
+      server.streams[0]!.push(notice(kind));
+      await settle();
+      expect(calls).toMatchObject({ getGame: 2, getActions: 1 });
+    },
+  );
+
+  it.each(["restore_paused", "restore_resumed"])(
+    "reads nothing on %s: the frames carry it",
+    async (kind) => {
+      const { server, calls } = await connected();
+      server.streams[0]!.push(notice(kind));
+      await settle();
+      expect(calls).toMatchObject({ getGame: 1, getActions: 1 });
+    },
+  );
+
+  it("lays a restore's phase, progress, pause and moving expected end over the state, reading nothing", async () => {
+    const { server, store, calls, frames } = await backed();
+    server.streams[0]!.push(frameWith(frames[0]!, same));
+    await settle();
+    const r = store.model.state!.durability!.restores[0]!;
+    expect(r.progress).toBe(0.5);
+    expect(r.expected_end).toBe("2027-01-04T11:30:00Z");
+    // After a pause the end is later; paused, the frame still carries its figure.
+    server.streams[0]!.push(
+      frameWith(frames[1]!, {
+        ...same,
+        restores: [{ ...same.restores[0]!, paused: true, expected_end: "2027-01-04T12:00:00Z" }],
+      }),
+    );
+    await settle();
+    expect(store.model.state!.durability!.restores[0]).toMatchObject({
+      paused: true,
+      expected_end: "2027-01-04T12:00:00Z",
+    });
+    // A restore whose end is not known: the frame leaves the field out, and so does the state.
+    const open = { ...same.restores[0]! } as Record<string, unknown>;
+    delete open.expected_end;
+    server.streams[0]!.push(
+      frameWith(frames[2]!, { ...same, restores: [open as (typeof same.restores)[0]] }),
+    );
+    await settle();
+    expect(store.model.state!.durability!.restores[0]!.expected_end).toBeUndefined();
+    expect(calls).toMatchObject({ getGame: 1, getActions: 1 });
+  });
+
+  it("reads the state and the listing when a frame's restores or runs are not those the store holds", async () => {
+    const { server, calls, frames } = await backed();
+    server.streams[0]!.push(frameWith(frames[0]!, { ...same, restores: [] }));
+    await settle();
+    expect(calls).toMatchObject({ getGame: 2, getActions: 2 });
+    const { server: other, calls: otherCalls, frames: more } = await backed();
+    other.streams[0]!.push(
+      frameWith(more[0]!, {
+        ...same,
+        runs: [{ policy: "ledger-incr", target: "backups", progress: 0.1 }],
+      }),
+    );
+    await settle();
+    expect(otherCalls).toMatchObject({ getGame: 2, getActions: 2 });
+  });
+
+  it("reads the state and the listing when a frame's time passes a courier's arrival", async () => {
+    const { server, store, calls, frames } = await backed();
+    store.model.state!.durability!.disks[0] = {
+      part: "r1",
+      box: "app",
+      offline: true,
+      carried_to: "vault",
+      arrives: new Date(Date.parse(frames[0]!.time) + 30_000).toISOString().replace(".000Z", "Z"),
+    };
+    server.streams[0]!.push(frameWith(frames[0]!, same));
+    await settle();
+    expect(calls).toMatchObject({ getGame: 1, getActions: 1 });
+    server.streams[0]!.push(frameWith(frames[1]!, same));
+    await settle();
+    expect(calls).toMatchObject({ getGame: 2, getActions: 2 });
   });
 });

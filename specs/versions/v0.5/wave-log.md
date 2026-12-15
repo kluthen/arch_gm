@@ -1636,3 +1636,126 @@ pushed. κ = 2.
   and mem only, not `<box>.disk`; `expectedEnd` gives −1 s for a leg
   with a zero rate (pre-existing in `transferSeconds`). Figures: 1
   agent, 80 tool calls, 7.1M in / 44k out, max context 154k, $1.51.
+- **D541** (spec-writer, b9f3c88; plan v26): chunk 16's calls 1–3
+  ratified (a carried disk in transit adds the rest of its trip, at a
+  site the full travel; RFC 3339 on view and frame; the first tick
+  equals the notice). Corrections, as one coding-executor fix before
+  chunk 23: a restore with a phase that has no rate (a missing part:
+  no internet line, no disks) has no expected end (−1 in the engine,
+  `none` in the notice, absent from view and frame, ", no expected
+  end" in the CLI; schemas no longer require it); the host-metrics
+  reference names `<box>.disk` (the sensor's doc and `cli/catalog.go`'s
+  lists; a build gap, not a spec change). Chunk 23's Interfaces and
+  Done when say `expected_end` may be absent.
+- **Chunk 22 merged** (dce4663, merged 3e1ca75). Done when met: G3's
+  backups place on every box of a game with backups, the policy
+  editor with its live estimate and tier verdicts, refusals in words,
+  the store's durability slice; `policies.spec.ts` 5/5 on Chromium and
+  on Firefox with axe. Checks: lint, vitest 861 (37 files) after the
+  merge, `go test ./internal/httpapi`, goldens, generate clean,
+  `quality-chunk` no figure worse. Outside its lists: `policy_exists`
+  and `too_many_policies` added to the API's error codes (schema and
+  `types.gen.ts` regenerated); 11 lexicon rows lose "(later)", 20
+  glossary terms; `DialogAlerts.vue`; `fieldNumber`. **Gaps against
+  the design (to spec-writer):** the listing's `set_policy` carries no
+  whats, destinations, test boxes, sites or bounds (MS §21.3), so the
+  editor derives choices from the state and holds bounds and presets
+  as constants (the server's refusal the backstop); no source in the
+  view for the broken-backup mark, the shipping chip and "Shipping
+  stopped" line, or the "Limit reached" reason. **Calls (to
+  ux-writer):** throttle empty with the source rate as placeholder;
+  the strip's money as the destinations' amounts joined; one lock box
+  for several object-storage destinations; the default destination;
+  re-reads after Save/Delete (now and once a frame passes the
+  answer's tick); "Move up destination 2" for axe; "1 d" rather than
+  "24 h". Figures: 1 agent, 164 tool calls, 32.3M in / 149k out, max
+  context **341k** (over 300k: two components, a dialog, an estimate,
+  a store slice and words across 20 files, two browsers' E2E), $5.54.
+- **ux D521–D528** (ux-writer, 85c64ef): chunk 22's eight calls
+  ratified (D523 replaces "one lock checkbox each" by one naming all;
+  D527 corrects the design's "24 h" to "1 d"); ui_common.css 4.9 gains
+  the placeholder colour and Throttle's exception. Two small code
+  fixes (the throttle hint names what empty means; the lock wording
+  uses `joinAnd`) and D522's "Storage on {box}" estimate lines are
+  folded into chunk 23's brief; moving ResizeDialog onto
+  `DialogAlerts.vue` is optional and left.
+- **D542–D544** (spec-writer, 881cb41; plan v27): chunk 22's gaps
+  ruled as engine additions (the STABLE `rule_ui_offers_exactly_the_listing`
+  and `rule_ui_holds_no_rule` forbid the editor's own choices): the
+  listing's `set_policy` gains a policy offer (`ListedAction.policy`:
+  whats, kinds, methods, destinations, test boxes, sites, the cap and
+  `limit_reached`) and params' bounds and presets; the view's policy
+  gains `shipping` and `broken` once revealed (the "since" time and the
+  test-or-restore wording trimmed). Go side as a coding-executor fix;
+  new chunk 24 (web, 199.9k, a fresh owner) reads it after chunk 23;
+  new gate G10 (ux-writer) blocks 24; chunk 23 unchanged. For the
+  owner: D542, D543.
+- **D541 fix** (coding-executor, 1253294, merged 21676a3): no rate,
+  no expected end (engine −1, notice `none` and "its end is not known
+  yet", absent from view and frame, CLI ", no expected end", schemas
+  optional, regenerated); `<box>.disk` in the host-metrics reference
+  and the catalogue, one shared `sim.DiskMetric`. Tested on a
+  `removable.db` restore with a zero rate (the cross-site no-line case
+  untested: no fixture has it). `go test ./...` 2175, lint, goldens,
+  first-server, `quality-chunk`, web lint and tests pass.
+- **G10 done** (ux-writer, 1d46ff1, 6ca40a3; ux D529): the editor and
+  the rows read D542's offer and D543's marks; call for the owner: a
+  saved value off the presets shows as one more option, selected (ux
+  D530 was reserved unused; next ux is D531). **Plan v28**
+  (spec-writer, a523c8c): chunk 24's Done when keeps the design's
+  prefills. **Chunk 24 peek** (documentalist): PROCEED; W6-b revised
+  (the offer as the editor's one source; marks from the view), DRAFT;
+  for the sync: `specification_v05_durability_view` gains `shipping`,
+  `broken` and the offer as built.
+- **D542/D543 fix** (coding-executor, 3fb4972, merged 5f665e4): the
+  listing's `set_policy` gains `ListedAction.policy` (whats with kinds,
+  methods, where, test_into, `source_mb_s`; sites; `max_policies`,
+  `limit_reached`) built from `policyWorld` (new
+  `internal/scenario/policy_offer.go`) and params' `min`, `max`,
+  `unit`, `max_items`, `presets`; `testing()` follows a `copies.<p>`
+  source through; the view's policy gains `broken` and `shipping`; the
+  CLI writes the offer. Checks: lint, `go test ./...`, goldens, generate
+  (only api schema and `types.gen.ts` moved), `quality-chunk`, web
+  lint and 861 tests; the seven `scenarios/` reports identical
+  (testdata/valid left to the gate). Calls: no `unit` on durations;
+  a `copies.<p>` policy is not offered the source's own box. The
+  executor used `sed -i` for two renames against the edit rule; the
+  driver confirmed the wave builds and vets.
+- **Chunk 23 merged** (1e46233, merged 86b27b2). Done when met: a
+  restore through its phases with RPO and RTO (Box tab progress line,
+  map row and bar, `restore_finished`, "Last restore"); the end moves
+  after a pause, none when absent; a test's start reads as a test;
+  unusable test and failed restore worded from their fields (severity
+  the server's; not asserted); D518's re-reads in the store; parity
+  extended (Restore and "Back up now" exactly where the listing offers
+  them); `restores.spec.ts` 8 on Chromium and Firefox, the restores,
+  parity, policies and box-v05 run 38 on both. Fold-ins A and B done, C
+  already built. Checks: lint, vitest 938 (38 files) after the merge,
+  goldens 22, generate clean, `quality-chunk` no figure worse (six
+  functions split). **Gaps (to spec-writer):** the server refuses
+  `box_down`, `no_room`, `restore_running`, `hardware_work` but the
+  API's error codes don't list them (worded in a fallback table); the
+  state's restores carry no copy time, policy or destination (read
+  from the latest `restore_started` notice); no reinstall time in the
+  offer. **Not built (to ux-writer):** "room kept for a restore" on
+  map boxes; the Box tab's encrypted chip and sentence; first-added-row
+  focus after "Show all"; Back up now's focus after accept. Risks: one
+  order-sensitive `policy-editor.test.ts` failure seen once; tests on
+  the golden "resize" stream's frame times. Figures: 1 agent, 226
+  tool calls, 40.1M in / 159k out, max context **365k** (over 300k:
+  the restore dialog, copies, notices, re-reads, parity and the map
+  in one owner; six quality splits), $6.75.
+- **D545** (spec-writer, bcc4eb2): chunk 23's gaps as engine
+  additions: the four restore refusal codes in the API's error codes;
+  the state's restore, the outcome and `restore_failed` carry the
+  copy's `policy`, `from`, `at` (not for a reinstall); the restore
+  offer's `reinstall_seconds`. One coding-executor fix (Go, then the
+  web workarounds replaced) after chunks 17 and 24 merge. For the
+  owner: the copy's time and the reinstall time now show.
+- **ux D531–D535** (ux-writer, 3f35fa6): chunk 23's unbuilt pieces
+  all required (room kept for a restore on map boxes, the Box tab's
+  encrypted line, focus after "Show all" and after Back up now) plus
+  three more gaps found (the map's encrypted row, the encrypted
+  actions words, ten durability glossary entries); accessible names
+  drop the glyph (D532); the copy clause only from the state's restore
+  (D533, with D545). One web fix after chunk 24, beside D545's.

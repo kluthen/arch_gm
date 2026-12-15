@@ -201,6 +201,37 @@ export async function sendAction(
   return post(game, entry, params, context);
 }
 
+/** A parameter's value as set_policy sends it: text, a number, a flag or a list of ids. */
+export type PolicyValue = string | number | boolean | readonly string[];
+
+/**
+ * Sends set_policy, the listing's entry listed once for any policy, on the
+ * policy named by `name`, once, with the settings (or `{delete: true}`).
+ * A refusal comes back as its words, those naming a setting by path
+ * (screens/backup-policy, Field refusal).
+ */
+export async function sendPolicy(
+  game: string,
+  entry: ActionEntry,
+  name: string,
+  params: Record<string, PolicyValue>,
+  context: RefusalContext = {},
+): Promise<Sent & { readonly path?: string; readonly tick?: number }> {
+  try {
+    const accepted = await api.postAction(game, { kind: entry.kind, target: name, params });
+    return { accepted: true, tick: accepted.tick };
+  } catch (err) {
+    const error = requestError(err);
+    if (!(error instanceof ApiError)) {
+      return { accepted: false, words: { text: messages.home.unreachable } };
+    }
+    const words = fieldWords(error, { ...context, op: "policy-action", policy: name });
+    return error.path === undefined
+      ? { accepted: false, words }
+      : { accepted: false, words, path: error.path };
+  }
+}
+
 /**
  * Sends an offer's answer, one of the listing's accept_offer or
  * decline_offer entries, once and with no parameters

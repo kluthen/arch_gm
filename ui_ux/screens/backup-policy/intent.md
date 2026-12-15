@@ -26,7 +26,7 @@ change one setting at a time while the estimate answers.
 
 The estimate, set beside the service tier. The question the player
 brings is "does this protect Orders well enough, and what does it
-cost?", and only the two together answer it: "Worst-case RPO 24 h ·
+cost?", and only the two together answer it: "Worst-case RPO 1 d ·
 target 1 h · △ over the target" says at once that a nightly copy does
 not meet an hourly tier, and the money line says what meeting it would
 cost. Over-protection is not a warning: a policy far inside its
@@ -54,6 +54,38 @@ not even disabled. A disabled control asks "why can't I?", and the
 honest answer, "because it does not exist here", is better given by
 its absence. Each setting appears in its fixed place when it starts to
 apply, so the form grows downward and nothing jumps sideways.
+
+## The Offer, Exactly
+
+Every choice, bound and preset the editor shows is the listing's
+policy offer: what the server would accept in the game's state now,
+so the editor never offers a destination the server would refuse nor
+holds a rule of its own that could drift from the engine's. Only the
+prefills are the design's (14 days kept, 02:00, every day, a full copy
+weekly, a weekly test): they are a starting point the player sees and
+sends, never something the server assumes behind the player's back.
+
+A saved value off the presets, such as a scenario's policy running
+every 5 hours, shows as it is, as one more option in its place. Snapping
+it to the nearest preset would change the policy on the next save
+without the player having chosen to, and an empty select would hide
+what the game is running. The player can pick a preset; the old value
+stays there to come back to.
+
+## Empty Means the Disk's Rate
+
+The throttle starts empty, its placeholder the source disk's rate, and
+an empty throttle sends nothing: the server reads at whatever the disk
+gives. A prefilled figure would be frozen into the policy, so a policy
+set before a disk resize would keep reading at the old disk's speed
+without the player ever having chosen that. Empty follows the disk;
+a number is the player's own limit. The hint says it in words, since
+a placeholder alone is easy to miss and not every screen reader
+reads it.
+
+The object lock, likewise, is one setting of the policy, not one per
+destination: a single checkbox names every object storage it covers,
+rather than offering separate choices the policy cannot hold.
 
 ## The Estimate Is the Server's
 

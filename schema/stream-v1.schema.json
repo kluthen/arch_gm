@@ -687,7 +687,7 @@
                     "type": "boolean"
                   },
                   "expected_end": {
-                    "description": "The instant the restore is expected to end, worked out on each read.",
+                    "description": "The instant the restore is expected to end, worked out on each read; absent when the end is not known (a phase with no rate).",
                     "type": "string"
                   }
                 },
@@ -697,8 +697,7 @@
                   "phase",
                   "test",
                   "progress",
-                  "paused",
-                  "expected_end"
+                  "paused"
                 ],
                 "additionalProperties": false
               }

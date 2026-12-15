@@ -3313,6 +3313,14 @@ export interface State {
         to: string;
       };
       /**
+       * True while a broken backup on what the policy protects is revealed and not ended; absent otherwise.
+       */
+      broken?: boolean;
+      /**
+       * A continuous policy's shipping state: shipping, or stopped from the shipping_stopped notice until the shipping_caught_up one; absent for another policy.
+       */
+      shipping?: string;
+      /**
        * The policy's last runs' reports, oldest first.
        */
       reports: {
@@ -3420,9 +3428,9 @@ export interface State {
        */
       paused: boolean;
       /**
-       * The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now.
+       * The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now; absent when the end is not known (a phase with no rate).
        */
-      expected_end: string;
+      expected_end?: string;
     }[];
     /**
      * The outcomes of the last 64 restores and tests that ended, oldest first.
@@ -4833,6 +4841,26 @@ export interface Actions {
          * The parameter may be left out: by then takes its first value, the default doer; any other is then not given. Left out when the parameter is required.
          */
         optional?: boolean;
+        /**
+         * set_policy's: the parameter's lower bound as the registry writes it; absent for none.
+         */
+        min?: string;
+        /**
+         * set_policy's: the parameter's upper bound as the registry writes it; absent for none.
+         */
+        max?: string;
+        /**
+         * set_policy's: what a number counts; absent for a duration, whose bounds carry their unit.
+         */
+        unit?: string;
+        /**
+         * set_policy's: the most items a list takes; absent for none.
+         */
+        max_items?: number;
+        /**
+         * set_policy's: the durations the editor offers; the server still takes any value within the bounds.
+         */
+        presets?: string[];
       };
     };
     /**
@@ -4968,6 +4996,52 @@ export interface Actions {
        * Whether the box can be reinstalled: a restore with what: image.<box> alone.
        */
       reinstall: boolean;
+    };
+    /**
+     * set_policy's offer: exactly what it would accept in the game's state now. Left out for any other action.
+     */
+    policy?: {
+      /**
+       * Each what a policy may protect now: every data, every server's and database's image, the copies of every policy.
+       */
+      whats: {
+        /**
+         * data.<id>, image.<box> or copies.<policy>.
+         */
+        what: string;
+        /**
+         * The kinds it may take: full for an image or copies; for a data, full and incremental, and continuous once a full or incremental policy is on that data.
+         */
+        kinds: string[];
+        /**
+         * The methods it may take: image and dump for a data, image otherwise.
+         */
+        methods: string[];
+        /**
+         * The targets it may take, in order: object storage boxes, database boxes other than the source, the source's own box, then removable.<box> for every site box.
+         */
+        where: string[];
+        /**
+         * The boxes a test may restore into: of the source's kind, not the source; for copies, the box holding what that policy protects.
+         */
+        test_into: string[];
+        /**
+         * The source disk's rate in MB/s, the throttle's default and the estimate's source_mb_s; null for none.
+         */
+        source_mb_s: number | null;
+      }[];
+      /**
+       * The sites a removable target may be carried to (carry_to); empty without a hardware block.
+       */
+      sites: string[];
+      /**
+       * The policy cap.
+       */
+      max_policies: number;
+      /**
+       * Whether the game holds that many policies: a creation is then refused too_many_policies.
+       */
+      limit_reached: boolean;
     };
   }[];
   /**
@@ -8502,7 +8576,9 @@ export interface ErrorDocument {
     | "shutting_down"
     | "internal_error"
     | "no_such_lease"
-    | "disk_too_small";
+    | "disk_too_small"
+    | "policy_exists"
+    | "too_many_policies";
   /**
    * What was refused and why, for people.
    */
@@ -9173,9 +9249,9 @@ export interface FrameMessage {
        */
       paused: boolean;
       /**
-       * The instant the restore is expected to end, worked out on each read.
+       * The instant the restore is expected to end, worked out on each read; absent when the end is not known (a phase with no rate).
        */
-      expected_end: string;
+      expected_end?: string;
     }[];
     /**
      * Each continuous policy's restorable window; a policy with none is left out.
@@ -9490,9 +9566,9 @@ export interface FrameMessage {
            */
           paused: boolean;
           /**
-           * The instant the restore is expected to end, worked out on each read.
+           * The instant the restore is expected to end, worked out on each read; absent when the end is not known (a phase with no rate).
            */
-          expected_end: string;
+          expected_end?: string;
         }[];
         /**
          * Each continuous policy's restorable window; a policy with none is left out.

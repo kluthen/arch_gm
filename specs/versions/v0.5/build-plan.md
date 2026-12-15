@@ -1,6 +1,17 @@
 # v0.5 — Build plan
 
-Status: v25 (2026-12-15): wave 6's preflight corrections (atoms in
+Status: v28 (2026-12-15): chunk 24's Done when narrowed to choices,
+bounds and presets, the design's prefills kept (ux D529, G10's
+ruling, named in its Design docs).
+v27 (2026-12-15): spec D542–D544 (chunk 22's gaps: the
+listing's policy offer and bounds, the view's `shipping` and `broken`,
+built engine-side by one coding-executor fix, then read by a new
+chunk 24 after chunk 23; chunk 23 unchanged).
+v26 (2026-12-15): spec D541 (chunk 16's calls ratified; a
+restore with no rate on a phase still to run has no expected end,
+fixed engine-side before wave 6's gate, read as absent by chunk 23;
+the host metrics' reference names `<box>.disk`, same fix).
+v25 (2026-12-15): wave 6's preflight corrections (atoms in
 chunks 16, 17, 22, 23; chunks 22's and 23's files and design pieces
 named; chunk 17's golden path, bench list and held items; chunk 23's
 revisions), spec D539 (ux Q83: the durability notices' severities,
@@ -163,6 +174,7 @@ the plan is corrected.
 | G7 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G8 | The owner rules O78: the STABLE `rule_no_traffic_no_satisfaction_change` (a minute without traffic leaves satisfaction untouched) against MS §19's loss `b`, read whether or not the minute has traffic | owner | chunk 13 | done (2026-12-14, spec D523) |
 | G9 | ux Q83 closed: screens/game's Durability notices and Stream to Screen and screens/box-details' Restore Progress re-aligned to spec D539 (the severities, `test`, the expected end from the state and the frame) | ux-writer | chunk 23 | done (2026-12-15, 4203d9a, ux D520) |
+| G10 | screens/backup-policy and screens/box-details re-aligned to spec D542, D543 (the offer's sources and presets, the throttle's default, Limit reached from the offer; the shipping line without its "since"; one broken-backup sentence, on every policy of the revealed data or image) | ux-writer | chunk 24 | done (2026-12-15, 1d46ff1, ux D529) |
 
 ## Waves
 
@@ -173,20 +185,21 @@ the plan is corrected.
 | 3 | 7, 8, 9, 10 | wave 2 | merged (2026-12-14, a6c37a6) |
 | 4 | 11, 12, 13, 18, 19 | wave 3; G8 (chunk 13) | merged (2026-12-14, f36f9ae) |
 | 5 | 14, 15, 20, 21 | wave 4; G4 (chunk 21) | merged (2026-12-15, 908926d) |
-| 6 | 16, 17, 22, 23 | wave 5; G3 (chunks 22, 23); G6 (chunk 17); G9 (chunk 23) | planned |
+| 6 | 16, 17, 22, 23, 24 | wave 5; G3 (chunks 22, 23); G6 (chunk 17); G9 (chunk 23); the D542 fix and G10 (chunk 24) | planned |
 
 ```
 1 ─┬─▶ 4 ─┬─▶ 5 ─┬─▶ 7
 2 ─┘      └─▶ 6 ─┼─▶ 8 ──▶ 18 ──▶ 19 ──▶ 20, 21 (G4)
 3 ───────────────┘   └─▶ 9 ──▶ 10 ──▶ 11 ──▶ 12 ──▶ 13 (G8) ──▶ 14, 15 ──▶ 16 ──▶ 17 (G6)
-                                                                14 ──▶ 22 (G3) ──▶ 23 (G9)
+                                                                14 ──▶ 22 (G3) ──▶ 23 (G9) ──▶ 24 (G10)
                                                                        16 ─────────▶ 23
 ```
 
 In-wave edges, each with its capture: 4 → 5 and 4 → 6 (W2-a), 9 → 10
 (W3-a), 11 → 12 → 13 (W4-a, W4-c; a chain of three, D521), 18 → 19
 (W4-b), 16 → 17 and 22 → 23 (W6-a, W6-b), 16 → 23 (W6-c, D539; each
-chain two chunks).
+chain two chunks), 23 → 24 (W6-b and D542's names; inserted when
+chunk 22 had merged, so the live chain is two chunks, D544).
 
 ## Workflow deltas
 
@@ -1680,7 +1693,13 @@ Architecture capture: none
 
 ### Chunk 22 — The backups place and the policy editor
 
-Status: planned
+Status: merged (w6, 3e1ca75)
+Record: dce4663, merged 3e1ca75. Gaps against the design for
+spec-writer (the listing's `set_policy` carries no choices or bounds;
+no broken marker, shipping state or policy-limit reason in the view)
+and calls for ux-writer (wave log). `policy_exists` and
+`too_many_policies` added to the API's error codes; `DialogAlerts.vue`
+and `format.ts`'s `fieldNumber` added.
 Wave: 6
 Depends on: chunk 14, G3
 Architecture capture: W6-b: the store's durability slices.
@@ -1744,7 +1763,11 @@ Architecture capture: W6-b: the store's durability slices.
 
 ### Chunk 23 — Backup and restore, tests, copies, notices and the bill
 
-Status: planned
+Status: merged (w6, 86b27b2)
+Record: 1e46233, merged 86b27b2. Gaps for spec-writer (four refusal
+codes missing from the API's error codes; the state's restore carries
+no copy details; no reinstall time in the offer) and design pieces
+not built, for ux-writer (wave log).
 Wave: 6
 Depends on: chunk 22 (W6-b), chunk 16 (W6-c, D539's fields), G3, G9
 Architecture capture: W6-b.
@@ -1784,7 +1807,10 @@ Architecture capture: W6-b.
 - Interfaces: the policy editor and slices — chunk 22; the restore
   offer in the listing (`ListedAction.restore`) — chunk 14; the
   restore's `expected_end` and `test`, `restore_started`'s `test` —
-  chunk 16 (W6-c).
+  chunk 16 (W6-c); `expected_end` absent (optional in
+  `types.gen.ts`) when the end is not known, and `restore_started`'s
+  `expected_end` field `none` then (D541, the pre-gate fix): the
+  restore line then shows no end, as while paused.
 - Design docs: [screens/restore](../../../ui_ux/screens/restore/handoff.md)
   (Layout Tree; Components and Content; Focus and Keyboard; Responsive
   Behavior; States);
@@ -1817,13 +1843,82 @@ Architecture capture: W6-b.
   `specification_ui_notice_wording` (REVIEW) gains the durability
   notices' wording (ux D519, as G9 re-aligns it).
 - Done when: a restore runs through its phases on screen and reports
-  its achieved RPO and RTO; its expected end moves after a pause; a
+  its achieved RPO and RTO; its expected end moves after a pause, and
+  a restore without one shows none; a
   test's start reads as a test, an unusable copy's test and a failed
   restore are announced as critical; each durability notice and frame
   re-reads what ux D518 lists; the E2E spec passes on both browsers;
   parity extended to the new screens.
 - Verification: chunk checks; `parity.spec.ts`.
 - Split rule: three new source files, peak about 223k: kept whole.
+
+### Chunk 24 — The policy editor and rows read the offer and the marks
+
+Status: planned
+Wave: 6
+Depends on: chunk 23 (it changes `PolicyRow.vue`, `BackupsPart.vue`
+and `durability.ts` too), the D542 fix (spec D544), G10
+Architecture capture: W6-b; the offer's and the marks' names are
+spec D542's and D543's (MS §21.3, §21.5).
+
+- Goal: the policy editor offers exactly the listing's policy offer
+  and holds no choice, bound or preset of its own; the policy rows
+  show the shipping state and the broken-backup mark from the state;
+  New policy… says when the game holds as many policies as it can.
+- Scope: in: as G10's design pieces say: the editor's whats, kinds,
+  methods, destinations, test boxes and sites from
+  `ListedAction.policy`; the number fields' bounds and the Every,
+  Full every and test-every values from `set_policy`'s params
+  (`min`, `max`, `unit`, `max_items`, `presets`); the throttle's
+  default from the what's `source_mb_s`; the editor's broken note and
+  the row's broken line from `broken`; the continuous row's chip and
+  "Shipping stopped" line from `shipping`; New policy…'s Limit
+  reached from `limit_reached` and `max_policies`; the constants
+  chunk 22 held (`EVERY_VALUES`, `FULL_EVERY_VALUES`,
+  `TEST_EVERY_VALUES`, the bounds, the choices derived from the
+  state) removed. Out: anything of chunk 23's.
+- Creates: `web/tests/e2e/policy-marks.spec.ts`;
+  `testdata/scenarios/ui/ui-backup-marks/scenario.yaml` (a continuous
+  policy whose target goes unreachable, a `backup_broken` revealed by
+  a test, a game at the policy cap).
+- Changes: `web/src/durability.ts`,
+  `web/src/components/BackupPolicyDialog.vue`,
+  `web/src/components/rail/BackupsPart.vue`,
+  `web/src/components/rail/PolicyRow.vue`,
+  `web/tests/policy-editor.test.ts`, `web/tests/backups-part.test.ts`,
+  `web/tests/ui-backups.ts`, `web/tests/e2e/policies.spec.ts`.
+- Shared: `web/src/messages.ts`, `web/src/glossary.json`; the
+  fixtures under `testdata/scenarios/ui/`; `web/src/api/types.gen.ts`
+  (regenerated).
+- Interfaces: `ListedAction.policy` and `set_policy`'s params'
+  bounds and presets; the view's policy `shipping` and `broken` — the
+  D542 fix (spec D544); `sendAction` — `web/src/actions.ts`; the
+  durability slices — chunk 22.
+- Design docs: [screens/backup-policy](../../../ui_ux/screens/backup-policy/handoff.md)
+  (Components and Content; Limit reached);
+  [screens/box-details](../../../ui_ux/screens/box-details/handoff.md)
+  (Policy Rows; Restore and New Policy);
+  specimen `ui_ux/specimens/policy-editor-v05.html`; G10's ruling,
+  ux D529.
+- Spec sections: [21.1](master-spec.md#211-seen-without-monitoring),
+  [21.3](master-spec.md#213-actions); item 10.
+- Atoms: `rule_ui_offers_exactly_the_listing`,
+  `rule_ui_holds_no_rule`, `rule_set_policy_action`,
+  `rule_backup_policy`, `rule_broken_backup`,
+  `rule_continuous_backup`, `specification_v05_durability_view`,
+  `specification_ui_v05_durability_slices` (W6-b).
+- Done when: no choice, bound or preset of the editor is held in
+  `web/src` (the design's prefills, ux D529, are: the UI holds and
+  sends them, the server assumes none, spec D542; a test reads the
+  editor's options against the listing's offer in two states: one
+  policy, and the cap reached); a revealed broken backup marks every policy of its data
+  or image until one is re-saved; a continuous policy's chip reads
+  stopped from `shipping_stopped` to `shipping_caught_up`; New policy…
+  is `aria-disabled` with its reason at the cap; the E2E spec passes
+  on both browsers.
+- Verification: chunk checks.
+- Split rule: no new source file, peak about 200k: kept whole. A
+  fresh owner, never chunk 23's (the two in one lane project 300k).
 
 ## Release gate
 

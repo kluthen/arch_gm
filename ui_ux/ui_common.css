@@ -937,7 +937,9 @@ a.btn-danger:hover { color: var(--color-crit); }
    States: default, hover, focus-visible (ring plus ink-1 edge),
    disabled ([disabled] / [aria-disabled="true"]), error
    ([aria-invalid="true"]: crit edge, and .field-error under it with the
-   ◆ glyph and the words).                                              */
+   ◆ glyph and the words), placeholder (v0.5 new: ink-3, 5.3:1 on
+   canvas; a hint of what empty means, never a value, and always said
+   again in the field's hint).                                          */
 .field { display: flex; flex-direction: column; gap: var(--space-1); }
 .field-label { font-size: var(--text-sm); color: var(--color-ink-2); }
 .field-hint { font-size: var(--text-sm); color: var(--color-ink-3); }
@@ -955,6 +957,7 @@ a.btn-danger:hover { color: var(--color-crit); }
 .input[aria-invalid="true"], .select[aria-invalid="true"] { border-color: var(--color-crit); }
 .field-error { font-size: var(--text-sm); color: var(--color-crit); }
 .field-error::before { content: "◆ "; }
+.input::placeholder { color: var(--color-ink-3); opacity: 1; }  /* v0.5 new */
 .input-suffix { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-data); color: var(--color-ink-2); }
 
 /* ---- 4.10 Data table (games list, ledger, cost rows, alert log) --------
@@ -1849,8 +1852,8 @@ button.location-chip:focus-visible { outline: var(--focus-ring-w) solid var(--co
                    a run the tool reports failed: the "◆" and the words
                    in the markup, the line in ink-1, the glyph's span
                    in crit. Never colour alone.
-   .policy-broken  "◆ A test found a copy unusable: save the policy
-                   again to fix its runs": ink-1 text on the crit tint, its
+   .policy-broken  "◆ A copy of Orders was found unusable: save this
+                   policy again to fix its runs": ink-1 text on the crit tint, its
                    glyph crit. Static.
    .backup-table   a .data-table (4.10) in a .table-scroll (4.22): the
                    copies or the runs; a state cell holds a chip (4.4)

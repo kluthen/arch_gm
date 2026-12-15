@@ -59,12 +59,29 @@ func TestContinuousWindowStopsAndPilesUp(t *testing.T) {
 		t.Errorf("runs %+v; a continuous policy has none", rs)
 	}
 
+	shipping := func() string {
+		for _, p := range g.Policies() {
+			if p.ID == "main-pitr" {
+				return p.Shipping
+			}
+			if p.Shipping != "" {
+				t.Errorf("policy %s is not continuous and shows shipping %q", p.ID, p.Shipping)
+			}
+		}
+		return "?"
+	}
+	if got := shipping(); got != ShippingOn {
+		t.Errorf("shipping %q; want %q", got, ShippingOn)
+	}
 	g.TakeNotices()
 	used := g.usedGB(db)
 	g.boxes[backups].state = registry.BoxDown
 	step(t, g, 1)
 	if !noticed(g, NoticeShippingStopped) {
 		t.Fatal("no shipping_stopped when the target went down")
+	}
+	if got := shipping(); got != ShippingStopped {
+		t.Errorf("shipping %q; want %q once stopped", got, ShippingStopped)
 	}
 	_, stoppedAt, _ := g.Window("main-pitr")
 	step(t, g, 30*secondsPerMinute)
@@ -89,6 +106,9 @@ func TestContinuousWindowStopsAndPilesUp(t *testing.T) {
 	}
 	if _, end, _ := g.Window("main-pitr"); !end.After(stoppedAt) || len(s.waiting) != 0 {
 		t.Errorf("after catching up, window end %v, %d waiting; want it past %v, none waiting", end, len(s.waiting), stoppedAt)
+	}
+	if got := shipping(); got != ShippingOn {
+		t.Errorf("shipping %q; want %q after catching up", got, ShippingOn)
 	}
 }
 

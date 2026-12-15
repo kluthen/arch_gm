@@ -302,3 +302,71 @@ func TestNASHasOnlyADiskGauge(t *testing.T) {
 		t.Errorf("the NAS's disk %v; want no data", *m)
 	}
 }
+
+// A restore whose end is not known leaves expected_end out of its JSON.
+//
+// @test-link [[specification_restore_expected_end]]
+func TestRestoreViewLeavesOutAnUnknownEnd(t *testing.T) {
+	b, err := json.Marshal(Restore{Box: "db", What: "data.ledger", Phase: "copy"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "expected_end") {
+		t.Errorf("restore %s; want no expected_end", b)
+	}
+}
+
+// set_policy's listed entry carries the policy offer and its bounds (spec
+// D542): the whats with their kinds, methods, targets, test boxes and source
+// rate, the sites, the cap; a continuous policy shows its shipping state
+// (D543) and a full one none.
+//
+// @test-link [[rule_set_policy_action]]
+// @test-link [[specification_v05_durability_view]]
+func TestBackupsPolicyOffer(t *testing.T) {
+	g, sc, set := backupsGame(t, 3*hour)
+	var a avail.ListedAction
+	for _, x := range avail.List(g, sc, set).Actions {
+		if x.Kind == "set_policy" {
+			a = x
+		}
+	}
+	o := a.Policy
+	if o == nil || o.MaxPolicies != registry.MaxPolicies || o.LimitReached || strings.Join(o.Sites, ",") != "office,vault" {
+		t.Fatalf("offer %+v; want the cap, not reached, and both sites", o)
+	}
+	byWhat := map[string]avail.PolicyWhat{}
+	for _, w := range o.Whats {
+		byWhat[w.What] = w
+	}
+	data := byWhat["data.ledger"]
+	if strings.Join(data.Kinds, ",") != "full,incremental,continuous" || strings.Join(data.Methods, ",") != "image,dump" ||
+		strings.Join(data.TestInto, ",") != "db-spare" || data.SourceMBs == nil || *data.SourceMBs <= 0 {
+		t.Errorf("data.ledger %+v", data)
+	}
+	if got := strings.Join(data.Where, " "); got != "backups nas db-spare db removable.app removable.nas" {
+		t.Errorf("where %s; want object storage, the other database, the source's own box, then removable disks", got)
+	}
+	if img := byWhat["image.app"]; strings.Join(img.Kinds, ",") != "full" || strings.Join(img.Methods, ",") != "image" || len(img.TestInto) != 0 {
+		t.Errorf("image.app %+v", img)
+	}
+	if c := byWhat["copies.ledger-full"]; strings.Join(c.TestInto, ",") != "db-spare" || strings.Join(c.Kinds, ",") != "full" {
+		t.Errorf("copies.ledger-full %+v; want a test into the data's kind of box, not its box", c)
+	}
+	if len(byWhat) != len(o.Whats) || len(o.Whats) < 4+3 {
+		t.Errorf("%d whats; want each data, image and policy once", len(o.Whats))
+	}
+	if p := a.Params["every"]; p.Min != "1h" || p.Max != "7d" || strings.Join(p.Presets, " ") != "1h 2h 3h 6h 12h 1d 2d 3d 7d" {
+		t.Errorf("every %+v", p)
+	}
+	if p := a.Params["where"]; p.MaxItems != registry.MaxPolicyTargets {
+		t.Errorf("where %+v", p)
+	}
+	if p := a.Params["throttle_mb_s"]; p.Min != "1" || p.Max != "100000" || p.Unit != "MB/s" {
+		t.Errorf("throttle %+v", p)
+	}
+	d := State(g, sc, Player).Durability
+	if d.Policies[2].Shipping != "shipping" || d.Policies[0].Shipping != "" || d.Policies[0].Broken {
+		t.Errorf("policies %+v %+v; want the continuous one shipping and nothing broken", d.Policies[0], d.Policies[2])
+	}
+}

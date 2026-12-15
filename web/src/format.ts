@@ -381,3 +381,13 @@ export function distance(instant: string, clock: string): string {
   else words = count(Math.floor((to - from) / 86_400_000), f.wholeDays[0], f.wholeDays[1]);
   return fill(a < b ? f.distanceAgo : f.distanceIn, { span: words });
 }
+
+/**
+ * A number field's text (a typed setting, or a count in a server duration
+ * such as "14d") read as a number; null when it is not one. For a field the
+ * player types and bounds, never for an amount.
+ */
+export function fieldNumber(text: string | number): number | null {
+  const t = String(text).trim();
+  return /^\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+}

@@ -229,8 +229,12 @@ func (w policyWorld) extras(p registry.PolicySettings, src int) *PolicyProblem {
 }
 
 // testing checks test_every and test_into: together, into a box other
-// than the source, of its kind.
+// than the source, of its kind; for the copies of a policy, the source is
+// the box holding what that policy protects (MS v0.5 §21.3, D542).
 func (w policyWorld) testing(p registry.PolicySettings, src int) *PolicyProblem {
+	if src < 0 {
+		src = w.follow(p.What)
+	}
 	if (p.TestEvery != 0) != (p.TestInto != "") {
 		return problem(registry.PolicyTestInto, CodeMissingField, "test_every and test_into go together")
 	}
