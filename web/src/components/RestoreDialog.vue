@@ -18,22 +18,20 @@
 import { computed, nextTick, onMounted, reactive, ref, useId, useTemplateRef, watch } from "vue";
 import { boxLabel, boxOf } from "../boxes";
 import { siteLabel } from "../hardware";
+import { copies as stateCopies, siteOfBoxId, type PolicyEntry } from "../durability";
 import {
-  copies as stateCopies,
   copyKey,
   copyKind,
-  duration,
   lockWords,
   provedTime,
-  sendRestore,
-  siteOfBoxId,
   whatWords,
   whereWords,
   type OfferedCopy,
   type OfferedWhat,
-  type PolicyEntry,
   type RestoreOffer,
-} from "../durability";
+} from "../durability/restores";
+import { duration } from "../durability/words";
+import { sendRestore } from "../durability/requests";
 import { shortTime } from "../format";
 import { controlsPresent, useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";

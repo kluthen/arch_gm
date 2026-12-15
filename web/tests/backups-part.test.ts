@@ -18,7 +18,7 @@ import { computed, defineComponent, h, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { State } from "../src/api/types.gen";
 import BackupsPart from "../src/components/rail/BackupsPart.vue";
-import { duration, summary, dataSize, settingWords, everyWords } from "../src/durability";
+import { duration, summary, dataSize, settingWords, everyWords } from "../src/durability/words";
 import { gameMode, gameScreenKey, tryAgainWait, type GameScreen } from "../src/gameScreen";
 import { SpeedTracker } from "../src/speed";
 import { GameStore } from "../src/stores/game";

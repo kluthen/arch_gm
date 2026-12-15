@@ -125,7 +125,7 @@ func (g *Game) Transfers() []TransferInfo {
 	}
 	out := make([]TransferInfo, 0, len(g.dur.transfers))
 	for k, x := range g.dur.transfers {
-		t := TransferInfo{Kind: transferKinds[x.phase], Policy: x.policy, From: g.boxes[x.from].id, To: x.to}
+		t := TransferInfo{Kind: transferKinds[x.phase], Policy: x.policy, From: g.fleet.boxes[x.from].id, To: x.to}
 		if k < len(g.dur.flows) {
 			t.AskedMBs, t.MovedMBs = g.dur.flows[k].asked, g.dur.flows[k].moved
 		}
@@ -146,7 +146,7 @@ func (g *Game) lineName(l lineKey) string {
 	case lineInternet:
 		return "internet:" + g.sc.Hardware.Sites[l.a].ID
 	}
-	return fmt.Sprintf("cloud:%s:%s", g.boxes[l.a].id, g.boxes[l.b].id)
+	return fmt.Sprintf("cloud:%s:%s", g.fleet.boxes[l.a].id, g.fleet.boxes[l.b].id)
 }
 
 // RestoreCopy is a copy a restore may read, as the offer lists it: its
@@ -213,7 +213,7 @@ func (g *Game) RestoreChoices(i int) RestoreChoices {
 	}
 	if g.Recoverable(i) {
 		c.Reinstall, c.ReinstallSeconds = true, g.reinstallSeconds(i)
-		what := registry.WhatImage + g.boxes[i].id
+		what := registry.WhatImage + g.fleet.boxes[i].id
 		if copies := g.offeredCopies(what, true); len(copies) > 0 {
 			c.Whats = append(c.Whats, RestoreWhat{What: what, Modes: []string{registry.ModeFull}, Copies: copies})
 		}
@@ -273,15 +273,15 @@ func (g *Game) offeredWindows(what string) []RestoreWindow {
 // the source.
 func (g *Game) testBoxes(i int, gb float64) []string {
 	var out []string
-	for k := range g.boxes {
+	for k := range g.fleet.boxes {
 		if k == i || g.sc.Architecture.Boxes[k].Kind != g.sc.Architecture.Boxes[i].Kind ||
-			g.boxes[k].state != registry.BoxUp || g.restoreRunning(k) || g.OwnWorkInProgress(k) {
+			g.fleet.boxes[k].state != registry.BoxUp || g.restoreRunning(k) || g.OwnWorkInProgress(k) {
 			continue
 		}
 		if c, bounded := g.capacityGB(k); bounded && g.usedGB(k)+gb > c {
 			continue
 		}
-		out = append(out, g.boxes[k].id)
+		out = append(out, g.fleet.boxes[k].id)
 	}
 	return out
 }
@@ -298,7 +298,7 @@ type DataInfo struct {
 func (g *Game) Data() []DataInfo {
 	out := make([]DataInfo, len(g.disk.data))
 	for k, d := range g.disk.data {
-		out[k] = DataInfo{ID: d.id, Box: g.boxes[d.box].id, GB: d.gb, Lost: g.lostShare(k)}
+		out[k] = DataInfo{ID: d.id, Box: g.fleet.boxes[d.box].id, GB: d.gb, Lost: g.lostShare(k)}
 	}
 	return out
 }

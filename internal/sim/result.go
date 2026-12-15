@@ -146,7 +146,7 @@ func (g *Game) checks(t int64, cash tickCash) {
 
 // objectiveInputs are a judgment's inputs on the state after the tick.
 func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
-	in := &registry.ObjectiveInputs{Balance: g.ledger.Balance(), Bankrupt: bankrupt, Pushes: g.objectivePushes(), Data: g.objectiveData()}
+	in := &registry.ObjectiveInputs{Balance: g.books.ledger.Balance(), Bankrupt: bankrupt, Pushes: g.objectivePushes(), Data: g.objectiveData()}
 	for _, r := range g.renewals {
 		in.Renewals = append(in.Renewals, r.ObjectiveRenewal)
 	}
@@ -170,7 +170,7 @@ func (g *Game) Customers() int64 {
 }
 
 // Balance is the company's cash.
-func (g *Game) Balance() money.Amount { return g.ledger.Balance() }
+func (g *Game) Balance() money.Amount { return g.books.ledger.Balance() }
 
 // Result is the end-of-game result (MS §11.6): its player part, then the
 // omniscient part.
@@ -242,13 +242,13 @@ func (g *Game) Result() (r Result, ok bool) {
 		Reason:   ReasonEnd,
 		Failures: append([]Failure(nil), g.failures...),
 		End:      g.clock.instant(g.tick),
-		Cash:     g.ledger.Balance(),
-		Unbilled: g.ledger.Unbilled(g.tick),
+		Cash:     g.books.ledger.Balance(),
+		Unbilled: g.books.ledger.Unbilled(g.tick),
 	}
 	if len(g.failures) > 0 {
 		r.Outcome, r.Reason = OutcomeLost, g.failures[0].String()
 	}
-	journal := g.ledger.Journal()
+	journal := g.books.ledger.Journal()
 	if g.hw != nil {
 		totals := journal.HardwareTotals()
 		r.Hardware = &totals
@@ -291,7 +291,7 @@ func (g *Game) Result() (r Result, ok bool) {
 // ExpenseLines are the recurring expense lines: the scenario's in file
 // order, then those offers added in acceptance order.
 func (g *Game) ExpenseLines() []scenario.Expense {
-	return append(slices.Clone(g.sc.Economy.RecurringExpenses), g.addedExpenses...)
+	return append(slices.Clone(g.sc.Economy.RecurringExpenses), g.books.addedExpenses...)
 }
 
 // ObjectiveTerms is an objective as it is judged: its kind, its parameter

@@ -251,19 +251,7 @@ func (g *Game) decodeState(state []byte) error {
 	g.status = status(d.enum(uint8(ended)+1, "status"))
 
 	// 3. Boxes.
-	for i := range g.boxes {
-		b := &g.boxes[i]
-		b.state = registry.BoxUp + registry.BoxState(d.enum(boxStateCode(registry.BoxRestoring)+1, "box state"))
-		b.gen = d.int()
-		b.size = g.sizeID(d, d.string())
-		b.billed = g.sizeID(d, d.string())
-		b.own = d.bool()
-		b.pending = d.int()
-		b.backlog = d.float()
-		for k := range b.readings {
-			b.readings[k] = registry.Reading{Value: d.int(), Data: d.bool()}
-		}
-	}
+	g.fleet.decode(d)
 
 	// 4. Segments.
 	for i := range g.segments {
@@ -291,37 +279,32 @@ func (g *Game) decodeState(state []byte) error {
 		}
 		s.asum = d.float()
 	}
-	for _, b := range g.meterOrder {
-		bm := &g.boxMinute[b]
-		bm.Up = d.int()
-		bm.BusySum = d.float()
-		bm.MemShareSum = d.float()
-	}
+	g.fleet.decodeMinute(d, g.meterOrder)
 
 	// 6. Ledger.
-	g.nextBilling = d.int()
-	meters := g.ledger.Meters()
-	for i := range g.boxes {
+	g.books.nextBilling = d.int()
+	meters := g.books.ledger.Meters()
+	for i := range g.fleet.boxes {
 		usage := make([]ledger.SizeSeconds, d.count(16))
 		for k := range usage {
-			usage[k] = ledger.SizeSeconds{Size: g.sizeID(d, d.string()), Seconds: d.int()}
+			usage[k] = ledger.SizeSeconds{Size: g.fleet.sizeID(d, d.string()), Seconds: d.int()}
 			if d.err == nil && usage[k].Seconds < 1 {
-				d.fail("box %s: %d seconds at %s", g.boxes[i].id, usage[k].Seconds, usage[k].Size)
+				d.fail("box %s: %d seconds at %s", g.fleet.boxes[i].id, usage[k].Seconds, usage[k].Size)
 			}
 			for _, u := range usage[:k] {
 				if d.err == nil && u.Size == usage[k].Size {
-					d.fail("box %s: size %s metered twice", g.boxes[i].id, u.Size)
+					d.fail("box %s: size %s metered twice", g.fleet.boxes[i].id, u.Size)
 				}
 			}
 		}
 		if d.err == nil && len(usage) > 0 && meters.Owned(i) {
-			d.fail("box %s stands on a site and is metered", g.boxes[i].id)
+			d.fail("box %s stands on a site and is metered", g.fleet.boxes[i].id)
 		}
 		if d.err == nil {
 			meters.Restore(i, usage)
 		}
 	}
-	journal := g.ledger.Journal()
+	journal := g.books.ledger.Journal()
 	for range d.count(48) {
 		tick, kind, subject, description := d.int(), ledger.EntryKind(d.string()), d.string(), d.string()
 		amount, after := money.Amount(d.int()), money.Amount(d.int())
@@ -405,14 +388,6 @@ func (g *Game) decodeState(state []byte) error {
 		g.segments[i].Recall()
 	}
 	return d.done()
-}
-
-// sizeID is id when it is a size of the catalogue, else a failure.
-func (g *Game) sizeID(d *decoder, id string) string {
-	if _, ok := g.sizes[id]; d.err == nil && !ok {
-		d.fail("unknown size %q", id)
-	}
-	return id
 }
 
 // decodeOutputs reads what EncodeOutputs writes.

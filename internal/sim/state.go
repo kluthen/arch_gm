@@ -315,12 +315,14 @@ type Game struct {
 	tick   int64 // the tick the game is at, and the one being processed
 	status status
 
-	// The subsystems (subsystems.go), embedded: their fields are promoted.
-	fleet
+	// The subsystems (subsystems.go): the extracted ones named fields (the
+	// boxes: fleet.go; the books: books.go), the others embedded, their
+	// fields promoted.
+	fleet fleet
 	siteHardware
 	durability
 	market
-	books
+	books books
 	flowPlan
 	monitoring
 
@@ -404,14 +406,12 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err != nil {
 		return nil, err
 	}
-	g := &Game{sc: s, set: set, hook: opt.LayerHook, clock: c, boxByID: map[string]int{}, sizes: map[string]*scenario.Size{}}
-	for i := range s.Catalogue.Sizes {
-		g.sizes[s.Catalogue.Sizes[i].ID] = &s.Catalogue.Sizes[i]
-	}
+	g := &Game{sc: s, set: set, hook: opt.LayerHook, clock: c}
+	g.fleet.indexSizes(s.Catalogue.Sizes)
 	if err := g.buildSensors(); err != nil {
 		return nil, err
 	}
-	if err := g.buildBoxes(); err != nil {
+	if err := g.fleet.build(s.Architecture.Boxes, set.Components); err != nil {
 		return nil, err
 	}
 	if err := g.buildHardware(opt.WithoutFailureDraws); err != nil {
@@ -464,34 +464,7 @@ func (g *Game) buildSensors() error {
 			}
 			continue
 		}
-		g.sensors = append(g.sensors, sensor{name: e.Name, impl: e.Impl, n: len(e.Impl.Observables())})
-	}
-	return nil
-}
-
-func (g *Game) readingsPerBox() int {
-	n := 0
-	for _, s := range g.sensors {
-		n += s.n
-	}
-	return n
-}
-
-func (g *Game) buildBoxes() error {
-	for i, b := range g.sc.Architecture.Boxes {
-		comp, err := g.set.Components.Lookup(b.Kind)
-		if err != nil {
-			return fmt.Errorf("sim: box %s: %w", b.ID, err)
-		}
-		if _, ok := g.sizes[b.Size]; !ok {
-			return fmt.Errorf("sim: box %s: unknown size %q", b.ID, b.Size)
-		}
-		g.boxByID[b.ID] = i
-		g.boxes = append(g.boxes, box{
-			id: b.ID, spec: comp.Impl.Box(b.Params), prof: comp.Impl.Profile(), state: registry.BoxUp,
-			size: b.Size, billed: b.Size, pending: -1,
-			readings: make([]registry.Reading, g.readingsPerBox()),
-		})
+		g.fleet.sensors = append(g.fleet.sensors, sensor{name: e.Name, impl: e.Impl, n: len(e.Impl.Observables())})
 	}
 	return nil
 }
@@ -632,18 +605,18 @@ func (g *Game) newObjective(o scenario.Objective) (objective, error) {
 }
 
 func (g *Game) buildLedger() {
-	ids := make([]string, len(g.boxes))
+	ids := make([]string, len(g.fleet.boxes))
 	var owned []bool // a box on a site is owned hardware, never metered
-	for i, b := range g.boxes {
+	for i, b := range g.fleet.boxes {
 		ids[i] = b.id
 		if g.sc.Architecture.Boxes[i].Site != "" {
 			if owned == nil {
-				owned = make([]bool, len(g.boxes))
+				owned = make([]bool, len(g.fleet.boxes))
 			}
 			owned[i] = true
 		}
 	}
-	prices := make(map[string]money.Amount, len(g.sizes))
+	prices := make(map[string]money.Amount, len(g.fleet.sizes))
 	for _, z := range g.sc.Catalogue.Sizes {
 		prices[z.ID] = z.PricePerMonth
 	}
@@ -653,24 +626,10 @@ func (g *Game) buildLedger() {
 			floors = append(floors, ledger.CashObjective{Index: i, Amount: amount})
 		}
 	}
-	g.ledger = ledger.New(ledger.Config{
+	g.books.open(g.sc, ledger.Config{
 		Start: g.sc.Start, StartingCash: g.sc.Economy.StartingCash, Overdraft: g.sc.Economy.Overdraft,
 		Boxes: ids, Owned: owned, SizePrices: prices, CashObjectives: floors,
 	})
-	g.nextBilling = g.ledger.NextBilling(0)
-	for _, e := range g.sc.Economy.RecurringExpenses {
-		line := ledger.ExpenseLine{ID: e.ID, Label: e.Label, Amount: e.Amount}
-		if e.Due == scenario.DueLastWorkingDay {
-			g.payroll = append(g.payroll, line)
-		} else {
-			g.expenses = append(g.expenses, line)
-		}
-	}
-	g.dayCash = g.sc.DayLevelCash()
-	g.nextBatch = -1
-	if g.dayCash {
-		g.nextBatch = g.ledger.NextDay(0)
-	}
 }
 
 // buildEvents sets each event's ticks through its timing, each drawing
@@ -744,7 +703,7 @@ func (g *Game) buildEvents(without, accept []int) error {
 func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error) {
 	switch k {
 	case registry.TargetBox:
-		if i, ok := g.boxByID[ev.Target]; ok {
+		if i, ok := g.fleet.boxByID[ev.Target]; ok {
 			return i, nil
 		}
 	case registry.TargetSegment:
@@ -802,16 +761,6 @@ var backgroundSection = &optionalSection{
 	},
 }
 
-// sizeOf is a size of the catalogue, read in place (a copy of it costs
-// more than the read); an unknown id is a bug.
-func (g *Game) sizeOf(id string) *scenario.Size {
-	z, ok := g.sizes[id]
-	if !ok {
-		panic(fmt.Sprintf("sim: unknown size %q", id))
-	}
-	return z
-}
-
 // Tick is the tick the game is at: ticks 0 … Tick−1 have been processed.
 // While a tick runs, it is the tick being processed.
 func (g *Game) Tick() int64 { return g.tick }
@@ -831,15 +780,12 @@ func (g *Game) Ended() bool { return g.status == ended }
 // cash objectives are judged after such a tick (MS v0.3 §9.1). It is
 // false before a tick has run in this process: what the cash checks found
 // is not game state.
-func (g *Game) CashChecked() bool { return g.cash.checked }
+func (g *Game) CashChecked() bool { return g.books.cash.checked }
 
 // NextCashBatch is the tick the next cash batch is due at: the daily batch
 // with day-level cash, else the month's billing.
 func (g *Game) NextCashBatch() int64 {
-	if g.dayCash {
-		return g.nextBatch
-	}
-	return g.nextBilling
+	return g.books.nextCashBatch()
 }
 
 // NextCashCheck is the tick the cash checks next run at, as far as the
@@ -872,7 +818,7 @@ func (g *Game) Checkpoints() []Checkpoint {
 //
 // @spec-link [[api_game_reads]]
 func (g *Game) LedgerEntries(since int64) []ledger.Entry {
-	entries := g.ledger.Journal().Entries(0)
+	entries := g.books.ledger.Journal().Entries(0)
 	// the first entry booked at or after since: the journal is in tick order
 	i, _ := slices.BinarySearchFunc(entries, since, func(e ledger.Entry, t int64) int { return cmp.Compare(e.Tick, t) })
 	return slices.Clip(entries[i:])

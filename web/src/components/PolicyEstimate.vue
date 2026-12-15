@@ -12,14 +12,13 @@
 import { computed, useId } from "vue";
 import {
   checks,
-  duration,
   estimateLines,
   reading,
   type Check,
   type EstimateState,
-  type Tier,
-  type View,
-} from "../durability";
+} from "../durability/estimate";
+import { duration } from "../durability/words";
+import { type Tier, type View } from "../durability";
 
 import { useLateLoading } from "../loading";
 import { fill, messages } from "../messages";

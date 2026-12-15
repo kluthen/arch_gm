@@ -25,7 +25,6 @@ import {
   destinationChoices,
   destinationFact,
   draftOf,
-  inBounds,
   isBroken,
   isObjectStorage,
   kindsFor,
@@ -33,24 +32,25 @@ import {
   methodsFor,
   newDraft,
   params,
-  policies,
   presetsOf,
-  reading,
-  settingWords,
-  sourceBox,
   sourceRate,
   suggestedName,
   testBoxes,
-  tierOfWhat,
-  useEstimate,
   whatChoices,
-  whatWords,
   withValue,
   type Draft,
+} from "../durability/editor";
+import { inBounds, reading, useEstimate } from "../durability/estimate";
+import {
+  policies,
+  sourceBox,
+  tierOfWhat,
   type Policy,
   type PolicyEntry,
   type View,
 } from "../durability";
+import { settingWords } from "../durability/words";
+import { whatWords } from "../durability/restores";
 import { boxLabel } from "../boxes";
 import { useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";

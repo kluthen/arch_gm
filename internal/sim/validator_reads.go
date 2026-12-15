@@ -269,7 +269,7 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 // BoxLoads appends to dst each box's load in the last tick's flow, in the
 // scenario's order of the boxes.
 func (g *Game) BoxLoads(dst []BoxLoad) []BoxLoad {
-	for b := range g.boxes {
+	for b := range g.fleet.boxes {
 		k, ref := g.inBox[b], g.boxAt[b]
 		if !g.flowRan || k < 0 || ref.out < 0 {
 			dst = append(dst, BoxLoad{})

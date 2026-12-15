@@ -144,14 +144,14 @@ func TestObservableValues(t *testing.T) {
 			t.Errorf("%s before the first minute's end = %+v, want no data", name, v)
 		}
 	}
-	if v := valueOf(t, g, "unbilled"); v != (Value{Data: true, Int: int64(g.ledger.Unbilled(1))}) || v.Int <= 0 {
+	if v := valueOf(t, g, "unbilled"); v != (Value{Data: true, Int: int64(g.books.ledger.Unbilled(1))}) || v.Int <= 0 {
 		t.Errorf("unbilled after a tick = %+v", v)
 	}
 
 	// After a minute: the sensors and the minute's journey values.
 	step(t, g, 59)
-	if v := valueOf(t, g, "app.cpu"); !v.Data || v.Int != g.boxes[app].readings[0].Value {
-		t.Errorf("app.cpu after the first minute = %+v, reading %+v", v, g.boxes[app].readings[0])
+	if v := valueOf(t, g, "app.cpu"); !v.Data || v.Int != g.fleet.boxes[app].readings[0].Value {
+		t.Errorf("app.cpu after the first minute = %+v, reading %+v", v, g.fleet.boxes[app].readings[0])
 	}
 	if v := valueOf(t, g, "journey.apdex"); !v.Data || v.Float <= 0 || v.Float > 1 {
 		t.Errorf("journey.apdex after the first minute = %+v", v)
@@ -230,7 +230,7 @@ func TestOwnActionAndBoxStatus(t *testing.T) {
 	g.Queue(restart("app"))
 	step(t, g, 1)
 	a, ok := g.OwnAction(app)
-	if !ok || a.Kind != "restart" || a.Size != "" || a.UpAt != g.boxes[app].pending || a.UpAt <= 0 {
+	if !ok || a.Kind != "restart" || a.Size != "" || a.UpAt != g.fleet.boxes[app].pending || a.UpAt <= 0 {
 		t.Errorf("OwnAction during a restart = %+v, %v", a, ok)
 	}
 	stepTo(t, g, a.UpAt+1)
@@ -240,7 +240,7 @@ func TestOwnActionAndBoxStatus(t *testing.T) {
 	g.Queue(resize("app", "vm-2"))
 	step(t, g, 1)
 	a, ok = g.OwnAction(app)
-	if !ok || a.Kind != "resize" || a.Size != "vm-2" || a.UpAt != g.boxes[app].pending {
+	if !ok || a.Kind != "resize" || a.Size != "vm-2" || a.UpAt != g.fleet.boxes[app].pending {
 		t.Errorf("OwnAction during a resize = %+v, %v", a, ok)
 	}
 	if st := g.BoxStatus(app); st.State != registry.BoxResizing || !st.Own || st.Size != "vm-1" || st.BilledSize != "vm-2" || st.Pending != a.UpAt {
@@ -465,8 +465,8 @@ func TestRulesEvaluatedAtACashBatch(t *testing.T) {
 	s := defaults()
 	s.start, s.end = "2027-01-31T23:00:00Z", "2027-02-02T00:00:00Z" // the first billing at tick 3600
 	g := newGame(t, s, Options{})
-	if g.nextBilling != 3600 {
-		t.Fatalf("the first billing is at tick %d, want 3600", g.nextBilling)
+	if g.books.nextBilling != 3600 {
+		t.Fatalf("the first billing is at tick %d, want 3600", g.books.nextBilling)
 	}
 	setRule(g, "flush", "cash>1000.00")
 	stop := stepAlerts(t, g, 7200, true)

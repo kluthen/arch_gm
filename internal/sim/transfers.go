@@ -35,9 +35,6 @@ const (
 	cpuSecondsPerMB = 2.0 / mbPerGB
 )
 
-// transferPhase is a phase of a transfer, by its code in the encoding.
-type transferPhase uint8
-
 // The phases of a transfer: a run's transfer only moves; a continuous
 // policy's standing transfer ships its log segments; restores and tests
 // add theirs.
@@ -430,9 +427,9 @@ func (g *Game) chargeEgress(x *transfer) {
 		g.dur.egressUsed = after
 		return
 	}
-	_, after, failures := g.ledger.Egress(g.tick, g.boxes[x.from].id, gb, g.dur.egressUsed)
+	_, after, failures := g.books.ledger.Egress(g.tick, g.fleet.boxes[x.from].id, gb, g.dur.egressUsed)
 	g.dur.egressUsed = after
-	g.cash.add(failures)
+	g.books.cash.add(failures)
 }
 
 // leavesCloud tells whether transfer x moves data out of the cloud for a
@@ -488,7 +485,7 @@ func (g *Game) writeStep(x *transfer) (pathStep, bool) {
 // ioStep is a transfer's single-step class at box i, called once per MB:
 // its I/O when the box has a queue, its CPU when it has a processor.
 func (g *Game) ioStep(i int) (pathStep, bool) {
-	p := g.boxes[i].prof
+	p := g.fleet.boxes[i].prof
 	st := pathStep{box: i, calls: 1, caller: -1}
 	if p.CPU {
 		st.cpu = cpuSecondsPerMB
@@ -544,9 +541,6 @@ type lineKey struct {
 	kind lineKind
 	a, b int
 }
-
-// lineKind is a kind of line a transfer crosses.
-type lineKind uint8
 
 // The kinds of line.
 const (

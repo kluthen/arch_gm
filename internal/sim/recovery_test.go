@@ -26,7 +26,7 @@ func encrypt(t *testing.T, g *Game, id string) int {
 	t.Helper()
 	i := boxIndex(t, g, id)
 	g.rec(i).encrypted = true
-	g.change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
+	g.changeBox(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 	return i
 }
 
@@ -132,7 +132,7 @@ func TestImageRestoreOnALostArrayEndsWithTheArrayInSync(t *testing.T) {
 	if g.ArrayState(boxApp) != ArrayOK || g.BoxState(boxApp) != registry.BoxRestarting {
 		t.Errorf("array %s, box %v; want ok and restarting", g.ArrayState(boxApp), g.BoxState(boxApp))
 	}
-	step(t, g, seconds(g.boxes[boxApp].spec.BootTime)+1)
+	step(t, g, seconds(g.fleet.boxes[boxApp].spec.BootTime)+1)
 	if g.BoxState(boxApp) != registry.BoxUp || g.OwnWorkInProgress(boxApp) {
 		t.Errorf("box %v after the boot; want up", g.BoxState(boxApp))
 	}
@@ -281,7 +281,7 @@ func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 	if g.encrypted(app) {
 		t.Error("the end of the restore left the box encrypted")
 	}
-	step(t, g, seconds(g.boxes[app].spec.BootTime)+1)
+	step(t, g, seconds(g.fleet.boxes[app].spec.BootTime)+1)
 	if g.BoxState(app) != registry.BoxUp {
 		t.Errorf("box %v; want up", g.BoxState(app))
 	}
@@ -335,7 +335,7 @@ func TestReinstallOfACloudBox(t *testing.T) {
 	if g.BoxState(i) != registry.BoxRestarting || g.encrypted(i) {
 		t.Fatalf("box %v encrypted %v at the reinstall's end", g.BoxState(i), g.encrypted(i))
 	}
-	step(t, g, seconds(g.boxes[i].spec.BootTime)+1)
+	step(t, g, seconds(g.fleet.boxes[i].spec.BootTime)+1)
 	if g.BoxState(i) != registry.BoxUp {
 		t.Errorf("box %v after the boot", g.BoxState(i))
 	}
@@ -384,7 +384,7 @@ func TestImageRestoreOfACloudBox(t *testing.T) {
 func TestDecodeRefusesAnInconsistentRecovery(t *testing.T) {
 	for name, edit := range map[string]func(g *Game, i int){
 		"an encrypted box up":    func(g *Game, i int) { g.rec(i).encrypted = true },
-		"restoring with nothing": func(g *Game, i int) { g.boxes[i].state = registry.BoxRestoring },
+		"restoring with nothing": func(g *Game, i int) { g.fleet.boxes[i].state = registry.BoxRestoring },
 		"a reinstall, box up": func(g *Game, i int) {
 			g.rec(i).kind, g.rec(i).before, g.rec(i).end = recoveryReinstall, registry.BoxDown, g.tick+10
 		},
@@ -418,7 +418,7 @@ func TestImageRestoreAndReinstallFromAfarNeedTheConsole(t *testing.T) {
 		if n.Kind != NoticeActionFailed || field(n, "reason") != registry.ReasonUnreachable || n.Text != "Could not reach App server." {
 			t.Errorf("%s from afar, line down: %+v; want action_failed unreachable", what, n)
 		}
-		g.hw.playerAt = g.hw.siteOf[boxApp]
+		g.hw.playerAt = g.place(boxApp)
 		ns := act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, p)})
 		if _, ok := noticeOf(ns, NoticeRestoreStarted); !ok {
 			t.Errorf("%s on site: %+v; want it started", what, ns)

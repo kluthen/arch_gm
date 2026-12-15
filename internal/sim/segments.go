@@ -206,7 +206,7 @@ func (g *Game) resetMinute() {
 			j.e, j.xe, j.errE, j.blocked = 0, 0, 0, 0
 		}
 	}
-	clear(g.boxMinute)
+	clear(g.fleet.boxMinute)
 }
 
 // layoutFlow lays out the flow's input from the active segments: their
@@ -221,7 +221,7 @@ func (g *Game) layoutFlow() {
 	for b := range g.inBox {
 		g.inBox[b] = -1
 	}
-	reached := make([]bool, len(g.boxes))
+	reached := make([]bool, len(g.fleet.boxes))
 	for i := range g.segments {
 		s := &g.segments[i]
 		for k := range s.journeys {
@@ -338,7 +338,7 @@ func (g *Game) buildJourneys(seg *segment, id string, js []registry.Journey) err
 			return fmt.Errorf("sim: segment %s: journey %q requires journey %d of %d", id, rj.ID, j.requires+1, len(js))
 		}
 		for n, st := range rj.Steps {
-			b, ok := g.boxByID[st.Box]
+			b, ok := g.fleet.boxByID[st.Box]
 			if !ok {
 				return fmt.Errorf("sim: segment %s: journey step %d: unknown box %q", id, n+1, st.Box)
 			}
@@ -369,7 +369,7 @@ func (g *Game) buildJourneys(seg *segment, id string, js []registry.Journey) err
 // scenario then file then step order (the server before the database),
 // then any other box in scenario order.
 func (g *Game) buildMeterOrder() {
-	placed := make([]bool, len(g.boxes))
+	placed := make([]bool, len(g.fleet.boxes))
 	for i := range g.segments {
 		for _, j := range g.segments[i].journeys {
 			for _, st := range j.path {
@@ -380,14 +380,14 @@ func (g *Game) buildMeterOrder() {
 			}
 		}
 	}
-	for b := range g.boxes {
+	for b := range g.fleet.boxes {
 		if !placed[b] {
 			g.meterOrder = append(g.meterOrder, b)
 		}
 	}
-	g.inBox = make([]int, len(g.boxes))
-	g.boxAt = make([]boxRef, len(g.boxes))
-	g.boxMinute = make([]flow.BoxMinute, len(g.boxes))
+	g.inBox = make([]int, len(g.fleet.boxes))
+	g.boxAt = make([]boxRef, len(g.fleet.boxes))
+	g.fleet.boxMinute = make([]flow.BoxMinute, len(g.fleet.boxes))
 }
 
 // activeSection is the segments' active flags, one per segment in scenario

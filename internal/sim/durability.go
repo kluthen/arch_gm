@@ -70,9 +70,6 @@ type policyState struct {
 	reports []runReport
 }
 
-// runOutcome is the outcome of a run, by its code in the encoding.
-type runOutcome uint8
-
 // The outcomes of a run, as the backup tool reports them (MS v0.5 §14.1).
 const (
 	runSucceeded runOutcome = iota
@@ -134,9 +131,6 @@ func (g *Game) report(policy string, r runReport) {
 		p.reports = slices.Delete(p.reports, 0, n)
 	}
 }
-
-// copyTest is the test state of a copy, by its code in the encoding.
-type copyTest uint8
 
 // The test outcomes of a copy.
 const (
@@ -272,7 +266,7 @@ func (g *Game) protectedGB(what string) float64 {
 			}
 		}
 	case registry.WhatImage:
-		if i, ok := g.boxByID[ref]; ok {
+		if i, ok := g.fleet.boxByID[ref]; ok {
 			return g.imageGB(i)
 		}
 	case registry.WhatCopies:
@@ -293,7 +287,7 @@ func (g *Game) imageGB(i int) float64 {
 // lockEnd is the tick a copy made at point on target stays locked to: its
 // policy's object lock on an object storage target, else −1.
 func (g *Game) lockEnd(set registry.PolicySettings, target string, point int64) int64 {
-	if i, ok := g.boxByID[target]; ok && set.ObjectLock > 0 && g.stores(i) {
+	if i, ok := g.fleet.boxByID[target]; ok && set.ObjectLock > 0 && g.stores(i) {
 		return point + seconds(set.ObjectLock)
 	}
 	return -1
@@ -307,12 +301,12 @@ func (g *Game) restock() {
 		g.disk.stored[i] = 0
 	}
 	for _, c := range g.dur.copies {
-		if i, ok := g.boxByID[c.target]; ok {
+		if i, ok := g.fleet.boxByID[c.target]; ok {
 			g.disk.stored[i] += c.gb
 		}
 	}
 	for _, x := range g.dur.transfers {
-		if i, ok := g.boxByID[x.to]; ok {
+		if i, ok := g.fleet.boxByID[x.to]; ok {
 			g.disk.stored[i] += x.reserved
 		}
 	}
@@ -327,7 +321,7 @@ func (g *Game) restock() {
 		if i := g.sourceBox(set.What, 0); i >= 0 {
 			g.disk.stored[i] += s.waitingKB() / kbPerGB
 		}
-		if i, ok := g.boxByID[set.Where[0]]; ok {
+		if i, ok := g.fleet.boxByID[set.Where[0]]; ok {
 			g.disk.stored[i] += s.logGB()
 		}
 	}
@@ -612,7 +606,7 @@ func encodeTransfer(e *encoder, g *Game, x transfer) {
 	e.int(x.seq)
 	e.string(x.policy)
 	e.int(int64(x.leg))
-	e.string(g.boxes[x.from].id)
+	e.string(g.fleet.boxes[x.from].id)
 	e.string(x.to)
 	e.int(x.start)
 	e.byte(uint8(x.phase))
@@ -664,7 +658,7 @@ func (g *Game) decodeDurability(d *decoder) {
 		return
 	}
 	n = d.count(8)
-	if bound := registry.MaxPolicies*registry.MaxPolicyTargets + len(g.boxes); n > bound {
+	if bound := registry.MaxPolicies*registry.MaxPolicyTargets + len(g.fleet.boxes); n > bound {
 		d.fail("durability: %d transfers, more than %d", n, bound)
 		return
 	}
@@ -713,7 +707,7 @@ func (g *Game) decodeTransfer(d *decoder) transfer {
 	if d.err != nil {
 		return x
 	}
-	i, ok := g.boxByID[from]
+	i, ok := g.fleet.boxByID[from]
 	if x.phase == transferRestoring || x.phase == transferReplaying {
 		g.checkRestoreTransfer(d, x, leg, i, ok)
 		x.leg, x.from = 0, i
@@ -849,7 +843,7 @@ func (g *Game) decodeCopy(d *decoder) copyState {
 	if _, b, ok := registry.SplitRef(c.target, registry.WhereRemovable); ok {
 		box = b
 	}
-	if _, ok := g.boxByID[box]; !ok {
+	if _, ok := g.fleet.boxByID[box]; !ok {
 		d.fail("durability: a copy kept on %q, which the scenario does not hold", c.target)
 	}
 	return c

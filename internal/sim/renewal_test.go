@@ -271,8 +271,8 @@ func TestContractStepBeforeBilling(t *testing.T) {
 `
 	_, g := loadContract(t, s)
 	first := tickOf(t, g, "2027-02-01T00:00:00Z")
-	if g.nextBilling != first {
-		t.Fatalf("billing at %d, want %d", g.nextBilling, first)
+	if g.books.nextBilling != first {
+		t.Fatalf("billing at %d, want %d", g.books.nextBilling, first)
 	}
 	runTo(t, g, first)
 	if g.nextContract != first {

@@ -4,24 +4,12 @@ package sim
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/flow"
-	"github.com/kluthen/arch_gm/internal/ledger"
-	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
 // The subsystems of the game (specs/versions/v0.5.1/master-spec.md §7.1):
-// each one's fields in its own struct, embedded in Game. Pointer receivers
+// each one's fields in its own struct, embedded in Game until it is
+// extracted (the boxes: fleet.go; the books: books.go). Pointer receivers
 // only; none holds a pointer to the game.
-
-// fleet is the boxes: their lookup by id, sizes, sensors and minute sums.
-type fleet struct {
-	boxes   []box
-	boxByID map[string]int // lookup only, never iterated
-	sizes   map[string]*scenario.Size
-	sensors []sensor
-	// boxMinute is each box's sums over the minute's ticks it was up, by
-	// scenario index: state.
-	boxMinute []flow.BoxMinute
-}
 
 // siteHardware is the game's hardware and its sensors' observables.
 type siteHardware struct {
@@ -74,28 +62,6 @@ type market struct {
 	// nextContract is the tick the contract step is next due at, −1 for
 	// none: derived from the accounts (planContract), never encoded.
 	nextContract int64
-}
-
-// books is the ledger, the billing and daily batch instants, the expense
-// lines, the cash checks and the receivables.
-type books struct {
-	ledger      *ledger.Ledger
-	nextBilling int64
-	expenses    []ledger.ExpenseLine // the first_of_month lines, in file order
-	payroll     []ledger.ExpenseLine // the last_working_day lines, in file order
-	// addedExpenses are the lines offers added, in acceptance order: the
-	// view lists them after the scenario's. Derived from the offers, never
-	// encoded.
-	addedExpenses []scenario.Expense
-	// dayCash says the scenario has day-level cash, so the game has a daily
-	// batch, due at nextBatch (specification_daily_batch_queue_entry).
-	dayCash   bool
-	nextBatch int64
-	// cash is what the cash checks found in the tick being processed.
-	cash tickCash
-	// invoices are the contract invoices issued and not yet paid, the
-	// receivables (specification_contract_invoices_state).
-	invoices ledger.Open
 }
 
 // flowPlan is the flow's input and outputs, the boxes' orders and indexes,
