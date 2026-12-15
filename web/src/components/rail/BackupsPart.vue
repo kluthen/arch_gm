@@ -144,9 +144,9 @@ function openSource(id: string | null): void {
   if (id === null) return;
   store.selectBox(id);
   screen.showTab({ tab: "box", box: id });
-  void nextTick(() =>
-    document.querySelector<HTMLElement>('[role="tabpanel"] h2[data-part="panel-title"]')?.focus(),
-  );
+  // The source's Box tab fills the button's place: focus moves to the rail's tab panel, as
+  // the Hardware part's Open site does (screens/box-details, Focus and Keyboard).
+  void nextTick(() => document.querySelector<HTMLElement>(".layout-rail-scroll")?.focus());
 }
 
 // --- Copies and runs ---------------------------------------------------------------

@@ -756,6 +756,22 @@ describe("the backups part's back up now, copies and runs, held copies, disks an
     ]);
   });
 
+  it("opens a held copy's source box and moves focus to the rail's tab panel, as Open site does", async () => {
+    const { screen } = screenFor((s) => {
+      const c = s.durability!.copies[0]!;
+      s.durability!.copies = [{ ...c, policy: "ledger-full" }];
+    });
+    const panel = document.createElement("div");
+    panel.className = "layout-rail-scroll";
+    panel.setAttribute("role", "tabpanel");
+    panel.tabIndex = 0;
+    document.body.append(panel);
+    const w = mountPart(screen, "backups");
+    await w.find('[data-part="open-source"]').trigger("click");
+    await flushPromises();
+    expect(document.activeElement).toBe(panel);
+  });
+
   it("shows the last restore's outcome and the achieved figures, none for an unusable copy", async () => {
     const outcome = (succeeded: boolean) => (s: State) => {
       s.durability!.restore_outcomes = [
