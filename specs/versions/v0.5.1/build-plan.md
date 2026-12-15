@@ -1,8 +1,10 @@
 # v0.5.1 — Build plan
 
-Status: v11 (2026-12-15): wave 4's preflight correction (chunk 18's
-Atoms only; its split rule written, it stays whole); approved by the
-owner (spec D563), earlier revisions in git and `decisions.md`.
+Status: v12 (2026-12-15): wave 5's preflight correction (chunks 19
+and 21 gain `module_simulation` and its Revision, chunk 23 cites
+`specification_package_dependencies`; Atoms and Revisions only);
+approved by the owner (spec D563), earlier revisions in git and
+`decisions.md`.
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -949,7 +951,9 @@ Architecture doc: §3.3 (MS §17)
 - Interfaces: `fleet` — chunk 14; `siteHardware` — chunk 16; `books` —
   chunk 13; `market` — chunk 17.
 - Spec sections: [MS §7](master-spec.md#7-the-engines-structure-the-game-split).
-- Atoms: none expected.
+- Atoms: `module_simulation`.
+- Revisions: `module_simulation`: its file list gains
+  `durability_ports.go`, its subsystems `durability`.
 - Done when: the port list is recorded and under the trigger; the
   moved methods take no `*Game`; everything passes; M1 holds.
 - Verification: chunk checks.
@@ -1016,7 +1020,9 @@ Architecture doc: §3.7 (MS §17)
 - Interfaces: the game's read methods — `internal/sim/state.go`; `fleet` —
   chunk 14; `siteHardware` — chunk 16; `market` — chunk 17.
 - Spec sections: [MS §7](master-spec.md#7-the-engines-structure-the-game-split).
-- Atoms: none expected.
+- Atoms: `module_simulation`.
+- Revisions: `module_simulation`: its file list gains `monitoring.go`,
+  its subsystems `monitoring`.
 - Done when: `monitoring` holds no `*Game`; everything passes.
 - Verification: chunk checks.
 
@@ -1121,7 +1127,8 @@ Architecture doc: §2 (MS §17)
 - Interfaces: the `sim` types — `internal/sim/notices.go`,
   `internal/sim/conditions.go`, `internal/sim/alerts.go`.
 - Spec sections: [MS §12](master-spec.md#12-coding-rules).
-- Atoms: none expected.
+- Atoms: `specification_package_dependencies` (unchanged: the imports
+  come to match it).
 - Done when: `live` imports no `sim`; `cli` imports `sim` only where it
   builds a game (or not at all); everything passes.
 - Verification: chunk checks.
