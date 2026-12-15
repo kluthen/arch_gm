@@ -413,6 +413,35 @@ describe("the Box tab", () => {
     expect(document.activeElement).toBe(map.querySelector(".map-box-hit"));
   });
 
+  it("opens the Alerts tab from the rules line and from the new-rule button", async () => {
+    serve();
+    const { screen, model, shown } = screenFor({});
+    model.alerts = {
+      api: 1,
+      tick: 60,
+      limit: 32,
+      alerts: [
+        {
+          rule: "app-cpu-high",
+          condition: "app.cpu>80",
+          state: "firing",
+          observable: "app.cpu",
+          op: ">",
+          value: "80",
+          acknowledged: false,
+          observed: 92,
+          since: "2027-01-04T00:00:30Z",
+        },
+      ],
+    };
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    await w.get('[data-part="rules"] .link').trigger("click");
+    expect(shown).toContainEqual({ tab: "alerts" });
+    await w.get('[data-part="new-rule"]').trigger("click");
+    expect(shown).toContainEqual({ tab: "alerts", newRuleOn: "app" });
+  });
+
   it("shows no actions panel while watching, and the progress still", async () => {
     serve();
     const { screen, model } = screenFor({ lease: null });
