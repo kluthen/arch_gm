@@ -1956,7 +1956,7 @@ pushed. κ = 2.
   78,110 ns (≤ 100 µs mean; flow 77,433; 3 min 8 s).
 - **`doc-ids compare main v0.5-w6`:** 0 collisions.
 - **Report to the owner:** chunks 16, 17, 22, 23 and the inserted 24
-  merged; four fixes (D541, D542/D543, ux D531–D535, D545) and two
+  merged; four fixes (spec D541, D542/D543, ux D531–D535, spec D545) and two
   gate fixes; the reference scenario `api-gateway` written and
   playtested viable; gate green (e2e 250/0); M1, M3, M4 within budget;
   M6 211.9 kB.
