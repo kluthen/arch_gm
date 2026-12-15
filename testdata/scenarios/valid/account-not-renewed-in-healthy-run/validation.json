@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "account-not-renewed-in-healthy-run",
     "sha256": "527b580de5f817f730999ed6c99b14aff51b75cb9f3059cf6357cbbaffeb2a92"

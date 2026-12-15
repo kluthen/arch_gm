@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "objective-met-at-start",
     "sha256": "56a1bc45166ff7da3fba64e091c51d2075ae16edbb1e28c5e6777ac7349f4b22"

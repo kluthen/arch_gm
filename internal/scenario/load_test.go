@@ -238,7 +238,7 @@ func TestCanonicalTexts(t *testing.T) {
 func TestFormatAndVersion(t *testing.T) {
 	reg := standIns(t)
 	f := one(t, findings(t, reg, edit(t, "version: 1", "version: 2"), Input{}), StageParse, CodeUnsupportedVersion, "version")
-	if want := "scenario format version 2 is newer than this engine (archgm 0.4.0) supports (1)"; f.Message != want || f.Line != 2 {
+	if want := "scenario format version 2 is newer than this engine (archgm 0.5.0) supports (1)"; f.Message != want || f.Line != 2 {
 		t.Fatalf("message %q at line %d, want %q at line 2", f.Message, f.Line, want)
 	}
 	one(t, findings(t, reg, edit(t, "version: 1", "version: 99999999999999999999"), Input{}), StageParse, CodeUnsupportedVersion, "version")

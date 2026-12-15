@@ -20,6 +20,7 @@ worktree.
 | [master-spec.md](master-spec.md) | The v0.5 master spec, approved (adds to v0.1's–v0.4's) |
 | [review.md](review.md) | Every call made in the owner's stead, mapped to the master spec's section 30; all confirmed (D472) |
 | [build-plan.md](build-plan.md) | The build plan: 23 chunks in six waves, gates G1–G7; v1, approved by the owner (spec D481) |
+| [release-notes.md](release-notes.md) | What v0.5 does, its figures, what is not done (the release gate, 2026-12-15) |
 | [gm-brief-api-gateway.md](gm-brief-api-gateway.md) | Gate G6: the game master's brief for the reference scenario `api-gateway` (chunk 17); its calls in spec D538 |
 
 **Topic drafts** feeding it, both settled:

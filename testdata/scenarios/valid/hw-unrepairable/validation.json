@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "hw-unrepairable",
     "sha256": "8c5661ff774b94b0074b2bfdf53d8d7011244266a3f996cb1a7ca4245969e5e9"

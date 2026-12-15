@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "hw-hidden-model",
     "sha256": "8a9deb8e29312857487e71811a6c2a3dcf4d22f5b466109dd4e58e24d9b96dea"

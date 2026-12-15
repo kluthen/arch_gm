@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "ransomware-recovery",
     "sha256": "57dd71c3c775d2c4f7c098a5fe434dcd508a995dce383b81e25657560acdfc24",

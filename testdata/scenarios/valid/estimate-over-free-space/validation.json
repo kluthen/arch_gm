@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "estimate-over-free-space",
     "sha256": "c22dac06516b4df64eb4cffc0082e6de8b2023feca9374b5a1a451b3a68b8e82"

@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "hw-power-cut",
     "sha256": "f39978a7c6ccaf55b35d22b38c2faf42ab13a7a347c0b289cacfccf4be6d3009",

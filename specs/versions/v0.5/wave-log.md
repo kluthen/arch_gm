@@ -1986,3 +1986,24 @@ pushed. κ = 2.
   Never push.
 - **Merged** into `main` as 08a8184 (2026-12-15); `v0.5-w6`, its
   worktree and the chunk branches removed; not pushed (G7).
+
+## Release gate (2026-12-15, `v0.5-rg`)
+
+- **Gate** (coding-executor, cut from 7bf43ef): every item of MS §29
+  met; the engine reports 0.5.0 (dc3263e); lexicon (7b6709c);
+  api-gateway's playtest saves re-recorded (f909d99) and v0.4's
+  playtest saves' embedded scenarios upgraded (4b03c87); release notes
+  (0276172). `make lint test` green, generate clean, goldens, doc
+  lints, hardware check, quality, lockfile, e2e 250/0. `make
+  whole-game` green on its second run. M4 1,765.8 / 1,789.3 ns, M3
+  75,555 ns, reference validation 13.7 s (Ryzen 5 PRO 8640HS, go1.27.5,
+  GOAMD64=v1).
+- **H1** (coding-executor): passes on all six screens and states after
+  one focus fix (152fd3f); kept as `keyboard-v05.spec.ts`, 21 tests
+  (da3e8b0); final e2e 294/8/0, vitest 979. Three design gaps for
+  ux-writer, in the release notes.
+- **Global review** (owner's request, four read-only reviewers on
+  7bf43ef): `global-review.md` and `global-review-notes/` (923cc91).
+  Four bugs, each checked by the driver, filed as ISS-006 to ISS-009.
+  The owner then set v0.5.1 to v0.5.4 (refactor, expandability, moving
+  boxes, tick cost) before v0.6; scoping starts in a fresh session.

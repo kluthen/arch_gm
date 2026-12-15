@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "hw-priced-size",
     "sha256": "4d5ffaea6bb927167efbf3600604493a68e5ebe1bfe35a5d2566b2e735d27276"

@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "gateway-workloads",
     "sha256": "c182f4e6b43ab900c1a5f995dda3a171abd6d7592329ed23166c25950957998f",

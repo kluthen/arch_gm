@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "bankruptcy",
     "sha256": "6bbb2981a4314fec53a6d8d73b0a032c9d74fe39b95997298851f6293dfd1144",
