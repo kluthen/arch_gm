@@ -1721,3 +1721,27 @@ pushed. κ = 2.
   a `copies.<p>` policy is not offered the source's own box. The
   executor used `sed -i` for two renames against the edit rule; the
   driver confirmed the wave builds and vets.
+- **Chunk 23 merged** (1e46233, merged 86b27b2). Done when met: a
+  restore through its phases with RPO and RTO (Box tab progress line,
+  map row and bar, `restore_finished`, "Last restore"); the end moves
+  after a pause, none when absent; a test's start reads as a test;
+  unusable test and failed restore worded from their fields (severity
+  the server's; not asserted); D518's re-reads in the store; parity
+  extended (Restore and "Back up now" exactly where the listing offers
+  them); `restores.spec.ts` 8 on Chromium and Firefox, the restores,
+  parity, policies and box-v05 run 38 on both. Fold-ins A and B done, C
+  already built. Checks: lint, vitest 938 (38 files) after the merge,
+  goldens 22, generate clean, `quality-chunk` no figure worse (six
+  functions split). **Gaps (to spec-writer):** the server refuses
+  `box_down`, `no_room`, `restore_running`, `hardware_work` but the
+  API's error codes don't list them (worded in a fallback table); the
+  state's restores carry no copy time, policy or destination (read
+  from the latest `restore_started` notice); no reinstall time in the
+  offer. **Not built (to ux-writer):** "room kept for a restore" on
+  map boxes; the Box tab's encrypted chip and sentence; first-added-row
+  focus after "Show all"; Back up now's focus after accept. Risks: one
+  order-sensitive `policy-editor.test.ts` failure seen once; tests on
+  the golden "resize" stream's frame times. Figures: 1 agent, 226
+  tool calls, 40.1M in / 159k out, max context **365k** (over 300k:
+  the restore dialog, copies, notices, re-reads, parity and the map
+  in one owner; six quality splits), $6.75.

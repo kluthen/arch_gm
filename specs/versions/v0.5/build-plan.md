@@ -1763,7 +1763,11 @@ Architecture capture: W6-b: the store's durability slices.
 
 ### Chunk 23 — Backup and restore, tests, copies, notices and the bill
 
-Status: planned
+Status: merged (w6, 86b27b2)
+Record: 1e46233, merged 86b27b2. Gaps for spec-writer (four refusal
+codes missing from the API's error codes; the state's restore carries
+no copy details; no reinstall time in the offer) and design pieces
+not built, for ux-writer (wave log).
 Wave: 6
 Depends on: chunk 22 (W6-b), chunk 16 (W6-c, D539's fields), G3, G9
 Architecture capture: W6-b.
