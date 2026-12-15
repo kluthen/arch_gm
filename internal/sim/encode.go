@@ -166,9 +166,9 @@ func (g *Game) encode() {
 
 	// 10. Alerts: the rules in the order they were set, each as its id,
 	// its condition as set and its alert's state.
-	e.int(int64(len(g.rules)))
-	for i := range g.rules {
-		r := &g.rules[i]
+	e.int(int64(len(g.monitoring.rules)))
+	for i := range g.monitoring.rules {
+		r := &g.monitoring.rules[i]
 		e.string(r.id)
 		e.string(r.cond.Text)
 		e.byte(uint8(r.state))

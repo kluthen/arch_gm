@@ -316,7 +316,7 @@ func (g *Game) addWorkloadObservables(add func(name string, unit Unit, grant str
 // data without arrivals), or the events lost; no data before a minute
 // has ended.
 func (g *Game) workloadValue(o *observable) Value {
-	if !g.minuteRan {
+	if !g.monitoring.minuteRan {
 		return Value{}
 	}
 	switch o.kind {

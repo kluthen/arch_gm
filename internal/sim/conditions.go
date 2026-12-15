@@ -161,7 +161,7 @@ func allDigits(s string) bool {
 // alert engine both call it, so a condition accepted at submission always
 // applies and an alert rule never watches an omniscient-only observable.
 func (g *Game) CheckCondition(text string) (Condition, error) {
-	return g.CheckConditionIn(text, false)
+	return g.monitoring.checkCondition(text, false)
 }
 
 // CheckConditionIn checks a condition in a scope, in this order: its
@@ -171,19 +171,23 @@ func (g *Game) CheckCondition(text string) (Condition, error) {
 // player scope (omniscient false) holds the game's player observables,
 // the player view's; the omniscient scope holds every observable.
 func (g *Game) CheckConditionIn(text string, omniscient bool) (Condition, error) {
+	return g.monitoring.checkCondition(text, omniscient)
+}
+
+func (m *monitoring) checkCondition(text string, omniscient bool) (Condition, error) {
 	c, err := ParseCondition(text)
 	if err != nil {
 		return c, err
 	}
-	i, ok := g.obsByName[c.Name]
-	if !ok || (!omniscient && !g.InPlayerView(i)) {
+	i, ok := m.obsByName[c.Name]
+	if !ok || (!omniscient && !m.inPlayerView(i)) {
 		scope := "the player's view"
 		if omniscient {
 			scope = "this game"
 		}
 		return c, &ConditionError{Code: CodeUnknownObservable, Condition: text, Reason: c.Name + " is not an observable of " + scope}
 	}
-	info := g.observables[i].info
+	info := m.observables[i].info
 	switch {
 	case c.Op == OpNoData:
 		if info.Grant == GrantGame {
@@ -371,7 +375,7 @@ func (g *Game) evaluateConditionals(t int64) {
 		if w == nil || e.tick >= 0 || e.outcome == EventLeftOut {
 			continue
 		}
-		if !w.cond.Holds(g.value(w.cond.Observable, t+1)) {
+		if !w.cond.Holds(g.monitoring.value(w.cond.Observable, t+1, g)) {
 			w.count = 0
 			continue
 		}

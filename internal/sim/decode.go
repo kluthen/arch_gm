@@ -127,7 +127,7 @@ func (g *Game) EncodeOutputs() []byte {
 	e := &encoder{}
 	e.buf = append(e.buf, outputsMagic...)
 	e.int(outputsVersion)
-	e.bool(g.flowRan)
+	e.bool(g.monitoring.flowRan)
 	for k := range g.outs {
 		o := &g.outs[k]
 		e.int(o.Tick)
@@ -154,7 +154,7 @@ func (g *Game) EncodeOutputs() []byte {
 			e.bool(b.OOM)
 		}
 	}
-	e.bool(g.minuteRan)
+	e.bool(g.monitoring.minuteRan)
 	for i := range g.market.segments {
 		for k := range g.market.segments[i].journeys {
 			m := &g.market.segments[i].journeys[k].last
@@ -299,7 +299,7 @@ func (g *Game) decodeState(state []byte) error {
 		if d.err != nil {
 			break
 		}
-		if g.ruleIndex(id) >= 0 {
+		if g.monitoring.ruleIndex(id) >= 0 {
 			d.fail("alert rule %q set twice", id)
 			break
 		}
@@ -308,7 +308,7 @@ func (g *Game) decodeState(state []byte) error {
 			d.fail("alert rule %q: %v", id, err)
 			break
 		}
-		g.rules = append(g.rules, alertRule{id: id, cond: cond, state: st})
+		g.monitoring.rules = append(g.monitoring.rules, alertRule{id: id, cond: cond, state: st})
 	}
 
 	// The optional sections the game has, fixed by its scenario when it was
@@ -340,7 +340,7 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 	if v := d.int(); d.err == nil && v != outputsVersion {
 		d.fail("outputs version %d, not %d", v, outputsVersion)
 	}
-	g.flowRan = d.bool()
+	g.monitoring.flowRan = d.bool()
 	for k := range g.outs {
 		o := &g.outs[k]
 		o.Tick = d.int()
@@ -367,7 +367,7 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 			b.OOM = d.bool()
 		}
 	}
-	g.minuteRan = d.bool()
+	g.monitoring.minuteRan = d.bool()
 	for i := range g.market.segments {
 		for k := range g.market.segments[i].journeys {
 			m := &g.market.segments[i].journeys[k].last

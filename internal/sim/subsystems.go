@@ -8,7 +8,7 @@ import (
 // The subsystems of the game (specs/versions/v0.5.1/master-spec.md §7.1):
 // each one's fields in its own struct, embedded in Game until it is
 // extracted (the boxes: fleet.go; the site hardware: site_hardware.go; the
-// books: books.go; the market: market.go). Pointer receivers only; none
+// books: books.go; the market: market.go; monitoring: monitoring.go). Pointer receivers only; none
 // holds a pointer to the game.
 
 // durability is the disks' state and the backups' state.
@@ -50,19 +50,4 @@ type flowPlan struct {
 	// segByID is each segment's index by id, for the workload drivers;
 	// nil without a workload.
 	segByID map[string]int
-}
-
-// monitoring is the observables and their lookup, the alert rules and
-// their outbox.
-type monitoring struct {
-	// The observables (specification_observable_names), and what the
-	// last tick and the last minute left for the omniscient ones: outputs,
-	// not state.
-	observables []observable
-	obsByName   map[string]int // lookup only, never iterated
-	flowRan     bool           // a tick has run since the game was built
-	minuteRan   bool           // a minute has ended since the game was built
-
-	rules       []alertRule // in the order they were set
-	alertOutbox []AlertChange
 }
