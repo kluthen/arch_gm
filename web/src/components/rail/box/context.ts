@@ -23,7 +23,7 @@ import { controlsPresent, useGameScreen } from "../../../gameScreen";
 import { arrayOf, partsOfBox, siteOfBox, type HardwarePart } from "../../../hardware";
 import { useLateLoading } from "../../../loading";
 import { fill, messages } from "../../../messages";
-import type { FieldWords } from "../../../refusals";
+import { diskTooSmallContext, type FieldWords } from "../../../refusals";
 import { showWrongAddress } from "../../../router";
 import { restoreProgress, restoresOfBox } from "../../../durability/restores";
 
@@ -391,6 +391,69 @@ function useActions(
   };
 }
 
+/** The resize control's chosen size and its confirmation's send. */
+function useResize(screen: Screen, sel: Selection, actions: ReturnType<typeof useActions>) {
+  const { boxId, box } = sel;
+  const { actionControls, busy, refusal, dialogOpen, focusButton, answered } = actions;
+  /** The size chosen in the select; the first of the listing's by default. */
+  const chosen = ref<string | null>(null);
+  const resize = computed(() => {
+    const c = actionControls.value.find((x) => x.kind === "resize");
+    return c?.kind === "resize" ? c : null;
+  });
+  // The default is the first size not marked too small; a size the server marks
+  // after it was chosen is no longer the choice.
+  watch(
+    () =>
+      [
+        boxId.value,
+        resize.value?.sizes.map((s) => `${s.id}${s.too_small === true ? "!" : ""}`).join(","),
+      ] as const,
+    () => {
+      const sizes = resize.value?.sizes ?? [];
+      if (!sizes.some((s) => s.id === chosen.value && s.too_small !== true)) {
+        chosen.value = (sizes.find((s) => s.too_small !== true) ?? sizes[0])?.id ?? null;
+      }
+    },
+    { immediate: true },
+  );
+  const chosenSize = computed(() => {
+    const size = resize.value?.sizes.find((s) => s.id === chosen.value) ?? null;
+    return size?.too_small === true ? null : size;
+  });
+  /** The offer's disk in use, the server's figures (on a box with a DISK gauge). */
+  const diskInUse = computed(() => resize.value?.entry.disk_in_use ?? null);
+  const resizing = ref(false);
+
+  function closeDialog(): void {
+    dialogOpen.value = false;
+    void nextTick(focusButton("resize"));
+  }
+
+  async function confirmResize(): Promise<void> {
+    const c = resize.value;
+    const size = chosenSize.value;
+    if (c === null || size === null || box.value === null || busy.value !== null) return;
+    refusal.value = null;
+    resizing.value = true;
+    busy.value = c.entry.kind;
+    const sent = await sendAction(
+      screen.model.id,
+      c.entry,
+      box.value.label,
+      { size: size.id },
+      diskTooSmallContext(box.value.label, size.id, c.sizes),
+    );
+    busy.value = null;
+    resizing.value = false;
+    // The dialog closes on the answer (Cancel, before it, withdrew nothing).
+    dialogOpen.value = false;
+    answered(c.entry, sent);
+  }
+
+  return { chosen, resize, chosenSize, diskInUse, resizing, closeDialog, confirmResize };
+}
+
 function createBoxContext() {
   const screen = useGameScreen();
   const id = useId();
@@ -398,6 +461,7 @@ function createBoxContext() {
   const progress = useProgress(selection);
   const hardware = useHardware(selection);
   const actions = useActions(screen, id, selection, progress, hardware);
+  const resize = useResize(screen, selection, actions);
   return {
     screen,
     id,
@@ -408,6 +472,7 @@ function createBoxContext() {
     restoreLines: progress.restoreLines,
     ...hardware,
     ...actions,
+    ...resize,
   };
 }
 

@@ -606,6 +606,26 @@ describe("the Box tab", () => {
     });
   });
 
+  it("keeps the resize confirmation open when the listing fails to re-read, the Actions panel being replaced", async () => {
+    serve();
+    const { screen, model } = screenFor({});
+    const w = mountTab(screen, "app");
+    await flushPromises();
+    await w.find('[data-kind="resize"] button').trigger("click");
+    await flushPromises();
+    const dialog = () => document.querySelector<HTMLDialogElement>('[data-dialog="resize"]');
+    expect(dialog()).not.toBeNull();
+
+    model.parts.actions = {
+      status: "failed",
+      error: new ApiError(500, "internal_error", "boom"),
+    };
+    await flushPromises();
+    expect(w.find('[data-part="actions"] .load-error').exists()).toBe(true);
+    expect(w.find('[data-kind="resize"]').exists()).toBe(false);
+    expect(dialog()?.querySelector(".dialog-head")?.textContent).toBe("Resize App server");
+  });
+
   it("opens the resize confirmation with both sizes, sends nothing on Cancel, the size on Resize", async () => {
     const { posts } = serve();
     const { screen } = screenFor({});
