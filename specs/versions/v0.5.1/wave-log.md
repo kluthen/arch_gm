@@ -1067,3 +1067,29 @@ state and ports, for chunk 22b's architecture document.
   - Bench on a loaded machine: base 487–494 ns/tick, chunk 483–488; M1
     at the gate. `BENCH_SCENARIO` wants the `scenario.yaml` path.
   - Figures: 1 agents, 36 tool calls, 2.1M tokens in / 19k out, max context 73k, $0.75 at API prices
+- **Wave gate** (driver, wave branch at d88bb53a, idle machine, load
+  1.3 at the start; 2026-12-15, 19:34–19:51): every step passed.
+  - `make lint` ok; `make quality QUALITY_ALLOW="go.shape.methods_per_type
+    go.shape.fields_per_struct"` "no figure is worse" (neither allowed
+    figure worse: `methods_per_type` 670, 7 offenders, `Game` 497 → 485;
+    `fields_per_struct` 46); the Go tests and goldens with the sweep
+    inside it.
+  - `make test-race` ok; `make test-web` 989 (39 files); `make e2e` 294
+    passed, 8 skipped (Chromium and Firefox); `make generate` clean; M2
+    `check-reports`: the 8 reports identical; `doc-ids lint spec` ok.
+  - M1 (one run, AMD Ryzen 5 PRO 8640HS, 12 threads, bare metal, Go
+    1.27.5): first-server 345.8 ns/tick (M0 358.3, -3.5 %),
+    v03-reference 1059.7, v04-reference 1088.0, api-gateway 1684.3,
+    caps 74782.9: each within 5 % of M0 (wave 4's gate: 363.8, 1080.3,
+    1080.1, 1675.8, 74883.4). Go: `BenchmarkTick` 347.4,
+    TickHardware 347.8, TickV05Reference 1674, TickCaps 73431,
+    TickCapsRestoring 66208. 0 allocs per tick in the tick benchmarks.
+  - Bundle: `index-*.js` 662.18 kB (gzip 203.65 kB), CSS 70.74 kB
+    (unchanged: no `web/` change this wave).
+  - **Baseline moved** for its one gain: `go.shape.file_lines` 6161 →
+    6151. Held at committed values: `methods_per_type` and
+    `fields_per_struct` (D568), and coverage, which dipped within
+    tolerance (avail 98.3 → 97.8, httpapi 88.4 → 88.3, session 89.6 →
+    89.4, save 89.3 → 89.1, `web/src/durability.ts` 94.63 → 92.53,
+    with no `web/` change: a run-to-run variance), so a move doesn't
+    lock in a drop.
