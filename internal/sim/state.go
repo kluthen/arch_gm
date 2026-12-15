@@ -322,7 +322,7 @@ type Game struct {
 	market
 	books
 	flowPlan
-	watch
+	monitoring
 
 	// avail is the scenario layer of availability, game state
 	// (specification_availability_state).

@@ -129,9 +129,9 @@ type flowPlan struct {
 	segByID map[string]int
 }
 
-// watch is the observables and their lookup, the alert rules and their
-// outbox.
-type watch struct {
+// monitoring is the observables and their lookup, the alert rules and
+// their outbox.
+type monitoring struct {
 	// The observables (specification_observable_names), and what the
 	// last tick and the last minute left for the omniscient ones: outputs,
 	// not state.
