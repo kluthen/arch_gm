@@ -1171,3 +1171,17 @@ state and ports, for chunk 22b's architecture document.
   removed. Open for the owner: G5 / O87 and the two other points in the
   report above. Wave 6 (22a, 22b) starts in a fresh session; this entry
   is the handoff.
+
+## Wave 6 — chunks 22a, 22b (2026-12-15)
+
+- Branch `v0.5.1-w6` in `/home/bastien/work/arch_gm-wt/v0.5.1-w6`, cut
+  from `main` at 0be4970b; waves table updated (dc66a866).
+- **Wave preflight** (documentalist): 22a PROCEED, 22b PROCEED. No
+  captures, no records changed. Governing, 22a: `module_simulation`
+  (its file list, `subsystems.go` "durability and flowPlan", stale
+  after 22a: the chunk's Revision, applied at the wave sync);
+  `module_internal_packages` (no conflict). Governing, 22b:
+  `module_internal_packages`, `specification_package_dependencies`
+  (the document's dependency direction must match the latter; no atom
+  covers the three spec files it touches). Nothing for the owner.
+- 22a dispatched to a `senior-executor` (κ = 2, but 22b depends on it).
