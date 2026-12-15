@@ -124,8 +124,8 @@ func (g *Game) Spares(k int, model string) int64 {
 		}
 	}
 	for i := range g.actions {
-		if a := &g.actions[i]; a.hardware {
-			take(a.impl, a.targetKind, a.box, a.Params)
+		if a := &g.actions[i]; a.route == routeHardware {
+			take(a.impl, a.targetKind, a.target, a.Params)
 		}
 	}
 	if tr := g.hw.trip; tr != nil {

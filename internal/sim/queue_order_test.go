@@ -186,7 +186,7 @@ func describe(g *Game, e entry) string {
 		return "event " + g.events[e.seq].id
 	case classAction:
 		a := g.actions[e.seq]
-		if a.alert {
+		if a.route == routeAlert {
 			return "alert " + a.alertAction.Kind + " " + a.alertAction.Rule
 		}
 		return "action " + a.Kind + " " + a.Target

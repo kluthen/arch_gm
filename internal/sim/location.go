@@ -129,7 +129,7 @@ func (g *Game) plannedTrip() (dest int, arrive int64, ok bool) {
 	}
 	for i := range g.actions {
 		a := &g.actions[i]
-		if !a.hardware {
+		if a.route != routeHardware {
 			continue
 		}
 		if k, starts := g.startsTrip(a); starts {
@@ -143,13 +143,13 @@ func (g *Game) plannedTrip() (dest int, arrive int64, ok bool) {
 // player where they are, starts a trip, and to which site.
 func (g *Game) startsTrip(a *queuedAction) (int, bool) {
 	if _, ok := a.impl.(registry.TripAction); ok {
-		return a.box, true
+		return a.target, true
 	}
 	by, ok := g.handsBy(a.impl, a.Params)
 	if !ok || by != registry.DoerSelf {
 		return 0, false
 	}
-	k := g.targetSite(a.targetKind, a.box)
+	k := g.targetSite(a.targetKind, a.target)
 	return k, k != g.hw.playerAt
 }
 
@@ -410,8 +410,8 @@ func (g *Game) decodeThen(d *decoder, dest int) (thenAction, bool) {
 		return a, false
 	}
 	e, err := g.set.Actions.Lookup(a.kind)
-	h, ok := e.Impl.(registry.HardwareAction)
-	if err != nil || !ok || !slices.Contains(h.Targets(), a.targetKind) || !g.inRange(a.targetKind, a.target) ||
+	if err != nil || registry.RouteOf(e.Impl) != registry.RouteHardware ||
+		!slices.Contains(e.Impl.(registry.HardwareAction).Targets(), a.targetKind) || !g.inRange(a.targetKind, a.target) ||
 		g.targetSite(a.targetKind, a.target) != dest {
 		d.fail("an action %q on arrival, on %v %d", a.kind, a.targetKind, a.target)
 		return a, false
