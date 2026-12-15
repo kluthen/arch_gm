@@ -1401,7 +1401,8 @@ Which sensor reveals what of a lane is v0.6's.
   offers none), the boxes that can take a test (same kind, up, with
   room, not the source), and on a box down for a lost array or
   encryption, an image restore (when a usable-looking image copy
-  exists) and the reinstall.
+  exists) and the reinstall, with its duration (`reinstall_seconds`,
+  the box's `reinstall_time`; spec D545).
 - **The restore's parameters.** `what` (`data.<id>` or
   `image.<box>`); `mode` (`full`, `partial`, `point_in_time`), for a
   data only, optional, `full` when absent, `partial` never with `into`;
@@ -1432,7 +1433,8 @@ Which sensor reveals what of a lane is v0.6's.
 | `hardware_work` | `target`, or `into` for a test | v0.4's own rebuild or reinstall runs on the box |
 | `disk_too_small` | `size` | a resize to a disk smaller than the data |
 
-Other malformed parameters are `invalid_params`, as today.
+Other malformed parameters are `invalid_params`, as today. The API's
+error codes list every code of this table (spec D545).
 
 ### 21.4 Notices
 
@@ -1446,7 +1448,7 @@ Other malformed parameters are `invalid_params`, as today.
 | `restore_paused` | a line or the copy's target goes down | box, reason (`line_down`, `unreachable`: the copy's target down or unreachable) |
 | `restore_resumed` | the way is back | box |
 | `restore_finished` | a restore ends well | box, what, achieved RPO (hours, GB), achieved RTO |
-| `restore_failed` | a restore fails | box, what, reason (`copy_unusable`, `power_lost`, `region_outage`, `array_lost`, `ransomware`) |
+| `restore_failed` | a restore fails | box, what, reason (`copy_unusable`, `power_lost`, `region_outage`, `array_lost`, `ransomware`); the copy it read (policy, from, at), absent for a reinstall (spec D545) |
 | `box_encrypted` | ransomware encrypts a box (the ransom note) | box |
 | `data_lost` | a data is lost and the team is told | data, cause (`data_deleted`, `ransomware`, `region_outage`, `array_lost`), share |
 | `region_outage` | a cloud region's outage starts | until |
@@ -1514,7 +1516,10 @@ present in a game with the durability section (section 22), holding
 with its `progress`, `window`, `reports[]`; `shipping` on a
 continuous policy and `broken` once revealed, spec D543), `copies[]` (`test`:
 proved, failed or untested, never usability), `restores[]` (phase,
-progress, `paused`), `restore_outcomes[]`, `disks[]` (removable disks
+progress, `paused`, and the copy it reads as its parameters named it,
+`policy`, `from`, `at`, absent for a reinstall; spec D545),
+`restore_outcomes[]` (with the same `policy`, `from`, `at`),
+`disks[]` (removable disks
 and where each is) and `egress` (`used_gb`, `free_gb`, `per_gb`,
 `charged`: the month's counter beside the bill, the bill itself
 unchanged); on a box, `encrypted`. The listing's restore offer:

@@ -2301,3 +2301,11 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   unchanged and not split. Keeps chunk 23 near its measured 223k and
   startable on D541's fix alone. Now in:
   [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) waves, chunk 24.
+- **D545 (2026-12-15): chunk 23's gaps ruled engine additions.** The
+  API's error codes gain `box_down`, `no_room`, `restore_running`,
+  `hardware_work` (a build gap: §21.3 already refuses with them); the
+  state's restore, the outcome and `restore_failed` carry the copy's
+  `policy`, `from`, `at`; the offer carries `reinstall_seconds`. W6-b
+  forbids the UI deriving them from the notice journal. Copy time and
+  reinstall time: call for the owner's end review. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3, §21.4, §21.5.
