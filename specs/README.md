@@ -20,7 +20,13 @@ the owner's direction (D548): four point releases before v0.6,**
 v0.5.1 code quality, v0.5.2 expandability, v0.5.3 moving boxes during
 a game, v0.5.4 the tick cost ([roadmap](../docs/roadmap.md)), each
 scoped in a fresh session; then v0.6 after the owner's spec session on
-monitoring. v0.5's [master spec](versions/v0.5/master-spec.md) was approved
+monitoring. **v0.5.1 scoped on `v0.5.1-prep` (2026-12-15) under the
+owner's delegation:** its [master spec](versions/v0.5.1/master-spec.md),
+[build plan](versions/v0.5.1/build-plan.md) (23 chunks, six waves)
+and [review register](versions/v0.5.1/review.md) approved by the
+owner (D563), merged into `main`, wave 1 under way; ISS-006 folded in by the owner (D549), the release to end
+with a standing architecture document every later build plan starts
+from (D560), the calls D550–D559, D561. v0.5's [master spec](versions/v0.5/master-spec.md) was approved
 by the owner on `v0.5-prep` (2026-12-14): every call of its
 [review register](versions/v0.5/review.md) confirmed (D472),
 ux-writer's more-boxes design accepted (D473), the UI questions ruled
@@ -119,6 +125,28 @@ The topic drafts below feed it, section by section; where a draft and
 the master spec differ, the master spec wins, and a change is made to the
 master spec (and to its draft, while the drafts are kept).
 
+## How build plans use the architecture document
+
+The owner's rule (D560). `architecture.md` (a link once it exists), the
+code's standing architecture document (written at v0.5.1's end, MS
+v0.5.1 §17), is where every build plan starts, from v0.5.2 on:
+
+- the plan's author reads it before cutting chunks, and the plan's
+  "Read first" names the sections the release changes;
+- each chunk names the sections it touches, on an `Architecture doc:`
+  line under its header;
+- a chunk that changes the structure (a subsystem, a package or its
+  dependencies, the tick or queue order, the action route, the state's
+  sections, an extension point) updates those sections in the same
+  commit; `specs/architecture.md` is a shared list in every plan;
+- the release gate checks the document against the merged code.
+
+It stays short and current: no history, decisions cited by ID. The
+repository and tooling facts are in
+[repository-and-build.md](repository-and-build.md); the coding rules in
+`CLAUDE.md`. Build plans otherwise follow
+`~/.local/share/dev_team/references/build-plan-model.md`.
+
 ## Documents
 
 | Document | Purpose | Status |
@@ -131,7 +159,8 @@ master spec (and to its draft, while the drafts are kept).
 | [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v9 (D415–D437; v7 in line with D452, D453, D456, D459; v8 the lanes' colours, D473; v9 the caps as measured, D546; §17 ux-writer's input; open: O64 for v0.6), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md), approved |
 | [data-durability.md](data-durability.md) | v0.5's second part: data, backup policies and copies, restores (full, partial, point-in-time), carried media, the restore test, events, RPO/RTO and service tiers, replication, what customers feel, the player's view and actions, money, the engine's blast radius | settled v6 (the owner's D438–D440, D445–D452; calls D441–D444 and, from the independent reviews, D453–D470, for the owner's review; §16 ux-writer's input), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md) |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
-| [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
+| `architecture.md` | The code's architecture, current state: packages and their direction, the game's coordinator and subsystems, the tick and queue, the action route, state, extension points; where every build plan starts (D560) | written by v0.5.1's chunk 22b; standing, never archived |
+| [repository-and-build.md](repository-and-build.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image (renamed from `architecture.md`, D561) | draft v5, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |
 | [flow-model.md](flow-model.md) | Requests as rates: the v0.1 equations, OOM, box states | draft v2, feeds master §7 |
 | [customer-model.md](customer-model.md) | Satisfaction, churn by cause, acquisition (v0.1 subset); what outages cost | draft v2, feeds master §8 |
@@ -146,7 +175,7 @@ master spec (and to its draft, while the drafts are kept).
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v9 (v0.5's budget §7, D430), feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-11 (D406) | draft v11 (the v0.8 row's contract MAJOR and format 2, D501; more boxes in the v0.5 row, settled, D415–D432), feeds master §19 |
 | [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O45, O51–O55, O57, O64 open; O49, O50, the roadmap's v0.8's, closed by D409, D411; v0.7's O37–O42 closed by D327–D333; v0.5's O56, O58–O63, O65, O67–O76, O78, O79 closed by D423–D429, D433–D435, D439–D452, D523, D524 and archived once v0.5 was built (D547); O24–O28 closed by D296–D300, O31–O35 by D303–D307 and O36 by D349, archived once v0.4 was built; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.5's D482 onwards, D482 the roadmap's v0.6, D483–D546 the owner's rulings and the calls for the owner's end review, D547 the archive, D548 the point releases v0.5.1–v0.5.4; v0.4's D310–D414 (D318–D320, D322 and D327–D335 the roadmap's v0.7; D405–D412 its v0.8), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167, D168–D175, D259–D309 and D415–D481 archived) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.5's D482 onwards, D482 the roadmap's v0.6, D483–D546 the owner's rulings and the calls for the owner's end review, D547 the archive, D548 the point releases v0.5.1–v0.5.4; D549 ISS-006 into v0.5.1, D550–D559 v0.5.1's calls for the owner's review; v0.4's D310–D414 (D318–D320, D322 and D327–D335 the roadmap's v0.7; D405–D412 its v0.8), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167, D168–D175, D259–D309 and D415–D481 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md), [v0.3-built](archive/v0.3-built/README.md), [v0.4-built](archive/v0.4-built/README.md) and [v0.5-built](archive/v0.5-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10; v0.4-built 2026-12-11; v0.5-built 2026-12-15 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved

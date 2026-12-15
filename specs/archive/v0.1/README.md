@@ -44,8 +44,8 @@ plan.
 | O2 | arm64 in CI: native runner or QEMU | — | history: moot since D74 (no arm64) |
 | D1 | the spec tree is seeded from docs/ | [README.md](../../README.md), [personas.md](../../personas.md) | fact |
 | D2 | the owner delegated v0.1's spec | [review.md](review.md) | history: the delegation, its calls reviewed in [review.md](review.md) |
-| D3 | repository and Go module layout | [architecture.md](../../architecture.md) §1 | fact, as revised by D41, D51 |
-| D4 | one binary, `archgm` | [architecture.md](../../architecture.md) §2, [api.md](../../api.md) §2 | fact |
+| D3 | repository and Go module layout | [repository-and-build.md](../../repository-and-build.md) §1 | fact, as revised by D41, D51 |
+| D4 | one binary, `archgm` | [repository-and-build.md](../../repository-and-build.md) §2, [api.md](../../api.md) §2 | fact |
 | D5 | scenarios in strict YAML, schema defined in Go | [scenario-format.md](../../scenario-format.md) §1–2 | fact |
 | D6 | value syntax | [scenario-format.md](../../scenario-format.md) §3 | fact |
 | D7 | determinism by explicit rounding, not fixed point | [engine.md](../../engine.md) §5 | history: superseded by D74 (MS §6.5) |
@@ -72,12 +72,12 @@ plan.
 | D28 | two agents and a sandboxed playtest | [agents.md](../../agents.md) §2–3 | fact, as revised by D45, D47 |
 | D29 | skill references generated from the registries, checked in CI | [agents.md](../../agents.md) §4 | fact, as revised by D47 |
 | D30 | Claude Code only in v0.1 | [agents.md](../../agents.md) §5 | fact |
-| D31 | one branch, no sealed GM folder in v0.1 | [architecture.md](../../architecture.md) §4 | fact |
+| D31 | one branch, no sealed GM folder in v0.1 | [repository-and-build.md](../../repository-and-build.md) §4 | fact |
 | D32 | test layers and CI on two architectures | [quality.md](../../quality.md) §1–2 | fact, as revised by D52, D74 |
 | D33 | performance budget and measured triggers | [quality.md](../../quality.md) §4 | fact, as revised by D52, D61 |
 | D34 | money in micro-units of a scenario-declared currency, default USD | [economy.md](../../economy.md) §1 | fact |
 | D35 | speed and pause in v0.1 | [engine.md](../../engine.md) §7, [api.md](../../api.md) §5 | history: superseded by D42, D43 |
-| D36 | dependencies | [architecture.md](../../architecture.md) §3 | fact, as revised by D64, D74 |
+| D36 | dependencies | [repository-and-build.md](../../repository-and-build.md) §3 | fact, as revised by D64, D74 |
 | D37 | v0.1 accepts one topology | [scenario-format.md](../../scenario-format.md) §6 | fact |
 | D38 | proposed personas | [personas.md](../../personas.md) | fact |
 | D39 | a v0.1 access model | [versions/v0.1/access-model.md](../../versions/v0.1/access-model.md) | fact, as revised by D41, D46 |

@@ -1962,3 +1962,80 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   session. Each scoped in a fresh session; no spec written yet.
   Owner's direction. Now in: [roadmap](../docs/roadmap.md) overview,
   "v0.5.1 to v0.5.4".
+- **D549 (2026-12-15): ISS-006 (the alerts listing reads omniscient
+  values) is folded into v0.5.1,** as its own marked chunk, the only
+  one whose expected outputs may change, regenerated and said in its
+  commit. Owner's ruling. Now in:
+  [versions/v0.5.1/master-spec.md](versions/v0.5.1/master-spec.md) §5;
+  [build plan](versions/v0.5.1/build-plan.md) chunk 4.
+- **D550 (2026-12-15): `sim.Game` split into seven subsystem types
+  inside `sim`, not sub-packages;** fields grouped into embedded
+  structs first, then each un-embedded so the compiler lists its
+  ports; the game stays the coordinator, cross-subsystem effects in
+  today's order. From a principal-advisor review of the code.
+  Rejected: sub-packages now (woven code, determinism rules listed by
+  hand). Call for the owner's review. Now in: v0.5.1 MS §7.
+- **D551 (2026-12-15): the tests' private-field reads move with their
+  fields, mechanically;** none is rewritten through the public surface
+  in v0.5.1 (that changes what is tested). Call for the owner's review.
+  Now in: v0.5.1 MS §7.4.
+- **D552 (2026-12-15): the coding rules adopted in v0.5.1,** with
+  limits for Go and the UI, the checked ones as total-excess figures
+  in the quality ratchet, the section text in `CLAUDE.md` once
+  approved (chunk 1). Call for the owner's review. Now in: v0.5.1
+  MS §12.
+- **D553 (2026-12-15): the quality baseline moved from v0.3's figures
+  to v0.5.0's at chunk 1;** after that each wave gate records an
+  improved figure. Call for the owner's review. Now in: v0.5.1 MS §12;
+  [build plan](versions/v0.5.1/build-plan.md) workflow deltas.
+- **D554 (2026-12-15): only closed engine vocabularies become enums;
+  registry names (part, component, site kinds…) stay strings as
+  identities,** no longer switched on where a resolved property
+  exists. A closed Go enum of part kinds would undo v0.5.2. Call for
+  the owner's review. Now in: v0.5.1 MS §9.
+- **D555 (2026-12-15): v0.5.1's edges:** the UI's copies,
+  `durability.ts` and `BoxTab.vue` in; the map's layout and `MapView`
+  to v0.5.3, the map's re-render to v0.5.4; the compatibility branches,
+  money overflow as a finding, fuzz targets and test rewrites out. Call
+  for the owner's review. Now in: v0.5.1 MS §2.
+- **D556 (2026-12-15): "behaviour unchanged" gated by new guards**
+  (a snapshot sweep over every golden case, a same-tick order test, a
+  committed reports' check, `registry` and `scenario` under the
+  determinism rules) and the bench within 5 % of `main`, best of
+  three. Call for the owner's review. Now in: v0.5.1 MS §4.
+- **D557 (2026-12-15): the panic fix recovers at three boundaries**
+  (a live game, a validator run, a request); the engine's invariant
+  checks stay panics. Call for the owner's review. Now in: v0.5.1
+  MS §6.
+- **D558 (2026-12-15): if durability needs more than about fifteen
+  ports, or a cycle, it stays embedded for v0.5.1** and its ports are
+  designed before v0.5.3 (gate G4). Call for the owner's review. Now
+  in: v0.5.1 MS §7.2; build plan chunk 19.
+- **D559 (2026-12-15): v0.5.1's build plan:** 23 chunks in six waves,
+  κ = 2, the alerts fix first, each chunk marked for a chunk-builder,
+  a senior executor or a coding leader; chunk 23 (the `sim` types
+  reached through `session`) added beyond the owner's list. Call for
+  the owner's review. Now in:
+  [versions/v0.5.1/build-plan.md](versions/v0.5.1/build-plan.md).
+- **D560 (2026-12-15): v0.5.1 ends by issuing a short architecture
+  document, `specs/architecture.md`, standing in the spec tree; every
+  build plan starts from it,** each chunk names the sections it
+  touches, and a chunk that changes the structure updates it. Owner's
+  ruling. Now in: v0.5.1 MS §17;
+  [README](README.md) "How build plans use the architecture document";
+  [build plan](versions/v0.5.1/build-plan.md) chunk 22b, M4.
+- **D561 (2026-12-15): the old `architecture.md` draft (repository and
+  tooling) renamed `repository-and-build.md`,** links fixed, its
+  content still current so not archived; the new document written
+  once, by chunk 22b (a leader), from the code as built, its sections
+  fixed in MS §17 so each v0.5.1 chunk names its own; chunks before
+  22b record their ports in commits and the wave log instead of
+  editing a document that does not exist yet. Rejected: rewriting in
+  place now (a half-current document during the build). Call for the
+  owner's review. Now in: v0.5.1 MS §17; build plan Read first.
+- **D563 (2026-12-15): v0.5.1 approved by the owner:** its master
+  spec (the §12 coding rules text included), its build plan v2 and
+  every call of its review register (D550–D559, D561), as written;
+  G1 cleared, and the owner's "you may start" clears G2 (`v0.5.1-prep`
+  merged into `main`, not pushed). Owner's ruling. Now in: v0.5.1
+  [build plan](versions/v0.5.1/build-plan.md) header, gates G1, G2.
