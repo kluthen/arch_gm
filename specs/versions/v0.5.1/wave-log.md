@@ -231,3 +231,49 @@ state and ports, for chunk 22b's architecture document.
 - **Dispatch:** 11 and 12 started at once, since the corrections don't
   touch them. 7 started after 2686374. 10 takes the next free slot, and
   8 follows 7's merge.
+- **Chunk 12 merged** (4b55dbb). One helper each for time (`web/src/time.ts`),
+  boxes (`boxOf`/`boxLabel` in `web/src/boxes.ts`), the site label and
+  acknowledgement (`web/src/acknowledge.ts`). Checks: lint clean, vitest 986/986, e2e
+  `alerts`, `sites` and `box-v05` 13/13. Left for the gate:
+  - `make quality-chunk` fails only on `web.tests_failed`: 1–2 tests that
+    also fail on the base under load (`policy-editor` "asks at once for
+    the draft…", `game-store` "money is never computed outside
+    format.ts").
+  - It reports `go.complexity_over_15`: `internal/live/game.go
+    (*Game).loop`, from wave 1's gate fix, not this chunk.
+
+  Risk: `boxOf`'s cache (a WeakMap on the `boxes` array) is rebuilt only
+  when the length changes, so it assumes the store never replaces a box
+  in place. Check at the gate.
+  Figures: 1 agents, 60 tool calls, 4.0M tokens in / 31k out, max
+  context 98k, $0.94 at API prices.
+- **Chunk 11 merged** (3f2cdf7; chunk commit 5cace1f). `internal/sim/subsystems.go` holds the seven structs,
+  embedded in `Game`; only `state.go` and `subsystems.go` changed. The
+  fields left on `Game`: `sc set hook clock tick status avail events
+  objectives failures actions queue outbox checkpoints enc optional
+  reads err`. The builder's choices where MS §7.1 is ambiguous (for the
+  extraction chunks and 22b):
+  - fleet: `boxes boxByID sizes sensors boxMinute`
+  - siteHardware: `hw hwNext hwObservables`
+  - durability: `disk dur`
+  - market: `segments reputation social pushes pushNotices pushLost
+    offers offerOpened renewals nextContract`
+  - books: `ledger nextBilling expenses payroll addedExpenses dayCash
+    nextBatch cash invoices`
+  - flowPlan: `lostMarked in outs meterOrder order inBox boxAt backs
+    gates workloads thirdParties segByID`
+  - watch: `observables obsByName flowRan minuteRan rules alertOutbox`
+
+  Checks: lint-go, the tests of `sim` and `save` with the goldens,
+  `make generate` with no diff, and `quality-chunk` "no figure is worse",
+  all pass.
+  `make bench`, a single run under the load of three parallel chunks,
+  gave first-server at 1114 ns/tick (M0 358.3). Fields embedded
+  without moving shouldn't cost that, so I read it as load, not a
+  regression; M1 at the gate settles it.
+- **Lexicon, for the owner:** the struct name `watch` (from MS §7.1)
+  clashes with the lexicon, which lists "watch" to avoid as an alert
+  rule's name. The struct holds observables and alert rules, so
+  `monitoring` is the trade's word. The rename is cheap before chunk 21
+  extracts it; not decided here.
+  Figures: 1 agents, 28 tool calls, 796k tokens in / 10k out, max context 38k, $0.27 at API prices.

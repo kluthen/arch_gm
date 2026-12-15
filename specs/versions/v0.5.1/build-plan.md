@@ -601,7 +601,7 @@ Architecture doc: §4 (MS §17)
 
 ### Chunk 11 — The game's fields grouped into embedded subsystems
 
-Status: planned
+Status: merged (w2, 3f2cdf7)
 Wave: 2
 Owner: builder
 Depends on: chunk 5
@@ -626,9 +626,13 @@ Architecture doc: §3 (MS §17)
   other file changed except composite literals; everything passes.
 - Verification: chunk checks.
 
+Record: 5cace1f, merged 3f2cdf7. No composite literal needed a change;
+the fields where MS §7.1's table is ambiguous are listed in the wave
+log (chunk 11's entry).
+
 ### Chunk 12 — The UI's copies
 
-Status: planned
+Status: merged (w2, 4b55dbb)
 Wave: 2
 Owner: builder
 Depends on: G1
@@ -665,6 +669,12 @@ Architecture capture: none
   `box-v05`.
 - Split rule: 12a the time and label helpers, 12b acknowledgement and
   box lookup.
+
+Record: a33aca8, merged 4b55dbb; not split. Beyond the listed files:
+`web/src/lostAck.ts` folded into `acknowledge.ts` (an import cycle
+otherwise), `BackupPolicyDialog.vue`, `PolicyRow.vue`, `SiteTab.vue`
+import the shared helpers; `MapView.vue`'s acknowledged test kept (it
+differs slightly). Reported in the chunk's report, wave log.
 
 ### Chunk 13 — The books extracted
 
