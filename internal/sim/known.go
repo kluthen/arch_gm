@@ -84,9 +84,9 @@ func (g *Game) ShownAction(i int) (OwnAction, bool) {
 	if a, ok := g.OwnAction(i); ok {
 		return a, true
 	}
-	b := &g.boxes[i]
+	b := &g.fleet.boxes[i]
 	if g.SiteBox(i) && b.state == registry.BoxRestarting && !b.own &&
-		(g.work(i).playerBoot || g.KnownSite(g.hw.siteOf[i])) {
+		(g.work(i).playerBoot || g.KnownSite(g.place(i))) {
 		return OwnAction{Kind: actionBoot, UpAt: b.pending, Started: g.bootStart(i)}, true
 	}
 	return OwnAction{}, false
@@ -136,7 +136,7 @@ func (g *Game) buildKnown() {
 	for k, s := range g.sc.Hardware.Sites {
 		hw.known.sensed[k] = len(s.Sensors) > 0
 	}
-	hw.known.unseen = make([]bool, len(g.boxes))
+	hw.known.unseen = make([]bool, len(g.fleet.boxes))
 }
 
 // markUnseen records, at a minute's end, which boxes the player cannot
@@ -145,7 +145,7 @@ func (g *Game) markUnseen() {
 	if g.hw == nil {
 		return
 	}
-	for i := range g.boxes {
+	for i := range g.fleet.boxes {
 		g.hw.known.unseen[i] = !g.PlayerReaches(i)
 	}
 }
@@ -224,13 +224,13 @@ func (g *Game) project(p []int64) []int64 {
 			p = append(p, boolCode(pt.failed))
 		}
 	}
-	for i := range g.boxes {
-		if g.SiteBox(i) && known[hw.siteOf[i]] {
+	for i := range g.fleet.boxes {
+		if g.SiteBox(i) && known[g.place(i)] {
 			p = append(p, arrayCodes[g.ArrayState(i)])
 		}
 	}
 	p = g.projectSupplies(p)
-	for i := range g.boxes {
+	for i := range g.fleet.boxes {
 		a, ok := g.ShownAction(i)
 		if code := workCodes[a.Kind]; ok && code > 0 {
 			p = append(p, code, a.UpAt)

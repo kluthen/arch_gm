@@ -77,7 +77,7 @@ type lossState struct {
 // The states of a backup_broken event, by their codes: before its time, then
 // active, revealed, ended.
 const (
-	brokenPending uint8 = iota
+	brokenPending brokenPhase = iota
 	brokenActive
 	brokenRevealed
 	brokenEnded
@@ -89,7 +89,7 @@ const (
 type brokenState struct {
 	event  int
 	target string
-	state  uint8
+	state  brokenPhase
 }
 
 // brokenEvents lists the scenario's backup_broken events, pending.
@@ -292,7 +292,7 @@ func (e *entryGame) BreakBackup(int) bool {
 // recovery says (MS v0.5 §15.5).
 func (g *Game) failRestoreInto(i int, reason string) {
 	switch {
-	case g.boxes[i].state == registry.BoxRestoring:
+	case g.fleet.boxes[i].state == registry.BoxRestoring:
 		g.failRecovery(i, reason)
 	case g.restoreAt(i) >= 0:
 		g.abortRestore(i, reason)
@@ -318,7 +318,7 @@ func (e *entryGame) Ransomware() bool {
 	if g.ransomLogs() {
 		effect = true
 	}
-	for i := range g.boxes {
+	for i := range g.fleet.boxes {
 		if !g.hasImage(i) {
 			continue
 		}
@@ -332,11 +332,11 @@ func (e *entryGame) Ransomware() bool {
 			continue
 		}
 		effect = true
-		if g.boxes[i].state != registry.BoxDown {
-			g.change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
+		if g.fleet.boxes[i].state != registry.BoxDown {
+			g.changeBox(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 		}
-		g.notify(NoticeBoxEncrypted, Critical, fmt.Sprintf("Box %s is encrypted: pay or restore. Ransom note: your files are gone.", g.boxes[i].id),
-			Field{"box", g.boxes[i].id})
+		g.notify(NoticeBoxEncrypted, Critical, fmt.Sprintf("Box %s is encrypted: pay or restore. Ransom note: your files are gone.", g.fleet.boxes[i].id),
+			Field{"box", g.fleet.boxes[i].id})
 	}
 	for k := range g.disk.data {
 		g.loseData(k, 1, true, causeRansomware)
@@ -361,7 +361,7 @@ func (g *Game) spared(c copyState) bool {
 }
 
 // cloudBox tells whether box i is rented in the cloud: it stands on no site.
-func (g *Game) cloudBox(i int) bool { return g.hw == nil || g.hw.siteOf[i] == outside }
+func (g *Game) cloudBox(i int) bool { return g.place(i) == outside }
 
 // regionBlocks tells whether a region outage in progress cuts box i off.
 func (g *Game) regionBlocks(i int) bool { return g.dur.regionUntil > 0 && g.cloudBox(i) }
@@ -378,7 +378,7 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 		g.notify(NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", registry.InstantText(g.clock.instant(end))),
 			Field{"until", registry.InstantText(g.clock.instant(end))})
 	}
-	for i := range g.boxes {
+	for i := range g.fleet.boxes {
 		if g.cloudBox(i) {
 			g.failRestoreInto(i, reasonRegionOutage)
 		}
@@ -683,7 +683,7 @@ func (g *Game) eventTargetBackup(target string) (int, bool) {
 			return k, true
 		}
 	case registry.WhatImage:
-		if i, ok := g.boxByID[id]; ok && g.hasImage(i) {
+		if i, ok := g.fleet.boxByID[id]; ok && g.hasImage(i) {
 			return len(g.disk.data) + i, true
 		}
 	}
@@ -780,7 +780,7 @@ func (g *Game) decodeLoss(d *decoder, id string) lossState {
 // the region outage's end tick, 0 for none, which the section also keeps.
 func (g *Game) encodeBroken(e *encoder) {
 	for _, b := range g.dur.broken {
-		e.byte(b.state)
+		e.byte(uint8(b.state))
 	}
 	e.int(g.dur.regionUntil)
 }
@@ -789,7 +789,7 @@ func (g *Game) encodeBroken(e *encoder) {
 func (g *Game) decodeBroken(d *decoder) {
 	g.dur.broken = g.brokenEvents()
 	for i := range g.dur.broken {
-		g.dur.broken[i].state = d.enum(brokenStates, "broken backup state")
+		g.dur.broken[i].state = brokenPhase(d.enum(uint8(brokenStates), "broken backup state"))
 	}
 	g.dur.regionUntil = d.int()
 	if d.err == nil && g.dur.regionUntil < 0 {

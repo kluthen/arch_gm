@@ -173,7 +173,7 @@ func TestContractSegmentFigures(t *testing.T) {
 
 	// The 1st's billing books nothing for the contract segment.
 	runTo(t, g, tickOf(t, g, "2027-02-01T00:00:00Z")+1)
-	for _, e := range g.ledger.Journal().Entries(0) {
+	for _, e := range g.books.ledger.Journal().Entries(0) {
 		if e.Subject == "firms" {
 			t.Errorf("a ledger entry for the contract segment: %+v", e)
 		}

@@ -17,19 +17,21 @@
 import { computed, nextTick, reactive, ref, useId, useTemplateRef, watch } from "vue";
 import {
   deletedPoliciesOfBox,
-  disksOfBox,
-  duration,
   durability,
-  heldHere,
-  lastRestore,
   policiesOfBox,
-  policyLimit,
   policyOf,
-  restoreEntry,
-  restoresOfBox,
   setPolicyEntry,
   tierLines,
 } from "../../durability";
+import {
+  disksOfBox,
+  heldHere,
+  lastRestore,
+  restoreEntry,
+  restoresOfBox,
+} from "../../durability/restores";
+import { duration } from "../../durability/words";
+import { policyLimit } from "../../durability/editor";
 import { wait } from "../../format";
 import { boxLabel, boxOf } from "../../boxes";
 import { useGameScreen } from "../../gameScreen";

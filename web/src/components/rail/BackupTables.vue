@@ -10,14 +10,9 @@
 // @spec-link [[rule_backup_policy]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
-import {
-  copies,
-  dataSize,
-  provedTime,
-  reportedWords,
-  whereWords,
-  type Policy,
-} from "../../durability";
+import { copies, type Policy } from "../../durability";
+import { dataSize, reportedWords } from "../../durability/words";
+import { provedTime, whereWords } from "../../durability/restores";
 import { shortTime } from "../../format";
 import { useGameScreen } from "../../gameScreen";
 import { fill, messages } from "../../messages";

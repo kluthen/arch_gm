@@ -12,13 +12,13 @@
     "@vitest/coverage-v8": "5.1.2"
   },
   "loc": {
-    "go_code": 57656,
-    "go_test": 46261,
-    "web_code": 29609,
+    "go_code": 57842,
+    "go_test": 46277,
+    "web_code": 29664,
     "web_unit_test": 17469,
     "web_e2e_test": 9079,
-    "code": 87265,
-    "test": 72809
+    "code": 87506,
+    "test": 72825
   },
   "go": {
     "lint": {
@@ -226,7 +226,7 @@
         "file": "internal/sim/decode.go",
         "line": 237,
         "name": "(*Game).decodeState",
-        "complexity": 51
+        "complexity": 48
       },
       {
         "file": "internal/sim/observables.go",
@@ -260,13 +260,13 @@
       },
       {
         "file": "internal/sim/state.go",
-        "line": 502,
+        "line": 475,
         "name": "(*Game).buildSegments",
         "complexity": 29
       },
       {
         "file": "internal/sim/state.go",
-        "line": 680,
+        "line": 639,
         "name": "(*Game).buildEvents",
         "complexity": 19
       },
@@ -338,7 +338,7 @@
       },
       "file_lines": {
         "limit": 600,
-        "total_excess": 6355,
+        "total_excess": 6246,
         "offenders": [
           {
             "file": "internal/avail/avail.go",
@@ -442,8 +442,8 @@
             "file": "internal/sim/hardware.go",
             "line": 1,
             "name": "internal/sim/hardware.go",
-            "value": 816,
-            "excess": 216
+            "value": 826,
+            "excess": 226
           },
           {
             "file": "internal/sim/losses.go",
@@ -470,15 +470,15 @@
             "file": "internal/sim/state.go",
             "line": 1,
             "name": "internal/sim/state.go",
-            "value": 879,
-            "excess": 279
+            "value": 825,
+            "excess": 225
           },
           {
             "file": "internal/sim/tick.go",
             "line": 1,
             "name": "internal/sim/tick.go",
-            "value": 684,
-            "excess": 84
+            "value": 619,
+            "excess": 19
           },
           {
             "file": "internal/sim/transfers.go",
@@ -519,11 +519,11 @@
       },
       "methods_per_type": {
         "limit": 40,
-        "total_excess": 688,
+        "total_excess": 681,
         "offenders": [
           {
             "file": "internal/live/game.go",
-            "line": 91,
+            "line": 93,
             "name": "Game",
             "value": 45,
             "excess": 5
@@ -553,18 +553,18 @@
             "file": "internal/sim/accounts.go",
             "line": 113,
             "name": "Game",
-            "value": 673,
-            "excess": 633
+            "value": 666,
+            "excess": 626
           }
         ]
       },
       "fields_per_struct": {
         "limit": 20,
-        "total_excess": 86,
+        "total_excess": 46,
         "offenders": [
           {
             "file": "internal/live/game.go",
-            "line": 32,
+            "line": 34,
             "name": "Game",
             "value": 23,
             "excess": 3
@@ -578,21 +578,21 @@
           },
           {
             "file": "internal/sim/restore.go",
-            "line": 86,
+            "line": 87,
             "name": "restoreState",
             "value": 24,
             "excess": 4
           },
           {
             "file": "internal/sim/state.go",
-            "line": 310,
+            "line": 309,
             "name": "Game",
-            "value": 65,
-            "excess": 45
+            "value": 25,
+            "excess": 5
           },
           {
             "file": "internal/validate/ablation.go",
-            "line": 65,
+            "line": 66,
             "name": "Run",
             "value": 32,
             "excess": 12
@@ -623,7 +623,7 @@
     "tests_failed": [],
     "coverage": {
       "cmd/archgm": 0,
-      "internal/avail": 98.3,
+      "internal/avail": 97.8,
       "internal/calendar": 100,
       "internal/cli": 84.9,
       "internal/client": 61.1,
@@ -632,14 +632,14 @@
       "internal/detmath": 100,
       "internal/flow": 96.9,
       "internal/hardware": 92.5,
-      "internal/httpapi": 88.4,
+      "internal/httpapi": 88.3,
       "internal/jsonschema": 90,
       "internal/ledger": 93.8,
       "internal/live": 89.3,
       "internal/money": 100,
       "internal/registry": 85.5,
       "internal/rng": 94.9,
-      "internal/save": 89.3,
+      "internal/save": 89.1,
       "internal/scenario": 92.1,
       "internal/session": 89.6,
       "internal/sim": 88.5,
@@ -770,7 +770,7 @@
       },
       "file_lines": {
         "limit": 600,
-        "total_excess": 6378,
+        "total_excess": 5610,
         "offenders": [
           {
             "file": "web/src/components/BackupPolicyDialog.vue",
@@ -790,8 +790,8 @@
             "file": "web/src/components/RestoreDialog.vue",
             "line": 601,
             "name": "web/src/components/RestoreDialog.vue",
-            "value": 627,
-            "excess": 27
+            "value": 625,
+            "excess": 25
           },
           {
             "file": "web/src/components/map/Box.vue",
@@ -841,13 +841,6 @@
             "name": "web/src/components/rail/SiteTab.vue",
             "value": 811,
             "excess": 211
-          },
-          {
-            "file": "web/src/durability.ts",
-            "line": 601,
-            "name": "web/src/durability.ts",
-            "value": 1366,
-            "excess": 766
           },
           {
             "file": "web/src/messages.ts",
@@ -1002,6 +995,11 @@
       "web/src/condition.ts": 97.57,
       "web/src/display.ts": 87.5,
       "web/src/durability.ts": 94.63,
+      "web/src/durability/editor.ts": 99.09,
+      "web/src/durability/estimate.ts": 98.68,
+      "web/src/durability/requests.ts": 88.88,
+      "web/src/durability/restores.ts": 91.5,
+      "web/src/durability/words.ts": 90,
       "web/src/format.ts": 99.13,
       "web/src/gameScreen.ts": 100,
       "web/src/glossary.ts": 100,
@@ -1039,7 +1037,7 @@
     "percentage": 0.62,
     "clones": 68,
     "duplicated_lines": 669,
-    "lines": 107094,
+    "lines": 107338,
     "by_format": {
       "go": {
         "percentage": 0.63,
@@ -1097,8 +1095,8 @@
       "internal/stream/schema.go:19-24 = internal/validate/schema.go:14-19",
       "internal/validate/durability.go:181-188 = internal/view/durability.go:183-190",
       "internal/view/observables.go:14-20 = internal/view/observables.go:32-38",
-      "web/src/actions.ts:221-227 = web/src/durability.ts:1342-1348",
-      "web/src/actions.ts:253-259 = web/src/durability.ts:1343-1349",
+      "web/src/actions.ts:221-227 = web/src/durability/requests.ts:29-35",
+      "web/src/actions.ts:253-259 = web/src/durability/requests.ts:30-36",
       "web/src/components/AlertStrip.vue:205-210 = web/src/components/DialogAlerts.vue:110-115",
       "web/src/components/AlertStrip.vue:31-39 = web/src/components/rail/AlertsTab.vue:52-60",
       "web/src/components/AlertStrip.vue:44-52 = web/src/components/DialogAlerts.vue:37-44",
@@ -1311,7 +1309,7 @@
       "better": "lower"
     },
     "go.shape.file_lines": {
-      "value": 6355,
+      "value": 6246,
       "better": "lower"
     },
     "go.shape.function_lines": {
@@ -1375,7 +1373,7 @@
       "better": "lower"
     },
     "web.shape.file_lines": {
-      "value": 6378,
+      "value": 5610,
       "better": "lower"
     },
     "web.shape.function_lines": {

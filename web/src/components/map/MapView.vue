@@ -59,7 +59,7 @@ import MapBox, {
   type NodeGeometry,
   type RestoreRowInput,
 } from "./Box.vue";
-import { restoreKind } from "../../durability";
+import { restoreKind } from "../../durability/restores";
 import MapLine from "./Line.vue";
 import LocationChip from "./LocationChip.vue";
 import MapKey from "./MapKey.vue";

@@ -112,8 +112,8 @@ func TestFullRestoreTakesItsHandComputedTime(t *testing.T) {
 	if n, ok := noticeOf(ns, NoticeRestoreStarted); !ok || fieldOf(n, "mode") != "full" || fieldOf(n, "box") != "db-main-1" {
 		t.Fatalf("notices %+v; want restore_started", ns)
 	}
-	if g.boxes[db].state != registry.BoxRestoring || g.BoxStatus(db).State != registry.BoxRestoring {
-		t.Fatalf("the box is %v; want restoring", g.boxes[db].state)
+	if g.fleet.boxes[db].state != registry.BoxRestoring || g.BoxStatus(db).State != registry.BoxRestoring {
+		t.Fatalf("the box is %v; want restoring", g.fleet.boxes[db].state)
 	}
 	if took := runRestore(t, g, "db-main-1"); took != 3315 {
 		t.Errorf("the restore took %d s; want 3,315", took)
@@ -122,8 +122,8 @@ func TestFullRestoreTakesItsHandComputedTime(t *testing.T) {
 	if !ok || fieldOf(n, "rpo_hours") != "26.00" || fieldOf(n, "rpo_gb") != "50" || fieldOf(n, "rto") != "3315" {
 		t.Errorf("restore_finished %+v; want RPO 26 h and 50 GB, RTO 3,315 s", n)
 	}
-	if g.boxes[db].state != registry.BoxUp {
-		t.Errorf("the box is %v after; want up", g.boxes[db].state)
+	if g.fleet.boxes[db].state != registry.BoxUp {
+		t.Errorf("the box is %v after; want up", g.fleet.boxes[db].state)
 	}
 
 	p := restoreGame(t, restorePolicies)
@@ -188,7 +188,7 @@ func TestRestoringBoxServesOnlyTheRestoreAndSavesResume(t *testing.T) {
 	if unreached() != 0 {
 		t.Error("a class stays unreached after the restore")
 	}
-	g.boxes[db].state = registry.BoxRestoring
+	g.fleet.boxes[db].state = registry.BoxRestoring
 	if _, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs()); err == nil {
 		t.Error("a box restoring with no restore in progress was accepted")
 	}
@@ -223,11 +223,11 @@ func TestRestoreRefusals(t *testing.T) {
 		}
 	}
 	good := restoreBlock(t, g, fullOf())
-	g.boxes[db].state = registry.BoxDown
+	g.fleet.boxes[db].state = registry.BoxDown
 	if r := g.CheckRestore(db, good); r == nil || r.Code != registry.RefusalBoxDown || r.Path != "target" {
 		t.Errorf("a box down: %+v", r)
 	}
-	g.boxes[db].state = registry.BoxUp
+	g.fleet.boxes[db].state = registry.BoxUp
 	g.dur.copies[0].gb = 120
 	if r := g.CheckRestore(db, good); r == nil || r.Code != registry.RefusalNoRoom || r.Path != "target" {
 		t.Errorf("no room: %+v", r)
@@ -284,8 +284,8 @@ func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
 	if o := g.RestoreOutcomes(); len(o) != 1 || o[0].Policy != cp.Policy || o[0].From != cp.Target || o[0].At != g.clock.ticksTo(cp.At) {
 		t.Errorf("outcomes %+v; want the copy %+v named", o, cp)
 	}
-	if g.boxes[boxIndex(t, g, "db-main-1")].state != registry.BoxUp || g.disk.data[0].gb != size || g.Copies()[0].Failed != true {
-		t.Errorf("after: box %v, data %v GB, copy %+v", g.boxes[0].state, g.disk.data[0].gb, g.Copies()[0])
+	if g.fleet.boxes[boxIndex(t, g, "db-main-1")].state != registry.BoxUp || g.disk.data[0].gb != size || g.Copies()[0].Failed != true {
+		t.Errorf("after: box %v, data %v GB, copy %+v", g.fleet.boxes[0].state, g.disk.data[0].gb, g.Copies()[0])
 	}
 
 	// A test of a good copy.
@@ -293,8 +293,8 @@ func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
 	auth, main := boxIndex(t, h, "db-auth-1"), boxIndex(t, h, "db-main-1")
 	before := h.disk.stored[auth]
 	startRestore(t, h, "db-main-1", fullOf("into", "db-auth-1"))
-	if h.boxes[auth].state != registry.BoxUp || h.boxes[main].state != registry.BoxUp || h.disk.stored[auth] != before+50 {
-		t.Errorf("during a test: auth %v, main %v, auth's copies %v GB", h.boxes[auth].state, h.boxes[main].state, h.disk.stored[auth])
+	if h.fleet.boxes[auth].state != registry.BoxUp || h.fleet.boxes[main].state != registry.BoxUp || h.disk.stored[auth] != before+50 {
+		t.Errorf("during a test: auth %v, main %v, auth's copies %v GB", h.fleet.boxes[auth].state, h.fleet.boxes[main].state, h.disk.stored[auth])
 	}
 	if !h.RestoreRunning(auth) || h.RestoreRunning(main) {
 		t.Error("the test runs on the box tested into, not the source")
@@ -329,7 +329,7 @@ func TestRestorePausesAndResumesAndFailsOnARegionOutage(t *testing.T) {
 		t.Fatal("no copy transfer in the copy phase")
 	}
 	left := g.dur.transfers[x].kb
-	g.boxes[boxIndex(t, g, "backups-1")].state = registry.BoxDown
+	g.fleet.boxes[boxIndex(t, g, "backups-1")].state = registry.BoxDown
 	step(t, g, 60)
 	ns := g.TakeNotices()
 	if n, ok := noticeOf(ns, NoticeRestorePaused); !ok || fieldOf(n, "reason") != "unreachable" {
@@ -338,7 +338,7 @@ func TestRestorePausesAndResumesAndFailsOnARegionOutage(t *testing.T) {
 	if got := g.dur.transfers[g.restoreTransfer(boxIndex(t, g, "db-main-1"))].kb; got < left-83.4*1024 {
 		t.Errorf("a paused copy moved %v KB", left-got)
 	}
-	g.boxes[boxIndex(t, g, "backups-1")].state = registry.BoxUp
+	g.fleet.boxes[boxIndex(t, g, "backups-1")].state = registry.BoxUp
 	step(t, g, 5)
 	if _, ok := noticeOf(g.TakeNotices(), NoticeRestoreResumed); !ok || g.dur.restores[0].paused {
 		t.Error("the way back did not resume the restore")
@@ -361,7 +361,7 @@ func TestRestorePausesAndResumesAndFailsOnARegionOutage(t *testing.T) {
 	g.RegionOutage(boxIndex(t, g, "db-main-1"))
 	ns = g.TakeNotices()
 	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "region_outage" || g.RestoreRunning(boxIndex(t, g, "db-main-1")) ||
-		len(g.dur.transfers) != 0 || g.boxes[boxIndex(t, g, "db-main-1")].state != registry.BoxUp {
+		len(g.dur.transfers) != 0 || g.fleet.boxes[boxIndex(t, g, "db-main-1")].state != registry.BoxUp {
 		t.Errorf("notices %+v, restores %+v, transfers %+v; want restore_failed region_outage, the box up and nothing left", ns, g.dur.restores, g.dur.transfers)
 	}
 }
@@ -398,11 +398,11 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 		t.Fatalf("plan %+v, refusal %+v; want 50 GB of copy, a log, the chosen time", r, refuse)
 	}
 	startRestore(t, g, "db-main-1", pit)
-	seen := map[uint8]bool{}
+	seen := map[restorePhase]bool{}
 	for i := boxIndex(t, g, "db-main-1"); g.restoreAt(i) >= 0; step(t, g, 1) {
 		seen[g.dur.restores[0].phase] = true
 	}
-	for _, p := range []uint8{restoreStarting, restoreCopying, restoreLogging, restoreReplaying} {
+	for _, p := range []restorePhase{restoreStarting, restoreCopying, restoreLogging, restoreReplaying} {
 		if !seen[p] {
 			t.Errorf("phase %d never ran: %v", p, seen)
 		}
@@ -428,8 +428,8 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 	}
 	plan.share, plan.copyGB, plan.lossAt = 0.2, plan.copyGB*0.2, loss
 	p.beginRestore(plan)
-	if p.boxes[db].state != registry.BoxUp || p.restoreAt(db) < 0 {
-		t.Fatalf("a partial restore: box %v", p.boxes[db].state)
+	if p.fleet.boxes[db].state != registry.BoxUp || p.restoreAt(db) < 0 {
+		t.Fatalf("a partial restore: box %v", p.fleet.boxes[db].state)
 	}
 	runRestore(t, p, "db-main-1")
 	o := p.RestoreOutcomes()
@@ -537,7 +537,7 @@ func TestRestoreFromACarriedDiskFetchesIt(t *testing.T) {
 			t.Fatalf("restore stuck: %+v disk %+v transfers %+v", g.dur.restores[0], diskInfo(t, g, "r1"), g.dur.transfers)
 		}
 	}
-	if want := start + 2700 + seconds(g.sc.Hardware.Sites[g.hw.siteOf[boxIndex(t, g, "db")]].Travel.Time); copying != want {
+	if want := start + 2700 + seconds(g.sc.Hardware.Sites[g.place(boxIndex(t, g, "db"))].Travel.Time); copying != want {
 		t.Errorf("the copy phase began at tick %d; want %d, after the start and the courier's trip back to the box's site", copying, want)
 	}
 	if d := diskInfo(t, g, "r1"); d.Offline || d.At != "" {
@@ -615,7 +615,7 @@ func TestRestoreExpectedEndIsWorkedOutOnEachRead(t *testing.T) {
 	if got := at(); got != first {
 		t.Errorf("expected end %d during the copy; want %d, unmoved at nominal rates", got, first)
 	}
-	g.boxes[boxIndex(t, g, "backups-1")].state = registry.BoxDown
+	g.fleet.boxes[boxIndex(t, g, "backups-1")].state = registry.BoxDown
 	step(t, g, 60)
 	p := at()
 	step(t, g, 600)

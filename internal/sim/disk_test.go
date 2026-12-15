@@ -26,7 +26,7 @@ func classAt(t *testing.T, g *Game, seg, k int, id string) (*flow.BoxOutput, *fl
 	t.Helper()
 	j := &g.segments[seg].journeys[k]
 	for n, st := range j.path {
-		if g.boxes[st.box].id == id {
+		if g.fleet.boxes[st.box].id == id {
 			return &g.outs[j.out].Boxes[n], &g.outs[j.out]
 		}
 	}
@@ -97,8 +97,8 @@ func TestFullDiskRejectsWritesServesReads(t *testing.T) {
 	w, hotels := classAt(t, g, 2, 0, "db-main-1")
 	r, _ := classAt(t, g, 1, 0, "db-main-1")
 	switch {
-	case g.boxes[db].state != registry.BoxUp:
-		t.Errorf("the full database is %v; want up", g.boxes[db].state)
+	case g.fleet.boxes[db].state != registry.BoxUp:
+		t.Errorf("the full database is %v; want up", g.fleet.boxes[db].state)
 	case w.Arrivals <= 0 || w.Admitted != 0 || hotels.PAdmit != 0:
 		t.Errorf("the write: %v offered, %v admitted, journey admitted %v; want every write rejected", w.Arrivals, w.Admitted, hotels.PAdmit)
 	case r.Arrivals <= 0 || r.Admitted <= 0:
@@ -166,7 +166,7 @@ func TestHeavyMemoryKillsTheBox(t *testing.T) {
 		killed := false
 		for n := 0; n < 120 && !killed; n++ {
 			step(t, g, 1)
-			killed = g.boxes[a].state == registry.BoxRestarting
+			killed = g.fleet.boxes[a].state == registry.BoxRestarting
 		}
 		if killed != c.killed {
 			t.Errorf("%s: service-a-1 killed %v; want %v", c.step, killed, c.killed)
@@ -310,7 +310,7 @@ func TestObjectStorageBilledOnTheFirst(t *testing.T) {
 	for _, x := range []*Game{g, r} {
 		runTo(t, x, first+1)
 		var got []ledger.Entry
-		for _, e := range x.ledger.Journal().Entries(0) {
+		for _, e := range x.books.ledger.Journal().Entries(0) {
 			if e.Kind == ledger.KindStorage {
 				got = append(got, e)
 			}

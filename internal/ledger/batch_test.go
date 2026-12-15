@@ -85,11 +85,11 @@ func TestBatchOrder(t *testing.T) {
 		if e.Tick != first {
 			t.Errorf("entry %+v not booked at the batch's tick %d", e, first)
 		}
-		got = append(got, e.Kind+":"+e.Subject)
+		got = append(got, string(e.Kind)+":"+e.Subject)
 	}
 	want := []string{
-		KindSubscriptionRevenue + ":cafes", KindHostingCharge + ":app", KindRecurringExpense + ":tools",
-		KindSubscriptionRevenue + ":bakeries", KindRecurringExpense + ":salaries",
+		string(KindSubscriptionRevenue) + ":cafes", string(KindHostingCharge) + ":app", string(KindRecurringExpense) + ":tools",
+		string(KindSubscriptionRevenue) + ":bakeries", string(KindRecurringExpense) + ":salaries",
 	}
 	if !slices.Equal(got, want) {
 		t.Fatalf("the batch booked %v, want %v", got, want)

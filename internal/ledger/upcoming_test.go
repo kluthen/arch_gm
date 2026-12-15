@@ -56,9 +56,11 @@ func upcomingFixture(t *testing.T) (*Ledger, Coming) {
 func TestUpcomingHandWorked(t *testing.T) {
 	l, c := upcomingFixture(t)
 	type row struct {
-		date, kind, subject, label string
-		amount                     money.Amount
-		estimate                   bool
+		date           string
+		kind           EntryKind
+		subject, label string
+		amount         money.Amount
+		estimate       bool
 	}
 	var got []row
 	for _, u := range l.Upcoming(c) {

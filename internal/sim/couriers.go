@@ -63,7 +63,7 @@ func (g *Game) Disks() []DiskInfo {
 			continue
 		}
 		m := g.medium(i)
-		d := DiskInfo{Part: p.id, Box: g.boxes[p.at].id, Policy: m.policy, Point: m.point, Arrives: m.arrives,
+		d := DiskInfo{Part: p.id, Box: g.fleet.boxes[p.at].id, Policy: m.policy, Point: m.point, Arrives: m.arrives,
 			Carried: m.to != noTrip, Offline: !m.home()}
 		if m.at >= 0 {
 			d.At = g.sc.Hardware.Sites[m.at].ID
@@ -72,7 +72,7 @@ func (g *Game) Disks() []DiskInfo {
 		case m.to >= 0:
 			d.CarriedTo = g.sc.Hardware.Sites[m.to].ID
 		case m.to == -1:
-			d.CarriedTo = g.sc.Hardware.Sites[g.hw.siteOf[p.at]].ID
+			d.CarriedTo = g.sc.Hardware.Sites[g.place(p.at)].ID
 		}
 		out = append(out, d)
 	}
@@ -185,13 +185,13 @@ func (g *Game) sendCourier(part, to int, t int64) {
 	m := g.medium(part)
 	dest := to
 	if to < 0 {
-		dest = g.hw.siteOf[g.hw.parts[part].at]
+		dest = g.place(g.hw.parts[part].at)
 	}
 	st := g.sc.Hardware.Sites[dest]
 	m.to, m.arrives = to, t+seconds(st.Travel.Time)
 	g.setMedium(m)
-	_, failures := g.ledger.Courier(t, st.ID, st.Label, g.hw.parts[part].id, st.Travel.Cost)
-	g.cash.add(failures)
+	_, failures := g.books.ledger.Courier(t, st.ID, st.Label, g.hw.parts[part].id, st.Travel.Cost)
+	g.books.cash.add(failures)
 }
 
 // arrivals lands, at t, the couriers due, in the part list's order: a disk
@@ -253,7 +253,7 @@ func (g *Game) tidyMedia() {
 
 // diskCopy is the index of the copy disk m holds, −1 for none.
 func (g *Game) diskCopy(m medium) int {
-	target := registry.WhereRemovable + g.boxes[g.hw.parts[m.part].at].id
+	target := registry.WhereRemovable + g.fleet.boxes[g.hw.parts[m.part].at].id
 	return slices.IndexFunc(g.dur.copies, func(c copyState) bool {
 		return c.policy == m.policy && c.point == m.point && c.target == target
 	})

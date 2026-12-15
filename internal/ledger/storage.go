@@ -13,7 +13,7 @@ import (
 
 // KindStorage is cloud object storage's charge (MS v0.5 §20): −, one per
 // cloud object storage box on each 1st, with the hosting.
-const KindStorage = "storage"
+const KindStorage EntryKind = "storage"
 
 // StorageBill is a cloud object storage box's month: the GB it stored,
 // summed over the month's days (one per daily batch), and its price per

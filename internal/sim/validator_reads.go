@@ -28,19 +28,23 @@ type validatorReads struct {
 type PartFailure struct {
 	Tick   int64
 	Part   string
-	Effect string
+	Effect FailureEffect
 }
+
+// FailureEffect is the effect of a part's failure; its text is the
+// validation report's.
+type FailureEffect string
 
 // The effects of a part's failure, as the validation report writes them
 // (MS v0.4 §8.1).
 const (
-	FailureArrayDegraded   = "array_degraded"   // a disk, its array within its tolerance
-	FailureArrayLost       = "array_lost"       // a disk, its array beyond its tolerance: the box down
-	FailureBoxDown         = "box_down"         // a box's last working power supply
-	FailureSiteUnreachable = "site_unreachable" // a site's last working switch
-	FailureSiteOffline     = "site_offline"     // a site's last working line
-	FailureUPSDown         = "ups_down"         // a site's UPS: the next power cut not covered
-	FailureNone            = "none"             // a power supply, a switch or a line with another working
+	FailureArrayDegraded   FailureEffect = "array_degraded"   // a disk, its array within its tolerance
+	FailureArrayLost       FailureEffect = "array_lost"       // a disk, its array beyond its tolerance: the box down
+	FailureBoxDown         FailureEffect = "box_down"         // a box's last working power supply
+	FailureSiteUnreachable FailureEffect = "site_unreachable" // a site's last working switch
+	FailureSiteOffline     FailureEffect = "site_offline"     // a site's last working line
+	FailureUPSDown         FailureEffect = "ups_down"         // a site's UPS: the next power cut not covered
+	FailureNone            FailureEffect = "none"             // a power supply, a switch or a line with another working
 )
 
 // DrawnFailures are the parts' drawn failures so far, in the order they
@@ -54,7 +58,7 @@ func (g *Game) recordFailure(i int) {
 
 // failureEffect is the effect of failed part i on its array, its box or
 // its site, read from the parts' state just after it failed.
-func (g *Game) failureEffect(i int) string {
+func (g *Game) failureEffect(i int) FailureEffect {
 	hw := g.hw
 	p := &hw.parts[i]
 	switch p.kind {
@@ -265,7 +269,7 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 // BoxLoads appends to dst each box's load in the last tick's flow, in the
 // scenario's order of the boxes.
 func (g *Game) BoxLoads(dst []BoxLoad) []BoxLoad {
-	for b := range g.boxes {
+	for b := range g.fleet.boxes {
 		k, ref := g.inBox[b], g.boxAt[b]
 		if !g.flowRan || k < 0 || ref.out < 0 {
 			dst = append(dst, BoxLoad{})

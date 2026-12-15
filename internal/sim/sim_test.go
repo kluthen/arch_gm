@@ -358,9 +358,15 @@ func TestEncodingHeaderAndSensitivity(t *testing.T) {
 	base := g.Hash()
 	// Each encoded field changes the hash; restored, the hash comes back.
 	for name, poke := range map[string]func(g *Game) func(){
-		"tick":        func(g *Game) func() { g.tick++; return func() { g.tick-- } },
-		"backlog":     func(g *Game) func() { g.boxes[0].backlog += 0.5; return func() { g.boxes[0].backlog -= 0.5 } },
-		"billed size": func(g *Game) func() { g.boxes[0].billed = "vm-2"; return func() { g.boxes[0].billed = "vm-1" } },
+		"tick": func(g *Game) func() { g.tick++; return func() { g.tick-- } },
+		"backlog": func(g *Game) func() {
+			g.fleet.boxes[0].backlog += 0.5
+			return func() { g.fleet.boxes[0].backlog -= 0.5 }
+		},
+		"billed size": func(g *Game) func() {
+			g.fleet.boxes[0].billed = "vm-2"
+			return func() { g.fleet.boxes[0].billed = "vm-1" }
+		},
 		"customers":   func(g *Game) func() { g.segments[0].Customers++; return func() { g.segments[0].Customers-- } },
 		"bad minutes": func(g *Game) func() { g.segments[0].badMinutes = 1; return func() { g.segments[0].badMinutes = 0 } },
 		"minute E": func(g *Game) func() {
@@ -369,11 +375,11 @@ func TestEncodingHeaderAndSensitivity(t *testing.T) {
 			j.e++
 			return func() { j.e = e }
 		},
-		"next billing": func(g *Game) func() { g.nextBilling++; return func() { g.nextBilling-- } },
+		"next billing": func(g *Game) func() { g.books.nextBilling++; return func() { g.books.nextBilling-- } },
 		"reading": func(g *Game) func() {
-			old := g.boxes[1].readings[1]
-			g.boxes[1].readings[1] = registry.Reading{Value: old.Value + 3, Data: true}
-			return func() { g.boxes[1].readings[1] = old }
+			old := g.fleet.boxes[1].readings[1]
+			g.fleet.boxes[1].readings[1] = registry.Reading{Value: old.Value + 3, Data: true}
+			return func() { g.fleet.boxes[1].readings[1] = old }
 		},
 	} {
 		undo := poke(g)
@@ -416,15 +422,15 @@ func TestBilledOnTheFirst(t *testing.T) {
 	s := defaults()
 	s.start, s.end = "2027-01-31T00:00:00Z", "2027-02-02T00:00:00Z"
 	g := newGame(t, s, Options{})
-	if g.nextBilling != 86400 {
-		t.Fatalf("the first billing is at tick %d, want 86400", g.nextBilling)
+	if g.books.nextBilling != 86400 {
+		t.Fatalf("the first billing is at tick %d, want 86400", g.books.nextBilling)
 	}
 	step(t, g, 86400)
-	if n := g.ledger.Journal().Len(); n != 0 {
+	if n := g.books.ledger.Journal().Len(); n != 0 {
 		t.Fatalf("%d entries before the 1st", n)
 	}
 	step(t, g, 1)
-	entries := g.ledger.Journal().Entries(0)
+	entries := g.books.ledger.Journal().Entries(0)
 	if len(entries) != 4 {
 		t.Fatalf("the batch has %d entries, want 4: %+v", len(entries), entries)
 	}
@@ -437,10 +443,10 @@ func TestBilledOnTheFirst(t *testing.T) {
 	if want := -(15_000_000 * 86400 / (31 * 86400)); int64(entries[1].Amount) != int64(want) {
 		t.Errorf("app's hosting charge = %d, want %d", entries[1].Amount, want)
 	}
-	if g.nextBilling != g.ledger.NextBilling(86400) {
-		t.Errorf("the next billing is at %d", g.nextBilling)
+	if g.books.nextBilling != g.books.ledger.NextBilling(86400) {
+		t.Errorf("the next billing is at %d", g.books.nextBilling)
 	}
-	if u := g.ledger.Meters().Usage(0); len(u) != 1 || u[0].Seconds != 1 {
+	if u := g.books.ledger.Meters().Usage(0); len(u) != 1 || u[0].Seconds != 1 {
 		t.Errorf("the meters after the billing tick: %+v, want 1 second", u)
 	}
 }
@@ -457,7 +463,7 @@ func TestLedgerEntriesSince(t *testing.T) {
 		t.Fatalf("entries before any booking: %+v", got)
 	}
 	step(t, g, 86401)
-	all := g.ledger.Journal().Entries(0)
+	all := g.books.ledger.Journal().Entries(0)
 	for _, c := range []struct {
 		since int64
 		want  int
@@ -469,7 +475,7 @@ func TestLedgerEntriesSince(t *testing.T) {
 	}
 	got := g.LedgerEntries(0)
 	got[0].Amount = 1
-	if g.ledger.Journal().Entries(0)[0].Amount == 1 {
+	if g.books.ledger.Journal().Entries(0)[0].Amount == 1 {
 		t.Error("LedgerEntries shares the journal's entries")
 	}
 }
@@ -551,7 +557,7 @@ func boxNotices(g *Game) []Notice {
 
 func wantBox(t *testing.T, g *Game, i int, state registry.BoxState, size string) {
 	t.Helper()
-	b := &g.boxes[i]
+	b := &g.fleet.boxes[i]
 	if b.state != state || b.size != size {
 		t.Fatalf("tick %d: box %s is %v at %s, want %v at %s", g.Tick(), b.id, b.state, b.size, state, size)
 	}
@@ -608,15 +614,15 @@ func TestRestartDuringAutoRecoveryWait(t *testing.T) {
 	g.Queue(restart("app"))
 	step(t, g, 1)
 	wantBox(t, g, app, registry.BoxRestarting, "vm-1")
-	boot := seconds(g.boxes[app].spec.BootTime)
+	boot := seconds(g.fleet.boxes[app].spec.BootTime)
 	stepTo(t, g, crashTick+60+boot)
 	wantBox(t, g, app, registry.BoxRestarting, "vm-1")
 	step(t, g, 1)
 	wantBox(t, g, app, registry.BoxUp, "vm-1")
-	gen := g.boxes[app].gen
+	gen := g.fleet.boxes[app].gen
 	stepTo(t, g, crashTick+1500+10) // past the stale recovery
-	if g.boxes[app].gen != gen || g.boxes[app].state != registry.BoxUp {
-		t.Errorf("the stale auto-recovery changed the box: generation %d → %d", gen, g.boxes[app].gen)
+	if g.fleet.boxes[app].gen != gen || g.fleet.boxes[app].state != registry.BoxUp {
+		t.Errorf("the stale auto-recovery changed the box: generation %d → %d", gen, g.fleet.boxes[app].gen)
 	}
 	n := boxNotices(g)
 	if len(n) != 2 || n[0].Kind != NoticeActionStarted || n[1].Kind != NoticeActionCompleted ||
@@ -637,16 +643,16 @@ func TestManualCrashThenResize(t *testing.T) {
 	g := crashGame(t, "")
 	stepTo(t, g, crashTick+3600)
 	wantBox(t, g, app, registry.BoxDown, "vm-1")
-	if g.boxes[app].pending != -1 {
-		t.Fatalf("a manual crash scheduled a return at %d", g.boxes[app].pending)
+	if g.fleet.boxes[app].pending != -1 {
+		t.Fatalf("a manual crash scheduled a return at %d", g.fleet.boxes[app].pending)
 	}
 	g.Queue(resize("app", "vm-2"))
 	step(t, g, 1)
 	wantBox(t, g, app, registry.BoxResizing, "vm-1")
-	if g.boxes[app].billed != "vm-2" || !g.OwnActionInProgress(app) {
-		t.Fatalf("a resizing box billed at %s, own action %v", g.boxes[app].billed, g.OwnActionInProgress(app))
+	if g.fleet.boxes[app].billed != "vm-2" || !g.OwnActionInProgress(app) {
+		t.Fatalf("a resizing box billed at %s, own action %v", g.fleet.boxes[app].billed, g.OwnActionInProgress(app))
 	}
-	stepTo(t, g, crashTick+3600+seconds(g.boxes[app].spec.BootTime)+1)
+	stepTo(t, g, crashTick+3600+seconds(g.fleet.boxes[app].spec.BootTime)+1)
 	wantBox(t, g, app, registry.BoxUp, "vm-2")
 	if g.OwnActionInProgress(app) {
 		t.Error("the resize is still in progress once the box is up")
@@ -664,13 +670,13 @@ func TestActionAppliesInItsTicksQueuePhase(t *testing.T) {
 	g := newGame(t, defaults(), Options{})
 	stepTo(t, g, 100)
 	g.Queue(restart("app"))
-	if g.boxes[app].state != registry.BoxUp {
+	if g.fleet.boxes[app].state != registry.BoxUp {
 		t.Fatal("Queue applied the action before its tick")
 	}
 	var flowSaw registry.BoxState
 	g.hook = func(l Layer, begin bool) {
 		if l == LayerFlow && begin {
-			flowSaw = g.boxes[app].state
+			flowSaw = g.fleet.boxes[app].state
 		}
 	}
 	step(t, g, 1)
@@ -678,9 +684,9 @@ func TestActionAppliesInItsTicksQueuePhase(t *testing.T) {
 	if flowSaw != registry.BoxRestarting {
 		t.Errorf("tick 100's flow saw the box %v, want restarting", flowSaw)
 	}
-	boot := seconds(g.boxes[app].spec.BootTime)
-	if g.boxes[app].pending != 100+boot {
-		t.Errorf("the restart completes at %d, want %d", g.boxes[app].pending, 100+boot)
+	boot := seconds(g.fleet.boxes[app].spec.BootTime)
+	if g.fleet.boxes[app].pending != 100+boot {
+		t.Errorf("the restart completes at %d, want %d", g.fleet.boxes[app].pending, 100+boot)
 	}
 	stepTo(t, g, 100+boot)
 	wantBox(t, g, app, registry.BoxRestarting, "vm-1")
@@ -706,7 +712,7 @@ func TestSaturatedBacklogCarriedAcrossTicks(t *testing.T) {
 	var prev float64
 	for k := 1; k <= 10; k++ {
 		step(t, g, 1)
-		q := g.boxes[app].backlog
+		q := g.fleet.boxes[app].backlog
 		if want := 75 * float64(k); q != want {
 			t.Fatalf("after %d ticks the backlog is %v, want %v (carried, not reset)", k, q, want)
 		}
@@ -724,7 +730,7 @@ func oomGame(t *testing.T) (*Game, int64) {
 	g := newGame(t, overloaded("1"), Options{})
 	for g.Tick() < 600 {
 		step(t, g, 1)
-		if g.boxes[app].state != registry.BoxUp {
+		if g.fleet.boxes[app].state != registry.BoxUp {
 			return g, g.Tick() - 1
 		}
 	}
@@ -743,15 +749,15 @@ func TestOutOfMemoryRestart(t *testing.T) {
 	}
 	// Killed at the end of tick k's flow: restarting from tick k + 1.
 	wantBox(t, g, app, registry.BoxRestarting, "vm-1")
-	boot := seconds(g.boxes[app].spec.BootTime)
-	if g.boxes[app].pending != k+1+boot || g.OwnActionInProgress(app) {
-		t.Fatalf("pending %d, own %v; want %d, false", g.boxes[app].pending, g.OwnActionInProgress(app), k+1+boot)
+	boot := seconds(g.fleet.boxes[app].spec.BootTime)
+	if g.fleet.boxes[app].pending != k+1+boot || g.OwnActionInProgress(app) {
+		t.Fatalf("pending %d, own %v; want %d, false", g.fleet.boxes[app].pending, g.OwnActionInProgress(app), k+1+boot)
 	}
 	stepTo(t, g, k+1+boot)
 	wantBox(t, g, app, registry.BoxRestarting, "vm-1")
 	step(t, g, 1)
-	if g.boxes[app].state != registry.BoxUp || g.outs[0].Boxes[0].Backlog > 75 {
-		t.Fatalf("after the boot time: %v with a backlog of %v, want up and empty", g.boxes[app].state, g.outs[0].Boxes[0].Backlog)
+	if g.fleet.boxes[app].state != registry.BoxUp || g.outs[0].Boxes[0].Backlog > 75 {
+		t.Fatalf("after the boot time: %v with a backlog of %v, want up and empty", g.fleet.boxes[app].state, g.outs[0].Boxes[0].Backlog)
 	}
 	if n := boxNotices(g); len(n) != 0 {
 		t.Errorf("an out-of-memory restart emitted %v", n)
@@ -764,16 +770,16 @@ func TestPlayerActionDuringOutOfMemoryRestart(t *testing.T) {
 	for _, a := range []Action{restart("app"), resize("app", "vm-2")} {
 		t.Run(a.Kind, func(t *testing.T) {
 			g, k := oomGame(t)
-			oomDone := g.boxes[app].pending
+			oomDone := g.fleet.boxes[app].pending
 			stepTo(t, g, k+10)
 			g.Queue(a)
 			step(t, g, 1)
-			boot := seconds(g.boxes[app].spec.BootTime)
-			if g.boxes[app].pending != k+10+boot || !g.OwnActionInProgress(app) {
-				t.Fatalf("pending %d, own %v; want %d, true", g.boxes[app].pending, g.OwnActionInProgress(app), k+10+boot)
+			boot := seconds(g.fleet.boxes[app].spec.BootTime)
+			if g.fleet.boxes[app].pending != k+10+boot || !g.OwnActionInProgress(app) {
+				t.Fatalf("pending %d, own %v; want %d, true", g.fleet.boxes[app].pending, g.OwnActionInProgress(app), k+10+boot)
 			}
 			stepTo(t, g, oomDone+1)
-			if g.boxes[app].state == registry.BoxUp {
+			if g.fleet.boxes[app].state == registry.BoxUp {
 				t.Fatal("the replaced out-of-memory restart brought the box up")
 			}
 			stepTo(t, g, k+10+boot+1)
@@ -781,8 +787,8 @@ func TestPlayerActionDuringOutOfMemoryRestart(t *testing.T) {
 			if a.Kind == "resize" {
 				size = "vm-2"
 			}
-			if g.boxes[app].size != size || g.OwnActionInProgress(app) {
-				t.Fatalf("the box is at %s, own %v, after the player's %s", g.boxes[app].size, g.OwnActionInProgress(app), a.Kind)
+			if g.fleet.boxes[app].size != size || g.OwnActionInProgress(app) {
+				t.Fatalf("the box is at %s, own %v, after the player's %s", g.fleet.boxes[app].size, g.OwnActionInProgress(app), a.Kind)
 			}
 		})
 	}
@@ -799,7 +805,7 @@ func TestCrashOnABoxNotUpHasNoEffect(t *testing.T) {
 	if ev[0].Outcome != EventFiredWithEffect || ev[1].Outcome != EventFiredWithoutEffect || ev[1].Tick != 1200 {
 		t.Fatalf("Events() = %+v", ev)
 	}
-	if g.boxes[app].pending != -1 {
+	if g.fleet.boxes[app].pending != -1 {
 		t.Error("the crash without effect scheduled a recovery")
 	}
 }
@@ -875,24 +881,24 @@ func TestBilledWhileDownAndWhileResizing(t *testing.T) {
 	stepTo(t, g, resizeAt)
 	g.Queue(resize("app", "vm-2"))
 	step(t, g, 1)
-	if u := g.ledger.Meters().Usage(app); len(u) != 2 || u[0] != (ledgerUsage("vm-1", resizeAt)) || u[1] != ledgerUsage("vm-2", 1) {
+	if u := g.books.ledger.Meters().Usage(app); len(u) != 2 || u[0] != (ledgerUsage("vm-1", resizeAt)) || u[1] != ledgerUsage("vm-2", 1) {
 		t.Fatalf("app's meters on the resize's first tick: %+v", u)
 	}
 	const month = 28 * 86400
-	if g.nextBilling != month {
-		t.Fatalf("the billing is at %d, want %d", g.nextBilling, month)
+	if g.books.nextBilling != month {
+		t.Fatalf("the billing is at %d, want %d", g.books.nextBilling, month)
 	}
 	stepTo(t, g, month)
-	if u := g.ledger.Meters().Usage(db); len(u) != 1 || u[0] != ledgerUsage("db-1", month) {
+	if u := g.books.ledger.Meters().Usage(db); len(u) != 1 || u[0] != ledgerUsage("db-1", month) {
 		t.Fatalf("db, down all month, metered %+v", u)
 	}
-	if u := g.ledger.Meters().Usage(app); u[0].Seconds+u[1].Seconds != month {
+	if u := g.books.ledger.Meters().Usage(app); u[0].Seconds+u[1].Seconds != month {
 		t.Fatalf("app metered %+v, not every tick of the month", u)
 	}
-	from := g.ledger.Journal().Len()
+	from := g.books.ledger.Journal().Len()
 	step(t, g, 1)
 	var charges []int64
-	for _, e := range g.ledger.Journal().Entries(from) {
+	for _, e := range g.books.ledger.Journal().Entries(from) {
 		if e.Kind == "hosting_charge" {
 			charges = append(charges, -int64(e.Amount))
 		}
@@ -926,10 +932,10 @@ func TestSeededRunsAreRepeatableAndConserve(t *testing.T) {
 			step(t, g, 1800)
 			notices = append(notices, g.TakeNotices()...)
 			var sum int64
-			for _, e := range g.ledger.Journal().Entries(0) {
+			for _, e := range g.books.ledger.Journal().Entries(0) {
 				sum += int64(e.Amount)
 			}
-			if got := int64(g.Balance()); got != int64(g.ledger.Journal().StartingCash())+sum {
+			if got := int64(g.Balance()); got != int64(g.books.ledger.Journal().StartingCash())+sum {
 				t.Fatalf("seed %d, tick %d: balance %d is not the starting cash plus the entries", seed, g.Tick(), got)
 			}
 			seg := g.segments[0]
@@ -1088,7 +1094,7 @@ func TestEachNoticeKind(t *testing.T) {
 			}
 		}
 	}
-	boot := seconds(g.boxes[app].spec.BootTime)
+	boot := seconds(g.fleet.boxes[app].spec.BootTime)
 	want := []struct {
 		kind NoticeKind
 		sev  Severity
@@ -1174,10 +1180,10 @@ func TestTwentySecondOutageInsideAMinute(t *testing.T) {
 	hit := newGame(t, s, Options{})
 	stepTo(t, clean, 179)
 	stepTo(t, hit, 179)
-	if up := hit.boxMinute[app].Up; up != 40 {
+	if up := hit.fleet.boxMinute[app].Up; up != 40 {
 		t.Errorf("the server's ticks up in the minute: %d, want 40", up)
 	}
-	if up := hit.boxMinute[db].Up; up != 59 {
+	if up := hit.fleet.boxMinute[db].Up; up != 59 {
 		t.Errorf("the database's ticks up before the minute's last tick: %d, want 59", up)
 	}
 	stepTo(t, clean, 180)

@@ -96,7 +96,7 @@ func (g *Game) work(i int) *hwWork { return &g.hw.work[g.hw.array[i]] }
 // its record a reinstall, the box restarting and not for the player's own
 // restart.
 func (g *Game) booting(i int) bool {
-	b := &g.boxes[i]
+	b := &g.fleet.boxes[i]
 	return g.hw != nil && g.hw.array[i] >= 0 && g.work(i).kind == workReinstall &&
 		b.state == registry.BoxRestarting && !b.own
 }
@@ -119,7 +119,7 @@ func (g *Game) endBoot(i int) {
 // started it: the box restarting, not for the player's own restart, and
 // changed since gen.
 func (g *Game) markPlayerBoot(i int, gen int64) {
-	b := &g.boxes[i]
+	b := &g.fleet.boxes[i]
 	if g.SiteBox(i) && b.gen != gen && b.state == registry.BoxRestarting && !b.own {
 		g.work(i).playerBoot = true
 	}
@@ -164,7 +164,7 @@ func (g *Game) ownWork(i int) (OwnAction, bool) {
 // site by hand; from afar when reached, powered, with a working power
 // supply and its array not lost.
 func (g *Game) answers(i int) bool {
-	if !g.SiteBox(i) || g.hw.playerAt == g.hw.siteOf[i] {
+	if !g.SiteBox(i) || g.hw.playerAt == g.place(i) {
 		return true
 	}
 	return g.consoleAnswers(i) && !g.hw.arrays[g.hw.array[i]].lost
@@ -174,7 +174,7 @@ func (g *Game) answers(i int) bool {
 // on its site by hand; from afar when reached and powered, a working power
 // supply on a powered site, whatever its array.
 func (g *Game) consoleAnswers(i int) bool {
-	if g.hw.playerAt == g.hw.siteOf[i] {
+	if g.hw.playerAt == g.place(i) {
 		return true
 	}
 	return g.PlayerReaches(i) && g.sitePowered(i) && g.powered(i)
@@ -184,7 +184,7 @@ func (g *Game) consoleAnswers(i int) bool {
 // box i, with the reason; its text names the action and the reason in words
 // ("could not reach" is for unreachable alone, MS v0.5 §21.4).
 func (g *Game) actionFailed(kind string, i int, reason string) {
-	id, label := g.boxes[i].id, g.sc.Architecture.Boxes[i].Label
+	id, label := g.fleet.boxes[i].id, g.sc.Architecture.Boxes[i].Label
 	var text string
 	switch {
 	case reason == registry.ReasonUnreachable:
@@ -245,7 +245,7 @@ func reasonWords(reason string) string {
 // replaced member out of sync is rebuilt; otherwise it fails with why.
 func (g *Game) rebuildArray(kind string, i int) {
 	if g.OwnWorkInProgress(i) {
-		panic(fmt.Sprintf("sim: rebuild_array on box %s with its work in progress", g.boxes[i].id))
+		panic(fmt.Sprintf("sim: rebuild_array on box %s with its work in progress", g.fleet.boxes[i].id))
 	}
 	if !g.consoleAnswers(i) {
 		g.actionFailed(kind, i, registry.ReasonUnreachable)
@@ -282,9 +282,9 @@ func (g *Game) rebuildArray(kind string, i int) {
 func (g *Game) startReinstall(i int) {
 	w := g.work(i)
 	w.kind, w.end, w.hit = workReinstall, g.tick+seconds(g.sc.Architecture.Boxes[i].Hardware.ReinstallTime), false
-	label, upAt := g.sc.Architecture.Boxes[i].Label, registry.InstantText(g.clock.instant(w.end+seconds(g.boxes[i].spec.BootTime)))
+	label, upAt := g.sc.Architecture.Boxes[i].Label, registry.InstantText(g.clock.instant(w.end+seconds(g.fleet.boxes[i].spec.BootTime)))
 	g.notify(NoticeActionStarted, Info, fmt.Sprintf("Reinstall of %s started; %s is due up at %s.", label, label, upAt),
-		Field{"kind", actionReinstall}, Field{"target", g.boxes[i].id}, Field{"up_at", upAt})
+		Field{"kind", actionReinstall}, Field{"target", g.fleet.boxes[i].id}, Field{"up_at", upAt})
 }
 
 // startRebuild starts a rebuild of box i's array onto its members out of
@@ -314,18 +314,18 @@ func (g *Game) startRebuild(i int) {
 	}
 	w := g.work(i)
 	w.rebuilds++
-	u := rng.New(uint64(g.sc.Seed), "rebuild:"+g.boxes[i].id+":"+strconv.FormatInt(w.rebuilds, 10)).Float64()
+	u := rng.New(uint64(g.sc.Seed), "rebuild:"+g.fleet.boxes[i].id+":"+strconv.FormatInt(w.rebuilds, 10)).Float64()
 	w.kind, w.end, w.hit = workRebuild, g.tick+dur, gb > 0 && u < ureProbability(gb, k)
 	label := g.sc.Architecture.Boxes[i].Label
 	ends := registry.InstantText(g.clock.instant(w.end))
 	g.notify(NoticeRebuildStarted, Info, fmt.Sprintf("Rebuild of %s's array started; it ends at %s.", label, ends),
-		Field{"box", g.boxes[i].id}, Field{"ends", ends})
+		Field{"box", g.fleet.boxes[i].id}, Field{"ends", ends})
 }
 
 // dueWork appends the site boxes' work ending at t, each with its box's
 // index as its order.
 func dueWork(g *Game, t int64, q []entry) []entry {
-	for i := range g.boxes {
+	for i := range g.fleet.boxes {
 		if g.SiteBox(i) && g.pendingWork(i) && g.work(i).end == t {
 			q = append(q, entry{kind: entryRebuild, seq: int64(i)})
 		}
@@ -347,7 +347,7 @@ func applyWork(g *Game, t, n int64) {
 
 func nextWork(g *Game) int64 {
 	next := int64(-1)
-	for i := range g.boxes {
+	for i := range g.fleet.boxes {
 		if g.SiteBox(i) && g.pendingWork(i) && (next < 0 || g.work(i).end < next) {
 			next = g.work(i).end
 		}
@@ -374,14 +374,14 @@ func (g *Game) endRebuild(i int) {
 				a.inSync[k] = true
 			}
 		}
-		g.notify(NoticeRebuildFinished, Info, fmt.Sprintf("Rebuild of %s's array finished.", label), Field{"box", g.boxes[i].id})
+		g.notify(NoticeRebuildFinished, Info, fmt.Sprintf("Rebuild of %s's array finished.", label), Field{"box", g.fleet.boxes[i].id})
 		return
 	case !a.lost:
 		a.lost, cause = true, causeUnreadableSector
 		g.settleBox(i, false)
 	}
 	g.notify(NoticeRebuildFailed, Critical, fmt.Sprintf("Rebuild of %s's array failed: the array is lost.", label),
-		Field{"box", g.boxes[i].id}, Field{"cause", cause})
+		Field{"box", g.fleet.boxes[i].id}, Field{"cause", cause})
 }
 
 // endReinstall ends box i's reinstall at its scheduled end: its array whole
@@ -392,12 +392,12 @@ func (g *Game) endReinstall(i int) {
 	w.kind, w.end = workNone, 0
 	g.remakeArray(i)
 	g.notify(NoticeReinstallFinished, Info, fmt.Sprintf("Reinstall of %s finished.", g.sc.Architecture.Boxes[i].Label),
-		Field{"box", g.boxes[i].id})
-	b := &g.boxes[i]
+		Field{"box", g.fleet.boxes[i].id})
+	b := &g.fleet.boxes[i]
 	if b.state != registry.BoxDown || !g.runs(i) {
 		return
 	}
-	g.change(i, registry.BoxChange{To: registry.BoxRestarting, For: b.spec.BootTime}, g.tick, false)
+	g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: b.spec.BootTime}, g.tick, false)
 	w.kind, w.end = workReinstall, b.pending
 }
 
@@ -438,7 +438,7 @@ func (g *Game) encodeWork(e *encoder) {
 // the player's boot on a box not booting.
 func (g *Game) decodeWork(d *decoder) {
 	hw := g.hw
-	for i := range g.boxes {
+	for i := range g.fleet.boxes {
 		if hw.array[i] < 0 {
 			continue
 		}
@@ -460,7 +460,7 @@ func (g *Game) decodeWork(d *decoder) {
 // decoding already failed.
 func (g *Game) checkWork(d *decoder, i int, w *hwWork) {
 	hw := g.hw
-	b := &g.boxes[i]
+	b := &g.fleet.boxes[i]
 	switch {
 	case d.err != nil:
 	case w.rebuilds < 0:

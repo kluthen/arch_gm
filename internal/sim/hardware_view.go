@@ -36,7 +36,7 @@ func (g *Game) PartPlace(i int) (site, box int) {
 	if p.place == registry.PlaceSite {
 		return p.at, -1
 	}
-	return g.hw.siteOf[p.at], p.at
+	return g.place(p.at), p.at
 }
 
 // PartFee is the monthly fee part i pays and whether it pays one: a line
@@ -105,7 +105,7 @@ func (g *Game) Location() Location {
 func (g *Game) hardwareTargetID(kind registry.TargetKind, target int) string {
 	switch kind {
 	case registry.TargetBox:
-		return g.boxes[target].id
+		return g.fleet.boxes[target].id
 	case registry.TargetSite:
 		return g.sc.Hardware.Sites[target].ID
 	}
@@ -166,5 +166,5 @@ func (g *Game) RebuildHit(i int) (hit, rebuilding bool) {
 // bootStart is the tick box i began restarting: its boot's end less its
 // boot time.
 func (g *Game) bootStart(i int) int64 {
-	return g.boxes[i].pending - seconds(g.boxes[i].spec.BootTime)
+	return g.fleet.boxes[i].pending - seconds(g.fleet.boxes[i].spec.BootTime)
 }

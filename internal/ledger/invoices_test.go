@@ -153,8 +153,9 @@ func TestBatchBooksInvoicePayments(t *testing.T) {
 		t.Fatalf("failures %v", failures)
 	}
 	type row struct {
-		kind, subject, description string
-		amount                     money.Amount
+		kind                 EntryKind
+		subject, description string
+		amount               money.Amount
 	}
 	var got []row
 	for _, e := range entries {

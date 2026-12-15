@@ -1,6 +1,10 @@
 # v0.5.1 — Build plan
 
-Status: v7 (2026-12-15): spec D569 (the subsystem MS §7.1 named the
+Status: v9 (2026-12-15): chunk 13's remainder placed in chunk 17 (the
+ledger's save section, 6, onto `*books`; no save byte changes).
+v8 (2026-12-15): wave 3's preflight corrections (chunks 9,
+15: Atoms and Revisions only, no scope change; chunks 13, 14 none).
+v7 (2026-12-15): spec D569 (the subsystem MS §7.1 named the
 watch is named `monitoring`, the lexicon's term: chunks 11, 21).
 v6 (2026-12-15): wave 2's preflight corrections (chunks 7, 8,
 10: Atoms and Revisions only, no scope change; chunk 8 rewords the
@@ -78,7 +82,7 @@ is corrected.
 |---|---|---|---|
 | 1 | 1, 2, 3, 4, 5, 6 | G1, G2 | merged |
 | 2 | 7, 8, 10, 11, 12 | wave 1 | merged |
-| 3 | 9, 13, 14, 15 | wave 2 | planned |
+| 3 | 9, 13, 14, 15 | wave 2 | gated |
 | 4 | 16, 17, 18 | wave 3 | planned |
 | 5 | 19, 21, 23 | wave 4 | planned |
 | 6 | 20, 22 (22a, 22b) | wave 5; G4 | planned — two chunks: durability's second half and the flow plan's extraction are the end of the critical path, and the game cannot be trimmed, nor its architecture written, before both |
@@ -544,7 +548,7 @@ holds as written.
 
 ### Chunk 9 — Closed vocabularies typed; object storage by its profile
 
-Status: planned
+Status: merged (w3, 777751b6)
 Wave: 3
 Owner: builder
 Depends on: chunk 7
@@ -572,11 +576,16 @@ Architecture doc: §7 (MS §17)
 - Interfaces: `registry.Profile` — `internal/registry/engine.go`.
 - Spec sections: [MS §9](master-spec.md#9-kinds-enums-and-names);
   definition of done item 4.
-- Atoms: none expected.
+- Atoms: `entity_ledger_entry`.
+- Revisions: `entity_ledger_entry`: its "string constants equal to
+  their registry names" reworded to name `EntryKind` (the constants
+  are `EntryKind`s, equal to their registry names); meaning
+  unchanged; the wave sync checks its status.
 - Done when: each vocabulary named is a type with constants and no
   bare literal of it is compared outside its declaration; the wire,
   saves and reports unchanged.
 - Verification: chunk checks.
+Record: 777751b6, merged 98baf894. Created `internal/sim/vocab.go` (the plan said none); also typed `brokenPhase`, `lineKind`, `sim.FailureEffect`; object storage by `prof.CPU` via `Game.BoxProfile`, no comparison left; the `reason*` strings left untyped (mixed with registry strings). Wave log, wave 3.
 
 ### Chunk 10 — Queue entry kinds made explicit
 
@@ -701,7 +710,7 @@ differs slightly). Reported in the chunk's report, wave log.
 
 ### Chunk 13 — The books extracted
 
-Status: planned
+Status: merged (w3, 2cc1a4d5)
 Wave: 3
 Owner: builder
 Depends on: chunk 11
@@ -727,10 +736,11 @@ Architecture doc: §3.5 (MS §17)
 - Done when: `books` holds no `*Game`; the books' fields are reached
   only through it; everything passes; M1 holds.
 - Verification: chunk checks.
+Record: 2cc1a4d5, merged 8f71f7fe. The ledger's encode/decode section stays on the coordinator (needs a box-id/`sizeID` port); short of MS §7.1; placed in chunk 17 (17a) by plan v9. Wave log, wave 3.
 
 ### Chunk 14 — The boxes extracted
 
-Status: planned
+Status: merged (w3, 2f98869e)
 Wave: 3
 Owner: senior
 Depends on: chunk 11
@@ -758,10 +768,11 @@ Architecture doc: §3.1 (MS §17)
 - Done when: `fleet` holds no `*Game`; a box's site is read in one
   place; everything passes; M1 holds.
 - Verification: chunk checks.
+Record: 2f98869e, merged bae425e5. `place(i)` on `siteHardware`; `dropIO` after the box's whole change (no read in between). Wave log, wave 3.
 
 ### Chunk 15 — `durability.ts` split
 
-Status: planned
+Status: merged (w3, 39a6d73f)
 Wave: 3
 Owner: builder
 Depends on: chunk 12
@@ -783,12 +794,17 @@ Architecture capture: none
   `web/src/components/rail/PolicyRow.vue`.
 - Interfaces: the game store's durability slice — `web/src/stores/game.ts`.
 - Spec sections: [MS §11](master-spec.md#11-the-ui).
-- Atoms: `rule_ui_holds_no_rule`.
+- Atoms: `rule_ui_holds_no_rule`,
+  `specification_ui_v05_durability_slices` (REVIEW).
+- Revisions: `specification_ui_v05_durability_slices`: its interface
+  line names `web/src/durability.ts` as "the selectors"; the sync
+  updates that path to the module that holds them after the split.
 - Done when: no module over 600 lines; the policy editor, restore
   dialog and backups unit tests and the `policies`, `policy-marks`,
   `restores` E2E specs pass unchanged.
 - Verification: chunk checks; `make e2e` for `policies`, `policy-marks`,
   `restores`.
+Record: 39a6d73f, merged 3a5c72f8. Four importers outside Changes repointed; `durability.ts` file coverage 94.63 → 92.53. Wave log, wave 3.
 
 ### Chunk 16 — The site hardware extracted
 
@@ -844,13 +860,18 @@ Architecture doc: §3.4 (MS §17)
   and pushes' methods onto `*market`; offers' runtime additions
   (objectives, expenses, pushes) handed back to the coordinator in
   today's order; its ports to the flow plan (journeys' outputs), the
-  books and the outbox; the tests' reads moved. Out: the flow plan's
-  own extraction.
+  books and the outbox; the tests' reads moved; chunk 13's remainder:
+  the ledger's save section (6: the next billing, the meters, the
+  journal) written and read by `*books`, handed the fleet (a concrete
+  pointer, a cold boundary) for the box count, ids and `sizeID`, its
+  body moved unchanged so no save byte changes (MS §7.1). Out: the
+  flow plan's own extraction.
 - Creates: `internal/sim/market.go`.
 - Changes: `internal/sim/segments.go`, `internal/sim/signals.go`,
   `internal/sim/accounts.go`, `internal/sim/offers.go`,
   `internal/sim/push.go`, `internal/sim/push_objective.go`,
   `internal/sim/effects.go`, `internal/sim/continuous.go`,
+  `internal/sim/books.go`,
   `internal/sim/segments_test.go`, `internal/sim/signals_test.go`,
   `internal/sim/accounts_test.go`, `internal/sim/offers_test.go`,
   `internal/sim/push_test.go`, `internal/sim/renewal_test.go`,
@@ -858,13 +879,14 @@ Architecture doc: §3.4 (MS §17)
 - Shared: `internal/sim/state.go`, `internal/sim/tick.go`,
   `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/sim_test.go`.
-- Interfaces: `books` — chunk 13.
+- Interfaces: `books` — chunk 13; `fleet` (`ids`, `sizeID`) — chunk 14.
 - Spec sections: [MS §7](master-spec.md#7-the-engines-structure-the-game-split).
 - Atoms: none expected.
-- Done when: `market` holds no `*Game`; everything passes; M1 holds.
+- Done when: `market` holds no `*Game`; the ledger's section is encoded
+  and decoded by `books`' own methods; everything passes; M1 holds.
 - Verification: chunk checks.
-- Split rule: 17a segments, signals, accounts and contracts; 17b offers
-  and pushes.
+- Split rule: 17a segments, signals, accounts and contracts, and the
+  ledger's section; 17b offers and pushes.
 
 ### Chunk 18 — `BoxTab.vue` split
 

@@ -15,11 +15,11 @@ import (
 // The ledger entry kinds of owned hardware (MS v0.4 §13), named as the
 // registry names them.
 const (
-	KindHardwarePurchase = "hardware_purchase" // −, an order placed: price × count, in full
-	KindTravel           = "travel"            // −, a trip started
-	KindRemoteHandsFee   = "remote_hands_fee"  // −, a remote hands intervention
-	KindContractorFee    = "contractor_fee"    // −, a contractor's intervention
-	KindServiceFee       = "service_fee"       // −, a line or a support contract, on each 1st
+	KindHardwarePurchase EntryKind = "hardware_purchase" // −, an order placed: price × count, in full
+	KindTravel           EntryKind = "travel"            // −, a trip started
+	KindRemoteHandsFee   EntryKind = "remote_hands_fee"  // −, a remote hands intervention
+	KindContractorFee    EntryKind = "contractor_fee"    // −, a contractor's intervention
+	KindServiceFee       EntryKind = "service_fee"       // −, a line or a support contract, on each 1st
 )
 
 // ServiceFee is what a line in use or a support contract pays on a 1st,
@@ -52,7 +52,7 @@ func (l *Ledger) Travel(tick int64, site, label string, cost money.Amount) (Entr
 // Intervention books an intervention at tick on site, labelled label, at
 // cost: kind is KindRemoteHandsFee or KindContractorFee. It then runs the
 // cash checks. Its subject is the site. It panics on another kind.
-func (l *Ledger) Intervention(tick int64, kind, site, label string, cost money.Amount) (Entry, []Failure) {
+func (l *Ledger) Intervention(tick int64, kind EntryKind, site, label string, cost money.Amount) (Entry, []Failure) {
 	var who string
 	switch kind {
 	case KindRemoteHandsFee:

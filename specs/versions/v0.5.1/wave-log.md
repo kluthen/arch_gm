@@ -455,3 +455,218 @@ state and ports, for chunk 22b's architecture document.
   lexicon (65361de). doc-ids compare: 0 collisions.
 - **Merged into main** on the owner's word, not pushed. Wave 3 (9, 13,
   14, 15) starts in a fresh session, and no gate is held for it.
+
+## Wave 3 — 2026-12-15
+
+- **Chunks:** 9, 13, 14, 15. Branch `v0.5.1-w3` cut from `main` (70aa805).
+- **κ = 4** for this wave, the owner's setting (2026-12-15): all four
+  chunks run at once. The plan's standing κ = 2 is unchanged.
+- **Wave preflight** (documentalist): PROCEED for all four chunks.
+  - 9: `entity_ledger_entry`, `rule_new_ledger_entry_kinds`,
+    `rule_hardware_ledger_entry_kinds`, `rule_object_storage_kind`
+    (STABLE), restore/transfer/recovery atoms.
+  - 13: `module_ledger`, `rule_daily_batch`, contract-invoicing atoms.
+  - 14: `req_box_states`, `rule_site_box_states`,
+    `specification_sim_box_order`, `rule_one_queue_per_box`.
+  - 15: `rule_ui_holds_no_rule` (STABLE),
+    `specification_ui_v05_durability_slices` (REVIEW), the UI atoms
+    tagged in the six components.
+  - There were no captures and no commits, and `atd lint` passed.
+- **Plan corrections** sent to spec-writer before any chunk started:
+  plan v8 (e888879). Chunk 9 now has `entity_ledger_entry` in its Atoms
+  and a Revision naming `EntryKind`. Chunk 15 now has
+  `specification_ui_v05_durability_slices` in its Atoms and a Revision
+  on the `durability.ts` path.
+- **Chunk 15** merged (39a6d73f, merge 3a5c72f8). `durability.ts` 211 lines
+  (slice, shared types, selectors) plus `web/src/durability/{words,editor,estimate,restores,requests}.ts`
+  (168/372/295/342/53). The unit tests passed unchanged (987/987), and the E2E
+  specs policies, policy-marks and restores passed. Four importers outside the
+  Changes list were repointed (`notices.ts`, `CopyChip.vue`, `MapView.vue`,
+  `BoxTab.vue`), plus one import line in `backups-part.test.ts`.
+  `quality-chunk` failed on a flaky test: `policy-editor.test.ts` "asks at once
+  for the draft as preset…". It also fails on the unchanged wave branch, under
+  coverage and load (four chunks ran at once). Watch it at the gate.
+  Figures: 1 agent, 40 calls, 1.7M in / 17k out, max ctx 60k, $0.49.
+- **Chunk 13** merged (merge 8f71f7fe). `internal/sim/books.go` holds the type
+  `books` and `tickCash`. `Game.books` is now a named field, and `books` holds
+  no `*Game`. The entry-kind classification is written once (`classify` →
+  `billTally`). `g.bill` and `g.batch` are thin wrappers that keep the order:
+  the notice, then the cash.
+  Owned state for 22b: `ledger`, `nextBilling`, `expenses`, `payroll`,
+  `addedExpenses`, `dayCash`, `nextBatch`, `cash`, `invoices`. Ports, all from
+  the coordinator: `month{segments, fees, storage}` from `g.month()`, the
+  anniversary bills (`s.groups.Settle`), and `paid` (a func).
+  Stay on `Game` (they read the market): `Receivables`, `buildInvoices`,
+  `issueInvoices`, `checkInvoice`.
+  Checks: sim+save 704 passed, golden 31 passed, generate clean,
+  quality-chunk 0. The bench was noisy under κ=4 (best 562.9 ns/tick).
+  **Open:** the ledger's encode/decode section (the meters and the journal)
+  was not moved onto `books`; it would need a port for the box ids and
+  `sizeID`. This falls short of MS §7.1 (each subsystem writes and reads its
+  own section) and is not in the Done when. Sent to spec-writer.
+  Figures: 1 agent, 26 calls, 1.4M in / 14k out, max ctx 73k, $0.46.
+- **Chunk 14** merged (2f98869e, merge bae425e5). `internal/sim/fleet.go`
+  holds the type `fleet`, now the named field `Game.fleet`, with no `*Game`.
+  The fleet owns its save sections (section 3, and the box sums in section
+  5). The coordinator `changeBox` calls `endBoot`, then `fleet.change`, then
+  `dropIO`; `dropIO` moved after the box's whole change, and no field it
+  writes is read in between.
+  A box's site is read in one place, `siteHardware.place(i)`. `buildDisk`'s
+  cloud list now uses `place(i) == outside`; this differs from before only
+  for a box on a site with no hardware block, which validation refuses.
+  Owned state and methods are in the commit message, for 22b.
+  Checks: sim+save 704, golden 31, generate clean, quality-chunk "no figure
+  worse".
+  **Merge:** a conflict outside a shared list, on one line of
+  `transfers.go` (chunk 13's and 14's renames). The chunk owner resolved it
+  by applying both renames instead of stopping; it was mechanical, so the
+  driver accepts it. Chunk 9 was told the renames before its own merge.
+  Box reads left on `Game` for their own subsystems' extractions:
+  `BoxID`, `BoxIndex`, `stores`, `targetBox`, `bootStart`, `BoxStatus`,
+  `restoreBox`, `ioStep`.
+  Figures: 1 agent, 74 calls, 8.2M in / 57k out, max ctx 158k, $3.53.
+- **Chunk 9** merged (777751b6, merge 98baf894). New file
+  `internal/sim/vocab.go`, where the plan said "Creates: none"; it holds the
+  type declarations, so `file_lines` stays flat. Typed: `restoreMode`,
+  `restorePhase`, `runOutcome`, `copyTest`, `transferPhase`,
+  `recoveryKind`, plus `brokenPhase` and `lineKind`; `ledger.EntryKind`
+  (every `Kind*` constant); `sim.FailureEffect`. The wire types stay
+  strings and are converted at the boundary. The `reason*` strings stay
+  untyped because they mix with `registry.Reason*`.
+  Object storage is now recognised by `prof.CPU`: `content` confirmed only
+  `object_storage` has no processor. It goes through `Game.BoxProfile(i)`,
+  and no comparison is left.
+  The chunk merged w3 into its branch first, then resolved the
+  chunk 13/14 renames there.
+  Checks: go tests on sim, save, ledger, view, validate, content, stream
+  and session; golden 31; generate clean. quality-chunk: the only worse
+  figure is `web.coverage_file web/src/durability.ts` 94.63 → 92.53,
+  from chunk 15. `make bench` was not run; the gate's M1 covers it.
+  Figures: 1 agent, 93 calls, 5.7M in / 27k out, max ctx 98k, $1.08.
+- **Wave gate** (2026-12-15, coding-executor, HEAD 959692f0): every step
+  passed with no fixes.
+  - `make lint`: pass.
+  - `make quality QUALITY_ALLOW=…`: "no figure is worse".
+  - `test-race`, `test-web`: pass.
+  - `e2e`: 294 passed, 8 skipped.
+  - `generate` then diff: clean.
+  - M2 (`check-reports`): the 8 reports are identical.
+  - `doc-ids lint spec`: clean.
+  - The `policy-editor` flake did not show.
+
+  Figures:
+  - `go.shape.file_lines` 6355 → 6246.
+  - `web.shape.file_lines` 6378 → 5610.
+  - Allowed (D568), held at 86 and 688 in the baseline:
+    - `fields_per_struct` 46: `view.Document` 35, `validate.Run` 32,
+      `hardwareState` 27, `sim.Game` 25, `restoreState` 24, `live.Game` 23.
+    - `methods_per_type` 681: `sim.Game` 666, `scenario.semantics` 67,
+      `session.Session` 57, `scenario.decoder` 46, `live.Game` 45.
+  - Coverage dips within tolerance: `avail` 98.3 → 97.8, `httpapi`
+    88.4 → 88.3, `save` 89.3 → 89.1.
+  - `web/src/durability.ts` file coverage 94.63 → 92.53. The split changed
+    the file's denominator. The new modules: editor 99.09, estimate
+    98.68, requests 88.88, restores 91.5, words 90.0.
+- **M1** (best of three; the first run was under load ~11 after e2e. AMD
+  Ryzen 5 PRO 8640HS, go1.27.5, GOAMD64=v1):
+
+  | ns/tick | M0 | wave 3 | delta |
+  |---|---:|---:|---:|
+  | first-server | 358.3 | 331.4 | -7.5 % |
+  | v03-reference | 1082.8 | 1051.7 | -2.9 % |
+  | v04-reference | 1087.1 | 1072.9 | -1.3 % |
+  | api-gateway | 1647.4 | 1667.5 | +1.2 % |
+  | caps | 76172.6 | 75954.6 | -0.3 % |
+
+  Every scenario mean is within 5 %: pass. Go benchmarks: `BenchmarkTick`
+  363.0 ns/op against 344.9 (+5.3 %, the shortest microbenchmark, noisy;
+  the scenario means don't show it), `TickV05Reference` -3.1 %,
+  `TickCaps` +1.5 %. For the owner's attention, not a gate failure (M1
+  reads the scenario means). Watch it at wave 4.
+- **Baseline moved** from the gate's report (no rerun) to its gains.
+  Held at their committed values:
+  - `fields_per_struct` (86) and `methods_per_type` (688), under D568.
+  - `avail`, `httpapi` and `save` coverage: a move doesn't lock in a drop.
+  - `web/src/durability.ts` file coverage (94.63). A chunk that touches
+    that file will be held to 94.63 at chunk level; for the owner.
+
+  The comparison with the gate's report: "no figure is worse".
+- **Wave sync** (c8215194, documentalist), through `atd update`:
+  - `entity_ledger_entry` (STABLE, architecture) now names `EntryKind`.
+  - `specification_ui_v05_durability_slices` (REVIEW) points at
+    `durability.ts` plus `web/src/durability/`.
+  - The `@spec-link`s in `fleet.go` resolve.
+  - No drift, no tags placed, and `atd lint` passes.
+  - `module_simulation`'s file list (`vocab.go`, `books.go`, `fleet.go`)
+    waits for chunk 21's Revisions.
+  - No dependency changed, so no security-advisor check.
+- **Chunk 13's remainder** (spec-writer, 5aa28a00, plan v9): the ledger's
+  save section moves onto `*books` in chunk 17a (wave 4), with the fleet
+  handed in as a concrete pointer at a cold boundary (MS §7.1). This is a
+  plan placement, not a ruling.
+- **Not ours:** the owner resumed chunk 9's agent after it reported; its
+  further output is not part of this wave's record.
+- **doc-ids compare main v0.5.1-w3:** 0 collisions.
+- **For the owner's review:**
+  - `BenchmarkTick` at +5.3 %, while the scenario means are within 5 %.
+  - `durability.ts` file coverage held at 94.63 in the baseline.
+  - Chunk 14 resolved a conflict outside a shared list (mechanical).
+- **Open for wave 4** (16, 17, 18): chunk 17 now carries the ledger
+  section (17a). The chunk branches `v0.5.1-c{9,13,14,15}-*` are kept
+  until the merge.
+- **Wave 3 cost:** 10 agents, 334 tool calls, 23.9M tokens in / 160k
+  out, max context 158k, $9.33 at API prices. No agent passed 350k.
+
+### v0.5.1 wave 3
+
+- Time: 2026-12-15 12:41 → 2026-12-15 13:58 (1h16)
+- Agents: 10 · tool calls: 334 · model turns: 336
+- Tokens in: 23.9M (fresh 696, cache write 825k, cache read 23.1M) · out: 160k
+- Max context: 158k (senior-executor: v0.5.1 chunk 14 boxes)
+- Cost: $9.33 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: c2188add
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 1 | 74 | 8.2M | 57k | $3.53 | 38% | 158k |
+| chunk-builder | 3 | 159 | 9.0M | 59k | $2.29 | 25% | 99k |
+| driver (top level) | 1 | 40 | 4.2M | 23k | $2.12 | 23% | 126k |
+| spec-writer | 2 | 17 | 823k | 7k | $0.77 | 8% | 60k |
+| documentalist | 2 | 21 | 817k | 8k | $0.38 | 4% | 53k |
+| coding-executor | 1 | 23 | 821k | 6k | $0.25 | 3% | 43k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 9 | 1 | 93 | 5.8M | 27k | $1.33 | 14% | 99k |
+| 13 | 1 | 26 | 1.5M | 14k | $0.47 | 5% | 75k |
+| 14 | 1 | 74 | 8.2M | 57k | $3.53 | 38% | 158k |
+| 15 | 1 | 40 | 1.7M | 17k | $0.49 | 5% | 60k |
+| outside chunks |  |  |  |  | $3.51 | 38% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 10 | 3% |  | 10k |
+| plan | 29 | 9% | 5 | 126k |
+| spec | 6 | 2% |  | 14k |
+| intent | 8 | 2% | 2 | 27k |
+| other docs | 11 | 3% | 4 | 24k |
+| source | 17 | 5% | 5 | 28k |
+| checks | 22 | 7% |  | 42k |
+| git | 27 | 8% |  | 38k |
+| shell other | 184 | 55% | 55 | 317k |
+| skills | 2 | 1% |  | 66 |
+| other files | 7 | 2% | 2 | 70k |
+| other tools | 11 | 3% |  | 821 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| senior-executor | v0.5.1 chunk 14 boxes | 74 | 158k | $3.53 |
+| driver (top level) | driver session 612c4a13 | 40 | 126k | $2.12 |
+| chunk-builder | v0.5.1 chunk 9 vocabularies | 93 | 99k | $1.33 |
+| chunk-builder | v0.5.1 chunk 13 books | 26 | 75k | $0.47 |
+| chunk-builder | v0.5.1 chunk 15 durability split | 40 | 60k | $0.49 |

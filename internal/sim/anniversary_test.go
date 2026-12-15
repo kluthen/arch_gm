@@ -13,7 +13,7 @@ import (
 func kinds(entries []ledger.Entry) []string {
 	var out []string
 	for _, e := range entries {
-		out = append(out, e.Kind+":"+e.Subject+":"+registry.MoneyText(e.Amount))
+		out = append(out, string(e.Kind)+":"+e.Subject+":"+registry.MoneyText(e.Amount))
 	}
 	return out
 }
@@ -31,17 +31,17 @@ func TestAnniversaryMonthly(t *testing.T) {
 	s.start, s.end = "2027-01-04T00:00:00Z", "2027-02-02T00:00:00Z"
 	s.billing, s.perMonth, s.churn = "{model: anniversary}", "0", "{model: linear_hazard, base_per_month: 0}"
 	g := newGame(t, s, Options{})
-	if !g.dayCash || g.segments[0].groups == nil || !slices.Equal(g.optional, []*optionalSection{dailyBatchSection, anniversarySection}) {
-		t.Fatalf("an anniversary game: day-level cash %v, groups %v, sections %v", g.dayCash, g.segments[0].groups, g.optional)
+	if !g.books.dayCash || g.segments[0].groups == nil || !slices.Equal(g.optional, []*optionalSection{dailyBatchSection, anniversarySection}) {
+		t.Fatalf("an anniversary game: day-level cash %v, groups %v, sections %v", g.books.dayCash, g.segments[0].groups, g.optional)
 	}
 
 	// Day 6's group, one customer, pays on the 6th; nothing on the 5th.
 	sixth := tickOf(t, g, "2027-01-06T00:00:00Z")
 	runTo(t, g, sixth+1)
-	if got := kinds(g.ledger.Journal().Entries(0)); !slices.Equal(got, []string{"subscription_revenue:bakeries:49.00"}) {
+	if got := kinds(g.books.ledger.Journal().Entries(0)); !slices.Equal(got, []string{"subscription_revenue:bakeries:49.00"}) {
 		t.Fatalf("by the 6th's batch: %v, want day 6's customer alone", got)
 	}
-	if e := g.ledger.Journal().Entries(0)[0]; e.Tick != sixth || e.Description != "1 customer × 49.00" {
+	if e := g.books.ledger.Journal().Entries(0)[0]; e.Tick != sixth || e.Description != "1 customer × 49.00" {
 		t.Errorf("the 6th's entry: %+v", e)
 	}
 
@@ -101,8 +101,8 @@ func TestAnniversaryYearly(t *testing.T) {
 			t.Errorf("the 1st's batch books %+v: a yearly segment is not billed on the 1st", e)
 		}
 	}
-	if n := len(g.ledger.Journal().Entries(0)); n != 4 {
-		t.Errorf("%v in the game, want customer 0's renewal and the 1st's billing: the others renew later", kinds(g.ledger.Journal().Entries(0)))
+	if n := len(g.books.ledger.Journal().Entries(0)); n != 4 {
+		t.Errorf("%v in the game, want customer 0's renewal and the 1st's billing: the others renew later", kinds(g.books.ledger.Journal().Entries(0)))
 	}
 	r, _ := g.Result()
 	want := money.Amount(12 * 40_833_333)

@@ -34,7 +34,7 @@ func TestSameTickOrder(t *testing.T) {
 			game: func(t *testing.T) (*Game, int64) {
 				g := newHardwareGame(t, Options{WithoutFailureDraws: true})
 				const at = 700
-				g.boxes[1].pending, g.boxes[0].pending = at, at
+				g.fleet.boxes[1].pending, g.fleet.boxes[0].pending = at, at
 				g.hw.parts[partP1].pending, g.hw.parts[partD1].pending = at, at
 				g.hw.sites[0].cutEnd = at
 				g.planHardware()
@@ -89,7 +89,7 @@ func TestSameTickOrder(t *testing.T) {
            started: "2027-01-01T00:00:00Z", invoicing: monthly}
 `
 				_, g := loadContract(t, s)
-				if !g.dayCash {
+				if !g.books.dayCash {
 					t.Fatal("the contract game has no daily batch")
 				}
 				first := tickOf(t, g, "2027-02-01T00:00:00Z")
@@ -158,13 +158,13 @@ func describe(g *Game, e entry) string {
 		switch {
 		case e.kind == entryContract:
 			return "contract step"
-		case g.dayCash:
+		case g.books.dayCash:
 			return "daily batch"
 		}
 		return "billing"
 	case classCompletion:
 		if e.kind == entryCompletion {
-			return "completion " + g.boxes[e.seq].id
+			return "completion " + g.fleet.boxes[e.seq].id
 		}
 		on := fmt.Sprint(e.seq)
 		switch e.kind {

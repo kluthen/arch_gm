@@ -11,7 +11,7 @@ import (
 
 // KindEgress is the charge for data leaving the cloud for a site
 // (MS v0.5 §20): −, booked as it moves.
-const KindEgress = "egress"
+const KindEgress EntryKind = "egress"
 
 // The egress price: a GB leaving the cloud for a site, after the calendar
 // month's free GB. One price for the ledger and the policy's estimate.
@@ -47,7 +47,7 @@ func (l *Ledger) Egress(tick int64, subject string, gb, used float64) (Entry, fl
 
 // KindCourier is a courier's trip carrying a removable disk (MS v0.5
 // §14.3, §20): negative, booked when the trip starts.
-const KindCourier = "courier"
+const KindCourier EntryKind = "courier"
 
 // Courier books a courier's trip started at tick carrying the disk to the
 // site, labelled label, at the site's travel cost, then runs the cash

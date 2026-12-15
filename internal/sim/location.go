@@ -170,13 +170,13 @@ func (g *Game) targetSite(kind registry.TargetKind, target int) int {
 	case registry.TargetSite:
 		return target
 	case registry.TargetBox:
-		return g.hw.siteOf[target]
+		return g.place(target)
 	case registry.TargetPart:
 		p := &g.hw.parts[target]
 		if p.place == registry.PlaceSite {
 			return p.at
 		}
-		return g.hw.siteOf[p.at]
+		return g.place(p.at)
 	}
 	panic(fmt.Sprintf("sim: a hardware target of kind %v", kind))
 }
@@ -187,7 +187,7 @@ func (g *Game) hardwareTarget(id string, kinds []registry.TargetKind) (registry.
 	if g.hw == nil {
 		return 0, 0, false
 	}
-	if i, ok := g.boxByID[id]; ok && slices.Contains(kinds, registry.TargetBox) {
+	if i, ok := g.fleet.boxByID[id]; ok && slices.Contains(kinds, registry.TargetBox) {
 		return registry.TargetBox, i, true
 	}
 	if k, ok := g.siteIndex(id); ok && slices.Contains(kinds, registry.TargetSite) {
@@ -240,13 +240,13 @@ func (g *Game) applyHardwareAction(kind string, h registry.HardwareAction, tk re
 }
 
 // intervention books a doer's cost on site k at the tick being processed.
-func (g *Game) intervention(kind string, k int, cost *money.Amount) {
+func (g *Game) intervention(kind ledger.EntryKind, k int, cost *money.Amount) {
 	st := &g.sc.Hardware.Sites[k]
 	if cost == nil {
 		panic(fmt.Sprintf("sim: %s on site %s, which has none", kind, st.ID))
 	}
-	_, failures := g.ledger.Intervention(g.tick, kind, st.ID, st.Label, *cost)
-	g.cash.add(failures)
+	_, failures := g.books.ledger.Intervention(g.tick, kind, st.ID, st.Label, *cost)
+	g.books.cash.add(failures)
 }
 
 // GoOnSite starts the player's trip to the site.
@@ -261,8 +261,8 @@ func (g *Game) startTrip(k int) {
 		panic(fmt.Sprintf("sim: a trip to site %d while travelling to %d", k, hw.trip.dest))
 	}
 	st := &g.sc.Hardware.Sites[k]
-	_, failures := g.ledger.Travel(g.tick, st.ID, st.Label, st.Travel.Cost)
-	g.cash.add(failures)
+	_, failures := g.books.ledger.Travel(g.tick, st.ID, st.Label, st.Travel.Cost)
+	g.books.cash.add(failures)
 	hw.trip = &trip{dest: k, start: g.tick, arrive: g.tick + g.travelTicks(k)}
 	hw.playerAt = outside
 	g.planHardware()
@@ -449,7 +449,7 @@ func (g *Game) inRange(kind registry.TargetKind, target int) bool {
 	var n int
 	switch kind {
 	case registry.TargetBox:
-		n = len(g.boxes)
+		n = len(g.fleet.boxes)
 	case registry.TargetSite:
 		n = len(g.sc.Hardware.Sites)
 	case registry.TargetPart:

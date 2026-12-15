@@ -39,7 +39,7 @@ const (
 // policy's standing transfer ships its log segments; restores and tests
 // add theirs.
 const (
-	transferMoving uint8 = iota
+	transferMoving transferPhase = iota
 	transferShipping
 	// transferRestoring is a restore's copy or log leg, transferReplaying a
 	// point-in-time restore's replay: transfers of their own, tied to no
@@ -76,7 +76,7 @@ type transfer struct {
 	from     int
 	to       string
 	start    int64
-	phase    uint8
+	phase    transferPhase
 	kb       float64
 	reserved float64
 	egressKB float64
@@ -427,9 +427,9 @@ func (g *Game) chargeEgress(x *transfer) {
 		g.dur.egressUsed = after
 		return
 	}
-	_, after, failures := g.ledger.Egress(g.tick, g.boxes[x.from].id, gb, g.dur.egressUsed)
+	_, after, failures := g.books.ledger.Egress(g.tick, g.fleet.boxes[x.from].id, gb, g.dur.egressUsed)
 	g.dur.egressUsed = after
-	g.cash.add(failures)
+	g.books.cash.add(failures)
 }
 
 // leavesCloud tells whether transfer x moves data out of the cloud for a
@@ -485,7 +485,7 @@ func (g *Game) writeStep(x *transfer) (pathStep, bool) {
 // ioStep is a transfer's single-step class at box i, called once per MB:
 // its I/O when the box has a queue, its CPU when it has a processor.
 func (g *Game) ioStep(i int) (pathStep, bool) {
-	p := g.boxes[i].prof
+	p := g.fleet.boxes[i].prof
 	st := pathStep{box: i, calls: 1, caller: -1}
 	if p.CPU {
 		st.cpu = cpuSecondsPerMB
@@ -538,13 +538,13 @@ func (g *Game) transferBoxAt() {
 // lineKey names a line a transfer crosses: a site's switch, a site's
 // internet line, or the cloud line between two cloud boxes.
 type lineKey struct {
-	kind uint8
+	kind lineKind
 	a, b int
 }
 
 // The kinds of line.
 const (
-	lineSwitch uint8 = iota
+	lineSwitch lineKind = iota
 	lineInternet
 	lineCloud
 )
