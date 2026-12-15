@@ -234,8 +234,8 @@ policies:
 customers:
 `)
 	app := boxIndex(t, g, "app")
-	model := slices.IndexFunc(g.hw.models, func(m scenario.PartModel) bool { return m.Removable != nil })
-	g.hw.parts = append(g.hw.parts, hwPart{id: "r1", kind: "removable_disk", place: registry.PlaceBox, at: app, model: model})
+	model := slices.IndexFunc(g.hardware.hw.models, func(m scenario.PartModel) bool { return m.Removable != nil })
+	g.hardware.hw.parts = append(g.hardware.hw.parts, hwPart{id: "r1", kind: "removable_disk", place: registry.PlaceBox, at: app, model: model})
 	g.startRun(g.policyIndex("orders"), g.Tick())
 	for n := 0; g.running("orders"); n++ {
 		if n > 100_000 {
@@ -510,7 +510,7 @@ func TestNinthOrCloudRemovableDiskRefused(t *testing.T) {
 	if got := g.Free(registry.TargetBox, db, kindRemovable); got != 0 {
 		t.Errorf("the cloud database takes %d removable disks; want none", got)
 	}
-	g.hw.spares[0][g.hw.modelAt["removable-hdd-2tb"]] = 3
+	g.hardware.hw.spares[0][g.hardware.hw.modelAt["removable-hdd-2tb"]] = 3
 	e, err := g.set.Actions.Lookup("install_part")
 	if err != nil {
 		t.Fatal(err)
@@ -525,7 +525,7 @@ func TestNinthOrCloudRemovableDiskRefused(t *testing.T) {
 		t.Fatal("install_part does not offer a third disk in the app server, or offers the cloud database a part")
 	}
 	for n := 3; n <= 8; n++ {
-		g.installPart("r"+strconv.Itoa(n), registry.PlaceBox, app, "removable-hdd-2tb")
+		g.hardware.installPart("r"+strconv.Itoa(n), registry.PlaceBox, app, "removable-hdd-2tb", g.tick, g)
 	}
 	if g.Free(registry.TargetBox, app, kindRemovable) != 0 || offers() {
 		t.Error("a ninth removable disk is offered")

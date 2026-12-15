@@ -62,7 +62,7 @@ type CopyPlace struct {
 // CopyPlaces are the copies' places, in Copies' order.
 func (g *Game) CopyPlaces() []CopyPlace {
 	out := make([]CopyPlace, len(g.dur.copies))
-	if g.hw == nil {
+	if g.hardware.hw == nil {
 		return out
 	}
 	disks := g.Disks()
@@ -71,7 +71,7 @@ func (g *Game) CopyPlaces() []CopyPlace {
 		if p < 0 {
 			continue
 		}
-		id := g.hw.parts[p].id
+		id := g.hardware.hw.parts[p].id
 		if n := slices.IndexFunc(disks, func(d DiskInfo) bool { return d.Part == id }); n >= 0 {
 			out[k] = CopyPlace{Disk: id, At: disks[n].At, CarriedTo: disks[n].CarriedTo, Carried: disks[n].Carried}
 		}
