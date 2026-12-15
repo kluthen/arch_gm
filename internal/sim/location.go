@@ -245,8 +245,8 @@ func (g *Game) intervention(kind string, k int, cost *money.Amount) {
 	if cost == nil {
 		panic(fmt.Sprintf("sim: %s on site %s, which has none", kind, st.ID))
 	}
-	_, failures := g.ledger.Intervention(g.tick, kind, st.ID, st.Label, *cost)
-	g.cash.add(failures)
+	_, failures := g.books.ledger.Intervention(g.tick, kind, st.ID, st.Label, *cost)
+	g.books.cash.add(failures)
 }
 
 // GoOnSite starts the player's trip to the site.
@@ -261,8 +261,8 @@ func (g *Game) startTrip(k int) {
 		panic(fmt.Sprintf("sim: a trip to site %d while travelling to %d", k, hw.trip.dest))
 	}
 	st := &g.sc.Hardware.Sites[k]
-	_, failures := g.ledger.Travel(g.tick, st.ID, st.Label, st.Travel.Cost)
-	g.cash.add(failures)
+	_, failures := g.books.ledger.Travel(g.tick, st.ID, st.Label, st.Travel.Cost)
+	g.books.cash.add(failures)
 	hw.trip = &trip{dest: k, start: g.tick, arrive: g.tick + g.travelTicks(k)}
 	hw.playerAt = outside
 	g.planHardware()

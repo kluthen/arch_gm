@@ -83,13 +83,7 @@ func (e *effectGame) BookOfferPayment(amount money.Amount) {
 
 func (e *effectGame) AddExpense(l registry.ExpenseLine) {
 	g := e.g
-	line := ledger.ExpenseLine{ID: l.ID, Label: l.Label, Amount: l.Amount}
-	g.addedExpenses = append(g.addedExpenses, scenario.Expense{ID: l.ID, Label: l.Label, Amount: l.Amount, Due: l.Due})
-	if l.Due == scenario.DueLastWorkingDay {
-		g.payroll = append(g.payroll, line)
-	} else {
-		g.expenses = append(g.expenses, line)
-	}
+	g.books.addExpense(scenario.Expense{ID: l.ID, Label: l.Label, Amount: l.Amount, Due: l.Due})
 }
 
 func (e *effectGame) ActivateSegment(segment string) {
@@ -194,7 +188,7 @@ func (e *effectGame) AddObjective(ov registry.ObjectiveValue) {
 	}
 	g.objectives = append(g.objectives, ob)
 	if amount, ok := ob.impl.CashFloor(ob.params); ok && ob.cash {
-		g.ledger.AddCashObjective(ledger.CashObjective{Index: len(g.objectives) - 1, Amount: amount})
+		g.books.ledger.AddCashObjective(ledger.CashObjective{Index: len(g.objectives) - 1, Amount: amount})
 	}
 }
 

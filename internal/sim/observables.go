@@ -427,9 +427,9 @@ func (g *Game) value(i int, at int64) Value {
 		}
 		return floatValue(g.outs[j.out].Arrivals)
 	case obsCash:
-		return moneyValue(g.ledger.Balance())
+		return moneyValue(g.books.ledger.Balance())
 	case obsUnbilled:
-		return moneyValue(g.ledger.Unbilled(at))
+		return moneyValue(g.books.ledger.Unbilled(at))
 	case obsSensor:
 		r := g.boxes[o.idx].readings[o.at]
 		return Value{Data: r.Data, Int: r.Value}

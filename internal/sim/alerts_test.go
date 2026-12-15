@@ -144,7 +144,7 @@ func TestObservableValues(t *testing.T) {
 			t.Errorf("%s before the first minute's end = %+v, want no data", name, v)
 		}
 	}
-	if v := valueOf(t, g, "unbilled"); v != (Value{Data: true, Int: int64(g.ledger.Unbilled(1))}) || v.Int <= 0 {
+	if v := valueOf(t, g, "unbilled"); v != (Value{Data: true, Int: int64(g.books.ledger.Unbilled(1))}) || v.Int <= 0 {
 		t.Errorf("unbilled after a tick = %+v", v)
 	}
 
@@ -465,8 +465,8 @@ func TestRulesEvaluatedAtACashBatch(t *testing.T) {
 	s := defaults()
 	s.start, s.end = "2027-01-31T23:00:00Z", "2027-02-02T00:00:00Z" // the first billing at tick 3600
 	g := newGame(t, s, Options{})
-	if g.nextBilling != 3600 {
-		t.Fatalf("the first billing is at tick %d, want 3600", g.nextBilling)
+	if g.books.nextBilling != 3600 {
+		t.Fatalf("the first billing is at tick %d, want 3600", g.books.nextBilling)
 	}
 	setRule(g, "flush", "cash>1000.00")
 	stop := stepAlerts(t, g, 7200, true)

@@ -299,8 +299,8 @@ func (g *Game) decodeState(state []byte) error {
 	}
 
 	// 6. Ledger.
-	g.nextBilling = d.int()
-	meters := g.ledger.Meters()
+	g.books.nextBilling = d.int()
+	meters := g.books.ledger.Meters()
 	for i := range g.boxes {
 		usage := make([]ledger.SizeSeconds, d.count(16))
 		for k := range usage {
@@ -321,7 +321,7 @@ func (g *Game) decodeState(state []byte) error {
 			meters.Restore(i, usage)
 		}
 	}
-	journal := g.ledger.Journal()
+	journal := g.books.ledger.Journal()
 	for range d.count(48) {
 		tick, kind, subject, description := d.int(), d.string(), d.string(), d.string()
 		amount, after := money.Amount(d.int()), money.Amount(d.int())

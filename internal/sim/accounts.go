@@ -192,8 +192,8 @@ func (g *Game) buildInvoices() {
 		for k := range c.accounts {
 			a := &c.accounts[k]
 			for n := range a.invoices {
-				if inv := g.invoice(i, k, a, n); g.ledger.PayingBatch(inv.Due) > 0 {
-					g.invoices.Add(inv)
+				if inv := g.invoice(i, k, a, n); g.books.ledger.PayingBatch(inv.Due) > 0 {
+					g.books.invoices.Add(inv)
 				}
 			}
 		}
@@ -208,7 +208,7 @@ func (g *Game) issueInvoices(segment, account int, a *account, t int64) {
 		if inv.Issued > t {
 			return
 		}
-		g.invoices.Add(inv)
+		g.books.invoices.Add(inv)
 	}
 }
 
@@ -231,7 +231,7 @@ type Receivable struct {
 // Receivables is the open invoices, in the open list's order.
 func (g *Game) Receivables() []Receivable {
 	var out []Receivable
-	for _, inv := range g.invoices.List() {
+	for _, inv := range g.books.invoices.List() {
 		a := &g.segments[inv.Segment].contract.accounts[inv.Account]
 		out = append(out, Receivable{
 			Segment: g.segments[inv.Segment].ID, Account: a.spec.ID, Label: a.spec.Label,
@@ -249,7 +249,7 @@ var invoicesSection = &optionalSection{
 	name:    "contract_invoices",
 	present: accountsSection.present,
 	encode: func(g *Game, e *encoder) {
-		list := g.invoices.List()
+		list := g.books.invoices.List()
 		e.int(int64(len(list)))
 		for _, inv := range list {
 			e.int(int64(inv.Segment))
@@ -276,7 +276,7 @@ var invoicesSection = &optionalSection{
 			d.fail("the open invoices are not in issue order, then segment, then account")
 			return
 		}
-		g.invoices.Set(list)
+		g.books.invoices.Set(list)
 	},
 }
 
@@ -301,7 +301,7 @@ func (g *Game) checkInvoice(inv ledger.Invoice) error {
 	case inv.Issued > max(0, g.tick-1):
 		return fmt.Errorf("account %s: issued at tick %d, not yet reached", a.spec.ID, inv.Issued)
 	}
-	if b := g.ledger.PayingBatch(inv.Due); b <= 0 || b < g.tick {
+	if b := g.books.ledger.PayingBatch(inv.Due); b <= 0 || b < g.tick {
 		return fmt.Errorf("account %s: its paying batch at tick %d is past", a.spec.ID, b)
 	}
 	return nil

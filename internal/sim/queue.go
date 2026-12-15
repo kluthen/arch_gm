@@ -102,9 +102,9 @@ func compareEntries(a, b entry) int {
 // on when an entry was inserted.
 func (g *Game) due(t int64) []entry {
 	q := g.queue[:0]
-	billing := g.nextBilling
-	if g.dayCash {
-		billing = g.nextBatch
+	billing := g.books.nextBilling
+	if g.books.dayCash {
+		billing = g.books.nextBatch
 	}
 	if g.nextContract == t {
 		q = append(q, entry{kind: entryContract})

@@ -4,7 +4,6 @@ package sim
 import (
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/flow"
-	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
@@ -74,28 +73,6 @@ type market struct {
 	// nextContract is the tick the contract step is next due at, −1 for
 	// none: derived from the accounts (planContract), never encoded.
 	nextContract int64
-}
-
-// books is the ledger, the billing and daily batch instants, the expense
-// lines, the cash checks and the receivables.
-type books struct {
-	ledger      *ledger.Ledger
-	nextBilling int64
-	expenses    []ledger.ExpenseLine // the first_of_month lines, in file order
-	payroll     []ledger.ExpenseLine // the last_working_day lines, in file order
-	// addedExpenses are the lines offers added, in acceptance order: the
-	// view lists them after the scenario's. Derived from the offers, never
-	// encoded.
-	addedExpenses []scenario.Expense
-	// dayCash says the scenario has day-level cash, so the game has a daily
-	// batch, due at nextBatch (specification_daily_batch_queue_entry).
-	dayCash   bool
-	nextBatch int64
-	// cash is what the cash checks found in the tick being processed.
-	cash tickCash
-	// invoices are the contract invoices issued and not yet paid, the
-	// receivables (specification_contract_invoices_state).
-	invoices ledger.Open
 }
 
 // flowPlan is the flow's input and outputs, the boxes' orders and indexes,
