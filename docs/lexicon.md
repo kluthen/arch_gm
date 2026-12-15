@@ -152,7 +152,7 @@ term of the engine's code and its API, not shown to the player;
 | observable **(game)** | A quantity the game can show the player, if they have the means to see it. | |
 | view | What one audience may see of the game's state: the `player` view (what the player could know), the `omniscient` view (everything, for authors only). | |
 | sensor **(game)** | What gives the player a set of observables, e.g. basic host metrics. | |
-| monitoring | Collecting metrics and raising alerts on known conditions. | |
+| monitoring | Collecting metrics and raising alerts on known conditions. In the engine, from v0.5.1, also the game's subsystem holding the observables and their lookup, the alert rules and their outbox (spec D569). | the watch (for the subsystem) |
 | observability **(later)** | Being able to understand what a system is doing from what it emits (metrics, logs, traces), including problems nobody anticipated. Wider than monitoring. | |
 | no data | A metric that stopped arriving, e.g. because its box crashed. | |
 | gap (in a metric) | A period with no data from a metric: drawn as a break in its chart, never as zero. | no-data spell, hole |

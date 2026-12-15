@@ -1,6 +1,8 @@
 # v0.5.1 — Build plan
 
-Status: v6 (2026-12-15): wave 2's preflight corrections (chunks 7, 8,
+Status: v7 (2026-12-15): spec D569 (the subsystem MS §7.1 named the
+watch is named `monitoring`, the lexicon's term: chunks 11, 21).
+v6 (2026-12-15): wave 2's preflight corrections (chunks 7, 8,
 10: Atoms and Revisions only, no scope change; chunk 8 rewords the
 STABLE atom `api_registry_entry_interfaces`, flagged for the owner's
 review).
@@ -632,7 +634,7 @@ Architecture doc: §3 (MS §17)
 - Goal: MS §7.2 step 2: every subsystem's fields in its own struct,
   embedded in `Game`, nothing else changed.
 - Scope: in: the seven structs of MS §7.1 (`fleet`, `siteHardware`,
-  `durability`, `market`, `books`, `flowPlan`, `watch`; names checked
+  `durability`, `market`, `books`, `flowPlan`, `monitoring`; names checked
   against the lexicon), each field moved as MS §7.1's table assigns it;
   composite literals that named a promoted field turned into
   assignments. Out: moving any method.
@@ -964,7 +966,7 @@ Architecture doc: §3.3, §3.6 (the slots) (MS §17)
 - Split rule: 20a transfers and couriers with the slots; 20b restores,
   recovery and losses.
 
-### Chunk 21 — The watch extracted
+### Chunk 21 — Monitoring extracted
 
 Status: planned
 Wave: 5
@@ -974,12 +976,12 @@ Architecture capture: none
 Architecture doc: §3.7 (MS §17)
 
 - Goal: MS §7.2 step 3 for the observables and alert rules.
-- Scope: in: the observables' and alert rules' methods onto `*watch`,
+- Scope: in: the observables' and alert rules' methods onto `*monitoring`,
   reading the other subsystems through ports the coordinator hands it
   (the game's existing read methods where a subsystem is not yet
   extracted); the tests' reads moved. Out: the observables' list being
   recomputable (v0.5.3).
-- Creates: `internal/sim/watch.go`.
+- Creates: `internal/sim/monitoring.go`.
 - Changes: `internal/sim/observables.go`, `internal/sim/alerts.go`,
   `internal/sim/conditions.go`, `internal/sim/alerts_test.go`,
   `internal/sim/conditions_test.go`.
@@ -990,7 +992,7 @@ Architecture doc: §3.7 (MS §17)
   chunk 14; `siteHardware` — chunk 16; `market` — chunk 17.
 - Spec sections: [MS §7](master-spec.md#7-the-engines-structure-the-game-split).
 - Atoms: none expected.
-- Done when: `watch` holds no `*Game`; everything passes.
+- Done when: `monitoring` holds no `*Game`; everything passes.
 - Verification: chunk checks.
 
 ### Chunk 22a — The flow plan extracted; the game trimmed
