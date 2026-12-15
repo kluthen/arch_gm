@@ -80,7 +80,7 @@ is corrected.
 |---|---|---|---|
 | 1 | 1, 2, 3, 4, 5, 6 | G1, G2 | merged |
 | 2 | 7, 8, 10, 11, 12 | wave 1 | merged |
-| 3 | 9, 13, 14, 15 | wave 2 | planned |
+| 3 | 9, 13, 14, 15 | wave 2 | in progress |
 | 4 | 16, 17, 18 | wave 3 | planned |
 | 5 | 19, 21, 23 | wave 4 | planned |
 | 6 | 20, 22 (22a, 22b) | wave 5; G4 | planned — two chunks: durability's second half and the flow plan's extraction are the end of the critical path, and the game cannot be trimmed, nor its architecture written, before both |
@@ -546,7 +546,7 @@ holds as written.
 
 ### Chunk 9 — Closed vocabularies typed; object storage by its profile
 
-Status: planned
+Status: in progress
 Wave: 3
 Owner: builder
 Depends on: chunk 7
@@ -707,7 +707,7 @@ differs slightly). Reported in the chunk's report, wave log.
 
 ### Chunk 13 — The books extracted
 
-Status: planned
+Status: in progress
 Wave: 3
 Owner: builder
 Depends on: chunk 11
@@ -736,7 +736,7 @@ Architecture doc: §3.5 (MS §17)
 
 ### Chunk 14 — The boxes extracted
 
-Status: planned
+Status: in progress
 Wave: 3
 Owner: senior
 Depends on: chunk 11
@@ -767,7 +767,7 @@ Architecture doc: §3.1 (MS §17)
 
 ### Chunk 15 — `durability.ts` split
 
-Status: planned
+Status: in progress
 Wave: 3
 Owner: builder
 Depends on: chunk 12

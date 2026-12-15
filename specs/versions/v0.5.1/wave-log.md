@@ -455,3 +455,25 @@ state and ports, for chunk 22b's architecture document.
   lexicon (65361de). doc-ids compare: 0 collisions.
 - **Merged into main** on the owner's word, not pushed. Wave 3 (9, 13,
   14, 15) starts in a fresh session, and no gate is held for it.
+
+## Wave 3 — 2026-12-15
+
+- **Chunks:** 9, 13, 14, 15. Branch `v0.5.1-w3` cut from `main` (70aa805).
+- **κ = 4** for this wave, the owner's setting (2026-12-15): all four
+  chunks run at once. The plan's standing κ = 2 is unchanged.
+- **Wave preflight** (documentalist): PROCEED for all four chunks.
+  - 9: `entity_ledger_entry`, `rule_new_ledger_entry_kinds`,
+    `rule_hardware_ledger_entry_kinds`, `rule_object_storage_kind`
+    (STABLE), restore/transfer/recovery atoms.
+  - 13: `module_ledger`, `rule_daily_batch`, contract-invoicing atoms.
+  - 14: `req_box_states`, `rule_site_box_states`,
+    `specification_sim_box_order`, `rule_one_queue_per_box`.
+  - 15: `rule_ui_holds_no_rule` (STABLE),
+    `specification_ui_v05_durability_slices` (REVIEW), the UI atoms
+    tagged in the six components.
+  - There were no captures and no commits, and `atd lint` passed.
+- **Plan corrections** sent to spec-writer before any chunk started:
+  plan v8 (e888879). Chunk 9 now has `entity_ledger_entry` in its Atoms
+  and a Revision naming `EntryKind`. Chunk 15 now has
+  `specification_ui_v05_durability_slices` in its Atoms and a Revision
+  on the `durability.ts` path.
