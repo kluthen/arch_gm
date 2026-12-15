@@ -75,3 +75,10 @@ state and ports, for chunk 22b's architecture document.
   within noise under load (not gating). For the sync:
   `api_registry_entry_interfaces` (new `Route`, `RouteOf`). Figures:
   1 agents, 33 tool calls, 1.6M tokens in / 15k out, max context 65k, $0.45 at API prices.
+- **Chunk 6 stopped** (WIP 4860216 on `v0.5.1-c6-jsonschema`, worktree
+  kept): built, every schema byte-identical, but `module_save` (and
+  `entity_snapshot_file`) say `save` imports only `version` and the
+  standard library, enforced by a test; the shared builder needs
+  `save` → `jsonschema`. Also its call: `view.NoticeKind` an alias of
+  `jsonschema.NoticeKind`. Sent to spec-writer to settle both
+  (owner review), then a fresh owner resumes from the WIP.

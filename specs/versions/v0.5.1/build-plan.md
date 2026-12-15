@@ -359,7 +359,7 @@ Architecture doc: §5 (MS §17)
 
 ### Chunk 6 — One JSON-Schema builder
 
-Status: planned
+Status: blocked (on `module_save`'s import rule; spec-writer)
 Wave: 1
 Owner: builder
 Depends on: G1
