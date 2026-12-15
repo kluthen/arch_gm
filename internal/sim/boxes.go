@@ -147,7 +147,7 @@ func (g *Game) apply(i int) {
 	a := &g.actions[i]
 	switch a.route {
 	case routeAlert:
-		g.applyAlert(a)
+		g.monitoring.applyAlert(a, g.tick, g)
 		return
 	case routeOffer:
 		g.answerOffer(a.target, a.impl.(registry.OfferAction).Accepts())

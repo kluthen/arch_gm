@@ -137,13 +137,13 @@ func TestContractSegmentFigures(t *testing.T) {
 	if firms.Customers != 2 || firms.contract.users != 150 || firms.mrr() != wantMRR {
 		t.Fatalf("customers %d, users %d, MRR %d; want 2, 150, %d", firms.Customers, firms.contract.users, firms.mrr(), wantMRR)
 	}
-	if v := g.value(g.obsByName["firms.mrr"], 0); v.Int != int64(wantMRR) {
+	if v := g.value(g.monitoring.obsByName["firms.mrr"], 0); v.Int != int64(wantMRR) {
 		t.Errorf("firms.mrr %d", v.Int)
 	}
-	if v := g.value(g.obsByName["mrr"], 0); v.Int != int64(wantMRR)+10*49*money.MicrosPerUnit {
+	if v := g.value(g.monitoring.obsByName["mrr"], 0); v.Int != int64(wantMRR)+10*49*money.MicrosPerUnit {
 		t.Errorf("mrr %d: the contract segment's and the self-serve one's", v.Int)
 	}
-	if v := g.value(g.obsByName["customers"], 0); v.Int != 12 {
+	if v := g.value(g.monitoring.obsByName["customers"], 0); v.Int != 12 {
 		t.Errorf("customers %d, want 2 accounts and 10 customers", v.Int)
 	}
 	// contract_invoice by default gives it day-level cash, so a daily
