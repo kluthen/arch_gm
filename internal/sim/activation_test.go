@@ -103,7 +103,7 @@ func TestContractSegmentActivated(t *testing.T) {
 	}
 	g.TakeNotices()
 	at := acceptDeal(t, g)
-	var kinds []string
+	var kinds []NoticeKind
 	for _, n := range g.TakeNotices() {
 		kinds = append(kinds, n.Kind)
 	}

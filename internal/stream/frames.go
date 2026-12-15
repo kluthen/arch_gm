@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
@@ -134,7 +135,7 @@ func startOf(d view.Document) string {
 	if err != nil {
 		panic(fmt.Sprintf("stream: the state document's time %q: %v", d.Time, err))
 	}
-	return now.Add(-time.Duration(d.Tick) * time.Second).UTC().Format(time.RFC3339)
+	return registry.InstantText(calendar.Instant(now, -d.Tick))
 }
 
 // Feed reads session s after a tick: it sends what the session journaled

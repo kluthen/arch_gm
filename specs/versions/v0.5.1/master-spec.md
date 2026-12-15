@@ -176,7 +176,7 @@ added by hand to the determinism rules.
 | the market | segments, reputation, mentions, marketing pushes and their lost prospects, offers, renewals, the contract step's next tick |
 | the books | the ledger, billing and the daily batch's instants, expense and payroll lines, lines added by offers, the cash checks, receivables |
 | the flow plan | the flow's input and outputs, the boxes' orders and indexes, back edges, gates, workloads, third parties |
-| the watch | observables and their lookup, alert rules and their outbox |
+| monitoring | observables and their lookup, alert rules and their outbox |
 
 **The game stays the coordinator:** the scenario, the registries, the
 clock and tick, the status, the error; the action queue, the notice
@@ -215,7 +215,7 @@ Each step is one commit that keeps every check of section 4 green:
    dependencies on the others, each turned into an explicit port.
    Order: the books and the boxes; then the site hardware and the
    market; then durability (needing the boxes' and the hardware's
-   ports); then the flow plan and the watch, and the game trimmed.
+   ports); then the flow plan and monitoring, and the game trimmed.
 
 **If un-embedding durability shows more than about fifteen distinct
 ports, or a cycle (the hardware needing durability back),** that chunk
@@ -472,7 +472,7 @@ process, in `specs/README.md`).
   3. The game: the coordinator and its subsystems, one subsection
      each, in this order: 3.1 the boxes, 3.2 the site hardware, 3.3
      durability, 3.4 the market, 3.5 the books, 3.6 the flow plan, 3.7
-     the watch; for each, what it owns and the ports it is handed.
+     monitoring; for each, what it owns and the ports it is handed.
   4. The tick and the queue: the phase order, the queue's classes and
      entry kinds.
   5. Actions: the route, from the registry to the subsystem.

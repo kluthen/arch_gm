@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/live"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -369,7 +370,7 @@ func (s *Server) wait(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	tl := Timeline{Start: res.Time.Add(-time.Duration(res.Tick) * time.Second)}
+	tl := Timeline{Start: calendar.Instant(res.Time, -res.Tick)}
 	d := WaitDocument{API: API, Reason: res.Reason, Since: res.Since, Tick: res.Tick, Time: tl.At(res.Tick),
 		Status: string(res.Status), Speed: Speed{Target: res.Target, Achieved: res.Achieved},
 		Alerts: res.Alerts, AlertChanges: []AlertEntry{}, Notices: []NoticeEntry{}}
@@ -380,7 +381,7 @@ func (s *Server) wait(w http.ResponseWriter, r *http.Request) error {
 			Value: stream.AlertValue(unit, ch.Value.Data, ch.Value.Int, ch.Value.Float)})
 	}
 	for i, n := range res.Notices {
-		e := NoticeEntry{N: res.NoticesFirst + i, Tick: n.Tick, Time: tl.At(n.Tick), Kind: n.Kind, Severity: n.Severity.String(),
+		e := NoticeEntry{N: res.NoticesFirst + i, Tick: n.Tick, Time: tl.At(n.Tick), Kind: string(n.Kind), Severity: n.Severity.String(),
 			Text: n.Text, Fields: []stream.NoticeField{}}
 		for _, f := range n.Fields {
 			e.Fields = append(e.Fields, stream.NoticeField{Name: f.Name, Value: f.Value})
@@ -524,7 +525,7 @@ func (s *Server) history(w http.ResponseWriter, r *http.Request) error {
 			refused = err
 			return
 		}
-		to, err := queryInstant(r, "to", tl.Start.Add(time.Duration(ss.Tick())*time.Second))
+		to, err := queryInstant(r, "to", calendar.Instant(tl.Start, ss.Tick()))
 		if err != nil {
 			refused = err
 			return

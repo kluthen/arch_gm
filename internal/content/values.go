@@ -37,13 +37,10 @@ func hours(p registry.Block, name string) [24]float64 {
 	return out
 }
 
-// decimalText writes a model's default as a scenario writes a decimal.
-func decimalText(f float64) string {
-	return strconv.FormatFloat(f, 'f', -1, 64)
-}
-
 // durationText writes a model's default as a scenario writes a duration in
-// whole seconds, largest unit first ("1h", "3d", "1h30m").
+// whole seconds, largest unit first ("1h", "3d", "1h30m"). It stays apart
+// from registry.DurationText on purpose: a default is positive and has no
+// milliseconds, and anything else is a bug the panic names.
 func durationText(d time.Duration) string {
 	if d <= 0 || d%time.Second != 0 {
 		panic(fmt.Sprintf("content: default duration %s is not a positive whole number of seconds", d))

@@ -145,42 +145,41 @@ func eventIndex(t *testing.T, g *Game, id string) int {
 }
 
 // hardwareRanks name the hardware instants' kinds.
-var hardwareRanks = map[int64]string{
-	rankPower: "power", rankTicket: "ticket", rankDelivery: "delivery",
-	rankArrival: "arrival", rankRebuild: "rebuild", rankFailure: "failure",
+var hardwareRanks = map[entryKind]string{
+	entryPower: "power", entryTicket: "ticket", entryDelivery: "delivery",
+	entryArrival: "arrival", entryRebuild: "rebuild", entryFailure: "failure",
 }
 
 // describe names a queue entry as applyDue dispatches it: what applies,
 // and on what.
 func describe(g *Game, e entry) string {
-	switch e.class {
+	switch e.class() {
 	case classBilling:
 		switch {
-		case e.seq == seqContract:
+		case e.kind == entryContract:
 			return "contract step"
 		case g.dayCash:
 			return "daily batch"
 		}
 		return "billing"
 	case classCompletion:
-		if !g.isHardware(e) {
+		if e.kind == entryCompletion {
 			return "completion " + g.boxes[e.seq].id
 		}
-		rank := e.seq - int64(len(g.boxes))
-		on := fmt.Sprint(e.gen)
-		switch rank {
-		case rankFailure:
-			on = g.hw.parts[e.gen].id
-		case rankPower:
+		on := fmt.Sprint(e.seq)
+		switch e.kind {
+		case entryFailure:
+			on = g.hw.parts[e.seq].id
+		case entryPower:
 			on = "site " + on
 		}
-		return "hardware " + hardwareRanks[rank] + " " + on
+		return "hardware " + hardwareRanks[e.kind] + " " + on
 	case classEvent:
-		switch {
-		case e.offerPush:
-			k := int(e.seq) - len(g.events)
+		switch e.kind {
+		case entryOfferPush:
+			k := int(e.seq)
 			return fmt.Sprintf("offer push %s effect %d", g.events[g.offers[k].event].id, e.gen)
-		case e.announce:
+		case entryAnnouncement:
 			return "announcement " + g.events[e.seq].id
 		}
 		return "event " + g.events[e.seq].id

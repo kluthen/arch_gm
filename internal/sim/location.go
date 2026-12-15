@@ -20,7 +20,7 @@ import (
 )
 
 // NoticeArrivedOnSite is the notice of the player's arrival on a site.
-const NoticeArrivedOnSite = "arrived_on_site"
+const NoticeArrivedOnSite NoticeKind = "arrived_on_site"
 
 // trip is the player's trip in progress: its destination, its start and
 // arrival ticks, and the actions by the player that apply on arrival, in
@@ -270,7 +270,7 @@ func (g *Game) startTrip(k int) {
 
 func dueArrival(g *Game, t int64, q []entry) []entry {
 	if tr := g.hw.trip; tr != nil && tr.arrive == t {
-		q = append(q, entry{class: classCompletion, seq: g.hardwareSeq(rankArrival), gen: 0})
+		q = append(q, entry{kind: entryArrival})
 	}
 	return q
 }

@@ -16,7 +16,7 @@ import (
 //
 // @test-link [[api_http_server]]
 func TestSchemaIsTheCommittedOne(t *testing.T) {
-	generated, err := Schema()
+	generated, err := Schema(registries(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestSchemaErrorDocumentMatchesSessionError(t *testing.T) {
 // @test-link [[req_player_view]]
 // @test-link [[rule_api_grows_by_addition]]
 func TestPlayerStateCarriesNoOmniscientOnlyField(t *testing.T) {
-	generated, err := Schema()
+	generated, err := Schema(registries(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +153,7 @@ func fieldPaths(s any, path string, out map[string]bool) {
 //
 // @test-link [[rule_open_box_state_and_upcoming_kind]]
 func TestBoxStateAndUpcomingKindAreOpenStrings(t *testing.T) {
-	generated, err := Schema()
+	generated, err := Schema(registries(t))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -2075,3 +2075,10 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   quality` 4 re-running every Go test, the golden step 0.8, already in
   the tests). Now in: v0.5.1 [build plan](versions/v0.5.1/build-plan.md)
   Workflow deltas "Wave gate", M1, Release gate; MS §4 items 7, 8.
+- **D569 (2026-12-15): the subsystem MS §7.1 named the watch (the
+  observables and their lookup, the alert rules and their outbox) is
+  named `monitoring`.** Owner's ruling: the lexicon lists "watch" to
+  avoid for an alert rule, and monitoring is the trade's term. Now in:
+  v0.5.1 [master spec](versions/v0.5.1/master-spec.md) §7.1, §7.2,
+  §17; [build plan](versions/v0.5.1/build-plan.md) chunks 11, 21;
+  [lexicon](../docs/lexicon.md) "monitoring".

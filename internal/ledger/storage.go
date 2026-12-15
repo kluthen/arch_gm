@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/money"
 )
 
@@ -60,4 +61,4 @@ func decimalText(x float64, places int) string {
 }
 
 // secondsPerDay is the length of a UTC day.
-const secondsPerDay = 86400
+const secondsPerDay = calendar.SecondsPerDay

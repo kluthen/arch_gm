@@ -159,7 +159,7 @@ func (c *semantics) renewalInGame(path, segment, account string) {
 			}
 			if r := customers.RenewalInstant(started.Instant, months.Int); !r.Before(c.s.End) {
 				c.add(path, CodeRenewalOutside, fmt.Sprintf("the account %q renews at %s, not before end %s: an account_renews in the file judges a renewal inside the game",
-					account, canonicalInstant(r), canonicalInstant(c.s.End)))
+					account, registry.InstantText(r), registry.InstantText(c.s.End)))
 			}
 			return
 		}

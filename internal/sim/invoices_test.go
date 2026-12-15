@@ -9,6 +9,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/registry"
 )
 
 // oneAccount is a contract scenario of one account, given as its list
@@ -140,7 +141,7 @@ func TestNetZeroRenewalInvoicePaidTheSameDay(t *testing.T) {
 		t.Errorf("left open: %+v", g.invoices.List())
 	}
 	billing := takeNotices(g, NoticeBilling)
-	if len(billing) != 1 || fieldsOf(billing[0])["invoice_payments"] != moneyText(1000*money.MicrosPerUnit) {
+	if len(billing) != 1 || fieldsOf(billing[0])["invoice_payments"] != registry.MoneyText(1000*money.MicrosPerUnit) {
 		t.Errorf("billing notices %+v", billing)
 	}
 }

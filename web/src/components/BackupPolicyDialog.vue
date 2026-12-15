@@ -46,12 +46,12 @@ import {
   whatChoices,
   whatWords,
   withValue,
-  boxLabel,
   type Draft,
   type Policy,
   type PolicyEntry,
   type View,
 } from "../durability";
+import { boxLabel } from "../boxes";
 import { useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";
 import type { FieldWords } from "../refusals";

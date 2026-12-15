@@ -32,6 +32,7 @@ import {
   watchGroups,
 } from "../condition";
 import { countOf, currencySymbol } from "../format";
+import { boxOf } from "../boxes";
 import { useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";
 import { fieldWords, type FieldWords } from "../refusals";
@@ -172,7 +173,7 @@ const now = computed<string | null>(() => {
   let value: number | string | null;
   if (o.kind === "box-metric" && o.box !== undefined && o.metric !== undefined) {
     const frame = model.frame?.observables[o.name];
-    const box = s.boxes.find((b) => b.id === o.box?.id);
+    const box = boxOf(s, o.box.id);
     value = frame !== undefined ? frame.last : (box?.metrics[o.metric] ?? null);
   } else if (o.kind === "signal") {
     // A signal no frame has carried yet is not yet known, never 0.

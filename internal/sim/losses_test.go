@@ -110,7 +110,7 @@ func TestAToldDeletionIsRestoredByAPartialRestore(t *testing.T) {
 	newer := h.dur.copies[0]
 	newer.point, newer.expires, newer.chain = h.tick-100, h.tick+86400, -2
 	h.dur.copies = append(h.dur.copies, newer)
-	startRestore(t, h, "db-main-1", fullOf("at", instantText(h.clock.instant(newer.point))))
+	startRestore(t, h, "db-main-1", fullOf("at", registry.InstantText(h.clock.instant(newer.point))))
 	runRestore(t, h, "db-main-1")
 	if h.LostShare("main") != 0.4 {
 		t.Errorf("lost %v after restoring a copy newer than the loss; want 0.4 still", h.LostShare("main"))
@@ -247,7 +247,7 @@ func TestABrokenBackupIsRevealedByARestoreAndEndedByAResave(t *testing.T) {
 	if g.BrokenBackups()["bb"] != "active" {
 		t.Errorf("a re-save before the reveal gave %v", g.BrokenBackups())
 	}
-	at := instantText(g.clock.instant(last.point))
+	at := registry.InstantText(g.clock.instant(last.point))
 	startRestore(t, g, "db-main-1", fullOf("at", at))
 	runRestore(t, g, "db-main-1")
 	if n, ok := noticeOf(g.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "copy_unusable" || g.BrokenBackups()["bb"] != "revealed" {
@@ -556,7 +556,7 @@ func TestARestoreGivesOneShockSizedByItsAchievedRPO(t *testing.T) {
 	g.hand().DeleteData(0, 0.1, true)
 	// The copy is dated so that the restore starts 12 h after it.
 	g.dur.copies[0].point = g.tick - 12*3600
-	startRestore(t, g, "db-main-1", fullOf("at", instantText(g.clock.instant(g.dur.copies[0].point))))
+	startRestore(t, g, "db-main-1", fullOf("at", registry.InstantText(g.clock.instant(g.dur.copies[0].point))))
 	i := boxIndex(t, g, "db-main-1")
 	seen := stepSeeing(t, g, func() bool { return g.restoreAt(i) < 0 })
 	if o := g.RestoreOutcomes(); len(o) != 1 || len(seen) != 1 || o[0].RPOSecs != 12*3600 || seen[0].b != 0.5 {

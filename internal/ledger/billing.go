@@ -18,6 +18,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/money"
 )
 
@@ -40,7 +41,7 @@ type ExpenseLine struct {
 
 // instant is the start of tick t, start + t seconds, in UTC.
 func (l *Ledger) instant(t int64) time.Time {
-	return time.Unix(l.start+t, 0).UTC()
+	return calendar.Instant(time.Unix(l.start, 0).UTC(), t)
 }
 
 // NextBilling returns the first tick after tick after whose instant is

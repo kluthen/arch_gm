@@ -17,6 +17,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
 )
@@ -27,8 +28,6 @@ var benchCommand = command{
 	summary: "measure the cost per tick of a scenario's idle run",
 	run:     runBench,
 }
-
-const ticksPerDay = 86400
 
 // runBench plays the scenario's idle run twice, headless and at full speed
 // (MS §17.4): once bare, for the overall cost per tick and the ticks per
@@ -112,8 +111,8 @@ func runBench(c command, args []string, e *env) int {
 // benchTicks is the number of ticks a bench of days days runs in a game
 // that ends at tick end; 0 days is the whole game.
 func benchTicks(days, end int64) int64 {
-	if days > 0 && days*ticksPerDay < end {
-		return days * ticksPerDay
+	if days > 0 && days*calendar.SecondsPerDay < end {
+		return days * calendar.SecondsPerDay
 	}
 	return end
 }

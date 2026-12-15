@@ -112,7 +112,7 @@ func (e *effectGame) AddAccount(segment string, a registry.Account) {
 
 // NoticeSegmentActivated is the notice of a segment an offer activated
 // (MS v0.3 §11.1 item 6).
-const NoticeSegmentActivated = "segment_activated"
+const NoticeSegmentActivated NoticeKind = "segment_activated"
 
 // effectAddAccount is the effect kind that adds an account.
 const effectAddAccount = "add_account"
@@ -265,7 +265,7 @@ func (g *Game) offerPush(k, i int) (seg int, p registry.Push, delay time.Duratio
 }
 
 // dueOfferPushes adds the delayed pushes accepted offers start at tick t,
-// after every event of the tick (their sequence past the events').
+// after every event of the tick (their kind ranked after the events').
 func (g *Game) dueOfferPushes(t int64, q []entry) []entry {
 	for k := range g.offers {
 		o := &g.offers[k]
@@ -274,7 +274,7 @@ func (g *Game) dueOfferPushes(t int64, q []entry) []entry {
 		}
 		for i := range g.terms(o).Effects {
 			if _, _, d, ok := g.offerPush(k, i); ok && d > 0 && o.answered+seconds(d) == t {
-				q = append(q, entry{class: classEvent, seq: int64(len(g.events) + k), gen: int64(i), offerPush: true})
+				q = append(q, entry{kind: entryOfferPush, seq: int64(k), gen: int64(i)})
 			}
 		}
 	}

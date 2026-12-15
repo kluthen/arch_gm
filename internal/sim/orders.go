@@ -21,10 +21,10 @@ import (
 
 // The notices of orders, swaps and installs.
 const (
-	NoticePartsDelivered = "parts_delivered"
-	NoticePartSwapped    = "part_swapped"
-	NoticePartInstalled  = "part_installed"
-	NoticeLineInstalled  = "line_installed"
+	NoticePartsDelivered NoticeKind = "parts_delivered"
+	NoticePartSwapped    NoticeKind = "part_swapped"
+	NoticePartInstalled  NoticeKind = "part_installed"
+	NoticeLineInstalled  NoticeKind = "line_installed"
 )
 
 // MaxStock is the most spares of one model a site may hold, those on order
@@ -357,7 +357,7 @@ func doerWords(by string) string {
 
 func dueDeliveries(g *Game, t int64, q []entry) []entry {
 	if nextDelivery(g) == t {
-		q = append(q, entry{class: classCompletion, seq: g.hardwareSeq(rankDelivery), gen: 0})
+		q = append(q, entry{kind: entryDelivery})
 	}
 	return q
 }

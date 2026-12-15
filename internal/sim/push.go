@@ -23,8 +23,8 @@ import (
 
 // The notice kinds of the marketing pushes (MS v0.3 §8.2, §11.1 item 6).
 const (
-	NoticeMarketingPushAnnounced = "marketing_push_announced"
-	NoticeMarketingPushStarted   = "marketing_push_started"
+	NoticeMarketingPushAnnounced NoticeKind = "marketing_push_announced"
+	NoticeMarketingPushStarted   NoticeKind = "marketing_push_started"
 )
 
 // customers_won's sources (MS v0.3 §11.1 item 6).
@@ -300,7 +300,7 @@ func (g *Game) dueAnnouncements(t int64, q []entry) []entry {
 		ahead := seconds(e.push.Ahead)
 		if !e.background {
 			if e.tick >= 0 && e.outcome == EventNotFired && announceTick(e.tick, e.push.Ahead) == t {
-				q = append(q, entry{class: classEvent, seq: int64(i), announce: true})
+				q = append(q, entry{kind: entryAnnouncement, seq: int64(i)})
 			}
 			continue
 		}
@@ -310,13 +310,13 @@ func (g *Game) dueAnnouncements(t int64, q []entry) []entry {
 					break
 				}
 				if e.occOutcome[n] == EventNotFired {
-					q = append(q, entry{class: classEvent, seq: int64(i), gen: int64(n), announce: true})
+					q = append(q, entry{kind: entryAnnouncement, seq: int64(i), gen: int64(n)})
 				}
 			}
 			continue
 		}
 		if n, ok := slices.BinarySearch(e.occTicks, t+ahead); ok && e.occOutcome[n] == EventNotFired {
-			q = append(q, entry{class: classEvent, seq: int64(i), gen: int64(n), announce: true})
+			q = append(q, entry{kind: entryAnnouncement, seq: int64(i), gen: int64(n)})
 		}
 	}
 	return q
@@ -335,16 +335,16 @@ func (g *Game) announce(i, n int) {
 // pushAnnounced emits marketing_push_announced: the segment and the start.
 func (g *Game) pushAnnounced(segment string, starts time.Time) {
 	g.notify(NoticeMarketingPushAnnounced, Info,
-		fmt.Sprintf("A marketing push to %s starts at %s.", segment, instantText(starts)),
-		Field{"segment", segment}, Field{"starts", instantText(starts)})
+		fmt.Sprintf("A marketing push to %s starts at %s.", segment, registry.InstantText(starts)),
+		Field{"segment", segment}, Field{"starts", registry.InstantText(starts)})
 }
 
 // pushStarted emits marketing_push_started: the segment and the instant
 // its last prospects arrive.
 func (g *Game) pushStarted(segment string, ends time.Time) {
 	g.notify(NoticeMarketingPushStarted, Info,
-		fmt.Sprintf("A marketing push to %s has started; prospects arrive until %s.", segment, instantText(ends)),
-		Field{"segment", segment}, Field{"ends", instantText(ends)})
+		fmt.Sprintf("A marketing push to %s has started; prospects arrive until %s.", segment, registry.InstantText(ends)),
+		Field{"segment", segment}, Field{"ends", registry.InstantText(ends)})
 }
 
 // hasPushes reports whether a scenario can start a push: it has a

@@ -21,6 +21,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/session"
 	"github.com/kluthen/arch_gm/internal/sim"
 	"github.com/kluthen/arch_gm/internal/view"
@@ -76,7 +77,7 @@ func newGame(d *Driver, id string, s *session.Session) *Game {
 	}
 	g := &Game{
 		id: id, d: d, clock: d.opt.Clock, created: d.opt.Clock.Now(), reqs: make(chan func()), done: make(chan struct{}), gone: ErrShutdown,
-		s: s, start: now.Add(-time.Duration(s.Tick()) * time.Second), scenario: doc.Scenario.ID, title: doc.Scenario.Title,
+		s: s, start: calendar.Instant(now, -s.Tick()), scenario: doc.Scenario.ID, title: doc.Scenario.Title,
 		status: Stopped, untilAt: -1, released: map[string]bool{},
 	}
 	if s.Ended() {
@@ -84,7 +85,7 @@ func newGame(d *Driver, id string, s *session.Session) *Game {
 	}
 	g.since = s.Tick()
 	g.pace.speed = Speed{Ladder: 1}
-	g.nextCheckpoint = g.tickAt(nextMidnight(g.timeAt(s.Tick())))
+	g.nextCheckpoint = calendar.NextMidnight(g.start, s.Tick())
 	return g
 }
 
@@ -92,7 +93,7 @@ func newGame(d *Driver, id string, s *session.Session) *Game {
 func (g *Game) ID() string { return g.id }
 
 // timeAt is tick's instant.
-func (g *Game) timeAt(tick int64) time.Time { return g.start.Add(time.Duration(tick) * time.Second) }
+func (g *Game) timeAt(tick int64) time.Time { return calendar.Instant(g.start, tick) }
 
 // tickAt is the first tick at or after instant t.
 func (g *Game) tickAt(t time.Time) int64 {
@@ -259,7 +260,7 @@ func (g *Game) batch() {
 		}
 		if g.s.Tick() == g.nextCheckpoint && !g.s.Ended() {
 			g.persist(true)
-			g.nextCheckpoint = g.tickAt(nextMidnight(g.timeAt(g.s.Tick())))
+			g.nextCheckpoint = calendar.NextMidnight(g.start, g.s.Tick())
 		}
 	}
 	end := g.clock.Now()

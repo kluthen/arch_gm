@@ -23,18 +23,19 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
 // The restore notices (MS v0.5 §21.4).
 const (
-	NoticeTestFinished    = "test_finished"
-	NoticeRestoreStarted  = "restore_started"
-	NoticeRestorePaused   = "restore_paused"
-	NoticeRestoreResumed  = "restore_resumed"
-	NoticeRestoreFinished = "restore_finished"
-	NoticeRestoreFailed   = "restore_failed"
+	NoticeTestFinished    NoticeKind = "test_finished"
+	NoticeRestoreStarted  NoticeKind = "restore_started"
+	NoticeRestorePaused   NoticeKind = "restore_paused"
+	NoticeRestoreResumed  NoticeKind = "restore_resumed"
+	NoticeRestoreFinished NoticeKind = "restore_finished"
+	NoticeRestoreFailed   NoticeKind = "restore_failed"
 )
 
 // The reasons a restore fails (MS v0.5 §21.4).
@@ -406,7 +407,7 @@ func (g *Game) findCopy(req *restoreReq, what string) *registry.Refusal {
 		return c.policy == req.policy && c.target == req.from && c.point == req.at
 	})
 	if req.copy < 0 {
-		return invalidRestore(registry.RestoreAt, fmt.Sprintf("policy %q has no copy at %s on %s", req.policy, instantText(g.clock.instant(req.at)), req.from))
+		return invalidRestore(registry.RestoreAt, fmt.Sprintf("policy %q has no copy at %s on %s", req.policy, registry.InstantText(g.clock.instant(req.at)), req.from))
 	}
 	return nil
 }
@@ -419,7 +420,7 @@ func (g *Game) findPointInTime(req *restoreReq, set registry.PolicySettings, wha
 	req.continuous = g.shipIndex(req.policy)
 	from, to, ok := g.Window(req.policy)
 	if !ok || req.at < g.clock.ticksTo(from) || req.at > g.clock.ticksTo(to) {
-		return invalidRestore(registry.RestoreAt, fmt.Sprintf("%s is outside policy %q's restorable window", instantText(g.clock.instant(req.at)), req.policy))
+		return invalidRestore(registry.RestoreAt, fmt.Sprintf("%s is outside policy %q's restorable window", registry.InstantText(g.clock.instant(req.at)), req.policy))
 	}
 	req.copy = -1
 	for n, c := range g.dur.copies {
@@ -429,7 +430,7 @@ func (g *Game) findPointInTime(req *restoreReq, set registry.PolicySettings, wha
 		}
 	}
 	if req.copy < 0 {
-		return invalidRestore(registry.RestoreFrom, fmt.Sprintf("no full copy of %s on %q at or before %s", what, req.from, instantText(g.clock.instant(req.at))))
+		return invalidRestore(registry.RestoreFrom, fmt.Sprintf("no full copy of %s on %q at or before %s", what, req.from, registry.InstantText(g.clock.instant(req.at))))
 	}
 	return nil
 }
@@ -660,7 +661,7 @@ func (g *Game) beginRestore(r restoreState) {
 	what := g.what(&r)
 	endText, endField := "its end is not known yet", "none"
 	if end >= 0 {
-		endField = instantText(g.clock.instant(end))
+		endField = registry.InstantText(g.clock.instant(end))
 		endText = "it ends about " + endField
 	}
 	text := fmt.Sprintf("Restore of %s into %s started; %s.", what, g.boxes[r.box].id, endText)
@@ -668,7 +669,7 @@ func (g *Game) beginRestore(r restoreState) {
 		text = fmt.Sprintf("Restore test of %s into %s started; %s.", what, g.boxes[r.box].id, endText)
 	}
 	fields := []Field{{"box", g.boxes[r.box].id}, {"what", what}, {"mode", restoreModeNames[r.mode]}, {"policy", r.policy},
-		{"from", r.from}, {"at", instantText(g.clock.instant(r.at))}, {"test", strconv.FormatBool(r.test)},
+		{"from", r.from}, {"at", registry.InstantText(g.clock.instant(r.at))}, {"test", strconv.FormatBool(r.test)},
 		{"expected_end", endField}}
 	g.notify(NoticeRestoreStarted, Info, text, fields...)
 }
@@ -985,12 +986,12 @@ func (g *Game) noteRestore(r restoreState, o restoreOutcome, t int64) {
 		}
 		g.notify(NoticeTestFinished, sev, fmt.Sprintf("The restore test of %s into %s took %s: the copy is %s.", what, box,
 			(timeSecs(secs)), map[bool]string{true: "usable", false: "unusable"}[r.usable]),
-			Field{"policy", r.policy}, Field{"from", r.from}, Field{"at", instantText(g.clock.instant(r.at))},
+			Field{"policy", r.policy}, Field{"from", r.from}, Field{"at", registry.InstantText(g.clock.instant(r.at))},
 			Field{"box", box}, Field{"usable", strconv.FormatBool(r.usable)}, Field{"duration", intText(secs)})
 	case !r.usable:
 		g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed at its end: the copy is unusable.", what, box),
 			Field{"box", box}, Field{"what", what}, Field{"reason", reasonCopyUnusable},
-			Field{"policy", r.policy}, Field{"from", r.from}, Field{"at", instantText(g.clock.instant(r.at))})
+			Field{"policy", r.policy}, Field{"from", r.from}, Field{"at", registry.InstantText(g.clock.instant(r.at))})
 	default:
 		g.notify(NoticeRestoreFinished, Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
 			hoursText(o.rpo), gbRound(o.rpoGB), timeSecs(o.rto)),
@@ -1004,11 +1005,13 @@ func gbRound(gb float64) string { return strconv.FormatFloat(math.Round(gb*100)/
 
 // timeSecs is a duration in whole seconds, as hours and minutes.
 func timeSecs(s int64) string {
-	return fmt.Sprintf("%dh%02dm", s/3600, s%3600/60)
+	return fmt.Sprintf("%dh%02dm", s/calendar.SecondsPerHour, s%calendar.SecondsPerHour/calendar.SecondsPerMinute)
 }
 
 // hoursText is seconds as hours, to two decimals.
-func hoursText(s int64) string { return strconv.FormatFloat(float64(s)/3600, 'f', 2, 64) }
+func hoursText(s int64) string {
+	return strconv.FormatFloat(float64(s)/calendar.SecondsPerHour, 'f', 2, 64)
+}
 
 // addOutcome keeps an outcome, the oldest past 64 dropped.
 func (g *Game) addOutcome(o restoreOutcome) {
@@ -1038,7 +1041,7 @@ func (g *Game) abortRestore(i int, reason string) {
 		rpo: r.started - r.at, rpoGB: r.share * r.sizeGB, policy: r.policy, from: r.from, at: r.at})
 	g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed: %s.", what, box, reason),
 		Field{"box", box}, Field{"what", what}, Field{"reason", reason},
-		Field{"policy", r.policy}, Field{"from", r.from}, Field{"at", instantText(g.clock.instant(r.at))})
+		Field{"policy", r.policy}, Field{"from", r.from}, Field{"at", registry.InstantText(g.clock.instant(r.at))})
 }
 
 // finishImage ends the image restore into box r.box at t, its restore record
@@ -1070,7 +1073,7 @@ func (g *Game) finishImage(r restoreState, t int64) {
 		g.leaveRestoring(i, before)
 		g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed at its end: %s.", what, box, reason),
 			Field{"box", box}, Field{"what", what}, Field{"reason", reason},
-			Field{"policy", r.policy}, Field{"from", r.from}, Field{"at", instantText(g.clock.instant(r.at))})
+			Field{"policy", r.policy}, Field{"from", r.from}, Field{"at", registry.InstantText(g.clock.instant(r.at))})
 		return
 	}
 	rec.kind, rec.encrypted = recoveryNone, false

@@ -16,6 +16,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/avail"
 	"github.com/kluthen/arch_gm/internal/jsonschema"
+	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/session"
 	"github.com/kluthen/arch_gm/internal/view"
 )
@@ -804,7 +805,6 @@ var overrides = map[string][]any{
 	"httpapi.NoticeEntry.tick":          tick(),
 	"httpapi.NoticeEntry.time":          instant(),
 	"httpapi.NoticeEntry.severity":      oneOfStrings([]string{"info", "warning", "critical"}),
-	"httpapi.NoticeEntry.kind":          oneOfStrings(noticeKindNames()),
 	"httpapi.LedgerEntry.tick":          tick(),
 	"httpapi.LedgerEntry.time":          instant(),
 	"httpapi.LedgerEntry.amount":        amount(),
@@ -1084,7 +1084,8 @@ var requests = []document{
 // documents' types: one response document, any of them; the request
 // bodies are in its $defs. It is what archgm schema api prints and
 // schema/api-v1.schema.json holds.
-func Schema() ([]byte, error) {
+func Schema(set *registry.Set) ([]byte, error) {
+	ov := overridesWith(set)
 	defs := jsonschema.New()
 	var oneOf []any
 	used := map[string]bool{}
@@ -1093,7 +1094,7 @@ func Schema() ([]byte, error) {
 		s := d.hand
 		if d.typ != nil {
 			var err error
-			if s, err = walker(used).SchemaOf(d.typ, false); err != nil {
+			if s, err = walker(used, ov, set).SchemaOf(d.typ, false); err != nil {
 				return nil, err
 			}
 		}
@@ -1111,7 +1112,7 @@ func Schema() ([]byte, error) {
 	for _, d := range responses {
 		oneOf = append(oneOf, jsonschema.New("$ref", "#/$defs/"+d.name))
 	}
-	for _, m := range []map[string]bool{described(), overridden(), optional} {
+	for _, m := range []map[string]bool{described(), overridden(ov), optional} {
 		for k := range m { // checking each: the order is irrelevant
 			if !used[k] {
 				return nil, fmt.Errorf("httpapi: schema: %s describes no field", k)
@@ -1145,10 +1146,10 @@ func described() map[string]bool {
 	return out
 }
 
-// overridden is the overrides' keys.
-func overridden() map[string]bool {
-	out := make(map[string]bool, len(overrides))
-	for k := range overrides { // building a set: the order is irrelevant
+// overridden is the given overrides' keys.
+func overridden(ov map[string][]any) map[string]bool {
+	out := make(map[string]bool, len(ov))
+	for k := range ov { // building a set: the order is irrelevant
 		out[k] = true
 	}
 	return out
@@ -1156,19 +1157,24 @@ func overridden() map[string]bool {
 
 // walker reads the descriptions and overrides of this package's types,
 // noting in used each it reads; a notice entry's kinds are its alternatives.
-func walker(used map[string]bool) *jsonschema.Walker {
+func walker(used map[string]bool, ov map[string][]any, set *registry.Set) *jsonschema.Walker {
 	return &jsonschema.Walker{
-		Pkg: "httpapi", Docs: docs, Overrides: overrides, Optional: optional, Used: used,
+		Pkg: "httpapi", Docs: docs, Overrides: ov, Optional: optional, Used: used,
 		After: func(t reflect.Type) []any {
 			if t == reflect.TypeFor[NoticeEntry]() {
-				return []any{"oneOf", jsonschema.NoticeAlternatives(view.NoticeAlternatives())}
+				return []any{"oneOf", jsonschema.NoticeAlternatives(view.NoticeAlternatives(set))}
 			}
 			return nil
 		},
 	}
 }
 
-// noticeKindNames are the notice kinds, the closed list of view.NoticeKinds.
-func noticeKindNames() []string { return jsonschema.KindNames(view.NoticeAlternatives()) }
+// overridesWith is the overrides and the notice kind's, the closed list of
+// the set's notice kinds.
+func overridesWith(set *registry.Set) map[string][]any {
+	out := maps.Clone(overrides)
+	out["httpapi.NoticeEntry.kind"] = oneOfStrings(jsonschema.KindNames(view.NoticeAlternatives(set)))
+	return out
+}
 
 func init() { maps.Copy(docs, view.SharedDocs) }

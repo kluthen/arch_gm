@@ -1,6 +1,12 @@
 # v0.5.1 — Build plan
 
-Status: v5 (2026-12-15): spec D568 (the wave gate lightened, the full
+Status: v7 (2026-12-15): spec D569 (the subsystem MS §7.1 named the
+watch is named `monitoring`, the lexicon's term: chunks 11, 21).
+v6 (2026-12-15): wave 2's preflight corrections (chunks 7, 8,
+10: Atoms and Revisions only, no scope change; chunk 8 rewords the
+STABLE atom `api_registry_entry_interfaces`, flagged for the owner's
+review).
+v5 (2026-12-15): spec D568 (the wave gate lightened, the full
 checks at the release gate only; the two shape figures allowed worse
 at a wave gate).
 v4 (2026-12-15): spec D566, D567 (chunk 6: `save` may import
@@ -71,7 +77,7 @@ is corrected.
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 3, 4, 5, 6 | G1, G2 | merged |
-| 2 | 7, 8, 10, 11, 12 | wave 1 | planned |
+| 2 | 7, 8, 10, 11, 12 | wave 1 | merged |
 | 3 | 9, 13, 14, 15 | wave 2 | planned |
 | 4 | 16, 17, 18 | wave 3 | planned |
 | 5 | 19, 21, 23 | wave 4 | planned |
@@ -426,7 +432,7 @@ Architecture doc: §2 (MS §17)
 
 ### Chunk 7 — One text per value; one time package
 
-Status: planned
+Status: merged (w2, fc10894)
 Wave: 2
 Owner: builder
 Depends on: chunk 3
@@ -463,10 +469,16 @@ Architecture doc: §2 (MS §17)
 - Spec sections: [MS §10](master-spec.md#10-one-implementation-each);
   definition of done item 5.
 - Atoms: `rule_daily_state_checkpoints`, `module_internal_packages`,
-  `specification_determinism_rules_test`.
+  `specification_determinism_rules_test`, `entity_scenario` and
+  `module_simulation` (wording).
 - Revisions: `module_internal_packages`: `calendar` in its list;
   `specification_determinism_rules_test`: `calendar` in the simulation
-  set.
+  set; `entity_scenario`: `values.go` keeps the value syntaxes' reading,
+  their canonical texts now `registry/text.go`'s (`MoneyText`,
+  `DurationText`, `InstantText`, `DecimalText`); `module_simulation`:
+  `MaxTicks`'s day count and the seconds per minute and day come from
+  `calendar`, `clock.go` keeping the game's clock on them; `calendar`
+  in `sim`'s imports.
 - Done when: each canonical text has one implementation; each time
   constant one definition; the stride one; goldens, reports and
   generated files unchanged.
@@ -474,9 +486,15 @@ Architecture doc: §2 (MS §17)
 - Split rule: if over the threshold, 7a the texts, 7b the time package
   and the stride.
 
+Record: dd17d88 and a27c4a2 (`calendar` in `deps_test.go`'s allowed
+imports), merged fc10894; not split. Beyond the plan: `ParseInstant` in
+`registry/text.go` (the instant layout once), `content.decimalText`
+folded into `DecimalText`, `calendar` in `Makefile`'s `NO_RACE_PKGS`;
+the other callers listed in the wave log. No deviation from the spec.
+
 ### Chunk 8 — Notice kinds declared once
 
-Status: planned
+Status: merged (w2, 65e44d3)
 Wave: 2
 Owner: builder
 Depends on: chunk 7
@@ -500,10 +518,29 @@ Architecture doc: §7 (MS §17)
 - Interfaces: `registry.MoneyText`, `registry.InstantText` — chunk 7.
 - Spec sections: [MS §9](master-spec.md#9-kinds-enums-and-names),
   [MS §10](master-spec.md#10-one-implementation-each).
-- Atoms: none expected.
+- Atoms: `rule_notice_kinds` (behaviour unchanged), `entity_notice`,
+  `module_view`, `api_registry_entry_interfaces`.
+- Revisions: `entity_notice`: `Notice` has `Kind NoticeKind`, the
+  constants are `NoticeKind`s and `NoticeKinds` is a `[]NoticeKind`;
+  `module_view`: the notice kinds' fields are declared on the
+  registry's notice-kind entries (`content/notice_kinds.go`),
+  `view/notices.go` deriving its field lists from the registry set;
+  `api_registry_entry_interfaces`: NoticeKind entries carry their
+  fields, as data, and still no method; LedgerEntryKind carries no
+  method. That atom is STABLE: the rewording goes to the owner's
+  review.
 - Done when: adding a notice kind touches its declaration and the
   simulation's constant only; the stream and the schemas unchanged.
 - Verification: chunk checks.
+
+Record: 0fd2ba3 and 8331ffa (the entries split by version, under the
+function limit), merged 65e44d3. Beyond the plan: `httpapi.Schema`
+and `stream.Schema` take the `*registry.Set` (the field lists reach
+them only through it); `view.NoticeKinds` replaced by
+`view.NoticeKindsOf(set)`; boundary conversions in
+`session/snapshot.go`, `stream/journal.go`, `httpapi/routes.go`. The
+entries need no method: `api_registry_entry_interfaces`'s Revision
+holds as written.
 
 ### Chunk 9 — Closed vocabularies typed; object storage by its profile
 
@@ -543,7 +580,7 @@ Architecture doc: §7 (MS §17)
 
 ### Chunk 10 — Queue entry kinds made explicit
 
-Status: planned
+Status: merged (w2, 6ced88c)
 Wave: 2
 Owner: senior
 Depends on: chunk 2
@@ -563,14 +600,31 @@ Architecture doc: §4 (MS §17)
 - Shared: `internal/sim/tick.go`.
 - Interfaces: the same-tick test — chunk 2.
 - Spec sections: [MS §7.3](master-spec.md#73-queue-entries).
-- Atoms: `module_simulation` (the queue's order).
+- Atoms: `module_simulation` (the queue's order),
+  `rule_tick_processing_order` (order unchanged),
+  `specification_hardware_instants_queue`,
+  `specification_contract_renewal_step`,
+  `specification_daily_batch_queue_entry` (order unchanged).
+- Revisions: `module_simulation`'s queue paragraph,
+  `specification_hardware_instants_queue` and
+  `specification_contract_renewal_step` stop describing the order as
+  sequence offsets ("-1 for the contract step", "the number of boxes
+  plus its kind's rank"): an entry has a kind ranked within its class,
+  and the order is class, then rank within the class, then sequence,
+  then generation, announcements first; no offset encodes a kind.
 - Done when: no entry kind is encoded in a sequence number; chunk 2's
   same-tick test and the golden replays pass unchanged.
 - Verification: chunk checks.
 
+Record: 75906c6, merged 6ced88c. Beyond the Changes line, one entry
+literal each in `location.go`, `orders.go`, `power.go`, `rebuild.go`,
+`tickets.go`, `push.go`. The ranks now live in `queue.go`'s
+`entryKinds`; `hardware.go`'s table keeps its rows in rank order, keyed
+by entry kind (for `specification_hardware_instants_queue`'s Revision).
+
 ### Chunk 11 — The game's fields grouped into embedded subsystems
 
-Status: planned
+Status: merged (w2, 3f2cdf7)
 Wave: 2
 Owner: builder
 Depends on: chunk 5
@@ -580,7 +634,7 @@ Architecture doc: §3 (MS §17)
 - Goal: MS §7.2 step 2: every subsystem's fields in its own struct,
   embedded in `Game`, nothing else changed.
 - Scope: in: the seven structs of MS §7.1 (`fleet`, `siteHardware`,
-  `durability`, `market`, `books`, `flowPlan`, `watch`; names checked
+  `durability`, `market`, `books`, `flowPlan`, `monitoring`; names checked
   against the lexicon), each field moved as MS §7.1's table assigns it;
   composite literals that named a promoted field turned into
   assignments. Out: moving any method.
@@ -595,9 +649,13 @@ Architecture doc: §3 (MS §17)
   other file changed except composite literals; everything passes.
 - Verification: chunk checks.
 
+Record: 5cace1f, merged 3f2cdf7. No composite literal needed a change;
+the fields where MS §7.1's table is ambiguous are listed in the wave
+log (chunk 11's entry).
+
 ### Chunk 12 — The UI's copies
 
-Status: planned
+Status: merged (w2, 4b55dbb)
 Wave: 2
 Owner: builder
 Depends on: G1
@@ -634,6 +692,12 @@ Architecture capture: none
   `box-v05`.
 - Split rule: 12a the time and label helpers, 12b acknowledgement and
   box lookup.
+
+Record: a33aca8, merged 4b55dbb; not split. Beyond the listed files:
+`web/src/lostAck.ts` folded into `acknowledge.ts` (an import cycle
+otherwise), `BackupPolicyDialog.vue`, `PolicyRow.vue`, `SiteTab.vue`
+import the shared helpers; `MapView.vue`'s acknowledged test kept (it
+differs slightly). Reported in the chunk's report, wave log.
 
 ### Chunk 13 — The books extracted
 
@@ -902,7 +966,7 @@ Architecture doc: §3.3, §3.6 (the slots) (MS §17)
 - Split rule: 20a transfers and couriers with the slots; 20b restores,
   recovery and losses.
 
-### Chunk 21 — The watch extracted
+### Chunk 21 — Monitoring extracted
 
 Status: planned
 Wave: 5
@@ -912,12 +976,12 @@ Architecture capture: none
 Architecture doc: §3.7 (MS §17)
 
 - Goal: MS §7.2 step 3 for the observables and alert rules.
-- Scope: in: the observables' and alert rules' methods onto `*watch`,
+- Scope: in: the observables' and alert rules' methods onto `*monitoring`,
   reading the other subsystems through ports the coordinator hands it
   (the game's existing read methods where a subsystem is not yet
   extracted); the tests' reads moved. Out: the observables' list being
   recomputable (v0.5.3).
-- Creates: `internal/sim/watch.go`.
+- Creates: `internal/sim/monitoring.go`.
 - Changes: `internal/sim/observables.go`, `internal/sim/alerts.go`,
   `internal/sim/conditions.go`, `internal/sim/alerts_test.go`,
   `internal/sim/conditions_test.go`.
@@ -928,7 +992,7 @@ Architecture doc: §3.7 (MS §17)
   chunk 14; `siteHardware` — chunk 16; `market` — chunk 17.
 - Spec sections: [MS §7](master-spec.md#7-the-engines-structure-the-game-split).
 - Atoms: none expected.
-- Done when: `watch` holds no `*Game`; everything passes.
+- Done when: `monitoring` holds no `*Game`; everything passes.
 - Verification: chunk checks.
 
 ### Chunk 22a — The flow plan extracted; the game trimmed

@@ -22,10 +22,10 @@ import (
 
 // The notice kinds of the offers (MS v0.3 §8.1, §11.1 item 6).
 const (
-	NoticeOfferReceived = "offer_received"
-	NoticeOfferAccepted = "offer_accepted"
-	NoticeOfferDeclined = "offer_declined"
-	NoticeOfferLapsed   = "offer_lapsed"
+	NoticeOfferReceived NoticeKind = "offer_received"
+	NoticeOfferAccepted NoticeKind = "offer_accepted"
+	NoticeOfferDeclined NoticeKind = "offer_declined"
+	NoticeOfferLapsed   NoticeKind = "offer_lapsed"
 )
 
 // eventOpportunity is the event kind that opens an offer, as the scenario
@@ -140,7 +140,7 @@ func (g *Game) openOffer(i int, n int64) {
 	k := len(g.offers) - 1
 	op := &g.offers[k]
 	id, t := g.offerID(op), ev.offer.Title
-	deadline := instantText(g.clock.instant(g.deadline(op)))
+	deadline := registry.InstantText(g.clock.instant(g.deadline(op)))
 	g.notify(NoticeOfferReceived, Info, fmt.Sprintf("Offer received: %s. Answer by %s.", t, deadline),
 		Field{"offer", id}, Field{"title", t}, Field{"deadline", deadline})
 	if ev.accept {

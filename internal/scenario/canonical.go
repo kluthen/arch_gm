@@ -126,8 +126,8 @@ func (e *encoder) scenario(s *Scenario) {
 	o.key("id").str(s.ID)
 	o.key("title").str(s.Title)
 	o.key("seed").int(s.Seed)
-	o.key("start").str(canonicalInstant(s.Start))
-	o.key("end").str(canonicalInstant(s.End))
+	o.key("start").str(registry.InstantText(s.Start))
+	o.key("end").str(registry.InstantText(s.End))
 	o.key("currency").str(s.Currency)
 	o.key("briefing").str(s.Briefing)
 	o.key("gm_notes").str(s.GMNotes)
@@ -181,14 +181,14 @@ func (e *encoder) scenario(s *Scenario) {
 	cu.close()
 
 	ec := o.key("economy").open()
-	ec.key("starting_cash").str(canonicalMoney(s.Economy.StartingCash))
-	ec.key("overdraft").str(canonicalMoney(s.Economy.Overdraft))
+	ec.key("starting_cash").str(registry.MoneyText(s.Economy.StartingCash))
+	ec.key("overdraft").str(registry.MoneyText(s.Economy.Overdraft))
 	ec.key("recurring_expenses").list(len(s.Economy.RecurringExpenses), func(i int) {
 		x := e.open()
 		ex := s.Economy.RecurringExpenses[i]
 		x.key("id").str(ex.ID)
 		x.key("label").str(ex.Label)
-		x.key("amount").str(canonicalMoney(ex.Amount))
+		x.key("amount").str(registry.MoneyText(ex.Amount))
 		// Written only when not the default, so that a scenario written
 		// before due existed keeps its canonical form and its hash (MS v0.3
 		// §5): loading it fills the default back in.
@@ -232,11 +232,11 @@ func (e *encoder) scenario(s *Scenario) {
 		t := x.key("timing").open()
 		switch ev.Timing.Kind {
 		case TimingAt:
-			t.key(TimingAt).str(canonicalInstant(ev.Timing.At))
+			t.key(TimingAt).str(registry.InstantText(ev.Timing.At))
 		case TimingWindow:
 			w := t.key(TimingWindow).open()
-			w.key("from").str(canonicalInstant(ev.Timing.Window.From))
-			w.key("to").str(canonicalInstant(ev.Timing.Window.To))
+			w.key("from").str(registry.InstantText(ev.Timing.Window.From))
+			w.key("to").str(registry.InstantText(ev.Timing.Window.To))
 			w.close()
 		case TimingBackground:
 			t.key(TimingBackground).params(spec(e, e.reg.EventTimings, TimingBackground), ev.Timing.Params)
@@ -271,7 +271,7 @@ func (e *encoder) size(z Size) {
 		x.key("vcpu").int(z.VCPU)
 		x.key("ram_mb").int(z.RAMMB)
 		x.key("disk_gb").int(z.DiskGB)
-		x.key("price_per_month").str(canonicalMoney(z.PricePerMonth))
+		x.key("price_per_month").str(registry.MoneyText(z.PricePerMonth))
 	}
 	// The shop's mark, written only when more or hidden (shown reads as no
 	// mark), and its reason when given (MS v0.4 §5).
@@ -288,7 +288,7 @@ func (e *encoder) size(z Size) {
 		x.key(pMBs.Name).int(z.MBs)
 	}
 	if !prof.CPU {
-		x.key(pPriceGB.Name).str(canonicalMoney(z.PriceGBMonth))
+		x.key(pPriceGB.Name).str(registry.MoneyText(z.PriceGBMonth))
 	}
 	x.close()
 }
@@ -371,7 +371,7 @@ func (e *encoder) box(s *Scenario, b Box) {
 	if b.Data != nil {
 		d := x.key("data").open()
 		d.key("id").str(b.Data.ID)
-		d.key("gb").str(canonicalDecimal(b.Data.GB))
+		d.key("gb").str(registry.DecimalText(b.Data.GB))
 		if b.Data.Label != "" {
 			d.key("label").str(b.Data.Label)
 		}
@@ -393,9 +393,9 @@ func (e *encoder) box(s *Scenario, b Box) {
 // canonicalRelative is an instant, or an offset written "+30d".
 func canonicalRelative(rel bool, off time.Duration, t time.Time) string {
 	if rel {
-		return "+" + canonicalDuration(off)
+		return "+" + registry.DurationText(off)
 	}
-	return canonicalInstant(t)
+	return registry.InstantText(t)
 }
 
 // params writes a parameter block as an object of its own.
@@ -437,11 +437,11 @@ func (e *encoder) value(p registry.Param, v registry.Value) {
 	case registry.Integer:
 		e.int(v.Int)
 	case registry.Decimal:
-		e.str(canonicalDecimal(v.Decimal))
+		e.str(registry.DecimalText(v.Decimal))
 	case registry.Money:
-		e.str(canonicalMoney(v.Money))
+		e.str(registry.MoneyText(v.Money))
 	case registry.Duration:
-		e.str(canonicalDuration(v.Duration))
+		e.str(registry.DurationText(v.Duration))
 	case registry.Instant:
 		e.str(canonicalRelative(v.Relative, v.Offset, v.Instant))
 	case registry.Identifier, registry.Enum, registry.Text:
@@ -493,12 +493,12 @@ func (e *encoder) composite(p registry.Param, v registry.Value) {
 // are equal, else an object with its two ends.
 func (e *encoder) durationOrRange(r registry.DurationRange) {
 	if r.From == r.To {
-		e.str(canonicalDuration(r.From))
+		e.str(registry.DurationText(r.From))
 		return
 	}
 	o := e.open()
-	o.key("from").str(canonicalDuration(r.From))
-	o.key("to").str(canonicalDuration(r.To))
+	o.key("from").str(registry.DurationText(r.From))
+	o.key("to").str(registry.DurationText(r.To))
 	o.close()
 }
 
@@ -573,8 +573,8 @@ func (e *encoder) site(s *Scenario, st Site) {
 		x.close()
 	}
 	t := o.key("travel").open()
-	t.key("time").str(canonicalDuration(st.Travel.Time))
-	t.key("cost").str(canonicalMoney(st.Travel.Cost))
+	t.key("time").str(registry.DurationText(st.Travel.Time))
+	t.key("cost").str(registry.MoneyText(st.Travel.Cost))
 	t.close()
 	for _, c := range []struct {
 		key  string
@@ -582,7 +582,7 @@ func (e *encoder) site(s *Scenario, st Site) {
 	}{{"remote_hands", st.RemoteHands}, {"contractor", st.Contractor}} {
 		if c.cost != nil {
 			x := o.key(c.key).open()
-			x.key("cost").str(canonicalMoney(*c.cost))
+			x.key("cost").str(registry.MoneyText(*c.cost))
 			x.close()
 		}
 	}
@@ -617,7 +617,7 @@ func (e *encoder) part(s *Scenario, p Part) {
 	o.key("id").str(p.ID)
 	o.key("model").str(p.Model)
 	if !p.Installed.Equal(s.Start) {
-		o.key("installed").str(canonicalInstant(p.Installed))
+		o.key("installed").str(registry.InstantText(p.Installed))
 	}
 	o.close()
 }
@@ -639,7 +639,7 @@ func (e *encoder) boxHardware(s *Scenario, h *BoxHardware) {
 		o.key("support").str(h.Support)
 	}
 	if def, _ := registry.ParseDuration(pReinstall.Default); h.ReinstallTime != def {
-		o.key("reinstall_time").str(canonicalDuration(h.ReinstallTime))
+		o.key("reinstall_time").str(registry.DurationText(h.ReinstallTime))
 	}
 	o.close()
 }

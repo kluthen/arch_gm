@@ -169,7 +169,7 @@ func TestTicketResolvedOnItsClock(t *testing.T) {
 func ticketNotices(g *Game) []Notice {
 	var out []Notice
 	for _, n := range g.TakeNotices() {
-		if slices.Contains([]string{NoticeTicketOpened, NoticeTicketUpdated, NoticeTicketResolved}, n.Kind) {
+		if slices.Contains([]NoticeKind{NoticeTicketOpened, NoticeTicketUpdated, NoticeTicketResolved}, n.Kind) {
 			out = append(out, n)
 		}
 	}
@@ -316,9 +316,9 @@ func TestOnlyNetworkSuppliersKnowAnIncident(t *testing.T) {
 	stepTo(t, g, end+2)
 	got := map[string]string{}
 	for _, n := range ticketNotices(g) {
-		got[field(n, "part")] = n.Kind + " " + field(n, "status")
+		got[field(n, "part")] = string(n.Kind) + " " + field(n, "status")
 	}
-	want := map[string]string{"line1": NoticeTicketUpdated + " known_incident", "d1": NoticeTicketResolved + " no_fault_found"}
+	want := map[string]string{"line1": string(NoticeTicketUpdated) + " known_incident", "d1": string(NoticeTicketResolved) + " no_fault_found"}
 	if !sameFields(got, want) {
 		t.Fatalf("at the clocks' end: %v, want %v", got, want)
 	}

@@ -15,6 +15,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/detmath"
 )
 
@@ -159,8 +160,8 @@ func NewPeakEnd(p PeakEndParams) *PeakEnd {
 	return &PeakEnd{
 		stock:         NewAsymmetricStock(p.Stock),
 		p:             p,
-		worstKeep:     detmath.Exp(-math.Ln2 * 60 / p.WorstHalfLife.Seconds()),
-		grievanceKeep: detmath.Exp(-math.Ln2 * 60 / p.GrievanceHalfLife.Seconds()),
+		worstKeep:     detmath.Exp(-math.Ln2 * calendar.SecondsPerMinute / p.WorstHalfLife.Seconds()),
+		grievanceKeep: detmath.Exp(-math.Ln2 * calendar.SecondsPerMinute / p.GrievanceHalfLife.Seconds()),
 	}
 }
 

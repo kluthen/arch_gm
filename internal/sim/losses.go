@@ -32,6 +32,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -39,9 +40,9 @@ import (
 
 // The notices of the losses (MS v0.5 §21.4).
 const (
-	NoticeBoxEncrypted = "box_encrypted"
-	NoticeDataLost     = "data_lost"
-	NoticeRegionOutage = "region_outage"
+	NoticeBoxEncrypted NoticeKind = "box_encrypted"
+	NoticeDataLost     NoticeKind = "data_lost"
+	NoticeRegionOutage NoticeKind = "region_outage"
 )
 
 // The causes of a loss, as data_lost names them.
@@ -374,8 +375,8 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 	effect := false
 	if end > g.dur.regionUntil {
 		g.dur.regionUntil, effect = end, true
-		g.notify(NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", instantText(g.clock.instant(end))),
-			Field{"until", instantText(g.clock.instant(end))})
+		g.notify(NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", registry.InstantText(g.clock.instant(end))),
+			Field{"until", registry.InstantText(g.clock.instant(end))})
 	}
 	for i := range g.boxes {
 		if g.cloudBox(i) {
@@ -595,7 +596,7 @@ func (g *Game) coverLosses(r *restoreState, o restoreOutcome, t int64) {
 	if r.mode != restorePartial {
 		share = 1
 	}
-	b := min(1, float64(o.rpo)/3600/24*min(share, 1))
+	b := min(1, float64(o.rpo)/calendar.SecondsPerHour/calendar.HoursPerDay*min(share, 1))
 	for _, l := range settling {
 		g.recordSettled(r.data, &l, true, o.rpo, o.rto, b)
 	}
@@ -611,7 +612,7 @@ func (g *Game) coverLosses(r *restoreState, o restoreOutcome, t int64) {
 func (g *Game) settleLoss(k int, l *lossState, restored bool, rpo, rto int64) float64 {
 	b := l.share
 	if restored {
-		b = min(1, float64(rpo)/3600/24*l.share)
+		b = min(1, float64(rpo)/calendar.SecondsPerHour/calendar.HoursPerDay*l.share)
 	}
 	g.recordSettled(k, l, restored, rpo, rto, b)
 	if l.b > 0 {

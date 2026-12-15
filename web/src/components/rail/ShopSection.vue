@@ -20,7 +20,7 @@ import { computed, nextTick, ref, useId, watch } from "vue";
 import { orderOption, sendAction, type ActionEntry } from "../../actions";
 import { amount, leadTime, wholeField } from "../../format";
 import { controlsPresent, useGameScreen, type Mode } from "../../gameScreen";
-import { shopModelsFor, siteOf, type ShopModel } from "../../hardware";
+import { shopModelsFor, siteLabel, type ShopModel } from "../../hardware";
 import { fill, messages } from "../../messages";
 import { curveRows, modelFigures } from "../../partRow";
 import type { FieldWords } from "../../refusals";
@@ -59,7 +59,7 @@ const state = computed(() => model.state);
 const currency = computed(() => state.value?.scenario.currency ?? "USD");
 const controls = computed(() => controlsPresent(props.mode));
 const reconnecting = computed(() => props.mode === "reconnecting");
-const siteLabel = computed(() => siteOf(state.value, props.site)?.label ?? props.site);
+const siteName = computed(() => siteLabel(state.value, props.site));
 
 // --- The models --------------------------------------------------------------------
 
@@ -185,7 +185,7 @@ async function place(): Promise<void> {
   refusal.value = null;
   sending.value = true;
   const n = countParam();
-  const sent = await sendAction(model.id, entry, siteLabel.value, { model: m.id, count: n });
+  const sent = await sendAction(model.id, entry, siteName.value, { model: m.id, count: n });
   sending.value = false;
   store.reread("actions");
   if (sent.accepted) {
@@ -215,7 +215,7 @@ watch(controls, (now) => {
 <template>
   <div class="panel stack-lg" data-part="shop" @keydown.esc="onEscape">
     <h3 :id="ids.heading" class="panel-head" :aria-describedby="definitionId('shop')">
-      {{ fill(s.heading, { site: siteLabel }) }}
+      {{ fill(s.heading, { site: siteName }) }}
     </h3>
 
     <section

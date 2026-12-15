@@ -12,6 +12,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/httpapi"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
@@ -29,7 +30,7 @@ import (
 type authorGame struct {
 	path  string
 	s     *session.Session
-	start int64 // tick 0's instant, in Unix seconds
+	start time.Time // tick 0's instant, in UTC
 	// snap is the snapshot of the last daily checkpoint the command
 	// passed, captured while the session was at it; nil when it passed
 	// none, and the snapshot beside the save is then left as it is.
@@ -127,7 +128,7 @@ func withSave(c command, path string, e *env, do func(a *authorGame) int) int {
 	st := s.State(view.Player)
 	a := &authorGame{path: path, s: s, times: zonesOf(st.Segments)}
 	if now, err := time.Parse(time.RFC3339, st.Time); err == nil {
-		a.start = now.Unix() - s.Tick()
+		a.start = time.Unix(now.Unix()-s.Tick(), 0).UTC()
 	} else {
 		panic(fmt.Sprintf("cli: the state document's time: %v", err))
 	}
@@ -153,16 +154,15 @@ func (a *authorGame) write() error {
 }
 
 // instant is tick t's instant.
-func (a *authorGame) instant(t int64) time.Time { return time.Unix(a.start+t, 0).UTC() }
+func (a *authorGame) instant(t int64) time.Time { return calendar.Instant(a.start, t) }
 
 // tickOf is the tick whose start is at.
-func (a *authorGame) tickOf(at time.Time) int64 { return at.Unix() - a.start }
+func (a *authorGame) tickOf(at time.Time) int64 { return calendar.Tick(a.start, at) }
 
 // nextMidnight is the first tick after the one the game is at that starts
 // at 00:00 UTC: the next daily checkpoint's.
 func (a *authorGame) nextMidnight() int64 {
-	t := a.s.Tick()
-	return t + ticksPerDay - (a.start+t)%ticksPerDay
+	return calendar.NextMidnight(a.start, a.s.Tick())
 }
 
 // step runs up to n ticks at full speed, as Session.Step does, in strides

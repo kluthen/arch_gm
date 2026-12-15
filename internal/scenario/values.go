@@ -9,10 +9,9 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
-	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
@@ -32,7 +31,7 @@ const MaxSeed = 1<<53 - 1
 
 // MaxSpan is the longest a scenario may run, from start to end: 366 days
 // (MS §12.1).
-const MaxSpan = 366 * 24 * time.Hour
+const MaxSpan = calendar.MaxDays * 24 * time.Hour
 
 // currencySyntax is an ISO 4217 code's form; which codes are accepted is
 // stage 3's check (MS §9.1).
@@ -119,50 +118,4 @@ func expectParam(reg *registry.Set) registry.Param {
 	return registry.Param{Name: "expect", Type: registry.Enum, Values: values, Required: true,
 		Doc: "What the game master expects of the event, among the values its kind accepts (felt or unnoticed for a crash); the validator checks it."}
 
-}
-
-// The canonical texts (specification_scenario_canonical_json).
-
-const instantLayout = "2006-01-02T15:04:05Z"
-
-// canonicalInstant writes an instant in RFC 3339, UTC, whole seconds.
-func canonicalInstant(t time.Time) string { return t.UTC().Format(instantLayout) }
-
-// canonicalDecimal writes a decimal as the shortest text without exponent
-// that reads back to the same float64.
-func canonicalDecimal(f float64) string { return strconv.FormatFloat(f, 'f', -1, 64) }
-
-// canonicalMoney writes an amount exactly, with at least two decimals and no
-// trailing zero beyond them: 49.00, 0.0125, -3.50.
-func canonicalMoney(a money.Amount) string {
-	m := uint64(a)
-	sign := ""
-	if a < 0 {
-		sign, m = "-", -uint64(a)
-	}
-	frac := fmt.Sprintf("%06d", m%money.MicrosPerUnit)
-	frac = strings.TrimRight(frac, "0")
-	for len(frac) < 2 {
-		frac += "0"
-	}
-	return fmt.Sprintf("%s%d.%s", sign, m/money.MicrosPerUnit, frac)
-}
-
-// canonicalDuration writes a duration as its d, h, m, s and ms parts,
-// largest first, zero parts left out: 1m30s, 1d2h, 250ms; 0s for zero.
-func canonicalDuration(d time.Duration) string {
-	if d == 0 {
-		return "0s"
-	}
-	var b strings.Builder
-	for _, u := range []struct {
-		name string
-		size time.Duration
-	}{{"d", 24 * time.Hour}, {"h", time.Hour}, {"m", time.Minute}, {"s", time.Second}, {"ms", time.Millisecond}} {
-		if n := d / u.size; n > 0 {
-			fmt.Fprintf(&b, "%d%s", n, u.name)
-			d -= n * u.size
-		}
-	}
-	return b.String()
 }

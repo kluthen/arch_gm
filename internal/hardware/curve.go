@@ -6,11 +6,13 @@ package hardware
 import (
 	"math"
 	"time"
+
+	"github.com/kluthen/arch_gm/internal/calendar"
 )
 
 // Year is the year the catalogue writes band ages in, and a band's rate is
 // per: 365 days.
-const Year = 365 * 24 * time.Hour
+const Year = calendar.DaysPerYear * calendar.HoursPerDay * time.Hour
 
 // secondsPerYear is Year in seconds.
 const secondsPerYear = float64(Year / time.Second)

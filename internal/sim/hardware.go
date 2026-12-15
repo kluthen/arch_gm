@@ -141,22 +141,13 @@ type hardwareState struct {
 	known knownState
 }
 
-// The hardware instants' kinds, by rank: the order they apply in within a
-// tick, after the boxes' own completions (MS v0.4 §8.2).
-const (
-	rankPower    int64 = iota + 1 // power returning, a battery running out, outages ending
-	rankTicket                    // ticket resolutions
-	rankDelivery                  // deliveries
-	rankArrival                   // arrivals, a repair applied on arrival
-	rankRebuild                   // rebuild and reinstall ends
-	rankFailure                   // failures
-)
-
-// hardwareKind is a kind of hardware instant.
+// hardwareKind is a kind of hardware instant: a queue entry kind of the
+// completion class, ranked after the boxes' own completions in the order
+// they apply in within a tick (MS v0.4 §8.2, queue.go's entryKinds).
 type hardwareKind struct {
-	rank int64
+	kind entryKind
 	// due appends the kind's entries due at t, each with its order among
-	// the kind's (its gen) in the scenario's listing order.
+	// the kind's (its seq) in the scenario's listing order.
 	due func(g *Game, t int64, q []entry) []entry
 	// apply applies the kind's entry of order n due at t: an entry no
 	// longer due is dropped unapplied.
@@ -168,12 +159,12 @@ type hardwareKind struct {
 // hardwareKinds is the kinds table, in rank order: each change adds its
 // kind's row at its rank.
 var hardwareKinds = []hardwareKind{
-	{rank: rankPower, due: duePower, apply: applyPower, next: nextPower},
-	{rank: rankTicket, due: dueTickets, apply: applyTicket, next: nextTickets},
-	{rank: rankDelivery, due: dueDeliveries, apply: applyDeliveries, next: nextDelivery},
-	{rank: rankArrival, due: dueArrival, apply: applyArrival, next: nextArrival},
-	{rank: rankRebuild, due: dueWork, apply: applyWork, next: nextWork},
-	{rank: rankFailure, due: dueFailures, apply: applyFailure, next: nextFailure},
+	{kind: entryPower, due: duePower, apply: applyPower, next: nextPower},
+	{kind: entryTicket, due: dueTickets, apply: applyTicket, next: nextTickets},
+	{kind: entryDelivery, due: dueDeliveries, apply: applyDeliveries, next: nextDelivery},
+	{kind: entryArrival, due: dueArrival, apply: applyArrival, next: nextArrival},
+	{kind: entryRebuild, due: dueWork, apply: applyWork, next: nextWork},
+	{kind: entryFailure, due: dueFailures, apply: applyFailure, next: nextFailure},
 }
 
 // buildHardware builds the hardware from the scenario's block: the part
@@ -326,8 +317,7 @@ func (g *Game) planHardware() {
 }
 
 // dueHardware appends the hardware entries due at t, in the completion
-// class after the boxes' own: their sequence is past every box's index,
-// by kind rank.
+// class after the boxes' own, by their kinds' rank.
 func (g *Game) dueHardware(t int64, q []entry) []entry {
 	for _, k := range hardwareKinds {
 		q = k.due(g, t, q)
@@ -335,19 +325,12 @@ func (g *Game) dueHardware(t int64, q []entry) []entry {
 	return q
 }
 
-// hardwareSeq is the completion sequence of a hardware kind's entries.
-func (g *Game) hardwareSeq(rank int64) int64 { return int64(len(g.boxes)) + rank }
-
-// isHardware tells a hardware entry from a box's completion.
-func (g *Game) isHardware(e entry) bool { return e.seq >= int64(len(g.boxes)) }
-
 // applyHardware applies a hardware entry, then sets the earliest pending
 // instant again.
 func (g *Game) applyHardware(e entry) {
-	rank := e.seq - int64(len(g.boxes))
 	for _, k := range hardwareKinds {
-		if k.rank == rank {
-			k.apply(g, g.tick, e.gen)
+		if k.kind == e.kind {
+			k.apply(g, g.tick, e.seq)
 		}
 	}
 	g.planHardware()
@@ -356,7 +339,7 @@ func (g *Game) applyHardware(e entry) {
 func dueFailures(g *Game, t int64, q []entry) []entry {
 	for i := range g.hw.parts {
 		if g.hw.parts[i].pending == t {
-			q = append(q, entry{class: classCompletion, seq: g.hardwareSeq(rankFailure), gen: int64(i)})
+			q = append(q, entry{kind: entryFailure, seq: int64(i)})
 		}
 	}
 	return q

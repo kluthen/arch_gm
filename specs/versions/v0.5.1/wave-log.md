@@ -213,3 +213,245 @@ state and ports, for chunk 22b's architecture document.
 | driver (top level) | driver session 8a6cdce5 | 26 | 93k | $1.37 |
 | chunk-builder | v0.5.1 chunk 6 jsonschema | 37 | 79k | $0.65 |
 
+
+## Wave 2 (chunks 7, 8, 10, 11, 12)
+
+- **Start** (2026-12-15): `v0.5.1-w2` cut from `main` f02c853 in
+  `/home/bastien/work/arch_gm-wt/v0.5.1-w2`. κ = 3 for this wave, on the
+  owner's word ("3 chunk parallel").
+- **Wave preflight** (documentalist): 7 PROCEED WITH NOTES, 8 PROCEED
+  WITH NOTES, 10 PROCEED WITH NOTES, 11 PROCEED, 12 PROCEED. No
+  architecture capture. Notes were missing Atoms and Revisions lines on
+  7, 8 and 10. They went to spec-writer and were applied before those
+  chunks started (plan v6, 2686374).
+- **For the owner:** chunk 8's Revision rewords the STABLE atom
+  `api_registry_entry_interfaces`: NoticeKind entries carry their fields
+  as data and still no method. A builder that finds it needs a method
+  stops and reports.
+- **Dispatch:** 11 and 12 started at once, since the corrections don't
+  touch them. 7 started after 2686374. 10 takes the next free slot, and
+  8 follows 7's merge.
+- **Chunk 12 merged** (4b55dbb). One helper each for time (`web/src/time.ts`),
+  boxes (`boxOf`/`boxLabel` in `web/src/boxes.ts`), the site label and
+  acknowledgement (`web/src/acknowledge.ts`). Checks: lint clean, vitest 986/986, e2e
+  `alerts`, `sites` and `box-v05` 13/13. Left for the gate:
+  - `make quality-chunk` fails only on `web.tests_failed`: 1–2 tests that
+    also fail on the base under load (`policy-editor` "asks at once for
+    the draft…", `game-store` "money is never computed outside
+    format.ts").
+  - It reports `go.complexity_over_15`: `internal/live/game.go
+    (*Game).loop`, from wave 1's gate fix, not this chunk.
+
+  Risk: `boxOf`'s cache (a WeakMap on the `boxes` array) is rebuilt only
+  when the length changes, so it assumes the store never replaces a box
+  in place. Check at the gate.
+  Figures: 1 agents, 60 tool calls, 4.0M tokens in / 31k out, max
+  context 98k, $0.94 at API prices.
+- **Chunk 11 merged** (3f2cdf7; chunk commit 5cace1f). `internal/sim/subsystems.go` holds the seven structs,
+  embedded in `Game`; only `state.go` and `subsystems.go` changed. The
+  fields left on `Game`: `sc set hook clock tick status avail events
+  objectives failures actions queue outbox checkpoints enc optional
+  reads err`. The builder's choices where MS §7.1 is ambiguous (for the
+  extraction chunks and 22b):
+  - fleet: `boxes boxByID sizes sensors boxMinute`
+  - siteHardware: `hw hwNext hwObservables`
+  - durability: `disk dur`
+  - market: `segments reputation social pushes pushNotices pushLost
+    offers offerOpened renewals nextContract`
+  - books: `ledger nextBilling expenses payroll addedExpenses dayCash
+    nextBatch cash invoices`
+  - flowPlan: `lostMarked in outs meterOrder order inBox boxAt backs
+    gates workloads thirdParties segByID`
+  - watch: `observables obsByName flowRan minuteRan rules alertOutbox`
+
+  Checks: lint-go, the tests of `sim` and `save` with the goldens,
+  `make generate` with no diff, and `quality-chunk` "no figure is worse",
+  all pass.
+  `make bench`, a single run under the load of three parallel chunks,
+  gave first-server at 1114 ns/tick (M0 358.3). Fields embedded
+  without moving shouldn't cost that, so I read it as load, not a
+  regression; M1 at the gate settles it.
+- **Lexicon, for the owner:** the struct name `watch` (from MS §7.1)
+  clashes with the lexicon, which lists "watch" to avoid as an alert
+  rule's name. The struct holds observables and alert rules, so
+  `monitoring` is the trade's word. The rename is cheap before chunk 21
+  extracts it; not decided here.
+  Figures: 1 agents, 28 tool calls, 796k tokens in / 10k out, max context 38k, $0.27 at API prices.
+- **Chunk 7 merged** (fc10894; dd17d88 plus a27c4a2). `registry/text.go`
+  now holds `MoneyText`, `DurationText`, `InstantText`, `DecimalText` and
+  `ParseInstant`, and `internal/calendar` holds the constants plus
+  `Instant`, `Tick` and `NextMidnight`, added to the simulation set.
+  `live`'s `nextMidnight` is gone; `live` and `cli/author.go` both use
+  `calendar.NextMidnight`. The new value equals the old for a whole-second
+  start, which a game's start always is.
+  `authorGame.start` changes from an int64 to a `time.Time`.
+  The texts kept apart on purpose carry comments saying why:
+  `content.durationText`, `cli.spanText` and `cli.hwDuration`. The
+  builder also left alone two 366s that are not the game span:
+  `scenario/semantics.go`'s message and `ledger/groups.go`'s `yearDays`.
+  Checks: `go test ./internal/...` with the goldens, `make generate` with
+  no diff, and `quality-chunk` "no figure is worse", all pass.
+  Bench first-server gave 361.0, 357 and 357 ns/tick (M0 358.3), under
+  the same parallel load. Chunk 11's 1114 was load, not a regression.
+  Figures: 1 agents, 91 tool calls, 8.5M tokens in / 39k out, max context 127k, $1.54 at API prices.
+- **Chunk 8 started** after chunk 7's merge.
+- **Chunk 10 merged** (6ced88c; chunk commit 75906c6; senior-executor). An entry is now
+  `{kind entryKind, seq, gen}`. `queue.go`'s `entryKinds` gives each kind
+  a class and a rank. The order is class, rank, seq, gen, then kind, the
+  last key putting an announcement before its event. `seqContract`,
+  `hardwareSeq`, `isHardware`, the `rank*` constants and the flags are
+  gone. A hardware instant's listing order moved from `gen` to `seq`,
+  and an offer push's `seq` is now the offer's index. `TestSameTickOrder`
+  and the goldens pass unchanged; quality-chunk "no figure is worse".
+  For 22b (§4): the kinds and ranks live in `internal/sim/queue.go`.
+  **Silent default, for the gate:** a kind missing from `entryKinds`
+  sorts as class 0 with no error, which is against "fail loud". A test
+  that every `entryKind` has a row is proposed at the gate.
+  Bench: the machine was loaded (load ~13, an outside `llama-server` at
+  ~560 % CPU), so there is no M0 comparison. Base and change run
+  alternately, best of five: Tick 393.0 → 398.9 ns, TickV05Reference
+  1862 → 1922, the rest equal or better; within noise.
+  Figures: 1 agents, 67 tool calls, 6.2M tokens in / 39k out, max context 126k, $2.62 at API prices.
+- **Chunk 8 merged** (65e44d3; 0fd2ba3 and 8331ffa). `sim.NoticeKind` is
+  now a named type, and the notice-kind entries in
+  `content/notice_kinds.go` carry their fields (`Fields`, `Optional`,
+  `Variant`) as data, with no method. `view.NoticeKindsOf(set)` derives
+  its lists from them. The two `Schema` functions now take the set,
+  which is beyond the plan but needed for the same output.
+  `make generate` gives no diff and the goldens pass. `make bench` was
+  not run, left to the gate's M1, since `sim` changed only in types.
+  Figures: 1 agents, 52 tool calls, 2.9M tokens in / 21k out, max context 81k, $0.68 at API prices.
+- **All five chunks merged.** The wave gate runs next on an idle machine.
+- **Wave gate** (2026-12-15, coding-executor, on 3cbfdb8; machine idle,
+  load 1.3). Every step passes:
+  - `make lint`
+  - `make quality` with QUALITY_ALLOW: "no figure is worse", with no
+    figure even "worse, allowed"
+  - `make test-race`
+  - `make test-web`: 986, and neither flaky test failed
+  - `make e2e`: 294 passed, 8 skipped
+  - `make generate`: no diff
+  - M2 `make check-reports`: identical
+  - `doc-ids lint spec` and `doc-get lint plan`: clean
+
+  Figures improved:
+  - `fields_per_struct` 86 → 46: chunk 11 took `sim.Game` from 65 to 25.
+    Remaining offenders: `view.Document` 35, `validate.Run` 32,
+    `hardwareState` 27, `sim.Game` 25, `restoreState` 24, `live.Game` 23.
+  - `methods_per_type` 688 → 686: `sim.Game` 671, `scenario.semantics`
+    67, `session.Session` 57, `scenario.decoder` 46, `live.Game` 45.
+  - `go.shape.file_lines` 6619 → 6355.
+  - `complexity_over_15` 51 → 49. `(*Game).loop` (live, 17) is still
+    listed, left over from wave 1's gate fix; the total went down.
+  - duplication 1.04 → 0.62 %.
+  - Go coverage 87.8 → 88.0.
+
+  Small coverage drops within tolerance: `avail` 98.3 → 97.8, `save`
+  89.3 → 89.1.
+- **M1** (one run; AMD Ryzen 5 PRO 8640HS, Go 1.27.5, GOAMD64=v1, load
+  1.3): first-server 357.3 ns/tick (M0 358.3, -0.3 %), v03-reference
+  1093.3 (+0.9 %), v04-reference 1107.0 (+1.8 %), api-gateway 1682.5
+  (+2.1 %), caps 76749.4 (+0.8 %); Go `BenchmarkTick` 353.1 ns/op
+  (+2.4 %). Within 5 %: pass.
+- **Gate fixes:**
+  - 15ea792: `TestEveryEntryKindHasARow`, so a queue kind with no row
+    in `entryKinds` now fails a test instead of sorting first in silence.
+  - fb217fe: a test showing that `boxOf`'s cache sees a new array. The
+    store replaces `state`, `boxes` included, on every read, so the cache
+    can't go stale. No source change.
+- **Baseline moved** (`make quality-baseline`): duplication, complexity,
+  `go.shape.file_lines`, coverage gains, test counts and the new
+  packages' coverage. Held at their committed values: `fields_per_struct`
+  (86) and `methods_per_type` (688), never moved at a wave gate under
+  D568, plus `avail` and `save` coverage, since a move doesn't lock in a
+  drop. The comparison with the gate's report: "no figure is worse".
+- **Wave sync** (71dfc93, documentalist). Chunks 7, 8 and 10's
+  Revisions were applied through `atd update`:
+  - `module_internal_packages`
+  - `specification_determinism_rules_test`
+  - `entity_scenario`
+  - `module_simulation`: calendar and the queue paragraph, plus
+    `subsystems.go` in its file list (not planned; kept, it is true)
+  - `entity_notice`
+  - `module_view`
+  - `api_registry_entry_interfaces` (STABLE, for the owner's review)
+  - `specification_hardware_instants_queue`
+  - `specification_contract_renewal_step`
+
+  One tag placed (`subsystems.go`). No drift, no status advanced, and
+  `atd lint` passes. No dependency changed, so no security-advisor check.
+- **For the owner's review:**
+  - The rewording of `api_registry_entry_interfaces`.
+  - Whether to rename the `watch` struct to `monitoring` (lexicon),
+    before chunk 21.
+  - The baseline move, with its four held figures.
+- **doc-ids compare main v0.5.1-w2:** 0 collisions.
+- **Open for wave 3** (9, 13, 14, 15): no gate held beyond the owner's
+  go. Chunk branches `v0.5.1-c{7,8,10,11,12}-*` are kept until the merge.
+- **Wave 2 cost:** 10 agents, 411 tool calls, 30.5M tokens in / 197k
+  out, max context 132k, $9.94 at API prices. No agent passed 350k.
+
+### v0.5.1 wave 2
+
+- Time: 2026-12-15 11:11 → 2026-12-15 12:37 (1h26)
+- Agents: 10 · tool calls: 411 · model turns: 412
+- Tokens in: 30.5M (fresh 850, cache write 838k, cache read 29.7M) · out: 197k
+- Max context: 132k (driver (top level): driver session c2188add)
+- Cost: $9.94 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: dfb7334f
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| chunk-builder | 4 | 231 | 16.2M | 101k | $3.52 | 35% | 127k |
+| senior-executor | 1 | 67 | 6.2M | 39k | $2.62 | 26% | 126k |
+| driver (top level) | 1 | 43 | 5.0M | 26k | $2.38 | 24% | 132k |
+| documentalist | 2 | 31 | 1.5M | 15k | $0.58 | 6% | 67k |
+| spec-writer | 1 | 9 | 455k | 6k | $0.49 | 5% | 59k |
+| coding-executor | 1 | 30 | 1.2M | 9k | $0.34 | 3% | 54k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 7 | 1 | 91 | 8.5M | 39k | $1.54 | 15% | 127k |
+| 8 | 1 | 52 | 2.9M | 21k | $0.68 | 7% | 81k |
+| 10 | 1 | 67 | 6.2M | 39k | $2.62 | 26% | 126k |
+| 11 | 1 | 28 | 837k | 10k | $0.36 | 4% | 40k |
+| 12 | 1 | 60 | 4.0M | 31k | $0.94 | 9% | 98k |
+| outside chunks |  |  |  |  | $3.79 | 38% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 9 | 2% |  | 9k |
+| doc-get | 3 | 1% |  | 15k |
+| plan | 20 | 5% | 8 | 47k |
+| spec | 2 | 0% | 1 | 425 |
+| intent | 18 | 4% |  | 61k |
+| other docs | 8 | 2% | 1 | 41k |
+| source | 56 | 14% | 27 | 115k |
+| checks | 20 | 5% |  | 10k |
+| git | 48 | 12% |  | 112k |
+| shell other | 202 | 49% | 44 | 368k |
+| skills | 3 | 1% |  | 96 |
+| other files | 11 | 3% |  | 45k |
+| other tools | 11 | 3% |  | 855 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| driver (top level) | driver session c2188add | 43 | 132k | $2.38 |
+| chunk-builder | v0.5.1 chunk 7 text calendar | 91 | 127k | $1.54 |
+| senior-executor | v0.5.1 chunk 10 queue kinds | 67 | 126k | $2.62 |
+| chunk-builder | v0.5.1 chunk 12 UI copies | 60 | 98k | $0.94 |
+| chunk-builder | v0.5.1 chunk 8 notice kinds | 52 | 81k | $0.68 |
+
+- **Owner's answers** (2026-12-15): merge; rename `watch` to
+  `monitoring`. The driver renamed the struct (a9c42bb, with the tests of
+  `sim` and `save` passing). Spec-writer recorded D569 and renamed it in
+  the master spec, the plan (v7; chunk 21 is now "Monitoring extracted"
+  and creates `internal/sim/monitoring.go`), the review register and the
+  lexicon (65361de). doc-ids compare: 0 collisions.
+- **Merged into main** on the owner's word, not pushed. Wave 3 (9, 13,
+  14, 15) starts in a fresh session, and no gate is held for it.

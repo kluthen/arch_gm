@@ -22,7 +22,7 @@ func renewing(id, cpuMS, renewal string) contractSpec {
 }
 
 // takeNotices is the notices of a kind taken from g's outbox.
-func takeNotices(g *Game, kind string) []Notice {
+func takeNotices(g *Game, kind NoticeKind) []Notice {
 	var out []Notice
 	for _, n := range g.TakeNotices() {
 		if n.Kind == kind {
@@ -212,14 +212,14 @@ func TestRenewalUpcoming(t *testing.T) {
 	runTo(t, e, 86400)
 	e.TakeNotices()
 	step(t, e, 1)
-	var kinds []string
+	var kinds []NoticeKind
 	for _, n := range e.TakeNotices() {
 		kinds = append(kinds, n.Kind)
 		if n.Kind == NoticeRenewalUpcoming && fieldsOf(n)["renewal"] != "2027-02-28T00:00:00Z" {
 			t.Errorf("the new term's notice: %+v", n)
 		}
 	}
-	if !slices.Equal(kinds, []string{NoticeAccountRenewed, NoticeRenewalUpcoming}) {
+	if !slices.Equal(kinds, []NoticeKind{NoticeAccountRenewed, NoticeRenewalUpcoming}) {
 		t.Errorf("notices at the renewal: %v", kinds)
 	}
 }
@@ -278,7 +278,7 @@ func TestContractStepBeforeBilling(t *testing.T) {
 	if g.nextContract != first {
 		t.Fatalf("the contract step at %d, want %d", g.nextContract, first)
 	}
-	if q := g.due(first); len(q) < 2 || q[0] != (entry{class: classBilling, seq: seqContract}) || q[1] != (entry{class: classBilling}) {
+	if q := g.due(first); len(q) < 2 || q[0] != (entry{kind: entryContract}) || q[1] != (entry{kind: entryBilling}) {
 		t.Errorf("entries %+v, want the contract step, then the billing", q)
 	}
 	before := bytes.Clone(g.Encode())

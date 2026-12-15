@@ -6,13 +6,14 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/registry"
 )
 
 // kinds lists entries as kind:subject:amount.
 func kinds(entries []ledger.Entry) []string {
 	var out []string
 	for _, e := range entries {
-		out = append(out, e.Kind+":"+e.Subject+":"+moneyText(e.Amount))
+		out = append(out, e.Kind+":"+e.Subject+":"+registry.MoneyText(e.Amount))
 	}
 	return out
 }

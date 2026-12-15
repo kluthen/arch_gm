@@ -58,7 +58,7 @@ const (
 )
 
 // NoticeBackupFailed is the notice of a run failed and said so.
-const NoticeBackupFailed = "backup_failed"
+const NoticeBackupFailed NoticeKind = "backup_failed"
 
 // transfer is one leg of a run in progress (specification_sim_transfers):
 // its sequence number; its policy and its target order (the leg); its

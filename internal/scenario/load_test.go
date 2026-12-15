@@ -202,33 +202,6 @@ func TestFormattingLeavesTheHashAlone(t *testing.T) {
 	}
 }
 
-// The canonical texts of the values (specification_scenario_canonical_json).
-//
-// @test-link [[specification_scenario_canonical_json]]
-func TestCanonicalTexts(t *testing.T) {
-	for a, want := range map[money.Amount]string{
-		49 * money.MicrosPerUnit: "49.00", 12_500: "0.0125", -3_500_000: "-3.50", 0: "0.00", 1: "0.000001",
-		-money.MaxAbsAmount: "-1000000000.00", 1_234_560: "1.23456",
-	} {
-		if got := canonicalMoney(a); got != want {
-			t.Errorf("canonicalMoney(%d) = %s, want %s", a, got, want)
-		}
-	}
-	for d, want := range map[time.Duration]string{
-		0: "0s", 90 * time.Second: "1m30s", 26 * time.Hour: "1d2h", 250 * time.Millisecond: "250ms",
-		3*24*time.Hour + 1500*time.Millisecond: "3d1s500ms",
-	} {
-		if got := canonicalDuration(d); got != want {
-			t.Errorf("canonicalDuration(%v) = %s, want %s", d, got, want)
-		}
-	}
-	for f, want := range map[float64]string{0.5: "0.5", 0.03: "0.03", 1: "1", 1e-7: "0.0000001", 1e21: "1000000000000000000000", 0.30000000000000004: "0.30000000000000004"} {
-		if got := canonicalDecimal(f); got != want {
-			t.Errorf("canonicalDecimal(%v) = %s, want %s", f, got, want)
-		}
-	}
-}
-
 // A newer format version is refused with MS §10.2's message, the engine
 // version read from internal/version; another format, or a version that is
 // not an integer, is refused too.

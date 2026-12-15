@@ -16,27 +16,30 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
+// NoticeKind is a notice's kind: the name of its registry entry.
+type NoticeKind string
+
 // The notice kinds the simulation emits (MS §11.7), each equal to its
 // registry entry's name.
 const (
-	NoticeGameStarted     = "game_started"
-	NoticeCustomersLost   = "customers_lost"
-	NoticeCustomersWon    = "customers_won"
-	NoticeBilling         = "billing"
-	NoticeActionStarted   = "action_started"
-	NoticeActionCompleted = "action_completed"
-	NoticeObjectiveMet    = "objective_met"
-	NoticeObjectiveFailed = "objective_failed"
-	NoticeGameEnded       = "game_ended"
+	NoticeGameStarted     NoticeKind = "game_started"
+	NoticeCustomersLost   NoticeKind = "customers_lost"
+	NoticeCustomersWon    NoticeKind = "customers_won"
+	NoticeBilling         NoticeKind = "billing"
+	NoticeActionStarted   NoticeKind = "action_started"
+	NoticeActionCompleted NoticeKind = "action_completed"
+	NoticeObjectiveMet    NoticeKind = "objective_met"
+	NoticeObjectiveFailed NoticeKind = "objective_failed"
+	NoticeGameEnded       NoticeKind = "game_ended"
 	// MS v0.3 §11.1: a contract account's renewal.
-	NoticeRenewalUpcoming = "renewal_upcoming"
-	NoticeAccountRenewed  = "account_renewed"
-	NoticeAccountLost     = "account_lost"
+	NoticeRenewalUpcoming NoticeKind = "renewal_upcoming"
+	NoticeAccountRenewed  NoticeKind = "account_renewed"
+	NoticeAccountLost     NoticeKind = "account_lost"
 )
 
 // NoticeKinds lists the notice kinds the simulation emits, in the order of
 // MS §11.7, then v0.3's.
-var NoticeKinds = []string{
+var NoticeKinds = []NoticeKind{
 	NoticeGameStarted, NoticeCustomersLost, NoticeCustomersWon, NoticeBilling, NoticeActionStarted,
 	NoticeActionCompleted, NoticeObjectiveMet, NoticeObjectiveFailed, NoticeGameEnded,
 	NoticeSupportTickets, NoticeSocialSpike, NoticeRefundRequested,
@@ -86,7 +89,7 @@ type Field struct {
 // are not game state: they are not encoded and change no hash.
 type Notice struct {
 	Tick     int64 // the tick being processed when it was emitted; 0 for game_started
-	Kind     string
+	Kind     NoticeKind
 	Severity Severity
 	Text     string // the sentence the player reads
 	Fields   []Field
@@ -100,28 +103,11 @@ func (g *Game) TakeNotices() []Notice {
 	return out
 }
 
-func (g *Game) notify(kind string, sev Severity, text string, fields ...Field) {
+func (g *Game) notify(kind NoticeKind, sev Severity, text string, fields ...Field) {
 	g.outbox = append(g.outbox, Notice{Tick: g.tick, Kind: kind, Severity: sev, Text: text, Fields: fields})
 }
 
 func intText(v int64) string { return strconv.FormatInt(v, 10) }
-
-// moneyText writes an amount exactly, with at least two decimals and no
-// trailing zero beyond them: 49.00, 0.0125, -3.50.
-func moneyText(a money.Amount) string {
-	m := uint64(a)
-	sign := ""
-	if a < 0 {
-		sign, m = "-", -uint64(a)
-	}
-	frac := strings.TrimRight(fmt.Sprintf("%06d", m%money.MicrosPerUnit), "0")
-	for len(frac) < 2 {
-		frac += "0"
-	}
-	return fmt.Sprintf("%s%d.%s", sign, m/money.MicrosPerUnit, frac)
-}
-
-func instantText(t time.Time) string { return t.UTC().Format(time.RFC3339) }
 
 func customersText(n int64) string {
 	if n == 1 {
@@ -170,14 +156,14 @@ func (g *Game) customersWon(segment string, count int64, source string) {
 // it adds the batch's invoice payments, zero when nothing was paid;
 // without, the notice is v0.1's exactly.
 func (g *Game) billed(revenue money.Amount, payments *money.Amount, charges, expenses, balance money.Amount) {
-	fields := []Field{{"revenue", moneyText(revenue)}}
+	fields := []Field{{"revenue", registry.MoneyText(revenue)}}
 	text := "Billing: revenue " + revenue.Display()
 	if payments != nil {
-		fields = append(fields, Field{"invoice_payments", moneyText(*payments)})
+		fields = append(fields, Field{"invoice_payments", registry.MoneyText(*payments)})
 		text += ", invoice payments " + payments.Display()
 	}
-	fields = append(fields, Field{"charges", moneyText(charges)},
-		Field{"expenses", moneyText(expenses)}, Field{"balance", moneyText(balance)})
+	fields = append(fields, Field{"charges", registry.MoneyText(charges)},
+		Field{"expenses", registry.MoneyText(expenses)}, Field{"balance", registry.MoneyText(balance)})
 	g.notify(NoticeBilling, Info,
 		fmt.Sprintf("%s, hosting charges %s, expenses %s; balance %s.",
 			text, charges.Display(), expenses.Display(), balance.Display()),
@@ -196,8 +182,8 @@ func (g *Game) actionStarted(kind, target, size string, upAt int64) {
 	}
 	if upAt >= 0 {
 		at := g.clock.instant(upAt)
-		text += fmt.Sprintf("; %s is due up at %s", target, instantText(at))
-		fields = append(fields, Field{"up_at", instantText(at)})
+		text += fmt.Sprintf("; %s is due up at %s", target, registry.InstantText(at))
+		fields = append(fields, Field{"up_at", registry.InstantText(at)})
 	}
 	g.notify(NoticeActionStarted, Info, capitalize(text)+".", fields...)
 }
@@ -245,15 +231,15 @@ func (g *Game) renewalNotice(segment string, a registry.Account, renewal time.Ti
 		sev, read = Warning, "at risk"
 	}
 	g.notify(NoticeRenewalUpcoming, sev,
-		fmt.Sprintf("%s's contract comes up for renewal on %s; the account manager says it is %s.", a.Label, instantText(renewal), read),
-		Field{"segment", segment}, Field{"account", a.ID}, Field{"renewal", instantText(renewal)}, Field{"outlook", outlook})
+		fmt.Sprintf("%s's contract comes up for renewal on %s; the account manager says it is %s.", a.Label, registry.InstantText(renewal), read),
+		Field{"segment", segment}, Field{"account", a.ID}, Field{"renewal", registry.InstantText(renewal)}, Field{"outlook", outlook})
 }
 
 // accountRenewed emits account_renewed: the account's new term has started.
 func (g *Game) accountRenewed(segment string, a registry.Account, next time.Time) {
 	g.notify(NoticeAccountRenewed, Info,
-		fmt.Sprintf("%s renewed its contract; its next renewal is on %s.", a.Label, instantText(next)),
-		Field{"segment", segment}, Field{"account", a.ID}, Field{"next_renewal", instantText(next)})
+		fmt.Sprintf("%s renewed its contract; its next renewal is on %s.", a.Label, registry.InstantText(next)),
+		Field{"segment", segment}, Field{"account", a.ID}, Field{"next_renewal", registry.InstantText(next)})
 }
 
 // accountLost emits account_lost: the account did not renew, and why.

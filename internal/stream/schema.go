@@ -14,6 +14,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/jsonschema"
 	"github.com/kluthen/arch_gm/internal/live"
+	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
@@ -210,7 +211,6 @@ var overrides = map[string][]any{
 	"stream.Frame.hardware_rev":          {"type", "integer", "minimum", 0},
 	"stream.ObjectiveStatus.index":       {"type", "integer", "minimum", 0},
 	"stream.ObjectiveStatus.status":      {"type", "string", "enum", []string{"pending", "met", "failed", "unresolved"}},
-	"stream.Notice.kind":                 {"type", "string", "enum", noticeKindNames()},
 	"stream.Action.up_at":                {"type", "string", "pattern", instantSyntax},
 	"stream.Action.started_tick":         {"type", "integer", "minimum", 0},
 	"stream.Action.done_tick":            {"type", "integer", "minimum", 0},
@@ -273,12 +273,13 @@ var messageTypes = []struct {
 // message types: one message, any of them, as an NDJSON line or a
 // server-sent event's data. It is what archgm schema stream prints and
 // schema/stream-v1.schema.json holds.
-func Schema() ([]byte, error) {
+func Schema(set *registry.Set) ([]byte, error) {
+	ov := overridesWith(set)
 	defs := jsonschema.New()
 	var oneOf []any
 	used := map[string]bool{}
 	for _, m := range messageTypes {
-		o, err := walker(used).SchemaOf(m.typ, false)
+		o, err := walker(used, ov).SchemaOf(m.typ, false)
 		if err != nil {
 			return nil, err
 		}
@@ -287,12 +288,12 @@ func Schema() ([]byte, error) {
 		def := jsonschema.New("description", m.doc)
 		def.Merge(o)
 		if m.name == TypeNotice {
-			def.Set("oneOf", jsonschema.NoticeAlternatives(view.NoticeAlternatives()))
+			def.Set("oneOf", jsonschema.NoticeAlternatives(view.NoticeAlternatives(set)))
 		}
 		defs.Set(m.name, def)
 		oneOf = append(oneOf, jsonschema.New("$ref", "#/$defs/"+m.name))
 	}
-	for _, m := range []map[string]string{docs, overridden()} {
+	for _, m := range []map[string]string{docs, overridden(ov)} {
 		for k := range m { // checking each: the order is irrelevant
 			if !used[k] {
 				return nil, fmt.Errorf("stream: schema: %s describes no field", k)
@@ -327,9 +328,9 @@ func speedReasons() []string {
 }
 
 // overridden is the overrides' keys.
-func overridden() map[string]string {
-	out := make(map[string]string, len(overrides))
-	for k := range overrides { // building a set: the order is irrelevant
+func overridden(ov map[string][]any) map[string]string {
+	out := make(map[string]string, len(ov))
+	for k := range ov { // building a set: the order is irrelevant
 		out[k] = ""
 	}
 	return out
@@ -338,9 +339,9 @@ func overridden() map[string]string {
 // walker reads the descriptions and overrides of this package's types,
 // noting in used each it reads; a frame also takes the business figures
 // under their names.
-func walker(used map[string]bool) *jsonschema.Walker {
+func walker(used map[string]bool, ov map[string][]any) *jsonschema.Walker {
 	return &jsonschema.Walker{
-		Pkg: "stream", Docs: docs, Overrides: overrides, Used: used, SkipDash: true, RequiredNull: true,
+		Pkg: "stream", Docs: docs, Overrides: ov, Used: used, SkipDash: true, RequiredNull: true,
 		Before: func(t reflect.Type) []any {
 			if t != reflect.TypeFor[Frame]() {
 				return nil
@@ -358,7 +359,12 @@ func walker(used map[string]bool) *jsonschema.Walker {
 // under their names.
 const businessFigure = `^([a-z][a-z0-9-]{0,39}\.(mrr|tickets)|social)$`
 
-// noticeKindNames are the notice kinds, the closed list of view.NoticeKinds.
-func noticeKindNames() []string { return jsonschema.KindNames(view.NoticeAlternatives()) }
+// overridesWith is the overrides and the notice kind's, the closed list of
+// the set's notice kinds.
+func overridesWith(set *registry.Set) map[string][]any {
+	out := maps.Clone(overrides)
+	out["stream.Notice.kind"] = []any{"type", "string", "enum", jsonschema.KindNames(view.NoticeAlternatives(set))}
+	return out
+}
 
 func init() { maps.Copy(docs, view.SharedDocs) }

@@ -7,6 +7,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/detmath"
 )
 
@@ -49,7 +50,7 @@ func NewReputation(p ReputationParams) *Reputation {
 	return &Reputation{
 		Level: p.Initial,
 		p:     p,
-		keep:  detmath.Exp(-math.Ln2 * 60 / p.RecoveryHalfLife.Seconds()),
+		keep:  detmath.Exp(-math.Ln2 * calendar.SecondsPerMinute / p.RecoveryHalfLife.Seconds()),
 	}
 }
 

@@ -103,7 +103,7 @@ func (c *semantics) hardware(cat *hardware.Catalogue) {
 	c.eachPart(func(path string, p Part) {
 		if p.Installed.After(c.s.Start) {
 			c.add(join(path, "installed"), CodeInstalledAfterStart,
-				fmt.Sprintf("the part %q is installed at %s, after the start %s: a part is installed at or before the start", p.ID, canonicalInstant(p.Installed), canonicalInstant(c.s.Start)))
+				fmt.Sprintf("the part %q is installed at %s, after the start %s: a part is installed at or before the start", p.ID, registry.InstantText(p.Installed), registry.InstantText(c.s.Start)))
 		}
 	})
 	if h != nil {

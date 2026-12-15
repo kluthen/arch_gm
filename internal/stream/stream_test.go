@@ -478,7 +478,7 @@ func TestMessagesValidateAgainstTheSchema(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if generated, err := Schema(); err != nil || !bytes.Equal(generated, raw) {
+	if generated, err := Schema(registries(t)); err != nil || !bytes.Equal(generated, raw) {
 		t.Fatalf("schema/stream-v1.schema.json is not Schema()'s output (%v): run make generate", err)
 	}
 	var sch map[string]any
@@ -764,7 +764,7 @@ func TestSlowSubscriberDropped(t *testing.T) {
 //
 // @test-link [[rule_open_box_state_and_upcoming_kind]]
 func TestBoxStateIsAnOpenString(t *testing.T) {
-	generated, err := Schema()
+	generated, err := Schema(registries(t))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -22,7 +22,7 @@ var offerEdits = []string{
 	noEvents,
 }
 
-func hasNotice(ns []sim.Notice, kind string) bool {
+func hasNotice(ns []sim.Notice, kind sim.NoticeKind) bool {
 	return slices.ContainsFunc(ns, func(n sim.Notice) bool { return n.Kind == kind })
 }
 
