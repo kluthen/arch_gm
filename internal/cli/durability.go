@@ -183,6 +183,47 @@ func writeOutcomes(w io.Writer, z localTimes, outcomes []view.RestoreOutcome) {
 	}
 }
 
+// boundsText is a parameter's bounds, unit, most items and presets, as
+// ", 1h to 7d, presets 1h 2h"; empty for a parameter with none.
+func boundsText(p avail.ParamChoice) string {
+	var out string
+	if p.Min != "" || p.Max != "" {
+		out += fmt.Sprintf(", %s to %s", p.Min, p.Max)
+		if p.Unit != "" {
+			out += " " + p.Unit
+		}
+	}
+	if p.MaxItems > 0 {
+		out += fmt.Sprintf(", at most %d", p.MaxItems)
+	}
+	if len(p.Presets) > 0 {
+		out += ", presets " + strings.Join(p.Presets, " ")
+	}
+	return out
+}
+
+// writePolicyOffer prints set_policy's offer: per what, its kinds, methods,
+// targets, test boxes and source rate, then the sites and the policy cap.
+func writePolicyOffer(w io.Writer, o *avail.PolicyOffer) {
+	for _, what := range o.Whats {
+		fmt.Fprintf(w, "\n  %s: kinds %s; methods %s; where %s", what.What, strings.Join(what.Kinds, ", "),
+			strings.Join(what.Methods, ", "), strings.Join(what.Where, ", "))
+		if len(what.TestInto) > 0 {
+			fmt.Fprintf(w, "; tests into %s", strings.Join(what.TestInto, ", "))
+		}
+		if what.SourceMBs != nil {
+			fmt.Fprintf(w, "; source %g MB/s", *what.SourceMBs)
+		}
+	}
+	if len(o.Sites) > 0 {
+		fmt.Fprintf(w, "\n  carry_to sites: %s", strings.Join(o.Sites, ", "))
+	}
+	fmt.Fprintf(w, "\n  policies: at most %d", o.MaxPolicies)
+	if o.LimitReached {
+		fmt.Fprint(w, ", limit reached")
+	}
+}
+
 // writeRestoreOffer prints a restore entry's choices: per what, its modes,
 // its copies, its windows and the boxes that can take a test, and a box's
 // reinstall.

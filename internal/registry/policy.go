@@ -72,18 +72,20 @@ const ReinstallTime = "reinstall_time"
 // lock, throttle, testing and carrying. method and at are left out of the
 // canonical form at their default; every other optional setting has none.
 func PolicyFields() Spec {
-	durationDays := func(name, min, max, doc string) Param {
-		return Param{Name: name, Type: Duration, Unit: "s", Min: min, Max: max, Doc: doc}
+	durationDays := func(name, min, max, doc string, presets ...string) Param {
+		return Param{Name: name, Type: Duration, Unit: "s", Min: min, Max: max, Presets: presets, Doc: doc}
 	}
 	return Spec{
 		{Name: PolicyWhat, Type: Text, Required: true,
 			Doc: "What the policy protects: a data (data.<id>), a server's or a database's image (image.<box>), or the copies another policy made (copies.<policy>)."},
 		{Name: PolicyKind, Type: Enum, Required: true, Values: []string{PolicyFull, PolicyIncremental, PolicyContinuous},
 			Doc: "full stores everything; incremental what was written since the previous copy; continuous ships the data's writes as they happen (point-in-time recovery). An image or copies are full."},
-		durationDays(PolicyFullEvery, "1d", "90d", "An incremental policy's full copy, every so often; required with incremental, refused otherwise."),
+		durationDays(PolicyFullEvery, "1d", "90d", "An incremental policy's full copy, every so often; required with incremental, refused otherwise.",
+			"1d", "2d", "3d", "7d", "14d", "30d"),
 		{Name: PolicyMethod, Type: Enum, Values: []string{MethodImage, MethodDump}, Default: MethodImage, OmitDefault: true,
 			Doc: "For a database's data: image (physical, at the disk's and line's rates) or dump (logical: read at 100 GB/h, restored at 15 GB/h)."},
-		durationDays(PolicyEvery, "1h", "7d", "How often a full or incremental policy runs; refused with continuous."),
+		durationDays(PolicyEvery, "1h", "7d", "How often a full or incremental policy runs; refused with continuous.",
+			"1h", "2h", "3h", "6h", "12h", "1d", "2d", "3d", "7d"),
 		{Name: PolicyAt, Type: Text, Default: "00:00", OmitDefault: true,
 			Doc: "The UTC time of day, HH:MM, the runs are scheduled from."},
 		{Name: PolicyWhere, Type: List, Required: true, MinItems: 1, MaxItems: MaxPolicyTargets, Elem: &Param{Type: Text},
@@ -92,7 +94,8 @@ func PolicyFields() Spec {
 		durationDays(PolicyObjectLock, "1d", "3650d", "Copies on an object storage target cannot be deleted before the lock expires; object storage targets only."),
 		{Name: PolicyThrottle, Type: Decimal, Unit: "MB/s", Min: "1", Max: "100000",
 			Doc: "The rate the run asks of the source; absent, the source disk's mb_s."},
-		durationDays(PolicyTestEvery, "1d", "90d", "A restore test of the latest copy, every so often; given with test_into."),
+		durationDays(PolicyTestEvery, "1d", "90d", "A restore test of the latest copy, every so often; given with test_into.",
+			"1d", "7d", "14d", "30d"),
 		{Name: PolicyTestInto, Type: Identifier, Doc: "The box a test restores into: of the source's kind, not the source."},
 		{Name: PolicyCarryTo, Type: Identifier, Doc: "A site each written removable disk is carried to by a courier; removable targets only."},
 	}

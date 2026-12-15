@@ -3324,6 +3324,14 @@
                     ],
                     "additionalProperties": false
                   },
+                  "broken": {
+                    "description": "True while a broken backup on what the policy protects is revealed and not ended; absent otherwise.",
+                    "type": "boolean"
+                  },
+                  "shipping": {
+                    "description": "A continuous policy's shipping state: shipping, or stopped from the shipping_stopped notice until the shipping_caught_up one; absent for another policy.",
+                    "type": "string"
+                  },
                   "reports": {
                     "description": "The policy's last runs' reports, oldest first.",
                     "type": "array",
@@ -5975,6 +5983,29 @@
                     "optional": {
                       "description": "The parameter may be left out: by then takes its first value, the default doer; any other is then not given. Left out when the parameter is required.",
                       "type": "boolean"
+                    },
+                    "min": {
+                      "description": "set_policy's: the parameter's lower bound as the registry writes it; absent for none.",
+                      "type": "string"
+                    },
+                    "max": {
+                      "description": "set_policy's: the parameter's upper bound as the registry writes it; absent for none.",
+                      "type": "string"
+                    },
+                    "unit": {
+                      "description": "set_policy's: what a number counts; absent for a duration, whose bounds carry their unit.",
+                      "type": "string"
+                    },
+                    "max_items": {
+                      "description": "set_policy's: the most items a list takes; absent for none.",
+                      "type": "integer"
+                    },
+                    "presets": {
+                      "description": "set_policy's: the durations the editor offers; the server still takes any value within the bounds.",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -6199,6 +6230,91 @@
                 "required": [
                   "whats",
                   "reinstall"
+                ],
+                "additionalProperties": false
+              },
+              "policy": {
+                "description": "set_policy's offer: exactly what it would accept in the game's state now. Left out for any other action.",
+                "type": "object",
+                "properties": {
+                  "whats": {
+                    "description": "Each what a policy may protect now: every data, every server's and database's image, the copies of every policy.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "what": {
+                          "description": "data.<id>, image.<box> or copies.<policy>.",
+                          "type": "string"
+                        },
+                        "kinds": {
+                          "description": "The kinds it may take: full for an image or copies; for a data, full and incremental, and continuous once a full or incremental policy is on that data.",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "methods": {
+                          "description": "The methods it may take: image and dump for a data, image otherwise.",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "where": {
+                          "description": "The targets it may take, in order: object storage boxes, database boxes other than the source, the source's own box, then removable.<box> for every site box.",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "test_into": {
+                          "description": "The boxes a test may restore into: of the source's kind, not the source; for copies, the box holding what that policy protects.",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "source_mb_s": {
+                          "description": "The source disk's rate in MB/s, the throttle's default and the estimate's source_mb_s; null for none.",
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "what",
+                        "kinds",
+                        "methods",
+                        "where",
+                        "test_into",
+                        "source_mb_s"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "sites": {
+                    "description": "The sites a removable target may be carried to (carry_to); empty without a hardware block.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "max_policies": {
+                    "description": "The policy cap.",
+                    "type": "integer"
+                  },
+                  "limit_reached": {
+                    "description": "Whether the game holds that many policies: a creation is then refused too_many_policies.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "whats",
+                  "sites",
+                  "max_policies",
+                  "limit_reached"
                 ],
                 "additionalProperties": false
               }
