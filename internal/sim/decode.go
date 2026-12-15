@@ -323,7 +323,7 @@ func (g *Game) decodeState(state []byte) error {
 	}
 	journal := g.ledger.Journal()
 	for range d.count(48) {
-		tick, kind, subject, description := d.int(), d.string(), d.string(), d.string()
+		tick, kind, subject, description := d.int(), ledger.EntryKind(d.string()), d.string(), d.string()
 		amount, after := money.Amount(d.int()), money.Amount(d.int())
 		if d.err != nil {
 			break

@@ -50,7 +50,7 @@ func (o *Outcome) hardwareReport() *ReportHardware {
 	}
 	h := &ReportHardware{Failures: []ReportFailure{}}
 	for _, f := range o.Idle.Failures {
-		h.Failures = append(h.Failures, ReportFailure{Time: o.at(f.Tick), Part: f.Part, Effect: f.Effect})
+		h.Failures = append(h.Failures, ReportFailure{Time: o.at(f.Tick), Part: f.Part, Effect: string(f.Effect)})
 	}
 	return h
 }

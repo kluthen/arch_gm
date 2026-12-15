@@ -535,7 +535,10 @@ func TestFailureEffects(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true}, edits(
 		officeWith("sw1", "switch-8p", "sw2", "switch-8p", "line1", "isp-pro", "line2", "isp-pro", "ups1", "ups-1500va"),
 		[]string{"psus: [{id: p1, model: psu-550w}]", "psus: [{id: p1, model: psu-550w}, {id: p2, model: psu-550w}]"})...)
-	for _, c := range []struct{ part, effect string }{
+	for _, c := range []struct {
+		part   string
+		effect FailureEffect
+	}{
 		{"p1", FailureNone}, {"p2", FailureBoxDown},
 		{"sw1", FailureNone}, {"sw2", FailureSiteUnreachable},
 		{"line1", FailureNone}, {"line2", FailureSiteOffline},

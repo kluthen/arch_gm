@@ -179,7 +179,7 @@ func hardwareSchema() (*jsonschema.Obj, error) {
 		"time": jsonschema.Describe("The failure's instant.", "type", "string", "pattern", instantSyntax),
 		"part": jsonschema.Describe("The part's id.", "type", "string"),
 		"effect": jsonschema.Describe("What failing did then: the array degraded or lost, the box down, the site unreachable or offline, the UPS down, or none for a part with another of its kind working.",
-			"type", "string", "enum", []string{sim.FailureArrayDegraded, sim.FailureArrayLost, sim.FailureBoxDown, sim.FailureSiteUnreachable,
+			"type", "string", "enum", []sim.FailureEffect{sim.FailureArrayDegraded, sim.FailureArrayLost, sim.FailureBoxDown, sim.FailureSiteUnreachable,
 				sim.FailureSiteOffline, sim.FailureUPSDown, sim.FailureNone}),
 	})
 	if err != nil {

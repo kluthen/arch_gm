@@ -268,6 +268,9 @@ func (g *Game) BoxState(i int) registry.BoxState { return g.boxes[i].state }
 // BoxSize is box i's current size id.
 func (g *Game) BoxSize(i int) string { return g.boxes[i].size }
 
+// BoxProfile is the resource profile of box i's component (MS v0.5 §11.1).
+func (g *Game) BoxProfile(i int) registry.Profile { return g.boxes[i].prof }
+
 // OwnActionInProgress reports whether the player's own restart or resize is
 // in progress on box i: what an action's precondition reads.
 func (g *Game) OwnActionInProgress(i int) bool { return g.boxes[i].own }

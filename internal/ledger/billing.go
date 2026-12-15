@@ -182,7 +182,7 @@ func (l *Ledger) Batch(tick int64, b Batch) ([]Entry, []Failure) {
 
 // Book books one entry outside a batch (a refund, an offer's payment) at
 // tick, then runs the cash checks at once on the resulting balance.
-func (l *Ledger) Book(tick int64, kind, subject, description string, amount money.Amount) (Entry, []Failure) {
+func (l *Ledger) Book(tick int64, kind EntryKind, subject, description string, amount money.Amount) (Entry, []Failure) {
 	e := l.journal.Append(tick, kind, subject, description, amount)
 	return e, CheckCash(l.journal.Balance(), l.overdraft, l.objectives)
 }

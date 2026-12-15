@@ -205,7 +205,7 @@ func (g *Game) buildObservables() {
 		// Object storage has no CPU queue and no memory model: no <box>.cpu
 		// and no <box>.mem (MS v0.5 §11.5, §21.1, D529); its internal
 		// readings are kept, and at counts them.
-		hasHostMetrics := g.sc.Architecture.Boxes[i].Kind != "object_storage"
+		hasHostMetrics := g.boxes[i].prof.CPU
 		for _, s := range g.sensors {
 			for _, name := range s.impl.Observables() {
 				if hasHostMetrics {

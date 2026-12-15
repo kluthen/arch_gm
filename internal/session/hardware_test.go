@@ -72,7 +72,7 @@ func hardwareCosts(s *Session) []string {
 	var out []string
 	for _, e := range s.Ledger(0) {
 		if e.Kind == ledger.KindTravel || e.Kind == ledger.KindRemoteHandsFee {
-			out = append(out, e.Kind+"@"+strconv.FormatInt(e.Tick, 10))
+			out = append(out, string(e.Kind)+"@"+strconv.FormatInt(e.Tick, 10))
 		}
 	}
 	return out

@@ -76,10 +76,10 @@ type ComingInvoice struct {
 // Upcoming is one cash movement due in the next 30 days that the company
 // knows of (MS v0.3 §9.6).
 type Upcoming struct {
-	Tick     int64  // the batch's tick, a 00:00 UTC; its date is the row's
-	Kind     string // subscription_revenue, invoice_payment, recurring_expense, service_fee or hosting_charge
-	Subject  string // the segment, account, expense line, part or box id
-	Label    string // the server's words: "Bakeries, billing day 14", "Salaries"
+	Tick     int64     // the batch's tick, a 00:00 UTC; its date is the row's
+	Kind     EntryKind // subscription_revenue, invoice_payment, recurring_expense, service_fee or hosting_charge
+	Subject  string    // the segment, account, expense line, part or box id
+	Label    string    // the server's words: "Bakeries, billing day 14", "Salaries"
 	Amount   money.Amount
 	Estimate bool // subscription revenue and hosting
 }
@@ -98,7 +98,7 @@ type Upcoming struct {
 // cash only the 1sts have a batch. The rows are computed, never stored.
 func (l *Ledger) Upcoming(c Coming) []Upcoming {
 	var rows []Upcoming
-	add := func(b int64, kind, subject, label string, amount money.Amount, estimate bool) {
+	add := func(b int64, kind EntryKind, subject, label string, amount money.Amount, estimate bool) {
 		if !amount.RoundsToZero() {
 			rows = append(rows, Upcoming{Tick: b, Kind: kind, Subject: subject, Label: label, Amount: amount, Estimate: estimate})
 		}

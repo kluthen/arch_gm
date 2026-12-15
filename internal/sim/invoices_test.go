@@ -276,7 +276,7 @@ func TestUpcomingFromTheState(t *testing.T) {
 	_, g := loadContract(t, contractDefaults())
 	var got []string
 	for _, u := range g.Upcoming() {
-		got = append(got, g.clock.instant(u.Tick).Format(time.DateOnly)+" "+u.Kind+" "+u.Subject+" "+u.Label+" "+u.Amount.Display())
+		got = append(got, g.clock.instant(u.Tick).Format(time.DateOnly)+" "+string(u.Kind)+" "+u.Subject+" "+u.Label+" "+u.Amount.Display())
 	}
 	want := []string{
 		"2027-01-19 invoice_payment brill Brill LLP 416.67",

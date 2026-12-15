@@ -398,11 +398,11 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 		t.Fatalf("plan %+v, refusal %+v; want 50 GB of copy, a log, the chosen time", r, refuse)
 	}
 	startRestore(t, g, "db-main-1", pit)
-	seen := map[uint8]bool{}
+	seen := map[restorePhase]bool{}
 	for i := boxIndex(t, g, "db-main-1"); g.restoreAt(i) >= 0; step(t, g, 1) {
 		seen[g.dur.restores[0].phase] = true
 	}
-	for _, p := range []uint8{restoreStarting, restoreCopying, restoreLogging, restoreReplaying} {
+	for _, p := range []restorePhase{restoreStarting, restoreCopying, restoreLogging, restoreReplaying} {
 		if !seen[p] {
 			t.Errorf("phase %d never ran: %v", p, seen)
 		}

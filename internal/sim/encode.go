@@ -198,7 +198,7 @@ func (g *Game) encode() {
 	e.int(int64(journal.Len()))
 	for _, j := range journal.Entries(0) {
 		e.int(j.Tick)
-		e.string(j.Kind)
+		e.string(string(j.Kind))
 		e.string(j.Subject)
 		e.string(j.Description)
 		e.int(int64(j.Amount))

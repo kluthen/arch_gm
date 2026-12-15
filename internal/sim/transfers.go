@@ -35,11 +35,14 @@ const (
 	cpuSecondsPerMB = 2.0 / mbPerGB
 )
 
+// transferPhase is a phase of a transfer, by its code in the encoding.
+type transferPhase uint8
+
 // The phases of a transfer: a run's transfer only moves; a continuous
 // policy's standing transfer ships its log segments; restores and tests
 // add theirs.
 const (
-	transferMoving uint8 = iota
+	transferMoving transferPhase = iota
 	transferShipping
 	// transferRestoring is a restore's copy or log leg, transferReplaying a
 	// point-in-time restore's replay: transfers of their own, tied to no
@@ -76,7 +79,7 @@ type transfer struct {
 	from     int
 	to       string
 	start    int64
-	phase    uint8
+	phase    transferPhase
 	kb       float64
 	reserved float64
 	egressKB float64
@@ -538,13 +541,16 @@ func (g *Game) transferBoxAt() {
 // lineKey names a line a transfer crosses: a site's switch, a site's
 // internet line, or the cloud line between two cloud boxes.
 type lineKey struct {
-	kind uint8
+	kind lineKind
 	a, b int
 }
 
+// lineKind is a kind of line a transfer crosses.
+type lineKind uint8
+
 // The kinds of line.
 const (
-	lineSwitch uint8 = iota
+	lineSwitch lineKind = iota
 	lineInternet
 	lineCloud
 )

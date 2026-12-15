@@ -70,9 +70,12 @@ type policyState struct {
 	reports []runReport
 }
 
+// runOutcome is the outcome of a run, by its code in the encoding.
+type runOutcome uint8
+
 // The outcomes of a run, as the backup tool reports them (MS v0.5 §14.1).
 const (
-	runSucceeded uint8 = iota
+	runSucceeded runOutcome = iota
 	runFailed
 	runSkipped
 	runStopped
@@ -91,7 +94,7 @@ const maxRunReports = 32
 type runReport struct {
 	start, end     int64
 	gb             float64
-	outcome        uint8
+	outcome        runOutcome
 	reason, target string
 }
 
@@ -132,9 +135,12 @@ func (g *Game) report(policy string, r runReport) {
 	}
 }
 
+// copyTest is the test state of a copy, by its code in the encoding.
+type copyTest uint8
+
 // The test outcomes of a copy.
 const (
-	copyUntested uint8 = iota
+	copyUntested copyTest = iota
 	copyProved
 	copyFailed
 	copyTestStates
@@ -157,7 +163,7 @@ type copyState struct {
 	lockEnd int64
 	expires int64
 	usable  bool
-	test    uint8
+	test    copyTest
 }
 
 // PolicyInfo is a policy as the game holds it: its id, its settings and
@@ -569,7 +575,7 @@ func (g *Game) encodeDurability(e *encoder) {
 			e.int(r.start)
 			e.int(r.end)
 			e.float(r.gb)
-			e.byte(r.outcome)
+			e.byte(uint8(r.outcome))
 			e.string(r.reason)
 			e.string(r.target)
 		}
@@ -585,7 +591,7 @@ func (g *Game) encodeDurability(e *encoder) {
 		e.int(c.lockEnd)
 		e.int(c.expires)
 		e.bool(c.usable)
-		e.byte(c.test)
+		e.byte(uint8(c.test))
 	}
 	e.int(dur.nextTransfer)
 	g.encodeRestores(e)
@@ -609,7 +615,7 @@ func encodeTransfer(e *encoder, g *Game, x transfer) {
 	e.string(g.boxes[x.from].id)
 	e.string(x.to)
 	e.int(x.start)
-	e.byte(x.phase)
+	e.byte(uint8(x.phase))
 	e.float(x.kb)
 	e.float(x.reserved)
 	e.float(x.egressKB)
@@ -694,7 +700,7 @@ func (g *Game) decodeTransfer(d *decoder) transfer {
 	from := d.string()
 	x.to = d.string()
 	x.start = d.int()
-	x.phase = d.enum(transferPhases, "transfer phase")
+	x.phase = transferPhase(d.enum(uint8(transferPhases), "transfer phase"))
 	x.kb = d.float()
 	x.reserved = d.float()
 	x.egressKB = d.float()
@@ -776,7 +782,7 @@ func decodePolicy(d *decoder) policyState {
 	}
 	for range n {
 		r := runReport{start: d.int(), end: d.int(), gb: d.float()}
-		r.outcome = d.enum(runOutcomes, "run outcome")
+		r.outcome = runOutcome(d.enum(uint8(runOutcomes), "run outcome"))
 		r.reason, r.target = d.string(), d.string()
 		if d.err == nil && (!detmath.IsFinite(r.gb) || r.gb < 0 || r.end < r.start) {
 			d.fail("durability: policy %q has a run report out of range", p.id)
@@ -832,7 +838,7 @@ func (g *Game) decodeCopy(d *decoder) copyState {
 	c.lockEnd = d.int()
 	c.expires = d.int()
 	c.usable = d.bool()
-	c.test = d.enum(copyTestStates, "copy test")
+	c.test = copyTest(d.enum(uint8(copyTestStates), "copy test"))
 	if d.err != nil {
 		return c
 	}

@@ -13,7 +13,7 @@ import (
 func kinds(entries []ledger.Entry) []string {
 	var out []string
 	for _, e := range entries {
-		out = append(out, e.Kind+":"+e.Subject+":"+registry.MoneyText(e.Amount))
+		out = append(out, string(e.Kind)+":"+e.Subject+":"+registry.MoneyText(e.Amount))
 	}
 	return out
 }

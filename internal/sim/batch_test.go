@@ -106,7 +106,7 @@ func TestPayrollOnTheFridayBefore(t *testing.T) {
 		if e.Tick != first {
 			t.Errorf("entry %+v booked off the 1st: the weekend's batches book nothing", e)
 		}
-		got = append(got, e.Kind+":"+e.Subject)
+		got = append(got, string(e.Kind)+":"+e.Subject)
 	}
 	if want := []string{"subscription_revenue:bakeries", "hosting_charge:app", "hosting_charge:db", "recurring_expense:tools"}; !slices.Equal(got, want) {
 		t.Errorf("the 1st's billing booked %v, want %v", got, want)

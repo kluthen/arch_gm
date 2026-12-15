@@ -151,7 +151,7 @@ func thirdParties(sc *scenario.Scenario) []ThirdParty {
 // segment not active included, then the workloads). Nil for a scenario
 // without more boxes, whose stream carries no lanes block.
 func LaneCalls(g *sim.Game, sc *scenario.Scenario) []LaneCall {
-	if !moreBoxes(sc) {
+	if !moreBoxes(g, sc) {
 		return nil
 	}
 	var out []LaneCall
@@ -177,22 +177,19 @@ func appendCalls(out []LaneCall, kind, source, journey string, r []RouteCall) []
 	return out
 }
 
-// objectStorage is the object storage component's name.
-const objectStorage = "object_storage"
-
 // moreBoxes tells whether scenario sc uses part one of v0.5's map (MS v0.5
 // §6 to §11): third parties or workloads, a box holding data or object
 // storage, a journey requiring another, or a call tree no v0.4 map could
 // write (a step named, calling from an earlier step than the one before
 // it, or with a cost beyond CPU). A map using none keeps its stream as it
 // was.
-func moreBoxes(sc *scenario.Scenario) bool {
+func moreBoxes(g *sim.Game, sc *scenario.Scenario) bool {
 	a := sc.Architecture
 	if len(a.ThirdParties) > 0 || len(a.Workloads) > 0 || sc.Requires() {
 		return true
 	}
-	for _, b := range a.Boxes {
-		if b.Data != nil || b.Kind == objectStorage {
+	for i, b := range a.Boxes {
+		if b.Data != nil || !g.BoxProfile(i).CPU { // object storage has no processor
 			return true
 		}
 	}

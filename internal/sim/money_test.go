@@ -59,7 +59,7 @@ func TestLineFeeOnTheSecondFirst(t *testing.T) {
 
 	var kinds []string
 	for _, e := range entriesAt(g, feb) {
-		kinds = append(kinds, e.Kind+" "+e.Subject)
+		kinds = append(kinds, string(e.Kind)+" "+e.Subject)
 		if e.Kind == ledger.KindServiceFee && e.Amount != -70*money.MicrosPerUnit {
 			t.Errorf("line1's fee %s, want -70.00", e.Amount.Display())
 		}

@@ -21,11 +21,11 @@ func TestStorageBilledOnTheFirst(t *testing.T) {
 		StorageBill{Subject: "assets-1", GBDays: float64(days) * 100, PriceGBMonth: price},
 		StorageBill{Subject: "backups-1", GBDays: 1400, PriceGBMonth: price},
 		StorageBill{Subject: "empty-1", PriceGBMonth: price})
-	var kinds []string
+	var kinds []EntryKind
 	for _, e := range entries {
 		kinds = append(kinds, e.Kind)
 	}
-	want := []string{KindHostingCharge, KindStorage, KindStorage, KindStorage, KindRecurringExpense}
+	want := []EntryKind{KindHostingCharge, KindStorage, KindStorage, KindStorage, KindRecurringExpense}
 	if len(kinds) != len(want) {
 		t.Fatalf("kinds %v, want %v", kinds, want)
 	}
