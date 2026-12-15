@@ -595,11 +595,6 @@ func (g *Game) issueLimit(a *account) int64 {
 	return max(0, g.tick-1)
 }
 
-// seqContract is the contract step's sequence in the billing class: it
-// applies before the month's billing or the daily batch due on its tick
-// (specification_contract_renewal_step).
-const seqContract = -1
-
 // noticeTick is the tick of the renewal_upcoming notice of an account's
 // current term: notice_ahead before its renewal, or the term's start or
 // the game's when that is later.

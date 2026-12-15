@@ -224,7 +224,7 @@ func (g *Game) end(l Layer) {
 }
 
 // opening is tick 0's start-time work, run at the game's creation: every
-// entry due at tick 0, in class then sequence order, the player's actions
+// entry due at tick 0, in the queue's order, the player's actions
 // left to tick 0's step, which come after them in the queue's order. Its
 // notices are journaled with game_started, before any player joins
 // (MS v0.3 §11).
@@ -232,7 +232,7 @@ func (g *Game) opening() {
 	g.applyDue(0, false)
 }
 
-// queuePhase applies every entry due at t, in class then sequence order;
+// queuePhase applies every entry due at t, in the queue's order;
 // at tick 0, only the player's actions, opening having run the rest.
 func (g *Game) queuePhase(t int64) {
 	g.applyDue(t, t == 0)
@@ -240,17 +240,17 @@ func (g *Game) queuePhase(t int64) {
 	g.lapseOffers(t)
 }
 
-// applyDue applies the entries due at t, in class then sequence order:
+// applyDue applies the entries due at t, in the queue's order:
 // with actionsOnly, only the player's actions; otherwise every entry.
 func (g *Game) applyDue(t int64, actionsOnly bool) {
 	for _, e := range g.due(t) {
-		if actionsOnly && e.class != classAction {
+		if actionsOnly && e.class() != classAction {
 			continue
 		}
 		g.touchKnown()
-		switch e.class {
+		switch e.class() {
 		case classBilling:
-			if e.seq == seqContract {
+			if e.kind == entryContract {
 				g.contractStep(t)
 			} else if g.dayCash {
 				g.batch(t)
@@ -258,17 +258,18 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 				g.bill(t)
 			}
 		case classCompletion:
-			if g.isHardware(e) {
+			if e.kind != entryCompletion {
 				g.applyHardware(e)
 			} else {
 				g.complete(int(e.seq), e.gen)
 			}
 		case classEvent:
-			if e.offerPush {
-				g.startOfferPush(int(e.seq)-len(g.events), int(e.gen))
-			} else if e.announce {
+			switch e.kind {
+			case entryOfferPush:
+				g.startOfferPush(int(e.seq), int(e.gen))
+			case entryAnnouncement:
 				g.announce(int(e.seq), int(e.gen))
-			} else {
+			default:
 				g.fire(int(e.seq), int(e.gen))
 			}
 		case classAction:

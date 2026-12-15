@@ -357,7 +357,7 @@ func doerWords(by string) string {
 
 func dueDeliveries(g *Game, t int64, q []entry) []entry {
 	if nextDelivery(g) == t {
-		q = append(q, entry{class: classCompletion, seq: g.hardwareSeq(rankDelivery), gen: 0})
+		q = append(q, entry{kind: entryDelivery})
 	}
 	return q
 }

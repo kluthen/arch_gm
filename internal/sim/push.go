@@ -300,7 +300,7 @@ func (g *Game) dueAnnouncements(t int64, q []entry) []entry {
 		ahead := seconds(e.push.Ahead)
 		if !e.background {
 			if e.tick >= 0 && e.outcome == EventNotFired && announceTick(e.tick, e.push.Ahead) == t {
-				q = append(q, entry{class: classEvent, seq: int64(i), announce: true})
+				q = append(q, entry{kind: entryAnnouncement, seq: int64(i)})
 			}
 			continue
 		}
@@ -310,13 +310,13 @@ func (g *Game) dueAnnouncements(t int64, q []entry) []entry {
 					break
 				}
 				if e.occOutcome[n] == EventNotFired {
-					q = append(q, entry{class: classEvent, seq: int64(i), gen: int64(n), announce: true})
+					q = append(q, entry{kind: entryAnnouncement, seq: int64(i), gen: int64(n)})
 				}
 			}
 			continue
 		}
 		if n, ok := slices.BinarySearch(e.occTicks, t+ahead); ok && e.occOutcome[n] == EventNotFired {
-			q = append(q, entry{class: classEvent, seq: int64(i), gen: int64(n), announce: true})
+			q = append(q, entry{kind: entryAnnouncement, seq: int64(i), gen: int64(n)})
 		}
 	}
 	return q

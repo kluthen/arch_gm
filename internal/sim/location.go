@@ -270,7 +270,7 @@ func (g *Game) startTrip(k int) {
 
 func dueArrival(g *Game, t int64, q []entry) []entry {
 	if tr := g.hw.trip; tr != nil && tr.arrive == t {
-		q = append(q, entry{class: classCompletion, seq: g.hardwareSeq(rankArrival), gen: 0})
+		q = append(q, entry{kind: entryArrival})
 	}
 	return q
 }
