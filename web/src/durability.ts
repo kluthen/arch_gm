@@ -398,51 +398,73 @@ export interface WhatChoices {
   readonly copies: Choice[];
 }
 
-/** Every `what` the state lets a policy protect: data, a box's image, the copies another policy made. */
-export function whatChoices(view: View): WhatChoices {
-  const data: Choice[] = [];
-  const images: Choice[] = [];
-  for (const b of view.boxes) {
-    for (const d of b.data ?? []) {
-      data.push({
-        value: d.name,
-        words: fill(p.whatData, { label: d.label, name: d.name, box: b.label }),
-      });
-    }
-    if (b.kind === "server" || b.kind === "database") {
-      images.push({ value: `image.${b.id}`, words: fill(p.whatImage, { box: b.label }) });
-    }
-  }
-  const second: Choice[] = policies(view).map((x) => ({
-    value: `copies.${x.id}`,
-    words: fill(p.whatCopies, {
-      policy: x.id,
-      box: x.settings.where[0] === undefined ? "" : destinationWords(view, x.settings.where[0]),
-    }),
-  }));
-  return { data, images, copies: second };
+/** set_policy's offer in the listing: what it would accept in the game's state now. */
+type PolicyOffer = NonNullable<PolicyEntry["policy"]>;
+type OfferedPolicyWhat = PolicyOffer["whats"][number];
+
+/** The listing's offer of set_policy, none without the entry. */
+function offerOf(entry: PolicyEntry | undefined): PolicyOffer | undefined {
+  return entry?.policy;
 }
 
-/** The destinations the state lets a policy write to, from its source box: the boxes that can hold copies. */
-export function destinationChoices(view: View, source: string | null): Choice[] {
-  const storage: Choice[] = [];
-  const databases: Choice[] = [];
-  const own: Choice[] = [];
-  const disks: Choice[] = [];
-  const removable = new Set((view.durability?.disks ?? []).map((d) => d.box));
-  for (const b of view.boxes) {
-    if (b.id === source) {
-      own.push({ value: b.id, words: fill(p.destThisBox, { box: b.label }) });
-    } else if (b.kind === "object_storage") {
-      storage.push({ value: b.id, words: fill(p.destStorage, { box: b.label }) });
-    } else if (b.kind === "database") {
-      databases.push({ value: b.id, words: fill(p.destDatabase, { box: b.label }) });
-    }
-    if (removable.has(b.id)) {
-      disks.push({ value: `removable.${b.id}`, words: fill(p.destRemovable, { box: b.label }) });
+/** The offer's line for one `what`; none when the offer does not give it. */
+function offeredWhat(entry: PolicyEntry | undefined, what: string): OfferedPolicyWhat | undefined {
+  return offerOf(entry)?.whats.find((w) => w.what === what);
+}
+
+/** Every `what` the offer gives, in its order, grouped: data, a box's image, the copies another policy made. */
+export function whatChoices(view: View, entry: PolicyEntry | undefined): WhatChoices {
+  const out: WhatChoices = { data: [], images: [], copies: [] };
+  for (const w of offerOf(entry)?.whats ?? []) {
+    if (w.what.startsWith("image.")) {
+      out.images.push({
+        value: w.what,
+        words: fill(p.whatImage, { box: boxLabel(view, w.what.slice(6)) }),
+      });
+    } else if (w.what.startsWith("copies.")) {
+      const id = w.what.slice("copies.".length);
+      const first = policyOf(view, id)?.settings.where[0];
+      out.copies.push({
+        value: w.what,
+        words: fill(p.whatCopies, {
+          policy: id,
+          box: first === undefined ? "" : destinationWords(view, first),
+        }),
+      });
+    } else {
+      let words = w.what;
+      for (const b of view.boxes) {
+        const d = b.data?.find((x) => x.name === w.what);
+        if (d !== undefined)
+          words = fill(p.whatData, { label: d.label, name: d.name, box: b.label });
+      }
+      out.data.push({ value: w.what, words });
     }
   }
-  return [...storage, ...databases, ...own, ...disks];
+  return out;
+}
+
+/** The destinations the offer gives a `what`, in its order, worded by the kind of box. */
+export function destinationChoices(
+  view: View,
+  entry: PolicyEntry | undefined,
+  what: string,
+): Choice[] {
+  const source = sourceBox(view, what);
+  return (offeredWhat(entry, what)?.where ?? []).map((w) => {
+    if (w.startsWith("removable.")) {
+      return { value: w, words: fill(p.destRemovable, { box: boxLabel(view, w.slice(10)) }) };
+    }
+    const kind = view.boxes.find((b) => b.id === w)?.kind;
+    if (w === source) return { value: w, words: fill(p.destThisBox, { box: boxLabel(view, w) }) };
+    if (kind === "object_storage") {
+      return { value: w, words: fill(p.destStorage, { box: boxLabel(view, w) }) };
+    }
+    if (kind === "database") {
+      return { value: w, words: fill(p.destDatabase, { box: boxLabel(view, w) }) };
+    }
+    return { value: w, words: boxLabel(view, w) };
+  });
 }
 
 /** The fact word beside a destination row, from the boxes' sites: compared, nothing computed. */
@@ -461,13 +483,21 @@ export function destinationFact(
   return p.factOffSite;
 }
 
-/** The boxes a test may restore into: boxes of the source's kind, not the source. */
-export function testBoxes(view: Pick<State, "boxes">, source: string | null): Choice[] {
-  const kind = view.boxes.find((b) => b.id === source)?.kind;
-  if (kind === undefined) return [];
-  return view.boxes
-    .filter((b) => b.kind === kind && b.id !== source)
-    .map((b) => ({ value: b.id, words: b.label }));
+/** The boxes a test may restore into, as the offer gives them for a `what`. */
+export function testBoxes(
+  view: Pick<State, "boxes">,
+  entry: PolicyEntry | undefined,
+  what: string,
+): Choice[] {
+  return (offeredWhat(entry, what)?.test_into ?? []).map((b) => ({
+    value: b,
+    words: boxLabel(view, b),
+  }));
+}
+
+/** The sites a removable target may be carried to, as the offer gives them. */
+export function carrySites(view: Pick<State, "sites">, entry: PolicyEntry | undefined): Choice[] {
+  return (offerOf(entry)?.sites ?? []).map((s) => ({ value: s, words: siteLabel(view, s) }));
 }
 
 /** Whether a destination is object storage (a lock applies to it). */
@@ -475,21 +505,65 @@ export function isObjectStorage(view: Pick<State, "boxes">, target: string): boo
   return view.boxes.find((b) => b.id === target)?.kind === "object_storage";
 }
 
-/** The kinds a policy of this `what` takes: an image or copies are full alone. */
+/** The kinds a policy of this `what` takes, as the offer gives them. */
 export function kindsFor(entry: PolicyEntry | undefined, what: string): string[] {
-  if (what.startsWith("image.") || what.startsWith("copies.")) return ["full"];
-  return entry?.params.kind?.values?.map((v) => v.id) ?? ["full", "incremental", "continuous"];
+  return offeredWhat(entry, what)?.kinds ?? [];
 }
 
-/** Whether a data's method is offered: a database's data only. */
-export function methodApplies(
-  view: Pick<State, "boxes">,
-  what: string,
-  entry: PolicyEntry | undefined,
-): boolean {
-  if (!what.startsWith("data.") || entry?.params.method === undefined) return false;
-  const holder = view.boxes.find((b) => b.data?.some((d) => d.name === what));
-  return holder?.kind === "database";
+/** The methods the offer gives a `what`. */
+export function methodsFor(entry: PolicyEntry | undefined, what: string): string[] {
+  return offeredWhat(entry, what)?.methods ?? [];
+}
+
+/** Whether a method is a choice: the offer gives the `what` more than one. */
+export function methodApplies(entry: PolicyEntry | undefined, what: string): boolean {
+  return methodsFor(entry, what).length > 1;
+}
+
+/** The throttle's default and placeholder: the `what`'s source disk's rate; none without one. */
+export function sourceRate(entry: PolicyEntry | undefined, what: string): string {
+  const rate = offeredWhat(entry, what)?.source_mb_s;
+  return rate === null || rate === undefined ? "" : String(rate);
+}
+
+/** Whether the game holds as many policies as it can, and the cap. */
+export function policyLimit(entry: PolicyEntry | undefined): { reached: boolean; max: number } {
+  const o = offerOf(entry);
+  return { reached: o?.limit_reached === true, max: o?.max_policies ?? 0 };
+}
+
+/** The mark a policy carries while a revealed broken backup is on its data or image. */
+export const isBroken = (policy: Policy): boolean => policy.broken === true;
+
+/** A continuous policy's shipping state as the state sends it: stopped, or shipping. */
+export const isStopped = (policy: Policy): boolean => policy.shipping === "stopped";
+
+/** A parameter of set_policy's listing entry: its bounds, unit and presets are the registry's. */
+export type PolicyParam = PolicyEntry["params"][string];
+
+/**
+ * A number field's bounds from its parameter: whole days for a duration
+ * ("1d", "365d"), the number itself otherwise; none for an end the
+ * registry leaves out.
+ */
+export function boundsOf(param: PolicyParam | undefined): { min?: number; max?: number } {
+  const read = (text: string | undefined): number | undefined => {
+    if (text === undefined) return undefined;
+    const seconds = settingSeconds(text);
+    if (seconds !== null) return seconds / 86_400;
+    return fieldNumber(text) ?? undefined;
+  };
+  const out: { min?: number; max?: number } = {};
+  const min = read(param?.min);
+  const max = read(param?.max);
+  if (min !== undefined) out.min = min;
+  if (max !== undefined) out.max = max;
+  return out;
+}
+
+/** The values a select offers for a parameter: its presets, from the listing. */
+export function presetsOf(entry: PolicyEntry | undefined, name: string): string[] {
+  return entry?.params[name]?.presets ?? [];
 }
 
 // --- The draft -------------------------------------------------------------------
@@ -517,14 +591,31 @@ export interface Draft {
 /** The ids of the days a number field of days holds. */
 const days = (text: string | number): string => `${String(text).trim()}d`;
 
-/** The "Every" values, and the "Full every" and test values, the editor offers. */
-export const EVERY_VALUES = ["1h", "2h", "3h", "6h", "12h", "1d", "2d", "3d", "7d"] as const;
-export const FULL_EVERY_VALUES = ["1d", "2d", "3d", "7d", "14d", "30d"] as const;
-export const TEST_EVERY_VALUES = ["1d", "7d", "14d", "30d"] as const;
-
-/** A select's values with a value the policy holds kept in it. */
+/** A select's presets with a value the policy holds kept in it, at its place in the order. */
 export function withValue(values: readonly string[], held: string): string[] {
-  return values.includes(held) || held === "" ? [...values] : [...values, held];
+  if (values.includes(held) || held === "") return [...values];
+  const at = settingSeconds(held);
+  const out = [...values];
+  const i = at === null ? -1 : out.findIndex((v) => (settingSeconds(v) ?? 0) > at);
+  out.splice(i < 0 ? out.length : i, 0, held);
+  return out;
+}
+
+// The design's own figures (ux D529), not the offer's: the UI holds and sends
+// them, the server assumes none. A prefill takes the first preset above it,
+// else the last; a number the nearer bound.
+
+/** A duration prefill among a select's presets. */
+function prefillPreset(presets: readonly string[], value: string): string {
+  if (presets.length === 0 || presets.includes(value)) return value;
+  const at = settingSeconds(value) ?? 0;
+  return presets.find((v) => (settingSeconds(v) ?? 0) > at) ?? presets[presets.length - 1] ?? value;
+}
+
+/** A days or rate prefill within its field's bounds. */
+function prefillNumber(value: number, bounds: { min?: number; max?: number }): string {
+  const low = bounds.min === undefined ? value : Math.max(value, bounds.min);
+  return String(bounds.max === undefined ? low : Math.min(low, bounds.max));
 }
 
 function daysOf(text: string | undefined, fallback: string): string {
@@ -532,53 +623,73 @@ function daysOf(text: string | undefined, fallback: string): string {
   return seconds !== null && seconds % 86_400 === 0 ? String(seconds / 86_400) : fallback;
 }
 
-/** The draft of a policy being edited. */
-export function draftOf(policy: Policy): Draft {
+/** The draft of a policy being edited; a setting it lacks takes the design's prefill. */
+export function draftOf(policy: Policy, entry: PolicyEntry | undefined): Draft {
   const s = policy.settings;
+  const fresh = prefills(entry);
   return {
     name: policy.id,
     what: s.what,
     kind: s.kind,
-    fullEvery: s.full_every ?? "7d",
+    fullEvery: s.full_every ?? fresh.fullEvery,
     method: s.method,
-    every: s.every ?? "1d",
-    at: s.at ?? "02:00",
+    every: s.every ?? fresh.every,
+    at: s.at ?? fresh.at,
     where: [...s.where],
-    retention: daysOf(s.retention, "14"),
+    retention: daysOf(s.retention, fresh.retention),
     lock: s.object_lock !== undefined,
-    lockDays: daysOf(s.object_lock, daysOf(s.retention, "14")),
+    lockDays: daysOf(s.object_lock, daysOf(s.retention, fresh.lockDays)),
     throttle: s.throttle_mb_s === undefined ? "" : String(s.throttle_mb_s),
     test: s.test_every !== undefined,
-    testEvery: s.test_every ?? "7d",
+    testEvery: s.test_every ?? fresh.testEvery,
     testInto: s.test_into ?? "",
     carryTo: s.carry_to ?? "",
   };
 }
 
+/** The design's prefills (ux D529), placed within the offer's presets and bounds. */
+function prefills(entry: PolicyEntry | undefined) {
+  const retention = prefillNumber(14, boundsOf(entry?.params.retention));
+  return {
+    fullEvery: prefillPreset(presetsOf(entry, "full_every"), "7d"),
+    every: prefillPreset(presetsOf(entry, "every"), "1d"),
+    at: "02:00",
+    retention,
+    lockDays: prefillNumber(fieldNumber(retention) ?? 14, boundsOf(entry?.params.object_lock)),
+    testEvery: prefillPreset(presetsOf(entry, "test_every"), "7d"),
+  };
+}
+
 /** The draft of a new policy, from the box it is opened from: its first data, or its image. */
-export function newDraft(view: View, box: string): Draft {
+export function newDraft(view: View, box: string, entry: PolicyEntry | undefined): Draft {
+  const offered = offerOf(entry)?.whats.map((w) => w.what) ?? [];
   const b = view.boxes.find((x) => x.id === box);
-  const what = b?.data?.[0]?.name ?? `image.${box}`;
-  const isData = what.startsWith("data.");
+  const wanted = b?.data?.[0]?.name ?? `image.${box}`;
+  const what = offered.includes(wanted) ? wanted : (offered[0] ?? wanted);
+  const kinds = kindsFor(entry, what);
+  const wantKind = what.startsWith("data.") ? "incremental" : "full";
+  const kind = (kinds.includes(wantKind) ? wantKind : (kinds[0] ?? wantKind)) as Draft["kind"];
   // The first object storage box is the usual home of copies; else any other destination.
-  const choices = destinationChoices(view, box);
-  const storage = view.boxes.find((x) => x.kind === "object_storage" && x.id !== box)?.id;
-  const destination = storage ?? choices.find((c) => c.value !== box)?.value ?? box;
+  const source = sourceBox(view, what);
+  const choices = destinationChoices(view, entry, what);
+  const storage = choices.find((c) => isObjectStorage(view, c.value) && c.value !== source);
+  const destination = storage ?? choices.find((c) => c.value !== source) ?? choices[0];
+  const fresh = prefills(entry);
   return {
     name: "",
     what,
-    kind: isData ? "incremental" : "full",
-    fullEvery: "7d",
+    kind,
+    fullEvery: fresh.fullEvery,
     method: "image",
-    every: "1d",
-    at: "02:00",
-    where: [destination],
-    retention: "14",
+    every: fresh.every,
+    at: fresh.at,
+    where: destination === undefined ? [] : [destination.value],
+    retention: fresh.retention,
     lock: false,
-    lockDays: "14",
+    lockDays: fresh.lockDays,
     throttle: "",
     test: false,
-    testEvery: "7d",
+    testEvery: fresh.testEvery,
     testInto: "",
     carryTo: "",
   };
@@ -885,20 +996,14 @@ export function reading(estimate: Estimate, tier: Tier | undefined, currency: st
   };
 }
 
-/** The bounds of the number fields: the registry's own, the server's backstop behind them. */
-export const BOUNDS = {
-  retention: { min: 1, max: 365 },
-  lock: { min: 1, max: 3650 },
-  throttle: { min: 1, max: 100_000 },
-} as const;
-
-/** Whether a number field holds a whole number inside its bounds. */
-export function inBounds(
-  text: string,
-  bounds: { readonly min: number; readonly max: number },
-): boolean {
+/** Whether a number field holds a whole number inside the listing's bounds. */
+export function inBounds(text: string, bounds: { min?: number; max?: number }): boolean {
   const n = fieldNumber(text);
-  return n !== null && n >= bounds.min && n <= bounds.max;
+  return (
+    n !== null &&
+    (bounds.min === undefined || n >= bounds.min) &&
+    (bounds.max === undefined || n <= bounds.max)
+  );
 }
 
 // --- Restores, copies and carried media (chunk 23) ------------------------------------

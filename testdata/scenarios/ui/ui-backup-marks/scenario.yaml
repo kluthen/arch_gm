@@ -1,0 +1,167 @@
+# ui-backup-marks: a test scenario of the policy rows' marks and the
+# policy cap, for the browser tests of the policy editor (chunk 24; MS v0.5
+# §21), under its own root. ui-backups' office, database and storage with
+# four policies of the data and the images, twelve more of the database's
+# image (the game then holds the sixteen policies it can), a crash of
+# Backups on the 4th at 10:00 that stops the continuous policy's shipping
+# until the box is back, and a backup_broken of the data on the 4th at
+# 00:30 that the full policy's daily test into the spare database reveals.
+format: archgm/scenario
+version: 1
+id: ui-backup-marks
+title: "Ten customers, a backup gone wrong"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-02-15T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly, invoicing for small bakeries, from a server in the office...
+gm_notes: |
+  first-server's lesson, on a server of your own: its disks are mirrored, its
+  power supply is not.
+
+catalogue:
+  sizes:
+    - {id: tower-1, for: server,   vcpu: 4, ram_mb: 16384, disk_gb: 4000, price_per_month: "0.00"}
+    - {id: db-1,    for: database, vcpu: 1, ram_mb: 2048,  disk_gb: 40,   price_per_month: "25.00"}
+    - {id: s3,      for: object_storage, price_gb_month: "0.023"}
+    - {id: nas-1,   for: object_storage, price_gb_month: "0.00"}
+
+hardware:
+  models:
+    - {use: hdd-4tb-nas}
+    - {use: nas-2bay}
+    - {use: psu-550w}
+    - {use: isp-pro}
+    - {use: removable-hdd-2tb}
+  sites:
+    - id: office
+      kind: office
+      label: "The office"
+      utc_offset: "+01:00"
+      travel: {time: 40m, cost: "6.00"}
+      parts:
+        - {id: line1, model: isp-pro}
+    - id: vault
+      kind: office
+      label: "The vault"
+      utc_offset: "+01:00"
+      travel: {time: 2h, cost: "30.00"}
+      parts:
+        - {id: line2, model: isp-pro}
+
+architecture:
+  boxes:
+    - id: app
+      kind: server
+      label: "App server"
+      size: tower-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: d1, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+            - {id: d2, model: hdd-4tb-nas, installed: "2025-03-01T00:00:00Z"}
+        psus: [{id: p1, model: psu-550w}]
+        removable_disks:
+          - {id: r1, model: removable-hdd-2tb}
+          - {id: r2, model: removable-hdd-2tb}
+          - {id: r3, model: removable-hdd-2tb}
+    - id: db
+      kind: database
+      label: "Database"
+      size: db-1
+      data: {id: ledger, label: "The ledger", gb: 10, targets: {rpo: 4h, rto: 2h}}
+    - {id: db-spare, kind: database, label: "Spare database", size: db-1}
+    - {id: backups, kind: object_storage, label: "Backups", size: s3}
+    - id: nas
+      kind: object_storage
+      label: "Office NAS"
+      size: nas-1
+      site: office
+      hardware:
+        array:
+          level: raid1
+          disks:
+            - {id: n1, model: hdd-4tb-nas, installed: "2026-06-01T00:00:00Z"}
+            - {id: n2, model: hdd-4tb-nas, installed: "2026-06-01T00:00:00Z"}
+        psus: [{id: np1, model: psu-550w}]
+        enclosure: {id: e1, model: nas-2bay}
+  lines:
+    - {from: bakeries, to: app}
+    - {from: app, to: db}
+
+policies:
+  - id: ledger-full
+    what: data.ledger
+    kind: full
+    every: 1d
+    at: "01:00"
+    where: [backups, nas]
+    retention: 14d
+    test_every: 1d
+    test_into: db-spare
+    copies:
+      - {at: "2027-01-03T01:00:00Z", target: backups}
+      - {at: "2027-01-03T01:00:00Z", target: nas}
+  - {id: ledger-incr, what: data.ledger, kind: incremental, full_every: 7d, every: 1d, at: "01:00", where: [db, backups], retention: 14d, throttle_mb_s: 20}
+  - {id: ledger-pitr, what: data.ledger, kind: continuous, where: [backups], retention: 7d}
+  - {id: app-img, what: image.app, kind: full, every: 1d, at: "01:00", where: [removable.app], retention: 14d, carry_to: vault}
+  - {id: img-db-01, what: image.db, kind: full, every: 7d, at: "03:00", where: [backups], retention: 7d}
+  - {id: img-db-02, what: image.db, kind: full, every: 7d, at: "03:00", where: [backups], retention: 7d}
+  - {id: img-db-03, what: image.db, kind: full, every: 7d, at: "03:00", where: [backups], retention: 7d}
+  - {id: img-db-04, what: image.db, kind: full, every: 7d, at: "03:00", where: [backups], retention: 7d}
+  - {id: img-db-05, what: image.db, kind: full, every: 7d, at: "03:00", where: [backups], retention: 7d}
+  - {id: img-db-06, what: image.db, kind: full, every: 7d, at: "03:00", where: [backups], retention: 7d}
+  - {id: img-db-07, what: image.db, kind: full, every: 7d, at: "03:00", where: [backups], retention: 7d}
+  - {id: img-db-08, what: image.db, kind: full, every: 7d, at: "03:00", where: [backups], retention: 7d}
+  - {id: img-db-09, what: image.db, kind: full, every: 7d, at: "03:00", where: [backups], retention: 7d}
+  - {id: img-db-10, what: image.db, kind: full, every: 7d, at: "03:00", where: [backups], retention: 7d}
+  - {id: img-db-11, what: image.db, kind: full, every: 7d, at: "03:00", where: [backups], retention: 7d}
+  - {id: img-db-12, what: image.db, kind: full, every: 7d, at: "03:00", where: [backups], retention: 7d}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.5,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: app, cpu_ms: 40}, {box: db, cpu_ms: 4, calls: 3, io_ops: 2, writes_kb: 2}]}
+      satisfaction:  {model: asymmetric_stock}
+      churn:         {model: linear_hazard}
+      acquisition:   {model: steady_rate, per_month: 4}
+
+economy:
+  starting_cash: "3000.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, backup, set_policy, restore]
+  sizes: {app: [tower-1], db: [db-1], db-spare: [db-1], backups: [s3], nas: [nas-1]}
+
+objectives:
+  - {kind: survive}
+  - {kind: customer_count, params: {at_least: 8}}
+
+events:
+  - id: backups-down
+    kind: crash
+    target: backups
+    timing: {at: "2027-01-04T10:00:00Z"}
+    params: {recovery: auto, recover_after: "3h"}
+    expect: felt
+  - id: bad-backup
+    kind: backup_broken
+    target: data.ledger
+    timing: {at: "2027-01-04T00:30:00Z"}
+    expect: unnoticed

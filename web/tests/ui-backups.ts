@@ -530,10 +530,16 @@ export const uiBackupsActions = {
         every: {
           type: "duration",
           optional: true,
+          min: "1h",
+          max: "7d",
+          presets: ["1h", "2h", "3h", "6h", "12h", "1d", "2d", "3d", "7d"],
         },
         full_every: {
           type: "duration",
           optional: true,
+          min: "1d",
+          max: "90d",
+          presets: ["1d", "2d", "3d", "7d", "14d", "30d"],
         },
         kind: {
           type: "enum",
@@ -565,14 +571,21 @@ export const uiBackupsActions = {
         object_lock: {
           type: "duration",
           optional: true,
+          min: "1d",
+          max: "3650d",
         },
         retention: {
           type: "duration",
           optional: true,
+          min: "1d",
+          max: "365d",
         },
         test_every: {
           type: "duration",
           optional: true,
+          min: "1d",
+          max: "90d",
+          presets: ["1d", "7d", "14d", "30d"],
         },
         test_into: {
           type: "identifier",
@@ -581,6 +594,9 @@ export const uiBackupsActions = {
         throttle_mb_s: {
           type: "decimal",
           optional: true,
+          min: "1",
+          max: "100000",
+          unit: "MB/s",
         },
         what: {
           type: "text",
@@ -589,7 +605,55 @@ export const uiBackupsActions = {
         where: {
           type: "list",
           optional: true,
+          max_items: 3,
         },
+      },
+      policy: {
+        whats: [
+          {
+            what: "data.ledger",
+            kinds: ["full", "incremental", "continuous"],
+            methods: ["image", "dump"],
+            where: ["backups", "nas", "db-spare", "db", "removable.app"],
+            test_into: ["db-spare"],
+            source_mb_s: 125,
+          },
+          {
+            what: "image.app",
+            kinds: ["full"],
+            methods: ["image"],
+            where: ["backups", "nas", "app", "removable.app"],
+            test_into: [],
+            source_mb_s: null,
+          },
+          {
+            what: "image.db",
+            kinds: ["full"],
+            methods: ["image"],
+            where: ["backups", "nas", "db-spare", "db", "removable.app"],
+            test_into: ["db-spare"],
+            source_mb_s: 125,
+          },
+          {
+            what: "image.db-spare",
+            kinds: ["full"],
+            methods: ["image"],
+            where: ["backups", "nas", "db", "db-spare", "removable.app"],
+            test_into: ["db"],
+            source_mb_s: 125,
+          },
+          ...["ledger-full", "ledger-incr", "ledger-pitr", "app-img"].map((id) => ({
+            what: `copies.${id}`,
+            kinds: ["full"],
+            methods: ["image"],
+            where: ["nas", "backups", "removable.app"],
+            test_into: ["nas"],
+            source_mb_s: null,
+          })),
+        ],
+        sites: ["office", "vault"],
+        max_policies: 16,
+        limit_reached: false,
       },
     },
   ],
