@@ -167,7 +167,7 @@ func (g *Game) RestoreRunning(i int) bool { return g.restoreRunning(i) }
 // image restore.
 func (g *Game) subject(r *restoreState) string {
 	if r.image {
-		return registry.WhatImage + g.boxes[r.src].id
+		return registry.WhatImage + g.fleet.boxes[r.src].id
 	}
 	return g.disk.data[r.data].id
 }
@@ -237,7 +237,7 @@ var restorePhaseNames = []string{"start", "fetch", "copy", "log", "replay"}
 // progress, in box order.
 func (g *Game) Restores() []RestoreView {
 	out := make([]RestoreView, 0, len(g.dur.restores))
-	for i := range g.boxes {
+	for i := range g.fleet.boxes {
 		if g.reinstalling(i) {
 			out = append(out, g.reinstallView(i))
 		}
@@ -259,7 +259,7 @@ func (g *Game) restoreView(r *restoreState) RestoreView {
 			}
 		}
 	}
-	return RestoreView{Box: g.boxes[r.box].id, What: g.what(r), Mode: restoreModeNames[r.mode],
+	return RestoreView{Box: g.fleet.boxes[r.box].id, What: g.what(r), Mode: restoreModeNames[r.mode],
 		Phase: restorePhaseNames[r.phase], Policy: r.policy, From: r.from, At: g.clock.instant(r.at), Test: r.test, Progress: p, Paused: r.paused, ExpectedEnd: g.expectedEnd(r)}
 }
 
@@ -267,7 +267,7 @@ func (g *Game) restoreView(r *restoreState) RestoreView {
 // −1 for none.
 func (g *Game) restoreTransfer(i int) int {
 	return slices.IndexFunc(g.dur.transfers, func(x transfer) bool {
-		return (x.phase == transferRestoring || x.phase == transferReplaying) && g.boxByID[x.to] == i
+		return (x.phase == transferRestoring || x.phase == transferReplaying) && g.fleet.boxByID[x.to] == i
 	})
 }
 
@@ -304,7 +304,7 @@ func (g *Game) readRestore(i int, p registry.Block) (restoreReq, *registry.Refus
 	}
 	req.data = slices.IndexFunc(g.disk.data, func(d dataState) bool { return d.id == ref && d.box == i })
 	if req.data < 0 {
-		return req, invalidRestore(registry.RestoreWhat, fmt.Sprintf("box %s holds no data %q", g.boxes[i].id, ref))
+		return req, invalidRestore(registry.RestoreWhat, fmt.Sprintf("box %s holds no data %q", g.fleet.boxes[i].id, ref))
 	}
 	mode := p[registry.RestoreMode].Text
 	if mode == "" {
@@ -346,7 +346,7 @@ func (g *Game) readWhat(i int, what string) (ref string, image bool, refuse *reg
 // one, as the offer lists it.
 func (g *Game) readImage(i int, ref string, p registry.Block) (restoreReq, *registry.Refusal) {
 	req := restoreReq{into: -1, continuous: -1, data: -1, image: true}
-	id := g.boxes[i].id
+	id := g.fleet.boxes[i].id
 	_, hasAt := p[registry.RestoreAt]
 	policy, from := p[registry.RestorePolicy].Text, p[registry.RestoreFrom].Text
 	switch {
@@ -373,10 +373,10 @@ func (g *Game) readInto(i int, req *restoreReq, into string) *registry.Refusal {
 	if into == "" {
 		return nil
 	}
-	k, ok := g.boxByID[into]
+	k, ok := g.fleet.boxByID[into]
 	switch {
 	case !ok || k == i || g.sc.Architecture.Boxes[k].Kind != g.sc.Architecture.Boxes[i].Kind:
-		return invalidRestore(registry.RestoreInto, fmt.Sprintf("%q is no other box of the kind of %s", into, g.boxes[i].id))
+		return invalidRestore(registry.RestoreInto, fmt.Sprintf("%q is no other box of the kind of %s", into, g.fleet.boxes[i].id))
 	case req.mode == restorePartial:
 		return invalidRestore(registry.RestoreMode, "a partial restore is never a test: it takes no into")
 	}
@@ -496,7 +496,7 @@ func (g *Game) restoreRefusal(i int, req restoreReq, gb float64) *registry.Refus
 	if req.into >= 0 {
 		dest = req.into
 	}
-	id := g.boxes[dest].id
+	id := g.fleet.boxes[dest].id
 	// A test's refusals name its parameter into, a restore's its target.
 	state := func(code, msg string) *registry.Refusal {
 		r := &registry.Refusal{Code: code, Path: "target", Message: msg}
@@ -514,8 +514,8 @@ func (g *Game) restoreRefusal(i int, req restoreReq, gb float64) *registry.Refus
 		return invalidRestore(registry.RestoreWhat, fmt.Sprintf("box %s is not down for a lost array or encryption", id))
 	case req.image:
 		return nil
-	case g.boxes[dest].state != registry.BoxUp:
-		return state(registry.RefusalBoxDown, fmt.Sprintf("box %s is %s: data is restored only into a box that is up", id, g.boxes[dest].state))
+	case g.fleet.boxes[dest].state != registry.BoxUp:
+		return state(registry.RefusalBoxDown, fmt.Sprintf("box %s is %s: data is restored only into a box that is up", id, g.fleet.boxes[dest].state))
 	case g.OwnWorkInProgress(dest):
 		return state(registry.RefusalHardwareWork, fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id))
 	}
@@ -583,7 +583,7 @@ func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *regis
 // copyDisk is the removable disk holding copy c, −1 for none.
 func (g *Game) copyDisk(c copyState) int {
 	for _, m := range g.dur.media {
-		if m.policy == c.policy && m.point == c.point && registry.WhereRemovable+g.boxes[g.hw.parts[m.part].at].id == c.target {
+		if m.policy == c.policy && m.point == c.point && registry.WhereRemovable+g.fleet.boxes[g.hw.parts[m.part].at].id == c.target {
 			return m.part
 		}
 	}
@@ -650,7 +650,7 @@ func (g *Game) beginRestore(r restoreState) {
 	g.dur.restores = slices.Insert(g.dur.restores, k, r)
 	if r.image {
 		rec := g.rec(r.box)
-		rec.kind, rec.before, rec.started, rec.end = recoveryImage, g.boxes[r.box].state, r.started, 0
+		rec.kind, rec.before, rec.started, rec.end = recoveryImage, g.fleet.boxes[r.box].state, r.started, 0
 	}
 	if r.restoring() {
 		g.enterRestoring(r.box)
@@ -664,11 +664,11 @@ func (g *Game) beginRestore(r restoreState) {
 		endField = registry.InstantText(g.clock.instant(end))
 		endText = "it ends about " + endField
 	}
-	text := fmt.Sprintf("Restore of %s into %s started; %s.", what, g.boxes[r.box].id, endText)
+	text := fmt.Sprintf("Restore of %s into %s started; %s.", what, g.fleet.boxes[r.box].id, endText)
 	if r.test {
-		text = fmt.Sprintf("Restore test of %s into %s started; %s.", what, g.boxes[r.box].id, endText)
+		text = fmt.Sprintf("Restore test of %s into %s started; %s.", what, g.fleet.boxes[r.box].id, endText)
 	}
-	fields := []Field{{"box", g.boxes[r.box].id}, {"what", what}, {"mode", restoreModeNames[r.mode]}, {"policy", r.policy},
+	fields := []Field{{"box", g.fleet.boxes[r.box].id}, {"what", what}, {"mode", restoreModeNames[r.mode]}, {"policy", r.policy},
 		{"from", r.from}, {"at", registry.InstantText(g.clock.instant(r.at))}, {"test", strconv.FormatBool(r.test)},
 		{"expected_end", endField}}
 	g.notify(NoticeRestoreStarted, Info, text, fields...)
@@ -694,7 +694,7 @@ func (g *Game) expectedEnd(r *restoreState) int64 {
 		case m.to != noTrip:
 			end += max(m.arrives-g.tick, 0)
 		case m.at >= 0:
-			end += seconds(g.sc.Hardware.Sites[g.hw.siteOf[g.hw.parts[r.disk].at]].Travel.Time)
+			end += seconds(g.sc.Hardware.Sites[g.place(g.hw.parts[r.disk].at)].Travel.Time)
 		}
 	}
 	none := false
@@ -833,7 +833,7 @@ func (g *Game) nextPhase(r *restoreState, t int64) {
 // startRestoreLeg starts the transfer of restore r's phase: gb to move from
 // box from into the restored box.
 func (g *Game) startRestoreLeg(r *restoreState, from int, phase uint8, gb float64, t int64) {
-	x := transfer{seq: g.dur.nextTransfer, from: from, to: g.boxes[r.box].id, start: t, phase: phase, kb: gb * kbPerGB,
+	x := transfer{seq: g.dur.nextTransfer, from: from, to: g.fleet.boxes[r.box].id, start: t, phase: phase, kb: gb * kbPerGB,
 		what: g.what(r), point: r.point, gb: gb, usable: r.usable}
 	g.dur.nextTransfer++
 	n, _ := slices.BinarySearchFunc(g.dur.transfers, x, visitOrder)
@@ -846,14 +846,14 @@ func (g *Game) startRestoreLeg(r *restoreState, from int, phase uint8, gb float6
 // a line on its way or the copy's target is down or unreachable; resumed,
 // said, when the way is back. The replay is not paused by lines.
 func (g *Game) restoreWay(x *transfer, reason string) {
-	r := &g.dur.restores[g.restoreAt(g.boxByID[x.to])]
+	r := &g.dur.restores[g.restoreAt(g.fleet.boxByID[x.to])]
 	if x.phase == transferReplaying {
 		return
 	}
 	if reason == reasonSourceDown {
 		reason = reasonUnreachable
 	}
-	box := g.boxes[r.box].id
+	box := g.fleet.boxes[r.box].id
 	switch {
 	case reason != "" && !r.paused:
 		r.paused = true
@@ -898,7 +898,7 @@ func (g *Game) restoreRead(x *transfer) (pathStep, bool) {
 	if x.phase == transferReplaying {
 		return g.ioStep(x.from)
 	}
-	r := &g.dur.restores[g.restoreAt(g.boxByID[x.to])]
+	r := &g.dur.restores[g.restoreAt(g.fleet.boxByID[x.to])]
 	from := r.from
 	if r.phase == restoreLogging {
 		from = r.logFrom
@@ -930,7 +930,7 @@ func (g *Game) finishRestore(i int, t int64) {
 	}
 	o.rpoGB = r.share * r.sizeGB
 	if r.restoring() {
-		b := &g.boxes[r.box]
+		b := &g.fleet.boxes[r.box]
 		b.state, b.gen, b.own, b.pending = registry.BoxUp, b.gen+1, false, -1
 		g.markReach()
 	}
@@ -976,7 +976,7 @@ func (g *Game) settleCopy(r restoreState) {
 // noteRestore says how restore r ended at t: a test's finish, a copy found
 // unusable, or a restore that ended well.
 func (g *Game) noteRestore(r restoreState, o restoreOutcome, t int64) {
-	box, what := g.boxes[r.box].id, g.what(&r)
+	box, what := g.fleet.boxes[r.box].id, g.what(&r)
 	secs := t - r.started
 	switch {
 	case r.test:
@@ -1036,7 +1036,7 @@ func (g *Game) abortRestore(i int, reason string) {
 	g.dur.restores = slices.Delete(g.dur.restores, k, k+1)
 	g.uncover(&r)
 	g.restock()
-	box, what := g.boxes[i].id, g.what(&r)
+	box, what := g.fleet.boxes[i].id, g.what(&r)
 	g.addOutcome(restoreOutcome{tick: g.tick, data: g.subject(&r), mode: r.mode, test: r.test, rto: g.tick - r.lossAt,
 		rpo: r.started - r.at, rpoGB: r.share * r.sizeGB, policy: r.policy, from: r.from, at: r.at})
 	g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed: %s.", what, box, reason),
@@ -1063,7 +1063,7 @@ func (g *Game) finishImage(r restoreState, t int64) {
 		}
 	}
 	g.settleCopy(r)
-	box, what := g.boxes[i].id, g.what(&r)
+	box, what := g.fleet.boxes[i].id, g.what(&r)
 	o := restoreOutcome{tick: t, data: g.subject(&r), mode: r.mode, ok: reason == "", policy: r.policy, from: r.from, at: r.at, rto: t - r.lossAt,
 		rpo: r.started - r.at, rpoGB: r.sizeGB}
 	g.addOutcome(o)
@@ -1094,7 +1094,7 @@ func (g *Game) policyTests(t int64) {
 		if every <= 0 || p.set.TestInto == "" || ((g.clock.start+t-p.set.At)%every+every)%every != 0 {
 			continue
 		}
-		into, ok := g.boxByID[p.set.TestInto]
+		into, ok := g.fleet.boxByID[p.set.TestInto]
 		_, id, isData := registry.SplitRef(p.set.What, registry.WhatData)
 		if !ok || !isData {
 			continue
@@ -1127,7 +1127,7 @@ func (g *Game) markRestoring() {
 	mark := func(out int, path []pathStep) {
 		cls := g.in.Journeys[out].Path
 		for k, st := range path {
-			restoring := g.boxes[st.box].state == registry.BoxRestoring
+			restoring := g.fleet.boxes[st.box].state == registry.BoxRestoring
 			if g.hw == nil {
 				cls[k].Unreached = restoring // nothing else marks a class unreached
 			} else if restoring {
@@ -1158,8 +1158,8 @@ func (g *Game) markRestoring() {
 func (g *Game) encodeRestores(e *encoder) {
 	e.int(int64(len(g.dur.restores)))
 	for _, r := range g.dur.restores {
-		e.string(g.boxes[r.box].id)
-		e.string(g.boxes[r.src].id)
+		e.string(g.fleet.boxes[r.box].id)
+		e.string(g.fleet.boxes[r.src].id)
 		e.bool(r.test)
 		e.string(g.subject(&r))
 		e.byte(r.mode)
@@ -1208,8 +1208,8 @@ func (g *Game) encodeRestores(e *encoder) {
 // and a figure out of range.
 func (g *Game) decodeRestores(d *decoder) {
 	n := d.count(8)
-	if d.err == nil && n > len(g.boxes) {
-		d.fail("durability: %d restores for %d boxes", n, len(g.boxes))
+	if d.err == nil && n > len(g.fleet.boxes) {
+		d.fail("durability: %d restores for %d boxes", n, len(g.fleet.boxes))
 		return
 	}
 	for range n {
@@ -1257,7 +1257,7 @@ func (g *Game) decodeRestore(d *decoder) restoreState {
 		return r
 	}
 	if prefix, ref, _ := registry.SplitRef(data, registry.WhatImage); prefix != "" {
-		r.image = ref == g.boxes[r.src].id && g.hasImage(r.src)
+		r.image = ref == g.fleet.boxes[r.src].id && g.hasImage(r.src)
 		r.data = -1
 	} else {
 		r.data = slices.IndexFunc(g.disk.data, func(dd dataState) bool { return dd.id == data && dd.box == r.src })
@@ -1282,7 +1282,7 @@ func (g *Game) restoreBox(d *decoder) int {
 	if d.err != nil {
 		return 0
 	}
-	i, ok := g.boxByID[id]
+	i, ok := g.fleet.boxByID[id]
 	if !ok {
 		d.fail("durability: a restore on box %q, which the scenario does not hold", id)
 	}
@@ -1294,8 +1294,8 @@ func (g *Game) restoreBox(d *decoder) int {
 // into another box, its box not up or restoring as its mode gives, or a
 // policy the section does not hold.
 func (g *Game) checkRestore(d *decoder, r restoreState) {
-	box := g.boxes[r.box].id
-	state := g.boxes[r.box].state
+	box := g.fleet.boxes[r.box].id
+	state := g.fleet.boxes[r.box].state
 	fig := []float64{r.share, r.copyGB, r.logGB, r.sizeGB}
 	switch {
 	case !r.imageFits():
@@ -1320,7 +1320,7 @@ func (g *Game) checkRestore(d *decoder, r restoreState) {
 // one, a phase the restore is not in, a second one for the same restore, or
 // a figure negative or not finite.
 func (g *Game) checkRestoreTransfer(d *decoder, x transfer, leg int64, from int, fromOK bool) {
-	dest, destOK := g.boxByID[x.to]
+	dest, destOK := g.fleet.boxByID[x.to]
 	k := -1
 	if destOK {
 		k = g.restoreAt(dest)

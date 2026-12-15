@@ -458,13 +458,13 @@ func (g *Game) flowPhase(t int64) error {
 	}
 	g.workloadArrivals(now)
 	g.askTransfers()
-	for b := range g.boxes {
+	for b := range g.fleet.boxes {
 		k := g.inBox[b]
 		if k < 0 {
 			continue
 		}
-		bx := &g.boxes[b]
-		z := g.sizeOf(bx.size)
+		bx := &g.fleet.boxes[b]
+		z := g.fleet.sizeOf(bx.size)
 		g.in.Boxes[k] = flow.Box{
 			Serves:         g.flowServes(b),
 			VCPUs:          int(z.VCPU),
@@ -484,10 +484,10 @@ func (g *Game) flowPhase(t int64) error {
 		g.keepBackEdges()
 		g.keepGates()
 	}
-	for b := range g.boxes {
+	for b := range g.fleet.boxes {
 		if ref := g.boxAt[b]; ref.out >= 0 {
 			o := &g.outs[ref.out].Boxes[ref.step]
-			g.boxes[b].backlog = o.Backlog
+			g.fleet.boxes[b].backlog = o.Backlog
 			g.keepIO(b, o)
 			if o.OOM {
 				g.oom(b, t)
@@ -504,8 +504,8 @@ func (g *Game) flowPhase(t int64) error {
 		return err
 	}
 	meters := g.ledger.Meters()
-	for i := range g.boxes {
-		meters.Add(i, g.boxes[i].billed)
+	for i := range g.fleet.boxes {
+		meters.Add(i, g.fleet.boxes[i].billed)
 	}
 	return nil
 }
@@ -556,14 +556,14 @@ func (g *Game) addMinute(t int64) error {
 	for _, b := range g.meterOrder {
 		g.meterBox(b)
 	}
-	return g.checkBoxMinute(t)
+	return g.fleet.checkMinute(t, g.meterOrder)
 }
 
 // meterBox adds this tick to box b's minute sums: up when it serves, or runs
 // its restore of data; down under an image restore or a reinstall, which
 // remake its system (MS v0.5 §21.1).
 func (g *Game) meterBox(b int) {
-	bm := &g.boxMinute[b]
+	bm := &g.fleet.boxMinute[b]
 	if g.dur.rec != nil && g.dur.rec[b].kind != recoveryNone {
 		return
 	}
@@ -577,29 +577,14 @@ func (g *Game) meterBox(b int) {
 			return
 		}
 	}
-	bx := &g.boxes[b]
+	bx := &g.fleet.boxes[b]
 	if bx.state != registry.BoxUp && bx.state != registry.BoxRestoring { // a data restore's box counts up
 		return
 	}
 	bm.Up++
 	if bx.prof.Memory {
-		bm.MemShareSum += float64(bx.spec.BaseMemMB) / float64(g.sizeOf(bx.size).RAMMB)
+		bm.MemShareSum += float64(bx.spec.BaseMemMB) / float64(g.fleet.sizeOf(bx.size).RAMMB)
 	}
-}
-
-// checkBoxMinute fails on a NaN or an infinity in a box's minute sums,
-// naming the tick.
-func (g *Game) checkBoxMinute(t int64) error {
-	for _, b := range g.meterOrder {
-		bm := &g.boxMinute[b]
-		if !detmath.IsFinite(bm.BusySum) {
-			return detmath.CheckFinite(t, flow.Layer, "box "+g.boxes[b].id+" minute busy sum", bm.BusySum)
-		}
-		if !detmath.IsFinite(bm.MemShareSum) {
-			return detmath.CheckFinite(t, flow.Layer, "box "+g.boxes[b].id+" minute memory share sum", bm.MemShareSum)
-		}
-	}
-	return nil
 }
 
 // minutePhase runs the minute layer at the end of the minute t ends: each
@@ -617,7 +602,7 @@ func (g *Game) minutePhase(t int64) error {
 	if err := g.growData(t); err != nil {
 		return err
 	}
-	g.sample()
+	g.fleet.sample()
 	g.markUnseen()
 	g.recordMinute()
 	g.workloadsMinute()

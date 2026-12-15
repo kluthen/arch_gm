@@ -105,7 +105,7 @@ func (g *Game) readPath(steps []registry.JourneyStep) ([]pathStep, error) {
 	}
 	path := make([]pathStep, 0, len(steps))
 	for n, st := range steps {
-		b, ok := g.boxByID[st.Box]
+		b, ok := g.fleet.boxByID[st.Box]
 		if !ok {
 			return nil, fmt.Errorf("step %d: unknown box %q", n+1, st.Box)
 		}

@@ -82,7 +82,7 @@ type writeRef struct {
 // stores tells whether box i holds copies rather than data of its own:
 // object storage, disk space and no data (MS v0.5 §11.5).
 func (g *Game) stores(i int) bool {
-	p := g.boxes[i].prof
+	p := g.fleet.boxes[i].prof
 	return p.Space && !p.Data
 }
 
@@ -90,16 +90,16 @@ func (g *Game) stores(i int) bool {
 // boxes from the scenario.
 func (g *Game) buildDisk() {
 	d := &g.disk
-	n := len(g.boxes)
+	n := len(g.fleet.boxes)
 	d.ioBox, d.ioBacklog, d.dataAt, d.stored = make([]bool, n), make([]float64, n), make([]int, n), make([]float64, n)
 	d.writeBox = make([]bool, n)
 	d.backups = len(g.sc.Policies) > 0 || g.policyActionReachable()
-	for i := range g.boxes {
-		d.ioBox[i] = d.backups && g.boxes[i].prof.IO
+	for i := range g.fleet.boxes {
+		d.ioBox[i] = d.backups && g.fleet.boxes[i].prof.IO
 	}
 	for _, tree := range g.sc.CallTrees() {
 		for _, st := range tree {
-			if b, ok := g.boxByID[st.Box]; ok && st.IOOps > 0 && g.boxes[b].prof.IO {
+			if b, ok := g.fleet.boxByID[st.Box]; ok && st.IOOps > 0 && g.fleet.boxes[b].prof.IO {
 				d.ioBox[b] = true
 			}
 		}
@@ -110,7 +110,7 @@ func (g *Game) buildDisk() {
 			d.dataAt[i] = len(d.data)
 			d.data = append(d.data, dataState{id: b.Data.ID, box: i, gb: b.Data.GB})
 		}
-		if b.Site == "" && g.stores(i) {
+		if g.place(i) == outside && g.stores(i) {
 			d.clouds = append(d.clouds, i)
 		}
 	}
@@ -144,7 +144,7 @@ func (g *Game) class(st pathStep, n int) flow.Class {
 // class), so it is given none; the fullness of its disk is read only for a
 // box a write class calls, the one class it rejects.
 func (g *Game) diskInput(i int, fb *flow.Box) {
-	bx := &g.boxes[i]
+	bx := &g.fleet.boxes[i]
 	if !bx.prof.IO {
 		return
 	}
@@ -166,7 +166,7 @@ func (g *Game) diskInput(i int, fb *flow.Box) {
 // nothing), the parity write penalty ignored, halved while it rebuilds.
 func (g *Game) ioRates(i int) (iops, mbs float64) {
 	if !g.SiteBox(i) {
-		z := g.sizeOf(g.boxes[i].size)
+		z := g.fleet.sizeOf(g.fleet.boxes[i].size)
 		return float64(z.IOPS), float64(z.MBs)
 	}
 	hw := g.hw
@@ -197,7 +197,7 @@ func (g *Game) ioRates(i int) (iops, mbs float64) {
 // capacity); a cloud database's size's disk; cloud object storage's is
 // unbounded, as is a box with no disk space.
 func (g *Game) capacityGB(i int) (float64, bool) {
-	bx := &g.boxes[i]
+	bx := &g.fleet.boxes[i]
 	switch {
 	case !bx.prof.Space:
 		return 0, false
@@ -215,7 +215,7 @@ func (g *Game) capacityGB(i int) (float64, bool) {
 	case !bx.prof.Data:
 		return 0, false
 	}
-	return float64(g.sizeOf(bx.size).DiskGB), true
+	return float64(g.fleet.sizeOf(bx.size).DiskGB), true
 }
 
 // usedGB is the disk box i uses: its data, and the copies kept there.
@@ -296,8 +296,8 @@ func (g *Game) storageDay(t int64) {
 func (g *Game) storageBills() []ledger.StorageBill {
 	var out []ledger.StorageBill
 	for n, i := range g.disk.clouds {
-		out = append(out, ledger.StorageBill{Subject: g.boxes[i].id, GBDays: g.disk.gbDays[n],
-			PriceGBMonth: g.sizeOf(g.boxes[i].billed).PriceGBMonth})
+		out = append(out, ledger.StorageBill{Subject: g.fleet.boxes[i].id, GBDays: g.disk.gbDays[n],
+			PriceGBMonth: g.fleet.sizeOf(g.fleet.boxes[i].billed).PriceGBMonth})
 		g.disk.gbDays[n] = 0
 	}
 	return out
@@ -307,14 +307,14 @@ func (g *Game) storageBills() []ledger.StorageBill {
 // NAS, whose array bounds what it stores, or is a database when a backup
 // can run, since copies may be kept there.
 func (g *Game) diskObservable(i int) bool {
-	return g.disk.dataAt[i] >= 0 || (g.stores(i) && g.SiteBox(i)) || (g.disk.backups && g.boxes[i].prof.Data)
+	return g.disk.dataAt[i] >= 0 || (g.stores(i) && g.SiteBox(i)) || (g.disk.backups && g.fleet.boxes[i].prof.Data)
 }
 
 // diskValue is box i's disk gauge, as an integer percent of its capacity
 // in use at the last minute's end, never above 100: no data when its basic
 // metrics have none for that minute (the box down all of it).
 func (g *Game) diskValue(i int) Value {
-	if len(g.boxes[i].readings) == 0 || !g.boxes[i].readings[0].Data {
+	if len(g.fleet.boxes[i].readings) == 0 || !g.fleet.boxes[i].readings[0].Data {
 		return Value{}
 	}
 	c, ok := g.capacityGB(i)
@@ -327,11 +327,11 @@ func (g *Game) diskValue(i int) Value {
 // The reads a refusing action makes (registry.StateView).
 
 // BoxID is box i's id.
-func (g *Game) BoxID(i int) string { return g.boxes[i].id }
+func (g *Game) BoxID(i int) string { return g.fleet.boxes[i].id }
 
 // BoxIndex is the index of the box of that id.
 func (g *Game) BoxIndex(id string) (int, bool) {
-	i, ok := g.boxByID[id]
+	i, ok := g.fleet.boxByID[id]
 	return i, ok
 }
 
@@ -339,7 +339,7 @@ func (g *Game) BoxIndex(id string) (int, bool) {
 func (g *Game) DataGB(i int) float64 { return g.usedGB(i) }
 
 // SizeDiskGB is the size's disk, in GB.
-func (g *Game) SizeDiskGB(size string) int64 { return g.sizeOf(size).DiskGB }
+func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.sizeOf(size).DiskGB }
 
 // ioBacklogSection is the I/O queues' optional state section
 // (specification_state_io_backlog_section): each I/O box's backlog, in
@@ -371,8 +371,8 @@ var ioBacklogSection = &optionalSection{
 				continue
 			}
 			v := d.float()
-			if d.err == nil && (!detmath.IsFinite(v) || v < 0 || v > float64(g.boxes[i].spec.MaxQueue)) {
-				d.fail("io_backlog: box %s: backlog %v outside [0, %d]", g.boxes[i].id, v, g.boxes[i].spec.MaxQueue)
+			if d.err == nil && (!detmath.IsFinite(v) || v < 0 || v > float64(g.fleet.boxes[i].spec.MaxQueue)) {
+				d.fail("io_backlog: box %s: backlog %v outside [0, %d]", g.fleet.boxes[i].id, v, g.fleet.boxes[i].spec.MaxQueue)
 			}
 			g.disk.ioBacklog[i] = v
 		}
@@ -411,7 +411,7 @@ var dataSection = &optionalSection{
 			x.writesKB = check(x.id+"'s writes", d.float())
 		}
 		for n := range g.disk.gbDays {
-			g.disk.gbDays[n] = check(g.boxes[g.disk.clouds[n]].id+"'s GB-days", d.float())
+			g.disk.gbDays[n] = check(g.fleet.boxes[g.disk.clouds[n]].id+"'s GB-days", d.float())
 		}
 	},
 }
@@ -419,7 +419,7 @@ var dataSection = &optionalSection{
 // anyStores tells whether the game has an object storage box, on a site
 // or not.
 func (g *Game) anyStores() bool {
-	for i := range g.boxes {
+	for i := range g.fleet.boxes {
 		if g.stores(i) {
 			return true
 		}

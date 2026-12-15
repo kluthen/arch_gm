@@ -150,8 +150,8 @@ func TestObservableValues(t *testing.T) {
 
 	// After a minute: the sensors and the minute's journey values.
 	step(t, g, 59)
-	if v := valueOf(t, g, "app.cpu"); !v.Data || v.Int != g.boxes[app].readings[0].Value {
-		t.Errorf("app.cpu after the first minute = %+v, reading %+v", v, g.boxes[app].readings[0])
+	if v := valueOf(t, g, "app.cpu"); !v.Data || v.Int != g.fleet.boxes[app].readings[0].Value {
+		t.Errorf("app.cpu after the first minute = %+v, reading %+v", v, g.fleet.boxes[app].readings[0])
 	}
 	if v := valueOf(t, g, "journey.apdex"); !v.Data || v.Float <= 0 || v.Float > 1 {
 		t.Errorf("journey.apdex after the first minute = %+v", v)
@@ -230,7 +230,7 @@ func TestOwnActionAndBoxStatus(t *testing.T) {
 	g.Queue(restart("app"))
 	step(t, g, 1)
 	a, ok := g.OwnAction(app)
-	if !ok || a.Kind != "restart" || a.Size != "" || a.UpAt != g.boxes[app].pending || a.UpAt <= 0 {
+	if !ok || a.Kind != "restart" || a.Size != "" || a.UpAt != g.fleet.boxes[app].pending || a.UpAt <= 0 {
 		t.Errorf("OwnAction during a restart = %+v, %v", a, ok)
 	}
 	stepTo(t, g, a.UpAt+1)
@@ -240,7 +240,7 @@ func TestOwnActionAndBoxStatus(t *testing.T) {
 	g.Queue(resize("app", "vm-2"))
 	step(t, g, 1)
 	a, ok = g.OwnAction(app)
-	if !ok || a.Kind != "resize" || a.Size != "vm-2" || a.UpAt != g.boxes[app].pending {
+	if !ok || a.Kind != "resize" || a.Size != "vm-2" || a.UpAt != g.fleet.boxes[app].pending {
 		t.Errorf("OwnAction during a resize = %+v, %v", a, ok)
 	}
 	if st := g.BoxStatus(app); st.State != registry.BoxResizing || !st.Own || st.Size != "vm-1" || st.BilledSize != "vm-2" || st.Pending != a.UpAt {

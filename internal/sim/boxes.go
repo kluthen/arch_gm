@@ -48,11 +48,11 @@ type entryGame struct {
 var _ registry.Game = (*entryGame)(nil)
 
 func (e *entryGame) Tick() int64                        { return e.g.tick }
-func (e *entryGame) BoxState(box int) registry.BoxState { return e.g.boxes[box].state }
-func (e *entryGame) BoxSize(box int) string             { return e.g.boxes[box].size }
-func (e *entryGame) BootTime(box int) time.Duration     { return e.g.boxes[box].spec.BootTime }
+func (e *entryGame) BoxState(box int) registry.BoxState { return e.g.fleet.state(box) }
+func (e *entryGame) BoxSize(box int) string             { return e.g.fleet.size(box) }
+func (e *entryGame) BootTime(box int) time.Duration     { return e.g.fleet.bootTime(box) }
 func (e *entryGame) Change(box int, c registry.BoxChange) {
-	e.g.change(box, c, e.g.tick, e.player)
+	e.g.changeBox(box, c, e.g.tick, e.player)
 	e.last, e.changed = c, true
 }
 
@@ -87,38 +87,14 @@ func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 	return e.g.startOutage(site, e.g.drawDuration(e.origin, d))
 }
 
-// change puts box in c.To from tick from: its backlog dropped, its
-// generation bumped so that every completion scheduled before is ignored,
-// a completion queued c.For later when c.For is above 0, and for a resize,
-// billed at c.Size from now and brought up at it.
-func (g *Game) change(i int, c registry.BoxChange, from int64, player bool) {
+// changeBox is box i's change of state to c.To from tick from (the box's
+// own part: fleet.change), across the subsystems in this order: the
+// hardware's end of its boot, the box's change, its disk's I/O queue
+// dropped.
+func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
 	g.endBoot(i)
-	b := &g.boxes[i]
-	if b.state == registry.BoxRestoring {
-		// A restoring box leaves it by its recovery's end or failure only
-		// (MS v0.5 §15.5): never by a change.
-		panic(fmt.Sprintf("sim: box %s: a change to %v while restoring", b.id, c.To))
-	}
-	switch c.To {
-	case registry.BoxDown, registry.BoxRestarting:
-	case registry.BoxResizing:
-		if c.Size == "" {
-			panic(fmt.Sprintf("sim: box %s: a resize without a size", b.id))
-		}
-		g.sizeOf(c.Size)
-		b.billed = c.Size
-	default:
-		panic(fmt.Sprintf("sim: box %s: a change to %v", b.id, c.To))
-	}
-	b.state = c.To
-	b.backlog = 0
+	g.fleet.change(i, c, from, player)
 	g.dropIO(i)
-	b.gen++
-	b.own = player
-	b.pending = -1
-	if c.For > 0 {
-		b.pending = from + seconds(c.For)
-	}
 }
 
 // complete applies box i's completion: the box up, at the size it is billed
@@ -127,27 +103,16 @@ func (g *Game) change(i int, c registry.BoxChange, from int64, player bool) {
 // cannot run, for a failed part, goes back down instead, with no return
 // and nothing announced.
 func (g *Game) complete(i int, gen int64) {
-	b := &g.boxes[i]
-	if gen != b.gen || b.pending != g.tick {
+	if !g.fleet.due(i, gen, g.tick) {
 		return
 	}
 	g.endBoot(i)
 	if !g.runs(i) {
-		g.change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
+		g.changeBox(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 		return
 	}
-	was, own := b.state, b.own
-	b.state = registry.BoxUp
-	b.size = b.billed
-	b.gen++
-	b.own = false
-	b.pending = -1
-	if own {
-		kind := actionRestart
-		if was == registry.BoxResizing {
-			kind = actionResize
-		}
-		g.actionCompleted(kind, b.id)
+	if kind, own := g.fleet.complete(i); own {
+		g.actionCompleted(kind, g.fleet.boxes[i].id)
 	}
 }
 
@@ -155,7 +120,7 @@ func (g *Game) complete(i int, gen int64) {
 // for its boot time, its backlog dropped; no one's change, so nothing
 // announces it.
 func (g *Game) oom(i int, t int64) {
-	g.change(i, registry.BoxChange{To: registry.BoxRestarting, For: g.boxes[i].spec.BootTime}, t+1, false)
+	g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: g.fleet.bootTime(i)}, t+1, false)
 }
 
 // fire fires event i on its target, or occurrence n of a background event,
@@ -212,7 +177,7 @@ func (g *Game) apply(i int) {
 		if eg.last.To == registry.BoxResizing {
 			size = eg.last.Size
 		}
-		upAt = g.boxes[a.target].pending
+		upAt = g.fleet.boxes[a.target].pending
 	}
 	g.actionStarted(a.Kind, a.Target, size, upAt)
 }
@@ -244,7 +209,7 @@ func (g *Game) Queue(a Action) {
 		}
 		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, route: routeHardware, targetKind: kind, target: i})
 	default:
-		i, ok := g.boxByID[a.Target]
+		i, ok := g.fleet.boxByID[a.Target]
 		if !ok {
 			panic(fmt.Sprintf("sim: Queue: unknown box %q", a.Target))
 		}
@@ -254,65 +219,31 @@ func (g *Game) Queue(a Action) {
 
 // Boxes lists the box ids, in scenario order: a box's index is its place
 // here.
-func (g *Game) Boxes() []string {
-	ids := make([]string, len(g.boxes))
-	for i := range g.boxes {
-		ids[i] = g.boxes[i].id
-	}
-	return ids
-}
+func (g *Game) Boxes() []string { return g.fleet.ids() }
 
 // BoxState is box i's state.
-func (g *Game) BoxState(i int) registry.BoxState { return g.boxes[i].state }
+func (g *Game) BoxState(i int) registry.BoxState { return g.fleet.state(i) }
 
 // BoxSize is box i's current size id.
-func (g *Game) BoxSize(i int) string { return g.boxes[i].size }
+func (g *Game) BoxSize(i int) string { return g.fleet.size(i) }
 
 // OwnActionInProgress reports whether the player's own restart or resize is
 // in progress on box i: what an action's precondition reads.
-func (g *Game) OwnActionInProgress(i int) bool { return g.boxes[i].own }
+func (g *Game) OwnActionInProgress(i int) bool { return g.fleet.own(i) }
 
 // Readings are box i's latest sensor readings, sensors in registry order
 // and readings in their observables' order; no data before the first
 // minute.
-func (g *Game) Readings(i int) []registry.Reading {
-	return append([]registry.Reading(nil), g.boxes[i].readings...)
-}
+func (g *Game) Readings(i int) []registry.Reading { return g.fleet.readings(i) }
 
 // SensorObservables lists, per sensor on every box in registry order, its
 // name and its observables: the order of a box's readings.
-func (g *Game) SensorObservables() []SensorObservables {
-	out := make([]SensorObservables, len(g.sensors))
-	for i, s := range g.sensors {
-		out[i] = SensorObservables{Sensor: s.name, Observables: s.impl.Observables()}
-	}
-	return out
-}
+func (g *Game) SensorObservables() []SensorObservables { return g.fleet.sensorObservables() }
 
 // SensorObservables is one sensor's observables.
 type SensorObservables struct {
 	Sensor      string
 	Observables []string
-}
-
-// sample publishes every box's sensor readings for the minute that ended:
-// from the box's sums over the ticks it was up, no data when it was up for
-// none of them.
-func (g *Game) sample() {
-	for i := range g.boxes {
-		b := &g.boxes[i]
-		bm := g.boxMinute[i]
-		m := registry.BoxMinute{Up: bm.Up, BusySum: bm.BusySum, MemShareSum: bm.MemShareSum}
-		at := 0
-		for _, s := range g.sensors {
-			r := s.impl.Sample(m)
-			if len(r) != s.n {
-				panic(fmt.Sprintf("sim: sensor %s gave %d readings for %d observables", s.name, len(r), s.n))
-			}
-			copy(b.readings[at:], r)
-			at += s.n
-		}
-	}
 }
 
 // EventStatus is one scenario event's drawn tick and outcome. A background
@@ -384,7 +315,7 @@ func (g *Game) targetID(e *event) string {
 	case e.impl.Target() == registry.TargetBackup && e.target < len(g.disk.data):
 		return registry.WhatData + g.disk.data[e.target].id
 	case e.impl.Target() == registry.TargetBackup:
-		return registry.WhatImage + g.boxes[e.target-len(g.disk.data)].id
+		return registry.WhatImage + g.fleet.boxes[e.target-len(g.disk.data)].id
 	}
-	return g.boxes[e.target].id
+	return g.fleet.boxes[e.target].id
 }

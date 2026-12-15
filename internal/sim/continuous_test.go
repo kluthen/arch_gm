@@ -75,7 +75,7 @@ func TestContinuousWindowStopsAndPilesUp(t *testing.T) {
 	}
 	g.TakeNotices()
 	used := g.usedGB(db)
-	g.boxes[backups].state = registry.BoxDown
+	g.fleet.boxes[backups].state = registry.BoxDown
 	step(t, g, 1)
 	if !noticed(g, NoticeShippingStopped) {
 		t.Fatal("no shipping_stopped when the target went down")
@@ -97,7 +97,7 @@ func TestContinuousWindowStopsAndPilesUp(t *testing.T) {
 		t.Errorf("the source's disk grew %v GB; want at least the %v GB waiting", got, s.waitingKB()/kbPerGB)
 	}
 
-	g.boxes[backups].state = registry.BoxUp
+	g.fleet.boxes[backups].state = registry.BoxUp
 	for n := 0; !noticed(g, NoticeShippingCaughtUp); n++ {
 		if n > 600 {
 			t.Fatal("never caught up")
@@ -120,7 +120,7 @@ func TestContinuousWindowStopsAndPilesUp(t *testing.T) {
 func TestSaveWithAContinuousBacklogResumesIdentically(t *testing.T) {
 	g := backupGame(t, mainPITR)
 	runTo(t, g, tickOf(t, g, "2027-01-04T09:00:00Z"))
-	g.boxes[boxIndex(t, g, "backups-1")].state = registry.BoxDown
+	g.fleet.boxes[boxIndex(t, g, "backups-1")].state = registry.BoxDown
 	step(t, g, 10*secondsPerMinute+17)
 	back, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
 	if err != nil {
@@ -130,7 +130,7 @@ func TestSaveWithAContinuousBacklogResumesIdentically(t *testing.T) {
 		t.Fatal("the restored game differs")
 	}
 	for _, x := range []*Game{g, back} {
-		x.boxes[boxIndex(t, x, "backups-1")].state = registry.BoxUp
+		x.fleet.boxes[boxIndex(t, x, "backups-1")].state = registry.BoxUp
 		step(t, x, 20*secondsPerMinute)
 	}
 	if !bytes.Equal(back.Encode(), g.Encode()) || !reflect.DeepEqual(back.dur.ships, g.dur.ships) {

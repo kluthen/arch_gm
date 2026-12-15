@@ -100,8 +100,8 @@ func (g *Game) partKind(name string) registry.PartKind {
 func (g *Game) Holds(k int, model string) bool {
 	kind := g.hw.models[g.hw.modelAt[model]].Kind
 	if g.partKind(kind).Installed().Housing {
-		for i := range g.boxes {
-			if g.hw.siteOf[i] == k && g.Free(registry.TargetBox, i, kind) > 0 {
+		for i := range g.fleet.boxes {
+			if g.place(i) == k && g.Free(registry.TargetBox, i, kind) > 0 {
 				return true
 			}
 		}
@@ -164,7 +164,7 @@ func (g *Game) Free(kind registry.TargetKind, target int, partKind string) int {
 		return 0
 	}
 	inst := g.partKind(partKind).Installed()
-	if inst.Place != place || (inst.Housing && !g.boxes[target].prof.Housed) {
+	if inst.Place != place || (inst.Housing && !g.fleet.boxes[target].prof.Housed) {
 		return 0
 	}
 	return max(inst.Count.Max-g.placed(place, kind, target, partKind), 0)
@@ -263,7 +263,7 @@ func (e *entryGame) SwapPart(i int, model, by string) {
 	p := &g.hw.parts[i]
 	box, gen := -1, int64(0)
 	if p.place != registry.PlaceSite {
-		box, gen = p.at, g.boxes[p.at].gen
+		box, gen = p.at, g.fleet.boxes[p.at].gen
 	}
 	g.replacePart(i, model)
 	if box >= 0 {
@@ -281,7 +281,7 @@ func (e *entryGame) InstallSpare(place registry.PartPlace, at int, model, by str
 	g := e.g
 	k := at
 	if place == registry.PlaceBox {
-		k = g.hw.siteOf[at]
+		k = g.place(at)
 	}
 	g.takeSpare(k, model)
 	i := g.installPart(g.newPartID(), place, at, model)
@@ -314,7 +314,7 @@ func (g *Game) takeSpare(k int, model string) {
 func (g *Game) newPartID() string {
 	for n := 1; ; n++ {
 		id := "part-" + strconv.Itoa(n)
-		if _, ok := g.boxByID[id]; ok {
+		if _, ok := g.fleet.boxByID[id]; ok {
 			continue
 		}
 		if _, ok := g.hw.partByID[id]; ok {
@@ -341,7 +341,7 @@ func (g *Game) partNoticeFields(i int, more ...Field) []Field {
 	if p.place == registry.PlaceSite {
 		return append(fs, Field{"site", g.sc.Hardware.Sites[p.at].ID})
 	}
-	return append(fs, Field{"box", g.boxes[p.at].id})
+	return append(fs, Field{"box", g.fleet.boxes[p.at].id})
 }
 
 // doerWords are the words naming a doer in a notice.

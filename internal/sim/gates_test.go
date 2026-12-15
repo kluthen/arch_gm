@@ -18,7 +18,7 @@ const (
 // downAuth takes the auth database down: login, which calls it, fails.
 func downAuth(t *testing.T, g *Game) {
 	t.Helper()
-	g.boxes[boxIndex(t, g, "db-auth-1")].state = registry.BoxDown
+	g.fleet.boxes[boxIndex(t, g, "db-auth-1")].state = registry.BoxDown
 }
 
 // demandOf is journey k of segment s's demand d_j at the tick the game is

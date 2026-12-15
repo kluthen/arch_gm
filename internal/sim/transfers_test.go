@@ -321,7 +321,7 @@ func TestRunStopsAndFails(t *testing.T) {
 	g.Queue(Action{Kind: "backup", Target: "main-full"})
 	step(t, g, 2)
 	g.TakeNotices()
-	g.boxes[boxIndex(t, g, "db-main-1")].state = registry.BoxDown
+	g.fleet.boxes[boxIndex(t, g, "db-main-1")].state = registry.BoxDown
 	step(t, g, 1)
 	ns := g.TakeNotices()
 	if i := slices.IndexFunc(ns, func(n Notice) bool { return n.Kind == NoticeBackupFailed }); i < 0 || ns[i].Fields[2].Value != reasonSourceDown {
@@ -566,9 +566,9 @@ func TestRunReports(t *testing.T) {
 
 	g.Queue(Action{Kind: "backup", Target: "main-full"})
 	step(t, g, 2)
-	g.boxes[boxIndex(t, g, "db-main-1")].state = registry.BoxDown
+	g.fleet.boxes[boxIndex(t, g, "db-main-1")].state = registry.BoxDown
 	step(t, g, 1)
-	g.boxes[boxIndex(t, g, "db-main-1")].state = registry.BoxUp
+	g.fleet.boxes[boxIndex(t, g, "db-main-1")].state = registry.BoxUp
 	if rs := g.RunReports("main-full"); len(rs) != 2 || rs[1].Outcome != "failed" || rs[1].Reason != reasonSourceDown ||
 		rs[1].Target != "backups-1" {
 		t.Fatalf("reports %+v; want a failure, source_down at backups-1", rs)

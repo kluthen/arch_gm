@@ -31,7 +31,7 @@ func (g *Game) buildReach() {
 	if hw == nil {
 		return
 	}
-	hw.callers = make([][]int, len(g.boxes))
+	hw.callers = make([][]int, len(g.fleet.boxes))
 	for i := range g.segments {
 		for _, j := range g.segments[i].journeys {
 			for _, st := range j.path {
@@ -75,9 +75,9 @@ func (g *Game) updateReach() {
 		return
 	}
 	if hw.reached == nil {
-		hw.reached = make([]bool, len(g.boxes))
+		hw.reached = make([]bool, len(g.fleet.boxes))
 	}
-	for i := range g.boxes {
+	for i := range g.fleet.boxes {
 		hw.reached[i] = len(hw.callers[i]) == 0
 		for _, c := range hw.callers[i] {
 			if g.callReaches(c, i) {
@@ -95,11 +95,11 @@ func (g *Game) updateReach() {
 // caller on S and online(S) from any other. A caller on a site cut off
 // never takes a cloud box down.
 func (g *Game) callReaches(from, to int) bool {
-	s := g.hw.siteOf[to]
+	s := g.place(to)
 	switch {
 	case s == outside:
 		return true
-	case from != outside && g.hw.siteOf[from] == s:
+	case from != outside && g.place(from) == s:
 		return g.internal(s)
 	default:
 		return g.online(s)
@@ -139,14 +139,14 @@ func (g *Game) markReach() {
 // serves tells whether box i serves this tick: up and reached by one of
 // its callers.
 func (g *Game) serves(i int) bool {
-	return g.boxes[i].state == registry.BoxUp && g.reachedByCallers(i)
+	return g.fleet.boxes[i].state == registry.BoxUp && g.reachedByCallers(i)
 }
 
 // flowServes tells whether box i is in the flow's service this tick: it
 // serves, or it is restoring, serving only the restore's classes (MS v0.5
 // §15.5; the others are marked unreached).
 func (g *Game) flowServes(i int) bool {
-	st := g.boxes[i].state
+	st := g.fleet.boxes[i].state
 	return (st == registry.BoxUp || st == registry.BoxRestoring) && g.reachedByCallers(i)
 }
 
@@ -206,10 +206,10 @@ func (g *Game) PlayerReaches(i int) bool {
 	if g.regionBlocks(i) {
 		return false
 	}
-	if g.hw == nil || g.hw.siteOf[i] == outside {
+	if g.place(i) == outside {
 		return true
 	}
-	return g.reaches(g.hw.playerAt, g.hw.siteOf[i])
+	return g.reaches(g.hw.playerAt, g.place(i))
 }
 
 // startOutage starts a network outage at site k from the tick the game is

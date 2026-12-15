@@ -9,19 +9,9 @@ import (
 )
 
 // The subsystems of the game (specs/versions/v0.5.1/master-spec.md §7.1):
-// each one's fields in its own struct, embedded in Game. Pointer receivers
-// only; none holds a pointer to the game.
-
-// fleet is the boxes: their lookup by id, sizes, sensors and minute sums.
-type fleet struct {
-	boxes   []box
-	boxByID map[string]int // lookup only, never iterated
-	sizes   map[string]*scenario.Size
-	sensors []sensor
-	// boxMinute is each box's sums over the minute's ticks it was up, by
-	// scenario index: state.
-	boxMinute []flow.BoxMinute
-}
+// each one's fields in its own struct, embedded in Game until it is
+// extracted (the boxes: fleet.go). Pointer receivers only; none holds a
+// pointer to the game.
 
 // siteHardware is the game's hardware and its sensors' observables.
 type siteHardware struct {
