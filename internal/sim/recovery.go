@@ -134,7 +134,7 @@ func (g *Game) beginReinstall(i int, t int64) {
 	r.kind, r.before, r.started, r.end = recoveryReinstall, g.boxes[i].state, t, t+g.reinstallSeconds(i)
 	g.enterRestoring(i)
 	box, what := g.boxes[i].id, registry.WhatImage+g.boxes[i].id
-	end := instantText(g.clock.instant(r.end))
+	end := registry.InstantText(g.clock.instant(r.end))
 	g.notify(NoticeRestoreStarted, Info, fmt.Sprintf("Reinstall of %s started; it ends about %s.", box, end),
 		Field{"box", box}, Field{"what", what}, Field{"mode", modeReinstall}, Field{"expected_end", end})
 }

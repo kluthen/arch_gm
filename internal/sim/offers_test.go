@@ -36,7 +36,7 @@ func offerNotices(g *Game) []Notice {
 	return out
 }
 
-func wantOfferNotice(t *testing.T, n Notice, kind string, sev Severity, tick int64, fields ...Field) {
+func wantOfferNotice(t *testing.T, n Notice, kind NoticeKind, sev Severity, tick int64, fields ...Field) {
 	t.Helper()
 	if n.Kind != kind || n.Severity != sev || n.Tick != tick || fmt.Sprint(n.Fields) != fmt.Sprint(fields) || n.Text == "" {
 		t.Fatalf("notice %+v, want %s %s at %d with %v", n, kind, sev, tick, fields)

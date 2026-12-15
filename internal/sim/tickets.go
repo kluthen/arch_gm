@@ -32,9 +32,9 @@ const kindSupport = "support_contract"
 // The notice kinds of the repair tickets (MS v0.4 §12.2), each equal to
 // its registry entry's name.
 const (
-	NoticeTicketOpened   = "ticket_opened"
-	NoticeTicketUpdated  = "ticket_updated"
-	NoticeTicketResolved = "ticket_resolved"
+	NoticeTicketOpened   NoticeKind = "ticket_opened"
+	NoticeTicketUpdated  NoticeKind = "ticket_updated"
+	NoticeTicketResolved NoticeKind = "ticket_resolved"
 )
 
 // ticketStatus is a ticket's status, encoded as a byte.
@@ -342,7 +342,7 @@ func (g *Game) openTicket(i int, about string) {
 	hw.tickets = append(hw.tickets, hwTicket{supplier: s, part: i, about: uint8(code), opened: g.tick,
 		expected: g.ticketEnd(s, i, g.tick), status: ticketOpen, knownAt: -1, closed: -1})
 	n := len(hw.tickets) - 1
-	expected := instantText(g.clock.instant(hw.tickets[n].expected))
+	expected := registry.InstantText(g.clock.instant(hw.tickets[n].expected))
 	g.notify(NoticeTicketOpened, Info,
 		fmt.Sprintf("Repair ticket %s opened with %s for %s; expected by %s.", ticketID(n), hw.suppliers[s].label, g.partLabel(i), expected),
 		append(g.ticketFields(n), Field{"expected_by", expected})...)

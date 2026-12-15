@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/registry"
 )
 
 func moneyAmount(micros int64) money.Amount { return money.Amount(micros) }
@@ -26,7 +27,7 @@ func signalsSpec() spec {
 }
 
 // noticesOf are the notices of one kind among ns.
-func noticesOf(ns []Notice, kind string) []Notice {
+func noticesOf(ns []Notice, kind NoticeKind) []Notice {
 	var out []Notice
 	for _, n := range ns {
 		if n.Kind == kind {
@@ -107,7 +108,7 @@ func TestSupportTicketsNoticeHourly(t *testing.T) {
 			t.Errorf("notice %d an interval of %d s after the previous one; want 3600", i, n.Tick-notices[i-1].Tick)
 		}
 		if i > 0 {
-			want := instantText(g.clock.instant(notices[i-1].Tick + 1))
+			want := registry.InstantText(g.clock.instant(notices[i-1].Tick + 1))
 			if field(n, "since") != want {
 				t.Errorf("notice %d since %s; want %s", i, field(n, "since"), want)
 			}
@@ -310,7 +311,7 @@ func TestRefundsAfterTheirDelay(t *testing.T) {
 			t.Errorf("a refund at tick %d, an hour after a minute nobody left unhappy", n.Tick)
 		}
 		want := int64(c) * 49_000_000
-		if field(n, "segment") != "bakeries" || field(n, "amount") != moneyText(moneyAmount(want)) || entries[n.Tick] != -want || n.Severity != Warning {
+		if field(n, "segment") != "bakeries" || field(n, "amount") != registry.MoneyText(moneyAmount(want)) || entries[n.Tick] != -want || n.Severity != Warning {
 			t.Errorf("refund notice %+v, entry %d; want %d customers at 49.00, booked", n, entries[n.Tick], c)
 		}
 	}

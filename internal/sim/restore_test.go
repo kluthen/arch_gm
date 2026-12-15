@@ -78,7 +78,7 @@ func runRestore(t *testing.T, g *Game, box string) int64 {
 	return g.tick - 1 - from
 }
 
-func noticeOf(ns []Notice, kind string) (Notice, bool) {
+func noticeOf(ns []Notice, kind NoticeKind) (Notice, bool) {
 	i := slices.IndexFunc(ns, func(n Notice) bool { return n.Kind == kind })
 	if i < 0 {
 		return Notice{}, false
@@ -269,7 +269,7 @@ func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
 	size := g.disk.data[0].gb
 	startRestore(t, g, "db-main-1", fullOf())
 	cp := g.Copies()[0]
-	at := instantText(cp.At)
+	at := registry.InstantText(cp.At)
 	if v := g.Restores(); len(v) != 1 || v[0].Policy != cp.Policy || v[0].From != cp.Target || !v[0].At.Equal(cp.At) {
 		t.Errorf("the restore in progress %+v; want the copy %+v named", v, cp)
 	}
@@ -608,7 +608,7 @@ func TestRestoreExpectedEndIsWorkedOutOnEachRead(t *testing.T) {
 		return v[0].ExpectedEnd
 	}
 	first := at()
-	if got := instantText(g.clock.instant(first)); got != fieldOf(n, "expected_end") {
+	if got := registry.InstantText(g.clock.instant(first)); got != fieldOf(n, "expected_end") {
 		t.Errorf("expected end %s on the first tick; the notice says %s", got, fieldOf(n, "expected_end"))
 	}
 	step(t, g, 2700+100)

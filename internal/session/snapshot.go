@@ -177,7 +177,7 @@ func (s *Session) encodeOwn() []byte {
 	p.int(int64(len(s.notices)))
 	for _, n := range s.notices {
 		p.int(n.Tick)
-		p.string(n.Kind)
+		p.string(string(n.Kind))
 		p.int(int64(n.Severity))
 		p.string(n.Text)
 		p.int(int64(len(n.Fields)))
@@ -275,7 +275,7 @@ func (s *Session) decodeOwn(b []byte) error {
 	}
 	s.notices = make([]sim.Notice, r.count(40))
 	for i := range s.notices {
-		n := sim.Notice{Tick: r.int(), Kind: r.string(), Severity: sim.Severity(r.int()), Text: r.string()}
+		n := sim.Notice{Tick: r.int(), Kind: sim.NoticeKind(r.string()), Severity: sim.Severity(r.int()), Text: r.string()}
 		if k := r.count(16); k > 0 {
 			n.Fields = make([]sim.Field, k)
 			for j := range n.Fields {

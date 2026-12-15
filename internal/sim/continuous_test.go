@@ -26,7 +26,7 @@ func shipOf(t *testing.T, g *Game, id string) *shipState {
 
 // noticed tells whether a notice of that kind was given since the last
 // take.
-func noticed(g *Game, kind string) bool {
+func noticed(g *Game, kind NoticeKind) bool {
 	return slices.ContainsFunc(g.TakeNotices(), func(n Notice) bool { return n.Kind == kind })
 }
 
