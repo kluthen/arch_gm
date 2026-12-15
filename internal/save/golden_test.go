@@ -5,6 +5,7 @@ package save_test
 // @test-link [[specification_golden_layout]]
 // @test-link [[rule_golden_replays]]
 // @test-link [[rule_daily_state_checkpoints]]
+// @test-link [[specification_snapshot_validity]]
 // @test-link [[req_save_and_replay]]
 // @test-link [[specification_state_stream]]
 // @test-link [[rule_stream_cadence]]
@@ -59,7 +60,9 @@ const goldenCadence = time.Hour
 
 // TestGolden replays every case's save with verification and requires its
 // checkpoints, its result in the omniscient view, and its headless stream,
-// cut by the same replay, identical to the recorded ones. A case written by
+// cut by the same replay, identical to the recorded ones. Each case is also
+// resumed from a snapshot taken at its middle daily checkpoint and run to
+// its end, and must end as the full replay does (resume). A case written by
 // hand is also rebuilt from its sources, and must give the same save. With
 // -update-golden it rewrites the files instead: a case with sources rebuilt
 // from them, a recorded case re-recorded.
@@ -129,6 +132,7 @@ func check(t *testing.T, set *registry.Set, dir string) {
 	if got := result(t, s); !bytes.Equal(got, want) {
 		t.Errorf("the result differs from %s:\n%s", resultFile, got)
 	}
+	resume(t, set, doc, s)
 	if hasSources(t, dir) {
 		built, err := save.Encode(build(t, set, dir).Save())
 		if err != nil {
@@ -138,6 +142,86 @@ func check(t *testing.T, set *registry.Set, dir string) {
 			t.Errorf("the game built from %s and %s differs from %s: run make golden", scenarioFile, actionsFile, saveFile)
 		}
 	}
+}
+
+// resume is the snapshot sweep (MS v0.5.1 §4, item 2): the case's save
+// replayed to its middle daily checkpoint, its snapshot taken there,
+// written and read back, then the whole save loaded from it, the save's
+// later ticks replayed with every later checkpoint verified. The resumed
+// game must have used the snapshot and end on the same save, checkpoint
+// hashes included, the same state in the omniscient view and the same
+// result as full, the case's full replay. The full replay never decodes a
+// mid-game state; this does, every section the case's scenario has.
+func resume(t *testing.T, set *registry.Set, doc *save.Document, full *session.Session) {
+	t.Helper()
+	if len(doc.Checkpoints) == 0 {
+		t.Fatal("no daily checkpoint to resume from")
+	}
+	at := (len(doc.Checkpoints) - 1) / 2
+	mid := doc.Checkpoints[at].Tick
+	upTo := *doc
+	upTo.Tick, upTo.Status = mid, save.StatusInProgress
+	upTo.Actions = slices.Clone(doc.Actions[:actionsBefore(doc.Actions, mid)])
+	upTo.Checkpoints = slices.Clone(doc.Checkpoints[:at+1])
+	played, err := session.Replay(set, &upTo, session.ReplayOptions{Verify: true})
+	if err != nil {
+		t.Fatalf("the replay to the middle checkpoint (tick %d): %v", mid, err)
+	}
+	snap, err := played.Snapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "snapshot")
+	if err := save.WriteSnapshot(path, snap); err != nil {
+		t.Fatal(err)
+	}
+	if snap, err = save.ReadSnapshot(path); err != nil {
+		t.Fatal(err)
+	}
+	resumed, err := session.Load(set, doc, session.LoadOptions{Snapshot: snap})
+	if err != nil {
+		t.Fatalf("resumed from the snapshot at tick %d: %v", mid, err)
+	}
+	if !resumed.FromSnapshot() {
+		t.Fatalf("the snapshot at tick %d was refused: restored, it does not hash to its checkpoint, or it is not valid for the save", mid)
+	}
+	got, err := save.Encode(resumed.Save())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := save.Encode(full.Save())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(got, want) {
+		t.Errorf("resumed from the snapshot at tick %d, the save differs from the full replay's", mid)
+	}
+	if got, want := stateJSON(t, resumed), stateJSON(t, full); !bytes.Equal(got, want) {
+		t.Errorf("resumed from the snapshot at tick %d, the state differs from the full replay's", mid)
+	}
+	if got, want := result(t, resumed), result(t, full); !bytes.Equal(got, want) {
+		t.Errorf("resumed from the snapshot at tick %d, the result differs from the full replay's:\n%s", mid, got)
+	}
+}
+
+// actionsBefore is the number of actions, in tick order, stamped before
+// tick t.
+func actionsBefore(actions []save.Action, t int64) int {
+	n := 0
+	for n < len(actions) && actions[n].Tick < t {
+		n++
+	}
+	return n
+}
+
+// stateJSON is the game's state document in the omniscient view, as JSON.
+func stateJSON(t *testing.T, s *session.Session) []byte {
+	t.Helper()
+	b, err := json.Marshal(s.State(view.Omniscient))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
 }
 
 // rewrite rebuilds a case with sources, re-records a recorded case, and

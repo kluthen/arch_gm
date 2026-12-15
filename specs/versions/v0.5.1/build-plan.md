@@ -1,6 +1,15 @@
 # v0.5.1 — Build plan
 
-Status: v2 (2026-12-15): spec D560, D561 (the architecture document:
+Status: v5 (2026-12-15): spec D568 (the wave gate lightened, the full
+checks at the release gate only; the two shape figures allowed worse
+at a wave gate).
+v4 (2026-12-15): spec D566, D567 (chunk 6: `save` may import
+`jsonschema`; the notice kinds' schema type neutral, `view`'s own kept;
+chunk 8 told).
+v3 (2026-12-15): wave 1's preflight correction, spec D564,
+D565 (chunk 3: a failed game's shape, no schema change; reloaded on
+restart as today).
+v2 (2026-12-15): spec D560, D561 (the architecture document:
 chunk 22 split, 22b writes it; each chunk names its section; M4).
 v1 (2026-12-15): written from the [master spec](master-spec.md)
 draft on `v0.5.1-prep`, under the owner's delegation; the split's
@@ -61,7 +70,7 @@ is corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5, 6 | G1, G2 | planned |
+| 1 | 1, 2, 3, 4, 5, 6 | G1, G2 | merged |
 | 2 | 7, 8, 10, 11, 12 | wave 1 | planned |
 | 3 | 9, 13, 14, 15 | wave 2 | planned |
 | 4 | 16, 17, 18 | wave 3 | planned |
@@ -112,13 +121,25 @@ named in chunk 20). Each chain is two chunks.
   of the screens it touches (`make e2e E2E_SPEC=<spec>`); a chunk that
   touches `internal/sim`, `internal/flow` or `internal/ledger`: `make
   bench` on `first-server` against M0, best of three.
-- **Wave gate:** `make lint test e2e`, `make generate` and `git diff
-  --exit-code`, the golden replays with the snapshot sweep, M1, M2,
-  `make quality` against the committed baseline, then the baseline
-  moved to the gate's figures when one improved (`make
+- **Wave gate** (spec D568): `make lint`; the Go tests once, inside
+  `make quality QUALITY_ALLOW="go.shape.methods_per_type
+  go.shape.fields_per_struct"` against the committed baseline (`go
+  test -cover ./...`: the golden replays and chunk 2's snapshot sweep
+  run in it, and a failed test fails it); `make test-race` (the race
+  detector on the packages that start goroutines: `internal/cli`,
+  `httpapi`, `live`, `stream`); `make test-web`; `make e2e`; `make
+  generate` and `git diff --exit-code`; M1 (one run), M2; then the
+  baseline moved to the gate's figures when one improved (`make
   quality-baseline`, said in the wave log: an improvement, not a
   regression, needs no decision); `doc-ids lint spec`; then the
-  documentalist sync, after the tests.
+  documentalist sync, after the tests. No `make test` and no separate
+  golden step. While the rework splits `sim.Game` (MS §12, §15), the
+  two figures QUALITY_ALLOW names may be worse than the baseline:
+  they print as "worse, allowed" and do not fail; the driver records
+  them and their offenders in the wave log, and the baseline is never
+  moved for them (a move at that gate keeps their committed values).
+  QUALITY_ALLOW covers only those two figures: any other figure worse
+  than the baseline still fails the gate.
 - **The sweep** (`make whole-game`): at the release gate only.
 - **Performance figures** on the reference machine, processor and
   versions recorded; a virtual machine's figure never gates.
@@ -131,7 +152,7 @@ named in chunk 20). Each chain is two chunks.
 | Measurement or check | Who runs it | Records |
 |---|---|---|
 | M0. `make bench` on `main` before wave 1, best of three: every bench scenario's mean tick and the Go benchmarks (`BenchmarkTickCaps` among them) | the driver, at wave 1's start | figures, machine |
-| M1. `make bench` against M0: each mean within 5 % (MS §4, item 8) | every wave gate; the release gate | figures, machine |
+| M1. `make bench` against M0: each mean within 5 % (MS §4, item 8) | every wave gate: one run, best of three only when a mean is past 5 %; the release gate: best of three | figures, machine |
 | M2. The eight committed scenarios' `validation.json` unchanged (`make check-reports`, chunk 2) | every wave gate from wave 1; the release gate | pass, or the diff |
 | M3. The size figures of MS §12 against their values at chunk 1; the game object's excess methods (MS §15, item 11) | the release gate | figures |
 | M4. The architecture document against the merged code: each statement checked (an independent `reviewer` or `codebase-explorer` pass, not chunk 22b's owner) | the release gate | statements checked, any false one and its fix |
@@ -140,7 +161,8 @@ named in chunk 20). Each chain is two chunks.
 
 ### Chunk 1 — Coding rules: the section, the checks, the baseline moved
 
-Status: planned
+Status: merged (w1, 871233f)
+Record: 7a3000e; as planned. Baseline at v0.5.0's figures with the shape figures (go methods_per_type 688, file_lines 6619; web file_lines 6378); `node --test tools/quality/` joins `make test-web`.
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -181,7 +203,8 @@ Architecture doc: §2 (the dependency test), §8 (MS §17)
 
 ### Chunk 2 — Guards: the snapshot sweep, the same-tick order, the reports' check, the determinism rules
 
-Status: planned
+Status: merged (w1, 029cd69)
+Record: 1405652; `registry` and `scenario` joined the simulation set (MS §4 item 6 named no set; confirm at the sync) and `NO_RACE_PKGS`; `TestGolden` ~40 s with the sweep.
 Wave: 1
 Owner: senior
 Depends on: G1
@@ -223,17 +246,29 @@ Architecture doc: §6 (MS §17)
 
 ### Chunk 3 — A panic ends its game, not the server; a Boolean in the view
 
-Status: planned
+Status: merged (w1, 297845f)
+Record: 83a9f6f; the every-type test spread per package (registry, view, sim) over one list, `registry.Types()`; Boolean cases also added in `sim/location.go` (encode and decode) and `cli/catalog.go` (untested); `store.go` unchanged.
 Wave: 1
 Owner: builder
 Depends on: G1
 Architecture capture: none
 
 - Goal: fix ISS-009 and ISS-008 (MS §6).
-- Scope: in: `recover` in a live game's loop (that game marked failed
-  with its error, its save and last checkpoint kept, the stack logged),
-  in each validator parallel run (an engine-error finding), in the HTTP
-  server's `ServeHTTP` (a 500 with a stable code); a `registry.Boolean`
+- Scope: in: `recover` in a live game's loop, shaped so no schema, API
+  document or status value changes (spec D564): the game is held by
+  the driver as failed (a `live.ErrFailed` sentinel, not a status), its
+  observers closed, nothing written after the panic (its save,
+  snapshot and live log stay as last written), the panic and its stack
+  logged with the game's id and tick; it leaves the games listing;
+  every request on it, the one that was running included, answers an
+  error wrapping `live.ErrFailed`, which `writeError`'s default branch
+  already gives as `500 internal_error`, logged; `DELETE` still removes
+  it and its files; on a restart its save is reloaded as today
+  (`rule_server_reloads_unfinished_games` unchanged, spec D565). In
+  each validator parallel run, a recovered panic is that run's
+  existing `engine_error` finding at its stage, the panic's message in
+  its text. In `Server.ServeHTTP`, a recovered panic answers the
+  existing `500 internal_error`, logged with its stack. A `registry.Boolean`
   case in `paramValue`; one table test passing every `registry.Type`
   through every parameter-type switch (the eleven of the inventory: in
   `registry`, `scenario`, `view`, `cli`, `sim/location.go`), failing
@@ -241,28 +276,37 @@ Architecture capture: none
   turning invariant panics into errors; the money overflow.
 - Creates: `internal/live/recover_test.go`, `internal/httpapi/recover_test.go`,
   `internal/registry/types_test.go`.
-- Changes: `internal/live/game.go`, `internal/validate/validate.go`,
-  `internal/validate/validate_test.go`, `internal/httpapi/server.go`,
+- Changes: `internal/live/game.go`, `internal/live/driver.go`,
+  `internal/live/store.go`, `internal/validate/validate.go`,
+  `internal/validate/ablation.go`, `internal/validate/validate_test.go`,
+  `internal/httpapi/server.go`,
   `internal/view/view.go`, `internal/view/view_test.go`,
   `issues/ISS-008_20261215_view_param_value_panics_on_boolean.md`,
   `issues/ISS-009_20261215_panic_in_one_game_stops_the_server.md`.
 - Interfaces: `registry.Type` — `internal/registry/params.go`; the
-  error codes — `internal/httpapi/server.go` (`writeError`).
+  error codes — `internal/httpapi/server.go` (`writeError`); the
+  `engine_error` finding — `internal/validate/ablation.go`.
 - Spec sections: [MS §6](master-spec.md#6-robustness-fixes-no-behaviour-change-for-a-game-that-works);
   definition of done items 8, 9.
 - Atoms: `rule_server_reloads_unfinished_games`, `req_live_play`,
+  `api_http_server`, `entity_state_document`,
   `entity_parameter_specification`, `module_view`.
 - Done when: a live-driver test with an injected panicking game keeps
-  the server and another game running, the failed game's status and
-  error readable; a validator run that panics gives a finding; a
-  handler that panics answers 500 with the code; a Boolean objective
+  the server and another game running; the failed game is out of the
+  listing, a request on it (the panicking one included) answers
+  `500 internal_error` without hanging, `DELETE` removes it and its
+  files, and a new driver on the same data reloads its save; a
+  validator run that panics gives an `engine_error` finding; a handler
+  that panics answers `500 internal_error`; `make generate` leaves
+  every schema and `types.gen.ts` unchanged; a Boolean objective
   parameter passes through the state view; the every-type test passes;
   both issues closed with the commit named.
 - Verification: chunk checks; `go test -race ./internal/live`.
 
 ### Chunk 4 — BEHAVIOUR FIX: the alerts listing reads in the request's view
 
-Status: planned
+Status: merged (w1, 364c233)
+Record: dc09a35; behaviour change ISS-006: no existing expected output changed (no golden, schema or fixture held an unreachable box's value).
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -296,7 +340,8 @@ Architecture capture: none
 
 ### Chunk 5 — One route per action
 
-Status: planned
+Status: merged (w1, 0312b35)
+Record: aaffcee; also `internal/sim/durability.go` (`policyActionReachable`) and `queue_order_test.go`; sub-capabilities inside a route (trip, policy run, restore, array, recovery-excluded) stay assertions.
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -332,7 +377,8 @@ Architecture doc: §5 (MS §17)
 
 ### Chunk 6 — One JSON-Schema builder
 
-Status: planned
+Status: merged (w1, 918dc62)
+Record: aed4c25; stopped once on `module_save`'s import rule, settled by D566, D567 (plan v4); resumed from WIP 4860216 by a fresh owner.
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -346,18 +392,33 @@ Architecture doc: §2 (MS §17)
   copies have today (an empty `required` as `[]` or `null`; fields
   marked `-` skipped; an optional-fields map; extra keys before or
   after `additionalProperties`); the notice kinds' alternatives built
-  from a list passed in; the five generators keeping only their
-  documents. Out: changing any schema.
-- Revisions: `module_internal_packages`: `jsonschema` in its list.
+  from a list of a neutral `jsonschema.Alternative` (a name and its
+  `Fields`, `Optional`, `Variant`), which owns no domain type (spec
+  D567): `view.NoticeKind` stays `view`'s own struct, no alias, and one
+  function in `view`, `NoticeAlternatives() []jsonschema.Alternative`,
+  converts `view.NoticeKinds` for `httpapi` and `stream`; the five
+  generators keeping only their documents. `jsonschema` imports only
+  the standard library; `save` may import it (spec D566): the rule of
+  `module_save` and `TestImportsOnlyVersionAndStandardLibrary` widened
+  to "version, jsonschema and the standard library". Out: changing any
+  schema.
+- Revisions: `module_internal_packages`: `jsonschema` in its list;
+  `module_save` and `entity_snapshot_file`: `save` imports `version`,
+  `jsonschema` (a leaf, standard library only) and the standard
+  library; `specification_package_dependencies`: `jsonschema` a leaf
+  that `save`, `scenario`, `validate`, `view`, `httpapi` and `stream`
+  may import.
 - Creates: `internal/jsonschema/jsonschema.go`,
   `internal/jsonschema/jsonschema_test.go`.
 - Changes: `internal/httpapi/schema.go`, `internal/stream/schema.go`,
   `internal/scenario/schema.go`, `internal/validate/schema.go`,
-  `internal/save/document.go`.
+  `internal/save/document.go`, `internal/save/document_test.go`,
+  `internal/view/notices.go`, `internal/deps_test.go`.
 - Interfaces: `view.NoticeKinds` — `internal/view/notices.go`.
 - Spec sections: [MS §10](master-spec.md#10-one-implementation-each);
   definition of done item 5.
-- Atoms: none expected.
+- Atoms: `module_save`, `entity_snapshot_file`,
+  `specification_package_dependencies`, `module_internal_packages`.
 - Done when: the five copies of the ordered object and the two walkers
   are gone; `make generate` leaves every `schema/*.schema.json`
   byte-identical.
@@ -425,7 +486,10 @@ Architecture doc: §7 (MS §17)
 - Goal: each notice kind declared once (MS §10), typed (MS §9).
 - Scope: in: `sim.NoticeKind`, a named string type, its constants the
   existing names; the registry's notice-kind entries carrying their
-  fields; `view`'s field lists derived from the registry set; a test
+  fields; `view`'s field lists derived from the registry set
+  (`view.NoticeKind` stays `view`'s own struct and
+  `view.NoticeAlternatives` keeps converting it for the schemas, chunk
+  6, spec D567); a test
   that the simulation's constants and the registry's names are the same
   set; `sim/notices.go`'s money and instant texts replaced by chunk 7's
   `registry.MoneyText` and `registry.InstantText`. Out: the UI's lists.
@@ -976,7 +1040,13 @@ Architecture doc: §2 (MS §17)
 ## Release gate
 
 Every item of the [definition of done](master-spec.md#15-definition-of-done)
-on the merged code; M1, M2, M3; M4, the architecture document matching
+on the merged code, with the full checks (spec D568): `make lint test
+e2e` (`make test` is the Go tests under the race detector, and the
+UI's); `make generate` and `git diff --exit-code`; `make quality`
+without QUALITY_ALLOW, so `go.shape.methods_per_type` and
+`go.shape.fields_per_struct` are held to the committed baseline: the
+rework leaves them no worse than at chunk 1 (M3; definition of done
+item 11); M1 best of three, M2, M3; M4, the architecture document matching
 the code as built (checked, not assumed); the sweep (`make whole-game`); the
 engine reports 0.5.1, the saves' `engine` field the only golden bytes
 re-recorded (said in its commit); the release notes

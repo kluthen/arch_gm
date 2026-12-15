@@ -2039,3 +2039,39 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   G1 cleared, and the owner's "you may start" clears G2 (`v0.5.1-prep`
   merged into `main`, not pushed). Owner's ruling. Now in: v0.5.1
   [build plan](versions/v0.5.1/build-plan.md) header, gates G1, G2.
+- **D564 (2026-12-15): a live game whose loop panics is held as
+  failed with no new status, field or code:** out of the games
+  listing, every request on it answering the existing `500
+  internal_error` (logged with the stack), nothing written after the
+  panic, `DELETE` still removing it; a handler's panic the same 500,
+  a validator run's the existing `engine_error` finding. Keeps the
+  schemas and the state document's `status` ("running or ended")
+  byte-identical, as the release's gate requires. Rejected: a `failed`
+  status (an API change, the owner's). Wave 1's preflight. Call for the
+  owner's review. Now in: v0.5.1 build plan chunk 3.
+- **D565 (2026-12-15): on a restart, a failed game's save is reloaded
+  as today,** so `rule_server_reloads_unfinished_games` is unchanged;
+  if it panics again it fails again, the server staying up. Not
+  reloading it would change a business rule (the owner's). Call for
+  the owner's review. Now in: v0.5.1 build plan chunk 3.
+- **D566 (2026-12-15): `save` may import `jsonschema`,** a leaf that
+  imports only the standard library: `module_save`'s rule and its test
+  read "version, jsonschema and the standard library". The rule's
+  point (save never reaches the engine) holds; keeping a sixth copy
+  would fail v0.5.1's "one implementation". Chunk 6's revision. Call
+  for the owner's review. Now in: v0.5.1 build plan chunk 6.
+- **D567 (2026-12-15): `jsonschema` owns no domain type:** the notice
+  kinds' alternatives take a neutral `jsonschema.Alternative`;
+  `view.NoticeKind` stays `view`'s own struct (no alias), converted by
+  one `view.NoticeAlternatives`, so chunk 8 can derive `view`'s list
+  from the registry without touching `jsonschema`. Redirects chunk 6's
+  alias. Call for the owner's review. Now in: v0.5.1 build plan
+  chunks 6, 8.
+- **D568 (2026-12-15): v0.5.1's wave gate lightened, the full checks
+  at the release gate only;** the methods-per-type and
+  fields-per-struct figures may be worse at a wave gate (QUALITY_ALLOW),
+  held at the release gate. Owner's ruling: wave 1's gate took about
+  33 min (`make test` 10.5, the bench three times 12, e2e 6.2, `make
+  quality` 4 re-running every Go test, the golden step 0.8, already in
+  the tests). Now in: v0.5.1 [build plan](versions/v0.5.1/build-plan.md)
+  Workflow deltas "Wave gate", M1, Release gate; MS §4 items 7, 8.

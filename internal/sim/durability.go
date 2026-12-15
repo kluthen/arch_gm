@@ -517,9 +517,8 @@ func (g *Game) policyActionReachable() bool {
 		if err != nil {
 			return false
 		}
-		_, ok := e.Impl.(registry.PolicyAction)
 		_, restore := e.Impl.(registry.RestoreAction)
-		return ok || restore
+		return registry.RouteOf(e.Impl) == registry.RoutePolicy || restore
 	}
 	found := slices.ContainsFunc(g.sc.Availability.Actions, isPolicy)
 	g.sc.OfferEffects(func(_, _ int, ev registry.EffectValue) {

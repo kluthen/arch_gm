@@ -42,7 +42,8 @@ package the chunk didn't change, or the UI's total, shows only there.
 | golangci-lint | v2.15.0 | issues by linter: errcheck, govet, ineffassign, staticcheck, unused, dupl; gocyclo's functions over complexity 15 | `.golangci.yml` |
 | deadcode | golang.org/x/tools v0.53.0 | Go functions unreachable from any `main` or test | `-test` |
 | go test -cover | the toolchain's (go.mod) | coverage per package and in total; tests passed and failed | none |
-| ESLint | 10.16.0, eslint-plugin-vue 10.13.0 | issues by rule; functions over complexity 15 | `web/eslint.quality.config.js` |
+| shape (`tools/quality/shape`, stdlib `go/ast`) | the toolchain's | the Go size limits of CLAUDE.md's "Coding rules": function lines, nesting, file lines, methods per type, fields per struct | limits in its source |
+| ESLint | 10.16.0, eslint-plugin-vue 10.13.0 | issues by rule; functions over complexity 15; the UI's size limits (`max-lines-per-function`, `max-depth`, `max-lines` over `src/`) | `web/eslint.quality.config.js` |
 | knip | 6.50.0 | unused files, exports, types and dependencies in `web/` | `web/knip.json` |
 | vitest + @vitest/coverage-v8 | 5.1.2 | the UI's unit-test coverage over `web/src` (lines, statements, branches, functions) | flags in `tools/quality/quality.sh` |
 | jscpd | 5.4.3 | duplication % and clones over the Go and the UI's non-test code | flags in `tools/quality/quality.sh` |
@@ -75,6 +76,21 @@ baseline move (below).
 - Generated files are out: `web/src/api/types.gen.ts`, Go files marked
   `Code generated`.
 
+## The size figures
+
+The coding rules' size limits (CLAUDE.md, "Coding rules") are figures of
+the report, `go.shape.*` and `web.shape.*`: function lines (at most 200),
+nesting (5), file lines (600), and for Go the methods per type (40) and
+fields per struct (20). Each is the total excess over its limit, with the
+offenders listed (file, line, name, value, excess), so splitting an
+offender always lowers the figure. Lines are counted raw, blank and
+comment lines included, on both sides; Go functions are declarations and
+literals, each on its own, as ESLint counts functions. Tests, generated
+files and `testdata/` are out; for the UI the rules cover `src/`. The
+package direction is not a figure but a test, `internal/deps_test.go`
+(`make test-go`). `tools/quality/report.test.mjs` tests the ratchet on a
+fixture (`make test-web`).
+
 ## The ratchet
 
 `report.mjs compare` reads the `figures` of both files. Counts (issues,
@@ -89,6 +105,16 @@ When a change makes a figure better, run `make quality-baseline` and
 commit the new baseline with the change, so the gain is kept. The
 baseline also holds each UI file's line coverage (`web.coverage_files`),
 which only the chunk form reads.
+
+A figure a logged decision lets be worse for a while (a type being split
+over several waves) is named in `QUALITY_ALLOW` at the gates the decision
+covers, for example `make quality QUALITY_ALLOW="go.shape.methods_per_type
+go.shape.fields_per_struct"`: the comparison prints it as allowed and does
+not fail on it, and the baseline does not move for it (`make
+quality-baseline QUALITY_ALLOW=...` keeps its committed value when the
+report's is worse). Every other figure
+is held as usual, and a gate the decision does not cover (a release gate)
+runs without it.
 
 A deliberate regression (a necessary complex function, a coverage drop
 the change justifies, a new tool version that finds more) needs a logged
@@ -110,3 +136,23 @@ decision is a defect.
   code added even when the duplicated share falls. jscpd files the clones
   of a `.vue` file's script under `typescript` and of its template under
   `html`; its `vue` line stays at zero.
+
+## Behaviour unchanged: the refactor's guards
+
+A refactor must leave the game's behaviour byte-identical (v0.5.1 MS §4).
+Beside the gate above, these checks say so where the golden replays alone
+are blind:
+
+- **The snapshot sweep,** in `TestGolden` (`go test ./internal/save -run
+  '^TestGolden$'`): each golden case is also resumed from a snapshot taken
+  at its middle daily checkpoint, and must end on the full replay's save,
+  state and result. The full replay never decodes a mid-game state; the
+  sweep decodes every section the case has.
+- **The same-tick order,** `TestSameTickOrder` in `internal/sim`: crafted
+  collisions of queue entries due on one tick, in the order they apply.
+- **The validation reports,** `make check-reports`: each scenario of
+  `scenarios/` validated into a scratch folder, its `validation.json`
+  compared byte for byte with the committed one; each that differs is
+  named. It never rewrites a report.
+- **The determinism rules,** `TestDeterminismRules` in `internal/detmath`,
+  over the simulation and presentation package sets.

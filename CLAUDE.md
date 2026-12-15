@@ -22,6 +22,42 @@ This project records its declared intent with ATD: atoms in
 with the `atd` tool. `documentalist` owns it; leaders gate every change
 through it (skill `intent-gating-protocol`).
 
+## Coding rules
+
+The owner's coding rules hold, adapted here. "Soft" means the gate
+names the offender and its excess counts against the ratchet; a
+break is said in the commit. *Checked* rules are figures in `make
+quality`; *reviewed* ones are read at review.
+
+- **Size (checked, soft).** Go: a function at most 200 lines, nesting
+  at most 5 levels, a file at most 600 lines (past 800, a refactor
+  candidate), a type at most 40 methods, a struct at most 20 fields.
+  UI (TypeScript, Vue): a function at most 200 lines, nesting at most
+  5, a file or component at most 600 lines. The figure is the total
+  excess over each limit, so splitting an offender always lowers it.
+- **Dependencies (checked).** The package direction: transports
+  never import `sim`, `save` never imports `session`, `registry`
+  imports no model package; a test (`internal/deps_test.go`) lists
+  the allowed directions, described in `specs/architecture.md`.
+- **Architecture (reviewed).** `specs/architecture.md` describes the
+  code as it is; a change of structure updates it in the same change.
+- **Responsibility (reviewed).** One package, one sentence. No god
+  object: a type's methods grouped by responsibility, three or more
+  groups of four or more are separate types. A feature's state lives
+  with the feature. Interfaces are defined by their consumer.
+- **Kinds (reviewed).** A closed vocabulary is a named type with
+  constants; a registry name is an identity, resolved once to its
+  entry, never switched on in several places. A switch of five or
+  more cases each delegating is a registry. The UI renders a kind
+  from what the server says about it.
+- **Duplication (reviewed; `dupl` and `jscpd` checked).** One
+  implementation per rule, format and conversion.
+- **Errors (reviewed).** Fail loud; no silent default. No untyped
+  values outside a serialization boundary.
+- **Tests (reviewed).** Every feature has its working-path test; a bug
+  is a failing test before its fix; new tests drive code through its
+  surface.
+
 ## Dependency security
 
 This project lists the technologies it runs on in `.tech` (platforms,

@@ -112,11 +112,16 @@ Behaviour unchanged means, at every wave gate and at the release gate:
    package this release creates on the simulation side.
 7. **Quality:** `make quality` passes against the baseline moved at the
    release's start (section 12), and the baseline only moves the right
-   way after that.
-8. **Cost per tick:** `make bench`, best of three runs on the reference
-   machine, each scenario's mean tick within 5 % of the figure measured
-   on `main` before the first wave. The split's hot loops use concrete
-   types, never interface calls per box or per class.
+   way after that. At a wave gate, while the game object is being
+   split, the methods-per-type and fields-per-struct figures may be
+   worse than the baseline, recorded but not failing; the release gate
+   holds them to it (spec D568).
+8. **Cost per tick:** `make bench` on the reference machine, each
+   scenario's mean tick within 5 % of the figure measured on `main`
+   before the first wave: best of three runs at the release gate; one
+   run at a wave gate, best of three only when a figure is past the
+   limit (spec D568). The split's hot loops use concrete types, never
+   interface calls per box or per class.
 9. **The wire and saves keep every string:** every kind, state and
    notice name keeps its exact text in scenarios, saves, the API, the
    stream and the reports.
@@ -137,11 +142,15 @@ said in its commit.
 ## 6. Robustness fixes (no behaviour change for a game that works)
 
 - **A panic ends its game, not the server.** A panic in a live game's
-  loop is recovered: that game is marked failed with the error, its
-  save and last checkpoint kept, the stack logged; every other game and
-  the server go on. A panic in one of the validator's parallel runs
-  becomes an engine-error finding for that run. A panic in a request
-  handler becomes a 500 with a stable error code. The engine's own
+  loop is recovered: that game is held as failed, with no new status
+  or field (the state document's status stays "running or ended"): it
+  leaves the games listing, every request on it answers the existing
+  internal error (500, logged with the stack), nothing is written after
+  the panic, deleting it still works, and a restart reloads its save as
+  today; every other game and the server go on. A panic in one of the
+  validator's parallel runs becomes that run's existing engine-error
+  finding. A panic in a request handler answers the same internal
+  error. The engine's own
   invariant checks stay panics: they are not turned into errors here.
 - **A Boolean parameter in the view.** The state view writes a Boolean
   parameter as a Boolean. One test passes every parameter type through

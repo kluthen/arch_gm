@@ -97,6 +97,9 @@ if [ -n "$go_pkgs" ]; then
 	[ -n "$chunk_base" ] || { go tool cover -func="$out/go-cover.out" >"$out/go-cover-func.txt" || exit 1; }
 fi
 
+echo "quality: shape (tools/quality/shape)"
+go run ./tools/quality/shape cmd internal tools >"$out/shape.json" || exit 1
+
 echo "quality: ESLint (eslint.quality.config.js)"
 (cd web && node_modules/.bin/eslint -c eslint.quality.config.js -f json -o "$out/eslint.json" .)
 [ -s "$out/eslint.json" ] || exit 1
@@ -144,7 +147,13 @@ node tools/quality/report.mjs report "$out" "$golangci" "$deadcode" >quality-rep
 echo "quality: wrote quality-report.json"
 
 if [ "$baseline" = 1 ]; then
-	cp quality-report.json quality-baseline.json
+	if [ -n "${QUALITY_ALLOW:-}" ] && [ -f quality-baseline.json ]; then
+		# The figures QUALITY_ALLOW names keep their committed values when worse.
+		node tools/quality/report.mjs baseline quality-baseline.json quality-report.json >"$out/baseline.json" || exit 1
+		mv "$out/baseline.json" quality-baseline.json
+	else
+		cp quality-report.json quality-baseline.json
+	fi
 	echo "quality: wrote quality-baseline.json; commit it with the decision that moved it (docs/quality.md)"
 elif [ -f quality-baseline.json ]; then
 	node tools/quality/report.mjs compare quality-baseline.json quality-report.json

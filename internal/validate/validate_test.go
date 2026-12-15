@@ -299,6 +299,44 @@ func TestRunFailures(t *testing.T) {
 			t.Errorf("a refused stage 4 kept its runs")
 		}
 	})
+	t.Run("a run that panics", func(t *testing.T) {
+		restore := newGame
+		t.Cleanup(func() { newGame = restore })
+		newGame = func(s *scenario.Scenario, set *registry.Set, opt sim.Options) (game, error) {
+			g, err := restore(s, set, opt)
+			if err != nil || opt.Without == nil {
+				return g, err
+			}
+			return panicking{g}, nil // the healthy run, in parallel with the idle run
+		}
+		o, err := Scenario(reg, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := refused(t, o, StageRuns, CodeEngineError, "")
+		if !strings.Contains(f.Message, "healthy run") || !strings.Contains(f.Message, "panic: injected") {
+			t.Errorf("message %q", f.Message)
+		}
+	})
+	t.Run("an ablation that panics", func(t *testing.T) {
+		restore := newGame
+		t.Cleanup(func() { newGame = restore })
+		newGame = func(s *scenario.Scenario, set *registry.Set, opt sim.Options) (game, error) {
+			g, err := restore(s, set, opt)
+			if err != nil || len(opt.Without) != 1 || opt.Without[0] != 0 {
+				return g, err
+			}
+			return panicking{g}, nil // an ablation run, on its own goroutine
+		}
+		o, err := Scenario(reg, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		f := refused(t, o, StageFelt, CodeEngineError, "")
+		if !strings.Contains(f.Message, "ablation of") || !strings.Contains(f.Message, "panic: injected") {
+			t.Errorf("message %q", f.Message)
+		}
+	})
 	t.Run("not deterministic", func(t *testing.T) {
 		restore := newGame
 		t.Cleanup(func() { newGame = restore })
@@ -470,6 +508,11 @@ func fakeState(sat float64, cust int64, notWon float64) [sha256.Size]byte {
 	b = binary.LittleEndian.AppendUint64(b, math.Float64bits(notWon))
 	return sha256.Sum256(b)
 }
+
+// panicking is a run whose Step panics.
+type panicking struct{ game }
+
+func (g panicking) step(int64) error { panic("injected") }
 
 // failing is a run whose Step fails at tick 7, as on a NaN.
 type failing struct{ game }

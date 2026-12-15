@@ -1,0 +1,273 @@
+// shape measures the Go code's shape for make quality (docs/quality.md),
+// stdlib only:
+//
+//	go run ./tools/quality/shape <dir>...
+//
+// It prints a JSON report of the coding rules' size limits (CLAUDE.md,
+// "Coding rules"): function lines, nesting, file lines, methods per type
+// and fields per struct. For each limit, the offenders and the total
+// excess over it, so that splitting an offender always lowers the figure.
+// Test files, generated files and testdata are out, as for the other Go
+// figures. Functions are the declarations and the literals, each counted
+// on its own, as ESLint counts the UI's.
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// The limits of CLAUDE.md's "Coding rules" section.
+const (
+	maxFunctionLines = 200
+	maxNesting       = 5
+	maxFileLines     = 600
+	maxMethods       = 40
+	maxFields        = 20
+)
+
+// Offender is one measured item over its limit.
+type Offender struct {
+	File   string `json:"file"`
+	Line   int    `json:"line"`
+	Name   string `json:"name"`
+	Value  int    `json:"value"`
+	Excess int    `json:"excess"`
+}
+
+// Figure is one limit, its offenders and their total excess.
+type Figure struct {
+	Limit       int        `json:"limit"`
+	TotalExcess int        `json:"total_excess"`
+	Offenders   []Offender `json:"offenders"`
+}
+
+// Report is the tool's output.
+type Report struct {
+	FunctionLines   *Figure `json:"function_lines"`
+	Nesting         *Figure `json:"nesting"`
+	FileLines       *Figure `json:"file_lines"`
+	MethodsPerType  *Figure `json:"methods_per_type"`
+	FieldsPerStruct *Figure `json:"fields_per_struct"`
+}
+
+func newFigure(limit int) *Figure { return &Figure{Limit: limit, Offenders: []Offender{}} }
+
+func (f *Figure) add(file string, line int, name string, value int) {
+	if value <= f.Limit {
+		return
+	}
+	f.Offenders = append(f.Offenders, Offender{file, line, name, value, value - f.Limit})
+	f.TotalExcess += value - f.Limit
+}
+
+func (f *Figure) sort() {
+	sort.Slice(f.Offenders, func(i, j int) bool {
+		a, b := f.Offenders[i], f.Offenders[j]
+		if a.File != b.File {
+			return a.File < b.File
+		}
+		if a.Line != b.Line {
+			return a.Line < b.Line
+		}
+		return a.Name < b.Name
+	})
+}
+
+var generated = regexp.MustCompile(`(?m)^// Code generated .* DO NOT EDIT\.$`)
+
+// goFiles lists the code files under the directories, sorted.
+func goFiles(dirs []string) ([]string, error) {
+	var out []string
+	for _, dir := range dirs {
+		err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				if n := d.Name(); n == "testdata" || n == "node_modules" || strings.HasPrefix(n, ".") && p != dir {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			if strings.HasSuffix(p, ".go") && !strings.HasSuffix(p, "_test.go") {
+				out = append(out, filepath.ToSlash(p))
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	sort.Strings(out)
+	return out, nil
+}
+
+// Measure reads the code files under the directories.
+func Measure(dirs []string) (*Report, error) {
+	files, err := goFiles(dirs)
+	if err != nil {
+		return nil, err
+	}
+	r := &Report{
+		FunctionLines:   newFigure(maxFunctionLines),
+		Nesting:         newFigure(maxNesting),
+		FileLines:       newFigure(maxFileLines),
+		MethodsPerType:  newFigure(maxMethods),
+		FieldsPerStruct: newFigure(maxFields),
+	}
+	methods := map[string]*Offender{} // by package directory and type
+	for _, f := range files {
+		src, err := os.ReadFile(f)
+		if err != nil {
+			return nil, err
+		}
+		if generated.Match(src[:min(len(src), 2000)]) {
+			continue
+		}
+		fset := token.NewFileSet()
+		af, err := parser.ParseFile(fset, f, src, parser.SkipObjectResolution)
+		if err != nil {
+			return nil, err
+		}
+		r.FileLines.add(f, 1, f, strings.Count(string(src), "\n")+boolInt(!strings.HasSuffix(string(src), "\n") && len(src) > 0))
+		measureFile(r, fset, f, af, methods)
+	}
+	for _, m := range methods {
+		r.MethodsPerType.add(m.File, m.Line, m.Name, m.Value)
+	}
+	for _, fg := range []*Figure{r.FunctionLines, r.Nesting, r.FileLines, r.MethodsPerType, r.FieldsPerStruct} {
+		fg.sort()
+	}
+	return r, nil
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func measureFile(r *Report, fset *token.FileSet, file string, af *ast.File, methods map[string]*Offender) {
+	line := func(p token.Pos) int { return fset.Position(p).Line }
+	name := func(fn *ast.FuncDecl) string {
+		if fn.Recv != nil && len(fn.Recv.List) > 0 {
+			return recvType(fn.Recv.List[0].Type) + "." + fn.Name.Name
+		}
+		return fn.Name.Name
+	}
+	ast.Inspect(af, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.FuncDecl:
+			if n.Body != nil {
+				r.FunctionLines.add(file, line(n.Pos()), name(n), line(n.End())-line(n.Pos())+1)
+				r.Nesting.add(file, line(n.Pos()), name(n), depth(n.Body))
+			}
+			if n.Recv != nil && len(n.Recv.List) > 0 {
+				key := filepath.Dir(file) + " " + recvType(n.Recv.List[0].Type)
+				m := methods[key]
+				if m == nil {
+					m = &Offender{File: file, Line: line(n.Pos()), Name: recvType(n.Recv.List[0].Type)}
+					methods[key] = m
+				}
+				m.Value++
+			}
+		case *ast.FuncLit:
+			r.FunctionLines.add(file, line(n.Pos()), "func literal", line(n.End())-line(n.Pos())+1)
+			r.Nesting.add(file, line(n.Pos()), "func literal", depth(n.Body))
+		case *ast.TypeSpec:
+			if st, ok := n.Type.(*ast.StructType); ok {
+				r.FieldsPerStruct.add(file, line(n.Pos()), n.Name.Name, fieldCount(st))
+			}
+		}
+		return true
+	})
+}
+
+func recvType(e ast.Expr) string {
+	switch e := e.(type) {
+	case *ast.StarExpr:
+		return recvType(e.X)
+	case *ast.IndexExpr:
+		return recvType(e.X)
+	case *ast.IndexListExpr:
+		return recvType(e.X)
+	case *ast.Ident:
+		return e.Name
+	}
+	return "?"
+}
+
+func fieldCount(st *ast.StructType) int {
+	n := 0
+	for _, f := range st.Fields.List {
+		n += max(1, len(f.Names))
+	}
+	return n
+}
+
+// depth is the deepest nesting of control statements (if, for, range,
+// switch, type switch, select) in a body, as ESLint's max-depth counts it:
+// an else-if stays on its if's level, and a function literal's body is
+// measured on its own.
+func depth(body ast.Node) int { return nested(body, 0) }
+
+// nested is the deepest level reached below n, which sits at level d.
+func nested(n ast.Node, d int) int {
+	deepest := d
+	ast.Inspect(n, func(c ast.Node) bool {
+		if c == n || c == nil {
+			return c != nil
+		}
+		switch c.(type) {
+		case *ast.FuncLit:
+			return false
+		case *ast.IfStmt, *ast.ForStmt, *ast.RangeStmt, *ast.SwitchStmt, *ast.TypeSwitchStmt, *ast.SelectStmt:
+			deepest = max(deepest, control(c, d))
+			return false
+		}
+		return true
+	})
+	return deepest
+}
+
+// control is the deepest level reached in a control statement found at level d.
+func control(c ast.Node, d int) int {
+	if ifs, ok := c.(*ast.IfStmt); ok && ifs.Else != nil {
+		deepest := d + 1
+		for _, p := range []ast.Node{ifs.Init, ifs.Cond, ifs.Body} {
+			if p != nil {
+				deepest = max(deepest, nested(p, d+1))
+			}
+		}
+		if e, ok := ifs.Else.(*ast.IfStmt); ok {
+			return max(deepest, control(e, d))
+		}
+		return max(deepest, nested(ifs.Else, d+1))
+	}
+	return nested(c, d+1)
+}
+
+func main() {
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "usage: shape <dir>...")
+		os.Exit(2)
+	}
+	r, err := Measure(os.Args[1:])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "shape:", err)
+		os.Exit(1)
+	}
+	out, _ := json.MarshalIndent(r, "", "  ")
+	fmt.Println(string(out))
+}

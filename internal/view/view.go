@@ -1095,6 +1095,8 @@ func paramValue(v registry.Value) any {
 		return instant(v.Instant)
 	case registry.Identifier, registry.Enum, registry.Text:
 		return v.Text
+	case registry.Boolean:
+		return v.Bool
 	case registry.UTCOffset:
 		return registry.FormatUTCOffset(v.UTCOffset)
 	case registry.DurationOrRange:

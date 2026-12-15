@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kluthen/arch_gm/internal/avail"
 	"github.com/kluthen/arch_gm/internal/content"
@@ -691,4 +692,52 @@ func TestCountsAndPushMode(t *testing.T) {
 	check("at the start", Omniscient, over)
 	step(t, g, 22*3600+1) // past the announcement, 12 hours ahead
 	check("once announced", Player, over)
+}
+
+// paramSamples is a value of each parameter type: paramValue writes every
+// one, a Boolean as a Boolean, and a type added to registry.Types without a
+// sample here, or a case in paramValue, fails (ISS-008).
+//
+// @test-link [[module_view]]
+// @test-link [[entity_parameter_specification]]
+func TestParamValueWritesEveryParameterType(t *testing.T) {
+	at := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
+	samples := map[registry.Type]registry.Value{
+		registry.Integer:         {Type: registry.Integer, Int: 3},
+		registry.Decimal:         {Type: registry.Decimal, Decimal: 1.5},
+		registry.Money:           {Type: registry.Money, Money: 1_500_000},
+		registry.Duration:        {Type: registry.Duration, Duration: 90 * time.Second},
+		registry.Instant:         {Type: registry.Instant, Instant: at},
+		registry.Identifier:      {Type: registry.Identifier, Text: "abc"},
+		registry.Enum:            {Type: registry.Enum, Text: "a"},
+		registry.List:            {Type: registry.List, Items: []registry.Value{{Type: registry.Integer, Int: 1}}},
+		registry.UTCOffset:       {Type: registry.UTCOffset, UTCOffset: 60},
+		registry.Text:            {Type: registry.Text, Text: "some text"},
+		registry.Period:          {Type: registry.Period, Period: registry.PeriodValue{From: at, To: at.Add(time.Hour)}},
+		registry.Record:          {Type: registry.Record, Record: registry.Block{}},
+		registry.ObjectiveDef:    {Type: registry.ObjectiveDef, Objective: &registry.ObjectiveValue{Kind: "k", Params: registry.Block{}}},
+		registry.EffectList:      {Type: registry.EffectList},
+		registry.DurationOrRange: {Type: registry.DurationOrRange, Range: registry.DurationRange{From: time.Second, To: time.Minute}},
+		registry.Boolean:         {Type: registry.Boolean, Bool: true},
+	}
+	for _, typ := range registry.Types() {
+		v, ok := samples[typ]
+		if !ok {
+			t.Fatalf("parameter type %v has no sample: add it, and a case to paramValue", typ)
+		}
+		func() {
+			defer func() {
+				if p := recover(); p != nil {
+					t.Errorf("paramValue of a %v: %v", typ, p)
+				}
+			}()
+			got := paramValue(v)
+			if typ == registry.Boolean && got != true {
+				t.Errorf("a Boolean parameter is written as %#v, not true", got)
+			}
+		}()
+	}
+	if got := paramValue(registry.Value{Type: registry.Boolean}); got != false {
+		t.Errorf("false is written as %#v", got)
+	}
 }

@@ -94,6 +94,7 @@ function golang(dir) {
   return {
     lint: byKey(lint),
     complexity_over_15: complex.sort((a, b) => cmp(a.file, b.file) || a.line - b.line),
+    shape: goShape(dir),
     dead_functions: dead.sort((a, b) => cmp(a.file, b.file) || a.line - b.line),
     tests_passed: tests,
     tests_failed: [...failed].sort(),
@@ -102,13 +103,52 @@ function golang(dir) {
   };
 }
 
+// The coding rules' size figures (CLAUDE.md): per limit, the offenders and
+// the total excess over it, the same shape for Go (tools/quality/shape) and
+// the UI (ESLint's max-lines-per-function, max-depth and max-lines).
+const SHAPE_RULES = {
+  "max-lines-per-function": ["function_lines", /^(.*?) has too many lines \((\d+)\)\. Maximum allowed is (\d+)\./],
+  "max-depth": ["nesting", /^(Blocks) are nested too deeply \((\d+)\)\. Maximum allowed is (\d+)\./],
+  "max-lines": ["file_lines", /^(File) has too many lines \((\d+)\)\. Maximum allowed is (\d+)\./],
+};
+
+function goShape(dir) {
+  return readJSON(join(dir, "shape.json"));
+}
+
+function webShape(messages) {
+  const shape = Object.fromEntries(
+    Object.values(SHAPE_RULES).map(([k]) => [k, { limit: null, total_excess: 0, offenders: [] }]),
+  );
+  for (const { file, m } of messages) {
+    const [key, re] = SHAPE_RULES[m.ruleId];
+    const c = re.exec(m.message);
+    const value = Number(c[2]);
+    const limit = Number(c[3]);
+    shape[key].limit = limit;
+    shape[key].total_excess += value - limit;
+    shape[key].offenders.push({
+      file,
+      line: m.line,
+      name: m.ruleId === "max-lines" ? file : c[1],
+      value,
+      excess: value - limit,
+    });
+  }
+  for (const v of Object.values(shape)) v.offenders.sort((a, b) => cmp(a.file, b.file) || a.line - b.line);
+  return shape;
+}
+
 function web(dir) {
   const lint = {};
   const complex = [];
+  const shaped = [];
   for (const f of readJSON(join(dir, "eslint.json"))) {
     for (const m of f.messages) {
       const rule = m.ruleId ?? "parse-error";
-      if (rule === "complexity") {
+      if (rule in SHAPE_RULES) {
+        shaped.push({ file: rel(f.filePath), m });
+      } else if (rule === "complexity") {
         const c = /^(.*?) has a complexity of (\d+)/.exec(m.message);
         complex.push({ file: rel(f.filePath), line: m.line, name: c[1], complexity: Number(c[2]) });
       } else {
@@ -139,6 +179,7 @@ function web(dir) {
   return {
     lint: byKey(lint),
     complexity_over_15: complex.sort((a, b) => cmp(a.file, b.file) || a.line - b.line),
+    shape: webShape(shaped),
     dead,
     tests_passed: vitest.numPassedTests,
     tests_failed: vitest.numFailedTests,
@@ -184,12 +225,14 @@ function figures(r) {
   const high = (k, v, tolerance) => (f[k] = { value: v, better: "higher", ...(tolerance && { tolerance }) });
   for (const [k, v] of Object.entries(r.go.lint)) low(`go.lint.${k}`, v);
   low("go.complexity_over_15", r.go.complexity_over_15.length);
+  for (const [k, v] of Object.entries(r.go.shape)) low(`go.shape.${k}`, v.total_excess);
   low("go.dead_functions", r.go.dead_functions.length);
   low("go.tests_failed", r.go.tests_failed.length);
   for (const [k, v] of Object.entries(r.go.coverage)) high(`go.coverage.${k}`, v, GO_COVERAGE_TOLERANCE);
   if (r.go.coverage_total !== null) high("go.coverage_total", r.go.coverage_total, GO_COVERAGE_TOLERANCE);
   for (const [k, v] of Object.entries(r.web.lint)) low(`web.lint.${k}`, v);
   low("web.complexity_over_15", r.web.complexity_over_15.length);
+  for (const [k, v] of Object.entries(r.web.shape)) low(`web.shape.${k}`, v.total_excess);
   for (const [k, v] of Object.entries(r.web.dead)) low(`web.dead_${k}`, v.length);
   low("web.tests_failed", r.web.tests_failed);
   // A chunk report's UI coverage is the changed files' alone: compare() holds
@@ -233,6 +276,9 @@ function report(dir, golangci, deadcode, base, mergeBase) {
   return JSON.stringify(r, null, 2) + "\n";
 }
 
+// The figures a logged decision lets be worse for a while (QUALITY_ALLOW).
+const allowed = () => new Set((process.env.QUALITY_ALLOW ?? "").split(/[\s,]+/).filter(Boolean));
+
 function compare(basePath, curPath) {
   const base = readJSON(basePath).figures;
   const cur = readJSON(curPath).figures;
@@ -248,10 +294,19 @@ function compare(basePath, curPath) {
     if (better === "lower" ? value > b + tolerance : value < b - tolerance) worse.push(`${k}: ${value}, baseline ${b}`);
   }
   const listed = (path, side) =>
-    new Set(path.split(".").reduce((o, k) => o[k], side).map((x) => (typeof x === "string" ? x : `${x.file} ${x.name}`)));
+    new Set((path.split(".").reduce((o, k) => o?.[k], side) ?? []).map((x) => (typeof x === "string" ? x : `${x.file} ${x.name}`)));
   const baseR = readJSON(basePath);
   const curR = readJSON(curPath);
-  const lists = ["go.complexity_over_15", "go.dead_functions", "web.complexity_over_15", "web.dead.files", "web.dead.exports", "web.dead.types"];
+  const shapeLists = ["go", "web"].flatMap((l) => Object.keys(curR[l].shape).map((k) => `${l}.shape.${k}.offenders`));
+  const lists = [
+    "go.complexity_over_15",
+    "go.dead_functions",
+    "web.complexity_over_15",
+    "web.dead.files",
+    "web.dead.exports",
+    "web.dead.types",
+    ...shapeLists,
+  ];
   const added = [];
   for (const p of lists) {
     const before = listed(p, baseR);
@@ -265,8 +320,22 @@ function compare(basePath, curPath) {
     for (const [f, v] of Object.entries(curR.web.coverage_files))
       if (before?.[f] !== undefined && v < before[f]) worse.push(`web.coverage_file ${f}: ${v}, baseline ${before[f]}`);
   }
+  for (const l of ["go", "web"])
+    for (const [k, v] of Object.entries(curR[l].shape ?? {})) {
+      console.log(`quality: ${l}.shape.${k}: total excess ${v.total_excess} over ${v.limit ?? "the limit"}, ${v.offenders.length} offenders`);
+      for (const o of v.offenders) console.log(`  ${o.file}:${o.line} ${o.name}: ${o.value} (+${o.excess})`);
+    }
+  // QUALITY_ALLOW names figures a logged decision lets be worse for a while
+  // (a wave gate during a rework): they are printed, they do not fail.
+  const allow = allowed();
+  const allowedWorse = worse.filter((w) => allow.has(w.split(":")[0]));
+  if (allowedWorse.length) {
+    console.log("quality: worse, allowed by QUALITY_ALLOW (record them in the wave log):");
+    for (const w of allowedWorse) console.log(`  ${w}`);
+  }
+  worse.splice(0, worse.length, ...worse.filter((w) => !allow.has(w.split(":")[0])));
   if (worse.length === 0) {
-    console.log("quality: no figure is worse than quality-baseline.json");
+    console.log(`quality: no ${allowedWorse.length ? "other " : ""}figure is worse than quality-baseline.json`);
     return 0;
   }
   console.error("quality: worse than quality-baseline.json:");
@@ -282,12 +351,32 @@ function compare(basePath, curPath) {
   return 1;
 }
 
+// The new baseline from a report, the figures QUALITY_ALLOW names kept at
+// their committed values where the report's are worse: a baseline moved at a
+// gate that allows them never takes in their regression.
+function baseline(basePath, curPath) {
+  const base = readJSON(basePath).figures;
+  const cur = readJSON(curPath);
+  for (const k of allowed()) {
+    const f = cur.figures[k];
+    const b = base[k]?.value;
+    if (!f || b === undefined) continue;
+    if (f.better === "lower" ? f.value > b : f.value < b) {
+      console.error(`quality: ${k} kept at ${b} in the baseline (QUALITY_ALLOW; the report has ${f.value})`);
+      f.value = b;
+    }
+  }
+  return JSON.stringify(cur, null, 2) + "\n";
+}
+
 const [mode, ...args] = process.argv.slice(2);
 if (mode === "report" && (args.length === 3 || args.length === 5)) {
   process.stdout.write(report(...args));
+} else if (mode === "baseline" && args.length === 2) {
+  process.stdout.write(baseline(...args));
 } else if (mode === "compare" && args.length === 2) {
   process.exit(compare(...args));
 } else {
-  console.error("usage: report.mjs report <raw dir> <golangci-lint> <deadcode> [<base> <merge base>] | compare <baseline> <report>");
+  console.error("usage: report.mjs report <raw dir> <golangci-lint> <deadcode> [<base> <merge base>] | compare <baseline> <report> | baseline <baseline> <report>");
   process.exit(2);
 }

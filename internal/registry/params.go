@@ -38,7 +38,19 @@ const (
 	EffectList                      // a list of offer effects, each its kind and its fields: an offer's (MS v0.3 §8.1)
 	DurationOrRange                 // a duration, or {from, to} drawn per occurrence: a power cut's (MS v0.4 §8.4)
 	Boolean                         // true or false: an action's flag, set_policy's create and delete (MS v0.5 §21.3)
+	typeEnd                         // after the last type: a type is added above it
 )
+
+// Types lists every parameter type, in declaration order: what a test
+// passes through each switch on a parameter type, so that a type added
+// without a case is found.
+func Types() []Type {
+	out := make([]Type, 0, typeEnd-1)
+	for t := Integer; t < typeEnd; t++ {
+		out = append(out, t)
+	}
+	return out
+}
 
 var typeNames = map[Type]string{
 	Integer: "integer", Decimal: "decimal", Money: "money", Duration: "duration", Instant: "instant",
