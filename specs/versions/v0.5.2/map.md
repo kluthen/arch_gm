@@ -1,9 +1,9 @@
 # v0.5.2 phase 1: the engine's coupling as measured
 
-Status: **for the owner's review** (2026-12-15). Phase 1 of the
+Status: **reviewed by the owner** (2026-12-15), with the additions marked
+in §4.2 C and §10. Phase 1 of the
 [brief](fable-brief.md): what `internal/sim` is today, no design. Code
-measured: `main` at 120b56f4. Phase 2 (`design.md`) starts once the owner
-has seen this.
+measured: `main` at 120b56f4. Phase 2 is [design.md](design.md).
 
 ## 1. What it shows
 
@@ -170,6 +170,15 @@ the customers want (rate, weight, requirements) and the flow plan's
 working values (`out`, `back`, `success`, `beta`, `blocked`, the minute's
 `e`, `xe`, `errE`). 18 flow plan functions touch `journey`, against 8 of
 the market's.
+
+One write is invisible in the matrix of §4. `layoutBackEdges` stores in
+each `backRef` the address of a slot that belongs to someone else: a
+journey's `back[k]`, a push's `back[journey][k]`, a workload's `back[k]`.
+Each tick `feedBackEdges` reads through that address and `keepBackEdges`
+writes through it. That slot is saved state (section `back_edges`), so
+the flow plan rewrites the market's saved state every tick without naming
+the market. A refactor that copies or moves a journey while a `backRef`
+still points at the old slot would lose the write without an error.
 
 **D. Flow plan and durability: transfers.** Seven functions (124 lines)
 turn transfers and disks into flow classes and read the result back. Each
@@ -342,3 +351,16 @@ change. The owner's call, in phase 2 at the latest.
    shared core (parts, segments) is cut out first.
 5. The four questions the brief reopens: packages, tests, the gates'
    measure, `siteHardware` and `market`.
+
+Added by the owner at the review:
+
+6. The registry's port. `entryGame` (29 methods) and `effectGame` (9) are
+   how an entry of `content` changes the game, and they write into every
+   subsystem (§4.3). v0.7.2 builds on this port.
+7. One guarded route for a box's change of state, in place of the four of
+   §4.3.
+8. Which boundaries are interfaces and which are concrete pointers, and
+   why (MS v0.5.1 §4: no interface call per box or per class).
+9. How a later system joins without reopening the existing ones (the
+   brief's property 7).
+10. ISS-013 is fixed after v0.5.2, as its own change (the owner's ruling).

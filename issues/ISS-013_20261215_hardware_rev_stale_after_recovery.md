@@ -89,10 +89,10 @@ remake the array and boot the box.
 **Short term:** mark the projection (`touchKnown`) when the run phase ends a
 recovery or changes a box's state.
 
-**Not inside v0.5.2's refactor without a ruling:** `hardware_rev` is in the
-state encoding, so the fix changes state hashes wherever a game meets this
-case. v0.5.2 requires byte-identical outputs; the refactor must keep
-today's behaviour, or the fix be its own change.
+**After v0.5.2, as its own change** (the owner's ruling, 2026-12-15):
+`hardware_rev` is in the state encoding, so the fix changes state hashes
+wherever a game meets this case, and v0.5.2 requires byte-identical
+outputs. The refactor keeps today's behaviour.
 
 **Test:** the reproduction above, as a test in `internal/sim`: after the
 tick that ends the recovery, `hardware_rev` has moved.
@@ -102,3 +102,4 @@ tick that ends the recovery, `hardware_rev` has moved.
 ## Change log
 
 - **2026-12-15**: filed.
+- **2026-12-15**: the owner ruled it fixed after v0.5.2.
