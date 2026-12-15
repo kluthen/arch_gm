@@ -1,6 +1,10 @@
 # v0.5.1 — Build plan
 
-Status: v5 (2026-12-15): spec D568 (the wave gate lightened, the full
+Status: v6 (2026-12-15): wave 2's preflight corrections (chunks 7, 8,
+10: Atoms and Revisions only, no scope change; chunk 8 rewords the
+STABLE atom `api_registry_entry_interfaces`, flagged for the owner's
+review).
+v5 (2026-12-15): spec D568 (the wave gate lightened, the full
 checks at the release gate only; the two shape figures allowed worse
 at a wave gate).
 v4 (2026-12-15): spec D566, D567 (chunk 6: `save` may import
@@ -463,10 +467,16 @@ Architecture doc: §2 (MS §17)
 - Spec sections: [MS §10](master-spec.md#10-one-implementation-each);
   definition of done item 5.
 - Atoms: `rule_daily_state_checkpoints`, `module_internal_packages`,
-  `specification_determinism_rules_test`.
+  `specification_determinism_rules_test`, `entity_scenario` and
+  `module_simulation` (wording).
 - Revisions: `module_internal_packages`: `calendar` in its list;
   `specification_determinism_rules_test`: `calendar` in the simulation
-  set.
+  set; `entity_scenario`: `values.go` keeps the value syntaxes' reading,
+  their canonical texts now `registry/text.go`'s (`MoneyText`,
+  `DurationText`, `InstantText`, `DecimalText`); `module_simulation`:
+  `MaxTicks`'s day count and the seconds per minute and day come from
+  `calendar`, `clock.go` keeping the game's clock on them; `calendar`
+  in `sim`'s imports.
 - Done when: each canonical text has one implementation; each time
   constant one definition; the stride one; goldens, reports and
   generated files unchanged.
@@ -500,7 +510,17 @@ Architecture doc: §7 (MS §17)
 - Interfaces: `registry.MoneyText`, `registry.InstantText` — chunk 7.
 - Spec sections: [MS §9](master-spec.md#9-kinds-enums-and-names),
   [MS §10](master-spec.md#10-one-implementation-each).
-- Atoms: none expected.
+- Atoms: `rule_notice_kinds` (behaviour unchanged), `entity_notice`,
+  `module_view`, `api_registry_entry_interfaces`.
+- Revisions: `entity_notice`: `Notice` has `Kind NoticeKind`, the
+  constants are `NoticeKind`s and `NoticeKinds` is a `[]NoticeKind`;
+  `module_view`: the notice kinds' fields are declared on the
+  registry's notice-kind entries (`content/notice_kinds.go`),
+  `view/notices.go` deriving its field lists from the registry set;
+  `api_registry_entry_interfaces`: NoticeKind entries carry their
+  fields, as data, and still no method; LedgerEntryKind carries no
+  method. That atom is STABLE: the rewording goes to the owner's
+  review.
 - Done when: adding a notice kind touches its declaration and the
   simulation's constant only; the stream and the schemas unchanged.
 - Verification: chunk checks.
@@ -563,7 +583,18 @@ Architecture doc: §4 (MS §17)
 - Shared: `internal/sim/tick.go`.
 - Interfaces: the same-tick test — chunk 2.
 - Spec sections: [MS §7.3](master-spec.md#73-queue-entries).
-- Atoms: `module_simulation` (the queue's order).
+- Atoms: `module_simulation` (the queue's order),
+  `rule_tick_processing_order` (order unchanged),
+  `specification_hardware_instants_queue`,
+  `specification_contract_renewal_step`,
+  `specification_daily_batch_queue_entry` (order unchanged).
+- Revisions: `module_simulation`'s queue paragraph,
+  `specification_hardware_instants_queue` and
+  `specification_contract_renewal_step` stop describing the order as
+  sequence offsets ("-1 for the contract step", "the number of boxes
+  plus its kind's rank"): an entry has a kind ranked within its class,
+  and the order is class, then rank within the class, then sequence,
+  then generation, announcements first; no offset encodes a kind.
 - Done when: no entry kind is encoded in a sequence number; chunk 2's
   same-tick test and the golden replays pass unchanged.
 - Verification: chunk checks.
