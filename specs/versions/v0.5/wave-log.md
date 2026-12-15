@@ -1821,3 +1821,24 @@ pushed. κ = 2.
   unmeasured ceiling accepted (the M3 row now says so); MS §6, §26,
   topology-and-call-trees §3 and §12 (v9), specs/README updated;
   atoms for the sync. For the owner's end review.
+- **Reference scenario** (game-master, 6d7230a):
+  `scenarios/api-gateway/` (scenario, brief, validation.json): the
+  six-box gateway map plus `backups-1`; bakeries 10, cafes 8, hotels
+  4; a `plan-lookup` step added so `service-a-1` → `db-main-1`
+  carries traffic; `main` 150 GB with tier 24 h / 4 h, `accounts` 2 GB
+  with a nightly policy and three copies; 4 Jan – 2 Feb 2027, seed
+  5150; one `data_deleted` of 0.3 of `main` on 13 Jan 14:50 UTC. Idle
+  run lost (tier failed, 5 customers), healthy won (22, Apdex 0.9997).
+  Warnings explained: `data_no_policy` (by design), `heavy_hitter`
+  (the gated login on `db-auth-1`), `resize_pointless`,
+  `runway_longer_than_game`. The six lines of play end as the brief's
+  table says (image + partial won, full won on tier with 5 lost, a day
+  late lost on RTO, dump lost on RTO at 5 h 17 min, policy after the
+  deletion lost). Reading for the owner: 150 GB at start with ~100 MB
+  per active user a year needs ~20 staff users per customer business
+  (`main` grows ~45 GB a year).
+- **M4** (driver, preliminary, under load ≈ 2.5 with a fix and the
+  playtest running): `archgm bench scenarios/api-gateway` 2,057.8
+  ns/tick (budget ≤ 10 µs; flow 1,778.9); re-measured at the gate.
+- **Playtest** `bin/playtest api-gateway` started (5 games, 3 h
+  limit).
