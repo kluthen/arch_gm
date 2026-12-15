@@ -41,6 +41,14 @@ describe("boxOf and boxLabel", () => {
     grown.boxes.push({ id: "b", label: "B" });
     expect(boxLabel(grown, "b")).toBe("B");
   });
+
+  it("sees a new list of the same length, as the store replaces the whole state on each read", () => {
+    const before = { boxes: [{ id: "a", label: "A" }] };
+    expect(boxLabel(before, "a")).toBe("A");
+    const after = { boxes: [{ id: "b", label: "B" }] };
+    expect(boxOf(after, "a")).toBeUndefined();
+    expect(boxLabel(after, "b")).toBe("B");
+  });
 });
 
 describe("siteLabel", () => {
