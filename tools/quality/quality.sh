@@ -97,6 +97,9 @@ if [ -n "$go_pkgs" ]; then
 	[ -n "$chunk_base" ] || { go tool cover -func="$out/go-cover.out" >"$out/go-cover-func.txt" || exit 1; }
 fi
 
+echo "quality: shape (tools/quality/shape)"
+go run ./tools/quality/shape cmd internal tools >"$out/shape.json" || exit 1
+
 echo "quality: ESLint (eslint.quality.config.js)"
 (cd web && node_modules/.bin/eslint -c eslint.quality.config.js -f json -o "$out/eslint.json" .)
 [ -s "$out/eslint.json" ] || exit 1
