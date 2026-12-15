@@ -1,10 +1,10 @@
 # v0.5.1 — Build plan
 
-Status: v12 (2026-12-15): wave 5's preflight correction (chunks 19
-and 21 gain `module_simulation` and its Revision, chunk 23 cites
-`specification_package_dependencies`; Atoms and Revisions only);
-approved by the owner (spec D563), earlier revisions in git and
-`decisions.md`.
+Status: v13 (2026-12-15): G4 met, durability stays embedded (spec
+D572): chunks 19 and 20 dropped, chunk 22a takes the flow plan's
+slots, 22b records the debt, waves 5 and 6 re-formed, gate G5 (O87)
+added; approved by the owner (spec D563), earlier revisions in git
+and `decisions.md`.
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -36,8 +36,8 @@ is corrected.
 - **Chunk owners** (the driver dispatches accordingly): *builder* is a
   `chunk-builder`; *senior* is a `senior-executor`, for chunks whose
   invariants need deep reasoning; *leader* is a `coding-leader` in
-  chunk mode, for the chunk that designs ports and may need
-  `principal-advisor`. Each chunk's line says which.
+  chunk mode, for a chunk that reads across the whole engine (22b).
+  Each chunk's line says which.
 - **No new declared intent is expected** (ATD holds business intent
   only here): the chunks' **Architecture capture** lines are "none";
   the interfaces an in-wave chain needs are fixed in this plan. Four
@@ -55,6 +55,7 @@ is corrected.
 | G2 | `v0.5.1-prep` merged into `main` | owner | wave 1's branch | done (2026-12-15, spec D563) |
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G4 | If chunk 19 meets MS §7.2's trigger (more than about fifteen ports, or a cycle): spec-writer records durability staying embedded, and chunks 20 and 22 are revised | spec-writer | chunks 20, 22 | conditional |
+| G5 | The owner rules on O87: definition of done item 11's halving of the game object's excess methods, with durability left embedded (spec D572) | owner | the release gate | open |
 
 ## Waves
 
@@ -65,26 +66,27 @@ is corrected.
 | 3 | 9, 13, 14, 15 | wave 2 | merged |
 | — | 24 | wave 3 | merged — one chunk outside a wave (spec D571): the guards chunk 16 relies on, built on its own branch `v0.5.1-guards`, gated at wave-gate depth for the suites it touches, merged on the owner's word (G3) before wave 4's branch is cut |
 | 4 | 16, 17, 18 | wave 3; chunk 24 | merged |
-| 5 | 19, 21, 23 | wave 4 | in progress |
-| 6 | 20, 22 (22a, 22b) | wave 5; G4 | planned — two chunks: durability's second half and the flow plan's extraction are the end of the critical path, and the game cannot be trimmed, nor its architecture written, before both |
+| 5 | 21, 23 (19 dropped) | wave 4 | in progress — two chunks: chunk 19 stopped at G4 and was dropped (spec D572) after the wave's preflight ran, so no chunk moves in; 22a needs chunk 21, of this wave |
+| 6 | 22a, 22b | wave 5; G4 | planned — two chunks: the flow plan's extraction ends the critical path (it needs chunk 21), and the architecture document is written from its merged code; nothing else is left to build |
 
 ```
 1 ─────────────────────────────▶ 23
 2 ──▶ 10
 3 ──▶ 7 ─┬─▶ 8
 4        └─▶ 9
-5 ──▶ 11 ─┬─▶ 13 ──▶ 17 ─────────────┐
-6         ├─▶ 14 ──▶ 16 ──▶ 19 ──▶ 20 ──▶ 22a ──▶ 22b
-          └─▶ 21 ────────────────────────┘
+5 ──▶ 11 ─┬─▶ 13 ──▶ 17 ──┐
+6         ├─▶ 14 ──▶ 16   ├─▶ 22a ──▶ 22b
+          └─▶ 21 ─────────┘
 12 ──▶ 15 ──▶ 18
 24 (before wave 4) ──▶ 16
+19, 20: dropped (spec D572)
 ```
 
 Chunks placed later than their earliest wave to fill thin waves:
 9 (by file: `internal/view/view.go` with chunk 7), 21 and 23 (wave 5).
 In-wave edges: 7 → 8 (wave 2; the interface is chunk 7's text
-functions, named in chunk 7); 20 → 22a (wave 6; the flow plan's slots,
-named in chunk 20). Each chain is two chunks.
+functions, named in chunk 7); 22a → 22b (wave 6; 22b writes from 22a's
+merged code, no interface between them). Each chain is two chunks.
 
 ## Workflow deltas
 
@@ -924,7 +926,7 @@ Architecture capture: none
 
 ### Chunk 19 — Durability extracted, first half: disks, policies, copies
 
-Status: blocked (on G4)
+Status: dropped (spec D572: G4 met, durability stays embedded)
 Wave: 5
 Owner: leader
 Depends on: chunks 14, 16
@@ -960,7 +962,7 @@ Architecture doc: §3.3 (MS §17)
 
 ### Chunk 20 — Durability extracted, second half: transfers, restores, recovery, losses
 
-Status: planned
+Status: dropped (spec D572: G4 met, durability stays embedded)
 Wave: 6
 Owner: senior
 Depends on: chunk 19, G4
@@ -1035,35 +1037,51 @@ code it describes is final.
 Status: planned
 Wave: 6
 Owner: senior
-Depends on: chunks 17, 20, 21
+Depends on: chunks 17, 21
 Architecture capture: none
 Architecture doc: §3, §3.6 (MS §17)
 
-- Goal: MS §7.2's last step; definition of done item 1.
+- Goal: MS §7.2's last step, durability left embedded (spec D572);
+  definition of done item 1, its embedded-durability form.
 - Scope: in: the flow's input and outputs, orders, indexes, back edges,
-  gates, workloads and third parties onto `*flowPlan`, chunk 20's slots
-  its methods; the per-tick fill of the flow's boxes kept apart from
-  the layout (MS §13); `Game` left with the coordinator's fields and
-  delegations; `internal/sim/subsystems.go` removed if empty. Out:
-  splitting the flow's input (v0.5.4); the architecture document (22b).
+  gates, workloads and third parties onto `*flowPlan`; its slots
+  `transferArrivals(k int, rate float64)` and `transferAdmitted(k int)
+  float64`, the only way the embedded durability code
+  (`askTransfers`' write of a journey's arrivals, `moveTransfers`'
+  read of what was admitted, `internal/sim/transfers.go`) reaches the
+  flow's input and outputs (MS §7.1); the per-tick fill of the flow's
+  boxes kept apart from the layout (MS §13); `Game` left with the
+  coordinator's fields, delegations and durability's embedded struct
+  and methods; `internal/sim/subsystems.go` keeps only durability's
+  struct. Out: durability's other reads of the flow plan (orders,
+  indexes, journeys' paths: v0.5.3's port design); splitting the
+  flow's input (v0.5.4); the architecture document (22b).
 - Creates: `internal/sim/flow_plan.go`.
 - Changes: `internal/sim/gates.go`, `internal/sim/workloads.go`,
   `internal/sim/layout_index.go`, `internal/sim/calls.go`,
+  `internal/sim/transfers.go`, `internal/sim/subsystems.go`,
   `internal/sim/gates_test.go`, `internal/sim/workloads_test.go`,
   `internal/sim/layout_index_test.go`, `internal/sim/cycles_test.go`.
 - Shared: `internal/sim/state.go`, `internal/sim/tick.go`,
   `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/sim_test.go`.
-- Interfaces: the slots — chunk 20.
+- Interfaces: `monitoring` — chunk 21; `market` — chunk 17; the slots —
+  named in this chunk's scope.
 - Spec sections: [MS §7](master-spec.md#7-the-engines-structure-the-game-split),
   [MS §13](master-spec.md#13-seams-kept-for-v052-to-v054);
   definition of done item 1.
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: `module_simulation`: its file list and the subsystems.
-- Done when: `Game` composes the seven subsystems; the game object's
-  excess methods at most half chunk 1's figure; everything passes; M1
-  holds.
+- Done when: `Game` composes six subsystems with durability embedded
+  (spec D572); the embedded durability code touches the flow's input
+  and outputs only through the slots; the game object's methods
+  counted, durability's apart, in the commit message and the wave log
+  (for G5); everything passes; M1 holds
+  (`BenchmarkTickCapsRestoring` included).
 - Verification: chunk checks.
+- Split rule: none; ten listed files, but `transfers.go` and
+  `subsystems.go` are small touches (two slot calls, the struct
+  moved out), and its projected peak is about 200k.
 
 ### Chunk 22b — The architecture document
 
@@ -1080,8 +1098,12 @@ Architecture doc: every section (MS §17)
 - Scope: in: the document in MS §17's eight sections, written from the
   merged code on the wave branch and from what each extraction chunk
   recorded (its subsystem's owned state and ports, in its commit
-  message and the wave log); current state only, decisions cited by
-  identifier, about 150 to 250 lines; it points to
+  message and the wave log); its §3.3 says durability is still
+  embedded in the game, known debt whose ports are designed before
+  v0.5.3 (spec D572): what it owns (continuous shipping among it), the
+  ports and the cycle chunk 19 counted (wave log, wave 5), the flow
+  plan's slots it already goes through; current state only, decisions
+  cited by identifier, about 150 to 250 lines; it points to
   `specs/repository-and-build.md` for the repository and tooling and
   to `CLAUDE.md` for the coding rules; each statement checked against
   the code (the owner may use `codebase-explorer`), the check's list
@@ -1094,13 +1116,15 @@ Architecture doc: every section (MS §17)
 - Interfaces: the code as merged — `internal/sim/state.go`,
   `internal/sim/tick.go`, `internal/sim/queue.go`,
   `internal/sim/encode.go`, `internal/registry/route.go`,
-  `internal/deps_test.go`.
+  `internal/deps_test.go`; durability's port count and cycle — the
+  wave log's wave 5 entry.
 - Spec sections: [MS §17](master-spec.md#17-the-architecture-document-owners-ruling),
   [MS §13](master-spec.md#13-seams-kept-for-v052-to-v054);
   definition of done item 12.
 - Atoms: `module_internal_packages`, `specification_package_dependencies`.
 - Done when: the document has MS §17's sections, each subsystem's
-  owned state and ports, the tick and queue order, the route, the
+  owned state and ports (durability's as embedded debt), the tick and
+  queue order, the route, the
   extension points; it fits one sitting; the statement-by-statement
   check found none false; `doc-get lint` finds no broken link.
 - Verification: chunk checks (link lint); the release gate's M4.

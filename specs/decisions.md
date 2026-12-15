@@ -2092,3 +2092,13 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   either way; masking alone passes stale reports. The script names an
   engine-only difference. Now in: v0.5.1 MS §4 items 1–4;
   [build plan](versions/v0.5.1/build-plan.md) chunks 16, 24, Waves.
+- **D572 (2026-12-15): G4 met, durability stays embedded in v0.5.1**
+  as known debt, its ports designed before v0.5.3 (MS §7.2's trigger,
+  D558). Chunk 19 counted 22 distinct ports and a cycle (the hardware
+  reads durability through `hwPorts.encrypted` and `arrayLostData`,
+  durability calls the hardware back); continuous shipping
+  (`internal/sim/continuous.go`), which no chunk moved, is part of the
+  debt. Chunks 19 and 20 dropped; the slots move to 22a; the owner's
+  partial-move fallback not taken (beyond MS §7.2: O87). Now in: v0.5.1
+  [build plan](versions/v0.5.1/build-plan.md) v13 (chunks 19, 20, 22a,
+  22b, Waves, G5); the port list in its wave log, wave 5.
