@@ -123,7 +123,8 @@ hardware back (its methods `remakeArray`, `powered`, `sitePowered`, and
 the coordinator's `markReach`, `runs`, `changeBox` that the hardware
 also reaches through `hwPorts`). It reads `g.hardware` directly and reaches the
 flow's input and outputs directly (the transfers' arrivals, the disks'
-I/O): no slots exist. Its ports are due before v0.7.1 (D572, D573).
+I/O): no slots exist. Its ports are designed, and durability extracted,
+in v0.5.2, the engine reorganized (D572, D577).
 State: the `io_backlog`, `data` and `durability` sections.
 
 ### 3.4 The market: `market` (`market.go`, segments, pushes, offers, accounts, signals)
@@ -160,7 +161,8 @@ change of active segments, pushes or transfers) and fills it each tick
 durability writes the transfers' arrivals and the disks' I/O and reads
 the outputs; the workloads and the gates write their arrivals;
 monitoring reads the outputs and indexes through `*flowPlan`. No
-extraction, no slots (D575; its fate is gate G6). State: the `gates`,
+extraction, no slots (D575, D576); its extraction and slots come in
+v0.5.2 (D577). State: the `gates`,
 `back_edges` and `workloads` sections.
 
 ### 3.7 Monitoring: `monitoring` (`monitoring.go`, observables, conditions)
@@ -257,15 +259,19 @@ an invalid one is ignored and the save replayed in full.
   part kinds when the hardware is, events, objectives and segment models
   at build, an action's entry and route when it is queued; the entry is
   kept with what it resolves. Hardware instants: `hardwareKinds`.
-- **Seams (MS v0.5.1 §13, renumbered by D573, D574):**
+- **Seams (MS v0.5.1 §13, renumbered by D573, D574; the engine's
+  decoupling, durability's ports and the flow's slots, comes first, in
+  v0.5.2, D577):**
   - expandability (v0.7.2): one resolution point per kind at build, the
     resolved entry kept, the hardware kinds' table kept a table;
   - moving boxes (v0.7.1): a box's site is read through
     `siteHardware.place` (`hw.siteOf` read nowhere else), except the
     ledger's owned-box flag, read from the scenario at build; the flow's
     layout is recomputed by `layoutFlow`; new state goes in an optional
-    section appended last; durability's ports come first (D572);
-  - the tick cost (v0.6.1): no slots; the coordinator, the market,
+    section appended last; durability's ports come first, in v0.5.2
+    (D572, D577);
+  - the tick cost (v0.6.1): no slots yet (they come in v0.5.2, D577);
+    the coordinator, the market,
     durability, the workloads and the gates write the flow's input
     directly (§3.6). `layoutFlow` lays out the journeys and empty box
     slots; `flowPhase` fills the boxes' values each tick in its own loop,

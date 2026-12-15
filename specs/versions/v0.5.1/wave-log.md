@@ -1194,3 +1194,36 @@ state and ports, for chunk 22b's architecture document.
   22b written from the code as it stands, the flow plan embedded), gate
   G6 / O88 (22a's fate: owner), wave 6 now 22b alone.
 - 22b dispatched to a `coding-leader`.
+- **Owner dropped 22a and closed the release's building** (2026-12-15:
+  "drop 22a entirely. and once 22b is finished, v0.5.1 will be
+  considered done."): spec D576, plan v15 (a0e8655e); O88 answered, G6
+  done. Then the owner's ruling "0.5.2 as newly defined have the hefty
+  tasks to break our conundrum. engine is still too tighly coupled":
+  spec D577 (9c119965), a new v0.5.2, the engine reorganized (durability
+  ports and extraction, the flow plan's extraction and slots, the rest
+  of `Game`'s coupling), not specified yet. spec-writer's proposal for
+  G5/O87, added to O87 as an option: item 11's halving moves to v0.5.2.
+- **Chunk 22b merged** (b58ed600, merge 54b00465; coding-leader).
+  `specs/architecture.md`, 279 lines (242 non-blank), MS §17's eight
+  sections. Statement check (independent codebase-explorer, 60
+  statements): none false; five imprecise ones corrected before the
+  commit (§5 `Game.apply`'s targets named; §3.3's cycle methods
+  attributed; §7's tick-cost seam reworded; §2's citation of the
+  `registry`→`customers` exception moved to `deps_test.go`; §1's
+  layer-less packages named); two not checkable by grep (the transports
+  compute no game quantity; the UI renders what the server sends);
+  minor omissions kept (§4: `settleWays`, `runPhase`'s quiet return,
+  `monitoring.clearFresh`). Figures for O87: `Game` 485 methods,
+  ~258 (53 %) in durability's files (by file), `siteHardware` 132,
+  `market` 118. Drift for the wave sync: `module_internal_packages`
+  lacks `hardware`; `specification_package_dependencies`' "model
+  packages know only rng, detmath and money" is narrower than
+  `deps_test.go` (`customers`, `ledger` → `calendar`; `hardware` →
+  `registry`). Debt for the owner's review: the ledger's owned-box flag
+  reads the scenario's site at build, outside `siteHardware.place`.
+  Stray untracked `internal/sim/DUR`, `HW` deleted by the owner of 22b
+  (check-pass leftovers).
+  - Figures: 2 agents, 102 tool calls, 9.6M tokens in / 71k out, max context 183k, $3.93 at API prices.
+- Driver: §3.3, §3.6 and §7 of the document brought to D576/D577 (the
+  ports and slots in v0.5.2, no G6), `specs/README.md`'s decisions row
+  and next-releases line (spec-writer's lines).
