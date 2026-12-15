@@ -2121,3 +2121,34 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   after moving boxes; amends D573,** so v0.8 adds its kinds on it.
   ISS-007 waits until v0.7.2 unless fixed earlier. Owner's ruling. Now
   in: [roadmap](../docs/roadmap.md) "Renumbered after v0.5.1", "v0.7.2".
+- **D575 (2026-12-15): chunk 22a stopped, not built in wave 6; 22b
+  proceeds now.** Owner's ruling: "stop current chunk and discard its
+  changes if any. work on the architecture.md document." 22a had
+  committed nothing; its edits, worktree and branch were discarded, so
+  the flow plan stays the embedded struct `flowPlan` in
+  `internal/sim/subsystems.go`, beside durability's, without the slots.
+  22b writes the architecture document from the wave branch's code as
+  it stands and states that as current state. 22a's fate is O88 (gate
+  G6). Now in: v0.5.1 [build plan](versions/v0.5.1/build-plan.md) v14
+  (chunks 22a, 22b, Gates, Waves).
+- **D576 (2026-12-15): chunk 22a dropped, not moved; v0.5.1 is done
+  once chunk 22b merges, no further chunk; answers O88.** Owner's
+  ruling: "drop 22a entirely. and once 22b is finished, v0.5.1 will be
+  considered done." The flow plan stays the embedded `flowPlan` in
+  `sim.Game`, beside durability, without slots: definition of done
+  item 1 is met in its embedded form, both left embedded. MS §13's flow
+  seams (its v0.5.4 item, now v0.6.1, the tick cost, by D573) go
+  unbuilt and unscheduled until v0.6.1's spec session takes them up.
+  22a's share of methods stays on `Game` for O87 (G5). Now in: v0.5.1
+  [build plan](versions/v0.5.1/build-plan.md) v15 (chunk 22a, Gates, Waves).
+- **D577 (2026-12-15): a new v0.5.2, the engine reorganized, next
+  after v0.5.1 and before v0.6; amends D572, D573 and D576.** Owner's
+  ruling: "0.5.2 as newly defined have the hefty tasks to break our
+  conundrum. engine is still too tighly coupled". It takes v0.5.1's
+  structural debt: durability's ports designed (due "before v0.7.1" by
+  D572, D573) and durability extracted, cycle and continuous shipping
+  included; the flow plan extracted with its slots and MS §13's flow
+  seams (unscheduled by D576); the rest of `sim.Game`'s coupling. Not
+  specified yet: its scope comes from its own session. The number was
+  free since D573; older records' "v0.5.2" is expandability (v0.7.2).
+  Now in: [roadmap](../docs/roadmap.md) "v0.5.2", [versions](versions/README.md).

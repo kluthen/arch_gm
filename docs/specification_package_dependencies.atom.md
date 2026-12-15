@@ -18,8 +18,9 @@ parents:
 No client reaches past the session to the simulation, and the save format never depends on the game that writes it.
 
 ## THE RULE / LOGIC
-- sim knows the model packages; the model packages know only rng, detmath and money, and none of them imports registry.
-- registry imports customers, money and rng for its interfaces' signatures.
+- sim knows the model packages and hardware; the model packages (flow, customers, ledger) know only detmath, money and calendar, and none of them imports registry.
+- hardware, the catalogue, knows registry, calendar and money.
+- registry imports calendar, customers, money and rng for its interfaces' signatures.
 - content, the registry entries, knows registry and the model packages it wraps (customers), money and rng; cli imports content to build the binary's registry set. sim never imports content and content never imports sim: the simulation calls the entries only through the registries' interfaces.
 - view, avail and session sit above sim; live sits above session.
 - The transports httpapi and stream sit above live and session and never import sim.

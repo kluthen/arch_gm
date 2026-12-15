@@ -1171,3 +1171,80 @@ state and ports, for chunk 22b's architecture document.
   removed. Open for the owner: G5 / O87 and the two other points in the
   report above. Wave 6 (22a, 22b) starts in a fresh session; this entry
   is the handoff.
+
+## Wave 6 — chunks 22a, 22b (2026-12-15)
+
+- Branch `v0.5.1-w6` in `/home/bastien/work/arch_gm-wt/v0.5.1-w6`, cut
+  from `main` at 0be4970b; waves table updated (dc66a866).
+- **Wave preflight** (documentalist): 22a PROCEED, 22b PROCEED. No
+  captures, no records changed. Governing, 22a: `module_simulation`
+  (its file list, `subsystems.go` "durability and flowPlan", stale
+  after 22a: the chunk's Revision, applied at the wave sync);
+  `module_internal_packages` (no conflict). Governing, 22b:
+  `module_internal_packages`, `specification_package_dependencies`
+  (the document's dependency direction must match the latter; no atom
+  covers the three spec files it touches). Nothing for the owner.
+- 22a dispatched to a `senior-executor` (κ = 2, but 22b depends on it).
+- **Owner stopped 22a** (2026-12-15: "stop current chunk and discard
+  its changes if any. work on the architecture.md document."). The
+  senior-executor was stopped mid-checks; it had committed nothing; its
+  31 uncommitted files, worktree and branch were discarded. Main's
+  roadmap rulings (D573, D574) merged into the wave branch (19ce4bcf).
+  spec-writer: plan v14 (7d5f8bf1), spec D575 (22a not built in wave 6;
+  22b written from the code as it stands, the flow plan embedded), gate
+  G6 / O88 (22a's fate: owner), wave 6 now 22b alone.
+- 22b dispatched to a `coding-leader`.
+- **Owner dropped 22a and closed the release's building** (2026-12-15:
+  "drop 22a entirely. and once 22b is finished, v0.5.1 will be
+  considered done."): spec D576, plan v15 (a0e8655e); O88 answered, G6
+  done. Then the owner's ruling "0.5.2 as newly defined have the hefty
+  tasks to break our conundrum. engine is still too tighly coupled":
+  spec D577 (9c119965), a new v0.5.2, the engine reorganized (durability
+  ports and extraction, the flow plan's extraction and slots, the rest
+  of `Game`'s coupling), not specified yet. spec-writer's proposal for
+  G5/O87, added to O87 as an option: item 11's halving moves to v0.5.2.
+- **Chunk 22b merged** (b58ed600, merge 54b00465; coding-leader).
+  `specs/architecture.md`, 279 lines (242 non-blank), MS §17's eight
+  sections. Statement check (independent codebase-explorer, 60
+  statements): none false; five imprecise ones corrected before the
+  commit (§5 `Game.apply`'s targets named; §3.3's cycle methods
+  attributed; §7's tick-cost seam reworded; §2's citation of the
+  `registry`→`customers` exception moved to `deps_test.go`; §1's
+  layer-less packages named); two not checkable by grep (the transports
+  compute no game quantity; the UI renders what the server sends);
+  minor omissions kept (§4: `settleWays`, `runPhase`'s quiet return,
+  `monitoring.clearFresh`). Figures for O87: `Game` 485 methods,
+  ~258 (53 %) in durability's files (by file), `siteHardware` 132,
+  `market` 118. Drift for the wave sync: `module_internal_packages`
+  lacks `hardware`; `specification_package_dependencies`' "model
+  packages know only rng, detmath and money" is narrower than
+  `deps_test.go` (`customers`, `ledger` → `calendar`; `hardware` →
+  `registry`). Debt for the owner's review: the ledger's owned-box flag
+  reads the scenario's site at build, outside `siteHardware.place`.
+  Stray untracked `internal/sim/DUR`, `HW` deleted by the owner of 22b
+  (check-pass leftovers).
+  - Figures: 2 agents, 102 tool calls, 9.6M tokens in / 71k out, max context 183k, $3.93 at API prices.
+- Driver: §3.3, §3.6 and §7 of the document brought to D576/D577 (the
+  ports and slots in v0.5.2, no G6), `specs/README.md`'s decisions row
+  and next-releases line (spec-writer's lines).
+- **Wave gate** (2026-12-15): the wave changed nothing outside `specs/`
+  and `docs/` (`git diff --stat main...v0.5.1-w6` outside them is
+  empty), so the code is wave 5's gated merge byte for byte; the code
+  checks (lint, quality, race, web, e2e, generate, M1, M2) were not
+  re-run, their wave 5 results stand. Run: `doc-ids lint spec` 0/0;
+  `doc-get lint plan` 25 chunks, 0 unresolved; `doc-ids compare main
+  v0.5.1-w6` 0 collisions. No baseline move.
+- **Wave sync** (0d28da80, documentalist): `module_internal_packages`
+  gains `hardware`; `specification_package_dependencies` brought to
+  `deps_test.go` (model packages know detmath, money, calendar; a
+  `hardware` line; `registry` gains `calendar`). `module_simulation`
+  untouched (still true, 22a dropped). `atd lint` passes. Left for a
+  later code chunk (v0.5.2): `internal/deps_test.go`'s comment still
+  says "the model packages know only rng, detmath and money".
+- **Report to the owner** (2026-12-15): 22b merged, wave gated, synced.
+  Open for the owner: the release gate (run it with the two shape
+  figures allowed, or close without it) and G5/O87 (item 11's halving to
+  v0.5.2). Merge into main waits on the owner (G3). Branches left:
+  `v0.5.1-c22b-architecture` (worktree removed), the wave branch and
+  worktree.
+- **Cost:** 8 agents, 294 tool calls, 29.3M tokens in / 189k out, max context 183k, $12.77 at API prices
