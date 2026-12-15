@@ -1855,3 +1855,17 @@ pushed. κ = 2.
   byte-identical. Checks: lint-go, `go test ./...` 2190, generate
   clean, goldens, web lint and 978 tests, `restores` E2E on both
   browsers, `quality-chunk`.
+- **Wave gate** (coding-executor, 2026-12-15, on 873d389): the
+  `policy-editor.test.ts` flake fixed (66ad267: fake timers, the
+  600 ms estimate debounce could elapse under load). `make lint test`
+  pass (Go ok, vitest 978); generate clean; goldens pass; `doc-ids
+  lint spec` 0/0, `doc-get lint plan` 24 chunks 0 unresolved; all
+  eight `scenarios/` reports identical (with `api-gateway`), 40
+  `testdata/scenarios/valid/` reports identical (`caps` skipped, no
+  report); `hardware check`; `make quality` no figure worse;
+  `check-lockfile` (368); `make e2e` first sweep 3 failed (stale
+  scenario lists without `ui-backup-marks` in `harness.spec.ts` and
+  `home.spec.ts`; fixed test-only in c310c8c, chunk 24), full sweep
+  again 250 passed, 8 skipped, 0 failed. **M6:** 211,880 B ≈ 211.9 kB
+  gzipped (+32.6 kB on wave 5, +47.4 kB on v0.4; ceiling 1 MiB).
+  Benchmarks left to the driver after the playtest.
