@@ -195,7 +195,7 @@ func (g *Game) Queue(a Action) {
 	}
 	switch route := registry.RouteOf(e.Impl); route {
 	case registry.RouteOffer:
-		k, open := g.openOfferIndex(a.Target)
+		k, open := g.market.openOfferIndex(a.Target)
 		if !open {
 			panic(fmt.Sprintf("sim: Queue: no open offer %q", a.Target))
 		}
@@ -308,7 +308,7 @@ func (g *Game) targetID(e *event) string {
 	case e.target < 0:
 		return ""
 	case e.impl.Target() == registry.TargetSegment:
-		return g.segments[e.target].ID
+		return g.market.segments[e.target].ID
 	case e.impl.Target() == registry.TargetPart:
 		return g.hw.parts[e.target].id
 	case e.impl.Target() == registry.TargetSite:

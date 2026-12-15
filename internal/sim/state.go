@@ -316,13 +316,13 @@ type Game struct {
 	status status
 
 	// The subsystems (subsystems.go): the extracted ones named fields (the
-	// boxes: fleet.go; the books: books.go), the others embedded, their
-	// fields promoted.
+	// boxes: fleet.go; the books: books.go; the market: market.go), the
+	// others embedded, their fields promoted.
 	fleet fleet
 	siteHardware
 	durability
-	market
-	books books
+	market market
+	books  books
 	flowPlan
 	monitoring
 
@@ -336,7 +336,7 @@ type Game struct {
 
 	actions     []queuedAction // queued for the tick the game is at
 	queue       []entry        // reused by the queue phase
-	outbox      []Notice
+	outbox      noticeOutbox
 	checkpoints []Checkpoint
 
 	enc encoder
@@ -418,7 +418,8 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 		return nil, err
 	}
 	g.buildAvailability()
-	if err := g.buildSegments(); err != nil {
+	g.market.open(s, set, c, &g.books, &g.outbox, &g.reads)
+	if err := g.market.buildSegments(g.fleet.boxByID); err != nil {
 		return nil, err
 	}
 	if err := g.buildWorkloads(); err != nil {
@@ -426,8 +427,8 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	}
 	g.buildOrder()
 	g.buildReach()
-	g.buildReputation()
-	g.planContract()
+	g.market.buildReputation()
+	g.market.planContract()
 	g.buildMeterOrder()
 	g.buildDisk()
 	g.buildDurability()
@@ -436,17 +437,17 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 		return nil, err
 	}
 	g.buildLedger()
-	g.buildInvoices()
+	g.market.buildInvoices()
 	if err := g.buildEvents(opt.Without, opt.Accept); err != nil {
 		return nil, err
 	}
+	g.market.handEvents(g.events)
 	g.buildPushLost()
 	g.buildObservables()
 	if err := g.buildConditionals(); err != nil {
 		return nil, err
 	}
 	g.buildOptional()
-	g.pushNotices = hasPushes(s)
 	g.started()
 	return g, nil
 }
@@ -465,88 +466,6 @@ func (g *Game) buildSensors() error {
 			continue
 		}
 		g.fleet.sensors = append(g.fleet.sensors, sensor{name: e.Name, impl: e.Impl, n: len(e.Impl.Observables())})
-	}
-	return nil
-}
-
-// buildSegments builds the segments in scenario order, each with its trait
-// models and its journeys. A segment declared active: false starts with
-// no customers: it has them once activated.
-func (g *Game) buildSegments() error {
-	if n := len(g.sc.Customers.Segments); n < 1 || n > scenario.MaxSegments {
-		return fmt.Errorf("sim: %d segments: this engine plays 1 to %d", n, scenario.MaxSegments)
-	}
-	for _, sg := range g.sc.Customers.Segments {
-		kind, err := g.set.SegmentKinds.Lookup(sg.Kind)
-		if err != nil {
-			return fmt.Errorf("sim: segment %s: %w", sg.ID, err)
-		}
-		seg := segment{spec: kind.Impl.Segment(sg.Params), active: sg.Active}
-		var m customers.Models
-		var journeys []registry.Journey
-		var anniversary bool
-		var renewal customers.Renewal
-		accounts, isContract := kind.Impl.(registry.AccountKind)
-		if isContract {
-			// Accounts leave only at renewal and join only through offers.
-			m.Churn, m.Acquisition = customers.NoChurn{}, customers.NoAcquisition{}
-		}
-		for _, tr := range sg.Traits {
-			e, err := g.set.TraitModel(sg.Kind, tr.Trait, tr.Model)
-			if err != nil {
-				return fmt.Errorf("sim: segment %s: %w", sg.ID, err)
-			}
-			switch impl := e.Impl.(type) {
-			case registry.ActivityModel:
-				m.Activity = impl.Activity(tr.Params)
-			case registry.JourneyModel:
-				journeys = impl.Journeys(tr.Params)
-				seg.mix = tr.Model == modelJourneyMix
-			case registry.SatisfactionModel:
-				m.Satisfaction, seg.adequacy = impl.Satisfaction(tr.Params)
-			case registry.ChurnModel:
-				m.Churn = impl.Churn(tr.Params)
-			case registry.AcquisitionModel:
-				m.Acquisition = impl.Acquisition(tr.Params)
-			case registry.AnniversaryModel:
-				seg.plan, anniversary = impl.Anniversary(tr.Params, seg.spec.PricePerMonth), true
-			case registry.BillingModel:
-				// the monthly calendar is the ledger's
-			case registry.DelayedSignalsModel:
-				seg.signals = customers.NewSignals(impl.DelayedSignals(tr.Params))
-				if g.social == nil {
-					g.social = customers.NewSocial()
-				}
-			case registry.RenewalModel:
-				renewal = impl.Renewal(tr.Params)
-			case registry.SignalsModel:
-				// none raises nothing
-			default:
-				return fmt.Errorf("sim: segment %s: trait model %q implements no trait interface", sg.ID, tr.Model)
-			}
-		}
-		if m.Activity == nil || m.Satisfaction == nil || m.Churn == nil || m.Acquisition == nil || journeys == nil ||
-			isContract != (renewal != nil) {
-			return fmt.Errorf("sim: segment %s: a trait without a model", sg.ID)
-		}
-		if err := g.buildJourneys(&seg, sg.ID, journeys); err != nil {
-			return err
-		}
-		initial := seg.spec.InitialCustomers
-		if !seg.active {
-			initial = 0
-		}
-		seg.Segment = customers.New(sg.ID, initial, seg.spec.UTCOffset, m)
-		seg.activeAtStart = seg.active
-		if anniversary {
-			seg.groups = ledger.NewGroups(seg.plan.Yearly, g.sc.Start, initial)
-		}
-		if isContract {
-			g.buildContract(&seg, sg.ID, accounts, sg.Params, renewal)
-			seg.figures()
-			seg.contract.startCustomers, seg.contract.startMRR = seg.Customers, seg.contract.mrr
-		}
-		g.segments = append(g.segments, seg)
 	}
 	return nil
 }
@@ -586,7 +505,7 @@ func (g *Game) newObjective(o scenario.Objective) (objective, error) {
 	case registry.ModeWholeGame:
 	case registry.ModeRenewal:
 		var ok bool
-		if ob.seg, ob.acc, ok = g.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
+		if ob.seg, ob.acc, ok = g.market.accountIndex(o.Params[paramSegment].Text, o.Params[paramAccount].Text); !ok {
 			return objective{}, fmt.Errorf("no account %q in segment %q", o.Params[paramAccount].Text, o.Params[paramSegment].Text)
 		}
 	case registry.ModePush:
@@ -707,8 +626,8 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 			return i, nil
 		}
 	case registry.TargetSegment:
-		for i := range g.segments {
-			if g.segments[i].ID == ev.Target {
+		for i := range g.market.segments {
+			if g.market.segments[i].ID == ev.Target {
 				return i, nil
 			}
 		}
@@ -804,7 +723,7 @@ func (g *Game) NextCashCheck() int64 {
 
 // hasCashEffect reports whether offer k has a cash effect.
 func (g *Game) hasCashEffect(k int) bool {
-	return slices.ContainsFunc(g.terms(&g.offers[k]).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
+	return slices.ContainsFunc(g.market.terms(&g.market.offers[k]).Effects, func(ev registry.EffectValue) bool { return ev.Kind == effectCash })
 }
 
 // Checkpoints lists the daily checkpoints recorded so far, in order.

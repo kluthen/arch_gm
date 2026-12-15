@@ -2,13 +2,13 @@
 package sim
 
 import (
-	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/flow"
 )
 
 // The subsystems of the game (specs/versions/v0.5.1/master-spec.md §7.1):
 // each one's fields in its own struct, embedded in Game until it is
-// extracted (the boxes: fleet.go; the books: books.go). Pointer receivers
+// extracted (the boxes: fleet.go; the books: books.go; the market:
+// market.go). Pointer receivers
 // only; none holds a pointer to the game.
 
 // siteHardware is the game's hardware and its sensors' observables.
@@ -31,37 +31,6 @@ type durability struct {
 	// dur is the backups: policies, copies and the transfer sequence
 	// number (durability.go).
 	dur durabilityState
-}
-
-// market is the customers' side: segments, reputation, mentions, pushes,
-// offers and renewals.
-type market struct {
-	segments []segment
-	// reputation is the company's reputation (MS v0.3 §7.4), kept in every
-	// game; only bass segments read it.
-	reputation *customers.Reputation
-	// social is the company's mentions and its last spike, nil without a
-	// delayed_signals segment.
-	social *customers.Social
-	// pushes are the running marketing pushes, in start order
-	// (specification_marketing_push_state); pushNotices says the scenario
-	// can start one, so customers_won gives its source.
-	pushes      []push
-	pushNotices bool
-	// pushLost are the prospects not won of the pushes the objectives name
-	// (specification_push_prospects_lost_count), in event order.
-	pushLost []pushLost
-	// offers are the offers that have opened, in opening order
-	// (specification_offer_state); offerOpened says one opened in the tick
-	// being processed, which is not state.
-	offers      []offer
-	offerOpened bool
-	// renewals are the renewals decided in the tick being processed, which
-	// the renewal objectives are judged on.
-	renewals []decidedRenewal
-	// nextContract is the tick the contract step is next due at, −1 for
-	// none: derived from the accounts (planContract), never encoded.
-	nextContract int64
 }
 
 // flowPlan is the flow's input and outputs, the boxes' orders and indexes,

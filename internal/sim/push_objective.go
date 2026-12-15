@@ -53,13 +53,19 @@ func pushNamed(s *scenario.Scenario) []int {
 // at zero, and each push objective's period, once the events have their
 // ticks.
 func (g *Game) buildPushLost() {
-	for _, i := range pushNamed(g.sc) {
-		g.pushLost = append(g.pushLost, pushLost{event: i})
-	}
+	g.market.buildPushLost()
 	for i := range g.objectives {
 		if o := &g.objectives[i]; o.mode == registry.ModePush {
 			g.pushPeriod(o)
 		}
+	}
+}
+
+// buildPushLost lays out the counts of the pushes the objectives name, all
+// at zero.
+func (m *market) buildPushLost() {
+	for _, i := range pushNamed(m.sc) {
+		m.pushLost = append(m.pushLost, pushLost{event: i})
 	}
 }
 
@@ -90,26 +96,26 @@ func (g *Game) eventIndex(id string) (int, bool) {
 
 // countPushLost adds a minute's prospects not won to its push's count, when
 // an objective names the push.
-func (g *Game) countPushLost(p *push, notWon float64) {
+func (m *market) countPushLost(p *push, notWon float64) {
 	if p.origin.kind != originEvent {
 		return
 	}
-	for k := range g.pushLost {
-		if int64(g.pushLost[k].event) == p.origin.index {
-			g.pushLost[k].notWon += notWon
+	for k := range m.pushLost {
+		if int64(m.pushLost[k].event) == p.origin.index {
+			m.pushLost[k].notWon += notWon
 		}
 	}
 }
 
 // objectivePushes are the named pushes' counts as the objectives read them,
 // rounded down.
-func (g *Game) objectivePushes() []registry.ObjectivePush {
-	if len(g.pushLost) == 0 {
+func (m *market) objectivePushes() []registry.ObjectivePush {
+	if len(m.pushLost) == 0 {
 		return nil
 	}
-	out := make([]registry.ObjectivePush, len(g.pushLost))
-	for k, c := range g.pushLost {
-		out[k] = registry.ObjectivePush{Event: g.sc.Events[c.event].ID, NotWon: int64(math.Floor(c.notWon))}
+	out := make([]registry.ObjectivePush, len(m.pushLost))
+	for k, c := range m.pushLost {
+		out[k] = registry.ObjectivePush{Event: m.sc.Events[c.event].ID, NotWon: int64(math.Floor(c.notWon))}
 	}
 	return out
 }
@@ -149,19 +155,23 @@ func (g *Game) ObjectivePush(i int) (PushPeriod, bool) {
 var pushLostSection = &optionalSection{
 	name:    "push_prospects_lost",
 	present: func(s *scenario.Scenario) bool { return len(pushNamed(s)) > 0 },
-	encode: func(g *Game, e *encoder) {
-		for _, c := range g.pushLost {
-			e.float(c.notWon)
+	encode:  func(g *Game, e *encoder) { g.market.encodePushLost(e) },
+	decode:  func(g *Game, d *decoder) { g.market.decodePushLost(d) },
+}
+
+func (m *market) encodePushLost(e *encoder) {
+	for _, c := range m.pushLost {
+		e.float(c.notWon)
+	}
+}
+
+func (m *market) decodePushLost(d *decoder) {
+	for k := range m.pushLost {
+		c := &m.pushLost[k]
+		c.notWon = d.float()
+		if d.err == nil && (!(c.notWon >= 0) || math.IsInf(c.notWon, 1)) {
+			d.fail("push %s: %v prospects not won", m.sc.Events[c.event].ID, c.notWon)
+			return
 		}
-	},
-	decode: func(g *Game, d *decoder) {
-		for k := range g.pushLost {
-			c := &g.pushLost[k]
-			c.notWon = d.float()
-			if d.err == nil && (!(c.notWon >= 0) || math.IsInf(c.notWon, 1)) {
-				d.fail("push %s: %v prospects not won", g.sc.Events[c.event].ID, c.notWon)
-				return
-			}
-		}
-	},
+	}
 }

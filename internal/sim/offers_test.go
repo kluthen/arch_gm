@@ -79,19 +79,19 @@ func TestOfferLifecycle(t *testing.T) {
 
 	g.Queue(answer("accept_offer", "big"))
 	stop = step(t, g, 1)
-	if stop.Reason != StopDone || g.offers[0].status != OfferAccepted || g.offers[0].answered != offerTick+1 || g.offers[0].rank != 0 {
-		t.Fatalf("after accepting: %+v", g.offers[0])
+	if stop.Reason != StopDone || g.market.offers[0].status != OfferAccepted || g.market.offers[0].answered != offerTick+1 || g.market.offers[0].rank != 0 {
+		t.Fatalf("after accepting: %+v", g.market.offers[0])
 	}
 	wantOfferNotice(t, offerNotices(g)[0], NoticeOfferAccepted, Info, offerTick+1, Field{"offer", "big"}, Field{"title", "Deal big"})
 
 	// late opens at 2h and lapses at 3h, after that tick's actions.
 	stepTo(t, g, 3*offerTick)
 	edgeDeadline := int64(4 * offerTick)
-	if g.offers[1].status != OfferOpen {
-		t.Fatalf("late before its deadline tick: %+v", g.offers[1])
+	if g.market.offers[1].status != OfferOpen {
+		t.Fatalf("late before its deadline tick: %+v", g.market.offers[1])
 	}
 	stepTo(t, g, 3*offerTick+1)
-	if l := g.offers[1]; l.status != OfferLapsed || l.answered != 3*offerTick || l.rank != -1 {
+	if l := g.market.offers[1]; l.status != OfferLapsed || l.answered != 3*offerTick || l.rank != -1 {
 		t.Fatalf("late after its deadline: %+v", l)
 	}
 	ns = offerNotices(g)
@@ -106,12 +106,12 @@ func TestOfferLifecycle(t *testing.T) {
 	stepTo(t, g, edgeDeadline)
 	g.Queue(answer("decline_offer", "edge"))
 	step(t, g, 1)
-	if e := g.offers[2]; e.status != OfferDeclined || e.answered != edgeDeadline {
+	if e := g.market.offers[2]; e.status != OfferDeclined || e.answered != edgeDeadline {
 		t.Fatalf("edge answered at its deadline tick: %+v", e)
 	}
 	ns = offerNotices(g)
 	wantOfferNotice(t, ns[len(ns)-1], NoticeOfferDeclined, Info, edgeDeadline, Field{"offer", "edge"}, Field{"title", "Deal edge"})
-	if _, open := g.openOfferIndex("edge"); open {
+	if _, open := g.market.openOfferIndex("edge"); open {
 		t.Fatal("a closed offer is still open")
 	}
 	if !g.OfferOpenedSince(3*offerTick) || g.OfferOpenedSince(3*offerTick+1) {
@@ -129,13 +129,13 @@ func TestOfferStopSubsumedByAlert(t *testing.T) {
 	stepTo(t, g, offerTick)
 	g.QueueAlert(AlertAction{Kind: AlertSet, Rule: "any", Condition: "cash>0"})
 	stop, err := g.StepOn(10, StopOn{Alert: true, Offer: true})
-	if err != nil || stop.Reason != StopAlert || stop.Ticks != 1 || len(g.offers) != 1 {
-		t.Fatalf("stop %+v, %v, %d offers; want one alert stop", stop, err, len(g.offers))
+	if err != nil || stop.Reason != StopAlert || stop.Ticks != 1 || len(g.market.offers) != 1 {
+		t.Fatalf("stop %+v, %v, %d offers; want one alert stop", stop, err, len(g.market.offers))
 	}
 
 	h := newGame(t, offerSpec(offerAt("big", "2027-01-04T01:00:00Z", "3d")), Options{})
-	if stop := step(t, h, 2*offerTick); stop.Reason != StopDone || len(h.offers) != 1 {
-		t.Fatalf("a run not stopping on offers: %+v, %d offers", stop, len(h.offers))
+	if stop := step(t, h, 2*offerTick); stop.Reason != StopDone || len(h.market.offers) != 1 {
+		t.Fatalf("a run not stopping on offers: %+v, %d offers", stop, len(h.market.offers))
 	}
 }
 
@@ -166,7 +166,7 @@ func TestAcceptRun(t *testing.T) {
 	s := offerSpec(offerAt("big", "2027-01-04T01:00:00Z", "3d") + offerAt("other", "2027-01-04T02:00:00Z", "3d"))
 	g := newGame(t, s, Options{Accept: []int{1}})
 	stepTo(t, g, 2*offerTick+1)
-	if a, b := g.offers[0], g.offers[1]; a.status != OfferOpen || b.status != OfferAccepted || b.answered != 2*offerTick || b.rank != 0 {
+	if a, b := g.market.offers[0], g.market.offers[1]; a.status != OfferOpen || b.status != OfferAccepted || b.answered != 2*offerTick || b.rank != 0 {
 		t.Fatalf("offers %+v %+v", a, b)
 	}
 	if _, err := New(g.sc, g.set, Options{Accept: []int{5}}); err == nil {
@@ -191,7 +191,7 @@ func TestAcceptRunBackground(t *testing.T) {
 	if len(o) != 2 || o[0].Status != OfferAccepted || o[1].Status != OfferAccepted || o[0].OpenedTick != ticks[0] || o[1].OpenedTick != ticks[1] {
 		t.Fatalf("offers %+v", o)
 	}
-	for i, x := range g.offers {
+	for i, x := range g.market.offers {
 		if x.answered != ticks[i] {
 			t.Errorf("offer %d answered at %d, opened at %d", i, x.answered, ticks[i])
 		}
@@ -216,8 +216,8 @@ func TestOffersRestore(t *testing.T) {
 	stepTo(t, g, 2*offerTick+1800+1)
 	g.Queue(answer("decline_offer", "c"))
 	stepTo(t, g, 3*offerTick+1)
-	if len(g.optional) != 1 || g.optional[0] != offersSection || len(g.offers) != 4 {
-		t.Fatalf("%d sections, %d offers", len(g.optional), len(g.offers))
+	if len(g.optional) != 1 || g.optional[0] != offersSection || len(g.market.offers) != 4 {
+		t.Fatalf("%d sections, %d offers", len(g.optional), len(g.market.offers))
 	}
 	state := g.Encode()
 	r, err := Restore(g.sc, g.set, state, g.EncodeOutputs())
@@ -232,8 +232,8 @@ func TestOffersRestore(t *testing.T) {
 	r.Queue(answer("accept_offer", "d"))
 	stepTo(t, g, 4*offerTick)
 	stepTo(t, r, 4*offerTick)
-	if g.Hash() != r.Hash() || r.offers[3].rank != 1 {
-		t.Fatalf("diverged: %+v", r.offers[3])
+	if g.Hash() != r.Hash() || r.market.offers[3].rank != 1 {
+		t.Fatalf("diverged: %+v", r.market.offers[3])
 	}
 
 	// The offer list is the last section: count, then 41 bytes per offer.

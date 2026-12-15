@@ -43,10 +43,10 @@ type effectGame struct {
 // applyEffects applies accepted offer k's effects in order; derive, it
 // rebuilds only what no section holds.
 func (g *Game) applyEffects(k int, derive bool) {
-	for i, ev := range g.terms(&g.offers[k]).Effects {
+	for i, ev := range g.market.terms(&g.market.offers[k]).Effects {
 		e, err := g.set.Effects.Lookup(ev.Kind)
 		if err != nil {
-			panic(fmt.Sprintf("sim: offer %s: %v", g.offerID(&g.offers[k]), err))
+			panic(fmt.Sprintf("sim: offer %s: %v", g.market.offerID(&g.market.offers[k]), err))
 		}
 		e.Impl.Apply(&effectGame{g: g, k: k, effect: i, derive: derive}, ev.Params)
 	}
@@ -55,20 +55,20 @@ func (g *Game) applyEffects(k int, derive bool) {
 // deriveOffers rebuilds, after decoding the offer list, what the accepted
 // offers brought, in acceptance order then effect order.
 func (g *Game) deriveOffers() {
-	for _, k := range g.byRank() {
+	for _, k := range g.market.byRank() {
 		g.applyEffects(k, true)
 	}
 }
 
 // byRank is the accepted offers' indexes in acceptance order.
-func (g *Game) byRank() []int {
+func (m *market) byRank() []int {
 	var ks []int
-	for k := range g.offers {
-		if g.offers[k].status == OfferAccepted {
+	for k := range m.offers {
+		if m.offers[k].status == OfferAccepted {
 			ks = append(ks, k)
 		}
 	}
-	slices.SortFunc(ks, func(a, b int) int { return int(g.offers[a].rank - g.offers[b].rank) })
+	slices.SortFunc(ks, func(a, b int) int { return int(m.offers[a].rank - m.offers[b].rank) })
 	return ks
 }
 
@@ -77,8 +77,8 @@ func (e *effectGame) BookOfferPayment(amount money.Amount) {
 		return
 	}
 	g := e.g
-	o := &g.offers[e.k]
-	g.bookOutside(ledger.KindOfferPayment, g.offerID(o), g.terms(o).Title, amount)
+	o := &g.market.offers[e.k]
+	g.bookOutside(ledger.KindOfferPayment, g.market.offerID(o), g.market.terms(o).Title, amount)
 }
 
 func (e *effectGame) AddExpense(l registry.ExpenseLine) {
@@ -90,7 +90,7 @@ func (e *effectGame) ActivateSegment(segment string) {
 	if e.derive {
 		return
 	}
-	e.g.activateSegment(e.g.segmentByID(segment), e.k)
+	e.g.activateSegment(e.g.market.segmentByID(segment), e.k)
 }
 
 func (e *effectGame) AddAccount(segment string, a registry.Account) {
@@ -101,7 +101,7 @@ func (e *effectGame) AddAccount(segment string, a registry.Account) {
 	if e.derive {
 		return
 	}
-	e.g.addAccount(e.g.segmentByID(segment), a, int64(e.g.offers[e.k].event), int64(e.effect))
+	e.g.market.addAccount(e.g.market.segmentByID(segment), a, int64(e.g.market.offers[e.k].event), int64(e.effect), e.g.tick)
 }
 
 // NoticeSegmentActivated is the notice of a segment an offer activated
@@ -120,47 +120,53 @@ const effectAddAccount = "add_account"
 // The flow is laid out again, and segment_activated announces it; no
 // customers_won notice.
 func (g *Game) activateSegment(i, k int) {
-	s := &g.segments[i]
+	g.market.activateSegment(i, k, g.tick)
+	g.layoutFlow()
+	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", g.market.segments[i].ID),
+		Field{"segment", g.market.segments[i].ID})
+}
+
+// activateSegment activates segment i at tick tick, offer k's effect: the
+// market's part of activateSegment.
+func (m *market) activateSegment(i, k int, tick int64) {
+	s := &m.segments[i]
 	if s.active {
-		panic(fmt.Sprintf("sim: offer %s activates segment %s, already active", g.offerID(&g.offers[k]), s.ID))
+		panic(fmt.Sprintf("sim: offer %s activates segment %s, already active", m.offerID(&m.offers[k]), s.ID))
 	}
 	s.active = true
 	if s.contract != nil {
-		first := g.nextMidnight(g.tick)
+		first := m.nextMidnight(tick)
 		for n := range s.contract.accounts {
-			g.startFirstTerm(&s.contract.accounts[n], first)
+			m.startFirstTerm(&s.contract.accounts[n], first)
 		}
-		g.planContract()
+		m.planContract()
 	} else {
 		n := s.spec.InitialCustomers
 		s.Customers = n
 		s.Won += n
 		s.wonOffer += n
 		if s.groups != nil {
-			s.groups = ledger.NewGroups(s.plan.Yearly, g.clock.instant(g.tick), n)
+			s.groups = ledger.NewGroups(s.plan.Yearly, m.clock.instant(tick), n)
 		}
 	}
-	g.layoutFlow()
-	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", s.ID),
-		Field{"segment", s.ID})
 }
 
 // addAccount appends an account to contract segment i, its origin the
 // offer's event and the effect's index, its first term starting at the
-// next 00:00 UTC; until then it counts in nothing
+// next 00:00 UTC after tick tick; until then it counts in nothing
 // (specification_offer_effects_registry).
-func (g *Game) addAccount(i int, a registry.Account, event, effect int64) {
-	s := &g.segments[i]
+func (m *market) addAccount(i int, a registry.Account, event, effect, tick int64) {
+	s := &m.segments[i]
 	if s.contract == nil || !s.active {
 		panic(fmt.Sprintf("sim: add_account %s on segment %s, not an active contract segment", a.ID, s.ID))
 	}
 	ac := account{
 		originEvent: event, originIndex: effect, spec: a, lostTick: -1, brought: true,
-		stream: rng.New(uint64(g.sc.Seed), streamKey(s.ID, a.ID)),
+		stream: rng.New(uint64(m.sc.Seed), streamKey(s.ID, a.ID)),
 	}
-	g.startFirstTerm(&ac, g.nextMidnight(g.tick))
+	m.startFirstTerm(&ac, m.nextMidnight(tick))
 	s.contract.accounts = append(s.contract.accounts, ac)
-	g.planContract()
+	m.planContract()
 }
 
 // AddObjective adds the objective after the others, its offsets resolved
@@ -169,7 +175,7 @@ func (g *Game) addAccount(i int, a registry.Account, event, effect int64) {
 // period started by the acceptance takes its count then.
 func (e *effectGame) AddObjective(ov registry.ObjectiveValue) {
 	g := e.g
-	at := g.clock.instant(g.offers[e.k].answered)
+	at := g.clock.instant(g.market.offers[e.k].answered)
 	params := registry.Block{}
 	for name, v := range ov.Params {
 		params[name] = v.Resolved(at)
@@ -223,13 +229,13 @@ func (e *effectGame) StartPush(segment string, p registry.Push, delay time.Durat
 		return
 	}
 	g := e.g
-	g.startPush(pushOrigin{kind: originOffer, index: int64(e.k), sub: int64(e.effect)}, g.segmentByID(segment), p)
+	g.startPush(pushOrigin{kind: originOffer, index: int64(e.k), sub: int64(e.effect)}, g.market.segmentByID(segment), p)
 }
 
 // segmentByID is the segment's index; stage 3 checked the id.
-func (g *Game) segmentByID(id string) int {
-	for i := range g.segments {
-		if g.segments[i].ID == id {
+func (m *market) segmentByID(id string) int {
+	for i := range m.segments {
+		if m.segments[i].ID == id {
 			return i
 		}
 	}
@@ -238,15 +244,15 @@ func (g *Game) segmentByID(id string) int {
 
 // offerPush is the push effect i of offer k, ok false when it is none or
 // the offer was not accepted.
-func (g *Game) offerPush(k, i int) (seg int, p registry.Push, delay time.Duration, ok bool) {
-	if k < 0 || k >= len(g.offers) || g.offers[k].status != OfferAccepted {
+func (m *market) offerPush(k, i int) (seg int, p registry.Push, delay time.Duration, ok bool) {
+	if k < 0 || k >= len(m.offers) || m.offers[k].status != OfferAccepted {
 		return 0, registry.Push{}, 0, false
 	}
-	effects := g.terms(&g.offers[k]).Effects
+	effects := m.terms(&m.offers[k]).Effects
 	if i < 0 || i >= len(effects) {
 		return 0, registry.Push{}, 0, false
 	}
-	e, err := g.set.Effects.Lookup(effects[i].Kind)
+	e, err := m.set.Effects.Lookup(effects[i].Kind)
 	if err != nil {
 		return 0, registry.Push{}, 0, false
 	}
@@ -255,19 +261,19 @@ func (g *Game) offerPush(k, i int) (seg int, p registry.Push, delay time.Duratio
 		return 0, registry.Push{}, 0, false
 	}
 	id, push, d := pe.Push(effects[i].Params)
-	return g.segmentByID(id), push, d, true
+	return m.segmentByID(id), push, d, true
 }
 
 // dueOfferPushes adds the delayed pushes accepted offers start at tick t,
 // after every event of the tick (their kind ranked after the events').
-func (g *Game) dueOfferPushes(t int64, q []entry) []entry {
-	for k := range g.offers {
-		o := &g.offers[k]
+func (m *market) dueOfferPushes(t int64, q []entry) []entry {
+	for k := range m.offers {
+		o := &m.offers[k]
 		if o.status != OfferAccepted {
 			continue
 		}
-		for i := range g.terms(o).Effects {
-			if _, _, d, ok := g.offerPush(k, i); ok && d > 0 && o.answered+seconds(d) == t {
+		for i := range m.terms(o).Effects {
+			if _, _, d, ok := m.offerPush(k, i); ok && d > 0 && o.answered+seconds(d) == t {
 				q = append(q, entry{kind: entryOfferPush, seq: int64(k), gen: int64(i)})
 			}
 		}
@@ -277,7 +283,7 @@ func (g *Game) dueOfferPushes(t int64, q []entry) []entry {
 
 // startOfferPush starts the delayed push effect i of offer k.
 func (g *Game) startOfferPush(k, i int) {
-	seg, p, _, ok := g.offerPush(k, i)
+	seg, p, _, ok := g.market.offerPush(k, i)
 	if !ok {
 		panic(fmt.Sprintf("sim: no push effect %d in offer %d", i, k))
 	}
@@ -331,8 +337,8 @@ func (n gameNames) StartingCustomers(segment string) int64 {
 }
 
 func (n gameNames) Account(segment, id string) string {
-	if s, a, ok := n.g.accountIndex(segment, id); ok {
-		return n.g.segments[s].contract.accounts[a].spec.Label
+	if s, a, ok := n.g.market.accountIndex(segment, id); ok {
+		return n.g.market.segments[s].contract.accounts[a].spec.Label
 	}
 	label := id
 	n.g.sc.OfferEffects(func(_, _ int, ev registry.EffectValue) {
@@ -355,7 +361,7 @@ type EffectInfo struct {
 // effectInfos are offer o's effects in words.
 func (g *Game) effectInfos(o *offer) []EffectInfo {
 	var out []EffectInfo
-	for _, ev := range g.terms(o).Effects {
+	for _, ev := range g.market.terms(o).Effects {
 		e, err := g.set.Effects.Lookup(ev.Kind)
 		if err != nil {
 			continue

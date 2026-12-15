@@ -105,14 +105,14 @@ func (g *Game) RenewalDraws() []RenewalDraw { return slices.Clone(g.reads.renewa
 func (g *Game) PushWon(i int) int64 { return g.reads.pushWon[int64(i)] }
 
 // recordPushWon counts customers won by a push from an event.
-func (g *Game) recordPushWon(o pushOrigin, won int64) {
+func (m *market) recordPushWon(o pushOrigin, won int64) {
 	if o.kind != originEvent {
 		return
 	}
-	if g.reads.pushWon == nil {
-		g.reads.pushWon = map[int64]int64{}
+	if m.reads.pushWon == nil {
+		m.reads.pushWon = map[int64]int64{}
 	}
-	g.reads.pushWon[o.index] += won
+	m.reads.pushWon[o.index] += won
 }
 
 // customerSections are the optional sections holding the customers' state:
@@ -130,7 +130,7 @@ var customerSections = []*optionalSection{activeSection, memoriesSection, reputa
 func (g *Game) CustomerStateHash() [sha256.Size]byte {
 	e := &g.enc
 	e.buf = e.buf[:0]
-	g.encodeSegments(e)
+	g.market.encodeSegments(e)
 	for _, sec := range g.optional {
 		if slices.Contains(customerSections, sec) {
 			sec.encode(g, e)
@@ -143,7 +143,7 @@ func (g *Game) CustomerStateHash() [sha256.Size]byte {
 // XE_s / E_s (MS v0.3 §6.4); false before a minute has ended, for a minute
 // without traffic and for a segment not active.
 func (g *Game) SegmentMinuteApdex(i int) (float64, bool) {
-	s := &g.segments[i]
+	s := &g.market.segments[i]
 	if !g.minuteRan || !s.active {
 		return 0, false
 	}
@@ -166,8 +166,8 @@ func (g *Game) SegmentTickResponse(i int) (weighted, arrivals float64) {
 	if !g.flowRan {
 		return 0, 0
 	}
-	for k := range g.segments[i].journeys {
-		j := &g.segments[i].journeys[k]
+	for k := range g.market.segments[i].journeys {
+		j := &g.market.segments[i].journeys[k]
 		if j.out < 0 {
 			continue
 		}
@@ -243,20 +243,20 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 			dst = append(dst, l)
 		}
 	}
-	first := make([]int, len(g.segments)) // each segment's first journey's tree
+	first := make([]int, len(g.market.segments)) // each segment's first journey's tree
 	tree := 0
-	for i := range g.segments {
+	for i := range g.market.segments {
 		first[i] = tree
-		for k := range g.segments[i].journeys {
-			if out := g.segments[i].journeys[k].out; out >= 0 {
+		for k := range g.market.segments[i].journeys {
+			if out := g.market.segments[i].journeys[k].out; out >= 0 {
 				add(tree, out)
 			}
 			tree++
 		}
 	}
-	for i := range g.pushes {
-		p := &g.pushes[i]
-		for k := range g.segments[p.segment].journeys {
+	for i := range g.market.pushes {
+		p := &g.market.pushes[i]
+		for k := range g.market.segments[p.segment].journeys {
 			add(first[p.segment]+k, p.out+k)
 		}
 	}

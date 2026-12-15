@@ -74,7 +74,7 @@ type journeyMinute struct {
 // minute inputs and changes its state, emitting its own notices.
 type segmentStage struct {
 	name string
-	run  func(g *Game, s *segment, t int64, in customers.MinuteInputs)
+	run  func(m *market, s *segment, t int64, in customers.MinuteInputs)
 }
 
 // segmentPipeline is the per-segment minute pipeline's hook table
@@ -94,7 +94,7 @@ var segmentPipeline = [...]segmentStage{
 
 // satisfactionStage runs the satisfaction model, then a contract segment's
 // accounts take the minute's R into their R_term.
-func satisfactionStage(_ *Game, s *segment, _ int64, in customers.MinuteInputs) {
+func satisfactionStage(_ *market, s *segment, _ int64, in customers.MinuteInputs) {
 	s.SatisfactionMinute(in)
 	s.accumulateTerms(in)
 }
@@ -103,10 +103,10 @@ func satisfactionStage(_ *Game, s *segment, _ int64, in customers.MinuteInputs) 
 // an anniversary segment's billing-day groups follow, and a delayed_signals
 // segment's unhappy leavers ask for refunds, due refund_delay after the
 // minute's end.
-func churnStage(g *Game, s *segment, t int64, in customers.MinuteInputs) {
+func churnStage(m *market, s *segment, t int64, in customers.MinuteInputs) {
 	lost := s.ChurnMinute(in)
 	if n := lost.Unhappy + lost.Other; n > 0 {
-		g.customersLost(s.ID, lost.Unhappy, lost.Other)
+		m.customersLost(t, s.ID, lost.Unhappy, lost.Other)
 		if s.groups != nil {
 			s.groups.Leave(n)
 		}
@@ -119,14 +119,14 @@ func churnStage(g *Game, s *segment, t int64, in customers.MinuteInputs) {
 // acquisitionStage adds the customers won, at the company's reputation as
 // it is now, then emits customers_won; an anniversary segment's sign-ups
 // join its groups.
-func acquisitionStage(g *Game, s *segment, _ int64, in customers.MinuteInputs) {
-	in.Reputation = g.reputation.Level
+func acquisitionStage(m *market, s *segment, t int64, in customers.MinuteInputs) {
+	in.Reputation = m.reputation.Level
 	won := s.AcquisitionMinute(in)
 	if s.groups != nil {
 		s.groups.Join(won)
 	}
 	if won > 0 {
-		g.customersWon(s.ID, won, sourceAcquisition)
+		m.customersWon(t, s.ID, won, sourceAcquisition)
 	}
 }
 
@@ -143,26 +143,49 @@ func (s *segment) minuteInputs() customers.MinuteInputs {
 	return in
 }
 
+// segmentsMinute runs the market's minute, each active segment handed the
+// data losses' shocks on its call trees (durability's), then empties the
+// shocks.
+func (g *Game) segmentsMinute(t int64) error {
+	var shocks [][]float64
+	if len(g.dur.shocks) > 0 {
+		shocks = make([][]float64, len(g.market.segments))
+		for i := range g.market.segments {
+			if s := &g.market.segments[i]; s.active {
+				shocks[i] = g.shocksFor(s)
+			}
+		}
+	}
+	if err := g.market.segmentsMinute(t, shocks); err != nil {
+		return err
+	}
+	g.dur.shocks = g.dur.shocks[:0]
+	return nil
+}
+
 // segmentsMinute recovers the company's reputation by a minute, then runs
 // every active segment's minute, segment by segment in scenario order, each
 // its whole minute: its customer-minutes of bad service from its own felt
 // Apdex, then the pipeline's stages in order. What one segment's stage does
-// to the reputation reaches the segments after it the same minute.
-func (g *Game) segmentsMinute(t int64) error {
-	g.reputation.Minute()
-	if err := detmath.CheckFinite(t, "minute", "reputation", g.reputation.Level); err != nil {
+// to the reputation reaches the segments after it the same minute. shocks
+// are each segment's data losses' shocks, by index, nil for none.
+func (m *market) segmentsMinute(t int64, shocks [][]float64) error {
+	m.reputation.Minute()
+	if err := detmath.CheckFinite(t, "minute", "reputation", m.reputation.Level); err != nil {
 		return err
 	}
-	if g.social != nil {
-		g.social.Begin(t / secondsPerMinute)
+	if m.social != nil {
+		m.social.Begin(t / secondsPerMinute)
 	}
-	for i := range g.segments {
-		s := &g.segments[i]
+	for i := range m.segments {
+		s := &m.segments[i]
 		if !s.active {
 			continue
 		}
 		in := s.minuteInputs()
-		in.Losses = g.shocksFor(s)
+		if shocks != nil {
+			in.Losses = shocks[i]
+		}
 		if in.HasTraffic() && in.Apdex() < s.adequacy {
 			s.badMinutes += float64(s.Customers) * in.ActiveShare()
 			if !detmath.IsFinite(s.badMinutes) {
@@ -170,23 +193,21 @@ func (g *Game) segmentsMinute(t int64) error {
 			}
 		}
 		for _, st := range segmentPipeline {
-			st.run(g, s, t, in)
+			st.run(m, s, t, in)
 		}
 		if err := s.CheckFinite(t); err != nil {
 			return err
 		}
 	}
-	g.dur.shocks = g.dur.shocks[:0]
 	return nil
 }
 
 // recordMinute keeps each journey's minute Apdex and error rate before the
 // minute layer empties the integrals.
-func (g *Game) recordMinute() {
-	g.minuteRan = true
-	for i := range g.segments {
-		for k := range g.segments[i].journeys {
-			j := &g.segments[i].journeys[k]
+func (m *market) recordMinute() {
+	for i := range m.segments {
+		for k := range m.segments[i].journeys {
+			j := &m.segments[i].journeys[k]
 			j.last = journeyMinute{traffic: j.e >= customers.MinTraffic, e: j.e, xe: j.xe, blocked: j.blocked}
 			if j.last.traffic {
 				j.last.apdex = j.xe / j.e
@@ -197,16 +218,15 @@ func (g *Game) recordMinute() {
 }
 
 // resetMinute empties every minute integral for the next minute.
-func (g *Game) resetMinute() {
-	for i := range g.segments {
-		s := &g.segments[i]
+func (m *market) resetMinute() {
+	for i := range m.segments {
+		s := &m.segments[i]
 		s.asum = 0
 		for k := range s.journeys {
 			j := &s.journeys[k]
 			j.e, j.xe, j.errE, j.blocked = 0, 0, 0, 0
 		}
 	}
-	clear(g.fleet.boxMinute)
 }
 
 // layoutFlow lays out the flow's input from the active segments: their
@@ -222,8 +242,8 @@ func (g *Game) layoutFlow() {
 		g.inBox[b] = -1
 	}
 	reached := make([]bool, len(g.fleet.boxes))
-	for i := range g.segments {
-		s := &g.segments[i]
+	for i := range g.market.segments {
+		s := &g.market.segments[i]
 		for k := range s.journeys {
 			s.journeys[k].out = -1
 			if !s.active {
@@ -234,8 +254,8 @@ func (g *Game) layoutFlow() {
 			}
 		}
 	}
-	for _, p := range g.pushes {
-		for _, j := range g.segments[p.segment].journeys {
+	for _, p := range g.market.pushes {
+		for _, j := range g.market.segments[p.segment].journeys {
 			for _, st := range j.path {
 				reached[st.box] = true
 			}
@@ -254,8 +274,8 @@ func (g *Game) layoutFlow() {
 	g.outs = g.outs[:0]
 	g.disk.writes = g.disk.writes[:0]
 	clear(g.disk.writeBox)
-	for i := range g.segments {
-		s := &g.segments[i]
+	for i := range g.market.segments {
+		s := &g.market.segments[i]
 		if !s.active {
 			continue
 		}
@@ -273,9 +293,9 @@ func (g *Game) layoutFlow() {
 	for b := range g.boxAt {
 		g.boxAt[b] = boxRef{out: -1}
 	}
-	for i := range g.segments {
-		for k := range g.segments[i].journeys {
-			j := &g.segments[i].journeys[k]
+	for i := range g.market.segments {
+		for k := range g.market.segments[i].journeys {
+			j := &g.market.segments[i].journeys[k]
 			if j.out < 0 {
 				continue
 			}
@@ -322,9 +342,9 @@ type boxRef struct {
 }
 
 // buildJourneys reads a segment's journeys, their call trees and what each
-// requires. A step's box is one of the scenario's, its caller an earlier
-// step; a box may be on a tree more than once.
-func (g *Game) buildJourneys(seg *segment, id string, js []registry.Journey) error {
+// requires. A step's box is one of the scenario's, by boxByID, its caller
+// an earlier step; a box may be on a tree more than once.
+func (m *market) buildJourneys(seg *segment, id string, js []registry.Journey, boxByID map[string]int) error {
 	if len(js) == 0 {
 		return fmt.Errorf("sim: segment %s: no journey", id)
 	}
@@ -338,7 +358,7 @@ func (g *Game) buildJourneys(seg *segment, id string, js []registry.Journey) err
 			return fmt.Errorf("sim: segment %s: journey %q requires journey %d of %d", id, rj.ID, j.requires+1, len(js))
 		}
 		for n, st := range rj.Steps {
-			b, ok := g.fleet.boxByID[st.Box]
+			b, ok := boxByID[st.Box]
 			if !ok {
 				return fmt.Errorf("sim: segment %s: journey step %d: unknown box %q", id, n+1, st.Box)
 			}
@@ -370,8 +390,8 @@ func (g *Game) buildJourneys(seg *segment, id string, js []registry.Journey) err
 // then any other box in scenario order.
 func (g *Game) buildMeterOrder() {
 	placed := make([]bool, len(g.fleet.boxes))
-	for i := range g.segments {
-		for _, j := range g.segments[i].journeys {
+	for i := range g.market.segments {
+		for _, j := range g.market.segments[i].journeys {
 			for _, st := range j.path {
 				if !placed[st.box] {
 					placed[st.box] = true
@@ -402,23 +422,31 @@ var activeSection = &optionalSection{
 		}
 		return false
 	},
-	encode: func(g *Game, e *encoder) {
-		for i := range g.segments {
-			e.bool(g.segments[i].active)
-		}
-	},
+	encode: func(g *Game, e *encoder) { g.market.encodeActive(e) },
 	decode: func(g *Game, d *decoder) {
-		changed := false
-		for i := range g.segments {
-			s := &g.segments[i]
-			a := d.bool()
-			changed = changed || a != s.active
-			s.active = a
-		}
-		if d.err == nil && changed {
+		if g.market.decodeActive(d) {
 			g.layoutFlow()
 		}
 	},
+}
+
+func (m *market) encodeActive(e *encoder) {
+	for i := range m.segments {
+		e.bool(m.segments[i].active)
+	}
+}
+
+// decodeActive reads the active flags and reports whether one changed, the
+// flow to be laid out again.
+func (m *market) decodeActive(d *decoder) bool {
+	changed := false
+	for i := range m.segments {
+		s := &m.segments[i]
+		a := d.bool()
+		changed = changed || a != s.active
+		s.active = a
+	}
+	return d.err == nil && changed
 }
 
 // memoriesSection is every segment's peak_end memories, in scenario order:
@@ -438,39 +466,43 @@ var memoriesSection = &optionalSection{
 		}
 		return false
 	},
-	encode: func(g *Game, e *encoder) {
-		for i := range g.segments {
-			s := &g.segments[i]
-			e.float(s.Worst)
-			e.float(s.Grievances)
-			e.bool(s.Incident)
+	encode: func(g *Game, e *encoder) { g.market.encodeMemories(e) },
+	decode: func(g *Game, d *decoder) { g.market.decodeMemories(d) },
+}
+
+func (m *market) encodeMemories(e *encoder) {
+	for i := range m.segments {
+		s := &m.segments[i]
+		e.float(s.Worst)
+		e.float(s.Grievances)
+		e.bool(s.Incident)
+	}
+}
+
+func (m *market) decodeMemories(d *decoder) {
+	for i := range m.segments {
+		s := &m.segments[i]
+		s.Worst = d.float()
+		s.Grievances = d.float()
+		s.Incident = d.bool()
+		if d.err != nil {
+			return
 		}
-	},
-	decode: func(g *Game, d *decoder) {
-		for i := range g.segments {
-			s := &g.segments[i]
-			s.Worst = d.float()
-			s.Grievances = d.float()
-			s.Incident = d.bool()
-			if d.err != nil {
-				return
-			}
-			if !(s.Worst >= 0 && s.Worst <= 1) || !(s.Grievances >= 0 && !math.IsInf(s.Grievances, 1)) {
-				d.fail("segment %s: worst episode %v or grievances %v out of range", s.ID, s.Worst, s.Grievances)
-				return
-			}
+		if !(s.Worst >= 0 && s.Worst <= 1) || !(s.Grievances >= 0 && !math.IsInf(s.Grievances, 1)) {
+			d.fail("segment %s: worst episode %v or grievances %v out of range", s.ID, s.Worst, s.Grievances)
+			return
 		}
-	},
+	}
 }
 
 // buildReputation starts the company's reputation from the block
 // customers.reputation, its defaults when the scenario has none.
-func (g *Game) buildReputation() {
-	b := g.sc.Customers.Reputation
+func (m *market) buildReputation() {
+	b := m.sc.Customers.Reputation
 	if b == nil {
 		b = scenario.ReputationDefaults()
 	}
-	g.reputation = customers.NewReputation(customers.ReputationParams{
+	m.reputation = customers.NewReputation(customers.ReputationParams{
 		Initial:          b["initial"].Decimal,
 		SpikeDamage:      b["spike_damage"].Decimal,
 		RecoveryHalfLife: b["recovery_half_life"].Duration,
@@ -494,13 +526,17 @@ var reputationSection = &optionalSection{
 		}
 		return false
 	},
-	encode: func(g *Game, e *encoder) { e.float(g.reputation.Level) },
-	decode: func(g *Game, d *decoder) {
-		r := d.float()
-		if d.err == nil && !(r >= 0 && r <= 1) {
-			d.fail("reputation %v is outside 0 to 1", r)
-			return
-		}
-		g.reputation.Level = r
-	},
+	encode: func(g *Game, e *encoder) { g.market.encodeReputation(e) },
+	decode: func(g *Game, d *decoder) { g.market.decodeReputation(d) },
+}
+
+func (m *market) encodeReputation(e *encoder) { e.float(m.reputation.Level) }
+
+func (m *market) decodeReputation(d *decoder) {
+	r := d.float()
+	if d.err == nil && !(r >= 0 && r <= 1) {
+		d.fail("reputation %v is outside 0 to 1", r)
+		return
+	}
+	m.reputation.Level = r
 }

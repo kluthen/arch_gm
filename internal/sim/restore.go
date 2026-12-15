@@ -1135,16 +1135,16 @@ func (g *Game) markRestoring() {
 			}
 		}
 	}
-	for i := range g.segments {
-		for _, j := range g.segments[i].journeys {
+	for i := range g.market.segments {
+		for _, j := range g.market.segments[i].journeys {
 			if j.out >= 0 {
 				mark(j.out, j.path)
 			}
 		}
 	}
-	for i := range g.pushes {
-		p := &g.pushes[i]
-		for k, j := range g.segments[p.segment].journeys {
+	for i := range g.market.pushes {
+		p := &g.market.pushes[i]
+		for k, j := range g.market.segments[p.segment].journeys {
 			mark(p.out+k, j.path)
 		}
 	}

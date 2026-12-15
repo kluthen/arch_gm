@@ -19,8 +19,8 @@ import (
 // in scenario then file order, then the workloads in file order.
 func (g *Game) CallCount() int {
 	n := 0
-	for i := range g.segments {
-		for _, j := range g.segments[i].journeys {
+	for i := range g.market.segments {
+		for _, j := range g.market.segments[i].journeys {
 			n += len(j.path)
 		}
 	}
@@ -43,23 +43,23 @@ func (g *Game) AddCallRates(offered, admitted []float64) {
 		}
 	}
 	at := 0
-	segAt := make([]int, len(g.segments))
-	for i := range g.segments {
+	segAt := make([]int, len(g.market.segments))
+	for i := range g.market.segments {
 		segAt[i] = at
-		for _, j := range g.segments[i].journeys {
+		for _, j := range g.market.segments[i].journeys {
 			if j.out >= 0 {
 				add(at, j.out)
 			}
 			at += len(j.path)
 		}
 	}
-	for i := range g.pushes {
-		p := &g.pushes[i]
+	for i := range g.market.pushes {
+		p := &g.market.pushes[i]
 		if p.out < 0 {
 			continue
 		}
 		jat := segAt[p.segment]
-		for k, j := range g.segments[p.segment].journeys {
+		for k, j := range g.market.segments[p.segment].journeys {
 			add(jat, p.out+k)
 			jat += len(j.path)
 		}

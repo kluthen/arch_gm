@@ -12,8 +12,6 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/kluthen/arch_gm/internal/ledger"
-	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
@@ -157,9 +155,9 @@ func (g *Game) EncodeOutputs() []byte {
 		}
 	}
 	e.bool(g.minuteRan)
-	for i := range g.segments {
-		for k := range g.segments[i].journeys {
-			m := &g.segments[i].journeys[k].last
+	for i := range g.market.segments {
+		for k := range g.market.segments[i].journeys {
+			m := &g.market.segments[i].journeys[k].last
 			e.bool(m.traffic)
 			e.float(m.apdex)
 			e.float(m.errorRate)
@@ -167,9 +165,9 @@ func (g *Game) EncodeOutputs() []byte {
 	}
 	// v0.5's: each journey that requires another, its last minute's
 	// blocked requests; nothing in a scenario without one.
-	for i := range g.segments {
-		for k := range g.segments[i].journeys {
-			if j := &g.segments[i].journeys[k]; j.requires >= 0 {
+	for i := range g.market.segments {
+		for k := range g.market.segments[i].journeys {
+			if j := &g.market.segments[i].journeys[k]; j.requires >= 0 {
 				e.float(j.last.blocked)
 			}
 		}
@@ -254,69 +252,14 @@ func (g *Game) decodeState(state []byte) error {
 	g.fleet.decode(d)
 
 	// 4. Segments.
-	for i := range g.segments {
-		s := &g.segments[i]
-		s.Customers = d.int()
-		s.Satisfaction = d.float()
-		s.BaseChurnAcc = d.float()
-		s.DissatisfactionChurnAcc = d.float()
-		s.AcquisitionAcc = d.float()
-		s.NotWon = d.float()
-		s.Won = d.int()
-		s.LostUnhappy = d.int()
-		s.LostOther = d.int()
-		s.badMinutes = d.float()
-	}
+	g.market.decodeSegments(d)
 
 	// 5. The minute integrals.
-	for i := range g.segments {
-		s := &g.segments[i]
-		for k := range s.journeys {
-			j := &s.journeys[k]
-			j.e = d.float()
-			j.xe = d.float()
-			j.errE = d.float()
-		}
-		s.asum = d.float()
-	}
+	g.market.decodeMinute(d)
 	g.fleet.decodeMinute(d, g.meterOrder)
 
 	// 6. Ledger.
-	g.books.nextBilling = d.int()
-	meters := g.books.ledger.Meters()
-	for i := range g.fleet.boxes {
-		usage := make([]ledger.SizeSeconds, d.count(16))
-		for k := range usage {
-			usage[k] = ledger.SizeSeconds{Size: g.fleet.sizeID(d, d.string()), Seconds: d.int()}
-			if d.err == nil && usage[k].Seconds < 1 {
-				d.fail("box %s: %d seconds at %s", g.fleet.boxes[i].id, usage[k].Seconds, usage[k].Size)
-			}
-			for _, u := range usage[:k] {
-				if d.err == nil && u.Size == usage[k].Size {
-					d.fail("box %s: size %s metered twice", g.fleet.boxes[i].id, u.Size)
-				}
-			}
-		}
-		if d.err == nil && len(usage) > 0 && meters.Owned(i) {
-			d.fail("box %s stands on a site and is metered", g.fleet.boxes[i].id)
-		}
-		if d.err == nil {
-			meters.Restore(i, usage)
-		}
-	}
-	journal := g.books.ledger.Journal()
-	for range d.count(48) {
-		tick, kind, subject, description := d.int(), ledger.EntryKind(d.string()), d.string(), d.string()
-		amount, after := money.Amount(d.int()), money.Amount(d.int())
-		if d.err != nil {
-			break
-		}
-		if sum := journal.Balance() + amount; (amount > 0 && sum < journal.Balance()) || (amount < 0 && sum > journal.Balance()) || sum != after {
-			d.fail("a journal entry's balance after is not the balance plus its amount")
-			break
-		}
-		journal.Append(tick, kind, subject, description, amount)
-	}
+	g.books.decode(d, &g.fleet)
 
 	// 7. Events.
 	for i := range g.events {
@@ -384,8 +327,8 @@ func (g *Game) decodeState(state []byte) error {
 	}
 	// The remembered satisfaction is the satisfaction model's, from the
 	// state just read.
-	for i := range g.segments {
-		g.segments[i].Recall()
+	for i := range g.market.segments {
+		g.market.segments[i].Recall()
 	}
 	return d.done()
 }
@@ -425,17 +368,17 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 		}
 	}
 	g.minuteRan = d.bool()
-	for i := range g.segments {
-		for k := range g.segments[i].journeys {
-			m := &g.segments[i].journeys[k].last
+	for i := range g.market.segments {
+		for k := range g.market.segments[i].journeys {
+			m := &g.market.segments[i].journeys[k].last
 			m.traffic = d.bool()
 			m.apdex = d.float()
 			m.errorRate = d.float()
 		}
 	}
-	for i := range g.segments {
-		for k := range g.segments[i].journeys {
-			if j := &g.segments[i].journeys[k]; j.requires >= 0 {
+	for i := range g.market.segments {
+		for k := range g.market.segments[i].journeys {
+			if j := &g.market.segments[i].journeys[k]; j.requires >= 0 {
 				j.last.blocked = d.float()
 			}
 		}
