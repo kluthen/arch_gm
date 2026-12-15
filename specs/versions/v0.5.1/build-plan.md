@@ -1,6 +1,8 @@
 # v0.5.1 — Build plan
 
-Status: v7 (2026-12-15): spec D569 (the subsystem MS §7.1 named the
+Status: v8 (2026-12-15): wave 3's preflight corrections (chunks 9,
+15: Atoms and Revisions only, no scope change; chunks 13, 14 none).
+v7 (2026-12-15): spec D569 (the subsystem MS §7.1 named the
 watch is named `monitoring`, the lexicon's term: chunks 11, 21).
 v6 (2026-12-15): wave 2's preflight corrections (chunks 7, 8,
 10: Atoms and Revisions only, no scope change; chunk 8 rewords the
@@ -572,7 +574,11 @@ Architecture doc: §7 (MS §17)
 - Interfaces: `registry.Profile` — `internal/registry/engine.go`.
 - Spec sections: [MS §9](master-spec.md#9-kinds-enums-and-names);
   definition of done item 4.
-- Atoms: none expected.
+- Atoms: `entity_ledger_entry`.
+- Revisions: `entity_ledger_entry`: its "string constants equal to
+  their registry names" reworded to name `EntryKind` (the constants
+  are `EntryKind`s, equal to their registry names); meaning
+  unchanged; the wave sync checks its status.
 - Done when: each vocabulary named is a type with constants and no
   bare literal of it is compared outside its declaration; the wire,
   saves and reports unchanged.
@@ -783,7 +789,11 @@ Architecture capture: none
   `web/src/components/rail/PolicyRow.vue`.
 - Interfaces: the game store's durability slice — `web/src/stores/game.ts`.
 - Spec sections: [MS §11](master-spec.md#11-the-ui).
-- Atoms: `rule_ui_holds_no_rule`.
+- Atoms: `rule_ui_holds_no_rule`,
+  `specification_ui_v05_durability_slices` (REVIEW).
+- Revisions: `specification_ui_v05_durability_slices`: its interface
+  line names `web/src/durability.ts` as "the selectors"; the sync
+  updates that path to the module that holds them after the split.
 - Done when: no module over 600 lines; the policy editor, restore
   dialog and backups unit tests and the `policies`, `policy-marks`,
   `restores` E2E specs pass unchanged.
