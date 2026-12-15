@@ -41,6 +41,7 @@ test.describe("home", () => {
     await expect(page.locator("article.panel h3")).toHaveText([
       "Accounts and cash",
       "Low cash",
+      "Ten customers, a backup gone wrong",
       "Ten customers, backed up",
       "A server that crashes",
       "A server in the office, a database in the colo",
