@@ -959,3 +959,27 @@ state and ports, for chunk 22b's architecture document.
   removed. Open for the owner: the three points in the report above.
   Wave 5 (19, 21, 23) starts in a fresh session; this entry is the
   handoff.
+
+## Wave 5 — chunks 19, 21, 23 (2026-12-15)
+
+- **Branch:** `v0.5.1-w5` cut from main 83cb2dea (wave 4 merged).
+- **Preflight** (documentalist, ATD; tags read per file): 19 PROCEED,
+  21 PROCEED, 23 PROCEED. No captures, no records changed.
+  - Governing, 19: `module_simulation`, `module_internal_packages`;
+    tags carried by the moved files (policies and backups, disks,
+    estimates, the durability view, the state's durability, io-backlog
+    and data sections) must stay with the code.
+  - Governing, 21: `module_alert_engine` and the observables', alerts'
+    and conditions' tags; `monitoring.go` gets its tags at the sync,
+    copied from the moved code.
+  - Governing, 23: `specification_package_dependencies` (the imports
+    come to match it).
+  - Plan correction sent to spec-writer: chunks 19 and 21 name
+    `module_simulation` with a file-list Revision each.
+- **Plan v12** (c8d04187, spec-writer): chunks 19 and 21 gain
+  `module_simulation` and its Revision (file list: `durability_ports.go`,
+  `monitoring.go`; subsystems `durability`, `monitoring`); chunk 23
+  cites `specification_package_dependencies`. **For the owner's end
+  review:** these two Revisions of a STABLE architecture atom were added
+  after approval (D563) as a preflight correction, in the same kind as
+  wave 4's sync edit of the same list.
