@@ -126,3 +126,23 @@ decision is a defect.
   code added even when the duplicated share falls. jscpd files the clones
   of a `.vue` file's script under `typescript` and of its template under
   `html`; its `vue` line stays at zero.
+
+## Behaviour unchanged: the refactor's guards
+
+A refactor must leave the game's behaviour byte-identical (v0.5.1 MS §4).
+Beside the gate above, these checks say so where the golden replays alone
+are blind:
+
+- **The snapshot sweep,** in `TestGolden` (`go test ./internal/save -run
+  '^TestGolden$'`): each golden case is also resumed from a snapshot taken
+  at its middle daily checkpoint, and must end on the full replay's save,
+  state and result. The full replay never decodes a mid-game state; the
+  sweep decodes every section the case has.
+- **The same-tick order,** `TestSameTickOrder` in `internal/sim`: crafted
+  collisions of queue entries due on one tick, in the order they apply.
+- **The validation reports,** `make check-reports`: each scenario of
+  `scenarios/` validated into a scratch folder, its `validation.json`
+  compared byte for byte with the committed one; each that differs is
+  named. It never rewrites a report.
+- **The determinism rules,** `TestDeterminismRules` in `internal/detmath`,
+  over the simulation and presentation package sets.
