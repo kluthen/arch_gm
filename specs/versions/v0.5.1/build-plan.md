@@ -1,9 +1,8 @@
 # v0.5.1 — Build plan
 
-Status: v13 (2026-12-15): G4 met, durability stays embedded (spec
-D572): chunks 19 and 20 dropped, chunk 22a takes the flow plan's
-slots, 22b records the debt, waves 5 and 6 re-formed, gate G5 (O87)
-added; approved by the owner (spec D563), earlier revisions in git
+Status: v14 (2026-12-15): chunk 22a stopped and blocked on G6 (O88),
+22b written from the code as it stands, flow plan embedded (spec
+D575); approved by the owner (spec D563), earlier revisions in git
 and `decisions.md`.
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
@@ -56,6 +55,7 @@ is corrected.
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G4 | If chunk 19 meets MS §7.2's trigger (more than about fifteen ports, or a cycle): spec-writer records durability staying embedded, and chunks 20 and 22 are revised | spec-writer | chunks 20, 22 | done (2026-12-15, spec D572) |
 | G5 | The owner rules on O87: definition of done item 11's halving of the game object's excess methods, with durability left embedded (spec D572) | owner | the release gate | open |
+| G6 | The owner rules on O88: chunk 22a's fate (rebuilt later in v0.5.1, moved to a later release, or dropped), and with it definition of done item 1 (spec D575) | owner | chunk 22a; the release gate | open |
 
 ## Waves
 
@@ -67,7 +67,7 @@ is corrected.
 | — | 24 | wave 3 | merged — one chunk outside a wave (spec D571): the guards chunk 16 relies on, built on its own branch `v0.5.1-guards`, gated at wave-gate depth for the suites it touches, merged on the owner's word (G3) before wave 4's branch is cut |
 | 4 | 16, 17, 18 | wave 3; chunk 24 | merged |
 | 5 | 21, 23 (19 dropped) | wave 4 | merged — two chunks: chunk 19 stopped at G4 and was dropped (spec D572) after the wave's preflight ran, so no chunk moves in; 22a needs chunk 21, of this wave |
-| 6 | 22a, 22b | wave 5; G4 | in progress — two chunks: the flow plan's extraction ends the critical path (it needs chunk 21), and the architecture document is written from its merged code; nothing else is left to build |
+| 6 | 22b (22a blocked) | wave 5; G4 | in progress — one chunk: the owner stopped 22a (spec D575), which leaves the wave blocked on G6; the architecture document is written from the code as it stands; nothing else is left to build |
 
 ```
 1 ─────────────────────────────▶ 23
@@ -75,8 +75,9 @@ is corrected.
 3 ──▶ 7 ─┬─▶ 8
 4        └─▶ 9
 5 ──▶ 11 ─┬─▶ 13 ──▶ 17 ──┐
-6         ├─▶ 14 ──▶ 16   ├─▶ 22a ──▶ 22b
-          └─▶ 21 ─────────┘
+6         ├─▶ 14 ──▶ 16   ├─▶ 22a (blocked on G6, spec D575)
+          └─▶ 21 ─────────┤
+                          └─▶ 22b
 12 ──▶ 15 ──▶ 18
 24 (before wave 4) ──▶ 16
 19, 20: dropped (spec D572)
@@ -84,9 +85,8 @@ is corrected.
 
 Chunks placed later than their earliest wave to fill thin waves:
 9 (by file: `internal/view/view.go` with chunk 7), 21 and 23 (wave 5).
-In-wave edges: 7 → 8 (wave 2; the interface is chunk 7's text
-functions, named in chunk 7); 22a → 22b (wave 6; 22b writes from 22a's
-merged code, no interface between them). Each chain is two chunks.
+In-wave edge: 7 → 8 (wave 2; the interface is chunk 7's text
+functions, named in chunk 7); a chain of two chunks.
 
 ## Workflow deltas
 
@@ -1031,12 +1031,12 @@ Architecture doc: §3.7 (MS §17)
 
 ### Chunk 22a — The flow plan extracted; the game trimmed
 
-Chunk 22's two halves run in order, each its own owner and commit: 22a
-is code, 22b the release's architecture document, written once the
-code it describes is final.
+Chunk 22's two halves, each its own owner and commit: 22a is code, 22b
+the release's architecture document. The owner stopped 22a (spec
+D575); 22b no longer waits for it.
 
-Status: planned
-Wave: 6
+Status: blocked (on G6)
+Wave: 6 (leaves it when 22b is done; where it goes is G6)
 Owner: senior
 Depends on: chunks 17, 21
 Architecture capture: none
@@ -1089,7 +1089,7 @@ Architecture doc: §3, §3.6 (MS §17)
 Status: planned
 Wave: 6
 Owner: leader
-Depends on: chunk 22a
+Depends on: chunks 17, 21 (no longer 22a, spec D575)
 Architecture capture: none
 Architecture doc: every section (MS §17)
 
@@ -1097,34 +1097,46 @@ Architecture doc: every section (MS §17)
   `specs/architecture.md`, the standing reference future build plans
   start from.
 - Scope: in: the document in MS §17's eight sections, written from the
-  merged code on the wave branch and from what each extraction chunk
-  recorded (its subsystem's owned state and ports, in its commit
-  message and the wave log); its §3.3 says durability is still
-  embedded in the game, known debt whose ports are designed before
-  v0.5.3 (spec D572): what it owns (continuous shipping among it), the
-  ports and the cycle chunk 19 counted (wave log, wave 5), the flow
-  plan's slots it already goes through; current state only, decisions
-  cited by identifier, about 150 to 250 lines; it points to
-  `specs/repository-and-build.md` for the repository and tooling and
-  to `CLAUDE.md` for the coding rules; each statement checked against
-  the code (the owner may use `codebase-explorer`), the check's list
-  kept in the wave log. Out: code changes (a statement that cannot be
-  made true without one is reported, not fixed here).
+  code as it stands on the wave branch (wave 5's merge plus main's
+  roadmap commits; chunk 22a not built, spec D575) and from what each
+  extraction chunk recorded (its subsystem's owned state and ports, in
+  its commit message and the wave log), stated as current state; its
+  §3.3 says durability is still embedded in the game, known debt whose
+  ports are designed before v0.7.1 (spec D572, D573): what it owns
+  (continuous shipping among it), the ports and the cycle chunk 19
+  counted (wave log, wave 5), and that it reaches the flow's input and
+  outputs directly (no slots exist); its §3.6 says the flow plan is
+  still embedded in the game too, the struct `flowPlan` in
+  `internal/sim/subsystems.go` beside durability's: what it owns
+  (MS §7.1's row) and who reads and writes it, with no claim of an
+  extraction or slots; current state only, decisions cited by
+  identifier, about 150 to 250 lines; wherever it names a later
+  release (MS §13's seams in its §7 among them) it uses the current
+  numbering (spec D573, D574: v0.5.2 is v0.7.2, v0.5.3 v0.7.1, v0.5.4
+  v0.6.1); it points to `specs/repository-and-build.md` for the
+  repository and tooling and to `CLAUDE.md` for the coding rules; each
+  statement checked against the code (the owner may use
+  `codebase-explorer`), the check's list kept in the wave log. Out:
+  code changes (a statement that cannot be made true without one is
+  reported, not fixed here); chunk 22a's work (G6).
 - Creates: `specs/architecture.md`.
 - Changes: `specs/repository-and-build.md` (its pointer to the new
   document made a link, its §1 marked superseded), `specs/README.md`
   (the index's row and the build-plan rule's mention made links).
-- Interfaces: the code as merged — `internal/sim/state.go`,
-  `internal/sim/tick.go`, `internal/sim/queue.go`,
-  `internal/sim/encode.go`, `internal/registry/route.go`,
-  `internal/deps_test.go`; durability's port count and cycle — the
-  wave log's wave 5 entry.
+- Interfaces: the code as it stands on the wave branch —
+  `internal/sim/state.go`, `internal/sim/subsystems.go` (durability's
+  and the flow plan's embedded structs), `internal/sim/tick.go`,
+  `internal/sim/queue.go`, `internal/sim/encode.go`,
+  `internal/registry/route.go`, `internal/deps_test.go`; durability's
+  port count and cycle — the wave log's wave 5 entry; the release
+  numbering — `docs/roadmap.md` "Renumbered after v0.5.1".
 - Spec sections: [MS §17](master-spec.md#17-the-architecture-document-owners-ruling),
   [MS §13](master-spec.md#13-seams-kept-for-v052-to-v054);
   definition of done item 12.
 - Atoms: `module_internal_packages`, `specification_package_dependencies`.
 - Done when: the document has MS §17's sections, each subsystem's
-  owned state and ports (durability's as embedded debt), the tick and
+  owned state and ports (durability's as embedded debt, the flow
+  plan's as embedded), the tick and
   queue order, the route, the
   extension points; it fits one sitting; the statement-by-statement
   check found none false; `doc-get lint` finds no broken link.

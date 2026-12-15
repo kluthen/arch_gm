@@ -2121,3 +2121,13 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   after moving boxes; amends D573,** so v0.8 adds its kinds on it.
   ISS-007 waits until v0.7.2 unless fixed earlier. Owner's ruling. Now
   in: [roadmap](../docs/roadmap.md) "Renumbered after v0.5.1", "v0.7.2".
+- **D575 (2026-12-15): chunk 22a stopped, not built in wave 6; 22b
+  proceeds now.** Owner's ruling: "stop current chunk and discard its
+  changes if any. work on the architecture.md document." 22a had
+  committed nothing; its edits, worktree and branch were discarded, so
+  the flow plan stays the embedded struct `flowPlan` in
+  `internal/sim/subsystems.go`, beside durability's, without the slots.
+  22b writes the architecture document from the wave branch's code as
+  it stands and states that as current state. 22a's fate is O88 (gate
+  G6). Now in: v0.5.1 [build plan](versions/v0.5.1/build-plan.md) v14
+  (chunks 22a, 22b, Gates, Waves).
