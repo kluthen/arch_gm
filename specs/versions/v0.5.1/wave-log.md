@@ -123,3 +123,93 @@ state and ports, for chunk 22b's architecture document.
   TickV04Reference 1063, TickHardware 338.9, TickSixBoxes 1540,
   TickV05Reference 1619, TickCaps 73626, TickCapsRestoring 67011, all
   at or under M0. Within 5 %: pass.
+- **Gate fix** (0042189, coding-executor): `live.Game.fail` folded into
+  `loop`'s deferred recover (`live.Game` back to 45 methods), the scalar
+  kinds of `(*Walker).SchemaOf` by a table (complexity under 15). Same
+  output: `make generate` no diff. `make quality` without QUALITY_ALLOW
+  now passes ("no figure is worse"), `methods_per_type` 688. The
+  executor edited with python string replaces, against the house rule;
+  diff checked by the driver, correct.
+- **Wave sync** (134bd30, documentalist): nine atoms revised through
+  `atd update`. They are `specification_determinism_rules_test` (simulation set
+  with hardware, registry, scenario), `module_internal_packages`
+  (jsonschema), `module_save`, `entity_snapshot_file` (D566),
+  `specification_package_dependencies` (jsonschema a leaf, D567),
+  `api_registry_entry_interfaces` (Route, RouteOf, Types),
+  `module_live_driver` (ErrFailed), `api_http_server` (500 on a failed
+  game or a handler panic), and `module_validate` (engine_error). No status
+  advanced. Left for a human: `entity_parameter_specification` lacks
+  boolean (predates the wave); `module_internal_packages` lacks
+  `hardware`; the alerts-listing atoms don't say "in the request's
+  view" (ISS-006, no contradiction); the tests `route_test.go`,
+  `jsonschema_test.go`, `alerts_test.go` and `queue_order_test.go` are
+  untagged; `specification_determinism_rules_test` NO_IMPL in `atd
+  check`. No dependency changed: no security-advisor check.
+- **For the owner's review:** D564, D565 (a failed game's shape,
+  reloaded on restart), D566, D567 (`save` → `jsonschema`, no domain
+  type in it), D568 (the owner's own ruling, merged here with one fix);
+  register rows 13–14; chunk 2's determinism set.
+- **doc-ids compare main v0.5.1-w1:** 0 collisions.
+- **Merged into main** on the owner's word ("once done, merge"), not
+  pushed. Wave 2 starts in a fresh session once the owner clears it;
+  open gates: none held for wave 2 beyond the owner's go. Branch
+  `v0.5.1-gate-light` is merged and can be deleted.
+- **Wave 1 cost:** 13 agents, 423 tool calls, 31.5M tokens in / 241k
+  out, max context 165k, $12.62 at API prices.
+
+### v0.5.1 wave 1
+
+- Time: 2026-12-15 09:22 → 2026-12-15 11:08 (1h46)
+- Agents: 13 · tool calls: 423 · model turns: 425
+- Tokens in: 31.5M (fresh 902, cache write 983k, cache read 30.6M) · out: 241k
+- Max context: 165k (driver (top level): driver session dfb7334f)
+- Cost: $12.62 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| driver (top level) | 2 | 94 | 11.1M | 59k | $5.07 | 40% | 165k |
+| chunk-builder | 6 | 199 | 10.2M | 117k | $3.11 | 25% | 102k |
+| senior-executor | 1 | 70 | 7.7M | 38k | $3.07 | 24% | 159k |
+| documentalist | 2 | 33 | 1.5M | 15k | $0.60 | 5% | 73k |
+| spec-writer | 1 | 12 | 640k | 8k | $0.59 | 5% | 64k |
+| coding-executor | 1 | 15 | 469k | 4k | $0.17 | 1% | 36k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 32 | 1.5M | 26k | $0.57 | 5% | 66k |
+| 2 | 1 | 70 | 7.7M | 38k | $3.07 | 24% | 159k |
+| 3 | 1 | 55 | 3.7M | 32k | $0.94 | 7% | 102k |
+| 4 | 1 | 25 | 962k | 11k | $0.33 | 3% | 57k |
+| 5 | 1 | 33 | 1.6M | 15k | $0.45 | 4% | 65k |
+| 6 | 2 | 54 | 2.4M | 33k | $0.81 | 6% | 79k |
+| outside chunks |  |  |  |  | $6.44 | 51% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 16 | 4% |  | 12k |
+| doc-get | 4 | 1% |  | 10k |
+| plan | 25 | 6% | 15 | 47k |
+| spec | 13 | 3% | 2 | 23k |
+| intent | 17 | 4% |  | 79k |
+| other docs | 25 | 6% | 4 | 127k |
+| source | 15 | 4% | 7 | 14k |
+| checks | 6 | 1% |  | 46k |
+| git | 50 | 12% |  | 140k |
+| shell other | 229 | 54% | 43 | 497k |
+| skills | 2 | 0% |  | 65 |
+| other files | 3 | 1% | 2 | 627 |
+| other tools | 18 | 4% |  | 2k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| driver (top level) | driver session dfb7334f | 68 | 165k | $3.71 |
+| senior-executor | v0.5.1 chunk 2 guards | 70 | 159k | $3.07 |
+| chunk-builder | v0.5.1 chunk 3 panic recover | 55 | 102k | $0.94 |
+| driver (top level) | driver session 8a6cdce5 | 26 | 93k | $1.37 |
+| chunk-builder | v0.5.1 chunk 6 jsonschema | 37 | 79k | $0.65 |
+
