@@ -342,7 +342,10 @@ r := plan.Result(h)        // after the run: arrivals, Apdex, errors
   (the minute's sums, the blocked requests).
 - Trees are grouped by source in a fixed order: segments, pushes,
   workloads, transfers. That is today's order of layout, of summation and
-  of both save sections.
+  of both save sections. `sim` registers the groups at build, in that
+  order; `traffic` holds no list of sources, so a new source joins by
+  being registered, after the existing ones, and changes no existing
+  package.
 - The plan is laid out again at one place in the tick, when a tree was
   added or removed, instead of by eight callers.
 

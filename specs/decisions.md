@@ -2192,3 +2192,23 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   order reversed; a consequence of D579 and the order invariant,
   raised at the hand-over from the code. Spec-writer's. Now in: v0.5.2
   [master spec](versions/v0.5.2/master-spec.md) §6.1.
+- **D585 (2026-12-15): the architect's review of v0.5.2's plan:
+  chunk 10's routing function takes only the fact.** It has no access
+  to `Game` or any subsystem's state and is named for the wave gate's
+  review (`routeFact`, a name spec-writer chose); chunk 3's restore case
+  pins the hand-on rule; §7 and §6 of the architecture document added
+  to chunks 10, 8 and 9. Owner's ruling (items 1, 5). Now in: v0.5.2
+  [build plan](versions/v0.5.2/build-plan.md) chunks 8, 9, 10.
+- **D586 (2026-12-15): every owner bound by the ownership table.** The
+  chunks that split or move an owner (12, 13, 17, 19, 20, 22, 23, 24)
+  say in Done when that it is marked split or done there; chunk 26
+  extends the ownership test so a view writes no field and assigns
+  through no pointer, shown to fail on a planted fault. Owner's ruling
+  (items 2, 3). Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md).
+- **D587 (2026-12-15): a new source changes no existing package.**
+  `sim` registers the flow's groups at build in today's order;
+  `traffic` holds no list of sources. Settles the open point of
+  [growth.md](growth.md) §4 (that document is the architect's to
+  rewrite). Owner's ruling (item 4). Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §7.2;
+  [build plan](versions/v0.5.2/build-plan.md) chunk 14.

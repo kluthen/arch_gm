@@ -1,9 +1,10 @@
 # v0.5.2 — Build plan
 
-Status: v1 (2026-12-15): first version, from the
-[master spec](master-spec.md) (MS) and the approved [design](design.md)
-with the owner's rulings (spec D578–D582) and spec D583; **awaiting the
-owner's approval** (G1).
+Status: v2 (2026-12-15): the architect's plan review, ruled by the
+owner (spec D585–D587), written in (chunks 8, 9, 10, 12, 13, 14, 17,
+19, 20, 22, 23, 24, 26). From the [master spec](master-spec.md) (MS)
+and the approved [design](design.md) with the owner's rulings (spec
+D578–D582) and spec D583; **awaiting the owner's approval** (G1).
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -414,7 +415,7 @@ Wave: 2
 Owner: senior (the order of a box's change and of a restore's start and end; every transition's generation)
 Depends on: chunks 1, 3, 4, 7
 Architecture capture: `boxlife`'s commands and questions (change, complete, start and end of recovery, end of data restore; runs, serves, reached); `boxes`' one state-assigning method
-Architecture doc: §3.1, §3.3, §4
+Architecture doc: §3.1, §3.3, §4, §6
 
 - Goal: [MS §6.2](master-spec.md#62-one-guarded-route-for-a-boxs-state):
   the four routes by which a box changes state become one, in a
@@ -460,7 +461,7 @@ Wave: 3
 Owner: builder
 Depends on: chunks 5, 8
 Architecture capture: `disks`' commands (the stored totals set, the disk queue kept, data growth) and `disks.Holder`
-Architecture doc: §3.3
+Architecture doc: §3.3, §6
 
 - Goal: the `disks` subsystem of [MS §5.2](master-spec.md#52-the-subsystems)
   as a type inside `sim`.
@@ -495,8 +496,8 @@ Status: planned
 Wave: 3
 Owner: senior (the order inside one hardware change, which only the order tests of chunks 3 and 4 pin)
 Depends on: chunks 8, 9
-Architecture capture: `site`'s `Facts` and `Replan`, the fact kinds, the coordinator's fixed table and the hand-on rule
-Architecture doc: §3.2, §4, §5
+Architecture capture: `site`'s `Facts` and `Replan`, the fact kinds, the coordinator's fixed table (the routing function `routeFact`) and the hand-on rule
+Architecture doc: §3.2, §4, §5, §7
 
 - Goal: [MS §6.1](master-spec.md#61-facts-and-the-coordinators-table):
   the hardware/durability cycle broken.
@@ -525,7 +526,11 @@ Architecture doc: §3.2, §4, §5
 - Spec sections: [MS §6](master-spec.md#6-a-boxs-life-and-the-hardwaredurability-cycle-cut-1).
 - Atoms: `rule_failures_on_one_tick_ordered`, `rule_order_part_action`.
 - Done when: `hwPorts` is gone; the site hardware calls nothing above it;
-  the coordinator's table reads no state; a quiet tick allocates nothing;
+  the routing function, `routeFact` in `internal/sim/facts.go` (named for
+  the wave gate's structural review), takes only the fact and has no
+  access to `Game` or to any subsystem's state; the hand-on rule is
+  pinned by chunk 3's restore case (an array lost during a restore:
+  "restore failed" before "data lost"); a quiet tick allocates nothing;
   the order tests pass.
 - Verification: chunk checks.
 - Split rule: none; as chunk 8.
@@ -599,7 +604,8 @@ Architecture doc: §2, §3.2
   `specification_spares_and_orders_state`.
 - Revisions: the first two, for the new package.
 - Done when: `site` compiles importing nothing above it (cut 1's
-  condition, first half); everything passes.
+  condition, first half); `site` marked done in the ownership table;
+  everything passes.
 - Verification: chunk checks.
 - Split rule: 12a tests, 12b the move.
 
@@ -630,7 +636,8 @@ Architecture doc: §2, §3.1, §3.3
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
 - Done when: cut 1's condition holds (`site` imports nothing above it,
-  `hwPorts` gone; G5); everything passes.
+  `hwPorts` gone; G5); `disks` and `boxlife` marked done in the
+  ownership table; everything passes.
 - Verification: chunk checks.
 - Split rule: 13a tests, 13b the move.
 
@@ -640,7 +647,7 @@ Status: planned
 Wave: 5
 Owner: senior (saved bytes of `gates` and `back_edges`; the classes' summation order)
 Depends on: chunk 13; G4
-Architecture capture: `traffic`'s `Add`, `Ask`, `Result`, the groups' fixed order
+Architecture capture: `traffic`'s `Add`, `Ask`, `Result`; `sim` registers the flow's groups at build in today's order (segments, pushes, workloads, transfers), and `traffic` holds no list of sources, so a new source changes no existing package
 Architecture doc: §3.4, §3.6, §6
 
 - Goal: [MS §7.2](master-spec.md#72-call-trees-their-handles-and-their-values),
@@ -762,7 +769,8 @@ Architecture doc: §2, §3.6
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
 - Done when: cut 2's condition holds (no other package names the flow's
-  input; no stored address; G5); everything passes.
+  input; no stored address; G5); `traffic` and `workloads` marked done
+  in the ownership table; everything passes.
 - Verification: chunk checks.
 - Split rule: 17a tests, 17b the move.
 
@@ -833,8 +841,8 @@ Architecture doc: §3.3, §4
 - Spec sections: [MS §8](master-spec.md#8-durability-cut-3).
 - Atoms: none expected.
 - Done when: the nine types, the front and the view pass the per-type
-  and ownership checks; `Game` holds no durability method; everything
-  passes.
+  and ownership checks, each marked split in the ownership table;
+  `Game` holds no durability method; everything passes.
 - Verification: chunk checks.
 - Split rule: 19a restore choices and restores; 19b losses, the front,
   the view, the two routines.
@@ -870,7 +878,8 @@ Architecture doc: §2, §3.3
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
 - Done when: cut 3's condition holds (nothing of durability on `Game`;
-  G5); everything passes. Then G6.
+  G5); durability's owners marked done in the ownership table;
+  everything passes. Then G6.
 - Verification: chunk checks.
 - Split rule: 20a tests, 20b the move.
 
@@ -931,7 +940,8 @@ Architecture doc: §2, §3.4
 - Spec sections: [MS §14.3](master-spec.md#143-the-cuts).
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
-- Done when: cut 4's condition holds (G5); everything passes.
+- Done when: cut 4's condition holds (G5); the market's owners marked
+  done in the ownership table; everything passes.
 - Verification: chunk checks.
 - Split rule: 22a tests, 22b the move.
 
@@ -957,7 +967,8 @@ Architecture doc: §3.2
 - Spec sections: [MS §9](master-spec.md#9-the-site-and-the-market-cuts-4-and-5).
 - Atoms: `specification_spares_and_orders_state`.
 - Done when: cut 5's condition holds (no site type over the limits;
-  G5); everything passes.
+  G5); the site's inner types marked split, then done, in the ownership
+  table; everything passes.
 - Verification: chunk checks.
 - Split rule: 23a shop, parts, power, reach, work; 23b orders, tickets,
   the player's place, known state, view, the front.
@@ -986,8 +997,8 @@ Architecture doc: §2, §3.7
 - Interfaces: `market` — chunk 22.
 - Spec sections: [MS §10.1](master-spec.md#101-monitorings-sources).
 - Atoms: `module_alert_engine`.
-- Done when: monitoring imports none of the subsystems; everything
-  passes.
+- Done when: monitoring imports none of the subsystems; `monitoring`
+  marked done in the ownership table; everything passes.
 - Verification: chunk checks.
 - Split rule: 24a tests, 24b the sources and the move.
 
@@ -1029,16 +1040,22 @@ Architecture doc: §3
 - Scope: in: each package's `View` (no exported field, no changing
   method) embedded in `Game`; `Game`'s exported one-line reads move to
   the view of the package that owns the answer; `view`, `session`,
-  `avail` and `validate` unchanged. Out: `Game`'s own types.
+  `avail` and `validate` unchanged; chunk 1b's ownership test extended so
+  a view type's methods write no field and assign through no pointer.
+  Out: `Game`'s own types.
 - Creates: a `view.go` in each subsystem package.
 - Changes: `internal/sim/validator_reads.go`, `internal/sim/upcoming.go`,
-  `internal/sim/result.go`, `internal/sim/state.go`.
+  `internal/sim/result.go`, `internal/sim/state.go`,
+  `tools/quality/ownership/ownership.go`,
+  `tools/quality/ownership/ownership_test.go`.
 - Shared: `specs/architecture.md`.
 - Interfaces: the packages — chunks 11–24.
 - Spec sections: [MS §10.3](master-spec.md#103-read-only-views).
 - Atoms: `module_simulation`, `module_view`.
 - Done when: no caller outside `sim` changed; each view within the
-  limits; everything passes, `make e2e` at the wave gate.
+  limits; the ownership test refuses a view method that writes a field
+  or assigns through a pointer, shown to fail on a planted fault;
+  everything passes, `make e2e` at the wave gate.
 - Verification: chunk checks.
 
 ### Chunk 27 — The coordinator's own types
