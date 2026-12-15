@@ -1954,3 +1954,33 @@ pushed. κ = 2.
   today, not wave 6's code. **M4** (reference `api-gateway`) 1,871.4 /
   1,856.5 ns (≤ 10 µs). **M3** (cap scenario, 14 days, one run)
   78,110 ns (≤ 100 µs mean; flow 77,433; 3 min 8 s).
+- **`doc-ids compare main v0.5-w6`:** 0 collisions.
+- **Report to the owner:** chunks 16, 17, 22, 23 and the inserted 24
+  merged; four fixes (D541, D542/D543, ux D531–D535, D545) and two
+  gate fixes; the reference scenario `api-gateway` written and
+  playtested viable; gate green (e2e 250/0); M1, M3, M4 within budget;
+  M6 211.9 kB.
+- **Figures** (`agent-stats wave 6`): 2h27 of agent time, 28 agents,
+  1,596 tool calls, 188.5M in / 969k out, max context 365k, $50.55 at
+  API prices, plus the playtest's $1.61. By role: chunk-builder $18.93
+  (37%), spec-writer $9.01, ux-writer $8.06, driver $6.37,
+  coding-executor $4.06, game-master $2.31, documentalist $1.82. By
+  chunk: 16 $1.51, 17 $3.66, 22 $5.54, 23 $6.75, 24 $1.48; outside
+  chunks $31.62 (63%: the G6 brief, the preflight corrections, five
+  rulings D539–D546, five design rounds D518–D535, four fixes, the
+  game master, the gate, the sync). **Over 300k:** chunk 22 (341k)
+  and chunk 23 (365k), explained above.
+- **Owner end-review list, wave 6:** D538 (the brief's five calls),
+  D539 (critical severities, `test`, the moving end), D540, D541,
+  D542/D543 (the policy offer; trims of the shipping time and the
+  broken wording), D545 (the copy's time and the reinstall time
+  shown), D546 (caps lowered), ux D520 (a paused restore shows no end),
+  ux D529 (off-preset values shown), the playtest's `wait` question,
+  the `api-gateway` sizing reading (about 20 staff users a customer),
+  the seven held atom texts above, `rule_scenario_size_limits`, and
+  the earlier waves' items.
+- **State for the release gate:** every chunk of v0.5 merged. Next:
+  the release gate on `v0.5-rg` (the plan's release-gate section:
+  `make whole-game` included), the release notes, then the milestone
+  archive (spec-writer, ux-writer), then the promised global review.
+  Never push.
