@@ -792,3 +792,15 @@ state and ports, for chunk 22b's architecture document.
     `focusProgressOnceStarted`, element refs via an `elRef` helper,
     `useLateLoading` in the context.
   - Figures: 1 agents, 41 tool calls, 3.0M tokens in / 47k out, max context 100k, $1.01 at API prices
+- **Chunk 17** built (5336883b on `v0.5.1-c17-market`; senior-executor,
+  146 calls, ~300k context), **not merged**: the merge into the wave
+  branch conflicts with chunk 16's renames in `state.go`, `tick.go`
+  (shared) and `reach.go`, `subsystems.go` (not shared). The owner
+  stopped as briefed, with a trial resolution (go vet clean, 705
+  sim/save tests). Its quality-chunk fails `duplication.percentage`
+  0.63 vs 0.62 (a clone `gates.go:71-78` / `layout_index.go:212-219`,
+  pushed over jscpd's threshold by the `g.market.` prefixes): not
+  allowed at the wave gate, so the chunk fixes it. Bench first-server
+  368.1 vs M0 358.3 (+2.7 %), but +9 % against the base binary run
+  alternately with chunk 16 (cause not found). A fresh senior-executor
+  resumes from 5336883b to resolve, fix the clone, recheck and merge.
