@@ -1,6 +1,9 @@
 # v0.5.1 — Build plan
 
-Status: v2 (2026-12-15): spec D560, D561 (the architecture document:
+Status: v3 (2026-12-15): wave 1's preflight correction, spec D564,
+D565 (chunk 3: a failed game's shape, no schema change; reloaded on
+restart as today).
+v2 (2026-12-15): spec D560, D561 (the architecture document:
 chunk 22 split, 22b writes it; each chunk names its section; M4).
 v1 (2026-12-15): written from the [master spec](master-spec.md)
 draft on `v0.5.1-prep`, under the owner's delegation; the split's
@@ -230,10 +233,21 @@ Depends on: G1
 Architecture capture: none
 
 - Goal: fix ISS-009 and ISS-008 (MS §6).
-- Scope: in: `recover` in a live game's loop (that game marked failed
-  with its error, its save and last checkpoint kept, the stack logged),
-  in each validator parallel run (an engine-error finding), in the HTTP
-  server's `ServeHTTP` (a 500 with a stable code); a `registry.Boolean`
+- Scope: in: `recover` in a live game's loop, shaped so no schema, API
+  document or status value changes (spec D564): the game is held by
+  the driver as failed (a `live.ErrFailed` sentinel, not a status), its
+  observers closed, nothing written after the panic (its save,
+  snapshot and live log stay as last written), the panic and its stack
+  logged with the game's id and tick; it leaves the games listing;
+  every request on it, the one that was running included, answers an
+  error wrapping `live.ErrFailed`, which `writeError`'s default branch
+  already gives as `500 internal_error`, logged; `DELETE` still removes
+  it and its files; on a restart its save is reloaded as today
+  (`rule_server_reloads_unfinished_games` unchanged, spec D565). In
+  each validator parallel run, a recovered panic is that run's
+  existing `engine_error` finding at its stage, the panic's message in
+  its text. In `Server.ServeHTTP`, a recovered panic answers the
+  existing `500 internal_error`, logged with its stack. A `registry.Boolean`
   case in `paramValue`; one table test passing every `registry.Type`
   through every parameter-type switch (the eleven of the inventory: in
   `registry`, `scenario`, `view`, `cli`, `sim/location.go`), failing
@@ -241,21 +255,29 @@ Architecture capture: none
   turning invariant panics into errors; the money overflow.
 - Creates: `internal/live/recover_test.go`, `internal/httpapi/recover_test.go`,
   `internal/registry/types_test.go`.
-- Changes: `internal/live/game.go`, `internal/validate/validate.go`,
-  `internal/validate/validate_test.go`, `internal/httpapi/server.go`,
+- Changes: `internal/live/game.go`, `internal/live/driver.go`,
+  `internal/live/store.go`, `internal/validate/validate.go`,
+  `internal/validate/ablation.go`, `internal/validate/validate_test.go`,
+  `internal/httpapi/server.go`,
   `internal/view/view.go`, `internal/view/view_test.go`,
   `issues/ISS-008_20261215_view_param_value_panics_on_boolean.md`,
   `issues/ISS-009_20261215_panic_in_one_game_stops_the_server.md`.
 - Interfaces: `registry.Type` — `internal/registry/params.go`; the
-  error codes — `internal/httpapi/server.go` (`writeError`).
+  error codes — `internal/httpapi/server.go` (`writeError`); the
+  `engine_error` finding — `internal/validate/ablation.go`.
 - Spec sections: [MS §6](master-spec.md#6-robustness-fixes-no-behaviour-change-for-a-game-that-works);
   definition of done items 8, 9.
 - Atoms: `rule_server_reloads_unfinished_games`, `req_live_play`,
+  `api_http_server`, `entity_state_document`,
   `entity_parameter_specification`, `module_view`.
 - Done when: a live-driver test with an injected panicking game keeps
-  the server and another game running, the failed game's status and
-  error readable; a validator run that panics gives a finding; a
-  handler that panics answers 500 with the code; a Boolean objective
+  the server and another game running; the failed game is out of the
+  listing, a request on it (the panicking one included) answers
+  `500 internal_error` without hanging, `DELETE` removes it and its
+  files, and a new driver on the same data reloads its save; a
+  validator run that panics gives an `engine_error` finding; a handler
+  that panics answers `500 internal_error`; `make generate` leaves
+  every schema and `types.gen.ts` unchanged; a Boolean objective
   parameter passes through the state view; the every-type test passes;
   both issues closed with the commit named.
 - Verification: chunk checks; `go test -race ./internal/live`.
