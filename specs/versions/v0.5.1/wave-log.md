@@ -1166,3 +1166,8 @@ state and ports, for chunk 22b's architecture document.
 | spec-writer | Clear G4, revise plan | 29 | 86k | $1.05 |
 | chunk-builder | v0.5.1 chunk 21 monitoring | 36 | 73k | $0.75 |
 | spec-writer | Wave 5 plan correction | 8 | 52k | $0.38 |
+- **Merged** into main as 2119c307 on the owner's word ("merge",
+  2026-12-15), not pushed. Wave and chunk branches and worktrees
+  removed. Open for the owner: G5 / O87 and the two other points in the
+  report above. Wave 6 (22a, 22b) starts in a fresh session; this entry
+  is the handoff.
