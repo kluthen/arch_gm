@@ -52,7 +52,7 @@ const restoreStartProved = 30 * 60
 
 // The restore modes, by their codes.
 const (
-	restoreFull uint8 = iota
+	restoreFull restoreMode = iota
 	restorePartial
 	restorePointInTime
 	restoreModes
@@ -64,7 +64,7 @@ var restoreModeNames = []string{registry.ModeFull, registry.ModePartial, registr
 // disk, the copy of the copy, a point in time's log segments, then its
 // replay.
 const (
-	restoreStarting uint8 = iota
+	restoreStarting restorePhase = iota
 	restoreFetching
 	restoreCopying
 	restoreLogging
@@ -89,7 +89,7 @@ type restoreState struct {
 	test     bool
 	image    bool
 	data     int
-	mode     uint8
+	mode     restoreMode
 	policy   string
 	from     string
 	logFrom  string
@@ -105,7 +105,7 @@ type restoreState struct {
 	started  int64
 	lossAt   int64
 	sizeGB   float64
-	phase    uint8
+	phase    restorePhase
 	end      int64
 	paused   bool
 }
@@ -116,7 +116,7 @@ type restoreState struct {
 type restoreOutcome struct {
 	tick   int64
 	data   string
-	mode   uint8
+	mode   restoreMode
 	test   bool
 	ok     bool
 	rpo    int64
@@ -278,7 +278,7 @@ type restoreReq struct {
 	data       int
 	image      bool
 	reinstall  bool
-	mode       uint8
+	mode       restoreMode
 	policy     string
 	from       string
 	at         int64
@@ -310,7 +310,7 @@ func (g *Game) readRestore(i int, p registry.Block) (restoreReq, *registry.Refus
 	if mode == "" {
 		mode = registry.ModeFull
 	}
-	req.mode = uint8(slices.Index(restoreModeNames, mode))
+	req.mode = restoreMode(slices.Index(restoreModeNames, mode))
 	if req.mode >= restoreModes {
 		return req, invalidRestore(registry.RestoreMode, "mode is not full, partial or point_in_time")
 	}
@@ -698,7 +698,7 @@ func (g *Game) expectedEnd(r *restoreState) int64 {
 		}
 	}
 	none := false
-	left := func(phase uint8, gb, mbs float64) {
+	left := func(phase restorePhase, gb, mbs float64) {
 		if r.phase > phase {
 			return
 		}
@@ -832,7 +832,7 @@ func (g *Game) nextPhase(r *restoreState, t int64) {
 
 // startRestoreLeg starts the transfer of restore r's phase: gb to move from
 // box from into the restored box.
-func (g *Game) startRestoreLeg(r *restoreState, from int, phase uint8, gb float64, t int64) {
+func (g *Game) startRestoreLeg(r *restoreState, from int, phase transferPhase, gb float64, t int64) {
 	x := transfer{seq: g.dur.nextTransfer, from: from, to: g.fleet.boxes[r.box].id, start: t, phase: phase, kb: gb * kbPerGB,
 		what: g.what(r), point: r.point, gb: gb, usable: r.usable}
 	g.dur.nextTransfer++
@@ -1162,7 +1162,7 @@ func (g *Game) encodeRestores(e *encoder) {
 		e.string(g.fleet.boxes[r.src].id)
 		e.bool(r.test)
 		e.string(g.subject(&r))
-		e.byte(r.mode)
+		e.byte(uint8(r.mode))
 		e.string(r.policy)
 		e.string(r.from)
 		e.string(r.logFrom)
@@ -1182,7 +1182,7 @@ func (g *Game) encodeRestores(e *encoder) {
 		e.int(r.started)
 		e.int(r.lossAt)
 		e.float(r.sizeGB)
-		e.byte(r.phase)
+		e.byte(uint8(r.phase))
 		e.int(r.end)
 		e.bool(r.paused)
 	}
@@ -1190,7 +1190,7 @@ func (g *Game) encodeRestores(e *encoder) {
 	for _, o := range g.dur.outcomes {
 		e.int(o.tick)
 		e.string(o.data)
-		e.byte(o.mode)
+		e.byte(uint8(o.mode))
 		e.bool(o.test)
 		e.bool(o.ok)
 		e.int(o.rpo)
@@ -1224,7 +1224,7 @@ func (g *Game) decodeRestores(d *decoder) {
 		g.dur.restores = append(g.dur.restores, r)
 	}
 	for range d.count(8) {
-		o := restoreOutcome{tick: d.int(), data: d.string(), mode: d.enum(restoreModes, "restore mode"), test: d.bool(), ok: d.bool(),
+		o := restoreOutcome{tick: d.int(), data: d.string(), mode: restoreMode(d.enum(uint8(restoreModes), "restore mode")), test: d.bool(), ok: d.bool(),
 			rpo: d.int(), rpoGB: d.float(), rto: d.int(), policy: d.string(), from: d.string(), at: d.int()}
 		if d.err == nil && (!detmath.IsFinite(o.rpoGB) || o.rpoGB < 0 || o.rto < 0) {
 			d.fail("durability: a restore outcome out of range")
@@ -1245,13 +1245,13 @@ func (g *Game) decodeRestore(d *decoder) restoreState {
 	r.box, r.src = g.restoreBox(d), g.restoreBox(d)
 	r.test = d.bool()
 	data := d.string()
-	r.mode = d.enum(restoreModes, "restore mode")
+	r.mode = restoreMode(d.enum(uint8(restoreModes), "restore mode"))
 	r.policy, r.from, r.logFrom = d.string(), d.string(), d.string()
 	r.point, r.at, r.share, r.copyGB, r.logGB = d.int(), d.int(), d.float(), d.float(), d.float()
 	r.proved, r.usable, r.dump = d.bool(), d.bool(), d.bool()
 	part := d.string()
 	r.started, r.lossAt, r.sizeGB = d.int(), d.int(), d.float()
-	r.phase = d.enum(restorePhases, "restore phase")
+	r.phase = restorePhase(d.enum(uint8(restorePhases), "restore phase"))
 	r.end, r.paused = d.int(), d.bool()
 	if d.err != nil {
 		return r

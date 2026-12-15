@@ -77,7 +77,7 @@ type lossState struct {
 // The states of a backup_broken event, by their codes: before its time, then
 // active, revealed, ended.
 const (
-	brokenPending uint8 = iota
+	brokenPending brokenPhase = iota
 	brokenActive
 	brokenRevealed
 	brokenEnded
@@ -89,7 +89,7 @@ const (
 type brokenState struct {
 	event  int
 	target string
-	state  uint8
+	state  brokenPhase
 }
 
 // brokenEvents lists the scenario's backup_broken events, pending.
@@ -780,7 +780,7 @@ func (g *Game) decodeLoss(d *decoder, id string) lossState {
 // the region outage's end tick, 0 for none, which the section also keeps.
 func (g *Game) encodeBroken(e *encoder) {
 	for _, b := range g.dur.broken {
-		e.byte(b.state)
+		e.byte(uint8(b.state))
 	}
 	e.int(g.dur.regionUntil)
 }
@@ -789,7 +789,7 @@ func (g *Game) encodeBroken(e *encoder) {
 func (g *Game) decodeBroken(d *decoder) {
 	g.dur.broken = g.brokenEvents()
 	for i := range g.dur.broken {
-		g.dur.broken[i].state = d.enum(brokenStates, "broken backup state")
+		g.dur.broken[i].state = brokenPhase(d.enum(uint8(brokenStates), "broken backup state"))
 	}
 	g.dur.regionUntil = d.int()
 	if d.err == nil && g.dur.regionUntil < 0 {

@@ -74,7 +74,7 @@ func TestIdleRunListsDrawnFailures(t *testing.T) {
 		t.Fatalf("the report's hardware %+v; want the idle run's %+v", r.Hardware, o.Idle.Failures)
 	}
 	for k, f := range o.Idle.Failures {
-		want := ReportFailure{Time: o.at(f.Tick), Part: f.Part, Effect: f.Effect}
+		want := ReportFailure{Time: o.at(f.Tick), Part: f.Part, Effect: string(f.Effect)}
 		if r.Hardware.Failures[k] != want || !slices.Contains([]string{"d1", "d2"}, f.Part) {
 			t.Errorf("failure %d: %+v; want %+v, a disk", k, r.Hardware.Failures[k], want)
 		}
@@ -88,7 +88,7 @@ func TestIdleRunListsDrawnFailures(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := o.Idle.Failures[0]
-	if want := f.Part + " fails at " + When(o.Scenario, o.Facts, f.Tick) + ": " + f.Effect; !strings.Contains(text.String(), want) {
+	if want := f.Part + " fails at " + When(o.Scenario, o.Facts, f.Tick) + ": " + string(f.Effect); !strings.Contains(text.String(), want) {
 		t.Errorf("the text lacks %q:\n%s", want, text.String())
 	}
 }

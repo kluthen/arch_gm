@@ -17,7 +17,7 @@ func LedgerMessages(s *session.Session, since int64) []*Ledger {
 	out := []*Ledger{}
 	for _, e := range s.Ledger(since) {
 		out = append(out, &Ledger{
-			Header: Header{Type: TypeLedger, Tick: e.Tick}, Kind: e.Kind, Subject: e.Subject, Description: e.Description,
+			Header: Header{Type: TypeLedger, Tick: e.Tick}, Kind: string(e.Kind), Subject: e.Subject, Description: e.Description,
 			Amount: e.Amount.Display(), BalanceAfter: e.BalanceAfter.Display(),
 		})
 	}

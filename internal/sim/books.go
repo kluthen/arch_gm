@@ -180,7 +180,7 @@ func (b *books) batch(t int64, m *month, anniversary []ledger.AnniversaryBill, p
 // bookOutside books one entry outside a batch at tick t (a refund, an
 // offer's payment) and runs the cash checks at once; what they find is
 // taken to the tick's game checks.
-func (b *books) bookOutside(t int64, kind, subject, description string, amount money.Amount) ledger.Entry {
+func (b *books) bookOutside(t int64, kind ledger.EntryKind, subject, description string, amount money.Amount) ledger.Entry {
 	e, failures := b.ledger.Book(t, kind, subject, description, amount)
 	b.cash.add(failures)
 	return e

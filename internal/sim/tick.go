@@ -375,7 +375,7 @@ func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
 
 // bookOutside books one entry outside a batch at the tick being processed
 // (a refund, an offer's payment) and runs the cash checks at once.
-func (g *Game) bookOutside(kind, subject, description string, amount money.Amount) ledger.Entry {
+func (g *Game) bookOutside(kind ledger.EntryKind, subject, description string, amount money.Amount) ledger.Entry {
 	return g.books.bookOutside(g.tick, kind, subject, description, amount)
 }
 

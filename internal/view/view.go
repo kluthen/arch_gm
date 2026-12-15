@@ -741,7 +741,7 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		cost := BoxCost{ID: b.ID}
 		if b.Site != "" {
 			price, cost.Owned = 0, true // owned: not billed hosting
-		} else if b.Kind == objectStorage {
+		} else if !g.BoxProfile(i).CPU { // object storage
 			cost.PriceGBMonth = registry.MoneyText(sizes[g.BoxSize(i)].PriceGBMonth)
 			if so, ok := g.StorageSoFar(i); ok {
 				cost.MonthToDate, cost.Estimate = so.Display(), true
@@ -752,7 +752,7 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		d.Costs.Boxes = append(d.Costs.Boxes, cost)
 		for _, s := range sensors {
 			for _, name := range s.Observables {
-				if b.Kind == objectStorage && (name == "cpu" || name == "mem") {
+				if !g.BoxProfile(i).CPU && (name == "cpu" || name == "mem") {
 					continue // object storage has no CPU queue and no memory model (MS 11.5, 21.1)
 				}
 				box.Metrics[name] = nil
@@ -804,7 +804,7 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 	d.Receivables.Total = total.Display()
 	for _, u := range g.Upcoming() {
 		d.Upcoming = append(d.Upcoming, Upcoming{
-			Date: tickInstant(sc, u.Tick), Kind: u.Kind, Subject: u.Subject, Label: u.Label,
+			Date: tickInstant(sc, u.Tick), Kind: string(u.Kind), Subject: u.Subject, Label: u.Label,
 			Amount: u.Amount.Display(), Estimate: u.Estimate,
 		})
 	}

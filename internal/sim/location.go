@@ -240,7 +240,7 @@ func (g *Game) applyHardwareAction(kind string, h registry.HardwareAction, tk re
 }
 
 // intervention books a doer's cost on site k at the tick being processed.
-func (g *Game) intervention(kind string, k int, cost *money.Amount) {
+func (g *Game) intervention(kind ledger.EntryKind, k int, cost *money.Amount) {
 	st := &g.sc.Hardware.Sites[k]
 	if cost == nil {
 		panic(fmt.Sprintf("sim: %s on site %s, which has none", kind, st.ID))

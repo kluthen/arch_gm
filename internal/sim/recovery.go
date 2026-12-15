@@ -23,7 +23,7 @@ import (
 
 // The recovery in progress on a box, by its code in the encoding.
 const (
-	recoveryNone uint8 = iota
+	recoveryNone recoveryKind = iota
 	recoveryImage
 	recoveryReinstall
 	recoveryKinds
@@ -38,7 +38,7 @@ const modeReinstall = "reinstall"
 // it ends.
 type recoveryState struct {
 	encrypted bool
-	kind      uint8
+	kind      recoveryKind
 	before    registry.BoxState
 	started   int64
 	end       int64
@@ -282,7 +282,7 @@ func (g *Game) encodeRecovery(e *encoder) {
 			r = g.dur.rec[i]
 		}
 		e.bool(r.encrypted)
-		e.byte(r.kind)
+		e.byte(uint8(r.kind))
 		if r.kind != recoveryNone {
 			e.byte(boxStateCode(r.before))
 		}
@@ -301,7 +301,7 @@ func (g *Game) decodeRecovery(d *decoder) {
 	for i := range g.fleet.boxes {
 		r := &g.dur.rec[i]
 		r.encrypted = d.bool()
-		r.kind = d.enum(recoveryKinds, "recovery")
+		r.kind = recoveryKind(d.enum(uint8(recoveryKinds), "recovery"))
 		if r.kind != recoveryNone {
 			r.before = registry.BoxUp + registry.BoxState(d.enum(boxStateCode(registry.BoxRestoring)+1, "box state"))
 		}

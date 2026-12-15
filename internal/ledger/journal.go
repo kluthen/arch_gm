@@ -12,22 +12,26 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 )
 
+// EntryKind is a ledger entry kind, equal to its registry name; the wire
+// and the saves carry its text.
+type EntryKind string
+
 // The ledger entry kinds of v0.1 (MS §11.8) and those v0.3 adds (MS v0.3
 // §9.5), named as the registry names them. The ledger imports no registry
 // entry.
 const (
-	KindSubscriptionRevenue = "subscription_revenue"
-	KindHostingCharge       = "hosting_charge"
-	KindRecurringExpense    = "recurring_expense"
-	KindInvoicePayment      = "invoice_payment" // +, the day an account's invoice is paid
-	KindRefund              = "refund"          // −, when a refund request arrives
-	KindOfferPayment        = "offer_payment"   // ±, at the tick an offer is accepted
+	KindSubscriptionRevenue EntryKind = "subscription_revenue"
+	KindHostingCharge       EntryKind = "hosting_charge"
+	KindRecurringExpense    EntryKind = "recurring_expense"
+	KindInvoicePayment      EntryKind = "invoice_payment" // +, the day an account's invoice is paid
+	KindRefund              EntryKind = "refund"          // −, when a refund request arrives
+	KindOfferPayment        EntryKind = "offer_payment"   // ±, at the tick an offer is accepted
 )
 
 // Entry is one cash entry of the journal (MS §9.2).
 type Entry struct {
 	Tick         int64        // the tick it was booked at
-	Kind         string       // a ledger entry kind's registry name
+	Kind         EntryKind    // a ledger entry kind's registry name
 	Subject      string       // the id of the segment, box, expense line or account it is for
 	Description  string       // for people
 	Amount       money.Amount // signed
@@ -51,7 +55,7 @@ func NewJournal(startingCash money.Amount) *Journal {
 // Append books an entry, a zero amount like any other, and returns it.
 // It panics if the balance would leave the int64 range, which the ranges
 // of MS §9.1 keep far away.
-func (j *Journal) Append(tick int64, kind, subject, description string, amount money.Amount) Entry {
+func (j *Journal) Append(tick int64, kind EntryKind, subject, description string, amount money.Amount) Entry {
 	after := j.balance + amount
 	if (amount > 0 && after < j.balance) || (amount < 0 && after > j.balance) {
 		panic(fmt.Sprintf("ledger: balance %d plus %d overflows", j.balance, amount))
