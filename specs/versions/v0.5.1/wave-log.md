@@ -848,3 +848,32 @@ state and ports, for chunk 22b's architecture document.
     bare name where `archgm bench` wants a path. Future briefs give the
     path; an issue to file.
   - Figures: 2 agents, 195 tool calls, 33.2M tokens in / 129k out, max context 297k, $10.96 at API prices
+- **Wave gate** (driver, wave branch at ddb89dca, idle machine, load
+  1.3 at the start; 2026-12-15, 16:11–16:29): every step passed.
+  - `make lint` ok; `make quality QUALITY_ALLOW="go.shape.methods_per_type
+    go.shape.fields_per_struct"` "no figure is worse" (neither allowed
+    figure was worse: `methods_per_type` 682, 7 offenders, `siteHardware`
+    and `market` among them; `fields_per_struct` 46); Go tests 2244 and
+    the goldens with the sweep inside it.
+  - `make test-race` ok; `make test-web` 989 (39 files), no flake this
+    time; `make e2e` 294 passed, 8 skipped (Chromium and Firefox);
+    `make generate` clean; M2 `check-reports`: the 8 reports identical;
+    `doc-ids lint spec` ok.
+  - M1 (one run, AMD Ryzen 5 PRO 8640HS, 12 threads, bare metal, Go
+    1.27.5): first-server 363.8 ns/tick (M0 358.3, +1.5 %),
+    v03-reference 1080.3 (-0.2 %), v04-reference 1080.1 (-0.6 %),
+    api-gateway 1675.8 (+1.7 %), caps 74883.4 (-1.7 %). Every scenario
+    mean within 5 %: pass. Go: `BenchmarkTick` 363.3 (+5.3 %, as at
+    wave 3's gate, 363.0: not this wave's, and not an M1 figure),
+    TickV05Reference 1626 (-3.3 %), TickHardware 366.6 (+3.7 %).
+    0 allocs per tick in the tick benchmarks. Chunk 17's +9 % against
+    its base did not reappear.
+  - Bundle: `index-*.js` 662.18 kB (gzip 203.65 kB), CSS 70.74 kB.
+  - **Baseline moved** from the gate's report to its gains: duplication
+    (go 0.62, ts 0.67, html 2.9), `go.shape.file_lines` 6161,
+    `web.shape.file_lines` 4877, coverage gains (sim 88.6, httpapi 88.4,
+    web lines 87.98), test counts, the `rail/box/` files' coverage. Held
+    at committed values: `fields_per_struct` (86) and `methods_per_type`
+    (688) under D568; `avail` (98.3) and `save` (89.3) coverage and
+    `web/src/durability.ts` (94.63), so a move doesn't lock in a drop.
+    Compared with the gate's report: "no figure is worse".
