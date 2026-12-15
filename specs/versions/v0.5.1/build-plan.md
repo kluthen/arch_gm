@@ -67,7 +67,7 @@ is corrected.
 | — | 24 | wave 3 | merged — one chunk outside a wave (spec D571): the guards chunk 16 relies on, built on its own branch `v0.5.1-guards`, gated at wave-gate depth for the suites it touches, merged on the owner's word (G3) before wave 4's branch is cut |
 | 4 | 16, 17, 18 | wave 3; chunk 24 | merged |
 | 5 | 21, 23 (19 dropped) | wave 4 | merged — two chunks: chunk 19 stopped at G4 and was dropped (spec D572) after the wave's preflight ran, so no chunk moves in; 22a needs chunk 21, of this wave |
-| 6 | 22b (22a dropped) | wave 5; G4 | gating — one chunk: the owner dropped 22a (spec D575, D576); the architecture document is written from the code as it stands; v0.5.1's last chunk |
+| 6 | 22b (22a dropped) | wave 5; G4 | merged — one chunk: the owner dropped 22a (spec D575, D576); the architecture document is written from the code as it stands; v0.5.1's last chunk |
 
 ```
 1 ─────────────────────────────▶ 23

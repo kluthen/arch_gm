@@ -1248,3 +1248,9 @@ state and ports, for chunk 22b's architecture document.
   `v0.5.1-c22b-architecture` (worktree removed), the wave branch and
   worktree.
 - **Cost:** 8 agents, 294 tool calls, 29.3M tokens in / 189k out, max context 183k, $12.77 at API prices
+- **Merged** into main as 1dcb6ea3 on the owner's word ("merge into
+  main", 2026-12-15), not pushed. Wave and chunk branches and worktrees
+  removed. Still open for the owner: the release gate (run it with the
+  two shape figures allowed, or close without it) and G5/O87 (item 11's
+  halving to v0.5.2). The release gate, if run, starts in a fresh
+  session on `v0.5.1-rg`; this entry is the handoff.
