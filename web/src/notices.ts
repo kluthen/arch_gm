@@ -21,12 +21,16 @@ import {
   amount,
   count,
   countOf,
+  fieldNumber,
   gameDate,
   isZeroAmount,
   minuteInstant,
+  percent,
   shortTime,
   wholeField,
 } from "./format";
+import { dataSize, duration } from "./durability";
+
 import { fill, messages } from "./messages";
 import {
   objectiveWords,
@@ -47,13 +51,38 @@ interface Named {
   readonly label: string;
 }
 
+/** A box as the durability notices read it: its kind and the data it holds. */
+interface NamedBox extends Named {
+  readonly kind?: string;
+  readonly data?: readonly { readonly name: string; readonly label: string }[];
+}
+
+/**
+ * What the durability notices read of the state's backups: each policy's
+ * settings, and the restores in progress with the expected end the state
+ * gives them.
+ */
+interface NoticeDurability {
+  readonly policies: readonly {
+    readonly id: string;
+    readonly settings: { readonly what: string; readonly where: readonly string[] };
+  }[];
+  readonly restores?: readonly {
+    readonly box: string;
+    readonly what: string;
+    readonly expected_end?: string | undefined;
+  }[];
+}
+
 /**
  * What the wording reads of the game: the player view's names (boxes,
  * segments with a contract segment's accounts, offers), currency, clock
  * and objectives.
  */
 export interface NoticeContext {
-  readonly boxes: readonly Named[];
+  readonly boxes: readonly NamedBox[];
+  /** The state's durability block, in a game with one. */
+  readonly durability?: NoticeDurability | undefined;
   readonly segments: readonly (Named & {
     readonly kind?: string;
     readonly accounts?: readonly Named[];
@@ -152,6 +181,23 @@ const KINDS: Readonly<Record<string, { fields: readonly string[]; optional?: rea
     rebuild_failed: { fields: ["box", "cause"] },
     reinstall_finished: { fields: ["box"] },
     action_failed: { fields: ["kind", "target", "reason"] },
+    backup_failed: { fields: ["policy", "target", "reason"] },
+    shipping_stopped: { fields: ["policy", "target"] },
+    shipping_caught_up: { fields: ["policy"] },
+    test_finished: {
+      fields: ["policy", "from", "at", "box", "usable"],
+      optional: ["duration"],
+    },
+    restore_started: {
+      fields: ["box", "what", "mode", "policy", "from", "at", "test", "expected_end"],
+    },
+    restore_paused: { fields: ["box", "reason"] },
+    restore_resumed: { fields: ["box"] },
+    restore_finished: { fields: ["box", "what", "mode", "rpo_hours", "rpo_gb", "rto"] },
+    restore_failed: { fields: ["box", "what", "reason"] },
+    box_encrypted: { fields: ["box"] },
+    data_lost: { fields: ["data", "cause", "share"] },
+    region_outage: { fields: [], optional: ["until"] },
     ticket_opened: { fields: TICKET, optional: ["expected_by"] },
     ticket_updated: { fields: TICKET },
     ticket_resolved: { fields: TICKET },
@@ -191,6 +237,13 @@ function field(fields: Map<string, string>, name: string, pattern?: RegExp): str
 
 function whole(fields: Map<string, string>, name: string): number {
   const value = wholeField(field(fields, name));
+  if (value === null) throw new Unworded();
+  return value;
+}
+
+/** A non-negative decimal field (an hour count, a GB, a share) as the server wrote it. */
+function decimal(fields: Map<string, string>, name: string): number {
+  const value = fieldNumber(field(fields, name, DECIMAL));
   if (value === null) throw new Unworded();
   return value;
 }
@@ -264,6 +317,272 @@ function statusWords(fields: Map<string, string>): string {
 
 const customers = (k: number) => count(k, n.customer, n.customers);
 
+// --- v0.5's durability notices -----------------------------------------------------
+
+/** The policy a notice names, which the state must hold. */
+function policyOf(fields: Map<string, string>, ctx: NoticeContext) {
+  const id = field(fields, "policy");
+  const found = ctx.durability?.policies.find((x) => x.id === id);
+  if (found === undefined) throw new Unworded();
+  return found;
+}
+
+/** The box holding what a policy copies; null when the state does not say. */
+function sourceOf(ctx: NoticeContext, what: string): string | null {
+  if (what.startsWith("data.")) {
+    return ctx.boxes.find((b) => b.data?.some((d) => d.name === what))?.id ?? null;
+  }
+  if (what.startsWith("image.")) return what.slice("image.".length);
+  if (what.startsWith("copies.")) {
+    const first = ctx.durability?.policies.find((x) => `copies.${x.id}` === what)?.settings
+      .where[0];
+    return first === undefined ? null : first.replace(/^removable\./, "");
+  }
+  return null;
+}
+
+/** What a policy or a restore copies in words: "Orders", "Main database's image", "orders-nightly's copies". */
+function whatWords(ctx: NoticeContext, what: string): string {
+  if (what.startsWith("data.")) {
+    for (const b of ctx.boxes) {
+      const d = b.data?.find((x) => x.name === what);
+      if (d !== undefined) return d.label;
+    }
+    throw new Unworded();
+  }
+  if (what.startsWith("image.")) {
+    return fill(n.imageOfBox, { box: label(ctx.boxes, what.slice("image.".length)) });
+  }
+  if (what.startsWith("copies."))
+    return fill(n.copiesOfPolicy, { policy: what.slice("copies.".length) });
+  throw new Unworded();
+}
+
+/** A policy's destination in words, "the destination" being the sentence's. */
+function destinationOf(ctx: NoticeContext, target: string, source: string | null): string {
+  if (target.startsWith("removable.")) {
+    return fill(messages.backups.removableOf, {
+      box: label(ctx.boxes, target.slice("removable.".length)),
+    });
+  }
+  const box = label(ctx.boxes, target);
+  return target === source ? fill(messages.backups.itself, { box }) : box;
+}
+
+const possessive = (words: string) => (words.endsWith("s") ? `${words}'` : `${words}'s`);
+
+/** The restore of a box the state holds, by its box and its what. */
+function restoreOn(ctx: NoticeContext, box: string) {
+  const found = ctx.durability?.restores?.find((r) => r.box === box);
+  if (found === undefined) throw new Unworded();
+  return found;
+}
+
+/** "Restore of Orders on Main database" or "Image restore of Main database". */
+function restoreSubject(ctx: NoticeContext, box: string, what: string): string {
+  const name = label(ctx.boxes, box);
+  return what.startsWith("image.")
+    ? fill(n.imageRestoreOf, { box: name })
+    : fill(n.restoreOf, { what: whatWords(ctx, what), box: name });
+}
+
+/** An expected end, in words, as the clause a notice adds; "" for none. */
+function endClause(end: string | undefined, ctx: NoticeContext): string {
+  if (end === undefined || end === "none") return "";
+  if (Number.isNaN(Date.parse(end))) throw new Unworded();
+  return fill(n.expectedAbout, { time: shortTime(end, ctx.clock) });
+}
+
+type DurabilityWorder = (
+  notice: NoticeLike,
+  ctx: NoticeContext,
+  fields: Map<string, string>,
+) => string;
+
+function backupFailed(_: NoticeLike, ctx: NoticeContext, fields: Map<string, string>): string {
+  const policy = policyOf(fields, ctx);
+  const source = sourceOf(ctx, policy.settings.what);
+  const head = fill(n.backupFailed, {
+    what: fill(n.policyOf, { what: whatWords(ctx, policy.settings.what), policy: policy.id }),
+  });
+  const destination = destinationOf(ctx, field(fields, "target"), source);
+  switch (field(fields, "reason")) {
+    case "target_full":
+      return head + fill(n.backupFull, { destination });
+    case "unreachable":
+      return head + fill(n.backupUnreachable, { destination });
+    case "line_down":
+      return head + fill(n.backupLine, { destination });
+    case "source_down":
+      if (source === null) throw new Unworded();
+      return head + fill(n.backupSource, { box: label(ctx.boxes, source) });
+  }
+  throw new Unworded();
+}
+
+function shipping(notice: NoticeLike, ctx: NoticeContext, fields: Map<string, string>): string {
+  const policy = policyOf(fields, ctx);
+  const what = fill(n.policyOf, { what: whatWords(ctx, policy.settings.what), policy: policy.id });
+  if (notice.kind === "shipping_caught_up") return fill(n.shippingCaughtUp, { what });
+  return fill(n.shippingStopped, {
+    what,
+    destination: destinationOf(ctx, field(fields, "target"), sourceOf(ctx, policy.settings.what)),
+  });
+}
+
+function testFinished(_: NoticeLike, ctx: NoticeContext, fields: Map<string, string>): string {
+  const policy = policyOf(fields, ctx);
+  const usable = field(fields, "usable", /^(true|false)$/) === "true";
+  const copy = fill(n.testCopy, {
+    what: possessive(whatWords(ctx, policy.settings.what)),
+    time: minuteInstant(instant(fields, "at")),
+  });
+  const box = label(ctx.boxes, field(fields, "box"));
+  if (!usable) return fill(n.testUnusable, { copy, box });
+  if (!fields.has("duration")) return fill(n.testUsableBare, { copy, box });
+  return fill(n.testUsable, { copy, box, time: duration(whole(fields, "duration")) });
+}
+
+function restoreStarted(_: NoticeLike, ctx: NoticeContext, fields: Map<string, string>): string {
+  const box = label(ctx.boxes, field(fields, "box"));
+  const what = field(fields, "what");
+  const mode = field(fields, "mode");
+  const time = minuteInstant(instant(fields, "at"));
+  const end = endClause(field(fields, "expected_end"), ctx);
+  if (field(fields, "test", /^(true|false)$/) === "true") {
+    return fill(n.startedTest, { what: whatWords(ctx, what), time, box }) + end;
+  }
+  if (what.startsWith("image.")) {
+    return fields.get("policy") === ""
+      ? fill(n.startedReinstall, { box }) + end
+      : fill(n.startedImage, { box, time }) + end;
+  }
+  const values = { what: whatWords(ctx, what), box, time };
+  const words = { full: n.startedFull, partial: n.startedPartial, point_in_time: n.startedPit }[
+    mode
+  ];
+  if (words === undefined) throw new Unworded();
+  return fill(words, values) + end;
+}
+
+function restorePaused(_: NoticeLike, ctx: NoticeContext, fields: Map<string, string>): string {
+  const box = field(fields, "box");
+  const reason = field(fields, "reason");
+  if (reason !== "line_down" && reason !== "unreachable") throw new Unworded();
+  return fill(n.pausedWords, { restore: restoreSubject(ctx, box, restoreOn(ctx, box).what) });
+}
+
+function restoreResumed(_: NoticeLike, ctx: NoticeContext, fields: Map<string, string>): string {
+  const box = field(fields, "box");
+  const found = restoreOn(ctx, box);
+  return (
+    fill(n.resumedWords, { restore: restoreSubject(ctx, box, found.what) }) +
+    endClause(found.expected_end, ctx)
+  );
+}
+
+function restoreFinished(_: NoticeLike, ctx: NoticeContext, fields: Map<string, string>): string {
+  const box = label(ctx.boxes, field(fields, "box"));
+  const what = field(fields, "what");
+  const rpoHours = decimal(fields, "rpo_hours");
+  const gb = decimal(fields, "rpo_gb");
+  const rto = whole(fields, "rto");
+  if (what.startsWith("image.")) {
+    const kind = ctx.boxes.find((b) => b.id === field(fields, "box"))?.kind;
+    return fill(n.finishedImage, { box }) + (kind === "database" ? n.emptyUntilRestored : "");
+  }
+  return fill(n.finishedWords, {
+    what: whatWords(ctx, what),
+    box,
+    rpo: duration(Math.round(rpoHours * 3600)),
+    gb: dataSize(gb),
+    rto: duration(rto),
+  });
+}
+
+function restoreFailed(_: NoticeLike, ctx: NoticeContext, fields: Map<string, string>): string {
+  const box = label(ctx.boxes, field(fields, "box"));
+  const what = field(fields, "what");
+  const head = what.startsWith("image.")
+    ? fill(n.restoreFailed, { what: fill(n.imageOfBox, { box }), box })
+    : fill(n.restoreFailed, { what: whatWords(ctx, what), box });
+  const reasons: Record<string, string> = {
+    copy_unusable: n.failedUnusableBare,
+    power_lost: fill(n.failedPower, { box }),
+    region_outage: fill(n.failedRegion, { box }),
+    array_lost: fill(n.failedArray, { box }),
+  };
+  const reason = field(fields, "reason");
+  return head + (Object.hasOwn(reasons, reason) ? reasons[reason] : "");
+}
+
+function dataLost(_: NoticeLike, ctx: NoticeContext, fields: Map<string, string>): string {
+  const name = field(fields, "data");
+  const holder = ctx.boxes.find((b) => b.data?.some((d) => d.name === name));
+  if (holder === undefined) throw new Unworded();
+  const share = decimal(fields, "share");
+  const values = {
+    data: whatWords(ctx, name),
+    box: holder.label,
+    share: percent(share * 100),
+  };
+  const causes: Record<string, string> = {
+    data_deleted: share >= 1 ? n.lostDeletedAll : n.lostDeleted,
+    ransomware: n.lostRansom,
+    region_outage: n.lostRegion,
+    array_lost: n.lostArray,
+  };
+  const cause = field(fields, "cause");
+  if (!Object.hasOwn(causes, cause)) throw new Unworded();
+  return fill(causes[cause] ?? "", values);
+}
+
+const DURABILITY_WORDERS: Readonly<Record<string, DurabilityWorder>> = {
+  backup_failed: backupFailed,
+  shipping_stopped: shipping,
+  shipping_caught_up: shipping,
+  test_finished: testFinished,
+  restore_started: restoreStarted,
+  restore_paused: restorePaused,
+  restore_resumed: restoreResumed,
+  restore_finished: restoreFinished,
+  restore_failed: restoreFailed,
+  box_encrypted: (_, ctx, fields) =>
+    fill(n.boxEncrypted, { box: label(ctx.boxes, field(fields, "box")) }),
+  data_lost: dataLost,
+  region_outage: (_, ctx, fields) =>
+    fields.has("until")
+      ? fill(n.regionOutage, { until: shortTime(instant(fields, "until"), ctx.clock) })
+      : n.regionOutageBare,
+};
+
+function durabilityWord(
+  notice: NoticeLike,
+  ctx: NoticeContext,
+  fields: Map<string, string>,
+): string {
+  const worder = Object.hasOwn(DURABILITY_WORDERS, notice.kind)
+    ? DURABILITY_WORDERS[notice.kind]
+    : undefined;
+  if (worder === undefined) throw new Unworded();
+  return worder(notice, ctx, fields);
+}
+
+const DURABILITY_KINDS = new Set([
+  "backup_failed",
+  "shipping_stopped",
+  "shipping_caught_up",
+  "test_finished",
+  "restore_started",
+  "restore_paused",
+  "restore_resumed",
+  "restore_finished",
+  "restore_failed",
+  "box_encrypted",
+  "data_lost",
+  "region_outage",
+]);
+
 /** The game an objective in a notice belongs to, as the objective's words read it. */
 function objectiveScenario(ctx: NoticeContext): ObjectiveScenario {
   return { start: ctx.start, end: ctx.end, currency: ctx.currency, segments: ctx.segments };
@@ -282,6 +601,7 @@ function objective(fields: Map<string, string>, ctx: NoticeContext, met: boolean
 
 function word(notice: NoticeLike, ctx: NoticeContext): string {
   const fields = fieldsOf(notice);
+  if (DURABILITY_KINDS.has(notice.kind)) return durabilityWord(notice, ctx, fields);
   const money = (name: string) => amount(field(fields, name, DECIMAL), ctx.currency);
   switch (notice.kind) {
     case "game_started":
@@ -419,6 +739,10 @@ function word(notice: NoticeLike, ctx: NoticeContext): string {
           return fill(n.actionFailedNoReplacement, { box });
         case "array_ok":
           return fill(n.actionFailedArrayOk, { box });
+        case "restoring":
+          return fill(n.actionFailedRestoring, { action: actionWord(field(fields, "kind")), box });
+        case "encrypted":
+          return fill(n.actionFailedEncrypted, { action: actionWord(field(fields, "kind")), box });
       }
       throw new Unworded();
     }
@@ -504,7 +828,39 @@ const BOX_LINKS: Readonly<Record<string, string>> = {
   rebuild_failed: "box",
   reinstall_finished: "box",
   action_failed: "target",
+  restore_started: "box",
+  restore_paused: "box",
+  restore_resumed: "box",
+  restore_finished: "box",
+  restore_failed: "box",
+  box_encrypted: "box",
 };
+
+/**
+ * The box a durability notice opens: a run's or a test's is the one holding
+ * what the policy copies, a loss's the one holding the data; a region outage
+ * names none (undefined), and a kind that is not one of these is null.
+ */
+function durabilityBox(
+  kind: string,
+  fields: Map<string, string>,
+  ctx: NoticeContext,
+): string | undefined | null {
+  switch (kind) {
+    case "backup_failed":
+    case "shipping_stopped":
+    case "shipping_caught_up":
+    case "test_finished": {
+      const policy = ctx.durability?.policies.find((x) => x.id === fields.get("policy"));
+      return policy === undefined ? undefined : (sourceOf(ctx, policy.settings.what) ?? undefined);
+    }
+    case "data_lost":
+      return ctx.boxes.find((b) => b.data?.some((d) => d.name === fields.get("data")))?.id;
+    case "region_outage":
+      return undefined;
+  }
+  return null;
+}
 
 /**
  * A worded hardware notice's link: its site or box when the state holds
@@ -534,6 +890,8 @@ function hardwareLink(notice: NoticeLike, ctx: NoticeContext): NoticeLink | unde
     case "ticket_resolved":
       return { kind: "ticket", id: fields.get("ticket") ?? "", part: partName(fields, ctx) };
   }
+  const holder = durabilityBox(notice.kind, fields, ctx);
+  if (holder !== null) return box(holder ?? undefined);
   const boxField = BOX_LINKS[notice.kind];
   return boxField === undefined ? undefined : box(fields.get(boxField));
 }

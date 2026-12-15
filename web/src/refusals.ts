@@ -45,6 +45,8 @@ export interface RefusalContext {
   readonly observable?: string;
   /** The rules endpoint's limit, for too_many_rules. */
   readonly limit?: number;
+  /** The box a test restores into, by its label, for no_room under Into. */
+  readonly into?: string;
   /** The size sent and its disk in words ("20 GB"), for disk_too_small. */
   readonly size?: string;
   readonly disk?: string;
@@ -206,13 +208,55 @@ export const wordings: Readonly<Record<string, Wording>> = {
 };
 
 /**
+ * The restore button's refusals (MS v0.5 §21.3; screens/restore, Refused),
+ * worded apart from the API's error list: the server sends these codes
+ * though the schema's list does not name them yet.
+ */
+const restoreWordings: Readonly<Record<string, Wording>> = {
+  box_down: (refused, context) =>
+    withValues(
+      messages.restore.boxDown,
+      context.box === undefined ? undefined : { box: context.box },
+      refused,
+    ),
+  no_room: (refused, context) => {
+    const into = refused.path === "into" || refused.path === "params.into";
+    const name = into ? context.into : context.box;
+    return withValues(
+      into ? messages.restore.noRoomInto : messages.restore.noRoomBox,
+      name === undefined ? undefined : { box: name },
+      refused,
+    );
+  },
+  restore_running: (refused, context) =>
+    withValues(
+      messages.restore.running,
+      context.box === undefined ? undefined : { box: context.box },
+      refused,
+    ),
+  hardware_work: (refused, context) =>
+    withValues(
+      messages.restore.hardwareWork,
+      context.box === undefined ? undefined : { box: context.box },
+      refused,
+    ),
+};
+
+/**
  * The words for a refusal. An unknown code, or an error with no code, gets
  * the unknown refusal's words; so do words that need a value the context
  * does not give.
  */
 export function refusalWords(refused: RefusedRequest, context: RefusalContext = {}): Refusal {
   const code = refused.code;
-  const wording = code === undefined || !Object.hasOwn(wordings, code) ? undefined : wordings[code];
+  const wording =
+    code === undefined
+      ? undefined
+      : Object.hasOwn(wordings, code)
+        ? wordings[code]
+        : Object.hasOwn(restoreWordings, code)
+          ? restoreWordings[code]
+          : undefined;
   return wording === undefined ? unknownRefusal(refused) : wording(refused, context);
 }
 

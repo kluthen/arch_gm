@@ -23,6 +23,8 @@ const props = defineProps<{
   valueText?: string;
   /** The clock's game progress: not a state (.progress-neutral). */
   neutral?: boolean;
+  /** A restore waiting for a line or its copy's destination: the bar is held where it stopped. */
+  paused?: boolean;
 }>();
 
 const share = computed(() => {
@@ -38,6 +40,7 @@ const fillStyle = computed(() => ({ width: `${share.value * 100}%` }));
   <div
     class="progress"
     :class="{ 'progress-neutral': neutral }"
+    :data-paused="paused === true ? 'true' : undefined"
     role="progressbar"
     :aria-label="label"
     aria-valuemin="0"

@@ -12,22 +12,16 @@
 // @spec-link [[rule_ui_offers_exactly_the_listing]]
 // @spec-link [[rule_on_screen_definitions_from_lexicon]]
 // @spec-link [[rule_ui_holds_no_rule]]
-import { computed, useId, useTemplateRef } from "vue";
+import { computed, ref, useId, useTemplateRef } from "vue";
 import { useGameScreen } from "../../gameScreen";
-import {
-  copies,
-  dataSize,
-  destinationWords,
-  lastRun,
-  siteLabel,
-  summary,
-  testWords,
-  type Policy,
-} from "../../durability";
+import { destinationWords, lastRun, sendBackup, summary, type Policy } from "../../durability";
 import { shortTime } from "../../format";
 import { fill, messages } from "../../messages";
+import { showWrongAddress } from "../../router";
+import type { FieldWords } from "../../refusals";
 import ProgressLine from "../Progress.vue";
 import TermTip from "../TermTip.vue";
+import BackupTables from "./BackupTables.vue";
 
 const props = defineProps<{
   /** The policy; absent for a deleted policy's row. */
@@ -42,11 +36,15 @@ const props = defineProps<{
   hintId?: string | undefined;
   /** The Copies and runs toggle is open. */
   open: boolean;
+  /** The selected box: the tables' long lists close when another is selected. */
+  box: string;
+  /** The listing offers backup: Back up now is present on a policy that can run. */
+  canBackUp?: boolean;
 }>();
-const emit = defineEmits<{ edit: []; toggle: [] }>();
+const emit = defineEmits<{ edit: []; toggle: []; backedUp: [policy: string] }>();
 
 const m = messages.backups;
-const { model } = useGameScreen();
+const { model, store } = useGameScreen();
 const ids = { more: useId() };
 const idEl = useTemplateRef<HTMLElement>("idEl");
 
@@ -93,14 +91,37 @@ const windowLine = computed(() => {
     : fill(m.window, { from: shortTime(w.from, clock.value), to: shortTime(w.to, clock.value) });
 });
 
-/** The copies this policy made, newest first. */
-const made = computed(() =>
-  [...copies(state.value)].filter((c) => c.policy === id.value).reverse(),
-);
-const reports = computed(() => [...(props.policy?.reports ?? [])].reverse());
-
 function edit(): void {
   if (!props.reconnecting) emit("edit");
+}
+
+// Back up now: sent at once, with no confirmation (a run costs a run, and the
+// estimate said what); the row shows its run once the state carries it.
+const backing = ref(false);
+const refusal = ref<FieldWords | null>(null);
+const backUpShown = computed(
+  () => props.canBackUp === true && !continuous.value && running.value === undefined,
+);
+
+async function backUp(): Promise<void> {
+  if (backing.value || props.reconnecting) return;
+  backing.value = true;
+  refusal.value = null;
+  const sent = await sendBackup(model.id, id.value);
+  backing.value = false;
+  if (sent.accepted) {
+    store.reread("state");
+    store.reread("actions");
+    emit("backedUp", id.value);
+    return;
+  }
+  if (sent.words === "wrong-address") showWrongAddress();
+  else refusal.value = sent.words;
+}
+
+/** The row's refusal goes when its buttons are used again. */
+function clearRefusal(): void {
+  refusal.value = null;
 }
 
 defineExpose({ focusId: () => idEl.value?.focus() });
@@ -155,6 +176,19 @@ defineExpose({ focusId: () => idEl.value?.focus() });
       </p>
       <div class="policy-row-actions" data-part="policy-actions">
         <button
+          v-if="backUpShown"
+          type="button"
+          class="btn btn-sm"
+          data-part="back-up-now"
+          :aria-label="fill(m.backUpNowLabel, { policy: id })"
+          :aria-busy="backing ? 'true' : undefined"
+          :aria-disabled="reconnecting ? 'true' : undefined"
+          :aria-describedby="reconnecting ? hintId : undefined"
+          @click="backUp"
+        >
+          {{ m.backUpNow }}
+        </button>
+        <button
           v-if="canEdit"
           type="button"
           class="btn btn-sm"
@@ -162,11 +196,15 @@ defineExpose({ focusId: () => idEl.value?.focus() });
           :aria-label="fill(m.editLabel, { policy: id })"
           :aria-disabled="reconnecting ? 'true' : undefined"
           :aria-describedby="reconnecting ? hintId : undefined"
-          @click="edit"
+          @click="(clearRefusal(), edit())"
         >
           {{ m.edit }}
         </button>
       </div>
+      <p v-if="refusal !== null" class="field-error" data-part="row-refusal">
+        {{ refusal.text }}
+        <span v-if="refusal.codeText" class="data">{{ refusal.codeText }}</span>
+      </p>
     </template>
     <button
       type="button"
@@ -179,67 +217,7 @@ defineExpose({ focusId: () => idEl.value?.focus() });
       {{ m.copiesAndRuns }}
     </button>
     <div v-show="open" :id="ids.more" class="part-more-body" data-part="copies-body">
-      <div v-if="policy !== undefined" class="table-scroll">
-        <table class="data-table backup-table" data-table="runs">
-          <caption class="visually-hidden">
-            {{
-              fill(m.runsCaption, { policy: id })
-            }}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">{{ m.colStart }}</th>
-              <th scope="col">{{ m.colReported }}</th>
-              <th scope="col" class="num">{{ m.colSize }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="r in reports" :key="r.start" :data-result="r.outcome">
-              <th scope="row">{{ shortTime(r.start, clock) }}</th>
-              <td :data-result="r.outcome">
-                <span v-if="r.outcome === 'failed'" class="glyph" aria-hidden="true">◆ </span
-                >{{ m.outcomes[r.outcome] }}
-              </td>
-              <td class="num">{{ dataSize(r.gb) }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p v-if="reports.length === 0" class="ink-2" data-part="no-runs">{{ m.noRun }}</p>
-      </div>
-      <div class="table-scroll">
-        <table class="data-table backup-table" data-table="copies">
-          <caption class="visually-hidden">
-            {{
-              fill(m.copiesCaption, { policy: id })
-            }}
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">{{ m.colPoint }}</th>
-              <th scope="col">{{ m.colKeptAt }}</th>
-              <th scope="col" class="num">{{ m.colSize }}</th>
-              <th scope="col">{{ m.colLocked }}</th>
-              <th scope="col">{{ m.colTest }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="c in made" :key="`${c.target}-${c.at}-${c.disk ?? ''}`" :data-test="c.test">
-              <th scope="row">{{ shortTime(c.at, clock) }}</th>
-              <td>
-                {{ state === null ? c.target : destinationWords(state, c.target) }}
-                <span v-if="c.disk !== undefined" class="ink-2">{{ c.disk }}</span>
-                <span v-if="c.site !== undefined && state !== null" class="ink-2">{{
-                  fill(m.atSite, { site: siteLabel(state, c.site) })
-                }}</span>
-              </td>
-              <td class="num">{{ dataSize(c.gb) }}</td>
-              <td>{{ c.locked_until === undefined ? "" : shortTime(c.locked_until, clock) }}</td>
-              <td>{{ testWords(c.test) }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p v-if="made.length === 0" class="ink-2" data-part="no-copies">{{ m.noCopies }}</p>
-      </div>
+      <BackupTables :id="id" :policy="policy" :box="box" />
     </div>
   </li>
 </template>

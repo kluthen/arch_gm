@@ -19,7 +19,7 @@ import { ApiError, Unreachable, requestError } from "./api/client";
 import type { Actions, FrameMessage, PolicyEstimate, State } from "./api/types.gen";
 import { amount, fieldNumber, isZeroAmount, shortTime } from "./format";
 import { fill, messages } from "./messages";
-import { fieldWords, type FieldWords } from "./refusals";
+import { fieldWords, type FieldWords, type RefusalContext } from "./refusals";
 import { tokenMs } from "./tokens";
 
 export type View = Pick<State, "boxes"> &
@@ -30,6 +30,7 @@ export type Policy = Durability["policies"][number];
 
 type Report = Policy["reports"][number];
 export type Copy = Durability["copies"][number];
+export type Restore = Durability["restores"][number];
 
 export type Estimate = PolicyEstimate;
 type TargetLines = Estimate["targets"][number];
@@ -39,6 +40,8 @@ export type PolicyEntry = Actions["actions"][number];
 
 const m = messages.backups;
 const p = messages.policy;
+
+export { siteOfBox as siteOfBoxId };
 
 /** The site a box stands on, from the inventory; undefined for a cloud box. */
 function siteOfBox(view: View, box: string): string | undefined {
@@ -63,8 +66,9 @@ export function durability(state: Pick<State, "durability"> | null): Durability 
 export function applyDurability(
   held: Durability | undefined,
   frame: NonNullable<FrameMessage["durability"]> | undefined,
-): void {
-  if (held === undefined || frame === undefined) return;
+): boolean {
+  if (held === undefined || frame === undefined) return false;
+  const moved = setsDiffer(held, frame);
   for (const policy of held.policies) {
     const run = frame.runs.find((r) => r.policy === policy.id);
     if (policy.running !== undefined && run !== undefined) {
@@ -77,6 +81,55 @@ export function applyDurability(
       else policy.window = { from: w.from, to: w.to };
     }
   }
+  // A restore's phase, progress, pause, test and expected end are the
+  // frame's: the server works the end out again on each read.
+  for (const r of held.restores) {
+    const f = frame.restores.find((x) => x.box === r.box && x.what === r.what);
+    if (f === undefined) continue;
+    r.phase = f.phase as Restore["phase"];
+    r.progress = f.progress;
+    r.paused = f.paused;
+    r.test = f.test;
+    if (f.expected_end === undefined) delete r.expected_end;
+    else r.expected_end = f.expected_end;
+  }
+  return moved;
+}
+
+/**
+ * Whether the runs or the restores a frame lists are not those the store
+ * holds (ux D518): a run or a restore began or ended since the last read,
+ * so the state and the listing are read again.
+ */
+function setsDiffer(held: Durability, frame: NonNullable<FrameMessage["durability"]>): boolean {
+  const runs = (list: readonly string[]) => [...list].sort().join("\n");
+  if (
+    runs(held.policies.filter((x) => x.running !== undefined).map((x) => x.id)) !==
+    runs(frame.runs.map((r) => r.policy))
+  ) {
+    return true;
+  }
+  return (
+    runs(held.restores.map((r) => `${r.box} ${r.what}`)) !==
+    runs(frame.restores.map((r) => `${r.box} ${r.what}`))
+  );
+}
+
+/**
+ * Whether a removable disk's courier arrives between two clocks: the
+ * disk's place and the restore offer's copy on it change on arrival, with
+ * no notice (ux D518).
+ */
+export function courierArrived(held: Durability | undefined, before: string, now: string): boolean {
+  const from = Date.parse(before);
+  const to = Date.parse(now);
+  return (
+    held?.disks.some((d) => {
+      if (d.arrives === undefined) return false;
+      const at = Date.parse(d.arrives);
+      return at > from && at <= to;
+    }) ?? false
+  );
 }
 
 /** The policies, in the order the state lists them. */
@@ -323,9 +376,11 @@ export function lastRun(view: View, policy: Policy, clock: string): RunLine | nu
   }
 }
 
-/** The word of a copy's last test; whether an untested copy is usable is never said. */
-export function testWords(test: Copy["test"]): string {
-  return m.tests[test];
+/** A run's "Reported" cell: the tool's result as it reported it, never more. */
+export function reportedWords(view: View, policy: Policy, r: Report): string {
+  const words = m.reported[r.outcome] ?? r.outcome;
+  if (r.outcome !== "failed") return words;
+  return fill(words, { reason: reasonWords(view, r, sourceBox(view, policy.settings.what)) });
 }
 
 // --- The choices of the editor ---------------------------------------------------
@@ -844,4 +899,403 @@ export function inBounds(
 ): boolean {
   const n = fieldNumber(text);
   return n !== null && n >= bounds.min && n <= bounds.max;
+}
+
+// --- Restores, copies and carried media (chunk 23) ------------------------------------
+
+export type RestoreOffer = NonNullable<PolicyEntry["restore"]>;
+export type OfferedWhat = RestoreOffer["whats"][number];
+export type OfferedCopy = OfferedWhat["copies"][number];
+
+/** The listing's restore entry on a box; undefined when not offered. */
+export function restoreEntry(listing: Actions | null, box: string): PolicyEntry | undefined {
+  return listing?.actions.find(
+    (a) =>
+      a.kind === "restore" &&
+      a.target_kind === "box" &&
+      a.target === box &&
+      a.restore !== undefined,
+  );
+}
+
+/** The restores and tests the state lists, as one box's progress line shows them. */
+export function restoresOfBox(state: Pick<State, "durability"> | null, box: string): Restore[] {
+  return (state?.durability?.restores ?? []).filter((r) => r.box === box);
+}
+
+/** What a restore restores, in words: a data's label, a box's image. */
+export function whatWords(view: Pick<State, "boxes">, what: string): string {
+  if (what.startsWith("image.")) {
+    return fill(m.imageOf, { box: boxLabel(view, what.slice("image.".length)) });
+  }
+  for (const b of view.boxes) {
+    const d = b.data?.find((x) => x.name === what);
+    if (d !== undefined) return d.label;
+  }
+  return what;
+}
+
+/** A copy's identity in the restore's parameters and the state's copies: policy, target and point. */
+export function copyKey(policy: string, target: string, at: string): string {
+  return `${policy}\n${target}\n${at}`;
+}
+
+/** The copy's kind in words, "full", "incremental" or "image", by its policy's settings. */
+export function copyKind(view: View, policy: string, what: string): string {
+  if (what.startsWith("image.")) return m.kindImage;
+  const kind = policyOf(view, policy)?.settings.kind;
+  if (kind === "full") return m.kindFull;
+  if (kind === "incremental") return m.kindIncremental;
+  return policy === "" ? "" : (kind ?? "");
+}
+
+/** A copy's state chip: its class, its glyph and words, the measured restore time when proved. */
+export function copyChip(
+  test: Copy["test"],
+  proved: string | null,
+): { readonly cls: string; readonly text: string; readonly sub: string | null } {
+  if (test === "proved") {
+    return {
+      cls: "chip-ok",
+      text: m.chipProved,
+      sub: proved === null ? null : fill(m.restoresIn, { time: proved }),
+    };
+  }
+  if (test === "failed") return { cls: "chip-crit", text: m.chipFailed, sub: null };
+  return { cls: "chip-neutral", text: m.chipUntested, sub: null };
+}
+
+/**
+ * The measured restore time of a proved copy, from the last successful
+ * test of its policy that the outcomes keep: the server's figure, never
+ * worked out here; null when the outcomes no longer hold it.
+ */
+export function provedTime(view: View, c: { policy: string; what: string }): string | null {
+  const outcomes = view.durability?.restore_outcomes ?? [];
+  for (let i = outcomes.length - 1; i >= 0; i--) {
+    const o = outcomes[i];
+    if (o === undefined || !o.test || !o.succeeded || o.policy !== c.policy) continue;
+    if (o.data === c.what || `data.${o.data}` === c.what || `image.${o.data}` === c.what) {
+      return duration(o.rto_seconds);
+    }
+  }
+  return null;
+}
+
+/** Where a copy is, in words: its destination, or its removable disk's place. */
+export function whereWords(
+  view: View,
+  c: {
+    target: string;
+    disk?: string | undefined;
+    site?: string | undefined;
+    carried_to?: string | undefined;
+  },
+): string {
+  if (c.disk === undefined) return destinationWords(view, c.target);
+  if (c.site !== undefined) {
+    return fill(m.removableAt, { disk: c.disk, site: siteLabel(view, c.site) });
+  }
+  if (c.carried_to !== undefined) {
+    return fill(m.removableWith, { disk: c.disk, site: siteLabel(view, c.carried_to) });
+  }
+  return fill(m.removableIn, { disk: c.disk });
+}
+
+/** A copy's lock in words: "locked until Mon 03-08 02:00:00 UTC" or "not locked". */
+export function lockWords(lockedUntil: string | undefined, clock: string): string {
+  return lockedUntil === undefined
+    ? m.notLocked
+    : fill(m.lockedUntil, { time: shortTime(lockedUntil, clock) });
+}
+
+/** The policies of other boxes that keep copies on this box, with how many each holds. */
+export interface HeldLine {
+  readonly policy: string;
+  /** What the policy copies and how many copies this box holds: "Orders from Main database: 5 copies". */
+  readonly text: string;
+  readonly source: string | null;
+}
+
+export function heldHere(view: View, box: string): HeldLine[] {
+  const out: HeldLine[] = [];
+  for (const x of policies(view)) {
+    if (!x.settings.where.includes(box)) continue;
+    const source = sourceBox(view, x.settings.what);
+    if (source === box) continue;
+    const n = copies(view).filter((c) => c.policy === x.id && c.target === box).length;
+    const copiesWords = fill(n === 1 ? m.oneCopy : m.nCopies, { n });
+    const what = x.settings.what;
+    let text: string;
+    if (what.startsWith("copies.")) {
+      text = fill(m.heldCopies, { source: what.slice("copies.".length), copies: copiesWords });
+    } else if (what.startsWith("image.")) {
+      text = fill(m.heldImage, { what: whatWords(view, what), copies: copiesWords });
+    } else {
+      text = fill(m.heldData, {
+        what: whatWords(view, what),
+        box: source === null ? "" : boxLabel(view, source),
+        copies: copiesWords,
+      });
+    }
+    out.push({ policy: x.id, text, source });
+  }
+  return out;
+}
+
+/** A removable disk of a box, as the Removable disks list says it. */
+export interface DiskLine {
+  readonly part: string;
+  readonly name: string;
+  readonly copy: string;
+  readonly place: string;
+  /** The courier's arrival, a Wait, when a disk travels. */
+  readonly arrives: string | null;
+}
+
+export function disksOfBox(view: View, box: string, clock: string): DiskLine[] {
+  return (view.durability?.disks ?? [])
+    .filter((d) => d.box === box)
+    .map((d) => {
+      const copy =
+        d.policy === undefined || d.point === undefined
+          ? m.diskEmpty
+          : fill(m.diskCopy, { policy: d.policy, time: shortTime(d.point, clock) });
+      let place: string = m.diskIn;
+      if (d.offline && d.at !== undefined) place = fill(m.diskAt, { site: siteLabel(view, d.at) });
+      let arrives: string | null = null;
+      if (d.carried_to !== undefined && d.arrives !== undefined) {
+        const back = d.carried_to === siteOfBox(view, d.box);
+        place = fill(back ? m.diskBack : m.diskTo, { site: siteLabel(view, d.carried_to) });
+        arrives = d.arrives;
+      }
+      return { part: d.part, name: fill(m.diskName, { disk: d.part }), copy, place, arrives };
+    });
+}
+
+/** The notices' fields of a restore's start: the copy's point, its policy and target. */
+export interface RestoreOrigin {
+  readonly at: string;
+  readonly from: string;
+  readonly policy: string;
+  readonly tick: number;
+}
+
+interface NoticeRowLike {
+  readonly kind?: string | undefined;
+  readonly tick: number;
+  readonly fields?: readonly { name?: string | undefined; value?: unknown }[] | undefined;
+}
+
+/** The latest start of a restore (or a test) on a box named by its what, from the notices. */
+export function originOf(
+  notices: readonly NoticeRowLike[],
+  box: string,
+  what: string,
+  test: boolean,
+  before: number = Number.POSITIVE_INFINITY,
+): RestoreOrigin | undefined {
+  for (let i = notices.length - 1; i >= 0; i--) {
+    const n = notices[i];
+    if (n === undefined || n.kind !== "restore_started" || n.tick > before) continue;
+    const f = new Map((n.fields ?? []).map((x) => [x.name, String(x.value)]));
+    if (f.get("box") !== box || f.get("what") !== what || (f.get("test") === "true") !== test) {
+      continue;
+    }
+    return {
+      at: f.get("at") ?? "",
+      from: f.get("from") ?? "",
+      policy: f.get("policy") ?? "",
+      tick: n.tick,
+    };
+  }
+  return undefined;
+}
+
+/** What a restore is, by the server's own fields: a test, an image restore, a partial or a full one. */
+export function restoreKind(r: Pick<Restore, "test" | "what" | "mode">): RestoreProgress["kind"] {
+  if (r.test) return "test";
+  if (r.what.startsWith("image.")) return "image";
+  return r.mode === "partial" ? "partial" : "restore";
+}
+
+/** A restore's progress line, as the Box tab and the map read it. */
+export interface RestoreProgress {
+  readonly kind: "restore" | "partial" | "test" | "image";
+  readonly text: string;
+  readonly percent: number;
+  readonly paused: boolean;
+  /** The expected end, a Short time; null when none is given or the restore is paused. */
+  readonly end: string | null;
+}
+
+/** A paused restore's line: what it waits for, never why. */
+function pausedLine(
+  view: View,
+  kind: RestoreProgress["kind"],
+  origin: RestoreOrigin | undefined,
+  figures: { phase: string; percent: number },
+): string {
+  const b = messages.box;
+  const destination =
+    origin === undefined || origin.from === ""
+      ? b.waitingGeneric
+      : destinationWords(view, origin.from);
+  const line =
+    kind === "test" ? b.testPausedLine : kind === "partial" ? b.partialPausedLine : b.pausedLine;
+  return fill(line, { destination, ...figures });
+}
+
+/** A running restore's line, by its kind and mode. */
+function runningLine(
+  view: View,
+  r: Restore,
+  kind: RestoreProgress["kind"],
+  copy: { time: string; origin: RestoreOrigin | undefined },
+  figures: { phase: string; percent: number },
+): string {
+  const b = messages.box;
+  const what = whatWords(view, r.what);
+  const named = copy.time === "" ? "" : fill(b.copyOf, { time: copy.time });
+  if (kind === "test") {
+    const source = sourceBox(view, r.what);
+    return fill(b.testLine, {
+      what,
+      source: source === null ? "" : boxLabel(view, source),
+      ...figures,
+    });
+  }
+  if (kind === "image")
+    return fill(b.imageLine, { box: boxLabel(view, r.box), copy: named, ...figures });
+  if (kind === "partial") return fill(b.partialLine, { what, copy: named, ...figures });
+  if (r.mode === "point_in_time" && copy.time !== "") {
+    return fill(b.restoreLinePit, { what, time: copy.time, ...figures });
+  }
+  return fill(b.restoreLine, { what, copy: named, ...figures });
+}
+
+export function restoreProgress(
+  view: View,
+  r: Restore,
+  clock: string,
+  origin: RestoreOrigin | undefined,
+): RestoreProgress {
+  const figures = {
+    phase: messages.box.phases[r.phase] ?? r.phase,
+    percent: Math.round(r.progress * 100),
+  };
+  const kind = restoreKind(r);
+  const time = origin === undefined || origin.at === "" ? "" : shortTime(origin.at, clock);
+  const end = r.paused || r.expected_end === undefined ? null : shortTime(r.expected_end, clock);
+  let text = r.paused
+    ? pausedLine(view, kind, origin, figures)
+    : runningLine(view, r, kind, { time, origin }, figures);
+  if (end !== null) text += fill(messages.box.expectedEnd, { time: end });
+  return { kind, text, percent: figures.percent, paused: r.paused, end };
+}
+
+/** A box's last restore into it: the outcome as the backup tool reports it. */
+export interface LastRestore {
+  readonly restored: string;
+  readonly ended: string;
+  readonly rpo: string | null;
+  readonly rto: string | null;
+  readonly unusable: boolean;
+}
+
+/** The what an outcome's data names: a data's name, or the box's image. */
+function outcomeWhat(held: View["boxes"][number], data: string): string {
+  if (data.startsWith("data.") || data.startsWith("image.")) return data;
+  return held.data?.some((d) => d.id === data) === true ? `data.${data}` : `image.${data}`;
+}
+
+/** The names an outcome's data may carry for a box: the box, its image, its data. */
+function outcomeNames(box: string, held: View["boxes"][number]): Set<string> {
+  const names = new Set<string>([box, `image.${box}`]);
+  for (const d of held.data ?? []) {
+    names.add(d.name);
+    names.add(d.id);
+  }
+  return names;
+}
+
+export function lastRestore(
+  view: View,
+  box: string,
+  clock: string,
+  notices: readonly NoticeRowLike[],
+): LastRestore | null {
+  const held = view.boxes.find((b) => b.id === box);
+  if (held === undefined) return null;
+  const names = outcomeNames(box, held);
+  const outcomes = view.durability?.restore_outcomes ?? [];
+  for (let i = outcomes.length - 1; i >= 0; i--) {
+    const o = outcomes[i];
+    if (o === undefined || o.test || !names.has(o.data)) continue;
+    const what = outcomeWhat(held, o.data);
+    const origin = originOf(notices, box, what, false, o.tick);
+    const label = whatWords(view, what);
+    const time = origin === undefined || origin.at === "" ? "" : shortTime(origin.at, clock);
+    const words =
+      time === ""
+        ? m.lastRestoredPlain
+        : o.mode === "point_in_time"
+          ? m.lastRestoredPoint
+          : m.lastRestoredValue;
+    return {
+      restored: fill(words, { what: label, time }),
+      ended: shortTime(o.time, clock),
+      rpo: o.succeeded
+        ? fill(m.lastRpoValue, { time: duration(o.rpo_seconds), lost: dataSize(o.rpo_gb) })
+        : null,
+      rto: o.succeeded ? duration(o.rto_seconds) : null,
+      unusable: !o.succeeded,
+    };
+  }
+  return null;
+}
+
+// --- Sending a backup and a restore -----------------------------------------------------
+
+/** What a sent backup or restore came to: accepted, or refused with its words and path. */
+export type SentRequest =
+  | { readonly accepted: true; readonly tick: number }
+  | {
+      readonly accepted: false;
+      readonly words: FieldWords | "wrong-address";
+      readonly path?: string | undefined;
+    };
+
+async function sendKind(
+  game: string,
+  kind: string,
+  target: string,
+  params: Record<string, string>,
+  context: RefusalContext,
+): Promise<SentRequest> {
+  try {
+    const accepted = await api.postAction(game, { kind, target, params });
+    return { accepted: true, tick: accepted.tick };
+  } catch (err) {
+    const error = requestError(err);
+    if (!(error instanceof ApiError)) {
+      return { accepted: false, words: { text: messages.home.unreachable } };
+    }
+    return { accepted: false, words: fieldWords(error, context), path: error.path };
+  }
+}
+
+/** Back up now: `backup` on the policy, at once, with no parameter (screens/box-details, Back up now). */
+export function sendBackup(game: string, policy: string): Promise<SentRequest> {
+  return sendKind(game, "backup", policy, {}, { op: "box-action", box: policy });
+}
+
+/** The restore button's request, on its box: the parameters as the offer names them. */
+export function sendRestore(
+  game: string,
+  box: string,
+  params: Record<string, string>,
+  context: RefusalContext,
+): Promise<SentRequest> {
+  return sendKind(game, "restore", box, params, { op: "box-action", ...context });
 }

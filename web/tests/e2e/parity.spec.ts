@@ -28,6 +28,8 @@
 // @test-link [[rule_site_box_never_resized]]
 // @test-link [[rule_unavailable_actions_absent]]
 // @test-link [[rule_ui_holds_no_rule]]
+// @test-link [[rule_restore_button]]
+// @test-link [[rule_backup_button]]
 import type { Page } from "@playwright/test";
 import { expect, expectAccessible, test } from "./fixtures";
 
@@ -42,7 +44,7 @@ interface Entry {
 }
 
 /** A box's entries its Hardware part shows, not its Actions part. */
-const HARDWARE_KINDS = new Set(["rebuild_array", "install_part"]);
+const HARDWARE_KINDS = new Set(["rebuild_array", "install_part", "restore"]);
 
 interface Listing {
   actions: Entry[];
@@ -123,6 +125,13 @@ async function offered(page: Page): Promise<{ actions: Offered[]; locked: boolea
     }),
     locked: el.querySelector('[data-part="locked"]') !== null,
   }));
+}
+
+/** The kinds of the selected box's generic Actions part. */
+async function offeredKinds(page: Page): Promise<string[]> {
+  return page
+    .locator('[data-box-tab="details"] > [data-part="actions"] [data-action]')
+    .evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset.kind ?? ""));
 }
 
 /** Each box's offer equals the listing's, read again until both agree. */
@@ -366,6 +375,48 @@ test.describe("parity with the actions listing", () => {
       "swap_part",
     ]);
     expect([...doers].sort()).toEqual(["contractor", "remote_hands", "self"]);
+    await expectAccessible(page);
+  });
+
+  test("on the backups part: the restore button and each policy's back up now", async ({
+    page,
+  }) => {
+    const game = await start(page, "ui-backups");
+    const backups = page.locator('[data-box-tab="details"] [data-part="box-backups"]');
+    const policies = await page.evaluate(async (id) => {
+      const r = await fetch(`/v1/games/${id}`);
+      const state = (await r.json()) as {
+        durability: { policies: { id: string; source: string; continuous?: boolean }[] };
+      };
+      return state.durability.policies;
+    }, game);
+    for (const box of [
+      { id: "app", label: "App server" },
+      { id: "db", label: "Database" },
+      { id: "backups", label: "Backups" },
+    ]) {
+      await select(page, box.label);
+      await expect(async () => {
+        const l = await listing(page, game);
+        // The restore button is on the box exactly when the listing has its entry.
+        const restore = l.actions.filter((a) => a.kind === "restore" && a.target === box.id);
+        await expect(backups.getByRole("button", { name: `Restore ${box.label}` })).toHaveCount(
+          restore.length,
+        );
+        // Back up now is on a policy row exactly when the listing offers backup on it.
+        const offered = new Set(l.actions.filter((a) => a.kind === "backup").map((a) => a.target));
+        for (const p of policies.filter((x) => x.source === box.id)) {
+          await expect(
+            backups.getByRole("button", { name: `Back up now: ${p.id}` }),
+            p.id,
+          ).toHaveCount(offered.has(p.id) ? 1 : 0);
+        }
+        // Neither is in the generic Actions list.
+        const generic = await offeredKinds(page);
+        expect(generic).not.toContain("restore");
+        expect(generic).not.toContain("backup");
+      }).toPass({ timeout: 10_000 });
+    }
     await expectAccessible(page);
   });
 
