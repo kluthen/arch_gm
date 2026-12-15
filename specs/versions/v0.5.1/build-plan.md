@@ -1,9 +1,8 @@
 # v0.5.1 — Build plan
 
-Status: v14 (2026-12-15): chunk 22a stopped and blocked on G6 (O88),
-22b written from the code as it stands, flow plan embedded (spec
-D575); approved by the owner (spec D563), earlier revisions in git
-and `decisions.md`.
+Status: v15 (2026-12-15): chunk 22a dropped, G6 done, v0.5.1's
+building ends with chunk 22b (spec D576); approved by the owner (spec
+D563), earlier revisions in git and `decisions.md`.
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -55,7 +54,7 @@ is corrected.
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G4 | If chunk 19 meets MS §7.2's trigger (more than about fifteen ports, or a cycle): spec-writer records durability staying embedded, and chunks 20 and 22 are revised | spec-writer | chunks 20, 22 | done (2026-12-15, spec D572) |
 | G5 | The owner rules on O87: definition of done item 11's halving of the game object's excess methods, with durability left embedded (spec D572) | owner | the release gate | open |
-| G6 | The owner rules on O88: chunk 22a's fate (rebuilt later in v0.5.1, moved to a later release, or dropped), and with it definition of done item 1 (spec D575) | owner | chunk 22a; the release gate | open |
+| G6 | The owner rules on O88: chunk 22a's fate (rebuilt later in v0.5.1, moved to a later release, or dropped), and with it definition of done item 1 (spec D575) | owner | chunk 22a; the release gate | done (2026-12-15, spec D576: dropped) |
 
 ## Waves
 
@@ -67,7 +66,7 @@ is corrected.
 | — | 24 | wave 3 | merged — one chunk outside a wave (spec D571): the guards chunk 16 relies on, built on its own branch `v0.5.1-guards`, gated at wave-gate depth for the suites it touches, merged on the owner's word (G3) before wave 4's branch is cut |
 | 4 | 16, 17, 18 | wave 3; chunk 24 | merged |
 | 5 | 21, 23 (19 dropped) | wave 4 | merged — two chunks: chunk 19 stopped at G4 and was dropped (spec D572) after the wave's preflight ran, so no chunk moves in; 22a needs chunk 21, of this wave |
-| 6 | 22b (22a blocked) | wave 5; G4 | in progress — one chunk: the owner stopped 22a (spec D575), which leaves the wave blocked on G6; the architecture document is written from the code as it stands; nothing else is left to build |
+| 6 | 22b (22a dropped) | wave 5; G4 | in progress — one chunk: the owner dropped 22a (spec D575, D576); the architecture document is written from the code as it stands; v0.5.1's last chunk |
 
 ```
 1 ─────────────────────────────▶ 23
@@ -75,12 +74,11 @@ is corrected.
 3 ──▶ 7 ─┬─▶ 8
 4        └─▶ 9
 5 ──▶ 11 ─┬─▶ 13 ──▶ 17 ──┐
-6         ├─▶ 14 ──▶ 16   ├─▶ 22a (blocked on G6, spec D575)
-          └─▶ 21 ─────────┤
-                          └─▶ 22b
+6         ├─▶ 14 ──▶ 16   │
+          └─▶ 21 ─────────┴─▶ 22b
 12 ──▶ 15 ──▶ 18
 24 (before wave 4) ──▶ 16
-19, 20: dropped (spec D572)
+19, 20: dropped (spec D572); 22a: dropped (spec D576)
 ```
 
 Chunks placed later than their earliest wave to fill thin waves:
@@ -1033,10 +1031,11 @@ Architecture doc: §3.7 (MS §17)
 
 Chunk 22's two halves, each its own owner and commit: 22a is code, 22b
 the release's architecture document. The owner stopped 22a (spec
-D575); 22b no longer waits for it.
+D575), then dropped it (spec D576): the flow plan stays embedded; 22b
+does not wait for it.
 
-Status: blocked (on G6)
-Wave: 6 (leaves it when 22b is done; where it goes is G6)
+Status: dropped (spec D576)
+Wave: none (was 6)
 Owner: senior
 Depends on: chunks 17, 21
 Architecture capture: none
@@ -1098,7 +1097,7 @@ Architecture doc: every section (MS §17)
   start from.
 - Scope: in: the document in MS §17's eight sections, written from the
   code as it stands on the wave branch (wave 5's merge plus main's
-  roadmap commits; chunk 22a not built, spec D575) and from what each
+  roadmap commits; chunk 22a dropped, spec D575, D576) and from what each
   extraction chunk recorded (its subsystem's owned state and ports, in
   its commit message and the wave log), stated as current state; its
   §3.3 says durability is still embedded in the game, known debt whose
@@ -1118,7 +1117,7 @@ Architecture doc: every section (MS §17)
   statement checked against the code (the owner may use
   `codebase-explorer`), the check's list kept in the wave log. Out:
   code changes (a statement that cannot be made true without one is
-  reported, not fixed here); chunk 22a's work (G6).
+  reported, not fixed here); chunk 22a's work (dropped, spec D576).
 - Creates: `specs/architecture.md`.
 - Changes: `specs/repository-and-build.md` (its pointer to the new
   document made a link, its §1 marked superseded), `specs/README.md`

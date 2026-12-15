@@ -127,25 +127,17 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   durability embedded (D572).** Item 11 asks the game object's excess
   methods down by half; about half of `Game`'s methods are durability's
   (258 of 498 declarations), so chunks 21 and 22a (about 57) cannot
-  reach it. Options: count durability's embedded methods apart and
+  reach it; with 22a dropped (D576), only chunk 21's share moved. Options: count durability's embedded methods apart and
   record them as the debt (spec-writer's recommendation); keep the
   target and take the partial move of durability's methods that touch
   nothing of the cycle (about 60 to 80, still short of it, and moved
   again when v0.7.1, formerly v0.5.3 (D573), designs the ports); or accept the item unmet. Gate
   G5 of the v0.5.1 build plan, blocks the release gate. Owner.
+
+## v0.5.1's questions, closed, kept here for their IDs until its archive
+
 - **O88 (2026-12-15) — the fate of v0.5.1's chunk 22a (the flow plan
-  extracted), stopped by the owner (D575).** Options: rebuild it later
-  in v0.5.1, in a wave after 22b, its chunk updating
-  `specs/architecture.md` §3, §3.6 in the same change; move it to a
-  later release (by D573/D574 the flow's seams belong to v0.6.1, the
-  tick cost, and the placement seams to v0.7.1, moving boxes); or drop
-  it. Moving or dropping it leaves definition of done item 1 met only
-  with the flow plan embedded too (the item names durability alone),
-  and MS §13's seams for the flow (writers through the slots, the
-  per-tick fill kept apart from the layout) unbuilt; it also shrinks
-  the method reduction O87 (G5) weighs: of the about 57 methods chunks
-  21 and 22a were to move, 22a's share stays on `Game`. Gate G6 of the v0.5.1 build plan, blocks chunk 22a and
-  the release gate. Owner.
+  extracted).** Closed by D576: dropped.
 
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 

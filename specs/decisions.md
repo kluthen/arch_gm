@@ -2131,3 +2131,13 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   it stands and states that as current state. 22a's fate is O88 (gate
   G6). Now in: v0.5.1 [build plan](versions/v0.5.1/build-plan.md) v14
   (chunks 22a, 22b, Gates, Waves).
+- **D576 (2026-12-15): chunk 22a dropped, not moved; v0.5.1 is done
+  once chunk 22b merges, no further chunk; answers O88.** Owner's
+  ruling: "drop 22a entirely. and once 22b is finished, v0.5.1 will be
+  considered done." The flow plan stays the embedded `flowPlan` in
+  `sim.Game`, beside durability, without slots: definition of done
+  item 1 is met in its embedded form, both left embedded. MS §13's flow
+  seams (its v0.5.4 item, now v0.6.1, the tick cost, by D573) go
+  unbuilt and unscheduled until v0.6.1's spec session takes them up.
+  22a's share of methods stays on `Game` for O87 (G5). Now in: v0.5.1
+  [build plan](versions/v0.5.1/build-plan.md) v15 (chunk 22a, Gates, Waves).
