@@ -7,6 +7,7 @@ tags: [v0.5,durability,restore,testing]
 parents:
   - [[req_data_durability]]
 dependents:
+  - [[specification_restore_expected_end]]
   - [[specification_sim_restore]]
 type: RULE
 version: 0.5
