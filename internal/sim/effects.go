@@ -205,7 +205,7 @@ func (e *effectGame) UnlockActions(kinds []string) {
 // checked against.
 func (e *effectGame) UnlockSizes(boxID string, sizes []string) {
 	g := e.g
-	i := slices.IndexFunc(g.boxes, func(b box) bool { return b.id == boxID })
+	i := slices.IndexFunc(g.fleet.boxes, func(b box) bool { return b.id == boxID })
 	if i < 0 {
 		panic(fmt.Sprintf("sim: unlock_sizes on no box %q", boxID))
 	}
@@ -399,7 +399,7 @@ var availabilitySection = &optionalSection{
 		for _, a := range g.avail.actions {
 			e.string(a)
 		}
-		for i := range g.boxes {
+		for i := range g.fleet.boxes {
 			e.int(int64(len(g.avail.sizes[i])))
 			for _, z := range g.avail.sizes[i] {
 				e.int(int64(slices.IndexFunc(g.sc.Catalogue.Sizes, func(c scenario.Size) bool { return c.ID == z })))
@@ -424,7 +424,7 @@ var availabilitySection = &optionalSection{
 			d.fail("the actions available %v are not the scenario's widened by the accepted offers, %v", actions, g.avail.actions)
 			return
 		}
-		for i := range g.boxes {
+		for i := range g.fleet.boxes {
 			m := d.count(0)
 			var sizes []string
 			for range m {
@@ -439,7 +439,7 @@ var availabilitySection = &optionalSection{
 				sizes = append(sizes, g.sc.Catalogue.Sizes[x].ID)
 			}
 			if !slices.Equal(sizes, g.avail.sizes[i]) {
-				d.fail("box %s: the sizes available %v are not the scenario's widened by the accepted offers, %v", g.boxes[i].id, sizes, g.avail.sizes[i])
+				d.fail("box %s: the sizes available %v are not the scenario's widened by the accepted offers, %v", g.fleet.boxes[i].id, sizes, g.avail.sizes[i])
 				return
 			}
 		}

@@ -144,20 +144,7 @@ func (g *Game) encode() {
 	e.byte(uint8(g.status))
 
 	// 3. Boxes, in scenario order.
-	for i := range g.boxes {
-		b := &g.boxes[i]
-		e.byte(boxStateCode(b.state))
-		e.int(b.gen)
-		e.string(b.size)
-		e.string(b.billed)
-		e.bool(b.own)
-		e.int(b.pending)
-		e.float(b.backlog)
-		for _, r := range b.readings {
-			e.int(r.Value)
-			e.bool(r.Data)
-		}
-	}
+	g.fleet.encode(e)
 
 	// 4. Segments, in scenario order.
 	g.encodeSegments(e)
@@ -176,17 +163,12 @@ func (g *Game) encode() {
 		}
 		e.float(s.asum)
 	}
-	for _, b := range g.meterOrder {
-		bm := &g.boxMinute[b]
-		e.int(bm.Up)
-		e.float(bm.BusySum)
-		e.float(bm.MemShareSum)
-	}
+	g.fleet.encodeMinute(e, g.meterOrder)
 
 	// 6. Ledger.
 	e.int(g.books.nextBilling)
 	meters := g.books.ledger.Meters()
-	for i := range g.boxes {
+	for i := range g.fleet.boxes {
 		usage := meters.Usage(i)
 		e.int(int64(len(usage)))
 		for _, u := range usage {

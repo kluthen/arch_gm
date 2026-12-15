@@ -112,9 +112,9 @@ func (g *Game) due(t int64) []entry {
 	if billing == t {
 		q = append(q, entry{kind: entryBilling})
 	}
-	for i := range g.boxes {
-		if g.boxes[i].pending == t {
-			q = append(q, entry{kind: entryCompletion, seq: int64(i), gen: g.boxes[i].gen})
+	for i := range g.fleet.boxes {
+		if g.fleet.boxes[i].pending == t {
+			q = append(q, entry{kind: entryCompletion, seq: int64(i), gen: g.fleet.boxes[i].gen})
 		}
 	}
 	if g.hwNext == t {

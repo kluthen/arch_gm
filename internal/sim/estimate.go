@@ -149,7 +149,7 @@ func (g *Game) sourceBox(what string, depth int) int {
 			}
 		}
 	case registry.WhatImage:
-		if i, ok := g.boxByID[ref]; ok {
+		if i, ok := g.fleet.boxByID[ref]; ok {
 			return i
 		}
 	case registry.WhatCopies:
@@ -219,7 +219,7 @@ func (g *Game) targetBox(t string) int {
 	if _, b, ok := registry.SplitRef(t, registry.WhereRemovable); ok {
 		t = b
 	}
-	if i, ok := g.boxByID[t]; ok {
+	if i, ok := g.fleet.boxByID[t]; ok {
 		return i
 	}
 	return -1
@@ -242,7 +242,7 @@ func (g *Game) targetEstimate(set registry.PolicySettings, k int, t string, src 
 	}
 	te.FreeGB, te.Bounded = g.freeGB(box, removable)
 	if !removable && g.stores(box) && !g.SiteBox(box) {
-		te.StorageMonthly = money.Amount(math.Floor(te.GB * float64(g.sizeOf(g.boxes[box].size).PriceGBMonth)))
+		te.StorageMonthly = money.Amount(math.Floor(te.GB * float64(g.fleet.sizeOf(g.fleet.boxes[box].size).PriceGBMonth)))
 	}
 	from, asked := src, e.AskedMBs
 	if k > 0 {
@@ -315,14 +315,6 @@ func (g *Game) writeMBs(t string, box int) float64 {
 		return best
 	}
 	return g.boxMBs(box)
-}
-
-// place is box i's site, outside for the cloud.
-func (g *Game) place(i int) int {
-	if g.hw == nil || i < 0 {
-		return outside
-	}
-	return g.hw.siteOf[i]
 }
 
 // lineMBs is the slowest line's rate on the way between two boxes, in

@@ -216,8 +216,8 @@ func TestNoDataFromThePlayersReach(t *testing.T) {
 		step(t, g, 60)
 		cpu, mem := playerValueOf(t, g, "app.cpu"), playerValueOf(t, g, "app.mem")
 		omniCPU := omniscientValueOf(t, g, "app.cpu")
-		bx := &g.boxes[boxApp]
-		base := int64(math.Floor(float64(bx.spec.BaseMemMB)/float64(g.sizeOf(bx.size).RAMMB)*100 + 0.5))
+		bx := &g.fleet.boxes[boxApp]
+		base := int64(math.Floor(float64(bx.spec.BaseMemMB)/float64(g.fleet.sizeOf(bx.size).RAMMB)*100 + 0.5))
 		if c.onSite {
 			if !cpu.Data || cpu.Int != 0 || !mem.Data || mem.Int != base {
 				t.Errorf("%s: app cpu %+v mem %+v, want 0 and its base, %d", c.name, cpu, mem, base)
@@ -262,7 +262,7 @@ func TestThePlayersBootShowsWhereverTheSite(t *testing.T) {
 	g.Queue(swapPart("p1", "psu-550w", registry.DoerContractor))
 	step(t, g, 1)
 	a, ok := g.ShownAction(boxApp)
-	upAt := g.boxes[boxApp].pending
+	upAt := g.fleet.boxes[boxApp].pending
 	if !ok || a.Kind != actionBoot || a.UpAt != upAt || a.Started != g.tick-1 || g.BoxState(boxApp) != registry.BoxRestarting {
 		t.Fatalf("after the swap: shown %+v %v, app %v; want its boot from %d to %d", a, ok, g.BoxState(boxApp), g.tick-1, upAt)
 	}

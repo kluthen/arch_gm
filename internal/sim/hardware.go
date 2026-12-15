@@ -141,6 +141,16 @@ type hardwareState struct {
 	known knownState
 }
 
+// place is box i's site, outside for a box with no site (the cloud) and
+// for i outside (a segment, a third party): the one read of a box's site
+// (MS §13), siteOf read nowhere else.
+func (s *siteHardware) place(i int) int {
+	if s.hw == nil || i < 0 {
+		return outside
+	}
+	return s.hw.siteOf[i]
+}
+
 // hardwareKind is a kind of hardware instant: a queue entry kind of the
 // completion class, ranked after the boxes' own completions in the order
 // they apply in within a tick (MS v0.4 §8.2, queue.go's entryKinds).
@@ -177,7 +187,7 @@ func (g *Game) buildHardware(noDraws bool) error {
 	}
 	hw := &hardwareState{
 		partByID: map[string]int{}, modelAt: map[string]int{}, noDraws: noDraws,
-		models: h.Models, array: make([]int, len(g.boxes)), psus: make([][]int, len(g.boxes)),
+		models: h.Models, array: make([]int, len(g.fleet.boxes)), psus: make([][]int, len(g.fleet.boxes)),
 		lastArrival: -1,
 	}
 	for i, m := range h.Models {
@@ -456,9 +466,9 @@ func (g *Game) installPart(id string, place registry.PartPlace, at int, model st
 	i := len(hw.parts)
 	hw.parts = append(hw.parts, hwPart{id: id, kind: hw.models[m].Kind, place: place, at: at, model: m, installed: g.tick, pending: -1})
 	hw.partByID[id] = i
-	unpowered := place == registry.PlaceBox && hw.parts[i].kind == kindPSU && at >= 0 && at < len(g.boxes) &&
+	unpowered := place == registry.PlaceBox && hw.parts[i].kind == kindPSU && at >= 0 && at < len(g.fleet.boxes) &&
 		hw.array[at] >= 0 && !g.powered(at)
-	if err := hw.placePart(i, len(g.boxes), len(g.sc.Hardware.Sites)); err != nil {
+	if err := hw.placePart(i, len(g.fleet.boxes), len(g.sc.Hardware.Sites)); err != nil {
 		panic(fmt.Sprintf("sim: InstallPart: %v", err))
 	}
 	g.drawFailure(i)
@@ -553,16 +563,16 @@ func (g *Game) runs(i int) bool {
 // (restarting for its boot time) when it was down for want of a power
 // supply, wasUnpowered, and now can run.
 func (g *Game) settleBox(i int, wasUnpowered bool) {
-	b := &g.boxes[i]
+	b := &g.fleet.boxes[i]
 	switch {
 	case b.state == registry.BoxRestoring:
 		g.settleRestoring(i)
 	case !g.runs(i):
 		if b.state != registry.BoxDown {
-			g.change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
+			g.changeBox(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 		}
 	case wasUnpowered && b.state == registry.BoxDown:
-		g.change(i, registry.BoxChange{To: registry.BoxRestarting, For: b.spec.BootTime}, g.tick, false)
+		g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: b.spec.BootTime}, g.tick, false)
 	}
 }
 
@@ -581,10 +591,10 @@ const (
 // power supplies has failed, else power when its site is off, else crash;
 // unreachable for an up site box a caller cannot reach; empty otherwise.
 func (g *Game) BoxCause(i int) string {
-	if g.boxes[i].state == registry.BoxUp && g.hw != nil && g.hw.siteOf[i] != outside && !g.serves(i) {
+	if g.fleet.boxes[i].state == registry.BoxUp && g.place(i) != outside && !g.serves(i) {
 		return causeUnreachable
 	}
-	if g.boxes[i].state != registry.BoxDown {
+	if g.fleet.boxes[i].state != registry.BoxDown {
 		return ""
 	}
 	if g.encrypted(i) {
@@ -720,9 +730,9 @@ func (g *Game) decodeHardware(d *decoder) {
 	if d.err == nil && hw.known.rev < 0 {
 		d.fail("hardware_rev %d", hw.known.rev)
 	}
-	for i := range g.boxes {
-		if d.err == nil && g.boxes[i].state == registry.BoxUp && !g.runs(i) {
-			d.fail("box %s up and unable to run", g.boxes[i].id)
+	for i := range g.fleet.boxes {
+		if d.err == nil && g.fleet.boxes[i].state == registry.BoxUp && !g.runs(i) {
+			d.fail("box %s up and unable to run", g.fleet.boxes[i].id)
 		}
 	}
 	g.planHardware()
@@ -771,7 +781,7 @@ func (g *Game) decodeInstalledParts(d *decoder) bool {
 		i := len(hw.parts)
 		hw.parts = append(hw.parts, p)
 		hw.partByID[p.id] = i
-		if err := hw.placePart(i, len(g.boxes), len(g.sc.Hardware.Sites)); err != nil && d.err == nil {
+		if err := hw.placePart(i, len(g.fleet.boxes), len(g.sc.Hardware.Sites)); err != nil && d.err == nil {
 			d.fail("%v", err)
 		}
 	}

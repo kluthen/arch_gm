@@ -82,10 +82,10 @@ type availability struct {
 // marked more or hidden left out of every box's list (MS v0.4 §11).
 func (g *Game) buildAvailability() {
 	g.avail.actions = slices.Clone(g.sc.Availability.Actions)
-	g.avail.sizes = make([][]string, len(g.boxes))
-	for i := range g.boxes {
+	g.avail.sizes = make([][]string, len(g.fleet.boxes))
+	for i := range g.fleet.boxes {
 		for _, bs := range g.sc.Availability.Sizes {
-			if bs.Box == g.boxes[i].id {
+			if bs.Box == g.fleet.boxes[i].id {
 				g.avail.sizes[i] = slices.DeleteFunc(slices.Clone(bs.Sizes), func(z string) bool { return !g.startsListed(z) })
 			}
 		}

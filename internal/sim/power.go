@@ -56,7 +56,7 @@ func (g *Game) buildPower() error {
 		hw.upsFeedsGear[k] = kind.Impl.OwnsNetwork()
 		siteAt[st.ID] = k
 	}
-	hw.siteOf = make([]int, len(g.boxes))
+	hw.siteOf = make([]int, len(g.fleet.boxes))
 	for i, b := range g.sc.Architecture.Boxes {
 		hw.siteOf[i] = -1
 		if b.Site != "" {
@@ -85,7 +85,7 @@ func (g *Game) siteIndex(id string) (int, bool) {
 
 // sitePowered tells whether box i's site, if it has one, powers its boxes.
 func (g *Game) sitePowered(i int) bool {
-	k := g.hw.siteOf[i]
+	k := g.place(i)
 	return k < 0 || g.hw.sites[k].power != powerOff
 }
 
@@ -156,8 +156,8 @@ func (g *Game) cutPower(k int, dur int64) bool {
 func (g *Game) powerOff(k int) {
 	s := &g.hw.sites[k]
 	s.power, s.batteryEnd = powerOff, -1
-	for i, at := range g.hw.siteOf {
-		if at == k {
+	for i := range g.fleet.boxes {
+		if g.place(i) == k {
 			g.settleBox(i, false)
 		}
 	}
@@ -173,9 +173,9 @@ func (g *Game) powerReturns(k int) {
 	if !wasOff {
 		return
 	}
-	for i, at := range g.hw.siteOf {
-		if at == k && g.boxes[i].state != registry.BoxUp && g.boxes[i].state != registry.BoxRestoring && !g.encrypted(i) {
-			g.change(i, registry.BoxChange{To: registry.BoxRestarting, For: g.boxes[i].spec.BootTime}, g.tick, false)
+	for i := range g.fleet.boxes {
+		if g.place(i) == k && g.fleet.boxes[i].state != registry.BoxUp && g.fleet.boxes[i].state != registry.BoxRestoring && !g.encrypted(i) {
+			g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: g.fleet.boxes[i].spec.BootTime}, g.tick, false)
 		}
 	}
 }

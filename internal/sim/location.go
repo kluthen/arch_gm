@@ -170,13 +170,13 @@ func (g *Game) targetSite(kind registry.TargetKind, target int) int {
 	case registry.TargetSite:
 		return target
 	case registry.TargetBox:
-		return g.hw.siteOf[target]
+		return g.place(target)
 	case registry.TargetPart:
 		p := &g.hw.parts[target]
 		if p.place == registry.PlaceSite {
 			return p.at
 		}
-		return g.hw.siteOf[p.at]
+		return g.place(p.at)
 	}
 	panic(fmt.Sprintf("sim: a hardware target of kind %v", kind))
 }
@@ -187,7 +187,7 @@ func (g *Game) hardwareTarget(id string, kinds []registry.TargetKind) (registry.
 	if g.hw == nil {
 		return 0, 0, false
 	}
-	if i, ok := g.boxByID[id]; ok && slices.Contains(kinds, registry.TargetBox) {
+	if i, ok := g.fleet.boxByID[id]; ok && slices.Contains(kinds, registry.TargetBox) {
 		return registry.TargetBox, i, true
 	}
 	if k, ok := g.siteIndex(id); ok && slices.Contains(kinds, registry.TargetSite) {
@@ -449,7 +449,7 @@ func (g *Game) inRange(kind registry.TargetKind, target int) bool {
 	var n int
 	switch kind {
 	case registry.TargetBox:
-		n = len(g.boxes)
+		n = len(g.fleet.boxes)
 	case registry.TargetSite:
 		n = len(g.sc.Hardware.Sites)
 	case registry.TargetPart:

@@ -316,8 +316,8 @@ func restoreData(b testing.TB, g *Game) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	for _, id := range slices.Sorted(maps.Keys(g.boxByID)) {
-		i := g.boxByID[id]
+	for _, id := range slices.Sorted(maps.Keys(g.fleet.boxByID)) {
+		i := g.fleet.boxByID[id]
 		var fields map[string]string
 		switch {
 		case strings.HasPrefix(id, "db-"):

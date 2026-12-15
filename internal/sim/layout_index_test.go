@@ -49,7 +49,7 @@ func fixtureGame(t testing.TB, path string, edits ...string) *Game {
 func orderIDs(g *Game) []string {
 	var out []string
 	for _, b := range g.order {
-		out = append(out, g.boxes[b].id)
+		out = append(out, g.fleet.boxes[b].id)
 	}
 	return out
 }
@@ -57,7 +57,7 @@ func orderIDs(g *Game) []string {
 // boxIndex is the scenario index of the box of that id.
 func boxIndex(t testing.TB, g *Game, id string) int {
 	t.Helper()
-	b, ok := g.boxByID[id]
+	b, ok := g.fleet.boxByID[id]
 	if !ok {
 		t.Fatalf("no box %s", id)
 	}
@@ -224,7 +224,7 @@ func TestSixBoxesRunAndTheGatewayDownFailsEveryJourney(t *testing.T) {
 			t.Errorf("journey %d before: exposure %v, error rate %v; want served", k+1, o.Exposure, o.ErrorRate)
 		}
 	}
-	g.boxes[boxIndex(t, g, "api-gateway-1")].state = registry.BoxDown
+	g.fleet.boxes[boxIndex(t, g, "api-gateway-1")].state = registry.BoxDown
 	step(t, g, 1)
 	for k, o := range g.outs[:journeys] {
 		if o.Exposure && (o.ErrorRate != 1 || o.Apdex != 0) {
@@ -232,8 +232,8 @@ func TestSixBoxesRunAndTheGatewayDownFailsEveryJourney(t *testing.T) {
 		}
 	}
 	for _, id := range []string{"service-a-1", "service-b-1", "service-c-1", "db-main-1", "db-auth-1"} {
-		if b := boxIndex(t, g, id); g.boxes[b].state != registry.BoxUp || !g.in.Boxes[g.inBox[b]].Serves {
-			t.Errorf("%s, behind the gateway: %v, serves %v; want up, serving", id, g.boxes[b].state, g.in.Boxes[g.inBox[b]].Serves)
+		if b := boxIndex(t, g, id); g.fleet.boxes[b].state != registry.BoxUp || !g.in.Boxes[g.inBox[b]].Serves {
+			t.Errorf("%s, behind the gateway: %v, serves %v; want up, serving", id, g.fleet.boxes[b].state, g.in.Boxes[g.inBox[b]].Serves)
 		}
 	}
 }
