@@ -1752,3 +1752,10 @@ pushed. κ = 2.
   offer's `reinstall_seconds`. One coding-executor fix (Go, then the
   web workarounds replaced) after chunks 17 and 24 merge. For the
   owner: the copy's time and the reinstall time now show.
+- **ux D531–D535** (ux-writer, 3f35fa6): chunk 23's unbuilt pieces
+  all required (room kept for a restore on map boxes, the Box tab's
+  encrypted line, focus after "Show all" and after Back up now) plus
+  three more gaps found (the map's encrypted row, the encrypted
+  actions words, ten durability glossary entries); accessible names
+  drop the glyph (D532); the copy clause only from the state's restore
+  (D533, with D545). One web fix after chunk 24, beside D545's.
