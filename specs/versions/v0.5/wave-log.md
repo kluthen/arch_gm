@@ -1777,3 +1777,12 @@ pushed. κ = 2.
   the method radio whenever the offer gives more than one method.
   Figures: 1 agent, 70 tool calls, 6.9M in / 44k out, max context
   152k, $1.48.
+- **ux D531–D535 fix** (coding-executor, 85c32ff, merged ee36fdf):
+  room kept for a restore on map boxes, the Box tab's encrypted line,
+  focus after "Show all" and after Back up now, glyph-free names, the
+  map's encrypted row, the encrypted actions words, ten glossary
+  entries (eight lexicon rows lose "(later)"). Lint, 955 unit tests,
+  `restores` and `box-v05` E2E on both browsers, `quality-chunk`. The
+  `policy-editor.test.ts` "asks at once for the draft…" failure (two
+  estimate calls) seen a second time under load: for the gate. One
+  `sed -i` on two test regexes (grep-checked) against the edit rule.
