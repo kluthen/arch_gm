@@ -62,7 +62,7 @@ is corrected.
 | 2 | 7, 8, 10, 11, 12 | wave 1 | merged |
 | 3 | 9, 13, 14, 15 | wave 2 | merged |
 | — | 24 | wave 3 | merged — one chunk outside a wave (spec D571): the guards chunk 16 relies on, built on its own branch `v0.5.1-guards`, gated at wave-gate depth for the suites it touches, merged on the owner's word (G3) before wave 4's branch is cut |
-| 4 | 16, 17, 18 | wave 3; chunk 24 | in progress |
+| 4 | 16, 17, 18 | wave 3; chunk 24 | gated |
 | 5 | 19, 21, 23 | wave 4 | planned |
 | 6 | 20, 22 (22a, 22b) | wave 5; G4 | planned — two chunks: durability's second half and the flow plan's extraction are the end of the critical path, and the game cannot be trimmed, nor its architecture written, before both |
 

@@ -877,3 +877,80 @@ state and ports, for chunk 22b's architecture document.
     (688) under D568; `avail` (98.3) and `save` (89.3) coverage and
     `web/src/durability.ts` (94.63), so a move doesn't lock in a drop.
     Compared with the gate's report: "no figure is worse".
+- **Wave sync** (3c1d8c7b, documentalist): `module_simulation`
+  (STABLE, architecture) interface file list gains `site_hardware.go`
+  and `market.go`, and `subsystems.go` is corrected to the three structs
+  still embedded (durability, flowPlan, monitoring). No tags needed (556
+  link ids resolve); no drift; `atd lint` passes. For the owner:
+  `module_simulation`'s file list was already partial (about 19
+  `internal/sim` files unlisted: `books.go`, `fleet.go`, `restore.go`,
+  …): a full pass on the owner's word, or left to chunk 22b's
+  architecture document. `module_ledger` says nothing of the books' save
+  section 6: recording it needs a decision.
+- **Not an issue:** the Makefile documents `BENCH_SCENARIO=<path>`; the
+  failure chunk 17 met was a scenario name passed instead. Briefs give
+  the path.
+- `doc-ids compare main v0.5.1-w4`: 0 collisions.
+- **Report to the owner** (2026-12-15): chunks 16, 17, 18 merged, none
+  moved; the gate passes; the sync above; for the owner: `siteHardware`
+  132 methods and `market` 118 (the responsibility rule), the two atom
+  points above. Merge into main waits on the owner (G3). Branches left:
+  `v0.5.1-c16-hardware`, `v0.5.1-c17-market`, `v0.5.1-c18-boxtab`
+  (worktrees removed), the wave branch and worktree.
+- **Cost:** 13 agents, 502 tool calls, 66.0M tokens in / 413k out, max context 297k, $26.14 at API prices.
+  Largest context: chunk 17's first owner (297k, 146 calls: a full
+  extraction plus a trial merge), under 350k.
+
+##### v0.5.1 wave 4
+
+- Time: 2026-12-15 14:04 → 2026-12-15 16:30 (2h26)
+- Agents: 13 · tool calls: 502 · model turns: 499
+- Tokens in: 66.0M (fresh 1k, cache write 1.3M, cache read 64.7M) · out: 413k
+- Max context: 297k (senior-executor: v0.5.1 chunk 17 market)
+- Cost: $26.14 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+
+##### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 4 | 317 | 49.9M | 287k | $19.38 | 74% | 297k |
+| driver (top level) | 2 | 69 | 10.0M | 52k | $4.27 | 16% | 166k |
+| chunk-builder | 1 | 41 | 3.0M | 47k | $1.01 | 4% | 100k |
+| documentalist | 4 | 35 | 1.3M | 12k | $0.66 | 3% | 55k |
+| coding-executor | 1 | 32 | 1.6M | 12k | $0.44 | 2% | 69k |
+| spec-writer | 1 | 8 | 371k | 3k | $0.39 | 1% | 51k |
+
+##### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 1 | 70 | 11.0M | 109k | $5.57 | 21% | 245k |
+| 17 | 2 | 195 | 33.2M | 129k | $10.96 | 42% | 297k |
+| 18 | 1 | 41 | 3.0M | 47k | $1.01 | 4% | 100k |
+| 24 | 3 | 64 | 6.0M | 52k | $3.09 | 12% | 155k |
+| outside chunks |  |  |  |  | $5.51 | 21% |  |
+
+##### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 13 | 3% |  | 13k |
+| doc-get | 3 | 1% |  | 8k |
+| plan | 37 | 7% | 8 | 84k |
+| spec | 2 | 0% |  | 2k |
+| intent | 12 | 2% | 3 | 45k |
+| other docs | 14 | 3% | 1 | 36k |
+| source | 57 | 11% | 25 | 147k |
+| checks | 15 | 3% |  | 19k |
+| git | 56 | 11% |  | 86k |
+| shell other | 263 | 52% | 54 | 625k |
+| skills | 4 | 1% |  | 131 |
+| other files | 13 | 3% | 3 | 139k |
+| other tools | 13 | 3% |  | 790 |
+
+##### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| senior-executor | v0.5.1 chunk 17 market | 147 | 297k | $9.77 |
+| senior-executor | v0.5.1 chunk 16 site hardware | 70 | 245k | $5.57 |
+| driver (top level) | driver session 612c4a13 | 20 | 166k | $1.38 |
+| senior-executor | v0.5.1 chunk 24 guards | 52 | 155k | $2.85 |
+| driver (top level) | driver session db7ab6f0 | 49 | 148k | $2.88 |
