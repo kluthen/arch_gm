@@ -213,3 +213,21 @@ state and ports, for chunk 22b's architecture document.
 | driver (top level) | driver session 8a6cdce5 | 26 | 93k | $1.37 |
 | chunk-builder | v0.5.1 chunk 6 jsonschema | 37 | 79k | $0.65 |
 
+
+## Wave 2 (chunks 7, 8, 10, 11, 12)
+
+- **Start** (2026-12-15): `v0.5.1-w2` cut from `main` f02c853 in
+  `/home/bastien/work/arch_gm-wt/v0.5.1-w2`. κ = 3 for this wave, on the
+  owner's word ("3 chunk parallel").
+- **Wave preflight** (documentalist): 7 PROCEED WITH NOTES, 8 PROCEED
+  WITH NOTES, 10 PROCEED WITH NOTES, 11 PROCEED, 12 PROCEED. No
+  architecture capture. Notes were missing Atoms and Revisions lines on
+  7, 8 and 10. They went to spec-writer and were applied before those
+  chunks started (plan v6, 2686374).
+- **For the owner:** chunk 8's Revision rewords the STABLE atom
+  `api_registry_entry_interfaces`: NoticeKind entries carry their fields
+  as data and still no method. A builder that finds it needs a method
+  stops and reports.
+- **Dispatch:** 11 and 12 started at once, since the corrections don't
+  touch them. 7 started after 2686374. 10 takes the next free slot, and
+  8 follows 7's merge.
