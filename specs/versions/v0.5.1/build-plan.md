@@ -924,7 +924,7 @@ Architecture capture: none
 
 ### Chunk 19 — Durability extracted, first half: disks, policies, copies
 
-Status: in progress
+Status: blocked (on G4)
 Wave: 5
 Owner: leader
 Depends on: chunks 14, 16
@@ -1107,7 +1107,7 @@ Architecture doc: every section (MS §17)
 
 ### Chunk 23 — The simulation's types reached through `session`
 
-Status: planned
+Status: in progress
 Wave: 5
 Owner: builder
 Depends on: chunk 1

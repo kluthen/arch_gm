@@ -987,3 +987,23 @@ state and ports, for chunk 22b's architecture document.
   `v0.5.1-c19-durability`), chunk 21 (chunk-builder,
   `v0.5.1-c21-monitoring`), both cut from 7bea5b8c. Chunk 23
   (chunk-builder) waits for a slot.
+- **Chunk 19 stopped at G4** (coding-leader; empty WIP commit
+  db990ab7 on `v0.5.1-c19-durability` holding the port list; no code
+  changed, worktree kept). MS §7.2's trigger is met on both counts:
+  - 22 distinct ports (19 with the flow-plan reads folded into the
+    slots): 5 handed (`*fleet`, `*siteHardware`, books, market,
+    outbox), 9 callbacks into the game (changeBox, runs,
+    OwnWorkInProgress, consoleAnswers, actionFailed, markReach, serves,
+    flowServes, drawDuration), 8 flow-plan reads/writes.
+  - A cycle: the hardware calls durability (`hwPorts.encrypted`
+    `power.go:177`, `hwPorts.arrayLostData` `hardware.go:320`; `runs`,
+    `BoxCause`, `settleBox`, `markReach`, the reach checks read it), and
+    durability calls the hardware back (remakeArray, powered,
+    sitePowered, markReach, runs, changeBox → `dropIO`).
+  - Plan gap found: `internal/sim/continuous.go` (continuous shipping)
+    is durability code no chunk moves.
+  - Sent to spec-writer to clear G4 (MS §7.2: durability stays embedded
+    as known debt, ports designed before v0.5.3) and revise chunks 19,
+    20, 22.
+- **Dispatched** chunk 23 (chunk-builder, `v0.5.1-c23-session-types`)
+  in chunk 19's slot.
