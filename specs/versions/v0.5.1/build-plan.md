@@ -1,6 +1,8 @@
 # v0.5.1 — Build plan
 
-Status: v8 (2026-12-15): wave 3's preflight corrections (chunks 9,
+Status: v9 (2026-12-15): chunk 13's remainder placed in chunk 17 (the
+ledger's save section, 6, onto `*books`; no save byte changes).
+v8 (2026-12-15): wave 3's preflight corrections (chunks 9,
 15: Atoms and Revisions only, no scope change; chunks 13, 14 none).
 v7 (2026-12-15): spec D569 (the subsystem MS §7.1 named the
 watch is named `monitoring`, the lexicon's term: chunks 11, 21).
@@ -858,13 +860,18 @@ Architecture doc: §3.4 (MS §17)
   and pushes' methods onto `*market`; offers' runtime additions
   (objectives, expenses, pushes) handed back to the coordinator in
   today's order; its ports to the flow plan (journeys' outputs), the
-  books and the outbox; the tests' reads moved. Out: the flow plan's
-  own extraction.
+  books and the outbox; the tests' reads moved; chunk 13's remainder:
+  the ledger's save section (6: the next billing, the meters, the
+  journal) written and read by `*books`, handed the fleet (a concrete
+  pointer, a cold boundary) for the box count, ids and `sizeID`, its
+  body moved unchanged so no save byte changes (MS §7.1). Out: the
+  flow plan's own extraction.
 - Creates: `internal/sim/market.go`.
 - Changes: `internal/sim/segments.go`, `internal/sim/signals.go`,
   `internal/sim/accounts.go`, `internal/sim/offers.go`,
   `internal/sim/push.go`, `internal/sim/push_objective.go`,
   `internal/sim/effects.go`, `internal/sim/continuous.go`,
+  `internal/sim/books.go`,
   `internal/sim/segments_test.go`, `internal/sim/signals_test.go`,
   `internal/sim/accounts_test.go`, `internal/sim/offers_test.go`,
   `internal/sim/push_test.go`, `internal/sim/renewal_test.go`,
@@ -872,13 +879,14 @@ Architecture doc: §3.4 (MS §17)
 - Shared: `internal/sim/state.go`, `internal/sim/tick.go`,
   `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/sim_test.go`.
-- Interfaces: `books` — chunk 13.
+- Interfaces: `books` — chunk 13; `fleet` (`ids`, `sizeID`) — chunk 14.
 - Spec sections: [MS §7](master-spec.md#7-the-engines-structure-the-game-split).
 - Atoms: none expected.
-- Done when: `market` holds no `*Game`; everything passes; M1 holds.
+- Done when: `market` holds no `*Game`; the ledger's section is encoded
+  and decoded by `books`' own methods; everything passes; M1 holds.
 - Verification: chunk checks.
-- Split rule: 17a segments, signals, accounts and contracts; 17b offers
-  and pushes.
+- Split rule: 17a segments, signals, accounts and contracts, and the
+  ledger's section; 17b offers and pushes.
 
 ### Chunk 18 — `BoxTab.vue` split
 
