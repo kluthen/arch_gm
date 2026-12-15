@@ -804,3 +804,13 @@ state and ports, for chunk 22b's architecture document.
   368.1 vs M0 358.3 (+2.7 %), but +9 % against the base binary run
   alternately with chunk 16 (cause not found). A fresh senior-executor
   resumes from 5336883b to resolve, fix the clone, recheck and merge.
+- **Fix after chunk 18** (2549406e, merge 5b50fe0f; coding-executor):
+  `ResizeDialog` back at the section's end through a new
+  `box/BoxResizeDialog.vue` (same `v-if`, props, DOM order, hooks); the
+  resize state moved into the context (`useResize`). Test "keeps the
+  resize confirmation open when the listing fails to re-read…" fails
+  on the old code, passes on the fix. Unit 989, `box-v05` 3/3,
+  `hardware-box` 2/2, lint-web, quality-chunk clean.
+  - A second intermittent `web.tests_failed: 1` in quality-chunk (a
+    happy-dom fetch abort suspected, untraced; clean on re-run): with
+    the `policy-editor.test.ts` one in chunk 18, to watch at the gate.
