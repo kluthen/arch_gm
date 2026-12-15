@@ -477,3 +477,16 @@ func finding(stage int, code, path, msg string) scenario.Finding {
 func engineError(stage int, run string, err error) scenario.Finding {
 	return finding(stage, CodeEngineError, "", fmt.Sprintf("the %s run: %v", run, err))
 }
+
+// panicError is the error a recovered panic p of a run is reported as, in
+// the run's engine_error finding (ISS-009).
+func panicError(p any) error { return fmt.Errorf("panic: %v", p) }
+
+// catchRun, deferred by a parallel run, turns the run's panic into its
+// error: a run that panics is its engine_error finding, not the end of the
+// process.
+func catchRun(err *error) {
+	if p := recover(); p != nil {
+		*err = panicError(p)
+	}
+}

@@ -17,6 +17,7 @@ package live
 import (
 	"encoding/json"
 	"fmt"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -39,7 +40,7 @@ type Game struct {
 	created time.Time
 	reqs    chan func()
 	done    chan struct{} // closed once the goroutine has ended
-	gone    error         // why it ended, ErrShutdown or ErrNoGame; read once done is closed
+	gone    error         // why it ended, ErrShutdown, ErrNoGame or ErrFailed; read once done is closed
 
 	// Owned by the goroutine.
 	s        *session.Session
@@ -129,6 +130,11 @@ type Closer interface {
 // further request and closes its observers.
 func (g *Game) loop() {
 	defer close(g.done)
+	defer func() {
+		if p := recover(); p != nil {
+			g.fail(p, debug.Stack())
+		}
+	}()
 	var woke func()
 	for {
 		g.batch()
@@ -173,6 +179,23 @@ func (g *Game) loop() {
 			t.Stop()
 		}
 	}
+}
+
+// fail holds the game as failed after a panic p on its goroutine (ISS-009):
+// logged with its stack, its id and its tick, its observers closed without
+// an end, out of the driver's listing, and every request on it, the one
+// that was running included, refused with ErrFailed. Nothing is written:
+// its save, snapshot and live log stay as last written.
+func (g *Game) fail(p any, stack []byte) {
+	g.gone = fmt.Errorf("%w: game %s", ErrFailed, g.id)
+	g.d.opt.Logf("live: game %s failed at tick %d: panic: %v\n%s", g.id, g.s.Tick(), p, stack)
+	g.d.unlist(g)
+	for _, o := range g.observers {
+		if c, ok := o.(Closer); ok {
+			c.Close()
+		}
+	}
+	g.observers = nil
 }
 
 // sleep is how long the goroutine may sleep before the next batch, a

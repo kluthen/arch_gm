@@ -4,7 +4,7 @@
 **Ref:** `ISS-008`
 **Date:** 2026-12-15
 **Severity:** Low
-**Status:** Open
+**Status:** Closed
 **Component:** `internal/view/view.go`
 **Affects:** the state document's objectives and offer effects; any registry entry that adds a Boolean parameter where `paramValue` reads
 **Seen on:** not seen yet (latent)
@@ -62,3 +62,4 @@ review, engine D2); the others were not all checked for Boolean.
 ## Change log
 
 - **2026-12-15**: filed.
+- **2026-12-15**: closed by the commit "v0.5.1 chunk 3: a panic ends its game, not the server; a Boolean in the view" (v0.5.1, wave 1): `paramValue` has its `registry.Boolean` case; `sim/location.go` (arrival action parameters, encode and decode) and `cli`'s `hwValue` gained theirs; `registry.Types()` and the every-type tests (`registry/types_test.go`, `view`, `sim`) fail when a type has no case.

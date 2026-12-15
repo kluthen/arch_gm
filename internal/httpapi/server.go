@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"runtime/debug"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -121,6 +122,17 @@ func (s *Server) Shutdown(ctx context.Context, hs *http.Server) error {
 // address); a path no route matches is refused 404, a method the route
 // does not take 405, both invalid_request.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	defer func() {
+		p := recover()
+		if p == nil {
+			return
+		}
+		if p == http.ErrAbortHandler {
+			panic(p) // the net/http signal to drop the connection
+		}
+		s.cfg.Logf("httpapi: %s %s: panic: %v\n%s", r.Method, r.URL.Path, p, debug.Stack())
+		writeError(w, func(string, ...any) {}, fmt.Errorf("a handler panicked"))
+	}()
 	ui := s.servesUI(r)
 	if !ui || r.Method != http.MethodGet && r.Method != http.MethodHead {
 		if err := s.host.check(r); err != nil {
