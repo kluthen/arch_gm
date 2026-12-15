@@ -56,7 +56,7 @@ var invalidFixtures = map[string][]fixture{
 	"unknown-timing.yaml":          {{2, CodeUnknownTiming, 65, "events[0].timing.every"}},
 	"unknown-action.yaml":          {{2, CodeUnknownAction, 54, "availability.actions[1]"}},
 	"not-whole-minute.yaml":        {{2, CodeNotWholeMin, 7, "start"}},
-	"too-many-journeys.yaml":       {{3, CodeLimitExceeded, 67, "customers.segments[0].journey.journeys[12]"}},
+	"too-many-journeys.yaml":       {{3, CodeLimitExceeded, 55, "customers.segments[0].journey.journeys[6]"}},
 	"size-field-not-for-kind.yaml": {{2, CodeBadValue, 21, "catalogue.sizes[3].vcpu"}},
 	"data-not-on-database.yaml":    {{2, CodeBadValue, 24, "architecture.boxes[0].data"}},
 
@@ -97,7 +97,7 @@ var invalidFixtures = map[string][]fixture{
 	"requires-across-segments.yaml":                      {{3, CodeRequiresAcross, 62, "customers.segments[1].journey.journeys[0].requires"}},
 	"duplicate-id-data.yaml":                             {{3, CodeDuplicateID, 26, "architecture.boxes[2].data.id"}},
 	"unknown-reference-workload-source.yaml":             {{3, CodeUnknownReference, 30, "architecture.workloads[0].source"}},
-	"limit-exceeded-steps.yaml":                          {{3, CodeLimitExceeded, 42, "customers.segments[0].journey.steps[16]"}},
+	"limit-exceeded-steps.yaml":                          {{3, CodeLimitExceeded, 42, "customers.segments[0].journey.steps[12]"}},
 	"no-active-segment.yaml":                             {{3, CodeNoActiveSegment, 32, "customers.segments"}},
 	"duplicate-journey-id.yaml":                          {{3, CodeDuplicateID, 45, "customers.segments[0].journey.journeys[1].id"}},
 	"timeout-too-short-journey-mix.yaml":                 {{3, CodeTimeoutTooShort, 46, "customers.segments[0].journey.journeys[1].timeout"}},

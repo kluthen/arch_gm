@@ -633,3 +633,19 @@ func TestRunFailingLaterReportsItsFirstFailure(t *testing.T) {
 		t.Errorf("copies %+v; want the first target's", cs)
 	}
 }
+
+// A box only a backup's transfer reaches, the backups' object storage during
+// a run, reads a response of 0, never NaN: a stream frame holds only numbers
+// JSON can write.
+//
+// @test-link [[specification_sim_class_index]]
+func TestABoxOnlyATransferReachesReadsAResponseOfZero(t *testing.T) {
+	g := backupGame(t, mainToCloud)
+	step(t, g, tickOf(t, g, "2027-01-04T23:00:00Z"))
+	for i := 0; i < 400; i++ {
+		step(t, g, 1)
+		if v := omniscient(t, g, "backups-1.response"); v.Data && v.Float != 0 {
+			t.Fatalf("at tick %d backups-1.response %+v; want 0", g.tick, v)
+		}
+	}
+}

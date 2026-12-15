@@ -2,6 +2,7 @@ package scenario
 
 import (
 	"bytes"
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -172,7 +173,7 @@ func TestPolicyRefusals(t *testing.T) {
 	for k := range registry.MaxPolicies + 1 {
 		many.WriteString(strings.Replace(full(""), "id: p,", "id: p"+string(rune('a'+k))+",", 1))
 	}
-	one(t, findings(t, reg, withPolicies(t, many.String()), Input{}), StageSemantics, CodeOutOfRange, "policies")
+	one(t, findings(t, reg, withPolicies(t, many.String()), Input{}), StageSemantics, CodeLimitExceeded, fmt.Sprintf("policies[%d]", registry.MaxPolicies))
 }
 
 // A continuous policy is accepted beside a full one on the same data, and

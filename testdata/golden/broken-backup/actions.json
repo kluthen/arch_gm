@@ -1,0 +1,3 @@
+[
+  {"tick": 208800, "kind": "restore", "target": "db-main-1", "params": {"what": "data.main", "mode": "full", "policy": "main-nightly", "at": "2026-12-30T23:00:00Z", "from": "backups-1"}}
+]

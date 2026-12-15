@@ -28,6 +28,22 @@ const ctx: NoticeContext = {
   boxes: [
     { id: "app", label: "App server" },
     { id: "db", label: "Database" },
+    // v0.5's golden cases' six boxes and their backups.
+    { id: "api-gateway-1", label: "API gateway" },
+    { id: "service-a-1", label: "Auth service" },
+    { id: "service-b-1", label: "Invoices" },
+    { id: "service-c-1", label: "Payments" },
+    {
+      id: "db-main-1",
+      label: "Main database",
+      data: [{ name: "data.main", label: "The main data" }],
+    },
+    {
+      id: "db-auth-1",
+      label: "Auth database",
+      data: [{ name: "data.accounts", label: "The accounts" }],
+    },
+    { id: "backups-1", label: "Backups" },
   ],
   segments: [
     { id: "bakeries", label: "Bakeries" },
@@ -44,6 +60,7 @@ const ctx: NoticeContext = {
       ],
     },
     { id: "cafes", label: "Cafes" },
+    { id: "hotels", label: "Hotels" },
   ],
   offers: [{ id: "pilot" }, { id: "hartley" }, { id: "kiosk" }],
   // v0.4's golden cases' office and its parts, as the inventory names them.
@@ -61,6 +78,17 @@ const ctx: NoticeContext = {
       ],
     },
   ],
+  // v0.5's golden cases' policies.
+  durability: {
+    policies: [
+      { id: "main-full", settings: { what: "data.main", where: ["backups-1"] } },
+      { id: "main-peak", settings: { what: "data.main", where: ["backups-1"] } },
+      { id: "main-nightly", settings: { what: "data.main", where: ["backups-1"] } },
+      { id: "main-locked", settings: { what: "data.main", where: ["backups-1"] } },
+      { id: "main-pitr", settings: { what: "data.main", where: ["backups-1"] } },
+      { id: "main-img", settings: { what: "image.db-main-1", where: ["backups-1"] } },
+    ],
+  },
   currency: "USD",
   clock: "2027-01-04T08:42:17Z",
   start: "2027-01-04T00:00:00Z",
@@ -108,7 +136,7 @@ describe("the golden streams' notices", () => {
     }
   });
 
-  it("cover the v0.1, v0.3 and v0.4 kinds the replays emit", () => {
+  it("cover the v0.1, v0.3, v0.4 and v0.5 kinds the replays emit", () => {
     expect(new Set(goldenNotices.map((n) => n.kind))).toEqual(
       new Set([
         "game_started",
@@ -138,6 +166,15 @@ describe("the golden streams' notices", () => {
         "reinstall_finished",
         "ticket_opened",
         "ticket_resolved",
+        // v0.5's golden cases: a restore, a loss, an attack, a log's shipping.
+        "restore_started",
+        "restore_finished",
+        "restore_failed",
+        "data_lost",
+        "box_encrypted",
+        "shipping_caught_up",
+        "shipping_stopped",
+        "test_finished",
       ]),
     );
   });

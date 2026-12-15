@@ -1,0 +1,157 @@
+# v0.5 golden case: a nightly backup that does not restore. The six-box map behind an API gateway (MS v0.5
+# §6), three days from Wednesday 2026-12-30, small enough for a one-hour stream.
+format: archgm/scenario
+version: 1
+id: broken-backup
+title: "a nightly backup that does not restore"
+seed: 4242
+start: "2026-12-30T00:00:00Z"
+end:   "2027-01-02T00:00:00Z"
+currency: USD
+
+briefing: |
+  You run Ledgerly: a gateway in front of three services and two databases.
+gm_notes: |
+  A golden case of v0.5: a nightly backup that does not restore.
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 1, ram_mb: 2048, disk_gb: 40, price_per_month: "15.00"}
+    - {id: vm-2, for: server,   vcpu: 2, ram_mb: 4096, disk_gb: 80, price_per_month: "30.00"}
+    - {id: db-1, for: database, vcpu: 2, ram_mb: 4096, disk_gb: 100, price_per_month: "50.00", iops: 6000, mb_s: 250}
+    - {id: s3, for: object_storage, price_gb_month: "0.023"}
+
+architecture:
+  boxes:
+    - {id: api-gateway-1, kind: server,   label: "API gateway",   size: vm-1}
+    - {id: service-a-1,   kind: server,   label: "Auth service",  size: vm-1}
+    - {id: service-b-1,   kind: server,   label: "Invoices",      size: vm-1}
+    - {id: service-c-1,   kind: server,   label: "Payments",      size: vm-1}
+    - {id: db-main-1,     kind: database, label: "Main database", size: db-1, data: {id: main, gb: 50, targets: {rpo: 24h, rto: 4h}}}
+    - {id: db-auth-1,     kind: database, label: "Auth database", size: db-1, data: {id: accounts, gb: 2}}
+    - {id: backups-1,     kind: object_storage, label: "Backups", size: s3}
+  lines:
+    - {from: bakeries, to: api-gateway-1}
+    - {from: cafes, to: api-gateway-1}
+    - {from: hotels, to: api-gateway-1}
+    - {from: payment-provider, to: api-gateway-1}
+    - {from: api-gateway-1, to: service-a-1}
+    - {from: api-gateway-1, to: service-b-1}
+    - {from: api-gateway-1, to: service-c-1}
+    - {from: api-gateway-1, to: db-auth-1}
+    - {from: service-a-1, to: db-auth-1}
+    - {from: service-a-1, to: db-main-1}
+    - {from: service-b-1, to: db-main-1}
+    - {from: service-c-1, to: db-main-1}
+  third_parties:
+    - {id: payment-provider, label: "Payment provider"}
+  workloads:
+    - id: nightly-batch
+      label: "Nightly invoice run"
+      driver: {kind: scheduled, rate: 20, every: "1d", at: "2026-12-30T02:00:00Z", runs_for: "2h"}
+      steps:
+        - {box: db-main-1, cpu_ms: 30, io_ops: 40, io_kb: 64}
+    - id: webhooks
+      label: "Payment webhooks"
+      source: payment-provider
+      driver: {kind: per_active_customer, segments: [bakeries, cafes], rate: 0.002}
+      steps:
+        - {box: api-gateway-1, cpu_ms: 2}
+        - {box: service-c-1, cpu_ms: 10}
+        - {box: db-main-1, cpu_ms: 2, io_ops: 2, writes_kb: 1}
+    - id: health-checks
+      label: "Health checks"
+      driver: {kind: steady, rate: 1, follows: hotels}
+      steps:
+        - {box: api-gateway-1, cpu_ms: 1}
+
+customers:
+  segments:
+    - id: bakeries
+      kind: self_serve
+      label: "Bakeries"
+      initial_customers: 10
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: login
+            label: "Log in"
+            weight: 3
+            requests_per_customer_per_second: 0.01
+            apdex_t: "500ms"
+            timeout: "10s"
+            steps:
+              - {box: api-gateway-1, cpu_ms: 2}
+              - {box: db-auth-1, cpu_ms: 1, io_ops: 2}
+          - id: browse
+            label: "Browse invoices"
+            requires: login
+            requests_per_customer_per_second: 0.4
+            apdex_t: "300ms"
+            timeout: "10s"
+            steps:
+              - {box: api-gateway-1, cpu_ms: 2}
+              - {box: service-a-1, cpu_ms: 5, mem_mb: 4}
+              - {box: db-auth-1, cpu_ms: 1}
+              - {box: service-b-1, cpu_ms: 20, from: api-gateway-1}
+              - {box: db-main-1, cpu_ms: 3, calls: 2, io_ops: 4, writes_kb: 0.03}
+    - id: cafes
+      kind: self_serve
+      label: "Cafes"
+      initial_customers: 8
+      price_per_month: "39.00"
+      utc_offset: "-05:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0.3,1,1,1,1,1,1,1,1,0.5,0.2,0,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0.5,1,1,1,1,1,1,1,0.5,0,0,0,0,0,0,0]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.3,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: api-gateway-1, cpu_ms: 2}, {box: service-b-1, cpu_ms: 30},
+                              {box: db-main-1, cpu_ms: 4, calls: 3, io_ops: 3, writes_kb: 0.03}]}
+    - id: hotels
+      kind: self_serve
+      label: "Hotels"
+      initial_customers: 4
+      price_per_month: "99.00"
+      utc_offset: "+00:00"
+      activity:      {model: weekly_table, weekdays: [0.2,0.2,0.2,0.2,0.2,0.2,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,0.5,0.5,0.2,0.2],
+                      weekend: [0.2,0.2,0.2,0.2,0.2,0.2,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,0.5,0.5,0.2,0.2]}
+      journey:       {model: request_response, requests_per_customer_per_second: 0.2,
+                      apdex_t: "500ms", timeout: "30s",
+                      steps: [{box: api-gateway-1, cpu_ms: 2}, {box: service-c-1, cpu_ms: 15},
+                              {box: db-main-1, cpu_ms: 2, writes_kb: 2}]}
+
+economy:
+  starting_cash: "2000.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Domain, e-mail, accounting", amount: "40.00"}
+
+availability:
+  actions: [restart, resize, backup, set_policy, restore]
+  sizes:
+    api-gateway-1: [vm-1, vm-2]
+    service-a-1: [vm-1, vm-2]
+    service-b-1: [vm-1, vm-2]
+    service-c-1: [vm-1, vm-2]
+    db-main-1: [db-1]
+    db-auth-1: [db-1]
+    backups-1: [s3]
+
+policies:
+  - {id: main-nightly, what: data.main, kind: full, every: 1d, at: "23:00", where: [backups-1], retention: 14d, test_every: 3d, test_into: db-auth-1, copies: [{at: "2026-12-29T00:00:00Z", target: backups-1}]}
+
+objectives:
+  - {kind: survive}
+  - {kind: rpo_met}
+  - {kind: rto_met}
+
+events:
+  - id: break
+    kind: backup_broken
+    target: data.main
+    timing: {at: "2026-12-30T12:00:00Z"}
+    expect: unnoticed

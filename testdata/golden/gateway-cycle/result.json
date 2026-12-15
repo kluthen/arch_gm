@@ -1,0 +1,87 @@
+{
+  "outcome": "won",
+  "reason": "end",
+  "failures": [],
+  "end": "2027-01-02T00:00:00Z",
+  "cash": "3147.68",
+  "lowest_balance": "2000.00",
+  "unbilled": "5.16",
+  "objectives": [
+    {
+      "index": 0,
+      "kind": "survive",
+      "status": "met"
+    }
+  ],
+  "segments": [
+    {
+      "id": "bakeries",
+      "customers_start": 10,
+      "customers_end": 10,
+      "won": 0,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "490.00",
+      "mrr_end": "490.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    },
+    {
+      "id": "cafes",
+      "customers_start": 8,
+      "customers_end": 8,
+      "won": 0,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "312.00",
+      "mrr_end": "312.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    },
+    {
+      "id": "hotels",
+      "customers_start": 4,
+      "customers_end": 4,
+      "won": 0,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "396.00",
+      "mrr_end": "396.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    }
+  ],
+  "mrr": "1198.00",
+  "omniscient": {
+    "segments": [
+      {
+        "id": "bakeries",
+        "satisfaction": 0.9661415675751643,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.9661415675751643
+      },
+      {
+        "id": "cafes",
+        "satisfaction": 0.9656300525941811,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.9656300525941811
+      },
+      {
+        "id": "hotels",
+        "satisfaction": 0.974435883413827,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.974435883413827
+      }
+    ],
+    "reputation": 1
+  }
+}
