@@ -954,3 +954,8 @@ state and ports, for chunk 22b's architecture document.
 | driver (top level) | driver session 612c4a13 | 20 | 166k | $1.38 |
 | senior-executor | v0.5.1 chunk 24 guards | 52 | 155k | $2.85 |
 | driver (top level) | driver session db7ab6f0 | 49 | 148k | $2.88 |
+- **Merged** into main as 9cfa76b1 and pushed, on the owner's word
+  ("merge and push", 2026-12-15). Wave and chunk branches and worktrees
+  removed. Open for the owner: the three points in the report above.
+  Wave 5 (19, 21, 23) starts in a fresh session; this entry is the
+  handoff.
