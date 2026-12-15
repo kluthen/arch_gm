@@ -14,7 +14,7 @@
 // @spec-link [[specification_ui_v05_store_slices]]
 // @spec-link [[specification_ui_v05_durability_slices]]
 import { reactive } from "vue";
-import { applyDurability } from "../durability";
+import { applyDurability, courierArrived } from "../durability";
 import * as api from "../api/client";
 import { requestError, type ApiError, type Unreachable } from "../api/client";
 import { StreamFollower, forgetLease, readLease, type FollowOptions } from "../api/stream";
@@ -180,6 +180,26 @@ const STATE_REREADS: ReadonlySet<string> = new Set([
   "customers_lost",
   "marketing_push_announced",
   "marketing_push_started",
+  // A continuous policy's shipping chip and its "Shipping stopped since" line come from the state.
+  "shipping_stopped",
+  "shipping_caught_up",
+]);
+
+/**
+ * v0.5's durability notices that start or end a run, a test or a restore,
+ * or change a box, its copies or its data (ux D518): the state and the
+ * listing are read again, with what the listing offers. A restore's pause
+ * and resumption are not here: the frames carry them.
+ */
+export const DURABILITY_REREADS: ReadonlySet<string> = new Set([
+  "backup_failed",
+  "test_finished",
+  "restore_started",
+  "restore_finished",
+  "restore_failed",
+  "box_encrypted",
+  "data_lost",
+  "region_outage",
 ]);
 
 /**
@@ -736,33 +756,41 @@ export class GameStore {
     const before = this.model.state?.time ?? this.model.frame?.time ?? null;
     this.model.frame = m;
     this.model.status = m.status;
-    const state = this.model.state;
-    if (state !== null) {
-      state.tick = m.tick;
-      state.time = m.time;
-      state.customers = m.customers;
-      state.mrr = m.mrr;
-      state.cash = m.cash;
-      state.unbilled = m.unbilled;
-      for (const segment of state.segments) {
-        const customers = m.segments[segment.id];
-        if (customers !== undefined) segment.customers = customers;
-        // A segment's MRR is the business figure <segment>.mrr, once a frame carries it.
-        const mrr = frameFigure(m, `${segment.id}.mrr`);
-        if (typeof mrr === "string") segment.mrr = mrr;
-      }
-      for (const objective of m.objectives) {
-        const held = state.objectives.find((o) => o.index === objective.index);
-        if (held !== undefined) held.status = objective.status;
-      }
-      applyDurability(state.durability, m.durability);
-    }
+    if (this.model.state !== null) this.overlayFrame(this.model.state, m, before);
     this.notify({ message: m, time: m.time });
     this.statusChanged();
     // The daily batch may issue invoices and move the next 30 days without
     // booking anything: the state is read again once the clock passes 00:00 UTC.
     if (before !== null && utcDay(m.time) > utcDay(before)) this.reread("state");
     this.hardwareRev(m);
+  }
+
+  /** A frame's figures laid over the state the store holds, and the reads a durability change calls for. */
+  private overlayFrame(state: State, m: FrameMessage, before: string | null): void {
+    state.tick = m.tick;
+    state.time = m.time;
+    state.customers = m.customers;
+    state.mrr = m.mrr;
+    state.cash = m.cash;
+    state.unbilled = m.unbilled;
+    for (const segment of state.segments) {
+      const customers = m.segments[segment.id];
+      if (customers !== undefined) segment.customers = customers;
+      // A segment's MRR is the business figure <segment>.mrr, once a frame carries it.
+      const mrr = frameFigure(m, `${segment.id}.mrr`);
+      if (typeof mrr === "string") segment.mrr = mrr;
+    }
+    for (const objective of m.objectives) {
+      const held = state.objectives.find((o) => o.index === objective.index);
+      if (held !== undefined) held.status = objective.status;
+    }
+    const moved = applyDurability(state.durability, m.durability);
+    // A run or a restore began or ended since the last read, or a courier
+    // brought a disk: the state and the listing are read again.
+    if (moved || (before !== null && courierArrived(state.durability, before, m.time))) {
+      this.reread("state");
+      this.reread("actions");
+    }
   }
 
   /**
@@ -836,7 +864,11 @@ export class GameStore {
     // before the state's read confirms it.
     if (m.kind === "action_started" || m.kind === "action_completed") this.reread("actions");
     if (m.kind === "action_completed") this.completed(m);
-    if (LISTING_REREADS.has(m.kind ?? "") || HARDWARE_REREADS.has(m.kind ?? "")) {
+    if (
+      LISTING_REREADS.has(m.kind ?? "") ||
+      HARDWARE_REREADS.has(m.kind ?? "") ||
+      DURABILITY_REREADS.has(m.kind ?? "")
+    ) {
       this.reread("state");
       this.reread("actions");
     }

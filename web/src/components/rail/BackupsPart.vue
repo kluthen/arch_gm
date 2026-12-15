@@ -17,16 +17,23 @@
 import { computed, nextTick, reactive, ref, useTemplateRef, watch } from "vue";
 import {
   deletedPoliciesOfBox,
+  disksOfBox,
   duration,
   durability,
+  heldHere,
+  lastRestore,
   policiesOfBox,
   policyOf,
+  restoreEntry,
+  restoresOfBox,
   setPolicyEntry,
   tierLines,
 } from "../../durability";
+import { wait } from "../../format";
 import { useGameScreen } from "../../gameScreen";
 import { fill, messages } from "../../messages";
 import BackupPolicyDialog from "../BackupPolicyDialog.vue";
+import RestoreDialog from "../RestoreDialog.vue";
 import TermTip from "../TermTip.vue";
 import PolicyRow from "./PolicyRow.vue";
 
@@ -42,12 +49,14 @@ const props = defineProps<{
 }>();
 
 const m = messages.backups;
-const { model, store } = useGameScreen();
+const screen = useGameScreen();
+const { model, store } = screen;
 const headEl = useTemplateRef<HTMLElement>("headEl");
 const newEl = useTemplateRef<HTMLButtonElement>("newEl");
 const rowEls = reactive<Record<string, InstanceType<typeof PolicyRow> | null>>({});
 
 const state = computed(() => model.state);
+const boxLabelOf = (id: string) => state.value?.boxes.find((b) => b.id === id)?.label ?? id;
 const shown = computed(() => durability(state.value) !== null);
 const boxState = computed(() => state.value?.boxes.find((b) => b.id === props.box));
 const tiers = computed(() => tierLines(boxState.value));
@@ -58,6 +67,75 @@ const deleted = computed(() =>
 const entry = computed(() => setPolicyEntry(model.actions));
 const canSet = computed(() => props.controls && entry.value !== undefined);
 const noPolicy = computed(() => mine.value.length === 0);
+const canBackUp = computed(
+  () => props.controls && model.actions?.actions.some((a) => a.kind === "backup") === true,
+);
+
+// --- Restore, held copies, removable disks and the last restore -----------------------
+
+const restoreOffer = computed(() => restoreEntry(model.actions, props.box));
+const canRestore = computed(() => props.controls && restoreOffer.value !== undefined);
+const restoreEl = useTemplateRef<HTMLButtonElement>("restoreEl");
+const restoring = ref(false);
+/** On an encrypted box, or one that can be reinstalled, Restore… is the way back. */
+const bringBack = computed(
+  () => boxState.value?.encrypted === true || restoreOffer.value?.restore?.reinstall === true,
+);
+const held = computed(() => (state.value === null ? [] : heldHere(state.value, props.box)));
+const clock = computed(() => state.value?.time ?? "");
+const disks = computed(() =>
+  state.value === null ? [] : disksOfBox(state.value, props.box, clock.value),
+);
+const last = computed(() =>
+  state.value === null ? null : lastRestore(state.value, props.box, clock.value, model.notices),
+);
+
+function openRestore(): void {
+  if (props.reconnecting || restoreOffer.value === undefined) return;
+  status.value = "";
+  restoring.value = true;
+}
+
+function restoreClosed(result: "cancel" | "restore" | { test: string }): void {
+  restoring.value = false;
+  if (typeof result === "object") {
+    status.value = fill(m.testStarted, { box: result.test });
+  }
+  if (result === "restore") {
+    focusProgress();
+    return;
+  }
+  void nextTick(() => restoreEl.value?.focus());
+}
+
+/** Focus on the progress line once the state carries the restore. */
+function focusProgress(): void {
+  const there = () => restoresOfBox(state.value, props.box).length > 0;
+  const go = () =>
+    void nextTick(() =>
+      document
+        .querySelector<HTMLElement>('[data-part="restore-progress"] [data-part="progress-text"]')
+        ?.focus(),
+    );
+  if (there()) {
+    go();
+    return;
+  }
+  const stop = watch(there, (now) => {
+    if (!now) return;
+    stop();
+    go();
+  });
+}
+
+function openSource(id: string | null): void {
+  if (id === null) return;
+  store.selectBox(id);
+  screen.showTab({ tab: "box", box: id });
+  void nextTick(() =>
+    document.querySelector<HTMLElement>('[role="tabpanel"] h2[data-part="panel-title"]')?.focus(),
+  );
+}
 
 // --- Copies and runs ---------------------------------------------------------------
 
@@ -183,17 +261,21 @@ function removed(name: string, tick: number | undefined): void {
         :key="policy.id"
         :ref="(el) => (rowEls[policy.id] = el as InstanceType<typeof PolicyRow> | null)"
         :policy="policy"
+        :box="box"
+        :can-back-up="canBackUp"
         :can-edit="canSet"
         :reconnecting="reconnecting"
         :hint-id="hintId"
         :open="open.has(policy.id)"
         @edit="open_({ mode: 'edit', id: policy.id })"
         @toggle="toggle(policy.id)"
+        @backed-up="status = fill(m.backUpStarted, { policy: policy.id })"
       />
       <PolicyRow
         v-for="id in deleted"
         :key="`deleted-${id}`"
         :deleted-id="id"
+        :box="box"
         :can-edit="false"
         :reconnecting="reconnecting"
         :open="open.has(id)"
@@ -205,8 +287,86 @@ function removed(name: string, tick: number | undefined): void {
       {{ canSet ? `${m.noPolicy} ${m.noPolicyOffer}` : m.noPolicy }}
     </p>
 
-    <div v-if="canSet" class="cluster" data-part="part-actions">
+    <div v-if="held.length > 0" class="stack" data-part="held-copies">
+      <h4 class="group-head">{{ m.heldHead }}</h4>
+      <ul class="media-list">
+        <li v-for="h in held" :key="h.policy" class="media-row" :data-policy-held="h.policy">
+          <span class="media-name">{{ h.policy }}</span>
+          <span>{{ m.sep }}{{ h.text }}</span>
+          <button
+            v-if="h.source !== null && controls"
+            type="button"
+            class="btn btn-quiet btn-sm"
+            data-part="open-source"
+            :aria-disabled="reconnecting ? 'true' : undefined"
+            @click="!reconnecting && openSource(h.source)"
+          >
+            {{ fill(m.openBoxButton, { box: boxLabelOf(h.source) }) }}
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <div v-if="disks.length > 0" class="stack" data-part="removable-disks">
+      <h4 class="group-head">
+        <TermTip term="removable disk">{{ m.disksHead }}</TermTip>
+      </h4>
+      <ul class="media-list">
+        <li v-for="d in disks" :key="d.part" class="media-row" :data-disk="d.part">
+          <span class="media-name">{{ d.name }}</span>
+          <span
+            >{{ m.sep }}{{ d.copy }}{{ m.sep }}{{ d.place
+            }}<template v-if="d.arrives !== null"
+              >{{ fill(m.diskArrives, { at: wait(d.arrives, clock).at })
+              }}<span v-if="wait(d.arrives, clock).left !== null" class="wait-left">{{
+                wait(d.arrives, clock).left
+              }}</span></template
+            ></span
+          >
+        </li>
+      </ul>
+    </div>
+
+    <div v-if="last !== null" class="stack" data-part="last-restore">
+      <h4 class="group-head">{{ m.lastRestoreHead }}</h4>
+      <dl class="facts data">
+        <dt>{{ m.lastRestored }}</dt>
+        <dd>{{ last.restored }}</dd>
+        <dt>{{ m.lastEnded }}</dt>
+        <dd>{{ last.ended }}</dd>
+        <template v-if="last.unusable">
+          <dt>{{ m.lastOutcome }}</dt>
+          <dd>{{ m.lastUnusable }}</dd>
+        </template>
+        <template v-else>
+          <dt>
+            <TermTip term="RPO">{{ m.lastRpo }}</TermTip>
+          </dt>
+          <dd>{{ last.rpo }}</dd>
+          <dt>
+            <TermTip term="RTO">{{ m.lastRto }}</TermTip>
+          </dt>
+          <dd>{{ last.rto }}</dd>
+        </template>
+      </dl>
+    </div>
+
+    <div v-if="canSet || canRestore" class="cluster" data-part="part-actions">
       <button
+        v-if="canRestore"
+        ref="restoreEl"
+        type="button"
+        :class="['btn', bringBack ? 'btn-primary' : '']"
+        data-part="restore"
+        :aria-label="fill(m.restoreLabel, { box: boxLabelOf(box) })"
+        :aria-disabled="reconnecting ? 'true' : undefined"
+        :aria-describedby="reconnecting ? hintId : undefined"
+        @click="openRestore"
+      >
+        {{ m.restore }}
+      </button>
+      <button
+        v-if="canSet"
         ref="newEl"
         type="button"
         class="btn btn-quiet"
@@ -220,6 +380,15 @@ function removed(name: string, tick: number | undefined): void {
     </div>
 
     <div class="visually-hidden" role="status" data-part="backups-status">{{ status }}</div>
+
+    <RestoreDialog
+      v-if="restoring && restoreOffer !== undefined"
+      :box="box"
+      :entry="restoreOffer"
+      :reconnecting="reconnecting"
+      :hint-id="hintId"
+      @close="restoreClosed"
+    />
 
     <BackupPolicyDialog
       v-if="editing !== null && entry !== undefined && state !== null"

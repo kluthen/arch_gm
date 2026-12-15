@@ -53,6 +53,7 @@ import { useGameScreen } from "../gameScreen";
 import { fill, messages } from "../messages";
 import type { FieldWords } from "../refusals";
 import { showWrongAddress } from "../router";
+import { joinAnd } from "../suppliers";
 import DialogAlerts from "./DialogAlerts.vue";
 import PolicyEstimate from "./PolicyEstimate.vue";
 import TermTip from "./TermTip.vue";
@@ -780,7 +781,7 @@ const kindWords = (k: string) =>
               <input v-model="draft.lock" type="checkbox" data-part="lock" />
               <span
                 ><TermTip term="object lock">{{ p.lock }}</TermTip
-                >{{ fill(p.lockOn, { boxes: lockedBoxes.join(p.and) }) }}</span
+                >{{ fill(p.lockOn, { boxes: joinAnd(lockedBoxes) }) }}</span
               >
             </label>
             <span v-if="draft.lock" class="input-suffix">

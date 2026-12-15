@@ -229,10 +229,10 @@ describe("the backups part", () => {
     expect(w.find(`${row} [data-part="copies-toggle"]`).attributes("aria-expanded")).toBe("true");
     const copies = w
       .findAll(`${row} [data-table="copies"] tbody tr`)
-      .map((r) => r.findAll("th, td").map((c) => c.text()));
+      .map((r) => r.findAll("th, td").map((c) => c.text().replace(/\s+/g, " ")));
     expect(copies).toEqual([
-      ["Sun 01-03 01:00:00 UTC", "Office NAS", "10 GB", "", "untested"],
-      ["Sun 01-03 01:00:00 UTC", "Backups", "10 GB", "", "untested"],
+      ["Sun 01-03 01:00:00 UTC full", "10 GB", "Office NAS", "○ UNTESTED", "not locked"],
+      ["Sun 01-03 01:00:00 UTC full", "10 GB", "Backups", "○ UNTESTED", "not locked"],
     ]);
     expect(w.text()).not.toMatch(/usable|unusable|corrupt|OK/);
   });

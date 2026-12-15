@@ -126,6 +126,47 @@ export interface ArrayRow {
   /** The bar: an action's ticks, or the array's own progress in percent; null for none. */
   readonly bar: { readonly from: number; readonly to: number; readonly at: number } | null;
   readonly sentence: string;
+  /** The end carries its own separator and never leaves one hanging (a restore row's). */
+  readonly joined?: boolean;
+}
+
+/** A restore, a test or a partial restore writing into a box, as the map's row reads it. */
+export interface RestoreRowInput {
+  readonly kind: "restore" | "partial" | "test" | "image";
+  readonly paused: boolean;
+  /** The restore's reported progress, 0 to 1: never a share of time. */
+  readonly progress: number;
+  /** The server's expected end; none while paused or when not known. */
+  readonly end: string | null;
+}
+
+/**
+ * The restore row (screens/game, Map: Restore row): the backup tool's
+ * report of the restore, its end the server's projection marked "≈"; a
+ * paused restore says no end and never why. A bar of the restore's own
+ * progress, never of time.
+ */
+export function restoreRow(restore: RestoreRowInput, clock: string): ArrayRow {
+  const kinds = {
+    restore: { words: m.restoring, short: m.restoringShort, paused: m.restorePaused },
+    image: { words: m.restoring, short: m.restoringShort, paused: m.restorePaused },
+    partial: { words: m.partialRestore, short: m.partialShort, paused: m.partialPaused },
+    test: { words: m.testingCopy, short: m.testingShort, paused: m.testPaused },
+  }[restore.kind];
+  const percent = Math.round(restore.progress * 100);
+  const time = restore.paused || restore.end === null ? null : clockTime(restore.end, clock);
+  const words = restore.paused ? kinds.paused : kinds.words;
+  return {
+    words,
+    short: restore.paused ? kinds.paused : kinds.short,
+    end: time === null ? null : `${m.separator}${fill(m.endsApprox, { time })}`,
+    joined: true,
+    bar: { from: 0, to: 1, at: restore.progress },
+    sentence:
+      time === null
+        ? fill(m.restoreName, { words, percent })
+        : fill(m.restoreNameEnd, { words, percent, time }),
+  };
 }
 
 /**
@@ -303,6 +344,8 @@ const props = defineProps<{
   site?: BoxSite | null;
   /** Cloud object storage's price line, from the costs block; null where it gives none. */
   price?: string | null;
+  /** A restore or a test writing into this box, from the state or the latest frame. */
+  restore?: RestoreRowInput | null;
   /** The compact form (Map: Compact form): kind tag and glyph, label, one mini gauge per metric, a bar. */
   compact?: boolean;
 }>();
@@ -328,10 +371,22 @@ const shown = computed<MapBox>(() => {
   return { ...props.box, metrics: disk === undefined ? {} : { disk } };
 });
 const metrics = computed(() => Object.keys(shown.value.metrics));
-const busy = computed(() => props.box.action !== null);
-const row = computed(() =>
-  onSite.value ? arrayRow(props.box.action, props.site?.array, props.clock, props.tick) : null,
+const busy = computed(() => props.box.action !== null || props.restore != null);
+// A restore's row takes the place of the array row and of the box's own
+// action; a reinstall by the restore button is the reinstall row, unchanged.
+const restoreShown = computed(
+  () =>
+    props.restore != null &&
+    props.box.action?.kind !== "reinstall" &&
+    props.box.action?.kind !== "boot",
 );
+const row = computed(() => {
+  if (restoreShown.value && props.restore != null) return restoreRow(props.restore, props.clock);
+  return onSite.value
+    ? arrayRow(props.box.action, props.site?.array, props.clock, props.tick)
+    : null;
+});
+const barPaused = computed(() => restoreShown.value && props.restore?.paused === true);
 const projection = computed(() => display.value === "projection");
 // A site box's row keeps room for its words' second line and its bar,
 // used or not, so the layout never moves with a state (Map: Array row).
@@ -479,11 +534,14 @@ const compactBar = computed(() => {
 
 const sizeLine = computed(() => sizeWords(props.box, words.value));
 
-const progressName = computed(() =>
-  props.box.action === null
+const progressName = computed(() => {
+  if (restoreShown.value) {
+    return fill(m.progressName, { action: row.value?.words ?? "", label: props.box.label });
+  }
+  return props.box.action === null
     ? ""
-    : fill(m.progressName, { action: actionWords(props.box.action), label: props.box.label }),
-);
+    : fill(m.progressName, { action: actionWords(props.box.action), label: props.box.label });
+});
 const progressText = computed(() =>
   props.box.action === null
     ? ""
@@ -634,9 +692,10 @@ const progressText = computed(() =>
             :stale="stale"
             aria-hidden="true"
           />
-          <div v-if="row !== null" class="map-progress" aria-hidden="true">
+          <div v-if="row !== null" ref="progress" class="map-progress" aria-hidden="true">
             <span class="map-progress-label" data-row="array" :style="twoLines"
-              >{{ projection ? row.short : row.words }}{{ row.end === null ? "" : m.separator
+              >{{ projection ? row.short : row.words
+              }}{{ row.end === null || row.joined === true ? "" : m.separator
               }}<span v-if="row.end !== null" class="map-progress-end">{{ row.end }}</span></span
             >
             <ProgressLine
@@ -646,6 +705,7 @@ const progressText = computed(() =>
               :at="row.bar.at"
               :label="progressName"
               :value-text="row.sentence"
+              :paused="barPaused"
             />
             <div v-else class="progress" :style="unused"></div>
           </div>

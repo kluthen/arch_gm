@@ -84,6 +84,7 @@ const context = computed<NoticeContext | null>(() => {
     offers: s.offers,
     ...(s.sites === undefined ? {} : { sites: s.sites }),
     ...(s.inventory === undefined ? {} : { inventory: s.inventory }),
+    durability: s.durability,
     currency: s.scenario.currency,
     clock: clockDay.value,
     start: s.start,

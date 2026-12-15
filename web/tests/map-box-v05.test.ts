@@ -9,6 +9,7 @@ import {
   capacityText,
   kindWord,
   priceLine,
+  restoreRow,
   sizeWords,
   type BoxAlerts,
   type MapBox,
@@ -67,5 +68,53 @@ describe("a box's accessible name", () => {
     );
     expect(name).toContain("Office NAS, NAS, on The office, size nas-1, 4 TB.");
     expect(name).toContain("DISK 40%, range 40 to 40%.");
+  });
+});
+
+// A restore, a test or a partial restore writing into a box (screens/game,
+// Map: Restore row): the backup tool's report, its end the server's
+// projection marked "≈", no end while paused and never why, the bar its own
+// progress and never a share of time.
+describe("a box's restore row", () => {
+  const clock = "2027-02-08T10:42:00Z";
+  const end = "2027-02-08T14:20:00Z";
+
+  it("words a restore, a partial restore and a test with their end, and the Projection forms", () => {
+    const full = restoreRow({ kind: "restore", paused: false, progress: 0.45, end }, clock);
+    expect(full.words).toBe("○ Restoring");
+    expect(full.short).toBe("○ Restore");
+    expect(full.end).toBe(" · ≈ ends 14:20");
+    expect(full.joined).toBe(true);
+    expect(full.bar).toEqual({ from: 0, to: 1, at: 0.45 });
+    expect(full.sentence).toBe("○ Restoring, 45%, expected end about 14:20 UTC.");
+    const partial = restoreRow({ kind: "partial", paused: false, progress: 0.1, end }, clock);
+    expect([partial.words, partial.short]).toEqual(["○ Partial restore", "○ Partial"]);
+    const test = restoreRow({ kind: "test", paused: false, progress: 0.1, end }, clock);
+    expect([test.words, test.short]).toEqual(["○ Testing a copy", "○ Test"]);
+    expect(restoreRow({ kind: "image", paused: false, progress: 0, end }, clock).words).toBe(
+      "○ Restoring",
+    );
+  });
+
+  it("says no end while paused, whatever the server's figure, and never why", () => {
+    expect(restoreRow({ kind: "restore", paused: true, progress: 0.45, end }, clock)).toMatchObject(
+      {
+        words: "○ Restore paused",
+        end: null,
+        bar: { at: 0.45 },
+      },
+    );
+    expect(restoreRow({ kind: "partial", paused: true, progress: 0.2, end }, clock).words).toBe(
+      "○ Partial restore paused",
+    );
+    expect(restoreRow({ kind: "test", paused: true, progress: 0.2, end }, clock).words).toBe(
+      "○ Test paused",
+    );
+  });
+
+  it("stops after the words when the server gives no end", () => {
+    const row = restoreRow({ kind: "restore", paused: false, progress: 0.3, end: null }, clock);
+    expect(row.end).toBeNull();
+    expect(row.sentence).toBe("○ Restoring, 30%.");
   });
 });
