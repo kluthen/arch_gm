@@ -1041,3 +1041,29 @@ state and ports, for chunk 22b's architecture document.
     generate clean, quality-chunk "no figure is worse".
   - Figures: 1 agents, 16 tool calls, 362k tokens in / 6k out, max context 29k, $0.15 at API prices
 - Chunk 19 (dropped) figures: 3 agents, 55 tool calls, 3.5M tokens in / 49k out, max context 128k, $2.55 at API prices
+- **Chunk 21** merged (f2b8d36b, merge da573b1d; chunk-builder).
+  - `internal/sim/monitoring.go`: the `monitoring` struct (out of
+    `subsystems.go`, now the named field `monitoring monitoring`),
+    `open`, the `obsPorts` interface, one-line `Game` hand-offs for
+    `InPlayerView`, `Observables`, `Lookup`, `Value`,
+    `OmniscientValue`, `Alerts`, `TakeAlertChanges`, `value`.
+  - Owned state: `observables`, `obsByName`, `flowRan`, `minuteRan`,
+    `rules`, `alertOutbox`.
+  - Ports: handed once by `open`: the scenario, `*fleet`,
+    `*siteHardware`, `*market`, `*books`, `*flowPlan`; per call
+    (`obsPorts`, `*Game` implements): `Customers`, `diskObservable`,
+    `diskValue`, `workloadValue`, `addWorkloadObservables` (durability
+    and workloads still on the game); the tick per call.
+  - Moved: the observables' build and value methods, the alert rules'
+    index, apply, change and status methods; `CheckCondition(In)`
+    delegate to `monitoring.checkCondition`. Kept on the coordinator:
+    `alertStep` (its hook wraps `alertsDue` and `evaluateRules`, the
+    old loop unchanged), `QueueAlert`, events and conditionals.
+    Dead `Game.playerValue` removed.
+  - Checks: check-env, lint-go, `go test ./internal/...` (sim 624),
+    goldens, generate clean, quality-chunk "no figure is worse"
+    (`(*monitoring).buildObservables`, `.value` listed under
+    complexity_over_15: same functions, new receiver).
+  - Bench on a loaded machine: base 487–494 ns/tick, chunk 483–488; M1
+    at the gate. `BENCH_SCENARIO` wants the `scenario.yaml` path.
+  - Figures: 1 agents, 36 tool calls, 2.1M tokens in / 19k out, max context 73k, $0.75 at API prices

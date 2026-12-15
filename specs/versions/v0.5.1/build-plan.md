@@ -999,7 +999,8 @@ Architecture doc: §3.3, §3.6 (the slots) (MS §17)
 
 ### Chunk 21 — Monitoring extracted
 
-Status: in progress
+Status: merged (w5, da573b1d)
+Record: f2b8d36b, merge da573b1d. No departure from the spec; `boxes.go`, `validator_reads.go`, `workloads.go` changed beyond the lists (field paths only).
 Wave: 5
 Owner: builder
 Depends on: chunk 11
