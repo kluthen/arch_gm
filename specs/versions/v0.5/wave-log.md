@@ -1786,3 +1786,33 @@ pushed. κ = 2.
   `policy-editor.test.ts` "asks at once for the draft…" failure (two
   estimate calls) seen a second time under load: for the gate. One
   `sed -i` on two test regexes (grep-checked) against the edit rule.
+- **Chunk 17 merged, incomplete** (3f751eb, 83cce41, merged 74854d3):
+  the builder could not start agents, so the reference scenario
+  (`scenarios/api-gateway/`), its playtest and the reference's M4 are
+  undone; the driver runs them (game-master dispatched on v0.5-w6,
+  then `bin/playtest api-gateway`, then the bench). Done: nine golden
+  cases (`gateway-tree-gate`, `gateway-workloads`, `gateway-cycle`,
+  `backup-at-peak`, `restore-full`, `restore-partial`,
+  `restore-point-in-time`, `broken-backup`, `ransomware-recovery`;
+  three days each, all won; recorded on the new cases only, every
+  existing golden byte-identical; 32 pass); the policies cap in
+  `caps()` (D540); the cap scenario `testdata/scenarios/valid/caps/`
+  (64 boxes, 16 segments × 6 journeys × 12 steps, 32 workloads, 16
+  third parties, 16 policies of three targets, 14 days; validate 5 min
+  24 s, so its report test skips it, no validation.json);
+  `BENCH_SCENARIOS` and benchmarks for both. **Caps lowered** from the
+  cap-scenario measurement (the plan's M3; the builder's report calls
+  it M4): steps per tree 16 → 12, journeys per segment 12 → 6 (old
+  caps 228 µs/tick; final 75.8 µs mean, one run, Ryzen 5 PRO 8640HS,
+  go1.27.5, GOAMD64=v1, 2026-12-15; ceiling not measured); to
+  spec-writer for a D-number and the spec texts, atoms at the sync.
+  Engine bug fixed: `boxClassValue` gave NaN for a box only a transfer
+  reaches (frames cannot encode NaN); test
+  `TestABoxOnlyATransferReachesReadsAResponseOfZero`. Deviation: the
+  restore benchmark restores the 16 data boxes, not one per box.
+  first-server unchanged. Checks: go test on eight packages, lint-go,
+  vet, generate, web lint and 973 tests, `quality-chunk`. Figures: 1
+  agent, 146 tool calls, 19.2M in / 74k out, max context 203k, $3.14.
+- **Dispatched together:** game-master (`api-gateway`), spec-writer
+  (the caps' D-number and spec texts), coding-executor (D545, Go and
+  web, re-recording only the new restore goldens if they move).
