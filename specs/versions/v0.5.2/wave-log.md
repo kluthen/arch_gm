@@ -69,3 +69,31 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   `tools/quality/type-exceptions.txt` and the ownership table at
   `tools/quality/ownership/owners.txt`, both shared lists; their exact
   text format is chunk 1's owner's to fix, the atom completed after.
+- **Chunk 1 merged** (fd04a9c0, merge 752a0aa8; chunk-builder). Done
+  when: the shape tool reads `tools/quality/type-exceptions.txt` in
+  `make quality` and `quality-chunk`, and a Go test runs it again; the
+  ownership test (`TestTheEngineKeepsItsOwnersApart`) runs in `make
+  test-go`; planted faults fail (a 41st method; a foreign field read in a
+  split owner, fixture `tools/quality/ownership/testdata/leak`, plus
+  writes, keyed literals, a stale table line); `go.shape.methods_per_type`
+  and `fields_per_struct` are gone from the ratchet (baseline: 111
+  deletions, nothing else); `CLAUDE.md` Size and `docs/quality.md` say
+  per type. No owner marked split (a hand trial marking `durability`
+  split gave about 1100 violations, removed). Chunk checks pass;
+  `make bench` not run (no engine code changed; the wave gate's M1
+  measures).
+  - **Formats** (for the capture's completion at the sync): the list,
+    `<package dir> <type> <methods|fields> <ceiling> <reason...>`, `#`
+    comments; a line under its limit fails. The table, records
+    `owner NAME`, `type NAME PKGDIR TYPE...`, `files NAME FILE...`,
+    `split NAME`, `done NAME`; a function's owner is its receiver type's
+    or its file's; the rule binds when either side is split or done;
+    covers `internal/sim/...`, tests excluded.
+  - **For the owner (no stop):** `Game` counts 485 methods by the shape
+    tool, the spec's MS §13.1 says 497 (likely counting another way);
+    the ceiling is 485, the current count as MS §13.1 rules. The other
+    counts match the spec.
+  - Risks: the ownership test type-checks `internal/sim` from source
+    (about 1 s per `make test-go`); a later chunk that renames an
+    owner's types or files updates `owners.txt` in the same commit.
+  - Figures: 1 agents, 39 tool calls, 2.4M tokens in / 37k out, max context 87k, $0.82 at API prices.
