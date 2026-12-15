@@ -698,3 +698,136 @@ describe("Save and Delete", () => {
     expect(actions).toEqual([]);
   });
 });
+
+// The editor reads the listing's offer and holds no choice, bound or preset
+// of its own (chunk 24; spec D542, D544; ux D529).
+describe("the editor reads the offer", () => {
+  const entryOf = (screen: GameScreen) =>
+    screen.model.actions!.actions.find((a) => a.kind === "set_policy")!;
+  const optionValues = (w: VueWrapper, sel: string) =>
+    w.findAll(`${sel} option`).map((o) => o.attributes("value"));
+
+  async function openWith(change: (entry: ReturnType<typeof entryOf>) => void, box = "db") {
+    serve();
+    const { screen } = screenFor();
+    change(entryOf(screen));
+    const w = mountPart(screen, box);
+    await w.find('[data-part="new-policy"]').trigger("click");
+    await flushPromises();
+    return { w, screen };
+  }
+
+  it("offers the listing's whats, kinds, destinations, test boxes and sites, in its states", async () => {
+    // State one: the game holds one policy's worth of offer.
+    const one = await openWith((e) => {
+      const w = e.policy!.whats;
+      e.policy!.whats = [w[0]!];
+      w[0]!.kinds = ["full", "incremental"];
+      w[0]!.where = ["nas", "removable.app"];
+      w[0]!.test_into = [];
+      e.policy!.sites = ["vault"];
+    });
+    expect(optionValues(one.w, '[data-field="what"]')).toEqual(["data.ledger"]);
+    expect(one.w.findAll('[data-field="what"] optgroup')).toHaveLength(1);
+    expect(one.w.findAll('[data-field="kind"] [role="radio"]').map((r) => r.text())).toEqual([
+      "Full",
+      "Incremental",
+    ]);
+    expect(optionValues(one.w, '[data-dest-row="0"]')).toEqual(["nas", "removable.app"]);
+    expect(one.w.find('[data-part="no-test-box"]').exists()).toBe(true);
+    expect(one.w.find('[data-field="testInto"] select').exists()).toBe(false);
+    await one.w.find('[data-dest-select="0"]').setValue("removable.app");
+    expect(optionValues(one.w, '[data-field="carry"]')).toEqual(["", "vault"]);
+    one.w.unmount();
+
+    // State two: the cap reached. New policy… opens nothing; Edit… still offers
+    // the listing's whole offer, in its order.
+    serve();
+    const { screen } = screenFor();
+    entryOf(screen).policy!.limit_reached = true;
+    const w = mountPart(screen, "db");
+    await w.find('[data-part="new-policy"]').trigger("click");
+    expect(w.find("dialog").exists()).toBe(false);
+    await w.find('[data-policy="ledger-incr"] [data-part="edit-policy"]').trigger("click");
+    await flushPromises();
+    expect(optionValues(w, '[data-field="what"]')).toEqual(
+      entryOf(screen).policy!.whats.map((x) => x.what),
+    );
+    expect(optionValues(w, '[data-field="what"]')).toHaveLength(8);
+  });
+
+  it("reads the throttle's placeholder, the bounds and the presets from the listing", async () => {
+    const { w } = await openWith((e) => {
+      e.policy!.whats[0]!.source_mb_s = 80;
+      e.params.retention!.min = "3d";
+      e.params.retention!.max = "30d";
+      e.params.throttle_mb_s!.max = "500";
+      e.params.every!.presets = ["2h", "1d", "5d"];
+      e.params.full_every!.presets = ["2d", "9d"];
+    });
+    const throttle = field(w, "throttle").find("input").element as HTMLInputElement;
+    expect(throttle.placeholder).toBe("80");
+    expect(throttle.min).toBe("1");
+    expect(throttle.max).toBe("500");
+    const retention = field(w, "retention").find("input");
+    expect(retention.attributes("min")).toBe("3");
+    expect(retention.attributes("max")).toBe("30");
+    // The design's 14 days stays within the bounds; 1 day takes the first preset above it.
+    expect((retention.element as HTMLInputElement).value).toBe("14");
+    expect(optionValues(w, '[data-field="every"]')).toEqual(["2h", "1d", "5d"]);
+    // 7 days is no preset of Full every: the first above it.
+    expect((field(w, "fullEvery").find("select").element as HTMLSelectElement).value).toBe("9d");
+    await retention.setValue("2");
+    expect(field(w, "retention").find('[data-part="number-error"]').text()).toBe(
+      "Enter a number of days from 3 to 30.",
+    );
+  });
+
+  it("takes a prefill outside its bounds to the nearer bound", async () => {
+    const { w } = await openWith((e) => {
+      e.params.retention!.max = "10d";
+    });
+    expect((field(w, "retention").find("input").element as HTMLInputElement).value).toBe("10");
+  });
+
+  it("keeps a saved value off the presets as one more option, in its place, selected", async () => {
+    serve();
+    const { screen } = screenFor();
+    screen.model.state!.durability!.policies.find((x) => x.id === "ledger-incr")!.settings.every =
+      "5h";
+    const w = mountPart(screen, "db");
+    await w.find('[data-policy="ledger-incr"] [data-part="edit-policy"]').trigger("click");
+    await flushPromises();
+    expect(optionValues(w, '[data-field="every"]')).toEqual([
+      "1h",
+      "2h",
+      "3h",
+      "5h",
+      "6h",
+      "12h",
+      "1d",
+      "2d",
+      "3d",
+      "7d",
+    ]);
+    expect((field(w, "every").find("select").element as HTMLSelectElement).value).toBe("5h");
+  });
+
+  it("shows the broken note on edit while the policy is marked, and describes Save by it", async () => {
+    serve();
+    const { screen } = screenFor();
+    const policy = screen.model.state!.durability!.policies.find((x) => x.id === "ledger-incr")!;
+    policy.broken = true;
+    const w = mountPart(screen, "db");
+    await w.find('[data-policy="ledger-incr"] [data-part="edit-policy"]').trigger("click");
+    await flushPromises();
+    const note = w.find("dialog .policy-broken");
+    expect(note.text()).toContain("A copy of The ledger was found unusable.");
+    expect(note.text()).toContain("save this policy again, even unchanged");
+    expect(w.find('[data-part="save"]').attributes("aria-describedby")).toBe(note.attributes("id"));
+    delete policy.broken;
+    await flushPromises();
+    expect(w.find("dialog .policy-broken").exists()).toBe(false);
+    expect(w.find('[data-part="save"]').attributes("aria-describedby")).toBeUndefined();
+  });
+});

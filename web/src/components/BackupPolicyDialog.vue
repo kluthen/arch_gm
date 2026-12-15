@@ -20,28 +20,31 @@
 import { computed, nextTick, onMounted, reactive, ref, useId, useTemplateRef, watch } from "vue";
 import { sendPolicy } from "../actions";
 import {
-  BOUNDS,
+  boundsOf,
+  carrySites,
   destinationChoices,
   destinationFact,
   draftOf,
-  EVERY_VALUES,
-  FULL_EVERY_VALUES,
   inBounds,
+  isBroken,
   isObjectStorage,
   kindsFor,
   methodApplies,
+  methodsFor,
   newDraft,
   params,
   policies,
+  presetsOf,
   reading,
   settingWords,
   sourceBox,
+  sourceRate,
   suggestedName,
-  TEST_EVERY_VALUES,
   testBoxes,
   tierOfWhat,
   useEstimate,
   whatChoices,
+  whatWords,
   withValue,
   boxLabel,
   type Draft,
@@ -112,8 +115,8 @@ const edit = computed(() => props.mode === "edit");
 
 const draft: Draft = reactive(
   props.policy !== undefined && edit.value
-    ? draftOf(props.policy)
-    : newDraft(view.value, props.box),
+    ? draftOf(props.policy, props.entry)
+    : newDraft(view.value, props.box, props.entry),
 );
 const nameTouched = ref(edit.value);
 if (!edit.value) draft.name = suggestedName(draft.what, draft.kind);
@@ -125,8 +128,16 @@ watch(
 );
 
 const source = computed(() => sourceBox(view.value, draft.what));
-const whats = computed(() => whatChoices(view.value));
+const whats = computed(() => whatChoices(view.value, props.entry));
 const kinds = computed(() => kindsFor(props.entry, draft.what));
+const broken = computed(() => edit.value && props.policy !== undefined && isBroken(props.policy));
+const brokenWords = computed(() =>
+  fill(p.brokenNote, { what: whatWords(view.value, props.policy?.settings.what ?? "") }),
+);
+const saveDescribed = computed(() => {
+  const named = [broken.value ? ids.broken : "", props.reconnecting ? ids.hint : ""];
+  return named.filter((x) => x !== "").join(" ") || undefined;
+});
 const imageLike = computed(
   () => draft.what.startsWith("image.") || draft.what.startsWith("copies."),
 );
@@ -138,8 +149,15 @@ watch(kinds, (now) => {
 });
 const continuous = computed(() => draft.kind === "continuous");
 const incremental = computed(() => draft.kind === "incremental");
-const methodShown = computed(() => methodApplies(view.value, draft.what, props.entry));
-const allDestinations = computed(() => destinationChoices(view.value, source.value));
+const methodShown = computed(() => methodApplies(props.entry, draft.what));
+const methods = computed(() => methodsFor(props.entry, draft.what));
+const allDestinations = computed(() => destinationChoices(view.value, props.entry, draft.what));
+const maxItems = computed(() => props.entry.params.where?.max_items ?? 1);
+// The number fields' bounds, units and the selects' presets are the listing's.
+const retentionBounds = computed(() => boundsOf(props.entry.params.retention));
+const lockBounds = computed(() => boundsOf(props.entry.params.object_lock));
+const throttleBounds = computed(() => boundsOf(props.entry.params.throttle_mb_s));
+const boundsWords = (b: { min?: number; max?: number }) => ({ min: b.min ?? "", max: b.max ?? "" });
 /** The rows shown: a continuous policy ships to one destination, the others kept, not sent. */
 const rows = computed(() => (continuous.value ? draft.where.slice(0, 1) : draft.where));
 const lockedBoxes = computed(() =>
@@ -147,8 +165,8 @@ const lockedBoxes = computed(() =>
 );
 const lockShown = computed(() => lockedBoxes.value.length > 0);
 const removableShown = computed(() => rows.value.some((w) => w.startsWith("removable.")));
-const testOptions = computed(() => testBoxes(view.value, source.value));
-const sites = computed(() => view.value.sites ?? []);
+const testOptions = computed(() => testBoxes(view.value, props.entry, draft.what));
+const sites = computed(() => carrySites(view.value, props.entry));
 const tier = computed(() => tierOfWhat(view.value, draft.what));
 const applies = computed(() => ({
   method: methodShown.value,
@@ -221,7 +239,7 @@ function addRow(): void {
 const canAdd = computed(
   () =>
     !continuous.value &&
-    draft.where.length < 3 &&
+    draft.where.length < maxItems.value &&
     allDestinations.value.length > draft.where.length,
 );
 
@@ -252,14 +270,13 @@ function arrows(
 }
 const setKind = (v: string) => (draft.kind = v as Draft["kind"]);
 const setMethod = (v: string) => (draft.method = v as Draft["method"]);
-const methods = ["image", "dump"] as const;
 
 // --- Validity and refusals -------------------------------------------------------------
 
 const numbersWrong = computed(() => ({
-  retention: !inBounds(draft.retention, BOUNDS.retention),
-  lock: lockShown.value && draft.lock && !inBounds(draft.lockDays, BOUNDS.lock),
-  throttle: String(draft.throttle).trim() !== "" && !inBounds(draft.throttle, BOUNDS.throttle),
+  retention: !inBounds(draft.retention, retentionBounds.value),
+  lock: lockShown.value && draft.lock && !inBounds(draft.lockDays, lockBounds.value),
+  throttle: String(draft.throttle).trim() !== "" && !inBounds(draft.throttle, throttleBounds.value),
 }));
 const anyNumberWrong = computed(() => Object.values(numbersWrong.value).some(Boolean));
 
@@ -369,9 +386,7 @@ const lines = computed(() =>
 const strip = computed(() =>
   lines.value === null ? null : reading(lines.value, tier.value, currency.value),
 );
-const sourcePlaceholder = computed(() =>
-  lines.value === null ? "" : String(lines.value.source_mb_s),
-);
+const sourcePlaceholder = computed(() => sourceRate(props.entry, draft.what));
 
 // --- Save and delete -------------------------------------------------------------------------
 
@@ -484,6 +499,11 @@ const kindWords = (k: string) =>
     <div class="dialog-body">
       <div class="policy-editor">
         <form class="policy-settings" novalidate @submit.prevent>
+          <!-- Broken note -->
+          <p v-if="broken" :id="ids.broken" class="policy-broken" data-part="policy-broken">
+            <span class="glyph" aria-hidden="true">◆ </span>{{ brokenWords }}
+          </p>
+
           <!-- Name -->
           <div class="field" data-field="name">
             <template v-if="edit">
@@ -592,7 +612,7 @@ const kindWords = (k: string) =>
               :aria-describedby="describe('fullEvery')"
             >
               <option
-                v-for="v in withValue(FULL_EVERY_VALUES, draft.fullEvery)"
+                v-for="v in withValue(presetsOf(entry, 'full_every'), draft.fullEvery)"
                 :key="v"
                 :value="v"
               >
@@ -644,7 +664,11 @@ const kindWords = (k: string) =>
                   :aria-invalid="fieldErrors.every ? 'true' : undefined"
                   :aria-describedby="describe('every')"
                 >
-                  <option v-for="v in withValue(EVERY_VALUES, draft.every)" :key="v" :value="v">
+                  <option
+                    v-for="v in withValue(presetsOf(entry, 'every'), draft.every)"
+                    :key="v"
+                    :value="v"
+                  >
                     {{ settingWords(v) }}
                   </option>
                 </select>
@@ -760,15 +784,15 @@ const kindWords = (k: string) =>
                 v-model="draft.retention"
                 class="input data"
                 type="number"
-                :min="BOUNDS.retention.min"
-                :max="BOUNDS.retention.max"
+                :min="retentionBounds.min"
+                :max="retentionBounds.max"
                 :aria-invalid="numbersWrong.retention || fieldErrors.retention ? 'true' : undefined"
                 :aria-describedby="describe('retention')"
               /><span>{{ p.days }}</span>
             </span>
             <p class="field-hint">{{ p.retentionHint }}</p>
             <p v-if="numbersWrong.retention" class="field-error" data-part="number-error">
-              {{ fill(p.daysError, BOUNDS.retention) }}
+              {{ fill(p.daysError, boundsWords(retentionBounds)) }}
             </p>
             <p v-else-if="fieldErrors.retention" :id="describe('retention')" class="field-error">
               {{ fieldErrors.retention.text }}
@@ -791,15 +815,15 @@ const kindWords = (k: string) =>
                 class="input data"
                 type="number"
                 :aria-label="p.lockDaysLabel"
-                :min="BOUNDS.lock.min"
-                :max="BOUNDS.lock.max"
+                :min="lockBounds.min"
+                :max="lockBounds.max"
                 :aria-invalid="numbersWrong.lock || fieldErrors.lockDays ? 'true' : undefined"
                 :aria-describedby="describe('lockDays')"
               /><span>{{ p.days }}</span>
             </span>
             <p class="field-hint">{{ p.lockHint }}</p>
             <p v-if="numbersWrong.lock" class="field-error" data-part="number-error">
-              {{ fill(p.daysError, BOUNDS.lock) }}
+              {{ fill(p.daysError, boundsWords(lockBounds)) }}
             </p>
             <p v-else-if="fieldErrors.lockDays" :id="describe('lockDays')" class="field-error">
               {{ fieldErrors.lockDays.text }}
@@ -815,7 +839,8 @@ const kindWords = (k: string) =>
                 v-model="draft.throttle"
                 class="input data"
                 type="number"
-                :min="BOUNDS.throttle.min"
+                :min="throttleBounds.min"
+                :max="throttleBounds.max"
                 :placeholder="sourcePlaceholder"
                 :aria-invalid="numbersWrong.throttle || fieldErrors.throttle ? 'true' : undefined"
                 :aria-describedby="describe('throttle')"
@@ -828,7 +853,7 @@ const kindWords = (k: string) =>
               >
             </p>
             <p v-if="numbersWrong.throttle" class="field-error" data-part="number-error">
-              {{ fill(p.mbpsError, BOUNDS.throttle) }}
+              {{ fill(p.mbpsError, boundsWords(throttleBounds)) }}
             </p>
             <p v-else-if="fieldErrors.throttle" :id="describe('throttle')" class="field-error">
               {{ fieldErrors.throttle.text }}
@@ -849,7 +874,7 @@ const kindWords = (k: string) =>
                   <label class="field-label" :for="ids.testEvery">{{ p.every }}</label>
                   <select :id="ids.testEvery" v-model="draft.testEvery" class="select">
                     <option
-                      v-for="v in withValue(TEST_EVERY_VALUES, draft.testEvery)"
+                      v-for="v in withValue(presetsOf(entry, 'test_every'), draft.testEvery)"
                       :key="v"
                       :value="v"
                     >
@@ -896,7 +921,7 @@ const kindWords = (k: string) =>
               :aria-describedby="describe('carry')"
             >
               <option value="">{{ p.carryNot }}</option>
-              <option v-for="s in sites" :key="s.id" :value="s.id">{{ s.label }}</option>
+              <option v-for="s in sites" :key="s.value" :value="s.value">{{ s.words }}</option>
             </select>
             <p class="field-hint">{{ p.carryHint }}</p>
             <p v-if="fieldErrors.carry" :id="describe('carry')" class="field-error">
@@ -1006,7 +1031,7 @@ const kindWords = (k: string) =>
           data-part="save"
           :aria-busy="busy === 'save' ? 'true' : undefined"
           :aria-disabled="reconnecting ? 'true' : undefined"
-          :aria-describedby="reconnecting ? ids.hint : undefined"
+          :aria-describedby="saveDescribed"
           @click="save"
         >
           {{ p.save }}

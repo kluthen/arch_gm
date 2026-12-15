@@ -1873,7 +1873,12 @@ export const messages = {
     lastRto: "Achieved RTO",
     lastOutcome: "Outcome",
     lastUnusable: "copy unusable: the data is still lost",
-    broken: "◆ A test found a copy unusable: save the policy again to fix its runs",
+    broken: "A copy of {what} was found unusable: save this policy again to fix its runs",
+    // The continuous policy's chip and its stopped line, from the state's shipping.
+    chipShipping: "● SHIPPING",
+    chipStopped: "△ STOPPED",
+    shippingStopped: "Shipping stopped: log segments wait on {box}'s disk.",
+    limitReached: "This game holds {max} policies, the most it can. Delete one to set another.",
   },
 
   // The restore dialog (screens/restore).
@@ -2003,6 +2008,8 @@ export const messages = {
     retention: "Kept for",
     days: "days",
     retentionHint: "Older copies are deleted, a whole chain at once, unless a lock holds them.",
+    brokenNote:
+      "A copy of {what} was found unusable. Its backup is misconfigured: save this policy again, even unchanged, and its runs are good from the next one. Copies already made stay unusable.",
     daysError: "Enter a number of days from {min} to {max}.",
     mbpsError: "Enter a number of MB/s from {min} to {max}.",
     lock: "Lock",
