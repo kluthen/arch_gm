@@ -1,0 +1,4 @@
+[
+  {"tick": 122400, "kind": "restore", "target": "db-main-1", "params": {"what": "image.db-main-1", "policy": "main-img", "at": "2026-12-30T22:00:00Z", "from": "backups-1"}},
+  {"tick": 140400, "kind": "restore", "target": "db-main-1", "params": {"what": "data.main", "mode": "full", "policy": "main-locked", "at": "2026-12-30T23:00:00Z", "from": "backups-1"}}
+]

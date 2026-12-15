@@ -1,0 +1,2929 @@
+# The cap scenario (MS v0.5 §24, §26): every cap full at once, for `make bench`
+# and the caps' validation. 64 boxes, 16 segments of 6 journeys, call trees
+# of 12 steps, 32 workloads, 16 third parties and 16 backup policies of three
+# targets each. A generated map: its cost, not its lesson, is what it is for.
+format: archgm/scenario
+version: 1
+id: caps
+title: "Every cap full"
+seed: 4242
+start: "2027-01-04T00:00:00Z"
+end:   "2027-01-18T00:00:00Z"
+currency: USD
+
+briefing: |
+  Sixty-four boxes behind one gateway, sixteen kinds of customer.
+gm_notes: |
+  Written to measure the validator's caps and the engine's cost at them, not to teach.
+
+catalogue:
+  sizes:
+    - {id: vm-1, for: server,   vcpu: 4, ram_mb: 8192, disk_gb: 80, price_per_month: "40.00"}
+    - {id: db-1, for: database, vcpu: 4, ram_mb: 8192, disk_gb: 200, price_per_month: "80.00", iops: 6000, mb_s: 250}
+    - {id: s3, for: object_storage, price_gb_month: "0.023"}
+
+architecture:
+  boxes:
+    - {id: gw, kind: server, label: "Gateway", size: vm-1}
+    - {id: srv-0, kind: server, label: "Service 0", size: vm-1}
+    - {id: srv-1, kind: server, label: "Service 1", size: vm-1}
+    - {id: srv-2, kind: server, label: "Service 2", size: vm-1}
+    - {id: srv-3, kind: server, label: "Service 3", size: vm-1}
+    - {id: srv-4, kind: server, label: "Service 4", size: vm-1}
+    - {id: srv-5, kind: server, label: "Service 5", size: vm-1}
+    - {id: srv-6, kind: server, label: "Service 6", size: vm-1}
+    - {id: srv-7, kind: server, label: "Service 7", size: vm-1}
+    - {id: srv-8, kind: server, label: "Service 8", size: vm-1}
+    - {id: srv-9, kind: server, label: "Service 9", size: vm-1}
+    - {id: srv-10, kind: server, label: "Service 10", size: vm-1}
+    - {id: srv-11, kind: server, label: "Service 11", size: vm-1}
+    - {id: srv-12, kind: server, label: "Service 12", size: vm-1}
+    - {id: srv-13, kind: server, label: "Service 13", size: vm-1}
+    - {id: srv-14, kind: server, label: "Service 14", size: vm-1}
+    - {id: srv-15, kind: server, label: "Service 15", size: vm-1}
+    - {id: srv-16, kind: server, label: "Service 16", size: vm-1}
+    - {id: srv-17, kind: server, label: "Service 17", size: vm-1}
+    - {id: srv-18, kind: server, label: "Service 18", size: vm-1}
+    - {id: srv-19, kind: server, label: "Service 19", size: vm-1}
+    - {id: srv-20, kind: server, label: "Service 20", size: vm-1}
+    - {id: srv-21, kind: server, label: "Service 21", size: vm-1}
+    - {id: srv-22, kind: server, label: "Service 22", size: vm-1}
+    - {id: srv-23, kind: server, label: "Service 23", size: vm-1}
+    - {id: srv-24, kind: server, label: "Service 24", size: vm-1}
+    - {id: srv-25, kind: server, label: "Service 25", size: vm-1}
+    - {id: srv-26, kind: server, label: "Service 26", size: vm-1}
+    - {id: srv-27, kind: server, label: "Service 27", size: vm-1}
+    - {id: srv-28, kind: server, label: "Service 28", size: vm-1}
+    - {id: srv-29, kind: server, label: "Service 29", size: vm-1}
+    - {id: srv-30, kind: server, label: "Service 30", size: vm-1}
+    - {id: srv-31, kind: server, label: "Service 31", size: vm-1}
+    - {id: srv-32, kind: server, label: "Service 32", size: vm-1}
+    - {id: srv-33, kind: server, label: "Service 33", size: vm-1}
+    - {id: srv-34, kind: server, label: "Service 34", size: vm-1}
+    - {id: srv-35, kind: server, label: "Service 35", size: vm-1}
+    - {id: srv-36, kind: server, label: "Service 36", size: vm-1}
+    - {id: srv-37, kind: server, label: "Service 37", size: vm-1}
+    - {id: srv-38, kind: server, label: "Service 38", size: vm-1}
+    - {id: srv-39, kind: server, label: "Service 39", size: vm-1}
+    - {id: db-0, kind: database, label: "Database 0", size: db-1, data: {id: d0, gb: 5}}
+    - {id: db-1, kind: database, label: "Database 1", size: db-1, data: {id: d1, gb: 5}}
+    - {id: db-2, kind: database, label: "Database 2", size: db-1, data: {id: d2, gb: 5}}
+    - {id: db-3, kind: database, label: "Database 3", size: db-1, data: {id: d3, gb: 5}}
+    - {id: db-4, kind: database, label: "Database 4", size: db-1, data: {id: d4, gb: 5}}
+    - {id: db-5, kind: database, label: "Database 5", size: db-1, data: {id: d5, gb: 5}}
+    - {id: db-6, kind: database, label: "Database 6", size: db-1, data: {id: d6, gb: 5}}
+    - {id: db-7, kind: database, label: "Database 7", size: db-1, data: {id: d7, gb: 5}}
+    - {id: db-8, kind: database, label: "Database 8", size: db-1, data: {id: d8, gb: 5}}
+    - {id: db-9, kind: database, label: "Database 9", size: db-1, data: {id: d9, gb: 5}}
+    - {id: db-10, kind: database, label: "Database 10", size: db-1, data: {id: d10, gb: 5}}
+    - {id: db-11, kind: database, label: "Database 11", size: db-1, data: {id: d11, gb: 5}}
+    - {id: db-12, kind: database, label: "Database 12", size: db-1, data: {id: d12, gb: 5}}
+    - {id: db-13, kind: database, label: "Database 13", size: db-1, data: {id: d13, gb: 5}}
+    - {id: db-14, kind: database, label: "Database 14", size: db-1, data: {id: d14, gb: 5}}
+    - {id: db-15, kind: database, label: "Database 15", size: db-1, data: {id: d15, gb: 5}}
+    - {id: bk-0, kind: object_storage, label: "Backups 0", size: s3}
+    - {id: bk-1, kind: object_storage, label: "Backups 1", size: s3}
+    - {id: bk-2, kind: object_storage, label: "Backups 2", size: s3}
+    - {id: bk-3, kind: object_storage, label: "Backups 3", size: s3}
+    - {id: bk-4, kind: object_storage, label: "Backups 4", size: s3}
+    - {id: bk-5, kind: object_storage, label: "Backups 5", size: s3}
+    - {id: bk-6, kind: object_storage, label: "Backups 6", size: s3}
+  lines:
+    - {from: seg-0, to: gw}
+    - {from: seg-1, to: gw}
+    - {from: seg-2, to: gw}
+    - {from: seg-3, to: gw}
+    - {from: seg-4, to: gw}
+    - {from: seg-5, to: gw}
+    - {from: seg-6, to: gw}
+    - {from: seg-7, to: gw}
+    - {from: seg-8, to: gw}
+    - {from: seg-9, to: gw}
+    - {from: seg-10, to: gw}
+    - {from: seg-11, to: gw}
+    - {from: seg-12, to: gw}
+    - {from: seg-13, to: gw}
+    - {from: seg-14, to: gw}
+    - {from: seg-15, to: gw}
+    - {from: tp-0, to: gw}
+    - {from: tp-1, to: gw}
+    - {from: tp-2, to: gw}
+    - {from: tp-3, to: gw}
+    - {from: tp-4, to: gw}
+    - {from: tp-5, to: gw}
+    - {from: tp-6, to: gw}
+    - {from: tp-7, to: gw}
+    - {from: tp-8, to: gw}
+    - {from: tp-9, to: gw}
+    - {from: tp-10, to: gw}
+    - {from: tp-11, to: gw}
+    - {from: tp-12, to: gw}
+    - {from: tp-13, to: gw}
+    - {from: tp-14, to: gw}
+    - {from: tp-15, to: gw}
+    - {from: gw, to: srv-0}
+    - {from: gw, to: srv-1}
+    - {from: gw, to: srv-2}
+    - {from: gw, to: srv-3}
+    - {from: gw, to: srv-4}
+    - {from: gw, to: srv-5}
+    - {from: gw, to: srv-6}
+    - {from: gw, to: srv-7}
+    - {from: gw, to: srv-8}
+    - {from: gw, to: srv-9}
+    - {from: gw, to: srv-10}
+    - {from: gw, to: srv-11}
+    - {from: gw, to: srv-12}
+    - {from: gw, to: srv-13}
+    - {from: gw, to: srv-14}
+    - {from: gw, to: srv-15}
+    - {from: gw, to: srv-16}
+    - {from: gw, to: srv-17}
+    - {from: gw, to: srv-18}
+    - {from: gw, to: srv-19}
+    - {from: gw, to: srv-20}
+    - {from: gw, to: srv-21}
+    - {from: gw, to: srv-22}
+    - {from: gw, to: srv-23}
+    - {from: gw, to: srv-24}
+    - {from: gw, to: srv-25}
+    - {from: gw, to: srv-26}
+    - {from: gw, to: srv-27}
+    - {from: gw, to: srv-28}
+    - {from: gw, to: srv-29}
+    - {from: gw, to: srv-30}
+    - {from: gw, to: srv-31}
+    - {from: gw, to: srv-32}
+    - {from: gw, to: srv-33}
+    - {from: gw, to: srv-34}
+    - {from: gw, to: srv-35}
+    - {from: gw, to: srv-36}
+    - {from: gw, to: srv-37}
+    - {from: gw, to: srv-38}
+    - {from: gw, to: srv-39}
+    - {from: srv-0, to: db-0}
+    - {from: srv-1, to: db-1}
+    - {from: srv-2, to: db-2}
+    - {from: srv-3, to: db-3}
+    - {from: srv-4, to: db-4}
+    - {from: srv-5, to: db-5}
+    - {from: srv-6, to: db-6}
+    - {from: srv-7, to: db-7}
+    - {from: srv-8, to: db-8}
+    - {from: srv-9, to: db-9}
+    - {from: srv-10, to: db-10}
+    - {from: srv-11, to: db-11}
+    - {from: srv-12, to: db-12}
+    - {from: srv-13, to: db-13}
+    - {from: srv-14, to: db-14}
+    - {from: srv-15, to: db-15}
+    - {from: srv-16, to: db-0}
+    - {from: srv-17, to: db-1}
+    - {from: srv-18, to: db-2}
+    - {from: srv-19, to: db-3}
+    - {from: srv-20, to: db-4}
+    - {from: srv-21, to: db-5}
+    - {from: srv-22, to: db-6}
+    - {from: srv-23, to: db-7}
+    - {from: srv-24, to: db-8}
+    - {from: srv-25, to: db-9}
+    - {from: srv-26, to: db-10}
+    - {from: srv-27, to: db-11}
+    - {from: srv-28, to: db-12}
+    - {from: srv-29, to: db-13}
+    - {from: srv-30, to: db-14}
+    - {from: srv-31, to: db-15}
+    - {from: srv-32, to: db-0}
+    - {from: srv-33, to: db-1}
+    - {from: srv-34, to: db-2}
+    - {from: srv-35, to: db-3}
+    - {from: srv-36, to: db-4}
+    - {from: srv-37, to: db-5}
+    - {from: srv-38, to: db-6}
+    - {from: srv-39, to: db-7}
+  third_parties:
+    - {id: tp-0, label: "Provider 0"}
+    - {id: tp-1, label: "Provider 1"}
+    - {id: tp-2, label: "Provider 2"}
+    - {id: tp-3, label: "Provider 3"}
+    - {id: tp-4, label: "Provider 4"}
+    - {id: tp-5, label: "Provider 5"}
+    - {id: tp-6, label: "Provider 6"}
+    - {id: tp-7, label: "Provider 7"}
+    - {id: tp-8, label: "Provider 8"}
+    - {id: tp-9, label: "Provider 9"}
+    - {id: tp-10, label: "Provider 10"}
+    - {id: tp-11, label: "Provider 11"}
+    - {id: tp-12, label: "Provider 12"}
+    - {id: tp-13, label: "Provider 13"}
+    - {id: tp-14, label: "Provider 14"}
+    - {id: tp-15, label: "Provider 15"}
+  workloads:
+    - id: wl-0
+      label: "Workload 0"
+      source: tp-0
+      driver: {kind: per_active_customer, segments: [seg-0], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-0, cpu_ms: 1, from: gw}
+        - {box: srv-1, cpu_ms: 1, from: gw}
+        - {box: srv-2, cpu_ms: 1, from: gw}
+        - {box: srv-3, cpu_ms: 1, from: gw}
+        - {box: srv-4, cpu_ms: 1, from: gw}
+        - {box: srv-5, cpu_ms: 1, from: gw}
+        - {box: srv-6, cpu_ms: 1, from: gw}
+        - {box: srv-7, cpu_ms: 1, from: gw}
+        - {box: srv-8, cpu_ms: 1, from: gw}
+        - {box: srv-9, cpu_ms: 1, from: gw}
+        - {box: db-0, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-0}
+    - id: wl-1
+      label: "Workload 1"
+      source: tp-1
+      driver: {kind: per_active_customer, segments: [seg-1], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-3, cpu_ms: 1, from: gw}
+        - {box: srv-4, cpu_ms: 1, from: gw}
+        - {box: srv-5, cpu_ms: 1, from: gw}
+        - {box: srv-6, cpu_ms: 1, from: gw}
+        - {box: srv-7, cpu_ms: 1, from: gw}
+        - {box: srv-8, cpu_ms: 1, from: gw}
+        - {box: srv-9, cpu_ms: 1, from: gw}
+        - {box: srv-10, cpu_ms: 1, from: gw}
+        - {box: srv-11, cpu_ms: 1, from: gw}
+        - {box: srv-12, cpu_ms: 1, from: gw}
+        - {box: db-3, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-3}
+    - id: wl-2
+      label: "Workload 2"
+      source: tp-2
+      driver: {kind: per_active_customer, segments: [seg-2], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-6, cpu_ms: 1, from: gw}
+        - {box: srv-7, cpu_ms: 1, from: gw}
+        - {box: srv-8, cpu_ms: 1, from: gw}
+        - {box: srv-9, cpu_ms: 1, from: gw}
+        - {box: srv-10, cpu_ms: 1, from: gw}
+        - {box: srv-11, cpu_ms: 1, from: gw}
+        - {box: srv-12, cpu_ms: 1, from: gw}
+        - {box: srv-13, cpu_ms: 1, from: gw}
+        - {box: srv-14, cpu_ms: 1, from: gw}
+        - {box: srv-15, cpu_ms: 1, from: gw}
+        - {box: db-6, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-6}
+    - id: wl-3
+      label: "Workload 3"
+      source: tp-3
+      driver: {kind: per_active_customer, segments: [seg-3], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-9, cpu_ms: 1, from: gw}
+        - {box: srv-10, cpu_ms: 1, from: gw}
+        - {box: srv-11, cpu_ms: 1, from: gw}
+        - {box: srv-12, cpu_ms: 1, from: gw}
+        - {box: srv-13, cpu_ms: 1, from: gw}
+        - {box: srv-14, cpu_ms: 1, from: gw}
+        - {box: srv-15, cpu_ms: 1, from: gw}
+        - {box: srv-16, cpu_ms: 1, from: gw}
+        - {box: srv-17, cpu_ms: 1, from: gw}
+        - {box: srv-18, cpu_ms: 1, from: gw}
+        - {box: db-9, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-9}
+    - id: wl-4
+      label: "Workload 4"
+      source: tp-4
+      driver: {kind: per_active_customer, segments: [seg-4], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-12, cpu_ms: 1, from: gw}
+        - {box: srv-13, cpu_ms: 1, from: gw}
+        - {box: srv-14, cpu_ms: 1, from: gw}
+        - {box: srv-15, cpu_ms: 1, from: gw}
+        - {box: srv-16, cpu_ms: 1, from: gw}
+        - {box: srv-17, cpu_ms: 1, from: gw}
+        - {box: srv-18, cpu_ms: 1, from: gw}
+        - {box: srv-19, cpu_ms: 1, from: gw}
+        - {box: srv-20, cpu_ms: 1, from: gw}
+        - {box: srv-21, cpu_ms: 1, from: gw}
+        - {box: db-12, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-12}
+    - id: wl-5
+      label: "Workload 5"
+      source: tp-5
+      driver: {kind: per_active_customer, segments: [seg-5], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-15, cpu_ms: 1, from: gw}
+        - {box: srv-16, cpu_ms: 1, from: gw}
+        - {box: srv-17, cpu_ms: 1, from: gw}
+        - {box: srv-18, cpu_ms: 1, from: gw}
+        - {box: srv-19, cpu_ms: 1, from: gw}
+        - {box: srv-20, cpu_ms: 1, from: gw}
+        - {box: srv-21, cpu_ms: 1, from: gw}
+        - {box: srv-22, cpu_ms: 1, from: gw}
+        - {box: srv-23, cpu_ms: 1, from: gw}
+        - {box: srv-24, cpu_ms: 1, from: gw}
+        - {box: db-15, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-15}
+    - id: wl-6
+      label: "Workload 6"
+      source: tp-6
+      driver: {kind: per_active_customer, segments: [seg-6], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-18, cpu_ms: 1, from: gw}
+        - {box: srv-19, cpu_ms: 1, from: gw}
+        - {box: srv-20, cpu_ms: 1, from: gw}
+        - {box: srv-21, cpu_ms: 1, from: gw}
+        - {box: srv-22, cpu_ms: 1, from: gw}
+        - {box: srv-23, cpu_ms: 1, from: gw}
+        - {box: srv-24, cpu_ms: 1, from: gw}
+        - {box: srv-25, cpu_ms: 1, from: gw}
+        - {box: srv-26, cpu_ms: 1, from: gw}
+        - {box: srv-27, cpu_ms: 1, from: gw}
+        - {box: db-2, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-18}
+    - id: wl-7
+      label: "Workload 7"
+      source: tp-7
+      driver: {kind: per_active_customer, segments: [seg-7], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-21, cpu_ms: 1, from: gw}
+        - {box: srv-22, cpu_ms: 1, from: gw}
+        - {box: srv-23, cpu_ms: 1, from: gw}
+        - {box: srv-24, cpu_ms: 1, from: gw}
+        - {box: srv-25, cpu_ms: 1, from: gw}
+        - {box: srv-26, cpu_ms: 1, from: gw}
+        - {box: srv-27, cpu_ms: 1, from: gw}
+        - {box: srv-28, cpu_ms: 1, from: gw}
+        - {box: srv-29, cpu_ms: 1, from: gw}
+        - {box: srv-30, cpu_ms: 1, from: gw}
+        - {box: db-5, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-21}
+    - id: wl-8
+      label: "Workload 8"
+      source: tp-8
+      driver: {kind: per_active_customer, segments: [seg-8], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-24, cpu_ms: 1, from: gw}
+        - {box: srv-25, cpu_ms: 1, from: gw}
+        - {box: srv-26, cpu_ms: 1, from: gw}
+        - {box: srv-27, cpu_ms: 1, from: gw}
+        - {box: srv-28, cpu_ms: 1, from: gw}
+        - {box: srv-29, cpu_ms: 1, from: gw}
+        - {box: srv-30, cpu_ms: 1, from: gw}
+        - {box: srv-31, cpu_ms: 1, from: gw}
+        - {box: srv-32, cpu_ms: 1, from: gw}
+        - {box: srv-33, cpu_ms: 1, from: gw}
+        - {box: db-8, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-24}
+    - id: wl-9
+      label: "Workload 9"
+      source: tp-9
+      driver: {kind: per_active_customer, segments: [seg-9], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-27, cpu_ms: 1, from: gw}
+        - {box: srv-28, cpu_ms: 1, from: gw}
+        - {box: srv-29, cpu_ms: 1, from: gw}
+        - {box: srv-30, cpu_ms: 1, from: gw}
+        - {box: srv-31, cpu_ms: 1, from: gw}
+        - {box: srv-32, cpu_ms: 1, from: gw}
+        - {box: srv-33, cpu_ms: 1, from: gw}
+        - {box: srv-34, cpu_ms: 1, from: gw}
+        - {box: srv-35, cpu_ms: 1, from: gw}
+        - {box: srv-36, cpu_ms: 1, from: gw}
+        - {box: db-11, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-27}
+    - id: wl-10
+      label: "Workload 10"
+      source: tp-10
+      driver: {kind: per_active_customer, segments: [seg-10], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-30, cpu_ms: 1, from: gw}
+        - {box: srv-31, cpu_ms: 1, from: gw}
+        - {box: srv-32, cpu_ms: 1, from: gw}
+        - {box: srv-33, cpu_ms: 1, from: gw}
+        - {box: srv-34, cpu_ms: 1, from: gw}
+        - {box: srv-35, cpu_ms: 1, from: gw}
+        - {box: srv-36, cpu_ms: 1, from: gw}
+        - {box: srv-37, cpu_ms: 1, from: gw}
+        - {box: srv-38, cpu_ms: 1, from: gw}
+        - {box: srv-39, cpu_ms: 1, from: gw}
+        - {box: db-14, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-30}
+    - id: wl-11
+      label: "Workload 11"
+      source: tp-11
+      driver: {kind: per_active_customer, segments: [seg-11], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-33, cpu_ms: 1, from: gw}
+        - {box: srv-34, cpu_ms: 1, from: gw}
+        - {box: srv-35, cpu_ms: 1, from: gw}
+        - {box: srv-36, cpu_ms: 1, from: gw}
+        - {box: srv-37, cpu_ms: 1, from: gw}
+        - {box: srv-38, cpu_ms: 1, from: gw}
+        - {box: srv-39, cpu_ms: 1, from: gw}
+        - {box: srv-0, cpu_ms: 1, from: gw}
+        - {box: srv-1, cpu_ms: 1, from: gw}
+        - {box: srv-2, cpu_ms: 1, from: gw}
+        - {box: db-1, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-33}
+    - id: wl-12
+      label: "Workload 12"
+      source: tp-12
+      driver: {kind: per_active_customer, segments: [seg-12], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-36, cpu_ms: 1, from: gw}
+        - {box: srv-37, cpu_ms: 1, from: gw}
+        - {box: srv-38, cpu_ms: 1, from: gw}
+        - {box: srv-39, cpu_ms: 1, from: gw}
+        - {box: srv-0, cpu_ms: 1, from: gw}
+        - {box: srv-1, cpu_ms: 1, from: gw}
+        - {box: srv-2, cpu_ms: 1, from: gw}
+        - {box: srv-3, cpu_ms: 1, from: gw}
+        - {box: srv-4, cpu_ms: 1, from: gw}
+        - {box: srv-5, cpu_ms: 1, from: gw}
+        - {box: db-4, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-36}
+    - id: wl-13
+      label: "Workload 13"
+      source: tp-13
+      driver: {kind: per_active_customer, segments: [seg-13], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-39, cpu_ms: 1, from: gw}
+        - {box: srv-0, cpu_ms: 1, from: gw}
+        - {box: srv-1, cpu_ms: 1, from: gw}
+        - {box: srv-2, cpu_ms: 1, from: gw}
+        - {box: srv-3, cpu_ms: 1, from: gw}
+        - {box: srv-4, cpu_ms: 1, from: gw}
+        - {box: srv-5, cpu_ms: 1, from: gw}
+        - {box: srv-6, cpu_ms: 1, from: gw}
+        - {box: srv-7, cpu_ms: 1, from: gw}
+        - {box: srv-8, cpu_ms: 1, from: gw}
+        - {box: db-7, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-39}
+    - id: wl-14
+      label: "Workload 14"
+      source: tp-14
+      driver: {kind: per_active_customer, segments: [seg-14], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-2, cpu_ms: 1, from: gw}
+        - {box: srv-3, cpu_ms: 1, from: gw}
+        - {box: srv-4, cpu_ms: 1, from: gw}
+        - {box: srv-5, cpu_ms: 1, from: gw}
+        - {box: srv-6, cpu_ms: 1, from: gw}
+        - {box: srv-7, cpu_ms: 1, from: gw}
+        - {box: srv-8, cpu_ms: 1, from: gw}
+        - {box: srv-9, cpu_ms: 1, from: gw}
+        - {box: srv-10, cpu_ms: 1, from: gw}
+        - {box: srv-11, cpu_ms: 1, from: gw}
+        - {box: db-2, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-2}
+    - id: wl-15
+      label: "Workload 15"
+      source: tp-15
+      driver: {kind: per_active_customer, segments: [seg-15], rate: 0.001}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-5, cpu_ms: 1, from: gw}
+        - {box: srv-6, cpu_ms: 1, from: gw}
+        - {box: srv-7, cpu_ms: 1, from: gw}
+        - {box: srv-8, cpu_ms: 1, from: gw}
+        - {box: srv-9, cpu_ms: 1, from: gw}
+        - {box: srv-10, cpu_ms: 1, from: gw}
+        - {box: srv-11, cpu_ms: 1, from: gw}
+        - {box: srv-12, cpu_ms: 1, from: gw}
+        - {box: srv-13, cpu_ms: 1, from: gw}
+        - {box: srv-14, cpu_ms: 1, from: gw}
+        - {box: db-5, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-5}
+    - id: wl-16
+      label: "Workload 16"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T06:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-8, cpu_ms: 1, from: gw}
+        - {box: srv-9, cpu_ms: 1, from: gw}
+        - {box: srv-10, cpu_ms: 1, from: gw}
+        - {box: srv-11, cpu_ms: 1, from: gw}
+        - {box: srv-12, cpu_ms: 1, from: gw}
+        - {box: srv-13, cpu_ms: 1, from: gw}
+        - {box: srv-14, cpu_ms: 1, from: gw}
+        - {box: srv-15, cpu_ms: 1, from: gw}
+        - {box: srv-16, cpu_ms: 1, from: gw}
+        - {box: srv-17, cpu_ms: 1, from: gw}
+        - {box: db-8, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-8}
+    - id: wl-17
+      label: "Workload 17"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T07:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-11, cpu_ms: 1, from: gw}
+        - {box: srv-12, cpu_ms: 1, from: gw}
+        - {box: srv-13, cpu_ms: 1, from: gw}
+        - {box: srv-14, cpu_ms: 1, from: gw}
+        - {box: srv-15, cpu_ms: 1, from: gw}
+        - {box: srv-16, cpu_ms: 1, from: gw}
+        - {box: srv-17, cpu_ms: 1, from: gw}
+        - {box: srv-18, cpu_ms: 1, from: gw}
+        - {box: srv-19, cpu_ms: 1, from: gw}
+        - {box: srv-20, cpu_ms: 1, from: gw}
+        - {box: db-11, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-11}
+    - id: wl-18
+      label: "Workload 18"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T08:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-14, cpu_ms: 1, from: gw}
+        - {box: srv-15, cpu_ms: 1, from: gw}
+        - {box: srv-16, cpu_ms: 1, from: gw}
+        - {box: srv-17, cpu_ms: 1, from: gw}
+        - {box: srv-18, cpu_ms: 1, from: gw}
+        - {box: srv-19, cpu_ms: 1, from: gw}
+        - {box: srv-20, cpu_ms: 1, from: gw}
+        - {box: srv-21, cpu_ms: 1, from: gw}
+        - {box: srv-22, cpu_ms: 1, from: gw}
+        - {box: srv-23, cpu_ms: 1, from: gw}
+        - {box: db-14, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-14}
+    - id: wl-19
+      label: "Workload 19"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T09:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-17, cpu_ms: 1, from: gw}
+        - {box: srv-18, cpu_ms: 1, from: gw}
+        - {box: srv-19, cpu_ms: 1, from: gw}
+        - {box: srv-20, cpu_ms: 1, from: gw}
+        - {box: srv-21, cpu_ms: 1, from: gw}
+        - {box: srv-22, cpu_ms: 1, from: gw}
+        - {box: srv-23, cpu_ms: 1, from: gw}
+        - {box: srv-24, cpu_ms: 1, from: gw}
+        - {box: srv-25, cpu_ms: 1, from: gw}
+        - {box: srv-26, cpu_ms: 1, from: gw}
+        - {box: db-1, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-17}
+    - id: wl-20
+      label: "Workload 20"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T00:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-20, cpu_ms: 1, from: gw}
+        - {box: srv-21, cpu_ms: 1, from: gw}
+        - {box: srv-22, cpu_ms: 1, from: gw}
+        - {box: srv-23, cpu_ms: 1, from: gw}
+        - {box: srv-24, cpu_ms: 1, from: gw}
+        - {box: srv-25, cpu_ms: 1, from: gw}
+        - {box: srv-26, cpu_ms: 1, from: gw}
+        - {box: srv-27, cpu_ms: 1, from: gw}
+        - {box: srv-28, cpu_ms: 1, from: gw}
+        - {box: srv-29, cpu_ms: 1, from: gw}
+        - {box: db-4, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-20}
+    - id: wl-21
+      label: "Workload 21"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T01:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-23, cpu_ms: 1, from: gw}
+        - {box: srv-24, cpu_ms: 1, from: gw}
+        - {box: srv-25, cpu_ms: 1, from: gw}
+        - {box: srv-26, cpu_ms: 1, from: gw}
+        - {box: srv-27, cpu_ms: 1, from: gw}
+        - {box: srv-28, cpu_ms: 1, from: gw}
+        - {box: srv-29, cpu_ms: 1, from: gw}
+        - {box: srv-30, cpu_ms: 1, from: gw}
+        - {box: srv-31, cpu_ms: 1, from: gw}
+        - {box: srv-32, cpu_ms: 1, from: gw}
+        - {box: db-7, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-23}
+    - id: wl-22
+      label: "Workload 22"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T02:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-26, cpu_ms: 1, from: gw}
+        - {box: srv-27, cpu_ms: 1, from: gw}
+        - {box: srv-28, cpu_ms: 1, from: gw}
+        - {box: srv-29, cpu_ms: 1, from: gw}
+        - {box: srv-30, cpu_ms: 1, from: gw}
+        - {box: srv-31, cpu_ms: 1, from: gw}
+        - {box: srv-32, cpu_ms: 1, from: gw}
+        - {box: srv-33, cpu_ms: 1, from: gw}
+        - {box: srv-34, cpu_ms: 1, from: gw}
+        - {box: srv-35, cpu_ms: 1, from: gw}
+        - {box: db-10, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-26}
+    - id: wl-23
+      label: "Workload 23"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T03:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-29, cpu_ms: 1, from: gw}
+        - {box: srv-30, cpu_ms: 1, from: gw}
+        - {box: srv-31, cpu_ms: 1, from: gw}
+        - {box: srv-32, cpu_ms: 1, from: gw}
+        - {box: srv-33, cpu_ms: 1, from: gw}
+        - {box: srv-34, cpu_ms: 1, from: gw}
+        - {box: srv-35, cpu_ms: 1, from: gw}
+        - {box: srv-36, cpu_ms: 1, from: gw}
+        - {box: srv-37, cpu_ms: 1, from: gw}
+        - {box: srv-38, cpu_ms: 1, from: gw}
+        - {box: db-13, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-29}
+    - id: wl-24
+      label: "Workload 24"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T04:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-32, cpu_ms: 1, from: gw}
+        - {box: srv-33, cpu_ms: 1, from: gw}
+        - {box: srv-34, cpu_ms: 1, from: gw}
+        - {box: srv-35, cpu_ms: 1, from: gw}
+        - {box: srv-36, cpu_ms: 1, from: gw}
+        - {box: srv-37, cpu_ms: 1, from: gw}
+        - {box: srv-38, cpu_ms: 1, from: gw}
+        - {box: srv-39, cpu_ms: 1, from: gw}
+        - {box: srv-0, cpu_ms: 1, from: gw}
+        - {box: srv-1, cpu_ms: 1, from: gw}
+        - {box: db-0, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-32}
+    - id: wl-25
+      label: "Workload 25"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T05:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-35, cpu_ms: 1, from: gw}
+        - {box: srv-36, cpu_ms: 1, from: gw}
+        - {box: srv-37, cpu_ms: 1, from: gw}
+        - {box: srv-38, cpu_ms: 1, from: gw}
+        - {box: srv-39, cpu_ms: 1, from: gw}
+        - {box: srv-0, cpu_ms: 1, from: gw}
+        - {box: srv-1, cpu_ms: 1, from: gw}
+        - {box: srv-2, cpu_ms: 1, from: gw}
+        - {box: srv-3, cpu_ms: 1, from: gw}
+        - {box: srv-4, cpu_ms: 1, from: gw}
+        - {box: db-3, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-35}
+    - id: wl-26
+      label: "Workload 26"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T06:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-38, cpu_ms: 1, from: gw}
+        - {box: srv-39, cpu_ms: 1, from: gw}
+        - {box: srv-0, cpu_ms: 1, from: gw}
+        - {box: srv-1, cpu_ms: 1, from: gw}
+        - {box: srv-2, cpu_ms: 1, from: gw}
+        - {box: srv-3, cpu_ms: 1, from: gw}
+        - {box: srv-4, cpu_ms: 1, from: gw}
+        - {box: srv-5, cpu_ms: 1, from: gw}
+        - {box: srv-6, cpu_ms: 1, from: gw}
+        - {box: srv-7, cpu_ms: 1, from: gw}
+        - {box: db-6, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-38}
+    - id: wl-27
+      label: "Workload 27"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T07:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-1, cpu_ms: 1, from: gw}
+        - {box: srv-2, cpu_ms: 1, from: gw}
+        - {box: srv-3, cpu_ms: 1, from: gw}
+        - {box: srv-4, cpu_ms: 1, from: gw}
+        - {box: srv-5, cpu_ms: 1, from: gw}
+        - {box: srv-6, cpu_ms: 1, from: gw}
+        - {box: srv-7, cpu_ms: 1, from: gw}
+        - {box: srv-8, cpu_ms: 1, from: gw}
+        - {box: srv-9, cpu_ms: 1, from: gw}
+        - {box: srv-10, cpu_ms: 1, from: gw}
+        - {box: db-1, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-1}
+    - id: wl-28
+      label: "Workload 28"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T08:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-4, cpu_ms: 1, from: gw}
+        - {box: srv-5, cpu_ms: 1, from: gw}
+        - {box: srv-6, cpu_ms: 1, from: gw}
+        - {box: srv-7, cpu_ms: 1, from: gw}
+        - {box: srv-8, cpu_ms: 1, from: gw}
+        - {box: srv-9, cpu_ms: 1, from: gw}
+        - {box: srv-10, cpu_ms: 1, from: gw}
+        - {box: srv-11, cpu_ms: 1, from: gw}
+        - {box: srv-12, cpu_ms: 1, from: gw}
+        - {box: srv-13, cpu_ms: 1, from: gw}
+        - {box: db-4, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-4}
+    - id: wl-29
+      label: "Workload 29"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T09:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-7, cpu_ms: 1, from: gw}
+        - {box: srv-8, cpu_ms: 1, from: gw}
+        - {box: srv-9, cpu_ms: 1, from: gw}
+        - {box: srv-10, cpu_ms: 1, from: gw}
+        - {box: srv-11, cpu_ms: 1, from: gw}
+        - {box: srv-12, cpu_ms: 1, from: gw}
+        - {box: srv-13, cpu_ms: 1, from: gw}
+        - {box: srv-14, cpu_ms: 1, from: gw}
+        - {box: srv-15, cpu_ms: 1, from: gw}
+        - {box: srv-16, cpu_ms: 1, from: gw}
+        - {box: db-7, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-7}
+    - id: wl-30
+      label: "Workload 30"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T00:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-10, cpu_ms: 1, from: gw}
+        - {box: srv-11, cpu_ms: 1, from: gw}
+        - {box: srv-12, cpu_ms: 1, from: gw}
+        - {box: srv-13, cpu_ms: 1, from: gw}
+        - {box: srv-14, cpu_ms: 1, from: gw}
+        - {box: srv-15, cpu_ms: 1, from: gw}
+        - {box: srv-16, cpu_ms: 1, from: gw}
+        - {box: srv-17, cpu_ms: 1, from: gw}
+        - {box: srv-18, cpu_ms: 1, from: gw}
+        - {box: srv-19, cpu_ms: 1, from: gw}
+        - {box: db-10, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-10}
+    - id: wl-31
+      label: "Workload 31"
+      driver: {kind: scheduled, rate: 2, every: "1d", at: "2027-01-04T01:00:00Z", runs_for: "1h"}
+      steps:
+        - {box: gw, cpu_ms: 1}
+        - {box: srv-13, cpu_ms: 1, from: gw}
+        - {box: srv-14, cpu_ms: 1, from: gw}
+        - {box: srv-15, cpu_ms: 1, from: gw}
+        - {box: srv-16, cpu_ms: 1, from: gw}
+        - {box: srv-17, cpu_ms: 1, from: gw}
+        - {box: srv-18, cpu_ms: 1, from: gw}
+        - {box: srv-19, cpu_ms: 1, from: gw}
+        - {box: srv-20, cpu_ms: 1, from: gw}
+        - {box: srv-21, cpu_ms: 1, from: gw}
+        - {box: srv-22, cpu_ms: 1, from: gw}
+        - {box: db-13, cpu_ms: 1, io_ops: 1, writes_kb: 0.5, from: srv-13}
+
+customers:
+  segments:
+    - id: seg-0
+      kind: self_serve
+      label: "Segment 0"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "-08:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: db-0, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-0}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: db-7, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-7}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: db-14, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-14}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: db-5, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-21}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: db-12, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-28}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: db-3, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-35}
+    - id: seg-1
+      kind: self_serve
+      label: "Segment 1"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "-07:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: db-5, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-5}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: db-12, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-12}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: db-3, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-19}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: db-10, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-26}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: db-1, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-33}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: db-0, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-0}
+    - id: seg-2
+      kind: self_serve
+      label: "Segment 2"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "-06:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: db-10, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-10}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: db-1, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-17}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: db-8, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-24}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: db-15, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-31}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: db-6, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-38}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: db-5, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-5}
+    - id: seg-3
+      kind: self_serve
+      label: "Segment 3"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "-05:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: db-15, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-15}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: db-6, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-22}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: db-13, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-29}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: db-4, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-36}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: db-3, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-3}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: db-10, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-10}
+    - id: seg-4
+      kind: self_serve
+      label: "Segment 4"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "-04:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: db-4, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-20}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: db-11, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-27}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: db-2, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-34}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: db-1, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-1}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: db-8, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-8}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: db-15, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-15}
+    - id: seg-5
+      kind: self_serve
+      label: "Segment 5"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "-03:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: db-9, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-25}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: db-0, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-32}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: db-7, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-39}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: db-6, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-6}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: db-13, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-13}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: db-4, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-20}
+    - id: seg-6
+      kind: self_serve
+      label: "Segment 6"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "-02:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: db-14, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-30}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: db-5, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-37}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: db-4, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-4}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: db-11, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-11}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: db-2, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-18}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: db-9, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-25}
+    - id: seg-7
+      kind: self_serve
+      label: "Segment 7"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "-01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: db-3, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-35}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: db-2, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-2}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: db-9, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-9}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: db-0, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-16}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: db-7, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-23}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: db-14, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-30}
+    - id: seg-8
+      kind: self_serve
+      label: "Segment 8"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "+00:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: db-0, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-0}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: db-7, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-7}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: db-14, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-14}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: db-5, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-21}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: db-12, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-28}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: db-3, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-35}
+    - id: seg-9
+      kind: self_serve
+      label: "Segment 9"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "+01:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: db-5, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-5}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: db-12, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-12}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: db-3, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-19}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: db-10, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-26}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: db-1, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-33}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: db-0, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-0}
+    - id: seg-10
+      kind: self_serve
+      label: "Segment 10"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "+02:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: db-10, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-10}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: db-1, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-17}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: db-8, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-24}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: db-15, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-31}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: db-6, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-38}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: db-5, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-5}
+    - id: seg-11
+      kind: self_serve
+      label: "Segment 11"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "+03:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: db-15, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-15}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: db-6, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-22}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: db-13, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-29}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: db-4, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-36}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: db-3, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-3}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: db-10, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-10}
+    - id: seg-12
+      kind: self_serve
+      label: "Segment 12"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "+04:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: db-4, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-20}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: db-11, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-27}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: db-2, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-34}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: db-1, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-1}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: db-8, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-8}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: db-15, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-15}
+    - id: seg-13
+      kind: self_serve
+      label: "Segment 13"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "+05:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: db-9, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-25}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: db-0, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-32}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: db-7, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-39}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: db-6, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-6}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: db-13, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-13}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: db-4, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-20}
+    - id: seg-14
+      kind: self_serve
+      label: "Segment 14"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "+06:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: db-14, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-30}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: db-5, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-37}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: db-4, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-4}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: db-11, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-11}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: db-2, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-18}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: db-9, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-25}
+    - id: seg-15
+      kind: self_serve
+      label: "Segment 15"
+      initial_customers: 20
+      price_per_month: "49.00"
+      utc_offset: "+07:00"
+      activity:      {model: weekly_table, weekdays: [0,0,0,0,0,0,0,0,0.3,1,1,1,0.8,1,1,1,1,1,0.3,0,0,0,0,0],
+                      weekend: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}
+      journey:
+        model: journey_mix
+        journeys:
+          - id: j0
+            label: "Journey 0"
+            weight: 1
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: srv-0, cpu_ms: 1, from: gw}
+              - {box: srv-1, cpu_ms: 1, from: gw}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: db-3, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-35}
+          - id: j1
+            label: "Journey 1"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-2, cpu_ms: 1, from: gw}
+              - {box: srv-3, cpu_ms: 1, from: gw}
+              - {box: srv-4, cpu_ms: 1, from: gw}
+              - {box: srv-5, cpu_ms: 1, from: gw}
+              - {box: srv-6, cpu_ms: 1, from: gw}
+              - {box: srv-7, cpu_ms: 1, from: gw}
+              - {box: srv-8, cpu_ms: 1, from: gw}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: db-2, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-2}
+          - id: j2
+            label: "Journey 2"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-9, cpu_ms: 1, from: gw}
+              - {box: srv-10, cpu_ms: 1, from: gw}
+              - {box: srv-11, cpu_ms: 1, from: gw}
+              - {box: srv-12, cpu_ms: 1, from: gw}
+              - {box: srv-13, cpu_ms: 1, from: gw}
+              - {box: srv-14, cpu_ms: 1, from: gw}
+              - {box: srv-15, cpu_ms: 1, from: gw}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: db-9, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-9}
+          - id: j3
+            label: "Journey 3"
+            weight: 1
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-16, cpu_ms: 1, from: gw}
+              - {box: srv-17, cpu_ms: 1, from: gw}
+              - {box: srv-18, cpu_ms: 1, from: gw}
+              - {box: srv-19, cpu_ms: 1, from: gw}
+              - {box: srv-20, cpu_ms: 1, from: gw}
+              - {box: srv-21, cpu_ms: 1, from: gw}
+              - {box: srv-22, cpu_ms: 1, from: gw}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: db-0, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-16}
+          - id: j4
+            label: "Journey 4"
+            weight: 2
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-23, cpu_ms: 1, from: gw}
+              - {box: srv-24, cpu_ms: 1, from: gw}
+              - {box: srv-25, cpu_ms: 1, from: gw}
+              - {box: srv-26, cpu_ms: 1, from: gw}
+              - {box: srv-27, cpu_ms: 1, from: gw}
+              - {box: srv-28, cpu_ms: 1, from: gw}
+              - {box: srv-29, cpu_ms: 1, from: gw}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: db-7, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-23}
+          - id: j5
+            label: "Journey 5"
+            weight: 3
+            requires: j0
+            requests_per_customer_per_second: 0.01
+            apdex_t: "2s"
+            timeout: "10s"
+            steps:
+              - {box: gw, cpu_ms: 1}
+              - {box: srv-30, cpu_ms: 1, from: gw}
+              - {box: srv-31, cpu_ms: 1, from: gw}
+              - {box: srv-32, cpu_ms: 1, from: gw}
+              - {box: srv-33, cpu_ms: 1, from: gw}
+              - {box: srv-34, cpu_ms: 1, from: gw}
+              - {box: srv-35, cpu_ms: 1, from: gw}
+              - {box: srv-36, cpu_ms: 1, from: gw}
+              - {box: srv-37, cpu_ms: 1, from: gw}
+              - {box: srv-38, cpu_ms: 1, from: gw}
+              - {box: srv-39, cpu_ms: 1, from: gw}
+              - {box: db-14, cpu_ms: 1, io_ops: 1, writes_kb: 0.1, from: srv-30}
+
+economy:
+  starting_cash: "200000.00"
+  overdraft: "0.00"
+  recurring_expenses:
+    - {id: tools, label: "Tools", amount: "40.00"}
+
+availability:
+  actions: [restart, backup, set_policy, restore]
+  sizes:
+    srv-0: [vm-1]
+    srv-1: [vm-1]
+    srv-2: [vm-1]
+    srv-3: [vm-1]
+    srv-4: [vm-1]
+    srv-5: [vm-1]
+    srv-6: [vm-1]
+    srv-7: [vm-1]
+    srv-8: [vm-1]
+    srv-9: [vm-1]
+    srv-10: [vm-1]
+    srv-11: [vm-1]
+    srv-12: [vm-1]
+    srv-13: [vm-1]
+    srv-14: [vm-1]
+    srv-15: [vm-1]
+    srv-16: [vm-1]
+    srv-17: [vm-1]
+    srv-18: [vm-1]
+    srv-19: [vm-1]
+    srv-20: [vm-1]
+    srv-21: [vm-1]
+    srv-22: [vm-1]
+    srv-23: [vm-1]
+    srv-24: [vm-1]
+    srv-25: [vm-1]
+    srv-26: [vm-1]
+    srv-27: [vm-1]
+    srv-28: [vm-1]
+    srv-29: [vm-1]
+    srv-30: [vm-1]
+    srv-31: [vm-1]
+    srv-32: [vm-1]
+    srv-33: [vm-1]
+    srv-34: [vm-1]
+    srv-35: [vm-1]
+    srv-36: [vm-1]
+    srv-37: [vm-1]
+    srv-38: [vm-1]
+    srv-39: [vm-1]
+    gw: [vm-1]
+    db-0: [db-1]
+    db-1: [db-1]
+    db-2: [db-1]
+    db-3: [db-1]
+    db-4: [db-1]
+    db-5: [db-1]
+    db-6: [db-1]
+    db-7: [db-1]
+    db-8: [db-1]
+    db-9: [db-1]
+    db-10: [db-1]
+    db-11: [db-1]
+    db-12: [db-1]
+    db-13: [db-1]
+    db-14: [db-1]
+    db-15: [db-1]
+    bk-0: [s3]
+    bk-1: [s3]
+    bk-2: [s3]
+    bk-3: [s3]
+    bk-4: [s3]
+    bk-5: [s3]
+    bk-6: [s3]
+
+policies:
+  - {id: p0, what: data.d0, kind: full, every: 1d, at: "00:30", where: [bk-0, bk-1, db-0], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-0}]}
+  - {id: p1, what: data.d1, kind: full, every: 1d, at: "01:30", where: [bk-1, bk-2, db-1], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-1}]}
+  - {id: p2, what: data.d2, kind: full, every: 1d, at: "02:30", where: [bk-2, bk-3, db-2], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-2}]}
+  - {id: p3, what: data.d3, kind: full, every: 1d, at: "03:30", where: [bk-3, bk-4, db-3], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-3}]}
+  - {id: p4, what: data.d4, kind: full, every: 1d, at: "04:30", where: [bk-4, bk-5, db-4], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-4}]}
+  - {id: p5, what: data.d5, kind: full, every: 1d, at: "05:30", where: [bk-5, bk-6, db-5], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-5}]}
+  - {id: p6, what: data.d6, kind: full, every: 1d, at: "06:30", where: [bk-6, bk-0, db-6], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-6}]}
+  - {id: p7, what: data.d7, kind: full, every: 1d, at: "07:30", where: [bk-0, bk-1, db-7], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-0}]}
+  - {id: p8, what: data.d8, kind: full, every: 1d, at: "08:30", where: [bk-1, bk-2, db-8], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-1}]}
+  - {id: p9, what: data.d9, kind: full, every: 1d, at: "09:30", where: [bk-2, bk-3, db-9], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-2}]}
+  - {id: p10, what: data.d10, kind: full, every: 1d, at: "10:30", where: [bk-3, bk-4, db-10], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-3}]}
+  - {id: p11, what: data.d11, kind: full, every: 1d, at: "11:30", where: [bk-4, bk-5, db-11], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-4}]}
+  - {id: p12, what: data.d12, kind: full, every: 1d, at: "12:30", where: [bk-5, bk-6, db-12], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-5}]}
+  - {id: p13, what: data.d13, kind: full, every: 1d, at: "13:30", where: [bk-6, bk-0, db-13], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-6}]}
+  - {id: p14, what: data.d14, kind: full, every: 1d, at: "14:30", where: [bk-0, bk-1, db-14], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-0}]}
+  - {id: p15, what: data.d15, kind: full, every: 1d, at: "15:30", where: [bk-1, bk-2, db-15], retention: 7d, copies: [{at: "2027-01-03T00:00:00Z", target: bk-1}]}
+
+objectives:
+  - {kind: survive}
+
+events: []

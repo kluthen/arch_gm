@@ -1,7 +1,10 @@
 package sim
 
 import (
+	"maps"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -242,4 +245,111 @@ func benchLayers(b *testing.B, fixture string) {
 	for l, d := range spent {
 		b.ReportMetric(float64(d.Nanoseconds())/float64(b.N), l.String()+"-ns/tick")
 	}
+}
+
+// v05BenchFixture is the v0.5 reference scenario (MS v0.5 §24): the
+// owner's six-box map behind a gateway, a gated login, a nightly workload,
+// a payment provider's events, three segments, data and a policy to set.
+const v05BenchFixture = "../../scenarios/api-gateway/scenario.yaml"
+
+// capsBenchFixture is the cap scenario (MS v0.5 §24): every cap full.
+const capsBenchFixture = "../../testdata/scenarios/valid/caps/scenario.yaml"
+
+// BenchmarkTickV05Reference is M3 (MS v0.5 §26): one tick of the v0.5
+// reference scenario's idle run, at most 10 µs on average (ceiling 30 µs).
+//
+// @test-link [[req_performance_budget_more_boxes]]
+func BenchmarkTickV05Reference(b *testing.B) {
+	benchTicks(b, v05BenchFixture, Options{})
+}
+
+// BenchmarkTickCaps is M4 (MS v0.5 §26): one tick of the cap scenario's
+// idle run, at most 100 µs on average (ceiling 250 µs); the caps come down
+// until it meets it.
+//
+// @test-link [[req_performance_budget_more_boxes]]
+// @test-link [[specification_cap_scenario_bench]]
+func BenchmarkTickCaps(b *testing.B) {
+	benchTicks(b, capsBenchFixture, Options{})
+}
+
+// BenchmarkTickCapsRestoring is M4 with a restore running on every box that
+// holds data: a copy of each database's data read back (an image restore
+// needs a policy of its own, and a reinstall a box lost to an attack, so no
+// other box restores). Each game runs its first 3,000 ticks only, the
+// restores' phases, so every counted tick has them running.
+//
+// @test-link [[specification_cap_scenario_bench]]
+func BenchmarkTickCapsRestoring(b *testing.B) {
+	s, set := loadFixture(b, capsBenchFixture)
+	newGame := func() *Game {
+		g, err := New(s, set, Options{})
+		if err != nil {
+			b.Fatal(err)
+		}
+		restoreData(b, g)
+		return g
+	}
+	g := newGame()
+	var into int64
+	b.ReportAllocs()
+	b.ResetTimer()
+	for left := int64(b.N); left > 0; {
+		if into >= 3000 {
+			b.StopTimer()
+			g, into = newGame(), 0
+			b.StartTimer()
+		}
+		stop, err := g.Step(min(left, 3000-into), false)
+		if err != nil {
+			b.Fatal(err)
+		}
+		left, into = left-stop.Ticks, into+stop.Ticks
+	}
+}
+
+// restoreData queues a restore on each database of the cap scenario, its
+// data from its policy's starting copy.
+func restoreData(b testing.TB, g *Game) {
+	b.Helper()
+	e, err := g.set.Actions.Lookup("restore")
+	if err != nil {
+		b.Fatal(err)
+	}
+	for _, id := range slices.Sorted(maps.Keys(g.boxByID)) {
+		i := g.boxByID[id]
+		var fields map[string]string
+		switch {
+		case strings.HasPrefix(id, "db-"):
+			d := strings.TrimPrefix(id, "db-")
+			n, _ := strconv.Atoi(d)
+			fields = map[string]string{"what": "data.d" + d, "mode": "full", "policy": "p" + d,
+				"at": "2027-01-03T00:00:00Z", "from": "bk-" + strconv.Itoa(n%7)}
+		default:
+			continue
+		}
+		raw := registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{}}
+		for k, v := range fields {
+			raw.Fields[k] = registry.Raw{Kind: registry.RawString, Text: v}
+		}
+		blk, errs := e.Params.Check(raw)
+		if len(errs) > 0 {
+			b.Fatalf("restore on %s: %v", id, errs[0])
+		}
+		if r := g.CheckRestore(i, blk); r != nil {
+			b.Fatalf("restore on %s refused: %+v", id, r)
+		}
+		g.Queue(Action{Kind: "restore", Target: id, Params: blk})
+	}
+}
+
+// BenchmarkTickLayersV05Reference is BenchmarkTickLayers on the v0.5
+// reference scenario.
+func BenchmarkTickLayersV05Reference(b *testing.B) {
+	benchLayers(b, v05BenchFixture)
+}
+
+// BenchmarkTickLayersCaps is BenchmarkTickLayers on the cap scenario.
+func BenchmarkTickLayersCaps(b *testing.B) {
+	benchLayers(b, capsBenchFixture)
 }

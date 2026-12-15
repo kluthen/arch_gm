@@ -1,0 +1,123 @@
+{
+  "outcome": "won",
+  "reason": "end",
+  "failures": [],
+  "end": "2027-01-02T00:00:00Z",
+  "cash": "2960.42",
+  "lowest_balance": "2000.00",
+  "unbilled": "5.16",
+  "restore_outcomes": [
+    {
+      "tick": 125346,
+      "time": "2026-12-31T10:49:06Z",
+      "data": "image.db-main-1",
+      "mode": "full",
+      "policy": "main-img",
+      "test": false,
+      "succeeded": true,
+      "rpo_seconds": 43200,
+      "rpo_gb": 20,
+      "rto_seconds": 2946
+    },
+    {
+      "tick": 143716,
+      "time": "2026-12-31T15:55:16Z",
+      "data": "main",
+      "mode": "full",
+      "policy": "main-locked",
+      "test": false,
+      "succeeded": true,
+      "rpo_seconds": 57600,
+      "rpo_gb": 50.125484466556145,
+      "rto_seconds": 3316
+    }
+  ],
+  "objectives": [
+    {
+      "index": 0,
+      "kind": "survive",
+      "status": "met"
+    },
+    {
+      "index": 1,
+      "kind": "rpo_met",
+      "status": "met"
+    },
+    {
+      "index": 2,
+      "kind": "rto_met",
+      "status": "met"
+    }
+  ],
+  "segments": [
+    {
+      "id": "bakeries",
+      "customers_start": 10,
+      "customers_end": 8,
+      "won": 0,
+      "lost_unhappy": 2,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "490.00",
+      "mrr_end": "392.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    },
+    {
+      "id": "cafes",
+      "customers_start": 8,
+      "customers_end": 6,
+      "won": 0,
+      "lost_unhappy": 2,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "312.00",
+      "mrr_end": "234.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    },
+    {
+      "id": "hotels",
+      "customers_start": 4,
+      "customers_end": 3,
+      "won": 0,
+      "lost_unhappy": 1,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "396.00",
+      "mrr_end": "297.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    }
+  ],
+  "mrr": "923.00",
+  "omniscient": {
+    "segments": [
+      {
+        "id": "bakeries",
+        "satisfaction": 1.6018154824069217e-8,
+        "bad_service_customer_minutes": 9569.999999999945,
+        "remembered": 1.6018154824069217e-8
+      },
+      {
+        "id": "cafes",
+        "satisfaction": 9.705285142995253e-9,
+        "bad_service_customer_minutes": 7920.999999999996,
+        "remembered": 9.705285142995253e-9
+      },
+      {
+        "id": "hotels",
+        "satisfaction": 2.6896807631627646e-13,
+        "bad_service_customer_minutes": 5809,
+        "remembered": 2.6896807631627646e-13
+      }
+    ],
+    "reputation": 1
+  }
+}

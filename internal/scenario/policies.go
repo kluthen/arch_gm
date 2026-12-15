@@ -285,14 +285,12 @@ func sortedIDs[T any](m map[string]T) []string {
 	return ids
 }
 
-// policies checks the file's policies (stage 3): at most 16, their ids
-// unique and not reserved, each one's settings, and its starting copies
-// before the start, within the retention and at one of its targets.
+// policies checks the file's policies (stage 3): their ids unique and not
+// reserved, each one's settings, and its starting copies before the start,
+// within the retention and at one of its targets. Their number is a cap,
+// checked with the others (caps).
 func (c *semantics) policies() {
 	ps := c.s.Policies
-	if len(ps) > registry.MaxPolicies {
-		c.add("policies", CodeOutOfRange, fmt.Sprintf("%d policies: at most %d", len(ps), registry.MaxPolicies))
-	}
 	var ids, paths []string
 	all := map[string]registry.PolicySettings{}
 	for i, p := range ps {

@@ -1007,6 +1007,7 @@ func (c *semantics) caps() {
 	over("customers.segments", "segments", len(c.s.Customers.Segments), MaxSegments)
 	over("architecture.workloads", "workloads", len(a.Workloads), MaxWorkloads)
 	over("architecture.third_parties", "third parties", len(a.ThirdParties), MaxThirdParties)
+	over("policies", "backup policies", len(c.s.Policies), MaxPolicies)
 	for i, g := range c.s.Customers.Segments {
 		for _, t := range g.Traits {
 			if js, ok := t.Params[paramJourneys]; ok {

@@ -532,6 +532,8 @@ func (g *Game) boxClassValue(b int, k obsKind) float64 {
 		return sum
 	case calls > 0:
 		return weighted / calls
+	case n == 0:
+		return 0 // only a transfer reaches the box: object storage during a run
 	}
 	return sum / float64(n)
 }

@@ -214,10 +214,11 @@ const (
 	MaxEvents             = 64
 	MaxObjectives         = 32
 	MaxBoxes              = 64
-	MaxJourneysPerSegment = 12
-	MaxStepsPerTree       = 16
+	MaxJourneysPerSegment = 6  // from 12, by M3 (v0.5 chunk 17)
+	MaxStepsPerTree       = 12 // from 16, by M3
 	MaxWorkloads          = 32
 	MaxThirdParties       = 16
+	MaxPolicies           = registry.MaxPolicies // the one value the engine reads too
 )
 
 // Trait is a segment trait's model and its parameter block.
