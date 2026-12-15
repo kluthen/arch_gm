@@ -15,17 +15,11 @@
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { boxLabel } from "../../boxes";
 import { useGameScreen } from "../../gameScreen";
-import {
-  destinationWords,
-  isBroken,
-  isStopped,
-  lastRun,
-  sendBackup,
-  sourceBox,
-  summary,
-  whatWords,
-  type Policy,
-} from "../../durability";
+import { destinationWords, lastRun, summary } from "../../durability/words";
+import { isBroken, isStopped } from "../../durability/editor";
+import { sendBackup } from "../../durability/requests";
+import { sourceBox, type Policy } from "../../durability";
+import { whatWords } from "../../durability/restores";
 import { shortTime } from "../../format";
 import { fill, messages } from "../../messages";
 import { showWrongAddress } from "../../router";
