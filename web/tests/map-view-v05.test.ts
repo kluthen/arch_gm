@@ -164,4 +164,27 @@ describe("the map for more boxes", () => {
     expect(name).not.toContain("MEM");
     withNas.unmount();
   });
+
+  // ux D531 and D535: a durability game's servers and databases keep a
+  // restore's room, and an encrypted box says so on its row.
+  it("keeps a row's room on a server and a database only in a durability game", () => {
+    const rows = (w: ReturnType<typeof mountMap>) => w.findAll('[data-row="array"]').length;
+    const v04 = mountMap();
+    const none = rows(v04);
+    v04.unmount();
+    const v05 = mountMap({ durability: {} } as unknown as Partial<State>);
+    const room = state.boxes.filter((b) => b.kind === "server" || b.kind === "database").length;
+    expect(room).toBeGreaterThan(0);
+    expect(rows(v05) - none).toBe(room);
+    v05.unmount();
+  });
+
+  it("words an encrypted box's row", () => {
+    const first = state.boxes[0]!;
+    const w = mountMap({
+      boxes: state.boxes.map((b) => (b.id === first.id ? { ...b, encrypted: true } : b)),
+    });
+    expect(w.findAll('[data-row="array"]').map((r) => r.text())).toContain("◆ Encrypted");
+    w.unmount();
+  });
 });

@@ -1118,5 +1118,84 @@
     "forms": [],
     "definition": "Keep 3 copies of data, on 2 kinds of media, 1 of them off site.",
     "game": false
+  },
+  {
+    "key": "backup run",
+    "term": "backup run",
+    "forms": ["run", "runs", "last run", "next run"],
+    "definition": "One run of a backup policy. Its report says when it started and ended, its size, and whether it succeeded or failed and why. A broken backup reports success all the same.",
+    "game": false
+  },
+  {
+    "key": "encrypted",
+    "term": "encrypted",
+    "forms": ["ENCRYPTED", "encryption"],
+    "definition": "A box ransomware has encrypted: down, and only restoring its image or reinstalling it brings it back. A restart does not.",
+    "game": true
+  },
+  {
+    "key": "point-in-time recovery",
+    "term": "point-in-time recovery",
+    "forms": ["PITR", "point in time"],
+    "definition": "Restoring data to a moment you choose, from a full copy plus the log of every change after it.",
+    "game": false
+  },
+  {
+    "key": "policy",
+    "term": "policy",
+    "forms": ["backup policy", "policies"],
+    "definition": "A standing rule you set: a backup policy says what to copy, when, where, for how long, and shows what it will cost before you save it.",
+    "game": false
+  },
+  {
+    "key": "policy estimate",
+    "term": "policy estimate",
+    "forms": ["estimate"],
+    "definition": "What a backup policy will cost and give, worked out before you save it: space at each destination, money per month, egress, the load on disks and lines, the restore time and the worst-case RPO. An estimate, from what you can see.",
+    "game": true
+  },
+  {
+    "key": "proved copy",
+    "term": "proved copy",
+    "forms": [
+      "proved",
+      "PROVED",
+      "untested",
+      "UNTESTED",
+      "failed test",
+      "FAILED TEST",
+      "copy",
+      "copies"
+    ],
+    "definition": "A copy a restore test has restored successfully. A copy is proved, failed its test, or untested; an untested copy restores more slowly and may turn out unusable.",
+    "game": false
+  },
+  {
+    "key": "ransomware",
+    "term": "ransomware",
+    "forms": ["ransom note"],
+    "definition": "An attack that encrypts or deletes a company's data and every copy it can reach, then asks for money. Only copies under an object lock, or on disks carried off site, survive it.",
+    "game": false
+  },
+  {
+    "key": "restore",
+    "term": "restore",
+    "forms": ["restores", "full restore", "partial restore"],
+    "definition": "Putting data back from a copy: everything as at the copy (losing what was written since), only what was lost, or as at a chosen moment. What backups are for.",
+    "game": false
+  },
+  {
+    "key": "restoring",
+    "term": "restoring",
+    "forms": ["Restoring"],
+    "definition": "A box a full, point-in-time or image restore is writing into: it serves nothing until the restore ends. A partial restore leaves the box serving.",
+    "game": true
+  },
+  {
+    "key": "server image",
+    "term": "server image",
+    "forms": ["image", "image restore"],
+    "definition": "A copy of a server's installed state, restored to bring back a lost or encrypted server faster than installing it again. A database's image holds no data.",
+    "game": false
   }
 ]

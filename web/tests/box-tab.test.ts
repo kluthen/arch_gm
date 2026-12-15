@@ -1739,3 +1739,70 @@ describe("the Box tab's restore progress line", () => {
     );
   });
 });
+
+// ux D531-D535: the encrypted line, and the actions' words by state.
+describe("an encrypted box on the Box tab", () => {
+  const encrypted = (listed: ActionEntry[] = []) => {
+    const s = v05State();
+    s.boxes.find((x) => x.id === "db")!.encrypted = true;
+    return screenFor({ state: s, actions: listing(listed) });
+  };
+
+  it("says it is encrypted, names ransomware, and describes the panel by that line", async () => {
+    serve();
+    const w = mountTab(encrypted().screen, "db");
+    await flushPromises();
+    const line = w.get('[data-part="encrypted-line"]');
+    expect(line.get(".chip").text()).toBe("◆ ENCRYPTED");
+    expect(line.get("p").text()).toBe(
+      "Ransomware encrypted this box. A restart does not undo it: restore its image or reinstall it.",
+    );
+    expect(line.find('[data-term="ransomware"]').exists()).toBe(true);
+    expect(w.get("section").attributes("aria-describedby")).toBe(line.attributes("id"));
+  });
+
+  it("has no encrypted line on a box that is not", async () => {
+    serve();
+    const w = mountTab(screenFor({ state: v05State() }).screen, "db");
+    await flushPromises();
+    expect(w.find('[data-part="encrypted-line"]').exists()).toBe(false);
+    expect(w.get("section").attributes("aria-describedby")).toBeUndefined();
+  });
+
+  it("says restart cannot undo it where no action is offered", async () => {
+    serve();
+    const w = mountTab(encrypted().screen, "db");
+    await flushPromises();
+    expect(w.get('[data-part="actions-none"]').text()).toBe(
+      "Restart cannot undo the encryption. Bring the box back with Restore… under Backups.",
+    );
+  });
+
+  it("says actions return when the restore ends while a restore writes into the box", async () => {
+    serve();
+    const { screen, model } = encrypted();
+    model.state!.durability = {
+      policies: [],
+      copies: [],
+      restores: [
+        {
+          box: "db",
+          what: "data.orders",
+          mode: "full",
+          phase: "copy",
+          test: false,
+          progress: 0.1,
+          paused: false,
+        },
+      ],
+      restore_outcomes: [],
+      disks: [],
+      egress: { used_gb: 0, free_gb: 100, per_gb: "0.09", charged: false },
+    };
+    const w = mountTab(screen, "db");
+    await flushPromises();
+    expect(w.get('[data-part="actions-none"]').text()).toBe(
+      "Actions return when the restore ends.",
+    );
+  });
+});
