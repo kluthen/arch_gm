@@ -1869,3 +1869,20 @@ pushed. κ = 2.
   again 250 passed, 8 skipped, 0 failed. **M6:** 211,880 B ≈ 211.9 kB
   gzipped (+32.6 kB on wave 5, +47.4 kB on v0.4; ceiling 1 MiB).
   Benchmarks left to the driver after the playtest.
+- **Wave sync** (documentalist, 2a392ab): DRAFT → REVIEW for
+  `specification_cap_scenario_bench` (figures recorded),
+  `specification_restore_expected_end` (D541),
+  `specification_ui_v05_durability_slices`; revised in REVIEW:
+  `specification_scenario_caps`, `specification_v05_durability_view`,
+  `specification_sim_restore`, `specification_ui_notice_wording`.
+  `atd lint` and `atd check --atom` pass; no tag missing. **Held for
+  the owner with proposed text** (in the sync's report, to carry into
+  the end review): `rule_topology_caps_are_performance_limits` and
+  `req_segments_and_journeys` (the lowered caps; check the Contract
+  first), `rule_golden_replays` and `specification_golden_layout`
+  (v0.5's nine cases), `specification_ui_connection_reads` (the
+  durability re-reads), `entity_notice` and `rule_backup_notices`
+  (D539's severities and fields); still held from earlier waves:
+  `rule_restore_button` (D525), D529, D534, `carry_to_not_site`.
+  Finding: `rule_scenario_size_limits` (DRAFT BUSINESS) still says 8
+  segments and 6 journeys, against `req_segments_and_journeys`.
