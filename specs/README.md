@@ -22,7 +22,14 @@ then v0.6 after the owner's spec session on monitoring; the other
 point releases moved after later milestones: v0.6.1 the tick cost,
 v0.7.1 moving boxes during a game, v0.7.2 expandability with ISS-007,
 both before v0.8 ([roadmap](../docs/roadmap.md)), each scoped in a fresh
-session. **v0.5.1 scoped on `v0.5.1-prep` (2026-12-15) under the
+session. **v0.5.2 (the engine reorganized): its [design](versions/v0.5.2/design.md)
+approved by the owner (D578–D582); its
+[master spec](versions/v0.5.2/master-spec.md) and
+[build plan](versions/v0.5.2/build-plan.md) (27 chunks, eleven waves,
+a stop after cut 3) written 2026-12-15, awaiting the owner's
+approval;** the per-type exceptions list's opening content is O89; the
+growth this structure absorbs is in [growth.md](growth.md) (D582).
+v0.5.1 built, its last wave merged (D576). **v0.5.1 scoped on `v0.5.1-prep` (2026-12-15) under the
 owner's delegation:** its [master spec](versions/v0.5.1/master-spec.md),
 [build plan](versions/v0.5.1/build-plan.md) (23 chunks, six waves)
 and [review register](versions/v0.5.1/review.md) approved by the
@@ -161,6 +168,7 @@ repository and tooling facts are in
 | [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v9 (D415–D437; v7 in line with D452, D453, D456, D459; v8 the lanes' colours, D473; v9 the caps as measured, D546; §17 ux-writer's input; open: O64 for v0.6), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md), approved |
 | [data-durability.md](data-durability.md) | v0.5's second part: data, backup policies and copies, restores (full, partial, point-in-time), carried media, the restore test, events, RPO/RTO and service tiers, replication, what customers feel, the player's view and actions, money, the engine's blast radius | settled v6 (the owner's D438–D440, D445–D452; calls D441–D444 and, from the independent reviews, D453–D470, for the owner's review; §16 ux-writer's input), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md) |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
+| [growth.md](growth.md) | What the engine's structure absorbs as a local change, and what it does not (a new reason for a box not to run); the roadmap's next versions against it | draft v1 (D582), seeded by v0.5.2's design |
 | [architecture.md](architecture.md) | The code's architecture, current state: packages and their direction, the game's coordinator and subsystems, the tick and queue, the action route, state, extension points; where every build plan starts (D560) | written by v0.5.1's chunk 22b; standing, never archived |
 | [repository-and-build.md](repository-and-build.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image (renamed from `architecture.md`, D561) | draft v5, feeds master §5 |
 | [engine.md](engine.md) | Clock, layers and their order, the alert step, randomness, arithmetic rules for determinism on one platform, state hash, speed | draft v5, feeds master §6 |

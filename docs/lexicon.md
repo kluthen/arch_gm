@@ -323,6 +323,17 @@ term of the engine's code and its API, not shown to the player;
 | fixture (test fixture) | A file a test reads as input, e.g. the valid and invalid scenarios under `testdata/scenarios/`, one invalid fixture per rule of the validator. | sample, example file |
 | golden file | A committed expected output a test compares against byte for byte, regenerated on purpose and reviewed, never edited by hand: the generated schema, the golden replays. | snapshot test (a snapshot here is a copy of a game's state) |
 
+## The engine's structure (v0.5.1, v0.5.2)
+
+| Term | Meaning | Instead of |
+|---|---|---|
+| refactor | A change of the code's structure that changes no behaviour: every output stays byte for byte the same. | cleanup, rewrite |
+| subsystem **(engine)** | A part of the engine that owns one area of the game's state (the boxes, the books, the site, the disks, a box's life, the traffic, the market, durability, monitoring) and alone changes it. From v0.5.2, one Go package each. | module (a module is a unit of the service's software in the game, v0.8) |
+| coordinator **(engine)** | The game object that decides only the order: the phases of a tick, the queue, and the hand-offs between subsystems. | controller, manager |
+| fact **(engine)** | What a subsystem's command reports happened, in order, for the coordinator to hand on to the subsystem whose job it is (v0.5.2: the site's facts, a box's equipment changed, an array's data lost). | callback, event (an event is a scenario's scheduled happening) |
+| dependency cycle | Two or more parts of the code that each need the other, so neither can be understood, tested or changed alone. Go refuses one between packages. | circular dependency (fine) |
+| probe | A trial of a design idea on today's code with temporary files laid over the build, nothing committed but its report. | spike (fine), experiment |
+
 ## Sites and hardware (v0.4)
 
 | Term | Meaning | Instead of |

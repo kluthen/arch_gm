@@ -136,6 +136,21 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   the halving into v0.5.2's definition of done. Gate
   G5 of the v0.5.1 build plan, blocks the release gate. Owner.
 
+- **O89 (2026-12-15) — the per-type exceptions list's opening content
+  (v0.5.2).** The per-type limits (D578) start in cut 0, when these types
+  are already over: in the engine, the game object (497 methods, 25
+  fields), the site hardware (132), the market (118), the hardware state
+  (27 fields), the restore record (24 fields); outside it, `live.Game`
+  (45 methods, 23 fields), the scenario's decoder (46) and semantic
+  checks (67), `session.Session` (57), `validate.Run` (32 fields),
+  `view.Document` (35 fields). Adding a line is the owner's (design
+  §9.3). Options: (a) every one listed at its count as a ceiling that
+  only falls, the engine's naming the cut that removes them, the others
+  "outside v0.5.2" (spec-writer's recommendation); (b) the per-type
+  check on the engine's packages only, a total kept for the rest; (c)
+  the outside types split in v0.5.2. Gate G2 of the v0.5.2
+  [build plan](versions/v0.5.2/build-plan.md), blocks chunk 1. Owner.
+
 ## v0.5.1's questions, closed, kept here for their IDs until its archive
 
 - **O88 (2026-12-15) — the fate of v0.5.1's chunk 22a (the flow plan

@@ -2152,3 +2152,43 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   specified yet: its scope comes from its own session. The number was
   free since D573; older records' "v0.5.2" is expandability (v0.7.2).
   Now in: [roadmap](../docs/roadmap.md) "v0.5.2", [versions](versions/README.md).
+- **D578 (2026-12-15): v0.5.2's design approved, its §1
+  recommendations ruled as proposed.** One package per subsystem,
+  reached through types split inside `sim` first; `boxlife` owns a
+  box's state by one guarded route; the flow's working values all in
+  `traffic`, `backRef.val` an index; durability one package of nine
+  types with a front and a view, the disks and recovery records out;
+  site and market split along their groups after durability; the
+  tests converted in two steps, never in a code move's commit; limits
+  per type with named exceptions and no total; read-only views per
+  package embedded in `Game`, the limit counting declared methods, each
+  view held to it. Owner's ruling. Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §5–§13.
+- **D579 (2026-12-15): the coordinator routes facts by a fixed table
+  and reads no state; amends design §3.1.** Every box fact goes to
+  `boxlife`, which returns "a restoring box changed" for durability and
+  "the swap booted the box" for `site`. Owner's ruling (condition A).
+  Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §5.1,
+  §6.1.
+- **D580 (2026-12-15): the flow's values moving to `traffic` are probed
+  before their cut.** Owner's ruling (condition B: a probe opening cut
+  2 or in cut 0). Placed in cut 0 (chunk 6, wave 2), spec-writer's
+  choice of the two: risk first. It also probes the transfers, since
+  design §12 and §4 name the cuts differently. Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §14.2;
+  [build plan](versions/v0.5.2/build-plan.md) chunk 6, G4.
+- **D581 (2026-12-15): a stop after cut 3, reported to the owner
+  before cut 4.** If the budget runs short, cuts 4–6 become their own
+  version with nothing half done. Owner's ruling (condition C). Now
+  in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §14.3, §17;
+  [build plan](versions/v0.5.2/build-plan.md) G6.
+- **D582 (2026-12-15): `specs/growth.md`, seeded from design §8 and
+  §10.** What the structure absorbs, and what it does not (a new reason
+  for a box not to run). Owner's ruling (condition D). Now in:
+  [growth.md](growth.md).
+- **D583 (2026-12-15): the coordinator hands on what a fact's receiver
+  returns before it takes the next fact.** Else an array lost during a
+  restore would announce "data lost" before "restore failed", today's
+  order reversed; a consequence of D579 and the order invariant,
+  raised at the hand-over from the code. Spec-writer's. Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §6.1.
