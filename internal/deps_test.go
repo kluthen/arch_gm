@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -44,27 +45,65 @@ var allowed = map[string][]string{
 	"save":       {"jsonschema", "version"},
 	"scenario":   {"calendar", "customers", "hardware", "jsonschema", "money", "registry", "version"},
 	"session":    {"avail", "calendar", "ledger", "registry", "save", "scenario", "sim", "version", "view"},
-	"sim":        {"calendar", "customers", "detmath", "flow", "hardware", "ledger", "money", "registry", "rng", "scenario"},
+	"sim":        {"calendar", "customers", "detmath", "flow", "hardware", "ledger", "money", "registry", "rng", "scenario", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/durability", "sim/market", "sim/monitoring", "sim/notice", "sim/site", "sim/traffic", "sim/workloads"},
 	"stream":     {"calendar", "jsonschema", "live", "money", "registry", "save", "session", "view"},
 	"validate":   {"calendar", "customers", "hardware", "jsonschema", "ledger", "money", "registry", "scenario", "sim", "version"},
 	"version":    {},
 	"view":       {"calendar", "hardware", "jsonschema", "ledger", "money", "registry", "scenario", "sim"},
 	"webui":      {},
+
+	// The packages under internal/sim, by full path (MS v0.5.2 §5.3):
+	// each lists the packages below it, the whole way down, and the
+	// leaves codec, notice and clock; none lists sim, which sits above
+	// all. An entry for a package not yet created is inert. The
+	// packages they may import outside sim are the lowest of the
+	// simulation's: what a chunk that creates one needs beyond them it
+	// adds in its own change.
+	"sim/codec":      {"detmath"},
+	"sim/notice":     {},
+	"sim/clock":      {"calendar"},
+	"sim/boxes":      {"calendar", "detmath", "money", "registry", "sim/clock", "sim/codec", "sim/notice"},
+	"sim/books":      {"calendar", "detmath", "ledger", "money", "registry", "sim/boxes", "sim/clock", "sim/codec", "sim/notice"},
+	"sim/site":       {"calendar", "detmath", "hardware", "money", "registry", "sim/boxes", "sim/books", "sim/clock", "sim/codec", "sim/notice"},
+	"sim/disks":      {"calendar", "detmath", "money", "registry", "sim/boxes", "sim/books", "sim/clock", "sim/codec", "sim/notice", "sim/site"},
+	"sim/boxlife":    {"calendar", "detmath", "money", "registry", "sim/boxes", "sim/books", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site"},
+	"sim/traffic":    {"calendar", "detmath", "flow", "money", "registry", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site"},
+	"sim/workloads":  {"calendar", "detmath", "money", "registry", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site", "sim/traffic"},
+	"sim/market":     {"calendar", "customers", "detmath", "money", "registry", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site", "sim/traffic"},
+	"sim/durability": {"calendar", "detmath", "money", "registry", "sim/boxes", "sim/books", "sim/boxlife", "sim/clock", "sim/codec", "sim/disks", "sim/notice", "sim/site", "sim/traffic"},
+	"sim/monitoring": {"calendar", "detmath", "money", "registry", "sim/clock", "sim/codec", "sim/notice"},
 }
 
 // violations returns, sorted, each import between the packages under
-// root/internal that allowed does not list, and each package it lacks.
+// root/internal, nested ones included and named by their full path
+// ("sim/boxes"), that allowed does not list, and each package it lacks.
+// A package under internal/sim is refused to every package whose list
+// does not name it, the transports, save and live among them.
 func violations(root string) ([]string, error) {
 	var out []string
-	dirs, err := filepath.Glob(filepath.Join(root, "internal", "*"))
+	var dirs []string
+	base := filepath.Join(root, "internal")
+	err := filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() && d.Name() == "testdata" {
+			return filepath.SkipDir
+		}
+		if d.IsDir() && path != base {
+			dirs = append(dirs, path)
+		}
+		return nil
+	})
 	if err != nil {
 		return nil, err
 	}
 	for _, dir := range dirs {
-		if st, err := os.Stat(dir); err != nil || !st.IsDir() {
-			continue
+		rel, err := filepath.Rel(base, dir)
+		if err != nil {
+			return nil, err
 		}
-		pkg := filepath.Base(dir)
+		pkg := filepath.ToSlash(rel)
 		files, _ := filepath.Glob(filepath.Join(dir, "*.go"))
 		files = slices.DeleteFunc(files, func(f string) bool { return strings.HasSuffix(f, "_test.go") })
 		if len(files) == 0 {
@@ -86,7 +125,6 @@ func violations(root string) ([]string, error) {
 				if !internal {
 					continue
 				}
-				dep, _, _ = strings.Cut(dep, "/")
 				if dep != pkg && !slices.Contains(imports, dep) {
 					out = append(out, fmt.Sprintf("internal/%s imports internal/%s (%s)", pkg, dep, filepath.Base(f)))
 				}
@@ -126,5 +164,56 @@ func TestPackageDirectionCatchesHttpapiImportingSim(t *testing.T) {
 	want := []string{"internal/httpapi imports internal/sim (a.go)"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("violations = %v, want %v", got, want)
+	}
+}
+
+// plant writes one package under root/internal, its file importing the
+// listed internal packages by their full path.
+func plant(t *testing.T, root, pkg string, imports ...string) {
+	t.Helper()
+	dir := filepath.Join(root, "internal", filepath.FromSlash(pkg))
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	src := "package " + filepath.Base(pkg) + "\n"
+	for _, imp := range imports {
+		src += "\nimport _ \"" + modulePrefix + imp + "\"\n"
+	}
+	if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte(src), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The guards see a package under internal/sim by its full path.
+func TestPackageDirectionSeesNestedPackages(t *testing.T) {
+	cases := []struct {
+		name string
+		pkg  string
+		imp  string
+		want []string
+	}{
+		{"a nested package importing sim, upward", "sim/boxes", "sim", []string{"internal/sim/boxes imports internal/sim (a.go)"}},
+		{"a nested package importing one above it", "sim/boxes", "sim/traffic", []string{"internal/sim/boxes imports internal/sim/traffic (a.go)"}},
+		{"a transport importing a nested package", "httpapi", "sim/boxes", []string{"internal/httpapi imports internal/sim/boxes (a.go)"}},
+		{"stream importing a nested package", "stream", "sim/site", []string{"internal/stream imports internal/sim/site (a.go)"}},
+		{"save importing a nested package", "save", "sim/codec", []string{"internal/save imports internal/sim/codec (a.go)"}},
+		{"live importing a nested package", "live", "sim/clock", []string{"internal/live imports internal/sim/clock (a.go)"}},
+		{"a nested package importing one below it", "sim/site", "sim/boxes", nil},
+		{"a nested package importing sim from the outside", "sim/market", "view", []string{"internal/sim/market imports internal/view (a.go)"}},
+		{"sim importing a nested package", "sim", "sim/durability", nil},
+		{"a nested package not in the list", "sim/other", "sim/boxes", []string{"internal/sim/other is not in the allowed list"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			root := t.TempDir()
+			plant(t, root, c.pkg, c.imp)
+			got, err := violations(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(got, c.want) {
+				t.Fatalf("violations = %v, want %v", got, c.want)
+			}
+		})
 	}
 }
