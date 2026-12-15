@@ -9,7 +9,14 @@ branch `v0.5-prep` from the owner's rulings (spec D415–D429,
 D433–D435, D438–D440, D445–D452) and calls taken in the owner's stead
 (D430–D432, D436, D437, D441–D444, D453–D471).
 
-Status: **master spec approved by the owner 2026-12-14** (every call
+Status: **built; release gate passed and merged into `main`
+2026-12-15 (51d5012), not pushed; the owner's end review open** (the
+[wave log](wave-log.md)'s owner end-review lists, the held atom
+texts, the [global review](global-review.md)'s proposals, the
+[release notes](release-notes.md)' "Not done"). The record of its
+preparation (spec D415–D481 and its closed questions) is archived
+in [../../archive/v0.5-built/](../../archive/v0.5-built/README.md)
+(spec D547). Master spec approved by the owner 2026-12-14 (every call
 confirmed, D472; ux-writer's more-boxes design accepted, D473; the UI
 questions ruled, D474, D475, D477–D480). ux-writer's more-boxes design
 is merged (b2e5fe3); its backups design is in progress in its own

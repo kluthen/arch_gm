@@ -12,11 +12,16 @@ at v0.2's wave 1 and archived once v0.2 was built: O11 (by D180), O18
 [archive/v0.3-built/open-questions-O5.md](archive/v0.3-built/open-questions-O5.md).
 Closed on branch `v0.4-prep` by the owner's rulings of 2026-12-10: O22
 (by D266) and O23 (by D267). O29 was reserved there and never used.
-O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306; O37–O41 by D328–D333; O42 by D327; O49 and O50 (the roadmap's v0.8) by D409 and D411. O56 and O58–O63
-(v0.5's more boxes) closed on `v0.5-prep` by the owner's rulings
-D423–D429, and O65 by D433–D435; O66 was reserved there and never
-used. O78 closed at v0.5's wave 4 by the owner's ruling D523; O79
-closed there by the owner's ruling D524. Concept-note
+O30 closed there by the owner's ruling D293; O24–O28 by the owner's rulings D296–D300; O31, O32 and O34 by D303–D305; O33 and O35 by D307 and D306; O37–O41 by D328–D333; O42 by D327; O49 and O50 (the roadmap's v0.8) by D409 and D411. Closed in
+v0.5 and archived once it was built (D547), in
+[archive/v0.5-built/](archive/v0.5-built/README.md): O56 (by D423) in
+[open-questions-O56.md](archive/v0.5-built/open-questions-O56.md);
+O58–O63 (by D424–D429) in
+[open-questions-O58-O63.md](archive/v0.5-built/open-questions-O58-O63.md);
+O65 (by D433–D435), O67–O76 (by D439, D440, D442, D444, D445–D452),
+O78 (by D523) and O79 (by D524) in
+[open-questions-O65-O79.md](archive/v0.5-built/open-questions-O65-O79.md).
+O66 and O77 were never used. Concept-note
 IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 `ux Q#` to [ui_ux/open-questions.md](../ui_ux/open-questions.md).
 
@@ -122,8 +127,7 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
 ## The roadmap's questions, closed, kept here for their IDs until their version's archive
 
 v0.7's (O37–O42) closed on `v0.4-prep`; v0.8's (O49, O50) on
-`roadmap-v0.8-architecture`; v0.5's more boxes (O56, O58–O63, O65) and
-durability (O67–O76) on `v0.5-prep`.
+`roadmap-v0.8-architecture`.
 
 v0.4's closed questions O24–O28 and O31–O36 are archived in
 [archive/v0.4-built/open-questions-O24-O36.md](archive/v0.4-built/open-questions-O24-O36.md).
@@ -136,23 +140,3 @@ v0.4's closed questions O24–O28 and O31–O36 are archived in
 - **O42 (2026-12-10) — a network delay for internet-wide events.** Closed by D327 (revised by D412: a hop between machines adds one from v0.8).
 - **O49 (2026-12-11) — where the network and data traffic milestone goes.** Closed by D409: folded into v0.8.
 - **O50 (2026-12-11) — the word for a unit of the service's software, and v0.8's name.** Closed by D411: *module*.
-- **O56 (2026-12-12) — how a journey's call tree is written, and its rules.** Closed by D423.
-- **O58 (2026-12-14) — journeys of different criticality.** Closed by D424.
-- **O59 (2026-12-14) — the data behind a lane view.** Closed by D425 (the player view by D420).
-- **O60 (2026-12-14) — circular dependencies in the box graph.** Closed by D426.
-- **O61 (2026-12-14) — internal traffic in v0.5.** Closed by D427.
-- **O62 (2026-12-14) — inbound traffic from a third party.** Closed by D428.
-- **O63 (2026-12-14) — how traffic loads a box's resources.** Closed by D429.
-- **O65 (2026-12-14) — off-site backups: what holds them, what makes them pay, restoring from carried disks.** Closed by D433–D435.
-- **O67 (2026-12-14) — backup policies and copies.** Closed by D439 (the policy at the centre), details D442.
-- **O68 (2026-12-14) — continuous backup and point-in-time recovery.** Closed by D445.
-- **O69 (2026-12-14) — the restore button: modes, duration, outcomes.** Closed by D446.
-- **O70 (2026-12-14) — restore tests and broken backups.** Closed by D447.
-- **O71 (2026-12-14) — what customers feel of a data loss.** Closed by D448.
-- **O72 (2026-12-14) — replication in v0.5.** Closed by D449.
-- **O73 (2026-12-14) — RPO, RTO and service tiers.** Closed by D450.
-- **O74 (2026-12-14) — removable media and carrying them.** Closed by D451.
-- **O75 (2026-12-14) — what the player sees and does.** Closed by D440 (policies and two buttons), details D444.
-- **O76 (2026-12-14) — the money of backups.** Closed by D452.
-- **O78 (2026-12-14) — a settled loss in a minute without traffic.** Closed by D523.
-- **O79 (2026-12-14) — the path of the restore button's refusals on its box.** Closed by D524.
