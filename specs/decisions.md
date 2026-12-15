@@ -2017,3 +2017,19 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   reached through `session`) added beyond the owner's list. Call for
   the owner's review. Now in:
   [versions/v0.5.1/build-plan.md](versions/v0.5.1/build-plan.md).
+- **D560 (2026-12-15): v0.5.1 ends by issuing a short architecture
+  document, `specs/architecture.md`, standing in the spec tree; every
+  build plan starts from it,** each chunk names the sections it
+  touches, and a chunk that changes the structure updates it. Owner's
+  ruling. Now in: v0.5.1 MS §17;
+  [README](README.md) "How build plans use the architecture document";
+  [build plan](versions/v0.5.1/build-plan.md) chunk 22b, M4.
+- **D561 (2026-12-15): the old `architecture.md` draft (repository and
+  tooling) renamed `repository-and-build.md`,** links fixed, its
+  content still current so not archived; the new document written
+  once, by chunk 22b (a leader), from the code as built, its sections
+  fixed in MS §17 so each v0.5.1 chunk names its own; chunks before
+  22b record their ports in commits and the wave log instead of
+  editing a document that does not exist yet. Rejected: rewriting in
+  place now (a half-current document during the build). Call for the
+  owner's review. Now in: v0.5.1 MS §17; build plan Read first.

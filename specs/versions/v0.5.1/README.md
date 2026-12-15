@@ -11,4 +11,4 @@ ISS-009.
 Status: **scoped 2026-12-15 on branch `v0.5.1-prep` under the owner's
 delegation; awaiting the owner's approval** of the
 [master spec](master-spec.md), the [build plan](build-plan.md) and the
-[review register](review.md) (calls spec D550–D559).
+[review register](review.md) (calls spec D550–D559, D561; the owner's rulings D549, D560: ISS-006 folded in, the architecture document).

@@ -2,8 +2,10 @@
 
 Status: **open** (2026-12-15, branch `v0.5.1-prep`). v0.5.1 was scoped
 under the owner's delegation (no questions asked on the way). The
-owner's own inputs: the direction for the point releases (spec D548)
-and ISS-006 folded into this release (spec D549). Every other point
+owner's own inputs: the direction for the point releases (spec D548),
+ISS-006 folded into this release (spec D549), and the architecture
+document v0.5.1 must issue for future build plans (spec D560). Every
+other point
 below was decided in the owner's stead, each logged in
 [../../decisions.md](../../decisions.md). Ranked by what the owner
 should look at first: the cost of reversing it once built, then how
@@ -25,6 +27,16 @@ module reworked, tests regenerated; *high*: pervasive in the code.
 | 9 | Escalation: if durability needs more than ~15 ports or a cycle, it stays embedded for v0.5.1 (known debt, designed before v0.5.3) | spec D558 | the advisor's stop condition | MS §7.2; G4 | low |
 | 10 | The plan: 23 chunks, six waves, κ = 2; the alerts fix first (so every later chunk checks against outputs that hold it); owners: seven senior-executor chunks (2, 10, 14, 16, 17, 20, 22), one coding-leader (19, durability's ports), the rest chunk-builders; chunk 23 (`live`/`cli` reach `sim`'s types through `session`) added beyond your list | spec D559 | | build plan | low |
 | 11 | The panic fix (ISS-009) recovers at three boundaries; the engine's invariant checks stay panics | spec D557 | the issue's short-term fix | MS §6 | low |
+| 12 | The architecture document (your ruling, D560) is **written once, at the end, by chunk 22b** (a coding-leader), from the code as built; v0.5.1's chunks each name the section they land in but do not edit it, recording their ports in commits and the wave log instead; "keep it current as you go" starts with v0.5.2's plan. The old `architecture.md` (repository and tooling, still current) is **renamed `repository-and-build.md`**, not archived, links fixed. The release gate checks it statement by statement (M4), by someone other than its writer | spec D561 | a document half-old during a refactor that moves everything would mislead the very chunks reading it | MS §17; plan 22b, M4; specs/README.md | low |
+
+Suggested, outside this repository (not done): the shared
+`build-plan-authoring` skill and `build-plan-model.md` could carry
+D560's rule for every project — "a plan starts from the project's
+architecture document when it has one; each chunk carries an
+`Architecture doc:` line; the document is a shared list; the release
+gate checks it against the code" — and `chunk-cost plan` /
+`doc-get lint plan` could resolve that line's sections. Today the rule
+lives in `specs/README.md` only.
 
 Points checked, not calls:
 

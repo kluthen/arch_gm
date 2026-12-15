@@ -1,6 +1,8 @@
 # v0.5.1 — Build plan
 
-Status: v1 (2026-12-15): written from the [master spec](master-spec.md)
+Status: v2 (2026-12-15): spec D560, D561 (the architecture document:
+chunk 22 split, 22b writes it; each chunk names its section; M4).
+v1 (2026-12-15): written from the [master spec](master-spec.md)
 draft on `v0.5.1-prep`, under the owner's delegation; the split's
 design from a principal-advisor review of the code. **Awaiting the
 owner's approval (G1).**
@@ -24,6 +26,14 @@ is corrected.
   (MS §7.1).
 - **The tests' private-field reads move mechanically** (`gofmt -r`,
   then the compiler); no test changes what it asserts (MS §7.4).
+- **The architecture document** (MS §17) is written by chunk 22b at
+  the end, from the code as built. Each chunk's **Architecture doc**
+  line names the section its work lands in. Chunks before 22b do not
+  edit it (it does not exist yet); an extraction chunk records its
+  subsystem's owned state and ports in its commit message and the wave
+  log, which 22b writes from. From v0.5.2 on, plans start from the
+  document and chunks keep it current (`specs/README.md`, "How build
+  plans use the architecture document").
 - **Chunk owners** (the driver dispatches accordingly): *builder* is a
   `chunk-builder`; *senior* is a `senior-executor`, for chunks whose
   invariants need deep reasoning; *leader* is a `coding-leader` in
@@ -56,7 +66,7 @@ is corrected.
 | 3 | 9, 13, 14, 15 | wave 2 | planned |
 | 4 | 16, 17, 18 | wave 3 | planned |
 | 5 | 19, 21, 23 | wave 4 | planned |
-| 6 | 20, 22 | wave 5; G4 | planned — two chunks: durability's second half and the flow plan's extraction are the end of the critical path, and the game cannot be trimmed before both |
+| 6 | 20, 22 (22a, 22b) | wave 5; G4 | planned — two chunks: durability's second half and the flow plan's extraction are the end of the critical path, and the game cannot be trimmed, nor its architecture written, before both |
 
 ```
 1 ─────────────────────────────▶ 23
@@ -64,7 +74,7 @@ is corrected.
 3 ──▶ 7 ─┬─▶ 8
 4        └─▶ 9
 5 ──▶ 11 ─┬─▶ 13 ──▶ 17 ─────────────┐
-6         ├─▶ 14 ──▶ 16 ──▶ 19 ──▶ 20 ──▶ 22
+6         ├─▶ 14 ──▶ 16 ──▶ 19 ──▶ 20 ──▶ 22a ──▶ 22b
           └─▶ 21 ────────────────────────┘
 12 ──▶ 15 ──▶ 18
 ```
@@ -72,7 +82,7 @@ is corrected.
 Chunks placed later than their earliest wave to fill thin waves:
 9 (by file: `internal/view/view.go` with chunk 7), 21 and 23 (wave 5).
 In-wave edges: 7 → 8 (wave 2; the interface is chunk 7's text
-functions, named in chunk 7); 20 → 22 (wave 6; the flow plan's slots,
+functions, named in chunk 7); 20 → 22a (wave 6; the flow plan's slots,
 named in chunk 20). Each chain is two chunks.
 
 ## Workflow deltas
@@ -124,6 +134,7 @@ named in chunk 20). Each chain is two chunks.
 | M1. `make bench` against M0: each mean within 5 % (MS §4, item 8) | every wave gate; the release gate | figures, machine |
 | M2. The eight committed scenarios' `validation.json` unchanged (`make check-reports`, chunk 2) | every wave gate from wave 1; the release gate | pass, or the diff |
 | M3. The size figures of MS §12 against their values at chunk 1; the game object's excess methods (MS §15, item 11) | the release gate | figures |
+| M4. The architecture document against the merged code: each statement checked (an independent `reviewer` or `codebase-explorer` pass, not chunk 22b's owner) | the release gate | statements checked, any false one and its fix |
 
 ## Chunks
 
@@ -134,6 +145,7 @@ Wave: 1
 Owner: builder
 Depends on: G1
 Architecture capture: none
+Architecture doc: §2 (the dependency test), §8 (MS §17)
 
 - Goal: the project's coding rules in `CLAUDE.md` and their checked
   figures in `make quality`, the baseline moved to v0.5.0's figures.
@@ -174,6 +186,7 @@ Wave: 1
 Owner: senior
 Depends on: G1
 Architecture capture: none
+Architecture doc: §6 (MS §17)
 
 - Goal: make "behaviour unchanged" checkable where the golden replays
   are blind (MS §4, items 2, 3, 4, 6).
@@ -288,6 +301,7 @@ Wave: 1
 Owner: builder
 Depends on: G1
 Architecture capture: none
+Architecture doc: §5 (MS §17)
 
 - Goal: decide an action's route once (MS §8).
 - Scope: in: `registry.Route` (box, offer, policy, hardware) and
@@ -323,6 +337,7 @@ Wave: 1
 Owner: builder
 Depends on: G1
 Architecture capture: none
+Architecture doc: §2 (MS §17)
 
 - Goal: one schema builder for the five generators (MS §10).
 - Scope: in: `internal/jsonschema` with the ordered object, `describe`,
@@ -355,6 +370,7 @@ Wave: 2
 Owner: builder
 Depends on: chunk 3
 Architecture capture: none
+Architecture doc: §2 (MS §17)
 
 - Goal: canonical value texts and time once each (MS §10).
 - Scope: in: in `registry`, exported `MoneyText`, `DurationText`,
@@ -404,6 +420,7 @@ Wave: 2
 Owner: builder
 Depends on: chunk 7
 Architecture capture: none
+Architecture doc: §7 (MS §17)
 
 - Goal: each notice kind declared once (MS §10), typed (MS §9).
 - Scope: in: `sim.NoticeKind`, a named string type, its constants the
@@ -431,6 +448,7 @@ Wave: 3
 Owner: builder
 Depends on: chunk 7
 Architecture capture: none
+Architecture doc: §7 (MS §17)
 
 - Goal: MS §9's closed vocabularies as named types.
 - Scope: in: restore modes and phases, run outcomes, copy test states,
@@ -466,6 +484,7 @@ Wave: 2
 Owner: senior
 Depends on: chunk 2
 Architecture capture: none
+Architecture doc: §4 (MS §17)
 
 - Goal: MS §7.3: the queue's kinds explicit, ranked within each class.
 - Scope: in: an entry `kind` ranked inside its class replacing the
@@ -492,6 +511,7 @@ Wave: 2
 Owner: builder
 Depends on: chunk 5
 Architecture capture: none
+Architecture doc: §3 (MS §17)
 
 - Goal: MS §7.2 step 2: every subsystem's fields in its own struct,
   embedded in `Game`, nothing else changed.
@@ -558,6 +578,7 @@ Wave: 3
 Owner: builder
 Depends on: chunk 11
 Architecture capture: none
+Architecture doc: §3.5 (MS §17)
 
 - Goal: MS §7.2 step 3 for the books.
 - Scope: in: the books' methods moved onto `*books`; the struct made a
@@ -586,6 +607,7 @@ Wave: 3
 Owner: senior
 Depends on: chunk 11
 Architecture capture: none
+Architecture doc: §3.1 (MS §17)
 
 - Goal: MS §7.2 step 3 for the boxes; a box's change of state
   orchestrated by the coordinator.
@@ -647,6 +669,7 @@ Wave: 4
 Owner: senior
 Depends on: chunk 14
 Architecture capture: none
+Architecture doc: §3.2 (MS §17)
 
 - Goal: MS §7.2 step 3 for the site hardware.
 - Scope: in: the hardware's methods onto `*siteHardware` (absent
@@ -686,6 +709,7 @@ Wave: 4
 Owner: senior
 Depends on: chunk 13
 Architecture capture: none
+Architecture doc: §3.4 (MS §17)
 
 - Goal: MS §7.2 step 3 for the market.
 - Scope: in: the segments', signals', accounts', contracts', offers'
@@ -750,6 +774,7 @@ Wave: 5
 Owner: leader
 Depends on: chunks 14, 16
 Architecture capture: none
+Architecture doc: §3.3 (MS §17)
 
 - Goal: MS §7.2 step 3 for durability's disks, policies and copies;
   durability's port list designed and counted.
@@ -783,6 +808,7 @@ Wave: 6
 Owner: senior
 Depends on: chunk 19, G4
 Architecture capture: none
+Architecture doc: §3.3, §3.6 (the slots) (MS §17)
 
 - Goal: MS §7.2 step 3 finished for durability; the flow plan's slots.
 - Scope: in: on the game's flow fields (still embedded), the slots
@@ -819,6 +845,7 @@ Wave: 5
 Owner: builder
 Depends on: chunk 11
 Architecture capture: none
+Architecture doc: §3.7 (MS §17)
 
 - Goal: MS §7.2 step 3 for the observables and alert rules.
 - Scope: in: the observables' and alert rules' methods onto `*watch`,
@@ -840,41 +867,84 @@ Architecture capture: none
 - Done when: `watch` holds no `*Game`; everything passes.
 - Verification: chunk checks.
 
-### Chunk 22 — The flow plan extracted; the game trimmed; the architecture written
+### Chunk 22a — The flow plan extracted; the game trimmed
+
+Chunk 22's two halves run in order, each its own owner and commit: 22a
+is code, 22b the release's architecture document, written once the
+code it describes is final.
 
 Status: planned
 Wave: 6
 Owner: senior
 Depends on: chunks 17, 20, 21
 Architecture capture: none
+Architecture doc: §3, §3.6 (MS §17)
 
-- Goal: MS §7.2's last step and definition of done items 1, 12.
+- Goal: MS §7.2's last step; definition of done item 1.
 - Scope: in: the flow's input and outputs, orders, indexes, back edges,
   gates, workloads and third parties onto `*flowPlan`, chunk 20's slots
   its methods; the per-tick fill of the flow's boxes kept apart from
   the layout (MS §13); `Game` left with the coordinator's fields and
-  delegations; `internal/sim/subsystems.go` removed if empty;
-  `specs/architecture.md` describing the subsystems, `jsonschema` and
-  `calendar`. Out: splitting the flow's input (v0.5.4).
+  delegations; `internal/sim/subsystems.go` removed if empty. Out:
+  splitting the flow's input (v0.5.4); the architecture document (22b).
 - Creates: `internal/sim/flow_plan.go`.
 - Changes: `internal/sim/gates.go`, `internal/sim/workloads.go`,
   `internal/sim/layout_index.go`, `internal/sim/calls.go`,
   `internal/sim/gates_test.go`, `internal/sim/workloads_test.go`,
-  `internal/sim/layout_index_test.go`, `internal/sim/cycles_test.go`,
-  `specs/architecture.md`.
+  `internal/sim/layout_index_test.go`, `internal/sim/cycles_test.go`.
 - Shared: `internal/sim/state.go`, `internal/sim/tick.go`,
   `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/sim_test.go`.
 - Interfaces: the slots — chunk 20.
 - Spec sections: [MS §7](master-spec.md#7-the-engines-structure-the-game-split),
   [MS §13](master-spec.md#13-seams-kept-for-v052-to-v054);
-  definition of done items 1, 12.
+  definition of done item 1.
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: `module_simulation`: its file list and the subsystems.
 - Done when: `Game` composes the seven subsystems; the game object's
   excess methods at most half chunk 1's figure; everything passes; M1
   holds.
 - Verification: chunk checks.
+
+### Chunk 22b — The architecture document
+
+Status: planned
+Wave: 6
+Owner: leader
+Depends on: chunk 22a
+Architecture capture: none
+Architecture doc: every section (MS §17)
+
+- Goal: MS §17: the short, current-state architecture document,
+  `specs/architecture.md`, the standing reference future build plans
+  start from.
+- Scope: in: the document in MS §17's eight sections, written from the
+  merged code on the wave branch and from what each extraction chunk
+  recorded (its subsystem's owned state and ports, in its commit
+  message and the wave log); current state only, decisions cited by
+  identifier, about 150 to 250 lines; it points to
+  `specs/repository-and-build.md` for the repository and tooling and
+  to `CLAUDE.md` for the coding rules; each statement checked against
+  the code (the owner may use `codebase-explorer`), the check's list
+  kept in the wave log. Out: code changes (a statement that cannot be
+  made true without one is reported, not fixed here).
+- Creates: `specs/architecture.md`.
+- Changes: `specs/repository-and-build.md` (its pointer to the new
+  document made a link, its §1 marked superseded), `specs/README.md`
+  (the index's row and the build-plan rule's mention made links).
+- Interfaces: the code as merged — `internal/sim/state.go`,
+  `internal/sim/tick.go`, `internal/sim/queue.go`,
+  `internal/sim/encode.go`, `internal/registry/route.go`,
+  `internal/deps_test.go`.
+- Spec sections: [MS §17](master-spec.md#17-the-architecture-document-owners-ruling),
+  [MS §13](master-spec.md#13-seams-kept-for-v052-to-v054);
+  definition of done item 12.
+- Atoms: `module_internal_packages`, `specification_package_dependencies`.
+- Done when: the document has MS §17's sections, each subsystem's
+  owned state and ports, the tick and queue order, the route, the
+  extension points; it fits one sitting; the statement-by-statement
+  check found none false; `doc-get lint` finds no broken link.
+- Verification: chunk checks (link lint); the release gate's M4.
 
 ### Chunk 23 — The simulation's types reached through `session`
 
@@ -883,6 +953,7 @@ Wave: 5
 Owner: builder
 Depends on: chunk 1
 Architecture capture: none
+Architecture doc: §2 (MS §17)
 
 - Goal: "`live` sits above `session`" true in the imports
   (MS §12's dependency rule).
@@ -905,7 +976,8 @@ Architecture capture: none
 ## Release gate
 
 Every item of the [definition of done](master-spec.md#15-definition-of-done)
-on the merged code; M1, M2, M3; the sweep (`make whole-game`); the
+on the merged code; M1, M2, M3; M4, the architecture document matching
+the code as built (checked, not assumed); the sweep (`make whole-game`); the
 engine reports 0.5.1, the saves' `engine` field the only golden bytes
 re-recorded (said in its commit); the release notes
 (`release-notes.md`).

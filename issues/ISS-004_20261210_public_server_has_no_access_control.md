@@ -59,7 +59,7 @@ Every route in `internal/httpapi/guards.go:55-77`.
 ## Spec and intent
 
 - Specs and decisions: `specs/api.md` (the server's guards, "no accounts in
-  v0.1"), `specs/architecture.md` §7 (the game image).
+  v0.1"), `specs/repository-and-build.md` §7 (the game image).
 - Intent records: `rule_server_loopback_by_default`, `rule_host_and_origin_checked`,
   `req_game_image`.
 - Verdict: **spec gap**: hosting for more than one player is unspecified;

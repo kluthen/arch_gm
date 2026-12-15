@@ -29,7 +29,7 @@ automated. Everything runs on the one supported platform
 | Server guards | a foreign `Host` or `Origin` refused, and the public address (`--public-addr`) accepted in place of the bound one; a file path as scenario refused; author operations refused without `--author`; the playtest mode's limits; a body over its cap refused (`too_large`); unknown JSON fields and trailing data refused; the server's timeouts set, with `wait` and the stream lifting the write timeout | `internal/httpapi` | every push |
 | CLI and HTTP | end-to-end on a two-day synthetic scenario: played through the `archgm game` commands against a test server, and through the author path with the same action log, giving identical saves; the live SSE stream, opened with a game-time `cadence`, and the NDJSON stream of the same save at that cadence carry the same messages, apart from the live-only `speed` messages and the frames' `speed` field ([api.md](api.md) §7) | `internal/cli`, `internal/httpapi` | every push |
 | Generated files | `make generate` leaves the tree unchanged | CI | every push |
-| Whole-game checks | `archgm validate` on every `scenarios/*/scenario.yaml`; `archgm replay --verify` on every reference solution and playtest game; the whole-game golden set; fuzzing for a fixed time; `archgm bench`; the game image ([architecture.md](architecture.md) §7) builds, starts with one command, and serves a game joined, played for a few actions and left through the client against it, its save then on the volume and reloaded by a new container | `make whole-game` | by hand ([§2](#2-continuous-integration--d32-d52-d74)) |
+| Whole-game checks | `archgm validate` on every `scenarios/*/scenario.yaml`; `archgm replay --verify` on every reference solution and playtest game; the whole-game golden set; fuzzing for a fixed time; `archgm bench`; the game image ([repository-and-build.md](repository-and-build.md) §7) builds, starts with one command, and serves a game joined, played for a few actions and left through the client against it, its save then on the volume and reloaded by a new container | `make whole-game` | by hand ([§2](#2-continuous-integration--d32-d52-d74)) |
 | Playtest summary | the launcher's summary on hand-written saves and live logs: the verdict (viable, not viable, inconclusive), the first game apart, a dodged event flagged, the reference solution chosen (the first won game without a dodge, else the first won game, flagged), a game left mid-game, a game cut by the time limit (D63) | `tools/playtest` | every push |
 | Agents | the LLM playtest of each scenario, at publication, by the owner or the GM; one-off acceptance runs | `bin/playtest` | never in CI |
 
@@ -41,7 +41,7 @@ the fix.
 GitHub Actions, **on every push and pull request** (`ci.yml`):
 
 1. `lint`: gofmt, `go vet`, and a build at `GOAMD64=v3` that must fail
-   (the platform constraint, [architecture.md](architecture.md) §5);
+   (the platform constraint, [repository-and-build.md](repository-and-build.md) §5);
 2. `test`: every test marked "every push" above, race detector on
    the packages outside the simulation set and the validator (neither
    starts a goroutine), with Go installed from
@@ -49,7 +49,7 @@ GitHub Actions, **on every push and pull request** (`ci.yml`):
 3. `generated`: `make generate` then `git diff --exit-code`;
 4. `devcontainer`, when `.devcontainer/`, `go.mod` or the `Makefile`
    changed: builds the development container and runs `make check-env`
-   inside it ([architecture.md](architecture.md) §6).
+   inside it ([repository-and-build.md](repository-and-build.md) §6).
 
 Every job runs through `make`, so `make check-env` holds it to the
 pinned toolchain and target.

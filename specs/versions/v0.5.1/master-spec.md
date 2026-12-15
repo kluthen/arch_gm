@@ -319,10 +319,12 @@ it:
 >   UI (TypeScript, Vue): a function at most 200 lines, nesting at most
 >   5, a file or component at most 600 lines. The figure is the total
 >   excess over each limit, so splitting an offender always lowers it.
-> - **Dependencies (checked).** The package rules of
->   `specs/architecture.md`: transports never import `sim`, `save`
->   never imports `session`, `registry` imports no model package; a
->   test lists the allowed directions.
+> - **Dependencies (checked).** The package direction: transports
+>   never import `sim`, `save` never imports `session`, `registry`
+>   imports no model package; a test (`internal/deps_test.go`) lists
+>   the allowed directions, described in `specs/architecture.md`.
+> - **Architecture (reviewed).** `specs/architecture.md` describes the
+>   code as it is; a change of structure updates it in the same change.
 > - **Responsibility (reviewed).** One package, one sentence. No god
 >   object: a type's methods grouped by responsibility, three or more
 >   groups of four or more are separate types. A feature's state lives
@@ -416,8 +418,10 @@ mechanically (section 7.4).
     in the quality gate, and the release ends with every size figure at
     or below its starting value and the game object's excess methods
     down by at least half.
-12. `specs/architecture.md` describes the game's subsystems and the new
-    packages; the engine reports 0.5.1; release notes written.
+12. The architecture document of section 17 exists, short and current,
+    and a check of each of its statements against the merged code
+    found none false.
+13. The engine reports 0.5.1; release notes written.
 
 ## 16. Deferred and open
 
@@ -433,3 +437,42 @@ mechanically (section 7.4).
   architecture atoms that list the packages, the determinism rules'
   sets and the simulation's files are revised where this release
   changes what they list. The wave preflights confirm it per wave.
+
+## 17. The architecture document (owner's ruling)
+
+v0.5.1 ends by issuing a **short architecture document**,
+`specs/architecture.md`, that stays in the spec tree as the standing
+reference for future work: every build plan from v0.5.2 on starts
+from it, each chunk cites the sections it touches, and a chunk that
+changes the structure updates it in the same change (the spec
+process, in `specs/README.md`).
+
+- **Short:** a reader gets the shape in one sitting; about 150 to 250
+  lines, detail left to the code and the spec.
+- **Current state only:** no history and no decision log; where a
+  rule has a reason, it cites the decision by its identifier.
+- **Written from the code as built,** at the release's end, not
+  assumed from this document: every statement checked against the
+  merged code at the release gate.
+- **Its sections,** fixed now so the build plan's chunks can name the
+  one their work lands in:
+  1. The shape: one binary; simulation, presentation and transport
+     layers; what each may compute.
+  2. Packages and their dependency direction, and the test that holds
+     it.
+  3. The game: the coordinator and its subsystems, one subsection
+     each, in this order: 3.1 the boxes, 3.2 the site hardware, 3.3
+     durability, 3.4 the market, 3.5 the books, 3.6 the flow plan, 3.7
+     the watch; for each, what it owns and the ports it is handed.
+  4. The tick and the queue: the phase order, the queue's classes and
+     entry kinds.
+  5. Actions: the route, from the registry to the subsystem.
+  6. State: the encoding, its ordered optional sections, snapshots.
+  7. Extension points: the registries, where a kind is resolved, the
+     seams for moving boxes and the flow's cost (section 13).
+  8. Coding rules: a pointer to `CLAUDE.md`.
+- The repository and tooling facts of the earlier draft that held this
+  name (layout, one binary, dependencies, branches, build, the
+  development environment, the game image) stay in
+  `specs/repository-and-build.md`, which the architecture document
+  points to.

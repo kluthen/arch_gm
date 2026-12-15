@@ -469,7 +469,7 @@ played through it, so it guards what it can:
 
 - **Loopback by default.** It binds to `127.0.0.1`; another address needs
   an explicit `--addr` and prints a warning. **Inside a container** (the
-  game image, [architecture.md](architecture.md) §7) the server binds the
+  game image, [repository-and-build.md](repository-and-build.md) §7) the server binds the
   container's own interface (`--addr 0.0.0.0:8765`), since the host
   reaches it only through a published port, and the container is
   published on the host's loopback only (`-p 127.0.0.1:8765:8765`): the
@@ -588,7 +588,7 @@ ending before the first minute has every aggregate `null`, `samples` 0
   driver offers its observers on the game's goroutine: the game after
   every tick it runs, each change of status or speed with its reason,
   and the real time of each batch from the driver's clock. `live` never
-  imports `stream` ([architecture.md](architecture.md) §1), only `live`
+  imports `stream` ([repository-and-build.md](repository-and-build.md) §1), only `live`
   reads the wall clock, and a game with no subscriber has no observer
   to call.
 

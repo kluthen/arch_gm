@@ -132,7 +132,7 @@ state (the **simulation packages**) and to every package that computes
 what a client is shown from it, the view, the availability listing, the
 session and the stream (the **presentation packages**), whose output
 must come out the same, in the same order, on every run. Both sets are
-listed in [architecture.md](architecture.md) §1.
+listed in [repository-and-build.md](repository-and-build.md) §1.
 
 1. **The build targets `GOAMD64=v1`.** Go's specification lets the
    compiler fuse `x*y + z` into one fused multiply-add, which rounds once
@@ -140,7 +140,7 @@ listed in [architecture.md](architecture.md) §1.
    `GOAMD64=v3`. At `v1` it never does, so every float expression is
    computed as written, with no rule on how code is written. A build at
    another level, or for another target, is refused twice
-   ([architecture.md](architecture.md) §5).
+   ([repository-and-build.md](repository-and-build.md) §5).
 2. **`Exp` comes from `internal/detmath`, never `math.Exp`.** On x86-64,
    `math.Exp` picks its code when the program starts: with the AVX and
    FMA extensions it uses fused multiply-adds, without them it does not
