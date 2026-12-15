@@ -36,6 +36,21 @@ archived in
 
 D215 on: after v0.4's freeze, the next version's (no D214 was issued).
 
+D215 to D535 stay here too: v0.5's design (more boxes and
+durability), the build's calls and the owner's rulings among them,
+frozen in [versions/v0.5/](versions/v0.5/README.md). Most are
+delegated calls waiting for the owner's end review of v0.5
+([specs/versions/v0.5/release-notes.md](../specs/versions/v0.5/release-notes.md),
+"Not done"; the calls listed in
+[specs/versions/v0.5/wave-log.md](../specs/versions/v0.5/wave-log.md));
+archive them once that review closes. The questions they closed are
+archived in
+[archive/2026-12-14-v0.5-more-boxes-review/](archive/2026-12-14-v0.5-more-boxes-review/README.md),
+[archive/2026-12-14-v0.5-durability-answers/](archive/2026-12-14-v0.5-durability-answers/README.md)
+and [archive/v0.5/](archive/v0.5/README.md). Entries after D535 come
+after v0.5's freeze (D546 was reserved by v0.5's archive pass and not
+issued).
+
 - **D83 (2026-12-09): a journal's `since` is inclusive** (wave 2
   preflight; spec D177, master spec §8). The server reads the entries at
   or after `since`; the design said exclusive (D51), so Apply would have
@@ -1346,7 +1361,7 @@ autonomous work), for the owner's end review with v0.4's specimens.
   cloud" (a region's outage reaches both), not "off site"; restore
   copies as two-line rows, not a five-column table; CSS fixes to
   4.43–4.45. Delegated call. Now in:
-  [specimens/index.html](specimens/index.html#v05-durability-points).
+  [specimens/index.html](versions/v0.5/specimens/index.html#v05-durability-points).
 
 - **D491 (2026-12-14): spec-writer's and the owner's answers applied**
   (closes Q78 to Q82; spec D482 to spec D487). The estimate request
@@ -1367,14 +1382,14 @@ autonomous work), for the owner's end review with v0.4's specimens.
   the index's v0.5 part). The owner's ruling. The pages stay in `specimens/` until
   v0.5's freeze and move then to `versions/v0.5/specimens/` with the
   index's v0.5 part, as v0.4's did. Now in:
-  [specimens/index.html](specimens/index.html).
+  [specimens/index.html](versions/v0.5/specimens/index.html).
 
 - **D493 (2026-12-14): the resize's `disk_too_small` refusal path is
   `params.size`,** not `size`, as spec D507 rules (an action
   parameter's path is written `params.<name>`, as `invalid_params`
   writes it). Correction only. Now in:
   [flows/connection](flows/connection/handoff.md#refusals-in-words);
-  [specimens/box-v05.html](specimens/box-v05.html).
+  [specimens/box-v05.html](versions/v0.5/specimens/box-v05.html).
 
 - **D494 (2026-12-14): `set_policy`'s `policy_exists` and
   `too_many_policies` refusals have path `target`,** not `id`, as spec
@@ -1382,7 +1397,7 @@ autonomous work), for the owner's end review with v0.4's specimens.
   sent as the action's target). Both still show under Name.
   Correction only. Now in:
   [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content);
-  [specimens/policy-editor-v05.html](specimens/policy-editor-v05.html).
+  [specimens/policy-editor-v05.html](versions/v0.5/specimens/policy-editor-v05.html).
 
 - **D495 (2026-12-14): the policy editor's New sends `create: true`
   in `set_policy`'s params; Edit sends none,** as spec D510 rules: a
@@ -1399,7 +1414,7 @@ autonomous work), for the owner's end review with v0.4's specimens.
   outcome. Now in:
   [screens/box-details](screens/box-details/handoff.md#policy-rows);
   [screens/box-details](screens/box-details/handoff.md#copies-and-runs);
-  [specimens/backups-v05.html](specimens/backups-v05.html).
+  [specimens/backups-v05.html](versions/v0.5/specimens/backups-v05.html).
 
 - **D497 (2026-12-14): a continuous policy's editor shows one
   destination, and its delete says the log goes,** as spec D518 and
@@ -1421,7 +1436,7 @@ autonomous work), for the owner's end review with v0.4's specimens.
   the handoff said and chunk 19 built;** the specimen, which drew it
   into the callee's top (over a box stacked above it), is corrected.
   Now in: [screens/game](screens/game/handoff.md#map) (Back line);
-  [specimens/map-v05.html](specimens/map-v05.html).
+  [specimens/map-v05.html](versions/v0.5/specimens/map-v05.html).
 
 - **D500 (2026-12-14): a back line never crosses a node at either
   end.** It leaves the caller's right edge and rises in the gap after

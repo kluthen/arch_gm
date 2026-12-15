@@ -3,6 +3,7 @@
 > **Changes since v0.4**
 > - *New:* v0.5's first part, more boxes, at the root, and its specimens ([The Root](#the-root): v0.5 at the root; v0.5's specimens)
 > - *New:* v0.5's second part, durability, at the root ([The Root](#the-root): v0.5's durability at the root)
+> - *New:* v0.5 frozen in [versions/v0.5/](versions/v0.5/README.md), its specimens with it (the introduction; [The Root](#the-root): v0.5's specimens)
 > - *Changed:* the root's version (the introduction); finding v0.5's changes ([The Root](#the-root): Through v0.4; Finding v0.5's changes)
 > - *Removed:* v0.4's marks at the root, kept in [versions/v0.4/](versions/v0.4/README.md)
 
@@ -46,7 +47,12 @@ and accepted by the owner. Its second part, durability
 [specs/data-durability.md](../specs/data-durability.md), section 16
 for the UI; master spec v0.5
 [§25](../specs/versions/v0.5/master-spec.md)), is designed at the root
-too, marked the same way, for the owner's review.
+too, marked the same way. v0.5 is released and its design frozen in
+[versions/v0.5/](versions/v0.5/README.md), with the specimens the owner
+approved, its working record in [archive/v0.5/](archive/v0.5/README.md).
+The owner's end review of the calls made in the owner's stead is still
+to come; a change it asks for becomes a correction. The root keeps
+v0.5's marks until design work on the next version starts.
 
 ## The Root
 
@@ -86,10 +92,11 @@ What the root holds, and how its changes are found.
   a restore's and an encrypted box's rows on the map, the durability
   notices, the ledger's storage, egress and courier lines, and their
   terms. Every call is logged for the owner's review.
-- **[v0.5 new]** **v0.5's specimens.** Drawn in
-  [specimens/](specimens/index.html), their pages suffixed `-v05`, for
-  the owner's review before the build. Review material, not design
-  source.
+- **[v0.5 new]** **v0.5's specimens.** Drawn beside v0.3's, their
+  pages suffixed `-v05`, approved by the owner, and moved with v0.5's
+  freeze to
+  [versions/v0.5/specimens/](versions/v0.5/specimens/index.html).
+  Review material, not design source.
 - **v0.4 at the root.** Sites as frames on the map
   with their network gear, the player's location, the Site tab (the
   asset inventory, power, spares, orders, repair tickets, the shop), a
@@ -111,6 +118,7 @@ What the root holds, and how its changes are found.
 | [v0.2](versions/v0.2/README.md) | The first browser UI: game screen, home, briefing, result, alert rules, glossary |
 | [v0.3](versions/v0.3/README.md) | Offers, several segments, contract accounts, signals, cash timing; its specimens still at the root for the owner's review |
 | [v0.4](versions/v0.4/README.md) | Sites and hardware: sites on the map, the Site tab, a site box's hardware, the Suppliers drawer, repairs; with the specimens the owner approved |
+| [v0.5](versions/v0.5/README.md) | More boxes and durability: the map by call depth, lanes, disk and data, object storage, backups, the policy editor, restores; with the specimens the owner approved |
 
 ## How to Read It
 
@@ -129,7 +137,7 @@ then the flow or screen you need.
 | [todo.md](todo.md) | Where the work stands and what comes next. Read first when resuming |
 | [open-questions.md](open-questions.md) | Questions still open, with stable IDs |
 | [decisions.md](decisions.md) | Append-only log of design decisions |
-| `versions/` | Approved versions' designs, frozen, each with a README of its decisions worth keeping: [v0.2](versions/v0.2/README.md) (with the specimens the owner reviewed), [v0.3](versions/v0.3/README.md), [v0.4](versions/v0.4/README.md) (with its approved specimens) |
+| `versions/` | Approved versions' designs, frozen, each with a README of its decisions worth keeping: [v0.2](versions/v0.2/README.md) (with the specimens the owner reviewed), [v0.3](versions/v0.3/README.md), [v0.4](versions/v0.4/README.md) (with its approved specimens), [v0.5](versions/v0.5/README.md) (with its approved specimens) |
 | [explorations/](explorations/README.md) | The three style directions mocked up before the choice; A is the one taken |
 | [archive/](archive/README.md) | Closed milestones' working records, kept verbatim |
 

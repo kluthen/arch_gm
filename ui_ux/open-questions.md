@@ -30,22 +30,51 @@ and the owner's answers (spec D482 to spec D487, applied by D491) and
 archived in
 [archive/2026-12-14-v0.5-durability-answers/](archive/2026-12-14-v0.5-durability-answers/README.md).
 
-No question is open. Q83 is closed by spec D539, applied by D520
-(2026-12-15); it stays below, verbatim, until v0.5's archive pass.
+Q83, closed by spec D539 and applied by D520, is archived in
+[archive/v0.5/](archive/v0.5/open-questions-Q83.md).
 
-## Closed, to archive with v0.5
+## v0.5's keyboard-only pass (H1)
 
-- **Q83 — for spec-writer: the durability notices as built fall short
-  of the design** (found 2026-12-15, wave 6; handoffs aligned to the
-  build by ux D519; closed by spec D539, applied by ux D520). (a) `test_finished` is always info and
-  `restore_failed` a warning: the design wanted an unusable copy and
-  a failed restore critical, so announced, as the moment a broken
-  backup is revealed. (b) `restore_started` has no `test` field, so a
-  test's start reads as a restore into another box; the row falls
-  back to its text. (c) No read gives a restore's expected end: only
-  the start notice's, which stops holding after a pause; the design
-  meant an estimate that moves (a field on the state's and the
-  frame's restore). See
-  [screens/game](screens/game/handoff.md#notice-wording) (Durability
-  notices) and [Stream to Screen](screens/game/handoff.md#stream-to-screen)
-  (Durability re-read: Expected end).
+Three focus points the release gate's keyboard-only pass found
+(recorded in
+[specs/versions/v0.5/release-notes.md](../specs/versions/v0.5/release-notes.md),
+"H1"). They are for the owner's end review of v0.5; each has a
+recommended answer, not yet applied. A change made at the root is a
+correction to `versions/v0.5/` too, since v0.5 shipped without it.
+
+- **Q84 — the policy editor's prefilled Name is not selected on
+  focus** (found 2026-12-15, H1). A new policy opens with focus on
+  Name, prefilled "orders-incremental"; a keyboard user's typing
+  appends to the prefill instead of replacing it. **Recommended:** a
+  prefilled Name that still follows What and Kind has its text
+  selected when it takes focus, so typing replaces it and an arrow key
+  keeps it; once the player has typed in it, focus leaves the text as
+  it is. See
+  [screens/backup-policy](screens/backup-policy/handoff.md#focus-and-keyboard)
+  (On open) and
+  [Components and Content](screens/backup-policy/handoff.md#components-and-content)
+  (Name).
+- **Q85 — "focus stays in the dialog" means two things** (found
+  2026-12-15, H1). The policy editor and the restore dialog say only
+  that; built as native modals, Tab past the last control passes
+  through the browser's own controls before coming back (the page
+  behind stays unreachable), while the resize dialog and the delete
+  confirmation cycle. **Recommended:** focus cycles: Tab from the last
+  control goes to the first and Shift+Tab from the first to the last,
+  in every modal dialog alike, as the resize dialog does and the
+  modal-dialog pattern expects; stated once for all dialogs, and each
+  dialog's line points to it. See
+  [screens/backup-policy](screens/backup-policy/handoff.md#focus-and-keyboard)
+  (On open),
+  [screens/restore](screens/restore/handoff.md#focus-and-keyboard) and
+  [screens/box-details](screens/box-details/handoff.md#focus-and-keyboard)
+  (Dialog opens).
+- **Q86 — "Back up now" pulls focus back after the player moved on**
+  (found 2026-12-15, H1). Accepted, focus moves to the row's policy
+  name when the re-read removes the button (about 200 ms later), even
+  if the player has tabbed on. **Recommended:** the condition "Refused
+  control gone" already uses: the move happens only while focus is
+  still on the button; if the player has moved focus elsewhere, it
+  stays there. See
+  [screens/box-details](screens/box-details/handoff.md#focus-and-keyboard)
+  (Back up now; Refused control gone).

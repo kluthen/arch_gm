@@ -13,3 +13,6 @@ were written from `ui_ux/`.
 | [v0.2/](v0.2/README.md) | v0.2's release: decisions D1 to D82, Q18, the v0.2 status record |
 | [v0.3/](v0.3/README.md) | v0.3's release gate: Q26 to Q45, the v0.3 status record; its decisions stay live for the owner's reviews |
 | [v0.4/](v0.4/README.md) | v0.4's release gate: the v0.4 status record and unit table; its decisions stay live for the owner's end review, its questions were archived as they closed |
+| [2026-12-14-v0.5-more-boxes-review/](2026-12-14-v0.5-more-boxes-review/README.md) | The owner's rulings on v0.5's more-boxes questions (Q68 to Q72) |
+| [2026-12-14-v0.5-durability-answers/](2026-12-14-v0.5-durability-answers/README.md) | spec-writer's and the owner's answers to v0.5's durability questions (Q78 to Q82) |
+| [v0.5/](v0.5/README.md) | v0.5's milestone archive: Q83, the v0.5 status record; its decisions stay live for the owner's end review |

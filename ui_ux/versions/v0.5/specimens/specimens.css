@@ -1,0 +1,113 @@
+/* ==========================================================================
+   arch_gm specimens: the review pages' own chrome.
+
+   REVIEW MATERIAL, NOT DESIGN SOURCE. The components on these pages use
+   ../ui_common.css unchanged; this file only lays out the specimen pages
+   (headers, grids, captions) and mirrors a few ui_common.css state rules
+   under forcing classes, so a state that needs a pointer or a keyboard
+   (hover, focus-visible) or a system setting (reduced motion) can be shown
+   side by side. Each mirror names the ui_common.css rule it copies; when
+   the two disagree, ui_common.css is right.
+   ========================================================================== */
+
+/* ---- Page chrome ------------------------------------------------------ */
+.spec-body { padding: 0 0 var(--space-12); }
+.spec-header {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
+  padding: var(--space-2) var(--space-6);
+  background: var(--color-panel); border-bottom: var(--stroke-hair) solid var(--color-edge);
+}
+.spec-header h1 { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-bold); }
+.spec-header nav { display: flex; gap: var(--space-3); font-size: var(--text-sm); }
+.spec-toolbar { margin-left: auto; display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.spec-main { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-12); }
+.spec-lead { max-width: 80ch; color: var(--color-ink-2); margin: 0; }
+.spec-note {
+  max-width: 80ch; margin: 0; padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm); color: var(--color-ink-2);
+  border-left: 3px solid var(--color-info); background: var(--color-info-tint);
+}
+
+/* One component: heading, its sources, then its states side by side. */
+.spec-component { display: flex; flex-direction: column; gap: var(--space-3); scroll-margin-top: 72px; }
+.spec-component > h2 { margin: 0; font-size: var(--text-xl); font-weight: var(--weight-bold); }
+.spec-component > h3 { margin: var(--space-4) 0 0; font-size: var(--text-lg); font-weight: var(--weight-bold); }
+.spec-source { margin: 0; font-family: var(--font-data); font-size: var(--text-sm); color: var(--color-ink-2); }
+.spec-source b { color: var(--color-ink-1); font-weight: var(--weight-medium); }
+
+.spec-grid { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-start; }
+.spec-case {
+  margin: 0; display: flex; flex-direction: column; gap: var(--space-2);
+  border: var(--stroke-hair) dashed var(--color-rule); padding: var(--space-3);
+}
+.spec-case-wide { flex-basis: 100%; }
+.spec-stage { position: relative; background: var(--color-canvas); }
+.spec-stage-panel { position: relative; background: var(--color-panel); }
+.spec-case > figcaption { max-width: 52ch; font-size: var(--text-sm); color: var(--color-ink-2); }
+.spec-case > figcaption b { color: var(--color-ink-1); }
+.spec-ref { display: block; margin-top: var(--space-1); font-family: var(--font-data); font-size: var(--text-xs); color: var(--color-ink-3); }
+
+/* A fixed-size frame: the rail's width, or a whole 1280x720 window. */
+.spec-rail-frame { width: var(--rail-w); background: var(--color-panel); border: var(--stroke-hair) solid var(--color-rule); }
+.spec-window {
+  border: var(--stroke-hair) solid var(--color-edge);
+  background: var(--color-canvas);
+  transform-origin: top left;
+}
+.spec-window-label { font-family: var(--font-data); font-size: var(--text-xs); color: var(--color-ink-3); }
+
+/* An overlay shown in place, not floating (popover, tip, dialog, drawer). */
+.spec-inplace { position: static !important; animation: none !important; }
+.spec-inplace.dialog { display: block; }
+
+/* ---- Forced states (mirrors of ui_common.css) ------------------------- */
+/* :focus-visible (ui_common.css §2) */
+.spec-focus { outline: var(--focus-ring-w) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+.seg-option.spec-focus { outline-offset: calc(-1 * var(--focus-ring-w) - 1px); }      /* §4.2 */
+.tab.spec-focus { outline-offset: calc(-1 * var(--focus-ring-w)); }                    /* §4.3 */
+.input.spec-focus, .select.spec-focus { border-color: var(--color-ink-1); }            /* §4.9 */
+.data-table tr.spec-focus { outline-offset: calc(-1 * var(--focus-ring-w)); }          /* §4.10 */
+.spec-focus .map-focus, .map-box-hit.spec-focus .map-focus,
+.map-segment-hit.spec-focus .map-focus { stroke: var(--color-focus); stroke-width: var(--focus-ring-w); fill: none; } /* §5.1, §5.2 */
+/* :hover (§4.1, §4.2, §4.3, §4.6, §4.11, §4.15, §5.1) */
+.btn.spec-hover { background: var(--color-raised); border-color: var(--color-ink-2); }
+.btn-primary.spec-hover { background: var(--color-select); border-color: var(--color-select); }
+.btn-alert.spec-hover { background: var(--color-ink-1); border-color: var(--color-ink-1); }
+.btn-danger.spec-hover { background: var(--color-crit-tint); border-color: var(--color-crit); }
+.btn-quiet.spec-hover { background: var(--color-raised); border-color: transparent; color: var(--color-ink-1); }
+.seg-option.spec-hover { background: var(--color-raised); color: var(--color-ink-1); }
+.tab.spec-hover { color: var(--color-ink-1); background: var(--color-raised); }
+button.stat.spec-hover { background: var(--color-raised); }
+.term.spec-hover { text-decoration-color: var(--color-ink-1); }
+.menu-item.spec-hover { background: var(--color-track); }
+.map-box-hit.spec-hover .map-box, .map-segment-hit.spec-hover .map-segment { stroke: var(--color-ink-2); }
+.data-table tr.spec-hover td { background: var(--color-raised); }
+button.topbar-title.spec-hover { background: var(--color-raised); }                    /* §4.18 */
+.brand.spec-hover { color: var(--color-select); }                                      /* §4.18 */
+a.spec-hover, .link.spec-hover { color: var(--color-ink-1); }                          /* §2 */
+.list-row.spec-hover { background: var(--color-raised); }
+.input.spec-hover, .select.spec-hover { border-color: var(--color-ink-2); }
+/* v0.4: hover of the hardware components (§4.26, §4.29) */
+.part-more-toggle.spec-hover, .shop-more-toggle.spec-hover { color: var(--color-ink-1); background: var(--color-raised); }
+.doer-option.spec-hover { border-color: var(--color-ink-2); }
+/* :active (§4.1) */
+.btn.spec-active { background: var(--color-track); }
+
+/* ---- Reduced motion, emulated (mirror of ui_common.css §7) ------------
+   The toolbar's "Reduced motion" sets data-motion="reduced" on <html>;
+   the system setting itself is honoured by ui_common.css directly.     */
+:root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+:root[data-motion="reduced"] .spinner { animation: none; border-color: transparent; width: auto; height: auto; }
+:root[data-motion="reduced"] .spinner::after { content: "…"; }
+
+/* ---- Index page ------------------------------------------------------- */
+.spec-index-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-4); padding: 0; margin: 0; list-style: none; }
+.spec-index-list > li { padding: var(--space-3) var(--space-4); background: var(--color-panel); border: var(--stroke-hair) solid var(--color-rule); }
+.spec-check { font-size: var(--text-sm); }
+.spec-check td, .spec-check th { vertical-align: top; }
+.spec-answer { white-space: nowrap; font-family: var(--font-data); color: var(--color-ink-3); }

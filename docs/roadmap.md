@@ -4,7 +4,9 @@ Draft of 2026-12-07, reordered the same day; amended 2026-12-10 (a
 milestone inserted at v0.7, the versions after it renumbered) and
 2026-12-11 (a milestone inserted at v0.8, the versions after it
 renumbered again): see "Inserted at v0.7 and v0.8" below; 2026-12-12
-(more boxes moved into v0.5, spec D415). The order is the proposal.
+(more boxes moved into v0.5, spec D415); 2026-12-15 (four point
+releases, v0.5.1 to v0.5.4, before v0.6, spec D548). The order is the
+proposal.
 Version contents will be refined into specs one version at a time, as
 db_audit_gm does. Everything up to v1.0 serves one goal: **show that the
 system works**, with one local player, no accounts and no hosting (C14).
@@ -40,6 +42,10 @@ where they first fit, as material for that version's events.
 | v0.3 | **Customers and business, in depth** | Segments, journeys, contracts, delayed signals, opportunities, marketing pushes |
 | v0.4 | **Sites and hardware:** office, shared premises, local network | That hardware fails, that you are the remote hands, and that the landlord's network is not yours |
 | v0.5 | Data durability: more boxes, then backups and restore | That one box at the entry is a single point of failure and a box down fails only the journeys through it; that replication (and RAID) is not a backup; RPO/RTO; off-site copies; tested restores |
+| v0.5.1 | **Code quality:** a refactor, no new behaviour | (Same game; the engine and the UI reorganised so the next versions cost less) |
+| v0.5.2 | **Expandability:** a new kind is one object, registered centrally | (Same game; a new hardware kind or box kind added in one place) |
+| v0.5.3 | **Moving boxes during a game,** the paths following | (Same lessons; a box can be moved during a game) |
+| v0.5.4 | **The tick cost** | (Same game, cheaper per tick) |
 | v0.6 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
 | v0.7 | **The world around the company:** random events, competitors, the news feed | That small things go wrong and small chances come by all the time, to you and to others; that the company has competitors; that the news can foreshadow what is coming |
 | v0.8 | **The service's architecture:** modules and where they run | That the software and the machines it runs on are separate choices; that a split has costs (a network hop and its delay, shared fate, noisy neighbours, more to deploy); that a module failing degrades the service rather than stopping it; which module sends what on a line |
@@ -343,6 +349,29 @@ P19).
   - nothing ties a restore to the machine the data came from;
   - a box at v0.5 is one part of the service; at v0.8 it reads as one
     module placed on one box, so nothing built here is thrown away.
+
+### v0.5.1 to v0.5.4: point releases before v0.6
+
+The owner's direction of 2026-12-15, after v0.5's
+[global review](../specs/versions/v0.5/global-review.md) (spec D548).
+Four point releases, in this order, each scoped in its own spec
+session before it is built; then v0.6, after the owner's spec session
+on monitoring.
+
+- **v0.5.1, code quality.** A refactor: SOLID, no god object (such as
+  `sim.Game`), one minimal responsibility per object, DRY where it
+  matters, enumerations for object types. A senior agent owns its
+  design.
+- **v0.5.2, expandability.** A new hardware kind is one object
+  implementing a hardware interface, in a package of its own when it
+  is complex, registered in one central place; the same for box kinds;
+  the UI built on the same principles.
+- **v0.5.3, moving boxes during a game,** the paths following the
+  move. Adding or removing a box during a game is out of scope;
+  altering the graph, alerts and sensors come with the monitoring
+  version. What a move is exactly is the scoping session's.
+- **v0.5.4, the tick cost.** The per-tick cost brought down; a senior
+  executor owns it.
 
 
 ### v0.6: observability and alerting
