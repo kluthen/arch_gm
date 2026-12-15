@@ -523,8 +523,20 @@ Every Go type: at most 40 methods it declares and at most 20 fields.
 An **exception** is a line in a committed list: the type, the limit it
 exceeds, its ceiling and its reason. Adding a line or raising a ceiling
 is the owner's decision; lowering a ceiling or removing a line is
-anyone's, and a type at or under its limit loses its line. The list's
-opening content is the owner's to decide (section 18).
+anyone's, and a type at or under its limit loses its line.
+
+**Its opening content (the owner's ruling):** every type over a limit
+when the check lands is listed at its current count, as a ceiling that
+only falls; the aim is for each to go down. In the engine: the game
+object (497 methods, 25 fields), the site hardware (132 methods), the
+market (118 methods), the hardware state (27 fields), the restore
+record (24 fields), each line naming the cut that removes it. Outside
+the engine: the live game (45 methods, 23 fields), the scenario decoder
+(46 methods), the scenario's semantic checks (67 methods), the session
+(57 methods), the validator's run record (32 fields), the view's
+document (35 fields), each line saying "outside v0.5.2". **The list is
+re-evaluated with the owner at the release's close**, whichever cut the
+release ends on (section 17, item 14).
 
 ### 13.2 Ownership
 
@@ -676,22 +688,17 @@ Cuts 4 to 6 add:
     hold an exception the owner granted.
 13. The exceptions list holds only lines the owner granted.
 
+At the release's close, whether after cut 3 or cut 6:
+
+14. The exceptions list has been re-evaluated with the owner: each
+    line that remains, with its count, its ceiling and what removing it
+    would take, put to the owner, and the owner's answer recorded.
+
 ## 18. Deferred and open
 
-- **The exceptions list's opening content is the owner's to decide**
-  before the per-type check lands. Today these engine types are over a
-  limit: the game object (497 methods, 25 fields), the site hardware
-  (132), the market (118), the hardware state (27 fields), the restore
-  record (24 fields). Outside the engine: the live game (45 methods, 23
-  fields), the scenario decoder (46), the scenario's semantic checks
-  (67), the session (57), the validator's run record (32 fields), the
-  view's document (35 fields). The recommendation: each listed at its
-  current count as a ceiling that can only fall; the engine's lines
-  name the cut that removes them and must be gone by its end; the
-  others name "outside v0.5.2" and stay until a release splits them.
-  The alternatives: hold only the engine's packages to the per-type
-  check and keep a total for the rest; or split the outside types in
-  this release.
+- The types outside the engine that are over a limit stay on the
+  exceptions list (section 13.1) until a release splits them; the
+  list is re-evaluated at this release's close (section 17, item 14).
 - If the release closes after cut 3, the engine's lines for the site,
   the market and the game object stay, with their ceilings, until the
   version that takes cuts 4 to 6; that version's number is the owner's.

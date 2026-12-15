@@ -1,10 +1,11 @@
 # v0.5.2 — Build plan
 
-Status: v2 (2026-12-15): the architect's plan review, ruled by the
-owner (spec D585–D587), written in (chunks 8, 9, 10, 12, 13, 14, 17,
-19, 20, 22, 23, 24, 26). From the [master spec](master-spec.md) (MS)
+Status: v4 (2026-12-15): **approved by the owner, ready to build**
+(spec D591, G1 done); the ownership line on chunks 7, 8, 11, 18, 21
+(spec D590). v3: the exceptions list (spec D589); v2: the architect's
+review (spec D585–D587). From the [master spec](master-spec.md) (MS)
 and the approved [design](design.md) with the owner's rulings (spec
-D578–D582) and spec D583; **awaiting the owner's approval** (G1).
+D578–D582) and spec D583.
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -63,20 +64,21 @@ corrected.
 
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
-| G1 | The owner approves the master spec, `specs/growth.md` and this plan | owner | every chunk | open |
-| G2 | The owner rules on O89: the per-type exceptions list's opening content (MS §18) | owner | chunk 1 | open |
+| G1 | The owner approves the master spec, `specs/growth.md` and this plan | owner | every chunk | done (2026-12-15, spec D591) |
+| G2 | The owner rules on O89: the per-type exceptions list's opening content ([MS §13.1](master-spec.md#131-per-type)) | owner | chunk 1 | done (2026-12-15, spec D589: every type over a limit at its count, a ceiling that only falls) |
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G4 | The probe's result (chunk 6). All identical: the driver records it and the gate clears. Any difference: the owner rules before cut 2 | driver, or owner | chunk 14 | open |
 | G5 | A cut's condition ([MS §14.3](master-spec.md#143-the-cuts)), checked by the chunk that ends the cut (cut 0: chunks 1–7; cut 1: 13; cut 2: 17; cut 3: 20; cut 4: 22; cut 5: 23; cut 6: 27) before the next cut's first chunk starts, and confirmed at that wave's gate. Met: the driver records it. Not met: work stops for the owner; no cut is dropped or narrowed by a log entry | driver, or owner | the next cut's chunks | standing |
-| G6 | **The stop after cut 3:** the driver reports to the owner after wave 8's gate; the owner says go on to cuts 4–6 in this release, or close v0.5.2 here (release gate on MS §17 items 1–9) with cuts 4–6 their own version | owner | chunks 21–27 | open |
+| G6 | **The stop after cut 3:** the driver reports to the owner after wave 8's gate; the owner says go on to cuts 4–6 in this release, or close v0.5.2 here (release gate on MS §17 items 1–9 and 14) with cuts 4–6 their own version | owner | chunks 21–27 | open |
 | G7 | A test that cannot be converted without changing what it checks (MS §12) | owner | the chunk that meets it | standing |
 | G8 | Adding a line to the exceptions list or raising a ceiling (MS §13.1), including `Game` at chunk 27 if it stays over a limit | owner | the chunk that needs it | standing |
+| G9 | **The exceptions list re-evaluated at the release's close** (MS §17 item 14; spec D589): the release gate puts each remaining line to the owner with its count, its ceiling and what removing it would take; whichever cut the release closes on (after cut 3 by G6, or after cut 6) | owner | the release's close | open |
 
 ## Waves
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5 | G1, G2, M0 | planned |
+| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | planned |
 | 2 | 6, 7, 8 | wave 1 | planned |
 | 3 | 9, 10 | wave 2 | planned — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | planned — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
@@ -182,7 +184,10 @@ Architecture doc: §8
 - Scope: in: the shape tool reports every Go type over 40 declared
   methods or 20 fields and fails on one not in the exceptions list, or
   over its ceiling, and prints a ceiling that can fall; the list
-  committed with G2's opening content; the two total figures
+  committed with its opening content ([MS §13.1](master-spec.md#131-per-type):
+  every type over a limit at its current count, a ceiling that only
+  falls; the engine's lines name the cut that removes them, the others
+  say "outside v0.5.2"); the two total figures
   (`go.shape.methods_per_type`, `go.shape.fields_per_struct`) leave the
   ratchet; the ownership test with its table (owners, the state types
   each owns, the files of free functions each owns, a "split" mark and
@@ -405,6 +410,8 @@ Architecture doc: §2, §3, §6
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both, for the new packages.
 - Done when: the three packages exist and import nothing above them;
+  `notice` (the outbox's owner) marked done in the ownership table,
+  `codec` and `clock` listed there as leaves holding no state;
   everything passes.
 - Verification: chunk checks.
 
@@ -449,7 +456,8 @@ Architecture doc: §3.1, §3.3, §4, §6
 - Atoms: `specification_sim_box_order`.
 - Done when: a box's state is assigned in one method of `boxes`, called
   only from `boxlife`; each guard panics on a disallowed transition in
-  its own test; the order tests and everything else pass.
+  its own test; `boxes` and `boxlife` marked split in the ownership
+  table; the order tests and everything else pass.
 - Verification: chunk checks.
 - Split rule: none; its many files are one change of order, and its
   projected peak is under budget.
@@ -566,8 +574,8 @@ Architecture doc: §2, §3.1, §3.5
   [MS §12](master-spec.md#12-the-tests).
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both, for the new packages.
-- Done when: both packages import only as MS §5.3 allows; everything
-  passes.
+- Done when: both packages import only as MS §5.3 allows; `boxes` and
+  `books` marked done in the ownership table; everything passes.
 - Verification: chunk checks.
 - Split rule: 11a tests (no code moved), 11b the move (no assertion
   changed), each its own owner and commit.
@@ -807,7 +815,8 @@ Architecture doc: §3.3, §6
   [MS §11.2](master-spec.md#112-the-save).
 - Atoms: none expected.
 - Done when: `restock` is gone; the six types pass the per-type and
-  ownership checks; everything passes.
+  ownership checks, each marked split in the ownership table;
+  everything passes.
 - Verification: chunk checks.
 - Split rule: 18a the holders and the save parts; 18b the six types.
 
@@ -908,7 +917,7 @@ Architecture doc: §3.4
 - Spec sections: [MS §9](master-spec.md#9-the-site-and-the-market-cuts-4-and-5).
 - Atoms: `module_customer_segment`.
 - Done when: no market type over the limits; the ownership check passes
-  for them; everything passes.
+  for them, each marked split in the ownership table; everything passes.
 - Verification: chunk checks.
 - Split rule: 21a signals, segments, accounts; 21b pushes, offers, the
   front.
@@ -1094,4 +1103,6 @@ closes the release after cut 3): every item of
 [MS §17](master-spec.md#17-definition-of-done) that the release covers
 on the merged code; M1 best of three; M2; M4; `make whole-game`; `make
 e2e`; the version commit (engine `0.5.2`, the saves' and reports'
-`engine` field, nothing else); the release notes; `doc-ids lint spec`.
+`engine` field, nothing else); the release notes; `doc-ids lint spec`;
+then G9, the exceptions list re-evaluated with the owner (MS §17
+item 14), before the release closes.

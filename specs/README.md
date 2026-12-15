@@ -26,9 +26,10 @@ session. **v0.5.2 (the engine reorganized): its [design](versions/v0.5.2/design.
 approved by the owner (D578–D582); its
 [master spec](versions/v0.5.2/master-spec.md) and
 [build plan](versions/v0.5.2/build-plan.md) (27 chunks, eleven waves,
-a stop after cut 3) written 2026-12-15, awaiting the owner's
-approval;** the per-type exceptions list's opening content is O89; the
-growth this structure absorbs is in [growth.md](growth.md) (D582).
+a stop after cut 3) approved by the owner, ready to build (D591; plan
+v4 with D585–D587, D589, D590);** the exceptions list's opening content
+ruled (D589, O89 closed); the engine's growth rules are in
+[growth.md](growth.md) (D582, D588).
 v0.5.1 built, its last wave merged (D576). **v0.5.1 scoped on `v0.5.1-prep` (2026-12-15) under the
 owner's delegation:** its [master spec](versions/v0.5.1/master-spec.md),
 [build plan](versions/v0.5.1/build-plan.md) (23 chunks, six waves)

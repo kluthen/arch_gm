@@ -5,10 +5,10 @@ per subsystem, the hardware/durability cycle broken, the flow's values
 held by `traffic`, durability as nine types, the size limits held per
 type. No behaviour, output, API or schema changes.
 
-Status: **design approved by the owner (spec D578–D582); master spec
-and build plan written 2026-12-15, awaiting the owner's approval.**
-Open for the owner: O89 (the per-type exceptions list's opening
-content, gate G2).
+Status: **approved by the owner, ready to build** (2026-12-15, spec
+D591): the design (spec D578–D582), the master spec, `specs/growth.md`
+(spec D588) and the build plan v4 (spec D585–D587, D589, D590). The
+exceptions list's opening content ruled (spec D589, O89 closed).
 
 - [fable-brief.md](fable-brief.md): the owner's brief, the goal and
   the fixed constraints.

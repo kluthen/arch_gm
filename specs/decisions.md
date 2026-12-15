@@ -2218,3 +2218,21 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   §7: a new transition of an owned state adds one row to the owner's
   table of transitions, behind its one guarded route, and nothing else;
   §8 is dropped. Owner's ruling.
+- **D589 (2026-12-15): the per-type exceptions list opens with every
+  type over a limit, each at its count as a ceiling that only falls;
+  closes O89.** The engine's lines name the cut that removes them, the
+  others say "outside v0.5.2"; the aim is for them to go down. The list
+  is re-evaluated with the owner at v0.5.2's close, whichever cut it
+  closes on. Owner's ruling (option a). Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §13.1, §17 item 14;
+  [build plan](versions/v0.5.2/build-plan.md) G2, G9, chunk 1.
+- **D590 (2026-12-15): the ownership line also on chunks 7, 8, 11, 18
+  and 21; extends D586.** Each says in Done when that its owners are
+  marked split or done in the ownership table, so the guard binds every
+  owner. Owner's ruling. Now in: v0.5.2
+  [build plan](versions/v0.5.2/build-plan.md) chunks 7, 8, 11, 18, 21.
+- **D591 (2026-12-15): v0.5.2 approved, ready to build.** The
+  [master spec](versions/v0.5.2/master-spec.md), [growth.md](growth.md)
+  (signed off, D588) and the [build plan](versions/v0.5.2/build-plan.md)
+  v4, as amended by D585–D587, D589 and D590; gate G1 cleared. Owner's
+  ruling.
