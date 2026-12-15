@@ -40,9 +40,9 @@ import (
 
 // The notices of the losses (MS v0.5 §21.4).
 const (
-	NoticeBoxEncrypted = "box_encrypted"
-	NoticeDataLost     = "data_lost"
-	NoticeRegionOutage = "region_outage"
+	NoticeBoxEncrypted NoticeKind = "box_encrypted"
+	NoticeDataLost     NoticeKind = "data_lost"
+	NoticeRegionOutage NoticeKind = "region_outage"
 )
 
 // The causes of a loss, as data_lost names them.
@@ -375,8 +375,8 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 	effect := false
 	if end > g.dur.regionUntil {
 		g.dur.regionUntil, effect = end, true
-		g.notify(NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", instantText(g.clock.instant(end))),
-			Field{"until", instantText(g.clock.instant(end))})
+		g.notify(NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", registry.InstantText(g.clock.instant(end))),
+			Field{"until", registry.InstantText(g.clock.instant(end))})
 	}
 	for i := range g.boxes {
 		if g.cloudBox(i) {

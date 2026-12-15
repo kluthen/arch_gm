@@ -28,7 +28,7 @@ func LedgerMessages(s *session.Session, since int64) []*Ledger {
 func NoticeMessages(s *session.Session, since int64) []*Notice {
 	out := []*Notice{}
 	for _, n := range s.Notices(since) {
-		m := &Notice{Header: Header{Type: TypeNotice, Tick: n.Tick}, Kind: n.Kind, Severity: n.Severity.String(), Text: n.Text, Fields: []NoticeField{}}
+		m := &Notice{Header: Header{Type: TypeNotice, Tick: n.Tick}, Kind: string(n.Kind), Severity: n.Severity.String(), Text: n.Text, Fields: []NoticeField{}}
 		for _, f := range n.Fields {
 			m.Fields = append(m.Fields, NoticeField{Name: f.Name, Value: f.Value})
 		}

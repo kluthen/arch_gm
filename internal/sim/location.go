@@ -20,7 +20,7 @@ import (
 )
 
 // NoticeArrivedOnSite is the notice of the player's arrival on a site.
-const NoticeArrivedOnSite = "arrived_on_site"
+const NoticeArrivedOnSite NoticeKind = "arrived_on_site"
 
 // trip is the player's trip in progress: its destination, its start and
 // arrival ticks, and the actions by the player that apply on arrival, in

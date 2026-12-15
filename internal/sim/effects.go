@@ -112,7 +112,7 @@ func (e *effectGame) AddAccount(segment string, a registry.Account) {
 
 // NoticeSegmentActivated is the notice of a segment an offer activated
 // (MS v0.3 §11.1 item 6).
-const NoticeSegmentActivated = "segment_activated"
+const NoticeSegmentActivated NoticeKind = "segment_activated"
 
 // effectAddAccount is the effect kind that adds an account.
 const effectAddAccount = "add_account"

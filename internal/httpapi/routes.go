@@ -381,7 +381,7 @@ func (s *Server) wait(w http.ResponseWriter, r *http.Request) error {
 			Value: stream.AlertValue(unit, ch.Value.Data, ch.Value.Int, ch.Value.Float)})
 	}
 	for i, n := range res.Notices {
-		e := NoticeEntry{N: res.NoticesFirst + i, Tick: n.Tick, Time: tl.At(n.Tick), Kind: n.Kind, Severity: n.Severity.String(),
+		e := NoticeEntry{N: res.NoticesFirst + i, Tick: n.Tick, Time: tl.At(n.Tick), Kind: string(n.Kind), Severity: n.Severity.String(),
 			Text: n.Text, Fields: []stream.NoticeField{}}
 		for _, f := range n.Fields {
 			e.Fields = append(e.Fields, stream.NoticeField{Name: f.Name, Value: f.Value})

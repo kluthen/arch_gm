@@ -301,10 +301,6 @@ type (
 		Read(name, state string) Reading
 	}
 
-	// NoticeKind is a kind of notice the engine emits. It carries no
-	// behaviour: the simulation names it by a constant equal to its name.
-	NoticeKind interface{}
-
 	// LedgerEntryKind is a kind of ledger entry the engine writes. It
 	// carries no behaviour: the ledger names it by a constant equal to its
 	// name.
@@ -1364,4 +1360,18 @@ type BoxChange struct {
 	To   BoxState      // BoxDown, BoxRestarting or BoxResizing (never BoxRestoring: the restore puts it there)
 	For  time.Duration // until the box is back up; 0: no scheduled return
 	Size string        // for BoxResizing only, the new size id
+}
+
+// NoticeKind is a kind of notice the engine emits, as data: the names of
+// its fields, in their order (entity_notice). Fields always come first,
+// then any of Optional, in its order; or, when Variant is set, exactly
+// Variant. An action_started has size for a resize, then up_at when the
+// box is due up, as a reinstall's has; a billing notice of a game with
+// day-level cash has invoice_payments after its revenue (MS v0.3 §11.1
+// item 6), any other game's is v0.1's. It carries no method: the simulation names the kind by a
+// constant equal to its entry's name.
+type NoticeKind struct {
+	Fields   []string
+	Optional []string
+	Variant  []string
 }

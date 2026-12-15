@@ -19,9 +19,9 @@ import (
 
 // The notice kinds of the signals (MS v0.3 §7.5, §11.1 item 6).
 const (
-	NoticeSupportTickets  = "support_tickets"
-	NoticeSocialSpike     = "social_spike"
-	NoticeRefundRequested = "refund_requested"
+	NoticeSupportTickets  NoticeKind = "support_tickets"
+	NoticeSocialSpike     NoticeKind = "social_spike"
+	NoticeRefundRequested NoticeKind = "refund_requested"
 )
 
 // signalsStage is the signals stage of a delayed_signals segment's minute
@@ -96,8 +96,8 @@ func (g *Game) supportTickets(segment string, count, since int64) {
 		what = "support ticket"
 	}
 	g.notify(NoticeSupportTickets, Warning,
-		fmt.Sprintf("%d %s from %s since %s.", count, what, segment, instantText(at)),
-		Field{"segment", segment}, Field{"count", intText(count)}, Field{"since", instantText(at)})
+		fmt.Sprintf("%d %s from %s since %s.", count, what, segment, registry.InstantText(at)),
+		Field{"segment", segment}, Field{"count", intText(count)}, Field{"since", registry.InstantText(at)})
 }
 
 // socialSpike emits social_spike with the company's mentions of the last 15
@@ -114,7 +114,7 @@ func (g *Game) refundRequested(segment string, count int64, amount money.Amount)
 	who := customersText(count)
 	g.notify(NoticeRefundRequested, Warning,
 		fmt.Sprintf("%s of %s asked for a refund: %s refunded.", who, segment, amount.Display()),
-		Field{"segment", segment}, Field{"count", intText(count)}, Field{"amount", moneyText(amount)})
+		Field{"segment", segment}, Field{"count", intText(count)}, Field{"amount", registry.MoneyText(amount)})
 }
 
 // hasDelayedSignals reports whether a scenario has a delayed_signals

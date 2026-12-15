@@ -1001,7 +1001,7 @@ func TestSeveralFailuresOnOneTick(t *testing.T) {
 	var kinds []string
 	for _, n := range g.TakeNotices() {
 		if n.Tick == 86400 {
-			kinds = append(kinds, n.Kind+":"+n.Severity.String())
+			kinds = append(kinds, string(n.Kind)+":"+n.Severity.String())
 		}
 	}
 	if want := []string{"billing:info", "objective_failed:critical", "objective_failed:critical", "game_ended:critical"}; !slices.Equal(kinds, want) {
@@ -1065,8 +1065,8 @@ func TestEachNoticeKind(t *testing.T) {
 	stepTo(t, g, 100)
 	g.Queue(restart("app"))
 	step(t, g, 100000)
-	severity := map[string]Severity{}
-	first := map[string]Notice{}
+	severity := map[NoticeKind]Severity{}
+	first := map[NoticeKind]Notice{}
 	for _, n := range g.TakeNotices() {
 		if s, ok := severity[n.Kind]; ok && s != n.Severity {
 			t.Errorf("%s emitted as %v and %v", n.Kind, s, n.Severity)
@@ -1090,7 +1090,7 @@ func TestEachNoticeKind(t *testing.T) {
 	}
 	boot := seconds(g.boxes[app].spec.BootTime)
 	want := []struct {
-		kind string
+		kind NoticeKind
 		sev  Severity
 		tick int64
 	}{
@@ -1145,7 +1145,10 @@ func TestNoticesAreNotState(t *testing.T) {
 //
 // @test-link [[rule_notice_kinds]]
 func TestNoticeKindsMatchTheRegistry(t *testing.T) {
-	names := registries(t).NoticeKinds.Names()
+	var names []NoticeKind
+	for _, n := range registries(t).NoticeKinds.Names() {
+		names = append(names, NoticeKind(n))
+	}
 	for _, k := range NoticeKinds {
 		if !slices.Contains(names, k) {
 			t.Errorf("the simulation emits %q, which the registry lacks", k)

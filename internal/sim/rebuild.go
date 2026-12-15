@@ -24,11 +24,11 @@ import (
 // The notice kinds of the player's rebuilds and of an action that failed
 // (MS v0.4 §12), each equal to its registry entry's name.
 const (
-	NoticeRebuildStarted    = "rebuild_started"
-	NoticeRebuildFinished   = "rebuild_finished"
-	NoticeRebuildFailed     = "rebuild_failed"
-	NoticeReinstallFinished = "reinstall_finished"
-	NoticeActionFailed      = "action_failed"
+	NoticeRebuildStarted    NoticeKind = "rebuild_started"
+	NoticeRebuildFinished   NoticeKind = "rebuild_finished"
+	NoticeRebuildFailed     NoticeKind = "rebuild_failed"
+	NoticeReinstallFinished NoticeKind = "reinstall_finished"
+	NoticeActionFailed      NoticeKind = "action_failed"
 )
 
 // The causes of a rebuild_failed.
@@ -282,7 +282,7 @@ func (g *Game) rebuildArray(kind string, i int) {
 func (g *Game) startReinstall(i int) {
 	w := g.work(i)
 	w.kind, w.end, w.hit = workReinstall, g.tick+seconds(g.sc.Architecture.Boxes[i].Hardware.ReinstallTime), false
-	label, upAt := g.sc.Architecture.Boxes[i].Label, instantText(g.clock.instant(w.end+seconds(g.boxes[i].spec.BootTime)))
+	label, upAt := g.sc.Architecture.Boxes[i].Label, registry.InstantText(g.clock.instant(w.end+seconds(g.boxes[i].spec.BootTime)))
 	g.notify(NoticeActionStarted, Info, fmt.Sprintf("Reinstall of %s started; %s is due up at %s.", label, label, upAt),
 		Field{"kind", actionReinstall}, Field{"target", g.boxes[i].id}, Field{"up_at", upAt})
 }
@@ -317,7 +317,7 @@ func (g *Game) startRebuild(i int) {
 	u := rng.New(uint64(g.sc.Seed), "rebuild:"+g.boxes[i].id+":"+strconv.FormatInt(w.rebuilds, 10)).Float64()
 	w.kind, w.end, w.hit = workRebuild, g.tick+dur, gb > 0 && u < ureProbability(gb, k)
 	label := g.sc.Architecture.Boxes[i].Label
-	ends := instantText(g.clock.instant(w.end))
+	ends := registry.InstantText(g.clock.instant(w.end))
 	g.notify(NoticeRebuildStarted, Info, fmt.Sprintf("Rebuild of %s's array started; it ends at %s.", label, ends),
 		Field{"box", g.boxes[i].id}, Field{"ends", ends})
 }

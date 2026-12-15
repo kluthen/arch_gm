@@ -628,9 +628,9 @@ func TestResultHardwareCosts(t *testing.T) {
 // @test-link [[entity_notice]]
 // @test-link [[rule_notice_kinds]]
 func TestNoticeKindsAreTheEngines(t *testing.T) {
-	var kinds []string
-	for _, k := range NoticeKinds {
-		kinds = append(kinds, k.Kind)
+	var kinds []sim.NoticeKind
+	for _, k := range NoticeKindsOf(registries(t)) {
+		kinds = append(kinds, sim.NoticeKind(k.Kind))
 	}
 	if !slices.Equal(kinds, sim.NoticeKinds) {
 		t.Errorf("notice kinds %v, the engine's %v", kinds, sim.NoticeKinds)

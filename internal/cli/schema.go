@@ -32,10 +32,10 @@ var schemaCommand = command{
 
 // schemas are the documents archgm schema prints, by name.
 var schemas = map[string]func(*registry.Set) ([]byte, error){
-	"api":               func(*registry.Set) ([]byte, error) { return httpapi.Schema() },
+	"api":               httpapi.Schema,
 	"scenario":          scenario.Schema,
 	"save":              func(*registry.Set) ([]byte, error) { return save.Schema() },
-	"stream":            func(*registry.Set) ([]byte, error) { return stream.Schema() },
+	"stream":            stream.Schema,
 	"validation-report": func(*registry.Set) ([]byte, error) { return validate.Schema() },
 }
 

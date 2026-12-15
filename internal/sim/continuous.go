@@ -26,8 +26,8 @@ import (
 
 // The shipping notices (MS v0.5 §21.4).
 const (
-	NoticeShippingStopped  = "shipping_stopped"
-	NoticeShippingCaughtUp = "shipping_caught_up"
+	NoticeShippingStopped  NoticeKind = "shipping_stopped"
+	NoticeShippingCaughtUp NoticeKind = "shipping_caught_up"
 )
 
 // sinceStart is the log's start of a continuous policy of the starting
