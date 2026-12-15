@@ -1227,3 +1227,24 @@ state and ports, for chunk 22b's architecture document.
 - Driver: §3.3, §3.6 and §7 of the document brought to D576/D577 (the
   ports and slots in v0.5.2, no G6), `specs/README.md`'s decisions row
   and next-releases line (spec-writer's lines).
+- **Wave gate** (2026-12-15): the wave changed nothing outside `specs/`
+  and `docs/` (`git diff --stat main...v0.5.1-w6` outside them is
+  empty), so the code is wave 5's gated merge byte for byte; the code
+  checks (lint, quality, race, web, e2e, generate, M1, M2) were not
+  re-run, their wave 5 results stand. Run: `doc-ids lint spec` 0/0;
+  `doc-get lint plan` 25 chunks, 0 unresolved; `doc-ids compare main
+  v0.5.1-w6` 0 collisions. No baseline move.
+- **Wave sync** (0d28da80, documentalist): `module_internal_packages`
+  gains `hardware`; `specification_package_dependencies` brought to
+  `deps_test.go` (model packages know detmath, money, calendar; a
+  `hardware` line; `registry` gains `calendar`). `module_simulation`
+  untouched (still true, 22a dropped). `atd lint` passes. Left for a
+  later code chunk (v0.5.2): `internal/deps_test.go`'s comment still
+  says "the model packages know only rng, detmath and money".
+- **Report to the owner** (2026-12-15): 22b merged, wave gated, synced.
+  Open for the owner: the release gate (run it with the two shape
+  figures allowed, or close without it) and G5/O87 (item 11's halving to
+  v0.5.2). Merge into main waits on the owner (G3). Branches left:
+  `v0.5.1-c22b-architecture` (worktree removed), the wave branch and
+  worktree.
+- **Cost:** 8 agents, 294 tool calls, 29.3M tokens in / 189k out, max context 183k, $12.77 at API prices
