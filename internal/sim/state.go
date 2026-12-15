@@ -317,15 +317,15 @@ type Game struct {
 
 	// The subsystems (subsystems.go): the extracted ones named fields (the
 	// boxes: fleet.go; the site hardware: site_hardware.go; the books:
-	// books.go; the market: market.go), the others embedded, their fields
-	// promoted.
+	// books.go; the market: market.go; monitoring: monitoring.go), the
+	// others embedded, their fields promoted.
 	fleet    fleet
 	hardware siteHardware
 	durability
 	market market
 	books  books
 	flowPlan
-	monitoring
+	monitoring monitoring
 
 	// avail is the scenario layer of availability, game state
 	// (specification_availability_state).
@@ -444,7 +444,8 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	}
 	g.market.handEvents(g.events)
 	g.buildPushLost()
-	g.buildObservables()
+	g.monitoring.open(s, &g.fleet, &g.hardware, &g.market, &g.books, &g.flowPlan)
+	g.monitoring.buildObservables(g)
 	if err := g.buildConditionals(); err != nil {
 		return nil, err
 	}

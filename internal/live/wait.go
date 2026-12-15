@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/session"
-	"github.com/kluthen/arch_gm/internal/sim"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
@@ -47,8 +46,8 @@ type WaitResult struct {
 	Alerts []view.Alert
 	// AlertChanges and Notices are the alert log's and the notices'
 	// entries at or after since.
-	AlertChanges []sim.AlertChange
-	Notices      []sim.Notice
+	AlertChanges []session.AlertChange
+	Notices      []session.Notice
 	// AlertChangesFirst and NoticesFirst are the n, the index in its
 	// journal from 1, of AlertChanges' and Notices' first entry.
 	AlertChangesFirst int
@@ -146,7 +145,7 @@ func (g *Game) alerted(since int64) bool {
 		return true
 	}
 	for _, c := range g.s.AlertLog(since) {
-		if c.Change == sim.ChangeFired {
+		if c.Change == session.ChangeFired {
 			return true
 		}
 	}
@@ -181,7 +180,7 @@ func (g *Game) answer(w *waiter, reason string) {
 		AlertChangesFirst: g.s.AlertLogFirst(w.since), NoticesFirst: g.s.NoticesFirst(w.since),
 	}
 	for _, a := range g.s.Alerts(view.Player) {
-		if a.State != sim.AlertResolved.String() {
+		if a.State != session.AlertResolved.String() {
 			r.Alerts = append(r.Alerts, a)
 		}
 	}

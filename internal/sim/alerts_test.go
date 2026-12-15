@@ -658,13 +658,13 @@ func TestAlertStateIsHashed(t *testing.T) {
 		t.Error("the rules' order is not hashed")
 	}
 	base := one.Hash()
-	one.rules[0].state = AlertFiring
+	one.monitoring.rules[0].state = AlertFiring
 	firing := one.Hash()
-	one.rules[0].state = AlertAcknowledged
+	one.monitoring.rules[0].state = AlertAcknowledged
 	if firing == base || one.Hash() == base || one.Hash() == firing {
 		t.Error("two games differing only in their alert's state hash alike")
 	}
-	one.rules[0].state = AlertResolved
+	one.monitoring.rules[0].state = AlertResolved
 
 	// The changes and the rules set in the tick change no hash.
 	g := newGame(t, defaults(), Options{})
@@ -674,7 +674,7 @@ func TestAlertStateIsHashed(t *testing.T) {
 	if len(g.TakeAlertChanges()) != 1 || g.Hash() != h {
 		t.Error("taking the alert changes changed the hash")
 	}
-	g.rules[0].fresh = true
+	g.monitoring.rules[0].fresh = true
 	if g.Hash() != h {
 		t.Error("a rule's being set in the tick is hashed")
 	}

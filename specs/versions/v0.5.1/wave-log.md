@@ -959,3 +959,210 @@ state and ports, for chunk 22b's architecture document.
   removed. Open for the owner: the three points in the report above.
   Wave 5 (19, 21, 23) starts in a fresh session; this entry is the
   handoff.
+
+## Wave 5 — chunks 19, 21, 23 (2026-12-15)
+
+- **Branch:** `v0.5.1-w5` cut from main 83cb2dea (wave 4 merged).
+- **Preflight** (documentalist, ATD; tags read per file): 19 PROCEED,
+  21 PROCEED, 23 PROCEED. No captures, no records changed.
+  - Governing, 19: `module_simulation`, `module_internal_packages`;
+    tags carried by the moved files (policies and backups, disks,
+    estimates, the durability view, the state's durability, io-backlog
+    and data sections) must stay with the code.
+  - Governing, 21: `module_alert_engine` and the observables', alerts'
+    and conditions' tags; `monitoring.go` gets its tags at the sync,
+    copied from the moved code.
+  - Governing, 23: `specification_package_dependencies` (the imports
+    come to match it).
+  - Plan correction sent to spec-writer: chunks 19 and 21 name
+    `module_simulation` with a file-list Revision each.
+- **Plan v12** (c8d04187, spec-writer): chunks 19 and 21 gain
+  `module_simulation` and its Revision (file list: `durability_ports.go`,
+  `monitoring.go`; subsystems `durability`, `monitoring`); chunk 23
+  cites `specification_package_dependencies`. **For the owner's end
+  review:** these two Revisions of a STABLE architecture atom were added
+  after approval (D563) as a preflight correction, in the same kind as
+  wave 4's sync edit of the same list.
+- **Dispatched** (κ = 2): chunk 19 (coding-leader in chunk mode,
+  `v0.5.1-c19-durability`), chunk 21 (chunk-builder,
+  `v0.5.1-c21-monitoring`), both cut from 7bea5b8c. Chunk 23
+  (chunk-builder) waits for a slot.
+- **Chunk 19 stopped at G4** (coding-leader; empty WIP commit
+  db990ab7 on `v0.5.1-c19-durability` holding the port list; no code
+  changed, worktree kept). MS §7.2's trigger is met on both counts:
+  - 22 distinct ports (19 with the flow-plan reads folded into the
+    slots): 5 handed (`*fleet`, `*siteHardware`, books, market,
+    outbox), 9 callbacks into the game (changeBox, runs,
+    OwnWorkInProgress, consoleAnswers, actionFailed, markReach, serves,
+    flowServes, drawDuration), 8 flow-plan reads/writes.
+  - A cycle: the hardware calls durability (`hwPorts.encrypted`
+    `power.go:177`, `hwPorts.arrayLostData` `hardware.go:320`; `runs`,
+    `BoxCause`, `settleBox`, `markReach`, the reach checks read it), and
+    durability calls the hardware back (remakeArray, powered,
+    sitePowered, markReach, runs, changeBox → `dropIO`).
+  - Plan gap found: `internal/sim/continuous.go` (continuous shipping)
+    is durability code no chunk moves.
+  - Sent to spec-writer to clear G4 (MS §7.2: durability stays embedded
+    as known debt, ports designed before v0.5.3) and revise chunks 19,
+    20, 22.
+- **Dispatched** chunk 23 (chunk-builder, `v0.5.1-c23-session-types`)
+  in chunk 19's slot.
+- **G4 cleared** (21a5907f, spec-writer; plan v13, spec D572):
+  durability stays embedded in v0.5.1 as known debt (continuous
+  shipping included), its ports designed before v0.5.3. Chunks 19 and
+  20 dropped; chunk 22a depends on 17 and 21 only and takes the flow
+  plan's slots (`transfers.go`, `subsystems.go` added to it); 22b's
+  §3.3 describes durability as embedded debt. Wave 5 is now 21, 23;
+  wave 6 is 22a, 22b. Chunk 19's branch and worktree removed (its
+  WIP commit was empty; the port list is above and in D572).
+  - **For the owner (O87, new gate G5, blocks the release gate only):**
+    MS §15 item 11 (the game's excess methods halved) cannot be met
+    with durability embedded (258 of `Game`'s 498 methods are
+    durability's). Options: count durability's embedded methods apart
+    as the recorded debt and hold the rest to the halving
+    (spec-writer's recommendation); the partial-move fallback (60–80
+    methods, still short, moved again in v0.5.3); accept item 11 as
+    unmet.
+- **Chunk 23** merged (e7231cab, merge 060e0a6a; chunk-builder).
+  - `internal/session/types.go`: aliases `Condition`, `Unit`, `Notice`,
+    `Severity`, `AlertChange`, `Stop`, `StopOn`, `StopReason`; the
+    constants `StopDone/Ended/Alert/Offer/Arrived`,
+    `SeverityInfo/Warning/Critical`, `AlertFiring/Resolved`,
+    `ChangeFired`, `UnitMoney`; `ParseCondition` forwarded.
+  - `live` imports no `sim` (its tests still do; the dependency test
+    skips `_test.go`). `deps_test.go`: `live` allowed `{calendar,
+    hardware, registry, save, scenario, session, view}`.
+  - Departure from Done when: `cli` keeps `sim` in `bench.go` (builds
+    a game: allowed) but also in `catalog.go` (units, `DiskMetric`) and
+    `replay.go` (`sim.EventLeftOut`), which build none; the plan's
+    Changes named only `author_run.go` (`author.go` changed too).
+    **For the owner's end review:** accept, or a follow-up chunk.
+  - Checks: lint, 900 Go tests incl. the dependency test, 31 goldens,
+    generate clean, quality-chunk "no figure is worse".
+  - Figures: 1 agents, 16 tool calls, 362k tokens in / 6k out, max context 29k, $0.15 at API prices
+- Chunk 19 (dropped) figures: 3 agents, 55 tool calls, 3.5M tokens in / 49k out, max context 128k, $2.55 at API prices
+- **Chunk 21** merged (f2b8d36b, merge da573b1d; chunk-builder).
+  - `internal/sim/monitoring.go`: the `monitoring` struct (out of
+    `subsystems.go`, now the named field `monitoring monitoring`),
+    `open`, the `obsPorts` interface, one-line `Game` hand-offs for
+    `InPlayerView`, `Observables`, `Lookup`, `Value`,
+    `OmniscientValue`, `Alerts`, `TakeAlertChanges`, `value`.
+  - Owned state: `observables`, `obsByName`, `flowRan`, `minuteRan`,
+    `rules`, `alertOutbox`.
+  - Ports: handed once by `open`: the scenario, `*fleet`,
+    `*siteHardware`, `*market`, `*books`, `*flowPlan`; per call
+    (`obsPorts`, `*Game` implements): `Customers`, `diskObservable`,
+    `diskValue`, `workloadValue`, `addWorkloadObservables` (durability
+    and workloads still on the game); the tick per call.
+  - Moved: the observables' build and value methods, the alert rules'
+    index, apply, change and status methods; `CheckCondition(In)`
+    delegate to `monitoring.checkCondition`. Kept on the coordinator:
+    `alertStep` (its hook wraps `alertsDue` and `evaluateRules`, the
+    old loop unchanged), `QueueAlert`, events and conditionals.
+    Dead `Game.playerValue` removed.
+  - Checks: check-env, lint-go, `go test ./internal/...` (sim 624),
+    goldens, generate clean, quality-chunk "no figure is worse"
+    (`(*monitoring).buildObservables`, `.value` listed under
+    complexity_over_15: same functions, new receiver).
+  - Bench on a loaded machine: base 487–494 ns/tick, chunk 483–488; M1
+    at the gate. `BENCH_SCENARIO` wants the `scenario.yaml` path.
+  - Figures: 1 agents, 36 tool calls, 2.1M tokens in / 19k out, max context 73k, $0.75 at API prices
+- **Wave gate** (driver, wave branch at d88bb53a, idle machine, load
+  1.3 at the start; 2026-12-15, 19:34–19:51): every step passed.
+  - `make lint` ok; `make quality QUALITY_ALLOW="go.shape.methods_per_type
+    go.shape.fields_per_struct"` "no figure is worse" (neither allowed
+    figure worse: `methods_per_type` 670, 7 offenders, `Game` 497 → 485;
+    `fields_per_struct` 46); the Go tests and goldens with the sweep
+    inside it.
+  - `make test-race` ok; `make test-web` 989 (39 files); `make e2e` 294
+    passed, 8 skipped (Chromium and Firefox); `make generate` clean; M2
+    `check-reports`: the 8 reports identical; `doc-ids lint spec` ok.
+  - M1 (one run, AMD Ryzen 5 PRO 8640HS, 12 threads, bare metal, Go
+    1.27.5): first-server 345.8 ns/tick (M0 358.3, -3.5 %),
+    v03-reference 1059.7, v04-reference 1088.0, api-gateway 1684.3,
+    caps 74782.9: each within 5 % of M0 (wave 4's gate: 363.8, 1080.3,
+    1080.1, 1675.8, 74883.4). Go: `BenchmarkTick` 347.4,
+    TickHardware 347.8, TickV05Reference 1674, TickCaps 73431,
+    TickCapsRestoring 66208. 0 allocs per tick in the tick benchmarks.
+  - Bundle: `index-*.js` 662.18 kB (gzip 203.65 kB), CSS 70.74 kB
+    (unchanged: no `web/` change this wave).
+  - **Baseline moved** for its one gain: `go.shape.file_lines` 6161 →
+    6151. Held at committed values: `methods_per_type` and
+    `fields_per_struct` (D568), and coverage, which dipped within
+    tolerance (avail 98.3 → 97.8, httpapi 88.4 → 88.3, session 89.6 →
+    89.4, save 89.3 → 89.1, `web/src/durability.ts` 94.63 → 92.53,
+    with no `web/` change: a run-to-run variance), so a move doesn't
+    lock in a drop.
+- **Wave sync** (c3ff449a, documentalist): `module_simulation`
+  (STABLE, architecture) interface gains `monitoring.go` (a named field,
+  holding no `*Game`, reading the others through pointers handed at
+  build); `subsystems.go` now holds two embedded structs, `durability`
+  and `flowPlan`. Chunk 19's Revision not applied (dropped). Tag
+  `@spec-link [[module_simulation]]` placed on `monitoring.go`.
+  `specification_package_dependencies` still holds after chunk 23; no
+  `api_session` tag on `session/types.go` (aliases only). No drift;
+  `atd lint` passes.
+- `doc-ids compare main v0.5.1-w5`: 0 collisions.
+- **Report to the owner** (2026-12-15): chunks 21, 23 merged; 19 and
+  20 dropped (G4, spec D572); the gate passes; the sync above. For the
+  owner: G5 / O87 (MS §15 item 11 with durability embedded; blocks the
+  release gate only); chunk 23's `cli` imports (`catalog.go`,
+  `replay.go` keep `sim`); plan v12's `module_simulation` Revisions,
+  added after approval. Merge into main waits on the owner (G3).
+  Branches left: `v0.5.1-c21-monitoring`, `v0.5.1-c23-session-types`
+  (worktrees removed), the wave branch and worktree.
+- **Cost:** 9 agents, 168 tool calls, 11.2M tokens in / 113k out, max context 136k, $6.60 at API prices.
+  Largest context: chunk 19's coding-leader (128k), under 350k.
+### v0.5.1 wave 5
+
+- Time: 2026-12-15 18:47 → 2026-12-15 19:52 (1h04)
+- Agents: 9 · tool calls: 168 · model turns: 166
+- Tokens in: 11.2M (fresh 354, cache write 699k, cache read 10.5M) · out: 113k
+- Max context: 136k (driver (top level): driver session e22c3ddf)
+- Cost: $6.60 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: db7ab6f0
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| driver (top level) | 1 | 34 | 4.1M | 29k | $2.32 | 35% | 136k |
+| spec-writer | 2 | 37 | 2.3M | 19k | $1.42 | 22% | 86k |
+| coding-leader | 1 | 18 | 1.3M | 19k | $1.23 | 19% | 128k |
+| chunk-builder | 2 | 52 | 2.5M | 25k | $0.97 | 15% | 73k |
+| documentalist | 2 | 19 | 656k | 8k | $0.38 | 6% | 49k |
+| codebase-explorer | 1 | 8 | 279k | 14k | $0.27 | 4% | 46k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 19 | 3 | 55 | 3.5M | 49k | $2.55 | 39% | 128k |
+| 21 | 1 | 36 | 2.1M | 19k | $0.75 | 11% | 73k |
+| 23 | 1 | 16 | 394k | 6k | $0.22 | 3% | 31k |
+| outside chunks |  |  |  |  | $3.08 | 47% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 8 | 5% |  | 8k |
+| doc-get | 3 | 2% |  | 8k |
+| plan | 32 | 19% | 7 | 105k |
+| spec | 7 | 4% |  | 20k |
+| intent | 8 | 5% | 2 | 24k |
+| other docs | 1 | 1% |  | 16k |
+| source | 2 | 1% | 2 | 3k |
+| checks | 1 | 1% |  | 6k |
+| git | 18 | 11% |  | 59k |
+| shell other | 70 | 42% | 19 | 162k |
+| skills | 5 | 3% |  | 170 |
+| other files | 4 | 2% |  | 72k |
+| other tools | 9 | 5% |  | 641 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| driver (top level) | driver session e22c3ddf | 34 | 136k | $2.32 |
+| coding-leader | v0.5.1 chunk 19 durability | 18 | 128k | $1.23 |
+| spec-writer | Clear G4, revise plan | 29 | 86k | $1.05 |
+| chunk-builder | v0.5.1 chunk 21 monitoring | 36 | 73k | $0.75 |
+| spec-writer | Wave 5 plan correction | 8 | 52k | $0.38 |

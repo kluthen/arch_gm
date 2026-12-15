@@ -338,7 +338,7 @@
       },
       "file_lines": {
         "limit": 600,
-        "total_excess": 6161,
+        "total_excess": 6151,
         "offenders": [
           {
             "file": "internal/avail/avail.go",
@@ -379,8 +379,8 @@
             "file": "internal/live/game.go",
             "line": 1,
             "name": "internal/live/game.go",
-            "value": 654,
-            "excess": 54
+            "value": 653,
+            "excess": 53
           },
           {
             "file": "internal/registry/engine.go",
@@ -456,8 +456,8 @@
             "file": "internal/sim/observables.go",
             "line": 1,
             "name": "internal/sim/observables.go",
-            "value": 708,
-            "excess": 108
+            "value": 698,
+            "excess": 98
           },
           {
             "file": "internal/sim/offers.go",
@@ -477,8 +477,8 @@
             "file": "internal/sim/state.go",
             "line": 1,
             "name": "internal/sim/state.go",
-            "value": 745,
-            "excess": 145
+            "value": 746,
+            "excess": 146
           },
           {
             "file": "internal/sim/transfers.go",
@@ -1324,7 +1324,7 @@
       "better": "lower"
     },
     "go.shape.file_lines": {
-      "value": 6161,
+      "value": 6151,
       "better": "lower"
     },
     "go.shape.function_lines": {

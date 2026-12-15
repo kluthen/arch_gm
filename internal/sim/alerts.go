@@ -128,9 +128,9 @@ func (g *Game) QueueAlert(a AlertAction) {
 }
 
 // ruleIndex is the index of rule id, −1 when there is none.
-func (g *Game) ruleIndex(id string) int {
-	for i := range g.rules {
-		if g.rules[i].id == id {
+func (m *monitoring) ruleIndex(id string) int {
+	for i := range m.rules {
+		if m.rules[i].id == id {
 			return i
 		}
 	}
@@ -142,38 +142,38 @@ func (g *Game) ruleIndex(id string) int {
 // resolves its alert with it; acknowledging turns a firing alert
 // acknowledged. An action that does not fit the state was not checked: a
 // bug that panics.
-func (g *Game) applyAlert(q *queuedAction) {
+func (m *monitoring) applyAlert(q *queuedAction, tick int64, co obsPorts) {
 	a := q.alertAction
-	i := g.ruleIndex(a.Rule)
+	i := m.ruleIndex(a.Rule)
 	switch a.Kind {
 	case AlertSet:
 		if i >= 0 {
 			panic(fmt.Sprintf("sim: alert_set: rule %s is already set", a.Rule))
 		}
-		if len(g.rules) >= MaxAlertRules {
-			panic(fmt.Sprintf("sim: alert_set: rule %s would be rule %d", a.Rule, len(g.rules)+1))
+		if len(m.rules) >= MaxAlertRules {
+			panic(fmt.Sprintf("sim: alert_set: rule %s would be rule %d", a.Rule, len(m.rules)+1))
 		}
-		g.rules = append(g.rules, alertRule{id: a.Rule, cond: q.cond, state: AlertResolved, fresh: true})
+		m.rules = append(m.rules, alertRule{id: a.Rule, cond: q.cond, state: AlertResolved, fresh: true})
 	case AlertDelete:
 		if i < 0 {
 			panic(fmt.Sprintf("sim: alert_delete: no rule %s", a.Rule))
 		}
-		r := g.rules[i]
-		g.rules = append(g.rules[:i], g.rules[i+1:]...)
-		g.alertChanged(&r, ChangeDeleted, g.playerValue(r.cond.Observable, g.tick))
+		r := m.rules[i]
+		m.rules = append(m.rules[:i], m.rules[i+1:]...)
+		m.alertChanged(&r, ChangeDeleted, m.playerValue(r.cond.Observable, tick, co), tick)
 	case AlertAck:
-		if i < 0 || g.rules[i].state != AlertFiring {
+		if i < 0 || m.rules[i].state != AlertFiring {
 			panic(fmt.Sprintf("sim: alert_ack: rule %s has no firing alert", a.Rule))
 		}
-		r := &g.rules[i]
+		r := &m.rules[i]
 		r.state = AlertAcknowledged
-		g.alertChanged(r, ChangeAcknowledged, g.playerValue(r.cond.Observable, g.tick))
+		m.alertChanged(r, ChangeAcknowledged, m.playerValue(r.cond.Observable, tick, co), tick)
 	}
 }
 
-func (g *Game) alertChanged(r *alertRule, c ChangeKind, v Value) {
-	g.alertOutbox = append(g.alertOutbox, AlertChange{
-		Tick: g.tick, Rule: r.id, Condition: r.cond.Text, Change: c, Unit: r.cond.Unit, Value: v,
+func (m *monitoring) alertChanged(r *alertRule, c ChangeKind, v Value, tick int64) {
+	m.alertOutbox = append(m.alertOutbox, AlertChange{
+		Tick: tick, Rule: r.id, Condition: r.cond.Text, Change: c, Unit: r.cond.Unit, Value: v,
 	})
 }
 
@@ -187,58 +187,72 @@ func (g *Game) alertChanged(r *alertRule, c ChangeKind, v Value) {
 // has ended (MS §14.3). It reports whether an alert fired. The layer hook
 // sees LayerAlerts only when a rule is evaluated.
 func (g *Game) alertStep(t int64, cash bool) (fired bool) {
-	all := endsMinute(t) || cash
-	evaluates := all && len(g.rules) > 0
-	for i := 0; !evaluates && i < len(g.rules); i++ {
-		evaluates = g.rules[i].fresh
-	}
+	all, evaluates := g.monitoring.alertsDue(t, cash)
 	if !evaluates {
 		return false
 	}
 	g.begin(LayerAlerts)
-	for i := range g.rules {
-		r := &g.rules[i]
-		if !all && !r.fresh {
-			continue
-		}
-		v := g.playerValue(r.cond.Observable, t+1)
-		holds := r.cond.Holds(v) && (r.cond.Op != OpNoData || t+1 >= secondsPerMinute)
-		switch {
-		case holds && r.state == AlertResolved:
-			r.state = AlertFiring
-			g.alertChanged(r, ChangeFired, v)
-			fired = true
-		case !holds && r.state != AlertResolved:
-			r.state = AlertResolved
-			g.alertChanged(r, ChangeResolved, v)
-		}
-	}
+	fired = g.monitoring.evaluateRules(t, all, g)
 	g.end(LayerAlerts)
 	return fired
 }
 
+// alertsDue tells whether tick t's alert step evaluates every rule (all)
+// and whether it evaluates any.
+func (m *monitoring) alertsDue(t int64, cash bool) (all, evaluates bool) {
+	all = endsMinute(t) || cash
+	evaluates = all && len(m.rules) > 0
+	for i := 0; !evaluates && i < len(m.rules); i++ {
+		evaluates = m.rules[i].fresh
+	}
+	return all, evaluates
+}
+
+// evaluateRules judges the rules of tick t's alert step, every rule when
+// all, else those set in the tick, and reports whether an alert fired.
+func (m *monitoring) evaluateRules(t int64, all bool, co obsPorts) (fired bool) {
+	for i := range m.rules {
+		r := &m.rules[i]
+		if !all && !r.fresh {
+			continue
+		}
+		v := m.playerValue(r.cond.Observable, t+1, co)
+		holds := r.cond.Holds(v) && (r.cond.Op != OpNoData || t+1 >= secondsPerMinute)
+		switch {
+		case holds && r.state == AlertResolved:
+			r.state = AlertFiring
+			m.alertChanged(r, ChangeFired, v, t)
+			fired = true
+		case !holds && r.state != AlertResolved:
+			r.state = AlertResolved
+			m.alertChanged(r, ChangeResolved, v, t)
+		}
+	}
+	return fired
+}
+
 // clearFresh ends the tick for the rules set in it.
-func (g *Game) clearFresh() {
-	for i := range g.rules {
-		g.rules[i].fresh = false
+func (m *monitoring) clearFresh() {
+	for i := range m.rules {
+		m.rules[i].fresh = false
 	}
 }
 
-// Alerts lists the alert rules in the order they were set, each with its
+// alertStatuses lists the alert rules in the order they were set, each with its
 // condition and its alert's state.
-func (g *Game) Alerts() []AlertStatus {
-	out := make([]AlertStatus, len(g.rules))
-	for i := range g.rules {
-		r := &g.rules[i]
+func (m *monitoring) alertStatuses() []AlertStatus {
+	out := make([]AlertStatus, len(m.rules))
+	for i := range m.rules {
+		r := &m.rules[i]
 		out[i] = AlertStatus{Rule: r.id, Condition: r.cond.Text, State: r.state}
 	}
 	return out
 }
 
-// TakeAlertChanges returns the alert changes since the last call, in the
+// takeAlertChanges returns the alert changes since the last call, in the
 // order they happened, and empties the outbox.
-func (g *Game) TakeAlertChanges() []AlertChange {
-	out := g.alertOutbox
-	g.alertOutbox = nil
+func (m *monitoring) takeAlertChanges() []AlertChange {
+	out := m.alertOutbox
+	m.alertOutbox = nil
 	return out
 }

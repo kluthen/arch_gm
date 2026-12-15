@@ -16,7 +16,6 @@ import (
 	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/session"
-	"github.com/kluthen/arch_gm/internal/sim"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
@@ -52,9 +51,9 @@ const (
 type stopCondition struct {
 	text     string
 	kind     stopKind
-	at       int64         // stopAt: the tick it holds at
-	severity sim.Severity  // stopNotice: the least severity
-	cond     sim.Condition // stopObservable: the condition the session checked
+	at       int64             // stopAt: the tick it holds at
+	severity session.Severity  // stopNotice: the least severity
+	cond     session.Condition // stopObservable: the condition the session checked
 }
 
 // ticksPerMinute is a minute's ticks: a condition on an observable is
@@ -68,12 +67,12 @@ const ticksPerMinute = calendar.SecondsPerMinute
 // batch, in the tick that starts at 00:00 UTC, after the minute's end
 // before it, and each entry booked outside a batch.
 func (sc stopCondition) judgesMoney() bool {
-	return sc.kind == stopObservable && sc.cond.Unit == sim.UnitMoney
+	return sc.kind == stopObservable && sc.cond.Unit == session.UnitMoney
 }
 
 // The instant form's layout: RFC 3339, UTC, whole seconds.
 
-var severities = map[string]sim.Severity{"info": sim.Info, "warning": sim.Warning, "critical": sim.Critical}
+var severities = map[string]session.Severity{"info": session.SeverityInfo, "warning": session.SeverityWarning, "critical": session.SeverityCritical}
 
 // conditionError is a refused condition, as an alert condition is refused.
 func conditionError(code, text, reason string) *session.Error {
@@ -121,7 +120,7 @@ func (a *authorGame) parseStop(text string, v view.View) (stopCondition, error) 
 		}
 		c.kind, c.severity = stopNotice, sev
 	default:
-		if _, err := sim.ParseCondition(text); err != nil {
+		if _, err := session.ParseCondition(text); err != nil {
 			return c, conditionError(session.CodeInvalidCondition, text, "not a stop condition: time=, for=, day-end, month-end, notice>=, alert, or an observable's threshold or gap")
 		}
 		// The threshold, gap, customers and cash forms, and any observable
@@ -204,7 +203,7 @@ func (a *authorGame) run(stops []stopCondition) (stepReport, error) {
 	reason := ""
 	for reason == "" {
 		if a.s.Ended() {
-			reason = sim.StopEnded.String()
+			reason = session.StopEnded.String()
 			break
 		}
 		now := a.s.Tick()
@@ -233,7 +232,7 @@ func (a *authorGame) run(stops []stopCondition) (stepReport, error) {
 				break
 			}
 		}
-		if reason == "" && stop.Reason == sim.StopEnded {
+		if reason == "" && stop.Reason == session.StopEnded {
 			reason = stop.Reason.String()
 		}
 	}
@@ -242,12 +241,12 @@ func (a *authorGame) run(stops []stopCondition) (stepReport, error) {
 
 // holds judges the condition after a stride that started at tick from,
 // when the notices at or after from numbered emitted.
-func (sc stopCondition) holds(a *authorGame, stop sim.Stop, from int64, emitted int) bool {
+func (sc stopCondition) holds(a *authorGame, stop session.Stop, from int64, emitted int) bool {
 	switch sc.kind {
 	case stopAt:
 		return a.s.Tick() == sc.at
 	case stopAlert:
-		return stop.Reason == sim.StopAlert
+		return stop.Reason == session.StopAlert
 	case stopObservable:
 		// Level-triggered: on the values at this minute's end, or for
 		// money after a tick that ran the cash checks, whatever they were
