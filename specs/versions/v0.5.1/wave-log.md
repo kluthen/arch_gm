@@ -770,3 +770,25 @@ state and ports, for chunk 22b's architecture document.
     copied by value.
   - Figures: 1 agents, 70 tool calls, 11.0M tokens in / 109k out, max context 245k, $5.57 at API prices
 - **Dispatched** chunk 18 (chunk-builder, `v0.5.1-c18-boxtab`).
+- **Chunk 18** merged (f59e86cc, merge 8d8be60e; chunk-builder).
+  - `BoxTab.vue` 1333 → 218 lines; parts under `rail/box/`: Progress 69,
+    Gauges 101, Actions 159, Resize 199, Hardware 253, History 263, plus
+    an unlisted `context.ts` (388, the shared state, provided/injected).
+  - Unit suite 987 pass with no mount-point change; one test added (the
+    Alerts tab opened from the rules line and the new-rule button; two
+    handlers no test covered). E2E `box-v05` 3/3, `hardware-box` 2/2,
+    `keyboard-v05` 22/22 (Chromium). lint-web, quality-chunk pass after
+    the builder's own fixes (`createBoxContext` split into four
+    composables, `METRICS` private).
+  - Not verified by the chunk: `make generate`'s diff (output
+    truncated) and the accessibility scans: both at the wave gate.
+  - Flake seen once: `policy-editor.test.ts` ("the live estimate asks
+    at once…"), passed on re-run and three isolated runs.
+  - Deviation: `ResizeDialog` rendered inside `BoxResize` and so
+    unmounted when the listing turns failed or loading while it is
+    open (before, it stayed open). The scope rules behaviour out:
+    sent to a coding-executor to put the dialog back at the section's
+    end, in its own commit. Smaller departures kept (same logic):
+    `focusProgressOnceStarted`, element refs via an `elRef` helper,
+    `useLateLoading` in the context.
+  - Figures: 1 agents, 41 tool calls, 3.0M tokens in / 47k out, max context 100k, $1.01 at API prices

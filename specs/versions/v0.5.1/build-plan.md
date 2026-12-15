@@ -876,7 +876,11 @@ Architecture doc: §3.4 (MS §17)
 
 ### Chunk 18 — `BoxTab.vue` split
 
-Status: planned
+Status: merged (w4, f59e86cc)
+Record: merge 8d8be60e. A seventh file, `web/src/components/rail/box/context.ts`
+(the parts' shared state, provided by `BoxTab.vue`). The resize dialog
+moved into `BoxResize` and unmounted with the Actions panel on a failed
+listing, a behaviour change: put back by a wave fix (wave log).
 Wave: 4
 Owner: builder
 Depends on: chunk 15
