@@ -1984,3 +1984,5 @@ pushed. κ = 2.
   `make whole-game` included), the release notes, then the milestone
   archive (spec-writer, ux-writer), then the promised global review.
   Never push.
+- **Merged** into `main` as 08a8184 (2026-12-15); `v0.5-w6`, its
+  worktree and the chunk branches removed; not pushed (G7).
