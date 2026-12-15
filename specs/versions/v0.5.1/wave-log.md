@@ -446,3 +446,12 @@ state and ports, for chunk 22b's architecture document.
 | senior-executor | v0.5.1 chunk 10 queue kinds | 67 | 126k | $2.62 |
 | chunk-builder | v0.5.1 chunk 12 UI copies | 60 | 98k | $0.94 |
 | chunk-builder | v0.5.1 chunk 8 notice kinds | 52 | 81k | $0.68 |
+
+- **Owner's answers** (2026-12-15): merge; rename `watch` to
+  `monitoring`. The driver renamed the struct (a9c42bb, with the tests of
+  `sim` and `save` passing). Spec-writer recorded D569 and renamed it in
+  the master spec, the plan (v7; chunk 21 is now "Monitoring extracted"
+  and creates `internal/sim/monitoring.go`), the review register and the
+  lexicon (65361de). doc-ids compare: 0 collisions.
+- **Merged into main** on the owner's word, not pushed. Wave 3 (9, 13,
+  14, 15) starts in a fresh session, and no gate is held for it.
