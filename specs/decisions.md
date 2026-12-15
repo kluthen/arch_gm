@@ -2054,3 +2054,16 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   if it panics again it fails again, the server staying up. Not
   reloading it would change a business rule (the owner's). Call for
   the owner's review. Now in: v0.5.1 build plan chunk 3.
+- **D566 (2026-12-15): `save` may import `jsonschema`,** a leaf that
+  imports only the standard library: `module_save`'s rule and its test
+  read "version, jsonschema and the standard library". The rule's
+  point (save never reaches the engine) holds; keeping a sixth copy
+  would fail v0.5.1's "one implementation". Chunk 6's revision. Call
+  for the owner's review. Now in: v0.5.1 build plan chunk 6.
+- **D567 (2026-12-15): `jsonschema` owns no domain type:** the notice
+  kinds' alternatives take a neutral `jsonschema.Alternative`;
+  `view.NoticeKind` stays `view`'s own struct (no alias), converted by
+  one `view.NoticeAlternatives`, so chunk 8 can derive `view`'s list
+  from the registry without touching `jsonschema`. Redirects chunk 6's
+  alias. Call for the owner's review. Now in: v0.5.1 build plan
+  chunks 6, 8.

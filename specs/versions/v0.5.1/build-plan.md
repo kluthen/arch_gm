@@ -1,6 +1,9 @@
 # v0.5.1 — Build plan
 
-Status: v3 (2026-12-15): wave 1's preflight correction, spec D564,
+Status: v4 (2026-12-15): spec D566, D567 (chunk 6: `save` may import
+`jsonschema`; the notice kinds' schema type neutral, `view`'s own kept;
+chunk 8 told).
+v3 (2026-12-15): wave 1's preflight correction, spec D564,
 D565 (chunk 3: a failed game's shape, no schema change; reloaded on
 restart as today).
 v2 (2026-12-15): spec D560, D561 (the architecture document:
@@ -373,18 +376,33 @@ Architecture doc: §2 (MS §17)
   copies have today (an empty `required` as `[]` or `null`; fields
   marked `-` skipped; an optional-fields map; extra keys before or
   after `additionalProperties`); the notice kinds' alternatives built
-  from a list passed in; the five generators keeping only their
-  documents. Out: changing any schema.
-- Revisions: `module_internal_packages`: `jsonschema` in its list.
+  from a list of a neutral `jsonschema.Alternative` (a name and its
+  `Fields`, `Optional`, `Variant`), which owns no domain type (spec
+  D567): `view.NoticeKind` stays `view`'s own struct, no alias, and one
+  function in `view`, `NoticeAlternatives() []jsonschema.Alternative`,
+  converts `view.NoticeKinds` for `httpapi` and `stream`; the five
+  generators keeping only their documents. `jsonschema` imports only
+  the standard library; `save` may import it (spec D566): the rule of
+  `module_save` and `TestImportsOnlyVersionAndStandardLibrary` widened
+  to "version, jsonschema and the standard library". Out: changing any
+  schema.
+- Revisions: `module_internal_packages`: `jsonschema` in its list;
+  `module_save` and `entity_snapshot_file`: `save` imports `version`,
+  `jsonschema` (a leaf, standard library only) and the standard
+  library; `specification_package_dependencies`: `jsonschema` a leaf
+  that `save`, `scenario`, `validate`, `view`, `httpapi` and `stream`
+  may import.
 - Creates: `internal/jsonschema/jsonschema.go`,
   `internal/jsonschema/jsonschema_test.go`.
 - Changes: `internal/httpapi/schema.go`, `internal/stream/schema.go`,
   `internal/scenario/schema.go`, `internal/validate/schema.go`,
-  `internal/save/document.go`.
+  `internal/save/document.go`, `internal/save/document_test.go`,
+  `internal/view/notices.go`, `internal/deps_test.go`.
 - Interfaces: `view.NoticeKinds` — `internal/view/notices.go`.
 - Spec sections: [MS §10](master-spec.md#10-one-implementation-each);
   definition of done item 5.
-- Atoms: none expected.
+- Atoms: `module_save`, `entity_snapshot_file`,
+  `specification_package_dependencies`, `module_internal_packages`.
 - Done when: the five copies of the ordered object and the two walkers
   are gone; `make generate` leaves every `schema/*.schema.json`
   byte-identical.
@@ -452,7 +470,10 @@ Architecture doc: §7 (MS §17)
 - Goal: each notice kind declared once (MS §10), typed (MS §9).
 - Scope: in: `sim.NoticeKind`, a named string type, its constants the
   existing names; the registry's notice-kind entries carrying their
-  fields; `view`'s field lists derived from the registry set; a test
+  fields; `view`'s field lists derived from the registry set
+  (`view.NoticeKind` stays `view`'s own struct and
+  `view.NoticeAlternatives` keeps converting it for the schemas, chunk
+  6, spec D567); a test
   that the simulation's constants and the registry's names are the same
   set; `sim/notices.go`'s money and instant texts replaced by chunk 7's
   `registry.MoneyText` and `registry.InstantText`. Out: the UI's lists.
