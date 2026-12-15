@@ -68,6 +68,7 @@ test-go: check-env-go
 
 test-web: web-deps
 	npm --prefix web test
+	node --test tools/quality/
 
 # The UI's lint: ESLint, Prettier's check and the type check (vue-tsc).
 lint: lint-go lint-web

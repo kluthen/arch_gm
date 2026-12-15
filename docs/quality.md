@@ -42,7 +42,8 @@ package the chunk didn't change, or the UI's total, shows only there.
 | golangci-lint | v2.15.0 | issues by linter: errcheck, govet, ineffassign, staticcheck, unused, dupl; gocyclo's functions over complexity 15 | `.golangci.yml` |
 | deadcode | golang.org/x/tools v0.53.0 | Go functions unreachable from any `main` or test | `-test` |
 | go test -cover | the toolchain's (go.mod) | coverage per package and in total; tests passed and failed | none |
-| ESLint | 10.16.0, eslint-plugin-vue 10.13.0 | issues by rule; functions over complexity 15 | `web/eslint.quality.config.js` |
+| shape (`tools/quality/shape`, stdlib `go/ast`) | the toolchain's | the Go size limits of CLAUDE.md's "Coding rules": function lines, nesting, file lines, methods per type, fields per struct | limits in its source |
+| ESLint | 10.16.0, eslint-plugin-vue 10.13.0 | issues by rule; functions over complexity 15; the UI's size limits (`max-lines-per-function`, `max-depth`, `max-lines` over `src/`) | `web/eslint.quality.config.js` |
 | knip | 6.50.0 | unused files, exports, types and dependencies in `web/` | `web/knip.json` |
 | vitest + @vitest/coverage-v8 | 5.1.2 | the UI's unit-test coverage over `web/src` (lines, statements, branches, functions) | flags in `tools/quality/quality.sh` |
 | jscpd | 5.4.3 | duplication % and clones over the Go and the UI's non-test code | flags in `tools/quality/quality.sh` |
@@ -74,6 +75,21 @@ baseline move (below).
   `@vue/eslint-config-typescript`) and the gate's own tools.
 - Generated files are out: `web/src/api/types.gen.ts`, Go files marked
   `Code generated`.
+
+## The size figures
+
+The coding rules' size limits (CLAUDE.md, "Coding rules") are figures of
+the report, `go.shape.*` and `web.shape.*`: function lines (at most 200),
+nesting (5), file lines (600), and for Go the methods per type (40) and
+fields per struct (20). Each is the total excess over its limit, with the
+offenders listed (file, line, name, value, excess), so splitting an
+offender always lowers the figure. Lines are counted raw, blank and
+comment lines included, on both sides; Go functions are declarations and
+literals, each on its own, as ESLint counts functions. Tests, generated
+files and `testdata/` are out; for the UI the rules cover `src/`. The
+package direction is not a figure but a test, `internal/deps_test.go`
+(`make test-go`). `tools/quality/report.test.mjs` tests the ratchet on a
+fixture (`make test-web`).
 
 ## The ratchet
 
