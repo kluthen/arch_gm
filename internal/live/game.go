@@ -23,7 +23,6 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/session"
-	"github.com/kluthen/arch_gm/internal/sim"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
@@ -236,7 +235,7 @@ func (g *Game) batch() {
 		owed = g.pace.owed(start)
 	}
 	var ran int64
-	var stop sim.StopReason
+	var stop session.StopReason
 	cut := false
 	for ran < owed && stop == 0 {
 		left := min(owed-ran, g.nextCheckpoint-g.s.Tick())
@@ -245,7 +244,7 @@ func (g *Game) batch() {
 			cut = true
 			break
 		}
-		st, err := g.s.StepOn(n, sim.StopOn{Alert: true, Offer: true, Arrival: true})
+		st, err := g.s.StepOn(n, session.StopOn{Alert: true, Offer: true, Arrival: true})
 		ran += st.Ticks
 		if len(g.observers) > 0 && st.Ticks > 0 {
 			g.notify(func(o Observer) { o.Tick(g.s) })
@@ -255,7 +254,7 @@ func (g *Game) batch() {
 			cut = true
 			break
 		}
-		if st.Reason != sim.StopDone {
+		if st.Reason != session.StopDone {
 			stop = st.Reason
 		}
 		if g.s.Tick() == g.nextCheckpoint && !g.s.Ended() {
@@ -273,13 +272,13 @@ func (g *Game) batch() {
 		g.status = Ended
 		g.persist(false)
 		g.changed(ReasonEnded, end)
-	case stop == sim.StopAlert:
+	case stop == session.StopAlert:
 		g.pace.drop()
 		if g.pace.speed != (Speed{Ladder: 1}) {
 			g.pace.reset(Speed{Ladder: 1}, end)
 			g.changed(ReasonAlert, end)
 		}
-	case stop == sim.StopOffer:
+	case stop == session.StopOffer:
 		// The offer's own drop (MS v0.3 §8.1): once, holding nothing.
 		g.pace.drop()
 		if g.pace.speed != (Speed{Ladder: 1}) {
@@ -550,7 +549,7 @@ func (g *Game) holding() []string {
 	}
 	var out []string
 	for _, a := range g.s.Alerts(view.Player) {
-		if a.State == sim.AlertFiring.String() && !g.released[a.Rule] {
+		if a.State == session.AlertFiring.String() && !g.released[a.Rule] {
 			out = append(out, a.Rule)
 		}
 	}

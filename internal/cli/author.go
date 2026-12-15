@@ -17,7 +17,6 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/session"
-	"github.com/kluthen/arch_gm/internal/sim"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
@@ -169,7 +168,7 @@ func (a *authorGame) nextMidnight() int64 {
 // that end at every daily checkpoint, so the snapshot of the last one
 // passed is captured while the session is at it. n below 1 is refused by
 // the session.
-func (a *authorGame) step(n int64, stopOnAlert bool) (sim.Stop, error) {
+func (a *authorGame) step(n int64, stopOnAlert bool) (session.Stop, error) {
 	if n < 1 {
 		return a.s.Step(n, stopOnAlert)
 	}
@@ -178,11 +177,11 @@ func (a *authorGame) step(n int64, stopOnAlert bool) (sim.Stop, error) {
 		stop, err := a.s.Step(min(n-run, a.nextMidnight()-a.s.Tick()), stopOnAlert)
 		run += stop.Ticks
 		a.capture()
-		if err != nil || stop.Reason != sim.StopDone {
-			return sim.Stop{Reason: stop.Reason, Ticks: run}, err
+		if err != nil || stop.Reason != session.StopDone {
+			return session.Stop{Reason: stop.Reason, Ticks: run}, err
 		}
 	}
-	return sim.Stop{Reason: sim.StopDone, Ticks: run}, nil
+	return session.Stop{Reason: session.StopDone, Ticks: run}, nil
 }
 
 // capture takes the snapshot when the game is at its last checkpoint.
@@ -272,7 +271,7 @@ func writeNotices(w io.Writer, z localTimes, ns []httpapi.NoticeEntry) {
 // writeReport prints a step's report: an advance that ran its duration
 // says so, any other stop says why.
 func (a *authorGame) writeReport(w io.Writer, r stepReport) {
-	if r.Reason == sim.StopDone.String() {
+	if r.Reason == session.StopDone.String() {
 		fmt.Fprintf(w, "advanced %d ticks to tick %d, %s: %s\n", r.Ticks, r.Tick, a.times.at(r.Time), r.Status)
 	} else {
 		fmt.Fprintf(w, "stopped (%s) after %d ticks at tick %d, %s: %s\n", r.Reason, r.Ticks, r.Tick, a.times.at(r.Time), r.Status)
