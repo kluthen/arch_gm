@@ -82,7 +82,7 @@ is corrected.
 |---|---|---|---|
 | 1 | 1, 2, 3, 4, 5, 6 | G1, G2 | merged |
 | 2 | 7, 8, 10, 11, 12 | wave 1 | merged |
-| 3 | 9, 13, 14, 15 | wave 2 | in progress |
+| 3 | 9, 13, 14, 15 | wave 2 | gated |
 | 4 | 16, 17, 18 | wave 3 | planned |
 | 5 | 19, 21, 23 | wave 4 | planned |
 | 6 | 20, 22 (22a, 22b) | wave 5; G4 | planned — two chunks: durability's second half and the flow plan's extraction are the end of the critical path, and the game cannot be trimmed, nor its architecture written, before both |
@@ -736,7 +736,7 @@ Architecture doc: §3.5 (MS §17)
 - Done when: `books` holds no `*Game`; the books' fields are reached
   only through it; everything passes; M1 holds.
 - Verification: chunk checks.
-Record: 2cc1a4d5, merged 8f71f7fe. The ledger's encode/decode section stays on the coordinator (needs a box-id/`sizeID` port); short of MS §7.1, sent to spec-writer. Wave log, wave 3.
+Record: 2cc1a4d5, merged 8f71f7fe. The ledger's encode/decode section stays on the coordinator (needs a box-id/`sizeID` port); short of MS §7.1; placed in chunk 17 (17a) by plan v9. Wave log, wave 3.
 
 ### Chunk 14 — The boxes extracted
 

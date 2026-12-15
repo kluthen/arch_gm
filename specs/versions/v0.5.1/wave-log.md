@@ -591,3 +591,82 @@ state and ports, for chunk 22b's architecture document.
     that file will be held to 94.63 at chunk level; for the owner.
 
   The comparison with the gate's report: "no figure is worse".
+- **Wave sync** (c8215194, documentalist), through `atd update`:
+  - `entity_ledger_entry` (STABLE, architecture) now names `EntryKind`.
+  - `specification_ui_v05_durability_slices` (REVIEW) points at
+    `durability.ts` plus `web/src/durability/`.
+  - The `@spec-link`s in `fleet.go` resolve.
+  - No drift, no tags placed, and `atd lint` passes.
+  - `module_simulation`'s file list (`vocab.go`, `books.go`, `fleet.go`)
+    waits for chunk 21's Revisions.
+  - No dependency changed, so no security-advisor check.
+- **Chunk 13's remainder** (spec-writer, 5aa28a00, plan v9): the ledger's
+  save section moves onto `*books` in chunk 17a (wave 4), with the fleet
+  handed in as a concrete pointer at a cold boundary (MS §7.1). This is a
+  plan placement, not a ruling.
+- **Not ours:** the owner resumed chunk 9's agent after it reported; its
+  further output is not part of this wave's record.
+- **doc-ids compare main v0.5.1-w3:** 0 collisions.
+- **For the owner's review:**
+  - `BenchmarkTick` at +5.3 %, while the scenario means are within 5 %.
+  - `durability.ts` file coverage held at 94.63 in the baseline.
+  - Chunk 14 resolved a conflict outside a shared list (mechanical).
+- **Open for wave 4** (16, 17, 18): chunk 17 now carries the ledger
+  section (17a). The chunk branches `v0.5.1-c{9,13,14,15}-*` are kept
+  until the merge.
+- **Wave 3 cost:** 10 agents, 334 tool calls, 23.9M tokens in / 160k
+  out, max context 158k, $9.33 at API prices. No agent passed 350k.
+
+### v0.5.1 wave 3
+
+- Time: 2026-12-15 12:41 → 2026-12-15 13:58 (1h16)
+- Agents: 10 · tool calls: 334 · model turns: 336
+- Tokens in: 23.9M (fresh 696, cache write 825k, cache read 23.1M) · out: 160k
+- Max context: 158k (senior-executor: v0.5.1 chunk 14 boxes)
+- Cost: $9.33 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: c2188add
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 1 | 74 | 8.2M | 57k | $3.53 | 38% | 158k |
+| chunk-builder | 3 | 159 | 9.0M | 59k | $2.29 | 25% | 99k |
+| driver (top level) | 1 | 40 | 4.2M | 23k | $2.12 | 23% | 126k |
+| spec-writer | 2 | 17 | 823k | 7k | $0.77 | 8% | 60k |
+| documentalist | 2 | 21 | 817k | 8k | $0.38 | 4% | 53k |
+| coding-executor | 1 | 23 | 821k | 6k | $0.25 | 3% | 43k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 9 | 1 | 93 | 5.8M | 27k | $1.33 | 14% | 99k |
+| 13 | 1 | 26 | 1.5M | 14k | $0.47 | 5% | 75k |
+| 14 | 1 | 74 | 8.2M | 57k | $3.53 | 38% | 158k |
+| 15 | 1 | 40 | 1.7M | 17k | $0.49 | 5% | 60k |
+| outside chunks |  |  |  |  | $3.51 | 38% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 10 | 3% |  | 10k |
+| plan | 29 | 9% | 5 | 126k |
+| spec | 6 | 2% |  | 14k |
+| intent | 8 | 2% | 2 | 27k |
+| other docs | 11 | 3% | 4 | 24k |
+| source | 17 | 5% | 5 | 28k |
+| checks | 22 | 7% |  | 42k |
+| git | 27 | 8% |  | 38k |
+| shell other | 184 | 55% | 55 | 317k |
+| skills | 2 | 1% |  | 66 |
+| other files | 7 | 2% | 2 | 70k |
+| other tools | 11 | 3% |  | 821 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| senior-executor | v0.5.1 chunk 14 boxes | 74 | 158k | $3.53 |
+| driver (top level) | driver session 612c4a13 | 40 | 126k | $2.12 |
+| chunk-builder | v0.5.1 chunk 9 vocabularies | 93 | 99k | $1.33 |
+| chunk-builder | v0.5.1 chunk 13 books | 26 | 75k | $0.47 |
+| chunk-builder | v0.5.1 chunk 15 durability split | 40 | 60k | $0.49 |
