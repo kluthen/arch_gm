@@ -141,4 +141,4 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   - Driver: a `senior-executor` resumes on the three items (find a
     reversal an order test catches, or prove the order unobservable,
     as evidence for the owner; no edit to the map, plan or spec).
-  - Figures (builder): 1 agents, 38 tool calls, 2.6M tokens in / 40k out, max context 86k, $0.95 at API prices.
+  - Figures (so far, the builder and the senior just started): 2 agents, 42 tool calls, 2.4M tokens in / 25k out, max context 84k, $0.85 at API prices; the final line after the senior.
