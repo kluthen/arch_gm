@@ -7,6 +7,7 @@ Tracked problems in arch_gm. Filed and kept with the
 
 | Ref | File | Severity | Status | Summary |
 |---|---|---|---|---|
+| ISS-013 | [ISS-013_20261215_hardware_rev_stale_after_recovery.md](ISS-013_20261215_hardware_rev_stale_after_recovery.md) | Medium | Open | `hardware_rev` does not move when an image restore ends on a site the player knows: clients show the array lost until the boot ends |
 | ISS-012 | removed, resolved in fa4e5857 | Medium | Resolved | The snapshot sweep misses three planted decode losses (box backlog, `errE`, I/O backlog); only the older restore tests catch them |
 | ISS-011 | removed, resolved in fa4e5857 | Medium | Resolved | The same-tick order test puts no two hardware kinds on one tick: a ticket/delivery rank swap passes every test |
 | ISS-010 | removed, resolved in fa4e5857 | Medium | Resolved | `make check-reports` compares the reports' `engine` field, so the release gate's bump to 0.5.1 fails it on every scenario |
