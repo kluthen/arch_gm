@@ -48,7 +48,7 @@
 // after the actions.
 // @spec-link [[specification_v05_durability_view]]
 // The split into parts: box/BoxProgress, BoxGauges, BoxHardware, BoxActions
-// (with BoxResize) and BoxHistory (size, data, share, history); what they
+// (with BoxResize), BoxHistory (size, data, share, history); what they
 // share is box/context.ts.
 import { computed, nextTick } from "vue";
 import { isAcknowledged, isUnacknowledged } from "../../acknowledge";
@@ -62,6 +62,7 @@ import BoxGauges from "./box/BoxGauges.vue";
 import BoxHardware from "./box/BoxHardware.vue";
 import BoxHistory from "./box/BoxHistory.vue";
 import BoxProgress from "./box/BoxProgress.vue";
+import BoxResizeDialog from "./box/BoxResizeDialog.vue";
 import { provideBoxContext } from "./box/context";
 
 defineProps<{ request: TabRequest & { tab: "box" } }>();
@@ -214,5 +215,7 @@ const rulesLine = computed(() => {
     </div>
 
     <BoxHistory />
+
+    <BoxResizeDialog />
   </section>
 </template>
