@@ -145,17 +145,17 @@ func TestInternalAndOnlineOverEveryCombination(t *testing.T) {
 							parts := append(append([]string{}, sw.parts...), ln.parts...)
 							g := newHardwareGame(t, Options{WithoutFailureDraws: true}, edits(withNetworkModels, annexWith(kind, parts...))...)
 							for _, id := range append(append([]string{}, sw.fails...), ln.fails...) {
-								g.hw.parts[part(t, g, id)].failed = true
+								g.hardware.hw.parts[part(t, g, id)].failed = true
 							}
-							g.hw.sites[1].power = power
+							g.hardware.hw.sites[1].power = power
 							if out {
-								g.hw.sites[1].outageEnd = g.tick + 600
+								g.hardware.hw.sites[1].outageEnd = g.tick + 600
 							}
 							gearOn := power == powerOn || power == powerBattery && kind == "office"
 							wantInternal := sw.none || sw.works && gearOn
 							wantOnline := wantInternal && ln.works && gearOn && !out
-							if g.internal(1) != wantInternal || g.online(1) != wantOnline {
-								t.Errorf("internal %v, online %v; want %v, %v", g.internal(1), g.online(1), wantInternal, wantOnline)
+							if g.hardware.internal(1) != wantInternal || g.hardware.online(1) != wantOnline {
+								t.Errorf("internal %v, online %v; want %v, %v", g.hardware.internal(1), g.hardware.online(1), wantInternal, wantOnline)
 							}
 						})
 					}
@@ -203,8 +203,8 @@ func TestAFailedLineFailsEveryRequestOfTheSegments(t *testing.T) {
 // @test-link [[rule_down_box_fails_every_request]]
 func TestASiteWithNoLineFailsEveryRequest(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true}, withAnnex...)
-	g.hw.parts[part(t, g, "line1")].at = 1
-	g.planHardware()
+	g.hardware.hw.parts[part(t, g, "line1")].at = 1
+	g.hardware.plan(g)
 	step(t, g, 10*3600)
 	if o := g.outs[0]; !o.Exposure || o.ErrorRate != 1 || o.Boxes[0].Serves || g.BoxCause(boxApp) != causeUnreachable {
 		t.Errorf("no line: error rate %v, serves %v, cause %q; want 1, no, unreachable", o.ErrorRate, o.Boxes[0].Serves, g.BoxCause(boxApp))
@@ -304,26 +304,26 @@ func TestANetworkOutage(t *testing.T) {
 	if !outage(g, 0, 30*time.Minute) {
 		t.Fatal("an outage with none in progress: no effect")
 	}
-	if g.hw.sites[0].outageEnd != start+1800 || g.hwNext != start+1800 {
-		t.Fatalf("outage: ends %d, next %d; want %d", g.hw.sites[0].outageEnd, g.hwNext, start+1800)
+	if g.hardware.hw.sites[0].outageEnd != start+1800 || g.hardware.hwNext != start+1800 {
+		t.Fatalf("outage: ends %d, next %d; want %d", g.hardware.hw.sites[0].outageEnd, g.hardware.hwNext, start+1800)
 	}
 	if g.BoxState(boxApp) != registry.BoxUp || g.serves(boxApp) || !g.serves(boxDB) || g.BoxCause(boxApp) != causeUnreachable {
 		t.Fatalf("during: server %v serving %v (cause %q), database serving %v; want up, unreachable, database serving",
 			g.BoxState(boxApp), g.serves(boxApp), g.BoxCause(boxApp), g.serves(boxDB))
 	}
-	if outage(g, 0, 10*time.Minute) || g.hw.sites[0].outageEnd != start+1800 {
-		t.Errorf("a shorter outage during: effect, or end moved to %d", g.hw.sites[0].outageEnd)
+	if outage(g, 0, 10*time.Minute) || g.hardware.hw.sites[0].outageEnd != start+1800 {
+		t.Errorf("a shorter outage during: effect, or end moved to %d", g.hardware.hw.sites[0].outageEnd)
 	}
 	step(t, g, 600)
-	if !outage(g, 0, 40*time.Minute) || g.hw.sites[0].outageEnd != start+600+2400 {
-		t.Fatalf("a later outage during: end %d, want %d", g.hw.sites[0].outageEnd, start+600+2400)
+	if !outage(g, 0, 40*time.Minute) || g.hardware.hw.sites[0].outageEnd != start+600+2400 {
+		t.Fatalf("a later outage during: end %d, want %d", g.hardware.hw.sites[0].outageEnd, start+600+2400)
 	}
 	step(t, g, 2400)
 	if g.serves(boxApp) {
 		t.Fatal("at the end, before its instant applies: the server serves")
 	}
 	step(t, g, 1)
-	if s := g.hw.sites[0]; s.outageEnd != -1 || !g.serves(boxApp) || g.BoxCause(boxApp) != "" {
+	if s := g.hardware.hw.sites[0]; s.outageEnd != -1 || !g.serves(boxApp) || g.BoxCause(boxApp) != "" {
 		t.Errorf("after: outage end %d, server serving %v, cause %q; want none, serving, none", s.outageEnd, g.serves(boxApp), g.BoxCause(boxApp))
 	}
 	if n := g.TakeNotices(); len(n) != 0 {
@@ -345,7 +345,7 @@ func TestAnOutagesDrawnDuration(t *testing.T) {
 		t.Fatal("no effect")
 	}
 	want := rng.New(uint64(g.sc.Seed), "power:"+OccurrenceID(g.events[0].id, 3)).Between(600, 7200)
-	if d := g.hw.sites[0].outageEnd - start; d != want || d < 600 || d > 7200 {
+	if d := g.hardware.hw.sites[0].outageEnd - start; d != want || d < 600 || d > 7200 {
 		t.Errorf("drawn %d s, want %d in [600, 7200]", d, want)
 	}
 }

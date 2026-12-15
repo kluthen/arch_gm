@@ -583,7 +583,7 @@ func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *regis
 // copyDisk is the removable disk holding copy c, −1 for none.
 func (g *Game) copyDisk(c copyState) int {
 	for _, m := range g.dur.media {
-		if m.policy == c.policy && m.point == c.point && registry.WhereRemovable+g.fleet.boxes[g.hw.parts[m.part].at].id == c.target {
+		if m.policy == c.policy && m.point == c.point && registry.WhereRemovable+g.fleet.boxes[g.hardware.hw.parts[m.part].at].id == c.target {
 			return m.part
 		}
 	}
@@ -694,7 +694,7 @@ func (g *Game) expectedEnd(r *restoreState) int64 {
 		case m.to != noTrip:
 			end += max(m.arrives-g.tick, 0)
 		case m.at >= 0:
-			end += seconds(g.sc.Hardware.Sites[g.place(g.hw.parts[r.disk].at)].Travel.Time)
+			end += seconds(g.sc.Hardware.Sites[g.hardware.place(g.hardware.hw.parts[r.disk].at)].Travel.Time)
 		}
 	}
 	none := false
@@ -742,7 +742,7 @@ func (g *Game) restoreNominalMBs(r *restoreState, from string, dest int) float64
 	src := g.targetBox(from)
 	rate := g.writeMBs(from, src)
 	if _, _, removable := registry.SplitRef(from, registry.WhereRemovable); removable && r.disk >= 0 && from == r.from {
-		rate = float64(g.hw.models[g.hw.parts[r.disk].model].Removable.MBs)
+		rate = float64(g.hardware.hw.models[g.hardware.hw.parts[r.disk].model].Removable.MBs)
 	}
 	rate = min(rate, g.boxMBs(dest))
 	if src != dest {
@@ -1057,7 +1057,7 @@ func (g *Game) finishImage(r restoreState, t int64) {
 	case !r.usable:
 		reason = reasonCopyUnusable
 	case g.SiteBox(i):
-		g.remakeArray(i)
+		g.hardware.remakeArray(i)
 		if g.arrayLost(i) {
 			reason = reasonArrayLost
 		}
@@ -1121,14 +1121,14 @@ func (g *Game) policyTests(t int64) {
 // the segments' journeys, pushes and workloads at a restoring box: it serves
 // only the restore's own classes.
 func (g *Game) markRestoring() {
-	if g.hw == nil && !g.disk.backups {
+	if g.hardware.hw == nil && !g.disk.backups {
 		return
 	}
 	mark := func(out int, path []pathStep) {
 		cls := g.in.Journeys[out].Path
 		for k, st := range path {
 			restoring := g.fleet.boxes[st.box].state == registry.BoxRestoring
-			if g.hw == nil {
+			if g.hardware.hw == nil {
 				cls[k].Unreached = restoring // nothing else marks a class unreached
 			} else if restoring {
 				cls[k].Unreached = true
@@ -1176,7 +1176,7 @@ func (g *Game) encodeRestores(e *encoder) {
 		e.bool(r.dump)
 		part := ""
 		if r.disk >= 0 {
-			part = g.hw.parts[r.disk].id
+			part = g.hardware.hw.parts[r.disk].id
 		}
 		e.string(part)
 		e.int(r.started)
@@ -1264,10 +1264,10 @@ func (g *Game) decodeRestore(d *decoder) restoreState {
 	}
 	if part != "" {
 		k, ok := -1, false
-		if g.hw != nil {
-			k, ok = g.hw.partByID[part]
+		if g.hardware.hw != nil {
+			k, ok = g.hardware.hw.partByID[part]
 		}
-		if !ok || g.hw.parts[k].kind != kindRemovable {
+		if !ok || g.hardware.hw.parts[k].kind != kindRemovable {
 			d.fail("durability: a restore reads %q, no removable disk", part)
 			return r
 		}

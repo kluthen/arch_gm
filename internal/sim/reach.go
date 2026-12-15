@@ -24,27 +24,35 @@ const outside = -1
 
 // buildReach lists each box's callers, from every segment's call trees:
 // the segments (outside) for a journey's first step, the box of the step
-// that calls it for the others; then sets the boxes' reach flags. It runs
-// once the segments are built.
+// that calls it for the others; then hands them to the hardware, which
+// sets the boxes' reach flags (siteHardware.openReach). It runs once the
+// segments are built.
 func (g *Game) buildReach() {
-	hw := g.hw
-	if hw == nil {
+	if g.hardware.hw == nil {
 		return
 	}
-	hw.callers = make([][]int, len(g.fleet.boxes))
+	callers := make([][]int, len(g.fleet.boxes))
 	for i := range g.segments {
 		for _, j := range g.segments[i].journeys {
 			for _, st := range j.path {
-				hw.callers[st.box] = appendNew(hw.callers[st.box], callerBox(j.path, st))
+				callers[st.box] = appendNew(callers[st.box], callerBox(j.path, st))
 			}
 		}
 	}
-	g.addWorkloadCallers(hw.callers)
+	g.addWorkloadCallers(callers)
+	g.hardware.openReach(callers, g)
+}
+
+// openReach keeps each box's callers, puts the player on the scenario's
+// site, then sets the boxes' reach flags.
+func (s *siteHardware) openReach(callers [][]int, co hwPorts) {
+	hw := s.hw
+	hw.callers = callers
 	hw.playerAt = outside
-	if k, ok := g.siteIndex(g.sc.Hardware.PlayerAt); ok {
+	if k, ok := s.siteIndex(s.block.PlayerAt); ok {
 		hw.playerAt = k
 	}
-	g.updateReach()
+	s.updateReach(co)
 }
 
 // appendNew appends v to s when s does not hold it yet.
@@ -69,24 +77,24 @@ func callerBox(path []pathStep, st pathStep) int {
 // updateReach sets each box's reach flag from the hardware state: whether
 // one of its callers reaches it, or it has none; then each call's reach
 // (markReach). It runs on every hardware change.
-func (g *Game) updateReach() {
-	hw := g.hw
+func (s *siteHardware) updateReach(co hwPorts) {
+	hw := s.hw
 	if hw.callers == nil {
 		return
 	}
 	if hw.reached == nil {
-		hw.reached = make([]bool, len(g.fleet.boxes))
+		hw.reached = make([]bool, len(s.boxes.boxes))
 	}
-	for i := range g.fleet.boxes {
+	for i := range s.boxes.boxes {
 		hw.reached[i] = len(hw.callers[i]) == 0
 		for _, c := range hw.callers[i] {
-			if g.callReaches(c, i) {
+			if s.callReaches(c, i) {
 				hw.reached[i] = true
 				break
 			}
 		}
 	}
-	g.markReach()
+	co.markReach()
 }
 
 // callReaches tells whether a call from box from (outside for a segment or
@@ -94,15 +102,15 @@ func (g *Game) updateReach() {
 // §7.5): a cloud box always; a site box on S needs internal(S) from a
 // caller on S and online(S) from any other. A caller on a site cut off
 // never takes a cloud box down.
-func (g *Game) callReaches(from, to int) bool {
-	s := g.place(to)
+func (s *siteHardware) callReaches(from, to int) bool {
+	k := s.place(to)
 	switch {
-	case s == outside:
+	case k == outside:
 		return true
-	case from != outside && g.place(from) == s:
-		return g.internal(s)
+	case from != outside && s.place(from) == k:
+		return s.internal(k)
 	default:
-		return g.online(s)
+		return s.online(k)
 	}
 }
 
@@ -111,13 +119,13 @@ func (g *Game) callReaches(from, to int) bool {
 func (g *Game) markReach() {
 	defer g.markRestoring()
 	defer g.markLost()
-	if g.hw == nil || g.hw.callers == nil {
+	if g.hardware.hw == nil || g.hardware.hw.callers == nil {
 		return
 	}
 	mark := func(out int, path []pathStep) {
 		cls := g.in.Journeys[out].Path
 		for k, st := range path {
-			cls[k].Unreached = !g.callReaches(callerBox(path, st), st.box)
+			cls[k].Unreached = !g.hardware.callReaches(callerBox(path, st), st.box)
 		}
 	}
 	for i := range g.segments {
@@ -151,46 +159,53 @@ func (g *Game) flowServes(i int) bool {
 }
 
 // reachedByCallers tells whether one of box i's callers reaches it, or it
-// has none.
+// has none: no region outage cuts it off (durability's), and the
+// hardware's reach flag (siteHardware.reached).
 func (g *Game) reachedByCallers(i int) bool {
 	if g.regionBlocks(i) {
 		return false
 	}
-	return g.hw == nil || g.hw.reached == nil || g.hw.reached[i]
+	return g.hardware.reached(i)
+}
+
+// reached is box i's reach flag, true without hardware or before the
+// flags are set.
+func (s *siteHardware) reached(i int) bool {
+	return s.hw == nil || s.hw.reached == nil || s.hw.reached[i]
 }
 
 // reaches tells whether a call from a place reaches another, each a site's
 // index or outside: within one site, internal(S); otherwise every site
 // crossed, the caller's and the callee's, online.
-func (g *Game) reaches(from, to int) bool {
+func (s *siteHardware) reaches(from, to int) bool {
 	if from != outside && from == to {
-		return g.internal(from)
+		return s.internal(from)
 	}
-	return (from == outside || g.online(from)) && (to == outside || g.online(to))
+	return (from == outside || s.online(from)) && (to == outside || s.online(to))
 }
 
 // internal tells whether site k's boxes reach one another: the site has no
 // switch, or one of its switches works.
-func (g *Game) internal(k int) bool {
-	return g.gearWorks(k, kindSwitch, true)
+func (s *siteHardware) internal(k int) bool {
+	return s.gearWorks(k, kindSwitch, true)
 }
 
 // online tells whether site k reaches the outside: internal(k), one of its
 // lines works, and no network outage is in progress.
-func (g *Game) online(k int) bool {
-	return g.internal(k) && g.gearWorks(k, kindLine, false) && g.hw.sites[k].outageEnd < 0
+func (s *siteHardware) online(k int) bool {
+	return s.internal(k) && s.gearWorks(k, kindLine, false) && s.hw.sites[k].outageEnd < 0
 }
 
 // gearWorks tells whether one of site k's parts of the kind works, not
 // failed and powered; with none of the kind, whether none is enough.
-func (g *Game) gearWorks(k int, kind string, noneEnough bool) bool {
+func (s *siteHardware) gearWorks(k int, kind string, noneEnough bool) bool {
 	listed := false
-	for i := range g.hw.parts {
-		p := &g.hw.parts[i]
+	for i := range s.hw.parts {
+		p := &s.hw.parts[i]
 		if p.place != registry.PlaceSite || p.at != k || p.kind != kind {
 			continue
 		}
-		if !p.failed && g.gearPowered(k) {
+		if !p.failed && s.gearPowered(k) {
 			return true
 		}
 		listed = true
@@ -199,29 +214,36 @@ func (g *Game) gearWorks(k int, kind string, noneEnough bool) bool {
 }
 
 // PlayerReaches tells whether the player reaches box i, its metrics and a
-// remote action: a box with no site always; a site box on S when the
-// player is on S and internal(S), elsewhere and online(S), or on another
-// site T and online(S) and online(T).
+// remote action: not while a region outage cuts it off (durability's);
+// then the hardware's say (siteHardware.playerReaches).
 func (g *Game) PlayerReaches(i int) bool {
 	if g.regionBlocks(i) {
 		return false
 	}
-	if g.place(i) == outside {
-		return true
-	}
-	return g.reaches(g.hw.playerAt, g.place(i))
+	return g.hardware.playerReaches(i)
 }
 
-// startOutage starts a network outage at site k from the tick the game is
-// at for dur seconds; during one, its end moved to the later of the two,
-// with an effect only when it moves.
-func (g *Game) startOutage(k int, dur int64) bool {
-	s := &g.hw.sites[k]
-	end := g.tick + dur
-	if s.outageEnd >= 0 && end <= s.outageEnd {
+// playerReaches tells whether the player reaches box i through the
+// hardware: a box with no site always; a site box on S when the player is
+// on S and internal(S), elsewhere and online(S), or on another site T and
+// online(S) and online(T).
+func (s *siteHardware) playerReaches(i int) bool {
+	if s.place(i) == outside {
+		return true
+	}
+	return s.reaches(s.hw.playerAt, s.place(i))
+}
+
+// startOutage starts a network outage at site k from tick t for dur
+// seconds; during one, its end moved to the later of the two, with an
+// effect only when it moves.
+func (s *siteHardware) startOutage(k int, dur, t int64, co hwPorts) bool {
+	st := &s.hw.sites[k]
+	end := t + dur
+	if st.outageEnd >= 0 && end <= st.outageEnd {
 		return false
 	}
-	s.outageEnd = end
-	g.planHardware()
+	st.outageEnd = end
+	s.plan(co)
 	return true
 }

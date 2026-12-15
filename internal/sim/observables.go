@@ -290,11 +290,11 @@ func (g *Game) buildObservables() {
 // site boxes, the sites, each in its list's order. A part installed in
 // play has none (spec D369).
 func (g *Game) addHardwareObservables(add func(name string, unit Unit, grant string, kind obsKind, idx, at int)) {
-	hw := g.hw
+	hw := g.hardware.hw
 	if hw == nil {
 		return
 	}
-	for at, o := range g.hwObservables {
+	for at, o := range g.hardware.hwObservables {
 		var ids []string
 		switch o.on {
 		case registry.TargetPart:
@@ -314,7 +314,7 @@ func (g *Game) addHardwareObservables(add func(name string, unit Unit, grant str
 		}
 		for _, id := range ids {
 			idx := g.hardwareIndex(o.on, id)
-			if slices.Contains(g.sc.Hardware.Sites[g.targetSite(o.on, idx)].Sensors, o.grant) {
+			if slices.Contains(g.sc.Hardware.Sites[g.hardware.targetSite(o.on, idx)].Sensors, o.grant) {
 				add(id+"."+o.name, UnitCount, o.grant, obsHardware, idx, at)
 			}
 		}
@@ -325,11 +325,11 @@ func (g *Game) addHardwareObservables(add func(name string, unit Unit, grant str
 func (g *Game) hardwareIndex(on registry.TargetKind, id string) int {
 	switch on {
 	case registry.TargetPart:
-		return g.hw.partByID[id]
+		return g.hardware.hw.partByID[id]
 	case registry.TargetBox:
 		return g.fleet.boxByID[id]
 	}
-	k, _ := g.siteIndex(id)
+	k, _ := g.hardware.siteIndex(id)
 	return k
 }
 
@@ -374,9 +374,9 @@ func (g *Game) OmniscientValue(i int) Value { return g.value(i, g.tick) }
 func (g *Game) playerValue(i int, at int64) Value {
 	o := &g.observables[i]
 	switch {
-	case (o.kind == obsSensor || o.kind == obsDisk) && g.hw != nil && g.hw.known.unseen[o.idx]:
+	case (o.kind == obsSensor || o.kind == obsDisk) && g.hardware.hw != nil && g.hardware.hw.known.unseen[o.idx]:
 		return Value{}
-	case o.kind == obsHardware && !g.sensorReaches(g.targetSite(g.hwObservables[o.at].on, o.idx)):
+	case o.kind == obsHardware && !g.hardware.sensorReaches(g.hardware.targetSite(g.hardware.hwObservables[o.at].on, o.idx)):
 		return Value{}
 	}
 	return g.value(i, at)
@@ -450,8 +450,8 @@ func (g *Game) value(i int, at int64) Value {
 		}
 		return intValue(0)
 	case obsHardware:
-		h := &g.hwObservables[o.at]
-		r := h.sensor.Read(h.name, g.hardwareWord(h.on, o.idx))
+		h := &g.hardware.hwObservables[o.at]
+		r := h.sensor.Read(h.name, g.hardware.hardwareWord(h.on, o.idx))
 		return Value{Data: r.Data, Int: r.Value}
 	}
 	if o.kind >= obsBoxCalls && o.kind <= obsBoxMem {
@@ -681,7 +681,7 @@ type OwnAction struct {
 func (g *Game) OwnAction(i int) (OwnAction, bool) {
 	b := &g.fleet.boxes[i]
 	if !b.own {
-		return g.ownWork(i)
+		return g.hardware.ownWork(i)
 	}
 	switch b.state {
 	case registry.BoxRestarting:

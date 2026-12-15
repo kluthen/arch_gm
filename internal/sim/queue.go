@@ -117,8 +117,8 @@ func (g *Game) due(t int64) []entry {
 			q = append(q, entry{kind: entryCompletion, seq: int64(i), gen: g.fleet.boxes[i].gen})
 		}
 	}
-	if g.hwNext == t {
-		q = g.dueHardware(t, q)
+	if g.hardware.hwNext == t {
+		q = g.hardware.due(t, q)
 	}
 	for i := range g.events {
 		e := &g.events[i]

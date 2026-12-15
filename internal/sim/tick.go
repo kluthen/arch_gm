@@ -160,7 +160,7 @@ func (g *Game) step() (fired bool, err error) {
 		return false, err
 	}
 	g.end(LayerFlow)
-	g.followKnown()
+	g.hardware.followKnown(g)
 
 	if endsMinute(t) {
 		g.begin(LayerMinute)
@@ -228,7 +228,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 		if actionsOnly && e.class() != classAction {
 			continue
 		}
-		g.touchKnown()
+		g.hardware.touchKnown()
 		switch e.class() {
 		case classBilling:
 			if e.kind == entryContract {
@@ -240,7 +240,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 			}
 		case classCompletion:
 			if e.kind != entryCompletion {
-				g.applyHardware(e)
+				g.hardware.apply(e, g.tick, g)
 			} else {
 				g.complete(int(e.seq), e.gen)
 			}
@@ -339,7 +339,7 @@ func (g *Game) serviceFees() []ledger.ServiceFee {
 // subscribed in play. A line's fee is labelled with its model's label and
 // its site's, a contract's with its model's and its box's.
 func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
-	hw := g.hw
+	hw := g.hardware.hw
 	if hw == nil {
 		return nil
 	}
@@ -441,7 +441,7 @@ func (g *Game) flowPhase(t int64) error {
 			g.keepIO(b, o)
 			if o.OOM {
 				g.oom(b, t)
-				g.touchKnown()
+				g.hardware.touchKnown()
 			}
 		}
 	}
@@ -553,7 +553,7 @@ func (g *Game) minutePhase(t int64) error {
 		return err
 	}
 	g.fleet.sample()
-	g.markUnseen()
+	g.hardware.markUnseen(g)
 	g.recordMinute()
 	g.workloadsMinute()
 	g.evaluateConditionals(t)

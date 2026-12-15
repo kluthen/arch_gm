@@ -187,10 +187,10 @@ func TestPowerCutFailsARestoreAndTheBoxIsBackDown(t *testing.T) {
 	copies := len(g.dur.copies)
 	act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, siteImage())})
 	step(t, g, 600)
-	if !g.cutPower(0, 3600) {
+	if !g.hardware.cutPower(0, 3600, g.tick, g) {
 		t.Fatal("no cut")
 	}
-	g.powerOff(0)
+	g.hardware.powerOff(0, g)
 	ns := g.TakeNotices()
 	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "power_lost" {
 		t.Fatalf("notices %+v; want restore_failed power_lost", ns)
@@ -199,8 +199,8 @@ func TestPowerCutFailsARestoreAndTheBoxIsBackDown(t *testing.T) {
 		g.rec(boxApp).kind != recoveryNone {
 		t.Errorf("box %v, restores %+v, transfers %d, copies %d", g.BoxState(boxApp), g.dur.restores, len(g.dur.transfers), len(g.dur.copies))
 	}
-	g.powerReturns(0)
-	g.planHardware()
+	g.hardware.powerReturns(0, g.tick, g)
+	g.hardware.plan(g)
 	step(t, g, 600)
 	if g.BoxState(boxApp) != registry.BoxDown {
 		t.Errorf("box %v after the power returned; want down, its array still lost", g.BoxState(boxApp))
@@ -253,10 +253,10 @@ func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 	if g.BoxCause(app) != causeEncrypted || g.runs(app) {
 		t.Fatalf("cause %q, runs %v", g.BoxCause(app), g.runs(app))
 	}
-	g.cutPower(0, 600)
-	g.powerOff(0)
-	g.powerReturns(0)
-	g.planHardware()
+	g.hardware.cutPower(0, 600, g.tick, g)
+	g.hardware.powerOff(0, g)
+	g.hardware.powerReturns(0, g.tick, g)
+	g.hardware.plan(g)
 	step(t, g, 3600)
 	if g.BoxState(app) != registry.BoxDown {
 		t.Fatalf("a power return booted the encrypted box: %v", g.BoxState(app))
@@ -418,7 +418,7 @@ func TestImageRestoreAndReinstallFromAfarNeedTheConsole(t *testing.T) {
 		if n.Kind != NoticeActionFailed || field(n, "reason") != registry.ReasonUnreachable || n.Text != "Could not reach App server." {
 			t.Errorf("%s from afar, line down: %+v; want action_failed unreachable", what, n)
 		}
-		g.hw.playerAt = g.place(boxApp)
+		g.hardware.hw.playerAt = g.hardware.place(boxApp)
 		ns := act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, p)})
 		if _, ok := noticeOf(ns, NoticeRestoreStarted); !ok {
 			t.Errorf("%s on site: %+v; want it started", what, ns)

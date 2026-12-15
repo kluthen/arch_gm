@@ -123,8 +123,8 @@ func TestSwapByEachDoer(t *testing.T) {
 			t.Errorf("by %s, %v: ledger %+v, want %+v", c.by, c.edits, got, c.ledger)
 		}
 		d1 := g.Parts()[partD1]
-		if d1.Generation != 1 || d1.Installed != c.at || g.hw.spares[0][0] != 1 {
-			t.Errorf("by %s: d1 %+v, spares %d", c.by, d1, g.hw.spares[0][0])
+		if d1.Generation != 1 || d1.Installed != c.at || g.hardware.hw.spares[0][0] != 1 {
+			t.Errorf("by %s: d1 %+v, spares %d", c.by, d1, g.hardware.hw.spares[0][0])
 		}
 		if s := g.ArrayState(boxApp); s != ArrayDegraded {
 			t.Errorf("by %s: the array %s, want degraded", c.by, s)
@@ -298,7 +298,7 @@ func TestActionsOnArrivalHoldTheirSpareAndPlace(t *testing.T) {
 	g.Queue(swapPart("d1", "hdd-4tb-nas", registry.DoerSelf))
 	g.Queue(installPart("app", "psu-550w", registry.DoerSelf))
 	step(t, g, 1)
-	if g.Spares(0, "hdd-4tb-nas") != 1 || g.Spares(0, "psu-550w") != 0 || g.hw.spares[0][0] != 2 {
+	if g.Spares(0, "hdd-4tb-nas") != 1 || g.Spares(0, "psu-550w") != 0 || g.hardware.hw.spares[0][0] != 2 {
 		t.Errorf("spares held: disks %d, power supplies %d", g.Spares(0, "hdd-4tb-nas"), g.Spares(0, "psu-550w"))
 	}
 	if !g.Awaiting(registry.TargetPart, partD1) || g.Awaiting(registry.TargetPart, partD2) ||

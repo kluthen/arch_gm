@@ -204,7 +204,7 @@ func (g *Game) markWorkloadReach() {
 		cls := g.in.Journeys[w.out].Path
 		for k, st := range w.path {
 			from, ok := w.caller(st)
-			cls[k].Unreached = ok && !g.callReaches(from, st.box)
+			cls[k].Unreached = ok && !g.hardware.callReaches(from, st.box)
 		}
 	}
 }

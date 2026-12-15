@@ -41,23 +41,23 @@ type sitePower struct {
 
 // buildPower sets every site's power on, and what the sites' power feeds:
 // each box's site, and whether a site's UPS feeds its network gear.
-func (g *Game) buildPower() error {
-	hw := g.hw
-	sites := g.sc.Hardware.Sites
+func (s *siteHardware) buildPower(kinds *registry.Registry[registry.SiteKind]) error {
+	hw := s.hw
+	sites := s.block.Sites
 	hw.sites = make([]sitePower, len(sites))
 	hw.upsFeedsGear = make([]bool, len(sites))
 	siteAt := make(map[string]int, len(sites)) // lookup only, never iterated
 	for k, st := range sites {
 		hw.sites[k] = sitePower{power: powerOn, cutEnd: -1, batteryEnd: -1, outageEnd: -1}
-		kind, err := g.set.SiteKinds.Lookup(st.Kind)
+		kind, err := kinds.Lookup(st.Kind)
 		if err != nil {
 			return fmt.Errorf("sim: site %s: %w", st.ID, err)
 		}
 		hw.upsFeedsGear[k] = kind.Impl.OwnsNetwork()
 		siteAt[st.ID] = k
 	}
-	hw.siteOf = make([]int, len(g.fleet.boxes))
-	for i, b := range g.sc.Architecture.Boxes {
+	hw.siteOf = make([]int, len(s.boxes.boxes))
+	for i, b := range s.boxSpecs {
 		hw.siteOf[i] = -1
 		if b.Site != "" {
 			k, ok := siteAt[b.Site]
@@ -71,11 +71,11 @@ func (g *Game) buildPower() error {
 }
 
 // siteIndex is the index of the site whose id is given.
-func (g *Game) siteIndex(id string) (int, bool) {
-	if g.hw == nil {
+func (s *siteHardware) siteIndex(id string) (int, bool) {
+	if s.hw == nil {
 		return 0, false
 	}
-	for k, st := range g.sc.Hardware.Sites {
+	for k, st := range s.block.Sites {
 		if st.ID == id {
 			return k, true
 		}
@@ -84,28 +84,28 @@ func (g *Game) siteIndex(id string) (int, bool) {
 }
 
 // sitePowered tells whether box i's site, if it has one, powers its boxes.
-func (g *Game) sitePowered(i int) bool {
-	k := g.place(i)
-	return k < 0 || g.hw.sites[k].power != powerOff
+func (s *siteHardware) sitePowered(i int) bool {
+	k := s.place(i)
+	return k < 0 || s.hw.sites[k].power != powerOff
 }
 
 // gearPowered tells whether site k's switches and internet lines are
 // powered: with mains power, or on battery where the UPS feeds them, an
 // office's; a shared site's are the landlord's, off for the whole cut.
-func (g *Game) gearPowered(k int) bool {
-	switch g.hw.sites[k].power {
+func (s *siteHardware) gearPowered(k int) bool {
+	switch s.hw.sites[k].power {
 	case powerOn:
 		return true
 	case powerBattery:
-		return g.hw.upsFeedsGear[k]
+		return s.hw.upsFeedsGear[k]
 	}
 	return false
 }
 
 // workingUPS is site k's UPS's runtime in seconds, false when the site has
 // no UPS or only a failed one.
-func (g *Game) workingUPS(k int) (int64, bool) {
-	hw := g.hw
+func (s *siteHardware) workingUPS(k int) (int64, bool) {
+	hw := s.hw
 	for i := range hw.parts {
 		p := &hw.parts[i]
 		if p.place == registry.PlaceSite && p.at == k && p.kind == kindUPS && !p.failed {
@@ -126,74 +126,74 @@ func (g *Game) drawDuration(o pushOrigin, d registry.DurationRange) int64 {
 	return rng.New(uint64(g.sc.Seed), key).Between(seconds(d.From), seconds(d.To))
 }
 
-// cutPower cuts site k's power from the tick the game is at for dur
-// seconds. With no cut in progress: on battery with a working UPS, full,
-// its battery running out after its runtime; off without one. During a
-// cut: its end moved to the later of the two, with an effect only when it
-// moves.
-func (g *Game) cutPower(k int, dur int64) bool {
-	s := &g.hw.sites[k]
-	end := g.tick + dur
-	if s.power != powerOn {
-		if end <= s.cutEnd {
+// cutPower cuts site k's power from tick t for dur seconds. With no cut in
+// progress: on battery with a working UPS, full, its battery running out
+// after its runtime; off without one. During a cut: its end moved to the
+// later of the two, with an effect only when it moves.
+func (s *siteHardware) cutPower(k int, dur, t int64, co hwPorts) bool {
+	st := &s.hw.sites[k]
+	end := t + dur
+	if st.power != powerOn {
+		if end <= st.cutEnd {
 			return false
 		}
-		s.cutEnd = end
-		g.planHardware()
+		st.cutEnd = end
+		s.plan(co)
 		return true
 	}
-	s.cutEnd = end
-	if runtime, ok := g.workingUPS(k); ok {
-		s.power, s.batteryEnd = powerBattery, g.tick+runtime
+	st.cutEnd = end
+	if runtime, ok := s.workingUPS(k); ok {
+		st.power, st.batteryEnd = powerBattery, t+runtime
 	} else {
-		g.powerOff(k)
+		s.powerOff(k, co)
 	}
-	g.planHardware()
+	s.plan(co)
 	return true
 }
 
 // powerOff turns site k off: its battery spent, every box on it down.
-func (g *Game) powerOff(k int) {
-	s := &g.hw.sites[k]
-	s.power, s.batteryEnd = powerOff, -1
-	for i := range g.fleet.boxes {
-		if g.place(i) == k {
-			g.settleBox(i, false)
+func (s *siteHardware) powerOff(k int, co hwPorts) {
+	st := &s.hw.sites[k]
+	st.power, st.batteryEnd = powerOff, -1
+	for i := range s.boxes.boxes {
+		if s.place(i) == k {
+			co.settleBox(i, false)
 		}
 	}
 }
 
-// powerReturns ends site k's cut: its gear works at once and, when it was
-// off, each box on it that is not up boots, going back down at its boot's
-// end if a part it needs has failed.
-func (g *Game) powerReturns(k int) {
-	s := &g.hw.sites[k]
-	wasOff := s.power == powerOff
-	s.power, s.cutEnd, s.batteryEnd = powerOn, -1, -1
+// powerReturns ends site k's cut at tick t: its gear works at once and,
+// when it was off, each box on it that is not up boots, going back down at
+// its boot's end if a part it needs has failed.
+func (s *siteHardware) powerReturns(k int, t int64, co hwPorts) {
+	st := &s.hw.sites[k]
+	wasOff := st.power == powerOff
+	st.power, st.cutEnd, st.batteryEnd = powerOn, -1, -1
 	if !wasOff {
 		return
 	}
-	for i := range g.fleet.boxes {
-		if g.place(i) == k && g.fleet.boxes[i].state != registry.BoxUp && g.fleet.boxes[i].state != registry.BoxRestoring && !g.encrypted(i) {
-			g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: g.fleet.boxes[i].spec.BootTime}, g.tick, false)
+	boxes := s.boxes.boxes
+	for i := range boxes {
+		if s.place(i) == k && boxes[i].state != registry.BoxUp && boxes[i].state != registry.BoxRestoring && !co.encrypted(i) {
+			co.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: boxes[i].spec.BootTime}, t, false)
 		}
 	}
 }
 
 // upsFailed follows site k's UPS failing: on battery, the site goes off at
 // once.
-func (g *Game) upsFailed(k int) {
-	if g.hw.sites[k].power == powerBattery {
-		g.powerOff(k)
+func (s *siteHardware) upsFailed(k int, co hwPorts) {
+	if s.hw.sites[k].power == powerBattery {
+		s.powerOff(k, co)
 	}
 }
 
 // duePower appends one entry per site with an instant due at t, in site
 // order.
-func duePower(g *Game, t int64, q []entry) []entry {
-	for k := range g.hw.sites {
-		s := &g.hw.sites[k]
-		if s.cutEnd == t || s.batteryEnd == t || s.outageEnd == t {
+func duePower(s *siteHardware, t int64, q []entry) []entry {
+	for k := range s.hw.sites {
+		st := &s.hw.sites[k]
+		if st.cutEnd == t || st.batteryEnd == t || st.outageEnd == t {
 			q = append(q, entry{kind: entryPower, seq: int64(k)})
 		}
 	}
@@ -202,24 +202,24 @@ func duePower(g *Game, t int64, q []entry) []entry {
 
 // applyPower applies site n's instants due at t: power returning before
 // the battery running out, which it makes moot; then an outage ending.
-func applyPower(g *Game, t, n int64) {
-	s := &g.hw.sites[n]
+func applyPower(s *siteHardware, co hwPorts, t, n int64) {
+	st := &s.hw.sites[n]
 	switch t {
-	case s.cutEnd:
-		g.powerReturns(int(n))
-	case s.batteryEnd:
-		g.powerOff(int(n))
+	case st.cutEnd:
+		s.powerReturns(int(n), t, co)
+	case st.batteryEnd:
+		s.powerOff(int(n), co)
 	}
-	if s.outageEnd == t {
-		s.outageEnd = -1
+	if st.outageEnd == t {
+		st.outageEnd = -1
 	}
 }
 
-func nextPower(g *Game) int64 {
+func nextPower(s *siteHardware) int64 {
 	next := int64(-1)
-	for k := range g.hw.sites {
-		s := &g.hw.sites[k]
-		for _, at := range []int64{s.cutEnd, s.batteryEnd, s.outageEnd} {
+	for k := range s.hw.sites {
+		st := &s.hw.sites[k]
+		for _, at := range []int64{st.cutEnd, st.batteryEnd, st.outageEnd} {
 			if at >= 0 && (next < 0 || at < next) {
 				next = at
 			}
@@ -231,36 +231,37 @@ func nextPower(g *Game) int64 {
 // encodePower appends the sites' power state to the hardware section, in
 // site order: the power, then the cut's end, the battery's and the
 // outage's.
-func (g *Game) encodePower(e *encoder) {
-	for k := range g.hw.sites {
-		s := &g.hw.sites[k]
-		e.byte(uint8(s.power))
-		e.int(s.cutEnd)
-		e.int(s.batteryEnd)
-		e.int(s.outageEnd)
+func (s *siteHardware) encodePower(e *encoder) {
+	for k := range s.hw.sites {
+		st := &s.hw.sites[k]
+		e.byte(uint8(st.power))
+		e.int(st.cutEnd)
+		e.int(st.batteryEnd)
+		e.int(st.outageEnd)
 	}
 }
 
-// decodePower reads the sites' power state, refusing a state its ticks
-// contradict: a cut with no end, or an end with no cut; a battery out of
-// battery power, or on battery with no working UPS; a tick already past.
-func (g *Game) decodePower(d *decoder) {
-	pending := func(at int64) bool { return at == -1 || at >= g.tick }
-	for k := range g.hw.sites {
-		s := &g.hw.sites[k]
-		s.power = powerState(d.enum(uint8(powerStates), "power"))
-		s.cutEnd, s.batteryEnd, s.outageEnd = d.int(), d.int(), d.int()
+// decodePower reads the sites' power state at tick now, refusing a state
+// its ticks contradict: a cut with no end, or an end with no cut; a battery
+// out of battery power, or on battery with no working UPS; a tick already
+// past.
+func (s *siteHardware) decodePower(d *decoder, now int64) {
+	pending := func(at int64) bool { return at == -1 || at >= now }
+	for k := range s.hw.sites {
+		st := &s.hw.sites[k]
+		st.power = powerState(d.enum(uint8(powerStates), "power"))
+		st.cutEnd, st.batteryEnd, st.outageEnd = d.int(), d.int(), d.int()
 		if d.err != nil {
 			return
 		}
-		_, ups := g.workingUPS(k)
+		_, ups := s.workingUPS(k)
 		switch {
-		case !pending(s.cutEnd) || !pending(s.batteryEnd) || !pending(s.outageEnd):
+		case !pending(st.cutEnd) || !pending(st.batteryEnd) || !pending(st.outageEnd):
 			d.fail("site %d: an instant past", k)
-		case (s.power == powerOn) != (s.cutEnd == -1):
-			d.fail("site %d: power %d, its cut ending at %d", k, s.power, s.cutEnd)
-		case (s.power == powerBattery) != (s.batteryEnd != -1), s.power == powerBattery && !ups:
-			d.fail("site %d: power %d, its battery running out at %d", k, s.power, s.batteryEnd)
+		case (st.power == powerOn) != (st.cutEnd == -1):
+			d.fail("site %d: power %d, its cut ending at %d", k, st.power, st.cutEnd)
+		case (st.power == powerBattery) != (st.batteryEnd != -1), st.power == powerBattery && !ups:
+			d.fail("site %d: power %d, its battery running out at %d", k, st.power, st.batteryEnd)
 		}
 	}
 }
