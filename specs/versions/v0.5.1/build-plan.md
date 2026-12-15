@@ -834,7 +834,15 @@ Architecture doc: §3.2 (MS §17)
 
 ### Chunk 17 — The market extracted
 
-Status: planned
+Status: merged (w4, 5336883b, 1d85594a)
+Record: merge 6cc876c6 (after 980dad61, chunk 16's conflicts in
+`reach.go`, `subsystems.go`, `state.go`, `tick.go`, resolved by renames).
+No spec or design deviation. Cross-subsystem methods split into a market
+part and a coordinator orchestration, order unchanged; four decoders
+split into helpers, same statements in order; files beyond the Changes
+line (listed in 5336883b's message). A `push.journeys` accessor
+(1d85594a) removes a clone the `g.market.` prefixes pushed over jscpd's
+threshold.
 Wave: 4
 Owner: senior
 Depends on: chunk 13

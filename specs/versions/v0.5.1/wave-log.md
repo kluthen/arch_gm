@@ -814,3 +814,37 @@ state and ports, for chunk 22b's architecture document.
   - A second intermittent `web.tests_failed: 1` in quality-chunk (a
     happy-dom fetch abort suspected, untraced; clean on re-run): with
     the `policy-editor.test.ts` one in chunk 18, to watch at the gate.
+- **Chunk 17** merged (5336883b, conflicts 980dad61, clone fix
+  1d85594a, merge 6cc876c6; a second senior-executor resumed).
+  - Conflicts resolved as the first owner's trial; `tick.go` checked
+    against both parents: `markUnseen`, then `recordMinute` (which sets
+    `minuteRan` before its journey loop), as today.
+  - Clone fix: `func (p *push) journeys(segments []segment) []journey`,
+    14 call sites in 9 files; same slice, each range evaluates it once.
+    On `push` (5 methods), not `market` (118). Duplication 0.6264 →
+    0.6190.
+  - Owned state: segments, reputation, social, pushes, pushNotices,
+    pushLost, offers, offerOpened, renewals, nextContract. Ports handed
+    once at build (`open`, then `handEvents`), never encoded: `sc`,
+    `set` (read only), a copy of the clock, `*books` (refunds, contract
+    invoices, `PayingBatch`), `*noticeOutbox` (the outbox, now a named
+    type), `*validatorReads` (renewal draws, push wins), `events`
+    (read only, aliasing the game's slice: safe while it never grows
+    after build). Per call: the tick, `pushArrivals`, `addPushMinute`,
+    the losses' shocks per segment, `boxByID`. Kept on the coordinator
+    in today's order: `openOffer`, `answerOffer`, `activateSegment`,
+    `startPush`, `pushFlow`, `segmentsMinute`, the minute phase's
+    `recordMinute`/`resetMinute`, the decode's `layoutFlow` calls and
+    consistency checks. Every market section encoded and decoded by
+    market methods, bodies delegations, order unchanged. The ledger's
+    section 6 by `books.encode(e, *fleet)` / `books.decode(d, *fleet)`.
+  - Checks: lint-go, `go test ./internal/...` 2219, goldens with the
+    sweep, generate clean, quality-chunk "no figure is worse"
+    (`methods_per_type` 682, 7 offenders; duplication 0.62).
+  - Bench first-server best of three 341.0 ns/tick vs M0 358.3, load
+    1.5–1.8. The first owner's +9 % against the base (run beside chunk
+    16) did not reappear; M1 at the gate settles it.
+  - `make bench BENCH_SCENARIO=first-server` fails: the target passes a
+    bare name where `archgm bench` wants a path. Future briefs give the
+    path; an issue to file.
+  - Figures: 2 agents, 195 tool calls, 33.2M tokens in / 129k out, max context 297k, $10.96 at API prices
