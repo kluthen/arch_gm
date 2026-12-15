@@ -6,6 +6,8 @@ package hardware
 import (
 	"fmt"
 	"time"
+
+	"github.com/kluthen/arch_gm/internal/calendar"
 )
 
 // The clocks of a supplier's wait (MS v0.4 §9.3).
@@ -26,9 +28,9 @@ type BusinessHours struct {
 }
 
 const (
-	secondsPerMinute = 60
-	secondsPerHour   = 3600
-	secondsPerDay    = 86400
+	secondsPerMinute = calendar.SecondsPerMinute
+	secondsPerHour   = calendar.SecondsPerHour
+	secondsPerDay    = calendar.SecondsPerDay
 )
 
 // End is the instant the wait ends when it starts at from: always adds its

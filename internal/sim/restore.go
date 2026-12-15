@@ -23,6 +23,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
@@ -1004,11 +1005,13 @@ func gbRound(gb float64) string { return strconv.FormatFloat(math.Round(gb*100)/
 
 // timeSecs is a duration in whole seconds, as hours and minutes.
 func timeSecs(s int64) string {
-	return fmt.Sprintf("%dh%02dm", s/3600, s%3600/60)
+	return fmt.Sprintf("%dh%02dm", s/calendar.SecondsPerHour, s%calendar.SecondsPerHour/calendar.SecondsPerMinute)
 }
 
 // hoursText is seconds as hours, to two decimals.
-func hoursText(s int64) string { return strconv.FormatFloat(float64(s)/3600, 'f', 2, 64) }
+func hoursText(s int64) string {
+	return strconv.FormatFloat(float64(s)/calendar.SecondsPerHour, 'f', 2, 64)
+}
 
 // addOutcome keeps an outcome, the oldest past 64 dropped.
 func (g *Game) addOutcome(o restoreOutcome) {

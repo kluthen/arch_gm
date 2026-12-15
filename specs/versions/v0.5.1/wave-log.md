@@ -277,3 +277,21 @@ state and ports, for chunk 22b's architecture document.
   `monitoring` is the trade's word. The rename is cheap before chunk 21
   extracts it; not decided here.
   Figures: 1 agents, 28 tool calls, 796k tokens in / 10k out, max context 38k, $0.27 at API prices.
+- **Chunk 7 merged** (fc10894; dd17d88 plus a27c4a2). `registry/text.go`
+  now holds `MoneyText`, `DurationText`, `InstantText`, `DecimalText` and
+  `ParseInstant`, and `internal/calendar` holds the constants plus
+  `Instant`, `Tick` and `NextMidnight`, added to the simulation set.
+  `live`'s `nextMidnight` is gone; `live` and `cli/author.go` both use
+  `calendar.NextMidnight`. The new value equals the old for a whole-second
+  start, which a game's start always is.
+  `authorGame.start` changes from an int64 to a `time.Time`.
+  The texts kept apart on purpose carry comments saying why:
+  `content.durationText`, `cli.spanText` and `cli.hwDuration`. The
+  builder also left alone two 366s that are not the game span:
+  `scenario/semantics.go`'s message and `ledger/groups.go`'s `yearDays`.
+  Checks: `go test ./internal/...` with the goldens, `make generate` with
+  no diff, and `quality-chunk` "no figure is worse", all pass.
+  Bench first-server gave 361.0, 357 and 357 ns/tick (M0 358.3), under
+  the same parallel load. Chunk 11's 1114 was load, not a regression.
+  Figures: 1 agents, 91 tool calls, 8.5M tokens in / 39k out, max context 127k, $1.54 at API prices.
+- **Chunk 8 started** after chunk 7's merge.

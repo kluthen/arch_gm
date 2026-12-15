@@ -11,6 +11,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/avail"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/view"
 )
 
@@ -131,7 +132,9 @@ func optionText(o avail.Option) string {
 }
 
 // spanText writes whole seconds as a scenario writes a duration, largest
-// unit first ("2d", "40m", "1h30m"); "0s" for none.
+// unit first ("2d", "40m", "1h30m"); "0s" for none. It stays apart from
+// registry.DurationText on purpose: its input is a count of seconds, a
+// negative one is "0s", and no part is in milliseconds.
 func spanText(s int64) string {
 	if s <= 0 {
 		return "0s"
@@ -140,7 +143,7 @@ func spanText(s int64) string {
 	for _, u := range []struct {
 		name string
 		size int64
-	}{{"d", 86400}, {"h", 3600}, {"m", 60}, {"s", 1}} {
+	}{{"d", calendar.SecondsPerDay}, {"h", calendar.SecondsPerHour}, {"m", calendar.SecondsPerMinute}, {"s", 1}} {
 		if n := s / u.size; n > 0 {
 			out += strconv.FormatInt(n, 10) + u.name
 			s -= n * u.size

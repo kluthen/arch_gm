@@ -40,11 +40,11 @@ func steadyRateEntry() registry.Entry[registry.TraitModel] {
 	return registry.Entry[registry.TraitModel]{
 		Name: customers.ModelSteadyRate,
 		Params: registry.Spec{
-			{Name: "per_month", Type: registry.Decimal, Unit: "customers per month", Min: "0", Max: "10000", Default: decimalText(d.PerMonth),
+			{Name: "per_month", Type: registry.Decimal, Unit: "customers per month", Min: "0", Max: "10000", Default: registry.DecimalText(d.PerMonth),
 				Doc: "Sign-ups in a 30-day month with full word of mouth."},
-			{Name: "threshold", Type: registry.Decimal, Min: "0", Max: "0.95", Default: decimalText(d.Threshold),
+			{Name: "threshold", Type: registry.Decimal, Min: "0", Max: "0.95", Default: registry.DecimalText(d.Threshold),
 				Doc: "The satisfaction at or under which word of mouth stops, leaving only the independent share."},
-			{Name: "independent_share", Type: registry.Decimal, Min: "0", Max: "1", Default: decimalText(d.IndependentShare),
+			{Name: "independent_share", Type: registry.Decimal, Min: "0", Max: "1", Default: registry.DecimalText(d.IndependentShare),
 				Doc: "The share of sign-ups that comes whatever the service: search, ads, chance."},
 			{Name: "market_size", Type: registry.Integer, Unit: "customers", Min: "0",
 				Doc: "Customers the market holds; sign-ups slow as it fills. Absent: the market never fills. At least the initial customers."},

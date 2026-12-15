@@ -430,7 +430,7 @@ Architecture doc: §2 (MS §17)
 
 ### Chunk 7 — One text per value; one time package
 
-Status: planned
+Status: merged (w2, fc10894)
 Wave: 2
 Owner: builder
 Depends on: chunk 3
@@ -483,6 +483,12 @@ Architecture doc: §2 (MS §17)
 - Verification: chunk checks.
 - Split rule: if over the threshold, 7a the texts, 7b the time package
   and the stride.
+
+Record: dd17d88 and a27c4a2 (`calendar` in `deps_test.go`'s allowed
+imports), merged fc10894; not split. Beyond the plan: `ParseInstant` in
+`registry/text.go` (the instant layout once), `content.decimalText`
+folded into `DecimalText`, `calendar` in `Makefile`'s `NO_RACE_PKGS`;
+the other callers listed in the wave log. No deviation from the spec.
 
 ### Chunk 8 — Notice kinds declared once
 

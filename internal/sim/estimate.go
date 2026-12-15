@@ -15,6 +15,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -27,8 +28,8 @@ const (
 	incrementalShareADay = 0.05
 	// dumpReadMBs and dumpRestoreMBs are a dump's rates: 100 GB/h read,
 	// 15 GB/h restored.
-	dumpReadMBs    = 100 * 1024.0 / 3600
-	dumpRestoreMBs = 15 * 1024.0 / 3600
+	dumpReadMBs    = 100 * 1024.0 / calendar.SecondsPerHour
+	dumpRestoreMBs = 15 * 1024.0 / calendar.SecondsPerHour
 	// cloudLineMbps is a cloud line's rate; defaultSwitchMbps a site's
 	// line between two of its boxes without a switch model's.
 	cloudLineMbps     = 1000

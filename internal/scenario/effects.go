@@ -257,7 +257,7 @@ func (c *semantics) minApdex(path string, g Segment, minApdex registry.Value) {
 			continue
 		}
 		if adequacy, ok := t.Params[paramAdequacy]; ok && minApdex.Decimal >= adequacy.Decimal {
-			c.add(path, CodeMinApdex, fmt.Sprintf("min_apdex %s is not below the segment %s's adequacy %s: nobody could ever sign up", canonicalDecimal(minApdex.Decimal), g.ID, canonicalDecimal(adequacy.Decimal)))
+			c.add(path, CodeMinApdex, fmt.Sprintf("min_apdex %s is not below the segment %s's adequacy %s: nobody could ever sign up", registry.DecimalText(minApdex.Decimal), g.ID, registry.DecimalText(adequacy.Decimal)))
 		}
 	}
 }
@@ -269,7 +269,7 @@ func (c *semantics) absoluteInstants(base string, params registry.Block) {
 	s := c.s
 	check := func(path string, t time.Time, endIncluded bool) {
 		if t.Before(s.Start) || t.After(s.End) || (t.Equal(s.End) && !endIncluded) {
-			c.add(path, CodeInstantOutside, fmt.Sprintf("%s is outside the game [%s, %s)", canonicalInstant(t), canonicalInstant(s.Start), canonicalInstant(s.End)))
+			c.add(path, CodeInstantOutside, fmt.Sprintf("%s is outside the game [%s, %s)", registry.InstantText(t), registry.InstantText(s.Start), registry.InstantText(s.End)))
 		}
 	}
 	if v, ok := params[registry.ParamOn]; ok && !v.Relative {

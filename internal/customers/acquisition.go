@@ -1,5 +1,9 @@
 package customers
 
+import (
+	"github.com/kluthen/arch_gm/internal/calendar"
+)
+
 // @spec-link [[module_customer_segment]]
 // @spec-link [[rule_acquisition_scaled_by_satisfaction]]
 // @spec-link [[rule_customers_not_won_tracked]]
@@ -60,7 +64,7 @@ type SteadyRate struct {
 // NewSteadyRate builds the model from its checked parameters.
 func NewSteadyRate(p SteadyRateParams) *SteadyRate {
 	return &SteadyRate{
-		perMinute:        p.PerMonth / (30 * 1440),
+		perMinute:        p.PerMonth / (30 * calendar.MinutesPerDay),
 		threshold:        p.Threshold,
 		independentShare: p.IndependentShare,
 		marketSize:       p.MarketSize,
@@ -108,7 +112,7 @@ type BassParams struct {
 
 // minutesPerYear converts bass's yearly rates to a minute's, k = 1 / (365 ·
 // 1440).
-const minutesPerYear = 365 * 1440
+const minutesPerYear = calendar.MinutesPerYear
 
 // Bass is the acquisition model `bass` (MS v0.3 §7.4): Bass diffusion with
 // net word of mouth from the remembered satisfaction, scaled by the

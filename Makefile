@@ -20,7 +20,7 @@ MODULE := github.com/kluthen/arch_gm
 # packages (MS §5.1) and the validator. A package joins this list only if it
 # starts no goroutine; a chunk adding a simulation package lists it here as
 # well as in internal/detmath's rules test.
-NO_RACE_PKGS := sim detmath rng money flow customers ledger content validate hardware registry scenario
+NO_RACE_PKGS := calendar sim detmath rng money flow customers ledger content validate hardware registry scenario
 # The packages that start goroutines: a wave gate's race check (make test-race).
 RACE_PKGS := cli httpapi live stream
 

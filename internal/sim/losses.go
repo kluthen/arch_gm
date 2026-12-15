@@ -32,6 +32,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -595,7 +596,7 @@ func (g *Game) coverLosses(r *restoreState, o restoreOutcome, t int64) {
 	if r.mode != restorePartial {
 		share = 1
 	}
-	b := min(1, float64(o.rpo)/3600/24*min(share, 1))
+	b := min(1, float64(o.rpo)/calendar.SecondsPerHour/calendar.HoursPerDay*min(share, 1))
 	for _, l := range settling {
 		g.recordSettled(r.data, &l, true, o.rpo, o.rto, b)
 	}
@@ -611,7 +612,7 @@ func (g *Game) coverLosses(r *restoreState, o restoreOutcome, t int64) {
 func (g *Game) settleLoss(k int, l *lossState, restored bool, rpo, rto int64) float64 {
 	b := l.share
 	if restored {
-		b = min(1, float64(rpo)/3600/24*l.share)
+		b = min(1, float64(rpo)/calendar.SecondsPerHour/calendar.HoursPerDay*l.share)
 	}
 	g.recordSettled(k, l, restored, rpo, rto, b)
 	if l.b > 0 {
