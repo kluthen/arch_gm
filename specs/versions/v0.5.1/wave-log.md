@@ -65,3 +65,13 @@ state and ports, for chunk 22b's architecture document.
   test; `go test -race ./internal/validate` runs over 10 min. Figures:
   1 agents, 55 tool calls, 3.7M tokens in / 32k out, max context 102k, $0.94 at API prices.
 - **Dispatched:** chunk 6 (chunk-builder); 4 and 5 running.
+- **Chunk 4 merged** (364c233; chunk-builder, resumed once after an
+  early hand-back): ISS-006 closed; the player's alerts listing reads
+  in the request's view; no existing expected output changed. Figures:
+  1 agents, 25 tool calls, 962k tokens in / 11k out, max context 57k, $0.33 at API prices.
+- **Chunk 5 merged** (0312b35; chunk-builder): `registry.Route` and
+  `RouteOf`, `queuedAction` carries a route (plus the sim's alert
+  route); `TestEveryActionHasARoute`. Bench on first-server equal
+  within noise under load (not gating). For the sync:
+  `api_registry_entry_interfaces` (new `Route`, `RouteOf`). Figures:
+  1 agents, 33 tool calls, 1.6M tokens in / 15k out, max context 65k, $0.45 at API prices.

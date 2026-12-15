@@ -287,7 +287,8 @@ Architecture capture: none
 
 ### Chunk 4 — BEHAVIOUR FIX: the alerts listing reads in the request's view
 
-Status: planned
+Status: merged (w1, 364c233)
+Record: dc09a35; behaviour change ISS-006: no existing expected output changed (no golden, schema or fixture held an unreachable box's value).
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -321,7 +322,8 @@ Architecture capture: none
 
 ### Chunk 5 — One route per action
 
-Status: planned
+Status: merged (w1, 0312b35)
+Record: aaffcee; also `internal/sim/durability.go` (`policyActionReachable`) and `queue_order_test.go`; sub-capabilities inside a route (trip, policy run, restore, array, recovery-excluded) stay assertions.
 Wave: 1
 Owner: builder
 Depends on: G1
