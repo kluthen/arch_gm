@@ -1842,3 +1842,16 @@ pushed. κ = 2.
   ns/tick (budget ≤ 10 µs; flow 1,778.9); re-measured at the gate.
 - **Playtest** `bin/playtest api-gateway` started (5 games, 3 h
   limit).
+- **D545 fix** (coding-executor, d1a7557, merged 5bf804b): the four
+  restore codes in the API; the restore, the outcome (also in the save
+  and the validation report) and `restore_failed` carry the copy's
+  `policy`, `from`, `at`; the offer's `reinstall_seconds`; the web
+  stopgaps replaced (`refusals.ts` one table, `originOf` reads the
+  restore's own fields, the unusable copy's time worded, "takes about
+  4 h"). **Re-recorded (D498):** goldens `broken-backup`,
+  `ransomware-recovery`, `restore-full`, `restore-partial`,
+  `restore-point-in-time` (their saves hold an outcome, whose encoding
+  gained two fields), by a subtest filter; every other golden
+  byte-identical. Checks: lint-go, `go test ./...` 2190, generate
+  clean, goldens, web lint and 978 tests, `restores` E2E on both
+  browsers, `quality-chunk`.
