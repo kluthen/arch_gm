@@ -573,8 +573,8 @@ func isType(name string, v any) bool {
 	return false
 }
 
-// internal/save imports internal/version and the standard library only
-// (MS §5.1): never session, sim, scenario, registry or anything above.
+// internal/save imports internal/version, internal/jsonschema (a leaf) and
+// the standard library only (MS §5.1, D566): never session, sim, scenario, registry or anything above.
 //
 // @test-link [[module_save]]
 func TestImportsOnlyVersionAndStandardLibrary(t *testing.T) {
@@ -592,8 +592,8 @@ func TestImportsOnlyVersionAndStandardLibrary(t *testing.T) {
 		}
 		for _, imp := range f.Imports {
 			p, _ := strconv.Unquote(imp.Path.Value)
-			if p != "github.com/kluthen/arch_gm/internal/version" && strings.Contains(strings.SplitN(p, "/", 2)[0], ".") {
-				t.Errorf("%s imports %s; internal/save imports internal/version and the standard library only", name, p)
+			if p != "github.com/kluthen/arch_gm/internal/version" && p != "github.com/kluthen/arch_gm/internal/jsonschema" && strings.Contains(strings.SplitN(p, "/", 2)[0], ".") {
+				t.Errorf("%s imports %s; internal/save imports internal/version, internal/jsonschema and the standard library only", name, p)
 			}
 		}
 	}
