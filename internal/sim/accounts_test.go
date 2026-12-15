@@ -128,8 +128,8 @@ func TestContractSegmentFigures(t *testing.T) {
 	s := contractDefaults()
 	s.bakeries = true
 	_, g := loadContract(t, s)
-	firms := &g.segments[0]
-	if firms.contract == nil || g.segments[1].contract != nil {
+	firms := &g.market.segments[0]
+	if firms.contract == nil || g.market.segments[1].contract != nil {
 		t.Fatal("firms is not the contract segment")
 	}
 	// (12000.00 + 5000.05) / 12 = 1416.670833…, rounded down.
@@ -158,8 +158,8 @@ func TestContractSegmentFigures(t *testing.T) {
 	}
 
 	// The users raise its signals, the customers the self-serve one's.
-	if firms.signalPopulation() != 150 || g.segments[1].signalPopulation() != 10 {
-		t.Errorf("signal populations %v and %v, want 150 users and 10 customers", firms.signalPopulation(), g.segments[1].signalPopulation())
+	if firms.signalPopulation() != 150 || g.market.segments[1].signalPopulation() != 10 {
+		t.Errorf("signal populations %v and %v, want 150 users and 10 customers", firms.signalPopulation(), g.market.segments[1].signalPopulation())
 	}
 
 	// The users make the arrivals: 150 users × 0.05 × activity 1.
@@ -167,7 +167,7 @@ func TestContractSegmentFigures(t *testing.T) {
 	if got := g.in.Journeys[firms.journeys[0].out].Arrivals; got != 150*0.05 {
 		t.Errorf("firms' arrivals %v, want 7.5", got)
 	}
-	if got := g.in.Journeys[g.segments[1].journeys[0].out].Arrivals; got != 10*0.5 {
+	if got := g.in.Journeys[g.market.segments[1].journeys[0].out].Arrivals; got != 10*0.5 {
 		t.Errorf("bakeries' arrivals %v, want 5", got)
 	}
 
@@ -203,7 +203,7 @@ func TestRTermAccumulatesOverMinutesWithTraffic(t *testing.T) {
 	hours[1] = "1"
 	s.activity = strings.Join(hours, ",")
 	_, g := loadContract(t, s)
-	acme := &g.segments[0].contract.accounts[0]
+	acme := &g.market.segments[0].contract.accounts[0]
 	if got := acme.term.Mean(0.42); got != 0.42 {
 		t.Errorf("R_term of a term without traffic %v, want R itself", got)
 	}
@@ -215,7 +215,7 @@ func TestRTermAccumulatesOverMinutesWithTraffic(t *testing.T) {
 	if acme.term.Count != 60 {
 		t.Fatalf("after an hour of traffic: %d minutes counted, want 60", acme.term.Count)
 	}
-	r := g.segments[0].Remembered
+	r := g.market.segments[0].Remembered
 	if acme.term.Sum <= 59*r || acme.term.Sum > 60 {
 		t.Errorf("R sum %v over 60 minutes, R now %v", acme.term.Sum, r)
 	}
@@ -223,7 +223,7 @@ func TestRTermAccumulatesOverMinutesWithTraffic(t *testing.T) {
 	if acme.term.Count != 60 {
 		t.Errorf("an hour without traffic counted: %d", acme.term.Count)
 	}
-	if brill := &g.segments[0].contract.accounts[1]; brill.term != acme.term {
+	if brill := &g.market.segments[0].contract.accounts[1]; brill.term != acme.term {
 		t.Errorf("every active account takes in the same minutes: %+v, %+v", brill.term, acme.term)
 	}
 }
@@ -240,7 +240,7 @@ func TestAccountsRestore(t *testing.T) {
 	}
 	sc, g := loadContract(t, contractDefaults())
 	runTo(t, g, 2*3600)
-	c := g.segments[0].contract
+	c := g.market.segments[0].contract
 	c.accounts[1].renewals, c.accounts[1].term = 0, customers.Term{Sum: 30, Count: 60}
 	state, outputs := g.Encode(), g.EncodeOutputs()
 	r, err := Restore(sc, g.set, state, outputs)
@@ -250,7 +250,7 @@ func TestAccountsRestore(t *testing.T) {
 	if !bytes.Equal(r.Encode(), state) {
 		t.Fatal("the restored state encodes differently")
 	}
-	rc := r.segments[0].contract
+	rc := r.market.segments[0].contract
 	for k := range c.accounts {
 		if a, b := c.accounts[k].stream.Float64(), rc.accounts[k].stream.Float64(); a != b {
 			t.Errorf("account %d draws %v, restored %v", k, a, b)
@@ -259,8 +259,8 @@ func TestAccountsRestore(t *testing.T) {
 			t.Errorf("account %d renews at %d, restored %d", k, c.accounts[k].renewal, rc.accounts[k].renewal)
 		}
 	}
-	if r.segments[0].Customers != 2 || rc.users != 150 || rc.mrr != c.mrr {
-		t.Errorf("restored figures: %d customers, %d users, MRR %d", r.segments[0].Customers, rc.users, rc.mrr)
+	if r.market.segments[0].Customers != 2 || rc.users != 150 || rc.mrr != c.mrr {
+		t.Errorf("restored figures: %d customers, %d users, MRR %d", r.market.segments[0].Customers, rc.users, rc.mrr)
 	}
 	step(t, g, 600)
 	step(t, r, 600)
@@ -308,7 +308,7 @@ func TestAccountsDecodeRefuses(t *testing.T) {
 // @test-link [[rule_state_encoded_only_when_present]]
 func TestNoAccountsSectionWithoutContract(t *testing.T) {
 	g := newGame(t, defaults(), Options{})
-	if slices.Contains(g.optional, accountsSection) || g.segments[0].contract != nil {
+	if slices.Contains(g.optional, accountsSection) || g.market.segments[0].contract != nil {
 		t.Error("a self-serve game has accounts")
 	}
 }

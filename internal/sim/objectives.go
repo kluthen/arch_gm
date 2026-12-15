@@ -24,9 +24,9 @@ type decidedRenewal struct {
 
 // accountIndex is a contract account's segment and its index in the
 // segment's accounts.
-func (g *Game) accountIndex(segment, account string) (seg, acc int, ok bool) {
-	for i := range g.segments {
-		s := &g.segments[i]
+func (m *market) accountIndex(segment, account string) (seg, acc int, ok bool) {
+	for i := range m.segments {
+		s := &m.segments[i]
 		if s.ID != segment || s.contract == nil {
 			continue
 		}
@@ -41,9 +41,9 @@ func (g *Game) accountIndex(segment, account string) (seg, acc int, ok bool) {
 
 // renewalDecided records a renewal decided at this tick for the game
 // checks.
-func (g *Game) renewalDecided(seg, acc int, renewed bool) {
-	s := &g.segments[seg]
-	g.renewals = append(g.renewals, decidedRenewal{seg, acc, registry.ObjectiveRenewal{
+func (m *market) renewalDecided(seg, acc int, renewed bool) {
+	s := &m.segments[seg]
+	m.renewals = append(m.renewals, decidedRenewal{seg, acc, registry.ObjectiveRenewal{
 		Segment: s.ID, Account: s.contract.accounts[acc].spec.ID, Renewed: renewed,
 	}})
 }
@@ -51,7 +51,7 @@ func (g *Game) renewalDecided(seg, acc int, renewed bool) {
 // decided reports whether the renewal objective's renewal was decided at
 // this tick.
 func (g *Game) decided(o *objective) bool {
-	for _, r := range g.renewals {
+	for _, r := range g.market.renewals {
 		if r.seg == o.seg && r.acc == o.acc {
 			return true
 		}
@@ -115,9 +115,9 @@ var sinceSection = &optionalSection{
 }
 
 // segmentIndex is the segment's index in the scenario's order.
-func (g *Game) segmentIndex(s *segment) int {
-	for i := range g.segments {
-		if &g.segments[i] == s {
+func (m *market) segmentIndex(s *segment) int {
+	for i := range m.segments {
+		if &m.segments[i] == s {
 			return i
 		}
 	}
@@ -125,7 +125,7 @@ func (g *Game) segmentIndex(s *segment) int {
 }
 
 // accountIndexIn is the account's index in its contract segment's list.
-func (g *Game) accountIndexIn(s *segment, a *account) int {
+func (m *market) accountIndexIn(s *segment, a *account) int {
 	for k := range s.contract.accounts {
 		if &s.contract.accounts[k] == a {
 			return k

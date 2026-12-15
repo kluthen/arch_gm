@@ -149,9 +149,9 @@ func (l *layoutOf) hasCycle(s *scenario.Scenario) bool {
 func (g *Game) buildOrder() {
 	l := newLayout(g.sc)
 	g.order = l.order
-	for i := range g.segments {
-		for k := range g.segments[i].journeys {
-			j := &g.segments[i].journeys[k]
+	for i := range g.market.segments {
+		for k := range g.market.segments[i].journeys {
+			j := &g.market.segments[i].journeys[k]
 			for n := range j.path {
 				st := &j.path[n]
 				st.back = n > 0 && l.pos[st.box] <= l.pos[j.path[st.caller].box]
@@ -206,16 +206,16 @@ func (g *Game) layoutBackEdges() {
 			}
 		}
 	}
-	for i := range g.segments {
-		for k := range g.segments[i].journeys {
-			if j := &g.segments[i].journeys[k]; j.out >= 0 && j.back != nil {
+	for i := range g.market.segments {
+		for k := range g.market.segments[i].journeys {
+			if j := &g.market.segments[i].journeys[k]; j.out >= 0 && j.back != nil {
 				add(j.out, j.path, j.back)
 			}
 		}
 	}
-	for i := range g.pushes {
-		p := &g.pushes[i]
-		for k, j := range g.segments[p.segment].journeys {
+	for i := range g.market.pushes {
+		p := &g.market.pushes[i]
+		for k, j := range p.journeys(g.market.segments) {
 			if j.back != nil {
 				add(p.out+k, j.path, p.back[k])
 			}
@@ -246,8 +246,8 @@ func (g *Game) keepBackEdges() {
 // section, earlier, holds that list); false when the save is refused.
 func pushCount(g *Game, d *decoder, section string) bool {
 	n := d.int()
-	if d.err == nil && n != int64(len(g.pushes)) {
-		d.fail("%s: %d running pushes' copies, and %d pushes running", section, n, len(g.pushes))
+	if d.err == nil && n != int64(len(g.market.pushes)) {
+		d.fail("%s: %d running pushes' copies, and %d pushes running", section, n, len(g.market.pushes))
 	}
 	return d.err == nil
 }
@@ -280,14 +280,14 @@ var backEdgesSection = &optionalSection{
 				}
 			}
 		}
-		for i := range g.segments {
-			js := g.segments[i].journeys
+		for i := range g.market.segments {
+			js := g.market.segments[i].journeys
 			write(js, func(k int) []float64 { return js[k].back })
 		}
-		e.int(int64(len(g.pushes)))
-		for i := range g.pushes {
-			p := &g.pushes[i]
-			write(g.segments[p.segment].journeys, func(k int) []float64 { return p.back[k] })
+		e.int(int64(len(g.market.pushes)))
+		for i := range g.market.pushes {
+			p := &g.market.pushes[i]
+			write(p.journeys(g.market.segments), func(k int) []float64 { return p.back[k] })
 		}
 		for i := range g.workloads {
 			w := &g.workloads[i]
@@ -313,16 +313,16 @@ var backEdgesSection = &optionalSection{
 				}
 			}
 		}
-		for i := range g.segments {
-			js := g.segments[i].journeys
+		for i := range g.market.segments {
+			js := g.market.segments[i].journeys
 			read(js, func(k, n int, v float64) { js[k].back[n] = v })
 		}
 		if !pushCount(g, d, "back_edges") {
 			return
 		}
-		for i := range g.pushes {
-			p := &g.pushes[i]
-			read(g.segments[p.segment].journeys, func(k, n int, v float64) { p.back[k][n] = v })
+		for i := range g.market.pushes {
+			p := &g.market.pushes[i]
+			read(p.journeys(g.market.segments), func(k, n int, v float64) { p.back[k][n] = v })
 		}
 		for i := range g.workloads {
 			w := &g.workloads[i]

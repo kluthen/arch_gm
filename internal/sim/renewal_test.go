@@ -56,7 +56,7 @@ func TestRenewalDrawIsPinned(t *testing.T) {
 	for _, cpu := range []string{"2", "400"} {
 		_, g := loadContract(t, renewing("elm", cpu, ""))
 		runTo(t, g, 86400)
-		s := &g.segments[0]
+		s := &g.market.segments[0]
 		a := &s.contract.accounts[0]
 		_, p := s.rBarAndP(a)
 		ps = append(ps, p)
@@ -88,7 +88,7 @@ func TestRenewalOutcome(t *testing.T) {
 	runTo(t, g, 86400)
 	g.TakeNotices()
 	step(t, g, 1)
-	a := &g.segments[0].contract.accounts[0]
+	a := &g.market.segments[0].contract.accounts[0]
 	next := tickOf(t, g, "2027-02-05T00:00:00Z")
 	if a.status != accountActive || a.termStart != 86400 || a.renewal != next || a.term.Count != 0 || a.outlook != outlookNone {
 		t.Fatalf("renewed: %+v", *a)
@@ -102,15 +102,15 @@ func TestRenewalOutcome(t *testing.T) {
 		t.Errorf("outcomes %+v", got)
 	}
 	// The new term's notice comes 30 days before its renewal, on the 6th.
-	if a.outlook != outlookNone || g.nextContract != tickOf(t, g, "2027-01-06T00:00:00Z") {
-		t.Errorf("the new term: outlook %d, contract step at %d", a.outlook, g.nextContract)
+	if a.outlook != outlookNone || g.market.nextContract != tickOf(t, g, "2027-01-06T00:00:00Z") {
+		t.Errorf("the new term: outlook %d, contract step at %d", a.outlook, g.market.nextContract)
 	}
 
 	_, b := loadContract(t, renewing("elm", "400", ""))
 	runTo(t, b, 86400)
 	b.TakeNotices()
 	step(t, b, 1)
-	s := &b.segments[0]
+	s := &b.market.segments[0]
 	l := &s.contract.accounts[0]
 	if l.status != accountLost || l.lostTick != 86400 || l.cause != causeUnhappy {
 		t.Fatalf("lost: %+v", *l)
@@ -128,8 +128,8 @@ func TestRenewalOutcome(t *testing.T) {
 	if got := b.AccountOutcomes(); len(got) != 1 || got[0].Outcome != AccountLost || got[0].Cause != "unhappy" || got[0].Label != "Elm Partners" {
 		t.Errorf("outcomes %+v", got)
 	}
-	if b.nextContract != -1 {
-		t.Errorf("the contract step still due at %d with no active account", b.nextContract)
+	if b.market.nextContract != -1 {
+		t.Errorf("the contract step still due at %d with no active account", b.market.nextContract)
 	}
 
 	// Both restore, the lost account included, to the same next draw.
@@ -138,11 +138,11 @@ func TestRenewalOutcome(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if u, v := x.segments[0].contract.accounts[0].stream.Float64(), r.segments[0].contract.accounts[0].stream.Float64(); u != v {
+		if u, v := x.market.segments[0].contract.accounts[0].stream.Float64(), r.market.segments[0].contract.accounts[0].stream.Float64(); u != v {
 			t.Errorf("restored draw %v, want %v", v, u)
 		}
-		if r.nextContract != x.nextContract {
-			t.Errorf("restored contract step at %d, want %d", r.nextContract, x.nextContract)
+		if r.market.nextContract != x.market.nextContract {
+			t.Errorf("restored contract step at %d, want %d", r.market.nextContract, x.market.nextContract)
 		}
 	}
 }
@@ -155,7 +155,7 @@ func TestRenewalLostForOtherReasons(t *testing.T) {
 	// acme draws 0.644 first; renew_base 0.5 caps p under it.
 	_, g := loadContract(t, renewing("acme", "2", "{model: logistic_renewal, renew_base: 0.5}"))
 	runTo(t, g, 86401)
-	s := &g.segments[0]
+	s := &g.market.segments[0]
 	if a := &s.contract.accounts[0]; a.status != accountLost || a.cause != causeOther || s.LostOther != 1 {
 		t.Fatalf("lost: %+v, lost for other reasons %d", *a, s.LostOther)
 	}
@@ -186,7 +186,7 @@ func TestRenewalUpcoming(t *testing.T) {
 	if got := fieldsOf(ns[0]); len(got) != 4 || got["renewal"] != want["renewal"] || got["outlook"] != want["outlook"] || got["account"] != "elm" {
 		t.Errorf("fields %v, want %v", got, want)
 	}
-	if a := &g.segments[0].contract.accounts[0]; a.outlook != outlookOnTrack {
+	if a := &g.market.segments[0].contract.accounts[0]; a.outlook != outlookOnTrack {
 		t.Errorf("the account keeps outlook %d", a.outlook)
 	}
 
@@ -244,7 +244,7 @@ func TestRenewalAtEndIsPending(t *testing.T) {
 		if !g.Ended() {
 			t.Fatal("the game has not ended")
 		}
-		a := &g.segments[0].contract.accounts[0]
+		a := &g.market.segments[0].contract.accounts[0]
 		if a.renewals != 0 || a.status != accountActive {
 			t.Errorf("%s: a renewal at the end decided: %+v", c.want, *a)
 		}
@@ -275,15 +275,15 @@ func TestContractStepBeforeBilling(t *testing.T) {
 		t.Fatalf("billing at %d, want %d", g.books.nextBilling, first)
 	}
 	runTo(t, g, first)
-	if g.nextContract != first {
-		t.Fatalf("the contract step at %d, want %d", g.nextContract, first)
+	if g.market.nextContract != first {
+		t.Fatalf("the contract step at %d, want %d", g.market.nextContract, first)
 	}
 	if q := g.due(first); len(q) < 2 || q[0] != (entry{kind: entryContract}) || q[1] != (entry{kind: entryBilling}) {
 		t.Errorf("entries %+v, want the contract step, then the billing", q)
 	}
 	before := bytes.Clone(g.Encode())
 	step(t, g, 1)
-	if bytes.Equal(before, g.Encode()) || g.segments[0].contract.accounts[0].renewals != 1 {
+	if bytes.Equal(before, g.Encode()) || g.market.segments[0].contract.accounts[0].renewals != 1 {
 		t.Error("the renewal was not decided on the 1st")
 	}
 	if !slices.ContainsFunc(g.TakeNotices(), func(n Notice) bool { return n.Kind == NoticeBilling }) {

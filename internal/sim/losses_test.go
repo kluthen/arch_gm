@@ -31,7 +31,7 @@ func TestADeletionFailsItsShareOfCallsAndLeavesTheSize(t *testing.T) {
 	runTo(t, g, tickOf(t, g, "2027-01-04T10:00:00Z"))
 	db := boxIndex(t, g, "db-main-1")
 	step(t, g, 60)
-	j := g.segments[0].journeys[1].out
+	j := g.market.segments[0].journeys[1].out
 	before := g.outs[j].PAdmit
 	g.TakeNotices()
 	size, disk := g.usedGB(db), g.diskValue(db)
@@ -460,10 +460,10 @@ func TestARestoredDeletionSettlesWithItsRPOsShock(t *testing.T) {
 	if !g.disk.data[0].rpoFailed {
 		t.Error("a nightly copy met a 1 h RPO")
 	}
-	before := g.segments[0].Satisfaction
+	before := g.market.segments[0].Satisfaction
 	step(t, g, 120)
-	if len(g.dur.shocks) != 0 || g.segments[0].Satisfaction > before-0.01 {
-		t.Errorf("after the minute: %d shocks pending, S %v from %v; want the shock applied", len(g.dur.shocks), g.segments[0].Satisfaction, before)
+	if len(g.dur.shocks) != 0 || g.market.segments[0].Satisfaction > before-0.01 {
+		t.Errorf("after the minute: %d shocks pending, S %v from %v; want the shock applied", len(g.dur.shocks), g.market.segments[0].Satisfaction, before)
 	}
 
 	h := lossesGame(t, "  []")

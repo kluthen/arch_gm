@@ -32,8 +32,8 @@ func (g *Game) buildReach() {
 		return
 	}
 	callers := make([][]int, len(g.fleet.boxes))
-	for i := range g.segments {
-		for _, j := range g.segments[i].journeys {
+	for i := range g.market.segments {
+		for _, j := range g.market.segments[i].journeys {
 			for _, st := range j.path {
 				callers[st.box] = appendNew(callers[st.box], callerBox(j.path, st))
 			}
@@ -128,16 +128,16 @@ func (g *Game) markReach() {
 			cls[k].Unreached = !g.hardware.callReaches(callerBox(path, st), st.box)
 		}
 	}
-	for i := range g.segments {
-		for _, j := range g.segments[i].journeys {
+	for i := range g.market.segments {
+		for _, j := range g.market.segments[i].journeys {
 			if j.out >= 0 {
 				mark(j.out, j.path)
 			}
 		}
 	}
-	for i := range g.pushes {
-		p := &g.pushes[i]
-		for k, j := range g.segments[p.segment].journeys {
+	for i := range g.market.pushes {
+		p := &g.market.pushes[i]
+		for k, j := range p.journeys(g.market.segments) {
 			mark(p.out+k, j.path)
 		}
 	}

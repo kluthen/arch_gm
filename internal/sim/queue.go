@@ -106,7 +106,7 @@ func (g *Game) due(t int64) []entry {
 	if g.books.dayCash {
 		billing = g.books.nextBatch
 	}
-	if g.nextContract == t {
+	if g.market.nextContract == t {
 		q = append(q, entry{kind: entryContract})
 	}
 	if billing == t {
@@ -134,9 +134,9 @@ func (g *Game) due(t int64) []entry {
 			q = append(q, entry{kind: entryEvent, seq: int64(i)})
 		}
 	}
-	q = g.dueAnnouncements(t, q)
-	if len(g.offers) > 0 {
-		q = g.dueOfferPushes(t, q)
+	q = g.market.dueAnnouncements(t, q)
+	if len(g.market.offers) > 0 {
+		q = g.market.dueOfferPushes(t, q)
 	}
 	for i := range g.actions {
 		q = append(q, entry{kind: entryAction, seq: int64(i)})

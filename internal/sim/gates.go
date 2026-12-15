@@ -60,8 +60,8 @@ func (g *Game) keepGates() {
 	if !g.gates {
 		return
 	}
-	for i := range g.segments {
-		s := &g.segments[i]
+	for i := range g.market.segments {
+		s := &g.market.segments[i]
 		if !s.active {
 			continue
 		}
@@ -72,9 +72,9 @@ func (g *Game) keepGates() {
 			}
 		}
 	}
-	for i := range g.pushes {
-		p := &g.pushes[i]
-		for k, j := range g.segments[p.segment].journeys {
+	for i := range g.market.pushes {
+		p := &g.market.pushes[i]
+		for k, j := range p.journeys(g.market.segments) {
 			if j.gate {
 				o := &g.outs[p.out+k]
 				p.success[k] = success(o.Exposure, o.ErrorRate)
@@ -121,24 +121,24 @@ var gatesSection = &optionalSection{
 	name:    "gates",
 	present: (*scenario.Scenario).Requires,
 	encode: func(g *Game, e *encoder) {
-		for i := range g.segments {
-			for _, j := range g.segments[i].journeys {
+		for i := range g.market.segments {
+			for _, j := range g.market.segments[i].journeys {
 				if j.gate {
 					e.float(j.success)
 				}
 			}
 		}
-		e.int(int64(len(g.pushes)))
-		for i := range g.pushes {
-			p := &g.pushes[i]
-			for k, j := range g.segments[p.segment].journeys {
+		e.int(int64(len(g.market.pushes)))
+		for i := range g.market.pushes {
+			p := &g.market.pushes[i]
+			for k, j := range p.journeys(g.market.segments) {
 				if j.gate {
 					e.float(p.success[k])
 				}
 			}
 		}
-		for i := range g.segments {
-			for _, j := range g.segments[i].journeys {
+		for i := range g.market.segments {
+			for _, j := range g.market.segments[i].journeys {
 				if j.requires >= 0 {
 					e.float(j.blocked)
 				}
@@ -153,8 +153,8 @@ var gatesSection = &optionalSection{
 			}
 			return v, d.err == nil
 		}
-		for i := range g.segments {
-			js := g.segments[i].journeys
+		for i := range g.market.segments {
+			js := g.market.segments[i].journeys
 			for k := range js {
 				if !js[k].gate {
 					continue
@@ -169,9 +169,9 @@ var gatesSection = &optionalSection{
 		if !pushCount(g, d, "gates") {
 			return
 		}
-		for i := range g.pushes {
-			p := &g.pushes[i]
-			for k, j := range g.segments[p.segment].journeys {
+		for i := range g.market.pushes {
+			p := &g.market.pushes[i]
+			for k, j := range p.journeys(g.market.segments) {
 				if !j.gate {
 					continue
 				}
@@ -182,8 +182,8 @@ var gatesSection = &optionalSection{
 				p.success[k] = v
 			}
 		}
-		for i := range g.segments {
-			js := g.segments[i].journeys
+		for i := range g.market.segments {
+			js := g.market.segments[i].journeys
 			for k := range js {
 				if js[k].requires < 0 {
 					continue

@@ -103,19 +103,19 @@ func (g *Game) AvailableActions() []string { return g.avail.actions }
 func (g *Game) AvailableSizes(i int) []string { return g.avail.sizes[i] }
 
 // terms is the offer's terms, read from its event.
-func (g *Game) terms(o *offer) *registry.Offer { return g.events[o.event].offer }
+func (m *market) terms(o *offer) *registry.Offer { return m.events[o.event].offer }
 
 // deadline is the offer's last tick to be answered: its opening tick plus
 // answer_within.
-func (g *Game) deadline(o *offer) int64 { return o.opened + seconds(g.terms(o).AnswerWithin) }
+func (m *market) deadline(o *offer) int64 { return o.opened + seconds(m.terms(o).AnswerWithin) }
 
 // offerID is the offer's id: its event's, or <event-id>:<n> for occurrence
 // n of a background event.
-func (g *Game) offerID(o *offer) string {
+func (m *market) offerID(o *offer) string {
 	if o.occ > 0 {
-		return OccurrenceID(g.events[o.event].id, int(o.occ))
+		return OccurrenceID(m.events[o.event].id, int(o.occ))
 	}
-	return g.events[o.event].id
+	return m.events[o.event].id
 }
 
 // OpenOffer opens the offer of the event being fired.
@@ -130,50 +130,75 @@ func (e *entryGame) OpenOffer() {
 // counted from 0, at the tick being processed, with offer_received. In an
 // accept run (Options.Accept) the offer is accepted at once.
 func (g *Game) openOffer(i int, n int64) {
-	ev := &g.events[i]
-	o := offer{event: i, opened: g.tick, answered: -1, rank: -1}
-	if ev.background {
-		o.occ = n + 1
-	}
-	g.offers = append(g.offers, o)
-	g.offerOpened = true
-	k := len(g.offers) - 1
-	op := &g.offers[k]
-	id, t := g.offerID(op), ev.offer.Title
-	deadline := registry.InstantText(g.clock.instant(g.deadline(op)))
-	g.notify(NoticeOfferReceived, Info, fmt.Sprintf("Offer received: %s. Answer by %s.", t, deadline),
-		Field{"offer", id}, Field{"title", t}, Field{"deadline", deadline})
-	if ev.accept {
+	if k, accept := g.market.openOffer(i, n, g.tick); accept {
 		g.answerOffer(k, true)
 	}
 }
 
-// answerOffer answers open offer k at the tick being processed: accepted,
-// it takes the next acceptance rank and gives offer_accepted; declined, it
-// closes with offer_declined.
-func (g *Game) answerOffer(k int, accept bool) {
-	o := &g.offers[k]
-	if o.status != OfferOpen {
-		panic(fmt.Sprintf("sim: answering offer %s, %s", g.offerID(o), o.status))
+// openOffer opens the offer of event i, or of its background occurrence n
+// counted from 0, at tick tick, with offer_received: its index, and
+// whether the game accepts it at once (an accept run).
+func (m *market) openOffer(i int, n, tick int64) (int, bool) {
+	ev := &m.events[i]
+	o := offer{event: i, opened: tick, answered: -1, rank: -1}
+	if ev.background {
+		o.occ = n + 1
 	}
-	o.answered = g.tick
-	id, t := g.offerID(o), g.terms(o).Title
-	if !accept {
-		o.status = OfferDeclined
-		g.notify(NoticeOfferDeclined, Info, fmt.Sprintf("Offer declined: %s.", t), Field{"offer", id}, Field{"title", t})
+	m.offers = append(m.offers, o)
+	m.offerOpened = true
+	k := len(m.offers) - 1
+	op := &m.offers[k]
+	id, t := m.offerID(op), ev.offer.Title
+	deadline := registry.InstantText(m.clock.instant(m.deadline(op)))
+	m.out.notify(tick, NoticeOfferReceived, Info, fmt.Sprintf("Offer received: %s. Answer by %s.", t, deadline),
+		Field{"offer", id}, Field{"title", t}, Field{"deadline", deadline})
+	return k, ev.accept
+}
+
+// answerOffer answers open offer k at the tick being processed: accepted,
+// it takes the next acceptance rank, its effects apply, and it gives
+// offer_accepted; declined, it closes with offer_declined.
+func (g *Game) answerOffer(k int, accept bool) {
+	if !g.market.answerOffer(k, accept, g.tick) {
 		return
 	}
-	o.rank = int64(g.acceptedOffers())
-	o.status = OfferAccepted
 	g.applyEffects(k, false)
-	g.notify(NoticeOfferAccepted, Info, fmt.Sprintf("Offer accepted: %s.", t), Field{"offer", id}, Field{"title", t})
+	g.market.offerAccepted(k, g.tick)
+}
+
+// answerOffer answers open offer k at tick tick: accepted, it takes the
+// next acceptance rank, and answerOffer reports it, its effects to apply;
+// declined, it closes with offer_declined.
+func (m *market) answerOffer(k int, accept bool, tick int64) bool {
+	o := &m.offers[k]
+	if o.status != OfferOpen {
+		panic(fmt.Sprintf("sim: answering offer %s, %s", m.offerID(o), o.status))
+	}
+	o.answered = tick
+	id, t := m.offerID(o), m.terms(o).Title
+	if !accept {
+		o.status = OfferDeclined
+		m.out.notify(tick, NoticeOfferDeclined, Info, fmt.Sprintf("Offer declined: %s.", t), Field{"offer", id}, Field{"title", t})
+		return false
+	}
+	o.rank = int64(m.acceptedOffers())
+	o.status = OfferAccepted
+	return true
+}
+
+// offerAccepted gives accepted offer k's offer_accepted at tick tick, once
+// its effects have applied.
+func (m *market) offerAccepted(k int, tick int64) {
+	o := &m.offers[k]
+	id, t := m.offerID(o), m.terms(o).Title
+	m.out.notify(tick, NoticeOfferAccepted, Info, fmt.Sprintf("Offer accepted: %s.", t), Field{"offer", id}, Field{"title", t})
 }
 
 // acceptedOffers is how many offers have been accepted.
-func (g *Game) acceptedOffers() int {
+func (m *market) acceptedOffers() int {
 	n := 0
-	for i := range g.offers {
-		if g.offers[i].status == OfferAccepted {
+	for i := range m.offers {
+		if m.offers[i].status == OfferAccepted {
 			n++
 		}
 	}
@@ -183,23 +208,23 @@ func (g *Game) acceptedOffers() int {
 // lapseOffers runs at the end of tick t's queue phase, after its player
 // actions: every offer still open whose deadline is t lapses, with
 // offer_lapsed, in opening order.
-func (g *Game) lapseOffers(t int64) {
-	for k := range g.offers {
-		o := &g.offers[k]
-		if o.status != OfferOpen || g.deadline(o) != t {
+func (m *market) lapseOffers(t int64) {
+	for k := range m.offers {
+		o := &m.offers[k]
+		if o.status != OfferOpen || m.deadline(o) != t {
 			continue
 		}
 		o.status, o.answered = OfferLapsed, t
-		id, title := g.offerID(o), g.terms(o).Title
-		g.notify(NoticeOfferLapsed, Warning, fmt.Sprintf("Offer lapsed unanswered: %s.", title),
+		id, title := m.offerID(o), m.terms(o).Title
+		m.out.notify(t, NoticeOfferLapsed, Warning, fmt.Sprintf("Offer lapsed unanswered: %s.", title),
 			Field{"offer", id}, Field{"title", title})
 	}
 }
 
 // openOffer is the index of the open offer of that id, or false.
-func (g *Game) openOfferIndex(id string) (int, bool) {
-	for k := range g.offers {
-		if o := &g.offers[k]; o.status == OfferOpen && g.offerID(o) == id {
+func (m *market) openOfferIndex(id string) (int, bool) {
+	for k := range m.offers {
+		if o := &m.offers[k]; o.status == OfferOpen && m.offerID(o) == id {
 			return k, true
 		}
 	}
@@ -223,13 +248,13 @@ type OfferInfo struct {
 
 // Offers lists every offer that has opened, in opening order.
 func (g *Game) Offers() []OfferInfo {
-	out := make([]OfferInfo, len(g.offers))
-	for k := range g.offers {
-		o := &g.offers[k]
-		t := g.terms(o)
+	out := make([]OfferInfo, len(g.market.offers))
+	for k := range g.market.offers {
+		o := &g.market.offers[k]
+		t := g.market.terms(o)
 		out[k] = OfferInfo{
-			ID: g.offerID(o), Category: t.Category, Title: t.Title, Offer: t.Text, Requirements: t.Requirements,
-			Opened: g.clock.instant(o.opened), Deadline: g.clock.instant(g.deadline(o)), Status: o.status,
+			ID: g.market.offerID(o), Category: t.Category, Title: t.Title, Offer: t.Text, Requirements: t.Requirements,
+			Opened: g.clock.instant(o.opened), Deadline: g.clock.instant(g.market.deadline(o)), Status: o.status,
 			OpenedTick: o.opened, Effects: g.effectInfos(o),
 		}
 		if o.answered >= 0 {
@@ -241,8 +266,8 @@ func (g *Game) Offers() []OfferInfo {
 
 // OfferOpenedSince reports whether an offer opened at or after tick since.
 func (g *Game) OfferOpenedSince(since int64) bool {
-	k := len(g.offers)
-	return k > 0 && g.offers[k-1].opened >= since
+	k := len(g.market.offers)
+	return k > 0 && g.market.offers[k-1].opened >= since
 }
 
 // hasOffers reports whether a scenario can open an offer: it has an
@@ -253,10 +278,10 @@ func hasOffers(s *scenario.Scenario) bool {
 
 // firedOffers is how many offers the events have opened so far: one per
 // opportunity event or background occurrence that has fired.
-func (g *Game) firedOffers() int {
+func (m *market) firedOffers() int {
 	n := 0
-	for i := range g.events {
-		e := &g.events[i]
+	for i := range m.events {
+		e := &m.events[i]
 		if e.offer == nil {
 			continue
 		}
@@ -289,124 +314,165 @@ var offersSection = &optionalSection{
 	name:    "offers",
 	present: hasOffers,
 	encode: func(g *Game, e *encoder) {
-		e.int(int64(len(g.offers)))
-		for k := range g.offers {
-			o := &g.offers[k]
-			e.int(int64(o.event))
-			e.int(o.occ)
-			e.byte(uint8(o.status))
-			e.int(o.opened)
-			e.int(o.answered)
-			e.int(o.rank)
-		}
-		// The objectives the accepted offers added: each status, and a
-		// counting one's count at its period's start.
-		for i := len(g.sc.Objectives); i < len(g.objectives); i++ {
-			o := &g.objectives[i]
-			e.byte(uint8(o.status))
-			if counting(o) {
-				e.int(o.since)
-			}
-		}
+		g.market.encodeOffers(e)
+		g.encodeAddedObjectives(e)
 	},
 	decode: func(g *Game, d *decoder) {
-		n := d.count(41)
-		if d.err != nil {
-			return
-		}
-		g.offers = g.offers[:0]
-		var ranks []int64
-		for range n {
-			var o offer
-			ev := d.int()
-			o.occ = d.int()
-			o.status = OfferStatus(d.enum(uint8(OfferLapsed)+1, "offer status"))
-			o.opened, o.answered, o.rank = d.int(), d.int(), d.int()
-			if d.err != nil {
-				return
-			}
-			if ev < 0 || ev >= int64(len(g.events)) || g.events[ev].offer == nil {
-				d.fail("an offer from event %d, which opens none", ev)
-				return
-			}
-			o.event = int(ev)
-			if !g.offerFired(&o) {
-				d.fail("offer %d:%d opened at tick %d by no occurrence that fired then", ev, o.occ, o.opened)
-				return
-			}
-			if k := len(g.offers); k > 0 && compareOffers(&g.offers[k-1], &o) >= 0 {
-				d.fail("the offers are not in opening order")
-				return
-			}
-			dl := g.deadline(&o)
-			switch {
-			case o.status == OfferOpen && (o.answered != -1 || dl < g.tick):
-				d.fail("offer %s: open, answered at %d, its deadline %d, at tick %d", g.offerID(&o), o.answered, dl, g.tick)
-			case o.status != OfferOpen && (o.answered < o.opened || o.answered > dl || o.answered >= g.tick):
-				d.fail("offer %s: answered at tick %d, out of %d to %d", g.offerID(&o), o.answered, o.opened, dl)
-			case o.status == OfferLapsed && o.answered != dl:
-				d.fail("offer %s: lapsed at tick %d, not its deadline %d", g.offerID(&o), o.answered, dl)
-			case (o.status == OfferAccepted) != (o.rank >= 0) || o.rank < -1:
-				d.fail("offer %s: %s with acceptance rank %d", g.offerID(&o), o.status, o.rank)
-			}
-			if d.err != nil {
-				return
-			}
-			if o.status == OfferAccepted {
-				ranks = append(ranks, o.rank)
-			}
-			g.offers = append(g.offers, o)
-		}
-		if len(g.offers) != g.firedOffers() {
-			d.fail("%d offers, and %d opportunities fired", len(g.offers), g.firedOffers())
-			return
-		}
-		// The ranks number the accepted offers from 0 in the order they were
-		// answered.
-		byRank := make([]*offer, len(ranks))
-		for k := range g.offers {
-			o := &g.offers[k]
-			if o.status != OfferAccepted {
-				continue
-			}
-			if o.rank >= int64(len(ranks)) || byRank[o.rank] != nil {
-				d.fail("offer %s: acceptance rank %d of %d accepted", g.offerID(o), o.rank, len(ranks))
-				return
-			}
-			byRank[o.rank] = o
-		}
-		for r := 1; r < len(byRank); r++ {
-			if byRank[r].answered < byRank[r-1].answered {
-				d.fail("offer %s: accepted at tick %d, before offer %s of an earlier rank", g.offerID(byRank[r]),
-					byRank[r].answered, g.offerID(byRank[r-1]))
-				return
-			}
-		}
-		if len(g.sc.Objectives)+g.addedObjectiveCount() > scenario.MaxObjectives {
-			d.fail("the accepted offers add objectives past the %d a game holds", scenario.MaxObjectives)
-			return
-		}
-		g.deriveOffers()
-		for i := len(g.sc.Objectives); i < len(g.objectives); i++ {
-			o := &g.objectives[i]
-			o.status = ObjectiveStatus(d.enum(uint8(ObjectiveUnresolved)+1, "objective status"))
-			if counting(o) {
-				if o.since = d.int(); d.err == nil && o.since < 0 {
-					d.fail("objective %d: a count of %d", i, o.since)
-				}
-			}
+		g.market.decodeOffers(d, g.tick)
+		if d.err == nil {
+			g.deriveOffers()
+			g.decodeAddedObjectives(d)
 		}
 	},
 }
 
-// addedObjectiveCount is how many objectives the accepted offers add.
-func (g *Game) addedObjectiveCount() int {
-	n := 0
-	for k := range g.offers {
-		if g.offers[k].status != OfferAccepted {
+func (m *market) encodeOffers(e *encoder) {
+	e.int(int64(len(m.offers)))
+	for k := range m.offers {
+		o := &m.offers[k]
+		e.int(int64(o.event))
+		e.int(o.occ)
+		e.byte(uint8(o.status))
+		e.int(o.opened)
+		e.int(o.answered)
+		e.int(o.rank)
+	}
+}
+
+// encodeAddedObjectives writes the objectives the accepted offers added:
+// each status, and a counting one's count at its period's start.
+func (g *Game) encodeAddedObjectives(e *encoder) {
+	for i := len(g.sc.Objectives); i < len(g.objectives); i++ {
+		o := &g.objectives[i]
+		e.byte(uint8(o.status))
+		if counting(o) {
+			e.int(o.since)
+		}
+	}
+}
+
+func (m *market) decodeOffers(d *decoder, tick int64) {
+	n := d.count(41)
+	if d.err != nil {
+		return
+	}
+	m.offers = m.offers[:0]
+	var ranks []int64
+	for range n {
+		o, ok := m.decodeOffer(d, tick)
+		if !ok {
+			return
+		}
+		if o.status == OfferAccepted {
+			ranks = append(ranks, o.rank)
+		}
+		m.offers = append(m.offers, o)
+	}
+	if len(m.offers) != m.firedOffers() {
+		d.fail("%d offers, and %d opportunities fired", len(m.offers), m.firedOffers())
+		return
+	}
+	if !m.checkRanks(d, len(ranks)) {
+		return
+	}
+	if len(m.sc.Objectives)+m.addedObjectiveCount() > scenario.MaxObjectives {
+		d.fail("the accepted offers add objectives past the %d a game holds", scenario.MaxObjectives)
+		return
+	}
+}
+
+// decodeOffer reads the next offer of the list, in a state at tick tick:
+// from an opportunity that fired then, after the offers read before it,
+// and answered within its deadline, its acceptance rank set when accepted.
+func (m *market) decodeOffer(d *decoder, tick int64) (offer, bool) {
+	var o offer
+	ev := d.int()
+	o.occ = d.int()
+	o.status = OfferStatus(d.enum(uint8(OfferLapsed)+1, "offer status"))
+	o.opened, o.answered, o.rank = d.int(), d.int(), d.int()
+	if d.err != nil {
+		return o, false
+	}
+	if ev < 0 || ev >= int64(len(m.events)) || m.events[ev].offer == nil {
+		d.fail("an offer from event %d, which opens none", ev)
+		return o, false
+	}
+	o.event = int(ev)
+	if !m.offerFired(&o) {
+		d.fail("offer %d:%d opened at tick %d by no occurrence that fired then", ev, o.occ, o.opened)
+		return o, false
+	}
+	if k := len(m.offers); k > 0 && compareOffers(&m.offers[k-1], &o) >= 0 {
+		d.fail("the offers are not in opening order")
+		return o, false
+	}
+	m.checkAnswer(d, &o, tick)
+	return o, d.err == nil
+}
+
+// checkAnswer checks an offer's status against its answer and its
+// deadline, in a state at tick tick.
+func (m *market) checkAnswer(d *decoder, o *offer, tick int64) {
+	dl := m.deadline(o)
+	switch {
+	case o.status == OfferOpen && (o.answered != -1 || dl < tick):
+		d.fail("offer %s: open, answered at %d, its deadline %d, at tick %d", m.offerID(o), o.answered, dl, tick)
+	case o.status != OfferOpen && (o.answered < o.opened || o.answered > dl || o.answered >= tick):
+		d.fail("offer %s: answered at tick %d, out of %d to %d", m.offerID(o), o.answered, o.opened, dl)
+	case o.status == OfferLapsed && o.answered != dl:
+		d.fail("offer %s: lapsed at tick %d, not its deadline %d", m.offerID(o), o.answered, dl)
+	case (o.status == OfferAccepted) != (o.rank >= 0) || o.rank < -1:
+		d.fail("offer %s: %s with acceptance rank %d", m.offerID(o), o.status, o.rank)
+	}
+}
+
+// checkRanks checks that the ranks number the n accepted offers from 0 in
+// the order they were answered.
+func (m *market) checkRanks(d *decoder, n int) bool {
+	byRank := make([]*offer, n)
+	for k := range m.offers {
+		o := &m.offers[k]
+		if o.status != OfferAccepted {
 			continue
 		}
-		for _, ev := range g.terms(&g.offers[k]).Effects {
+		if o.rank >= int64(n) || byRank[o.rank] != nil {
+			d.fail("offer %s: acceptance rank %d of %d accepted", m.offerID(o), o.rank, n)
+			return false
+		}
+		byRank[o.rank] = o
+	}
+	for r := 1; r < len(byRank); r++ {
+		if byRank[r].answered < byRank[r-1].answered {
+			d.fail("offer %s: accepted at tick %d, before offer %s of an earlier rank", m.offerID(byRank[r]),
+				byRank[r].answered, m.offerID(byRank[r-1]))
+			return false
+		}
+	}
+	return true
+}
+
+// decodeAddedObjectives reads the objectives the accepted offers added,
+// once the offers' effects are derived.
+func (g *Game) decodeAddedObjectives(d *decoder) {
+	for i := len(g.sc.Objectives); i < len(g.objectives); i++ {
+		o := &g.objectives[i]
+		o.status = ObjectiveStatus(d.enum(uint8(ObjectiveUnresolved)+1, "objective status"))
+		if counting(o) {
+			if o.since = d.int(); d.err == nil && o.since < 0 {
+				d.fail("objective %d: a count of %d", i, o.since)
+			}
+		}
+	}
+}
+
+// addedObjectiveCount is how many objectives the accepted offers add.
+func (m *market) addedObjectiveCount() int {
+	n := 0
+	for k := range m.offers {
+		if m.offers[k].status != OfferAccepted {
+			continue
+		}
+		for _, ev := range m.terms(&m.offers[k]).Effects {
 			if ev.Kind == effectAddObjective {
 				n++
 			}
@@ -419,8 +485,8 @@ func (g *Game) addedObjectiveCount() int {
 const effectAddObjective = "add_objective"
 
 // offerFired reports whether the offer's origin fired at its opening tick.
-func (g *Game) offerFired(o *offer) bool {
-	ev := &g.events[o.event]
+func (m *market) offerFired(o *offer) bool {
+	ev := &m.events[o.event]
 	if !ev.background {
 		return o.occ == 0 && ev.outcome == EventFiredWithEffect && ev.tick == o.opened
 	}
@@ -436,7 +502,7 @@ func (g *Game) offerFired(o *offer) bool {
 // when it was at the start or an accepted offer activated it; the accounts
 // offers brought are checked against their first term's start (spec D244).
 func (g *Game) consistency(d *decoder) {
-	if err := g.checkBroughtSegments(); err != nil {
+	if err := g.market.checkBroughtSegments(g.tick); err != nil {
 		d.fail("%v", err)
 		return
 	}
@@ -446,27 +512,34 @@ func (g *Game) consistency(d *decoder) {
 			return
 		}
 	}
+	if g.market.checkOfferPushes(d, g.tick) {
+		g.layoutFlow()
+	}
+}
+
+// checkOfferPushes checks each push an offer started against its accepted
+// offer's start_push, in a state at tick tick, and reads its parameters:
+// it reports whether there was one, the flow to be laid out again.
+func (m *market) checkOfferPushes(d *decoder, tick int64) bool {
 	relaid := false
-	for i := range g.pushes {
-		p := &g.pushes[i]
+	for i := range m.pushes {
+		p := &m.pushes[i]
 		if p.origin.kind != originOffer {
 			continue
 		}
-		seg, params, delay, ok := g.offerPush(int(p.origin.index), int(p.origin.sub))
+		seg, params, delay, ok := m.offerPush(int(p.origin.index), int(p.origin.sub))
 		if !ok || seg != p.segment {
 			d.fail("a push from offer %d's effect %d on segment %d that it does not start", p.origin.index, p.origin.sub, p.segment)
-			return
+			return false
 		}
 		p.p = params
-		if start := g.offers[p.origin.index].answered + seconds(delay); p.start != start || g.tick > p.end() {
-			d.fail("a push from an offer started at tick %d, not %d, or not running at tick %d", p.start, start, g.tick)
-			return
+		if start := m.offers[p.origin.index].answered + seconds(delay); p.start != start || tick > p.end() {
+			d.fail("a push from an offer started at tick %d, not %d, or not running at tick %d", p.start, start, tick)
+			return false
 		}
 		relaid = true
 	}
-	if relaid {
-		g.layoutFlow()
-	}
+	return relaid
 }
 
 // checkBroughtSegments checks, once the offers are read, every segment's
@@ -476,26 +549,26 @@ func (g *Game) consistency(d *decoder) {
 // start at the next 00:00 UTC after its acceptance or its segment's
 // activation. It derives each segment's won_offer and checks it against
 // won.
-func (g *Game) checkBroughtSegments() error {
-	activated := make([]int64, len(g.segments))
+func (m *market) checkBroughtSegments(tick int64) error {
+	activated := make([]int64, len(m.segments))
 	for i := range activated {
 		activated[i] = -1
 	}
-	added := make([][][2]int64, len(g.segments))
-	for _, k := range g.byRank() {
-		o := &g.offers[k]
-		for n, ev := range g.terms(o).Effects {
+	added := make([][][2]int64, len(m.segments))
+	for _, k := range m.byRank() {
+		o := &m.offers[k]
+		for n, ev := range m.terms(o).Effects {
 			switch ev.Kind {
 			case effectActivateSegment:
-				activated[g.segmentByID(ev.Params["segment"].Text)] = o.answered
+				activated[m.segmentByID(ev.Params["segment"].Text)] = o.answered
 			case effectAddAccount:
-				i := g.segmentByID(ev.Params["segment"].Text)
+				i := m.segmentByID(ev.Params["segment"].Text)
 				added[i] = append(added[i], [2]int64{int64(o.event), int64(n)})
 			}
 		}
 	}
-	for i := range g.segments {
-		s := &g.segments[i]
+	for i := range m.segments {
+		s := &m.segments[i]
 		if want := s.activeAtStart || activated[i] >= 0; s.active != want {
 			return fmt.Errorf("segment %s: active %t, and the offers accepted make it %t", s.ID, s.active, want)
 		}
@@ -504,21 +577,21 @@ func (g *Game) checkBroughtSegments() error {
 			if activated[i] >= 0 {
 				s.wonOffer = s.spec.InitialCustomers
 			}
-		} else if err := g.checkBroughtAccounts(s, activated[i], added[i]); err != nil {
+		} else if err := m.checkBroughtAccounts(s, activated[i], added[i], tick); err != nil {
 			return fmt.Errorf("segment %s: %v", s.ID, err)
 		}
 		if s.wonOffer+s.wonPush > s.Won {
 			return fmt.Errorf("segment %s: %d customers from offers and %d from pushes, of %d won", s.ID, s.wonOffer, s.wonPush, s.Won)
 		}
 	}
-	g.planContract()
+	m.planContract()
 	return nil
 }
 
 // checkBroughtAccounts checks a contract segment's accounts an offer
 // brought: its file accounts when activated at tick activated (−1 for
 // never), then those offers added, origins as added lists them.
-func (g *Game) checkBroughtAccounts(s *segment, activated int64, added [][2]int64) error {
+func (m *market) checkBroughtAccounts(s *segment, activated int64, added [][2]int64, tick int64) error {
 	c := s.contract
 	file := 0
 	for file < len(c.accounts) && c.accounts[file].originEvent < 0 {
@@ -537,7 +610,7 @@ func (g *Game) checkBroughtAccounts(s *segment, activated int64, added [][2]int6
 		first := int64(-1)
 		if k < file {
 			if activated >= 0 {
-				first = g.nextMidnight(activated)
+				first = m.nextMidnight(activated)
 			}
 		} else {
 			o := added[k-file]
@@ -545,9 +618,9 @@ func (g *Game) checkBroughtAccounts(s *segment, activated int64, added [][2]int6
 				return fmt.Errorf("account %s: origin (%d, %d), and the next account the offers add is (%d, %d)",
 					a.spec.ID, a.originEvent, a.originIndex, o[0], o[1])
 			}
-			first = g.nextMidnight(g.offers[g.offerOf(int(o[0]))].answered)
+			first = m.nextMidnight(m.offers[m.offerOf(int(o[0]))].answered)
 		}
-		if err := g.checkBrought(s, a, first); err != nil {
+		if err := m.checkBrought(s, a, first, tick); err != nil {
 			return err
 		}
 		if first >= 0 && !a.waiting {
@@ -557,14 +630,14 @@ func (g *Game) checkBroughtAccounts(s *segment, activated int64, added [][2]int6
 	if !has {
 		return nil
 	}
-	return g.checkFigures(s)
+	return m.checkFigures(s)
 }
 
 // offerOf is the index of the offer event i opened; stage 3 refuses an
 // add_account in a background offer, so it opened at most one.
-func (g *Game) offerOf(i int) int {
-	for k := range g.offers {
-		if g.offers[k].event == i {
+func (m *market) offerOf(i int) int {
+	for k := range m.offers {
+		if m.offers[k].event == i {
 			return k
 		}
 	}

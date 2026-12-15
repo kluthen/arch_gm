@@ -46,7 +46,7 @@ func TestReceivablesAtStartAndTheirPayments(t *testing.T) {
 	s := contractDefaults()
 	s.end = "2027-03-02T00:00:00Z"
 	_, g := loadContract(t, s)
-	acme, brill := &g.segments[0].contract.accounts[0], &g.segments[0].contract.accounts[1]
+	acme, brill := &g.market.segments[0].contract.accounts[0], &g.market.segments[0].contract.accounts[1]
 	if acme.invoices != 3 || brill.invoices != 1 {
 		t.Fatalf("invoices issued at the start: acme %d, brill %d; want 3 and 1", acme.invoices, brill.invoices)
 	}
@@ -129,7 +129,7 @@ func TestNetZeroRenewalInvoicePaidTheSameDay(t *testing.T) {
 	runTo(t, g, renewal)
 	g.TakeNotices()
 	step(t, g, 1)
-	elm := &g.segments[0].contract.accounts[0]
+	elm := &g.market.segments[0].contract.accounts[0]
 	if elm.renewals != 1 || elm.status != accountActive {
 		t.Fatalf("elm: %d renewals, status %d; want renewed", elm.renewals, elm.status)
 	}
@@ -156,7 +156,7 @@ func TestNet60QuarterlyFirstPayment(t *testing.T) {
            started: "2027-01-04T00:00:00Z", invoicing: quarterly, payment_terms_days: 60`)
 	s.end = "2027-03-10T00:00:00Z"
 	_, g := loadContract(t, s)
-	elm := &g.segments[0].contract.accounts[0]
+	elm := &g.market.segments[0].contract.accounts[0]
 	if elm.invoices != 1 || len(g.books.invoices.List()) != 1 {
 		t.Fatalf("at the start: %d invoices issued, open %+v", elm.invoices, g.books.invoices.List())
 	}
@@ -181,7 +181,7 @@ func TestLostAccountStillPays(t *testing.T) {
 	s.accounts = strings.Replace(s.accounts, "invoicing: monthly", "invoicing: monthly, payment_terms_days: 60", 1)
 	_, g := loadContract(t, s)
 	runTo(t, g, 86400+1)
-	elm := &g.segments[0].contract.accounts[0]
+	elm := &g.market.segments[0].contract.accounts[0]
 	if elm.status != accountLost {
 		t.Fatal("elm renewed, served badly")
 	}
@@ -252,10 +252,10 @@ func TestInvoicesRestore(t *testing.T) {
 			l := g.books.invoices.List()
 			l[0].Issued, l[0].Due = l[0].Issued-30*secondsPerDay, l[0].Due-30*secondsPerDay
 		}},
-		{"an issued count off the term's", func() { g.segments[0].contract.accounts[0].invoices-- }},
+		{"an issued count off the term's", func() { g.market.segments[0].contract.accounts[0].invoices-- }},
 	} {
 		g.books.invoices.Set(slices.Clone(open))
-		acme := &g.segments[0].contract.accounts[0]
+		acme := &g.market.segments[0].contract.accounts[0]
 		issued := acme.invoices
 		c.change()
 		if _, err := Restore(sc, g.set, g.Encode(), outputs); err == nil {

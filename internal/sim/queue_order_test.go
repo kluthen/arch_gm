@@ -208,7 +208,7 @@ func describe(g *Game, e entry) string {
 		switch e.kind {
 		case entryOfferPush:
 			k := int(e.seq)
-			return fmt.Sprintf("offer push %s effect %d", g.events[g.offers[k].event].id, e.gen)
+			return fmt.Sprintf("offer push %s effect %d", g.events[g.market.offers[k].event].id, e.gen)
 		case entryAnnouncement:
 			return "announcement " + g.events[e.seq].id
 		}
