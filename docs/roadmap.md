@@ -5,8 +5,10 @@ milestone inserted at v0.7, the versions after it renumbered) and
 2026-12-11 (a milestone inserted at v0.8, the versions after it
 renumbered again): see "Inserted at v0.7 and v0.8" below; 2026-12-12
 (more boxes moved into v0.5, spec D415); 2026-12-15 (four point
-releases, v0.5.1 to v0.5.4, before v0.6, spec D548). The order is the
-proposal.
+releases, v0.5.1 to v0.5.4, before v0.6, spec D548) and the same day
+again (three of them renumbered v0.6.1, v0.7.1 and v0.8.1 and moved
+after their new parent versions, spec D573): see "Renumbered after
+v0.5.1" below. The order is the proposal.
 Version contents will be refined into specs one version at a time, as
 db_audit_gm does. Everything up to v1.0 serves one goal: **show that the
 system works**, with one local player, no accounts and no hosting (C14).
@@ -43,12 +45,12 @@ where they first fit, as material for that version's events.
 | v0.4 | **Sites and hardware:** office, shared premises, local network | That hardware fails, that you are the remote hands, and that the landlord's network is not yours |
 | v0.5 | Data durability: more boxes, then backups and restore | That one box at the entry is a single point of failure and a box down fails only the journeys through it; that replication (and RAID) is not a backup; RPO/RTO; off-site copies; tested restores |
 | v0.5.1 | **Code quality:** a refactor, no new behaviour | (Same game; the engine and the UI reorganised so the next versions cost less) |
-| v0.5.2 | **Expandability:** a new kind is one object, registered centrally | (Same game; a new hardware kind or box kind added in one place) |
-| v0.5.3 | **Moving boxes during a game,** the paths following | (Same lessons; a box can be moved during a game) |
-| v0.5.4 | **The tick cost** | (Same game, cheaper per tick) |
 | v0.6 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
+| v0.6.1 | **The tick cost** | (Same game, cheaper per tick) |
 | v0.7 | **The world around the company:** random events, competitors, the news feed | That small things go wrong and small chances come by all the time, to you and to others; that the company has competitors; that the news can foreshadow what is coming |
+| v0.7.1 | **Moving boxes during a game,** the paths following | (Same lessons; a box can be moved during a game) |
 | v0.8 | **The service's architecture:** modules and where they run | That the software and the machines it runs on are separate choices; that a split has costs (a network hop and its delay, shared fate, noisy neighbours, more to deploy); that a module failing degrades the service rather than stopping it; which module sends what on a line |
+| v0.8.1 | **Expandability:** a new kind is one object, registered centrally | (Same game; a new hardware kind or box kind added in one place) |
 | v0.9 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances |
 | v0.10 | Change management and maintenance | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback; maintenance windows vs zero-downtime |
 | v0.11 | Hosting models: leaving the office | Colocation, dedicated, cloud, managed; upfront payment vs running cost; lead times; commitments |
@@ -100,6 +102,27 @@ through this table:
 | Contracts: SLI/SLO/SLA | v0.11 | v0.12 | v0.13 |
 | Third parties | v0.12 | v0.13 | v0.14 |
 | Security | v0.13 | v0.14 | v0.15 |
+
+**Renumbered after v0.5.1.** On 2026-12-15 (the owner's ruling, spec
+D573, amending D548): of the four point releases planned before v0.6,
+v0.5.1 stays; the other three move after later milestones and take
+their numbers. Moving boxes comes before v0.8 because v0.8 decides
+where modules run, and a placement that can change during a game is
+its groundwork. Records written before the ruling (the decisions log,
+v0.5.1's version folder, its wave log) keep the old numbers; read them
+through this table:
+
+| Theme | D548 (2026-12-15) | From D573 (2026-12-15) |
+|---|---|---|
+| Code quality | v0.5.1 | v0.5.1 |
+| The tick cost | v0.5.4 | v0.6.1, after observability and alerting |
+| Moving boxes during a game | v0.5.3 | v0.7.1, after the world around the company |
+| Expandability (with ISS-007) | v0.5.2 | v0.8.1, after the service's architecture |
+
+Two consequences: v0.8 adds its kinds before the expandability lands,
+so it adds them the current way or pulls part of v0.8.1 forward; and
+ISS-007 (the shop cannot order removable disks or NAS enclosures)
+waits until v0.8.1 unless fixed on its own earlier.
 
 ## Versions
 
@@ -350,28 +373,19 @@ P19).
   - a box at v0.5 is one part of the service; at v0.8 it reads as one
     module placed on one box, so nothing built here is thrown away.
 
-### v0.5.1 to v0.5.4: point releases before v0.6
+### v0.5.1: a point release before v0.6
 
 The owner's direction of 2026-12-15, after v0.5's
-[global review](../specs/versions/v0.5/global-review.md) (spec D548).
-Four point releases, in this order, each scoped in its own spec
-session before it is built; then v0.6, after the owner's spec session
-on monitoring.
+[global review](../specs/versions/v0.5/global-review.md) (spec D548):
+four point releases, each scoped in its own spec session before it is
+built. The same day the other three moved after later milestones
+(spec D573): v0.6.1, v0.7.1 and v0.8.1 below. v0.6 follows v0.5.1,
+after the owner's spec session on monitoring.
 
 - **v0.5.1, code quality.** A refactor: SOLID, no god object (such as
   `sim.Game`), one minimal responsibility per object, DRY where it
   matters, enumerations for object types. A senior agent owns its
   design.
-- **v0.5.2, expandability.** A new hardware kind is one object
-  implementing a hardware interface, in a package of its own when it
-  is complex, registered in one central place; the same for box kinds;
-  the UI built on the same principles.
-- **v0.5.3, moving boxes during a game,** the paths following the
-  move. Adding or removing a box during a game is out of scope;
-  altering the graph, alerts and sensors come with the monitoring
-  version. What a move is exactly is the scoping session's.
-- **v0.5.4, the tick cost.** The per-tick cost brought down; a senior
-  executor owns it.
 
 
 ### v0.6: observability and alerting
@@ -403,6 +417,11 @@ on monitoring.
   - monitoring is software that runs somewhere: "where monitoring runs
     matters" is said of the machine it runs on, which v0.8 turns into
     a placement.
+
+### v0.6.1: the tick cost
+
+Was v0.5.4 (spec D548, renumbered by D573). The per-tick cost brought
+down; a senior executor owns it. Scoped in its own spec session.
 
 
 ### v0.7: the world around the company
@@ -476,6 +495,15 @@ prepared.
   - the closed list of placeholders (spec D333) can gain a module.
 - Every question raised with it is settled (spec D327–D335); the rest
   is for its master spec.
+
+### v0.7.1: moving boxes during a game
+
+Was v0.5.3 (spec D548, renumbered by D573). A box can be moved during
+a game, the paths following the move. Adding or removing a box during
+a game is out of scope; altering the graph, alerts and sensors come
+with the monitoring version. What a move is exactly is the scoping
+session's. It comes before v0.8, which decides where modules run: a
+placement that can change during a game is its groundwork.
 
 
 ### v0.8: the service's architecture
@@ -573,6 +601,15 @@ plan: its master spec comes when it is prepared.
     providers' own outages, prices and limits.
 - Every question raised with it is settled (spec D405–D412); the rest
   is for its master spec.
+
+### v0.8.1: expandability
+
+Was v0.5.2 (spec D548, renumbered by D573). A new hardware kind is one
+object implementing a hardware interface, in a package of its own when
+it is complex, registered in one central place; the same for box
+kinds; the UI built on the same principles, with no hard-coded list of
+kinds (ISS-007). v0.8 comes first, so its kinds are added the current
+way unless part of this work is pulled forward.
 
 
 ### v0.9: scaling out
