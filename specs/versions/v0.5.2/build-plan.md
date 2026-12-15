@@ -171,7 +171,8 @@ which holds the five guards cut 1 needs.
 
 ### Chunk 1 — The per-type limits and the ownership check
 
-Status: planned
+Status: merged (w1, 752a0aa8)
+Record: fd04a9c0, one commit (no split needed). `Game` counted 485 methods by the shape tool (MS §13.1 says 497), so its ceiling is 485, at its count; a new file `tools/quality/shape/types.go` outside the Creates line; reported in the wave log.
 Wave: 1
 Owner: builder
 Depends on: G1, G2
