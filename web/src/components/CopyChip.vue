@@ -7,7 +7,7 @@
 // @spec-link [[rule_restore_test]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import { computed } from "vue";
-import { copyChip } from "../durability";
+import { copyChip } from "../durability/restores";
 
 const props = defineProps<{
   /** The outcome of the copy's last test. */

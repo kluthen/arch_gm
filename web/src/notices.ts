@@ -30,7 +30,7 @@ import {
   wholeField,
 } from "./format";
 import { boxOf } from "./boxes";
-import { dataSize, duration } from "./durability";
+import { dataSize, duration } from "./durability/words";
 
 import { fill, messages } from "./messages";
 import { HOUR_SECONDS } from "./time";

@@ -100,7 +100,7 @@ import { useLateLoading } from "../../loading";
 import { fill, messages } from "../../messages";
 import type { FieldWords } from "../../refusals";
 import { showWrongAddress } from "../../router";
-import { restoreProgress, restoresOfBox } from "../../durability";
+import { restoreProgress, restoresOfBox } from "../../durability/restores";
 import MetricGauge, { type GaugeReading } from "../Gauge.vue";
 import { capacityText, kindWord } from "../map/Box.vue";
 import HistoryChart, { type ChartThreshold } from "../HistoryChart.vue";
