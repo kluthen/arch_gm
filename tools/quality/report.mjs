@@ -276,6 +276,9 @@ function report(dir, golangci, deadcode, base, mergeBase) {
   return JSON.stringify(r, null, 2) + "\n";
 }
 
+// The figures a logged decision lets be worse for a while (QUALITY_ALLOW).
+const allowed = () => new Set((process.env.QUALITY_ALLOW ?? "").split(/[\s,]+/).filter(Boolean));
+
 function compare(basePath, curPath) {
   const base = readJSON(basePath).figures;
   const cur = readJSON(curPath).figures;
@@ -322,8 +325,17 @@ function compare(basePath, curPath) {
       console.log(`quality: ${l}.shape.${k}: total excess ${v.total_excess} over ${v.limit ?? "the limit"}, ${v.offenders.length} offenders`);
       for (const o of v.offenders) console.log(`  ${o.file}:${o.line} ${o.name}: ${o.value} (+${o.excess})`);
     }
+  // QUALITY_ALLOW names figures a logged decision lets be worse for a while
+  // (a wave gate during a rework): they are printed, they do not fail.
+  const allow = allowed();
+  const allowedWorse = worse.filter((w) => allow.has(w.split(":")[0]));
+  if (allowedWorse.length) {
+    console.log("quality: worse, allowed by QUALITY_ALLOW (record them in the wave log):");
+    for (const w of allowedWorse) console.log(`  ${w}`);
+  }
+  worse.splice(0, worse.length, ...worse.filter((w) => !allow.has(w.split(":")[0])));
   if (worse.length === 0) {
-    console.log("quality: no figure is worse than quality-baseline.json");
+    console.log(`quality: no ${allowedWorse.length ? "other " : ""}figure is worse than quality-baseline.json`);
     return 0;
   }
   console.error("quality: worse than quality-baseline.json:");
@@ -339,12 +351,32 @@ function compare(basePath, curPath) {
   return 1;
 }
 
+// The new baseline from a report, the figures QUALITY_ALLOW names kept at
+// their committed values where the report's are worse: a baseline moved at a
+// gate that allows them never takes in their regression.
+function baseline(basePath, curPath) {
+  const base = readJSON(basePath).figures;
+  const cur = readJSON(curPath);
+  for (const k of allowed()) {
+    const f = cur.figures[k];
+    const b = base[k]?.value;
+    if (!f || b === undefined) continue;
+    if (f.better === "lower" ? f.value > b : f.value < b) {
+      console.error(`quality: ${k} kept at ${b} in the baseline (QUALITY_ALLOW; the report has ${f.value})`);
+      f.value = b;
+    }
+  }
+  return JSON.stringify(cur, null, 2) + "\n";
+}
+
 const [mode, ...args] = process.argv.slice(2);
 if (mode === "report" && (args.length === 3 || args.length === 5)) {
   process.stdout.write(report(...args));
+} else if (mode === "baseline" && args.length === 2) {
+  process.stdout.write(baseline(...args));
 } else if (mode === "compare" && args.length === 2) {
   process.exit(compare(...args));
 } else {
-  console.error("usage: report.mjs report <raw dir> <golangci-lint> <deadcode> [<base> <merge base>] | compare <baseline> <report>");
+  console.error("usage: report.mjs report <raw dir> <golangci-lint> <deadcode> [<base> <merge base>] | compare <baseline> <report> | baseline <baseline> <report>");
   process.exit(2);
 }

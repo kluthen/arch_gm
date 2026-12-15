@@ -147,7 +147,13 @@ node tools/quality/report.mjs report "$out" "$golangci" "$deadcode" >quality-rep
 echo "quality: wrote quality-report.json"
 
 if [ "$baseline" = 1 ]; then
-	cp quality-report.json quality-baseline.json
+	if [ -n "${QUALITY_ALLOW:-}" ] && [ -f quality-baseline.json ]; then
+		# The figures QUALITY_ALLOW names keep their committed values when worse.
+		node tools/quality/report.mjs baseline quality-baseline.json quality-report.json >"$out/baseline.json" || exit 1
+		mv "$out/baseline.json" quality-baseline.json
+	else
+		cp quality-report.json quality-baseline.json
+	fi
 	echo "quality: wrote quality-baseline.json; commit it with the decision that moved it (docs/quality.md)"
 elif [ -f quality-baseline.json ]; then
 	node tools/quality/report.mjs compare quality-baseline.json quality-report.json

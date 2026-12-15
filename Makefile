@@ -21,8 +21,10 @@ MODULE := github.com/kluthen/arch_gm
 # starts no goroutine; a chunk adding a simulation package lists it here as
 # well as in internal/detmath's rules test.
 NO_RACE_PKGS := sim detmath rng money flow customers ledger content validate hardware registry scenario
+# The packages that start goroutines: a wave gate's race check (make test-race).
+RACE_PKGS := cli httpapi live stream
 
-.PHONY: check-env check-env-go web web-deps build build-go test test-go test-web lint lint-go lint-web quality quality-baseline quality-chunk e2e check-lockfile check-reports generate bench golden whole-game image-check
+.PHONY: check-env check-env-go web web-deps build build-go test test-go test-race test-web lint lint-go lint-web quality quality-baseline quality-chunk e2e check-lockfile check-reports generate bench golden whole-game image-check
 
 check-env:
 	@tools/check-env.sh
@@ -69,6 +71,11 @@ test-go: check-env-go
 test-web: web-deps
 	npm --prefix web test
 	node --test tools/quality/
+
+# The race detector on the packages that start goroutines only: a wave gate's
+# check, whose other Go tests run inside make quality. make test runs it all.
+test-race: check-env-go
+	go test -race $(addprefix ./internal/,$(RACE_PKGS))
 
 # The UI's lint: ESLint, Prettier's check and the type check (vue-tsc).
 lint: lint-go lint-web

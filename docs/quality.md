@@ -106,6 +106,16 @@ commit the new baseline with the change, so the gain is kept. The
 baseline also holds each UI file's line coverage (`web.coverage_files`),
 which only the chunk form reads.
 
+A figure a logged decision lets be worse for a while (a type being split
+over several waves) is named in `QUALITY_ALLOW` at the gates the decision
+covers, for example `make quality QUALITY_ALLOW="go.shape.methods_per_type
+go.shape.fields_per_struct"`: the comparison prints it as allowed and does
+not fail on it, and the baseline does not move for it (`make
+quality-baseline QUALITY_ALLOW=...` keeps its committed value when the
+report's is worse). Every other figure
+is held as usual, and a gate the decision does not cover (a release gate)
+runs without it.
+
 A deliberate regression (a necessary complex function, a coverage drop
 the change justifies, a new tool version that finds more) needs a logged
 decision first: an entry in `specs/decisions.md` saying which figure moves,
