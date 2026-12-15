@@ -4,7 +4,7 @@
 **Ref:** `ISS-011`
 **Date:** 2026-12-15
 **Severity:** Medium
-**Status:** Open
+**Status:** Resolved
 **Component:** `internal/sim/queue_order_test.go`
 **Affects:** `internal/sim/queue.go` (`entryKinds` ranks), v0.5.1 chunk 16 (site hardware extracted) and every later change to the queue
 **Seen on:** not seen yet; `main` after chunk 10's merge (6ced88c)
@@ -105,3 +105,4 @@ case.
 ## Change log
 
 - **2026-12-15**: filed.
+- **2026-12-15**: resolved by v0.5.1 chunk 24 (branch `v0.5.1-c24-guards`, spec D571): `TestSameTickOrder` gains "a completion with every hardware kind" (a box's completion with a power, ticket, delivery, arrival, rebuild and failure instant on one tick), pinning today's order. The ticket ↔ delivery rank swap in `entryKinds` now fails it.

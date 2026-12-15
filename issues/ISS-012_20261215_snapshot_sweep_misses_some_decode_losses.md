@@ -4,7 +4,7 @@
 **Ref:** `ISS-012`
 **Date:** 2026-12-15
 **Severity:** Medium
-**Status:** Open
+**Status:** Resolved
 **Component:** `internal/save/golden_test.go`
 **Affects:** `internal/sim/decode.go`, the optional sections' decoders (`internal/sim/disk.go`, …), v0.5.1 extraction chunks 14–22
 **Seen on:** not seen yet; `main` after chunk 2's merge (029cd69)
@@ -109,3 +109,4 @@ the same bytes as the original state at that tick.
 ## Change log
 
 - **2026-12-15**: filed.
+- **2026-12-15**: resolved by v0.5.1 chunk 24 (branch `v0.5.1-c24-guards`, spec D571). Cause confirmed: the sweep only decoded the middle checkpoint, and a journey's `errE` is zero at every minute's end, so at every checkpoint; no golden case holds a disk I/O backlog at any tick. `TestGolden`'s `sweep` now decodes every daily checkpoint's snapshot and, between checkpoints, the stepped game's state every ten minutes, half a minute in, re-encoding it to the same bytes. The planted `b.backlog` loss fails 3 cases, the `j.errE` loss 8; the `ioBacklog` loss fails `TestDataAndIOBacklogResumeAcrossASave` (`internal/sim`), the restore test whose state holds it, as `docs/quality.md` says. `TestGolden` 35.5 s → 47.2 s (bound +20 s).
