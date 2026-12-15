@@ -1130,7 +1130,7 @@ Architecture doc: §2 (MS §17)
 
 ### Chunk 24 — Guards tightened: every hardware rank, the sweep's reach, the reports' engine line
 
-Status: planned
+Status: merged (v0.5.1-guards, fa4e5857)
 Wave: before 4, own branch v0.5.1-guards
 Owner: senior
 Depends on: wave 3
@@ -1194,6 +1194,7 @@ Architecture doc: §6 (MS §17)
 - Verification: chunk checks, plus `go test ./internal/sim
   ./internal/save` and `make check-reports`; the driver gates it at
   wave-gate depth for the suites it touches (spec D571).
+Record: fa4e5857, merged ed19f459. The sweep reads the snapshot payload's first two sections in `golden_test.go` (`payloadSim`), a second reader beside `session.splitPayload` (test side; save_test cannot reach the session's game). `ioBacklog`: no golden case holds one; `TestDataAndIOBacklogResumeAcrossASave` catches its loss (`docs/quality.md`). TestGolden 35.5 → 47.1 s. Wave log, chunk 24.
 - Split rule: none expected.
 
 ## Release gate
