@@ -7,7 +7,11 @@ package customers
 // @spec-link [[rule_whole_customers_through_accumulators]]
 // @spec-link [[rule_remembered_hazard_churn]]
 
-import "math"
+import (
+	"math"
+
+	"github.com/kluthen/arch_gm/internal/calendar"
+)
 
 // Lost is the whole customers a minute's churn takes, by cause.
 type Lost struct {
@@ -68,8 +72,8 @@ type LinearHazard struct {
 func NewLinearHazard(p LinearHazardParams) *LinearHazard {
 	return &LinearHazard{
 		threshold:                   p.Threshold,
-		basePerMinute:               p.BasePerMonth / (30 * 1440),
-		dissatisfiedPerActiveMinute: p.DissatisfiedPerActiveDay / 1440,
+		basePerMinute:               p.BasePerMonth / (30 * calendar.MinutesPerDay),
+		dissatisfiedPerActiveMinute: p.DissatisfiedPerActiveDay / calendar.MinutesPerDay,
 	}
 }
 

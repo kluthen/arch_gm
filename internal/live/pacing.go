@@ -138,12 +138,6 @@ func nextMonthStart(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month()+1, 1, 0, 0, 0, 0, time.UTC)
 }
 
-// nextMidnight is 00:00 UTC on the day after t.
-func nextMidnight(t time.Time) time.Time {
-	t = t.UTC()
-	return time.Date(t.Year(), t.Month(), t.Day()+1, 0, 0, 0, 0, time.UTC)
-}
-
 // pacer holds a running game's speed and what it owes.
 type pacer struct {
 	speed Speed

@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/session"
 	"github.com/kluthen/arch_gm/internal/sim"
@@ -59,7 +60,7 @@ type stopCondition struct {
 // ticksPerMinute is a minute's ticks: a condition on an observable is
 // judged at each minute's end, a tick that is a multiple of it (a game
 // starts on a whole minute).
-const ticksPerMinute = 60
+const ticksPerMinute = calendar.SecondsPerMinute
 
 // judgesMoney reports whether the condition watches money (cash, mrr,
 // unbilled), which is also judged after every tick that ran the cash
@@ -71,7 +72,6 @@ func (sc stopCondition) judgesMoney() bool {
 }
 
 // The instant form's layout: RFC 3339, UTC, whole seconds.
-const untilInstant = "2006-01-02T15:04:05Z"
 
 var severities = map[string]sim.Severity{"info": sim.Info, "warning": sim.Warning, "critical": sim.Critical}
 
@@ -97,13 +97,13 @@ func (a *authorGame) parseStop(text string, v view.View) (stopCondition, error) 
 		next := time.Date(t.Year(), t.Month()+1, 1, 0, 0, 0, 0, time.UTC)
 		c.at = a.tickOf(next)
 	case strings.HasPrefix(text, "time="):
-		at, err := time.Parse(untilInstant, strings.TrimPrefix(text, "time="))
+		at, err := registry.ParseInstant(strings.TrimPrefix(text, "time="))
 		if err != nil {
 			return c, conditionError(session.CodeInvalidCondition, text, "not an RFC 3339 UTC instant in whole seconds, such as 2027-01-20T12:00:00Z")
 		}
 		c.at = a.tickOf(at)
 		if c.at <= now {
-			return c, conditionError(session.CodeInvalidCondition, text, "the instant is not after the game's time, "+a.instant(now).Format(untilInstant))
+			return c, conditionError(session.CodeInvalidCondition, text, "the instant is not after the game's time, "+registry.InstantText(a.instant(now)))
 		}
 	case strings.HasPrefix(text, "for="):
 		d, err := registry.ParseDuration(strings.TrimPrefix(text, "for="))

@@ -45,7 +45,7 @@ func peakEndEntry() registry.Entry[registry.TraitModel] {
 	return registry.Entry[registry.TraitModel]{
 		Name: customers.ModelPeakEnd,
 		Params: append(stock[:len(stock):len(stock)],
-			registry.Param{Name: "worst_weight", Type: registry.Decimal, Min: "0", Max: "0.9", Default: decimalText(d.WorstWeight),
+			registry.Param{Name: "worst_weight", Type: registry.Decimal, Min: "0", Max: "0.9", Default: registry.DecimalText(d.WorstWeight),
 				Doc: "The worst episode's weight in the remembered satisfaction; the stock takes the rest."},
 			registry.Param{Name: "worst_half_life", Type: registry.Duration, Unit: "s", Min: "1h", Max: "90d", Default: durationText(d.WorstHalfLife),
 				Doc: "How fast the worst episode fades, in calendar time: it halves every worst_half_life."},
@@ -53,7 +53,7 @@ func peakEndEntry() registry.Entry[registry.TraitModel] {
 				Doc: "The grievances the segment shrugs off; each one beyond costs grievance_penalty."},
 			registry.Param{Name: "grievance_half_life", Type: registry.Duration, Unit: "s", Min: "1d", Max: "365d", Default: durationText(d.GrievanceHalfLife),
 				Doc: "How fast grievances fade, in calendar time: they halve every grievance_half_life."},
-			registry.Param{Name: "grievance_penalty", Type: registry.Decimal, Min: "0", Max: "1", Default: decimalText(d.GrievancePenalty),
+			registry.Param{Name: "grievance_penalty", Type: registry.Decimal, Min: "0", Max: "1", Default: registry.DecimalText(d.GrievancePenalty),
 				Doc: "What each grievance past patience takes off the remembered satisfaction."},
 		),
 		Impl: peakEnd{},

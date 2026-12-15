@@ -159,7 +159,7 @@ func pastRetirementWarnings(s *scenario.Scenario, parts []placedPart, add func(c
 		life := models[p.Model].Life
 		if retire := p.Installed.Add(life); life > 0 && retire.Before(s.Start) {
 			add(WarnPastRetirement, "the %s %s, installed %s, is past its expected retirement, %s, at the start: confirm it is meant to be old",
-				p.kind, p.ID, instant(p.Installed), instant(retire))
+				p.kind, p.ID, registry.InstantText(p.Installed), registry.InstantText(retire))
 		}
 	}
 }

@@ -35,11 +35,11 @@ func logisticRenewalEntry() registry.Entry[registry.TraitModel] {
 	return registry.Entry[registry.TraitModel]{
 		Name: customers.ModelLogisticRenewal,
 		Params: registry.Spec{
-			{Name: "renew_base", Type: registry.Decimal, Min: "0", Max: "1", Default: decimalText(d.RenewBase),
+			{Name: "renew_base", Type: registry.Decimal, Min: "0", Max: "1", Default: registry.DecimalText(d.RenewBase),
 				Doc: "The chance of renewing after a term of perfect service: some accounts leave anyway."},
-			{Name: "steepness", Type: registry.Decimal, Min: "1", Max: "50", Default: decimalText(d.Steepness),
+			{Name: "steepness", Type: registry.Decimal, Min: "1", Max: "50", Default: registry.DecimalText(d.Steepness),
 				Doc: "How sharply the chance of renewing falls as the remembered satisfaction drops past threshold."},
-			{Name: "threshold", Type: registry.Decimal, Min: "0.05", Max: "0.95", Default: decimalText(d.Threshold),
+			{Name: "threshold", Type: registry.Decimal, Min: "0.05", Max: "0.95", Default: registry.DecimalText(d.Threshold),
 				Doc: "The remembered satisfaction at which the chance of renewing is half renew_base; an account lost below it left unhappy with the service."},
 			{Name: "notice_ahead", Type: registry.Duration, Unit: "s", Min: "0s", Max: "90d", Default: durationText(d.NoticeAhead),
 				Doc: "How long before a renewal the account manager gives the outlook, or at the start if that is later."},

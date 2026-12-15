@@ -20,7 +20,7 @@ import (
 // runs on, joined the simulation set in v0.5.1 (MS v0.5.1 §4, item 6).
 var (
 	// Compute game state, or the scenario's values it starts from.
-	simulationPackages = []string{"sim", "detmath", "rng", "money", "flow", "customers", "ledger", "content", "hardware", "registry", "scenario"}
+	simulationPackages = []string{"sim", "detmath", "rng", "money", "flow", "customers", "ledger", "content", "hardware", "registry", "scenario", "calendar"}
 	// Compute what a client is shown, or the validator's report, from it.
 	presentationPackages = []string{"validate", "view", "avail", "session", "stream"}
 )

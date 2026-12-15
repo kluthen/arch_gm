@@ -38,9 +38,9 @@ func asymmetricStockEntry() registry.Entry[registry.TraitModel] {
 	return registry.Entry[registry.TraitModel]{
 		Name: customers.ModelAsymmetricStock,
 		Params: registry.Spec{
-			{Name: "initial", Type: registry.Decimal, Min: "0", Max: "1", Default: decimalText(d.Initial),
+			{Name: "initial", Type: registry.Decimal, Min: "0", Max: "1", Default: registry.DecimalText(d.Initial),
 				Doc: "Satisfaction at the start, from 0 to 1."},
-			{Name: "adequacy", Type: registry.Decimal, Min: "0", Max: "1", Default: decimalText(d.Adequacy),
+			{Name: "adequacy", Type: registry.Decimal, Min: "0", Max: "1", Default: registry.DecimalText(d.Adequacy),
 				Doc: "The Apdex under which a minute counts as bad service, for the validator and the post-mortem."},
 			{Name: "fall_time", Type: registry.Duration, Unit: "s", Min: "1m", Max: "30d", Default: durationText(d.FallTime),
 				Doc: "How fast satisfaction falls toward a worse Apdex, in active time."},

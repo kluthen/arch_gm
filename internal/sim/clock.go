@@ -15,14 +15,17 @@ package sim
 import (
 	"fmt"
 	"time"
+
+	"github.com/kluthen/arch_gm/internal/calendar"
 )
 
 // MaxTicks is the most ticks a game may have: 366 days (MS §6.1).
-const MaxTicks int64 = 366 * 86400
+const MaxTicks int64 = calendar.MaxDays * calendar.SecondsPerDay
 
+// The clock's units, as the game's code reads them.
 const (
-	secondsPerMinute = 60
-	secondsPerDay    = 86400
+	secondsPerMinute = calendar.SecondsPerMinute
+	secondsPerDay    = calendar.SecondsPerDay
 )
 
 // clock is a game's calendar: tick t covers [start + t, start + t + 1), in
@@ -50,12 +53,12 @@ func newClock(start, end time.Time) (clock, error) {
 
 // instant is the start of tick t, start + t seconds, in UTC.
 func (c clock) instant(t int64) time.Time {
-	return time.Unix(c.start+t, 0).UTC()
+	return calendar.Instant(time.Unix(c.start, 0).UTC(), t)
 }
 
 // ticksTo is the tick whose start is at, rounded down to the second.
 func (c clock) ticksTo(at time.Time) int64 {
-	return at.Unix() - c.start
+	return calendar.Tick(time.Unix(c.start, 0), at)
 }
 
 // endsMinute reports whether tick t ends a minute: (t + 1) mod 60 = 0. The

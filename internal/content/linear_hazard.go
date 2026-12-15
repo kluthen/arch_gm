@@ -33,11 +33,11 @@ func linearHazardEntry() registry.Entry[registry.TraitModel] {
 	return registry.Entry[registry.TraitModel]{
 		Name: customers.ModelLinearHazard,
 		Params: registry.Spec{
-			{Name: "threshold", Type: registry.Decimal, Min: "0.05", Max: "0.95", Default: decimalText(d.Threshold),
+			{Name: "threshold", Type: registry.Decimal, Min: "0.05", Max: "0.95", Default: registry.DecimalText(d.Threshold),
 				Doc: "The satisfaction under which customers start leaving because of the service."},
-			{Name: "base_per_month", Type: registry.Decimal, Unit: "share per month", Min: "0", Max: "0.5", Default: decimalText(d.BasePerMonth),
+			{Name: "base_per_month", Type: registry.Decimal, Unit: "share per month", Min: "0", Max: "0.5", Default: registry.DecimalText(d.BasePerMonth),
 				Doc: "The share of customers leaving in a 30-day month for other reasons, whatever the service (base churn)."},
-			{Name: "dissatisfied_per_active_day", Type: registry.Decimal, Unit: "share per active day", Min: "0", Max: "1", Default: decimalText(d.DissatisfiedPerActiveDay),
+			{Name: "dissatisfied_per_active_day", Type: registry.Decimal, Unit: "share per active day", Min: "0", Max: "1", Default: registry.DecimalText(d.DissatisfiedPerActiveDay),
 				Doc: "The share of customers leaving in a day of full activity at zero satisfaction; it scales with the shortfall below threshold."},
 		},
 		Impl: linearHazard{},

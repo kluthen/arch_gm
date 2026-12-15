@@ -12,6 +12,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
@@ -219,7 +220,7 @@ func durabilityFigures(g game, s *scenario.Scenario, res sim.Result) *ReportDura
 
 // tickInstant writes tick t of the run as an instant.
 func tickInstant(s *scenario.Scenario, t int64) string {
-	return instant(s.Start.Add(time.Duration(t) * time.Second))
+	return registry.InstantText(calendar.Instant(s.Start, t))
 }
 
 // durabilityLines writes the idle run's durability figures, nothing

@@ -13,6 +13,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -200,7 +201,7 @@ func (s *Session) verify(doc *save.Document, from int) error {
 // divergence is the error naming the checkpoint at tick and the day that
 // ended there.
 func (s *Session) divergence(doc *save.Document, tick int64) error {
-	end := s.sc.Start.Add(time.Duration(tick) * time.Second)
+	end := calendar.Instant(s.sc.Start, tick)
 	return &DivergenceError{Tick: tick, Day: end.Add(-time.Second).UTC().Format(time.DateOnly),
 		Recorded: doc.Engine, Running: version.EngineVersion}
 }

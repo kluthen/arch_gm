@@ -28,9 +28,9 @@ import (
 	"maps"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -664,13 +664,9 @@ func lockedSizes(g *sim.Game, sc *scenario.Scenario) []string {
 	return locked
 }
 
-const instantLayout = "2006-01-02T15:04:05Z"
-
-func instant(t time.Time) string { return t.UTC().Format(instantLayout) }
-
 // tickInstant is the start of tick t of the scenario's game.
 func tickInstant(sc *scenario.Scenario, t int64) string {
-	return instant(sc.Start.Add(time.Duration(t) * time.Second))
+	return registry.InstantText(calendar.Instant(sc.Start, t))
 }
 
 // State builds the state document of game g, played from scenario sc, in
@@ -684,9 +680,9 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		API:    API,
 		View:   v.String(),
 		Tick:   g.Tick(),
-		Time:   instant(g.Now()),
-		Start:  instant(sc.Start),
-		End:    instant(sc.End),
+		Time:   registry.InstantText(g.Now()),
+		Start:  registry.InstantText(sc.Start),
+		End:    registry.InstantText(sc.End),
 		Status: "running",
 		HeldBy: []string{},
 		Scenario: ScenarioInfo{
@@ -718,7 +714,7 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 			Mode: modeOf(t.Modes, t.Params, sc), Count: countOf(o.Kind, t.Params, sc), Names: namesOf(o.Kind, t.Params, sc),
 		}
 		if p, ok := g.ObjectivePush(o.Index); ok && (p.Announced || v == Omniscient) {
-			ob.Over = &Period{From: instant(p.Start), To: instant(p.End)}
+			ob.Over = &Period{From: registry.InstantText(p.Start), To: registry.InstantText(p.End)}
 		}
 		d.Objectives = append(d.Objectives, ob)
 	}
@@ -746,7 +742,7 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 		if b.Site != "" {
 			price, cost.Owned = 0, true // owned: not billed hosting
 		} else if b.Kind == objectStorage {
-			cost.PriceGBMonth = exactMoney(sizes[g.BoxSize(i)].PriceGBMonth)
+			cost.PriceGBMonth = registry.MoneyText(sizes[g.BoxSize(i)].PriceGBMonth)
 			if so, ok := g.StorageSoFar(i); ok {
 				cost.MonthToDate, cost.Estimate = so.Display(), true
 			}
@@ -801,7 +797,7 @@ func State(g *sim.Game, sc *scenario.Scenario, v View) Document {
 	var total money.Amount
 	for _, r := range g.Receivables() {
 		d.Receivables.Invoices = append(d.Receivables.Invoices, Invoice{
-			Segment: r.Segment, Account: r.Account, Amount: r.Amount.Display(), Issued: instant(r.Issued), Due: instant(r.Due),
+			Segment: r.Segment, Account: r.Account, Amount: r.Amount.Display(), Issued: registry.InstantText(r.Issued), Due: registry.InstantText(r.Due),
 		})
 		total += r.Amount
 	}
@@ -866,13 +862,13 @@ func segment(s sim.SegmentStatus, spec scenario.Segment, sc *scenario.Scenario) 
 		for _, a := range s.Accounts {
 			ac := Account{
 				ID: a.ID, Label: a.Label, Users: a.Users, ContractValue: a.ContractValue.Display(),
-				TermMonths: a.TermMonths, TermStart: instant(a.TermStart), Invoicing: a.Invoicing,
+				TermMonths: a.TermMonths, TermStart: registry.InstantText(a.TermStart), Invoicing: a.Invoicing,
 				PaymentTermsDays: a.PaymentTermsDays, Status: "active",
 			}
 			if a.Lost {
-				ac.Status, ac.LostAt, ac.Cause = "lost", instant(a.LostAt), a.Cause
+				ac.Status, ac.LostAt, ac.Cause = "lost", registry.InstantText(a.LostAt), a.Cause
 			} else {
-				ac.Renewal, ac.Outlook = instant(a.Renewal), a.Outlook
+				ac.Renewal, ac.Outlook = registry.InstantText(a.Renewal), a.Outlook
 			}
 			accounts = append(accounts, ac)
 		}
@@ -890,15 +886,15 @@ func modeOf(modes registry.ObjectiveModes, p registry.Block, sc *scenario.Scenar
 		return Mode{Judged: modes.Default.String()}
 	}
 	if on, ok := p[registry.ParamOn]; ok {
-		return Mode{On: instant(on.Instant)}
+		return Mode{On: registry.InstantText(on.Instant)}
 	}
 	if during, ok := p[registry.ParamDuring]; ok {
-		return Mode{During: &Period{From: instant(during.Period.From), To: instant(during.Period.To)}}
+		return Mode{During: &Period{From: registry.InstantText(during.Period.From), To: registry.InstantText(during.Period.To)}}
 	}
 	if modes.Default == registry.ModeOn {
-		return Mode{On: instant(sc.End)}
+		return Mode{On: registry.InstantText(sc.End)}
 	}
-	return Mode{During: &Period{From: instant(sc.Start), To: instant(sc.End)}}
+	return Mode{During: &Period{From: registry.InstantText(sc.Start), To: registry.InstantText(sc.End)}}
 }
 
 // offers are the offers that have opened, in opening order, each effect
@@ -908,10 +904,10 @@ func offers(g *sim.Game) []Offer {
 	for _, o := range g.Offers() {
 		of := Offer{
 			ID: o.ID, Category: o.Category, Title: o.Title, Offer: o.Offer, Requirements: o.Requirements,
-			Opened: instant(o.Opened), Deadline: instant(o.Deadline), Status: o.Status.String(), Effects: []Effect{},
+			Opened: registry.InstantText(o.Opened), Deadline: registry.InstantText(o.Deadline), Status: o.Status.String(), Effects: []Effect{},
 		}
 		if !o.Answered.IsZero() {
-			of.Answered = instant(o.Answered)
+			of.Answered = registry.InstantText(o.Answered)
 		}
 		for _, e := range o.Effects {
 			p := e.Params
@@ -941,7 +937,7 @@ func readMoney(g *sim.Game, name string) string {
 
 func playerResult(r sim.Result, segments []sim.SegmentStatus, sc *scenario.Scenario, outcomes []sim.AccountOutcome) *Result {
 	out := &Result{
-		Outcome: r.Outcome, Reason: r.Reason, Failures: []string{}, End: instant(r.End),
+		Outcome: r.Outcome, Reason: r.Reason, Failures: []string{}, End: registry.InstantText(r.End),
 		Cash: r.Cash.Display(), LowestBalance: r.LowestBalance.Display(), Unbilled: r.Unbilled.Display(),
 		Objectives: []ObjectiveResult{}, Segments: []SegmentResult{},
 	}
@@ -1085,14 +1081,14 @@ func paramValue(v registry.Value) any {
 	case registry.Decimal:
 		return strconv.FormatFloat(v.Decimal, 'f', -1, 64)
 	case registry.Money:
-		return exactMoney(v.Money)
+		return registry.MoneyText(v.Money)
 	case registry.Duration:
-		return duration(v.Duration)
+		return registry.DurationText(v.Duration)
 	case registry.Instant:
 		if v.Relative {
-			return "+" + duration(v.Offset)
+			return "+" + registry.DurationText(v.Offset)
 		}
-		return instant(v.Instant)
+		return registry.InstantText(v.Instant)
 	case registry.Identifier, registry.Enum, registry.Text:
 		return v.Text
 	case registry.Boolean:
@@ -1101,16 +1097,16 @@ func paramValue(v registry.Value) any {
 		return registry.FormatUTCOffset(v.UTCOffset)
 	case registry.DurationOrRange:
 		if v.Range.From == v.Range.To {
-			return duration(v.Range.From)
+			return registry.DurationText(v.Range.From)
 		}
-		return map[string]any{"from": duration(v.Range.From), "to": duration(v.Range.To)}
+		return map[string]any{"from": registry.DurationText(v.Range.From), "to": registry.DurationText(v.Range.To)}
 	case registry.Period:
-		from, to := instant(v.Period.From), instant(v.Period.To)
+		from, to := registry.InstantText(v.Period.From), registry.InstantText(v.Period.To)
 		if v.Period.FromRel {
-			from = "+" + duration(v.Period.FromOffset)
+			from = "+" + registry.DurationText(v.Period.FromOffset)
 		}
 		if v.Period.ToRel {
-			to = "+" + duration(v.Period.ToOffset)
+			to = "+" + registry.DurationText(v.Period.ToOffset)
 		}
 		return map[string]any{"from": from, "to": to}
 	case registry.Record:
@@ -1140,38 +1136,4 @@ func paramValue(v registry.Value) any {
 		return items
 	}
 	panic(fmt.Sprintf("view: a parameter of type %v", v.Type))
-}
-
-// exactMoney writes an amount exactly, with at least two decimals and no
-// trailing zero beyond them: 49.00, 0.0125, -3.50.
-func exactMoney(a money.Amount) string {
-	m := uint64(a)
-	sign := ""
-	if a < 0 {
-		sign, m = "-", -uint64(a)
-	}
-	frac := strings.TrimRight(fmt.Sprintf("%06d", m%money.MicrosPerUnit), "0")
-	for len(frac) < 2 {
-		frac += "0"
-	}
-	return fmt.Sprintf("%s%d.%s", sign, m/money.MicrosPerUnit, frac)
-}
-
-// duration writes a duration as its d, h, m, s and ms parts, largest first,
-// zero parts left out: 1m30s, 1d2h, 250ms; 0s for zero.
-func duration(d time.Duration) string {
-	if d == 0 {
-		return "0s"
-	}
-	var b strings.Builder
-	for _, u := range []struct {
-		name string
-		size time.Duration
-	}{{"d", 24 * time.Hour}, {"h", time.Hour}, {"m", time.Minute}, {"s", time.Second}, {"ms", time.Millisecond}} {
-		if n := d / u.size; n > 0 {
-			fmt.Fprintf(&b, "%d%s", n, u.name)
-			d -= n * u.size
-		}
-	}
-	return b.String()
 }

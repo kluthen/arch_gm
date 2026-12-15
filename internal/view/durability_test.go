@@ -163,7 +163,7 @@ func TestBackupsRestorePhaseAndOutcome(t *testing.T) {
 	g, sc, set := backupsGame(t, 3*hour, `end:   "2027-02-15T00:00:00Z"`, `end:   "2027-01-04T06:00:00Z"`, noEvents)
 	restoreOf(t, g, set, "db", map[string]string{"what": "data.ledger", "policy": "ledger-full", "at": "2027-01-03T01:00:00Z", "from": "nas"})
 	r := State(g, sc, Player).Durability.Restores
-	if len(r) != 1 || r[0].Box != "db" || r[0].What != "data.ledger" || r[0].Phase != "start" || r[0].Mode != "full" || r[0].Test || r[0].ExpectedEnd <= instant(g.Now()) {
+	if len(r) != 1 || r[0].Box != "db" || r[0].What != "data.ledger" || r[0].Phase != "start" || r[0].Mode != "full" || r[0].Test || r[0].ExpectedEnd <= registry.InstantText(g.Now()) {
 		t.Fatalf("restores %+v; want a full restore of data.ledger in its start", r)
 	}
 	step(t, g, 2*hour)

@@ -13,6 +13,7 @@ import (
 	"math/big"
 	"strings"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -54,7 +55,7 @@ const (
 	obsArrivals     = "journey.arrivals"
 	obsResponse     = "journey.response_time"
 	componentServer = "server"
-	ticksPerMinute  = 60
+	ticksPerMinute  = calendar.SecondsPerMinute
 	// notWonDelta is the difference in customers not won that is felt
 	// (MS v0.3 §12, spec D242).
 	notWonDelta = 1
@@ -157,7 +158,7 @@ func (r *Run) SettleLevel(k int) float64 { return r.settle(r.satisfaction, k) }
 func (r *Run) RememberedSettleLevel(k int) float64 { return r.settle(r.remembered, k) }
 
 func (r *Run) settle(series []float64, k int) float64 {
-	from := r.End - 7*86400
+	from := r.End - 7*calendar.SecondsPerDay
 	var sum float64
 	var n int
 	for m := 1; m*r.segments < len(series); m++ {

@@ -40,13 +40,13 @@ func ScenarioObjectives(sc *scenario.Scenario) []ObjectiveSpec {
 // its resolved mode: a mode written in the file as written.
 func scenarioMode(o scenario.Objective) Mode {
 	if on, ok := o.Params[registry.ParamOn]; ok {
-		return Mode{On: instant(on.Instant)}
+		return Mode{On: registry.InstantText(on.Instant)}
 	}
 	switch m := o.Mode; m.Mode {
 	case registry.ModeOn:
-		return Mode{On: instant(m.On)}
+		return Mode{On: registry.InstantText(m.On)}
 	case registry.ModeDuring:
-		return Mode{During: &Period{From: instant(m.From), To: instant(m.To)}}
+		return Mode{During: &Period{From: registry.InstantText(m.From), To: registry.InstantText(m.To)}}
 	default:
 		return Mode{Judged: m.Mode.String()}
 	}
