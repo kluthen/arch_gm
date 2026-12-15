@@ -14,12 +14,12 @@
 // @spec-link [[specification_game_screen_modes]]
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from "vue";
 import * as api from "../api/client";
-import { ApiError, Unreachable, requestError } from "../api/client";
+import { ApiError, requestError } from "../api/client";
 import type { SpeedRequest } from "../api/types.gen";
 import { achievedSpeed, fieldValues, gameMinute, shortTime } from "../format";
+import { useAcknowledge } from "../acknowledge";
 import { gameNames, ruleWords } from "../condition";
 import { controlsPresent, useGameScreen } from "../gameScreen";
-import { useLostAck } from "../lostAck";
 import { fill, messages } from "../messages";
 import { fieldWords, refusalWords, type FieldWords } from "../refusals";
 import { showWrongAddress } from "../router";
@@ -322,8 +322,10 @@ async function run(): Promise<void> {
 // The held explanation (flows/control-speed, Held).
 const heldTitleId = useId();
 const heldTitle = useTemplateRef<HTMLElement>("heldTitle");
-const acking = ref<string | null>(null);
-const ackError = ref<{ rule: string; words: FieldWords } | null>(null);
+const { acking, ackError, acknowledge } = useAcknowledge(
+  { model, store: screen.store },
+  () => reconnecting.value,
+);
 
 async function openHeld(option: Option): Promise<void> {
   if (reconnecting.value) return;
@@ -359,33 +361,6 @@ watch(
     if (count === 0 && heldOpener.value !== null) closeHeld();
   },
 );
-
-const lose = useLostAck(screen.store, (rule) => {
-  ackError.value = { rule, words: { text: messages.alerts.notSent } };
-});
-
-async function acknowledge(rule: string): Promise<void> {
-  if (acking.value !== null || reconnecting.value) return;
-  acking.value = rule;
-  ackError.value = null;
-  try {
-    await api.ackAlert(model.id, rule);
-  } catch (err) {
-    const error = requestError(err);
-    if (error instanceof Unreachable) {
-      lose(rule);
-      return;
-    }
-    const words =
-      error instanceof ApiError
-        ? fieldWords(error, { op: "alert-action", rule })
-        : { text: messages.briefing.unreachable };
-    if (words === "wrong-address") showWrongAddress();
-    else ackError.value = { rule, words };
-  } finally {
-    acking.value = null;
-  }
-}
 
 function seeRules(): void {
   closeHeld(false);

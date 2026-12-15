@@ -16,8 +16,9 @@
 // @spec-link [[rule_ui_shows_refusals_in_words]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import { computed, nextTick, onMounted, reactive, ref, useId, useTemplateRef, watch } from "vue";
+import { boxLabel, boxOf } from "../boxes";
+import { siteLabel } from "../hardware";
 import {
-  boxLabel,
   copies as stateCopies,
   copyKey,
   copyKind,
@@ -25,7 +26,6 @@ import {
   lockWords,
   provedTime,
   sendRestore,
-  siteLabel,
   siteOfBoxId,
   whatWords,
   whereWords,
@@ -75,8 +75,8 @@ const offer: RestoreOffer = JSON.parse(
 const view = computed(() => model.state);
 const currency = computed(() => model.state?.scenario.currency ?? "USD");
 const clock = computed(() => model.state?.time ?? "");
-const boxState = computed(() => view.value?.boxes.find((b) => b.id === props.box));
-const label = (id: string) => (view.value === null ? id : boxLabel(view.value, id));
+const boxState = computed(() => boxOf(view.value, props.box));
+const label = (id: string) => boxLabel(view.value, id);
 const boxName = computed(() => label(props.box));
 
 // --- What -----------------------------------------------------------------------------

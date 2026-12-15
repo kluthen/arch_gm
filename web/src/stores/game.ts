@@ -14,6 +14,7 @@
 // @spec-link [[specification_ui_v05_store_slices]]
 // @spec-link [[specification_ui_v05_durability_slices]]
 import { reactive } from "vue";
+import { boxOf } from "../boxes";
 import { applyDurability, courierArrived } from "../durability";
 import * as api from "../api/client";
 import { requestError, type ApiError, type Unreachable } from "../api/client";
@@ -830,7 +831,7 @@ export class GameStore {
   }
 
   private applyAction(m: StreamMessage & { type: "action" }): void {
-    const box = this.model.state?.boxes.find((b) => b.id === m.target);
+    const box = m.target === undefined ? undefined : boxOf(this.model.state, m.target);
     if (box !== undefined && m.up_at !== undefined && m.started_tick !== undefined) {
       box.action = {
         kind: m.kind,
@@ -879,7 +880,7 @@ export class GameStore {
   private completed(m: NoticeMessage): void {
     const fields = (m as { fields?: { name?: string; value?: unknown }[] }).fields ?? [];
     const target = fields.find((f) => f.name === "target")?.value;
-    const box = this.model.state?.boxes.find((b) => b.id === target);
+    const box = typeof target === "string" ? boxOf(this.model.state, target) : undefined;
     if (box !== undefined) box.action = null;
   }
 
