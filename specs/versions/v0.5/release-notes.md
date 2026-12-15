@@ -28,8 +28,8 @@ stay at version 1: everything v0.5 adds is an addition (master spec
 The release gate ran on 2026-12-15 on `v0.5-rg`, cut from `main` at
 7bf43ef after wave 6 merged, under the owner's go for the whole of
 v0.5. Still to come, all the owner's: the end review and the held
-atom texts, H1 (the keyboard-only pass, run by the driver after this
-gate), and the push of `main`. See "Not done" below. The merge of
+atom texts, and the push of `main`. H1 (the keyboard-only pass) ran
+after the gate and passes (below). See "Not done" below. The merge of
 `v0.5-rg` into `main` is the driver's.
 
 ## How to play
@@ -200,8 +200,33 @@ Chromium and Firefox; vitest 978 tests; `make lint test` green.
 
 ## H1
 
-H1, the keyboard-only pass of v0.5's new screens, is not run in this
-gate: the driver runs it after it.
+**H1, the keyboard-only pass:** passes on every screen and state named
+(the lanes view and panel, the Box tab's disk and data, the resize
+offer, the policy editor, the restore dialog, the backups part), after
+one focus correction: Open on a held copy's source box moves focus to
+the rail's tab panel, as the box-details handoff says (152fd3f). The
+pass is kept as a test: `web/tests/e2e/keyboard-v05.spec.ts`, 21
+keyboard-only tests, green on Chromium and Firefox (da3e8b0). Final run
+after it: vitest 979, e2e 294 passed, 8 skipped, 0 failed; quality at
+baseline.
+
+Not automated: the restore dialog's "Refused" focus (no fixture reaches
+a refusal) and "Show all 14 copies" (covered by a unit test).
+
+Three design gaps, for ux-writer and the owner's end review:
+
+1. The policy editor's Name is prefilled and focus does not select it:
+   a keyboard user's typing appends to the prefill. Proposal: focus on
+   a prefilled Name selects its text.
+2. The policy editor and the restore dialog say only "focus stays in
+   the dialog"; as native modals, Tab past the last control passes
+   through the browser's own controls before coming back (the page
+   behind stays unreachable). Resize and delete cycle. Proposal: say
+   which is meant.
+3. A policy row's "Back up now" pulls focus back to the policy's name
+   when the re-read lands (about 200 ms), even if the player has tabbed
+   on. Proposal: the condition "Refused control gone" already uses —
+   if the player has moved focus elsewhere, it stays there.
 
 ## The definition of done (master spec §29)
 
@@ -232,7 +257,8 @@ These items wait on the owner. None was done here.
 |---|---|---|
 | The end review | every call taken in the owner's stead and logged in the [wave log](wave-log.md)'s owner end-review lists (wave 6's: spec D538–D546, ux D520 and D529, the lowered caps, the playtest's question on `wait`, `api-gateway`'s sizing), and the earlier waves' | owner |
 | The held atom texts | seven proposed texts from wave 6's sync (the lowered caps in `rule_topology_caps_are_performance_limits` and `req_segments_and_journeys`; v0.5's nine golden cases; the durability notices' reads, severities and fields), the earlier waves' held items, and `rule_scenario_size_limits` (DRAFT BUSINESS, still says 8 segments and 6 journeys) | owner, then documentalist |
-| H1 | the keyboard-only pass on v0.5's new screens | driver, after this gate |
+| H1's design gaps | three focus points for ux-writer (see "H1") | ux-writer, owner |
+| The global review | [global-review.md](global-review.md): its proposals, and issues ISS-006 to ISS-009 | owner |
 | The contract's version | whether v0.5's additions move it | owner |
 | Push | `main` is not pushed; CI on GitHub runs once it is | owner |
 | Milestone archive | spec-writer and ux-writer archive v0.5's trees; D499's kept replays pruned at the latest there | after this gate |

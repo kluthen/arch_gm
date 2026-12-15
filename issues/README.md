@@ -7,6 +7,10 @@ Tracked problems in arch_gm. Filed and kept with the
 
 | Ref | File | Severity | Status | Summary |
 |---|---|---|---|---|
+| ISS-009 | [ISS-009_20261215_panic_in_one_game_stops_the_server.md](ISS-009_20261215_panic_in_one_game_stops_the_server.md) | Medium | Open | A panic in one game ends the server process: nothing recovers, and every game loses its progress since its last daily checkpoint |
+| ISS-008 | [ISS-008_20261215_view_param_value_panics_on_boolean.md](ISS-008_20261215_view_param_value_panics_on_boolean.md) | Low | Open | The state view's parameter writer has no Boolean case and panics; latent until an objective or offer effect takes a Boolean |
+| ISS-007 | [ISS-007_20261215_shop_cannot_order_removable_disk_or_nas.md](ISS-007_20261215_shop_cannot_order_removable_disk_or_nas.md) | Medium | Open | The shop lists five kinds by hand: removable disks and NAS enclosures cannot be ordered in the browser |
+| ISS-006 | [ISS-006_20261215_alerts_listing_reads_omniscient_values.md](ISS-006_20261215_alerts_listing_reads_omniscient_values.md) | High | Open | The player's alerts listing reads observables as the omniscient view holds them, showing readings the player's sensors should hide |
 | ISS-005 | [ISS-005_20261210_https_origin_refused_behind_tls.md](ISS-005_20261210_https_origin_refused_behind_tls.md) | Medium | Open | Behind a TLS proxy the browser's https origin is refused; worked around in the Caddy site file |
 | ISS-004 | [ISS-004_20261210_public_server_has_no_access_control.md](ISS-004_20261210_public_server_has_no_access_control.md) | High | Open | A server exposed beyond loopback has no access control and no limits: any visitor sees, drives or deletes every game |
 | ISS-003 | removed, resolved in 0b990e5 | Low | Resolved | Validator's healthy-run overall Apdex and response time print "none" for multi-segment or journey_mix scenarios |
