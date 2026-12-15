@@ -670,6 +670,8 @@ func hwValue(p registry.Param, v registry.Value) string {
 		return v.Money.Display()
 	case registry.Duration:
 		return hwDuration(v.Duration)
+	case registry.Boolean:
+		return strconv.FormatBool(v.Bool)
 	case registry.Record:
 		var fields []string
 		for _, f := range p.Fields {

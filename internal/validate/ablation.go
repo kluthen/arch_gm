@@ -291,12 +291,17 @@ func (v *validator) sample(g game) sample {
 
 // record runs the scenario as opt builds it to its end, and records the
 // run's series and what w asks for. A run that cannot be built, or whose
-// Step fails, is the finding engine_error at stage.
-func (v *validator) record(stage int, name string, opt sim.Options, w watchKind) (*Run, *scenario.Finding) {
+// Step fails, or that panics, is the finding engine_error at stage.
+func (v *validator) record(stage int, name string, opt sim.Options, w watchKind) (run *Run, found *scenario.Finding) {
 	fail := func(err error) (*Run, *scenario.Finding) {
 		f := engineError(stage, name, err)
 		return nil, &f
 	}
+	defer func() {
+		if p := recover(); p != nil {
+			run, found = fail(panicError(p))
+		}
+	}()
 	g, err := newGame(v.s, v.set, opt)
 	if err != nil {
 		return fail(err)
@@ -507,7 +512,10 @@ func (v *validator) ablations(idle *Run) ([]EventResult, scenario.Findings) {
 			out[i] = EventResult{Measured: Unnoticed}
 			continue
 		}
-		jobs = append(jobs, func() { out[i], ablErr[i] = v.ablate(idle, i) })
+		jobs = append(jobs, func() {
+			defer catchRun(&ablErr[i])
+			out[i], ablErr[i] = v.ablate(idle, i)
+		})
 		if v.s.Events[i].Expect == expectOffered && idle.Events[i].Outcome != sim.EventNotFired {
 			jobs = append(jobs, func() {
 				accept[i], acceptF[i] = v.record(StageFelt, runAccept, sim.Options{Accept: []int{i}}, watchIdle)

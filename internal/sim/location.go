@@ -342,6 +342,8 @@ func (g *Game) encodeActionParams(e *encoder, kind string, p registry.Block) {
 			e.string(strconv.FormatInt(v.Int, 10))
 		case registry.Identifier, registry.Enum, registry.Text:
 			e.string(v.Text)
+		case registry.Boolean:
+			e.string(strconv.FormatBool(v.Bool))
 		default:
 			panic(fmt.Sprintf("sim: an action parameter %s of type %v", s.Name, v.Type))
 		}
@@ -422,8 +424,11 @@ func (g *Game) decodeThen(d *decoder, dest int) (thenAction, bool) {
 			continue
 		}
 		r := registry.Raw{Kind: registry.RawString, Text: d.string()}
-		if s.Type == registry.Integer {
+		switch s.Type {
+		case registry.Integer:
 			r.Kind = registry.RawNumber
+		case registry.Boolean:
+			r.Kind = registry.RawBool
 		}
 		raw.Fields[s.Name] = r
 	}

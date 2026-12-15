@@ -71,6 +71,11 @@ var ErrNoScenario = errors.New("live: no such scenario")
 // the driver has shut down.
 var ErrShutdown = errors.New("live: the server is shutting down")
 
+// ErrFailed is the error of a request on a game that stopped on a panic:
+// the game is held as failed, not as a status, and answers every request
+// with it until it is deleted.
+var ErrFailed = errors.New("live: the game failed")
+
 // ErrNoGame is the error of a request on a game the driver does not hold:
 // Delete's for an id it does not hold, and any request on a game once it
 // is deleted.
@@ -215,6 +220,14 @@ func (d *Driver) add(s *session.Session) (*Game, error) {
 	g.persist(false)
 	go g.loop()
 	return g, nil
+}
+
+// unlist takes a failed game out of the listing; it stays reachable by its
+// id, to answer ErrFailed and to be deleted.
+func (d *Driver) unlist(g *Game) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.games = slices.DeleteFunc(d.games, func(x *Game) bool { return x == g })
 }
 
 // Game is the game with id, or nil.

@@ -4,7 +4,7 @@
 **Ref:** `ISS-009`
 **Date:** 2026-12-15
 **Severity:** Medium
-**Status:** Open
+**Status:** Closed
 **Component:** `internal/live/driver.go`
 **Affects:** `archgm serve` (every game on it, their progress since the last daily checkpoint), the validator's parallel workers, the HTTP handlers
 **Seen on:** not seen yet
@@ -75,3 +75,4 @@ games keep running and the server answers.
 ## Change log
 
 - **2026-12-15**: filed.
+- **2026-12-15**: closed by the commit "v0.5.1 chunk 3: a panic ends its game, not the server; a Boolean in the view" (v0.5.1, wave 1): a game's panic is recovered in its loop (`live.ErrFailed`, no status), a validator run's panic is its `engine_error` finding, and `Server.ServeHTTP` answers `500 internal_error` for a handler's panic.
