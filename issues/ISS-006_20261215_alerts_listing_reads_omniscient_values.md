@@ -4,7 +4,7 @@
 **Ref:** `ISS-006`
 **Date:** 2026-12-15
 **Severity:** High
-**Status:** Open
+**Status:** Closed (v0.5.1 chunk 4)
 **Component:** `internal/httpapi/documents.go`
 **Affects:** `GET /games/{id}/alerts` (player view), `archgm game alerts`, the UI's Alerts tab ("Observed", `web/src/condition.ts:379`)
 **Seen on:** not seen yet (read in the code at main 7bf43ef)
@@ -117,3 +117,5 @@ has it.
 ## Change log
 
 - **2026-12-15**: filed.
+- **2026-12-15**: fixed in v0.5.1 chunk 4: `Alerts` reads each observable
+  in the request's view; `TestAlertsReadInTheRequestsView` covers it.

@@ -272,7 +272,8 @@ const AlertLimit = 32
 
 // Alerts is the alert rules in view v, each read from the session: its
 // alert's state (Alerts), its condition's parts as CheckCondition parses
-// them, the observable's value now (Read), and since when the alert is in
+// them, the observable's value now (Read, in view v: no value when the
+// name is not in v), and since when the alert is in
 // its state: the tick of the rule's last change in the alert log, or of
 // its setting when its alert has not changed since.
 func Alerts(s *session.Session, v view.View) AlertsDocument {
@@ -292,7 +293,7 @@ func Alerts(s *session.Session, v view.View) AlertsDocument {
 		since[ch.Rule] = max(since[ch.Rule], ch.Tick)
 	}
 	observables := map[string]session.Observable{}
-	for _, o := range s.Observables(view.Omniscient) {
+	for _, o := range s.Observables(v) {
 		observables[o.Name] = o
 	}
 	d := AlertsDocument{API: API, Tick: s.Tick(), Alerts: []AlertRule{}, Limit: AlertLimit}
