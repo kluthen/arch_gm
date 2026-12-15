@@ -147,12 +147,35 @@ are blind:
   '^TestGolden$'`): each golden case is also resumed from a snapshot taken
   at its middle daily checkpoint, and must end on the full replay's save,
   state and result. The full replay never decodes a mid-game state; the
-  sweep decodes every section the case has.
+  sweep decodes every section the case has. Its reach (spec D571): at
+  every daily checkpoint, the snapshot taken there decodes to a state
+  that encodes to the same bytes and hashes to the checkpoint, and the
+  save loaded from it reaches the next one; between two checkpoints, the
+  decoded game is stepped on, up to the first action after the
+  checkpoint, and every ten minutes, half a minute in, its state and
+  outputs decode and encode again to the same bytes (a stretch that
+  reaches the next checkpoint must hash to it). A section's value is
+  swept where some case holds it non-zero at a swept tick: a box's
+  backlog (saturation, out-of-memory, marketing-push) and a journey's
+  compensation term (eight cases) are; the disk's I/O backlog is in no
+  golden case, at any tick, and is swept on the restore test's state that
+  holds it, `TestDataAndIOBacklogResumeAcrossASave` in `internal/sim`.
+  The sweep does not replace the restore tests of `internal/sim`
+  (`TestRestoreGivesTheSameGame`, `TestRestoreDuringAPush` and kin): a
+  refactor keeps them passing unchanged. Its cost: `TestGolden` took
+  35.5 s before the reach and 47.2 s with it (bound: 20 s more), on
+  the reference machine (AMD Ryzen 5 PRO 8640HS, Go 1.27.5).
 - **The same-tick order,** `TestSameTickOrder` in `internal/sim`: crafted
-  collisions of queue entries due on one tick, in the order they apply.
+  collisions of queue entries due on one tick, in the order they apply;
+  one case puts a box's completion and an instant of every hardware kind
+  on one tick, so each pair of hardware kinds is ordered.
 - **The validation reports,** `make check-reports`: each scenario of
   `scenarios/` validated into a scratch folder, its `validation.json`
   compared byte for byte with the committed one; each that differs is
-  named. It never rewrites a report.
+  named. A report that differs only on its `engine` line is named as
+  such ("only the engine version differs: the version's commit did not
+  rewrite it") and fails all the same: the release's version commit
+  rewrites the `engine` field of the reports and the saves (MS §4,
+  item 1). It never rewrites a report.
 - **The determinism rules,** `TestDeterminismRules` in `internal/detmath`,
   over the simulation and presentation package sets.

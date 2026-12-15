@@ -6,8 +6,10 @@
 # there with --write against the hardware catalogue, and the validation.json
 # written compared byte for byte with the committed one. Every scenario is
 # checked; each whose report differs, or has none committed, is named with
-# the difference. Exit status 1 when one differs, 2 when the validator could
-# not run.
+# the difference. A report that differs only on its "engine" line is named
+# as such (MS §4, items 1 and 4, spec D571): the version's commit rewrites
+# the reports' engine version, and did not; it fails all the same. Exit
+# status 1 when one differs, 2 when the validator could not run.
 #
 #   tools/check-reports.sh [scenarios-dir]    (default: scenarios)
 set -u
@@ -20,6 +22,12 @@ if [ ${#files[@]} -eq 0 ]; then
 	echo "check-reports: no scenario under $scenarios/" >&2
 	exit 2
 fi
+
+# engineless is the report in file $1 with its top-level "engine" line's
+# value blanked.
+engineless() {
+	sed -E 's/^  "engine": "[^"]*",$/  "engine": "",/' "$1"
+}
 
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
@@ -47,9 +55,14 @@ for f in "${files[@]}"; do
 		differ+=("$id")
 		continue
 	fi
-	if ! cmp -s "$committed" "$scratch/reports/$id/validation.json"; then
-		echo "check-reports: $id: the report differs from $committed:" >&2
-		diff -u --label "$committed" --label "validated now" "$committed" "$scratch/reports/$id/validation.json" | head -40 >&2
+	written=$scratch/reports/$id/validation.json
+	if ! cmp -s "$committed" "$written"; then
+		if cmp -s <(engineless "$committed") <(engineless "$written"); then
+			echo "check-reports: $id: only the engine version differs: the version's commit did not rewrite it ($committed)" >&2
+		else
+			echo "check-reports: $id: the report differs from $committed:" >&2
+		fi
+		diff -u --label "$committed" --label "validated now" "$committed" "$written" | head -40 >&2
 		differ+=("$id")
 	fi
 done

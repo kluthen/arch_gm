@@ -2082,3 +2082,13 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   v0.5.1 [master spec](versions/v0.5.1/master-spec.md) §7.1, §7.2,
   §17; [build plan](versions/v0.5.1/build-plan.md) chunks 11, 21;
   [lexicon](../docs/lexicon.md) "monitoring".
+- **D571 (2026-12-15): chunk 24 "Guards tightened" (ISS-010–012) built
+  before wave 4** on branch `v0.5.1-guards`, gated at wave-gate depth
+  for its suites, merged on the owner's word ("shouldn't they be fixed
+  early?"); chunk 16 depends on it. **ISS-010:** reports stay compared
+  byte for byte; the release gate's bump rewrites their `engine` field
+  with the saves' (as v0.5's did, dc3263e6). Masking it while requiring
+  it to equal the engine version is the same test, so a bump fails
+  either way; masking alone passes stale reports. The script names an
+  engine-only difference. Now in: v0.5.1 MS §4 items 1–4;
+  [build plan](versions/v0.5.1/build-plan.md) chunks 16, 24, Waves.

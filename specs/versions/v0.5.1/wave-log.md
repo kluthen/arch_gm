@@ -670,3 +670,38 @@ state and ports, for chunk 22b's architecture document.
 | chunk-builder | v0.5.1 chunk 9 vocabularies | 93 | 99k | $1.33 |
 | chunk-builder | v0.5.1 chunk 13 books | 26 | 75k | $0.47 |
 | chunk-builder | v0.5.1 chunk 15 durability split | 40 | 60k | $0.49 |
+
+## Chunk 24 — guards tightened, before wave 4 (2026-12-15)
+
+- **Why:** another agent's trial found three gaps in chunk 2's guards:
+  ISS-010, ISS-011 and ISS-012. The owner asked for them to be fixed
+  before wave 4, and spec D571 inserted chunk 24 on its own branch,
+  `v0.5.1-guards`, cut from main 3f7c9efb. Chunk 16 now depends on it.
+- **Plan:** v10 (fae19612, spec-writer).
+  - ISS-010 settled: the reports are still compared byte for byte. The
+    release gate's version commit rewrites the `engine` field of the saves
+    and of every report. `check-reports.sh` says when the `engine` line is
+    a report's only difference.
+  - The documentalist peek gave PROCEED, and one more atom,
+    `rule_hardware_instants_order_in_a_tick`, went on the Atoms line
+    (7fedb7b0).
+- **Chunk 24** merged (fa4e5857, merge ed19f459; senior-executor).
+  - ISS-011: the same-tick case now holds every hardware kind plus a
+    completion, and a ticket↔delivery rank swap fails it.
+  - ISS-012: the sweep runs at every checkpoint, plus a check every 600
+    ticks that the state encodes back to the same bytes.
+    - A lost `backlog` fails 3 cases and a lost `errE` fails 8. `errE`
+      resets every minute, so it is zero at every checkpoint, which is
+      why the old sweep missed it.
+    - A lost `ioBacklog` is not caught by the sweep: no golden case ever
+      holds one. `TestDataAndIOBacklogResumeAcrossASave` catches it.
+      `docs/quality.md` says so.
+    - `TestGolden` went from 35.5 s to 47.1 s (the bound was +20 s).
+  - The issue files were removed and their index rows marked resolved.
+  - A deviation, on the test side: `payloadSim` in `golden_test.go` is a
+    second reader of the snapshot payload, beside `session.splitPayload`.
+- **Checks** (driver): `make lint`; `make quality QUALITY_ALLOW=…` ("no
+  figure is worse"); `check-reports`; `generate` clean; `doc-ids lint
+  spec`. All passed. No engine code changed, so there was no M1 run.
+- **Figures:** 2 agents, 60 calls, 5.9M in / 51k out, max ctx 155k,
+  $2.98.

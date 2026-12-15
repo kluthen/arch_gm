@@ -92,19 +92,29 @@ Behaviour unchanged means, at every wave gate and at the release gate:
    '^TestGolden$'`). No chunk re-records a golden replay, except the
    alerts fix (section 5) where its change needs it, said in its
    commit; and the release gate's engine version, the only other bytes
-   that move (the saves' `engine` field becomes `0.5.1`).
+   that move: the `engine` field becomes `0.5.1` in the saves and in
+   the validation reports (the fixtures' and the scenarios'), rewritten
+   in the version's own commit and nowhere else (spec D571).
 2. **Resuming from a snapshot equals a full replay, for every golden
    case:** a new guard. Each golden case is also run from a snapshot
    taken at its middle daily checkpoint, and must end on the same save
-   and hash. The golden replays alone never decode a mid-game state, so
-   a section decoded wrongly after a move would pass them.
+   and hash; and its state, decoded and encoded again at swept ticks,
+   must give the same bytes. The swept ticks include one where a box's
+   backlog, a journey's compensation term and the disk's I/O backlog
+   are each non-zero; a value no golden case holds non-zero is swept on
+   the restore test's state that does (spec D571). The
+   golden replays alone never decode a mid-game state, so a section
+   decoded wrongly after a move would pass them.
 3. **Same-tick order pinned:** a new table test of the queue's order
-   on crafted collisions in one tick (a box's completion with a
-   hardware instant; an event, its announcement and an offer's push;
-   the contract step with the daily batch).
+   on crafted collisions in one tick (a box's completion with every
+   hardware kind's instant, so each pair of hardware kinds is ordered;
+   an event, its announcement and an offer's push; the contract step
+   with the daily batch).
 4. **Validation reports byte-identical:** the fixtures' reports (the
    validator's tests) and the eight committed scenarios'
-   `validation.json`, re-validated and compared by a new make target.
+   `validation.json`, re-validated and compared by a new make target;
+   a difference in the `engine` field alone is named as such (the
+   version's commit missed it, item 1).
 5. **Generated files identical:** `make generate` then `git diff
    --exit-code` (schemas, the game master's and the player's
    references, the UI's types and golden streams).

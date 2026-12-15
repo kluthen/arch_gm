@@ -47,6 +47,32 @@ func TestSameTickOrder(t *testing.T) {
 			},
 		},
 		{
+			// A box's completion with an instant of every hardware kind:
+			// the completion first, then the hardware by kind rank, so
+			// that each pair of hardware kinds is ordered: power, ticket,
+			// delivery, arrival, rebuild, failure.
+			name: "a completion with every hardware kind",
+			game: func(t *testing.T) (*Game, int64) {
+				g := newHardwareGame(t, Options{WithoutFailureDraws: true})
+				const at = 700
+				app := boxIndex(t, g, "app")
+				g.fleet.boxes[app].pending = at
+				g.hw.sites[0].cutEnd = at
+				g.hw.tickets = append(g.hw.tickets, hwTicket{part: partP1, expected: at, status: ticketOpen, knownAt: -1, closed: -1})
+				g.hw.orders = append(g.hw.orders, order{count: 1, at: at})
+				g.hw.trip = &trip{arrive: at}
+				*g.work(app) = hwWork{kind: workRebuild, end: at}
+				g.hw.parts[partD2].pending = at
+				g.planHardware()
+				return g, at
+			},
+			want: []string{
+				"completion app",
+				"hardware power site 0", "hardware ticket ticket-1", "hardware delivery 0",
+				"hardware arrival 0", "hardware rebuild app", "hardware failure d2",
+			},
+		},
+		{
 			// An event, an announcement and an offer's delayed push on one
 			// tick: the events' class in the events' file order, an
 			// accepted offer's push after every event.
@@ -172,6 +198,10 @@ func describe(g *Game, e entry) string {
 			on = g.hw.parts[e.seq].id
 		case entryPower:
 			on = "site " + on
+		case entryTicket:
+			on = ticketID(int(e.seq))
+		case entryRebuild:
+			on = g.fleet.boxes[e.seq].id
 		}
 		return "hardware " + hardwareRanks[e.kind] + " " + on
 	case classEvent:
