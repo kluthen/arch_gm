@@ -1931,3 +1931,26 @@ pushed. κ = 2.
      "or failed" add "(critical for every reason)"; EXPECTATION "- An
      unusable test copy and every failed restore are announced as
      critical."
+- **Playtest** (`bin/playtest api-gateway`, 5 games allowed, $1.61):
+  verdict **viable**, reference solution game 2; record committed
+  (d19884a). Game 1 (blind) lost on the RTO: the policy was right and
+  the restore took 54 min, but the player learned of the deletion 6 h
+  late. A `data_lost` notice moves no observable, no alert rule can
+  fire on it, and `wait` does not return on a critical notice. Games
+  2 and 3 won with short waits around the loss. Also seen: no restore
+  test is possible (the only test box, `db-auth-1`, has a 50 GB disk
+  for a 150 GB ledger); objectives stay `pending` after a missed RTO
+  until the end. **For the owner and spec-writer:** should `wait`
+  return on a critical notice (or an alert condition on notices
+  exist)? It decides whether a blind player can learn of a silent
+  loss in time.
+- **Measurements** (driver, idle machine, load ≈ 0.6–1.1; AMD Ryzen 5
+  PRO 8640HS, go1.27.5 linux/amd64, GOAMD64=v1, 2026-12-15, `archgm
+  bench`, two runs): **M1** first-server 510.2 / 514.1 ns (≤ 2 µs),
+  v03-reference 1,262.9 / 1,263.7 ns (≤ 5 µs), v04-reference 1,269.8 /
+  1,265.1 ns. These read higher than wave 5's gate (343 / 1,050 ns),
+  but `main`'s build measured side by side gave the same (first-server
+  516.5 / 508.6 ns, v03-reference 1,261.6 ns): the machine's state
+  today, not wave 6's code. **M4** (reference `api-gateway`) 1,871.4 /
+  1,856.5 ns (≤ 10 µs). **M3** (cap scenario, 14 days, one run)
+  78,110 ns (≤ 100 µs mean; flow 77,433; 3 min 8 s).
