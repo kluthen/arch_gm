@@ -322,3 +322,46 @@ state and ports, for chunk 22b's architecture document.
   not run, left to the gate's M1, since `sim` changed only in types.
   Figures: 1 agents, 52 tool calls, 2.9M tokens in / 21k out, max context 81k, $0.68 at API prices.
 - **All five chunks merged.** The wave gate runs next on an idle machine.
+- **Wave gate** (2026-12-15, coding-executor, on 3cbfdb8; machine idle,
+  load 1.3). Every step passes:
+  - `make lint`
+  - `make quality` with QUALITY_ALLOW: "no figure is worse", with no
+    figure even "worse, allowed"
+  - `make test-race`
+  - `make test-web`: 986, and neither flaky test failed
+  - `make e2e`: 294 passed, 8 skipped
+  - `make generate`: no diff
+  - M2 `make check-reports`: identical
+  - `doc-ids lint spec` and `doc-get lint plan`: clean
+
+  Figures improved:
+  - `fields_per_struct` 86 → 46: chunk 11 took `sim.Game` from 65 to 25.
+    Remaining offenders: `view.Document` 35, `validate.Run` 32,
+    `hardwareState` 27, `sim.Game` 25, `restoreState` 24, `live.Game` 23.
+  - `methods_per_type` 688 → 686: `sim.Game` 671, `scenario.semantics`
+    67, `session.Session` 57, `scenario.decoder` 46, `live.Game` 45.
+  - `go.shape.file_lines` 6619 → 6355.
+  - `complexity_over_15` 51 → 49. `(*Game).loop` (live, 17) is still
+    listed, left over from wave 1's gate fix; the total went down.
+  - duplication 1.04 → 0.62 %.
+  - Go coverage 87.8 → 88.0.
+
+  Small coverage drops within tolerance: `avail` 98.3 → 97.8, `save`
+  89.3 → 89.1.
+- **M1** (one run; AMD Ryzen 5 PRO 8640HS, Go 1.27.5, GOAMD64=v1, load
+  1.3): first-server 357.3 ns/tick (M0 358.3, -0.3 %), v03-reference
+  1093.3 (+0.9 %), v04-reference 1107.0 (+1.8 %), api-gateway 1682.5
+  (+2.1 %), caps 76749.4 (+0.8 %); Go `BenchmarkTick` 353.1 ns/op
+  (+2.4 %). Within 5 %: pass.
+- **Gate fixes:**
+  - 15ea792: `TestEveryEntryKindHasARow`, so a queue kind with no row
+    in `entryKinds` now fails a test instead of sorting first in silence.
+  - fb217fe: a test showing that `boxOf`'s cache sees a new array. The
+    store replaces `state`, `boxes` included, on every read, so the cache
+    can't go stale. No source change.
+- **Baseline moved** (`make quality-baseline`): duplication, complexity,
+  `go.shape.file_lines`, coverage gains, test counts and the new
+  packages' coverage. Held at their committed values: `fields_per_struct`
+  (86) and `methods_per_type` (688), never moved at a wave gate under
+  D568, plus `avail` and `save` coverage, since a move doesn't lock in a
+  drop. The comparison with the gate's report: "no figure is worse".
