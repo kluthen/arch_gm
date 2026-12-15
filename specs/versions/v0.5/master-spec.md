@@ -264,11 +264,11 @@ pieces are **log segments**.
 - **Boxes and lines nothing uses are allowed,** with a validator
   warning unless a workload or a backup policy gives them a role.
 - **Caps are performance limits, not design limits:** set from
-  `make bench` against the budget (section 26). Targets: 64 boxes, 16
-  segments, 12 journeys per segment, 16 steps per call tree, 32
-  workloads, 16 third parties, 16 backup policies. If the cap scenario
-  misses its budget, the caps come down; steps per tree and journeys
-  per segment are the likeliest to give.
+  `make bench` against the budget (section 26): 64 boxes, 16
+  segments, 6 journeys per segment, 12 steps per call tree, 32
+  workloads, 16 third parties, 16 backup policies. The targets were
+  12 journeys and 16 steps; the cap scenario measured at them missed
+  its budget, so those two came down.
 
 **The owner's worked example,** the reference scenario's map:
 
@@ -1742,9 +1742,12 @@ integration. Every new term on screen comes from the lexicon.
   - **the v0.5 reference scenario:** ≤ 10 µs a tick on average
     (ceiling 30 µs);
   - **the cap scenario:** ≤ 100 µs a tick on average (ceiling 250 µs).
-    The honest estimate at the target caps, with the class index, is
-    100–150 µs: the caps come down until `make bench` meets the budget.
-    Transfers are counted at their bound (section 14.1).
+    At the target caps (12 journeys, 16 steps) it measured 228 µs; at
+    the caps of section 6, about 76 µs. Its restores run on the data
+    boxes (an image's restore needs an encrypted box); the ceiling is
+    not measured, `make bench` giving the mean, the flow's cost being
+    nearly flat from tick to tick. Transfers are counted at their bound
+    (section 14.1).
 - **The speed ladder:** the "live game at x10,000, achieved ≥ 95%"
   promise applies to a scenario whose mean tick is within 95 µs;
   beyond it, the speed shown is the achieved one. The quiescent

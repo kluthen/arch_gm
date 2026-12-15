@@ -278,7 +278,7 @@ chunk 22 had merged, so the live chain is two chunks, D544).
 |---|---|---|
 | M1. `first-server` a tick's mean (≤ 2 µs) and v0.3's reference (≤ 5 µs), `archgm bench` | every wave gate | figures, machine |
 | M2. A chain map's tick against the same map before chunk 4 (the class index must not cost a chain anything measurable) | chunk 4, at wave 2's gate | figures, machine |
-| M3. The cap scenario (every cap full, 16 policies with three targets, one restore per box): ≤ 100 µs a tick on average, ceiling 250 µs; the caps set from it (MS §26) | chunk 17, at wave 6's gate; again at the release gate | figures, the caps chosen |
+| M3. The cap scenario (every cap full, 16 policies with three targets, a restore on each data box; spec D546): ≤ 100 µs a tick on average, ceiling 250 µs (bench gives the mean); the caps set from it (MS §26) | chunk 17, at wave 6's gate; again at the release gate | figures, the caps chosen |
 | M4. The v0.5 reference scenario: ≤ 10 µs a tick on average, ceiling 30 µs; its full validation | chunk 17, at wave 6's gate; again at the release gate | figures, machine |
 | M5. Transfers' cost: a map with every policy running against the same map idle | chunk 10, at wave 3's gate | figures, machine |
 | M6. The UI's bundle size, compressed, against v0.4's and the 1 MiB ceiling | every wave gate from wave 4 | bytes |
@@ -1528,7 +1528,10 @@ validator's limits).
 - Done when: M3 and M4 within budget, the caps written into the
   validator; 17 policies refused `limit_exceeded` at `policies[16]`;
   `make bench` runs the reference and cap scenarios; the reference
-  scenario validates and a playtest completes.
+  scenario validates and a playtest completes. The builder cannot
+  start agents: the reference scenario (`game-master`), its playtest
+  (`bin/playtest api-gateway`) and M4 are the driver's, on the wave
+  branch, before wave 6's gate.
 - Verification: chunk checks; M3, M4; `make golden` for the new cases
   only, the existing files byte-identical.
 

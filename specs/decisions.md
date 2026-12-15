@@ -2309,3 +2309,15 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   forbids the UI deriving them from the notice journal. Copy time and
   reinstall time: call for the owner's end review. Now in:
   [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3, §21.4, §21.5.
+- **D546 (2026-12-15): the caps measured, two lowered: steps per call
+  tree 16 → 12, journeys per segment 12 → 6;** 64 boxes, 16 segments,
+  32 workloads, 16 third parties, 16 policies stand. M3 at the old caps
+  gave 228 µs a tick; at these, 75.8 µs (`archgm bench`, the 14-day
+  cap scenario, one run; reference machine, go1.27.5, 2026-12-15).
+  Restores on the 16 data boxes only (an image restore needs its own
+  policy and an encrypted box), the ceiling not measured (bench gives
+  a mean, as in every version): both accepted, flow cost being flat
+  per tick and linear in classes. Call for the owner's end review.
+  Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §6, §26; [topology-and-call-trees.md](topology-and-call-trees.md)
+  §3, §12; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) M3.
