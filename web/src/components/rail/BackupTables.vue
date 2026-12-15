@@ -9,7 +9,7 @@
 // @spec-link [[specification_ui_v05_durability_slices]]
 // @spec-link [[rule_backup_policy]]
 // @spec-link [[rule_ui_holds_no_rule]]
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, useTemplateRef, watch } from "vue";
 import {
   copies,
   dataSize,
@@ -44,6 +44,25 @@ const initial = (() => {
 })();
 const allCopies = ref(false);
 const allRuns = ref(false);
+const runsEl = useTemplateRef<HTMLElement>("runsEl");
+const copiesEl = useTemplateRef<HTMLElement>("copiesEl");
+
+/**
+ * Shows the rest of a table and puts focus on its first new row: the button
+ * that was pressed goes away, and focus must not fall to the page.
+ */
+function showAll(which: "copies" | "runs"): void {
+  if (which === "copies") allCopies.value = true;
+  else allRuns.value = true;
+  void nextTick(() => {
+    const root = which === "copies" ? copiesEl.value : runsEl.value;
+    const selector =
+      which === "copies"
+        ? '[data-table="copies"] tbody tr'
+        : '[data-table="runs"] tbody tr:not([data-run="running"])';
+    root?.querySelectorAll<HTMLElement>(selector)[initial]?.focus();
+  });
+}
 watch(
   () => props.box,
   () => {
@@ -70,7 +89,7 @@ function kindOf(what: string): string {
 </script>
 
 <template>
-  <div v-if="policy !== undefined" class="table-scroll">
+  <div v-if="policy !== undefined" ref="runsEl" class="table-scroll">
     <table class="data-table backup-table" data-table="runs">
       <caption class="visually-hidden">
         {{
@@ -92,7 +111,12 @@ function kindOf(what: string): string {
           <td class="num">—</td>
           <td></td>
         </tr>
-        <tr v-for="r in runRows" :key="r.start" :data-result="r.outcome">
+        <tr
+          v-for="(r, i) in runRows"
+          :key="r.start"
+          :data-result="r.outcome"
+          :tabindex="i === initial ? -1 : undefined"
+        >
           <th scope="row">{{ shortTime(r.start, clock) }}</th>
           <td>
             {{ r.outcome === "skipped" || state === null ? "—" : shortTime(r.end, clock) }}
@@ -110,7 +134,7 @@ function kindOf(what: string): string {
       type="button"
       class="btn btn-quiet btn-sm"
       data-part="show-all-runs"
-      @click="allRuns = true"
+      @click="showAll('runs')"
     >
       {{ fill(m.showAllRuns, { n: reports.length }) }}
     </button>
@@ -118,7 +142,7 @@ function kindOf(what: string): string {
       {{ m.noRun }}
     </p>
   </div>
-  <div class="table-scroll">
+  <div ref="copiesEl" class="table-scroll">
     <table v-if="made.length > 0" class="data-table backup-table" data-table="copies">
       <caption class="visually-hidden">
         {{
@@ -135,7 +159,12 @@ function kindOf(what: string): string {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="c in copyRows" :key="`${c.target}-${c.at}-${c.disk ?? ''}`" :data-test="c.test">
+        <tr
+          v-for="(c, i) in copyRows"
+          :key="`${c.target}-${c.at}-${c.disk ?? ''}`"
+          :data-test="c.test"
+          :tabindex="i === initial ? -1 : undefined"
+        >
           <th scope="row">
             {{ shortTime(c.at, clock) }}
             <span v-if="kindOf(c.what) !== ''" class="ink-2">{{ kindOf(c.what) }}</span>
@@ -156,7 +185,7 @@ function kindOf(what: string): string {
       type="button"
       class="btn btn-quiet btn-sm"
       data-part="show-all-copies"
-      @click="allCopies = true"
+      @click="showAll('copies')"
     >
       {{ fill(m.showAllCopies, { n: made.length }) }}
     </button>

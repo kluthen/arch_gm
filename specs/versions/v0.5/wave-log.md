@@ -1759,3 +1759,30 @@ pushed. κ = 2.
   actions words, ten durability glossary entries); accessible names
   drop the glyph (D532); the copy clause only from the state's restore
   (D533, with D545). One web fix after chunk 24, beside D545's.
+- **Chunk 24 merged** (37d47fe, merged 312e174). Done when met: no
+  choice, bound or preset in `web/src` (the constants gone; grep
+  clean); the editor reads `ListedAction.policy` and the params,
+  tested in two states (a trimmed offer; the cap reached); prefills
+  kept and sent (ux D529), an off-preset saved value shown as one more
+  option; the broken mark and note from `broken`, cleared by one
+  re-save (E2E on the ledger's three policies); the continuous chip
+  from `shipping`, stopped to caught up; New policy… inert at the cap
+  with its hint. Checks: lint, 946 unit tests, generate clean, go test
+  on six packages, goldens, `quality-chunk`; E2E `policy-marks`,
+  `policies`, `restores`, `box-v05` 30 on Chromium and Firefox.
+  Calls: the `ui-backup-marks` fixture (16 policies, a crash, a
+  `backup_broken`) written by hand under `testdata/scenarios/ui/`
+  (validated; no game master: test fixtures are not `scenarios/`);
+  the unit fixture's offer hand-written to `types.gen.ts`'s shape;
+  the method radio whenever the offer gives more than one method.
+  Figures: 1 agent, 70 tool calls, 6.9M in / 44k out, max context
+  152k, $1.48.
+- **ux D531–D535 fix** (coding-executor, 85c32ff, merged ee36fdf):
+  room kept for a restore on map boxes, the Box tab's encrypted line,
+  focus after "Show all" and after Back up now, glyph-free names, the
+  map's encrypted row, the encrypted actions words, ten glossary
+  entries (eight lexicon rows lose "(later)"). Lint, 955 unit tests,
+  `restores` and `box-v05` E2E on both browsers, `quality-chunk`. The
+  `policy-editor.test.ts` "asks at once for the draft…" failure (two
+  estimate calls) seen a second time under load: for the gate. One
+  `sed -i` on two test regexes (grep-checked) against the edit rule.

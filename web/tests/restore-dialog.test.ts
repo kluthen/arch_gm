@@ -583,6 +583,43 @@ describe("the backups part's back up now, copies and runs, held copies, disks an
     expect(w.find('[data-policy="ledger-full"] [data-part="row-refusal"]').exists()).toBe(true);
   });
 
+  // ux D531: the button goes once the run shows; focus goes to the policy's id.
+  it("moves focus from Back up now to the row's id once the run shows", async () => {
+    serve();
+    const { screen, model } = screenFor();
+    const w = mountPart(screen, "db");
+    const row = '[data-policy="ledger-full"]';
+    const button = w.find(`${row} [data-part="back-up-now"]`);
+    (button.element as HTMLElement).focus();
+    await button.trigger("click");
+    await flushPromises();
+    expect(document.activeElement).toBe(button.element);
+    model.state!.durability!.policies.find((x) => x.id === "ledger-full")!.running = {
+      target: "backups",
+      started: "2027-01-03T02:00:00Z",
+      progress: 0,
+    };
+    await flushPromises();
+    expect(w.find(`${row} [data-part="back-up-now"]`).exists()).toBe(false);
+    expect(document.activeElement).toBe(w.find(`${row} .policy-id`).element);
+  });
+
+  it("leaves focus alone when Back up now did not have it", async () => {
+    serve();
+    const { screen, model } = screenFor();
+    const w = mountPart(screen, "db");
+    const row = '[data-policy="ledger-full"]';
+    await w.find(`${row} [data-part="back-up-now"]`).trigger("click");
+    await flushPromises();
+    model.state!.durability!.policies.find((x) => x.id === "ledger-full")!.running = {
+      target: "backups",
+      started: "2027-01-03T02:00:00Z",
+      progress: 0,
+    };
+    await flushPromises();
+    expect(document.activeElement).not.toBe(w.find(`${row} .policy-id`).element);
+  });
+
   it("lists the copies with their state chip and the runs as the tool reported them", async () => {
     const { screen } = screenFor((s) => {
       const p = s.durability!.policies.find((x) => x.id === "ledger-full")!;
@@ -645,6 +682,38 @@ describe("the backups part's back up now, copies and runs, held copies, disks an
     expect(more.text()).toBe("Show all 30 runs");
     await more.trigger("click");
     expect(w.findAll(body)).toHaveLength(30);
+  });
+
+  // ux D531: Show all removes its button; focus goes to the first new row.
+  it("puts focus on the first row a Show all brings, in both tables", async () => {
+    const { screen } = screenFor((s) => {
+      const p = s.durability!.policies.find((x) => x.id === "ledger-full")!;
+      p.running = { target: "backups", started: "2027-01-03T02:00:00Z", progress: 0.1 };
+      p.reports = Array.from({ length: 30 }, (_, i) => ({
+        start: `2027-01-03T${String(i % 24).padStart(2, "0")}:00:00Z`,
+        end: `2027-01-03T${String(i % 24).padStart(2, "0")}:01:00Z`,
+        gb: 1,
+        outcome: "succeeded" as const,
+      }));
+      const c = s.durability!.copies[0]!;
+      s.durability!.copies = Array.from({ length: 12 }, (_, i) => ({
+        ...c,
+        policy: "ledger-full",
+        at: `2027-01-02T${String(i).padStart(2, "0")}:00:00Z`,
+      }));
+    });
+    const w = mountPart(screen, "db");
+    await w.find('[data-policy="ledger-full"] [data-part="copies-toggle"]').trigger("click");
+    const runs = '[data-policy="ledger-full"] [data-table="runs"] tbody tr:not([data-run])';
+    await w.find('[data-policy="ledger-full"] [data-part="show-all-runs"]').trigger("click");
+    await flushPromises();
+    expect(document.activeElement).toBe(w.findAll(runs)[7]!.element);
+    expect(w.findAll(runs)[7]!.attributes("tabindex")).toBe("-1");
+    expect(w.findAll(runs)[6]!.attributes("tabindex")).toBeUndefined();
+    const copies = '[data-policy="ledger-full"] [data-table="copies"] tbody tr';
+    await w.find('[data-policy="ledger-full"] [data-part="show-all-copies"]').trigger("click");
+    await flushPromises();
+    expect(document.activeElement).toBe(w.findAll(copies)[7]!.element);
   });
 
   it("lists the copies a box holds for another, and its removable disks with the courier", async () => {

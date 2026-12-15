@@ -14,7 +14,7 @@
 // @spec-link [[rule_unavailable_actions_absent]]
 // @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[rule_on_screen_definitions_from_lexicon]]
-import { computed, nextTick, reactive, ref, useTemplateRef, watch } from "vue";
+import { computed, nextTick, reactive, ref, useId, useTemplateRef, watch } from "vue";
 import {
   deletedPoliciesOfBox,
   disksOfBox,
@@ -23,6 +23,7 @@ import {
   heldHere,
   lastRestore,
   policiesOfBox,
+  policyLimit,
   policyOf,
   restoreEntry,
   restoresOfBox,
@@ -66,6 +67,17 @@ const deleted = computed(() =>
 );
 const entry = computed(() => setPolicyEntry(model.actions));
 const canSet = computed(() => props.controls && entry.value !== undefined);
+// The offer's limit_reached: New policy… is inert with its reason; Edit… stays.
+const limit = computed(() => policyLimit(entry.value));
+const newBlocked = computed(() => limit.value.reached);
+const hintIds = { limit: useId() };
+const newDescribed = computed(() => {
+  const named = [
+    newBlocked.value ? hintIds.limit : "",
+    props.reconnecting ? (props.hintId ?? "") : "",
+  ];
+  return named.filter((x) => x !== "").join(" ") || undefined;
+});
 const noPolicy = computed(() => mine.value.length === 0);
 const canBackUp = computed(
   () => props.controls && model.actions?.actions.some((a) => a.kind === "backup") === true,
@@ -166,6 +178,7 @@ const editedPolicy = computed(() => {
 
 function open_(next: Editing): void {
   if (props.reconnecting || entry.value === undefined) return;
+  if (next.mode === "new" && newBlocked.value) return;
   status.value = "";
   editing.value = next;
 }
@@ -284,7 +297,7 @@ function removed(name: string, tick: number | undefined): void {
     </ul>
 
     <p v-if="noPolicy" class="empty-state" data-part="no-policy">
-      {{ canSet ? `${m.noPolicy} ${m.noPolicyOffer}` : m.noPolicy }}
+      {{ canSet && !newBlocked ? `${m.noPolicy} ${m.noPolicyOffer}` : m.noPolicy }}
     </p>
 
     <div v-if="held.length > 0" class="stack" data-part="held-copies">
@@ -371,13 +384,17 @@ function removed(name: string, tick: number | undefined): void {
         type="button"
         class="btn btn-quiet"
         data-part="new-policy"
-        :aria-disabled="reconnecting ? 'true' : undefined"
-        :aria-describedby="reconnecting ? hintId : undefined"
+        :aria-disabled="reconnecting || newBlocked ? 'true' : undefined"
+        :aria-describedby="newDescribed"
         @click="open_({ mode: 'new' })"
       >
         {{ m.newPolicy }}
       </button>
     </div>
+
+    <p v-if="canSet && newBlocked" :id="hintIds.limit" class="field-hint" data-part="limit-reached">
+      {{ fill(m.limitReached, { max: limit.max }) }}
+    </p>
 
     <div class="visually-hidden" role="status" data-part="backups-status">{{ status }}</div>
 

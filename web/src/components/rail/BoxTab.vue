@@ -856,6 +856,7 @@ const charts = computed(() => {
     v-else
     :key="box.id"
     :aria-labelledby="`${id}-title`"
+    :aria-describedby="box.encrypted === true ? `${id}-encrypted` : undefined"
     :data-box="box.id"
     data-box-tab="details"
     @keydown.esc="onEscape"
@@ -881,6 +882,17 @@ const charts = computed(() => {
       >
         {{ b.deselect }}
       </button>
+      <div
+        v-if="box.encrypted === true"
+        :id="`${id}-encrypted`"
+        class="encrypted-line"
+        data-part="encrypted-line"
+      >
+        <span class="chip chip-crit">{{ b.encryptedChip }}</span>
+        <p>
+          <TermTip term="ransomware">{{ b.ransomware }}</TermTip>{{ b.encryptedRest }}
+        </p>
+      </div>
     </div>
 
     <div v-if="progress" class="panel stack" data-part="progress">
@@ -1175,7 +1187,15 @@ const charts = computed(() => {
         </template>
 
         <p v-if="actionControls.length === 0" class="empty-state" data-part="actions-none">
-          {{ action ? b.returnWhenUp : b.noActions }}
+          {{
+            restoreLines.length > 0
+              ? b.returnWhenRestored
+              : action
+                ? b.returnWhenUp
+                : box.encrypted === true
+                  ? b.encryptedNoActions
+                  : b.noActions
+          }}
         </p>
         <p v-if="moreLocked" class="ink-2" data-part="locked">
           <span aria-hidden="true">{{ b.lockedGlyph }}</span><TermTip term="locked action">{{

@@ -12,9 +12,20 @@
 // @spec-link [[rule_ui_offers_exactly_the_listing]]
 // @spec-link [[rule_on_screen_definitions_from_lexicon]]
 // @spec-link [[rule_ui_holds_no_rule]]
-import { computed, ref, useId, useTemplateRef } from "vue";
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { useGameScreen } from "../../gameScreen";
-import { destinationWords, lastRun, sendBackup, summary, type Policy } from "../../durability";
+import {
+  boxLabel,
+  destinationWords,
+  isBroken,
+  isStopped,
+  lastRun,
+  sendBackup,
+  sourceBox,
+  summary,
+  whatWords,
+  type Policy,
+} from "../../durability";
 import { shortTime } from "../../format";
 import { fill, messages } from "../../messages";
 import { showWrongAddress } from "../../router";
@@ -45,8 +56,9 @@ const emit = defineEmits<{ edit: []; toggle: []; backedUp: [policy: string] }>()
 
 const m = messages.backups;
 const { model, store } = useGameScreen();
-const ids = { more: useId() };
+const ids = { more: useId(), broken: useId() };
 const idEl = useTemplateRef<HTMLElement>("idEl");
+const backUpEl = useTemplateRef<HTMLElement>("backUpEl");
 
 const state = computed(() => model.state);
 const clock = computed(() => state.value?.time ?? "");
@@ -83,6 +95,29 @@ const dataLabel = computed(() => {
   }
   return what;
 });
+// The shipping chip, the stopped line and the broken mark are the state's: the
+// policy's `shipping` and `broken`, never inferred from a notice.
+const stopped = computed(() => props.policy !== undefined && isStopped(props.policy));
+const stoppedLine = computed(() => {
+  const source =
+    props.policy === undefined
+      ? null
+      : sourceBox(view.value ?? { boxes: [] }, props.policy.settings.what);
+  return fill(m.shippingStopped, {
+    box: source === null || view.value === null ? "" : boxLabel(view.value, source),
+  });
+});
+const broken = computed(() => props.policy !== undefined && isBroken(props.policy));
+const brokenLine = computed(() =>
+  fill(m.broken, {
+    what: whatWords(view.value ?? { boxes: [] }, props.policy?.settings.what ?? ""),
+  }),
+);
+const editDescribed = computed(() => {
+  const named = [broken.value ? ids.broken : "", props.reconnecting ? (props.hintId ?? "") : ""];
+  return named.filter((x) => x !== "").join(" ") || undefined;
+});
+
 const windowLine = computed(() => {
   const w = props.policy?.window;
   if (!continuous.value) return null;
@@ -105,6 +140,7 @@ const backUpShown = computed(
 
 async function backUp(): Promise<void> {
   if (backing.value || props.reconnecting) return;
+  const hadFocus = document.activeElement === backUpEl.value;
   backing.value = true;
   refusal.value = null;
   const sent = await sendBackup(model.id, id.value);
@@ -113,6 +149,14 @@ async function backUp(): Promise<void> {
     store.reread("state");
     store.reread("actions");
     emit("backedUp", id.value);
+    if (hadFocus) {
+      // The button goes once the state carries the run: focus goes to the row.
+      const stop = watch(backUpShown, (shown) => {
+        if (shown) return;
+        stop();
+        void nextTick(() => idEl.value?.focus());
+      });
+    }
     return;
   }
   if (sent.words === "wrong-address") showWrongAddress();
@@ -132,9 +176,17 @@ defineExpose({ focusId: () => idEl.value?.focus() });
     class="policy-row"
     :data-policy="id"
     :data-deleted="deletedId !== undefined ? 'true' : undefined"
+    :data-broken="broken ? 'true' : undefined"
   >
     <div class="policy-row-head">
       <span ref="idEl" class="policy-id" tabindex="-1">{{ id }}</span>
+      <span
+        v-if="continuous && policy?.shipping !== undefined"
+        :class="['chip', stopped ? 'chip-warn' : 'chip-ok']"
+        data-part="shipping-chip"
+        :data-shipping="stopped ? 'stopped' : 'shipping'"
+        >{{ stopped ? m.chipStopped : m.chipShipping }}</span
+      >
       <span v-if="deletedId !== undefined" class="ink-2">{{ m.deleted }}</span>
     </div>
     <p v-if="deletedId !== undefined" class="policy-line" data-line="deleted">
@@ -174,9 +226,14 @@ defineExpose({ focusId: () => idEl.value?.focus() });
       <p v-if="windowLine !== null" class="policy-line" data-line="window">
         <TermTip term="restorable window">{{ m.windowTerm }}</TermTip>{{ windowLine }}
       </p>
+      <p v-if="stopped" class="policy-line" data-line="shipping-stopped">{{ stoppedLine }}</p>
+      <p v-if="broken" :id="ids.broken" class="policy-broken" data-part="policy-broken">
+        <span class="glyph" aria-hidden="true">◆ </span>{{ brokenLine }}
+      </p>
       <div class="policy-row-actions" data-part="policy-actions">
         <button
           v-if="backUpShown"
+          ref="backUpEl"
           type="button"
           class="btn btn-sm"
           data-part="back-up-now"
@@ -195,7 +252,7 @@ defineExpose({ focusId: () => idEl.value?.focus() });
           data-part="edit-policy"
           :aria-label="fill(m.editLabel, { policy: id })"
           :aria-disabled="reconnecting ? 'true' : undefined"
-          :aria-describedby="reconnecting ? hintId : undefined"
+          :aria-describedby="editDescribed"
           @click="(clearRefusal(), edit())"
         >
           {{ m.edit }}

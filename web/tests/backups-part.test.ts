@@ -14,7 +14,7 @@
 // @test-link [[rule_ui_holds_no_rule]]
 // @test-link [[rule_on_screen_definitions_from_lexicon]]
 import { mount, type VueWrapper } from "@vue/test-utils";
-import { computed, defineComponent, h, ref } from "vue";
+import { computed, defineComponent, h, nextTick, ref } from "vue";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { State } from "../src/api/types.gen";
 import BackupsPart from "../src/components/rail/BackupsPart.vue";
@@ -311,5 +311,76 @@ describe("the backups part", () => {
     expect(w.find("dialog").exists()).toBe(false);
     await w.find('[data-policy="ledger-incr"] [data-part="edit-policy"]').trigger("click");
     expect(w.find(".dialog-head").text()).toBe("Edit policy ledger-incr");
+  });
+});
+
+// The rows' marks and New policy…'s limit come from the state and the offer
+// (chunk 24): the shipping chip, the broken mark, Limit reached.
+describe("the rows' marks and the policy limit", () => {
+  const pitr = (state: State) => state.durability!.policies.find((x) => x.id === "ledger-pitr")!;
+
+  it("shows the continuous row's chip from the state's shipping, stopped to caught up", async () => {
+    const { screen, model } = screenFor((s) => void (pitr(s).shipping = "shipping"));
+    const w = mountPart(screen, "db");
+    const chip = () => w.find('[data-policy="ledger-pitr"] [data-part="shipping-chip"]');
+    expect(chip().text()).toBe("● SHIPPING");
+    expect(chip().classes()).toContain("chip-ok");
+    expect(line(w, "ledger-pitr", "shipping-stopped").exists()).toBe(false);
+    pitr(model.state!).shipping = "stopped";
+    await nextTick();
+    expect(chip().text()).toBe("△ STOPPED");
+    expect(chip().classes()).toContain("chip-warn");
+    expect(line(w, "ledger-pitr", "shipping-stopped").text()).toBe(
+      "Shipping stopped: log segments wait on Database's disk.",
+    );
+    pitr(model.state!).shipping = "shipping";
+    await nextTick();
+    expect(chip().text()).toBe("● SHIPPING");
+    expect(line(w, "ledger-pitr", "shipping-stopped").exists()).toBe(false);
+  });
+
+  it("marks every policy the state marks broken, and none else", async () => {
+    const { screen, model } = screenFor((s) => {
+      for (const x of s.durability!.policies)
+        if (x.settings.what === "data.ledger") x.broken = true;
+    });
+    const w = mountPart(screen, "db");
+    const marked = () =>
+      w.findAll('.policy-row[data-broken="true"]').map((r) => r.attributes("data-policy"));
+    expect(marked()).toEqual(["ledger-full", "ledger-incr", "ledger-pitr"]);
+    const note = w.find('[data-policy="ledger-full"] .policy-broken');
+    expect(note.text()).toBe(
+      "◆ A copy of The ledger was found unusable: save this policy again to fix its runs",
+    );
+    expect(
+      w
+        .find('[data-policy="ledger-full"] [data-part="edit-policy"]')
+        .attributes("aria-describedby"),
+    ).toBe(note.attributes("id"));
+    for (const x of model.state!.durability!.policies) delete x.broken;
+    await nextTick();
+    expect(marked()).toEqual([]);
+    expect(w.find(".policy-broken").exists()).toBe(false);
+  });
+
+  it("makes New policy… inert with its reason at the cap, Edit… staying", async () => {
+    const { screen, model } = screenFor();
+    const w = mountPart(screen, "db");
+    const button = () => w.find('[data-part="new-policy"]');
+    expect(button().attributes("aria-disabled")).toBeUndefined();
+    expect(w.find('[data-part="limit-reached"]').exists()).toBe(false);
+    const entry = model.actions!.actions.find((a) => a.kind === "set_policy")!;
+    entry.policy!.limit_reached = true;
+    entry.policy!.max_policies = 4;
+    await nextTick();
+    const hint = w.find('[data-part="limit-reached"]');
+    expect(hint.text()).toBe(
+      "This game holds 4 policies, the most it can. Delete one to set another.",
+    );
+    expect(button().attributes("aria-disabled")).toBe("true");
+    expect(button().attributes("aria-describedby")).toBe(hint.attributes("id"));
+    await button().trigger("click");
+    expect(w.find("dialog").exists()).toBe(false);
+    expect(w.find('[data-policy="ledger-incr"] [data-part="edit-policy"]').exists()).toBe(true);
   });
 });

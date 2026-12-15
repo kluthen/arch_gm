@@ -390,6 +390,14 @@ export const messages = {
     restorePaused: "○ Restore paused",
     partialPaused: "○ Partial restore paused",
     testPaused: "○ Test paused",
+    restoringSaid: "Restoring",
+    partialSaid: "Partial restore",
+    testingSaid: "Testing a copy",
+    restorePausedSaid: "Restore paused",
+    partialPausedSaid: "Partial restore paused",
+    testPausedSaid: "Test paused",
+    encrypted: "◆ Encrypted",
+    encryptedName: "Encrypted.",
     restoreName: "{words}, {percent}%.",
     restoreNameEnd: "{words}, {percent}%, expected end about {time} UTC.",
     arrayRebuildingName: "Array rebuilding, ends {time} UTC.",
@@ -1424,6 +1432,13 @@ export const messages = {
     noOtherSize: "No other size is available for this box.",
     cannotSet: "This interface cannot set this action's parameters yet.",
     returnWhenUp: "Actions return when the box is up.",
+    returnWhenRestored: "Actions return when the restore ends.",
+    encryptedNoActions:
+      "Restart cannot undo the encryption. Bring the box back with Restore… under Backups.",
+    encryptedChip: "◆ ENCRYPTED",
+    ransomware: "Ransomware",
+    encryptedRest:
+      " encrypted this box. A restart does not undo it: restore its image or reinstall it.",
     noActions: "No actions are available on this box.",
     lockedGlyph: "⋯ ",
     moreLocked: "More actions locked",
@@ -1873,7 +1888,12 @@ export const messages = {
     lastRto: "Achieved RTO",
     lastOutcome: "Outcome",
     lastUnusable: "copy unusable: the data is still lost",
-    broken: "◆ A test found a copy unusable: save the policy again to fix its runs",
+    broken: "A copy of {what} was found unusable: save this policy again to fix its runs",
+    // The continuous policy's chip and its stopped line, from the state's shipping.
+    chipShipping: "● SHIPPING",
+    chipStopped: "△ STOPPED",
+    shippingStopped: "Shipping stopped: log segments wait on {box}'s disk.",
+    limitReached: "This game holds {max} policies, the most it can. Delete one to set another.",
   },
 
   // The restore dialog (screens/restore).
@@ -2003,6 +2023,8 @@ export const messages = {
     retention: "Kept for",
     days: "days",
     retentionHint: "Older copies are deleted, a whole chain at once, unless a lock holds them.",
+    brokenNote:
+      "A copy of {what} was found unusable. Its backup is misconfigured: save this policy again, even unchanged, and its runs are good from the next one. Copies already made stay unusable.",
     daysError: "Enter a number of days from {min} to {max}.",
     mbpsError: "Enter a number of MB/s from {min} to {max}.",
     lock: "Lock",
