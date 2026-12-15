@@ -42,3 +42,11 @@ test("splitting an offender lowers its figure and passes", () => {
 test("a figure equal to the baseline passes", () => {
   assert.equal(compare(reportWith(50, [offender]), reportWith(50, [offender])).status, 0);
 });
+
+test("the per-type limits carry no total: a report lists the types and the ratchet does not count them", () => {
+  const cur = reportWith(0, []);
+  cur.go.types = [{ dir: "internal/a", name: "T", kind: "methods", value: 41, limit: 40, ceiling: 41, status: "within" }];
+  const r = compare(reportWith(0, []), cur);
+  assert.equal(r.status, 0);
+  assert.doesNotMatch(r.stdout, /methods|fields/);
+});

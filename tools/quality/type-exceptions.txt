@@ -1,0 +1,31 @@
+# The per-type exceptions (specs/versions/v0.5.2/master-spec.md §13.1): the
+# Go types over a limit, 40 declared methods or 20 fields, each at its count
+# when the check landed, as a ceiling that only falls. A shared list.
+#
+# One line per type and limit, fields separated by blanks:
+#
+#   <package dir> <type> <methods|fields> <ceiling> <reason>
+#
+# Adding a line or raising a ceiling is the owner's decision; lowering a
+# ceiling or removing a line is anyone's, and a type at or under its limit
+# loses its line (the check fails on a line it no longer needs). The shape
+# tool (tools/quality/shape) reads this file in make quality and fails on a
+# type over a limit that is not listed, or over its ceiling. The list is
+# re-evaluated with the owner at the release's close.
+
+# The engine: each line names the cut that removes it.
+internal/sim Game methods 485 removed by cut 6, where the coordinator keeps only the tick's order (MS 10); falls with each cut before it
+internal/sim Game fields 25 removed by cut 6 (MS 10.4): the subsystems leave its field list one cut at a time
+internal/sim siteHardware methods 132 removed by cut 4, the site split into shop, parts, power, reach, work, orders, tickets, place, known state (MS 9)
+internal/sim market methods 118 removed by cut 5, the market split into signals, segments, accounts, pushes, offers (MS 9)
+internal/sim hardwareState fields 27 removed by cut 1, the hardware and durability cycle (MS 6)
+internal/sim restoreState fields 24 removed by cut 3, durability's restores (MS 8)
+
+# Outside the engine.
+internal/live Game methods 45 outside v0.5.2
+internal/live Game fields 23 outside v0.5.2
+internal/scenario decoder methods 46 outside v0.5.2
+internal/scenario semantics methods 67 outside v0.5.2
+internal/session Session methods 57 outside v0.5.2
+internal/validate Run fields 32 outside v0.5.2
+internal/view Document fields 35 outside v0.5.2

@@ -95,6 +95,7 @@ function golang(dir) {
     lint: byKey(lint),
     complexity_over_15: complex.sort((a, b) => cmp(a.file, b.file) || a.line - b.line),
     shape: goShape(dir),
+    types: goTypes(dir),
     dead_functions: dead.sort((a, b) => cmp(a.file, b.file) || a.line - b.line),
     tests_passed: tests,
     tests_failed: [...failed].sort(),
@@ -112,8 +113,17 @@ const SHAPE_RULES = {
   "max-lines": ["file_lines", /^(File) has too many lines \((\d+)\)\. Maximum allowed is (\d+)\./],
 };
 
+// The three Go size figures; the per-type limits have no total and are not
+// figures: shape fails the run on a type outside its list (goTypes).
 function goShape(dir) {
-  return readJSON(join(dir, "shape.json"));
+  const { types: _types, ...figures } = readJSON(join(dir, "shape.json"));
+  return figures;
+}
+
+// The Go types over a per-type limit, each with its ceiling (the report only
+// lists them: tools/quality/shape has already failed the run on a fault).
+function goTypes(dir) {
+  return readJSON(join(dir, "shape.json")).types;
 }
 
 function webShape(messages) {
