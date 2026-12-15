@@ -54,7 +54,7 @@ is corrected.
 | G1 | The owner approves the master spec (its §12 coding rules text included), this plan and the [review register](review.md) | owner | every chunk | done (2026-12-15, spec D563) |
 | G2 | `v0.5.1-prep` merged into `main` | owner | wave 1's branch | done (2026-12-15, spec D563) |
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
-| G4 | If chunk 19 meets MS §7.2's trigger (more than about fifteen ports, or a cycle): spec-writer records durability staying embedded, and chunks 20 and 22 are revised | spec-writer | chunks 20, 22 | conditional |
+| G4 | If chunk 19 meets MS §7.2's trigger (more than about fifteen ports, or a cycle): spec-writer records durability staying embedded, and chunks 20 and 22 are revised | spec-writer | chunks 20, 22 | done (2026-12-15, spec D572) |
 | G5 | The owner rules on O87: definition of done item 11's halving of the game object's excess methods, with durability left embedded (spec D572) | owner | the release gate | open |
 
 ## Waves

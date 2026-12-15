@@ -1007,3 +1007,19 @@ state and ports, for chunk 22b's architecture document.
     20, 22.
 - **Dispatched** chunk 23 (chunk-builder, `v0.5.1-c23-session-types`)
   in chunk 19's slot.
+- **G4 cleared** (21a5907f, spec-writer; plan v13, spec D572):
+  durability stays embedded in v0.5.1 as known debt (continuous
+  shipping included), its ports designed before v0.5.3. Chunks 19 and
+  20 dropped; chunk 22a depends on 17 and 21 only and takes the flow
+  plan's slots (`transfers.go`, `subsystems.go` added to it); 22b's
+  §3.3 describes durability as embedded debt. Wave 5 is now 21, 23;
+  wave 6 is 22a, 22b. Chunk 19's branch and worktree removed (its
+  WIP commit was empty; the port list is above and in D572).
+  - **For the owner (O87, new gate G5, blocks the release gate only):**
+    MS §15 item 11 (the game's excess methods halved) cannot be met
+    with durability embedded (258 of `Game`'s 498 methods are
+    durability's). Options: count durability's embedded methods apart
+    as the recorded debt and hold the rest to the halving
+    (spec-writer's recommendation); the partial-move fallback (60–80
+    methods, still short, moved again in v0.5.3); accept item 11 as
+    unmet.
