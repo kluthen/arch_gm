@@ -249,7 +249,7 @@ func (g *Game) Result() (r Result, ok bool) {
 		r.Outcome, r.Reason = OutcomeLost, g.failures[0].String()
 	}
 	journal := g.books.ledger.Journal()
-	if g.hw != nil {
+	if g.hardware.hw != nil {
 		totals := journal.HardwareTotals()
 		r.Hardware = &totals
 	}

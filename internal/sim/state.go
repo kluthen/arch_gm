@@ -316,10 +316,11 @@ type Game struct {
 	status status
 
 	// The subsystems (subsystems.go): the extracted ones named fields (the
-	// boxes: fleet.go; the books: books.go; the market: market.go), the
-	// others embedded, their fields promoted.
-	fleet fleet
-	siteHardware
+	// boxes: fleet.go; the site hardware: site_hardware.go; the books:
+	// books.go; the market: market.go), the others embedded, their fields
+	// promoted.
+	fleet    fleet
+	hardware siteHardware
 	durability
 	market market
 	books  books
@@ -395,7 +396,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.opening()
-	g.keepKnown()
+	g.hardware.keepKnown(g)
 	return g, nil
 }
 
@@ -414,7 +415,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err := g.fleet.build(s.Architecture.Boxes, set.Components); err != nil {
 		return nil, err
 	}
-	if err := g.buildHardware(opt.WithoutFailureDraws); err != nil {
+	if err := g.hardware.build(s, set, g.clock, &g.fleet, opt.WithoutFailureDraws, g); err != nil {
 		return nil, err
 	}
 	g.buildAvailability()
@@ -461,7 +462,7 @@ func (g *Game) buildSensors() error {
 			// A hardware sensor grants nothing on a box: its observables
 			// are its targets' (buildObservables).
 			for _, o := range hs.HardwareObservables() {
-				g.hwObservables = append(g.hwObservables, hwObservable{sensor: hs, grant: e.Name, name: o.Name, on: o.On})
+				g.hardware.hwObservables = append(g.hardware.hwObservables, hwObservable{sensor: hs, grant: e.Name, name: o.Name, on: o.On})
 			}
 			continue
 		}
@@ -632,13 +633,13 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 			}
 		}
 	case registry.TargetPart:
-		if g.hw != nil {
-			if i, ok := g.hw.partByID[ev.Target]; ok {
+		if g.hardware.hw != nil {
+			if i, ok := g.hardware.hw.partByID[ev.Target]; ok {
 				return i, nil
 			}
 		}
 	case registry.TargetSite:
-		if k, ok := g.siteIndex(ev.Target); ok {
+		if k, ok := g.hardware.siteIndex(ev.Target); ok {
 			return k, nil
 		}
 	case registry.TargetData, registry.TargetBackup:

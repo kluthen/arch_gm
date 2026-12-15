@@ -727,3 +727,80 @@ state and ports, for chunk 22b's architecture document.
   - Plan correction sent to spec-writer: chunk 18's Atoms line gains
     `ui_game_screen_regions`, `specification_ui_v04_screen_slots` (both
     name `rail/BoxTab.vue`; no atom change).
+- **Plan v11** (e4e49e69, spec-writer): chunk 18's Atoms line gains the
+  two atoms; its split rule written: it stays whole (six components cut
+  from one file; halves would both change `BoxTab.vue`; projected peak
+  209k).
+- **Dispatched** (κ = 2): chunk 16 (senior-executor,
+  `v0.5.1-c16-hardware`), chunk 17 (senior-executor,
+  `v0.5.1-c17-market`), both cut from 2cbfc5dd. Chunk 18 (chunk-builder)
+  waits for a slot.
+- **Chunk 16** merged (da07bcf4, merge cf159a6b; senior-executor).
+  - Owned state: `hw` (parts, arrays, power supplies, models and
+    curves, the shop, sites' power, callers and reach flags, the
+    player's place and trip, spares, orders and lines, work,
+    suppliers, tickets, the known-state projection), `hwNext`,
+    `hwObservables`; read-only handed in at build: the scenario's
+    hardware block and boxes, the seed, a copy of the clock,
+    `boxes *fleet`, the part kinds' and actions' registries.
+  - Ports (`hwPorts`, 14, `internal/sim/site_hardware.go`, passed per
+    call, `*Game` implements): `settleBox`, `changeBox`, `runs`,
+    `OwnAction`; `encrypted`, `arrayLostData`; `markReach`;
+    `PlayerReaches`, `consoleAnswers`, `actionFailed`; `notify`;
+    `recordFailure`; `newPartID`, `entryFor`. `*books` passed to
+    `startTrip`, `awaitArrival`, `orderPart`.
+  - The game keeps the cross-subsystem logic in today's order (reach
+    built by `buildReach`, actions and trips, `newPartID`,
+    `drawDuration`); its exported hardware reads are one-line
+    hand-offs.
+  - Checks: lint-go, 705 sim/save tests, 31 golden replays with the
+    sweep, generate clean, quality-chunk "no figure is worse".
+  - M1 not settled: the machine was loaded by chunk 17; against the
+    wave base, run alternately: first-server +1.8 %, `BenchmarkTick`
+    +4.5 %, `BenchmarkTickHardware` +3.4 %, `BenchmarkTickV04Reference`
+    +4.5 %; 0 allocs/tick. Settled at the wave gate on a quiet machine.
+  - For the owner: `siteHardware` has 132 methods (+92 over the soft
+    40; groups: parts and failures, power, reach, location, tickets,
+    orders and shop, known state, work). The ratchet passes
+    (`methods_per_type` 673; `Game` 666 → 566), but the responsibility
+    rule would split it. Not in this release's plan.
+  - Durability still reads `g.hardware.hw` directly (couriers, disk,
+    estimate, restore, recovery, durability_view): chunk 19's ports.
+    `boxes *fleet` points into `Game`, safe while `Game` is never
+    copied by value.
+  - Figures: 1 agents, 70 tool calls, 11.0M tokens in / 109k out, max context 245k, $5.57 at API prices
+- **Dispatched** chunk 18 (chunk-builder, `v0.5.1-c18-boxtab`).
+- **Chunk 18** merged (f59e86cc, merge 8d8be60e; chunk-builder).
+  - `BoxTab.vue` 1333 → 218 lines; parts under `rail/box/`: Progress 69,
+    Gauges 101, Actions 159, Resize 199, Hardware 253, History 263, plus
+    an unlisted `context.ts` (388, the shared state, provided/injected).
+  - Unit suite 987 pass with no mount-point change; one test added (the
+    Alerts tab opened from the rules line and the new-rule button; two
+    handlers no test covered). E2E `box-v05` 3/3, `hardware-box` 2/2,
+    `keyboard-v05` 22/22 (Chromium). lint-web, quality-chunk pass after
+    the builder's own fixes (`createBoxContext` split into four
+    composables, `METRICS` private).
+  - Not verified by the chunk: `make generate`'s diff (output
+    truncated) and the accessibility scans: both at the wave gate.
+  - Flake seen once: `policy-editor.test.ts` ("the live estimate asks
+    at once…"), passed on re-run and three isolated runs.
+  - Deviation: `ResizeDialog` rendered inside `BoxResize` and so
+    unmounted when the listing turns failed or loading while it is
+    open (before, it stayed open). The scope rules behaviour out:
+    sent to a coding-executor to put the dialog back at the section's
+    end, in its own commit. Smaller departures kept (same logic):
+    `focusProgressOnceStarted`, element refs via an `elRef` helper,
+    `useLateLoading` in the context.
+  - Figures: 1 agents, 41 tool calls, 3.0M tokens in / 47k out, max context 100k, $1.01 at API prices
+- **Chunk 17** built (5336883b on `v0.5.1-c17-market`; senior-executor,
+  146 calls, ~300k context), **not merged**: the merge into the wave
+  branch conflicts with chunk 16's renames in `state.go`, `tick.go`
+  (shared) and `reach.go`, `subsystems.go` (not shared). The owner
+  stopped as briefed, with a trial resolution (go vet clean, 705
+  sim/save tests). Its quality-chunk fails `duplication.percentage`
+  0.63 vs 0.62 (a clone `gates.go:71-78` / `layout_index.go:212-219`,
+  pushed over jscpd's threshold by the `g.market.` prefixes): not
+  allowed at the wave gate, so the chunk fixes it. Bench first-server
+  368.1 vs M0 358.3 (+2.7 %), but +9 % against the base binary run
+  alternately with chunk 16 (cause not found). A fresh senior-executor
+  resumes from 5336883b to resolve, fix the clone, recheck and merge.

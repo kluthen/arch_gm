@@ -59,12 +59,14 @@ func (e *entryGame) Change(box int, c registry.BoxChange) {
 // The hardware surface (api_hardware_game_surface): no one's change, and
 // no notice.
 func (e *entryGame) FailPart(part int) bool {
-	effect := e.g.failPart(part)
-	e.g.planHardware()
+	effect := e.g.hardware.failPart(part, e.g)
+	e.g.hardware.plan(e.g)
 	return effect
 }
-func (e *entryGame) ReplacePart(part int, model string) { e.g.replacePart(part, model) }
-func (e *entryGame) RestorePart(part int)               { e.g.restorePart(part) }
+func (e *entryGame) ReplacePart(part int, model string) {
+	e.g.hardware.replacePart(part, model, e.g.tick, e.g)
+}
+func (e *entryGame) RestorePart(part int) { e.g.hardware.restorePart(part, e.g.tick, e.g) }
 
 // Restore starts the player's restore on the box, or fails the action.
 func (e *entryGame) Restore(box int, p registry.Block) {
@@ -72,19 +74,19 @@ func (e *entryGame) Restore(box int, p registry.Block) {
 	e.noticed = true
 }
 func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
-	return e.g.installPart(id, place, at, model)
+	return e.g.hardware.installPart(id, place, at, model, e.g.tick, e.g)
 }
 
 // CutPower cuts the site's power, a drawn duration drawn on the stream of
 // the event being fired and its occurrence.
 func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
-	return e.g.cutPower(site, e.g.drawDuration(e.origin, d))
+	return e.g.hardware.cutPower(site, e.g.drawDuration(e.origin, d), e.g.tick, e.g)
 }
 
 // StartOutage starts a network outage at the site, a drawn duration drawn
 // on the stream of the event being fired and its occurrence.
 func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
-	return e.g.startOutage(site, e.g.drawDuration(e.origin, d))
+	return e.g.hardware.startOutage(site, e.g.drawDuration(e.origin, d), e.g.tick, e.g)
 }
 
 // changeBox is box i's change of state to c.To from tick from (the box's
@@ -92,7 +94,7 @@ func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 // hardware's end of its boot, the box's change, its disk's I/O queue
 // dropped.
 func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
-	g.endBoot(i)
+	g.hardware.endBoot(i)
 	g.fleet.change(i, c, from, player)
 	g.dropIO(i)
 }
@@ -106,7 +108,7 @@ func (g *Game) complete(i int, gen int64) {
 	if !g.fleet.due(i, gen, g.tick) {
 		return
 	}
-	g.endBoot(i)
+	g.hardware.endBoot(i)
 	if !g.runs(i) {
 		g.changeBox(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 		return
@@ -203,7 +205,7 @@ func (g *Game) Queue(a Action) {
 	case registry.RoutePolicy:
 		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, route: routePolicy})
 	case registry.RouteHardware:
-		kind, i, found := g.hardwareTarget(a.Target, e.Impl.(registry.HardwareAction).Targets())
+		kind, i, found := g.hardware.hardwareTarget(a.Target, e.Impl.(registry.HardwareAction).Targets())
 		if !found {
 			panic(fmt.Sprintf("sim: Queue: no target %q for %s", a.Target, a.Kind))
 		}
@@ -310,7 +312,7 @@ func (g *Game) targetID(e *event) string {
 	case e.impl.Target() == registry.TargetSegment:
 		return g.market.segments[e.target].ID
 	case e.impl.Target() == registry.TargetPart:
-		return g.hw.parts[e.target].id
+		return g.hardware.hw.parts[e.target].id
 	case e.impl.Target() == registry.TargetSite:
 		return g.sc.Hardware.Sites[e.target].ID
 	case e.impl.Target() == registry.TargetData:

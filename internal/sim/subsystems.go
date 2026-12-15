@@ -7,21 +7,9 @@ import (
 
 // The subsystems of the game (specs/versions/v0.5.1/master-spec.md §7.1):
 // each one's fields in its own struct, embedded in Game until it is
-// extracted (the boxes: fleet.go; the books: books.go; the market:
-// market.go). Pointer receivers
-// only; none holds a pointer to the game.
-
-// siteHardware is the game's hardware and its sensors' observables.
-type siteHardware struct {
-	// hw is the game's hardware (hardware.go), nil without a hardware
-	// block; hwNext is its earliest pending instant, −1 for none: the one
-	// comparison a quiet tick makes. Derived, never encoded.
-	hw     *hardwareState
-	hwNext int64
-	// hwObservables are the hardware sensors' observables, sensors in
-	// registry order (known.go).
-	hwObservables []hwObservable
-}
+// extracted (the boxes: fleet.go; the site hardware: site_hardware.go; the
+// books: books.go; the market: market.go). Pointer receivers only; none
+// holds a pointer to the game.
 
 // durability is the disks' state and the backups' state.
 type durability struct {

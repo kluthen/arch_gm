@@ -361,7 +361,7 @@ func (g *Game) spared(c copyState) bool {
 }
 
 // cloudBox tells whether box i is rented in the cloud: it stands on no site.
-func (g *Game) cloudBox(i int) bool { return g.place(i) == outside }
+func (g *Game) cloudBox(i int) bool { return g.hardware.place(i) == outside }
 
 // regionBlocks tells whether a region outage in progress cuts box i off.
 func (g *Game) regionBlocks(i int) bool { return g.dur.regionUntil > 0 && g.cloudBox(i) }

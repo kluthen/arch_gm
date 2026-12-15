@@ -227,7 +227,7 @@ func TestNASRatesCapacityAndLatency(t *testing.T) {
 		t.Errorf("a NAS call's first-byte latency %v s; want 1 ms", got)
 	}
 
-	g.hw.work[g.hw.array[nas]].kind = workRebuild
+	g.hardware.hw.work[g.hardware.hw.array[nas]].kind = workRebuild
 	if iops, mbs := g.ioRates(nas); iops != 60 || mbs != 180 {
 		t.Errorf("the rebuilding NAS's rates %v IOPS, %v MB/s; want half: 60 and 180", iops, mbs)
 	}
@@ -279,7 +279,7 @@ func TestEnclosureOnlyForAHousedBoxWithoutOne(t *testing.T) {
 		}
 	}
 	// Without its enclosure, the NAS takes one, and the office may hold it.
-	g.hw.parts[g.hw.partByID["e1"]].at = app
+	g.hardware.hw.parts[g.hardware.hw.partByID["e1"]].at = app
 	if g.Free(registry.TargetBox, nas, kindEnclosure) != 1 || !g.Holds(0, "nas-2bay") {
 		t.Error("a NAS without its enclosure takes none")
 	}

@@ -43,7 +43,7 @@ func cut(g *Game, d time.Duration) bool {
 
 func part(t *testing.T, g *Game, id string) int {
 	t.Helper()
-	i, ok := g.hw.partByID[id]
+	i, ok := g.hardware.hw.partByID[id]
 	if !ok {
 		t.Fatalf("no part %s", id)
 	}
@@ -65,15 +65,15 @@ func TestUPSCoversACutShorterThanItsRuntime(t *testing.T) {
 	if !cut(g, 30*time.Minute) {
 		t.Fatal("a cut with none in progress: no effect")
 	}
-	s := g.hw.sites[0]
+	s := g.hardware.hw.sites[0]
 	if s.power != powerBattery || s.cutEnd != start+1800 || s.batteryEnd != start+upsRuntime {
 		t.Fatalf("on the cut: %+v; want on battery until %d, the battery out at %d", s, start+1800, start+upsRuntime)
 	}
-	if !g.gearPowered(0) || g.BoxState(0) != registry.BoxUp || g.hwNext != start+1800 {
-		t.Fatalf("on battery: gear powered %v, box %v, next %d; want powered, up, the cut's end", g.gearPowered(0), g.BoxState(0), g.hwNext)
+	if !g.hardware.gearPowered(0) || g.BoxState(0) != registry.BoxUp || g.hardware.hwNext != start+1800 {
+		t.Fatalf("on battery: gear powered %v, box %v, next %d; want powered, up, the cut's end", g.hardware.gearPowered(0), g.BoxState(0), g.hardware.hwNext)
 	}
 	step(t, g, 1801)
-	if s := g.hw.sites[0]; s != (sitePower{power: powerOn, cutEnd: -1, batteryEnd: -1, outageEnd: -1}) {
+	if s := g.hardware.hw.sites[0]; s != (sitePower{power: powerOn, cutEnd: -1, batteryEnd: -1, outageEnd: -1}) {
 		t.Errorf("after the cut: %+v, want on and nothing pending", s)
 	}
 	if g.BoxState(0) != registry.BoxUp {
@@ -92,12 +92,12 @@ func TestALongerCutTurnsTheOfficeOffAtTheRuntime(t *testing.T) {
 	g.TakeNotices()
 	cut(g, 2*time.Hour)
 	step(t, g, upsRuntime)
-	if g.hw.sites[0].power != powerBattery || g.BoxState(0) != registry.BoxUp {
-		t.Fatalf("a second before the runtime: %+v, box %v; want on battery, up", g.hw.sites[0], g.BoxState(0))
+	if g.hardware.hw.sites[0].power != powerBattery || g.BoxState(0) != registry.BoxUp {
+		t.Fatalf("a second before the runtime: %+v, box %v; want on battery, up", g.hardware.hw.sites[0], g.BoxState(0))
 	}
 	step(t, g, 1)
-	if g.hw.sites[0].power != powerOff || g.gearPowered(0) || g.BoxState(0) != registry.BoxDown || g.BoxCause(0) != causePower {
-		t.Fatalf("at start + runtime: %+v, box %v, cause %q; want off, down, power", g.hw.sites[0], g.BoxState(0), g.BoxCause(0))
+	if g.hardware.hw.sites[0].power != powerOff || g.hardware.gearPowered(0) || g.BoxState(0) != registry.BoxDown || g.BoxCause(0) != causePower {
+		t.Fatalf("at start + runtime: %+v, box %v, cause %q; want off, down, power", g.hardware.hw.sites[0], g.BoxState(0), g.BoxCause(0))
 	}
 	if g.BoxState(1) != registry.BoxUp {
 		t.Errorf("the cloud database: %v, want up", g.BoxState(1))
@@ -108,7 +108,7 @@ func TestALongerCutTurnsTheOfficeOffAtTheRuntime(t *testing.T) {
 	}
 	step(t, g, 1)
 	boot := seconds(g.fleet.boxes[0].spec.BootTime)
-	if g.BoxState(0) != registry.BoxRestarting || g.BoxCause(0) != "" || g.fleet.boxes[0].pending != start+7200+boot || !g.gearPowered(0) {
+	if g.BoxState(0) != registry.BoxRestarting || g.BoxCause(0) != "" || g.fleet.boxes[0].pending != start+7200+boot || !g.hardware.gearPowered(0) {
 		t.Fatalf("power back: box %v, cause %q, up at %d; want restarting until %d", g.BoxState(0), g.BoxCause(0), g.fleet.boxes[0].pending, start+7200+boot)
 	}
 	step(t, g, boot)
@@ -135,7 +135,7 @@ func TestNoWorkingUPSIsOffAtOnce(t *testing.T) {
 				g = powerGame(t)
 			}
 			cut(g, 10*time.Minute)
-			if s := g.hw.sites[0]; s.power != powerOff || s.batteryEnd != -1 || g.BoxState(0) != registry.BoxDown || g.BoxCause(0) != causePower {
+			if s := g.hardware.hw.sites[0]; s.power != powerOff || s.batteryEnd != -1 || g.BoxState(0) != registry.BoxDown || g.BoxCause(0) != causePower {
 				t.Errorf("on the cut: %+v, box %v, cause %q; want off, down, power", s, g.BoxState(0), g.BoxCause(0))
 			}
 		})
@@ -152,15 +152,15 @@ func TestSharedPremisesLandlordsGearOffForTheCut(t *testing.T) {
 	g := powerGame(t, append(slices.Clone(withUPS), shared...)...)
 	cut(g, 30*time.Minute)
 	for range 3 {
-		if g.hw.sites[0].power != powerBattery || g.gearPowered(0) || g.BoxState(0) != registry.BoxUp {
+		if g.hardware.hw.sites[0].power != powerBattery || g.hardware.gearPowered(0) || g.BoxState(0) != registry.BoxUp {
 			t.Fatalf("at %d: %+v, gear powered %v, box %v; want on battery, gear off, up",
-				g.tick, g.hw.sites[0], g.gearPowered(0), g.BoxState(0))
+				g.tick, g.hardware.hw.sites[0], g.hardware.gearPowered(0), g.BoxState(0))
 		}
 		step(t, g, 599)
 	}
 	step(t, g, 4)
-	if !g.gearPowered(0) || g.BoxState(0) != registry.BoxUp {
-		t.Errorf("power back: gear powered %v, box %v; want powered, up", g.gearPowered(0), g.BoxState(0))
+	if !g.hardware.gearPowered(0) || g.BoxState(0) != registry.BoxUp {
+		t.Errorf("power back: gear powered %v, box %v; want powered, up", g.hardware.gearPowered(0), g.BoxState(0))
 	}
 }
 
@@ -177,28 +177,28 @@ func TestACutDuringACut(t *testing.T) {
 	if cut(g, 20*time.Minute) {
 		t.Error("a cut ending sooner: fired with effect")
 	}
-	if s := g.hw.sites[0]; s.cutEnd != start+2400 || s.batteryEnd != start+upsRuntime {
+	if s := g.hardware.hw.sites[0]; s.cutEnd != start+2400 || s.batteryEnd != start+upsRuntime {
 		t.Fatalf("after a sooner cut: %+v; want unchanged", s)
 	}
 	if !cut(g, 45*time.Minute) {
 		t.Error("a cut ending later: fired without effect")
 	}
-	if s := g.hw.sites[0]; s.cutEnd != start+600+2700 || s.batteryEnd != start+upsRuntime {
+	if s := g.hardware.hw.sites[0]; s.cutEnd != start+600+2700 || s.batteryEnd != start+upsRuntime {
 		t.Fatalf("after a later cut: %+v; want its end, the battery's tick kept", s)
 	}
 	// The battery runs out 50 minutes after the first cut's start.
 	step(t, g, upsRuntime-600+1)
-	if g.hw.sites[0].power != powerOff || g.BoxState(0) != registry.BoxDown {
-		t.Fatalf("at the battery's tick: %+v, box %v; want off, down", g.hw.sites[0], g.BoxState(0))
+	if g.hardware.hw.sites[0].power != powerOff || g.BoxState(0) != registry.BoxDown {
+		t.Fatalf("at the battery's tick: %+v, box %v; want off, down", g.hardware.hw.sites[0], g.BoxState(0))
 	}
 	step(t, g, start+3300-g.tick+seconds(g.fleet.boxes[0].spec.BootTime)+60)
-	if g.hw.sites[0].power != powerOn || g.BoxState(0) != registry.BoxUp {
-		t.Fatalf("after the cut and the boot: %+v, box %v; want on, up", g.hw.sites[0], g.BoxState(0))
+	if g.hardware.hw.sites[0].power != powerOn || g.BoxState(0) != registry.BoxUp {
+		t.Fatalf("after the cut and the boot: %+v, box %v; want on, up", g.hardware.hw.sites[0], g.BoxState(0))
 	}
 	// A new cut: the UPS full again.
 	again := g.tick
 	cut(g, 45*time.Minute)
-	if s := g.hw.sites[0]; s.power != powerBattery || s.batteryEnd != again+upsRuntime {
+	if s := g.hardware.hw.sites[0]; s.power != powerBattery || s.batteryEnd != again+upsRuntime {
 		t.Errorf("a new cut: %+v; want on battery, out at %d", s, again+upsRuntime)
 	}
 }
@@ -211,7 +211,7 @@ func TestUPSFailingOnBattery(t *testing.T) {
 	g := powerGame(t, withUPS...)
 	cut(g, 30*time.Minute)
 	eventGame(g).FailPart(part(t, g, "ups1"))
-	if s := g.hw.sites[0]; s.power != powerOff || s.batteryEnd != -1 || g.BoxState(0) != registry.BoxDown {
+	if s := g.hardware.hw.sites[0]; s.power != powerOff || s.batteryEnd != -1 || g.BoxState(0) != registry.BoxDown {
 		t.Errorf("the UPS failed on battery: %+v, box %v; want off, down", s, g.BoxState(0))
 	}
 }
@@ -327,7 +327,7 @@ func TestPowerCutEvent(t *testing.T) {
 	at := int64(25 * 3600)
 	step(t, g, at+2)
 	want := at + rng.New(uint64(g.sc.Seed), "power:cut-a:1").Between(600, 7200)
-	if s := g.hw.sites[0]; s.power != powerOff || s.cutEnd != want {
+	if s := g.hardware.hw.sites[0]; s.power != powerOff || s.cutEnd != want {
 		t.Fatalf("after the cut: %+v, want off until %d", s, want)
 	}
 	ev := g.Events()
@@ -390,13 +390,13 @@ func TestPowerStateRoundTrips(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !bytes.Equal(r.Encode(), state) || r.hw.sites[0] != g.hw.sites[0] || r.hwNext != g.hwNext {
-			t.Fatalf("restored %+v, next %d; want %+v, %d", r.hw.sites[0], r.hwNext, g.hw.sites[0], g.hwNext)
+		if !bytes.Equal(r.Encode(), state) || r.hardware.hw.sites[0] != g.hardware.hw.sites[0] || r.hardware.hwNext != g.hardware.hwNext {
+			t.Fatalf("restored %+v, next %d; want %+v, %d", r.hardware.hw.sites[0], r.hardware.hwNext, g.hardware.hw.sites[0], g.hardware.hwNext)
 		}
 	}
 	outputs := g.EncodeOutputs()
 	for what, p := range map[string]powerState{"power on with a cut in progress": powerOn, "an unknown power state": powerStates} {
-		g.hw.sites[0].power = p
+		g.hardware.hw.sites[0].power = p
 		if _, err := Restore(s, set, g.Encode(), outputs); err == nil {
 			t.Errorf("%s was restored", what)
 		}

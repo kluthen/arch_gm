@@ -52,10 +52,10 @@ type subscription struct {
 }
 
 // buildSpares fills each site's shelf from the scenario's spares.
-func (g *Game) buildSpares() {
-	hw := g.hw
-	hw.spares = make([][]int64, len(g.sc.Hardware.Sites))
-	for k, st := range g.sc.Hardware.Sites {
+func (s *siteHardware) buildSpares() {
+	hw := s.hw
+	hw.spares = make([][]int64, len(s.block.Sites))
+	for k, st := range s.block.Sites {
 		hw.spares[k] = make([]int64, len(hw.models))
 		for _, sp := range st.Spares {
 			hw.spares[k][hw.modelAt[sp.Model]] = sp.Count
@@ -65,11 +65,13 @@ func (g *Game) buildSpares() {
 
 // Models are the scenario's hardware models, in the block's order, as the
 // shop marks them now.
-func (g *Game) Models() []registry.ModelFacts {
-	hw := g.hw
+func (g *Game) Models() []registry.ModelFacts { return g.hardware.models() }
+
+func (s *siteHardware) models() []registry.ModelFacts {
+	hw := s.hw
 	out := make([]registry.ModelFacts, len(hw.models))
 	for i, m := range hw.models {
-		k := g.partKind(m.Kind)
+		k := s.partKind(m.Kind)
 		place := k.Installed().Place
 		f := registry.ModelFacts{ID: m.ID, Kind: m.Kind, Place: place, Monthly: k.Terms().Monthly,
 			Shown: shopMarks[hw.shop[i].mark] == scenario.ShopShown}
@@ -83,8 +85,8 @@ func (g *Game) Models() []registry.ModelFacts {
 }
 
 // partKind is the part kind of that name; the scenario's checks made it one.
-func (g *Game) partKind(name string) registry.PartKind {
-	e, err := g.set.PartKinds.Lookup(name)
+func (s *siteHardware) partKind(name string) registry.PartKind {
+	e, err := s.partKinds.Lookup(name)
 	if err != nil {
 		panic(fmt.Sprintf("sim: %v", err))
 	}
@@ -97,29 +99,35 @@ func (g *Game) partKind(name string) registry.PartKind {
 // D495).
 //
 // @spec-link [[specification_part_kind_enclosure]]
-func (g *Game) Holds(k int, model string) bool {
-	kind := g.hw.models[g.hw.modelAt[model]].Kind
-	if g.partKind(kind).Installed().Housing {
-		for i := range g.fleet.boxes {
-			if g.place(i) == k && g.Free(registry.TargetBox, i, kind) > 0 {
+func (g *Game) Holds(k int, model string) bool { return g.hardware.holds(k, model) }
+
+func (s *siteHardware) holds(k int, model string) bool {
+	kind := s.hw.models[s.hw.modelAt[model]].Kind
+	if s.partKind(kind).Installed().Housing {
+		for i := range s.boxes.boxes {
+			if s.place(i) == k && s.free(registry.TargetBox, i, kind) > 0 {
 				return true
 			}
 		}
 		return false
 	}
-	return g.sc.Hardware.Sites[k].Landlord == nil || !scenario.NetworkGear(kind)
+	return s.block.Sites[k].Landlord == nil || !scenario.NetworkGear(kind)
 }
 
 // PartModel is the id of part i's current model.
-func (g *Game) PartModel(i int) string { return g.hw.models[g.hw.parts[i].model].ID }
+func (g *Game) PartModel(i int) string {
+	hw := g.hardware.hw
+	return hw.models[hw.parts[i].model].ID
+}
 
 // Spares is site k's spares of the model less those the actions accepted
 // for this tick, or waiting for the player's arrival, will take.
 func (g *Game) Spares(k int, model string) int64 {
-	m := g.hw.modelAt[model]
-	n := g.hw.spares[k][m]
+	s := &g.hardware
+	m := s.hw.modelAt[model]
+	n := s.hw.spares[k][m]
 	take := func(impl registry.Action, tk registry.TargetKind, target int, p registry.Block) {
-		if id, ok := g.takesSpare(impl, p); ok && id == model && g.targetSite(tk, target) == k {
+		if id, ok := g.takesSpare(impl, p); ok && id == model && s.targetSite(tk, target) == k {
 			n--
 		}
 	}
@@ -128,7 +136,7 @@ func (g *Game) Spares(k int, model string) int64 {
 			take(a.impl, a.targetKind, a.target, a.Params)
 		}
 	}
-	if tr := g.hw.trip; tr != nil {
+	if tr := s.hw.trip; tr != nil {
 		for _, a := range tr.then {
 			take(g.actionImpl(a.kind), a.targetKind, a.target, a.params)
 		}
@@ -137,10 +145,12 @@ func (g *Game) Spares(k int, model string) int64 {
 }
 
 // Stock is site k's spares of the model plus its orders in transit.
-func (g *Game) Stock(k int, model string) int64 {
-	m := g.hw.modelAt[model]
-	n := g.hw.spares[k][m]
-	for _, o := range g.hw.orders {
+func (g *Game) Stock(k int, model string) int64 { return g.hardware.stock(k, model) }
+
+func (s *siteHardware) stock(k int, model string) int64 {
+	m := s.hw.modelAt[model]
+	n := s.hw.spares[k][m]
+	for _, o := range s.hw.orders {
 		if o.site == k && o.model == m {
 			n += o.count
 		}
@@ -150,7 +160,11 @@ func (g *Game) Stock(k int, model string) int64 {
 
 // Free is how many more parts of the part kind fit at a box or a site.
 func (g *Game) Free(kind registry.TargetKind, target int, partKind string) int {
-	hw := g.hw
+	return g.hardware.free(kind, target, partKind)
+}
+
+func (s *siteHardware) free(kind registry.TargetKind, target int, partKind string) int {
+	hw := s.hw
 	var place registry.PartPlace
 	switch kind {
 	case registry.TargetBox:
@@ -163,18 +177,18 @@ func (g *Game) Free(kind registry.TargetKind, target int, partKind string) int {
 	default:
 		return 0
 	}
-	inst := g.partKind(partKind).Installed()
-	if inst.Place != place || (inst.Housing && !g.fleet.boxes[target].prof.Housed) {
+	inst := s.partKind(partKind).Installed()
+	if inst.Place != place || (inst.Housing && !s.boxes.boxes[target].prof.Housed) {
 		return 0
 	}
-	return max(inst.Count.Max-g.placed(place, kind, target, partKind), 0)
+	return max(inst.Count.Max-s.placed(place, kind, target, partKind), 0)
 }
 
 // placed is how many parts of the part kind are at a box or a site, or on
 // their way there: installed, subscribed (a line) or awaiting the player's
 // arrival.
-func (g *Game) placed(place registry.PartPlace, kind registry.TargetKind, target int, partKind string) int {
-	hw := g.hw
+func (s *siteHardware) placed(place registry.PartPlace, kind registry.TargetKind, target int, partKind string) int {
+	hw := s.hw
 	n := 0
 	for _, p := range hw.parts {
 		if p.place == place && p.at == target && p.kind == partKind {
@@ -200,7 +214,7 @@ func (g *Game) placed(place registry.PartPlace, kind registry.TargetKind, target
 // Awaiting tells whether an action on the target waits for the player's
 // arrival.
 func (g *Game) Awaiting(kind registry.TargetKind, target int) bool {
-	if tr := g.hw.trip; tr != nil {
+	if tr := g.hardware.hw.trip; tr != nil {
 		for _, a := range tr.then {
 			if a.targetKind == kind && a.target == target {
 				return true
@@ -246,67 +260,85 @@ func (g *Game) actionImpl(kind string) registry.Action {
 
 // OrderPart places an order of count parts of the model for site k.
 func (e *entryGame) OrderPart(k int, model string, count int64) {
-	g := e.g
-	hw := g.hw
+	e.g.hardware.orderPart(k, model, count, e.g.tick, &e.g.books, e.g)
+}
+
+// orderPart places an order of count parts of the model for site k at tick
+// t, booked in the books, delivered after the shop's lead time.
+func (s *siteHardware) orderPart(k int, model string, count, t int64, b *books, co hwPorts) {
+	hw := s.hw
 	m := hw.modelAt[model]
-	sm := g.shopModelAt(model)
-	_, failures := g.books.ledger.Purchase(g.tick, model, hw.models[m].Label, sm.price, count)
-	g.books.cash.add(failures)
-	hw.orders = append(hw.orders, order{site: k, model: m, count: count, at: g.tick + sm.leadTime})
-	g.planHardware()
+	sm := s.shopModelAt(model)
+	_, failures := b.ledger.Purchase(t, model, hw.models[m].Label, sm.price, count)
+	b.cash.add(failures)
+	hw.orders = append(hw.orders, order{site: k, model: m, count: count, at: t + sm.leadTime})
+	s.plan(co)
 }
 
 // SwapPart replaces part i by a spare of the model from its site's shelf.
 func (e *entryGame) SwapPart(i int, model, by string) {
-	g := e.g
-	g.takeSpare(g.targetSite(registry.TargetPart, i), model)
-	p := &g.hw.parts[i]
+	e.g.hardware.swapPart(i, model, by, e.g.tick, e.g)
+}
+
+// swapPart replaces part i by a spare of the model from its site's shelf
+// at tick t, by the doer.
+func (s *siteHardware) swapPart(i int, model, by string, t int64, co hwPorts) {
+	s.takeSpare(s.targetSite(registry.TargetPart, i), model)
+	p := &s.hw.parts[i]
 	box, gen := -1, int64(0)
 	if p.place != registry.PlaceSite {
-		box, gen = p.at, g.fleet.boxes[p.at].gen
+		box, gen = p.at, s.boxes.boxes[p.at].gen
 	}
-	g.replacePart(i, model)
+	s.replacePart(i, model, t, co)
 	if box >= 0 {
-		g.markPlayerBoot(box, gen)
+		s.markPlayerBoot(box, gen)
 	}
-	label := g.partLabel(i)
-	m := &g.hw.models[p.model]
-	g.notify(NoticePartSwapped, Info, label+" swapped "+doerWords(by)+" ("+m.Label+").",
-		g.partNoticeFields(i, Field{"model", m.ID}, Field{"model_label", m.Label}, Field{"by", by})...)
+	label := s.partLabel(i)
+	m := &s.hw.models[p.model]
+	co.notify(NoticePartSwapped, Info, label+" swapped "+doerWords(by)+" ("+m.Label+").",
+		s.partNoticeFields(i, Field{"model", m.ID}, Field{"model_label", m.Label}, Field{"by", by})...)
 }
 
 // InstallSpare installs a spare of the model from the shelf of the site
 // of the place, a site box or a site, under a new id.
 func (e *entryGame) InstallSpare(place registry.PartPlace, at int, model, by string) {
-	g := e.g
+	e.g.hardware.installSpare(place, at, model, by, e.g.tick, e.g)
+}
+
+// installSpare installs a spare of the model at tick t, by the doer.
+func (s *siteHardware) installSpare(place registry.PartPlace, at int, model, by string, t int64, co hwPorts) {
 	k := at
 	if place == registry.PlaceBox {
-		k = g.place(at)
+		k = s.place(at)
 	}
-	g.takeSpare(k, model)
-	i := g.installPart(g.newPartID(), place, at, model)
-	m := &g.hw.models[g.hw.parts[i].model]
-	g.notify(NoticePartInstalled, Info, g.partLabel(i)+" installed "+doerWords(by)+" ("+m.Label+").",
-		g.partNoticeFields(i, Field{"model", m.ID}, Field{"model_label", m.Label}, Field{"by", by})...)
+	s.takeSpare(k, model)
+	i := s.installPart(co.newPartID(), place, at, model, t, co)
+	m := &s.hw.models[s.hw.parts[i].model]
+	co.notify(NoticePartInstalled, Info, s.partLabel(i)+" installed "+doerWords(by)+" ("+m.Label+").",
+		s.partNoticeFields(i, Field{"model", m.ID}, Field{"model_label", m.Label}, Field{"by", by})...)
 }
 
 // SubscribeLine subscribes a line of the model at site k: its fee the
 // shop's price now, installed by its provider after the shop's lead time.
 func (e *entryGame) SubscribeLine(k int, model string) {
-	g := e.g
-	sm := g.shopModelAt(model)
-	g.hw.lines = append(g.hw.lines, subscription{site: k, model: g.hw.modelAt[model], fee: sm.price, at: g.tick + sm.leadTime})
-	g.planHardware()
+	e.g.hardware.subscribeLine(k, model, e.g.tick, e.g)
+}
+
+// subscribeLine subscribes a line of the model at site k at tick t.
+func (s *siteHardware) subscribeLine(k int, model string, t int64, co hwPorts) {
+	sm := s.shopModelAt(model)
+	s.hw.lines = append(s.hw.lines, subscription{site: k, model: s.hw.modelAt[model], fee: sm.price, at: t + sm.leadTime})
+	s.plan(co)
 }
 
 // takeSpare takes a spare of the model from site k's shelf. The listing
 // offered the action only with one, held for it.
-func (g *Game) takeSpare(k int, model string) {
-	s := &g.hw.spares[k][g.hw.modelAt[model]]
-	if *s < 1 {
-		panic(fmt.Sprintf("sim: no spare %s on site %s", model, g.sc.Hardware.Sites[k].ID))
+func (s *siteHardware) takeSpare(k int, model string) {
+	n := &s.hw.spares[k][s.hw.modelAt[model]]
+	if *n < 1 {
+		panic(fmt.Sprintf("sim: no spare %s on site %s", model, s.block.Sites[k].ID))
 	}
-	*s--
+	*n--
 }
 
 // newPartID is the id of a part installed in play: part-<n>, n the
@@ -317,10 +349,10 @@ func (g *Game) newPartID() string {
 		if _, ok := g.fleet.boxByID[id]; ok {
 			continue
 		}
-		if _, ok := g.hw.partByID[id]; ok {
+		if _, ok := g.hardware.hw.partByID[id]; ok {
 			continue
 		}
-		if _, ok := g.siteIndex(id); ok {
+		if _, ok := g.hardware.siteIndex(id); ok {
 			continue
 		}
 		taken := false
@@ -335,13 +367,13 @@ func (g *Game) newPartID() string {
 
 // partNoticeFields are a notice's fields naming part i: the part and its
 // label, then more, then its box or its site.
-func (g *Game) partNoticeFields(i int, more ...Field) []Field {
-	p := &g.hw.parts[i]
-	fs := append([]Field{{"part", p.id}, {"part_label", g.partLabel(i)}}, more...)
+func (s *siteHardware) partNoticeFields(i int, more ...Field) []Field {
+	p := &s.hw.parts[i]
+	fs := append([]Field{{"part", p.id}, {"part_label", s.partLabel(i)}}, more...)
 	if p.place == registry.PlaceSite {
-		return append(fs, Field{"site", g.sc.Hardware.Sites[p.at].ID})
+		return append(fs, Field{"site", s.block.Sites[p.at].ID})
 	}
-	return append(fs, Field{"box", g.fleet.boxes[p.at].id})
+	return append(fs, Field{"box", s.boxes.boxes[p.at].id})
 }
 
 // doerWords are the words naming a doer in a notice.
@@ -355,8 +387,8 @@ func doerWords(by string) string {
 	return "by you"
 }
 
-func dueDeliveries(g *Game, t int64, q []entry) []entry {
-	if nextDelivery(g) == t {
+func dueDeliveries(s *siteHardware, t int64, q []entry) []entry {
+	if nextDelivery(s) == t {
 		q = append(q, entry{kind: entryDelivery})
 	}
 	return q
@@ -366,8 +398,8 @@ func dueDeliveries(g *Game, t int64, q []entry) []entry {
 // order, each onto its site's shelf with parts_delivered; then the lines,
 // in subscribing order, each installed by its provider with
 // line_installed.
-func applyDeliveries(g *Game, t, _ int64) {
-	hw := g.hw
+func applyDeliveries(s *siteHardware, co hwPorts, t, _ int64) {
+	hw := s.hw
 	orders := hw.orders[:0]
 	for _, o := range hw.orders {
 		if o.at != t {
@@ -375,13 +407,13 @@ func applyDeliveries(g *Game, t, _ int64) {
 			continue
 		}
 		hw.spares[o.site][o.model] += o.count
-		st := &g.sc.Hardware.Sites[o.site]
+		st := &s.block.Sites[o.site]
 		m := &hw.models[o.model]
 		spares := "spares"
 		if o.count == 1 {
 			spares = "spare"
 		}
-		g.notify(NoticePartsDelivered, Info, fmt.Sprintf("%d %s delivered to %s: %s.", o.count, spares, st.Label, m.Label),
+		co.notify(NoticePartsDelivered, Info, fmt.Sprintf("%d %s delivered to %s: %s.", o.count, spares, st.Label, m.Label),
 			Field{"site", st.ID}, Field{"model", m.ID}, Field{"model_label", m.Label}, Field{"count", intText(o.count)})
 	}
 	hw.orders = orders
@@ -396,24 +428,24 @@ func applyDeliveries(g *Game, t, _ int64) {
 	}
 	hw.lines = lines
 	// Through the game's surface, as an event installs a part.
-	var eg registry.Game = &entryGame{g: g}
+	eg := co.entryFor(false, "")
 	for _, l := range due {
 		m := &hw.models[l.model]
-		i := eg.InstallPart(g.newPartID(), registry.PlaceSite, l.site, m.ID)
+		i := eg.InstallPart(co.newPartID(), registry.PlaceSite, l.site, m.ID)
 		hw.parts[i].fee = l.fee
-		g.notify(NoticeLineInstalled, Info, "The ISP installed "+g.partLabel(i)+".",
-			g.partNoticeFields(i, Field{"model", m.ID}, Field{"model_label", m.Label})...)
+		co.notify(NoticeLineInstalled, Info, "The ISP installed "+s.partLabel(i)+".",
+			s.partNoticeFields(i, Field{"model", m.ID}, Field{"model_label", m.Label})...)
 	}
 }
 
-func nextDelivery(g *Game) int64 {
+func nextDelivery(s *siteHardware) int64 {
 	next := int64(-1)
-	for _, o := range g.hw.orders {
+	for _, o := range s.hw.orders {
 		if next < 0 || o.at < next {
 			next = o.at
 		}
 	}
-	for _, l := range g.hw.lines {
+	for _, l := range s.hw.lines {
 		if next < 0 || l.at < next {
 			next = l.at
 		}
@@ -427,8 +459,8 @@ func nextDelivery(g *Game) int64 {
 // model, its count and its delivery tick; then the lines subscribed,
 // length-prefixed, each its site, its model, its fee and its installation
 // tick.
-func (g *Game) encodeOrders(e *encoder) {
-	hw := g.hw
+func (s *siteHardware) encodeOrders(e *encoder) {
+	hw := s.hw
 	for _, shelf := range hw.spares {
 		for _, n := range shelf {
 			e.int(n)
@@ -450,11 +482,11 @@ func (g *Game) encodeOrders(e *encoder) {
 	}
 }
 
-// decodeOrders reads the shelves and orders, refusing a count, a site, a
-// model, a fee or a tick out of range.
-func (g *Game) decodeOrders(d *decoder) {
-	hw := g.hw
-	facts := g.Models()
+// decodeOrders reads the shelves and orders at tick now, refusing a count,
+// a site, a model, a fee or a tick out of range.
+func (s *siteHardware) decodeOrders(d *decoder, now int64) {
+	hw := s.hw
+	facts := s.models()
 	for k := range hw.spares {
 		for m := range hw.spares[k] {
 			hw.spares[k][m] = d.int()
@@ -463,16 +495,16 @@ func (g *Game) decodeOrders(d *decoder) {
 			}
 		}
 	}
-	if !g.decodeOrderList(d, facts) {
+	if !s.decodeOrderList(d, facts, now) {
 		return
 	}
-	g.decodeLines(d)
+	s.decodeLines(d, now)
 }
 
 // decodeOrderList reads the orders in transit. It reports false when
 // decoding stopped before the list's end.
-func (g *Game) decodeOrderList(d *decoder, facts []registry.ModelFacts) bool {
-	hw := g.hw
+func (s *siteHardware) decodeOrderList(d *decoder, facts []registry.ModelFacts, now int64) bool {
+	hw := s.hw
 	sites, models := int64(len(hw.spares)), int64(len(hw.models))
 	hw.orders = nil
 	n := d.count(32)
@@ -482,7 +514,7 @@ func (g *Game) decodeOrderList(d *decoder, facts []registry.ModelFacts) bool {
 			return false
 		}
 		if int64(o.site) < 0 || int64(o.site) >= sites || int64(o.model) < 0 || int64(o.model) >= models ||
-			!facts[o.model].Spare || o.count < 1 || o.count > MaxOrder || o.at < g.tick {
+			!facts[o.model].Spare || o.count < 1 || o.count > MaxOrder || o.at < now {
 			d.fail("an order of %d of model %d for site %d at %d", o.count, o.model, o.site, o.at)
 			return false
 		}
@@ -492,8 +524,8 @@ func (g *Game) decodeOrderList(d *decoder, facts []registry.ModelFacts) bool {
 }
 
 // decodeLines reads the internet lines subscribed and not yet installed.
-func (g *Game) decodeLines(d *decoder) {
-	hw := g.hw
+func (s *siteHardware) decodeLines(d *decoder, now int64) {
+	hw := s.hw
 	sites, models := int64(len(hw.spares)), int64(len(hw.models))
 	hw.lines = nil
 	n := d.count(32)
@@ -503,7 +535,7 @@ func (g *Game) decodeLines(d *decoder) {
 			return
 		}
 		if int64(l.site) < 0 || int64(l.site) >= sites || int64(l.model) < 0 || int64(l.model) >= models ||
-			hw.models[l.model].Kind != kindLine || l.fee < 0 || l.at < g.tick {
+			hw.models[l.model].Kind != kindLine || l.fee < 0 || l.at < now {
 			d.fail("a line of model %d subscribed on site %d at %d", l.model, l.site, l.at)
 			return
 		}
