@@ -21,6 +21,7 @@ import {
   copies as stateCopies,
   copyKey,
   copyKind,
+  duration,
   lockWords,
   provedTime,
   sendRestore,
@@ -86,6 +87,11 @@ const bringBack = boxState.value?.encrypted === true || offer.reinstall;
 const imageOffered = offer.whats.find((w) => w.what === imageWhat && w.copies.length > 0);
 /** No usable image left: the reinstall. */
 const reinstall = bringBack && imageOffered === undefined;
+/** The reinstall's line: the box's reinstall time as the offer gives it, when it does. */
+const reinstallWords =
+  offer.reinstall_seconds === undefined
+    ? r.reinstall
+    : fill(r.reinstallTakes, { time: duration(offer.reinstall_seconds) });
 const whatChoices = computed<OfferedWhat[]>(() =>
   bringBack ? (imageOffered === undefined ? [] : [imageOffered]) : offer.whats,
 );
@@ -418,7 +424,7 @@ watch(
     <form class="dialog-body" @submit.prevent="send">
       <fieldset class="restore-fieldset" data-field="what">
         <legend class="field-label">{{ bringBack ? r.whatBack : r.what }}</legend>
-        <p v-if="reinstall" data-part="reinstall">{{ r.reinstall }}</p>
+        <p v-if="reinstall" data-part="reinstall">{{ reinstallWords }}</p>
         <p v-else-if="whatChoices.length === 1 && bringBack">{{ r.itsImage }}</p>
         <p v-else-if="whatChoices.length === 1" data-part="what-only">
           {{ whatLine(whatChoices[0]?.what ?? "") }}

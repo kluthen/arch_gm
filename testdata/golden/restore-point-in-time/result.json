@@ -13,6 +13,8 @@
       "data": "main",
       "mode": "point_in_time",
       "policy": "main-full",
+      "from": "backups-1",
+      "at": "2027-01-01T11:00:00Z",
       "test": false,
       "succeeded": true,
       "rpo_seconds": 3600,

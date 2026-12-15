@@ -194,7 +194,7 @@ const KINDS: Readonly<Record<string, { fields: readonly string[]; optional?: rea
     restore_paused: { fields: ["box", "reason"] },
     restore_resumed: { fields: ["box"] },
     restore_finished: { fields: ["box", "what", "mode", "rpo_hours", "rpo_gb", "rto"] },
-    restore_failed: { fields: ["box", "what", "reason"] },
+    restore_failed: { fields: ["box", "what", "reason"], optional: ["policy", "from", "at"] },
     box_encrypted: { fields: ["box"] },
     data_lost: { fields: ["data", "cause", "share"] },
     region_outage: { fields: [], optional: ["until"] },
@@ -506,8 +506,10 @@ function restoreFailed(_: NoticeLike, ctx: NoticeContext, fields: Map<string, st
   const head = what.startsWith("image.")
     ? fill(n.restoreFailed, { what: fill(n.imageOfBox, { box }), box })
     : fill(n.restoreFailed, { what: whatWords(ctx, what), box });
+  const at = fields.has("at") ? instant(fields, "at") : undefined;
   const reasons: Record<string, string> = {
-    copy_unusable: n.failedUnusableBare,
+    copy_unusable:
+      at === undefined ? n.failedUnusableBare : fill(n.failedUnusable, { time: minuteInstant(at) }),
     power_lost: fill(n.failedPower, { box }),
     region_outage: fill(n.failedRegion, { box }),
     array_lost: fill(n.failedArray, { box }),

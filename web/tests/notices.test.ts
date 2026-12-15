@@ -1057,6 +1057,18 @@ describe("the durability notices", () => {
     ],
     [
       "restore_failed",
+      {
+        box: "db",
+        what: "data.orders",
+        reason: "copy_unusable",
+        policy: "p",
+        from: "backups",
+        at: "2027-01-03T03:00:00Z",
+      },
+      "Restore of Orders on Main database failed. The copy of Sun 2027-01-03 03:00 UTC is unusable, found after the whole restore time. The backup that made it is broken, though its runs reported success.",
+    ],
+    [
+      "restore_failed",
       { box: "db", what: "data.orders", reason: "copy_unusable" },
       "Restore of Orders on Main database failed. The copy is unusable, found after the whole restore time. The backup that made it is broken, though its runs reported success.",
     ],

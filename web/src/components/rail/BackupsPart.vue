@@ -99,7 +99,7 @@ const disks = computed(() =>
   state.value === null ? [] : disksOfBox(state.value, props.box, clock.value),
 );
 const last = computed(() =>
-  state.value === null ? null : lastRestore(state.value, props.box, clock.value, model.notices),
+  state.value === null ? null : lastRestore(state.value, props.box, clock.value),
 );
 
 function openRestore(): void {

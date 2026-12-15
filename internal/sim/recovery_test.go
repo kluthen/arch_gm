@@ -312,7 +312,8 @@ func TestReinstallOfACloudBox(t *testing.T) {
 	if n := only(t, act(t, g, Action{Kind: "restart", Target: "service-a-1", Params: registry.Block{}})); field(n, "reason") != registry.ReasonRestoring {
 		t.Errorf("a restart over a reinstall: %+v", n)
 	}
-	if v := g.Restores(); len(v) != 1 || v[0].Mode != "reinstall" || v[0].What != "image.service-a-1" || v[0].Progress <= 0 {
+	if v := g.Restores(); len(v) != 1 || v[0].Mode != "reinstall" || v[0].What != "image.service-a-1" || v[0].Progress <= 0 ||
+		v[0].Policy != "" || v[0].From != "" || !v[0].At.IsZero() {
 		t.Errorf("restores %+v", v)
 	}
 	r := roundTrip(t, g)
@@ -322,6 +323,7 @@ func TestReinstallOfACloudBox(t *testing.T) {
 	h := roundTrip(t, g)
 	h.RegionOutage(i)
 	if n, ok := noticeOf(h.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "region_outage" || h.BoxState(i) != registry.BoxDown ||
+		fieldOf(n, "policy") != "" || fieldOf(n, "from") != "" || fieldOf(n, "at") != "" ||
 		!h.encrypted(i) || h.reinstalling(i) {
 		t.Errorf("a region's outage: %v encrypted %v", h.BoxState(i), h.encrypted(i))
 	}

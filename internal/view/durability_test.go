@@ -192,8 +192,8 @@ func TestBackupsRestorePhaseAndOutcome(t *testing.T) {
 func TestBackupsRestoreOffer(t *testing.T) {
 	g, sc, set := backupsGame(t, 3*hour)
 	offer := restoreOfferOf(t, g, sc, set, "db")
-	if len(offer.Whats) != 1 || offer.Reinstall {
-		t.Fatalf("offer %+v; want the data alone", offer)
+	if len(offer.Whats) != 1 || offer.Reinstall || offer.ReinstallSeconds != nil {
+		t.Fatalf("offer %+v; want the data alone, no reinstall time", offer)
 	}
 	w := offer.Whats[0]
 	if w.What != "data.ledger" || len(w.Copies) < 2 || len(w.Windows) != 1 || w.Windows[0].Policy != "ledger-pitr" || len(w.Tests) != 1 || w.Tests[0] != "db-spare" {
@@ -245,6 +245,9 @@ func TestBackupsEncryptedBoxOffer(t *testing.T) {
 	offer := restoreOfferOf(t, g, sc, set, "app")
 	if offer == nil || !offer.Reinstall || len(offer.Whats) != 1 || offer.Whats[0].What != "image.app" {
 		t.Fatalf("app's offer %+v; want its image and the reinstall", offer)
+	}
+	if offer.ReinstallSeconds == nil || *offer.ReinstallSeconds <= 0 {
+		t.Errorf("app's reinstall seconds %v; want the box's reinstall time", offer.ReinstallSeconds)
 	}
 	if len(offer.Whats[0].Copies) == 0 || offer.Whats[0].Copies[0].Disk == "" {
 		t.Errorf("image copies %+v; want copies on a removable disk", offer.Whats[0].Copies)

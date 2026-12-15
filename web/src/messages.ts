@@ -1906,6 +1906,7 @@ export const messages = {
     whatImage: "{box}'s image",
     itsImage: "Its image",
     reinstall: "Reinstall (no image)",
+    reinstallTakes: "Reinstall (no image: takes about {time})",
     copy: "Copy",
     pointInTime: "A point in time",
     date: "Date (UTC)",

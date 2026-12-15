@@ -426,6 +426,15 @@
                     "description": "The policy whose copy it read.",
                     "type": "string"
                   },
+                  "from": {
+                    "description": "The copy's target, as the restore named it.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "The copy's point in time, as the restore named it.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
                   "test": {
                     "description": "Whether it was a test.",
                     "type": "boolean"
@@ -455,6 +464,8 @@
                   "data",
                   "mode",
                   "policy",
+                  "from",
+                  "at",
                   "test",
                   "succeeded",
                   "rpo_seconds",

@@ -45,6 +45,7 @@ var (
 		"author_only", "forbidden_origin", "too_large", "invalid_request", "playtest_limit",
 		"no_such_game", "shutting_down", "internal_error", "no_such_lease",
 		"disk_too_small", "policy_exists", "too_many_policies",
+		"box_down", "no_room", "restore_running", "hardware_work",
 	}
 )
 
@@ -669,6 +670,11 @@ var docs = map[string]string{
 	"view.Restore.test":                    "Whether it is a test.",
 	"view.Restore.progress":                "The share of the copy already moved, from 0 to 1.",
 	"view.Restore.paused":                  "Whether the copy is paused, a line or the copy's target being down.",
+	"view.Restore.policy":                  "The copy it reads, as the restore named it; absent for a reinstall.",
+	"view.Restore.from":                    "The copy it reads, as the restore named it; absent for a reinstall.",
+	"view.Restore.at":                      "The copy it reads, as the restore named it; absent for a reinstall.",
+
+	"avail.RestoreOffer.reinstall_seconds": "The reinstall's duration in seconds, the box's reinstall_time; absent when reinstall is false.",
 	"view.Restore.expected_end":            "The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now; absent when the end is not known (a phase with no rate).",
 	"view.RemovableDisk.part":              "The disk's part id.",
 	"view.RemovableDisk.box":               "The box the disk belongs to.",
@@ -841,6 +847,8 @@ var overrides = map[string][]any{
 	"view.Copy.at":                        instant(),
 	"view.Copy.locked_until":              instant(),
 	"view.RestoreOutcome.time":            instant(),
+	"view.RestoreOutcome.at":              instant(),
+	"view.Restore.at":                     instant(),
 	"view.RemovableDisk.point":            instant(),
 	"view.RemovableDisk.arrives":          instant(),
 	"view.OmniscientCopy.at":              instant(),

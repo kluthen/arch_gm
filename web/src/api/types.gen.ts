@@ -106,6 +106,14 @@ export type Result = {
      */
     policy: string;
     /**
+     * The copy's target and point in time, as the restore named them.
+     */
+    from: string;
+    /**
+     * The copy's target and point in time, as the restore named them.
+     */
+    at: string;
+    /**
      * Whether it was a test.
      */
     test: boolean;
@@ -1214,19 +1222,59 @@ export type StreamNotice =
       kind?: "restore_failed";
       /**
        * @minItems 3
-       * @maxItems 3
+       * @maxItems 6
        */
-      fields?: [
-        {
-          name?: "box";
-        },
-        {
-          name?: "what";
-        },
-        {
-          name?: "reason";
-        },
-      ];
+      fields?:
+        | [
+            {
+              name?: "box";
+            },
+            {
+              name?: "what";
+            },
+            {
+              name?: "reason";
+            },
+          ]
+        | [
+            {
+              name?: "box";
+            },
+            {
+              name?: "what";
+            },
+            {
+              name?: "reason";
+            },
+            unknown,
+          ]
+        | [
+            {
+              name?: "box";
+            },
+            {
+              name?: "what";
+            },
+            {
+              name?: "reason";
+            },
+            unknown,
+            unknown,
+          ]
+        | [
+            {
+              name?: "box";
+            },
+            {
+              name?: "what";
+            },
+            {
+              name?: "reason";
+            },
+            unknown,
+            unknown,
+            unknown,
+          ];
     }
   | {
       kind?: "box_encrypted";
@@ -2005,6 +2053,14 @@ export interface State {
        * The policy of the copy read.
        */
       policy: string;
+      /**
+       * The copy's target and point in time, as the restore named them.
+       */
+      from: string;
+      /**
+       * The copy's target and point in time, as the restore named them.
+       */
+      at: string;
       /**
        * Whether it was a test.
        */
@@ -3428,6 +3484,18 @@ export interface State {
        */
       paused: boolean;
       /**
+       * The copy it reads, as the restore named it; absent for a reinstall.
+       */
+      policy?: string;
+      /**
+       * The copy it reads, as the restore named it; absent for a reinstall.
+       */
+      from?: string;
+      /**
+       * The copy it reads, as the restore named it; absent for a reinstall.
+       */
+      at?: string;
+      /**
        * The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now; absent when the end is not known (a phase with no rate).
        */
       expected_end?: string;
@@ -3456,6 +3524,14 @@ export interface State {
        * The policy of the copy read.
        */
       policy: string;
+      /**
+       * The copy's target and point in time, as the restore named them.
+       */
+      from: string;
+      /**
+       * The copy's target and point in time, as the restore named them.
+       */
+      at: string;
       /**
        * Whether it was a test.
        */
@@ -4588,19 +4664,59 @@ export interface Wait {
         kind?: "restore_failed";
         /**
          * @minItems 3
-         * @maxItems 3
+         * @maxItems 6
          */
-        fields?: [
-          {
-            name?: "box";
-          },
-          {
-            name?: "what";
-          },
-          {
-            name?: "reason";
-          },
-        ];
+        fields?:
+          | [
+              {
+                name?: "box";
+              },
+              {
+                name?: "what";
+              },
+              {
+                name?: "reason";
+              },
+            ]
+          | [
+              {
+                name?: "box";
+              },
+              {
+                name?: "what";
+              },
+              {
+                name?: "reason";
+              },
+              unknown,
+            ]
+          | [
+              {
+                name?: "box";
+              },
+              {
+                name?: "what";
+              },
+              {
+                name?: "reason";
+              },
+              unknown,
+              unknown,
+            ]
+          | [
+              {
+                name?: "box";
+              },
+              {
+                name?: "what";
+              },
+              {
+                name?: "reason";
+              },
+              unknown,
+              unknown,
+              unknown,
+            ];
       }
     | {
         kind?: "box_encrypted";
@@ -4996,6 +5112,10 @@ export interface Actions {
        * Whether the box can be reinstalled: a restore with what: image.<box> alone.
        */
       reinstall: boolean;
+      /**
+       * The reinstall's duration in seconds, the box's reinstall_time; absent when reinstall is false.
+       */
+      reinstall_seconds?: number;
     };
     /**
      * set_policy's offer: exactly what it would accept in the game's state now. Left out for any other action.
@@ -5988,19 +6108,59 @@ export interface Notices {
         kind?: "restore_failed";
         /**
          * @minItems 3
-         * @maxItems 3
+         * @maxItems 6
          */
-        fields?: [
-          {
-            name?: "box";
-          },
-          {
-            name?: "what";
-          },
-          {
-            name?: "reason";
-          },
-        ];
+        fields?:
+          | [
+              {
+                name?: "box";
+              },
+              {
+                name?: "what";
+              },
+              {
+                name?: "reason";
+              },
+            ]
+          | [
+              {
+                name?: "box";
+              },
+              {
+                name?: "what";
+              },
+              {
+                name?: "reason";
+              },
+              unknown,
+            ]
+          | [
+              {
+                name?: "box";
+              },
+              {
+                name?: "what";
+              },
+              {
+                name?: "reason";
+              },
+              unknown,
+              unknown,
+            ]
+          | [
+              {
+                name?: "box";
+              },
+              {
+                name?: "what";
+              },
+              {
+                name?: "reason";
+              },
+              unknown,
+              unknown,
+              unknown,
+            ];
       }
     | {
         kind?: "box_encrypted";
@@ -8578,7 +8738,11 @@ export interface ErrorDocument {
     | "no_such_lease"
     | "disk_too_small"
     | "policy_exists"
-    | "too_many_policies";
+    | "too_many_policies"
+    | "box_down"
+    | "no_room"
+    | "restore_running"
+    | "hardware_work";
   /**
    * What was refused and why, for people.
    */
@@ -8664,6 +8828,14 @@ export interface ErrorDocument {
        * The policy of the copy read.
        */
       policy: string;
+      /**
+       * The copy's target and point in time, as the restore named them.
+       */
+      from: string;
+      /**
+       * The copy's target and point in time, as the restore named them.
+       */
+      at: string;
       /**
        * Whether it was a test.
        */
@@ -9973,6 +10145,14 @@ export interface EndMessage {
        * The policy of the copy read.
        */
       policy: string;
+      /**
+       * The copy's target and point in time, as the restore named them.
+       */
+      from: string;
+      /**
+       * The copy's target and point in time, as the restore named them.
+       */
+      at: string;
       /**
        * Whether it was a test.
        */

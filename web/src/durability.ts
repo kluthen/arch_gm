@@ -1178,43 +1178,20 @@ export function disksOfBox(view: View, box: string, clock: string): DiskLine[] {
     });
 }
 
-/** The notices' fields of a restore's start: the copy's point, its policy and target. */
-export interface RestoreOrigin {
+/** The copy a restore or an outcome names: its point, its policy and target; empty for a reinstall. */
+interface RestoreOrigin {
   readonly at: string;
   readonly from: string;
   readonly policy: string;
-  readonly tick: number;
 }
 
-interface NoticeRowLike {
-  readonly kind?: string | undefined;
-  readonly tick: number;
-  readonly fields?: readonly { name?: string | undefined; value?: unknown }[] | undefined;
-}
-
-/** The latest start of a restore (or a test) on a box named by its what, from the notices. */
-export function originOf(
-  notices: readonly NoticeRowLike[],
-  box: string,
-  what: string,
-  test: boolean,
-  before: number = Number.POSITIVE_INFINITY,
-): RestoreOrigin | undefined {
-  for (let i = notices.length - 1; i >= 0; i--) {
-    const n = notices[i];
-    if (n === undefined || n.kind !== "restore_started" || n.tick > before) continue;
-    const f = new Map((n.fields ?? []).map((x) => [x.name, String(x.value)]));
-    if (f.get("box") !== box || f.get("what") !== what || (f.get("test") === "true") !== test) {
-      continue;
-    }
-    return {
-      at: f.get("at") ?? "",
-      from: f.get("from") ?? "",
-      policy: f.get("policy") ?? "",
-      tick: n.tick,
-    };
-  }
-  return undefined;
+/** The copy a restore in progress, or an outcome, names, from the server's own fields. */
+function originOf(r: {
+  readonly policy?: string | undefined;
+  readonly from?: string | undefined;
+  readonly at?: string | undefined;
+}): RestoreOrigin {
+  return { at: r.at ?? "", from: r.from ?? "", policy: r.policy ?? "" };
 }
 
 /** What a restore is, by the server's own fields: a test, an image restore, a partial or a full one. */
@@ -1238,14 +1215,11 @@ export interface RestoreProgress {
 function pausedLine(
   view: View,
   kind: RestoreProgress["kind"],
-  origin: RestoreOrigin | undefined,
+  origin: RestoreOrigin,
   figures: { phase: string; percent: number },
 ): string {
   const b = messages.box;
-  const destination =
-    origin === undefined || origin.from === ""
-      ? b.waitingGeneric
-      : destinationWords(view, origin.from);
+  const destination = origin.from === "" ? b.waitingGeneric : destinationWords(view, origin.from);
   const line =
     kind === "test" ? b.testPausedLine : kind === "partial" ? b.partialPausedLine : b.pausedLine;
   return fill(line, { destination, ...figures });
@@ -1256,7 +1230,7 @@ function runningLine(
   view: View,
   r: Restore,
   kind: RestoreProgress["kind"],
-  copy: { time: string; origin: RestoreOrigin | undefined },
+  copy: { time: string; origin: RestoreOrigin },
   figures: { phase: string; percent: number },
 ): string {
   const b = messages.box;
@@ -1279,18 +1253,14 @@ function runningLine(
   return fill(b.restoreLine, { what, copy: named, ...figures });
 }
 
-export function restoreProgress(
-  view: View,
-  r: Restore,
-  clock: string,
-  origin: RestoreOrigin | undefined,
-): RestoreProgress {
+export function restoreProgress(view: View, r: Restore, clock: string): RestoreProgress {
   const figures = {
     phase: messages.box.phases[r.phase] ?? r.phase,
     percent: Math.round(r.progress * 100),
   };
   const kind = restoreKind(r);
-  const time = origin === undefined || origin.at === "" ? "" : shortTime(origin.at, clock);
+  const origin = originOf(r);
+  const time = origin.at === "" ? "" : shortTime(origin.at, clock);
   const end = r.paused || r.expected_end === undefined ? null : shortTime(r.expected_end, clock);
   let text = r.paused
     ? pausedLine(view, kind, origin, figures)
@@ -1324,12 +1294,7 @@ function outcomeNames(box: string, held: View["boxes"][number]): Set<string> {
   return names;
 }
 
-export function lastRestore(
-  view: View,
-  box: string,
-  clock: string,
-  notices: readonly NoticeRowLike[],
-): LastRestore | null {
+export function lastRestore(view: View, box: string, clock: string): LastRestore | null {
   const held = view.boxes.find((b) => b.id === box);
   if (held === undefined) return null;
   const names = outcomeNames(box, held);
@@ -1338,9 +1303,9 @@ export function lastRestore(
     const o = outcomes[i];
     if (o === undefined || o.test || !names.has(o.data)) continue;
     const what = outcomeWhat(held, o.data);
-    const origin = originOf(notices, box, what, false, o.tick);
+    const origin = originOf(o);
     const label = whatWords(view, what);
-    const time = origin === undefined || origin.at === "" ? "" : shortTime(origin.at, clock);
+    const time = origin.at === "" ? "" : shortTime(origin.at, clock);
     const words =
       time === ""
         ? m.lastRestoredPlain
