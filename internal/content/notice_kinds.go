@@ -5,21 +5,34 @@ package content
 // @spec-link [[rule_hardware_notice_kinds]]
 // @spec-link [[rule_backup_notices]]
 
-import "github.com/kluthen/arch_gm/internal/registry"
+import (
+	"slices"
+
+	"github.com/kluthen/arch_gm/internal/registry"
+)
+
+const (
+	whenToUse = "The engine emits it; a scenario never names it."
+	values    = "None: it takes no parameter."
+)
+
+// entry is a notice kind's registry entry: its fields as data, its
+// documentation.
+func entry(name string, kind registry.NoticeKind, summary, teaches, sees string) registry.Entry[registry.NoticeKind] {
+	return registry.Entry[registry.NoticeKind]{
+		Name: name, Params: registry.NoParams, Impl: kind,
+		Doc: registry.Doc{Summary: summary, Teaches: teaches, WhenToUse: whenToUse, TypicalValues: values, PlayerSees: sees},
+	}
+}
 
 // noticeKindEntries are the notice kinds: v0.1's, in the order of MS §11.7,
 // then v0.3's, then v0.4's (MS v0.4 §12).
 func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
-	const (
-		whenToUse = "The engine emits it; a scenario never names it."
-		values    = "None: it takes no parameter."
-	)
-	entry := func(name string, kind registry.NoticeKind, summary, teaches, sees string) registry.Entry[registry.NoticeKind] {
-		return registry.Entry[registry.NoticeKind]{
-			Name: name, Params: registry.NoParams, Impl: kind,
-			Doc: registry.Doc{Summary: summary, Teaches: teaches, WhenToUse: whenToUse, TypicalValues: values, PlayerSees: sees},
-		}
-	}
+	return slices.Concat(gameNoticeKinds(), businessNoticeKinds(), hardwareNoticeKinds(), backupNoticeKinds())
+}
+
+// gameNoticeKinds are v0.1's notice kinds.
+func gameNoticeKinds() []registry.Entry[registry.NoticeKind] {
 	return []registry.Entry[registry.NoticeKind]{
 		entry("game_started", registry.NoticeKind{Fields: []string{"briefing"}},
 			"Info, at tick 0: the game has started, with the briefing.",
@@ -58,6 +71,12 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 			"At the end of the game, with the result: critical if lost, info if won.",
 			"How the game ended, and why, is the start of the post-mortem.",
 			"The outcome, won or lost, and the reason."),
+	}
+}
+
+// businessNoticeKinds are v0.3's notice kinds.
+func businessNoticeKinds() []registry.Entry[registry.NoticeKind] {
+	return []registry.Entry[registry.NoticeKind]{
 		entry("support_tickets", registry.NoticeKind{Fields: []string{"segment", "count", "since"}},
 			"Warning, when a segment's customers write in: at the first minute tickets arrive after an hour without any, then at most once an hour while they keep arriving.",
 			"Customers say the service is failing before any monitoring does, and late: tickets arrive ticket_delay after the bad service.",
@@ -113,6 +132,12 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 				"segment's accounts at the next 00:00 UTC.",
 			"A new market brings its load with its revenue: the boxes carry its customers from then on.",
 			"The segment opened."),
+	}
+}
+
+// hardwareNoticeKinds are v0.4's notice kinds, of the hardware.
+func hardwareNoticeKinds() []registry.Entry[registry.NoticeKind] {
+	return []registry.Entry[registry.NoticeKind]{
 		entry("arrived_on_site", registry.NoticeKind{Fields: []string{"site"}},
 			"Info, when the player's trip ends: they are on the site, and stay there until "+
 				"they go to another; any swap or install they set out to do applies then.",
@@ -177,6 +202,12 @@ func noticeKindEntries() []registry.Entry[registry.NoticeKind] {
 				"no_fault_found (the part was working) or known_incident (the outage it met has ended).",
 			"A ticket says how it ended: fixed, nothing to fix, or the supplier's own incident.",
 			"The supplier, the part and how the ticket ended."),
+	}
+}
+
+// backupNoticeKinds are the notice kinds of backups, restores and losses.
+func backupNoticeKinds() []registry.Entry[registry.NoticeKind] {
+	return []registry.Entry[registry.NoticeKind]{
 		entry("backup_failed", registry.NoticeKind{Fields: []string{"policy", "target", "reason"}},
 			"Warning, when a backup run fails and says so: no copy is made at the target, its "+
 				"reservation freed, with its reason: target_full, unreachable, source_down or line_down.",
