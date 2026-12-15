@@ -924,7 +924,7 @@ Architecture capture: none
 
 ### Chunk 19 — Durability extracted, first half: disks, policies, copies
 
-Status: planned
+Status: in progress
 Wave: 5
 Owner: leader
 Depends on: chunks 14, 16
@@ -997,7 +997,7 @@ Architecture doc: §3.3, §3.6 (the slots) (MS §17)
 
 ### Chunk 21 — Monitoring extracted
 
-Status: planned
+Status: in progress
 Wave: 5
 Owner: builder
 Depends on: chunk 11

@@ -983,3 +983,7 @@ state and ports, for chunk 22b's architecture document.
   review:** these two Revisions of a STABLE architecture atom were added
   after approval (D563) as a preflight correction, in the same kind as
   wave 4's sync edit of the same list.
+- **Dispatched** (κ = 2): chunk 19 (coding-leader in chunk mode,
+  `v0.5.1-c19-durability`), chunk 21 (chunk-builder,
+  `v0.5.1-c21-monitoring`), both cut from 7bea5b8c. Chunk 23
+  (chunk-builder) waits for a slot.
