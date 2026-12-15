@@ -28,3 +28,18 @@ state and ports, for chunk 22b's architecture document.
 - **Sent:** spec-writer to settle chunk 3's failed-game shape and the
   reload, preferring no schema change and the rule unchanged; chunk 3
   waits for it.
+- **Plan v3** (spec-writer, 8c0e4e9): chunk 3 settled with no schema,
+  status or code change: a panicking game is held failed by the
+  driver (`live.ErrFailed`, out of the listing, requests answer
+  `500 internal_error`, files as last written, `DELETE` works), its
+  save reloaded on restart as today (D564, D565; owner review, register
+  row 13). Chunk 3 cleared to start.
+- **κ = 3** from wave 1 on, by the owner's word (2026-12-15).
+- **M0** (driver, `main` 8cac60f, best of three `make bench`, AMD Ryzen 5
+  PRO 8640HS, 12 threads, bare metal, Go 1.27.5, 2026-12-15): mean tick
+  first-server 358.3 ns, v03-reference 1082.8 ns, v04-reference
+  1087.1 ns, api-gateway 1647.4 ns, caps 76172.6 ns. Go benchmarks
+  (best): Tick 344.9, TickV03Reference 1061, TickV04Reference 1064,
+  TickHardware 353.5, TickSixBoxes 1606, TickV05Reference 1681,
+  TickCaps 74986, TickCapsRestoring 67285 ns/op. M1's 5 % bound is
+  against these.
