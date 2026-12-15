@@ -1,0 +1,279 @@
+# Architecture
+
+The code's architecture as it stands, where every build plan starts and
+which the chunks that change it keep current
+([how build plans use it](README.md#how-build-plans-use-the-architecture-document),
+D560). Current state only; reasons cited by decision ([decisions.md](decisions.md)).
+The repository, tooling, build and game image are in
+[repository-and-build.md](repository-and-build.md); the behaviour is in
+the master specs under [versions/](versions/README.md).
+
+## 1. The shape
+
+One Go module, one binary (D4): `cmd/archgm` calls `internal/cli`, the
+command line, validator, replayer, benchmark and server, with the
+browser UI built in (`internal/webui`). Every engine package is under
+`internal/`. Three layers:
+
+- **Simulation** computes game state, or the scenario's values it starts
+  from: `sim`, `flow`, `customers`, `ledger`, `money`, `rng`, `detmath`,
+  `calendar`, `registry`, `content`, `scenario`, `hardware`. No goroutine,
+  wall clock, `math/rand`, `math.Exp` (`detmath.Exp` instead) or `unsafe`.
+- **Presentation** computes what a client is shown, or the validator's
+  report, from the state: `view`, `avail`, `session`, `stream`,
+  `validate`. The same arithmetic rules, goroutines and clock aside.
+- **Transport** carries it and computes no game quantity: `live` (the
+  games held, their pacing by the wall clock, the wait), `httpapi`,
+  `client`, `cli`, `webui`. The UI (`web/`) renders what the server
+  sends, a kind from what the server says about it. `save`, `version`
+  and `jsonschema` are shared formats, in none of the three (§2).
+  `internal/detmath/rules_test.go` lists both sets and checks their rules.
+
+## 2. Packages and their direction
+
+Bottom to top. `internal/deps_test.go` lists, per package, the internal
+packages its non-test files may import, and fails on any other import or
+on an unlisted package.
+
+- **Leaves:** `detmath`, `rng`, `money`, `calendar`, `version`,
+  `jsonschema` (the schema builder), `webui`. **Models:** `flow`
+  (`detmath`), `customers` (`calendar`, `detmath`, `money`), `ledger`
+  (`calendar`, `money`); none imports `registry`.
+- **`registry`**, the framework (entries, parameter specs, the action
+  route): `calendar`, `money`, `rng`, and `customers` for its interfaces'
+  signatures, the one known exception to "registry imports no model
+  package" (named in `deps_test.go`).
+- **`content`** (the entries): `registry`, `customers`, `money`.
+  **`hardware`** (the catalogue): `registry`, `calendar`, `money`.
+  **`scenario`** (format, loader, schema): `registry`, `customers`,
+  `hardware`, leaves. **`sim`**: the models, `registry`, `scenario`,
+  `hardware`, leaves. `sim` and `content` never import each other: the
+  simulation calls the entries only through the registries' interfaces.
+- **Above `sim`:** `view`, `avail`, `validate`, `session`. `session` uses
+  `save` for the save document and the snapshot file; `save` imports
+  only `jsonschema` and `version`.
+- **Above `session`:** `live`, which imports no `sim`; the transports
+  `httpapi` and `stream`, above `live` and `session`, never import `sim`;
+  `client`, the player's HTTP client.
+- **`cli`** at the top: `client` for the player's commands, `session` for
+  the author's and headless ones, `content` to build the registry set;
+  it still imports `sim` in `bench.go`, `catalog.go` and `replay.go`.
+- No import cycle (the compiler). The intent: the atoms
+  `specification_package_dependencies` and `module_internal_packages`.
+
+## 3. The game
+
+`sim.Game` is the **coordinator**. It holds the scenario, the registry
+set, the clock and tick, the status, the error that made the game
+unusable; the queued player actions, the notice outbox, the daily
+checkpoints; the state encoding and its list of optional sections; the
+validator's reads; the scenario's events, objectives and availability;
+the phase order; `entryGame`, the `registry.Game` port the entries call
+into; and the exported methods `session`, `view`, `avail` and `validate`
+call, thin delegations where a subsystem owns the answer. An effect
+spanning subsystems stays on the coordinator in a fixed order (a box's
+change of state: the hardware's end of boot, the box, its disk's I/O).
+
+The seven subsystems are types in `sim`, not packages (MS v0.5.1 §7.1).
+Five are **extracted**: a named field of `Game`, pointer receivers only,
+no pointer to the game, reaching another subsystem only through what it
+is handed. Durability and the flow plan are still **embedded** in `Game`
+(`internal/sim/subsystems.go`): fields promoted, code on `Game` (D572,
+D575). `Game` remains the type with the most methods, over half of them
+durability's.
+
+### 3.1 The boxes: `fleet` (`fleet.go`)
+
+Owns the boxes, their lookup by id, the sizes, the sensors, the boxes'
+minute sums. Needs no other subsystem; handed the components registry at
+build, the metering order per call. State: section 3, the boxes' part of 5.
+
+### 3.2 The site hardware: `siteHardware` (`site_hardware.go`, `hardware.go`, the hardware files)
+
+Owns the hardware state (`hw`, nil without a hardware block: parts,
+arrays, power, the shop, reach, the player's place and trip, spares,
+orders, lines, suppliers, tickets, the known-state projection), its next
+instant, the hardware sensors' observables. Handed at build, read only:
+the scenario's hardware block and boxes, the seed, the clock, `*fleet`,
+the part kinds' and actions' registries. Its ports, `hwPorts`, defined by
+it, implemented by `*Game`, handed per call and never held: the boxes
+(`settleBox`, `changeBox`, `runs`, `OwnAction`), durability
+(`encrypted`, `arrayLostData`), the flow plan (`markReach`), the player
+(`PlayerReaches`, `consoleAnswers`, `actionFailed`), the outbox
+(`notify`), the validator's reads (`recordFailure`), the coordinator
+(`newPartID`, `entryFor`); `*books` for trips and purchases. Its instant
+kinds are a table, `hardwareKinds` (`due`, `apply`, `next`). State: the
+`hardware` section.
+
+### 3.3 Durability: embedded, known debt
+
+Owns the disks' state (`diskState`, `disk.go`: I/O backlogs, data held,
+object storage's month) and the backups' (`durabilityState`,
+`durability.go`: policies, copies, transfers, couriers and media, losses,
+shocks, restores, recoveries), with continuous shipping (`continuous.go`),
+transfers, restores, recovery and losses in their own files. Not
+extracted (D572): un-embedding it counted 22 distinct ports (19 with its
+flow-plan reads folded into slots): 5 handed (`*fleet`, `*siteHardware`,
+the books, the market, the outbox), 9 calls back into the game
+(`changeBox`, `runs`, `OwnWorkInProgress`, `consoleAnswers`,
+`actionFailed`, `markReach`, `serves`, `flowServes`, `drawDuration`), 8
+flow-plan reads and writes; and a cycle: the hardware calls durability
+(`encrypted`, `arrayLostData`, through `hwPorts`), durability calls the
+hardware back (its methods `remakeArray`, `powered`, `sitePowered`, and
+the coordinator's `markReach`, `runs`, `changeBox` that the hardware
+also reaches through `hwPorts`). It reads `g.hardware` directly and reaches the
+flow's input and outputs directly (the transfers' arrivals, the disks'
+I/O): no slots exist. Its ports are due before v0.7.1 (D572, D573).
+State: the `io_backlog`, `data` and `durability` sections.
+
+### 3.4 The market: `market` (`market.go`, segments, pushes, offers, accounts, signals)
+
+Owns the segments, reputation, mentions (`social`), marketing pushes and
+their lost prospects, offers, the tick's decided renewals, the contract
+step's next tick. Handed once at build (`open`, `handEvents`), never
+encoded: the scenario and registry set (read only), a copy of the clock,
+`*books` (refunds, contract invoices), the notice outbox, the validator's
+reads, the events (read only, never grown). Per call: the tick, the
+flow's input (`pushArrivals`) and outputs (`addPushMinute`), durability's
+shocks per segment, the boxes' lookup. State: section 4, the segments'
+part of 5, and nine optional sections (`segments_active` to
+`anniversary`).
+
+### 3.5 The books: `books` (`books.go`)
+
+Owns the ledger, the next billing and the daily batch's tick, the expense
+and payroll lines, the lines offers added, the tick's cash checks, the
+receivables. Opened from the scenario and a `ledger.Config`; per call the
+coordinator hands it the month's inputs (segments' bills, service fees,
+storage bills), the anniversary bills and the paying of an invoice (a
+function), and turns the tally it returns into the billing notice.
+State: section 6 (handed `*fleet`), `daily_batch`, `contract_invoices`.
+
+### 3.6 The flow plan: embedded
+
+The struct `flowPlan` in `subsystems.go`, beside durability's. Owns the
+flow's input and outputs, the boxes' orders (the flow's, the metering
+one) and indexes, the back edges, the gates, the workloads, the third
+parties. The coordinator lays it out (`layoutFlow`, called again on a
+change of active segments, pushes or transfers) and fills it each tick
+(`flowPhase`); the market writes its push arrivals and reads the outputs;
+durability writes the transfers' arrivals and the disks' I/O and reads
+the outputs; the workloads and the gates write their arrivals;
+monitoring reads the outputs and indexes through `*flowPlan`. No
+extraction, no slots (D575; its fate is gate G6). State: the `gates`,
+`back_edges` and `workloads` sections.
+
+### 3.7 Monitoring: `monitoring` (`monitoring.go`, observables, conditions)
+
+Owns the observables and their lookup, whether a tick and a minute have
+run, the alert rules and their outbox. Handed once by `open`: the
+scenario, `*fleet`, `*siteHardware`, `*market`, `*books`, `*flowPlan`.
+Per call, `obsPorts` (implemented by `*Game`): `Customers`, the disks'
+and the workloads' observables and values (still on the game). The alert
+step, the conditional events and `QueueAlert` stay on the coordinator.
+State: section 10, written by the coordinator's `encode`.
+
+## 4. The tick and the queue
+
+`Game.step` runs tick `t` in layers, each reported to the layer hook
+(`Layer`: queue, flow, minute, checks, alerts, day):
+
+1. First: the last tick's cash checks, opened offer and renewals
+   forgotten; counting objectives' counts taken; object storage's day.
+2. **Queue:** the entries due at `t` applied in queue order, the actions
+   cleared, offers lapsed; then durability's run phase (losses, egress
+   at a month's start, transfers finished, couriers arrived, restores,
+   recovery, policy runs and tests, the flow laid out again when a
+   transfer started or ended).
+3. **Flow:** pushes, segments' demand, workloads' and transfers'
+   arrivals, the boxes' inputs, one `flow.Run`; then back edges, gates,
+   backlogs and I/O kept, an out-of-memory box restarted, writes and
+   transfers moved, minute integrals and usage meters advanced. Then the
+   hardware's known state followed.
+4. **Minute** (a minute's last tick): the segments' minute, copies
+   expired, continuous shipping, data growth, sensor readings, unseen
+   hardware marked, the minute recorded, workloads, conditional events,
+   sums reset.
+5. **Checks:** objectives and bankruptcy; a failure ends the game.
+6. **Alerts** (while the game runs): the rules evaluated.
+7. **Day** (a day's last tick, after the tick): the state hash recorded
+   as a checkpoint.
+
+**The queue** (`queue.go`) is derived from the state each tick (`due`),
+never stored or encoded. An entry is `{kind, seq, gen}`; its kind gives
+its class and rank (`entryKinds`). Classes in order:
+**billing** (the contract step; the month's billing or the daily batch),
+**completion** (a box's own, then the hardware instants: power, ticket,
+delivery, arrival, rebuild, failure), **event** (an announcement and a
+firing at rank 0, then an offer's push), **action** (player and alert
+actions, in queueing order). Entries sort by class, rank, sequence,
+generation, then kind. Tick 0's non-action entries run when the game is
+built (`opening`).
+
+## 5. Actions: the route
+
+A player action goes from `client` or the UI through `httpapi` and
+`live` to `session.Act`, checked against the listing (`avail`), then
+`Game.Queue`. `registry.RouteOf` decides once what it acts on, from its
+capabilities, in the precedence offer, policy, hardware, box
+(`registry/route.go`); `avail`, the scenario's checks and `sim` read that
+route. `sim.queuedAction` is a tagged union on it plus `routeAlert`, the
+simulation's own. In the queue phase `Game.apply` sends an alert action
+to monitoring; an answer to the coordinator's `answerOffer` (the
+market's offer, then the offer's effects); a hardware action to the
+coordinator's `applyHardwareAction` (the site hardware, the books, the
+entry's `ApplyOn`); a policy action to durability's `backupNow` or
+`applyPolicy`, on the game; a box action to its entry's `Apply` through
+`entryGame`.
+
+## 6. State
+
+`Game.Encode` (`encode.go`) is the canonical encoding: integers and
+floats as 64-bit little-endian, a byte per boolean or enumeration,
+strings and lists by length. Ten sections in fixed order (header, clock,
+boxes, segments, minute integrals, ledger, events, objectives, the final
+tick's failures, alerts), then the **optional sections** the game has,
+in one registration list (`optionalSections`): which ones is fixed from
+the scenario at build; an absent one writes nothing; a new one is
+appended last. The order is the coordinator's; most bodies are their
+subsystem's methods, the alerts' and a few one-field sections inline.
+`Game.Hash` is the encoding's SHA-256. `EncodeOutputs` carries what the
+views read of the last tick and minute that the state leaves out (D120).
+`sim.Restore` builds the game from its scenario, decodes both, and
+requires the state to encode back to the same bytes.
+
+A **snapshot** (`session.Snapshot`, a file `save` writes beside the
+save) is a load cache: the state and outputs at the last checkpoint and
+the session's own part (notices journal, alert log, minute histories);
+an invalid one is ignored and the save replayed in full.
+
+## 7. Extension points
+
+- **The registries:** sixteen in `registry.Set` (components to workload
+  drivers), filled by `content.Register`. A new kind is an entry in
+  `content` and, where it needs one, a capability interface in
+  `registry`.
+- **Where a kind is resolved:** components when the boxes are built,
+  part kinds when the hardware is, events, objectives and segment models
+  at build, an action's entry and route when it is queued; the entry is
+  kept with what it resolves. Hardware instants: `hardwareKinds`.
+- **Seams (MS v0.5.1 §13, renumbered by D573, D574):**
+  - expandability (v0.7.2): one resolution point per kind at build, the
+    resolved entry kept, the hardware kinds' table kept a table;
+  - moving boxes (v0.7.1): a box's site is read through
+    `siteHardware.place` (`hw.siteOf` read nowhere else), except the
+    ledger's owned-box flag, read from the scenario at build; the flow's
+    layout is recomputed by `layoutFlow`; new state goes in an optional
+    section appended last; durability's ports come first (D572);
+  - the tick cost (v0.6.1): no slots; the coordinator, the market,
+    durability, the workloads and the gates write the flow's input
+    directly (§3.6). `layoutFlow` lays out the journeys and empty box
+    slots; `flowPhase` fills the boxes' values each tick in its own loop,
+    in place in the same input.
+
+## 8. Coding rules
+
+In [`CLAUDE.md`](../CLAUDE.md), "Coding rules": size, dependencies,
+architecture (this document kept current in the same change),
+responsibility, kinds, duplication, errors, tests; the checked figures
+are `make quality`'s ([quality.md](../docs/quality.md)).
