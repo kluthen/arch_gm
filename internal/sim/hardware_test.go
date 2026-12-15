@@ -376,15 +376,15 @@ func TestHardwareInstantsOrder(t *testing.T) {
 	g.planHardware()
 	var got []entry
 	for _, e := range g.due(700) {
-		if e.class == classCompletion {
+		if e.class() == classCompletion {
 			got = append(got, e)
 		}
 	}
 	want := []entry{
-		{class: classCompletion, seq: 0, gen: g.boxes[0].gen},
-		{class: classCompletion, seq: 1, gen: g.boxes[1].gen},
-		{class: classCompletion, seq: 2 + rankFailure, gen: partD1},
-		{class: classCompletion, seq: 2 + rankFailure, gen: partP1},
+		{kind: entryCompletion, seq: 0, gen: g.boxes[0].gen},
+		{kind: entryCompletion, seq: 1, gen: g.boxes[1].gen},
+		{kind: entryFailure, seq: partD1},
+		{kind: entryFailure, seq: partP1},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("completions %+v, want %+v", got, want)

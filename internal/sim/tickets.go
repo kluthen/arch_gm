@@ -372,7 +372,7 @@ func (g *Game) ticketSite(n int) int {
 func dueTickets(g *Game, t int64, q []entry) []entry {
 	for n := range g.hw.tickets {
 		if ticketNext(g, n) == t {
-			q = append(q, entry{class: classCompletion, seq: g.hardwareSeq(rankTicket), gen: int64(n)})
+			q = append(q, entry{kind: entryTicket, seq: int64(n)})
 		}
 	}
 	return q

@@ -194,7 +194,7 @@ func duePower(g *Game, t int64, q []entry) []entry {
 	for k := range g.hw.sites {
 		s := &g.hw.sites[k]
 		if s.cutEnd == t || s.batteryEnd == t || s.outageEnd == t {
-			q = append(q, entry{class: classCompletion, seq: g.hardwareSeq(rankPower), gen: int64(k)})
+			q = append(q, entry{kind: entryPower, seq: int64(k)})
 		}
 	}
 	return q
