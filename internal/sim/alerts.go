@@ -112,7 +112,7 @@ type alertRule struct {
 // kind. An action of an unknown kind, or setting a condition CheckCondition
 // refuses, was not checked: a bug that panics.
 func (g *Game) QueueAlert(a AlertAction) {
-	q := queuedAction{alert: true, alertAction: a}
+	q := queuedAction{route: routeAlert, alertAction: a}
 	switch a.Kind {
 	case AlertSet:
 		c, err := g.CheckCondition(a.Condition)

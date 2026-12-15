@@ -448,24 +448,31 @@ type Game struct {
 // registries, or an alert action with its checked condition.
 type queuedAction struct {
 	Action
-	impl registry.Action
-	box  int
-	// offer is the index of the offer an answer targets, with answer
-	// set; box is then unused.
-	answer bool
-	offer  int
-	// hardware is set for a hardware action: box is then its target's
-	// index within targetKind's list.
-	hardware   bool
-	targetKind registry.TargetKind
-	// policy is set for an action on a backup policy: its target is the
-	// policy's id, box unused.
-	policy bool
+	impl  registry.Action
+	route queuedRoute
+	// target is, by route: a box's index (routeBox); the index of the
+	// offer an answer targets (routeOffer); a hardware action's target's
+	// index within targetKind's list (routeHardware). A policy action's
+	// target is the policy's id, in Action.Target, and an alert's is
+	// unused.
+	target     int
+	targetKind registry.TargetKind // routeHardware only
 
-	alert       bool
-	alertAction AlertAction
-	cond        Condition // an alert_set's
+	alertAction AlertAction // routeAlert only
+	cond        Condition   // an alert_set's
 }
+
+// queuedRoute is what a queued action acts on: the registry's four routes,
+// and the alert, the simulation's own.
+type queuedRoute uint8
+
+const (
+	routeBox queuedRoute = iota
+	routeOffer
+	routePolicy
+	routeHardware
+	routeAlert
+)
 
 // New builds the state at tick 0 from a checked scenario and the registry
 // set it was checked against: the boxes in scenario order, each up at its
@@ -937,7 +944,7 @@ func (g *Game) NextCashBatch() int64 {
 func (g *Game) NextCashCheck() int64 {
 	next := g.NextCashBatch()
 	for _, a := range g.actions {
-		if a.answer && a.impl.(registry.OfferAction).Accepts() && g.hasCashEffect(a.offer) {
+		if a.route == routeOffer && a.impl.(registry.OfferAction).Accepts() && g.hasCashEffect(a.target) {
 			return min(next, g.tick)
 		}
 	}

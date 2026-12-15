@@ -178,19 +178,17 @@ func (g *Game) fire(i, n int) {
 // it announces.
 func (g *Game) apply(i int) {
 	a := &g.actions[i]
-	if a.alert {
+	switch a.route {
+	case routeAlert:
 		g.applyAlert(a)
 		return
-	}
-	if a.answer {
-		g.answerOffer(a.offer, a.impl.(registry.OfferAction).Accepts())
+	case routeOffer:
+		g.answerOffer(a.target, a.impl.(registry.OfferAction).Accepts())
 		return
-	}
-	if a.hardware {
-		g.applyHardwareAction(a.Kind, a.impl.(registry.HardwareAction), a.targetKind, a.box, a.Params)
+	case routeHardware:
+		g.applyHardwareAction(a.Kind, a.impl.(registry.HardwareAction), a.targetKind, a.target, a.Params)
 		return
-	}
-	if a.policy {
+	case routePolicy:
 		if _, run := a.impl.(registry.PolicyRun); run {
 			g.backupNow(a.Target)
 			return
@@ -199,13 +197,13 @@ func (g *Game) apply(i int) {
 		return
 	}
 	if _, ok := a.impl.(registry.RecoveryExcluded); ok {
-		if reason := g.recoveryReason(a.box); reason != "" {
-			g.actionFailed(a.Kind, a.box, reason)
+		if reason := g.recoveryReason(a.target); reason != "" {
+			g.actionFailed(a.Kind, a.target, reason)
 			return
 		}
 	}
 	eg := &entryGame{g: g, player: true, kind: a.Kind}
-	a.impl.Apply(eg, a.box, a.Params)
+	a.impl.Apply(eg, a.target, a.Params)
 	if eg.noticed {
 		return
 	}
@@ -214,7 +212,7 @@ func (g *Game) apply(i int) {
 		if eg.last.To == registry.BoxResizing {
 			size = eg.last.Size
 		}
-		upAt = g.boxes[a.box].pending
+		upAt = g.boxes[a.target].pending
 	}
 	g.actionStarted(a.Kind, a.Target, size, upAt)
 }
@@ -230,31 +228,28 @@ func (g *Game) Queue(a Action) {
 	if err != nil {
 		panic(fmt.Sprintf("sim: Queue: %v", err))
 	}
-	if _, ok := e.Impl.(registry.OfferAction); ok {
+	switch route := registry.RouteOf(e.Impl); route {
+	case registry.RouteOffer:
 		k, open := g.openOfferIndex(a.Target)
 		if !open {
 			panic(fmt.Sprintf("sim: Queue: no open offer %q", a.Target))
 		}
-		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, answer: true, offer: k})
-		return
-	}
-	if _, ok := e.Impl.(registry.PolicyAction); ok {
-		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, policy: true})
-		return
-	}
-	if h, ok := e.Impl.(registry.HardwareAction); ok {
-		kind, i, found := g.hardwareTarget(a.Target, h.Targets())
+		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, route: routeOffer, target: k})
+	case registry.RoutePolicy:
+		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, route: routePolicy})
+	case registry.RouteHardware:
+		kind, i, found := g.hardwareTarget(a.Target, e.Impl.(registry.HardwareAction).Targets())
 		if !found {
 			panic(fmt.Sprintf("sim: Queue: no target %q for %s", a.Target, a.Kind))
 		}
-		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, hardware: true, targetKind: kind, box: i})
-		return
+		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, route: routeHardware, targetKind: kind, target: i})
+	default:
+		i, ok := g.boxByID[a.Target]
+		if !ok {
+			panic(fmt.Sprintf("sim: Queue: unknown box %q", a.Target))
+		}
+		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, route: routeBox, target: i})
 	}
-	i, ok := g.boxByID[a.Target]
-	if !ok {
-		panic(fmt.Sprintf("sim: Queue: unknown box %q", a.Target))
-	}
-	g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, box: i})
 }
 
 // Boxes lists the box ids, in scenario order: a box's index is its place

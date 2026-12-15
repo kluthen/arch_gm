@@ -864,7 +864,7 @@ func (c *semantics) catalogueChanges() {
 func (c *semantics) availability() {
 	if slices.ContainsFunc(c.s.Events, c.opensOffer) {
 		for _, e := range c.reg.Actions.Entries() {
-			if _, answer := e.Impl.(registry.OfferAction); answer && !slices.Contains(c.s.Availability.Actions, e.Name) {
+			if registry.RouteOf(e.Impl) == registry.RouteOffer && !slices.Contains(c.s.Availability.Actions, e.Name) {
 				c.add("availability.actions", CodeOfferAnswers,
 					fmt.Sprintf("the scenario has an opportunity event, so availability.actions lists %s", e.Name))
 			}

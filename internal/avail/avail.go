@@ -252,9 +252,9 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 	// Nor does a policy action in a game without backups (no durability
 	// section), which a scenario before v0.5 never has.
 	for _, e := range set.Actions.Entries() {
-		_, hardware := e.Impl.(registry.HardwareAction)
-		if isAnswer(e.Impl) || ((isArrayAction(e.Impl) || hardware) && sc.Hardware == nil) ||
-			((isPolicyAction(e.Impl) || isRestoreAction(e.Impl)) && !g.HasDurability()) {
+		route := registry.RouteOf(e.Impl)
+		if route == registry.RouteOffer || ((isArrayAction(e.Impl) || route == registry.RouteHardware) && sc.Hardware == nil) ||
+			((route == registry.RoutePolicy || isRestoreAction(e.Impl)) && !g.HasDurability()) {
 			continue
 		}
 		if !slices.Contains(kinds, e.Name) {
@@ -265,11 +265,15 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 		own := g.OwnActionInProgress(i)
 		for _, kind := range kinds {
 			entry, err := set.Actions.Lookup(kind)
-			if err != nil || isAnswer(entry.Impl) || isPolicyAction(entry.Impl) {
+			if err != nil {
 				continue
 			}
-			if h, ok := entry.Impl.(registry.HardwareAction); ok {
-				if a, listed := hardwareEntry(g, entry, h, registry.TargetBox, i, b.ID, b.Label); listed {
+			route := registry.RouteOf(entry.Impl)
+			if route == registry.RouteOffer || route == registry.RoutePolicy {
+				continue
+			}
+			if route == registry.RouteHardware {
+				if a, listed := hardwareEntry(g, entry, entry.Impl.(registry.HardwareAction), registry.TargetBox, i, b.ID, b.Label); listed {
 					l.Actions = append(l.Actions, a)
 				}
 				continue
@@ -323,7 +327,7 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 			continue
 		}
 		for _, kind := range kinds {
-			if entry, err := set.Actions.Lookup(kind); err == nil && isAnswer(entry.Impl) {
+			if entry, err := set.Actions.Lookup(kind); err == nil && registry.RouteOf(entry.Impl) == registry.RouteOffer {
 				l.Actions = append(l.Actions, ListedAction{Kind: kind, Target: o.ID, TargetKind: TargetOffer,
 					Label: label(entry, 0, o.Title), Params: map[string]ParamChoice{}})
 			}
@@ -346,8 +350,8 @@ func hardwareEntries(g *sim.Game, sc *scenario.Scenario, set *registry.Set, kind
 			if err != nil {
 				continue
 			}
-			if h, ok := entry.Impl.(registry.HardwareAction); ok {
-				if a, listed := hardwareEntry(g, entry, h, tk, i, id, label); listed {
+			if registry.RouteOf(entry.Impl) == registry.RouteHardware {
+				if a, listed := hardwareEntry(g, entry, entry.Impl.(registry.HardwareAction), tk, i, id, label); listed {
 					out = append(out, a)
 				}
 			}
@@ -497,22 +501,9 @@ func doerOptions(doers []sim.Doer) []Option {
 	return out
 }
 
-// isAnswer reports whether an action answers an offer rather than acting
-// on a box.
-func isAnswer(a registry.Action) bool {
-	_, ok := a.(registry.OfferAction)
-	return ok
-}
-
 // isRestoreAction reports whether an action restores the data a box holds.
 func isRestoreAction(a registry.Action) bool {
 	_, ok := a.(registry.RestoreAction)
-	return ok
-}
-
-// isPolicyAction reports whether an action acts on a backup policy.
-func isPolicyAction(a registry.Action) bool {
-	_, ok := a.(registry.PolicyAction)
 	return ok
 }
 
@@ -525,7 +516,7 @@ func policyEntries(g *sim.Game, sc *scenario.Scenario, set *registry.Set, kinds 
 	var out []ListedAction
 	for _, kind := range kinds {
 		entry, err := set.Actions.Lookup(kind)
-		if err != nil || !isPolicyAction(entry.Impl) {
+		if err != nil || registry.RouteOf(entry.Impl) != registry.RoutePolicy {
 			continue
 		}
 		a := ListedAction{Kind: kind, Target: "", TargetKind: TargetPolicy, Label: entry.Words.Default,
