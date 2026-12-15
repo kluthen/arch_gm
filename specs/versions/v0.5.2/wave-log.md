@@ -41,6 +41,42 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
 
 ## Wave 1 — chunks 1, 2, 3, 4, 5 (2026-12-15)
 
+> **Summary for the owner (stopped, 2026-12-15 night).**
+> **Merged into the wave branch** `v0.5.2-w1` (not into `main`): chunk 1
+> (the per-type limits and the ownership check), chunk 2 (the direction
+> guards see nested packages), chunk 3 (the hardware order tests).
+> Nothing merged into `main`, nothing pushed. M0 recorded above.
+> **Where I stopped:** after chunk 3, before chunks 4 and 5 (both ready,
+> briefs written). **Why:** your standing order "a Done when not met":
+> chunk 3's Done when says each of rows 1–4 is "shown to fail on its
+> reversal", and two of the orders inside those rows cannot fail on
+> any reversal. A senior-executor proved both commute (disjoint state,
+> details below; each swap passes all 1032 tests). Row 1: the box's
+> change against `dropIO`. Row 3: the power's return against the boxes
+> ("each seeing the new power"). Every other order of rows 1–4 and the
+> failed rebuild is pinned and shown to fail on its reversal.
+> **What I need from you:**
+> 1. A ruling on chunk 3's two unobservable orders. Either accept the
+>    proof as meeting the Done when for them (spec-writer then amends
+>    the map's rows 1 and 3, `map.md` §6, and the Done when), or ask for
+>    something else. Chunks 4 and 5 may meet the same case. Should a
+>    commuting order, proven so, count as met?
+> 2. Say whether to go on with chunks 4 and 5 meanwhile next time.
+>    Your order read "STOP and wait", so I held them although they are
+>    independent test-only chunks.
+> 3. Not blocking: ISS-014, filed on the wave branch. A rebuild lost to
+>    an unreadable sector loses the array without `data_lost`, unlike a
+>    part's failure. Is it a bug or a rule? A fix changes behaviour, so
+>    not in v0.5.2.
+> 4. Not blocking: `Game` counts 485 methods by the shape tool; MS §13.1
+>    says 497. Its ceiling is 485, its current count.
+> **Branches left:** `v0.5.2-w1` (worktree
+> `/home/bastien/work/arch_gm-wt/v0.5.2-w1`); chunk branches
+> `v0.5.2-c1-type-checks`, `v0.5.2-c2-nested-guards`,
+> `v0.5.2-c3-order-hardware` (merged, worktrees removed). The wave gate
+> has not run. Wave cost so far: 6 agents, 168 tool calls, 11.7M
+> tokens in / 123k out, max context 123k, $4.80 at API prices.
+
 - **Driver:** the top-level session, under the owner's standing orders
   for the night of 2026-12-15 (merge each wave when its gate is green
   and the architect says ON COURSE; stop on DRIFT, an unmet Done when or
@@ -141,4 +177,36 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   - Driver: a `senior-executor` resumes on the three items (find a
     reversal an order test catches, or prove the order unobservable,
     as evidence for the owner; no edit to the map, plan or spec).
-  - Figures (so far, the builder and the senior just started): 2 agents, 42 tool calls, 2.4M tokens in / 25k out, max context 84k, $0.85 at API prices; the final line after the senior.
+  - Figures: 2 agents, 88 tool calls, 5.9M tokens in / 52k out, max context 104k, $2.43 at API prices.
+- **Chunk 3, the senior's resume** (senior-executor; no commit, nothing
+  to add; branch `v0.5.2-c3-order-hardware` at d118912a, worktree
+  removed):
+  - **The failed rebuild: pinned.** `endRebuild` (rebuild.go:368) sets
+    `a.lost` (:386), then `settleBox` (:387), then `rebuild_failed`
+    (:389). Swapping :386 and :387 fails `TestOrderOfAHardwareChange`
+    at point 10 (`States:app=up` against `app=down`: `settleBox` →
+    `runs` reads `lost`). The notice before the settle is unobservable
+    (`notify` only appends; `settleBox` emits only for a restoring box,
+    which cannot be rebuilding: refused at content/rebuild_array.go:23,
+    restore.go:509–520, session/act.go:82).
+  - **Row 1, `fleet.change` against `dropIO`: unobservable.**
+    `fleet.change` (fleet.go:91–118) touches only `f.boxes[i]` and
+    `f.sizes`; `dropIO` (disk.go:249) zeroes `g.disk.ioBacklog[i]`
+    unconditionally and reads no box field; `ioBacklog` is read only by
+    `diskInput`, `keepIO` and the codec. The orders differ only on a
+    panic in `fleet.change`, which fails the game with nothing written.
+    The swap passes 1032 tests in sim/..., save, validate, session,
+    view, live, httpapi.
+  - **Row 3, power returns: unobservable** (power off stays pinned).
+    `powerReturns` (power.go:168–181) reads `wasOff` before the write in
+    either order; the boxes' loop reaches `endBoot`, `fleet.change`,
+    `dropIO`, none of which reads the site's power fields (their
+    readers: `runs`, `BoxCause`, reach.go:208, rebuild.go:186,
+    `hasPower`). "Each seeing the new power" holds only from the boot's
+    end on, on a later tick, in either order. The swap passes the same
+    1032 tests.
+  - Found: ISS-014 (filed by the driver on the wave branch).
+- **Stopped for the owner** after chunk 3 (the summary at this entry's
+  top). Chunks 4 and 5 held, their briefs at
+  `/tmp/claude-1001/s/615896994578/scratchpad/briefs/c4.md`, `c5.md`
+  (regenerate with a fresh driver: the scratchpad may be cleared).

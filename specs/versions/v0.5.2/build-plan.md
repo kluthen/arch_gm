@@ -78,7 +78,7 @@ corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | planned |
+| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | in progress: 1, 2, 3 merged; stopped for the owner (chunk 3's Done when) |
 | 2 | 6, 7, 8 | wave 1 | planned |
 | 3 | 9, 10 | wave 2 | planned — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | planned — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
@@ -256,7 +256,8 @@ Architecture doc: §1, §2
 
 ### Chunk 3 — Order tests: a box's change and the hardware
 
-Status: planned
+Status: merged (w1, d118912a); Done when not met for two orders, waiting on the owner (wave log)
+Record: 90496329. Row 1's box change against `dropIO` and row 3's power return against the boxes proven unobservable (no reversal can fail); the owner rules.
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -302,7 +303,7 @@ Architecture doc: none
 
 ### Chunk 4 — Order tests: restores, ransomware, a region's outage
 
-Status: planned
+Status: ready (held: the driver stopped for the owner after chunk 3)
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -327,7 +328,7 @@ Architecture doc: none
 
 ### Chunk 5 — Order tests: the run phase, the flow, the minute, counters and the ledger
 
-Status: planned
+Status: ready (held: the driver stopped for the owner after chunk 3)
 Wave: 1
 Owner: builder
 Depends on: G1
