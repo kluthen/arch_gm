@@ -312,3 +312,13 @@ state and ports, for chunk 22b's architecture document.
   alternately, best of five: Tick 393.0 → 398.9 ns, TickV05Reference
   1862 → 1922, the rest equal or better; within noise.
   Figures: 1 agents, 67 tool calls, 6.2M tokens in / 39k out, max context 126k, $2.62 at API prices.
+- **Chunk 8 merged** (65e44d3; 0fd2ba3 and 8331ffa). `sim.NoticeKind` is
+  now a named type, and the notice-kind entries in
+  `content/notice_kinds.go` carry their fields (`Fields`, `Optional`,
+  `Variant`) as data, with no method. `view.NoticeKindsOf(set)` derives
+  its lists from them. The two `Schema` functions now take the set,
+  which is beyond the plan but needed for the same output.
+  `make generate` gives no diff and the goldens pass. `make bench` was
+  not run, left to the gate's M1, since `sim` changed only in types.
+  Figures: 1 agents, 52 tool calls, 2.9M tokens in / 21k out, max context 81k, $0.68 at API prices.
+- **All five chunks merged.** The wave gate runs next on an idle machine.

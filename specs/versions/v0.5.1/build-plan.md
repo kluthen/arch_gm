@@ -492,7 +492,7 @@ the other callers listed in the wave log. No deviation from the spec.
 
 ### Chunk 8 — Notice kinds declared once
 
-Status: planned
+Status: merged (w2, 65e44d3)
 Wave: 2
 Owner: builder
 Depends on: chunk 7
@@ -530,6 +530,15 @@ Architecture doc: §7 (MS §17)
 - Done when: adding a notice kind touches its declaration and the
   simulation's constant only; the stream and the schemas unchanged.
 - Verification: chunk checks.
+
+Record: 0fd2ba3 and 8331ffa (the entries split by version, under the
+function limit), merged 65e44d3. Beyond the plan: `httpapi.Schema`
+and `stream.Schema` take the `*registry.Set` (the field lists reach
+them only through it); `view.NoticeKinds` replaced by
+`view.NoticeKindsOf(set)`; boundary conversions in
+`session/snapshot.go`, `stream/journal.go`, `httpapi/routes.go`. The
+entries need no method: `api_registry_entry_interfaces`'s Revision
+holds as written.
 
 ### Chunk 9 — Closed vocabularies typed; object storage by its profile
 
