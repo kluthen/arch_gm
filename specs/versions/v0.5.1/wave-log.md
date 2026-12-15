@@ -543,3 +543,51 @@ state and ports, for chunk 22b's architecture document.
   figure is `web.coverage_file web/src/durability.ts` 94.63 → 92.53,
   from chunk 15. `make bench` was not run; the gate's M1 covers it.
   Figures: 1 agent, 93 calls, 5.7M in / 27k out, max ctx 98k, $1.08.
+- **Wave gate** (2026-12-15, coding-executor, HEAD 959692f0): every step
+  passed with no fixes.
+  - `make lint`: pass.
+  - `make quality QUALITY_ALLOW=…`: "no figure is worse".
+  - `test-race`, `test-web`: pass.
+  - `e2e`: 294 passed, 8 skipped.
+  - `generate` then diff: clean.
+  - M2 (`check-reports`): the 8 reports are identical.
+  - `doc-ids lint spec`: clean.
+  - The `policy-editor` flake did not show.
+
+  Figures:
+  - `go.shape.file_lines` 6355 → 6246.
+  - `web.shape.file_lines` 6378 → 5610.
+  - Allowed (D568), held at 86 and 688 in the baseline:
+    - `fields_per_struct` 46: `view.Document` 35, `validate.Run` 32,
+      `hardwareState` 27, `sim.Game` 25, `restoreState` 24, `live.Game` 23.
+    - `methods_per_type` 681: `sim.Game` 666, `scenario.semantics` 67,
+      `session.Session` 57, `scenario.decoder` 46, `live.Game` 45.
+  - Coverage dips within tolerance: `avail` 98.3 → 97.8, `httpapi`
+    88.4 → 88.3, `save` 89.3 → 89.1.
+  - `web/src/durability.ts` file coverage 94.63 → 92.53. The split changed
+    the file's denominator. The new modules: editor 99.09, estimate
+    98.68, requests 88.88, restores 91.5, words 90.0.
+- **M1** (best of three; the first run was under load ~11 after e2e. AMD
+  Ryzen 5 PRO 8640HS, go1.27.5, GOAMD64=v1):
+
+  | ns/tick | M0 | wave 3 | delta |
+  |---|---:|---:|---:|
+  | first-server | 358.3 | 331.4 | -7.5 % |
+  | v03-reference | 1082.8 | 1051.7 | -2.9 % |
+  | v04-reference | 1087.1 | 1072.9 | -1.3 % |
+  | api-gateway | 1647.4 | 1667.5 | +1.2 % |
+  | caps | 76172.6 | 75954.6 | -0.3 % |
+
+  Every scenario mean is within 5 %: pass. Go benchmarks: `BenchmarkTick`
+  363.0 ns/op against 344.9 (+5.3 %, the shortest microbenchmark, noisy;
+  the scenario means don't show it), `TickV05Reference` -3.1 %,
+  `TickCaps` +1.5 %. For the owner's attention, not a gate failure (M1
+  reads the scenario means). Watch it at wave 4.
+- **Baseline moved** from the gate's report (no rerun) to its gains.
+  Held at their committed values:
+  - `fields_per_struct` (86) and `methods_per_type` (688), under D568.
+  - `avail`, `httpapi` and `save` coverage: a move doesn't lock in a drop.
+  - `web/src/durability.ts` file coverage (94.63). A chunk that touches
+    that file will be held to 94.63 at chunk level; for the owner.
+
+  The comparison with the gate's report: "no figure is worse".
