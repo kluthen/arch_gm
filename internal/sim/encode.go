@@ -184,8 +184,8 @@ func (g *Game) encode() {
 	}
 
 	// 6. Ledger.
-	e.int(g.nextBilling)
-	meters := g.ledger.Meters()
+	e.int(g.books.nextBilling)
+	meters := g.books.ledger.Meters()
 	for i := range g.boxes {
 		usage := meters.Usage(i)
 		e.int(int64(len(usage)))
@@ -194,7 +194,7 @@ func (g *Game) encode() {
 			e.int(u.Seconds)
 		}
 	}
-	journal := g.ledger.Journal()
+	journal := g.books.ledger.Journal()
 	e.int(int64(journal.Len()))
 	for _, j := range journal.Entries(0) {
 		e.int(j.Tick)

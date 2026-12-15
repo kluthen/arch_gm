@@ -244,7 +244,7 @@ customers:
 		step(t, g, 1)
 	}
 	var egress []ledger.Entry
-	for _, e := range g.ledger.Journal().Entries(0) {
+	for _, e := range g.books.ledger.Journal().Entries(0) {
 		if e.Kind == ledger.KindEgress {
 			egress = append(egress, e)
 		}
@@ -380,7 +380,7 @@ func TestEgressAtTheMonthsStart(t *testing.T) {
 	if g.dur.egressUsed != 0 || g.dur.transfers[0].egressKB != 0 {
 		t.Errorf("free used %v, egress left %v; want both 0", g.dur.egressUsed, g.dur.transfers[0].egressKB)
 	}
-	es := g.ledger.Journal().Entries(0)
+	es := g.books.ledger.Journal().Entries(0)
 	if e := es[len(es)-1]; e.Kind != ledger.KindEgress || e.Amount != -money.Amount(70*90_000) {
 		t.Errorf("the last entry %+v; want 70 GB charged", e)
 	}
@@ -440,7 +440,7 @@ func TestCarriedDiskReachesItsSite(t *testing.T) {
 		t.Fatalf("r1 %+v; want its copy, carried to the vault, arriving two hours after %d", d, written)
 	}
 	var courier []ledger.Entry
-	for _, e := range g.ledger.Journal().Entries(0) {
+	for _, e := range g.books.ledger.Journal().Entries(0) {
 		if e.Kind == ledger.KindCourier {
 			courier = append(courier, e)
 		}

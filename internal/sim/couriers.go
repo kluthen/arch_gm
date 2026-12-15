@@ -190,8 +190,8 @@ func (g *Game) sendCourier(part, to int, t int64) {
 	st := g.sc.Hardware.Sites[dest]
 	m.to, m.arrives = to, t+seconds(st.Travel.Time)
 	g.setMedium(m)
-	_, failures := g.ledger.Courier(t, st.ID, st.Label, g.hw.parts[part].id, st.Travel.Cost)
-	g.cash.add(failures)
+	_, failures := g.books.ledger.Courier(t, st.ID, st.Label, g.hw.parts[part].id, st.Travel.Cost)
+	g.books.cash.add(failures)
 }
 
 // arrivals lands, at t, the couriers due, in the part list's order: a disk

@@ -24,7 +24,7 @@ func oneAccount(fields string) contractSpec {
 // invoicePayments is the invoice_payment entries booked so far.
 func invoicePayments(g *Game) []ledger.Entry {
 	var out []ledger.Entry
-	for _, e := range g.ledger.Journal().Entries(0) {
+	for _, e := range g.books.ledger.Journal().Entries(0) {
 		if e.Kind == ledger.KindInvoicePayment {
 			out = append(out, e)
 		}
@@ -122,8 +122,8 @@ func TestReceivablesAtStartAndTheirPayments(t *testing.T) {
 func TestNetZeroRenewalInvoicePaidTheSameDay(t *testing.T) {
 	_, g := loadContract(t, oneAccount(`contract_value: "12000.00", term_months: 1,
            started: "2026-12-05T00:00:00Z", invoicing: monthly, payment_terms_days: 0`))
-	if len(g.invoices.List()) != 0 {
-		t.Fatalf("a net-0 invoice issued before the start is a receivable: %+v", g.invoices.List())
+	if len(g.books.invoices.List()) != 0 {
+		t.Fatalf("a net-0 invoice issued before the start is a receivable: %+v", g.books.invoices.List())
 	}
 	renewal := tickOf(t, g, "2027-01-05T00:00:00Z")
 	runTo(t, g, renewal)
@@ -137,8 +137,8 @@ func TestNetZeroRenewalInvoicePaidTheSameDay(t *testing.T) {
 	if len(p) != 1 || p[0].Tick != renewal || p[0].Amount != 1000*money.MicrosPerUnit || p[0].Description != "Elm Partners, invoice of 2027-01-05" {
 		t.Fatalf("payments %+v, want 1,000.00 on the renewal's day", p)
 	}
-	if len(g.invoices.List()) != 0 {
-		t.Errorf("left open: %+v", g.invoices.List())
+	if len(g.books.invoices.List()) != 0 {
+		t.Errorf("left open: %+v", g.books.invoices.List())
 	}
 	billing := takeNotices(g, NoticeBilling)
 	if len(billing) != 1 || fieldsOf(billing[0])["invoice_payments"] != registry.MoneyText(1000*money.MicrosPerUnit) {
@@ -157,8 +157,8 @@ func TestNet60QuarterlyFirstPayment(t *testing.T) {
 	s.end = "2027-03-10T00:00:00Z"
 	_, g := loadContract(t, s)
 	elm := &g.segments[0].contract.accounts[0]
-	if elm.invoices != 1 || len(g.invoices.List()) != 1 {
-		t.Fatalf("at the start: %d invoices issued, open %+v", elm.invoices, g.invoices.List())
+	if elm.invoices != 1 || len(g.books.invoices.List()) != 1 {
+		t.Fatalf("at the start: %d invoices issued, open %+v", elm.invoices, g.books.invoices.List())
 	}
 	due := int64(60 * secondsPerDay)
 	runTo(t, g, due)
@@ -231,7 +231,7 @@ func TestInvoicesRestore(t *testing.T) {
 		t.Errorf("restored receivables %+v and upcoming %+v", r.Receivables(), r.Upcoming())
 	}
 
-	open := slices.Clone(g.invoices.List())
+	open := slices.Clone(g.books.invoices.List())
 	if len(open) != 2 {
 		t.Fatalf("open invoices %+v, want acme's and brill's", open)
 	}
@@ -239,22 +239,22 @@ func TestInvoicesRestore(t *testing.T) {
 		what   string
 		change func()
 	}{
-		{"a due instant off its payment terms", func() { g.invoices.List()[0].Due++ }},
-		{"an amount below 0", func() { g.invoices.List()[0].Amount = -1 }},
-		{"no such account", func() { g.invoices.List()[1].Account = 7 }},
-		{"no such segment", func() { g.invoices.List()[1].Segment = 1 }},
-		{"out of order", func() { g.invoices.Set([]ledger.Invoice{open[1], open[0]}) }},
+		{"a due instant off its payment terms", func() { g.books.invoices.List()[0].Due++ }},
+		{"an amount below 0", func() { g.books.invoices.List()[0].Amount = -1 }},
+		{"no such account", func() { g.books.invoices.List()[1].Account = 7 }},
+		{"no such segment", func() { g.books.invoices.List()[1].Segment = 1 }},
+		{"out of order", func() { g.books.invoices.Set([]ledger.Invoice{open[1], open[0]}) }},
 		{"an issue not yet reached", func() {
-			l := g.invoices.List()
+			l := g.books.invoices.List()
 			l[1].Issued, l[1].Due = g.tick, g.tick+30*secondsPerDay
 		}},
 		{"a paying batch past", func() {
-			l := g.invoices.List()
+			l := g.books.invoices.List()
 			l[0].Issued, l[0].Due = l[0].Issued-30*secondsPerDay, l[0].Due-30*secondsPerDay
 		}},
 		{"an issued count off the term's", func() { g.segments[0].contract.accounts[0].invoices-- }},
 	} {
-		g.invoices.Set(slices.Clone(open))
+		g.books.invoices.Set(slices.Clone(open))
 		acme := &g.segments[0].contract.accounts[0]
 		issued := acme.invoices
 		c.change()

@@ -369,7 +369,7 @@ func TestEncodingHeaderAndSensitivity(t *testing.T) {
 			j.e++
 			return func() { j.e = e }
 		},
-		"next billing": func(g *Game) func() { g.nextBilling++; return func() { g.nextBilling-- } },
+		"next billing": func(g *Game) func() { g.books.nextBilling++; return func() { g.books.nextBilling-- } },
 		"reading": func(g *Game) func() {
 			old := g.boxes[1].readings[1]
 			g.boxes[1].readings[1] = registry.Reading{Value: old.Value + 3, Data: true}
@@ -416,15 +416,15 @@ func TestBilledOnTheFirst(t *testing.T) {
 	s := defaults()
 	s.start, s.end = "2027-01-31T00:00:00Z", "2027-02-02T00:00:00Z"
 	g := newGame(t, s, Options{})
-	if g.nextBilling != 86400 {
-		t.Fatalf("the first billing is at tick %d, want 86400", g.nextBilling)
+	if g.books.nextBilling != 86400 {
+		t.Fatalf("the first billing is at tick %d, want 86400", g.books.nextBilling)
 	}
 	step(t, g, 86400)
-	if n := g.ledger.Journal().Len(); n != 0 {
+	if n := g.books.ledger.Journal().Len(); n != 0 {
 		t.Fatalf("%d entries before the 1st", n)
 	}
 	step(t, g, 1)
-	entries := g.ledger.Journal().Entries(0)
+	entries := g.books.ledger.Journal().Entries(0)
 	if len(entries) != 4 {
 		t.Fatalf("the batch has %d entries, want 4: %+v", len(entries), entries)
 	}
@@ -437,10 +437,10 @@ func TestBilledOnTheFirst(t *testing.T) {
 	if want := -(15_000_000 * 86400 / (31 * 86400)); int64(entries[1].Amount) != int64(want) {
 		t.Errorf("app's hosting charge = %d, want %d", entries[1].Amount, want)
 	}
-	if g.nextBilling != g.ledger.NextBilling(86400) {
-		t.Errorf("the next billing is at %d", g.nextBilling)
+	if g.books.nextBilling != g.books.ledger.NextBilling(86400) {
+		t.Errorf("the next billing is at %d", g.books.nextBilling)
 	}
-	if u := g.ledger.Meters().Usage(0); len(u) != 1 || u[0].Seconds != 1 {
+	if u := g.books.ledger.Meters().Usage(0); len(u) != 1 || u[0].Seconds != 1 {
 		t.Errorf("the meters after the billing tick: %+v, want 1 second", u)
 	}
 }
@@ -457,7 +457,7 @@ func TestLedgerEntriesSince(t *testing.T) {
 		t.Fatalf("entries before any booking: %+v", got)
 	}
 	step(t, g, 86401)
-	all := g.ledger.Journal().Entries(0)
+	all := g.books.ledger.Journal().Entries(0)
 	for _, c := range []struct {
 		since int64
 		want  int
@@ -469,7 +469,7 @@ func TestLedgerEntriesSince(t *testing.T) {
 	}
 	got := g.LedgerEntries(0)
 	got[0].Amount = 1
-	if g.ledger.Journal().Entries(0)[0].Amount == 1 {
+	if g.books.ledger.Journal().Entries(0)[0].Amount == 1 {
 		t.Error("LedgerEntries shares the journal's entries")
 	}
 }
@@ -875,24 +875,24 @@ func TestBilledWhileDownAndWhileResizing(t *testing.T) {
 	stepTo(t, g, resizeAt)
 	g.Queue(resize("app", "vm-2"))
 	step(t, g, 1)
-	if u := g.ledger.Meters().Usage(app); len(u) != 2 || u[0] != (ledgerUsage("vm-1", resizeAt)) || u[1] != ledgerUsage("vm-2", 1) {
+	if u := g.books.ledger.Meters().Usage(app); len(u) != 2 || u[0] != (ledgerUsage("vm-1", resizeAt)) || u[1] != ledgerUsage("vm-2", 1) {
 		t.Fatalf("app's meters on the resize's first tick: %+v", u)
 	}
 	const month = 28 * 86400
-	if g.nextBilling != month {
-		t.Fatalf("the billing is at %d, want %d", g.nextBilling, month)
+	if g.books.nextBilling != month {
+		t.Fatalf("the billing is at %d, want %d", g.books.nextBilling, month)
 	}
 	stepTo(t, g, month)
-	if u := g.ledger.Meters().Usage(db); len(u) != 1 || u[0] != ledgerUsage("db-1", month) {
+	if u := g.books.ledger.Meters().Usage(db); len(u) != 1 || u[0] != ledgerUsage("db-1", month) {
 		t.Fatalf("db, down all month, metered %+v", u)
 	}
-	if u := g.ledger.Meters().Usage(app); u[0].Seconds+u[1].Seconds != month {
+	if u := g.books.ledger.Meters().Usage(app); u[0].Seconds+u[1].Seconds != month {
 		t.Fatalf("app metered %+v, not every tick of the month", u)
 	}
-	from := g.ledger.Journal().Len()
+	from := g.books.ledger.Journal().Len()
 	step(t, g, 1)
 	var charges []int64
-	for _, e := range g.ledger.Journal().Entries(from) {
+	for _, e := range g.books.ledger.Journal().Entries(from) {
 		if e.Kind == "hosting_charge" {
 			charges = append(charges, -int64(e.Amount))
 		}
@@ -926,10 +926,10 @@ func TestSeededRunsAreRepeatableAndConserve(t *testing.T) {
 			step(t, g, 1800)
 			notices = append(notices, g.TakeNotices()...)
 			var sum int64
-			for _, e := range g.ledger.Journal().Entries(0) {
+			for _, e := range g.books.ledger.Journal().Entries(0) {
 				sum += int64(e.Amount)
 			}
-			if got := int64(g.Balance()); got != int64(g.ledger.Journal().StartingCash())+sum {
+			if got := int64(g.Balance()); got != int64(g.books.ledger.Journal().StartingCash())+sum {
 				t.Fatalf("seed %d, tick %d: balance %d is not the starting cash plus the entries", seed, g.Tick(), got)
 			}
 			seg := g.segments[0]

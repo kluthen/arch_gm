@@ -310,7 +310,7 @@ func TestObjectStorageBilledOnTheFirst(t *testing.T) {
 	for _, x := range []*Game{g, r} {
 		runTo(t, x, first+1)
 		var got []ledger.Entry
-		for _, e := range x.ledger.Journal().Entries(0) {
+		for _, e := range x.books.ledger.Journal().Entries(0) {
 			if e.Kind == ledger.KindStorage {
 				got = append(got, e)
 			}

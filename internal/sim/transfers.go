@@ -427,9 +427,9 @@ func (g *Game) chargeEgress(x *transfer) {
 		g.dur.egressUsed = after
 		return
 	}
-	_, after, failures := g.ledger.Egress(g.tick, g.boxes[x.from].id, gb, g.dur.egressUsed)
+	_, after, failures := g.books.ledger.Egress(g.tick, g.boxes[x.from].id, gb, g.dur.egressUsed)
 	g.dur.egressUsed = after
-	g.cash.add(failures)
+	g.books.cash.add(failures)
 }
 
 // leavesCloud tells whether transfer x moves data out of the cloud for a

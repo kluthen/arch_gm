@@ -320,7 +320,7 @@ type Game struct {
 	siteHardware
 	durability
 	market
-	books
+	books books
 	flowPlan
 	monitoring
 
@@ -653,24 +653,10 @@ func (g *Game) buildLedger() {
 			floors = append(floors, ledger.CashObjective{Index: i, Amount: amount})
 		}
 	}
-	g.ledger = ledger.New(ledger.Config{
+	g.books.open(g.sc, ledger.Config{
 		Start: g.sc.Start, StartingCash: g.sc.Economy.StartingCash, Overdraft: g.sc.Economy.Overdraft,
 		Boxes: ids, Owned: owned, SizePrices: prices, CashObjectives: floors,
 	})
-	g.nextBilling = g.ledger.NextBilling(0)
-	for _, e := range g.sc.Economy.RecurringExpenses {
-		line := ledger.ExpenseLine{ID: e.ID, Label: e.Label, Amount: e.Amount}
-		if e.Due == scenario.DueLastWorkingDay {
-			g.payroll = append(g.payroll, line)
-		} else {
-			g.expenses = append(g.expenses, line)
-		}
-	}
-	g.dayCash = g.sc.DayLevelCash()
-	g.nextBatch = -1
-	if g.dayCash {
-		g.nextBatch = g.ledger.NextDay(0)
-	}
 }
 
 // buildEvents sets each event's ticks through its timing, each drawing
@@ -831,15 +817,12 @@ func (g *Game) Ended() bool { return g.status == ended }
 // cash objectives are judged after such a tick (MS v0.3 §9.1). It is
 // false before a tick has run in this process: what the cash checks found
 // is not game state.
-func (g *Game) CashChecked() bool { return g.cash.checked }
+func (g *Game) CashChecked() bool { return g.books.cash.checked }
 
 // NextCashBatch is the tick the next cash batch is due at: the daily batch
 // with day-level cash, else the month's billing.
 func (g *Game) NextCashBatch() int64 {
-	if g.dayCash {
-		return g.nextBatch
-	}
-	return g.nextBilling
+	return g.books.nextCashBatch()
 }
 
 // NextCashCheck is the tick the cash checks next run at, as far as the
@@ -872,7 +855,7 @@ func (g *Game) Checkpoints() []Checkpoint {
 //
 // @spec-link [[api_game_reads]]
 func (g *Game) LedgerEntries(since int64) []ledger.Entry {
-	entries := g.ledger.Journal().Entries(0)
+	entries := g.books.ledger.Journal().Entries(0)
 	// the first entry booked at or after since: the journal is in tick order
 	i, _ := slices.BinarySearchFunc(entries, since, func(e ledger.Entry, t int64) int { return cmp.Compare(e.Tick, t) })
 	return slices.Clip(entries[i:])

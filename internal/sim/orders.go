@@ -250,8 +250,8 @@ func (e *entryGame) OrderPart(k int, model string, count int64) {
 	hw := g.hw
 	m := hw.modelAt[model]
 	sm := g.shopModelAt(model)
-	_, failures := g.ledger.Purchase(g.tick, model, hw.models[m].Label, sm.price, count)
-	g.cash.add(failures)
+	_, failures := g.books.ledger.Purchase(g.tick, model, hw.models[m].Label, sm.price, count)
+	g.books.cash.add(failures)
 	hw.orders = append(hw.orders, order{site: k, model: m, count: count, at: g.tick + sm.leadTime})
 	g.planHardware()
 }

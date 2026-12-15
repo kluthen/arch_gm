@@ -89,7 +89,7 @@ func TestSameTickOrder(t *testing.T) {
            started: "2027-01-01T00:00:00Z", invoicing: monthly}
 `
 				_, g := loadContract(t, s)
-				if !g.dayCash {
+				if !g.books.dayCash {
 					t.Fatal("the contract game has no daily batch")
 				}
 				first := tickOf(t, g, "2027-02-01T00:00:00Z")
@@ -158,7 +158,7 @@ func describe(g *Game, e entry) string {
 		switch {
 		case e.kind == entryContract:
 			return "contract step"
-		case g.dayCash:
+		case g.books.dayCash:
 			return "daily batch"
 		}
 		return "billing"
