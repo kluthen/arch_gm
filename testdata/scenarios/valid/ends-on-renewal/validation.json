@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "ends-on-renewal",
     "sha256": "1e463daf6607f9acb588a5a6fc550161262a28fab630f8e2f0a65baeebe823e5"

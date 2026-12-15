@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "hardware-minimal",
     "sha256": "9ce07b2b133bd3625323ca4869102a991cc68960d48a7445db7413007c44aa57"

@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "heavy-hitter",
     "sha256": "4eafffe9dc6165f7d00834a154bcac6f842717ace832ed5de6100a28fcae7d74"

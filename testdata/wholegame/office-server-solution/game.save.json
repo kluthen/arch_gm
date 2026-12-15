@@ -1,7 +1,7 @@
 {
   "format": "archgm/save",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "office-server",
     "sha256": "8d9177b34f9c77760bc527d4651455f6c5e2b50fb9902b036b571bcc9aa3d5e6",

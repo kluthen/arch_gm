@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "api-gateway",
     "sha256": "6fe384c2461e1d5be14117b2ab00e0630152932804ccd2bd865aadc2d691a679"

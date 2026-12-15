@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "unused-box",
     "sha256": "808c3285a6b033359de9ee41fd9f7bf1b517d39c888ad5a85efc87c777c48e13"

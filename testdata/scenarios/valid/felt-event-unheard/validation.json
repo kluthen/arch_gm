@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "felt-event-unheard",
     "sha256": "b357751b1db137ac061376fa1b43043deed9691e99c372fd9631272d89f5dafb"

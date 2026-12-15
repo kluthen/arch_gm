@@ -1,7 +1,7 @@
 {
   "format": "archgm/validation-report",
   "version": 1,
-  "engine": "0.4.0",
+  "engine": "0.5.0",
   "scenario": {
     "id": "circular-dependency",
     "sha256": "9adcc07f4c88b281b1947eecdacc7cbf3c6e1d9df12f43a82f0669f33e5b02f5"
