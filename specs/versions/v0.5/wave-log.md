@@ -1886,3 +1886,48 @@ pushed. κ = 2.
   `rule_restore_button` (D525), D529, D534, `carry_to_not_site`.
   Finding: `rule_scenario_size_limits` (DRAFT BUSINESS) still says 8
   segments and 6 journeys, against `req_segments_and_journeys`.
+- **Proposed atom texts held for the owner** (documentalist, wave 6
+  sync; apply through `atd update` once signed off):
+  1. `rule_topology_caps_are_performance_limits`: "12 journeys per
+     segment, 16 steps per call tree" → "6 journeys per segment, 12
+     steps per call tree"; add "The cap scenario's measure, 75.8 µs a
+     tick against 228 µs at the earlier caps, set them." (Check the
+     Contract first.)
+  2. `req_segments_and_journeys`: "1 to 12 journeys" → "1 to 6
+     journeys", interface "journeys[] (1 to 12)" → "(1 to 6)", add "(a
+     cap measured against the performance budget)".
+  3. `rule_golden_replays`: append after "and a shortage event": "; for
+     v0.5, a call tree, a gate, a cycle, a workload, a backup at peak,
+     a restore of each mode (full, partial, point in time), a
+     ransomware recovery and a broken backup (on a nightly policy)".
+  4. `specification_golden_layout`: append to the first bullet "For
+     v0.5: gateway-tree-gate, gateway-cycle, gateway-workloads,
+     backup-at-peak, restore-full, restore-partial,
+     restore-point-in-time, ransomware-recovery and broken-backup (a
+     nightly policy, never a continuous one)."
+  5. `specification_ui_connection_reads`: before "the state alone on
+     renewal_upcoming" add "the state and the actions listing on the
+     durability notices backup_failed, test_finished, restore_started,
+     restore_finished, restore_failed, box_encrypted, data_lost and
+     region_outage; the state alone on shipping_stopped and
+     shipping_caught_up; nothing on restore_paused and restore_resumed
+     (the frames carry them); both again when a frame's runs or
+     restores change, and on a courier's arrival;"; EXPECTATION "- Each
+     durability notice listed leads to a read of its parts; a
+     restore's pause and resumption lead to none."
+  6. `entity_notice`: "...except game_ended's: critical if the game is
+     lost, info if it is won." → "...except game_ended's (critical if
+     the game is lost, info if it is won) and test_finished's
+     (critical when its copy is unusable, info when usable)."; add
+     the durability kinds' fields (restore_started: box, what, mode,
+     policy, from, at, test, expected_end; restore_finished: box,
+     what, mode, rpo_hours, rpo_gb, rto; restore_failed: box, what,
+     reason, and the copy's policy, from, at; test_finished: policy,
+     from, at, box, usable, duration when known) and "restore_failed
+     is critical for every reason" (check against
+     `internal/view/notices.go`).
+  7. `rule_backup_notices`: after "a test found a copy unusable (and so
+     a broken backup)" add "(critical; a usable one is info)", after
+     "or failed" add "(critical for every reason)"; EXPECTATION "- An
+     unusable test copy and every failed restore are announced as
+     critical."
