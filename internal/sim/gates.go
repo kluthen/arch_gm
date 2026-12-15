@@ -74,7 +74,7 @@ func (g *Game) keepGates() {
 	}
 	for i := range g.market.pushes {
 		p := &g.market.pushes[i]
-		for k, j := range g.market.segments[p.segment].journeys {
+		for k, j := range p.journeys(g.market.segments) {
 			if j.gate {
 				o := &g.outs[p.out+k]
 				p.success[k] = success(o.Exposure, o.ErrorRate)
@@ -131,7 +131,7 @@ var gatesSection = &optionalSection{
 		e.int(int64(len(g.market.pushes)))
 		for i := range g.market.pushes {
 			p := &g.market.pushes[i]
-			for k, j := range g.market.segments[p.segment].journeys {
+			for k, j := range p.journeys(g.market.segments) {
 				if j.gate {
 					e.float(p.success[k])
 				}
@@ -171,7 +171,7 @@ var gatesSection = &optionalSection{
 		}
 		for i := range g.market.pushes {
 			p := &g.market.pushes[i]
-			for k, j := range g.market.segments[p.segment].journeys {
+			for k, j := range p.journeys(g.market.segments) {
 				if !j.gate {
 					continue
 				}

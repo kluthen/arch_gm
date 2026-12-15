@@ -236,7 +236,7 @@ func (g *Game) markLost() {
 	}
 	for i := range g.market.pushes {
 		p := &g.market.pushes[i]
-		for k, j := range g.market.segments[p.segment].journeys {
+		for k, j := range p.journeys(g.market.segments) {
 			mark(p.out+k, j.path)
 		}
 	}

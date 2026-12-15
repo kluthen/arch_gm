@@ -256,7 +256,7 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 	}
 	for i := range g.market.pushes {
 		p := &g.market.pushes[i]
-		for k := range g.market.segments[p.segment].journeys {
+		for k := range p.journeys(g.market.segments) {
 			add(first[p.segment]+k, p.out+k)
 		}
 	}

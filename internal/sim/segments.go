@@ -255,7 +255,7 @@ func (g *Game) layoutFlow() {
 		}
 	}
 	for _, p := range g.market.pushes {
-		for _, j := range g.market.segments[p.segment].journeys {
+		for _, j := range p.journeys(g.market.segments) {
 			for _, st := range j.path {
 				reached[st.box] = true
 			}

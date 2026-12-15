@@ -215,7 +215,7 @@ func (g *Game) layoutBackEdges() {
 	}
 	for i := range g.market.pushes {
 		p := &g.market.pushes[i]
-		for k, j := range g.market.segments[p.segment].journeys {
+		for k, j := range p.journeys(g.market.segments) {
 			if j.back != nil {
 				add(p.out+k, j.path, p.back[k])
 			}
@@ -287,7 +287,7 @@ var backEdgesSection = &optionalSection{
 		e.int(int64(len(g.market.pushes)))
 		for i := range g.market.pushes {
 			p := &g.market.pushes[i]
-			write(g.market.segments[p.segment].journeys, func(k int) []float64 { return p.back[k] })
+			write(p.journeys(g.market.segments), func(k int) []float64 { return p.back[k] })
 		}
 		for i := range g.workloads {
 			w := &g.workloads[i]
@@ -322,7 +322,7 @@ var backEdgesSection = &optionalSection{
 		}
 		for i := range g.market.pushes {
 			p := &g.market.pushes[i]
-			read(g.market.segments[p.segment].journeys, func(k, n int, v float64) { p.back[k][n] = v })
+			read(p.journeys(g.market.segments), func(k, n int, v float64) { p.back[k][n] = v })
 		}
 		for i := range g.workloads {
 			w := &g.workloads[i]

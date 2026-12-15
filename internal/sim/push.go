@@ -79,6 +79,10 @@ type push struct {
 	back          [][]float64
 }
 
+// journeys is its segment's journeys, among the given segments; its
+// slots (out, success, back) follow their order.
+func (p *push) journeys(segments []segment) []journey { return segments[p.segment].journeys }
+
 // rate is the push's arrivals per second, prospects / duration.
 func (p *push) rate() float64 { return float64(p.p.Prospects) / p.p.Duration.Seconds() }
 
@@ -191,7 +195,7 @@ func (g *Game) layoutPushes() {
 	for i := range g.market.pushes {
 		p := &g.market.pushes[i]
 		p.out = len(g.in.Journeys)
-		js := g.market.segments[p.segment].journeys
+		js := p.journeys(g.market.segments)
 		if g.gates && p.success == nil {
 			p.success, p.beta = make([]float64, len(js)), make([]float64, len(js))
 			for k := range p.success {
@@ -219,7 +223,7 @@ func (g *Game) layoutPushes() {
 func (m *market) addPushMinute(t int64, outs []flow.Output) error {
 	for i := range m.pushes {
 		p := &m.pushes[i]
-		for k, j := range m.segments[p.segment].journeys {
+		for k, j := range p.journeys(m.segments) {
 			o := &outs[p.out+k]
 			if j.requires >= 0 {
 				// Blocked visitors' requests fail: in E_p, not in XE_p.

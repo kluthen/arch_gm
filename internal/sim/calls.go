@@ -59,7 +59,7 @@ func (g *Game) AddCallRates(offered, admitted []float64) {
 			continue
 		}
 		jat := segAt[p.segment]
-		for k, j := range g.market.segments[p.segment].journeys {
+		for k, j := range p.journeys(g.market.segments) {
 			add(jat, p.out+k)
 			jat += len(j.path)
 		}
