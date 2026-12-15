@@ -68,7 +68,7 @@ test.describe("the restore dialog", () => {
     await expect(line).toBeFocused();
     await expect(
       page.locator('[data-region="map"] g[data-box="db"] [role="progressbar"]'),
-    ).toHaveAttribute("aria-label", /^○ Restoring/);
+    ).toHaveAttribute("aria-label", /^Restoring/);
     await expectAccessible(page);
   });
 
@@ -86,7 +86,7 @@ test.describe("the restore dialog", () => {
     );
     await expect(
       page.locator('[data-region="map"] g[data-box="db-spare"] [role="progressbar"]'),
-    ).toHaveAttribute("aria-label", /^○ Testing a copy/);
+    ).toHaveAttribute("aria-label", /^Testing a copy/);
   });
 });
 

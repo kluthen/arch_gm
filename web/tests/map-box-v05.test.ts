@@ -82,11 +82,12 @@ describe("a box's restore row", () => {
   it("words a restore, a partial restore and a test with their end, and the Projection forms", () => {
     const full = restoreRow({ kind: "restore", paused: false, progress: 0.45, end }, clock);
     expect(full.words).toBe("○ Restoring");
+    expect(full.said).toBe("Restoring");
     expect(full.short).toBe("○ Restore");
     expect(full.end).toBe(" · ≈ ends 14:20");
     expect(full.joined).toBe(true);
     expect(full.bar).toEqual({ from: 0, to: 1, at: 0.45 });
-    expect(full.sentence).toBe("○ Restoring, 45%, expected end about 14:20 UTC.");
+    expect(full.sentence).toBe("Restoring, 45%, expected end about 14:20 UTC.");
     const partial = restoreRow({ kind: "partial", paused: false, progress: 0.1, end }, clock);
     expect([partial.words, partial.short]).toEqual(["○ Partial restore", "○ Partial"]);
     const test = restoreRow({ kind: "test", paused: false, progress: 0.1, end }, clock);
@@ -110,11 +111,28 @@ describe("a box's restore row", () => {
     expect(restoreRow({ kind: "test", paused: true, progress: 0.2, end }, clock).words).toBe(
       "○ Test paused",
     );
+    const said = (kind: "restore" | "partial" | "test", paused: boolean) =>
+      restoreRow({ kind, paused, progress: 0.2, end }, clock).said;
+    expect([
+      said("restore", false),
+      said("partial", false),
+      said("test", false),
+      said("restore", true),
+      said("partial", true),
+      said("test", true),
+    ]).toEqual([
+      "Restoring",
+      "Partial restore",
+      "Testing a copy",
+      "Restore paused",
+      "Partial restore paused",
+      "Test paused",
+    ]);
   });
 
   it("stops after the words when the server gives no end", () => {
     const row = restoreRow({ kind: "restore", paused: false, progress: 0.3, end: null }, clock);
     expect(row.end).toBeNull();
-    expect(row.sentence).toBe("○ Restoring, 30%.");
+    expect(row.sentence).toBe("Restoring, 30%.");
   });
 });

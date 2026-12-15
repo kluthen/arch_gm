@@ -193,6 +193,7 @@ const geo = computed(() => tokens.value.geometry);
 // --- Layout -------------------------------------------------------------------
 
 const state = computed(() => model.state);
+const restoreRoom = computed(() => state.value?.durability != null);
 const boxes = computed(() => state.value?.boxes ?? []);
 const segments = computed(() => state.value?.segments ?? []);
 /** The player view's sites: none in a game without sites, whose map is v0.3's. */
@@ -1082,6 +1083,7 @@ onBeforeUnmount(() => {
                 :compact="drawn === 'compact'"
                 :price="prices.get(b.id) ?? null"
                 :restore="restores.get(b.id) ?? null"
+                :restore-room="restoreRoom && (b.kind === 'server' || b.kind === 'database')"
                 :geometry="geo"
                 :readings="readings[b.id] ?? {}"
                 :alerts="alertsByBox.get(b.id) ?? noAlerts"

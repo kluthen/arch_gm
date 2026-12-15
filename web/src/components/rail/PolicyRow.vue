@@ -12,7 +12,7 @@
 // @spec-link [[rule_ui_offers_exactly_the_listing]]
 // @spec-link [[rule_on_screen_definitions_from_lexicon]]
 // @spec-link [[rule_ui_holds_no_rule]]
-import { computed, ref, useId, useTemplateRef } from "vue";
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { useGameScreen } from "../../gameScreen";
 import {
   boxLabel,
@@ -58,6 +58,7 @@ const m = messages.backups;
 const { model, store } = useGameScreen();
 const ids = { more: useId(), broken: useId() };
 const idEl = useTemplateRef<HTMLElement>("idEl");
+const backUpEl = useTemplateRef<HTMLElement>("backUpEl");
 
 const state = computed(() => model.state);
 const clock = computed(() => state.value?.time ?? "");
@@ -139,6 +140,7 @@ const backUpShown = computed(
 
 async function backUp(): Promise<void> {
   if (backing.value || props.reconnecting) return;
+  const hadFocus = document.activeElement === backUpEl.value;
   backing.value = true;
   refusal.value = null;
   const sent = await sendBackup(model.id, id.value);
@@ -147,6 +149,14 @@ async function backUp(): Promise<void> {
     store.reread("state");
     store.reread("actions");
     emit("backedUp", id.value);
+    if (hadFocus) {
+      // The button goes once the state carries the run: focus goes to the row.
+      const stop = watch(backUpShown, (shown) => {
+        if (shown) return;
+        stop();
+        void nextTick(() => idEl.value?.focus());
+      });
+    }
     return;
   }
   if (sent.words === "wrong-address") showWrongAddress();
@@ -223,6 +233,7 @@ defineExpose({ focusId: () => idEl.value?.focus() });
       <div class="policy-row-actions" data-part="policy-actions">
         <button
           v-if="backUpShown"
+          ref="backUpEl"
           type="button"
           class="btn btn-sm"
           data-part="back-up-now"

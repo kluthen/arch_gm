@@ -126,6 +126,8 @@ export interface ArrayRow {
   /** The bar: an action's ticks, or the array's own progress in percent; null for none. */
   readonly bar: { readonly from: number; readonly to: number; readonly at: number } | null;
   readonly sentence: string;
+  /** The row's words without their glyph, for the accessible name. */
+  readonly said?: string;
   /** The end carries its own separator and never leaves one hanging (a restore row's). */
   readonly joined?: boolean;
 }
@@ -148,15 +150,41 @@ export interface RestoreRowInput {
  */
 export function restoreRow(restore: RestoreRowInput, clock: string): ArrayRow {
   const kinds = {
-    restore: { words: m.restoring, short: m.restoringShort, paused: m.restorePaused },
-    image: { words: m.restoring, short: m.restoringShort, paused: m.restorePaused },
-    partial: { words: m.partialRestore, short: m.partialShort, paused: m.partialPaused },
-    test: { words: m.testingCopy, short: m.testingShort, paused: m.testPaused },
+    restore: {
+      words: m.restoring,
+      short: m.restoringShort,
+      paused: m.restorePaused,
+      said: m.restoringSaid,
+      saidPaused: m.restorePausedSaid,
+    },
+    image: {
+      words: m.restoring,
+      short: m.restoringShort,
+      paused: m.restorePaused,
+      said: m.restoringSaid,
+      saidPaused: m.restorePausedSaid,
+    },
+    partial: {
+      words: m.partialRestore,
+      short: m.partialShort,
+      paused: m.partialPaused,
+      said: m.partialSaid,
+      saidPaused: m.partialPausedSaid,
+    },
+    test: {
+      words: m.testingCopy,
+      short: m.testingShort,
+      paused: m.testPaused,
+      said: m.testingSaid,
+      saidPaused: m.testPausedSaid,
+    },
   }[restore.kind];
   const percent = Math.round(restore.progress * 100);
   const time = restore.paused || restore.end === null ? null : clockTime(restore.end, clock);
   const words = restore.paused ? kinds.paused : kinds.words;
+  const said = restore.paused ? kinds.saidPaused : kinds.said;
   return {
+    said,
     words,
     short: restore.paused ? kinds.paused : kinds.short,
     end: time === null ? null : `${m.separator}${fill(m.endsApprox, { time })}`,
@@ -164,8 +192,8 @@ export function restoreRow(restore: RestoreRowInput, clock: string): ArrayRow {
     bar: { from: 0, to: 1, at: restore.progress },
     sentence:
       time === null
-        ? fill(m.restoreName, { words, percent })
-        : fill(m.restoreNameEnd, { words, percent, time }),
+        ? fill(m.restoreName, { words: said, percent })
+        : fill(m.restoreNameEnd, { words: said, percent, time }),
   };
 }
 
@@ -348,6 +376,8 @@ const props = defineProps<{
   restore?: RestoreRowInput | null;
   /** The compact form (Map: Compact form): kind tag and glyph, label, one mini gauge per metric, a bar. */
   compact?: boolean;
+  /** A durability game's server or database keeps room for a restore's row. */
+  restoreRoom?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -357,6 +387,7 @@ const emit = defineEmits<{
 
 const g = computed(() => props.geometry);
 const onSite = computed(() => props.site?.onSite === true);
+const keepsRow = computed(() => onSite.value || props.restoreRoom === true);
 const words = computed<BoxWords>(() => ({ onSite: onSite.value, price: props.price ?? null }));
 /**
  * The box as the map reads it, whatever the state's metrics hold (Map:
@@ -382,6 +413,16 @@ const restoreShown = computed(
 );
 const row = computed(() => {
   if (restoreShown.value && props.restore != null) return restoreRow(props.restore, props.clock);
+  if (props.box.encrypted === true && props.box.action === null) {
+    return {
+      words: m.encrypted,
+      short: m.encrypted,
+      end: null,
+      bar: null,
+      sentence: m.encryptedName,
+      said: "Encrypted",
+    } satisfies ArrayRow;
+  }
   return onSite.value
     ? arrayRow(props.box.action, props.site?.array, props.clock, props.tick)
     : null;
@@ -438,7 +479,7 @@ function measure(): void {
     return;
   }
   // A site box keeps its progress row's room, used or not.
-  const p = onSite.value ? null : progress.value;
+  const p = keepsRow.value ? null : progress.value;
   const rest = p === null ? h : h - p.getBoundingClientRect().height / scaleOf(el) - g.value.s2;
   emit("measured", Math.max(0, rest));
 }
@@ -536,7 +577,10 @@ const sizeLine = computed(() => sizeWords(props.box, words.value));
 
 const progressName = computed(() => {
   if (restoreShown.value) {
-    return fill(m.progressName, { action: row.value?.words ?? "", label: props.box.label });
+    return fill(m.progressName, {
+      action: row.value?.said ?? row.value?.words ?? "",
+      label: props.box.label,
+    });
   }
   return props.box.action === null
     ? ""
@@ -715,7 +759,7 @@ const progressText = computed(() =>
             class="map-progress"
             aria-hidden="true"
           >
-            <span class="map-progress-label" :style="onSite ? twoLines : undefined">{{
+            <span class="map-progress-label" :style="keepsRow ? twoLines : undefined">{{
               actionWords(box.action)
             }}</span>
             <ProgressLine
@@ -726,7 +770,7 @@ const progressText = computed(() =>
               :value-text="progressText"
             />
           </div>
-          <div v-else-if="onSite" class="map-progress" aria-hidden="true">
+          <div v-else-if="keepsRow" class="map-progress" aria-hidden="true">
             <span class="map-progress-label" data-row="array" :style="twoLines"></span>
             <div class="progress" :style="unused"></div>
           </div>
