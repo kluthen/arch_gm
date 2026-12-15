@@ -569,7 +569,7 @@ Architecture doc: §7 (MS §17)
 
 ### Chunk 10 — Queue entry kinds made explicit
 
-Status: planned
+Status: merged (w2, 6ced88c)
 Wave: 2
 Owner: senior
 Depends on: chunk 2
@@ -604,6 +604,12 @@ Architecture doc: §4 (MS §17)
 - Done when: no entry kind is encoded in a sequence number; chunk 2's
   same-tick test and the golden replays pass unchanged.
 - Verification: chunk checks.
+
+Record: 75906c6, merged 6ced88c. Beyond the Changes line, one entry
+literal each in `location.go`, `orders.go`, `power.go`, `rebuild.go`,
+`tickets.go`, `push.go`. The ranks now live in `queue.go`'s
+`entryKinds`; `hardware.go`'s table keeps its rows in rank order, keyed
+by entry kind (for `specification_hardware_instants_queue`'s Revision).
 
 ### Chunk 11 — The game's fields grouped into embedded subsystems
 

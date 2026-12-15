@@ -295,3 +295,20 @@ state and ports, for chunk 22b's architecture document.
   the same parallel load. Chunk 11's 1114 was load, not a regression.
   Figures: 1 agents, 91 tool calls, 8.5M tokens in / 39k out, max context 127k, $1.54 at API prices.
 - **Chunk 8 started** after chunk 7's merge.
+- **Chunk 10 merged** (6ced88c; chunk commit 75906c6; senior-executor). An entry is now
+  `{kind entryKind, seq, gen}`. `queue.go`'s `entryKinds` gives each kind
+  a class and a rank. The order is class, rank, seq, gen, then kind, the
+  last key putting an announcement before its event. `seqContract`,
+  `hardwareSeq`, `isHardware`, the `rank*` constants and the flags are
+  gone. A hardware instant's listing order moved from `gen` to `seq`,
+  and an offer push's `seq` is now the offer's index. `TestSameTickOrder`
+  and the goldens pass unchanged; quality-chunk "no figure is worse".
+  For 22b (§4): the kinds and ranks live in `internal/sim/queue.go`.
+  **Silent default, for the gate:** a kind missing from `entryKinds`
+  sorts as class 0 with no error, which is against "fail loud". A test
+  that every `entryKind` has a row is proposed at the gate.
+  Bench: the machine was loaded (load ~13, an outside `llama-server` at
+  ~560 % CPU), so there is no M0 comparison. Base and change run
+  alternately, best of five: Tick 393.0 → 398.9 ns, TickV05Reference
+  1862 → 1922, the rest equal or better; within noise.
+  Figures: 1 agents, 67 tool calls, 6.2M tokens in / 39k out, max context 126k, $2.62 at API prices.
