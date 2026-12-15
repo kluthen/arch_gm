@@ -477,3 +477,69 @@ state and ports, for chunk 22b's architecture document.
   and a Revision naming `EntryKind`. Chunk 15 now has
   `specification_ui_v05_durability_slices` in its Atoms and a Revision
   on the `durability.ts` path.
+- **Chunk 15** merged (39a6d73f, merge 3a5c72f8). `durability.ts` 211 lines
+  (slice, shared types, selectors) plus `web/src/durability/{words,editor,estimate,restores,requests}.ts`
+  (168/372/295/342/53). The unit tests passed unchanged (987/987), and the E2E
+  specs policies, policy-marks and restores passed. Four importers outside the
+  Changes list were repointed (`notices.ts`, `CopyChip.vue`, `MapView.vue`,
+  `BoxTab.vue`), plus one import line in `backups-part.test.ts`.
+  `quality-chunk` failed on a flaky test: `policy-editor.test.ts` "asks at once
+  for the draft as preset…". It also fails on the unchanged wave branch, under
+  coverage and load (four chunks ran at once). Watch it at the gate.
+  Figures: 1 agent, 40 calls, 1.7M in / 17k out, max ctx 60k, $0.49.
+- **Chunk 13** merged (merge 8f71f7fe). `internal/sim/books.go` holds the type
+  `books` and `tickCash`. `Game.books` is now a named field, and `books` holds
+  no `*Game`. The entry-kind classification is written once (`classify` →
+  `billTally`). `g.bill` and `g.batch` are thin wrappers that keep the order:
+  the notice, then the cash.
+  Owned state for 22b: `ledger`, `nextBilling`, `expenses`, `payroll`,
+  `addedExpenses`, `dayCash`, `nextBatch`, `cash`, `invoices`. Ports, all from
+  the coordinator: `month{segments, fees, storage}` from `g.month()`, the
+  anniversary bills (`s.groups.Settle`), and `paid` (a func).
+  Stay on `Game` (they read the market): `Receivables`, `buildInvoices`,
+  `issueInvoices`, `checkInvoice`.
+  Checks: sim+save 704 passed, golden 31 passed, generate clean,
+  quality-chunk 0. The bench was noisy under κ=4 (best 562.9 ns/tick).
+  **Open:** the ledger's encode/decode section (the meters and the journal)
+  was not moved onto `books`; it would need a port for the box ids and
+  `sizeID`. This falls short of MS §7.1 (each subsystem writes and reads its
+  own section) and is not in the Done when. Sent to spec-writer.
+  Figures: 1 agent, 26 calls, 1.4M in / 14k out, max ctx 73k, $0.46.
+- **Chunk 14** merged (2f98869e, merge bae425e5). `internal/sim/fleet.go`
+  holds the type `fleet`, now the named field `Game.fleet`, with no `*Game`.
+  The fleet owns its save sections (section 3, and the box sums in section
+  5). The coordinator `changeBox` calls `endBoot`, then `fleet.change`, then
+  `dropIO`; `dropIO` moved after the box's whole change, and no field it
+  writes is read in between.
+  A box's site is read in one place, `siteHardware.place(i)`. `buildDisk`'s
+  cloud list now uses `place(i) == outside`; this differs from before only
+  for a box on a site with no hardware block, which validation refuses.
+  Owned state and methods are in the commit message, for 22b.
+  Checks: sim+save 704, golden 31, generate clean, quality-chunk "no figure
+  worse".
+  **Merge:** a conflict outside a shared list, on one line of
+  `transfers.go` (chunk 13's and 14's renames). The chunk owner resolved it
+  by applying both renames instead of stopping; it was mechanical, so the
+  driver accepts it. Chunk 9 was told the renames before its own merge.
+  Box reads left on `Game` for their own subsystems' extractions:
+  `BoxID`, `BoxIndex`, `stores`, `targetBox`, `bootStart`, `BoxStatus`,
+  `restoreBox`, `ioStep`.
+  Figures: 1 agent, 74 calls, 8.2M in / 57k out, max ctx 158k, $3.53.
+- **Chunk 9** merged (777751b6, merge 98baf894). New file
+  `internal/sim/vocab.go`, where the plan said "Creates: none"; it holds the
+  type declarations, so `file_lines` stays flat. Typed: `restoreMode`,
+  `restorePhase`, `runOutcome`, `copyTest`, `transferPhase`,
+  `recoveryKind`, plus `brokenPhase` and `lineKind`; `ledger.EntryKind`
+  (every `Kind*` constant); `sim.FailureEffect`. The wire types stay
+  strings and are converted at the boundary. The `reason*` strings stay
+  untyped because they mix with `registry.Reason*`.
+  Object storage is now recognised by `prof.CPU`: `content` confirmed only
+  `object_storage` has no processor. It goes through `Game.BoxProfile(i)`,
+  and no comparison is left.
+  The chunk merged w3 into its branch first, then resolved the
+  chunk 13/14 renames there.
+  Checks: go tests on sim, save, ledger, view, validate, content, stream
+  and session; golden 31; generate clean. quality-chunk: the only worse
+  figure is `web.coverage_file web/src/durability.ts` 94.63 → 92.53,
+  from chunk 15. `make bench` was not run; the gate's M1 covers it.
+  Figures: 1 agent, 93 calls, 5.7M in / 27k out, max ctx 98k, $1.08.

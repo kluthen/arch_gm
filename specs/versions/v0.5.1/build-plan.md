@@ -546,7 +546,7 @@ holds as written.
 
 ### Chunk 9 — Closed vocabularies typed; object storage by its profile
 
-Status: in progress
+Status: merged (w3, 777751b6)
 Wave: 3
 Owner: builder
 Depends on: chunk 7
@@ -583,6 +583,7 @@ Architecture doc: §7 (MS §17)
   bare literal of it is compared outside its declaration; the wire,
   saves and reports unchanged.
 - Verification: chunk checks.
+Record: 777751b6, merged 98baf894. Created `internal/sim/vocab.go` (the plan said none); also typed `brokenPhase`, `lineKind`, `sim.FailureEffect`; object storage by `prof.CPU` via `Game.BoxProfile`, no comparison left; the `reason*` strings left untyped (mixed with registry strings). Wave log, wave 3.
 
 ### Chunk 10 — Queue entry kinds made explicit
 
@@ -707,7 +708,7 @@ differs slightly). Reported in the chunk's report, wave log.
 
 ### Chunk 13 — The books extracted
 
-Status: in progress
+Status: merged (w3, 2cc1a4d5)
 Wave: 3
 Owner: builder
 Depends on: chunk 11
@@ -733,10 +734,11 @@ Architecture doc: §3.5 (MS §17)
 - Done when: `books` holds no `*Game`; the books' fields are reached
   only through it; everything passes; M1 holds.
 - Verification: chunk checks.
+Record: 2cc1a4d5, merged 8f71f7fe. The ledger's encode/decode section stays on the coordinator (needs a box-id/`sizeID` port); short of MS §7.1, sent to spec-writer. Wave log, wave 3.
 
 ### Chunk 14 — The boxes extracted
 
-Status: in progress
+Status: merged (w3, 2f98869e)
 Wave: 3
 Owner: senior
 Depends on: chunk 11
@@ -764,10 +766,11 @@ Architecture doc: §3.1 (MS §17)
 - Done when: `fleet` holds no `*Game`; a box's site is read in one
   place; everything passes; M1 holds.
 - Verification: chunk checks.
+Record: 2f98869e, merged bae425e5. `place(i)` on `siteHardware`; `dropIO` after the box's whole change (no read in between). Wave log, wave 3.
 
 ### Chunk 15 — `durability.ts` split
 
-Status: in progress
+Status: merged (w3, 39a6d73f)
 Wave: 3
 Owner: builder
 Depends on: chunk 12
@@ -799,6 +802,7 @@ Architecture capture: none
   `restores` E2E specs pass unchanged.
 - Verification: chunk checks; `make e2e` for `policies`, `policy-marks`,
   `restores`.
+Record: 39a6d73f, merged 3a5c72f8. Four importers outside Changes repointed; `durability.ts` file coverage 94.63 → 92.53. Wave log, wave 3.
 
 ### Chunk 16 — The site hardware extracted
 
