@@ -2102,3 +2102,22 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   partial-move fallback not taken (beyond MS §7.2: O87). Now in: v0.5.1
   [build plan](versions/v0.5.1/build-plan.md) v13 (chunks 19, 20, 22a,
   22b, Waves, G5); the port list in its wave log, wave 5.
+- **D573 (2026-12-15): the point releases after v0.5.1 renumbered and
+  moved after later milestones; amends D548** (which stays as written).
+  v0.5.4 the tick cost becomes **v0.6.1**, after v0.6 (observability
+  and alerting); v0.5.3 moving boxes during a game becomes **v0.7.1**,
+  after v0.7 and before v0.8, because v0.8 decides where modules run
+  and a placement that can change during a game is its groundwork;
+  v0.5.2 expandability (ISS-007 with it) becomes **v0.8.1**, after v0.8
+  and before v0.9. v0.5.1 unchanged; v0.6 still starts with the owner's
+  spec session. For the owner: v0.8 adds its kinds before the
+  expandability lands, so it adds them the current way or pulls part of
+  v0.8.1 forward; ISS-007 (the shop cannot order removable disks or NAS
+  enclosures) waits until v0.8.1 unless fixed on its own earlier; D572's
+  durability ports are now due before v0.7.1. Owner's ruling. Now in:
+  [roadmap](../docs/roadmap.md) overview, "Renumbered after v0.5.1",
+  "v0.6.1", "v0.7.1", "v0.8.1".
+- **D574 (2026-12-15): expandability moves from v0.8.1 to v0.7.2,
+  after moving boxes; amends D573,** so v0.8 adds its kinds on it.
+  ISS-007 waits until v0.7.2 unless fixed earlier. Owner's ruling. Now
+  in: [roadmap](../docs/roadmap.md) "Renumbered after v0.5.1", "v0.7.2".
