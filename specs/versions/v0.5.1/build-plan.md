@@ -1,6 +1,8 @@
 # v0.5.1 — Build plan
 
-Status: v9 (2026-12-15): chunk 13's remainder placed in chunk 17 (the
+Status: v10 (2026-12-15): spec D571 (chunk 24, the guards tightened,
+inserted before wave 4 on its own branch; chunk 16 waits for it).
+v9 (2026-12-15): chunk 13's remainder placed in chunk 17 (the
 ledger's save section, 6, onto `*books`; no save byte changes).
 v8 (2026-12-15): wave 3's preflight corrections (chunks 9,
 15: Atoms and Revisions only, no scope change; chunks 13, 14 none).
@@ -83,7 +85,8 @@ is corrected.
 | 1 | 1, 2, 3, 4, 5, 6 | G1, G2 | merged |
 | 2 | 7, 8, 10, 11, 12 | wave 1 | merged |
 | 3 | 9, 13, 14, 15 | wave 2 | gated |
-| 4 | 16, 17, 18 | wave 3 | planned |
+| — | 24 | wave 3 | planned — one chunk outside a wave (spec D571): the guards chunk 16 relies on, built on its own branch `v0.5.1-guards`, gated at wave-gate depth for the suites it touches, merged on the owner's word (G3) before wave 4's branch is cut |
+| 4 | 16, 17, 18 | wave 3; chunk 24 | planned |
 | 5 | 19, 21, 23 | wave 4 | planned |
 | 6 | 20, 22 (22a, 22b) | wave 5; G4 | planned — two chunks: durability's second half and the flow plan's extraction are the end of the critical path, and the game cannot be trimmed, nor its architecture written, before both |
 
@@ -96,6 +99,7 @@ is corrected.
 6         ├─▶ 14 ──▶ 16 ──▶ 19 ──▶ 20 ──▶ 22a ──▶ 22b
           └─▶ 21 ────────────────────────┘
 12 ──▶ 15 ──▶ 18
+24 (before wave 4) ──▶ 16
 ```
 
 Chunks placed later than their earliest wave to fill thin waves:
@@ -811,7 +815,7 @@ Record: 39a6d73f, merged 3a5c72f8. Four importers outside Changes repointed; `du
 Status: planned
 Wave: 4
 Owner: senior
-Depends on: chunk 14
+Depends on: chunk 14, chunk 24
 Architecture capture: none
 Architecture doc: §3.2 (MS §17)
 
@@ -1123,6 +1127,73 @@ Architecture doc: §2 (MS §17)
   builds a game (or not at all); everything passes.
 - Verification: chunk checks.
 
+### Chunk 24 — Guards tightened: every hardware rank, the sweep's reach, the reports' engine line
+
+Status: planned
+Wave: before 4, own branch v0.5.1-guards
+Owner: senior
+Depends on: wave 3
+Architecture capture: none
+Architecture doc: §6 (MS §17)
+
+- Goal: close the three gaps found in chunk 2's guards (ISS-010,
+  ISS-011, ISS-012) before the extraction chunks of wave 4 move the
+  hardware's queue entries and the decoders (spec D571; MS §4 items
+  1–4).
+- Scope: in: (a) ISS-011: a `TestSameTickOrder` case with an instant of
+  every hardware kind (power, ticket, delivery, arrival, rebuild,
+  failure) and a box's completion due on one tick, written against
+  today's code so it pins today's order; (b) ISS-012: the snapshot
+  sweep's reach: at swept ticks (every daily checkpoint, and ticks
+  chosen where a box's backlog, a journey's `errE` and the disk's
+  `ioBacklog` are non-zero), the state decoded from its snapshot must
+  encode to the same bytes as the original state at that tick; the
+  middle-checkpoint resume to the end stays; a value no golden case
+  holds non-zero at any tick is swept on the restore test's state that
+  does (`TestDataAndIOBacklogResumeAcrossASave` and kin), said in
+  `docs/quality.md`; the cost bound: `TestGolden` within 20 s of its
+  ~40 s today on the reference machine, recorded; (c) ISS-010: the
+  reports still compared byte for byte; when a scenario's report
+  differs only on its `engine` line, `tools/check-reports.sh` says so
+  ("only the engine version differs: the version's commit did not
+  rewrite it", MS §4 item 1); `docs/quality.md`'s sweep and reports
+  paragraphs; the three issues closed. Out: any engine behaviour; any
+  golden replay, save or validation report re-recorded; the release
+  gate's version bump itself.
+- Creates: none.
+- Changes: `internal/sim/queue_order_test.go`,
+  `internal/save/golden_test.go`, `tools/check-reports.sh`,
+  `docs/quality.md`, `internal/sim/export_test.go` (only if the sweep
+  needs a test-only hook into the encoder); only for a value no golden
+  case reaches, the restore test that does: `internal/sim/disk_test.go`,
+  `internal/sim/push_test.go` or `internal/sim/restore_test.go`;
+  `issues/ISS-010_20261215_check_reports_fails_on_engine_bump.md`,
+  `issues/ISS-011_20261215_same_tick_test_misses_hardware_ranks.md`,
+  `issues/ISS-012_20261215_snapshot_sweep_misses_some_decode_losses.md`.
+- Shared: `internal/sim/export_test.go`, `docs/quality.md`.
+- Interfaces: snapshot capture and restore — `internal/session/snapshot.go`;
+  the queue's kinds and ranks — `internal/sim/queue.go` (`entryKinds`);
+  the save sections — `internal/sim/encode.go`, `internal/sim/decode.go`;
+  the engine version — `archgm version` (`internal/version/version.go`).
+- Spec sections: [MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked)
+  items 1, 2, 3, 4.
+- Atoms: `rule_tick_processing_order`, `specification_hardware_instants_queue`,
+  `rule_daily_state_checkpoints`, `specification_snapshot_validity`.
+- Revisions: none expected.
+- Done when: the new same-tick case passes, and fails when the ticket
+  and delivery ranks are swapped in `entryKinds` (shown, then
+  reverted); the sweep passes on every golden case, and each of the
+  three planted losses fails it, one at a time (`b.backlog`, `j.errE`
+  in `decode.go`, `g.disk.ioBacklog[i]` in `disk.go`, discarded; shown,
+  then reverted); `TestGolden`'s duration recorded within its bound;
+  `make check-reports` passes, and with `EngineVersion` moved to 0.5.1
+  (shown, then reverted) names every scenario with the engine-only
+  message; no golden or report byte changed.
+- Verification: chunk checks, plus `go test ./internal/sim
+  ./internal/save` and `make check-reports`; the driver gates it at
+  wave-gate depth for the suites it touches (spec D571).
+- Split rule: none expected.
+
 ## Release gate
 
 Every item of the [definition of done](master-spec.md#15-definition-of-done)
@@ -1134,6 +1205,7 @@ without QUALITY_ALLOW, so `go.shape.methods_per_type` and
 rework leaves them no worse than at chunk 1 (M3; definition of done
 item 11); M1 best of three, M2, M3; M4, the architecture document matching
 the code as built (checked, not assumed); the sweep (`make whole-game`); the
-engine reports 0.5.1, the saves' `engine` field the only golden bytes
-re-recorded (said in its commit); the release notes
+engine reports 0.5.1, the `engine` field of the saves and of the
+validation reports (fixtures' and scenarios') the only bytes rewritten,
+in the version's commit (said in it; MS §4 item 1); the release notes
 (`release-notes.md`).
