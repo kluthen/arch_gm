@@ -57,3 +57,11 @@ state and ports, for chunk 22b's architecture document.
   lacks `check-reports`. Figures: 1 agent, 70 tool calls, max context
   159k, $3.07.
 - **Dispatched:** chunks 4 and 5 (chunk-builders), chunk 3 still running.
+- **Chunk 3 merged** (297845f; chunk-builder): ISS-009 (a panicking game
+  held failed per D564, the handler's 500, the validator's
+  `engine_error`) and ISS-008 closed; Boolean cases added in
+  `sim/location.go` and `cli/catalog.go` beyond the listed files.
+  Notes for the gate: the Boolean action-param decode has no round-trip
+  test; `go test -race ./internal/validate` runs over 10 min. Figures:
+  1 agents, 55 tool calls, 3.7M tokens in / 32k out, max context 102k, $0.94 at API prices.
+- **Dispatched:** chunk 6 (chunk-builder); 4 and 5 running.

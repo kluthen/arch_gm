@@ -228,7 +228,8 @@ Architecture doc: §6 (MS §17)
 
 ### Chunk 3 — A panic ends its game, not the server; a Boolean in the view
 
-Status: in progress
+Status: merged (w1, 297845f)
+Record: 83a9f6f; the every-type test spread per package (registry, view, sim) over one list, `registry.Types()`; Boolean cases also added in `sim/location.go` (encode and decode) and `cli/catalog.go` (untested); `store.go` unchanged.
 Wave: 1
 Owner: builder
 Depends on: G1
