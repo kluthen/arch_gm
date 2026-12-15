@@ -31,10 +31,16 @@ quality`; *reviewed* ones are read at review.
 
 - **Size (checked, soft).** Go: a function at most 200 lines, nesting
   at most 5 levels, a file at most 600 lines (past 800, a refactor
-  candidate), a type at most 40 methods, a struct at most 20 fields.
-  UI (TypeScript, Vue): a function at most 200 lines, nesting at most
-  5, a file or component at most 600 lines. The figure is the total
-  excess over each limit, so splitting an offender always lowers it.
+  candidate). UI (TypeScript, Vue): a function at most 200 lines,
+  nesting at most 5, a file or component at most 600 lines. For these
+  the figure is the total excess over each limit, so splitting an
+  offender always lowers it. A Go type has at most 40 methods and 20
+  fields, checked per type, with no total: a type over a limit is on
+  `tools/quality/type-exceptions.txt` at a ceiling that only falls
+  (adding a line or raising a ceiling is the owner's decision), or the
+  gate fails. The ownership check (`tools/quality/ownership`) fails a
+  function that touches an unexported field of another owner's type,
+  for the owners its table marks split.
 - **Dependencies (checked).** The package direction: transports
   never import `sim`, `save` never imports `session`, `registry`
   imports no model package; a test (`internal/deps_test.go`) lists

@@ -283,3 +283,12 @@ In [`CLAUDE.md`](../CLAUDE.md), "Coding rules": size, dependencies,
 architecture (this document kept current in the same change),
 responsibility, kinds, duplication, errors, tests; the checked figures
 are `make quality`'s ([quality.md](../docs/quality.md)).
+
+Two Go checks are tests, with their lists committed beside them: the
+per-type limits (40 methods, 20 fields) in `tools/quality/shape`, with
+the exceptions in `tools/quality/type-exceptions.txt`, and the ownership
+check in `tools/quality/ownership`, with its table
+`tools/quality/ownership/owners.txt`: no function touches an unexported
+field of a type another owner holds, for the owners marked split or done.
+Both lists are shared: a chunk that cuts a type or an owner edits them in
+its own commit.

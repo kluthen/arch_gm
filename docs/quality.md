@@ -42,7 +42,7 @@ package the chunk didn't change, or the UI's total, shows only there.
 | golangci-lint | v2.15.0 | issues by linter: errcheck, govet, ineffassign, staticcheck, unused, dupl; gocyclo's functions over complexity 15 | `.golangci.yml` |
 | deadcode | golang.org/x/tools v0.53.0 | Go functions unreachable from any `main` or test | `-test` |
 | go test -cover | the toolchain's (go.mod) | coverage per package and in total; tests passed and failed | none |
-| shape (`tools/quality/shape`, stdlib `go/ast`) | the toolchain's | the Go size limits of CLAUDE.md's "Coding rules": function lines, nesting, file lines, methods per type, fields per struct | limits in its source |
+| shape (`tools/quality/shape`, stdlib `go/ast`) | the toolchain's | the Go size limits of CLAUDE.md's "Coding rules": function lines, nesting, file lines; and per type, methods and fields | limits in its source; the per-type exceptions in `tools/quality/type-exceptions.txt` |
 | ESLint | 10.16.0, eslint-plugin-vue 10.13.0 | issues by rule; functions over complexity 15; the UI's size limits (`max-lines-per-function`, `max-depth`, `max-lines` over `src/`) | `web/eslint.quality.config.js` |
 | knip | 6.50.0 | unused files, exports, types and dependencies in `web/` | `web/knip.json` |
 | vitest + @vitest/coverage-v8 | 5.1.2 | the UI's unit-test coverage over `web/src` (lines, statements, branches, functions) | flags in `tools/quality/quality.sh` |
@@ -80,15 +80,34 @@ baseline move (below).
 
 The coding rules' size limits (CLAUDE.md, "Coding rules") are figures of
 the report, `go.shape.*` and `web.shape.*`: function lines (at most 200),
-nesting (5), file lines (600), and for Go the methods per type (40) and
-fields per struct (20). Each is the total excess over its limit, with the
-offenders listed (file, line, name, value, excess), so splitting an
-offender always lowers the figure. Lines are counted raw, blank and
+nesting (5) and file lines (600). Each is the total excess over its
+limit, with the offenders listed (file, line, name, value, excess), so
+splitting an offender always lowers the figure. Lines are counted raw, blank and
 comment lines included, on both sides; Go functions are declarations and
 literals, each on its own, as ESLint counts functions. Tests, generated
 files and `testdata/` are out; for the UI the rules cover `src/`. The
 package direction is not a figure but a test, `internal/deps_test.go`
-(`make test-go`). `tools/quality/report.test.mjs` tests the ratchet on a
+(`make test-go`).
+
+The Go types have no total. Every type has at most 40 declared methods
+and 20 fields, checked per type: `shape -types` (run by `make quality`
+and `make quality-chunk`, and again as a test in `make test-go`) fails on
+a type over a limit that `tools/quality/type-exceptions.txt` does not
+list, on a type over its ceiling, and on a line for a type no longer over
+its limit. A line holds the package directory, the type, `methods` or
+`fields`, the ceiling and the reason; a ceiling only falls (a ceiling
+above its type's count is printed as one that can fall), and adding a
+line or raising a ceiling is the owner's decision. The report lists the
+types over a limit (`go.types`) but they are not ratchet figures.
+
+Ownership is a test too, `tools/quality/ownership` (`make test-go`): it
+reads the engine's packages (`internal/sim` and under) with `go/types`
+and fails on a function that reads or writes an unexported field of a
+type owned by another owner, when either owner is marked split or done in
+`tools/quality/ownership/owners.txt`, whose format is in the package's
+comment. The table is a shared list: the owners, the state types each
+owns, the files of free functions each owns, and the split and done
+marks. A table that names a type or file the code no longer holds fails. `tools/quality/report.test.mjs` tests the ratchet on a
 fixture (`make test-web`).
 
 ## The ratchet
@@ -108,8 +127,8 @@ which only the chunk form reads.
 
 A figure a logged decision lets be worse for a while (a type being split
 over several waves) is named in `QUALITY_ALLOW` at the gates the decision
-covers, for example `make quality QUALITY_ALLOW="go.shape.methods_per_type
-go.shape.fields_per_struct"`: the comparison prints it as allowed and does
+covers, for example `make quality QUALITY_ALLOW="go.shape.nesting
+go.shape.file_lines"`: the comparison prints it as allowed and does
 not fail on it, and the baseline does not move for it (`make
 quality-baseline QUALITY_ALLOW=...` keeps its committed value when the
 report's is worse). Every other figure
