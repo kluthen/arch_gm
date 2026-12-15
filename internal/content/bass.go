@@ -35,9 +35,9 @@ func bassEntry() registry.Entry[registry.TraitModel] {
 		Params: registry.Spec{
 			{Name: "market_size", Type: registry.Integer, Unit: "customers", Min: "1", Max: "10000000", Required: true,
 				Doc: "Customers the market holds, at least the initial customers: the prospects are those not yet customers nor turned away."},
-			{Name: "innovation", Type: registry.Decimal, Unit: "share per year", Min: "0", Max: "1", Default: decimalText(customers.DefaultInnovation),
+			{Name: "innovation", Type: registry.Decimal, Unit: "share per year", Min: "0", Max: "1", Default: registry.DecimalText(customers.DefaultInnovation),
 				Doc: "The share of prospects a year who come on their own, scaled by the company's reputation."},
-			{Name: "imitation", Type: registry.Decimal, Unit: "share per year", Min: "0", Max: "5", Default: decimalText(customers.DefaultImitation),
+			{Name: "imitation", Type: registry.Decimal, Unit: "share per year", Min: "0", Max: "5", Default: registry.DecimalText(customers.DefaultImitation),
 				Doc: "How strongly word of mouth spreads, a year, with the share of the market already customers: good word of mouth brings prospects, bad word of mouth turns them away for good."},
 		},
 		Impl: bass{},

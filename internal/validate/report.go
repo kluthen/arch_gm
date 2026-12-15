@@ -14,8 +14,9 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
+	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim"
 	"github.com/kluthen/arch_gm/internal/version"
@@ -175,12 +176,9 @@ type ReportEvent struct {
 	Accept *ReportAccept `json:"accept,omitempty"`
 }
 
-// instant writes t in RFC 3339 UTC, whole seconds.
-func instant(t time.Time) string { return t.UTC().Format(time.RFC3339) }
-
 // at is tick t of the outcome's scenario as an instant.
 func (o *Outcome) at(t int64) string {
-	return instant(o.Scenario.Start.Add(time.Duration(t) * time.Second))
+	return registry.InstantText(calendar.Instant(o.Scenario.Start, t))
 }
 
 // Report is the outcome's report document.
@@ -200,7 +198,7 @@ func (o *Outcome) Report() *Report {
 	}
 	idle, healthy := o.Idle, o.Healthy
 	r.Idle = &IdleSummary{
-		Outcome: idle.Result.Outcome, Reason: idle.Result.Reason, End: instant(idle.Result.End),
+		Outcome: idle.Result.Outcome, Reason: idle.Result.Reason, End: registry.InstantText(idle.Result.End),
 		Cash: idle.Result.Cash.Display(), LowestBalance: idle.LowestBalance.Display(),
 		LowestBalanceAt: o.at(idle.LowestBalanceTick), Customers: customersEnd(idle), Map: idle.Map, Durability: idle.Durability,
 	}
@@ -255,7 +253,7 @@ func (o *Outcome) Report() *Report {
 			MaxSatisfactionDifference: m.MaxSatisfactionDifference, CustomersLost: m.CustomersLost,
 		}
 		if a := m.Accept; a != nil {
-			re.Accept = &ReportAccept{Outcome: a.Result.Outcome, Reason: a.Result.Reason, End: instant(a.Result.End), Customers: customersEnd(a)}
+			re.Accept = &ReportAccept{Outcome: a.Result.Outcome, Reason: a.Result.Reason, End: registry.InstantText(a.Result.End), Customers: customersEnd(a)}
 		}
 		r.Events = append(r.Events, re)
 	}

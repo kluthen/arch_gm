@@ -109,7 +109,7 @@ func (l *Ledger) Upcoming(c Coming) []Upcoming {
 	}
 	hosted := false
 	first := l.PayingBatch(max(c.At, 1))
-	for b := first; b <= c.At+upcomingDays*86400; b += 86400 {
+	for b := first; b <= c.At+upcomingDays*secondsPerDay; b += secondsPerDay {
 		at := l.instant(b)
 		_, m, d := at.Date()
 		if d == 1 {

@@ -500,8 +500,8 @@ func (p Param) parse(path string, r Raw) (Value, *big.Rat, *ParamError) {
 			}
 			return Value{Type: Instant, Relative: true, Offset: d}, nil, nil
 		}
-		t, err := time.Parse(instantLayout, r.Text)
-		if err != nil || t.Format(instantLayout) != r.Text {
+		t, err := ParseInstant(r.Text)
+		if err != nil || InstantText(t) != r.Text {
 			return Value{}, nil, syntax(fmt.Sprintf("%q is not an instant in UTC to the second, such as 2027-01-20T10:30:00Z", r.Text))
 		}
 		return Value{Type: Instant, Instant: t.UTC()}, nil, nil
@@ -599,8 +599,6 @@ var (
 	paramNameSyntax  = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 	durationPart     = regexp.MustCompile(`^([0-9]+)(ms|s|m|h|d)`)
 )
-
-const instantLayout = "2006-01-02T15:04:05Z"
 
 // The UTC offsets a scenario may write (MS §10.3), in minutes.
 const (

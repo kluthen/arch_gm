@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/kluthen/arch_gm/internal/calendar"
 )
 
 // The fields of a backup policy (MS v0.5 §13): one format for the
@@ -171,7 +173,7 @@ func ParsePolicyAt(text string) (int64, bool) {
 	if err1 != nil || err2 != nil || hh < 0 || hh > 23 || mm < 0 || mm > 59 || h[0] == '+' || m[0] == '+' {
 		return 0, false
 	}
-	return int64(hh*3600 + mm*60), true
+	return int64(hh*calendar.SecondsPerHour + mm*calendar.SecondsPerMinute), true
 }
 
 // SplitRef splits a reference written <prefix><id> (data.main, image.db,

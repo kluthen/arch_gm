@@ -20,6 +20,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/save"
 	"github.com/kluthen/arch_gm/internal/session"
@@ -227,11 +228,11 @@ func eventsDocument(s *session.Session) []replayEvent {
 // and its instant, outcome.
 func writeEvents(w io.Writer, s *session.Session, state view.Document) {
 	now, err := time.Parse(time.RFC3339, state.Time)
-	start := now.Add(-time.Duration(state.Tick) * time.Second)
+	start := calendar.Instant(now, -state.Tick)
 	for _, ev := range s.Events() {
 		at := ""
 		if err == nil && ev.Outcome != sim.EventLeftOut {
-			at = " (" + start.Add(time.Duration(ev.Tick)*time.Second).UTC().Format(time.RFC3339) + ")"
+			at = " (" + registry.InstantText(calendar.Instant(start, ev.Tick)) + ")"
 		}
 		fmt.Fprintf(w, "event %s: %s on %s at tick %d%s: %s\n", ev.ID, ev.Kind, ev.Target, ev.Tick, at, ev.Outcome)
 	}

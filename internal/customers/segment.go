@@ -18,6 +18,7 @@ package customers
 import (
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/detmath"
 )
 
@@ -54,7 +55,7 @@ func (in MinuteInputs) HasTraffic() bool { return in.E >= MinTraffic }
 func (in MinuteInputs) Apdex() float64 { return in.XE / in.E }
 
 // ActiveShare is the share of the minute customers were active, Asum / 60.
-func (in MinuteInputs) ActiveShare() float64 { return in.Asum / 60 }
+func (in MinuteInputs) ActiveShare() float64 { return in.Asum / calendar.SecondsPerMinute }
 
 // State is a segment's state (MS §8.1) and its counts so far. The trait
 // models read and advance it.

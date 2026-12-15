@@ -657,15 +657,15 @@ func restoreOffer(g *sim.Game, i int) *RestoreOffer {
 		ow := RestoreWhat{What: w.What, Modes: w.Modes, Copies: []RestoreCopy{}, Windows: []RestoreWindow{}, Tests: []string{}}
 		ow.Tests = append(ow.Tests, w.Tests...)
 		for _, k := range w.Copies {
-			oc := RestoreCopy{Policy: k.Policy, From: k.From, At: instant(k.At), GB: k.GB, Test: testState(k.Proved, k.Failed),
+			oc := RestoreCopy{Policy: k.Policy, From: k.From, At: registry.InstantText(k.At), GB: k.GB, Test: testState(k.Proved, k.Failed),
 				Disk: k.Place.Disk, Site: k.Place.At, CarriedTo: k.Place.CarriedTo}
 			if !k.LockedUntil.IsZero() {
-				oc.LockedUntil = instant(k.LockedUntil)
+				oc.LockedUntil = registry.InstantText(k.LockedUntil)
 			}
 			ow.Copies = append(ow.Copies, oc)
 		}
 		for _, k := range w.Windows {
-			ow.Windows = append(ow.Windows, RestoreWindow{Policy: k.Policy, From: instant(k.From), To: instant(k.To), Targets: k.Targets})
+			ow.Windows = append(ow.Windows, RestoreWindow{Policy: k.Policy, From: registry.InstantText(k.From), To: registry.InstantText(k.To), Targets: k.Targets})
 		}
 		out.Whats = append(out.Whats, ow)
 	}
@@ -682,6 +682,3 @@ func testState(proved, failed bool) string {
 	}
 	return "untested"
 }
-
-// instant writes a time as the API writes every instant.
-func instant(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05Z") }

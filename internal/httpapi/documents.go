@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
+	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/session"
 	"github.com/kluthen/arch_gm/internal/stream"
 	"github.com/kluthen/arch_gm/internal/view"
@@ -220,12 +222,12 @@ func TimelineOf(s *session.Session) Timeline {
 	if err != nil {
 		panic(fmt.Sprintf("httpapi: the state document's time: %v", err))
 	}
-	return Timeline{Start: now.Add(-time.Duration(s.Tick()) * time.Second)}
+	return Timeline{Start: calendar.Instant(now, -s.Tick())}
 }
 
 // At is tick's instant, as a document gives it.
 func (tl Timeline) At(tick int64) string {
-	return tl.Start.Add(time.Duration(tick) * time.Second).UTC().Format(time.RFC3339)
+	return registry.InstantText(calendar.Instant(tl.Start, tick))
 }
 
 // NoticeEntries are the notices emitted at or after tick since.

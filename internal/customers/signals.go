@@ -11,6 +11,8 @@ package customers
 import (
 	"math"
 	"time"
+
+	"github.com/kluthen/arch_gm/internal/calendar"
 )
 
 // ModelDelayedSignals is the signals model whose customers raise tickets,
@@ -30,14 +32,14 @@ const (
 
 // The signals' fixed rules (MS v0.3 §7.5).
 const (
-	signalWindowMinutes           = 60       // <segment>.tickets and social: the last 60 minutes
-	spikeWindowMinutes            = 15       // a spike's mentions: the last 15 minutes
-	spikeGapSeconds               = 6 * 3600 // at most one spike every 6 hours
+	signalWindowMinutes           = 60                          // <segment>.tickets and social: the last 60 minutes
+	spikeWindowMinutes            = 15                          // a spike's mentions: the last 15 minutes
+	spikeGapSeconds               = 6 * calendar.SecondsPerHour // at most one spike every 6 hours
 	spikeLeastMentions            = 3
 	spikeBaselineFactor           = 3
 	ticketQuietMinutes            = 60 // an hour without tickets
 	ticketNoticeGapMinutes        = 60 // at most one support_tickets notice an hour
-	minutesPerHour                = 60
+	minutesPerHour                = calendar.MinutesPerHour
 	spikeBaselineQuartersOfAnHour = 4
 )
 

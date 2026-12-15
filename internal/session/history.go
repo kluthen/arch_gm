@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/sim"
 	"github.com/kluthen/arch_gm/internal/view"
 )
@@ -116,7 +117,7 @@ func (s *Session) History(v view.View, observable string, from, to time.Time) (S
 	out := Series{Observable: observable, Unit: h.obs[k].Unit, Samples: []Sample{}}
 	for j := range h.n {
 		at := (h.head + j) % len(h.ticks)
-		when := h.start.Add(time.Duration(h.ticks[at]) * time.Second)
+		when := calendar.Instant(h.start, h.ticks[at])
 		if when.Before(from) || !when.Before(to) {
 			continue
 		}

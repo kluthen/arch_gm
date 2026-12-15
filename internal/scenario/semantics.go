@@ -444,7 +444,7 @@ func (c *semantics) eventTarget(i int, e Event, boxes map[string]Box, segments, 
 func (c *semantics) span() {
 	s := c.s
 	if !s.Start.Before(s.End) {
-		c.add("end", CodeEndNotAfterStart, fmt.Sprintf("end %s is not after start %s", canonicalInstant(s.End), canonicalInstant(s.Start)))
+		c.add("end", CodeEndNotAfterStart, fmt.Sprintf("end %s is not after start %s", registry.InstantText(s.End), registry.InstantText(s.Start)))
 		return
 	}
 	if s.End.Sub(s.Start) > MaxSpan {
@@ -456,7 +456,7 @@ func (c *semantics) span() {
 			if endIncluded {
 				bound = "[start, end]"
 			}
-			c.add(path, CodeInstantOutside, fmt.Sprintf("%s is outside the game, %s = [%s, %s)", canonicalInstant(t), bound, canonicalInstant(s.Start), canonicalInstant(s.End)))
+			c.add(path, CodeInstantOutside, fmt.Sprintf("%s is outside the game, %s = [%s, %s)", registry.InstantText(t), bound, registry.InstantText(s.Start), registry.InstantText(s.End)))
 			return false
 		}
 		return true
@@ -471,7 +471,7 @@ func (c *semantics) span() {
 			within(base+".window.from", w.From, false)
 			within(base+".window.to", w.To, false)
 			if w.From.After(w.To) {
-				c.add(base+".window", CodeWindowReversed, fmt.Sprintf("the window opens at %s, after it closes at %s", canonicalInstant(w.From), canonicalInstant(w.To)))
+				c.add(base+".window", CodeWindowReversed, fmt.Sprintf("the window opens at %s, after it closes at %s", registry.InstantText(w.From), registry.InstantText(w.To)))
 			}
 		case TimingBackground:
 			p := e.Timing.Params
@@ -485,7 +485,7 @@ func (c *semantics) span() {
 				inside = within(base+".background.to", to, true) && inside
 			}
 			if inside && !from.Before(to) {
-				c.add(base+".background", CodeWindowReversed, fmt.Sprintf("the occurrences start after %s, which is not before they stop at %s", canonicalInstant(from), canonicalInstant(to)))
+				c.add(base+".background", CodeWindowReversed, fmt.Sprintf("the occurrences start after %s, which is not before they stop at %s", registry.InstantText(from), registry.InstantText(to)))
 			}
 		}
 		instants(fmt.Sprintf("events[%d].params", i), e.Params, func(path, name string, t time.Time) { within(path, t, false) })
@@ -496,7 +496,7 @@ func (c *semantics) span() {
 		})
 		if d, ok := o.Params[registry.ParamDuring]; ok && !d.Period.From.Before(d.Period.To) {
 			c.add(fmt.Sprintf("objectives[%d].params.%s", i, registry.ParamDuring), CodeWindowReversed,
-				fmt.Sprintf("the period starts at %s, which is not before it ends at %s", canonicalInstant(d.Period.From), canonicalInstant(d.Period.To)))
+				fmt.Sprintf("the period starts at %s, which is not before it ends at %s", registry.InstantText(d.Period.From), registry.InstantText(d.Period.To)))
 		}
 	}
 	for i, b := range s.Architecture.Boxes {
@@ -523,7 +523,7 @@ func (c *semantics) drawnDurations(i int, e Event) {
 	for _, name := range slices.Sorted(maps.Keys(e.Params)) {
 		if r := e.Params[name].Range; e.Params[name].Type == registry.DurationOrRange && r.From > r.To {
 			c.add(fmt.Sprintf("events[%d].params.%s", i, name), CodeWindowReversed,
-				fmt.Sprintf("the duration is drawn from %s, which is after %s", canonicalDuration(r.From), canonicalDuration(r.To)))
+				fmt.Sprintf("the duration is drawn from %s, which is after %s", registry.DurationText(r.From), registry.DurationText(r.To)))
 		}
 	}
 }
@@ -570,15 +570,15 @@ func (c *semantics) parameters() {
 			}
 			for _, name := range []string{paramTicketDelay, paramSocialDelay} {
 				if d, ok := p[name]; ok && d.Type == registry.Duration && d.Duration%time.Minute != 0 {
-					c.add(join(base, name), CodeNotWholeMin, fmt.Sprintf("%s %s is not a whole number of minutes: a signal's delay line has one slot per minute", name, canonicalDuration(d.Duration)))
+					c.add(join(base, name), CodeNotWholeMin, fmt.Sprintf("%s %s is not a whole number of minutes: a signal's delay line has one slot per minute", name, registry.DurationText(d.Duration)))
 				}
 			}
 			if share, ok := p[paramRefundShare]; ok && share.Type == registry.Decimal && share.Decimal > 0 && c.accountKind(g.Kind) {
-				c.add(join(base, paramRefundShare), CodeRefundOnContract, fmt.Sprintf("refund_share %s on a %s segment: refunds are self_serve only, an account leaves at its renewal", canonicalDecimal(share.Decimal), g.Kind))
+				c.add(join(base, paramRefundShare), CodeRefundOnContract, fmt.Sprintf("refund_share %s on a %s segment: refunds are self_serve only, an account leaves at its renewal", registry.DecimalText(share.Decimal), g.Kind))
 			}
 			if rise, ok := p[paramRiseTime]; ok {
 				if fall, ok := p[paramFallTime]; ok && rise.Duration < fall.Duration {
-					c.add(join(base, paramRiseTime), CodeRiseBelowFall, fmt.Sprintf("rise_time %s is below fall_time %s: satisfaction rises at least as slowly as it falls", canonicalDuration(rise.Duration), canonicalDuration(fall.Duration)))
+					c.add(join(base, paramRiseTime), CodeRiseBelowFall, fmt.Sprintf("rise_time %s is below fall_time %s: satisfaction rises at least as slowly as it falls", registry.DurationText(rise.Duration), registry.DurationText(fall.Duration)))
 				}
 			}
 		}
@@ -586,7 +586,7 @@ func (c *semantics) parameters() {
 			p := jn.block
 			if to, ok := p[paramTimeout]; ok {
 				if apdex, ok := p[paramApdexT]; ok && to.Duration < 4*apdex.Duration {
-					c.add(join(jn.path, paramTimeout), CodeTimeoutTooShort, fmt.Sprintf("timeout %s is below 4 × apdex_t (%s)", canonicalDuration(to.Duration), canonicalDuration(4*apdex.Duration)))
+					c.add(join(jn.path, paramTimeout), CodeTimeoutTooShort, fmt.Sprintf("timeout %s is below 4 × apdex_t (%s)", registry.DurationText(to.Duration), registry.DurationText(4*apdex.Duration)))
 				}
 			}
 		}
@@ -808,7 +808,7 @@ func (c *semantics) pushes() {
 				continue
 			}
 			if adequacy, ok := t.Params[paramAdequacy]; ok && minApdex.Decimal >= adequacy.Decimal {
-				c.add(join(base+".params", paramMinApdex), CodeMinApdex, fmt.Sprintf("min_apdex %s is not below the segment %s's adequacy %s: nobody could ever sign up", canonicalDecimal(minApdex.Decimal), g.ID, canonicalDecimal(adequacy.Decimal)))
+				c.add(join(base+".params", paramMinApdex), CodeMinApdex, fmt.Sprintf("min_apdex %s is not below the segment %s's adequacy %s: nobody could ever sign up", registry.DecimalText(minApdex.Decimal), g.ID, registry.DecimalText(adequacy.Decimal)))
 			}
 		}
 	}
@@ -1192,12 +1192,12 @@ func (c *semantics) accountTerms(base string, g Segment) {
 		path := fmt.Sprintf("%s.%s[%d].%s", base, paramAccounts, k, paramStarted)
 		if started.Instant.After(c.s.Start) {
 			c.add(path, CodeAccountNotInTerm, fmt.Sprintf("the account's term started at %s, after start %s: a file account is in its term at the start",
-				canonicalInstant(started.Instant), canonicalInstant(c.s.Start)))
+				registry.InstantText(started.Instant), registry.InstantText(c.s.Start)))
 			continue
 		}
 		if r := customers.RenewalInstant(started.Instant, months.Int); !r.After(c.s.Start) {
 			c.add(path, CodeAccountNotInTerm, fmt.Sprintf("the account's term started at %s renews at %s, not after start %s: a file account renews after the start",
-				canonicalInstant(started.Instant), canonicalInstant(r), canonicalInstant(c.s.Start)))
+				registry.InstantText(started.Instant), registry.InstantText(r), registry.InstantText(c.s.Start)))
 		}
 	}
 }

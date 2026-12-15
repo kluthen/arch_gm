@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -280,9 +281,9 @@ func durability(g *sim.Game, sc *scenario.Scenario) *Durability {
 	}
 	places := g.CopyPlaces()
 	for k, c := range g.Copies() {
-		out := Copy{Policy: c.Policy, What: c.What, Target: c.Target, At: instant(c.At), GB: c.GB, Test: testState(c.Proved, c.Failed)}
+		out := Copy{Policy: c.Policy, What: c.What, Target: c.Target, At: registry.InstantText(c.At), GB: c.GB, Test: testState(c.Proved, c.Failed)}
 		if !c.LockedUntil.IsZero() {
-			out.LockedUntil = instant(c.LockedUntil)
+			out.LockedUntil = registry.InstantText(c.LockedUntil)
 		}
 		out.Disk, out.Site, out.CarriedTo = places[k].Disk, places[k].At, places[k].CarriedTo
 		d.Copies = append(d.Copies, out)
@@ -291,7 +292,7 @@ func durability(g *sim.Game, sc *scenario.Scenario) *Durability {
 		out := Restore{Box: r.Box, What: r.What, Mode: r.Mode, Phase: r.Phase, Test: r.Test, Progress: r.Progress, Paused: r.Paused,
 			Policy: r.Policy, From: r.From}
 		if !r.At.IsZero() {
-			out.At = instant(r.At)
+			out.At = registry.InstantText(r.At)
 		}
 		if r.ExpectedEnd >= 0 {
 			out.ExpectedEnd = tickInstant(sc, r.ExpectedEnd)
@@ -309,7 +310,7 @@ func durability(g *sim.Game, sc *scenario.Scenario) *Durability {
 		}
 		d.Disks = append(d.Disks, out)
 	}
-	d.Egress = Egress{UsedGB: g.EgressUsed(), FreeGB: sim.EgressFreeGB(), PerGB: exactMoney(ledger.EgressPerGB),
+	d.Egress = Egress{UsedGB: g.EgressUsed(), FreeGB: sim.EgressFreeGB(), PerGB: registry.MoneyText(ledger.EgressPerGB),
 		Charged: g.EgressUsed() >= sim.EgressFreeGB()}
 	return d
 }
@@ -319,22 +320,22 @@ func policyOf(g *sim.Game, sc *scenario.Scenario, p sim.PolicyInfo, runs []sim.R
 	out := Policy{ID: p.ID, Settings: settings(p.Settings), Estimate: estimate(g.Estimate(p.ID, p.Settings)), Reports: []RunReport{},
 		Broken: p.Broken, Shipping: p.Shipping}
 	if p.SavedAt.After(sc.Start) {
-		out.Saved = instant(p.SavedAt)
+		out.Saved = registry.InstantText(p.SavedAt)
 	}
 	if next, ok := g.NextRun(p.ID); ok {
-		out.NextRun = instant(next)
+		out.NextRun = registry.InstantText(next)
 	}
 	for _, r := range runs {
 		if r.Policy == p.ID {
-			out.Running = &RunProgress{Target: r.Target, Started: instant(r.Started), Progress: r.Progress}
+			out.Running = &RunProgress{Target: r.Target, Started: registry.InstantText(r.Started), Progress: r.Progress}
 			break
 		}
 	}
 	if from, to, ok := g.Window(p.ID); ok && p.Settings.Kind == registry.PolicyContinuous {
-		out.Window = &Window{From: instant(from), To: instant(to)}
+		out.Window = &Window{From: registry.InstantText(from), To: registry.InstantText(to)}
 	}
 	for _, r := range g.RunReports(p.ID) {
-		out.Reports = append(out.Reports, RunReport{Start: instant(r.Start), End: instant(r.End), GB: r.GB, Outcome: r.Outcome,
+		out.Reports = append(out.Reports, RunReport{Start: registry.InstantText(r.Start), End: registry.InstantText(r.End), GB: r.GB, Outcome: r.Outcome,
 			Reason: r.Reason, Target: r.Target})
 	}
 	return out
@@ -364,17 +365,17 @@ func testState(proved, failed bool) string {
 // settings are a policy's settings as the document writes them.
 func settings(s registry.PolicySettings) PolicySettings {
 	out := PolicySettings{What: s.What, Kind: s.Kind, Method: s.Method, Where: append([]string{}, s.Where...),
-		Retention: duration(s.Retention), ThrottleMBs: s.ThrottleMBs, TestInto: s.TestInto, CarryTo: s.CarryTo}
+		Retention: registry.DurationText(s.Retention), ThrottleMBs: s.ThrottleMBs, TestInto: s.TestInto, CarryTo: s.CarryTo}
 	for _, f := range []struct {
 		d  time.Duration
 		to *string
 	}{{s.FullEvery, &out.FullEvery}, {s.Every, &out.Every}, {s.ObjectLock, &out.ObjectLock}, {s.TestEvery, &out.TestEvery}} {
 		if f.d > 0 {
-			*f.to = duration(f.d)
+			*f.to = registry.DurationText(f.d)
 		}
 	}
 	if s.Kind != registry.PolicyContinuous && s.At >= 0 {
-		out.At = fmt.Sprintf("%02d:%02d", s.At/3600, s.At%3600/60)
+		out.At = fmt.Sprintf("%02d:%02d", s.At/calendar.SecondsPerHour, s.At%calendar.SecondsPerHour/calendar.SecondsPerMinute)
 	}
 	return out
 }
@@ -443,7 +444,7 @@ func omniscientDurability(g *sim.Game, sc *scenario.Scenario) *OmniscientDurabil
 	}
 	usable := g.CopyUsable()
 	for k, c := range g.Copies() {
-		o.Copies = append(o.Copies, OmniscientCopy{Policy: c.Policy, Target: c.Target, At: instant(c.At), Usable: usable[k]})
+		o.Copies = append(o.Copies, OmniscientCopy{Policy: c.Policy, Target: c.Target, At: registry.InstantText(c.At), Usable: usable[k]})
 	}
 	for _, x := range g.Transfers() {
 		t := OmniscientTransfer{Kind: x.Kind, Policy: x.Policy, From: x.From, To: x.To, AskedMBs: x.AskedMBs, MovedMBs: x.MovedMBs,
