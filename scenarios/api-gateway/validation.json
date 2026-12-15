@@ -1,0 +1,343 @@
+{
+  "format": "archgm/validation-report",
+  "version": 1,
+  "engine": "0.4.0",
+  "scenario": {
+    "id": "api-gateway",
+    "sha256": "6fe384c2461e1d5be14117b2ab00e0630152932804ccd2bd865aadc2d691a679"
+  },
+  "valid": true,
+  "stage": 7,
+  "findings": [],
+  "idle": {
+    "outcome": "lost",
+    "reason": "objective_failed:1",
+    "end": "2027-02-01T00:00:01Z",
+    "cash": "3692.07",
+    "lowest_balance": "3000.00",
+    "lowest_balance_at": "2027-01-04T00:00:00Z",
+    "customers": 17,
+    "bad_service_customer_minutes": 196896.00000000445,
+    "segments": [
+      {
+        "id": "bakeries",
+        "customers": 7,
+        "bad_service_customer_minutes": 56754.000000000044
+      },
+      {
+        "id": "cafes",
+        "customers": 7,
+        "bad_service_customer_minutes": 72660.99999999977
+      },
+      {
+        "id": "hotels",
+        "customers": 3,
+        "bad_service_customer_minutes": 67481.00000000464
+      }
+    ],
+    "map": {
+      "journeys": [
+        {
+          "journey": "bakeries.browse",
+          "most_blocked": 0
+        }
+      ],
+      "workloads": [
+        {
+          "workload": "nightly-batch",
+          "lowest_success": 0.7
+        },
+        {
+          "workload": "webhooks",
+          "lowest_success": 0.6999999999999985
+        }
+      ],
+      "third_parties": [
+        {
+          "third_party": "payment-provider",
+          "lost": 4658.734800000694
+        }
+      ],
+      "io_boxes": [
+        {
+          "box": "db-main-1",
+          "highest_busy": 0.2,
+          "highest_backlog": 0
+        },
+        {
+          "box": "db-auth-1",
+          "highest_busy": 0.000033333333333333335,
+          "highest_backlog": 0
+        },
+        {
+          "box": "backups-1",
+          "highest_busy": 0,
+          "highest_backlog": 0
+        }
+      ]
+    },
+    "durability": {
+      "losses": [
+        {
+          "data": "main",
+          "time": "2027-01-13T14:50:19Z",
+          "share": 0.3,
+          "settled": true,
+          "restored": false,
+          "rpo_seconds": null,
+          "rto_seconds": null,
+          "b": 0.3
+        }
+      ],
+      "tiers": [
+        {
+          "objective": 1,
+          "kind": "rpo_met",
+          "status": "failed"
+        },
+        {
+          "objective": 2,
+          "kind": "rto_met",
+          "status": "failed"
+        }
+      ],
+      "restores": []
+    }
+  },
+  "runway_months": 12.5,
+  "healthy": {
+    "outcome": "won",
+    "reason": "end",
+    "customers": 22,
+    "lowest_active_apdex": null,
+    "mean_response_time": null,
+    "settle_level": 0.9954720538823724,
+    "segments": [
+      {
+        "id": "bakeries",
+        "customers": 10,
+        "lowest_active_apdex": 0.9996959960073334,
+        "mean_response_time": 0.038601622115288364,
+        "settle_level": 0.9954720538823724
+      },
+      {
+        "id": "cafes",
+        "customers": 8,
+        "lowest_active_apdex": 0.9999781544829891,
+        "mean_response_time": 0.04842416605633213,
+        "settle_level": 0.9975913304088782
+      },
+      {
+        "id": "hotels",
+        "customers": 4,
+        "lowest_active_apdex": 0.9999999999336234,
+        "mean_response_time": 0.019249134079803797,
+        "settle_level": 0.9998132271813248
+      }
+    ],
+    "map": {
+      "journeys": [
+        {
+          "journey": "bakeries.browse",
+          "most_blocked": 0
+        }
+      ],
+      "workloads": [
+        {
+          "workload": "nightly-batch",
+          "lowest_success": 1
+        },
+        {
+          "workload": "webhooks",
+          "lowest_success": 1
+        }
+      ],
+      "third_parties": [
+        {
+          "third_party": "payment-provider",
+          "lost": 0
+        }
+      ],
+      "io_boxes": [
+        {
+          "box": "db-main-1",
+          "highest_busy": 0.2,
+          "highest_backlog": 0
+        },
+        {
+          "box": "db-auth-1",
+          "highest_busy": 0.000033333333333333335,
+          "highest_backlog": 0
+        },
+        {
+          "box": "backups-1",
+          "highest_busy": 0,
+          "highest_backlog": 0
+        }
+      ]
+    }
+  },
+  "events": [
+    {
+      "id": "bad-delete",
+      "kind": "data_deleted",
+      "target": "data.main",
+      "expect": "felt",
+      "windowed": true,
+      "tick": 831019,
+      "time": "2027-01-13T14:50:19Z",
+      "outcome": "fired_with_effect",
+      "measured": "felt",
+      "max_satisfaction_difference": 0.5396532704260966,
+      "customers_lost": 5
+    }
+  ],
+  "loads": [
+    {
+      "box": "api-gateway-1",
+      "sources": [
+        {
+          "source": "bakeries.login",
+          "calls_share": 0.010978523471981702,
+          "cpu_share": 0.013631406761177753,
+          "memory_share": 0.0011232175185507897
+        },
+        {
+          "source": "bakeries.browse",
+          "calls_share": 0.4391409388820907,
+          "cpu_share": 0.5452562704471101,
+          "memory_share": 0.5465371849236385
+        },
+        {
+          "source": "cafes",
+          "calls_share": 0.33769804721906155,
+          "cpu_share": 0.32715376226826604,
+          "memory_share": 0.3992440151226203
+        },
+        {
+          "source": "hotels",
+          "calls_share": 0.207735465417627,
+          "cpu_share": 0.10905125408942203,
+          "memory_share": 0.05134553636479115
+        },
+        {
+          "source": "workload.webhooks",
+          "calls_share": 0.0044470250092390326,
+          "cpu_share": 0.004907306434023992,
+          "memory_share": 0.0017500460703991293
+        }
+      ]
+    },
+    {
+      "box": "service-b-1",
+      "sources": [
+        {
+          "source": "bakeries.browse",
+          "calls_share": 0.5652920962245709,
+          "cpu_share": 0.5263157894736842,
+          "memory_share": 0.5243695662803454
+        },
+        {
+          "source": "cafes",
+          "calls_share": 0.43470790377542895,
+          "cpu_share": 0.47368421052631576,
+          "memory_share": 0.4756304337196547
+        }
+      ]
+    },
+    {
+      "box": "service-c-1",
+      "sources": [
+        {
+          "source": "hotels",
+          "calls_share": 0.9790415080891334,
+          "cpu_share": 0.970873786407767,
+          "memory_share": 0.9682468001450811
+        },
+        {
+          "source": "workload.webhooks",
+          "calls_share": 0.020958491910866746,
+          "cpu_share": 0.029126213592233014,
+          "memory_share": 0.03175319985491882
+        }
+      ]
+    },
+    {
+      "box": "db-main-1",
+      "sources": [
+        {
+          "source": "bakeries.browse",
+          "calls_share": 0.41326495363796584,
+          "cpu_share": 0,
+          "io_share": 0,
+          "memory_share": 0
+        },
+        {
+          "source": "cafes",
+          "calls_share": 0.3177994932253406,
+          "cpu_share": 0,
+          "io_share": 0,
+          "memory_share": 0
+        },
+        {
+          "source": "hotels",
+          "calls_share": 0.06516494659083816,
+          "cpu_share": 0.0005330490405117273,
+          "io_share": 0,
+          "memory_share": 0.0008702950799645478
+        },
+        {
+          "source": "workload.nightly-batch",
+          "calls_share": 0.20237561052708422,
+          "cpu_share": 0.9994669509594883,
+          "io_share": 1,
+          "memory_share": 0.9991297049200355
+        },
+        {
+          "source": "workload.webhooks",
+          "calls_share": 0.0013949960187712538,
+          "cpu_share": 0,
+          "io_share": 0,
+          "memory_share": 0
+        }
+      ]
+    },
+    {
+      "box": "db-auth-1",
+      "sources": [
+        {
+          "source": "bakeries.login",
+          "calls_share": 0.024390243902286078,
+          "cpu_share": 0.024390243902439025,
+          "io_share": 1,
+          "memory_share": 0.032258291871468905
+        },
+        {
+          "source": "bakeries.browse",
+          "calls_share": 0.9756097560977138,
+          "cpu_share": 0.975609756097561,
+          "io_share": 0,
+          "memory_share": 0.967741708128531
+        }
+      ]
+    }
+  ],
+  "warnings": [
+    {
+      "code": "resize_pointless",
+      "message": "resize is available, and the server's cpu never goes above 50% in the idle run (at most 1%): resize is pointless"
+    },
+    {
+      "code": "runway_longer_than_game",
+      "message": "the runway at zero customers, 12.5 months, is longer than the game, 1.0 months: bankruptcy cannot happen"
+    },
+    {
+      "code": "heavy_hitter",
+      "message": "bakeries.login is 2.4% of db-auth-1's calls and 100.0% of its disk I/O use at its peak: a heavy hitter"
+    },
+    {
+      "code": "data_no_policy",
+      "message": "the data main has no policy: nothing copies it, a loss of it is final"
+    }
+  ]
+}
