@@ -64,7 +64,7 @@ is corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5, 6 | G1, G2 | planned |
+| 1 | 1, 2, 3, 4, 5, 6 | G1, G2 | in progress |
 | 2 | 7, 8, 10, 11, 12 | wave 1 | planned |
 | 3 | 9, 13, 14, 15 | wave 2 | planned |
 | 4 | 16, 17, 18 | wave 3 | planned |
@@ -143,7 +143,7 @@ named in chunk 20). Each chain is two chunks.
 
 ### Chunk 1 — Coding rules: the section, the checks, the baseline moved
 
-Status: planned
+Status: in progress
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -184,7 +184,7 @@ Architecture doc: §2 (the dependency test), §8 (MS §17)
 
 ### Chunk 2 — Guards: the snapshot sweep, the same-tick order, the reports' check, the determinism rules
 
-Status: planned
+Status: in progress
 Wave: 1
 Owner: senior
 Depends on: G1
@@ -226,7 +226,7 @@ Architecture doc: §6 (MS §17)
 
 ### Chunk 3 — A panic ends its game, not the server; a Boolean in the view
 
-Status: planned
+Status: in progress
 Wave: 1
 Owner: builder
 Depends on: G1
