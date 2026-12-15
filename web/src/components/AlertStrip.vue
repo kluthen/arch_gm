@@ -17,15 +17,11 @@
 // @spec-link [[ui_game_screen_regions]]
 // @spec-link [[specification_whole_game_ui_step]]
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from "vue";
-import * as api from "../api/client";
-import { ApiError, Unreachable, requestError } from "../api/client";
+import { useAcknowledge, isUnacknowledged } from "../acknowledge";
 import { gameNames, observedWords, ruleWords } from "../condition";
 import { shortTime } from "../format";
 import { controlsPresent, useGameScreen } from "../gameScreen";
-import { useLostAck } from "../lostAck";
 import { fill, messages } from "../messages";
-import { fieldWords, type FieldWords } from "../refusals";
-import { showWrongAddress } from "../router";
 import { tokenPx } from "../tokens";
 import TermTip from "./TermTip.vue";
 
@@ -41,13 +37,11 @@ type Rule = NonNullable<typeof model.alerts>["alerts"][number];
 
 /** Firing, unacknowledged alerts: newest firing first, the same tick by rule id. */
 const firing = computed<Rule[]>(() =>
-  (model.alerts?.alerts ?? [])
-    .filter((r) => r.state === "firing" && !r.acknowledged)
-    .sort((x, y) => {
-      const t = Date.parse(y.since) - Date.parse(x.since);
-      if (t !== 0) return t;
-      return x.rule < y.rule ? -1 : x.rule > y.rule ? 1 : 0;
-    }),
+  (model.alerts?.alerts ?? []).filter(isUnacknowledged).sort((x, y) => {
+    const t = Date.parse(y.since) - Date.parse(x.since);
+    if (t !== 0) return t;
+    return x.rule < y.rule ? -1 : x.rule > y.rule ? 1 : 0;
+  }),
 );
 
 const rowsMax = (() => {
@@ -110,8 +104,6 @@ const rows = computed(() => {
 
 // --- Acknowledge ----------------------------------------------------------------------
 
-const acking = ref<string | null>(null);
-const ackError = ref<{ rule: string; words: FieldWords } | null>(null);
 const ackButtons = new Map<string, HTMLElement>();
 function setAck(rule: string, el: unknown): void {
   if (el instanceof HTMLElement) ackButtons.set(rule, el);
@@ -119,36 +111,20 @@ function setAck(rule: string, el: unknown): void {
 }
 /** The rule whose Acknowledge was pressed: when its row leaves, focus moves on. */
 let acknowledged: string | null = null;
-const lose = useLostAck(store, (rule) => {
-  ackError.value = { rule, words: { text: messages.alerts.notSent } };
-});
-
-async function acknowledge(rule: string): Promise<void> {
-  if (acking.value !== null || reconnecting.value) return;
-  acking.value = rule;
-  ackError.value = null;
-  acknowledged = rule;
-  try {
-    await api.ackAlert(model.id, rule);
-  } catch (err) {
-    acknowledged = null;
-    const error = requestError(err);
-    if (error instanceof Unreachable) {
-      lose(rule);
-      return;
-    }
+const { acking, ackError, acknowledge } = useAcknowledge(
+  { model, store },
+  () => reconnecting.value,
+  {
+    begin: (rule) => {
+      acknowledged = rule;
+    },
+    failed: () => {
+      acknowledged = null;
+    },
     // Already explained: the row has left, the screen says what happened.
-    if (!firing.value.some((r) => r.rule === rule)) return;
-    const words =
-      error instanceof ApiError
-        ? fieldWords(error, { op: "alert-action", rule })
-        : { text: messages.briefing.unreachable };
-    if (words === "wrong-address") showWrongAddress();
-    else ackError.value = { rule, words };
-  } finally {
-    acking.value = null;
-  }
-}
+    explained: (rule) => !firing.value.some((r) => r.rule === rule),
+  },
+);
 
 // After an acknowledged row leaves: the next row's Acknowledge, or, once
 // the strip is gone, the speed control's x1 (screens/game, Focus and

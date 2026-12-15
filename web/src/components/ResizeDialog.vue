@@ -8,17 +8,13 @@
 // @spec-link [[rule_resize_price_shown_first]]
 // @spec-link [[rule_ui_shows_refusals_in_words]]
 // @spec-link [[rule_ui_holds_no_rule]]
-import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from "vue";
-import * as api from "../api/client";
-import { Unreachable, requestError } from "../api/client";
+import { computed, nextTick, onMounted, useId, useTemplateRef, watch } from "vue";
 import type { Size } from "../actions";
 import { amount, memory, percent, shortTime, wholeNumber } from "../format";
+import { useAcknowledge, isUnacknowledged } from "../acknowledge";
 import { gameNames, ruleWords } from "../condition";
 import { useGameScreen } from "../gameScreen";
-import { useLostAck } from "../lostAck";
 import { fill, messages } from "../messages";
-import { fieldWords, type FieldWords } from "../refusals";
-import { showWrongAddress } from "../router";
 import { tokenPx } from "../tokens";
 
 const props = defineProps<{
@@ -108,7 +104,7 @@ const names = computed(() => gameNames(model.state));
 /** Firing, unacknowledged alerts, newest firing first, then by rule id. */
 const firing = computed<Rule[]>(() =>
   (model.alerts?.alerts ?? [])
-    .filter((a) => a.state === "firing" && !a.acknowledged)
+    .filter(isUnacknowledged)
     .sort((x, y) =>
       x.since === y.since ? (x.rule < y.rule ? -1 : 1) : Date.parse(y.since) - Date.parse(x.since),
     ),
@@ -136,31 +132,10 @@ const firedWords = (rule: Rule) =>
   model.state === null ? null : shortTime(rule.since, model.state.time);
 const holds = (rule: Rule) => model.state?.held_by.includes(rule.rule) ?? false;
 
-const acking = ref<string | null>(null);
-const ackError = ref<{ rule: string; words: FieldWords } | null>(null);
-const lose = useLostAck(store, (rule) => {
-  ackError.value = { rule, words: { text: messages.alerts.notSent } };
-});
-
-async function acknowledge(rule: string): Promise<void> {
-  if (acking.value !== null || props.reconnecting) return;
-  acking.value = rule;
-  ackError.value = null;
-  try {
-    await api.ackAlert(model.id, rule);
-  } catch (err) {
-    const error = requestError(err);
-    if (error instanceof Unreachable) {
-      lose(rule);
-      return;
-    }
-    const words = fieldWords(error, { op: "alert-action", rule });
-    if (words === "wrong-address") showWrongAddress();
-    else ackError.value = { rule, words };
-  } finally {
-    acking.value = null;
-  }
-}
+const { acking, ackError, acknowledge } = useAcknowledge(
+  { model, store },
+  () => props.reconnecting,
+);
 
 // After an acknowledged row leaves, focus moves to Cancel; a new row never
 // takes focus.

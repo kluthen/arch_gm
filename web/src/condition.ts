@@ -12,6 +12,7 @@
 // @spec-link [[rule_alert_conditions_on_signals]]
 // @spec-link [[rule_hardware_health_sensor]]
 // @spec-link [[specification_ui_v04_store_slices]]
+import { boxOf } from "./boxes";
 import { columnsOf } from "./components/map/layout";
 import { amount, percent, typedThreshold, wholeNumber } from "./format";
 import { fill, messages } from "./messages";
@@ -121,7 +122,7 @@ export function observable(name: string, names: GameNames): Observable {
     const head = name.slice(0, dot);
     const tail = name.slice(dot + 1);
     if (tail === "cpu" || tail === "mem") {
-      const box = names.boxes.find((b) => b.id === head);
+      const box = boxOf(names, head);
       if (box !== undefined) return { name, kind: "box-metric", box, metric: tail };
     }
     const hardware = hardwareObservable(name, head, tail, names);
@@ -133,7 +134,7 @@ export function observable(name: string, names: GameNames): Observable {
         if (tail === "tickets") return { name, kind: "signal", segment, signal: "tickets" };
         return { name, kind: "money", segment };
       }
-      if (!names.boxes.some((b) => b.id === head)) return { name, kind: "unheld" };
+      if (boxOf(names, head) === undefined) return { name, kind: "unheld" };
     }
   }
   return { name, kind: "other" };
@@ -157,7 +158,7 @@ function hardwareObservable(
     return { name, kind: "hardware", hardware: "status", subject };
   }
   if (tail === "array") {
-    const box = names.boxes.find((b) => b.id === head);
+    const box = boxOf(names, head);
     if (box === undefined) return null;
     return {
       name,

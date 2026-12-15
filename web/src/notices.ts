@@ -29,9 +29,11 @@ import {
   shortTime,
   wholeField,
 } from "./format";
+import { boxOf } from "./boxes";
 import { dataSize, duration } from "./durability";
 
 import { fill, messages } from "./messages";
+import { HOUR_SECONDS } from "./time";
 import {
   objectiveWords,
   outcomeShort,
@@ -488,13 +490,13 @@ function restoreFinished(_: NoticeLike, ctx: NoticeContext, fields: Map<string, 
   const gb = decimal(fields, "rpo_gb");
   const rto = whole(fields, "rto");
   if (what.startsWith("image.")) {
-    const kind = ctx.boxes.find((b) => b.id === field(fields, "box"))?.kind;
+    const kind = boxOf(ctx, field(fields, "box"))?.kind;
     return fill(n.finishedImage, { box }) + (kind === "database" ? n.emptyUntilRestored : "");
   }
   return fill(n.finishedWords, {
     what: whatWords(ctx, what),
     box,
-    rpo: duration(Math.round(rpoHours * 3600)),
+    rpo: duration(Math.round(rpoHours * HOUR_SECONDS)),
     gb: dataSize(gb),
     rto: duration(rto),
   });
@@ -876,7 +878,7 @@ function hardwareLink(notice: NoticeLike, ctx: NoticeContext): NoticeLink | unde
     return found === undefined ? undefined : { kind: "site", id: found.id, label: found.label };
   };
   const box = (id: string | undefined): NoticeLink | undefined => {
-    const found = ctx.boxes.find((b) => b.id === id);
+    const found = id === undefined ? undefined : boxOf(ctx, id);
     return found === undefined ? undefined : { kind: "box", id: found.id, label: found.label };
   };
   switch (notice.kind) {

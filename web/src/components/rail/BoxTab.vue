@@ -84,11 +84,14 @@ import {
   shortTime,
   wait as waitFor,
 } from "../../format";
+import { isAcknowledged, isUnacknowledged } from "../../acknowledge";
+import { boxOf } from "../../boxes";
 import { controlsPresent, useGameScreen, type TabRequest } from "../../gameScreen";
 import {
   arrayOf,
   partEntries,
   partsOfBox,
+  siteLabel,
   siteOf,
   siteOfBox,
   type HardwarePart,
@@ -124,7 +127,9 @@ const id = useId();
  */
 const boxId = computed<string | null>(() => model.selectedBox);
 const state = computed(() => model.state);
-const box = computed(() => state.value?.boxes.find((x) => x.id === boxId.value) ?? null);
+const box = computed(() =>
+  boxId.value === null ? null : (boxOf(state.value, boxId.value) ?? null),
+);
 const currency = computed(() => state.value?.scenario.currency ?? "USD");
 const money = (decimal: string) => amount(decimal, currency.value);
 
@@ -270,13 +275,11 @@ const rules = computed<Rule[]>(() => {
     METRICS.some((metric) => r.observable === `${x.id}.${metric}`),
   );
 });
-const unacknowledged = (r: Rule) => r.state === "firing" && !r.acknowledged;
-const acknowledged = (r: Rule) => r.state === "acknowledged" || r.acknowledged;
 
 function gaugeAlert(metric: Metric): { alert: "firing" | "acknowledged" | null; nodata: boolean } {
   const on = rules.value.filter((r) => r.observable.endsWith(`.${metric}`));
-  const firing = on.filter(unacknowledged);
-  const acked = on.filter(acknowledged);
+  const firing = on.filter(isUnacknowledged);
+  const acked = on.filter(isAcknowledged);
   const active = firing.length > 0 ? firing : acked;
   return {
     alert: firing.length > 0 ? "firing" : acked.length > 0 ? "acknowledged" : null,
@@ -303,8 +306,8 @@ const rulesLine = computed(() => {
   const all = rules.value;
   if (all.length === 0) return null;
   let words = fill(b.rules, { n: all.length });
-  const firing = all.filter(unacknowledged).length;
-  const acked = all.filter(acknowledged).length;
+  const firing = all.filter(isUnacknowledged).length;
+  const acked = all.filter(isAcknowledged).length;
   if (firing > 0) words += fill(b.rulesFiring, { n: firing });
   if (acked > 0) words += fill(b.rulesAcknowledged, { n: acked });
   return words;
@@ -678,7 +681,7 @@ const site = computed(() => {
   const kind = s?.kind ?? null;
   return {
     id: at,
-    label: s?.label ?? at,
+    label: siteLabel(state.value, at),
     kind: kind === null ? null : { words: b.siteKinds[kind] ?? kind, term: SITE_KIND_TERMS[kind] },
   };
 });

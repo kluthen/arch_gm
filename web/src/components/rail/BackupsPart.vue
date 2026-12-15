@@ -31,6 +31,7 @@ import {
   tierLines,
 } from "../../durability";
 import { wait } from "../../format";
+import { boxLabel, boxOf } from "../../boxes";
 import { useGameScreen } from "../../gameScreen";
 import { fill, messages } from "../../messages";
 import BackupPolicyDialog from "../BackupPolicyDialog.vue";
@@ -57,9 +58,9 @@ const newEl = useTemplateRef<HTMLButtonElement>("newEl");
 const rowEls = reactive<Record<string, InstanceType<typeof PolicyRow> | null>>({});
 
 const state = computed(() => model.state);
-const boxLabelOf = (id: string) => state.value?.boxes.find((b) => b.id === id)?.label ?? id;
+const boxLabelOf = (id: string) => boxLabel(state.value, id);
 const shown = computed(() => durability(state.value) !== null);
-const boxState = computed(() => state.value?.boxes.find((b) => b.id === props.box));
+const boxState = computed(() => boxOf(state.value, props.box));
 const tiers = computed(() => tierLines(boxState.value));
 const mine = computed(() => (state.value === null ? [] : policiesOfBox(state.value, props.box)));
 const deleted = computed(() =>

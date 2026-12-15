@@ -37,6 +37,11 @@ export function siteOf(state: Hardware | null, id: string): Site | undefined {
   return sites(state).find((s) => s.id === id);
 }
 
+/** A site's label in the view; its id when the view does not hold it. */
+export function siteLabel(state: Hardware | null, id: string): string {
+  return siteOf(state, id)?.label ?? id;
+}
+
 /** A site's asset inventory; undefined when the view does not hold it. */
 export function siteInventory(state: Hardware | null, site: string): SiteInventory | undefined {
   return state?.inventory?.find((i) => i.site === site);

@@ -5,6 +5,7 @@
 // @spec-link [[rule_ui_holds_no_rule]]
 // @spec-link [[specification_ui_v03_formats]]
 import { fill, messages } from "./messages";
+import { DAY_SECONDS, dayParts } from "./time";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
@@ -269,12 +270,8 @@ export function timeLeft(deadline: string, clock: string): string {
   const f = messages.formats;
   const ms = Date.parse(deadline) - Date.parse(clock);
   if (Number.isNaN(ms)) throw new RangeError(`not an instant: ${deadline} or ${clock}`);
-  const total = Math.floor(ms / 1000);
-  if (total <= 0) return f.deadlineReached;
-  const d = Math.floor(total / 86_400);
-  const h = Math.floor((total % 86_400) / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = total % 60;
+  if (Math.floor(ms / 1000) <= 0) return f.deadlineReached;
+  const { d, h, m, s } = dayParts(ms / 1000);
   if (d > 0) return fill(f.timeLeftDays, { d, h, m });
   if (h > 0) return fill(f.timeLeftHours, { h, m });
   if (m > 0) return fill(f.timeLeftMinutes, { m, s: pad(s) });
@@ -316,10 +313,7 @@ export function wholeField(value: string): number | null {
  */
 export function span(seconds: number): string {
   const f = messages.formats;
-  const total = Math.floor(seconds);
-  const d = Math.floor(total / 86_400);
-  const h = Math.floor((total % 86_400) / 3600);
-  const m = Math.floor((total % 3600) / 60);
+  const { d, h, m } = dayParts(seconds);
   if (d > 0) return fill(f.spanDays, { d, h, m });
   if (h > 0) return fill(f.spanHours, { h, m });
   if (m > 0) return fill(f.spanMinutes, { m });
@@ -328,9 +322,9 @@ export function span(seconds: number): string {
 
 /** A lead time in seconds: "10 days", "1 day" when whole days, else as a span. */
 export function leadTime(seconds: number): string {
-  if (seconds > 0 && seconds % 86_400 === 0) {
+  if (seconds > 0 && seconds % DAY_SECONDS === 0) {
     const [one, many] = messages.formats.wholeDays;
-    return count(seconds / 86_400, one, many);
+    return count(seconds / DAY_SECONDS, one, many);
   }
   return span(seconds);
 }

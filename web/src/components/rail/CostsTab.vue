@@ -13,6 +13,7 @@
 // @spec-link [[ui_game_screen_regions]]
 import { computed, useId } from "vue";
 import { amount, currencySymbol, gameInstant, rowTime } from "../../format";
+import { boxOf } from "../../boxes";
 import { useGameScreen, type TabRequest } from "../../gameScreen";
 import { useLateLoading } from "../../loading";
 import { fill, messages } from "../../messages";
@@ -52,7 +53,7 @@ const hosting = computed(() => {
   if (s === null) return [];
   const rows = new Map(s.costs.boxes.map((b) => [b.id, b]));
   return boxOrder.value.flatMap((box) => {
-    const held = s.boxes.find((b) => b.id === box);
+    const held = boxOf(s, box);
     const row = rows.get(box);
     if (held === undefined || row === undefined) return [];
     return [
