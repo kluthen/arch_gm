@@ -1,7 +1,8 @@
 # v0.5.1 — Build plan
 
 Status: v10 (2026-12-15): spec D571 (chunk 24, the guards tightened,
-inserted before wave 4 on its own branch; chunk 16 waits for it).
+inserted before wave 4 on its own branch; chunk 16 waits for it); its
+peek's correction (chunk 24's Atoms only).
 v9 (2026-12-15): chunk 13's remainder placed in chunk 17 (the
 ledger's save section, 6, onto `*books`; no save byte changes).
 v8 (2026-12-15): wave 3's preflight corrections (chunks 9,
@@ -1178,7 +1179,8 @@ Architecture doc: §6 (MS §17)
 - Spec sections: [MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked)
   items 1, 2, 3, 4.
 - Atoms: `rule_tick_processing_order`, `specification_hardware_instants_queue`,
-  `rule_daily_state_checkpoints`, `specification_snapshot_validity`.
+  `rule_hardware_instants_order_in_a_tick`, `rule_daily_state_checkpoints`,
+  `specification_snapshot_validity`.
 - Revisions: none expected.
 - Done when: the new same-tick case passes, and fails when the ticket
   and delivery ranks are swapped in `entryKinds` (shown, then
