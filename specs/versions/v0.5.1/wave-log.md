@@ -82,3 +82,10 @@ state and ports, for chunk 22b's architecture document.
   `save` → `jsonschema`. Also its call: `view.NoticeKind` an alias of
   `jsonschema.NoticeKind`. Sent to spec-writer to settle both
   (owner review), then a fresh owner resumes from the WIP.
+- **Plan v4** (spec-writer, a015fc1): D566 (`save` may import the
+  stdlib-only leaf `jsonschema`; `module_save`, `entity_snapshot_file`,
+  `specification_package_dependencies` revised at the sync), D567
+  (`jsonschema` owns no domain type: `jsonschema.Alternative`,
+  `view.NoticeAlternatives`; chunk 8's scope says so). Owner review,
+  register row 14. Chunk 6 resumed by a fresh chunk-builder from WIP
+  4860216.
