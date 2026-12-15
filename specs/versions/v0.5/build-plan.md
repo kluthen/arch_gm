@@ -1854,7 +1854,11 @@ Architecture capture: W6-b.
 
 ### Chunk 24 — The policy editor and rows read the offer and the marks
 
-Status: planned
+Status: merged (w6, 312e174)
+Record: 37d47fe, merged 312e174. The editor's constants gone; its
+choices from `ListedAction.policy`, bounds and presets from the
+params; marks from `broken` and `shipping`. Fixture
+`testdata/scenarios/ui/ui-backup-marks/` written by hand (validated).
 Wave: 6
 Depends on: chunk 23 (it changes `PolicyRow.vue`, `BackupsPart.vue`
 and `durability.ts` too), the D542 fix (spec D544), G10
