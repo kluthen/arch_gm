@@ -70,6 +70,35 @@ type ListedAction struct {
 	// Restore is a restore's offer: the choices of its parameters on this
 	// box (MS v0.5 §21.3, D484, D531).
 	Restore *RestoreOffer `json:"restore,omitempty"`
+	// Policy is set_policy's offer: exactly what it would accept now (MS
+	// v0.5 §21.3, D542).
+	Policy *PolicyOffer `json:"policy,omitempty"`
+}
+
+// PolicyOffer is set_policy's offer: each what the player may protect with
+// what it may take, the sites a removable target may be carried to, the
+// policy cap and whether the game holds that many.
+//
+// @spec-link [[specification_v05_durability_view]]
+// @spec-link [[rule_set_policy_action]]
+type PolicyOffer struct {
+	Whats        []PolicyWhat `json:"whats"`
+	Sites        []string     `json:"sites"`
+	MaxPolicies  int          `json:"max_policies"`
+	LimitReached bool         `json:"limit_reached"`
+}
+
+// PolicyWhat is a what a policy may protect (data.<id>, image.<box>,
+// copies.<policy>) with the kinds, methods, targets (where, in the design's
+// order) and test boxes it may take, and its source disk's rate in MB/s (the
+// estimate's source_mb_s; null for none).
+type PolicyWhat struct {
+	What      string   `json:"what"`
+	Kinds     []string `json:"kinds"`
+	Methods   []string `json:"methods"`
+	Where     []string `json:"where"`
+	TestInto  []string `json:"test_into"`
+	SourceMBs *float64 `json:"source_mb_s"`
 }
 
 // RestoreOffer is the choices of a box's restore: what it may restore, each
@@ -162,6 +191,14 @@ type ParamChoice struct {
 	Type     string   `json:"type"`
 	Values   []Option `json:"values,omitempty"`
 	Optional bool     `json:"optional,omitempty"`
+	// A set_policy parameter's bounds as the registry writes them, the unit
+	// of a number, the most items of a list and the values the editor offers
+	// for a duration (the server takes any within the bounds).
+	Min      string   `json:"min,omitempty"`
+	Max      string   `json:"max,omitempty"`
+	Unit     string   `json:"unit,omitempty"`
+	MaxItems int      `json:"max_items,omitempty"`
+	Presets  []string `json:"presets,omitempty"`
 }
 
 // Option is an enum's value, an object with its id first: a size, with its
@@ -278,7 +315,7 @@ func List(g *sim.Game, sc *scenario.Scenario, set *registry.Set) Listing {
 		}
 	}
 	l.Actions = append(l.Actions, hardwareEntries(g, sc, set, kinds)...)
-	l.Actions = append(l.Actions, policyEntries(set, kinds)...)
+	l.Actions = append(l.Actions, policyEntries(g, sc, set, kinds)...)
 	for _, o := range g.Offers() {
 		if o.Status != sim.OfferOpen {
 			continue
@@ -482,7 +519,7 @@ func isPolicyAction(a registry.Action) bool {
 // enum with its values, each optional.
 //
 // @spec-link [[rule_set_policy_action]]
-func policyEntries(set *registry.Set, kinds []string) []ListedAction {
+func policyEntries(g *sim.Game, sc *scenario.Scenario, set *registry.Set, kinds []string) []ListedAction {
 	var out []ListedAction
 	for _, kind := range kinds {
 		entry, err := set.Actions.Lookup(kind)
@@ -496,11 +533,44 @@ func policyEntries(set *registry.Set, kinds []string) []ListedAction {
 			if p.Type == registry.Enum {
 				c.Values = enumOptions(p.Values)
 			}
+			if p.Type != registry.Duration {
+				c.Unit = p.Unit
+			}
+			c.Min, c.Max, c.MaxItems, c.Presets = p.Min, p.Max, p.MaxItems, p.Presets
 			a.Params[p.Name] = c
 		}
+		a.Policy = policyOffer(g, sc)
 		out = append(out, a)
 	}
 	return out
+}
+
+// policyOffer is set_policy's offer in the game's state now: what its checks
+// accept, as the scenario's own policy checks read it.
+func policyOffer(g *sim.Game, sc *scenario.Scenario) *PolicyOffer {
+	o := &PolicyOffer{Whats: []PolicyWhat{}, Sites: []string{}, MaxPolicies: registry.MaxPolicies,
+		LimitReached: len(g.Policies()) >= registry.MaxPolicies}
+	for _, c := range g.PolicyChoices() {
+		w := PolicyWhat{What: c.What, Kinds: nonNil(c.Kinds), Methods: nonNil(c.Methods), Where: nonNil(c.Where), TestInto: nonNil(c.TestInto)}
+		if mbs, ok := g.PolicySourceMBs(c.What); ok {
+			w.SourceMBs = &mbs
+		}
+		o.Whats = append(o.Whats, w)
+	}
+	if sc.Hardware != nil {
+		for _, s := range sc.Hardware.Sites {
+			o.Sites = append(o.Sites, s.ID)
+		}
+	}
+	return o
+}
+
+// nonNil is s, or an empty list for none, so a list is written as [].
+func nonNil(s []string) []string {
+	if s == nil {
+		return []string{}
+	}
+	return s
 }
 
 // isArrayAction reports whether an action acts on a site box's array.

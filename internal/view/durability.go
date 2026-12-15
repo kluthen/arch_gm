@@ -51,7 +51,12 @@ type Policy struct {
 	NextRun  string         `json:"next_run,omitempty"`
 	Running  *RunProgress   `json:"running,omitempty"`
 	Window   *Window        `json:"window,omitempty"`
-	Reports  []RunReport    `json:"reports"`
+	// Broken: a broken backup on what the policy protects is revealed and
+	// not ended; Shipping, a continuous policy's: shipping or stopped (MS
+	// v0.5 §21.1, D543).
+	Broken   bool        `json:"broken,omitempty"`
+	Shipping string      `json:"shipping,omitempty"`
+	Reports  []RunReport `json:"reports"`
 }
 
 // PolicySettings are a policy's settings, named as set_policy's parameters:
@@ -302,7 +307,8 @@ func durability(g *sim.Game, sc *scenario.Scenario) *Durability {
 
 // policyOf is policy p as the document shows it, runs the runs in progress.
 func policyOf(g *sim.Game, sc *scenario.Scenario, p sim.PolicyInfo, runs []sim.RunInfo) Policy {
-	out := Policy{ID: p.ID, Settings: settings(p.Settings), Estimate: estimate(g.Estimate(p.ID, p.Settings)), Reports: []RunReport{}}
+	out := Policy{ID: p.ID, Settings: settings(p.Settings), Estimate: estimate(g.Estimate(p.ID, p.Settings)), Reports: []RunReport{},
+		Broken: p.Broken, Shipping: p.Shipping}
 	if p.SavedAt.After(sc.Start) {
 		out.Saved = instant(p.SavedAt)
 	}
