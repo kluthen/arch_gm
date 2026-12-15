@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -19,11 +20,47 @@ import (
 // registry and scenario, which read the scenario into the values the game
 // runs on, joined the simulation set in v0.5.1 (MS v0.5.1 §4, item 6).
 var (
-	// Compute game state, or the scenario's values it starts from.
+	// Compute game state, or the scenario's values it starts from. Every
+	// package under internal/sim joins it by itself (simulationSet).
 	simulationPackages = []string{"sim", "detmath", "rng", "money", "flow", "customers", "ledger", "content", "hardware", "registry", "scenario", "calendar"}
 	// Compute what a client is shown, or the validator's report, from it.
 	presentationPackages = []string{"validate", "view", "avail", "session", "stream"}
 )
+
+// simulationSet returns the simulation packages under root/internal, by
+// path from it: the listed ones, and every package under internal/sim,
+// found in the tree so that a new one is covered without a hand list.
+// A listed package not in the tree stays in the set (its test skips).
+func simulationSet(root string) ([]string, error) {
+	out := slices.Clone(simulationPackages)
+	base := filepath.Join(root, "sim")
+	err := filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			if os.IsNotExist(err) {
+				return nil
+			}
+			return err
+		}
+		if !d.IsDir() {
+			return nil
+		}
+		if d.Name() == "testdata" {
+			return filepath.SkipDir
+		}
+		if path == base {
+			return nil
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		if rel = filepath.ToSlash(rel); !slices.Contains(out, rel) {
+			out = append(out, rel)
+		}
+		return nil
+	})
+	return out, err
+}
 
 // The determinism rules a reading of the source can check (MS §6.5, rules
 // 2 and 4). Map iteration is left to review and to the run-twice test.
@@ -31,12 +68,16 @@ var (
 // @test-link [[specification_determinism_rules_test]]
 // @test-link [[req_deterministic_simulation]]
 func TestDeterminismRules(t *testing.T) {
+	simulation, err := simulationSet("..")
+	if err != nil {
+		t.Fatal(err)
+	}
 	sets := []struct {
 		name       string
 		pkgs       []string
 		simulation bool
 	}{
-		{"simulation", simulationPackages, true},
+		{"simulation", simulation, true},
 		{"presentation", presentationPackages, false},
 	}
 	for _, set := range sets {
@@ -171,4 +212,51 @@ func checkFile(fset *token.FileSet, file *ast.File, simulation bool) []string {
 		return true
 	})
 	return findings
+}
+
+// Every package under internal/sim is a simulation package without being
+// listed: a wall-clock call in a nested one is found, and a package that
+// is clean is not.
+//
+// @test-link [[specification_determinism_rules_test]]
+func TestDeterminismRulesCoverNestedSimPackages(t *testing.T) {
+	root := t.TempDir()
+	write := func(pkg, src string) {
+		dir := filepath.Join(root, filepath.FromSlash(pkg))
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "a.go"), []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("sim", "package sim\n")
+	write("sim/boxes", "package boxes\n")
+	write("sim/deep/clocked", "package clocked\n\nimport \"time\"\n\nvar Now = time.Now()\n")
+	write("sim/testdata/ignored", "package ignored\n\nimport \"time\"\n\nvar Now = time.Now()\n")
+	write("view", "package view\n")
+
+	set, err := simulationSet(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found []string
+	for _, pkg := range set {
+		if _, err := os.Stat(filepath.Join(root, pkg)); err != nil {
+			continue
+		}
+		findings, err := checkRules(filepath.Join(root, pkg), true)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, f := range findings {
+			found = append(found, pkg+": "+f)
+		}
+	}
+	if len(found) != 1 || !strings.HasPrefix(found[0], "sim/deep/clocked: a.go:5: reads the wall clock (time.Now)") {
+		t.Fatalf("findings %q, want the one wall-clock call of sim/deep/clocked", found)
+	}
+	if slices.Contains(set, "view") || slices.Contains(set, "sim/testdata/ignored") {
+		t.Fatalf("set %v holds a package that is not a simulation package", set)
+	}
 }
