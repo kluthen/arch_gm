@@ -327,7 +327,7 @@ func (g *Game) startRebuild(i int) {
 func dueWork(g *Game, t int64, q []entry) []entry {
 	for i := range g.boxes {
 		if g.SiteBox(i) && g.pendingWork(i) && g.work(i).end == t {
-			q = append(q, entry{class: classCompletion, seq: g.hardwareSeq(rankRebuild), gen: int64(i)})
+			q = append(q, entry{kind: entryRebuild, seq: int64(i)})
 		}
 	}
 	return q

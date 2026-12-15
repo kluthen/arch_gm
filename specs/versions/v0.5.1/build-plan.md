@@ -430,7 +430,7 @@ Architecture doc: §2 (MS §17)
 
 ### Chunk 7 — One text per value; one time package
 
-Status: planned
+Status: merged (w2, fc10894)
 Wave: 2
 Owner: builder
 Depends on: chunk 3
@@ -483,6 +483,12 @@ Architecture doc: §2 (MS §17)
 - Verification: chunk checks.
 - Split rule: if over the threshold, 7a the texts, 7b the time package
   and the stride.
+
+Record: dd17d88 and a27c4a2 (`calendar` in `deps_test.go`'s allowed
+imports), merged fc10894; not split. Beyond the plan: `ParseInstant` in
+`registry/text.go` (the instant layout once), `content.decimalText`
+folded into `DecimalText`, `calendar` in `Makefile`'s `NO_RACE_PKGS`;
+the other callers listed in the wave log. No deviation from the spec.
 
 ### Chunk 8 — Notice kinds declared once
 
@@ -563,7 +569,7 @@ Architecture doc: §7 (MS §17)
 
 ### Chunk 10 — Queue entry kinds made explicit
 
-Status: planned
+Status: merged (w2, 6ced88c)
 Wave: 2
 Owner: senior
 Depends on: chunk 2
@@ -598,6 +604,12 @@ Architecture doc: §4 (MS §17)
 - Done when: no entry kind is encoded in a sequence number; chunk 2's
   same-tick test and the golden replays pass unchanged.
 - Verification: chunk checks.
+
+Record: 75906c6, merged 6ced88c. Beyond the Changes line, one entry
+literal each in `location.go`, `orders.go`, `power.go`, `rebuild.go`,
+`tickets.go`, `push.go`. The ranks now live in `queue.go`'s
+`entryKinds`; `hardware.go`'s table keeps its rows in rank order, keyed
+by entry kind (for `specification_hardware_instants_queue`'s Revision).
 
 ### Chunk 11 — The game's fields grouped into embedded subsystems
 

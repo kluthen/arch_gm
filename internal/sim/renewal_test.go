@@ -278,7 +278,7 @@ func TestContractStepBeforeBilling(t *testing.T) {
 	if g.nextContract != first {
 		t.Fatalf("the contract step at %d, want %d", g.nextContract, first)
 	}
-	if q := g.due(first); len(q) < 2 || q[0] != (entry{class: classBilling, seq: seqContract}) || q[1] != (entry{class: classBilling}) {
+	if q := g.due(first); len(q) < 2 || q[0] != (entry{kind: entryContract}) || q[1] != (entry{kind: entryBilling}) {
 		t.Errorf("entries %+v, want the contract step, then the billing", q)
 	}
 	before := bytes.Clone(g.Encode())

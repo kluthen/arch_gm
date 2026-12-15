@@ -216,24 +216,24 @@ func TestLayerHookOffByDefault(t *testing.T) {
 // @test-link [[module_simulation]]
 func TestQueueOrderIsClassThenSequence(t *testing.T) {
 	q := []entry{
-		{class: classAction, seq: 1},
-		{class: classEvent, seq: 2},
-		{class: classCompletion, seq: 1, gen: 3},
-		{class: classAction, seq: 0},
-		{class: classBilling},
-		{class: classEvent, seq: 0},
-		{class: classCompletion, seq: 0, gen: 7},
-		{class: classCompletion, seq: 1, gen: 2},
+		{kind: entryAction, seq: 1},
+		{kind: entryEvent, seq: 2},
+		{kind: entryCompletion, seq: 1, gen: 3},
+		{kind: entryAction, seq: 0},
+		{kind: entryBilling},
+		{kind: entryEvent, seq: 0},
+		{kind: entryCompletion, seq: 0, gen: 7},
+		{kind: entryCompletion, seq: 1, gen: 2},
 	}
 	want := []entry{
-		{class: classBilling},
-		{class: classCompletion, seq: 0, gen: 7},
-		{class: classCompletion, seq: 1, gen: 2},
-		{class: classCompletion, seq: 1, gen: 3},
-		{class: classEvent, seq: 0},
-		{class: classEvent, seq: 2},
-		{class: classAction, seq: 0},
-		{class: classAction, seq: 1},
+		{kind: entryBilling},
+		{kind: entryCompletion, seq: 0, gen: 7},
+		{kind: entryCompletion, seq: 1, gen: 2},
+		{kind: entryCompletion, seq: 1, gen: 3},
+		{kind: entryEvent, seq: 0},
+		{kind: entryEvent, seq: 2},
+		{kind: entryAction, seq: 0},
+		{kind: entryAction, seq: 1},
 	}
 	// Every insertion order gives the same queue.
 	for r := range q {
