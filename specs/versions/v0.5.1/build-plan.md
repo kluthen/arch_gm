@@ -788,7 +788,13 @@ Record: 39a6d73f, merged 3a5c72f8. Four importers outside Changes repointed; `du
 
 ### Chunk 16 — The site hardware extracted
 
-Status: planned
+Status: merged (w4, da07bcf4)
+Record: merge cf159a6b. No spec or design deviation. `runs`,
+`reachedByCallers` and `PlayerReaches` each split in two (the game
+checks durability first, then asks the hardware; pure reads); the
+player's on-site-or-wait branch moved into `siteHardware.awaitArrival`.
+`siteHardware` has 132 methods (+92 over the soft limit; ratchet
+passes, `Game` 666 → 566), raised in the wave log for the owner.
 Wave: 4
 Owner: senior
 Depends on: chunk 14, chunk 24

@@ -735,3 +735,38 @@ state and ports, for chunk 22b's architecture document.
   `v0.5.1-c16-hardware`), chunk 17 (senior-executor,
   `v0.5.1-c17-market`), both cut from 2cbfc5dd. Chunk 18 (chunk-builder)
   waits for a slot.
+- **Chunk 16** merged (da07bcf4, merge cf159a6b; senior-executor).
+  - Owned state: `hw` (parts, arrays, power supplies, models and
+    curves, the shop, sites' power, callers and reach flags, the
+    player's place and trip, spares, orders and lines, work,
+    suppliers, tickets, the known-state projection), `hwNext`,
+    `hwObservables`; read-only handed in at build: the scenario's
+    hardware block and boxes, the seed, a copy of the clock,
+    `boxes *fleet`, the part kinds' and actions' registries.
+  - Ports (`hwPorts`, 14, `internal/sim/site_hardware.go`, passed per
+    call, `*Game` implements): `settleBox`, `changeBox`, `runs`,
+    `OwnAction`; `encrypted`, `arrayLostData`; `markReach`;
+    `PlayerReaches`, `consoleAnswers`, `actionFailed`; `notify`;
+    `recordFailure`; `newPartID`, `entryFor`. `*books` passed to
+    `startTrip`, `awaitArrival`, `orderPart`.
+  - The game keeps the cross-subsystem logic in today's order (reach
+    built by `buildReach`, actions and trips, `newPartID`,
+    `drawDuration`); its exported hardware reads are one-line
+    hand-offs.
+  - Checks: lint-go, 705 sim/save tests, 31 golden replays with the
+    sweep, generate clean, quality-chunk "no figure is worse".
+  - M1 not settled: the machine was loaded by chunk 17; against the
+    wave base, run alternately: first-server +1.8 %, `BenchmarkTick`
+    +4.5 %, `BenchmarkTickHardware` +3.4 %, `BenchmarkTickV04Reference`
+    +4.5 %; 0 allocs/tick. Settled at the wave gate on a quiet machine.
+  - For the owner: `siteHardware` has 132 methods (+92 over the soft
+    40; groups: parts and failures, power, reach, location, tickets,
+    orders and shop, known state, work). The ratchet passes
+    (`methods_per_type` 673; `Game` 666 → 566), but the responsibility
+    rule would split it. Not in this release's plan.
+  - Durability still reads `g.hardware.hw` directly (couriers, disk,
+    estimate, restore, recovery, durability_view): chunk 19's ports.
+    `boxes *fleet` points into `Game`, safe while `Game` is never
+    copied by value.
+  - Figures: 1 agents, 70 tool calls, 11.0M tokens in / 109k out, max context 245k, $5.57 at API prices
+- **Dispatched** chunk 18 (chunk-builder, `v0.5.1-c18-boxtab`).
