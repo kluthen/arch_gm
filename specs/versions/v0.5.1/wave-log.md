@@ -92,3 +92,34 @@ state and ports, for chunk 22b's architecture document.
 - **Chunk 6 merged** (918dc62; two chunk-builders): `internal/jsonschema`
   (stdlib-only leaf), the five copies gone, schemas byte-identical,
   D566/D567 applied. Figures: 2 agents, 54 tool calls, 2.4M tokens in / 33k out, max context 79k, $0.81 at API prices.
+- **Wave gate** (2026-12-15, on 998447f, the full gate as planned
+  before D568; ~33 min): `make lint` pass; `make test` pass; `make e2e`
+  pass; `make generate` no diff; goldens with the snapshot sweep pass;
+  M2 `make check-reports` pass; `doc-ids lint spec`, `doc-get lint
+  plan` clean. `make quality` failed on one figure only:
+  `go.shape.methods_per_type` 689, baseline 688 (offenders `sim.Game`
+  673, `scenario.semantics` 67, `session.Session` 57, `live.Game` 46,
+  `scenario.decoder` 46). It also lists the new entry
+  `go.complexity_over_15: internal/jsonschema/jsonschema.go
+  (*Walker).SchemaOf`, chunk 6's `schemaOf` moved out of its copies,
+  with no count risen. `fields_per_struct` offenders: `sim.Game` 65,
+  `view.Document` 35, `validate.Run` 32, `hardwareState` 27,
+  `restoreState` 24, `live.Game` 23.
+- **D568 merged** (566a80b, the owner's `v0.5.1-gate-light` branch,
+  3c4953e, into w1): the wave gate lightened; the two shape figures are
+  allowed worse at a wave gate (QUALITY_ALLOW) and held at the release
+  gate. Conflicts resolved keeping both sides; plan now v5. Fixed on the
+  way: in `report.mjs`'s `compare`, the local `allowed` shadowed the
+  `allowed()` helper (a ReferenceError on every `make quality`). Under
+  D568 the same report compares clean: `methods_per_type` 689 "worse,
+  allowed", no other figure worse; `node --test tools/quality/` passes.
+  Wave 1's gate therefore passes. No figure improved: baseline not
+  moved.
+- **M1** (best of three; AMD Ryzen 5 PRO 8640HS, bare metal, Go
+  1.27.5): first-server 346.0 ns/tick (M0 358.3, -3.4 %),
+  v03-reference 1070.1 (-1.2 %), v04-reference 1073.3 (-1.3 %),
+  api-gateway 1637.6 (-0.6 %), caps 75601.1 (-0.7 %). Go benchmarks:
+  Tick 352.3 ns/op (M0 344.9, +2.1 %), TickV03Reference 1047,
+  TickV04Reference 1063, TickHardware 338.9, TickSixBoxes 1540,
+  TickV05Reference 1619, TickCaps 73626, TickCapsRestoring 67011, all
+  at or under M0. Within 5 %: pass.
