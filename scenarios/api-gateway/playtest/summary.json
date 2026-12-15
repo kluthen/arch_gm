@@ -1,0 +1,369 @@
+{
+  "api": 1,
+  "scenario": "api-gateway",
+  "games_allowed": 5,
+  "time_limit": "3h",
+  "cut_by_limit": false,
+  "cost_usd": 1.6102391999999999,
+  "verdict": "viable",
+  "first_game": {
+    "outcome": "lost",
+    "reason": "objective_failed:2"
+  },
+  "reference_solution": {
+    "n": 2,
+    "flagged": false
+  },
+  "games": [
+    {
+      "n": 1,
+      "id": "api-gateway-1",
+      "outcome": "lost",
+      "reason": "objective_failed:2",
+      "result": {
+        "outcome": "lost",
+        "reason": "objective_failed:2",
+        "failures": [
+          "objective_failed:2"
+        ],
+        "end": "2027-02-01T00:00:01Z",
+        "cash": "3958.51",
+        "lowest_balance": "3000.00",
+        "unbilled": "0.00",
+        "restore_outcomes": [
+          {
+            "tick": 859052,
+            "time": "2027-01-13T22:37:32Z",
+            "data": "main",
+            "mode": "partial",
+            "policy": "main-12h",
+            "test": false,
+            "succeeded": true,
+            "rpo_seconds": 39019,
+            "rpo_gb": 45.36721135405315,
+            "rto_seconds": 28033
+          }
+        ],
+        "objectives": [
+          {
+            "index": 0,
+            "kind": "survive",
+            "status": "unresolved"
+          },
+          {
+            "index": 1,
+            "kind": "rpo_met",
+            "status": "unresolved"
+          },
+          {
+            "index": 2,
+            "kind": "rto_met",
+            "status": "failed"
+          }
+        ],
+        "segments": [
+          {
+            "id": "bakeries",
+            "customers_start": 10,
+            "customers_end": 10,
+            "won": 0,
+            "lost_unhappy": 0,
+            "lost_other": 0,
+            "not_won": 0,
+            "mrr_start": "490.00",
+            "mrr_end": "490.00",
+            "kind": "self_serve",
+            "won_acquisition": 0,
+            "won_push": 0,
+            "won_offer": 0
+          },
+          {
+            "id": "cafes",
+            "customers_start": 8,
+            "customers_end": 8,
+            "won": 0,
+            "lost_unhappy": 0,
+            "lost_other": 0,
+            "not_won": 0,
+            "mrr_start": "312.00",
+            "mrr_end": "312.00",
+            "kind": "self_serve",
+            "won_acquisition": 0,
+            "won_push": 0,
+            "won_offer": 0
+          },
+          {
+            "id": "hotels",
+            "customers_start": 4,
+            "customers_end": 4,
+            "won": 0,
+            "lost_unhappy": 0,
+            "lost_other": 0,
+            "not_won": 0,
+            "mrr_start": "396.00",
+            "mrr_end": "396.00",
+            "kind": "self_serve",
+            "won_acquisition": 0,
+            "won_push": 0,
+            "won_offer": 0
+          }
+        ],
+        "mrr": "1198.00"
+      },
+      "played": true,
+      "left_mid_game": false,
+      "cut_by_limit": false,
+      "events": [
+        {
+          "kind": "data_deleted",
+          "id": "bad-delete",
+          "tick": 831019,
+          "time": "2027-01-13T14:50:19Z",
+          "effect": true,
+          "dodged": false
+        }
+      ],
+      "real_time": 2533.533,
+      "speeds": {
+        "1": 54.760000000000005,
+        "10": 0,
+        "100": 66.15,
+        "1000": 2412.623,
+        "10000": 0,
+        "max": 0
+      }
+    },
+    {
+      "n": 2,
+      "id": "api-gateway-2",
+      "outcome": "won",
+      "reason": "end",
+      "result": {
+        "outcome": "won",
+        "reason": "end",
+        "failures": [],
+        "end": "2027-02-02T00:00:00Z",
+        "cash": "3958.51",
+        "lowest_balance": "3000.00",
+        "unbilled": "7.14",
+        "restore_outcomes": [
+          {
+            "tick": 836868,
+            "time": "2027-01-13T16:27:48Z",
+            "data": "main",
+            "mode": "partial",
+            "policy": "main-12h",
+            "test": false,
+            "succeeded": true,
+            "rpo_seconds": 39019,
+            "rpo_gb": 45.356286618030275,
+            "rto_seconds": 5849
+          }
+        ],
+        "objectives": [
+          {
+            "index": 0,
+            "kind": "survive",
+            "status": "met"
+          },
+          {
+            "index": 1,
+            "kind": "rpo_met",
+            "status": "met"
+          },
+          {
+            "index": 2,
+            "kind": "rto_met",
+            "status": "met"
+          }
+        ],
+        "segments": [
+          {
+            "id": "bakeries",
+            "customers_start": 10,
+            "customers_end": 10,
+            "won": 0,
+            "lost_unhappy": 0,
+            "lost_other": 0,
+            "not_won": 0,
+            "mrr_start": "490.00",
+            "mrr_end": "490.00",
+            "kind": "self_serve",
+            "won_acquisition": 0,
+            "won_push": 0,
+            "won_offer": 0
+          },
+          {
+            "id": "cafes",
+            "customers_start": 8,
+            "customers_end": 8,
+            "won": 0,
+            "lost_unhappy": 0,
+            "lost_other": 0,
+            "not_won": 0,
+            "mrr_start": "312.00",
+            "mrr_end": "312.00",
+            "kind": "self_serve",
+            "won_acquisition": 0,
+            "won_push": 0,
+            "won_offer": 0
+          },
+          {
+            "id": "hotels",
+            "customers_start": 4,
+            "customers_end": 4,
+            "won": 0,
+            "lost_unhappy": 0,
+            "lost_other": 0,
+            "not_won": 0,
+            "mrr_start": "396.00",
+            "mrr_end": "396.00",
+            "kind": "self_serve",
+            "won_acquisition": 0,
+            "won_push": 0,
+            "won_offer": 0
+          }
+        ],
+        "mrr": "1198.00"
+      },
+      "played": true,
+      "left_mid_game": false,
+      "cut_by_limit": false,
+      "events": [
+        {
+          "kind": "data_deleted",
+          "id": "bad-delete",
+          "tick": 831019,
+          "time": "2027-01-13T14:50:19Z",
+          "effect": true,
+          "dodged": false
+        }
+      ],
+      "real_time": 2087.781,
+      "speeds": {
+        "1": 14.252,
+        "10": 0,
+        "100": 404.173,
+        "1000": 1665.984,
+        "10000": 0,
+        "max": 3.372
+      }
+    },
+    {
+      "n": 3,
+      "id": "api-gateway-3",
+      "outcome": "won",
+      "reason": "end",
+      "result": {
+        "outcome": "won",
+        "reason": "end",
+        "failures": [],
+        "end": "2027-02-02T00:00:00Z",
+        "cash": "3958.51",
+        "lowest_balance": "3000.00",
+        "unbilled": "7.14",
+        "restore_outcomes": [
+          {
+            "tick": 834860,
+            "time": "2027-01-13T15:54:20Z",
+            "data": "main",
+            "mode": "partial",
+            "policy": "main-12h",
+            "test": false,
+            "succeeded": true,
+            "rpo_seconds": 39019,
+            "rpo_gb": 45.35509960020795,
+            "rto_seconds": 3841
+          }
+        ],
+        "objectives": [
+          {
+            "index": 0,
+            "kind": "survive",
+            "status": "met"
+          },
+          {
+            "index": 1,
+            "kind": "rpo_met",
+            "status": "met"
+          },
+          {
+            "index": 2,
+            "kind": "rto_met",
+            "status": "met"
+          }
+        ],
+        "segments": [
+          {
+            "id": "bakeries",
+            "customers_start": 10,
+            "customers_end": 10,
+            "won": 0,
+            "lost_unhappy": 0,
+            "lost_other": 0,
+            "not_won": 0,
+            "mrr_start": "490.00",
+            "mrr_end": "490.00",
+            "kind": "self_serve",
+            "won_acquisition": 0,
+            "won_push": 0,
+            "won_offer": 0
+          },
+          {
+            "id": "cafes",
+            "customers_start": 8,
+            "customers_end": 8,
+            "won": 0,
+            "lost_unhappy": 0,
+            "lost_other": 0,
+            "not_won": 0,
+            "mrr_start": "312.00",
+            "mrr_end": "312.00",
+            "kind": "self_serve",
+            "won_acquisition": 0,
+            "won_push": 0,
+            "won_offer": 0
+          },
+          {
+            "id": "hotels",
+            "customers_start": 4,
+            "customers_end": 4,
+            "won": 0,
+            "lost_unhappy": 0,
+            "lost_other": 0,
+            "not_won": 0,
+            "mrr_start": "396.00",
+            "mrr_end": "396.00",
+            "kind": "self_serve",
+            "won_acquisition": 0,
+            "won_push": 0,
+            "won_offer": 0
+          }
+        ],
+        "mrr": "1198.00"
+      },
+      "played": true,
+      "left_mid_game": false,
+      "cut_by_limit": false,
+      "events": [
+        {
+          "kind": "data_deleted",
+          "id": "bad-delete",
+          "tick": 831019,
+          "time": "2027-01-13T14:50:19Z",
+          "effect": true,
+          "dodged": false
+        }
+      ],
+      "real_time": 16.040999999999997,
+      "speeds": {
+        "1": 11.190000000000001,
+        "10": 0,
+        "100": 0,
+        "1000": 0,
+        "10000": 0,
+        "max": 4.851
+      }
+    }
+  ]
+}

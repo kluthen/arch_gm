@@ -1,0 +1,997 @@
+{
+  "format": "archgm/save",
+  "version": 1,
+  "engine": "0.4.0",
+  "scenario": {
+    "id": "api-gateway",
+    "sha256": "6fe384c2461e1d5be14117b2ab00e0630152932804ccd2bd865aadc2d691a679",
+    "document": {
+      "format": "archgm/scenario",
+      "version": 1,
+      "id": "api-gateway",
+      "title": "Behind the gateway",
+      "seed": 5150,
+      "start": "2027-01-04T00:00:00Z",
+      "end": "2027-02-02T00:00:00Z",
+      "currency": "USD",
+      "briefing": "You are Ledgerly's technical co-founder. You built the platform and you\nrun it: an API gateway in front of three services (sign-in, invoicing\nand payments) and two managed databases, all in the cloud, with a\nbucket of object storage beside them. Everything goes through the\ngateway, so it is the one box nothing can do without.\n\nBakeries in Europe, cafes on the American east coast and a few\nhotels in London keep their invoices, receipts and payment records in\nLedgerly: ten bakeries at $49 a month, eight cafes at $39 and four\nhotels at $99, each with a staff of users. A bakery signs in before\nanything else, and the payment provider sends its webhooks through\nthe gateway as payments land. Every night at 02:00 UTC the invoice run\nworks through the main database.\n\nThe main database holds the ledger, four years of your customers'\nrecords. The business has written down what it can live with: if the\nledger is ever damaged, it can lose at most a day of work (an RPO of\n24 hours), and it must be whole again within four hours (an RTO of 4\nhours). The accounts database, sign-ins and staff, is backed up\nnightly to the bucket already; look at its backup policy to see how\none is set.\n\nYour objectives, until 2 February: keep the company in business, and\nkeep the ledger's tier: any loss of the ledger restored within its RPO\nand its RTO.\n",
+      "gm_notes": "Lesson: a backup is a requirement to meet, set before the loss. The\nledger (data.main, 150 GB on db-main-1) carries a tier of RPO 24h and\nRTO 4h and no policy at the start; accounts has a nightly image to\nbackups-1 with three starting copies, to show what a policy looks like.\nThe one event, bad-delete, deletes 0.3 of the ledger, noticed, on\nWednesday 13 January between 14:00 and 16:00 UTC (the bakeries'\nafternoon, the cafes' morning: the two segments that write most). Its\nrate (an operator's deletion, about once in 3 years) is a teaching\nchoice. A nightly full image policy to backups-1, set in week 1, then a\npartial restore at the notice: about 54 minutes untested, the tier met.\nA full restore also meets it, at the cost of the whole ledger going\nback to the copy and about 1.3 h of the box restoring. A dump policy\nrestores at 10 GB/h untested: 45 GB for the share, over 5 h, RTO\nfailed. No copy from before the loss: the loss settles after\nsettle_after (72h, the default) without a restore, both tier\nobjectives fail. The gateway is a single point of failure but no event\ntouches the topology: the map is the bench's reference.\n",
+      "catalogue": {
+        "sizes": [
+          {
+            "id": "vm-1",
+            "for": "server",
+            "vcpu": 1,
+            "ram_mb": 2048,
+            "disk_gb": 40,
+            "price_per_month": "15.00"
+          },
+          {
+            "id": "vm-2",
+            "for": "server",
+            "vcpu": 2,
+            "ram_mb": 4096,
+            "disk_gb": 80,
+            "price_per_month": "30.00"
+          },
+          {
+            "id": "db-1",
+            "for": "database",
+            "vcpu": 2,
+            "ram_mb": 4096,
+            "disk_gb": 50,
+            "price_per_month": "50.00",
+            "iops": 6000,
+            "mb_s": 250
+          },
+          {
+            "id": "db-2",
+            "for": "database",
+            "vcpu": 2,
+            "ram_mb": 8192,
+            "disk_gb": 400,
+            "price_per_month": "90.00",
+            "iops": 6000,
+            "mb_s": 250
+          },
+          {
+            "id": "s3",
+            "for": "object_storage",
+            "price_gb_month": "0.023"
+          }
+        ]
+      },
+      "architecture": {
+        "boxes": [
+          {
+            "id": "api-gateway-1",
+            "kind": "server",
+            "label": "API gateway",
+            "size": "vm-1",
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "service-a-1",
+            "kind": "server",
+            "label": "Sign-in service",
+            "size": "vm-1",
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "service-b-1",
+            "kind": "server",
+            "label": "Invoicing",
+            "size": "vm-1",
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "service-c-1",
+            "kind": "server",
+            "label": "Payments",
+            "size": "vm-1",
+            "params": {
+              "boot_time": "1m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 2,
+              "max_queue": 500
+            }
+          },
+          {
+            "id": "db-main-1",
+            "kind": "database",
+            "label": "Main database",
+            "size": "db-2",
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            },
+            "data": {
+              "id": "main",
+              "gb": "150",
+              "label": "The ledger",
+              "targets": {
+                "rpo": "1d",
+                "rto": "4h"
+              }
+            }
+          },
+          {
+            "id": "db-auth-1",
+            "kind": "database",
+            "label": "Accounts database",
+            "size": "db-1",
+            "params": {
+              "boot_time": "2m",
+              "base_mem_mb": 512,
+              "mem_per_inflight_mb": 8,
+              "max_queue": 100
+            },
+            "data": {
+              "id": "accounts",
+              "gb": "2",
+              "label": "Accounts and sign-ins"
+            }
+          },
+          {
+            "id": "backups-1",
+            "kind": "object_storage",
+            "label": "Backups bucket",
+            "size": "s3",
+            "params": {
+              "max_queue": 1000
+            }
+          }
+        ],
+        "lines": [
+          {
+            "from": "bakeries",
+            "to": "api-gateway-1"
+          },
+          {
+            "from": "cafes",
+            "to": "api-gateway-1"
+          },
+          {
+            "from": "hotels",
+            "to": "api-gateway-1"
+          },
+          {
+            "from": "payment-provider",
+            "to": "api-gateway-1"
+          },
+          {
+            "from": "api-gateway-1",
+            "to": "service-a-1"
+          },
+          {
+            "from": "api-gateway-1",
+            "to": "service-b-1"
+          },
+          {
+            "from": "api-gateway-1",
+            "to": "service-c-1"
+          },
+          {
+            "from": "api-gateway-1",
+            "to": "db-auth-1"
+          },
+          {
+            "from": "service-a-1",
+            "to": "db-auth-1"
+          },
+          {
+            "from": "service-a-1",
+            "to": "db-main-1"
+          },
+          {
+            "from": "service-b-1",
+            "to": "db-main-1"
+          },
+          {
+            "from": "service-c-1",
+            "to": "db-main-1"
+          }
+        ],
+        "third_parties": [
+          {
+            "id": "payment-provider",
+            "label": "Payment provider"
+          }
+        ],
+        "workloads": [
+          {
+            "id": "nightly-batch",
+            "label": "Nightly invoice run",
+            "steps": [
+              {
+                "box": "db-main-1",
+                "cpu_ms": "30",
+                "calls": 1,
+                "io_ops": "40",
+                "io_kb": "64"
+              }
+            ],
+            "driver": {
+              "kind": "scheduled",
+              "rate": "20",
+              "every": "1d",
+              "at": "2027-01-04T02:00:00Z",
+              "runs_for": "2h"
+            }
+          },
+          {
+            "id": "webhooks",
+            "label": "Payment webhooks",
+            "steps": [
+              {
+                "box": "api-gateway-1",
+                "cpu_ms": "2",
+                "calls": 1
+              },
+              {
+                "box": "service-c-1",
+                "cpu_ms": "10",
+                "calls": 1
+              },
+              {
+                "box": "db-main-1",
+                "cpu_ms": "2",
+                "calls": 1,
+                "io_ops": "2",
+                "writes_kb": "1"
+              }
+            ],
+            "driver": {
+              "kind": "per_active_customer",
+              "segments": [
+                "bakeries",
+                "cafes"
+              ],
+              "rate": "0.002"
+            },
+            "source": "payment-provider"
+          }
+        ]
+      },
+      "policies": [
+        {
+          "id": "accounts-nightly",
+          "what": "data.accounts",
+          "kind": "full",
+          "every": "1d",
+          "at": "01:00",
+          "where": [
+            "backups-1"
+          ],
+          "retention": "7d",
+          "copies": [
+            {
+              "at": "2027-01-01T01:00:00Z",
+              "target": "backups-1"
+            },
+            {
+              "at": "2027-01-02T01:00:00Z",
+              "target": "backups-1"
+            },
+            {
+              "at": "2027-01-03T01:00:00Z",
+              "target": "backups-1"
+            }
+          ]
+        }
+      ],
+      "customers": {
+        "segments": [
+          {
+            "id": "bakeries",
+            "kind": "self_serve",
+            "label": "Bakeries",
+            "initial_customers": 10,
+            "price_per_month": "49.00",
+            "utc_offset": "+01:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "0.8",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.3",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "journey_mix",
+              "journeys": [
+                {
+                  "id": "login",
+                  "label": "Sign in",
+                  "weight": "3",
+                  "requests_per_customer_per_second": "0.01",
+                  "apdex_t": "500ms",
+                  "timeout": "10s",
+                  "steps": [
+                    {
+                      "box": "api-gateway-1",
+                      "cpu_ms": "2",
+                      "calls": 1
+                    },
+                    {
+                      "box": "db-auth-1",
+                      "cpu_ms": "1",
+                      "calls": 1,
+                      "io_ops": "2",
+                      "writes_kb": "1"
+                    }
+                  ]
+                },
+                {
+                  "id": "browse",
+                  "label": "Work on invoices",
+                  "weight": "1",
+                  "requests_per_customer_per_second": "0.4",
+                  "apdex_t": "300ms",
+                  "timeout": "10s",
+                  "steps": [
+                    {
+                      "box": "api-gateway-1",
+                      "cpu_ms": "2",
+                      "calls": 1
+                    },
+                    {
+                      "box": "service-a-1",
+                      "cpu_ms": "5",
+                      "calls": 1,
+                      "mem_mb": "4"
+                    },
+                    {
+                      "box": "db-auth-1",
+                      "cpu_ms": "1",
+                      "calls": 1
+                    },
+                    {
+                      "box": "db-main-1",
+                      "cpu_ms": "1",
+                      "calls": 1,
+                      "id": "plan-lookup",
+                      "from": "service-a-1",
+                      "io_ops": "1"
+                    },
+                    {
+                      "box": "service-b-1",
+                      "cpu_ms": "20",
+                      "calls": 1,
+                      "from": "api-gateway-1"
+                    },
+                    {
+                      "box": "db-main-1",
+                      "cpu_ms": "3",
+                      "calls": 2,
+                      "io_ops": "4",
+                      "writes_kb": "0.28"
+                    }
+                  ],
+                  "requires": "login"
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "asymmetric_stock",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d"
+            },
+            "churn": {
+              "model": "linear_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "steady_rate",
+              "per_month": "0",
+              "threshold": "0.7",
+              "independent_share": "0.05"
+            },
+            "billing": {
+              "model": "monthly_calendar"
+            }
+          },
+          {
+            "id": "cafes",
+            "kind": "self_serve",
+            "label": "Cafes",
+            "initial_customers": 8,
+            "price_per_month": "39.00",
+            "utc_offset": "-05:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.3",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.5",
+                "0.2",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ],
+              "weekend": [
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0.5",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.5",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.3",
+              "apdex_t": "500ms",
+              "timeout": "30s",
+              "steps": [
+                {
+                  "box": "api-gateway-1",
+                  "cpu_ms": "2",
+                  "calls": 1
+                },
+                {
+                  "box": "service-b-1",
+                  "cpu_ms": "30",
+                  "calls": 1
+                },
+                {
+                  "box": "db-main-1",
+                  "cpu_ms": "4",
+                  "calls": 3,
+                  "io_ops": "3",
+                  "writes_kb": "0.2"
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "asymmetric_stock",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d"
+            },
+            "churn": {
+              "model": "linear_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "steady_rate",
+              "per_month": "0",
+              "threshold": "0.7",
+              "independent_share": "0.05"
+            },
+            "billing": {
+              "model": "monthly_calendar"
+            }
+          },
+          {
+            "id": "hotels",
+            "kind": "self_serve",
+            "label": "Hotels",
+            "initial_customers": 4,
+            "price_per_month": "99.00",
+            "utc_offset": "+00:00",
+            "activity": {
+              "model": "weekly_table",
+              "weekdays": [
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.5",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.5",
+                "0.5",
+                "0.2",
+                "0.2"
+              ],
+              "weekend": [
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.2",
+                "0.5",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "1",
+                "0.5",
+                "0.5",
+                "0.2",
+                "0.2"
+              ]
+            },
+            "journey": {
+              "model": "request_response",
+              "requests_per_customer_per_second": "0.2",
+              "apdex_t": "500ms",
+              "timeout": "30s",
+              "steps": [
+                {
+                  "box": "api-gateway-1",
+                  "cpu_ms": "2",
+                  "calls": 1
+                },
+                {
+                  "box": "service-c-1",
+                  "cpu_ms": "15",
+                  "calls": 1
+                },
+                {
+                  "box": "db-main-1",
+                  "cpu_ms": "2",
+                  "calls": 1,
+                  "writes_kb": "0.5"
+                }
+              ]
+            },
+            "satisfaction": {
+              "model": "asymmetric_stock",
+              "initial": "0.95",
+              "adequacy": "0.85",
+              "fall_time": "1h",
+              "rise_time": "3d"
+            },
+            "churn": {
+              "model": "linear_hazard",
+              "threshold": "0.7",
+              "base_per_month": "0.03",
+              "dissatisfied_per_active_day": "0.3"
+            },
+            "acquisition": {
+              "model": "steady_rate",
+              "per_month": "0",
+              "threshold": "0.7",
+              "independent_share": "0.05"
+            },
+            "billing": {
+              "model": "monthly_calendar"
+            }
+          }
+        ]
+      },
+      "economy": {
+        "starting_cash": "3000.00",
+        "overdraft": "0.00",
+        "recurring_expenses": [
+          {
+            "id": "tools",
+            "label": "Domain, e-mail, accounting",
+            "amount": "40.00"
+          }
+        ]
+      },
+      "availability": {
+        "actions": [
+          "restart",
+          "resize",
+          "set_policy",
+          "backup",
+          "restore"
+        ],
+        "sizes": {
+          "api-gateway-1": [
+            "vm-1",
+            "vm-2"
+          ],
+          "backups-1": [
+            "s3"
+          ],
+          "db-auth-1": [
+            "db-1"
+          ],
+          "db-main-1": [
+            "db-2"
+          ],
+          "service-a-1": [
+            "vm-1",
+            "vm-2"
+          ],
+          "service-b-1": [
+            "vm-1",
+            "vm-2"
+          ],
+          "service-c-1": [
+            "vm-1",
+            "vm-2"
+          ]
+        }
+      },
+      "objectives": [
+        {
+          "kind": "survive",
+          "params": {}
+        },
+        {
+          "kind": "rpo_met",
+          "params": {
+            "data": "main"
+          }
+        },
+        {
+          "kind": "rto_met",
+          "params": {
+            "data": "main"
+          }
+        }
+      ],
+      "events": [
+        {
+          "id": "bad-delete",
+          "kind": "data_deleted",
+          "target": "data.main",
+          "timing": {
+            "window": {
+              "from": "2027-01-13T14:00:00Z",
+              "to": "2027-01-13T16:00:00Z"
+            }
+          },
+          "params": {
+            "share": "0.3",
+            "noticed": true
+          },
+          "expect": "felt"
+        }
+      ]
+    }
+  },
+  "tick": 2505600,
+  "status": "ended",
+  "actions": [
+    {
+      "tick": 0,
+      "kind": "set_policy",
+      "target": "main-12h",
+      "params": {
+        "at": "04:00",
+        "create": true,
+        "every": "12h",
+        "kind": "full",
+        "method": "image",
+        "retention": "3d",
+        "what": "data.main",
+        "where": [
+          "backups-1"
+        ]
+      }
+    },
+    {
+      "tick": 1,
+      "kind": "backup",
+      "target": "main-12h",
+      "params": {}
+    },
+    {
+      "tick": 1,
+      "kind": "alert_set",
+      "params": {
+        "condition": "api-gateway-1.cpu=nodata",
+        "rule": "nd-gw"
+      }
+    },
+    {
+      "tick": 1,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db-main-1.cpu=nodata",
+        "rule": "nd-main"
+      }
+    },
+    {
+      "tick": 2,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db-auth-1.cpu=nodata",
+        "rule": "nd-auth"
+      }
+    },
+    {
+      "tick": 2,
+      "kind": "alert_set",
+      "params": {
+        "condition": "service-a-1.cpu=nodata",
+        "rule": "nd-a"
+      }
+    },
+    {
+      "tick": 3,
+      "kind": "alert_set",
+      "params": {
+        "condition": "service-b-1.cpu=nodata",
+        "rule": "nd-b"
+      }
+    },
+    {
+      "tick": 3,
+      "kind": "alert_set",
+      "params": {
+        "condition": "service-c-1.cpu=nodata",
+        "rule": "nd-c"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "customers<22",
+        "rule": "cust"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "cash<1000.00",
+        "rule": "cash"
+      }
+    },
+    {
+      "tick": 4,
+      "kind": "alert_set",
+      "params": {
+        "condition": "db-main-1.disk>85",
+        "rule": "disk-main"
+      }
+    },
+    {
+      "tick": 831602,
+      "kind": "restore",
+      "target": "db-main-1",
+      "params": {
+        "at": "2027-01-13T04:00:00Z",
+        "from": "backups-1",
+        "mode": "partial",
+        "policy": "main-12h",
+        "what": "data.main"
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "tick": 86400,
+      "state": "sha256:fa598ee56878b3136633960bb38a46e2330393e0fbe8c56240f1a9a5e3d42828"
+    },
+    {
+      "tick": 172800,
+      "state": "sha256:b6cee065cf8e14fffb2a82a77ac6acc6abc3567ff19452af9fd31d1a21d2cf6d"
+    },
+    {
+      "tick": 259200,
+      "state": "sha256:30b568c73beef72d0be4fc9bab569cf24c626ae103ebc4e9315176c5c0dcb67c"
+    },
+    {
+      "tick": 345600,
+      "state": "sha256:4422f1dbe7f3286840ff103b01b263ec02aa88890dc6c20a5a114a944a5c8bd5"
+    },
+    {
+      "tick": 432000,
+      "state": "sha256:61dbb762df1dfc7d52ab9fba09ed5b1cf26087a25f7ba9fd227c41edc8680208"
+    },
+    {
+      "tick": 518400,
+      "state": "sha256:867358ec05a8cb700871dabc933534286ea458ac97731e2e18e2b9b1a5d87c54"
+    },
+    {
+      "tick": 604800,
+      "state": "sha256:270399870b42fc69de8f13abfa7d602e55afc79c44338c0f18395efeb1d53436"
+    },
+    {
+      "tick": 691200,
+      "state": "sha256:7f252d7ebdb7fd8e903fde4f3577a48376a898284fbc9a7630d6889254c7797e"
+    },
+    {
+      "tick": 777600,
+      "state": "sha256:d6b62ff49eff6de6d6e66e39931b4d85d8080df2ae1e7c48511e62bbf7c616f5"
+    },
+    {
+      "tick": 864000,
+      "state": "sha256:1743ce83d53368be753d08ae5aeed831d262629114c2495bd6e16de5a05ce79c"
+    },
+    {
+      "tick": 950400,
+      "state": "sha256:a7294bf459b80f3c07a098b13217703c6592f889f8d5bbae13445cd6d65c044b"
+    },
+    {
+      "tick": 1036800,
+      "state": "sha256:a1fcae6a031f601de300bac4c33791584a80589efde4a5026f849f6827515c17"
+    },
+    {
+      "tick": 1123200,
+      "state": "sha256:484de61e88781731914d8da1fac6e00919c2213f227e5ef69966b4435388a0b4"
+    },
+    {
+      "tick": 1209600,
+      "state": "sha256:5ef973778bede21444294389a16917abf251aab26627ff925cc50566357c1687"
+    },
+    {
+      "tick": 1296000,
+      "state": "sha256:a0184da682c0546ec8d06717a8d5382462672970ef065c0602d488b6b580e97a"
+    },
+    {
+      "tick": 1382400,
+      "state": "sha256:4a752bf6cf76c0c7edb76c2cf7c562821c211a2fcdd5f9707aab9d0e3c3d5999"
+    },
+    {
+      "tick": 1468800,
+      "state": "sha256:5009d14701164a5b8cf4594dcb0969430e365b5b633e37cf8566b2288a95f752"
+    },
+    {
+      "tick": 1555200,
+      "state": "sha256:64a9ac921177b6ac43e9c16da9e6d83cbf0412ce3498cc7fe3e5b93d96eb09f5"
+    },
+    {
+      "tick": 1641600,
+      "state": "sha256:c2764d2c382fe968d9a89e9f86f986e9ac78939b3b835a3a6c7e57b2a9dde1f1"
+    },
+    {
+      "tick": 1728000,
+      "state": "sha256:4318a5568ed0ddb3a5f5ea8adb9d453a422c0ffec09380051e2c2610b11ff912"
+    },
+    {
+      "tick": 1814400,
+      "state": "sha256:9780b6381b4280d3d861ffc0f5ec397183ba09a3c55a86d7a872eb2746eb51fc"
+    },
+    {
+      "tick": 1900800,
+      "state": "sha256:07c9b9172bf7b58f6079364568397c21a260a4d94987b39b8e94303d61d9e516"
+    },
+    {
+      "tick": 1987200,
+      "state": "sha256:a9cd4141c54bf323b00cd84f49feb3325c2b302ccd9b656d4a22b90966dc8fe4"
+    },
+    {
+      "tick": 2073600,
+      "state": "sha256:d9972e66123cf7b898b90c01b0c227e6237d467047cf10e28d56d658863865f8"
+    },
+    {
+      "tick": 2160000,
+      "state": "sha256:ca1fa5d2657cc44cf0caaa52f0e4c62694d381e2df8b8be2631fe94cf0dbd50a"
+    },
+    {
+      "tick": 2246400,
+      "state": "sha256:1c765277b2bb92cf34f2a7992f748c8c40cfaee8e1f7f42c4e83189520b5c0d1"
+    },
+    {
+      "tick": 2332800,
+      "state": "sha256:d5866e869eb870802673b3e77c09a8968073ffcf66289b7d867c1fd3004ce3a9"
+    },
+    {
+      "tick": 2419200,
+      "state": "sha256:8c55bebb96f6fb00e8989cd57047952117482e26f1f4e859c6151c987c3b37d1"
+    },
+    {
+      "tick": 2505600,
+      "state": "sha256:78b819494cb011aa9e322448c57fdbb4f9df1112777d11230df3715ea9678ec5"
+    }
+  ]
+}
