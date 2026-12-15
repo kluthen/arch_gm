@@ -37,7 +37,7 @@ var allowed = map[string][]string{
 	"httpapi":    {"avail", "calendar", "jsonschema", "live", "registry", "save", "scenario", "session", "stream", "view", "webui"},
 	"jsonschema": {},
 	"ledger":     {"calendar", "money"},
-	"live":       {"calendar", "hardware", "registry", "save", "scenario", "session", "sim", "view"},
+	"live":       {"calendar", "hardware", "registry", "save", "scenario", "session", "view"},
 	"money":      {},
 	"registry":   {"calendar", "customers", "money", "rng"},
 	"rng":        {},
