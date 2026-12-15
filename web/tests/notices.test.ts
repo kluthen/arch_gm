@@ -28,6 +28,22 @@ const ctx: NoticeContext = {
   boxes: [
     { id: "app", label: "App server" },
     { id: "db", label: "Database" },
+    // v0.5's golden cases' six boxes and their backups.
+    { id: "api-gateway-1", label: "API gateway" },
+    { id: "service-a-1", label: "Auth service" },
+    { id: "service-b-1", label: "Invoices" },
+    { id: "service-c-1", label: "Payments" },
+    {
+      id: "db-main-1",
+      label: "Main database",
+      data: [{ name: "data.main", label: "The main data" }],
+    },
+    {
+      id: "db-auth-1",
+      label: "Auth database",
+      data: [{ name: "data.accounts", label: "The accounts" }],
+    },
+    { id: "backups-1", label: "Backups" },
   ],
   segments: [
     { id: "bakeries", label: "Bakeries" },
@@ -44,6 +60,7 @@ const ctx: NoticeContext = {
       ],
     },
     { id: "cafes", label: "Cafes" },
+    { id: "hotels", label: "Hotels" },
   ],
   offers: [{ id: "pilot" }, { id: "hartley" }, { id: "kiosk" }],
   // v0.4's golden cases' office and its parts, as the inventory names them.
@@ -61,6 +78,17 @@ const ctx: NoticeContext = {
       ],
     },
   ],
+  // v0.5's golden cases' policies.
+  durability: {
+    policies: [
+      { id: "main-full", settings: { what: "data.main", where: ["backups-1"] } },
+      { id: "main-peak", settings: { what: "data.main", where: ["backups-1"] } },
+      { id: "main-nightly", settings: { what: "data.main", where: ["backups-1"] } },
+      { id: "main-locked", settings: { what: "data.main", where: ["backups-1"] } },
+      { id: "main-pitr", settings: { what: "data.main", where: ["backups-1"] } },
+      { id: "main-img", settings: { what: "image.db-main-1", where: ["backups-1"] } },
+    ],
+  },
   currency: "USD",
   clock: "2027-01-04T08:42:17Z",
   start: "2027-01-04T00:00:00Z",
@@ -108,7 +136,7 @@ describe("the golden streams' notices", () => {
     }
   });
 
-  it("cover the v0.1, v0.3 and v0.4 kinds the replays emit", () => {
+  it("cover the v0.1, v0.3, v0.4 and v0.5 kinds the replays emit", () => {
     expect(new Set(goldenNotices.map((n) => n.kind))).toEqual(
       new Set([
         "game_started",
@@ -138,6 +166,15 @@ describe("the golden streams' notices", () => {
         "reinstall_finished",
         "ticket_opened",
         "ticket_resolved",
+        // v0.5's golden cases: a restore, a loss, an attack, a log's shipping.
+        "restore_started",
+        "restore_finished",
+        "restore_failed",
+        "data_lost",
+        "box_encrypted",
+        "shipping_caught_up",
+        "shipping_stopped",
+        "test_finished",
       ]),
     );
   });
@@ -830,5 +867,397 @@ describe("severityChip", () => {
       expect(severityChip(s).className).not.toContain("chip-alert");
       expect(severityChip(s).text).not.toContain("▲");
     }
+  });
+});
+
+// v0.5's durability notices (screens/game, Notice Wording: Durability
+// notices): every sentence is the backup tool's own report or the
+// provider's, a policy by its id after what it copies, a destination never
+// a "target", and a field the wording cannot use shows the server's text.
+describe("the durability notices", () => {
+  const dctx: NoticeContext = {
+    ...ctx,
+    boxes: [
+      { id: "app", label: "App server" },
+      {
+        id: "db",
+        label: "Main database",
+        kind: "database",
+        data: [{ name: "data.orders", label: "Orders" }],
+      },
+      { id: "test", label: "Test database", kind: "database" },
+      { id: "backups", label: "Backups" },
+    ],
+    durability: {
+      policies: [
+        { id: "orders-nightly", settings: { what: "data.orders", where: ["backups"] } },
+        { id: "orders-wal", settings: { what: "data.orders", where: ["backups"] } },
+        { id: "db-image", settings: { what: "image.db", where: ["db", "removable.app"] } },
+      ],
+      restores: [{ box: "db", what: "data.orders", expected_end: "2027-01-04T15:05:00Z" }],
+    },
+  };
+  const said = (n: NoticeLike) => noticeWords(n, dctx);
+  const at = "2027-02-08T02:00:00Z";
+
+  const cases: [string, Record<string, string>, string][] = [
+    [
+      "backup_failed",
+      { policy: "orders-nightly", target: "backups", reason: "target_full" },
+      "Backup of Orders (orders-nightly) failed: the destination Backups is full.",
+    ],
+    [
+      "backup_failed",
+      { policy: "orders-nightly", target: "backups", reason: "unreachable" },
+      "Backup of Orders (orders-nightly) failed: the destination Backups could not be reached.",
+    ],
+    [
+      "backup_failed",
+      { policy: "orders-nightly", target: "backups", reason: "line_down" },
+      "Backup of Orders (orders-nightly) failed: a line on the way to Backups is down.",
+    ],
+    [
+      "backup_failed",
+      { policy: "orders-nightly", target: "backups", reason: "source_down" },
+      "Backup of Orders (orders-nightly) failed: its source, Main database, did not answer.",
+    ],
+    [
+      "backup_failed",
+      { policy: "db-image", target: "removable.app", reason: "target_full" },
+      "Backup of Main database's image (db-image) failed: the destination the removable disks of App server is full.",
+    ],
+    [
+      "shipping_stopped",
+      { policy: "orders-wal", target: "backups" },
+      "Continuous backup of Orders (orders-wal) stopped shipping log segments to Backups. What is written now is not protected until it catches up.",
+    ],
+    [
+      "shipping_caught_up",
+      { policy: "orders-wal" },
+      "Continuous backup of Orders (orders-wal) caught up: every log segment is shipped.",
+    ],
+    [
+      "test_finished",
+      {
+        policy: "orders-nightly",
+        from: "backups",
+        at,
+        box: "test",
+        usable: "true",
+        duration: "4320",
+      },
+      "Restore test of Orders' copy of Mon 2027-02-08 02:00 UTC into Test database: usable, restored in 1 h 12 min. The copy is proved.",
+    ],
+    [
+      "test_finished",
+      { policy: "orders-nightly", from: "backups", at, box: "test", usable: "false" },
+      "Restore test of Orders' copy of Mon 2027-02-08 02:00 UTC into Test database: the copy is unusable. The backup that made it is broken, though its runs reported success.",
+    ],
+    [
+      "restore_started",
+      {
+        box: "db",
+        what: "data.orders",
+        mode: "full",
+        policy: "orders-nightly",
+        from: "backups",
+        at,
+        test: "false",
+        expected_end: "2027-01-04T14:20:00Z",
+      },
+      "Full restore of Orders on Main database started from the copy of Mon 2027-02-08 02:00 UTC; what was written since is lost. It is expected to end about 14:20:00 UTC.",
+    ],
+    [
+      "restore_started",
+      {
+        box: "db",
+        what: "data.orders",
+        mode: "partial",
+        policy: "orders-nightly",
+        from: "backups",
+        at,
+        test: "false",
+        expected_end: "none",
+      },
+      "Partial restore of Orders on Main database started from the copy of Mon 2027-02-08 02:00 UTC: only what was lost.",
+    ],
+    [
+      "restore_started",
+      {
+        box: "db",
+        what: "data.orders",
+        mode: "point_in_time",
+        policy: "orders-wal",
+        from: "backups",
+        at: "2027-02-08T09:41:00Z",
+        test: "false",
+        expected_end: "2027-01-04T14:20:00Z",
+      },
+      "Restore of Orders on Main database to Mon 2027-02-08 09:41 UTC started. It is expected to end about 14:20:00 UTC.",
+    ],
+    [
+      "restore_started",
+      {
+        box: "test",
+        what: "data.orders",
+        mode: "full",
+        policy: "orders-nightly",
+        from: "backups",
+        at,
+        test: "true",
+        expected_end: "2027-01-04T10:00:00Z",
+      },
+      "Restore test of Orders from the copy of Mon 2027-02-08 02:00 UTC into Test database started. It is expected to end about 10:00:00 UTC.",
+    ],
+    [
+      "restore_started",
+      {
+        box: "db",
+        what: "image.db",
+        mode: "full",
+        policy: "db-image",
+        from: "db",
+        at,
+        test: "false",
+        expected_end: "2027-01-04T11:05:00Z",
+      },
+      "Image restore of Main database started from the copy of Mon 2027-02-08 02:00 UTC. It is expected to end about 11:05:00 UTC.",
+    ],
+    [
+      "restore_paused",
+      { box: "db", reason: "line_down" },
+      "Restore of Orders on Main database paused: its copy cannot be reached. It carries on once it can.",
+    ],
+    [
+      "restore_paused",
+      { box: "db", reason: "unreachable" },
+      "Restore of Orders on Main database paused: its copy cannot be reached. It carries on once it can.",
+    ],
+    [
+      "restore_resumed",
+      { box: "db" },
+      "Restore of Orders on Main database resumed. It is expected to end about 15:05:00 UTC.",
+    ],
+    [
+      "restore_finished",
+      {
+        box: "db",
+        what: "data.orders",
+        mode: "full",
+        rpo_hours: "6.67",
+        rpo_gb: "1.2",
+        rto: "11100",
+      },
+      "Restore of Orders on Main database finished. Achieved RPO: 6 h 40 min of writes lost (1.2 GB). Achieved RTO: 3 h 5 min from the loss to service back.",
+    ],
+    [
+      "restore_finished",
+      { box: "db", what: "image.db", mode: "full", rpo_hours: "0", rpo_gb: "0", rto: "3600" },
+      "Image restore of Main database finished; it boots. Its data is empty until restored.",
+    ],
+    [
+      "restore_failed",
+      {
+        box: "db",
+        what: "data.orders",
+        reason: "copy_unusable",
+        policy: "p",
+        from: "backups",
+        at: "2027-01-03T03:00:00Z",
+      },
+      "Restore of Orders on Main database failed. The copy of Sun 2027-01-03 03:00 UTC is unusable, found after the whole restore time. The backup that made it is broken, though its runs reported success.",
+    ],
+    [
+      "restore_failed",
+      { box: "db", what: "data.orders", reason: "copy_unusable" },
+      "Restore of Orders on Main database failed. The copy is unusable, found after the whole restore time. The backup that made it is broken, though its runs reported success.",
+    ],
+    [
+      "restore_failed",
+      { box: "db", what: "data.orders", reason: "power_lost" },
+      "Restore of Orders on Main database failed. Main database lost its power. The box is as it was before the restore; start it again once the power is back.",
+    ],
+    [
+      "restore_failed",
+      { box: "db", what: "data.orders", reason: "region_outage" },
+      "Restore of Orders on Main database failed. Main database's cloud region went out. The box is as it was before the restore; start it again once the region is back.",
+    ],
+    [
+      "restore_failed",
+      { box: "db", what: "data.orders", reason: "array_lost" },
+      "Restore of Orders on Main database failed. Main database's array was lost during the restore.",
+    ],
+    [
+      "restore_failed",
+      { box: "db", what: "data.orders", reason: "something_new" },
+      "Restore of Orders on Main database failed.",
+    ],
+    [
+      "box_encrypted",
+      { box: "db" },
+      "Main database is encrypted by ransomware. It is down until its image is restored or it is reinstalled; a restart does not bring it back.",
+    ],
+    [
+      "data_lost",
+      { data: "data.orders", cause: "data_deleted", share: "0.3" },
+      "An operator's mistake deleted 30% of Orders on Main database. Its copies elsewhere are untouched.",
+    ],
+    [
+      "data_lost",
+      { data: "data.orders", cause: "data_deleted", share: "1" },
+      "An operator's mistake deleted Orders on Main database. Its copies elsewhere are untouched.",
+    ],
+    [
+      "data_lost",
+      { data: "data.orders", cause: "ransomware", share: "1" },
+      "Ransom note: ransomware deleted Orders on Main database, and every copy of it not under an object lock or on a carried disk.",
+    ],
+    [
+      "data_lost",
+      { data: "data.orders", cause: "region_outage", share: "1" },
+      "Orders on Main database is lost in the region outage, and every copy of it stored in that region.",
+    ],
+    [
+      "data_lost",
+      { data: "data.orders", cause: "array_lost", share: "1" },
+      "Orders on Main database is lost with its array.",
+    ],
+    [
+      "region_outage",
+      { until: "2027-01-05T18:00:00Z" },
+      "The cloud provider reports a region outage: every cloud box is out of reach until Tue 01-05 18:00:00 UTC.",
+    ],
+    [
+      "region_outage",
+      {},
+      "The cloud provider reports a region outage: every cloud box is out of reach until further notice.",
+    ],
+    [
+      "action_failed",
+      { kind: "restart", target: "db", reason: "restoring" },
+      "Restart of Main database did not run: a restore is writing into it.",
+    ],
+    [
+      "action_failed",
+      { kind: "restart", target: "db", reason: "encrypted" },
+      "Restart of Main database did not run: it is encrypted.",
+    ],
+  ];
+
+  it.each(cases)("%s: %j", (kind, fields, expected) => {
+    const w = said(notice(kind, fields));
+    expect(w.fallback).toBe(false);
+    expect(w.text).toBe(expected);
+    expect(w.text).not.toMatch(/\btarget\b/i);
+  });
+
+  it("opens the box where the outcome is read, and none for a region outage", () => {
+    const link = (kind: string, fields: Record<string, string>) => said(notice(kind, fields)).link;
+    expect(
+      link("backup_failed", { policy: "orders-nightly", target: "backups", reason: "target_full" }),
+    ).toEqual({
+      kind: "box",
+      id: "db",
+      label: "Main database",
+    });
+    expect(
+      link("restore_finished", {
+        box: "db",
+        what: "data.orders",
+        mode: "full",
+        rpo_hours: "0",
+        rpo_gb: "0",
+        rto: "60",
+      })?.id,
+    ).toBe("db");
+    expect(link("box_encrypted", { box: "db" })?.id).toBe("db");
+    expect(link("data_lost", { data: "data.orders", cause: "array_lost", share: "1" })?.id).toBe(
+      "db",
+    );
+    expect(link("region_outage", {})).toBeUndefined();
+  });
+
+  it("shows the server's text for a reason, a policy or a field it cannot use", () => {
+    const fall = (kind: string, fields: Record<string, string>) => said(notice(kind, fields));
+    expect(
+      fall("backup_failed", { policy: "orders-nightly", target: "backups", reason: "weird" })
+        .fallback,
+    ).toBe(true);
+    expect(
+      fall("backup_failed", { policy: "gone", target: "backups", reason: "target_full" }).fallback,
+    ).toBe(true);
+    expect(fall("data_lost", { data: "data.orders", cause: "weird", share: "1" }).fallback).toBe(
+      true,
+    );
+    expect(fall("restore_paused", { box: "app", reason: "line_down" }).fallback).toBe(true);
+  });
+
+  it("words a copy of copies by its policy, and a run whose source the state does not say", () => {
+    const copies: NoticeContext = {
+      ...dctx,
+      durability: {
+        ...dctx.durability!,
+        policies: [
+          ...dctx.durability!.policies,
+          {
+            id: "orders-copy",
+            settings: { what: "copies.orders-nightly", where: ["removable.app"] },
+          },
+          { id: "stray", settings: { what: "stray", where: ["backups"] } },
+        ],
+      },
+    };
+    const w = noticeWords(
+      notice("backup_failed", {
+        policy: "orders-copy",
+        target: "removable.app",
+        reason: "source_down",
+      }),
+      copies,
+    );
+    expect(w.text).toBe(
+      "Backup of orders-nightly's copies (orders-copy) failed: its source, Backups, did not answer.",
+    );
+    expect(w.link).toEqual({ kind: "box", id: "backups", label: "Backups" });
+    const stray = noticeWords(
+      notice("backup_failed", { policy: "stray", target: "backups", reason: "target_full" }),
+      copies,
+    );
+    expect(stray.fallback).toBe(true);
+  });
+
+  it("words a test with no duration, and falls back on a bad end, a mode or a pause it cannot word", () => {
+    const fall = (kind: string, fields: Record<string, string>) => said(notice(kind, fields));
+    expect(
+      fall("test_finished", {
+        policy: "orders-nightly",
+        from: "backups",
+        at,
+        box: "test",
+        usable: "true",
+      }).text,
+    ).toBe(
+      "Restore test of Orders' copy of Mon 2027-02-08 02:00 UTC into Test database: usable. The copy is proved.",
+    );
+    const started = {
+      box: "db",
+      what: "data.orders",
+      mode: "full",
+      policy: "orders-nightly",
+      from: "backups",
+      at,
+      test: "false",
+      expected_end: "2027-01-04T14:20:00Z",
+    };
+    expect(fall("restore_started", { ...started, expected_end: "soon" }).fallback).toBe(true);
+    expect(fall("restore_started", { ...started, mode: "sideways" }).fallback).toBe(true);
+    expect(fall("restore_paused", { box: "db", reason: "mystery" }).fallback).toBe(true);
+    expect(
+      fall("data_lost", { data: "data.nowhere", cause: "array_lost", share: "1" }).fallback,
+    ).toBe(true);
+    expect(
+      fall("backup_failed", { policy: "db-image", target: "removable.app", reason: "source_down" })
+        .text,
+    ).toContain("its source, Main database");
   });
 });

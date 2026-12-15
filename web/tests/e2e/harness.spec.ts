@@ -89,6 +89,7 @@ test.describe("the fixtures", () => {
     expect(scenarios.map((s) => s.id)).toEqual([
       "ui-accounts",
       "ui-alert",
+      "ui-backup-marks",
       "ui-backups",
       "ui-crash",
       "ui-hardware",

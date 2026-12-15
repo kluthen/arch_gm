@@ -43,7 +43,13 @@ read and write files in your working directory alone.
    - cash low: `cash<X`, with X what the briefing's numbers make worrying;
    - on a site the `hardware_health` sensor watches (its observables are
      in `archgm game state`): a degraded array, `<box>.array>=1`, and power
-     off the mains, `<site>.power>=1`.
+     off the mains, `<site>.power>=1`;
+   - a database's disk filling: `<box>.disk>85` on each box that holds
+     data.
+
+   Then look at the data the briefing puts at stake: `archgm game state`
+   lists each policy and copy. If a tier is named, check that a policy can
+   meet it, and test a copy before you need it (`restore` with `into`).
 
    `archgm game alert list` shows the rules you have.
 
@@ -81,6 +87,19 @@ read and write files in your working directory alone.
      then accept it (`archgm game act accept_offer <offer>`), decline it
      (`archgm game act decline_offer <offer>`) or let it lapse at its
      deadline, and set the speed again. Note the decision and why.
+   - **A critical notice** (`data_lost`, `box_encrypted`, a `test_finished`
+     with `usable` false, a `restore_failed`) is how you learn of a loss
+     or a broken backup: read `archgm game notices`, then act. A lost data
+     is brought back with a restore, `archgm game act restore <box>
+     --param what=data.<id> ...`, from a copy made before the loss; read
+     the copies in `archgm game state` and `archgm game actions` for the
+     copies and modes on offer. `restore_started` gives the expected end:
+     note it, and check it at each look (it moves later while the restore
+     is paused). A broken backup is fixed by re-saving its policy
+     (`set_policy`), then testing the new copy.
+   - **A box `restoring` serves nothing:** it is billed as up and shows
+     its disk filling; wait for `restore_finished` before judging the
+     service. No data on it during an image restore is expected.
    - `until_reached`: set the speed again.
    - `timeout`: wait again, or look first.
    - `ended`: read the result, `archgm game result --game <id>`.

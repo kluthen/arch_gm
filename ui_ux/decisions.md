@@ -1545,3 +1545,141 @@ autonomous work), for the owner's end review with v0.4's specimens.
   re-read), the strands still drawn. Now in:
   [screens/lanes](screens/lanes/handoff.md#states) (Loading; Error);
   ui_common.css 4.42.
+
+- **D518 (2026-12-15): what each durability notice and frame re-reads,**
+  for chunk 23: state and listing on `backup_failed`, `test_finished`,
+  `restore_started`, `restore_finished`, `restore_failed`,
+  `box_encrypted`, `data_lost`, `region_outage`; the state alone on
+  the two shipping notices; no read on `restore_paused` and
+  `restore_resumed` (the frames carry them). A run's start and a good
+  run's end raise no notice, so a change in a frame's runs or restores
+  re-reads both; a courier's arrival too. A copy's expiry waits for the
+  next read; the expected end is the start notice's. Now in:
+  [screens/game](screens/game/handoff.md#stream-to-screen) (Durability
+  re-read); [screens/box-details](screens/box-details/handoff.md#restore-progress)
+  (Restore progress line; Restore ends).
+
+- **D519 (2026-12-15): the durability notices' fields and severities
+  are the build's** (`internal/sim`): `restore_started` and
+  `test_finished` carry `policy`, `from`, `at`; `restore_finished`
+  `rpo_hours`, `rpo_gb`, `rto`; `restore_failed` and `region_outage`
+  are warnings, `test_finished` info. A test's `restore_started`, not
+  told apart, falls back to its text. The design's wish (an unusable
+  copy and a failed restore announced, a `test` field, a moving
+  expected end) goes to spec-writer as Q83. Now in:
+  [screens/game](screens/game/handoff.md#notice-wording) (Durability
+  notices: test_finished to region_outage).
+
+- **D520 (2026-12-15): the durability notices and the expected end
+  follow spec D539** (closes Q83, gate G9; supersedes D518's and
+  D519's lines on them): an unusable test and a failed restore
+  critical; a test's start told by `test`, in its own words; the end
+  read from the latest state or frame. Paused, no end shows: the
+  server's figure then slides each frame. Now in:
+  [screens/game](screens/game/handoff.md#notice-wording) (Durability
+  notices), [Stream to Screen](screens/game/handoff.md#stream-to-screen)
+  (Durability re-read), [Formats](screens/game/handoff.md#formats)
+  (Expected end); [screens/box-details](screens/box-details/handoff.md#restore-progress).
+
+- **D521 (2026-12-15): the throttle starts empty** (chunk 22's call,
+  ratified): its placeholder the estimate's source rate, empty sends
+  nothing and the server reads at the disk's rate, so a resize is
+  followed. The hint says it in words; `.input::placeholder` gets ink-3.
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content)
+  (Throttle; Number fields); ui_common.css 4.9.
+
+- **D522 (2026-12-15): the strip's money is the server's amounts joined
+  with " + "** (chunk 22's call, ratified): the destinations that cost,
+  then " a month"; none, "no storage cost"; the UI adds no prices.
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#estimate)
+  (Lines; Estimate strip: Money).
+
+- **D523 (2026-12-15): one lock checkbox for every object storage
+  destination** (chunk 22's call, ratified; corrects the design's one
+  each): `object_lock` is one setting. Its words join the names with
+  ", " and " and ", not " and " alone (a correction for three).
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content)
+  (Object lock: Several object storages).
+
+- **D524 (2026-12-15): a new policy's first destination is the first
+  object storage box** (chunk 22's call, ratified), else the first
+  other destination, else a local copy.
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content)
+  (Destinations: First destination).
+
+- **D525 (2026-12-15): Save and Delete re-read twice** (chunk 22's
+  call, ratified): state and listing at once, then once a frame passes
+  the answer's tick, since the action applies at the next tick.
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content)
+  (Applied); [flows/protect-and-restore](flows/protect-and-restore/handoff.md#setting-a-policy).
+
+- **D526 (2026-12-15): the order buttons' names start with their
+  visible words** (chunk 22's call, ratified; corrects the design):
+  "Move up destination 2", "Move down destination 2" (WCAG 2.5.3).
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content)
+  (Order buttons).
+
+- **D527 (2026-12-15): the editor's durations follow the Duration
+  form** (chunk 22's call, ratified; corrects the design's examples):
+  zero parts dropped, 86,400 s reads "1 d", not "24 h".
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#estimate)
+  (Lines), [intent](screens/backup-policy/intent.md#the-focal-point).
+
+- **D528 (2026-12-15): the editor's alert slot is the resize
+  confirmation's, in a shared component** (chunk 22's call, ratified):
+  the design asks for the same slot, not a shared file, so ResizeDialog
+  keeping its own copy is no design drift; moving it onto the shared
+  component is a code follow-up for the driver, not a correction.
+  Design unchanged: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content) (Alert slot).
+
+- **D529 (2026-12-15): the editor and the rows read spec D542's policy
+  offer and spec D543's marks** (gate G10): choices, bounds, presets,
+  the throttle's placeholder and Limit reached from the listing; the
+  prefills stay the design's, sent explicitly; a saved value off the
+  presets shows as one more option in place (my call: snapping it
+  would change the policy unasked); "Shipping stopped" loses its time,
+  the chip stopped until caught up; one broken sentence, on every
+  policy of the data or image, cleared by any one's re-save.
+  Now in: [screens/backup-policy](screens/backup-policy/handoff.md#components-and-content)
+  (Data sources; Broken note; States: Limit reached),
+  [intent](screens/backup-policy/intent.md#the-offer-exactly);
+  [screens/box-details](screens/box-details/handoff.md#policy-rows)
+  (Continuous; Broken backup revealed; Restore and New Policy);
+  [flows/protect-and-restore](flows/protect-and-restore/handoff.md#setting-a-policy).
+
+- **D531 (2026-12-15): held copies, removable disks and the last
+  restore in BackupsPart, the restore's progress line in BoxTab**
+  (chunk 23's call, ratified): the layout tree already puts the three
+  under `box-backups` with Restore… and the dialog, and the progress
+  line in `box-progress`; the build follows it.
+  Design unchanged: [screens/box-details](screens/box-details/handoff.md#layout-tree).
+
+- **D532 (2026-12-15): compact map boxes show the restore bar alone;
+  its words live in the names, without a glyph** (chunk 23's call,
+  ratified, and corrected): bar only is the compact form's rule. The
+  build's names keep "○"; they drop it, and the build's percentage and
+  "about" are adopted. A code fix for the driver.
+  Now in: [screens/game](screens/game/handoff.md#components-and-content) (Map: Restore and encrypted names).
+
+- **D533 (2026-12-15): the restore line's copy comes from the state's
+  restore, and drops out when absent** (chunk 23's call, corrected):
+  reading it from the latest `restore_started` notice was a workaround
+  for the gap spec D545 closes (the state's restore carries `policy`,
+  `from`, `at`); spec D545's web fix replaces the notice reading.
+  Now in: [screens/box-details](screens/box-details/handoff.md#backups) (Restore progress line: No copy given).
+
+- **D534 (2026-12-15): chunk 23's unbuilt pieces are required for
+  v0.5, none trimmed**: the room kept for a restore, the Box tab's
+  encrypted line, the focus after "Show all" and after Back up now;
+  and three more the review found: the map's encrypted row and name,
+  the "Restoring or encrypted" actions words, ten durability glossary
+  entries. The encrypted state is the ransomware lesson's only sign;
+  a lost focus breaks the keyboard floor. Code fixes for the driver.
+  Design unchanged: [screens/box-details](screens/box-details/handoff.md#focus-and-keyboard), [screens/game](screens/game/handoff.md#components-and-content) (Map: Encrypted row), [screens/glossary](screens/glossary/handoff.md).
+
+- **D535 (2026-12-15): two readings made exact**: "restore available
+  or unlockable" is, for the player, a state carrying a durability
+  block; a reinstall running says "Actions return when the box is
+  up.", as any action (a reinstall is not a restore).
+  Now in: [screens/game](screens/game/handoff.md#components-and-content) (Map: Room kept for a restore);
+  [screens/box-details](screens/box-details/handoff.md#components-and-content) (No actions).

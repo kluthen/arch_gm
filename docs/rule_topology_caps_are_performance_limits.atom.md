@@ -6,6 +6,7 @@ version: 0.5
 priority: 2
 tags: [v0.5,topology,validator,performance]
 dependents:
+  - [[specification_cap_scenario_bench]]
   - [[specification_scenario_caps]]
 type: RULE
 human_name: Caps are performance limits

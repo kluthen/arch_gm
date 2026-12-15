@@ -14,6 +14,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
 // Encrypted tells whether box i is encrypted by ransomware, from the tick
@@ -187,6 +188,9 @@ type RestoreWhat struct {
 type RestoreChoices struct {
 	Whats     []RestoreWhat
 	Reinstall bool
+	// ReinstallSeconds is the reinstall's duration, the box's reinstall_time;
+	// 0 when Reinstall is false.
+	ReinstallSeconds int64
 }
 
 // RestoreChoices are box i's restore choices, empty for a box with neither
@@ -208,7 +212,7 @@ func (g *Game) RestoreChoices(i int) RestoreChoices {
 		c.Whats = append(c.Whats, w)
 	}
 	if g.Recoverable(i) {
-		c.Reinstall = true
+		c.Reinstall, c.ReinstallSeconds = true, g.reinstallSeconds(i)
 		what := registry.WhatImage + g.boxes[i].id
 		if copies := g.offeredCopies(what, true); len(copies) > 0 {
 			c.Whats = append(c.Whats, RestoreWhat{What: what, Modes: []string{registry.ModeFull}, Copies: copies})
@@ -297,4 +301,25 @@ func (g *Game) Data() []DataInfo {
 		out[k] = DataInfo{ID: d.id, Box: g.boxes[d.box].id, GB: d.gb, Lost: g.lostShare(k)}
 	}
 	return out
+}
+
+// PolicyChoices are what set_policy accepts now (MS v0.5 §21.3, D542): per
+// what the player may protect, its kinds, methods, targets and test boxes,
+// from the scenario's own checks and the policies the game holds.
+func (g *Game) PolicyChoices() []scenario.PolicyChoice {
+	refs := make([]scenario.PolicyRef, len(g.dur.policies))
+	for k, p := range g.dur.policies {
+		refs[k] = scenario.PolicyRef{ID: p.id, What: p.set.What, Kind: p.set.Kind}
+	}
+	return g.sc.PolicyChoices(g.set, refs)
+}
+
+// PolicySourceMBs is the source disk's rate of a policy on what, the figure
+// the estimate shows as its source_mb_s; false for no source.
+func (g *Game) PolicySourceMBs(what string) (float64, bool) {
+	src := g.sourceBox(what, 0)
+	if src < 0 {
+		return 0, false
+	}
+	return g.boxMBs(src), true
 }

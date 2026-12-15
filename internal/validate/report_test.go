@@ -28,6 +28,11 @@ const v03Reference = "v03-reference"
 // measured as M2 like the two above, never validated in a test.
 const v04Reference = "v04-reference"
 
+// capsScenario is the cap scenario's folder (MS v0.5 §24): every cap full,
+// measured by M4, and by a direct validation (its two runs take minutes),
+// never validated in this test.
+const capsScenario = "caps"
+
 // warningFolders are the valid fixtures that each raise one warning, named
 // for it; no-warnings raises none.
 var warningFolders = []string{
@@ -81,7 +86,7 @@ func TestValidFixtureReports(t *testing.T) {
 	raised := map[string]bool{}
 	for _, path := range dirs {
 		folder := filepath.Base(filepath.Dir(path))
-		if folder == firstServer || folder == v03Reference || folder == v04Reference {
+		if folder == firstServer || folder == v03Reference || folder == v04Reference || folder == capsScenario {
 			continue
 		}
 		t.Run(folder, func(t *testing.T) {

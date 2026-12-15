@@ -108,8 +108,8 @@ A segment's own observables are in the player's view while the segment is active
 - `<segment>.mrr` (money): One customer segment's monthly recurring revenue.
 - `<segment>.tickets` (count): The support tickets one segment's customers wrote in the last 60 minutes: a signal, late, of service they did not like.
 - `social` (count): The company's mentions on social media, every segment's, in the last 60 minutes.
-- `host_metrics_basic`: A sensor, on each box: grants `<box>.cpu` and `<box>.mem`, in percent, each minute.
-  - A player sees: cpu (the mean busy share over the minute's ticks the box was up) and mem (the mean memory over RAM, capped at 100) each minute, or no data for a minute the box was never up.
+- `host_metrics_basic`: A sensor, on each box: grants `<box>.cpu`, `<box>.mem` and `<box>.disk`, in percent, each minute.
+  - A player sees: cpu (the mean busy share over the minute's ticks the box was up) and mem (the mean memory over RAM, capped at 100) each minute, or no data for a minute the box was never up. <box>.disk is the share of a data-holding box's capacity in use, a whole percent rounded half up, at most 100, or no data when the box is down or unreachable; it is shown on a database that declares data, on a NAS, and on every database when a backup can run; cloud object storage has none.
 - `hardware_health`: A sensor, on the sites a scenario grants it: grants `<part>.status`, `<box>.array` and `<site>.power`, as codes, as they are now.
   - A player sees: <part>.status (0 working, 1 failed), <box>.array (0 ok, 1 degraded, 2 rebuilding, 3 lost) and <site>.power (0 on, 1 on battery, 2 off), as they are now, or no data while the player cannot reach the site; alert rules may watch them and their no data.
 
@@ -119,8 +119,8 @@ An alert rule has an id the player chooses (a lowercase letter, then lowercase l
 
 | Condition | Form | Example |
 |---|---|---|
-| threshold on a metric | `<box>.cpu` or `<box>.mem`, then `<`, `<=`, `>` or `>=`, then an integer percent | `<box>.cpu>80` |
-| no data | `<box>.cpu` or `<box>.mem`, then `=nodata` | `<box>.cpu=nodata` |
+| threshold on a metric | `<box>.cpu`, `<box>.mem` or `<box>.disk`, then `<`, `<=`, `>` or `>=`, then an integer percent | `<box>.cpu>80` |
+| no data | `<box>.cpu`, `<box>.mem` or `<box>.disk`, then `=nodata` | `<box>.cpu=nodata` |
 | customers | `customers` or `<segment>.customers`, an operator, an integer | `customers<9` |
 | signals | `<segment>.tickets` or `social`, an operator, an integer | `social>=3` |
 | money | `cash`, `mrr`, `<segment>.mrr` or `unbilled`, an operator, an amount | `cash<100.00` |
@@ -238,17 +238,17 @@ A notice is a message the game sends: the player does not define notices, and a 
   - A player sees: The policy and the target.
 - `shipping_caught_up`: Info, when a continuous policy whose shipping stopped has shipped its waiting log segments.
   - A player sees: The policy.
-- `test_finished`: Info, when a restore test ends: whether the copy is usable and how long the restore took.
+- `test_finished`: Critical when a restore test ends on an unusable copy (a broken backup, revealed), info when the copy is usable: with how long the restore took.
   - A player sees: The policy or the copy, the box tested into, whether it was usable and its duration.
-- `restore_started`: Info, when a restore starts: the box, what, its mode, the copy or the point, and its expected end.
-  - A player sees: The box, what, the mode, the copy or the point in time and the expected end.
+- `restore_started`: Info, when a restore starts: the box, what, its mode, the copy or the point, whether it is a test, and its expected end.
+  - A player sees: The box, what, the mode, the copy or the point in time, whether a test (true or false) and the expected end.
 - `restore_paused`: Warning, when a restore's copy stops moving: a line on its way, or the copy's target, is down or unreachable.
   - A player sees: The box and the reason, line_down or unreachable.
 - `restore_resumed`: Info, when the way is back and a paused restore carries on.
   - A player sees: The box.
 - `restore_finished`: Info, when a restore ends well: its achieved RPO, in hours and GB, and its achieved RTO.
   - A player sees: The box, what, the achieved RPO in hours and GB, and the achieved RTO.
-- `restore_failed`: Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, a region's outage, or an attack.
+- `restore_failed`: Critical, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, a region's outage, or an attack.
   - A player sees: The box, what and the reason: an unusable copy, power lost, a region's outage, a lost array or an attack.
 - `box_encrypted`: Critical, when an attack encrypts a server or database box: the ransom note.
   - A player sees: The box.

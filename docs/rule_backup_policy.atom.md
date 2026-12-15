@@ -8,6 +8,7 @@ priority: 2
 dependents:
   - [[specification_scenario_policies]]
   - [[specification_state_durability_section]]
+  - [[specification_ui_v05_durability_slices]]
 human_name: The backup policy
 tags: [v0.5,durability,policy]
 parents:

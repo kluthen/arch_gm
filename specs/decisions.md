@@ -2251,3 +2251,73 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   16, 17, 22, 23 need no change. Now in:
   [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §17,
   §19, §23, §31; [data-durability.md](data-durability.md) §11, §14.
+- **D538 (2026-12-15): G6 cleared: the v0.5 reference scenario's
+  brief.** Its calls, for the owner's end review: a durability lesson
+  on an unprotected `main` (tier 24 h / 4 h, image met, dump missed)
+  with no topology event; a seventh box, `backups-1`; one partial
+  `data_deleted`, week 2. Now in:
+  [versions/v0.5/gm-brief-api-gateway.md](versions/v0.5/gm-brief-api-gateway.md).
+- **D539 (2026-12-15): ux Q83 ruled, all three in, engine work in
+  chunk 16:** an unusable test copy and every failed restore are
+  critical notices; `restore_started` gains `test`; the state's and the
+  frame's restore carry an expected end worked out on each read (the
+  frame its `test` too). The moment a broken backup is revealed must
+  be told, and MS §15.4 already shows a restore's expected end. In
+  chunk 16 so chunk 17's goldens record it. Call for the owner's end
+  review (player-visible). Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §15.4, §21.1, §21.4, §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunks 16, 23, G9.
+- **D540 (2026-12-15): wave 6's preflight calls:** the policies cap
+  joins `caps()` in chunk 17 (`limit_exceeded` at `policies[16]`,
+  scenario's `MaxPolicies` the registry's one value), so
+  `specification_scenario_caps` holds as written; `make bench` lists
+  `scenarios/api-gateway/scenario.yaml` itself and the cap scenario.
+  Now in: [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 17.
+- **D541 (2026-12-15): chunk 16's calls ratified (transit, RFC 3339,
+  first tick); corrected: a restore with no rate on a phase still to
+  run has no expected end** (it read 1 s early), and the generated
+  reference's host metrics name `<box>.disk`; both fixed before wave
+  6's gate. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §15.4,
+  §21.4; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 23.
+- **D542 (2026-12-15): chunk 22's gap ruled an engine addition: the
+  listing's `set_policy` entry carries the policy offer** (its whats
+  with kinds, methods, targets, test boxes and source rate; sites;
+  the cap and `limit_reached`) and its params' bounds and presets;
+  the design stands. The STABLE `rule_ui_offers_exactly_the_listing`
+  and `rule_ui_holds_no_rule` forbid the editor's own choices and
+  bounds. Call for the owner's end review. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3,
+  §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) chunk 24, G10.
+- **D543 (2026-12-15): the view's policy carries `shipping`
+  (continuous) and `broken` (once revealed, until ended); the design
+  trims to them.** The "since" of "Shipping stopped" and the
+  test-or-restore wording of the broken line need saved state the
+  engine lacks; the notices carry both. Call for the owner's end
+  review. Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §21.1, §21.5; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) G10.
+- **D544 (2026-12-15): where D542 and D543 land.** One coding-executor
+  fix builds the Go side before chunk 24 (as D541's); a new chunk 24,
+  after chunk 23 in wave 6, makes the UI read it; chunk 23 is
+  unchanged and not split. Keeps chunk 23 near its measured 223k and
+  startable on D541's fix alone. Now in:
+  [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) waves, chunk 24.
+- **D545 (2026-12-15): chunk 23's gaps ruled engine additions.** The
+  API's error codes gain `box_down`, `no_room`, `restore_running`,
+  `hardware_work` (a build gap: §21.3 already refuses with them); the
+  state's restore, the outcome and `restore_failed` carry the copy's
+  `policy`, `from`, `at`; the offer carries `reinstall_seconds`. W6-b
+  forbids the UI deriving them from the notice journal. Copy time and
+  reinstall time: call for the owner's end review. Now in:
+  [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md) §21.3, §21.4, §21.5.
+- **D546 (2026-12-15): the caps measured, two lowered: steps per call
+  tree 16 → 12, journeys per segment 12 → 6;** 64 boxes, 16 segments,
+  32 workloads, 16 third parties, 16 policies stand. M3 at the old caps
+  gave 228 µs a tick; at these, 75.8 µs (`archgm bench`, the 14-day
+  cap scenario, one run; reference machine, go1.27.5, 2026-12-15).
+  Restores on the 16 data boxes only (an image restore needs its own
+  policy and an encrypted box), the ceiling not measured (bench gives
+  a mean, as in every version): both accepted, flow cost being flat
+  per tick and linear in classes. Call for the owner's end review.
+  Now in: [versions/v0.5/master-spec.md](versions/v0.5/master-spec.md)
+  §6, §26; [topology-and-call-trees.md](topology-and-call-trees.md)
+  §3, §12; [versions/v0.5/build-plan.md](versions/v0.5/build-plan.md) M3.

@@ -393,7 +393,8 @@ func frameDurability(d *view.Durability) *FrameDurability {
 		}
 	}
 	for _, r := range d.Restores {
-		out.Restores = append(out.Restores, FrameRestore{Box: r.Box, What: r.What, Phase: r.Phase, Progress: r.Progress, Paused: r.Paused})
+		out.Restores = append(out.Restores, FrameRestore{Box: r.Box, What: r.What, Phase: r.Phase, Test: r.Test, Progress: r.Progress, Paused: r.Paused,
+			ExpectedEnd: r.ExpectedEnd})
 	}
 	return out
 }

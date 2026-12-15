@@ -297,6 +297,8 @@ func durabilitySchema() (*obj, error) {
 		"data":        describe("The data's id, or image.<box> for an image restore.", "type", "string"),
 		"mode":        describe("The restore's mode.", "type", "string", "enum", []string{registry.ModeFull, registry.ModePartial, registry.ModePointInTime}),
 		"policy":      describe("The policy whose copy it read.", "type", "string"),
+		"from":        describe("The copy's target, as the restore named it.", "type", "string"),
+		"at":          at("The copy's point in time, as the restore named it."),
 		"test":        describe("Whether it was a test.", "type", "boolean"),
 		"succeeded":   describe("Whether it succeeded.", "type", "boolean"),
 		"rpo_seconds": seconds("The achieved RPO, in seconds."),

@@ -1168,6 +1168,15 @@
                     "description": "The policy of the copy read.",
                     "type": "string"
                   },
+                  "from": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
                   "test": {
                     "description": "Whether it was a test.",
                     "type": "boolean"
@@ -1195,6 +1204,8 @@
                   "data",
                   "mode",
                   "policy",
+                  "from",
+                  "at",
                   "test",
                   "succeeded",
                   "rpo_seconds",
@@ -3324,6 +3335,14 @@
                     ],
                     "additionalProperties": false
                   },
+                  "broken": {
+                    "description": "True while a broken backup on what the policy protects is revealed and not ended; absent otherwise.",
+                    "type": "boolean"
+                  },
+                  "shipping": {
+                    "description": "A continuous policy's shipping state: shipping, or stopped from the shipping_stopped notice until the shipping_caught_up one; absent for another policy.",
+                    "type": "string"
+                  },
                   "reports": {
                     "description": "The policy's last runs' reports, oldest first.",
                     "type": "array",
@@ -3492,6 +3511,23 @@
                   "paused": {
                     "description": "Whether the copy is paused, a line or the copy's target being down.",
                     "type": "boolean"
+                  },
+                  "policy": {
+                    "description": "The copy it reads, as the restore named it; absent for a reinstall.",
+                    "type": "string"
+                  },
+                  "from": {
+                    "description": "The copy it reads, as the restore named it; absent for a reinstall.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "The copy it reads, as the restore named it; absent for a reinstall.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
+                  "expected_end": {
+                    "description": "The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now; absent when the end is not known (a phase with no rate).",
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -3538,6 +3574,15 @@
                     "description": "The policy of the copy read.",
                     "type": "string"
                   },
+                  "from": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
                   "test": {
                     "description": "Whether it was a test.",
                     "type": "boolean"
@@ -3565,6 +3610,8 @@
                   "data",
                   "mode",
                   "policy",
+                  "from",
+                  "at",
                   "test",
                   "succeeded",
                   "rpo_seconds",
@@ -5582,14 +5629,21 @@
                       {
                         "properties": {
                           "name": {
+                            "const": "test"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
                             "const": "expected_end"
                           }
                         }
                       }
                     ],
                     "items": false,
-                    "minItems": 7,
-                    "maxItems": 7
+                    "minItems": 8,
+                    "maxItems": 8
                   }
                 }
               },
@@ -5731,9 +5785,19 @@
                         }
                       }
                     ],
-                    "items": false,
+                    "items": {
+                      "properties": {
+                        "name": {
+                          "enum": [
+                            "policy",
+                            "from",
+                            "at"
+                          ]
+                        }
+                      }
+                    },
                     "minItems": 3,
-                    "maxItems": 3
+                    "maxItems": 6
                   }
                 }
               },
@@ -5964,6 +6028,29 @@
                     "optional": {
                       "description": "The parameter may be left out: by then takes its first value, the default doer; any other is then not given. Left out when the parameter is required.",
                       "type": "boolean"
+                    },
+                    "min": {
+                      "description": "set_policy's: the parameter's lower bound as the registry writes it; absent for none.",
+                      "type": "string"
+                    },
+                    "max": {
+                      "description": "set_policy's: the parameter's upper bound as the registry writes it; absent for none.",
+                      "type": "string"
+                    },
+                    "unit": {
+                      "description": "set_policy's: what a number counts; absent for a duration, whose bounds carry their unit.",
+                      "type": "string"
+                    },
+                    "max_items": {
+                      "description": "set_policy's: the most items a list takes; absent for none.",
+                      "type": "integer"
+                    },
+                    "presets": {
+                      "description": "set_policy's: the durations the editor offers; the server still takes any value within the bounds.",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
                     }
                   },
                   "required": [
@@ -6183,11 +6270,100 @@
                   "reinstall": {
                     "description": "Whether the box can be reinstalled: a restore with what: image.<box> alone.",
                     "type": "boolean"
+                  },
+                  "reinstall_seconds": {
+                    "description": "The reinstall's duration in seconds, the box's reinstall_time; absent when reinstall is false.",
+                    "type": "integer"
                   }
                 },
                 "required": [
                   "whats",
                   "reinstall"
+                ],
+                "additionalProperties": false
+              },
+              "policy": {
+                "description": "set_policy's offer: exactly what it would accept in the game's state now. Left out for any other action.",
+                "type": "object",
+                "properties": {
+                  "whats": {
+                    "description": "Each what a policy may protect now: every data, every server's and database's image, the copies of every policy.",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "what": {
+                          "description": "data.<id>, image.<box> or copies.<policy>.",
+                          "type": "string"
+                        },
+                        "kinds": {
+                          "description": "The kinds it may take: full for an image or copies; for a data, full and incremental, and continuous once a full or incremental policy is on that data.",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "methods": {
+                          "description": "The methods it may take: image and dump for a data, image otherwise.",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "where": {
+                          "description": "The targets it may take, in order: object storage boxes, database boxes other than the source, the source's own box, then removable.<box> for every site box.",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "test_into": {
+                          "description": "The boxes a test may restore into: of the source's kind, not the source; for copies, the box holding what that policy protects.",
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "source_mb_s": {
+                          "description": "The source disk's rate in MB/s, the throttle's default and the estimate's source_mb_s; null for none.",
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "what",
+                        "kinds",
+                        "methods",
+                        "where",
+                        "test_into",
+                        "source_mb_s"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "sites": {
+                    "description": "The sites a removable target may be carried to (carry_to); empty without a hardware block.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "max_policies": {
+                    "description": "The policy cap.",
+                    "type": "integer"
+                  },
+                  "limit_reached": {
+                    "description": "Whether the game holds that many policies: a creation is then refused too_many_policies.",
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "whats",
+                  "sites",
+                  "max_policies",
+                  "limit_reached"
                 ],
                 "additionalProperties": false
               }
@@ -7888,14 +8064,21 @@
                       {
                         "properties": {
                           "name": {
+                            "const": "test"
+                          }
+                        }
+                      },
+                      {
+                        "properties": {
+                          "name": {
                             "const": "expected_end"
                           }
                         }
                       }
                     ],
                     "items": false,
-                    "minItems": 7,
-                    "maxItems": 7
+                    "minItems": 8,
+                    "maxItems": 8
                   }
                 }
               },
@@ -8037,9 +8220,19 @@
                         }
                       }
                     ],
-                    "items": false,
+                    "items": {
+                      "properties": {
+                        "name": {
+                          "enum": [
+                            "policy",
+                            "from",
+                            "at"
+                          ]
+                        }
+                      }
+                    },
                     "minItems": 3,
-                    "maxItems": 3
+                    "maxItems": 6
                   }
                 }
               },
@@ -8582,6 +8775,15 @@
                 "description": "The policy of the copy read.",
                 "type": "string"
               },
+              "from": {
+                "description": "The copy's target and point in time, as the restore named them.",
+                "type": "string"
+              },
+              "at": {
+                "description": "The copy's target and point in time, as the restore named them.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
               "test": {
                 "description": "Whether it was a test.",
                 "type": "boolean"
@@ -8609,6 +8811,8 @@
               "data",
               "mode",
               "policy",
+              "from",
+              "at",
               "test",
               "succeeded",
               "rpo_seconds",
@@ -9343,7 +9547,13 @@
             "shutting_down",
             "internal_error",
             "no_such_lease",
-            "disk_too_small"
+            "disk_too_small",
+            "policy_exists",
+            "too_many_policies",
+            "box_down",
+            "no_room",
+            "restore_running",
+            "hardware_work"
           ]
         },
         "message": {
@@ -9463,6 +9673,15 @@
                     "description": "The policy of the copy read.",
                     "type": "string"
                   },
+                  "from": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
                   "test": {
                     "description": "Whether it was a test.",
                     "type": "boolean"
@@ -9490,6 +9709,8 @@
                   "data",
                   "mode",
                   "policy",
+                  "from",
+                  "at",
                   "test",
                   "succeeded",
                   "rpo_seconds",

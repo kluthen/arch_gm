@@ -143,15 +143,18 @@ check-lockfile: check-env
 	done; \
 	echo "check-lockfile: the fixture $(LOCKFILE_ACCEPTED_FIXTURES) is accepted, as required"
 
-# The tick budget (MS §17.4, v0.3 MS §15.3, v0.4 MS §17.3): archgm bench on
-# each scenario of BENCH_SCENARIOS, by default the §10.4 example's six weeks
-# and the v0.3 and v0.4 reference scenarios' eight weeks
+# The tick budget (MS §17.4, v0.3 MS §15.3, v0.4 MS §17.3, v0.5 MS §26): archgm
+# bench on each scenario of BENCH_SCENARIOS, by default the §10.4 example's
+# six weeks, the v0.3 and v0.4 reference scenarios' eight weeks, the v0.5
+# reference scenario (M3) and the cap scenario (M4)
 # (BENCH_SCENARIO=<path> benches that one alone), then the Go benchmarks of
 # the same loop on each. The figures that count are taken on the reference
 # machine.
 BENCH_SCENARIOS ?= testdata/scenarios/valid/first-server/scenario.yaml \
 	testdata/scenarios/valid/v03-reference/scenario.yaml \
-	testdata/scenarios/valid/v04-reference/scenario.yaml
+	testdata/scenarios/valid/v04-reference/scenario.yaml \
+	scenarios/api-gateway/scenario.yaml \
+	testdata/scenarios/valid/caps/scenario.yaml
 
 bench: build
 	@set -e; for s in $(or $(BENCH_SCENARIO),$(BENCH_SCENARIOS)); do \

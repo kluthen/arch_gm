@@ -2,7 +2,8 @@
 id: req_performance_budget_more_boxes
 status: STABLE
 layer: BUSINESS
-dependents: []
+dependents:
+  - [[specification_cap_scenario_bench]]
 type: REQUIREMENT
 version: 0.5
 priority: 1

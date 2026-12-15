@@ -7,6 +7,7 @@ parents:
 priority: 2
 tags: [v0.5,durability,view]
 dependents:
+  - [[specification_ui_v05_durability_slices]]
   - [[specification_v05_durability_view]]
 type: RULE
 layer: BUSINESS

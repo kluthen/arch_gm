@@ -206,9 +206,6 @@ func moreBoxes(sc *scenario.Scenario) bool {
 	return false
 }
 
-// diskName is the disk gauge's short name among a box's metrics.
-const diskName = "disk"
-
 // diskOf adds to box, box i of game g and data the data its scenario
 // declares on it (nil for none), what v0.5 shows of its disk: its disk
 // gauge as read, with its capacity, on a box that has one; the data it
@@ -217,11 +214,11 @@ const diskName = "disk"
 // @spec-link [[rule_disk_gauge_host_metric]]
 // @spec-link [[rule_data_named_apart_from_box]]
 func diskOf(box *Box, g *sim.Game, i int, data *scenario.Data, read func(int) sim.Value) {
-	if k, ok := g.Lookup(box.ID + "." + diskName); ok {
-		box.Metrics[diskName] = nil
+	if k, ok := g.Lookup(box.ID + "." + sim.DiskMetric); ok {
+		box.Metrics[sim.DiskMetric] = nil
 		if val := read(k); val.Data {
 			n := val.Int
-			box.Metrics[diskName] = &n
+			box.Metrics[sim.DiskMetric] = &n
 		}
 		if c, bounded := g.DiskCapacityGB(i); bounded {
 			gb := int64(c)

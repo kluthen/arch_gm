@@ -60,7 +60,7 @@ func TestRestoreChoices(t *testing.T) {
 	g := restoreGame(t, imagePolicies+restorePolicies)
 	db := boxIndex(t, g, "db-main-1")
 	c := g.RestoreChoices(db)
-	if len(c.Whats) != 1 || c.Reinstall || c.Whats[0].What != "data.main" || len(c.Whats[0].Copies) != 1 || len(c.Whats[0].Modes) != 1 {
+	if len(c.Whats) != 1 || c.Reinstall || c.Whats[0].What != "data.main" || len(c.Whats[0].Copies) != 1 || len(c.Whats[0].Modes) != 1 || c.ReinstallSeconds != 0 {
 		t.Fatalf("choices %+v; want data.main's copy, full alone", c)
 	}
 	if got := c.Whats[0].Tests; len(got) != 1 || got[0] != "db-auth-1" {
@@ -76,7 +76,7 @@ func TestRestoreChoices(t *testing.T) {
 			g.dur.copies[k].test = copyFailed
 		}
 	}
-	if c = g.RestoreChoices(app); len(c.Whats) != 0 || !c.Reinstall {
+	if c = g.RestoreChoices(app); len(c.Whats) != 0 || !c.Reinstall || c.ReinstallSeconds != g.reinstallSeconds(app) || c.ReinstallSeconds <= 0 {
 		t.Errorf("choices %+v; want the reinstall alone once every image copy failed its test", c)
 	}
 	if g.RestoreChoices(boxIndex(t, g, "api-gateway-1")).Whats != nil {

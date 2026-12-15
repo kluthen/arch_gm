@@ -3,6 +3,7 @@ package sim
 import (
 	"bytes"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -267,12 +268,21 @@ func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
 	g.dur.copies[0].usable = false
 	size := g.disk.data[0].gb
 	startRestore(t, g, "db-main-1", fullOf())
+	cp := g.Copies()[0]
+	at := instantText(cp.At)
+	if v := g.Restores(); len(v) != 1 || v[0].Policy != cp.Policy || v[0].From != cp.Target || !v[0].At.Equal(cp.At) {
+		t.Errorf("the restore in progress %+v; want the copy %+v named", v, cp)
+	}
 	if took := runRestore(t, g, "db-main-1"); took != 3315 {
 		t.Errorf("the failing restore took %d s; want its whole 3,315", took)
 	}
 	ns := g.TakeNotices()
-	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "copy_unusable" {
-		t.Errorf("notices %+v; want restore_failed, copy_unusable", ns)
+	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "copy_unusable" ||
+		fieldOf(n, "policy") != cp.Policy || fieldOf(n, "from") != cp.Target || fieldOf(n, "at") != at {
+		t.Errorf("notices %+v; want restore_failed, copy_unusable, with the copy %+v", ns, cp)
+	}
+	if o := g.RestoreOutcomes(); len(o) != 1 || o[0].Policy != cp.Policy || o[0].From != cp.Target || o[0].At != g.clock.ticksTo(cp.At) {
+		t.Errorf("outcomes %+v; want the copy %+v named", o, cp)
 	}
 	if g.boxes[boxIndex(t, g, "db-main-1")].state != registry.BoxUp || g.disk.data[0].gb != size || g.Copies()[0].Failed != true {
 		t.Errorf("after: box %v, data %v GB, copy %+v", g.boxes[0].state, g.disk.data[0].gb, g.Copies()[0])
@@ -535,5 +545,112 @@ func TestRestoreFromACarriedDiskFetchesIt(t *testing.T) {
 	}
 	if _, ok := noticeOf(g.TakeNotices(), NoticeRestoreFinished); !ok {
 		t.Error("the restore did not finish")
+	}
+}
+
+// A test that finds an unusable copy raises a critical test_finished, a usable
+// one an info one; every restore_failed is critical; restore_started tells a
+// test from a restore.
+//
+// @test-link [[specification_restore_expected_end]]
+// @test-link [[rule_backup_notices]]
+func TestRestoreNoticesAreCriticalWhenBrokenAndMarkTests(t *testing.T) {
+	g := restoreGame(t, restorePolicies)
+	ns := startRestore(t, g, "db-main-1", fullOf("into", "db-auth-1"))
+	if n, ok := noticeOf(ns, NoticeRestoreStarted); !ok || fieldOf(n, "test") != "true" {
+		t.Errorf("a test's restore_started %+v; want test true", n)
+	}
+	runRestore(t, g, "db-auth-1")
+	if n, ok := noticeOf(g.TakeNotices(), NoticeTestFinished); !ok || n.Severity != Info {
+		t.Errorf("a usable test's test_finished %+v; want info", n)
+	}
+
+	b := restoreGame(t, restorePolicies)
+	b.dur.copies[0].usable = false
+	startRestore(t, b, "db-main-1", fullOf("into", "db-auth-1"))
+	runRestore(t, b, "db-auth-1")
+	if n, ok := noticeOf(b.TakeNotices(), NoticeTestFinished); !ok || n.Severity != Critical || fieldOf(n, "usable") != "false" {
+		t.Errorf("an unusable test's test_finished %+v; want critical", n)
+	}
+
+	r := restoreGame(t, restorePolicies)
+	r.dur.copies[0].usable = false
+	ns = startRestore(t, r, "db-main-1", fullOf())
+	if n, ok := noticeOf(ns, NoticeRestoreStarted); !ok || fieldOf(n, "test") != "false" {
+		t.Errorf("a restore's restore_started %+v; want test false", n)
+	}
+	runRestore(t, r, "db-main-1")
+	if n, ok := noticeOf(r.TakeNotices(), NoticeRestoreFailed); !ok || n.Severity != Critical {
+		t.Errorf("restore_failed %+v; want critical", n)
+	}
+
+	o := restoreGame(t, restorePolicies)
+	startRestore(t, o, "db-main-1", fullOf())
+	o.RegionOutage(boxIndex(t, o, "db-main-1"))
+	if n, ok := noticeOf(o.TakeNotices(), NoticeRestoreFailed); !ok || n.Severity != Critical {
+		t.Errorf("an aborted restore's restore_failed %+v; want critical", n)
+	}
+}
+
+// A restore's expected end, read on its first tick, is the start notice's;
+// it holds as the copy moves and moves later while the restore is paused.
+//
+// @test-link [[specification_restore_expected_end]]
+func TestRestoreExpectedEndIsWorkedOutOnEachRead(t *testing.T) {
+	g := restoreGame(t, restorePolicies)
+	ns := startRestore(t, g, "db-main-1", fullOf())
+	n, _ := noticeOf(ns, NoticeRestoreStarted)
+	at := func() int64 {
+		v := g.Restores()
+		if len(v) != 1 {
+			t.Fatalf("restores %+v", v)
+		}
+		return v[0].ExpectedEnd
+	}
+	first := at()
+	if got := instantText(g.clock.instant(first)); got != fieldOf(n, "expected_end") {
+		t.Errorf("expected end %s on the first tick; the notice says %s", got, fieldOf(n, "expected_end"))
+	}
+	step(t, g, 2700+100)
+	if got := at(); got != first {
+		t.Errorf("expected end %d during the copy; want %d, unmoved at nominal rates", got, first)
+	}
+	g.boxes[boxIndex(t, g, "backups-1")].state = registry.BoxDown
+	step(t, g, 60)
+	p := at()
+	step(t, g, 600)
+	if got := at(); got <= p || got < first+600 {
+		t.Errorf("expected end %d after a pause of 600 s from %d (first %d); want it later", got, p, first)
+	}
+}
+
+// A restore with a phase still to run that has no rate has no expected end:
+// −1 in the engine, "none" in the start notice, left out of the view.
+//
+// @test-link [[specification_restore_expected_end]]
+func TestRestoreWithNoRateHasNoExpectedEnd(t *testing.T) {
+	g := dbRemovableGame(t, "[removable.db]")
+	runBackup(t, g, "db-img")
+	// the copy's source has no rate: the disk it is read from reads at none
+	for i := range g.hw.parts {
+		if m := g.hw.models[g.hw.parts[i].model]; m.Removable != nil {
+			m.Removable.MBs = 0
+		}
+	}
+	g.TakeNotices()
+	copyAt := g.Copies()[0].At.UTC().Format("2006-01-02T15:04:05Z")
+	ns := startRestore(t, g, "db", map[string]string{"what": "data.dbdata", "policy": "db-img", "at": copyAt, "from": "removable.db"})
+	n, ok := noticeOf(ns, NoticeRestoreStarted)
+	if !ok {
+		t.Fatal("no restore_started notice")
+	}
+	if got := fieldOf(n, "expected_end"); got != "none" {
+		t.Errorf("expected_end field %q; want none", got)
+	}
+	if !strings.Contains(n.Text, "its end is not known yet") {
+		t.Errorf("notice %q; want it to say the end is not known", n.Text)
+	}
+	if v := g.Restores(); len(v) != 1 || v[0].ExpectedEnd != -1 {
+		t.Errorf("restores %+v; want ExpectedEnd -1", v)
 	}
 }

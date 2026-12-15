@@ -12,6 +12,7 @@ priority: 2
 dependents:
   - [[module_ui_api_client]]
   - [[module_ui_words]]
+  - [[specification_ui_v05_durability_slices]]
   - [[specification_ui_v05_store_slices]]
 ---
 

@@ -883,12 +883,12 @@ Keep the data's RTO target: each loss is judged when it is settled, failed if it
 
 ### host_metrics_basic
 
-The basic host metrics a hosting provider shows: each minute, the box's cpu and mem as integer percents.
+The basic host metrics a hosting provider shows: each minute, the box's cpu and mem as integer percents, and its <box>.disk gauge (the share of a data-holding box's capacity in use).
 
 - **Teaches:** Metrics show load, not customers' experience, and they fail with the box they watch: a box that stopped shows no data, and an alert rule on no data is how a crash is noticed.
-- **When to use:** On every box in v0.1, free and not removable; a scenario does not name it.
+- **When to use:** On every box, free and not removable; a scenario does not name it.
 - **Typical values:** None: it takes no parameter. History is kept for 14 days.
-- **A player sees:** cpu (the mean busy share over the minute's ticks the box was up) and mem (the mean memory over RAM, capped at 100) each minute, or no data for a minute the box was never up.
+- **A player sees:** cpu (the mean busy share over the minute's ticks the box was up) and mem (the mean memory over RAM, capped at 100) each minute, or no data for a minute the box was never up. <box>.disk is the share of a data-holding box's capacity in use, a whole percent rounded half up, at most 100, or no data when the box is down or unreachable; it is shown on a database that declares data, on a NAS, and on every database when a backup can run; cloud object storage has none.
 
 Takes no parameter.
 
@@ -1325,7 +1325,7 @@ Takes no parameter.
 
 ### test_finished
 
-Info, when a restore test ends: whether the copy is usable and how long the restore took.
+Critical when a restore test ends on an unusable copy (a broken backup, revealed), info when the copy is usable: with how long the restore took.
 
 - **Teaches:** A backup is only a backup once it has been restored: a test proves a copy, or fails it, and measures the time to expect.
 - **When to use:** The engine emits it; a scenario never names it.
@@ -1336,12 +1336,12 @@ Takes no parameter.
 
 ### restore_started
 
-Info, when a restore starts: the box, what, its mode, the copy or the point, and its expected end.
+Info, when a restore starts: the box, what, its mode, the copy or the point, whether it is a test, and its expected end.
 
 - **Teaches:** A restore has a start, a copy and sometimes a replay: its time is told before it is spent.
 - **When to use:** The engine emits it; a scenario never names it.
 - **Typical values:** None: it takes no parameter.
-- **A player sees:** The box, what, the mode, the copy or the point in time and the expected end.
+- **A player sees:** The box, what, the mode, the copy or the point in time, whether a test (true or false) and the expected end.
 
 Takes no parameter.
 
@@ -1380,7 +1380,7 @@ Takes no parameter.
 
 ### restore_failed
 
-Warning, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, a region's outage, or an attack.
+Critical, when a restore fails: an unusable copy at its end, its whole time spent, or the box losing power or its array, a region's outage, or an attack.
 
 - **Teaches:** A copy never restored is a hope: the cruellest lesson of a broken backup is the time already spent.
 - **When to use:** The engine emits it; a scenario never names it.

@@ -21,6 +21,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -121,6 +122,8 @@ type restoreOutcome struct {
 	rpoGB  float64
 	rto    int64
 	policy string
+	from   string
+	at     int64
 }
 
 // RestoreOutcome is a restore's outcome as the result and the validator
@@ -130,6 +133,8 @@ type RestoreOutcome struct {
 	Data      string
 	Mode      string
 	Policy    string
+	From      string
+	At        int64
 	Test      bool
 	Succeeded bool
 	RPOSecs   int64
@@ -142,7 +147,7 @@ type RestoreOutcome struct {
 func (g *Game) RestoreOutcomes() []RestoreOutcome {
 	out := make([]RestoreOutcome, len(g.dur.outcomes))
 	for k, o := range g.dur.outcomes {
-		out[k] = RestoreOutcome{Tick: o.tick, Data: o.data, Mode: restoreModeNames[o.mode], Policy: o.policy, Test: o.test,
+		out[k] = RestoreOutcome{Tick: o.tick, Data: o.data, Mode: restoreModeNames[o.mode], Policy: o.policy, From: o.from, At: o.at, Test: o.test,
 			Succeeded: o.ok, RPOSecs: o.rpo, RPOGB: o.rpoGB, RTOSecs: o.rto}
 	}
 	return out
@@ -212,9 +217,17 @@ func (g *Game) toldLoss(k int, since int64) (at int64, share float64, ok bool) {
 // its mode, whether a test, its phase and its progress share of the copy.
 type RestoreView struct {
 	Box, What, Mode, Phase string
-	Test                   bool
-	Progress               float64
-	Paused                 bool
+	// Policy, From and At name the copy the restore reads: its policy, its
+	// target and its point in time; empty (At zero) for a reinstall.
+	Policy, From string
+	At           time.Time
+	Test         bool
+	Progress     float64
+	Paused       bool
+	// ExpectedEnd is the tick the restore is expected to end at, worked out
+	// on each read (MS v0.5 §15.4); −1 when not known: a phase still to run
+	// has no rate.
+	ExpectedEnd int64
 }
 
 var restorePhaseNames = []string{"start", "fetch", "copy", "log", "replay"}
@@ -246,7 +259,7 @@ func (g *Game) restoreView(r *restoreState) RestoreView {
 		}
 	}
 	return RestoreView{Box: g.boxes[r.box].id, What: g.what(r), Mode: restoreModeNames[r.mode],
-		Phase: restorePhaseNames[r.phase], Test: r.test, Progress: p, Paused: r.paused}
+		Phase: restorePhaseNames[r.phase], Policy: r.policy, From: r.from, At: g.clock.instant(r.at), Test: r.test, Progress: p, Paused: r.paused, ExpectedEnd: g.expectedEnd(r)}
 }
 
 // restoreTransfer is the index of the transfer moving the restore into box i,
@@ -645,27 +658,68 @@ func (g *Game) beginRestore(r restoreState) {
 	g.restock()
 	end := g.expectedEnd(&g.dur.restores[k])
 	what := g.what(&r)
-	text := fmt.Sprintf("Restore of %s into %s started; it ends about %s.", what, g.boxes[r.box].id, instantText(g.clock.instant(end)))
+	endText, endField := "its end is not known yet", "none"
+	if end >= 0 {
+		endField = instantText(g.clock.instant(end))
+		endText = "it ends about " + endField
+	}
+	text := fmt.Sprintf("Restore of %s into %s started; %s.", what, g.boxes[r.box].id, endText)
 	if r.test {
-		text = fmt.Sprintf("Restore test of %s into %s started; it ends about %s.", what, g.boxes[r.box].id, instantText(g.clock.instant(end)))
+		text = fmt.Sprintf("Restore test of %s into %s started; %s.", what, g.boxes[r.box].id, endText)
 	}
 	fields := []Field{{"box", g.boxes[r.box].id}, {"what", what}, {"mode", restoreModeNames[r.mode]}, {"policy", r.policy},
-		{"from", r.from}, {"at", instantText(g.clock.instant(r.at))}, {"expected_end", instantText(g.clock.instant(end))}}
+		{"from", r.from}, {"at", instantText(g.clock.instant(r.at))}, {"test", strconv.FormatBool(r.test)},
+		{"expected_end", endField}}
 	g.notify(NoticeRestoreStarted, Info, text, fields...)
 }
 
-// expectedEnd is the tick restore r ends at, if its lines and queues give
-// it its nominal rates: its start, the copy, the log and the replay.
+// expectedEnd is the tick restore r ends at, worked out from where it
+// stands and never saved: its current phase's remaining transfer (its fixed
+// end for the start) and the phases after it at their nominal rates from
+// now, a carried disk's travel added while it is not yet fetched. A paused
+// restore's is worked out as if the way came back now. It is −1, not known,
+// when a phase still to run has no rate.
+//
+// @spec-link [[specification_restore_expected_end]]
 func (g *Game) expectedEnd(r *restoreState) int64 {
-	end := r.end
-	if r.disk >= 0 && g.medium(r.disk).at >= 0 {
-		end += seconds(g.sc.Hardware.Sites[g.hw.siteOf[g.hw.parts[r.disk].at]].Travel.Time)
+	end := max(g.tick, r.end)
+	if r.phase > restoreStarting {
+		end = g.tick
 	}
 	slow := g.slowdown(r)
-	end += transferSeconds(r.copyGB, g.restoreNominalMBs(r, r.from, r.box)/slow)
+	if r.phase <= restoreFetching && r.disk >= 0 {
+		m := g.medium(r.disk)
+		switch {
+		case m.to != noTrip:
+			end += max(m.arrives-g.tick, 0)
+		case m.at >= 0:
+			end += seconds(g.sc.Hardware.Sites[g.hw.siteOf[g.hw.parts[r.disk].at]].Travel.Time)
+		}
+	}
+	none := false
+	left := func(phase uint8, gb, mbs float64) {
+		if r.phase > phase {
+			return
+		}
+		if r.phase == phase {
+			if x := g.restoreTransfer(r.box); x >= 0 {
+				gb = g.dur.transfers[x].kb / kbPerGB
+			}
+		}
+		s := transferSeconds(gb, mbs/slow)
+		if s < 0 {
+			none = true
+			return
+		}
+		end += s
+	}
+	left(restoreCopying, r.copyGB, g.restoreNominalMBs(r, r.from, r.box))
 	if r.mode == restorePointInTime {
-		end += transferSeconds(r.logGB, g.restoreNominalMBs(r, r.logFrom, r.box)/slow)
-		end += transferSeconds(r.logGB, replayMBs/slow)
+		left(restoreLogging, r.logGB, g.restoreNominalMBs(r, r.logFrom, r.box))
+		left(restoreReplaying, r.logGB, replayMBs)
+	}
+	if none {
+		return -1
 	}
 	return end
 }
@@ -867,7 +921,7 @@ func (g *Game) finishRestore(i int, t int64) {
 		return
 	}
 	o := restoreOutcome{tick: t, data: g.subject(&r), mode: r.mode, test: r.test, ok: r.usable, policy: r.policy,
-		rto: t - r.lossAt}
+		from: r.from, at: r.at, rto: t - r.lossAt}
 	if r.mode == restorePartial {
 		o.rpo = r.lossAt - r.point
 	} else {
@@ -925,13 +979,18 @@ func (g *Game) noteRestore(r restoreState, o restoreOutcome, t int64) {
 	secs := t - r.started
 	switch {
 	case r.test:
-		g.notify(NoticeTestFinished, Info, fmt.Sprintf("The restore test of %s into %s took %s: the copy is %s.", what, box,
+		sev := Info
+		if !r.usable {
+			sev = Critical // a broken backup revealed must be told at once (D539)
+		}
+		g.notify(NoticeTestFinished, sev, fmt.Sprintf("The restore test of %s into %s took %s: the copy is %s.", what, box,
 			(timeSecs(secs)), map[bool]string{true: "usable", false: "unusable"}[r.usable]),
 			Field{"policy", r.policy}, Field{"from", r.from}, Field{"at", instantText(g.clock.instant(r.at))},
 			Field{"box", box}, Field{"usable", strconv.FormatBool(r.usable)}, Field{"duration", intText(secs)})
 	case !r.usable:
-		g.notify(NoticeRestoreFailed, Warning, fmt.Sprintf("The restore of %s into %s failed at its end: the copy is unusable.", what, box),
-			Field{"box", box}, Field{"what", what}, Field{"reason", reasonCopyUnusable})
+		g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed at its end: the copy is unusable.", what, box),
+			Field{"box", box}, Field{"what", what}, Field{"reason", reasonCopyUnusable},
+			Field{"policy", r.policy}, Field{"from", r.from}, Field{"at", instantText(g.clock.instant(r.at))})
 	default:
 		g.notify(NoticeRestoreFinished, Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
 			hoursText(o.rpo), gbRound(o.rpoGB), timeSecs(o.rto)),
@@ -976,9 +1035,10 @@ func (g *Game) abortRestore(i int, reason string) {
 	g.restock()
 	box, what := g.boxes[i].id, g.what(&r)
 	g.addOutcome(restoreOutcome{tick: g.tick, data: g.subject(&r), mode: r.mode, test: r.test, rto: g.tick - r.lossAt,
-		rpo: r.started - r.at, rpoGB: r.share * r.sizeGB, policy: r.policy})
-	g.notify(NoticeRestoreFailed, Warning, fmt.Sprintf("The restore of %s into %s failed: %s.", what, box, reason),
-		Field{"box", box}, Field{"what", what}, Field{"reason", reason})
+		rpo: r.started - r.at, rpoGB: r.share * r.sizeGB, policy: r.policy, from: r.from, at: r.at})
+	g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed: %s.", what, box, reason),
+		Field{"box", box}, Field{"what", what}, Field{"reason", reason},
+		Field{"policy", r.policy}, Field{"from", r.from}, Field{"at", instantText(g.clock.instant(r.at))})
 }
 
 // finishImage ends the image restore into box r.box at t, its restore record
@@ -1001,15 +1061,16 @@ func (g *Game) finishImage(r restoreState, t int64) {
 	}
 	g.settleCopy(r)
 	box, what := g.boxes[i].id, g.what(&r)
-	o := restoreOutcome{tick: t, data: g.subject(&r), mode: r.mode, ok: reason == "", policy: r.policy, rto: t - r.lossAt,
+	o := restoreOutcome{tick: t, data: g.subject(&r), mode: r.mode, ok: reason == "", policy: r.policy, from: r.from, at: r.at, rto: t - r.lossAt,
 		rpo: r.started - r.at, rpoGB: r.sizeGB}
 	g.addOutcome(o)
 	if reason != "" {
 		before := rec.before
 		rec.kind = recoveryNone
 		g.leaveRestoring(i, before)
-		g.notify(NoticeRestoreFailed, Warning, fmt.Sprintf("The restore of %s into %s failed at its end: %s.", what, box, reason),
-			Field{"box", box}, Field{"what", what}, Field{"reason", reason})
+		g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed at its end: %s.", what, box, reason),
+			Field{"box", box}, Field{"what", what}, Field{"reason", reason},
+			Field{"policy", r.policy}, Field{"from", r.from}, Field{"at", instantText(g.clock.instant(r.at))})
 		return
 	}
 	rec.kind, rec.encrypted = recoveryNone, false
@@ -1133,6 +1194,8 @@ func (g *Game) encodeRestores(e *encoder) {
 		e.float(o.rpoGB)
 		e.int(o.rto)
 		e.string(o.policy)
+		e.string(o.from)
+		e.int(o.at)
 	}
 }
 
@@ -1159,7 +1222,7 @@ func (g *Game) decodeRestores(d *decoder) {
 	}
 	for range d.count(8) {
 		o := restoreOutcome{tick: d.int(), data: d.string(), mode: d.enum(restoreModes, "restore mode"), test: d.bool(), ok: d.bool(),
-			rpo: d.int(), rpoGB: d.float(), rto: d.int(), policy: d.string()}
+			rpo: d.int(), rpoGB: d.float(), rto: d.int(), policy: d.string(), from: d.string(), at: d.int()}
 		if d.err == nil && (!detmath.IsFinite(o.rpoGB) || o.rpoGB < 0 || o.rto < 0) {
 			d.fail("durability: a restore outcome out of range")
 		}

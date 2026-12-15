@@ -44,6 +44,9 @@
 // @spec-link [[rule_resize_offer_shows_disk_usage]]
 // @spec-link [[rule_object_storage_kind]]
 // @spec-link [[specification_ui_v05_store_slices]]
+// The backups part (BackupsPart.vue) takes the place the Box tab keeps for it,
+// after the actions.
+// @spec-link [[specification_v05_durability_view]]
 import type { GameStore } from "../../stores/game";
 import type { ChartRange } from "../HistoryChart.vue";
 
@@ -94,6 +97,7 @@ import { useLateLoading } from "../../loading";
 import { fill, messages } from "../../messages";
 import type { FieldWords } from "../../refusals";
 import { showWrongAddress } from "../../router";
+import { restoreProgress, restoresOfBox } from "../../durability";
 import MetricGauge, { type GaugeReading } from "../Gauge.vue";
 import { capacityText, kindWord } from "../map/Box.vue";
 import HistoryChart, { type ChartThreshold } from "../HistoryChart.vue";
@@ -101,6 +105,7 @@ import ProgressLine from "../Progress.vue";
 import ResizeDialog from "../ResizeDialog.vue";
 import ShareBar from "../ShareBar.vue";
 import TermTip from "../TermTip.vue";
+import BackupsPart from "./BackupsPart.vue";
 import PartRow from "./PartRow.vue";
 
 defineProps<{ request: TabRequest & { tab: "box" } }>();
@@ -179,6 +184,28 @@ const progress = computed(() => {
     at: s.tick,
   };
 });
+
+// A restore, a test or a partial restore writing into this box, its words
+// from the phase, the progress and the end the server worked out again on
+// the latest state read or frame (Restore Progress); a reinstall is the
+// action's own progress line.
+const restoreLines = computed(() => {
+  const s = state.value;
+  const x = box.value;
+  if (s === null || x === null || a_isOwnWork.value) return [];
+  return restoresOfBox(s, x.id).map((r) => {
+    const line = restoreProgress(s, r, s.time);
+    return {
+      key: `${r.box}-${r.what}-${r.test}`,
+      ...line,
+      label: fill(b.progressLabel, { action: line.text.split(" · ")[0] ?? "", box: x.label }),
+      valueText: fill(b.restoreValue, { percent: line.percent }),
+    };
+  });
+});
+const a_isOwnWork = computed(
+  () => action.value?.kind === "reinstall" || action.value?.kind === "boot",
+);
 
 // After an accepted action, focus goes to the progress line once the state
 // carries the action.
@@ -286,7 +313,7 @@ const rulesLine = computed(() => {
 // --- Actions -------------------------------------------------------------------------
 
 /** The box's entries the Hardware part shows, not the Actions part. */
-const HARDWARE_KINDS = new Set(["rebuild_array", "install_part"]);
+const HARDWARE_KINDS = new Set(["rebuild_array", "install_part", "restore"]);
 
 const allEntries = computed(() =>
   boxId.value === null ? null : actionsFor(model.actions, boxId.value),
@@ -828,6 +855,7 @@ const charts = computed(() => {
     v-else
     :key="box.id"
     :aria-labelledby="`${id}-title`"
+    :aria-describedby="box.encrypted === true ? `${id}-encrypted` : undefined"
     :data-box="box.id"
     data-box-tab="details"
     @keydown.esc="onEscape"
@@ -853,16 +881,47 @@ const charts = computed(() => {
       >
         {{ b.deselect }}
       </button>
+      <div
+        v-if="box.encrypted === true"
+        :id="`${id}-encrypted`"
+        class="encrypted-line"
+        data-part="encrypted-line"
+      >
+        <span class="chip chip-crit">{{ b.encryptedChip }}</span>
+        <p>
+          <TermTip term="ransomware">{{ b.ransomware }}</TermTip>{{ b.encryptedRest }}
+        </p>
+      </div>
     </div>
 
     <div v-if="progress" class="panel stack" data-part="progress">
-      <p ref="progressText" class="data" tabindex="-1">{{ progress.text }}</p>
+      <p ref="progressText" class="data" tabindex="-1" data-part="progress-text">
+        {{ progress.text }}
+      </p>
       <ProgressLine
         :from="progress.from"
         :to="progress.to"
         :at="progress.at"
         :label="progress.label"
         :value-text="progress.valueText"
+      />
+    </div>
+
+    <div
+      v-for="line in restoreLines"
+      :key="line.key"
+      class="panel stack"
+      data-part="restore-progress"
+      :data-kind="line.kind"
+    >
+      <p class="data" tabindex="-1" data-part="progress-text">{{ line.text }}</p>
+      <ProgressLine
+        :from="0"
+        :to="1"
+        :at="line.percent / 100"
+        :label="line.label"
+        :value-text="line.valueText"
+        :paused="line.paused"
       />
     </div>
 
@@ -1127,7 +1186,15 @@ const charts = computed(() => {
         </template>
 
         <p v-if="actionControls.length === 0" class="empty-state" data-part="actions-none">
-          {{ action ? b.returnWhenUp : b.noActions }}
+          {{
+            restoreLines.length > 0
+              ? b.returnWhenRestored
+              : action
+                ? b.returnWhenUp
+                : box.encrypted === true
+                  ? b.encryptedNoActions
+                  : b.noActions
+          }}
         </p>
         <p v-if="moreLocked" class="ink-2" data-part="locked">
           <span aria-hidden="true">{{ b.lockedGlyph }}</span><TermTip term="locked action">{{
@@ -1137,6 +1204,14 @@ const charts = computed(() => {
       </template>
       <span class="visually-hidden" aria-live="polite">{{ refusalShown?.words.text ?? "" }}</span>
     </div>
+
+    <BackupsPart
+      v-if="box"
+      :box="box.id"
+      :controls="controls"
+      :reconnecting="reconnecting"
+      :hint-id="ids.hint"
+    />
 
     <div class="panel spread" data-part="rules">
       <button

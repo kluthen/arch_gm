@@ -1,6 +1,7 @@
 # v0.5: more boxes — any map of boxes and lines, journeys as call trees
 
-Status: **settled v8** (2026-12-14; v7 brought §4.4, §9.1, §9.5, §15
+Status: **settled v9** (2026-12-15: the caps as measured, §3, §12,
+D546; v8 2026-12-14; v7 brought §4.4, §9.1, §9.5, §15
 and §17.2 in line with the durability part's D452, D453, D456 and
 D459; v8 aligns the lanes' colours with ux-writer's design, D473;
 consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md),
@@ -69,10 +70,10 @@ failure** at the entry. The first scenario candidate for this part.
   warning unless a workload or the durability part gives them a role
   (D423).
 - **Caps are performance limits, not design limits** (D421): set from
-  `make bench` against §12's budget. Targets (D423): 64 boxes, 16
-  segments, 12 journeys per segment, 16 steps per call tree, 32
-  workloads, 16 third parties. If the cap scenario misses its budget,
-  the caps come down (§12).
+  `make bench` against §12's budget: 64 boxes, 16 segments, 6 journeys
+  per segment, 12 steps per call tree, 32 workloads, 16 third parties
+  (D546; D423's targets were 12 journeys and 16 steps, which the cap
+  scenario's measurement brought down, §12).
 
 ## 4. Journeys as call trees
 
@@ -517,9 +518,10 @@ the durability part's.
   (§4.4): about 3,800 classes (16 × 12 × 16 + 48 workloads × 16) plus
   running pushes' copies, each visited a fixed few times at some 30 ns,
   plus two or three exponentials per journey and one Erlang C per box:
-  **100 to 150 µs**, over the target. The rule stands: the caps come
-  down until `make bench` meets the budget; steps per tree (16) and
-  journeys per segment (12) are the likeliest to give.
+  **100 to 150 µs**, over the target. **Measured** (D546): 228 µs at
+  the target caps; cost about linear in steps × journeys; at 12 steps
+  and 6 journeys, 75.8 µs (14 days, `archgm bench`), so those are the
+  caps.
 - **`quality.md` §4 amended** (D430, a call for the owner's review):
   the "live game at x10,000, achieved ≥ 95%" row applies to a scenario
   whose mean tick is within 95 µs; beyond, the speed shown is the

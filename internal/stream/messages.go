@@ -234,13 +234,16 @@ type FrameRun struct {
 }
 
 // FrameRestore is a restore or a test in progress: its box, what it
-// restores, its phase, its progress share and whether it is paused.
+// restores, its phase, whether a test, its progress share, whether it is
+// paused and its expected end, an instant.
 type FrameRestore struct {
-	Box      string  `json:"box"`
-	What     string  `json:"what"`
-	Phase    string  `json:"phase"`
-	Progress float64 `json:"progress"`
-	Paused   bool    `json:"paused"`
+	Box         string  `json:"box"`
+	What        string  `json:"what"`
+	Phase       string  `json:"phase"`
+	Test        bool    `json:"test"`
+	Progress    float64 `json:"progress"`
+	Paused      bool    `json:"paused"`
+	ExpectedEnd string  `json:"expected_end,omitempty"`
 }
 
 // FrameWindow is a continuous policy's restorable window.

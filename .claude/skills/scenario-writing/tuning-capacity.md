@@ -112,3 +112,33 @@ them. The weight says how much each journey matters to the customer
 (the example's export: 3), whatever its share of requests: a slow
 export with a fast browse is still a bad minute. The validation report
 gives each journey's figures per segment.
+
+**Memory and I/O of a heavy journey (v0.5).** A step gives its own
+costs: `mem_mb` (held while in flight; absent, the box's
+`mem_per_inflight_mb`) and, at a database or NAS, `io_ops` with
+`io_kb` (each operation's size, 16 KB by default). `example-v05.yaml`'s
+export is worked here.
+
+- **Memory** at a box = `base_mem_mb + Σ in flight × mem_mb`, the calls
+  in flight by Little's law, `λ × response time`. The export: 10
+  bakeries × 0.004 request/s = 0.04 request/s, each held about 1 s at
+  200 MB: 8 MB of the server's 2,048; a burst of exports at 3 request/s
+  holds 600 MB, and a heavy journey alone can run a box out of memory
+  (the box restarts). Size `mem_mb` so that a rare burst is the incident.
+- **I/O** per call = `io_ops × max(1 / iops, io_kb / (1024 × mb_s))`
+  seconds, whichever limit binds; the box serves the inverse of that,
+  calls a second. On `db-1` (6,000 iops, 250 MB/s): a browse's 4
+  operations of 16 KB take 4 × 0.17 ms = 0.67 ms, 1,500 calls a second;
+  the export's 200 operations of 1,024 KB take 200 × 4 ms = 0.8 s, 1.25
+  calls a second. Two exports at once keep the disk busy while the
+  processor looks idle: the lesson of "I/O saturated".
+- **A heavy journey is a heavy hitter:** the validator names a journey
+  under 1% of a box's calls and above half of one of its resources. It
+  is meant when it teaches that; say so in `brief.md` or lower it.
+- **Call trees:** give a step an `id` when its box appears twice, and
+  `from` to say who calls it; a step with neither is called by the one
+  before. A box the whole service needs (a gateway, an auth database) is
+  best put in every tree; a journey a customer must pass first is
+  `requires`, a gate: the gate's failure blocks the journeys behind it
+  without touching their boxes. A `workload` (a nightly batch, a third
+  party's webhooks, health checks) loads boxes with no customer.

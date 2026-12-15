@@ -229,8 +229,12 @@ func (w policyWorld) extras(p registry.PolicySettings, src int) *PolicyProblem {
 }
 
 // testing checks test_every and test_into: together, into a box other
-// than the source, of its kind.
+// than the source, of its kind; for the copies of a policy, the source is
+// the box holding what that policy protects (MS v0.5 §21.3, D542).
 func (w policyWorld) testing(p registry.PolicySettings, src int) *PolicyProblem {
+	if src < 0 {
+		src = w.follow(p.What)
+	}
 	if (p.TestEvery != 0) != (p.TestInto != "") {
 		return problem(registry.PolicyTestInto, CodeMissingField, "test_every and test_into go together")
 	}
@@ -285,14 +289,12 @@ func sortedIDs[T any](m map[string]T) []string {
 	return ids
 }
 
-// policies checks the file's policies (stage 3): at most 16, their ids
-// unique and not reserved, each one's settings, and its starting copies
-// before the start, within the retention and at one of its targets.
+// policies checks the file's policies (stage 3): their ids unique and not
+// reserved, each one's settings, and its starting copies before the start,
+// within the retention and at one of its targets. Their number is a cap,
+// checked with the others (caps).
 func (c *semantics) policies() {
 	ps := c.s.Policies
-	if len(ps) > registry.MaxPolicies {
-		c.add("policies", CodeOutOfRange, fmt.Sprintf("%d policies: at most %d", len(ps), registry.MaxPolicies))
-	}
 	var ids, paths []string
 	all := map[string]registry.PolicySettings{}
 	for i, p := range ps {

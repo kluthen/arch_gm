@@ -115,7 +115,7 @@ master spec (and to its draft, while the drafts are kept).
 | [player-character.md](player-character.md) | Who the player plays: the technical co-founder; what they own, approve, are informed of; the objective wording rule OW and its audit | v0.4 (D291–D293, D303–D305, D307, D308; a forward note for v0.8, D408); versioned, change record per version, never archived |
 | [ui.md](ui.md) | v0.2: the browser UI's behaviour and the server additions it needs | draft v1, feeds the v0.2 master spec |
 | [sites-and-hardware.md](sites-and-hardware.md) | v0.4: sites, parts, failures, arrays, power, reachability, the player's location and who acts, actions, what the player sees | draft v1, feeds the v0.4 master spec §6–§13 |
-| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v8 (D415–D437; v7 in line with D452, D453, D456, D459; v8 the lanes' colours, D473; §17 ux-writer's input; open: O64 for v0.6), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md), approved |
+| [topology-and-call-trees.md](topology-and-call-trees.md) | v0.5's first part, more boxes: any map of boxes and lines, journeys as call trees and how they are written, circular dependencies, journeys that gate others, internal and third-party traffic, the data behind a lane view, how traffic loads a box's resources, the owner's API-gateway example | settled v9 (D415–D437; v7 in line with D452, D453, D456, D459; v8 the lanes' colours, D473; v9 the caps as measured, D546; §17 ux-writer's input; open: O64 for v0.6), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md), approved |
 | [data-durability.md](data-durability.md) | v0.5's second part: data, backup policies and copies, restores (full, partial, point-in-time), carried media, the restore test, events, RPO/RTO and service tiers, replication, what customers feel, the player's view and actions, money, the engine's blast radius | settled v6 (the owner's D438–D440, D445–D452; calls D441–D444 and, from the independent reviews, D453–D470, for the owner's review; §16 ux-writer's input), consolidated into the [v0.5 master spec](versions/v0.5/master-spec.md) |
 | [hardware-catalogue.md](hardware-catalogue.md) | v0.4: the GM-owned hardware catalogue, its files, models in scenarios, the shop's marks, the GM skill, the starting models | draft v1, feeds the v0.4 master spec §7, §11, §15 |
 | [architecture.md](architecture.md) | Repository and Go module layout, the one binary, dependencies, branches, build, the development container, the game image | draft v4, feeds master §5 |
@@ -221,9 +221,9 @@ spec yet; the durability part is settled too (below). Open: O64
   game master's guidance (D416); terms (D417, D418).
 - Call trees as a flat `steps` list with `id` and `from`, old files
   unchanged; children in sequence; a box more than once; calls along
-  lines; caps as performance limits from `make bench`, targets 64
-  boxes, 16 segments, 12 journeys, 16 steps, 32 workloads, 16 third
-  parties (D421, D423).
+  lines; caps as performance limits from `make bench`: 64 boxes, 16
+  segments, 6 journeys, 12 steps, 32 workloads, 16 third parties
+  (D421, D423; measured and lowered, D546).
 - A box used twice is its load twice (D419); cycles allowed, a back
   edge read from the previous tick; start-up order to v0.10 (D426).
 - `requires` between journeys: blocked requests counted failed at
@@ -242,7 +242,8 @@ spec yet; the durability part is settled too (below). Open: O64
   by aggregation (D421).
 - A per-box class index; the cap scenario's honest cost 100–150 µs a
   tick, so the caps come down until its 100 µs budget holds;
-  quality.md §4 read for it (D430).
+  quality.md §4 read for it (D430). Measured: 75.8 µs at 6 journeys
+  and 12 steps (D546).
 - **The durability part, settled v6** (2026-12-14,
   [data-durability.md](data-durability.md)): backups for every box
   kind (D438), the policy at the centre with its cost shown when set

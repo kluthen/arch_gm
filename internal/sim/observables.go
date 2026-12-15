@@ -44,6 +44,10 @@ func (u Unit) String() string {
 // omniscient-only observable has none.
 const GrantGame = "game"
 
+// DiskMetric is the disk gauge's short name among a box's metrics, after the
+// box's id: produced by the disk model, not sampled by the sensor.
+const DiskMetric = "disk"
+
 // ObservableInfo is one observable: its stable name, its unit and what
 // grants it to the player view, empty for an omniscient-only observable.
 type ObservableInfo struct {
@@ -274,7 +278,7 @@ func (g *Game) buildObservables() {
 	if len(g.sensors) > 0 {
 		for i := range g.boxes {
 			if g.diskObservable(i) {
-				add(g.boxes[i].id+".disk", UnitPercent, g.sensors[0].name, obsDisk, i, 0)
+				add(g.boxes[i].id+"."+DiskMetric, UnitPercent, g.sensors[0].name, obsDisk, i, 0)
 			}
 		}
 	}
@@ -532,6 +536,8 @@ func (g *Game) boxClassValue(b int, k obsKind) float64 {
 		return sum
 	case calls > 0:
 		return weighted / calls
+	case n == 0:
+		return 0 // only a transfer reaches the box: object storage during a run
 	}
 	return sum / float64(n)
 }

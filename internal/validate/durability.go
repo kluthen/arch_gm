@@ -181,6 +181,8 @@ type ReportRestore struct {
 	Data       string  `json:"data"`
 	Mode       string  `json:"mode"`
 	Policy     string  `json:"policy"`
+	From       string  `json:"from"`
+	At         string  `json:"at"`
 	Test       bool    `json:"test"`
 	Succeeded  bool    `json:"succeeded"`
 	RPOSeconds int64   `json:"rpo_seconds"`
@@ -207,7 +209,7 @@ func durabilityFigures(g game, s *scenario.Scenario, res sim.Result) *ReportDura
 	}
 	for _, o := range g.RestoreOutcomes() {
 		d.Restores = append(d.Restores, ReportRestore{Time: tickInstant(s, o.Tick), Data: o.Data, Mode: o.Mode, Policy: o.Policy,
-			Test: o.Test, Succeeded: o.Succeeded, RPOSeconds: o.RPOSecs, RPOGB: o.RPOGB, RTOSeconds: o.RTOSecs})
+			From: o.From, At: tickInstant(s, o.At), Test: o.Test, Succeeded: o.Succeeded, RPOSeconds: o.RPOSecs, RPOGB: o.RPOGB, RTOSeconds: o.RTOSecs})
 	}
 	if len(d.Losses)+len(d.Tiers)+len(d.Restores) == 0 {
 		return nil

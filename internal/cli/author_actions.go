@@ -58,7 +58,7 @@ func writeActions(w io.Writer, l avail.Listing) {
 			if len(options) > 0 {
 				fmt.Fprintf(w, "; %s: %s", name, strings.Join(options, ", "))
 			} else {
-				fmt.Fprintf(w, "; %s: %s", name, p.Type)
+				fmt.Fprintf(w, "; %s: %s%s", name, p.Type, boundsText(p))
 			}
 		}
 		if s := act.Supplier; s != nil {
@@ -82,6 +82,9 @@ func writeActions(w io.Writer, l avail.Listing) {
 		}
 		if act.Restore != nil {
 			writeRestoreOffer(w, act.Restore)
+		}
+		if act.Policy != nil {
+			writePolicyOffer(w, act.Policy)
 		}
 		fmt.Fprintln(w)
 	}

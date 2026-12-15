@@ -103,6 +103,9 @@ type Param struct {
 	Default  string // filled in when the parameter is absent; empty for none
 	Required bool   // absent is refused; a required parameter has no default
 	Values   []string
+	// Presets are the values a player's editor offers for a duration; the
+	// server still takes any value within the bounds (MS v0.5 §21.3, D542).
+	Presets []string
 	// For a list: the number of items allowed (MaxItems 0: no maximum) and
 	// what each item is, either a scalar (Elem, whose Name, Doc and Required
 	// are unused) or a block of parameters (Fields).

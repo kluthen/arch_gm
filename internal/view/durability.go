@@ -51,7 +51,12 @@ type Policy struct {
 	NextRun  string         `json:"next_run,omitempty"`
 	Running  *RunProgress   `json:"running,omitempty"`
 	Window   *Window        `json:"window,omitempty"`
-	Reports  []RunReport    `json:"reports"`
+	// Broken: a broken backup on what the policy protects is revealed and
+	// not ended; Shipping, a continuous policy's: shipping or stopped (MS
+	// v0.5 §21.1, D543).
+	Broken   bool        `json:"broken,omitempty"`
+	Shipping string      `json:"shipping,omitempty"`
+	Reports  []RunReport `json:"reports"`
 }
 
 // PolicySettings are a policy's settings, named as set_policy's parameters:
@@ -151,7 +156,8 @@ type Copy struct {
 // Restore is a restore, a test, an image restore or a reinstall in
 // progress: its box, what it restores, its mode, its phase (start, fetch,
 // copy, log or replay), its progress share of the copy, whether a test and
-// whether the way is down.
+// whether the way is down, and the instant it is expected to end, worked
+// out on each read (@spec-link [[specification_restore_expected_end]]).
 type Restore struct {
 	Box      string  `json:"box"`
 	What     string  `json:"what"`
@@ -160,6 +166,11 @@ type Restore struct {
 	Test     bool    `json:"test"`
 	Progress float64 `json:"progress"`
 	Paused   bool    `json:"paused"`
+	Policy   string  `json:"policy,omitempty"`
+	From     string  `json:"from,omitempty"`
+	At       string  `json:"at,omitempty"`
+
+	ExpectedEnd string `json:"expected_end,omitempty"`
 }
 
 // RestoreOutcome is the outcome of a restore or a test that ended: the tick
@@ -172,6 +183,8 @@ type RestoreOutcome struct {
 	Data      string  `json:"data"`
 	Mode      string  `json:"mode"`
 	Policy    string  `json:"policy"`
+	From      string  `json:"from"`
+	At        string  `json:"at"`
 	Test      bool    `json:"test"`
 	Succeeded bool    `json:"succeeded"`
 	RPOSecs   int64   `json:"rpo_seconds"`
@@ -275,8 +288,15 @@ func durability(g *sim.Game, sc *scenario.Scenario) *Durability {
 		d.Copies = append(d.Copies, out)
 	}
 	for _, r := range g.Restores() {
-		d.Restores = append(d.Restores, Restore{Box: r.Box, What: r.What, Mode: r.Mode, Phase: r.Phase, Test: r.Test,
-			Progress: r.Progress, Paused: r.Paused})
+		out := Restore{Box: r.Box, What: r.What, Mode: r.Mode, Phase: r.Phase, Test: r.Test, Progress: r.Progress, Paused: r.Paused,
+			Policy: r.Policy, From: r.From}
+		if !r.At.IsZero() {
+			out.At = instant(r.At)
+		}
+		if r.ExpectedEnd >= 0 {
+			out.ExpectedEnd = tickInstant(sc, r.ExpectedEnd)
+		}
+		d.Restores = append(d.Restores, out)
 	}
 	d.Outcomes = restoreOutcomes(g.RestoreOutcomes(), sc)
 	for _, k := range g.Disks() {
@@ -296,7 +316,8 @@ func durability(g *sim.Game, sc *scenario.Scenario) *Durability {
 
 // policyOf is policy p as the document shows it, runs the runs in progress.
 func policyOf(g *sim.Game, sc *scenario.Scenario, p sim.PolicyInfo, runs []sim.RunInfo) Policy {
-	out := Policy{ID: p.ID, Settings: settings(p.Settings), Estimate: estimate(g.Estimate(p.ID, p.Settings)), Reports: []RunReport{}}
+	out := Policy{ID: p.ID, Settings: settings(p.Settings), Estimate: estimate(g.Estimate(p.ID, p.Settings)), Reports: []RunReport{},
+		Broken: p.Broken, Shipping: p.Shipping}
 	if p.SavedAt.After(sc.Start) {
 		out.Saved = instant(p.SavedAt)
 	}
@@ -324,7 +345,7 @@ func restoreOutcomes(in []sim.RestoreOutcome, sc *scenario.Scenario) []RestoreOu
 	out := make([]RestoreOutcome, 0, len(in))
 	for _, o := range in {
 		out = append(out, RestoreOutcome{Tick: o.Tick, Time: tickInstant(sc, o.Tick), Data: o.Data, Mode: o.Mode, Policy: o.Policy,
-			Test: o.Test, Succeeded: o.Succeeded, RPOSecs: o.RPOSecs, RPOGB: o.RPOGB, RTOSecs: o.RTOSecs})
+			From: o.From, At: tickInstant(sc, o.At), Test: o.Test, Succeeded: o.Succeeded, RPOSecs: o.RPOSecs, RPOGB: o.RPOGB, RTOSecs: o.RTOSecs})
 	}
 	return out
 }

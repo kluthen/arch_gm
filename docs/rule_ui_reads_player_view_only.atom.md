@@ -6,6 +6,7 @@ tags: [v0.2, ui, visibility]
 dependents:
   - [[entity_ui_game_store]]
   - [[module_ui_api_client]]
+  - [[specification_ui_v05_durability_slices]]
   - [[specification_ui_v05_store_slices]]
 layer: BUSINESS
 version: 0.2

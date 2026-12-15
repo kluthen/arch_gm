@@ -1,0 +1,113 @@
+{
+  "outcome": "won",
+  "reason": "end",
+  "failures": [],
+  "end": "2027-01-02T00:00:00Z",
+  "cash": "3147.49",
+  "lowest_balance": "2000.00",
+  "unbilled": "5.16",
+  "restore_outcomes": [
+    {
+      "tick": 125285,
+      "time": "2026-12-31T10:48:05Z",
+      "data": "main",
+      "mode": "partial",
+      "policy": "main-full",
+      "from": "backups-1",
+      "at": "2026-12-30T23:00:00Z",
+      "test": false,
+      "succeeded": true,
+      "rpo_seconds": 36000,
+      "rpo_gb": 15.038986358643555,
+      "rto_seconds": 6485
+    }
+  ],
+  "objectives": [
+    {
+      "index": 0,
+      "kind": "survive",
+      "status": "met"
+    },
+    {
+      "index": 1,
+      "kind": "rpo_met",
+      "status": "met"
+    },
+    {
+      "index": 2,
+      "kind": "rto_met",
+      "status": "met"
+    }
+  ],
+  "segments": [
+    {
+      "id": "bakeries",
+      "customers_start": 10,
+      "customers_end": 10,
+      "won": 0,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "490.00",
+      "mrr_end": "490.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    },
+    {
+      "id": "cafes",
+      "customers_start": 8,
+      "customers_end": 8,
+      "won": 0,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "312.00",
+      "mrr_end": "312.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    },
+    {
+      "id": "hotels",
+      "customers_start": 4,
+      "customers_end": 4,
+      "won": 0,
+      "lost_unhappy": 0,
+      "lost_other": 0,
+      "not_won": 0,
+      "mrr_start": "396.00",
+      "mrr_end": "396.00",
+      "kind": "self_serve",
+      "won_acquisition": 0,
+      "won_push": 0,
+      "won_offer": 0
+    }
+  ],
+  "mrr": "1198.00",
+  "omniscient": {
+    "segments": [
+      {
+        "id": "bakeries",
+        "satisfaction": 0.7686523074627427,
+        "bad_service_customer_minutes": 1080,
+        "remembered": 0.7686523074627427
+      },
+      {
+        "id": "cafes",
+        "satisfaction": 0.9191028832663992,
+        "bad_service_customer_minutes": 0,
+        "remembered": 0.9191028832663992
+      },
+      {
+        "id": "hotels",
+        "satisfaction": 0.7907679314243686,
+        "bad_service_customer_minutes": 432,
+        "remembered": 0.7907679314243686
+      }
+    ],
+    "reputation": 1
+  }
+}

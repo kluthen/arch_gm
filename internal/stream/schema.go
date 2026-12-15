@@ -64,6 +64,8 @@ var docs = map[string]string{
 	"stream.FrameRestore.box":           "The box the restore runs on.",
 	"stream.FrameRestore.what":          "What it restores: data.<id> or image.<box>.",
 	"stream.FrameRestore.phase":         "start, fetch, copy, log or replay.",
+	"stream.FrameRestore.test":          "Whether it is a test.",
+	"stream.FrameRestore.expected_end":  "The instant the restore is expected to end, worked out on each read; absent when the end is not known (a phase with no rate).",
 	"stream.FrameRestore.progress":      "The share of the copy moved, from 0 to 1.",
 	"stream.FrameRestore.paused":        "Whether the copy is paused, a line or the copy's target being down.",
 	"stream.FrameWindow.policy":         "The continuous policy.",

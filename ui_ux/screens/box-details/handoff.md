@@ -84,6 +84,7 @@ tabpanel "Box"                    (rail-tabs; scrolls in .layout-rail-scroll)
    │  ├─ policy rows              (.policy-row each: head, summary, run lines, buttons, Copies and runs)
    │  ├─ no-policy                (.empty-state; only when no policy has its source here)
    │  ├─ part-actions             (.cluster: Restore… .btn, New policy… .btn .btn-quiet)
+   │  ├─ policy-limit             (.field-hint; only while the policy cap is reached)
    │  ├─ held-here                (.stack: h4.group-head + .media-list; only on a destination box)
    │  ├─ removable-disks          (.stack: h4.group-head + .media-list; only on a site box with removable disks)
    │  ├─ last-restore             (.stack: h4.group-head + dl.facts.data; only after a restore on this box)
@@ -419,11 +420,12 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   available on this box."
   - **[v0.5 new]** **Restoring or encrypted.** The listing offers no
     restart or resize on a restoring or encrypted box, so nothing is
-    drawn for them. While a restore or a test runs into the box:
-    "Actions return when the restore ends." On an encrypted box with no
-    restore running: "Restart cannot undo the encryption. Bring the
-    box back with Restore… under Backups." An image restore or a
-    reinstall running: the first sentence.
+    drawn for them. While a restore or a test runs into the box, an
+    image restore included: "Actions return when the restore ends." A
+    reinstall running: "Actions return when the box is up.", as any
+    action in progress. On an encrypted box with nothing running:
+    "Restart cannot undo the encryption. Bring the box back with
+    Restore… under Backups."
 - **Locked entry.** When the listing's `more_locked` is true, last in
   `box-actions`: `p .ink-2` "⋯ More actions locked", the words "More
   actions locked" a `.term` for "locked action". Inert: no button, no
@@ -598,7 +600,8 @@ disks of "Office server", kept 14 days, carried to "Home") and
 - **Backup data.** From the state, the backup tool's own reports as
   the player view grants them (master spec §21.1): each policy with its settings, its last run, its run
   in progress, its next run, its runs and copies; a continuous
-  policy's restorable window and shipping state; each removable disk's
+  policy's restorable window and shipping state (the view's policy
+  `shipping`); a policy's broken mark (its `broken`); each removable disk's
   copy and place; each box's last restore and its achieved RPO and
   RTO; each data's tier targets. From the listing: its `backup` entry
   per policy, its `restore` entry on this box, its `set_policy` entry.
@@ -694,17 +697,22 @@ disks of "Office server", kept 14 days, carried to "Home") and
   `p.policy-line` "Restorable window: from Mon 02-01 02:00:00 UTC to
   10:41:00 UTC" (the words "restorable window" a `.term`); none yet:
   "Restorable window: none yet: it starts with a full copy of Orders."
-  The head's chip from the shipping state: "● SHIPPING" `.chip-ok`
-  while up to date; "△ STOPPED" `.chip-warn` while it cannot ship, and
-  a `p.policy-line` "Shipping stopped since 09:12:00 UTC: log segments
-  wait on Main database's disk." The catch-up's notice is the feed's.
-- **Broken backup revealed.** When a test or a restore found a copy of
-  this policy unusable and the policy has not been saved since: the
-  row gets `data-broken="true"` and, above its buttons,
-  `p.policy-broken` "◆ A test found a copy unusable: save the policy
-  again to fix its runs" (after a restore: "A restore found a copy
-  unusable: …"), the row's Edit…'s `aria-describedby`. It goes when the
-  re-read state no longer marks the policy.
+  The head's chip from the policy's `shipping`: "● SHIPPING"
+  `.chip-ok` while it reads "shipping"; "△ STOPPED" `.chip-warn` while
+  it reads "stopped", from the `shipping_stopped` notice until the
+  `shipping_caught_up` one, the catch-up included, and a
+  `p.policy-line` "Shipping stopped: log segments wait on Main
+  database's disk." (no time: the notice holds it). The window's end
+  stays the last segment shipped. The catch-up's notice is the feed's.
+- **Broken backup revealed.** While the policy carries the broken mark
+  (its `broken`): the row gets `data-broken="true"` and, above its
+  buttons, `p.policy-broken`, one sentence whether a test or a restore
+  revealed it: "◆ A copy of Orders was found unusable: save this
+  policy again to fix its runs" (an image: "A copy of Main database's
+  image"), the row's Edit…'s `aria-describedby`. Every policy of the
+  revealed data or image carries it, and it goes from all of them when
+  the re-read state shows any one saved; a policy of another policy's
+  copies never carries it.
 - **Back up now.** For the listing's `backup` entry on this policy:
   `.btn .btn-sm` "Back up now", accessible name "Back up now:
   orders-nightly". It sends `POST /v1/games/{id}/actions` `{kind:
@@ -793,10 +801,16 @@ disks of "Office server", kept 14 days, carried to "Home") and
   "New policy…" in `part-actions`; it opens
   [screens/backup-policy](../backup-policy/handoff.md) with What preset
   to this box's first data, or its image on a server.
+  - **Limit reached.** While the offer's `limit_reached` is true (the
+    entry's `ListedAction.policy`): New policy… is `aria-disabled`
+    (focusable, opening nothing), described by a `.field-hint` under
+    `part-actions`: "This game holds {max_policies} policies, the most
+    it can. Delete one to set another." ("This game holds 8 policies,
+    …"). Edit… stays.
 - **No policy.** When no policy has its source here: `no-policy`,
   `.empty-state`, "No backup policy protects this box." then, when
-  the listing offers `set_policy`, "New policy… sets one." It sits
-  before `part-actions`.
+  the listing offers `set_policy` and the limit is not reached, "New
+  policy… sets one." It sits before `part-actions`.
 
 ### Held Here, Removable Disks, Last Restore
 
@@ -841,38 +855,55 @@ disks of "Office server", kept 14 days, carried to "Home") and
 - **Restore progress line.** A restore, a test or a reinstall running
   into this box shows in `box-progress` ([Components and
   Content](#components-and-content): Progress line), its words from
-  the state's phase, progress and expected end:
+  the restore's phase, progress, `test`, copy (`policy`, `from`, `at`)
+  and expected end, as the
+  latest state read or frame gives them, the end worked out again by
+  the server on each read, so it moves with the restore
+  ([screens/game](../game/handoff.md#stream-to-screen): Durability
+  re-read: Expected end):
   - **Phases.** "Restoring Orders from the copy of 02:00:00 UTC ·
     copying · 45% · expected end ≈ 14:20:00 UTC"; the phase words
     "starting", "the courier is bringing the disk back", "copying",
     "replaying the log"; a point-in-time restore names its time: "to
     09:30:00 UTC". The percentage and the end are the server's; the
-    end carries "≈", the server's projection.
+    end carries "≈", the server's projection, and the line takes each
+    new figure as it comes, earlier or later, never counting down on
+    its own.
   - **Paused.** "Restore paused: waiting for Backups or a line ·
     copying · 45%" (the copy's destination named, never which of the
-    two is down), the bar `data-paused="true"`, no end; it goes back
-    to the phase line when the restore carries on. A test: "Test
-    paused: waiting for Backups or a line · …".
+    two is down), the bar `data-paused="true"`, no end: the server's
+    figure while paused is the end if the way came back now, which
+    slides with every frame and promises nothing. It goes back to the
+    phase line, with the frame's end, later than before the pause,
+    when the restore carries on. A test: "Test paused: waiting for
+    Backups or a line · …".
   - **Partial.** "Partial restore of Orders from the copy of
     02:00:00 UTC · copying · 45% · expected end ≈ 14:20:00 UTC"; the
     box is not restoring: it keeps serving, its actions as listed
     (paused: "Partial restore paused: waiting for Backups or a line ·
     …").
-  - **No end given.** Until the server gives an expected end, the line
-    stops after the percentage.
-  - **Test.** Into this box: "Testing a copy of Orders from Main
-    database · copying · 45% · expected end ≈ 14:20:00 UTC"; the box
-    keeps serving its own data (an image test excepted: it is
-    restoring).
+  - **No end given.** A read whose restore carries no expected end
+    leaves the line stopping after the percentage.
+  - **No copy given.** A read whose restore carries no copy leaves
+    out "from the copy of …" and keeps the rest of the line:
+    "Restoring Orders · copying · 45% · expected end ≈ 14:20:00 UTC".
+    The copy is never taken from a notice.
+  - **Test.** The restore's `test` true, into this box: "Testing a
+    copy of Orders from Main database · copying · 45% · expected end
+    ≈ 14:20:00 UTC"; the box keeps serving its own data (an image
+    test excepted: it is restoring).
   - **Image.** "Restoring Main database's image from the copy of Sun
     02-07 03:00:00 UTC · copying · 70% · expected end ≈ 11:05:00 UTC",
     then "Booting · up at …" as after a reinstall.
   - **Reinstall.** As v0.4's: "Reinstalling · ends 14:40:00 UTC · 3 h
     58 min left", then the boot.
 - **Restore ends.** The restore's notice is the feed's
-  ([screens/game](../game/handoff.md#notice-wording)); the panel
-  re-reads the state, `box-progress` leaves and Last restore shows the
-  outcome.
+  ([screens/game](../game/handoff.md#notice-wording)); the state and
+  the listing are re-read on it, as on every durability notice that
+  starts or ends a run, a test or a restore
+  ([screens/game](../game/handoff.md#stream-to-screen): Durability
+  re-read): `box-progress` leaves, Last restore shows the outcome, and
+  the box's actions come back as listed.
 
 ### What the Part Never Shows
 

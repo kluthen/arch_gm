@@ -2,7 +2,9 @@ package scenario
 
 import (
 	"bytes"
+	"fmt"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -171,7 +173,7 @@ func TestPolicyRefusals(t *testing.T) {
 	for k := range registry.MaxPolicies + 1 {
 		many.WriteString(strings.Replace(full(""), "id: p,", "id: p"+string(rune('a'+k))+",", 1))
 	}
-	one(t, findings(t, reg, withPolicies(t, many.String()), Input{}), StageSemantics, CodeOutOfRange, "policies")
+	one(t, findings(t, reg, withPolicies(t, many.String()), Input{}), StageSemantics, CodeLimitExceeded, fmt.Sprintf("policies[%d]", registry.MaxPolicies))
 }
 
 // A continuous policy is accepted beside a full one on the same data, and
@@ -184,4 +186,59 @@ func TestContinuousAndCopiesPolicies(t *testing.T) {
   - {id: log, what: data.main, kind: continuous, where: [backups-1], retention: 7d}
   - {id: second, what: copies.base, kind: full, every: 1d, where: [db-auth-1], retention: 7d}
 `), Input{})
+}
+
+// A copies policy's test box is of the kind of the box holding what the
+// copied policy protects, followed through, and not that box (spec D542).
+//
+// @test-link [[rule_policy_targets]]
+func TestCopiesPolicyTestBox(t *testing.T) {
+	reg := registered(t)
+	base := "  - {id: base, what: data.main, kind: full, every: 1d, where: [backups-1], retention: 7d}\n"
+	copies := func(into string) string {
+		return base + "  - {id: second, what: copies.base, kind: full, every: 1d, where: [db-auth-1], retention: 7d, test_every: 7d, test_into: " + into + "}\n"
+	}
+	one(t, findings(t, reg, withPolicies(t, copies("db-main-1")), Input{}), StageSemantics, CodeBadValue, "policies[1].test_into")
+	one(t, findings(t, reg, withPolicies(t, copies("api-gateway-1")), Input{}), StageSemantics, CodeBadValue, "policies[1].test_into")
+	mustLoad(t, reg, withPolicies(t, copies("db-auth-1")), Input{})
+}
+
+// The offer reads the same checks: each what with the kinds, methods,
+// targets and test boxes the file would accept for it (spec D542).
+//
+// @test-link [[rule_policy_targets]]
+// @test-link [[rule_policy_kinds]]
+func TestPolicyChoices(t *testing.T) {
+	reg := registered(t)
+	s := mustLoad(t, reg, withPolicies(t, "  - {id: base, what: data.main, kind: full, every: 1d, where: [backups-1], retention: 7d}\n"), Input{})
+	got := map[string]PolicyChoice{}
+	var order []string
+	for _, c := range s.PolicyChoices(reg, []PolicyRef{{ID: "base", What: "data.main", Kind: "full"}}) {
+		got[c.What] = c
+		order = append(order, c.What)
+	}
+	if !strings.HasPrefix(order[0], "data.") || order[len(order)-1] != "copies.base" {
+		t.Errorf("order %v; want data first and the copies last", order)
+	}
+	d := got["data.main"]
+	if strings.Join(d.Kinds, ",") != "full,incremental,continuous" || strings.Join(d.Methods, ",") != "image,dump" {
+		t.Errorf("data.main %+v", d)
+	}
+	if len(d.Where) < 3 || d.Where[0] != "backups-1" || !slices.Contains(d.Where, "db-auth-1") || !slices.Contains(d.Where, "db-main-1") {
+		t.Errorf("where %v; want object storage, the other database, the source's own box", d.Where)
+	}
+	if !slices.Equal(d.TestInto, []string{"db-auth-1"}) {
+		t.Errorf("test_into %v", d.TestInto)
+	}
+	c := got["copies.base"]
+	if !slices.Equal(c.Kinds, []string{"full"}) || !slices.Equal(c.Methods, []string{"image"}) || !slices.Equal(c.TestInto, []string{"db-auth-1"}) {
+		t.Errorf("copies.base %+v", c)
+	}
+	// every offered target and test box is accepted by the checks.
+	for _, w := range d.Where {
+		set := registry.PolicySettings{What: "data.main", Kind: "full", Every: 86400e9, Where: []string{w}, Retention: 7 * 86400e9, Method: "image"}
+		if pr := s.CheckPolicy(reg, "x", set, map[string]registry.PolicySettings{}); pr != nil {
+			t.Errorf("target %s offered and refused: %+v", w, pr)
+		}
+	}
 }

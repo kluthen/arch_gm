@@ -9,6 +9,8 @@ var SharedDocs = map[string]string{
 	"view.RestoreOutcome.data":                "The data restored; the box's id for an image restore.",
 	"view.RestoreOutcome.mode":                "full, partial or point_in_time.",
 	"view.RestoreOutcome.policy":              "The policy of the copy read.",
+	"view.RestoreOutcome.from":                "The copy's target and point in time, as the restore named them.",
+	"view.RestoreOutcome.at":                  "The copy's target and point in time, as the restore named them.",
 	"view.RestoreOutcome.test":                "Whether it was a test.",
 	"view.RestoreOutcome.succeeded":           "Whether it ended well.",
 	"view.RestoreOutcome.rpo_seconds":         "The achieved RPO, in seconds.",

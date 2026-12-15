@@ -52,7 +52,14 @@ import { fill, messages } from "../../messages";
 import { tokenLength as length, tokenMs, tokenNumber as number, tokenPx } from "../../tokens";
 import { useCompact, useWide } from "../../viewport";
 import type { GaugeReading } from "../Gauge.vue";
-import MapBox, { priceLine, type BoxAlerts, type BoxSite, type NodeGeometry } from "./Box.vue";
+import MapBox, {
+  priceLine,
+  type BoxAlerts,
+  type BoxSite,
+  type NodeGeometry,
+  type RestoreRowInput,
+} from "./Box.vue";
+import { restoreKind } from "../../durability";
 import MapLine from "./Line.vue";
 import LocationChip from "./LocationChip.vue";
 import MapKey from "./MapKey.vue";
@@ -186,6 +193,7 @@ const geo = computed(() => tokens.value.geometry);
 // --- Layout -------------------------------------------------------------------
 
 const state = computed(() => model.state);
+const restoreRoom = computed(() => state.value?.durability != null);
 const boxes = computed(() => state.value?.boxes ?? []);
 const segments = computed(() => state.value?.segments ?? []);
 /** The player view's sites: none in a game without sites, whose map is v0.3's. */
@@ -294,6 +302,24 @@ const prices = computed(() => {
   const symbol = currencySymbol(state.value?.scenario.currency ?? "USD");
   for (const b of state.value?.costs.boxes ?? []) {
     if (b.price_gb_month !== undefined) out.set(b.id, priceLine(symbol, b.price_gb_month));
+  }
+  return out;
+});
+
+/**
+ * The restore or test writing into each box, as the latest state read or
+ * frame gives it: its kind, its pause, its reported progress and the end
+ * the server worked out again on that read (none while paused).
+ */
+const restores = computed(() => {
+  const out = new Map<string, RestoreRowInput>();
+  for (const r of state.value?.durability?.restores ?? []) {
+    out.set(r.box, {
+      kind: restoreKind(r),
+      paused: r.paused,
+      progress: r.progress,
+      end: r.paused ? null : (r.expected_end ?? null),
+    });
   }
   return out;
 });
@@ -1056,6 +1082,8 @@ onBeforeUnmount(() => {
                 :w="metrics.boxW"
                 :compact="drawn === 'compact'"
                 :price="prices.get(b.id) ?? null"
+                :restore="restores.get(b.id) ?? null"
+                :restore-room="restoreRoom && (b.kind === 'server' || b.kind === 'database')"
                 :geometry="geo"
                 :readings="readings[b.id] ?? {}"
                 :alerts="alertsByBox.get(b.id) ?? noAlerts"

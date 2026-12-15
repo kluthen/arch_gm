@@ -264,11 +264,11 @@ pieces are **log segments**.
 - **Boxes and lines nothing uses are allowed,** with a validator
   warning unless a workload or a backup policy gives them a role.
 - **Caps are performance limits, not design limits:** set from
-  `make bench` against the budget (section 26). Targets: 64 boxes, 16
-  segments, 12 journeys per segment, 16 steps per call tree, 32
-  workloads, 16 third parties, 16 backup policies. If the cap scenario
-  misses its budget, the caps come down; steps per tree and journeys
-  per segment are the likeliest to give.
+  `make bench` against the budget (section 26): 64 boxes, 16
+  segments, 6 journeys per segment, 12 steps per call tree, 32
+  workloads, 16 third parties, 16 backup policies. The targets were
+  12 journeys and 16 steps; the cap scenario measured at them missed
+  its budget, so those two came down.
 
 **The owner's worked example,** the reference scenario's map:
 
@@ -995,6 +995,17 @@ fills the disk as any growth does).
 
 `restoring` is a new box state (section 5): the box serves nothing, as
 a box down, billed as up; its phase, progress and expected end show.
+The expected end is worked out again on every read of the state and
+every frame, from where the restore stands, at its nominal rates from
+now on (a paused one's as if the way came back now); the start
+notice's is the first such figure. A carried disk still on its way
+adds the rest of its trip, one resting at a site that site's full
+travel time. A restore with a phase still to run that has no rate at
+all (its way crosses a site with no internet line, or its box or its
+copy's target has no disk) has no expected end: the state and the
+frame leave it out, the command line says so, and the start notice
+says its end is not known (its expected end field `none`). A line or
+a box that is down keeps its rate for this figure.
 
 - **An image restore** (restore on an `image.<box>` copy) brings back a
   server or database box whose array is lost or which ransomware
@@ -1273,8 +1284,14 @@ v0.5 has, and it copies the deletion.
   its reason; an incremental run's size, the tool's own report, hints
   at the write rate, accepted as such); each copy (what, point in time,
   size, where, locked until, proved, failed test or untested); each
-  continuous policy's restorable window; each removable disk's copy
-  and site; each restore's and test's phase, progress and outcome; a
+  continuous policy's restorable window and its shipping state
+  (shipping, or stopped from the `shipping_stopped` notice until the
+  `shipping_caught_up` one); a policy's broken-backup mark while a
+  broken backup on what it protects is revealed and not yet ended
+  (section 17: the player was told by the critical notice, so the mark
+  reveals nothing hidden; never while it is only active); each
+  removable disk's copy and site; each restore's and test's phase, progress, expected end
+  and outcome, a test told apart from a restore; a
   data's tier targets.
 - **The bill:** the storage, egress and courier lines. **Before the
   1st,** the costs block shows cloud object storage's charge so far as
@@ -1316,6 +1333,20 @@ Which sensor reveals what of a lane is v0.6's.
   actions without a hardware block. `set_policy` is listed once,
   target `""`, target kind `policy`, matching any id; its parameters
   are all optional, enums carrying their values.
+- **The policy offer** (spec D542), `set_policy`'s listed entry, as the
+  restore offer is `restore`'s: its bounded parameters carry their
+  bounds (`min`, `max`, `unit`; `where` its most targets), and
+  `every`, `full_every` and `test_every` the values the editor offers
+  (the server still takes any value within the bounds); then, as its
+  parameters' choices, exactly what `set_policy` would accept in the
+  game's state now: each `what` (each data, each server's and
+  database's image, each policy's copies) with the kinds, the methods,
+  the targets and the test boxes it may take and its source disk's
+  rate (the throttle's default, the figure the estimate already
+  shows); the sites a removable target may be carried to; the policy
+  cap and whether the game holds that many. A test box of
+  `copies.<policy>` is one of the kind of the box holding what that
+  policy protects, not that box, and `set_policy` checks it so.
 - **Changed:** `restart` and `resize` are not offered on an encrypted
   or `restoring` box; `rebuild_array` is refused while the restore
   button's recovery runs on the box, and the restore button while
@@ -1370,7 +1401,8 @@ Which sensor reveals what of a lane is v0.6's.
   offers none), the boxes that can take a test (same kind, up, with
   room, not the source), and on a box down for a lost array or
   encryption, an image restore (when a usable-looking image copy
-  exists) and the reinstall.
+  exists) and the reinstall, with its duration (`reinstall_seconds`,
+  the box's `reinstall_time`; spec D545).
 - **The restore's parameters.** `what` (`data.<id>` or
   `image.<box>`); `mode` (`full`, `partial`, `point_in_time`), for a
   data only, optional, `full` when absent, `partial` never with `into`;
@@ -1401,7 +1433,8 @@ Which sensor reveals what of a lane is v0.6's.
 | `hardware_work` | `target`, or `into` for a test | v0.4's own rebuild or reinstall runs on the box |
 | `disk_too_small` | `size` | a resize to a disk smaller than the data |
 
-Other malformed parameters are `invalid_params`, as today.
+Other malformed parameters are `invalid_params`, as today. The API's
+error codes list every code of this table (spec D545).
 
 ### 21.4 Notices
 
@@ -1411,17 +1444,19 @@ Other malformed parameters are `invalid_params`, as today.
 | `shipping_stopped` | a continuous policy's target becomes unreachable | policy, target |
 | `shipping_caught_up` | its waiting log segments are shipped | policy |
 | `test_finished` | a test ends | policy or copy, box, usable, duration |
-| `restore_started` | a restore starts | box, what, mode, copy or point, expected end |
+| `restore_started` | a restore or a test starts | box, what, mode, copy or point, test or not, expected end (`none` when not known, section 15.4) |
 | `restore_paused` | a line or the copy's target goes down | box, reason (`line_down`, `unreachable`: the copy's target down or unreachable) |
 | `restore_resumed` | the way is back | box |
 | `restore_finished` | a restore ends well | box, what, achieved RPO (hours, GB), achieved RTO |
-| `restore_failed` | a restore fails | box, what, reason (`copy_unusable`, `power_lost`, `region_outage`, `array_lost`, `ransomware`) |
+| `restore_failed` | a restore fails | box, what, reason (`copy_unusable`, `power_lost`, `region_outage`, `array_lost`, `ransomware`); the copy it read (policy, from, at), absent for a reinstall (spec D545) |
 | `box_encrypted` | ransomware encrypts a box (the ransom note) | box |
 | `data_lost` | a data is lost and the team is told | data, cause (`data_deleted`, `ransomware`, `region_outage`, `array_lost`), share |
 | `region_outage` | a cloud region's outage starts | until |
 
 A test or restore that meets an unusable copy is how a broken backup
-is revealed. A slow corruption raises none.
+is revealed. A slow corruption raises none. A `test_finished` whose
+copy is unusable and every `restore_failed` are critical, so the
+player is told at once; a usable test's is info.
 
 v0.4's `action_failed` also says why an accepted restore changed
 nothing when it applied: a refusal's code met then (`box_down`,
@@ -1467,7 +1502,9 @@ its lane has neither `journey` nor `label`);
 `third_parties[]` `{id, label}`; on a box, `capacity_gb` and `data[]`
 `{id, name, label}` (`name` is `data.<id>`); the gauge `metrics.disk`;
 in the costs block, per box `price_gb_month`, `month_to_date`,
-`estimate`. The listing's resize offer: `disk_in_use {percent,
+`estimate`. The listing's policy offer: `ListedAction.policy`, and
+on `set_policy`'s params `min`, `max`, `unit`, `max_items` and
+`presets` (spec D542). The listing's resize offer: `disk_in_use {percent,
 used_gb, disk_gb}`, and `too_small` on each size it marks. The
 omniscient stream: `omniscient.lanes[]` keyed `source_kind`,
 `source`, `journey`, `step`, `from`, `to`, with `offered` and
@@ -1476,9 +1513,13 @@ omniscient stream: `omniscient.lanes[]` keyed `source_kind`,
 **Part two's names, as built.** Player view: a `durability` block,
 present in a game with the durability section (section 22), holding
 `policies[]` (settings, `saved`, `estimate`, `next_run`, `running`
-with its `progress`, `window`, `reports[]`), `copies[]` (`test`:
+with its `progress`, `window`, `reports[]`; `shipping` on a
+continuous policy and `broken` once revealed, spec D543), `copies[]` (`test`:
 proved, failed or untested, never usability), `restores[]` (phase,
-progress, `paused`), `restore_outcomes[]`, `disks[]` (removable disks
+progress, `paused`, and the copy it reads as its parameters named it,
+`policy`, `from`, `at`, absent for a reinstall; spec D545),
+`restore_outcomes[]` (with the same `policy`, `from`, `at`),
+`disks[]` (removable disks
 and where each is) and `egress` (`used_gb`, `free_gb`, `per_gb`,
 `charged`: the month's counter beside the bill, the bill itself
 unchanged); on a box, `encrypted`. The listing's restore offer:
@@ -1486,7 +1527,8 @@ unchanged); on a box, `encrypted`. The listing's restore offer:
 `data[]` (`gb`, `lost_share`), `copies[]` (`usable`) and
 `transfers[]` (`asked_rate_mb_s`, `moved_rate_mb_s`, `lines[]` with
 each line's `share`). Each frame of such a game carries a
-`durability` block (runs' progress, restores' phases, windows); a
+`durability` block (runs' progress, restores' phases, a test told
+apart, expected ends, windows); a
 game without the section has none, so earlier streams keep their
 bytes.
 
@@ -1700,9 +1742,12 @@ integration. Every new term on screen comes from the lexicon.
   - **the v0.5 reference scenario:** ≤ 10 µs a tick on average
     (ceiling 30 µs);
   - **the cap scenario:** ≤ 100 µs a tick on average (ceiling 250 µs).
-    The honest estimate at the target caps, with the class index, is
-    100–150 µs: the caps come down until `make bench` meets the budget.
-    Transfers are counted at their bound (section 14.1).
+    At the target caps (12 journeys, 16 steps) it measured 228 µs; at
+    the caps of section 6, about 76 µs. Its restores run on the data
+    boxes (an image's restore needs an encrypted box); the ceiling is
+    not measured, `make bench` giving the mean, the flow's cost being
+    nearly flat from tick to tick. Transfers are counted at their bound
+    (section 14.1).
 - **The speed ladder:** the "live game at x10,000, achieved ≥ 95%"
   promise applies to a scenario whose mean tick is within 95 µs;
   beyond it, the speed shown is the achieved one. The quiescent

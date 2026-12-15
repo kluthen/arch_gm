@@ -1547,3 +1547,440 @@ pushed. κ = 2.
   push.
 - **Merged** into `main` as 908926d (2026-12-15); `v0.5-w5`, its
   worktree and the chunk branches removed; not pushed (G7).
+
+## Wave 6 (2026-12-15)
+
+- **Start:** `v0.5-w6` cut from `main` at 8170525 (wave 5 merged as
+  908926d), worktree `/home/bastien/work/arch_gm-wt/v0.5-w6`. Chunks
+  16, 17, 22, 23. G3 done; G6 (the GM brief) open, spec-writer
+  writing it on this branch. Standing clearance holds.
+- **Preflight** (documentalist, f2bcba9): PROCEED for 16 and 22;
+  PROCEED-WITH-SIGNOFF-PENDING for 17 (G6 open; the golden atoms
+  `rule_golden_replays`, STABLE BUSINESS, and
+  `specification_golden_layout` list cases only to v0.4, a Revision
+  adding v0.5's cases needs the owner) and 23 (a Revision of
+  `specification_ui_connection_reads`, STABLE ARCHITECTURE, adding the
+  durability notices' re-reads). Captures: W6-a
+  `specification_cap_scenario_bench` (figures recorded when measured),
+  W6-b `specification_ui_v05_durability_slices`. Atoms map/trace did
+  not run (no LLM); D2 from the tags and the code.
+- **Plan corrections** (to spec-writer, after G6): Atoms lines for
+  16, 17, 22, 23; 22's and 23's Creates and Design docs lines (G3 is
+  done; its handoffs name no file; specimens `backups-v05.html`,
+  `policy-editor-v05.html`, `restore-v05.html`); chunk 17's golden
+  path is `testdata/golden/<name>/`, plus `internal/save/golden_test.go`;
+  the caps live in `internal/scenario/types.go` and
+  `internal/registry/policy.go` (checked in `scenario/policies.go`, not
+  `caps()`: drift with `specification_scenario_caps`, to settle);
+  `BENCH_SCENARIOS` and `scenarios/api-gateway/`; goldens and the G6
+  brief avoid the held items (continuous with a broken backup,
+  `carry_to` a non-site); chunk 23's Revisions line; chunk 16 states
+  no object-storage cpu/mem by hand.
+- **Sent to ux-writer:** which durability notices re-read the state
+  or the listing (for chunk 23), and the component boundaries G3
+  implies.
+- **Owner end review (added):** the golden atoms' Revision and the
+  connection-reads Revision are held for sign-off; the chunks build
+  meanwhile and the sync proposes the text.
+- **G6 done** (spec-writer, 7d076a5, 04d657d; D538): the brief
+  `specs/versions/v0.5/gm-brief-api-gateway.md`. Calls for the owner:
+  a seventh box (cloud object storage `backups-1`), no event on the
+  map, `accounts` with a policy and `main` without, tier RPO 24 h /
+  RTO 4 h (image meets, dump misses), one partial `data_deleted`.
+- **ux D518, D519, Q83** (ux-writer, 317aeb1): the durability notices'
+  re-reads (game handoff, "Durability re-read"); the notice wording
+  aligned to the build; Q83 to spec-writer.
+- **Plan v25** (spec-writer, b35e918): the preflight's eight
+  corrections; D539 (Q83: unusable test and every `restore_failed`
+  critical; `test` on `restore_started` and the frame's restores; a
+  moving `expected_end` on the state's and frame's restores; built in
+  chunk 16, capture W6-c, new edge 16 → 23); D540 (the policies cap
+  checked in `caps()`, `MaxPolicies` in `types.go`); new gate G9
+  (ux-writer re-aligns the handoffs to D539, blocks 23); 22's and 23's
+  files named. chunk-cost: 16 222.1k, 17 209.4k, 22 223.1k, 23 222.9k;
+  no split; each chunk runs alone in its lane.
+- **W6-c** (documentalist, 14ccb74, cb8252b):
+  `specification_restore_expected_end` (DRAFT); chunk 16
+  PROCEED-WITH-SIGNOFF-PENDING (Revisions of `entity_notice`,
+  `rule_backup_notices` STABLE BUSINESS, `specification_sim_restore`,
+  `specification_v05_durability_view` held for the owner at the sync).
+- **Dispatched:** chunk 22 (backups place, policy editor) and chunk 16
+  (skills, D539's engine part); G9 with ux-writer.
+- **Owner end review (added):** D538's five calls, D539 (player-visible
+  severities and fields), D540, the four held Revisions above.
+- **G9 done** (ux-writer, 4203d9a, 8059e24; ux D520, Q83 closed): the
+  game and box-details handoffs follow D539 (critical unusable test and
+  failed restore; a test's start by `test`, its own wording; the
+  expected end read from the latest state or frame, never counted
+  down). Call for the owner: a paused restore shows no end on screen
+  (the server's paused figure moves every frame), the end returns,
+  later, on resume. Not yet through ux-critic.
+- **Chunk 16 merged** (49e8860, merged 05396d6; the wave builds).
+  Done when met: `example-v05.yaml` validates and is in
+  `TestScenarioWritingFilesValidate`; D539 (critical unusable
+  `test_finished` and every `restore_failed` path,
+  `restore_started.test`, `TestRestoreNoticesAreCriticalWhenBrokenAndMarkTests`;
+  `expected_end` equal to the notice's on the first tick and later
+  after a 600 s pause, `TestRestoreExpectedEndIsWorkedOutOnEachRead`;
+  view, frame and CLI layers tested); goldens 22 unchanged, none
+  re-recorded. Skills: `example-v05.yaml`, `tuning-data.md` created;
+  scenario-writing, template, tuning pages, hardware-catalogue,
+  player-cli and playtest changed; no object-storage cpu/mem stated.
+  Checks: go test sim (614), view, stream, cli, content, httpapi,
+  avail, validate; lint-go; generate clean; hardware check;
+  first-server identical; `quality-chunk` no figure worse. Calls (to
+  spec-writer): a carried disk in transit adds the remaining trip, one
+  at a site the full travel; `expected_end` RFC 3339 on view and frame;
+  `FrameRestore` lives in `stream/messages.go`; schema descriptions
+  added. Open: `host_metrics_basic.go`'s sensor description names cpu
+  and mem only, not `<box>.disk`; `expectedEnd` gives −1 s for a leg
+  with a zero rate (pre-existing in `transferSeconds`). Figures: 1
+  agent, 80 tool calls, 7.1M in / 44k out, max context 154k, $1.51.
+- **D541** (spec-writer, b9f3c88; plan v26): chunk 16's calls 1–3
+  ratified (a carried disk in transit adds the rest of its trip, at a
+  site the full travel; RFC 3339 on view and frame; the first tick
+  equals the notice). Corrections, as one coding-executor fix before
+  chunk 23: a restore with a phase that has no rate (a missing part:
+  no internet line, no disks) has no expected end (−1 in the engine,
+  `none` in the notice, absent from view and frame, ", no expected
+  end" in the CLI; schemas no longer require it); the host-metrics
+  reference names `<box>.disk` (the sensor's doc and `cli/catalog.go`'s
+  lists; a build gap, not a spec change). Chunk 23's Interfaces and
+  Done when say `expected_end` may be absent.
+- **Chunk 22 merged** (dce4663, merged 3e1ca75). Done when met: G3's
+  backups place on every box of a game with backups, the policy
+  editor with its live estimate and tier verdicts, refusals in words,
+  the store's durability slice; `policies.spec.ts` 5/5 on Chromium and
+  on Firefox with axe. Checks: lint, vitest 861 (37 files) after the
+  merge, `go test ./internal/httpapi`, goldens, generate clean,
+  `quality-chunk` no figure worse. Outside its lists: `policy_exists`
+  and `too_many_policies` added to the API's error codes (schema and
+  `types.gen.ts` regenerated); 11 lexicon rows lose "(later)", 20
+  glossary terms; `DialogAlerts.vue`; `fieldNumber`. **Gaps against
+  the design (to spec-writer):** the listing's `set_policy` carries no
+  whats, destinations, test boxes, sites or bounds (MS §21.3), so the
+  editor derives choices from the state and holds bounds and presets
+  as constants (the server's refusal the backstop); no source in the
+  view for the broken-backup mark, the shipping chip and "Shipping
+  stopped" line, or the "Limit reached" reason. **Calls (to
+  ux-writer):** throttle empty with the source rate as placeholder;
+  the strip's money as the destinations' amounts joined; one lock box
+  for several object-storage destinations; the default destination;
+  re-reads after Save/Delete (now and once a frame passes the
+  answer's tick); "Move up destination 2" for axe; "1 d" rather than
+  "24 h". Figures: 1 agent, 164 tool calls, 32.3M in / 149k out, max
+  context **341k** (over 300k: two components, a dialog, an estimate,
+  a store slice and words across 20 files, two browsers' E2E), $5.54.
+- **ux D521–D528** (ux-writer, 85c64ef): chunk 22's eight calls
+  ratified (D523 replaces "one lock checkbox each" by one naming all;
+  D527 corrects the design's "24 h" to "1 d"); ui_common.css 4.9 gains
+  the placeholder colour and Throttle's exception. Two small code
+  fixes (the throttle hint names what empty means; the lock wording
+  uses `joinAnd`) and D522's "Storage on {box}" estimate lines are
+  folded into chunk 23's brief; moving ResizeDialog onto
+  `DialogAlerts.vue` is optional and left.
+- **D542–D544** (spec-writer, 881cb41; plan v27): chunk 22's gaps
+  ruled as engine additions (the STABLE `rule_ui_offers_exactly_the_listing`
+  and `rule_ui_holds_no_rule` forbid the editor's own choices): the
+  listing's `set_policy` gains a policy offer (`ListedAction.policy`:
+  whats, kinds, methods, destinations, test boxes, sites, the cap and
+  `limit_reached`) and params' bounds and presets; the view's policy
+  gains `shipping` and `broken` once revealed (the "since" time and the
+  test-or-restore wording trimmed). Go side as a coding-executor fix;
+  new chunk 24 (web, 199.9k, a fresh owner) reads it after chunk 23;
+  new gate G10 (ux-writer) blocks 24; chunk 23 unchanged. For the
+  owner: D542, D543.
+- **D541 fix** (coding-executor, 1253294, merged 21676a3): no rate,
+  no expected end (engine −1, notice `none` and "its end is not known
+  yet", absent from view and frame, CLI ", no expected end", schemas
+  optional, regenerated); `<box>.disk` in the host-metrics reference
+  and the catalogue, one shared `sim.DiskMetric`. Tested on a
+  `removable.db` restore with a zero rate (the cross-site no-line case
+  untested: no fixture has it). `go test ./...` 2175, lint, goldens,
+  first-server, `quality-chunk`, web lint and tests pass.
+- **G10 done** (ux-writer, 1d46ff1, 6ca40a3; ux D529): the editor and
+  the rows read D542's offer and D543's marks; call for the owner: a
+  saved value off the presets shows as one more option, selected (ux
+  D530 was reserved unused; next ux is D531). **Plan v28**
+  (spec-writer, a523c8c): chunk 24's Done when keeps the design's
+  prefills. **Chunk 24 peek** (documentalist): PROCEED; W6-b revised
+  (the offer as the editor's one source; marks from the view), DRAFT;
+  for the sync: `specification_v05_durability_view` gains `shipping`,
+  `broken` and the offer as built.
+- **D542/D543 fix** (coding-executor, 3fb4972, merged 5f665e4): the
+  listing's `set_policy` gains `ListedAction.policy` (whats with kinds,
+  methods, where, test_into, `source_mb_s`; sites; `max_policies`,
+  `limit_reached`) built from `policyWorld` (new
+  `internal/scenario/policy_offer.go`) and params' `min`, `max`,
+  `unit`, `max_items`, `presets`; `testing()` follows a `copies.<p>`
+  source through; the view's policy gains `broken` and `shipping`; the
+  CLI writes the offer. Checks: lint, `go test ./...`, goldens, generate
+  (only api schema and `types.gen.ts` moved), `quality-chunk`, web
+  lint and 861 tests; the seven `scenarios/` reports identical
+  (testdata/valid left to the gate). Calls: no `unit` on durations;
+  a `copies.<p>` policy is not offered the source's own box. The
+  executor used `sed -i` for two renames against the edit rule; the
+  driver confirmed the wave builds and vets.
+- **Chunk 23 merged** (1e46233, merged 86b27b2). Done when met: a
+  restore through its phases with RPO and RTO (Box tab progress line,
+  map row and bar, `restore_finished`, "Last restore"); the end moves
+  after a pause, none when absent; a test's start reads as a test;
+  unusable test and failed restore worded from their fields (severity
+  the server's; not asserted); D518's re-reads in the store; parity
+  extended (Restore and "Back up now" exactly where the listing offers
+  them); `restores.spec.ts` 8 on Chromium and Firefox, the restores,
+  parity, policies and box-v05 run 38 on both. Fold-ins A and B done, C
+  already built. Checks: lint, vitest 938 (38 files) after the merge,
+  goldens 22, generate clean, `quality-chunk` no figure worse (six
+  functions split). **Gaps (to spec-writer):** the server refuses
+  `box_down`, `no_room`, `restore_running`, `hardware_work` but the
+  API's error codes don't list them (worded in a fallback table); the
+  state's restores carry no copy time, policy or destination (read
+  from the latest `restore_started` notice); no reinstall time in the
+  offer. **Not built (to ux-writer):** "room kept for a restore" on
+  map boxes; the Box tab's encrypted chip and sentence; first-added-row
+  focus after "Show all"; Back up now's focus after accept. Risks: one
+  order-sensitive `policy-editor.test.ts` failure seen once; tests on
+  the golden "resize" stream's frame times. Figures: 1 agent, 226
+  tool calls, 40.1M in / 159k out, max context **365k** (over 300k:
+  the restore dialog, copies, notices, re-reads, parity and the map
+  in one owner; six quality splits), $6.75.
+- **D545** (spec-writer, bcc4eb2): chunk 23's gaps as engine
+  additions: the four restore refusal codes in the API's error codes;
+  the state's restore, the outcome and `restore_failed` carry the
+  copy's `policy`, `from`, `at` (not for a reinstall); the restore
+  offer's `reinstall_seconds`. One coding-executor fix (Go, then the
+  web workarounds replaced) after chunks 17 and 24 merge. For the
+  owner: the copy's time and the reinstall time now show.
+- **ux D531–D535** (ux-writer, 3f35fa6): chunk 23's unbuilt pieces
+  all required (room kept for a restore on map boxes, the Box tab's
+  encrypted line, focus after "Show all" and after Back up now) plus
+  three more gaps found (the map's encrypted row, the encrypted
+  actions words, ten durability glossary entries); accessible names
+  drop the glyph (D532); the copy clause only from the state's restore
+  (D533, with D545). One web fix after chunk 24, beside D545's.
+- **Chunk 24 merged** (37d47fe, merged 312e174). Done when met: no
+  choice, bound or preset in `web/src` (the constants gone; grep
+  clean); the editor reads `ListedAction.policy` and the params,
+  tested in two states (a trimmed offer; the cap reached); prefills
+  kept and sent (ux D529), an off-preset saved value shown as one more
+  option; the broken mark and note from `broken`, cleared by one
+  re-save (E2E on the ledger's three policies); the continuous chip
+  from `shipping`, stopped to caught up; New policy… inert at the cap
+  with its hint. Checks: lint, 946 unit tests, generate clean, go test
+  on six packages, goldens, `quality-chunk`; E2E `policy-marks`,
+  `policies`, `restores`, `box-v05` 30 on Chromium and Firefox.
+  Calls: the `ui-backup-marks` fixture (16 policies, a crash, a
+  `backup_broken`) written by hand under `testdata/scenarios/ui/`
+  (validated; no game master: test fixtures are not `scenarios/`);
+  the unit fixture's offer hand-written to `types.gen.ts`'s shape;
+  the method radio whenever the offer gives more than one method.
+  Figures: 1 agent, 70 tool calls, 6.9M in / 44k out, max context
+  152k, $1.48.
+- **ux D531–D535 fix** (coding-executor, 85c32ff, merged ee36fdf):
+  room kept for a restore on map boxes, the Box tab's encrypted line,
+  focus after "Show all" and after Back up now, glyph-free names, the
+  map's encrypted row, the encrypted actions words, ten glossary
+  entries (eight lexicon rows lose "(later)"). Lint, 955 unit tests,
+  `restores` and `box-v05` E2E on both browsers, `quality-chunk`. The
+  `policy-editor.test.ts` "asks at once for the draft…" failure (two
+  estimate calls) seen a second time under load: for the gate. One
+  `sed -i` on two test regexes (grep-checked) against the edit rule.
+- **Chunk 17 merged, incomplete** (3f751eb, 83cce41, merged 74854d3):
+  the builder could not start agents, so the reference scenario
+  (`scenarios/api-gateway/`), its playtest and the reference's M4 are
+  undone; the driver runs them (game-master dispatched on v0.5-w6,
+  then `bin/playtest api-gateway`, then the bench). Done: nine golden
+  cases (`gateway-tree-gate`, `gateway-workloads`, `gateway-cycle`,
+  `backup-at-peak`, `restore-full`, `restore-partial`,
+  `restore-point-in-time`, `broken-backup`, `ransomware-recovery`;
+  three days each, all won; recorded on the new cases only, every
+  existing golden byte-identical; 32 pass); the policies cap in
+  `caps()` (D540); the cap scenario `testdata/scenarios/valid/caps/`
+  (64 boxes, 16 segments × 6 journeys × 12 steps, 32 workloads, 16
+  third parties, 16 policies of three targets, 14 days; validate 5 min
+  24 s, so its report test skips it, no validation.json);
+  `BENCH_SCENARIOS` and benchmarks for both. **Caps lowered** from the
+  cap-scenario measurement (the plan's M3; the builder's report calls
+  it M4): steps per tree 16 → 12, journeys per segment 12 → 6 (old
+  caps 228 µs/tick; final 75.8 µs mean, one run, Ryzen 5 PRO 8640HS,
+  go1.27.5, GOAMD64=v1, 2026-12-15; ceiling not measured); to
+  spec-writer for a D-number and the spec texts, atoms at the sync.
+  Engine bug fixed: `boxClassValue` gave NaN for a box only a transfer
+  reaches (frames cannot encode NaN); test
+  `TestABoxOnlyATransferReachesReadsAResponseOfZero`. Deviation: the
+  restore benchmark restores the 16 data boxes, not one per box.
+  first-server unchanged. Checks: go test on eight packages, lint-go,
+  vet, generate, web lint and 973 tests, `quality-chunk`. Figures: 1
+  agent, 146 tool calls, 19.2M in / 74k out, max context 203k, $3.14.
+- **Dispatched together:** game-master (`api-gateway`), spec-writer
+  (the caps' D-number and spec texts), coding-executor (D545, Go and
+  web, re-recording only the new restore goldens if they move).
+- **D546** (spec-writer, baeba2f): the caps as lowered (steps 12,
+  journeys 6), with the figures; the data-box restores and the
+  unmeasured ceiling accepted (the M3 row now says so); MS §6, §26,
+  topology-and-call-trees §3 and §12 (v9), specs/README updated;
+  atoms for the sync. For the owner's end review.
+- **Reference scenario** (game-master, 6d7230a):
+  `scenarios/api-gateway/` (scenario, brief, validation.json): the
+  six-box gateway map plus `backups-1`; bakeries 10, cafes 8, hotels
+  4; a `plan-lookup` step added so `service-a-1` → `db-main-1`
+  carries traffic; `main` 150 GB with tier 24 h / 4 h, `accounts` 2 GB
+  with a nightly policy and three copies; 4 Jan – 2 Feb 2027, seed
+  5150; one `data_deleted` of 0.3 of `main` on 13 Jan 14:50 UTC. Idle
+  run lost (tier failed, 5 customers), healthy won (22, Apdex 0.9997).
+  Warnings explained: `data_no_policy` (by design), `heavy_hitter`
+  (the gated login on `db-auth-1`), `resize_pointless`,
+  `runway_longer_than_game`. The six lines of play end as the brief's
+  table says (image + partial won, full won on tier with 5 lost, a day
+  late lost on RTO, dump lost on RTO at 5 h 17 min, policy after the
+  deletion lost). Reading for the owner: 150 GB at start with ~100 MB
+  per active user a year needs ~20 staff users per customer business
+  (`main` grows ~45 GB a year).
+- **M4** (driver, preliminary, under load ≈ 2.5 with a fix and the
+  playtest running): `archgm bench scenarios/api-gateway` 2,057.8
+  ns/tick (budget ≤ 10 µs; flow 1,778.9); re-measured at the gate.
+- **Playtest** `bin/playtest api-gateway` started (5 games, 3 h
+  limit).
+- **D545 fix** (coding-executor, d1a7557, merged 5bf804b): the four
+  restore codes in the API; the restore, the outcome (also in the save
+  and the validation report) and `restore_failed` carry the copy's
+  `policy`, `from`, `at`; the offer's `reinstall_seconds`; the web
+  stopgaps replaced (`refusals.ts` one table, `originOf` reads the
+  restore's own fields, the unusable copy's time worded, "takes about
+  4 h"). **Re-recorded (D498):** goldens `broken-backup`,
+  `ransomware-recovery`, `restore-full`, `restore-partial`,
+  `restore-point-in-time` (their saves hold an outcome, whose encoding
+  gained two fields), by a subtest filter; every other golden
+  byte-identical. Checks: lint-go, `go test ./...` 2190, generate
+  clean, goldens, web lint and 978 tests, `restores` E2E on both
+  browsers, `quality-chunk`.
+- **Wave gate** (coding-executor, 2026-12-15, on 873d389): the
+  `policy-editor.test.ts` flake fixed (66ad267: fake timers, the
+  600 ms estimate debounce could elapse under load). `make lint test`
+  pass (Go ok, vitest 978); generate clean; goldens pass; `doc-ids
+  lint spec` 0/0, `doc-get lint plan` 24 chunks 0 unresolved; all
+  eight `scenarios/` reports identical (with `api-gateway`), 40
+  `testdata/scenarios/valid/` reports identical (`caps` skipped, no
+  report); `hardware check`; `make quality` no figure worse;
+  `check-lockfile` (368); `make e2e` first sweep 3 failed (stale
+  scenario lists without `ui-backup-marks` in `harness.spec.ts` and
+  `home.spec.ts`; fixed test-only in c310c8c, chunk 24), full sweep
+  again 250 passed, 8 skipped, 0 failed. **M6:** 211,880 B ≈ 211.9 kB
+  gzipped (+32.6 kB on wave 5, +47.4 kB on v0.4; ceiling 1 MiB).
+  Benchmarks left to the driver after the playtest.
+- **Wave sync** (documentalist, 2a392ab): DRAFT → REVIEW for
+  `specification_cap_scenario_bench` (figures recorded),
+  `specification_restore_expected_end` (D541),
+  `specification_ui_v05_durability_slices`; revised in REVIEW:
+  `specification_scenario_caps`, `specification_v05_durability_view`,
+  `specification_sim_restore`, `specification_ui_notice_wording`.
+  `atd lint` and `atd check --atom` pass; no tag missing. **Held for
+  the owner with proposed text** (in the sync's report, to carry into
+  the end review): `rule_topology_caps_are_performance_limits` and
+  `req_segments_and_journeys` (the lowered caps; check the Contract
+  first), `rule_golden_replays` and `specification_golden_layout`
+  (v0.5's nine cases), `specification_ui_connection_reads` (the
+  durability re-reads), `entity_notice` and `rule_backup_notices`
+  (D539's severities and fields); still held from earlier waves:
+  `rule_restore_button` (D525), D529, D534, `carry_to_not_site`.
+  Finding: `rule_scenario_size_limits` (DRAFT BUSINESS) still says 8
+  segments and 6 journeys, against `req_segments_and_journeys`.
+- **Proposed atom texts held for the owner** (documentalist, wave 6
+  sync; apply through `atd update` once signed off):
+  1. `rule_topology_caps_are_performance_limits`: "12 journeys per
+     segment, 16 steps per call tree" → "6 journeys per segment, 12
+     steps per call tree"; add "The cap scenario's measure, 75.8 µs a
+     tick against 228 µs at the earlier caps, set them." (Check the
+     Contract first.)
+  2. `req_segments_and_journeys`: "1 to 12 journeys" → "1 to 6
+     journeys", interface "journeys[] (1 to 12)" → "(1 to 6)", add "(a
+     cap measured against the performance budget)".
+  3. `rule_golden_replays`: append after "and a shortage event": "; for
+     v0.5, a call tree, a gate, a cycle, a workload, a backup at peak,
+     a restore of each mode (full, partial, point in time), a
+     ransomware recovery and a broken backup (on a nightly policy)".
+  4. `specification_golden_layout`: append to the first bullet "For
+     v0.5: gateway-tree-gate, gateway-cycle, gateway-workloads,
+     backup-at-peak, restore-full, restore-partial,
+     restore-point-in-time, ransomware-recovery and broken-backup (a
+     nightly policy, never a continuous one)."
+  5. `specification_ui_connection_reads`: before "the state alone on
+     renewal_upcoming" add "the state and the actions listing on the
+     durability notices backup_failed, test_finished, restore_started,
+     restore_finished, restore_failed, box_encrypted, data_lost and
+     region_outage; the state alone on shipping_stopped and
+     shipping_caught_up; nothing on restore_paused and restore_resumed
+     (the frames carry them); both again when a frame's runs or
+     restores change, and on a courier's arrival;"; EXPECTATION "- Each
+     durability notice listed leads to a read of its parts; a
+     restore's pause and resumption lead to none."
+  6. `entity_notice`: "...except game_ended's: critical if the game is
+     lost, info if it is won." → "...except game_ended's (critical if
+     the game is lost, info if it is won) and test_finished's
+     (critical when its copy is unusable, info when usable)."; add
+     the durability kinds' fields (restore_started: box, what, mode,
+     policy, from, at, test, expected_end; restore_finished: box,
+     what, mode, rpo_hours, rpo_gb, rto; restore_failed: box, what,
+     reason, and the copy's policy, from, at; test_finished: policy,
+     from, at, box, usable, duration when known) and "restore_failed
+     is critical for every reason" (check against
+     `internal/view/notices.go`).
+  7. `rule_backup_notices`: after "a test found a copy unusable (and so
+     a broken backup)" add "(critical; a usable one is info)", after
+     "or failed" add "(critical for every reason)"; EXPECTATION "- An
+     unusable test copy and every failed restore are announced as
+     critical."
+- **Playtest** (`bin/playtest api-gateway`, 5 games allowed, $1.61):
+  verdict **viable**, reference solution game 2; record committed
+  (d19884a). Game 1 (blind) lost on the RTO: the policy was right and
+  the restore took 54 min, but the player learned of the deletion 6 h
+  late. A `data_lost` notice moves no observable, no alert rule can
+  fire on it, and `wait` does not return on a critical notice. Games
+  2 and 3 won with short waits around the loss. Also seen: no restore
+  test is possible (the only test box, `db-auth-1`, has a 50 GB disk
+  for a 150 GB ledger); objectives stay `pending` after a missed RTO
+  until the end. **For the owner and spec-writer:** should `wait`
+  return on a critical notice (or an alert condition on notices
+  exist)? It decides whether a blind player can learn of a silent
+  loss in time.
+- **Measurements** (driver, idle machine, load ≈ 0.6–1.1; AMD Ryzen 5
+  PRO 8640HS, go1.27.5 linux/amd64, GOAMD64=v1, 2026-12-15, `archgm
+  bench`, two runs): **M1** first-server 510.2 / 514.1 ns (≤ 2 µs),
+  v03-reference 1,262.9 / 1,263.7 ns (≤ 5 µs), v04-reference 1,269.8 /
+  1,265.1 ns. These read higher than wave 5's gate (343 / 1,050 ns),
+  but `main`'s build measured side by side gave the same (first-server
+  516.5 / 508.6 ns, v03-reference 1,261.6 ns): the machine's state
+  today, not wave 6's code. **M4** (reference `api-gateway`) 1,871.4 /
+  1,856.5 ns (≤ 10 µs). **M3** (cap scenario, 14 days, one run)
+  78,110 ns (≤ 100 µs mean; flow 77,433; 3 min 8 s).
+- **`doc-ids compare main v0.5-w6`:** 0 collisions.
+- **Report to the owner:** chunks 16, 17, 22, 23 and the inserted 24
+  merged; four fixes (D541, D542/D543, ux D531–D535, D545) and two
+  gate fixes; the reference scenario `api-gateway` written and
+  playtested viable; gate green (e2e 250/0); M1, M3, M4 within budget;
+  M6 211.9 kB.
+- **Figures** (`agent-stats wave 6`): 2h27 of agent time, 28 agents,
+  1,596 tool calls, 188.5M in / 969k out, max context 365k, $50.55 at
+  API prices, plus the playtest's $1.61. By role: chunk-builder $18.93
+  (37%), spec-writer $9.01, ux-writer $8.06, driver $6.37,
+  coding-executor $4.06, game-master $2.31, documentalist $1.82. By
+  chunk: 16 $1.51, 17 $3.66, 22 $5.54, 23 $6.75, 24 $1.48; outside
+  chunks $31.62 (63%: the G6 brief, the preflight corrections, five
+  rulings D539–D546, five design rounds D518–D535, four fixes, the
+  game master, the gate, the sync). **Over 300k:** chunk 22 (341k)
+  and chunk 23 (365k), explained above.
+- **Owner end-review list, wave 6:** D538 (the brief's five calls),
+  D539 (critical severities, `test`, the moving end), D540, D541,
+  D542/D543 (the policy offer; trims of the shipping time and the
+  broken wording), D545 (the copy's time and the reinstall time
+  shown), D546 (caps lowered), ux D520 (a paused restore shows no end),
+  ux D529 (off-preset values shown), the playtest's `wait` question,
+  the `api-gateway` sizing reading (about 20 staff users a customer),
+  the seven held atom texts above, `rule_scenario_size_limits`, and
+  the earlier waves' items.
+- **State for the release gate:** every chunk of v0.5 merged. Next:
+  the release gate on `v0.5-rg` (the plan's release-gate section:
+  `make whole-game` included), the release notes, then the milestone
+  archive (spec-writer, ux-writer), then the promised global review.
+  Never push.

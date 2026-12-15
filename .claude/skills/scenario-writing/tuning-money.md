@@ -74,6 +74,15 @@ and `first_of_month` expenses are still billed on the 1st. In a scenario
 whose segments all bill by `anniversary` or by contract, the warning may
 be understood rather than fixed: say so in `brief.md`.
 
+## Backups' money
+
+A scenario with object storage, egress or a courier adds lines to the
+month: storage on the 1st with the hosting, egress as data leaves the
+cloud, a courier at each trip. `tuning-data.md`, "What a backup costs",
+has the prices and the arithmetic; put them in the reference P&L as one
+more recurring expense (the mean stored GB × `price_gb_month`) and check
+the lowest balance as for any other.
+
 ## Cash timing
 
 v0.3 moves cash every day, not only on the 1st (master spec v0.3

@@ -119,6 +119,14 @@ func (g *Game) backupBroken(policy string) bool {
 	})
 }
 
+// revealedBroken tells whether a broken backup on what is revealed and not
+// yet ended.
+func (g *Game) revealedBroken(what string) bool {
+	return slices.ContainsFunc(g.dur.broken, func(b brokenState) bool {
+		return b.target == what && b.state == brokenRevealed
+	})
+}
+
 // revealBroken reveals the active broken backups on the target a test or a
 // restore met an unusable copy of.
 func (g *Game) revealBroken(what string) {

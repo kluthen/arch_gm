@@ -10,6 +10,7 @@ parents:
 layer: BUSINESS
 human_name: A restore's phases and time
 dependents:
+  - [[specification_restore_expected_end]]
   - [[specification_sim_restore]]
 ---
 

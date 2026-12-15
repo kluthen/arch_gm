@@ -27,7 +27,8 @@ export interface RefusedRequest {
  * - offer-answer: an offer's Accept or Decline.
  * Any other request needs no op.
  */
-export type RefusalOp = "create" | "join-game" | "box-action" | "alert-action" | "offer-answer";
+export type RefusalOp =
+  "create" | "join-game" | "box-action" | "alert-action" | "offer-answer" | "policy-action";
 
 export interface RefusalContext {
   readonly op?: RefusalOp;
@@ -37,10 +38,15 @@ export interface RefusalContext {
   readonly box?: string;
   /** The rule's id, for already_pending, rule_exists and no_such_rule. */
   readonly rule?: string;
+  /** The policy's name, for policy_exists; the policies held, for too_many_policies. */
+  readonly policy?: string;
+  readonly policies?: number;
   /** The observable the rule form named, for unknown_observable. */
   readonly observable?: string;
   /** The rules endpoint's limit, for too_many_rules. */
   readonly limit?: number;
+  /** The box a test restores into, by its label, for no_room under Into. */
+  readonly into?: string;
   /** The size sent and its disk in words ("20 GB"), for disk_too_small. */
   readonly size?: string;
   readonly disk?: string;
@@ -173,6 +179,18 @@ export const wordings: Readonly<Record<string, Wording>> = {
         : { box: context.box, size: context.size, disk: context.disk },
       refused,
     ),
+  policy_exists: (refused, context) =>
+    withValues(
+      m.policyExists,
+      context.policy === undefined ? undefined : { policy: context.policy },
+      refused,
+    ),
+  too_many_policies: (refused, context) =>
+    withValues(
+      m.tooManyPolicies,
+      context.policies === undefined ? undefined : { limit: context.policies },
+      refused,
+    ),
   no_such_game: (refused, context) =>
     withValues(
       m.noSuchGame,
@@ -182,6 +200,34 @@ export const wordings: Readonly<Record<string, Wording>> = {
   internal_error: (refused, context) =>
     context.op === "create" ? words(m.scenarioNotLoaded) : unknownRefusal(refused),
   shutting_down: () => words(m.shuttingDown),
+  // The restore button's refusals (MS v0.5 §21.3; screens/restore, Refused).
+  box_down: (refused, context) =>
+    withValues(
+      messages.restore.boxDown,
+      context.box === undefined ? undefined : { box: context.box },
+      refused,
+    ),
+  no_room: (refused, context) => {
+    const into = refused.path === "into" || refused.path === "params.into";
+    const name = into ? context.into : context.box;
+    return withValues(
+      into ? messages.restore.noRoomInto : messages.restore.noRoomBox,
+      name === undefined ? undefined : { box: name },
+      refused,
+    );
+  },
+  restore_running: (refused, context) =>
+    withValues(
+      messages.restore.running,
+      context.box === undefined ? undefined : { box: context.box },
+      refused,
+    ),
+  hardware_work: (refused, context) =>
+    withValues(
+      messages.restore.hardwareWork,
+      context.box === undefined ? undefined : { box: context.box },
+      refused,
+    ),
   // Codes the UI never meets: they answer requests it does not make, or a
   // server it is not served by.
   view_forbidden: unknownRefusal,
@@ -196,7 +242,7 @@ export const wordings: Readonly<Record<string, Wording>> = {
  */
 export function refusalWords(refused: RefusedRequest, context: RefusalContext = {}): Refusal {
   const code = refused.code;
-  const wording = code === undefined || !Object.hasOwn(wordings, code) ? undefined : wordings[code];
+  const wording = code !== undefined && Object.hasOwn(wordings, code) ? wordings[code] : undefined;
   return wording === undefined ? unknownRefusal(refused) : wording(refused, context);
 }
 

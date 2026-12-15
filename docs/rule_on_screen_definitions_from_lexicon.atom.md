@@ -2,6 +2,7 @@
 id: rule_on_screen_definitions_from_lexicon
 status: STABLE
 dependents:
+  - [[specification_ui_v05_durability_slices]]
   - [[specification_ui_v05_store_slices]]
 type: RULE
 layer: BUSINESS

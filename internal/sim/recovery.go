@@ -212,7 +212,7 @@ func (g *Game) endFailed(i int, reason string) {
 	box, what := g.boxes[i].id, registry.WhatImage+g.boxes[i].id
 	r.kind = recoveryNone
 	g.leaveRestoring(i, r.before)
-	g.notify(NoticeRestoreFailed, Warning, fmt.Sprintf("The reinstall of %s failed: %s.", box, reason),
+	g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The reinstall of %s failed: %s.", box, reason),
 		Field{"box", box}, Field{"what", what}, Field{"reason", reason})
 }
 
@@ -269,7 +269,7 @@ func (g *Game) reinstallView(i int) RestoreView {
 	if r.end > r.started {
 		p = float64(min(max(g.tick, r.started), r.end)-r.started) / float64(r.end-r.started)
 	}
-	return RestoreView{Box: g.boxes[i].id, What: registry.WhatImage + g.boxes[i].id, Mode: modeReinstall, Phase: modeReinstall, Progress: p}
+	return RestoreView{Box: g.boxes[i].id, What: registry.WhatImage + g.boxes[i].id, Mode: modeReinstall, Phase: modeReinstall, Progress: p, ExpectedEnd: r.end}
 }
 
 // The recovery group, the durability section's last: per box in scenario

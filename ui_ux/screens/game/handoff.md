@@ -27,6 +27,7 @@
 > - *Changed:* a durability notice's "Open box" ([Notices Strip](#notices-strip): Notice row)
 > - *Changed:* a restore's expected end as a wait; durations and data sizes ([Formats](#formats): Wait; Duration; Data size)
 > - *New:* the durability notices, and the reasons a queued action fails on a box restoring or encrypted ([Notice Wording](#notice-wording): Durability notices)
+> - *New:* what each durability notice and frame re-reads ([Stream to Screen](#stream-to-screen): Durability re-read)
 > - *New:* a restoring, a partially restoring and an encrypted box ([States](#states): Restoring; Partial restore; Encrypted)
 > - *Removed:* nothing
 
@@ -861,7 +862,8 @@ listing the lines.
       copy's destination: "○ Restore paused", the bar held where it
       stopped with `data-paused="true"` (as the Box tab's), no end. It never says why: a line down and a
       destination down look alike from afar.
-    - **Testing.** A restore test into the box: "○ Testing a copy · ≈
+    - **Testing.** A restore test into the box (the restore's `test`
+      true): "○ Testing a copy · ≈
       ends 14:20"; paused, "○ Test paused". A data test leaves the box
       serving its own data; an image test's spare box is `restoring`
       for the test and reads "Testing a copy" all the same, since
@@ -889,10 +891,12 @@ listing the lines.
       at the default display too ("○ Testing a copy · ≈ ends 14:20"
       does not fit a full box there): the room kept for that line
       holds it.
-    - **Room kept for a restore.** In a game where `restore` is
-      available or unlockable, every server and database box keeps
-      room for that second line, as a site box does, so the map's
-      layout never moves with a restore.
+    - **Room kept for a restore.** In a game whose state carries a
+      durability block (the player's reading of a game where `restore`
+      is available or unlockable), every server and database box keeps
+      its progress row's room, the second line included, used or not,
+      as a site box does, so the map's layout never moves with a
+      restore, a test or the encrypted row.
   - **[v0.5 new]** **Encrypted row.** While the player view marks the
     box encrypted by ransomware (the box's `encrypted: true`, from the
     ransom note until an image restore or a reinstall clears it; the
@@ -940,12 +944,15 @@ listing the lines.
   as the gauges'.
 - **[v0.5 new]** **Restore and encrypted names.** While the restore row
   or the encrypted row shows, the box's accessible name, on any box
-  kind, says it before the alert: "Restoring, expected end 14:20 UTC."
-  / "Restoring, end not known." / "Restore paused." / "Partial
-  restore, expected end 14:20 UTC." / "Partial restore paused." /
-  "Testing a copy,
-  expected end 14:20 UTC." / "Test paused." / "Encrypted." The words
-  open with "Last known" while not current, as the array words do.
+  kind, says it before the alert, with the restore's progress and no
+  glyph: "Restoring, 45%, expected end about 14:20 UTC." /
+  "Restoring, 45%." (no end given) / "Restore paused, 45%." /
+  "Partial restore, 45%, expected end about 14:20 UTC." / "Partial
+  restore paused, 45%." / "Testing a copy, 45%, expected end about
+  14:20 UTC." / "Test paused, 45%." / "Encrypted." The row's bar is
+  named with the same glyph-free words and the box's label
+  ("Restoring App server"). The words open with "Last known" while
+  not current, as the array words do.
 - **No hardware hint.** A box the player cannot reach
   and a box that is down both show "no data", exactly as a crashed box
   does ([Gauge Values](#gauge-values): No data): no frame mark, no
@@ -1541,6 +1548,57 @@ are applied (`flows/connection`, Connecting).
   frame is never missed. A change
   the player cannot know does not move the counter, so the re-read
   reveals nothing the player could not see.
+- **[v0.5 new]** **Durability re-read.** In a game whose state holds
+  its durability section, the backups' notices and frames call for
+  these reads ([Notice Wording](#notice-wording): Durability notices):
+  - **State and listing.** Both are re-read on `backup_failed`,
+    `test_finished`, `restore_started`, `restore_finished`,
+    `restore_failed`, `box_encrypted`, `data_lost` and `region_outage`.
+    Each starts or ends a run, a test or a restore, or changes a box,
+    its copies or its data, and with them what the listing offers: the
+    `backup` entry comes back when a run ends, the `restore` entry's
+    copies, test results, modes and test boxes move, and a box
+    restoring or encrypted loses its other actions. The policy rows,
+    copies, reports, broken-backup marks, last restore, removable
+    disks and the costs block's storage and egress lines follow the
+    state.
+  - **State alone.** On `shipping_stopped` and `shipping_caught_up`:
+    the policy's shipping chip and its "Shipping stopped" line come
+    from the state (the policy's `shipping`); the listing offers the
+    same as before.
+  - **No read.** On `restore_paused` and `restore_resumed`: each
+    frame's restore carries its phase, its progress and `paused`, and
+    the progress lines follow the frames.
+  - **Runs and restores in frames.** A run's start, scheduled or by
+    Back up now, and a run's end that went well raise no notice. Each
+    frame's `durability` block lists the runs in progress (by policy)
+    and the restores and tests in progress (by box and what): when
+    that set differs from the one the store holds, from the latest
+    state read or frame, whichever is later, the state and the listing
+    are re-read. A run's progress, a restore's phase, progress and
+    pause, its `test` and its expected end, and the continuous
+    windows call for no read: the frame carries them, and the policy
+    rows and progress lines follow it.
+  - **Courier arrival.** When a frame's time passes a removable disk's
+    `arrives` instant in the state, the state and the listing are
+    re-read: the disk's place and the restore offer's copy on it
+    change on arrival, with no notice.
+  - **Copy expiry.** A copy leaving at the end of its retention raises
+    no notice and changes no frame: it leaves at the next read of the
+    state and of the listing, the 00:00 UTC state read at the latest.
+    A restore sent on a copy already gone is refused, or fails when it
+    applies, in the server's words (`copy_gone`).
+  - **Expected end.** A restore's or a test's expected end is the
+    `expected_end` of the box's restore in the latest state read or
+    frame, whichever is later: the server works it out again on each
+    read, so it moves with the restore (after a pause, a slower
+    phase, a disk's courier trip) and a reconnection finds it in its
+    opening read. The start notice's figure is only the first; the
+    progress lines and the map never read it. While the restore is
+    paused, the server's figure is the end if the way came back now,
+    which slides with every frame: the progress lines and the map
+    give no end then, and take the frame's again when it carries on.
+    A reinstall's is its fixed end.
 - **Listing re-read.** The actions listing is re-read,
   with the state, on the notices `offer_received`, `offer_accepted`,
   `offer_declined`, `offer_lapsed`, `segment_activated`,
@@ -1644,9 +1702,10 @@ the same formats.
     14:20", its accessible text "expected end 14:20 UTC"; in the rail
     the Box tab's progress line words it, "expected end ≈ 14:20:00 UTC"
     ([screens/box-details](../box-details/handoff.md#backups): Restore
-    progress line). It is replaced whenever
-    the server's estimate changes, never counted down by the UI past
-    the server's figure.
+    progress line). It is the `expected_end` of the box's restore in
+    the latest state read or frame, whichever is later
+    ([Stream to Screen](#stream-to-screen): Durability re-read),
+    never counted down or worked out by the UI.
 - **[v0.5 new]** **Duration.** A span of game time the server measures
   (a restore's time, an achieved RTO or RPO, a test's measured restore
   time), in the Time left form without "left": "6 h 40 min", "3 d 2 h",
@@ -1946,24 +2005,31 @@ given for each kind.
 - **shipping_caught_up.** `policy` (info), "Open box": "Continuous
   backup of Orders (orders-wal) caught up: every log segment is
   shipped." (what it copies from the state's policy).
-- **test_finished.** `policy` or `copy`, `box` (the box tested into),
-  `usable`, and `duration` when usable; what and the copy's point in
-  time read from the state's copy; "Open box" (the source's box).
-  Sent with `policy` only, the copy is the policy's latest at the
-  test's start, which the state names; if the state no longer lists
-  it, the clause "'s copy of {point}" drops (Clauses: "Restore test of
-  Orders (orders-nightly) into Test database: …"):
-  - **Usable copy.** (info) "Restore test of Orders' copy of Mon
+- **test_finished.** `policy`, `from` (the copy's destination), `at`
+  (the copy's point in time), `box` (the box tested into), `usable`
+  and `duration` (seconds, sent either way, read only when usable),
+  all as sent; info when the copy is usable, critical (so announced)
+  when it is unusable, as the server sends it; what the policy copies
+  read from the state's policy; "Open box" (the source's box). If the
+  state no longer lists the policy, the wording falls back to the
+  text:
+  - **Usable copy.** "Restore test of Orders' copy of Mon
     2027-02-08 02:00 UTC into Test database: usable, restored in 1 h
     12 min. The copy is proved."
-  - **Unusable copy.** (critical, so announced) "Restore test of
+  - **Unusable copy.** "Restore test of
     Orders' copy of Mon 2027-02-08 02:00 UTC into Test database: the
     copy is unusable. The backup that made it is broken, though its
     runs reported success." The broken backup is revealed here, and
-    only here or by a restore.
-- **restore_started.** `box`, `what`, `mode`, the `copy` or the
-  `point` (a point in time), and the expected end when known (info),
-  "Open box", worded by mode:
+    only here or by a restore; announced, it reaches a player whose
+    eyes are elsewhere at the moment it happens.
+- **restore_started.** `box`, `what`, `mode`, `policy`, `from` (the
+  copy's destination) and `at` (the copy's point in time, or the
+  point-in-time restore's moment), `test` (true for a restore test)
+  and `expected_end` (info); a reinstall sends `box`, `what`, `mode`,
+  `test` (false) and `expected_end` alone. `expected_end` is the
+  first figure of an end that moves (Stream to Screen: Durability
+  re-read); the notice keeps the one it was sent with. "Open box",
+  worded by mode, a test by Test start:
   - **Full.** `full` "Full restore of Orders on Main database started
     from the copy of Mon 2027-02-08 02:00 UTC; what was written since
     is lost. It is expected to end about 14:20:00 UTC."
@@ -1979,8 +2045,13 @@ given for each kind.
   - **Reinstall.** A reinstall by the restore button, no usable image
     left: "Reinstall of Main database started: no usable image. It is
     expected to end about 18:40:00 UTC."
-  - **Test start.** A restore test starting raises no notice: the box
-    tested into shows its row, and its end is `test_finished`.
+  - **Test start.** `test` true: a restore test starting, `box` the
+    box tested into, "Open box" the source's box (as `test_finished`):
+    "Restore test of Orders' copy of Mon 2027-02-08 02:00 UTC into
+    Test database started. It is expected to end about 14:20:00 UTC."
+    Its end is `test_finished`, never `restore_finished`. A restore
+    sent Into another box has `test` false and its mode's words, the
+    box restored into named.
 - **restore_paused.** `box`, `reason` (warning), "Open box": "Restore of
   Orders on Main database paused: its copy cannot be reached. It
   carries on once it can." Whatever the `reason`, a line down or the
@@ -1989,19 +2060,19 @@ given for each kind.
   database paused: …".
 - **restore_resumed.** `box` (info), "Open box": "Restore of Orders on
   Main database resumed." (what is restored read from the box's
-  restore in the state, and its expected end added when it gives one:
-  " It is expected to end about 15:05:00 UTC.").
-- **restore_finished.** `box`, `what`, then the achieved RPO (hours
-  and GB) and the achieved RTO when the server gives them (info), "Open
-  box": "Restore of
+  restore in the state; no expected end: the server gives none).
+- **restore_finished.** `box`, `what`, `mode`, then the achieved RPO
+  as `rpo_hours` and `rpo_gb` and the achieved RTO as `rto` (seconds),
+  worded as Durations and Data sizes (info), "Open box": "Restore of
   Orders on Main database finished. Achieved RPO: 6 h 40 min of writes
   lost (1.2 GB). Achieved RTO: 3 h 5 min from the loss to service
   back." An image restore or a reinstall: "Image restore of Main
   database finished; it boots." / "Reinstall of Main database
   finished; it boots.", then, on a database box, " Its data is empty
   until restored."
-- **restore_failed.** `box`, `what`, `reason` (critical, so
-  announced), "Open box": "Restore of Orders on Main database failed."
+- **restore_failed.** `box`, `what`, `reason` (critical, so announced,
+  whatever the reason: the box is left without what it was waiting
+  for), "Open box": "Restore of Orders on Main database failed."
   Then, by `reason`:
   - **Copy unusable.** `copy_unusable` adds " The copy of Mon
     2027-02-08 02:00 UTC is unusable, found after the whole restore
@@ -2038,7 +2109,7 @@ given for each kind.
   - **Array lost.** `array_lost`: "Orders on Main database is lost
     with its array."
   - **Other cause.** Any other cause falls back to the text.
-- **region_outage.** `until` (critical, so announced), no link: "The
+- **region_outage.** `until` (warning), no link: "The
   cloud provider reports a region outage: every cloud box is out of
   reach until Tue 02-09 18:00:00 UTC." (Formats: Short time). Without
   `until`: "… out of reach until further notice."

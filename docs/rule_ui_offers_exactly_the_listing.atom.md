@@ -10,6 +10,7 @@ parents:
   - [[req_browser_ui]]
 dependents:
   - [[specification_ui_v04_screen_slots]]
+  - [[specification_ui_v05_durability_slices]]
 type: RULE
 ---
 
