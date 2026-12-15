@@ -1816,3 +1816,8 @@ pushed. κ = 2.
 - **Dispatched together:** game-master (`api-gateway`), spec-writer
   (the caps' D-number and spec texts), coding-executor (D545, Go and
   web, re-recording only the new restore goldens if they move).
+- **D546** (spec-writer, baeba2f): the caps as lowered (steps 12,
+  journeys 6), with the figures; the data-box restores and the
+  unmeasured ceiling accepted (the M3 row now says so); MS §6, §26,
+  topology-and-call-trees §3 and §12 (v9), specs/README updated;
+  atoms for the sync. For the owner's end review.

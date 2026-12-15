@@ -1473,7 +1473,9 @@ the driver asks documentalist for a peek before this chunk starts.
 
 ### Chunk 17 — Golden cases, the reference and cap scenarios, the budget and the caps
 
-Status: planned
+Status: merged (w6, 74854d3); the reference scenario, its playtest and M4 run by the driver
+Record: 83cce41, merged 74854d3. Nine golden cases; the cap
+scenario; caps lowered (spec D546); `boxClassValue`'s NaN fixed.
 Wave: 6
 Depends on: chunk 16 (W6-a), G6
 Architecture capture: W6-a: the caps' figures as measured (the
