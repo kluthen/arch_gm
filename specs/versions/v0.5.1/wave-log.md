@@ -1023,3 +1023,21 @@ state and ports, for chunk 22b's architecture document.
     (spec-writer's recommendation); the partial-move fallback (60–80
     methods, still short, moved again in v0.5.3); accept item 11 as
     unmet.
+- **Chunk 23** merged (e7231cab, merge 060e0a6a; chunk-builder).
+  - `internal/session/types.go`: aliases `Condition`, `Unit`, `Notice`,
+    `Severity`, `AlertChange`, `Stop`, `StopOn`, `StopReason`; the
+    constants `StopDone/Ended/Alert/Offer/Arrived`,
+    `SeverityInfo/Warning/Critical`, `AlertFiring/Resolved`,
+    `ChangeFired`, `UnitMoney`; `ParseCondition` forwarded.
+  - `live` imports no `sim` (its tests still do; the dependency test
+    skips `_test.go`). `deps_test.go`: `live` allowed `{calendar,
+    hardware, registry, save, scenario, session, view}`.
+  - Departure from Done when: `cli` keeps `sim` in `bench.go` (builds
+    a game: allowed) but also in `catalog.go` (units, `DiskMetric`) and
+    `replay.go` (`sim.EventLeftOut`), which build none; the plan's
+    Changes named only `author_run.go` (`author.go` changed too).
+    **For the owner's end review:** accept, or a follow-up chunk.
+  - Checks: lint, 900 Go tests incl. the dependency test, 31 goldens,
+    generate clean, quality-chunk "no figure is worse".
+  - Figures: 1 agents, 16 tool calls, 362k tokens in / 6k out, max context 29k, $0.15 at API prices
+- Chunk 19 (dropped) figures: 3 agents, 55 tool calls, 3.5M tokens in / 49k out, max context 128k, $2.55 at API prices

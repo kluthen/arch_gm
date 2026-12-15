@@ -1131,7 +1131,8 @@ Architecture doc: every section (MS §17)
 
 ### Chunk 23 — The simulation's types reached through `session`
 
-Status: in progress
+Status: merged (w5, 060e0a6a)
+Record: e7231cab, merge 060e0a6a. Departs from the plan: `cli/author.go` also changed; `cli` keeps `sim` in `bench.go` (builds a game) and in `catalog.go` (units, `DiskMetric`) and `replay.go` (`sim.EventLeftOut`), which build none (wave log, wave 5).
 Wave: 5
 Owner: builder
 Depends on: chunk 1
