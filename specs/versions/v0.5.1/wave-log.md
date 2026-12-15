@@ -43,3 +43,17 @@ state and ports, for chunk 22b's architecture document.
   TickHardware 353.5, TickSixBoxes 1606, TickV05Reference 1681,
   TickCaps 74986, TickCapsRestoring 67285 ns/op. M1's 5 % bound is
   against these.
+- **Chunk 1 merged** (871233f; chunk-builder): coding rules in
+  `CLAUDE.md` (MS §12 verbatim), size and import-direction checks,
+  baseline at v0.5.0's figures. Driver checked the methods figure:
+  `sim.Game` 674 methods, the largest offender. Figures: 1 agent, 32
+  tool calls, max context 66k, $0.57.
+- **Chunk 2 merged** (029cd69; senior-executor): snapshot sweep in
+  `TestGolden` (30 cases), `TestSameTickOrder`, `make check-reports`,
+  `registry`/`scenario` in the simulation determinism set and
+  `NO_RACE_PKGS` (its call; for the sync, with `hardware` missing from
+  the atom's list). Each guard shown failing on a planted bug. For the
+  gate: M2 is `make check-reports` (~2 min); `CLAUDE.md`'s make list
+  lacks `check-reports`. Figures: 1 agent, 70 tool calls, max context
+  159k, $3.07.
+- **Dispatched:** chunks 4 and 5 (chunk-builders), chunk 3 still running.

@@ -143,7 +143,8 @@ named in chunk 20). Each chain is two chunks.
 
 ### Chunk 1 — Coding rules: the section, the checks, the baseline moved
 
-Status: in progress
+Status: merged (w1, 871233f)
+Record: 7a3000e; as planned. Baseline at v0.5.0's figures with the shape figures (go methods_per_type 688, file_lines 6619; web file_lines 6378); `node --test tools/quality/` joins `make test-web`.
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -184,7 +185,8 @@ Architecture doc: §2 (the dependency test), §8 (MS §17)
 
 ### Chunk 2 — Guards: the snapshot sweep, the same-tick order, the reports' check, the determinism rules
 
-Status: in progress
+Status: merged (w1, 029cd69)
+Record: 1405652; `registry` and `scenario` joined the simulation set (MS §4 item 6 named no set; confirm at the sync) and `NO_RACE_PKGS`; `TestGolden` ~40 s with the sweep.
 Wave: 1
 Owner: senior
 Depends on: G1
