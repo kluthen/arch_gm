@@ -112,6 +112,8 @@ type PolicyWhat struct {
 type RestoreOffer struct {
 	Whats     []RestoreWhat `json:"whats"`
 	Reinstall bool          `json:"reinstall"`
+
+	ReinstallSeconds *int64 `json:"reinstall_seconds,omitempty"`
 }
 
 // RestoreWhat is a data a box holds, or the box's image, with what a restore
@@ -657,6 +659,9 @@ func diskInUse(g *sim.Game, sc *scenario.Scenario, i int, id string, values []Op
 func restoreOffer(g *sim.Game, i int) *RestoreOffer {
 	c := g.RestoreChoices(i)
 	out := &RestoreOffer{Whats: []RestoreWhat{}, Reinstall: c.Reinstall}
+	if c.Reinstall {
+		out.ReinstallSeconds = &c.ReinstallSeconds
+	}
 	for _, w := range c.Whats {
 		ow := RestoreWhat{What: w.What, Modes: w.Modes, Copies: []RestoreCopy{}, Windows: []RestoreWindow{}, Tests: []string{}}
 		ow.Tests = append(ow.Tests, w.Tests...)

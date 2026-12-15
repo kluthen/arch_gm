@@ -2556,9 +2556,19 @@
                   }
                 }
               ],
-              "items": false,
+              "items": {
+                "properties": {
+                  "name": {
+                    "enum": [
+                      "policy",
+                      "from",
+                      "at"
+                    ]
+                  }
+                }
+              },
               "minItems": 3,
-              "maxItems": 3
+              "maxItems": 6
             }
           }
         },
@@ -3050,6 +3060,14 @@
                     "description": "The policy of the copy read.",
                     "type": "string"
                   },
+                  "from": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string"
+                  },
                   "test": {
                     "description": "Whether it was a test.",
                     "type": "boolean"
@@ -3077,6 +3095,8 @@
                   "data",
                   "mode",
                   "policy",
+                  "from",
+                  "at",
                   "test",
                   "succeeded",
                   "rpo_seconds",

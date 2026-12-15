@@ -38,7 +38,11 @@ describe("the API's error list", () => {
     expect(codes).toContain("disk_too_small");
     expect(codes).toContain("policy_exists");
     expect(codes).toContain("too_many_policies");
-    expect(codes.length).toBe(27);
+    expect(codes).toContain("box_down");
+    expect(codes).toContain("no_room");
+    expect(codes).toContain("restore_running");
+    expect(codes).toContain("hardware_work");
+    expect(codes.length).toBe(31);
   });
 
   it("is worded code by code, and nothing else is", () => {
@@ -146,6 +150,32 @@ describe("each code's words", () => {
       words(
         "The data on Main database does not fit on db-1's 20 GB disk. Choose a size with a larger disk.",
       ),
+    ],
+    [
+      "box_down",
+      { box: "Main database" },
+      undefined,
+      words(
+        "Main database is down, so it cannot take a restore of its data now. Restore once it is up.",
+      ),
+    ],
+    [
+      "no_room",
+      { box: "Main database", into: "Backup database" },
+      "into",
+      words("Backup database has no room for this copy. Choose another box."),
+    ],
+    [
+      "restore_running",
+      { box: "Main database" },
+      "target",
+      words("A restore or a test already runs on Main database. Wait for it to end."),
+    ],
+    [
+      "hardware_work",
+      { box: "Main database" },
+      "target",
+      words("A rebuild or a reinstall runs on Main database. Restore once it ends."),
     ],
     [
       "not_firing",

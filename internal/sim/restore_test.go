@@ -268,12 +268,21 @@ func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
 	g.dur.copies[0].usable = false
 	size := g.disk.data[0].gb
 	startRestore(t, g, "db-main-1", fullOf())
+	cp := g.Copies()[0]
+	at := instantText(cp.At)
+	if v := g.Restores(); len(v) != 1 || v[0].Policy != cp.Policy || v[0].From != cp.Target || !v[0].At.Equal(cp.At) {
+		t.Errorf("the restore in progress %+v; want the copy %+v named", v, cp)
+	}
 	if took := runRestore(t, g, "db-main-1"); took != 3315 {
 		t.Errorf("the failing restore took %d s; want its whole 3,315", took)
 	}
 	ns := g.TakeNotices()
-	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "copy_unusable" {
-		t.Errorf("notices %+v; want restore_failed, copy_unusable", ns)
+	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "copy_unusable" ||
+		fieldOf(n, "policy") != cp.Policy || fieldOf(n, "from") != cp.Target || fieldOf(n, "at") != at {
+		t.Errorf("notices %+v; want restore_failed, copy_unusable, with the copy %+v", ns, cp)
+	}
+	if o := g.RestoreOutcomes(); len(o) != 1 || o[0].Policy != cp.Policy || o[0].From != cp.Target || o[0].At != g.clock.ticksTo(cp.At) {
+		t.Errorf("outcomes %+v; want the copy %+v named", o, cp)
 	}
 	if g.boxes[boxIndex(t, g, "db-main-1")].state != registry.BoxUp || g.disk.data[0].gb != size || g.Copies()[0].Failed != true {
 		t.Errorf("after: box %v, data %v GB, copy %+v", g.boxes[0].state, g.disk.data[0].gb, g.Copies()[0])

@@ -92,6 +92,8 @@ function game(change: (s: State, a: Actions) => void = () => {}) {
       data: "data.ledger",
       mode: "full",
       policy: "ledger-full",
+      from: "backups",
+      at: "2027-01-02T01:00:00Z",
       test: true,
       succeeded: true,
       rpo_seconds: 0,
@@ -520,9 +522,13 @@ describe("the restore dialog: a box brought back, and a what with no copy", () =
     const actions = serve();
     const { w } = await open((s, a) => {
       s.boxes.find((b) => b.id === "db")!.encrypted = true;
-      a.actions.find((x) => x.kind === "restore")!.restore = { whats: [], reinstall: true };
+      a.actions.find((x) => x.kind === "restore")!.restore = {
+        whats: [],
+        reinstall: true,
+        reinstall_seconds: 14_400,
+      };
     });
-    expect(field(w, "what").text()).toContain("Reinstall (no image)");
+    expect(field(w, "what").text()).toContain("Reinstall (no image: takes about 4 h)");
     expect(field(w, "copy").exists()).toBe(false);
     expect(consequence(w)).toBe(
       "Database is reinstalled, then boots. A reinstalled database is empty: restore its data after.",
@@ -759,6 +765,8 @@ describe("the backups part's back up now, copies and runs, held copies, disks an
           data: "data.ledger",
           mode: "full",
           policy: "ledger-full",
+          from: "backups",
+          at: "2027-01-03T02:00:00Z",
           test: false,
           succeeded,
           rpo_seconds: 30_000,
@@ -774,7 +782,7 @@ describe("the backups part's back up now, copies and runs, held copies, disks an
         .map((x) => x.text())
         .join(" "),
     ).toBe(
-      "Restored The ledger Ended Sun 01-03 20:00:00 UTC Achieved RPO 8 h 20 min · 0.9 GB lost Achieved RTO 3 h 5 min",
+      "Restored The ledger from the copy of Sun 01-03 02:00:00 UTC Ended Sun 01-03 20:00:00 UTC Achieved RPO 8 h 20 min · 0.9 GB lost Achieved RTO 3 h 5 min",
     );
     document.body.innerHTML = "";
     w = mountPart(screenFor(outcome(false)).screen, "db");

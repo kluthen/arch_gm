@@ -763,15 +763,15 @@
   "checkpoints": [
     {
       "tick": 86400,
-      "state": "sha256:7e4de26041b36fe7e614955f2c557d690b80443b644b9e6c4fe30aca9ac02a8f"
+      "state": "sha256:3a41f8756a8d7b961591aeabc94e0b39553f03a6d8f80168c9386def656c7c74"
     },
     {
       "tick": 172800,
-      "state": "sha256:ae13d91754f4e2dc01a86f8740bea1a645334b927cfcd40c6b7720530e4d5c75"
+      "state": "sha256:d4d54cce75e9c894b4c9ac4fafa93e2b0d55de692cfe7b705431590bfc011350"
     },
     {
       "tick": 259200,
-      "state": "sha256:25d117c1e6455254829bf880f58c81f2d57095ee6d64d28c0d1ff97567cbb901"
+      "state": "sha256:023a8d1bf6e88bea7c0e1bd32d129bd03ebe7e2ea1a724ce61ff048f6f30ebb4"
     }
   ]
 }

@@ -97,7 +97,7 @@ import { useLateLoading } from "../../loading";
 import { fill, messages } from "../../messages";
 import type { FieldWords } from "../../refusals";
 import { showWrongAddress } from "../../router";
-import { originOf, restoreProgress, restoresOfBox } from "../../durability";
+import { restoreProgress, restoresOfBox } from "../../durability";
 import MetricGauge, { type GaugeReading } from "../Gauge.vue";
 import { capacityText, kindWord } from "../map/Box.vue";
 import HistoryChart, { type ChartThreshold } from "../HistoryChart.vue";
@@ -194,8 +194,7 @@ const restoreLines = computed(() => {
   const x = box.value;
   if (s === null || x === null || a_isOwnWork.value) return [];
   return restoresOfBox(s, x.id).map((r) => {
-    const origin = originOf(model.notices, r.box, r.what, r.test);
-    const line = restoreProgress(s, r, s.time, origin);
+    const line = restoreProgress(s, r, s.time);
     return {
       key: `${r.box}-${r.what}-${r.test}`,
       ...line,

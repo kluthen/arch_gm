@@ -1168,6 +1168,15 @@
                     "description": "The policy of the copy read.",
                     "type": "string"
                   },
+                  "from": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
                   "test": {
                     "description": "Whether it was a test.",
                     "type": "boolean"
@@ -1195,6 +1204,8 @@
                   "data",
                   "mode",
                   "policy",
+                  "from",
+                  "at",
                   "test",
                   "succeeded",
                   "rpo_seconds",
@@ -3501,6 +3512,19 @@
                     "description": "Whether the copy is paused, a line or the copy's target being down.",
                     "type": "boolean"
                   },
+                  "policy": {
+                    "description": "The copy it reads, as the restore named it; absent for a reinstall.",
+                    "type": "string"
+                  },
+                  "from": {
+                    "description": "The copy it reads, as the restore named it; absent for a reinstall.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "The copy it reads, as the restore named it; absent for a reinstall.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
                   "expected_end": {
                     "description": "The instant the restore is expected to end, worked out on each read from where it stands, at nominal rates from now; absent when the end is not known (a phase with no rate).",
                     "type": "string"
@@ -3550,6 +3574,15 @@
                     "description": "The policy of the copy read.",
                     "type": "string"
                   },
+                  "from": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
                   "test": {
                     "description": "Whether it was a test.",
                     "type": "boolean"
@@ -3577,6 +3610,8 @@
                   "data",
                   "mode",
                   "policy",
+                  "from",
+                  "at",
                   "test",
                   "succeeded",
                   "rpo_seconds",
@@ -5750,9 +5785,19 @@
                         }
                       }
                     ],
-                    "items": false,
+                    "items": {
+                      "properties": {
+                        "name": {
+                          "enum": [
+                            "policy",
+                            "from",
+                            "at"
+                          ]
+                        }
+                      }
+                    },
                     "minItems": 3,
-                    "maxItems": 3
+                    "maxItems": 6
                   }
                 }
               },
@@ -6225,6 +6270,10 @@
                   "reinstall": {
                     "description": "Whether the box can be reinstalled: a restore with what: image.<box> alone.",
                     "type": "boolean"
+                  },
+                  "reinstall_seconds": {
+                    "description": "The reinstall's duration in seconds, the box's reinstall_time; absent when reinstall is false.",
+                    "type": "integer"
                   }
                 },
                 "required": [
@@ -8171,9 +8220,19 @@
                         }
                       }
                     ],
-                    "items": false,
+                    "items": {
+                      "properties": {
+                        "name": {
+                          "enum": [
+                            "policy",
+                            "from",
+                            "at"
+                          ]
+                        }
+                      }
+                    },
                     "minItems": 3,
-                    "maxItems": 3
+                    "maxItems": 6
                   }
                 }
               },
@@ -8716,6 +8775,15 @@
                 "description": "The policy of the copy read.",
                 "type": "string"
               },
+              "from": {
+                "description": "The copy's target and point in time, as the restore named them.",
+                "type": "string"
+              },
+              "at": {
+                "description": "The copy's target and point in time, as the restore named them.",
+                "type": "string",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+              },
               "test": {
                 "description": "Whether it was a test.",
                 "type": "boolean"
@@ -8743,6 +8811,8 @@
               "data",
               "mode",
               "policy",
+              "from",
+              "at",
               "test",
               "succeeded",
               "rpo_seconds",
@@ -9479,7 +9549,11 @@
             "no_such_lease",
             "disk_too_small",
             "policy_exists",
-            "too_many_policies"
+            "too_many_policies",
+            "box_down",
+            "no_room",
+            "restore_running",
+            "hardware_work"
           ]
         },
         "message": {
@@ -9599,6 +9673,15 @@
                     "description": "The policy of the copy read.",
                     "type": "string"
                   },
+                  "from": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string"
+                  },
+                  "at": {
+                    "description": "The copy's target and point in time, as the restore named them.",
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"
+                  },
                   "test": {
                     "description": "Whether it was a test.",
                     "type": "boolean"
@@ -9626,6 +9709,8 @@
                   "data",
                   "mode",
                   "policy",
+                  "from",
+                  "at",
                   "test",
                   "succeeded",
                   "rpo_seconds",

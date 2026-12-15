@@ -13,6 +13,8 @@
       "data": "main",
       "mode": "partial",
       "policy": "main-full",
+      "from": "backups-1",
+      "at": "2026-12-30T23:00:00Z",
       "test": false,
       "succeeded": true,
       "rpo_seconds": 36000,

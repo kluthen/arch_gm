@@ -1626,21 +1626,6 @@ describe("the Costs tab's object storage row", () => {
 // paused restore says what it waits for and no end; the restore button is
 // the backups part's, never an action of the list.
 describe("the Box tab's restore progress line", () => {
-  const origin = (test: boolean, at = "2027-01-04T02:00:00Z") =>
-    ({
-      kind: "restore_started",
-      tick: 5,
-      fields: [
-        { name: "box", value: "db" },
-        { name: "what", value: "data.orders" },
-        { name: "mode", value: "full" },
-        { name: "policy", value: "orders-nightly" },
-        { name: "from", value: "bucket" },
-        { name: "at", value: at },
-        { name: "test", value: String(test) },
-        { name: "expected_end", value: "none" },
-      ],
-    }) as unknown as GameModel["notices"][number];
   const restoreScreen = (
     over: Partial<NonNullable<State["durability"]>["restores"][number]>,
     test = false,
@@ -1655,6 +1640,9 @@ describe("the Box tab's restore progress line", () => {
       test,
       progress: 0.45,
       paused: false,
+      policy: "orders-nightly",
+      from: "bucket",
+      at: "2027-01-04T02:00:00Z",
       expected_end: "2027-01-04T14:20:00Z",
       ...over,
     };
@@ -1680,7 +1668,6 @@ describe("the Box tab's restore progress line", () => {
           restore: { whats: [], reinstall: false },
         },
       ]),
-      notices: [origin(test)],
     });
   };
   const line = (w: ReturnType<typeof mountTab>) =>

@@ -166,6 +166,9 @@ type Restore struct {
 	Test     bool    `json:"test"`
 	Progress float64 `json:"progress"`
 	Paused   bool    `json:"paused"`
+	Policy   string  `json:"policy,omitempty"`
+	From     string  `json:"from,omitempty"`
+	At       string  `json:"at,omitempty"`
 
 	ExpectedEnd string `json:"expected_end,omitempty"`
 }
@@ -180,6 +183,8 @@ type RestoreOutcome struct {
 	Data      string  `json:"data"`
 	Mode      string  `json:"mode"`
 	Policy    string  `json:"policy"`
+	From      string  `json:"from"`
+	At        string  `json:"at"`
 	Test      bool    `json:"test"`
 	Succeeded bool    `json:"succeeded"`
 	RPOSecs   int64   `json:"rpo_seconds"`
@@ -283,7 +288,11 @@ func durability(g *sim.Game, sc *scenario.Scenario) *Durability {
 		d.Copies = append(d.Copies, out)
 	}
 	for _, r := range g.Restores() {
-		out := Restore{Box: r.Box, What: r.What, Mode: r.Mode, Phase: r.Phase, Test: r.Test, Progress: r.Progress, Paused: r.Paused}
+		out := Restore{Box: r.Box, What: r.What, Mode: r.Mode, Phase: r.Phase, Test: r.Test, Progress: r.Progress, Paused: r.Paused,
+			Policy: r.Policy, From: r.From}
+		if !r.At.IsZero() {
+			out.At = instant(r.At)
+		}
 		if r.ExpectedEnd >= 0 {
 			out.ExpectedEnd = tickInstant(sc, r.ExpectedEnd)
 		}
@@ -336,7 +345,7 @@ func restoreOutcomes(in []sim.RestoreOutcome, sc *scenario.Scenario) []RestoreOu
 	out := make([]RestoreOutcome, 0, len(in))
 	for _, o := range in {
 		out = append(out, RestoreOutcome{Tick: o.Tick, Time: tickInstant(sc, o.Tick), Data: o.Data, Mode: o.Mode, Policy: o.Policy,
-			Test: o.Test, Succeeded: o.Succeeded, RPOSecs: o.RPOSecs, RPOGB: o.RPOGB, RTOSecs: o.RTOSecs})
+			From: o.From, At: tickInstant(sc, o.At), Test: o.Test, Succeeded: o.Succeeded, RPOSecs: o.RPOSecs, RPOGB: o.RPOGB, RTOSecs: o.RTOSecs})
 	}
 	return out
 }

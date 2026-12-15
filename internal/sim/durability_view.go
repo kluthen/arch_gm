@@ -188,6 +188,9 @@ type RestoreWhat struct {
 type RestoreChoices struct {
 	Whats     []RestoreWhat
 	Reinstall bool
+	// ReinstallSeconds is the reinstall's duration, the box's reinstall_time;
+	// 0 when Reinstall is false.
+	ReinstallSeconds int64
 }
 
 // RestoreChoices are box i's restore choices, empty for a box with neither
@@ -209,7 +212,7 @@ func (g *Game) RestoreChoices(i int) RestoreChoices {
 		c.Whats = append(c.Whats, w)
 	}
 	if g.Recoverable(i) {
-		c.Reinstall = true
+		c.Reinstall, c.ReinstallSeconds = true, g.reinstallSeconds(i)
 		what := registry.WhatImage + g.boxes[i].id
 		if copies := g.offeredCopies(what, true); len(copies) > 0 {
 			c.Whats = append(c.Whats, RestoreWhat{What: what, Modes: []string{registry.ModeFull}, Copies: copies})

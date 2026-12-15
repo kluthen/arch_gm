@@ -200,19 +200,7 @@ export const wordings: Readonly<Record<string, Wording>> = {
   internal_error: (refused, context) =>
     context.op === "create" ? words(m.scenarioNotLoaded) : unknownRefusal(refused),
   shutting_down: () => words(m.shuttingDown),
-  // Codes the UI never meets: they answer requests it does not make, or a
-  // server it is not served by.
-  view_forbidden: unknownRefusal,
-  author_only: unknownRefusal,
-  playtest_limit: unknownRefusal,
-};
-
-/**
- * The restore button's refusals (MS v0.5 §21.3; screens/restore, Refused),
- * worded apart from the API's error list: the server sends these codes
- * though the schema's list does not name them yet.
- */
-const restoreWordings: Readonly<Record<string, Wording>> = {
+  // The restore button's refusals (MS v0.5 §21.3; screens/restore, Refused).
   box_down: (refused, context) =>
     withValues(
       messages.restore.boxDown,
@@ -240,6 +228,11 @@ const restoreWordings: Readonly<Record<string, Wording>> = {
       context.box === undefined ? undefined : { box: context.box },
       refused,
     ),
+  // Codes the UI never meets: they answer requests it does not make, or a
+  // server it is not served by.
+  view_forbidden: unknownRefusal,
+  author_only: unknownRefusal,
+  playtest_limit: unknownRefusal,
 };
 
 /**
@@ -249,14 +242,7 @@ const restoreWordings: Readonly<Record<string, Wording>> = {
  */
 export function refusalWords(refused: RefusedRequest, context: RefusalContext = {}): Refusal {
   const code = refused.code;
-  const wording =
-    code === undefined
-      ? undefined
-      : Object.hasOwn(wordings, code)
-        ? wordings[code]
-        : Object.hasOwn(restoreWordings, code)
-          ? restoreWordings[code]
-          : undefined;
+  const wording = code !== undefined && Object.hasOwn(wordings, code) ? wordings[code] : undefined;
   return wording === undefined ? unknownRefusal(refused) : wording(refused, context);
 }
 
