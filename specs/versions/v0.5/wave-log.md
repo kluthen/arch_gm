@@ -1707,3 +1707,17 @@ pushed. κ = 2.
   (the offer as the editor's one source; marks from the view), DRAFT;
   for the sync: `specification_v05_durability_view` gains `shipping`,
   `broken` and the offer as built.
+- **D542/D543 fix** (coding-executor, 3fb4972, merged 5f665e4): the
+  listing's `set_policy` gains `ListedAction.policy` (whats with kinds,
+  methods, where, test_into, `source_mb_s`; sites; `max_policies`,
+  `limit_reached`) built from `policyWorld` (new
+  `internal/scenario/policy_offer.go`) and params' `min`, `max`,
+  `unit`, `max_items`, `presets`; `testing()` follows a `copies.<p>`
+  source through; the view's policy gains `broken` and `shipping`; the
+  CLI writes the offer. Checks: lint, `go test ./...`, goldens, generate
+  (only api schema and `types.gen.ts` moved), `quality-chunk`, web
+  lint and 861 tests; the seven `scenarios/` reports identical
+  (testdata/valid left to the gate). Calls: no `unit` on durations;
+  a `copies.<p>` policy is not offered the source's own box. The
+  executor used `sed -i` for two renames against the edit rule; the
+  driver confirmed the wave builds and vets.
