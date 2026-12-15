@@ -901,7 +901,7 @@ state and ports, for chunk 22b's architecture document.
   Largest context: chunk 17's first owner (297k, 146 calls: a full
   extraction plus a trial merge), under 350k.
 
-##### v0.5.1 wave 4
+### v0.5.1 wave 4
 
 - Time: 2026-12-15 14:04 → 2026-12-15 16:30 (2h26)
 - Agents: 13 · tool calls: 502 · model turns: 499
@@ -910,7 +910,7 @@ state and ports, for chunk 22b's architecture document.
 - Cost: $26.14 at API list prices (checked 2026-11-12)
 - Ends: at its last tagged agent (not merged yet)
 
-##### By role
+### By role
 | role | agents | calls | tokens in | out | cost | share | max ctx |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | senior-executor | 4 | 317 | 49.9M | 287k | $19.38 | 74% | 297k |
@@ -920,7 +920,7 @@ state and ports, for chunk 22b's architecture document.
 | coding-executor | 1 | 32 | 1.6M | 12k | $0.44 | 2% | 69k |
 | spec-writer | 1 | 8 | 371k | 3k | $0.39 | 1% | 51k |
 
-##### By chunk
+### By chunk
 | chunk | agents | calls | tokens in | out | cost | share | max ctx |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | 16 | 1 | 70 | 11.0M | 109k | $5.57 | 21% | 245k |
@@ -929,7 +929,7 @@ state and ports, for chunk 22b's architecture document.
 | 24 | 3 | 64 | 6.0M | 52k | $3.09 | 12% | 155k |
 | outside chunks |  |  |  |  | $5.51 | 21% |  |
 
-##### By activity (tool calls)
+### By activity (tool calls)
 | activity | calls | share | writes | results |
 |---|---:|---:|---:|---:|
 | dispatch | 13 | 3% |  | 13k |
@@ -946,7 +946,7 @@ state and ports, for chunk 22b's architecture document.
 | other files | 13 | 3% | 3 | 139k |
 | other tools | 13 | 3% |  | 790 |
 
-##### Largest contexts
+### Largest contexts
 | agent | task | calls | max ctx | cost |
 |---|---:|---:|---:|---:|
 | senior-executor | v0.5.1 chunk 17 market | 147 | 297k | $9.77 |
