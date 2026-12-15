@@ -124,3 +124,21 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
     the set is the listed packages plus every package under
     `internal/sim/`, found in the tree.
   - Figures: 1 agents, 14 tool calls, 465k tokens in / 15k out, max context 43k, $0.29 at API prices.
+- **Chunk 3 merged, Done when partly met** (90496329, merge d118912a;
+  chunk-builder). `internal/sim/order_hardware_test.go`: the probe's ten
+  points (notice kinds, box states, hash, the hardware's next instant)
+  recorded from today's code, plus a two-point test of a power cut under
+  a reinstall's boot; helpers `HardwareNext()`, `ForceRebuildHit(i)`.
+  Shown to fail on a reversal: row 2 (`arrayLostData` at once: kinds
+  `data_lost,restore_failed`); row 3 power off (boxes settled before the
+  power: `app=up`); row 4 (array remade after the check; work's end read
+  before the change); row 1's `endBoot` before `fleet.change`.
+  **Not met:** row 1's box change against `dropIO` and row 3's power
+  return against the boxes ("each seeing the new power": `changeBox`
+  reads no site power) showed no reversal; the failed rebuild is pinned
+  by recorded values, not by a reversal. Chunk checks pass; bench
+  first-server best 343.4 ns/tick (M0 343.9).
+  - Driver: a `senior-executor` resumes on the three items (find a
+    reversal an order test catches, or prove the order unobservable,
+    as evidence for the owner; no edit to the map, plan or spec).
+  - Figures (builder): 1 agents, 38 tool calls, 2.6M tokens in / 40k out, max context 86k, $0.95 at API prices.
