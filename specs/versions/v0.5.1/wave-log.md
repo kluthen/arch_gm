@@ -1093,3 +1093,76 @@ state and ports, for chunk 22b's architecture document.
     89.4, save 89.3 → 89.1, `web/src/durability.ts` 94.63 → 92.53,
     with no `web/` change: a run-to-run variance), so a move doesn't
     lock in a drop.
+- **Wave sync** (c3ff449a, documentalist): `module_simulation`
+  (STABLE, architecture) interface gains `monitoring.go` (a named field,
+  holding no `*Game`, reading the others through pointers handed at
+  build); `subsystems.go` now holds two embedded structs, `durability`
+  and `flowPlan`. Chunk 19's Revision not applied (dropped). Tag
+  `@spec-link [[module_simulation]]` placed on `monitoring.go`.
+  `specification_package_dependencies` still holds after chunk 23; no
+  `api_session` tag on `session/types.go` (aliases only). No drift;
+  `atd lint` passes.
+- `doc-ids compare main v0.5.1-w5`: 0 collisions.
+- **Report to the owner** (2026-12-15): chunks 21, 23 merged; 19 and
+  20 dropped (G4, spec D572); the gate passes; the sync above. For the
+  owner: G5 / O87 (MS §15 item 11 with durability embedded; blocks the
+  release gate only); chunk 23's `cli` imports (`catalog.go`,
+  `replay.go` keep `sim`); plan v12's `module_simulation` Revisions,
+  added after approval. Merge into main waits on the owner (G3).
+  Branches left: `v0.5.1-c21-monitoring`, `v0.5.1-c23-session-types`
+  (worktrees removed), the wave branch and worktree.
+- **Cost:** 9 agents, 168 tool calls, 11.2M tokens in / 113k out, max context 136k, $6.60 at API prices.
+  Largest context: chunk 19's coding-leader (128k), under 350k.
+### v0.5.1 wave 5
+
+- Time: 2026-12-15 18:47 → 2026-12-15 19:52 (1h04)
+- Agents: 9 · tool calls: 168 · model turns: 166
+- Tokens in: 11.2M (fresh 354, cache write 699k, cache read 10.5M) · out: 113k
+- Max context: 136k (driver (top level): driver session e22c3ddf)
+- Cost: $6.60 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: db7ab6f0
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| driver (top level) | 1 | 34 | 4.1M | 29k | $2.32 | 35% | 136k |
+| spec-writer | 2 | 37 | 2.3M | 19k | $1.42 | 22% | 86k |
+| coding-leader | 1 | 18 | 1.3M | 19k | $1.23 | 19% | 128k |
+| chunk-builder | 2 | 52 | 2.5M | 25k | $0.97 | 15% | 73k |
+| documentalist | 2 | 19 | 656k | 8k | $0.38 | 6% | 49k |
+| codebase-explorer | 1 | 8 | 279k | 14k | $0.27 | 4% | 46k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 19 | 3 | 55 | 3.5M | 49k | $2.55 | 39% | 128k |
+| 21 | 1 | 36 | 2.1M | 19k | $0.75 | 11% | 73k |
+| 23 | 1 | 16 | 394k | 6k | $0.22 | 3% | 31k |
+| outside chunks |  |  |  |  | $3.08 | 47% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 8 | 5% |  | 8k |
+| doc-get | 3 | 2% |  | 8k |
+| plan | 32 | 19% | 7 | 105k |
+| spec | 7 | 4% |  | 20k |
+| intent | 8 | 5% | 2 | 24k |
+| other docs | 1 | 1% |  | 16k |
+| source | 2 | 1% | 2 | 3k |
+| checks | 1 | 1% |  | 6k |
+| git | 18 | 11% |  | 59k |
+| shell other | 70 | 42% | 19 | 162k |
+| skills | 5 | 3% |  | 170 |
+| other files | 4 | 2% |  | 72k |
+| other tools | 9 | 5% |  | 641 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| driver (top level) | driver session e22c3ddf | 34 | 136k | $2.32 |
+| coding-leader | v0.5.1 chunk 19 durability | 18 | 128k | $1.23 |
+| spec-writer | Clear G4, revise plan | 29 | 86k | $1.05 |
+| chunk-builder | v0.5.1 chunk 21 monitoring | 36 | 73k | $0.75 |
+| spec-writer | Wave 5 plan correction | 8 | 52k | $0.38 |
