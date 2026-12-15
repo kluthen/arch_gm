@@ -705,3 +705,25 @@ state and ports, for chunk 22b's architecture document.
   spec`. All passed. No engine code changed, so there was no M1 run.
 - **Figures:** 2 agents, 60 calls, 5.9M in / 51k out, max ctx 155k,
   $2.98.
+
+## Wave 4 — chunks 16, 17, 18 (2026-12-15)
+
+- **Branch:** `v0.5.1-w4` cut from main 5aa3c135 (wave 3 and chunk 24
+  merged).
+- **Preflight** (documentalist, ATD; `atd search` unavailable, tags read
+  per file): 16 PROCEED, 17 PROCEED, 18 PROCEED. No captures, no
+  records changed, nothing for the owner.
+  - Governing, 16: `specification_hardware_state_section`,
+    `rule_hardware_instants_order_in_a_tick`, `rule_seeded_random_streams`,
+    `rule_site_power_and_ups`, `specification_site_reachability`,
+    `specification_shop_state`, `specification_known_hardware_projection`.
+  - Governing, 17: `specification_segment_minute_pipeline`,
+    `rule_segment_minute_order`, `specification_offer_state`,
+    `specification_contract_account_state`,
+    `specification_marketing_push_state`,
+    `specification_offer_effects_registry`, `module_ledger`,
+    `rule_daily_batch`.
+  - Governing, 18: `rule_ui_holds_no_rule`.
+  - Plan correction sent to spec-writer: chunk 18's Atoms line gains
+    `ui_game_screen_regions`, `specification_ui_v04_screen_slots` (both
+    name `rail/BoxTab.vue`; no atom change).
