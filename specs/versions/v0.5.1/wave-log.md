@@ -365,3 +365,84 @@ state and ports, for chunk 22b's architecture document.
   (86) and `methods_per_type` (688), never moved at a wave gate under
   D568, plus `avail` and `save` coverage, since a move doesn't lock in a
   drop. The comparison with the gate's report: "no figure is worse".
+- **Wave sync** (71dfc93, documentalist). Chunks 7, 8 and 10's
+  Revisions were applied through `atd update`:
+  - `module_internal_packages`
+  - `specification_determinism_rules_test`
+  - `entity_scenario`
+  - `module_simulation`: calendar and the queue paragraph, plus
+    `subsystems.go` in its file list (not planned; kept, it is true)
+  - `entity_notice`
+  - `module_view`
+  - `api_registry_entry_interfaces` (STABLE, for the owner's review)
+  - `specification_hardware_instants_queue`
+  - `specification_contract_renewal_step`
+
+  One tag placed (`subsystems.go`). No drift, no status advanced, and
+  `atd lint` passes. No dependency changed, so no security-advisor check.
+- **For the owner's review:**
+  - The rewording of `api_registry_entry_interfaces`.
+  - Whether to rename the `watch` struct to `monitoring` (lexicon),
+    before chunk 21.
+  - The baseline move, with its four held figures.
+- **doc-ids compare main v0.5.1-w2:** 0 collisions.
+- **Open for wave 3** (9, 13, 14, 15): no gate held beyond the owner's
+  go. Chunk branches `v0.5.1-c{7,8,10,11,12}-*` are kept until the merge.
+- **Wave 2 cost:** 10 agents, 411 tool calls, 30.5M tokens in / 197k
+  out, max context 132k, $9.94 at API prices. No agent passed 350k.
+
+### v0.5.1 wave 2
+
+- Time: 2026-12-15 11:11 → 2026-12-15 12:37 (1h26)
+- Agents: 10 · tool calls: 411 · model turns: 412
+- Tokens in: 30.5M (fresh 850, cache write 838k, cache read 29.7M) · out: 197k
+- Max context: 132k (driver (top level): driver session c2188add)
+- Cost: $9.94 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: dfb7334f
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| chunk-builder | 4 | 231 | 16.2M | 101k | $3.52 | 35% | 127k |
+| senior-executor | 1 | 67 | 6.2M | 39k | $2.62 | 26% | 126k |
+| driver (top level) | 1 | 43 | 5.0M | 26k | $2.38 | 24% | 132k |
+| documentalist | 2 | 31 | 1.5M | 15k | $0.58 | 6% | 67k |
+| spec-writer | 1 | 9 | 455k | 6k | $0.49 | 5% | 59k |
+| coding-executor | 1 | 30 | 1.2M | 9k | $0.34 | 3% | 54k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 7 | 1 | 91 | 8.5M | 39k | $1.54 | 15% | 127k |
+| 8 | 1 | 52 | 2.9M | 21k | $0.68 | 7% | 81k |
+| 10 | 1 | 67 | 6.2M | 39k | $2.62 | 26% | 126k |
+| 11 | 1 | 28 | 837k | 10k | $0.36 | 4% | 40k |
+| 12 | 1 | 60 | 4.0M | 31k | $0.94 | 9% | 98k |
+| outside chunks |  |  |  |  | $3.79 | 38% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 9 | 2% |  | 9k |
+| doc-get | 3 | 1% |  | 15k |
+| plan | 20 | 5% | 8 | 47k |
+| spec | 2 | 0% | 1 | 425 |
+| intent | 18 | 4% |  | 61k |
+| other docs | 8 | 2% | 1 | 41k |
+| source | 56 | 14% | 27 | 115k |
+| checks | 20 | 5% |  | 10k |
+| git | 48 | 12% |  | 112k |
+| shell other | 202 | 49% | 44 | 368k |
+| skills | 3 | 1% |  | 96 |
+| other files | 11 | 3% |  | 45k |
+| other tools | 11 | 3% |  | 855 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| driver (top level) | driver session c2188add | 43 | 132k | $2.38 |
+| chunk-builder | v0.5.1 chunk 7 text calendar | 91 | 127k | $1.54 |
+| senior-executor | v0.5.1 chunk 10 queue kinds | 67 | 126k | $2.62 |
+| chunk-builder | v0.5.1 chunk 12 UI copies | 60 | 98k | $0.94 |
+| chunk-builder | v0.5.1 chunk 8 notice kinds | 52 | 81k | $0.68 |
