@@ -1,3 +1,4 @@
+// @spec-link [[module_simulation]]
 package sim
 
 import (

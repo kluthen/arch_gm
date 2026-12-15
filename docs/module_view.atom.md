@@ -30,7 +30,7 @@ Every client sees the game through one projection, so the player view shows exac
 - The document holds what the game itself holds. The journals (notices, ledger entries, the alert log, the action log), the 14-day history and the speed are the session's and the live driver's, each served by its own operation.
 
 ## TECHNICAL INTERFACE
-internal/view/view.go: View, Player, Omniscient, Parse, State and the state document's types. internal/view/hardware.go: the v0.4 hardware parts. internal/view/scenario.go: ScenarioObjectives, ScenarioSegments, ScenarioSites. internal/view/notices.go: the notice kinds' fields. internal/view/observables.go: Observables, Streamed. view imports sim, scenario, registry and money, never session or anything above it.
+internal/view/view.go: View, Player, Omniscient, Parse, State and the state document's types. internal/view/hardware.go: the v0.4 hardware parts. internal/view/scenario.go: ScenarioObjectives, ScenarioSegments, ScenarioSites. internal/view/notices.go: the notice kinds' fields, which view derives from the registry set's notice-kind entries (internal/content/notice_kinds.go declares them), NoticeKindsOf(set). internal/view/observables.go: Observables, Streamed. view imports sim, scenario, registry and money, never session or anything above it.
 
 ## EXPECTATION
 - The player document holds exactly the player observables and the player fields of entity_state_document, and no omniscient key.

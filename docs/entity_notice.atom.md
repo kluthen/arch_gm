@@ -29,7 +29,7 @@ The game speaks to the player through notices of one shape, handed to the caller
 - Hand-out: each notice is appended to the game's outbox as it is emitted; the caller takes them in order (TakeNotices, module_simulation) and journals them. Notices are not game state: they are not encoded and change no hash. The journal, and reading it since a tick, are the session's.
 
 ## TECHNICAL INTERFACE
-internal/sim/notices.go: Notice{Tick int64; Kind string; Severity Severity; Text string; Fields []Field}, Field{Name, Value string}, Severity with Info, Warning and Critical, the notice kinds' name constants (NoticeGameStarted … NoticeGameEnded), equal to their registry names, and NoticeKinds, their list in the order of the catalogue.
+internal/sim/notices.go: Notice{Tick int64; Kind NoticeKind; Severity Severity; Text string; Fields []Field}, Field{Name, Value string}, Severity with Info, Warning and Critical, NoticeKind, a string type, its constants (NoticeGameStarted … NoticeGameEnded), equal to their registry names, and NoticeKinds, a []NoticeKind, their list in the order of the catalogue.
 
 ## EXPECTATION
 - A seeded run emits each notice kind at its moment with its severity: game_ended critical when lost, info when won.
