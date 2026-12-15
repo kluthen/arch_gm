@@ -53,3 +53,19 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   from `main` at a227d13a.
 - `chunk-cost plan`: every chunk under the split threshold (chunk 1's
   projected peak 218k); no split.
+- **Wave preflight** (documentalist, b81b4f05; `atd lint` passes):
+  chunk 1 PROCEED (`req_quality`, nearest parent; the capture below);
+  chunk 2 PROCEED, its Revisions pre-authorized by the plan
+  (`specification_package_dependencies`,
+  `specification_determinism_rules_test`, applied at the wave sync);
+  chunk 3 PROCEED (`rule_failures_on_one_tick_ordered`,
+  `rule_hardware_instants_order_in_a_tick`, `rule_order_part_action`);
+  chunk 4 PROCEED (none; nearest `rule_tick_processing_order`,
+  `req_deterministic_simulation`); chunk 5 PROCEED
+  (`rule_tick_processing_order`, `rule_segment_minute_order`). No plan
+  correction; nothing for the owner.
+- **Capture:** `specification_quality_shared_lists` (ARCHITECTURE
+  SPECIFICATION, DRAFT, parent `req_quality`): the exceptions list at
+  `tools/quality/type-exceptions.txt` and the ownership table at
+  `tools/quality/ownership/owners.txt`, both shared lists; their exact
+  text format is chunk 1's owner's to fix, the atom completed after.
