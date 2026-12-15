@@ -112,11 +112,16 @@ Behaviour unchanged means, at every wave gate and at the release gate:
    package this release creates on the simulation side.
 7. **Quality:** `make quality` passes against the baseline moved at the
    release's start (section 12), and the baseline only moves the right
-   way after that.
-8. **Cost per tick:** `make bench`, best of three runs on the reference
-   machine, each scenario's mean tick within 5 % of the figure measured
-   on `main` before the first wave. The split's hot loops use concrete
-   types, never interface calls per box or per class.
+   way after that. At a wave gate, while the game object is being
+   split, the methods-per-type and fields-per-struct figures may be
+   worse than the baseline, recorded but not failing; the release gate
+   holds them to it (spec D568).
+8. **Cost per tick:** `make bench` on the reference machine, each
+   scenario's mean tick within 5 % of the figure measured on `main`
+   before the first wave: best of three runs at the release gate; one
+   run at a wave gate, best of three only when a figure is past the
+   limit (spec D568). The split's hot loops use concrete types, never
+   interface calls per box or per class.
 9. **The wire and saves keep every string:** every kind, state and
    notice name keeps its exact text in scenarios, saves, the API, the
    stream and the reports.

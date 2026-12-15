@@ -1,6 +1,9 @@
 # v0.5.1 — Build plan
 
-Status: v2 (2026-12-15): spec D560, D561 (the architecture document:
+Status: v3 (2026-12-15): spec D568 (the wave gate lightened, the full
+checks at the release gate only; the two shape figures allowed worse
+at a wave gate).
+v2 (2026-12-15): spec D560, D561 (the architecture document:
 chunk 22 split, 22b writes it; each chunk names its section; M4).
 v1 (2026-12-15): written from the [master spec](master-spec.md)
 draft on `v0.5.1-prep`, under the owner's delegation; the split's
@@ -112,13 +115,25 @@ named in chunk 20). Each chain is two chunks.
   of the screens it touches (`make e2e E2E_SPEC=<spec>`); a chunk that
   touches `internal/sim`, `internal/flow` or `internal/ledger`: `make
   bench` on `first-server` against M0, best of three.
-- **Wave gate:** `make lint test e2e`, `make generate` and `git diff
-  --exit-code`, the golden replays with the snapshot sweep, M1, M2,
-  `make quality` against the committed baseline, then the baseline
-  moved to the gate's figures when one improved (`make
+- **Wave gate** (spec D568): `make lint`; the Go tests once, inside
+  `make quality QUALITY_ALLOW="go.shape.methods_per_type
+  go.shape.fields_per_struct"` against the committed baseline (`go
+  test -cover ./...`: the golden replays and chunk 2's snapshot sweep
+  run in it, and a failed test fails it); `make test-race` (the race
+  detector on the packages that start goroutines: `internal/cli`,
+  `httpapi`, `live`, `stream`); `make test-web`; `make e2e`; `make
+  generate` and `git diff --exit-code`; M1 (one run), M2; then the
+  baseline moved to the gate's figures when one improved (`make
   quality-baseline`, said in the wave log: an improvement, not a
   regression, needs no decision); `doc-ids lint spec`; then the
-  documentalist sync, after the tests.
+  documentalist sync, after the tests. No `make test` and no separate
+  golden step. While the rework splits `sim.Game` (MS §12, §15), the
+  two figures QUALITY_ALLOW names may be worse than the baseline:
+  they print as "worse, allowed" and do not fail; the driver records
+  them and their offenders in the wave log, and the baseline is never
+  moved for them (a move at that gate keeps their committed values).
+  QUALITY_ALLOW covers only those two figures: any other figure worse
+  than the baseline still fails the gate.
 - **The sweep** (`make whole-game`): at the release gate only.
 - **Performance figures** on the reference machine, processor and
   versions recorded; a virtual machine's figure never gates.
@@ -131,7 +146,7 @@ named in chunk 20). Each chain is two chunks.
 | Measurement or check | Who runs it | Records |
 |---|---|---|
 | M0. `make bench` on `main` before wave 1, best of three: every bench scenario's mean tick and the Go benchmarks (`BenchmarkTickCaps` among them) | the driver, at wave 1's start | figures, machine |
-| M1. `make bench` against M0: each mean within 5 % (MS §4, item 8) | every wave gate; the release gate | figures, machine |
+| M1. `make bench` against M0: each mean within 5 % (MS §4, item 8) | every wave gate: one run, best of three only when a mean is past 5 %; the release gate: best of three | figures, machine |
 | M2. The eight committed scenarios' `validation.json` unchanged (`make check-reports`, chunk 2) | every wave gate from wave 1; the release gate | pass, or the diff |
 | M3. The size figures of MS §12 against their values at chunk 1; the game object's excess methods (MS §15, item 11) | the release gate | figures |
 | M4. The architecture document against the merged code: each statement checked (an independent `reviewer` or `codebase-explorer` pass, not chunk 22b's owner) | the release gate | statements checked, any false one and its fix |
@@ -976,7 +991,13 @@ Architecture doc: §2 (MS §17)
 ## Release gate
 
 Every item of the [definition of done](master-spec.md#15-definition-of-done)
-on the merged code; M1, M2, M3; M4, the architecture document matching
+on the merged code, with the full checks (spec D568): `make lint test
+e2e` (`make test` is the Go tests under the race detector, and the
+UI's); `make generate` and `git diff --exit-code`; `make quality`
+without QUALITY_ALLOW, so `go.shape.methods_per_type` and
+`go.shape.fields_per_struct` are held to the committed baseline: the
+rework leaves them no worse than at chunk 1 (M3; definition of done
+item 11); M1 best of three, M2, M3; M4, the architecture document matching
 the code as built (checked, not assumed); the sweep (`make whole-game`); the
 engine reports 0.5.1, the saves' `engine` field the only golden bytes
 re-recorded (said in its commit); the release notes

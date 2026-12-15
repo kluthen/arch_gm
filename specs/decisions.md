@@ -2039,3 +2039,11 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   G1 cleared, and the owner's "you may start" clears G2 (`v0.5.1-prep`
   merged into `main`, not pushed). Owner's ruling. Now in: v0.5.1
   [build plan](versions/v0.5.1/build-plan.md) header, gates G1, G2.
+- **D568 (2026-12-15): v0.5.1's wave gate lightened, the full checks
+  at the release gate only;** the methods-per-type and
+  fields-per-struct figures may be worse at a wave gate (QUALITY_ALLOW),
+  held at the release gate. Owner's ruling: wave 1's gate took about
+  33 min (`make test` 10.5, the bench three times 12, e2e 6.2, `make
+  quality` 4 re-running every Go test, the golden step 0.8, already in
+  the tests). Now in: v0.5.1 [build plan](versions/v0.5.1/build-plan.md)
+  Workflow deltas "Wave gate", M1, Release gate; MS §4 items 7, 8.
