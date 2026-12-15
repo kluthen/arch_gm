@@ -89,3 +89,6 @@ state and ports, for chunk 22b's architecture document.
   `view.NoticeAlternatives`; chunk 8's scope says so). Owner review,
   register row 14. Chunk 6 resumed by a fresh chunk-builder from WIP
   4860216.
+- **Chunk 6 merged** (918dc62; two chunk-builders): `internal/jsonschema`
+  (stdlib-only leaf), the five copies gone, schemas byte-identical,
+  D566/D567 applied. Figures: 2 agents, 54 tool calls, 2.4M tokens in / 33k out, max context 79k, $0.81 at API prices.

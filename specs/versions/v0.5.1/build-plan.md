@@ -67,7 +67,7 @@ is corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5, 6 | G1, G2 | in progress |
+| 1 | 1, 2, 3, 4, 5, 6 | G1, G2 | gate |
 | 2 | 7, 8, 10, 11, 12 | wave 1 | planned |
 | 3 | 9, 13, 14, 15 | wave 2 | planned |
 | 4 | 16, 17, 18 | wave 3 | planned |
@@ -362,7 +362,8 @@ Architecture doc: §5 (MS §17)
 
 ### Chunk 6 — One JSON-Schema builder
 
-Status: in progress
+Status: merged (w1, 918dc62)
+Record: aed4c25; stopped once on `module_save`'s import rule, settled by D566, D567 (plan v4); resumed from WIP 4860216 by a fresh owner.
 Wave: 1
 Owner: builder
 Depends on: G1
