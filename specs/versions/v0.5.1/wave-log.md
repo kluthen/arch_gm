@@ -727,3 +727,11 @@ state and ports, for chunk 22b's architecture document.
   - Plan correction sent to spec-writer: chunk 18's Atoms line gains
     `ui_game_screen_regions`, `specification_ui_v04_screen_slots` (both
     name `rail/BoxTab.vue`; no atom change).
+- **Plan v11** (e4e49e69, spec-writer): chunk 18's Atoms line gains the
+  two atoms; its split rule written: it stays whole (six components cut
+  from one file; halves would both change `BoxTab.vue`; projected peak
+  209k).
+- **Dispatched** (κ = 2): chunk 16 (senior-executor,
+  `v0.5.1-c16-hardware`), chunk 17 (senior-executor,
+  `v0.5.1-c17-market`), both cut from 2cbfc5dd. Chunk 18 (chunk-builder)
+  waits for a slot.
