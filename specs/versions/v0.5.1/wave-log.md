@@ -213,3 +213,37 @@ state and ports, for chunk 22b's architecture document.
 | driver (top level) | driver session 8a6cdce5 | 26 | 93k | $1.37 |
 | chunk-builder | v0.5.1 chunk 6 jsonschema | 37 | 79k | $0.65 |
 
+
+## Wave 2 (chunks 7, 8, 10, 11, 12)
+
+- **Start** (2026-12-15): `v0.5.1-w2` cut from `main` f02c853 in
+  `/home/bastien/work/arch_gm-wt/v0.5.1-w2`. κ = 3 for this wave, on the
+  owner's word ("3 chunk parallel").
+- **Wave preflight** (documentalist): 7 PROCEED WITH NOTES, 8 PROCEED
+  WITH NOTES, 10 PROCEED WITH NOTES, 11 PROCEED, 12 PROCEED. No
+  architecture capture. Notes were missing Atoms and Revisions lines on
+  7, 8 and 10. They went to spec-writer and were applied before those
+  chunks started (plan v6, 2686374).
+- **For the owner:** chunk 8's Revision rewords the STABLE atom
+  `api_registry_entry_interfaces`: NoticeKind entries carry their fields
+  as data and still no method. A builder that finds it needs a method
+  stops and reports.
+- **Dispatch:** 11 and 12 started at once, since the corrections don't
+  touch them. 7 started after 2686374. 10 takes the next free slot, and
+  8 follows 7's merge.
+- **Chunk 12 merged** (4b55dbb). One helper each for time (`web/src/time.ts`),
+  boxes (`boxOf`/`boxLabel` in `web/src/boxes.ts`), the site label and
+  acknowledgement (`web/src/acknowledge.ts`). Checks: lint clean, vitest 986/986, e2e
+  `alerts`, `sites` and `box-v05` 13/13. Left for the gate:
+  - `make quality-chunk` fails only on `web.tests_failed`: 1–2 tests that
+    also fail on the base under load (`policy-editor` "asks at once for
+    the draft…", `game-store` "money is never computed outside
+    format.ts").
+  - It reports `go.complexity_over_15`: `internal/live/game.go
+    (*Game).loop`, from wave 1's gate fix, not this chunk.
+
+  Risk: `boxOf`'s cache (a WeakMap on the `boxes` array) is rebuilt only
+  when the length changes, so it assumes the store never replaces a box
+  in place. Check at the gate.
+  Figures: 1 agents, 60 tool calls, 4.0M tokens in / 31k out, max
+  context 98k, $0.94 at API prices.

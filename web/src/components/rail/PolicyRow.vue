@@ -13,9 +13,9 @@
 // @spec-link [[rule_on_screen_definitions_from_lexicon]]
 // @spec-link [[rule_ui_holds_no_rule]]
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
+import { boxLabel } from "../../boxes";
 import { useGameScreen } from "../../gameScreen";
 import {
-  boxLabel,
   destinationWords,
   isBroken,
   isStopped,
@@ -104,7 +104,7 @@ const stoppedLine = computed(() => {
       ? null
       : sourceBox(view.value ?? { boxes: [] }, props.policy.settings.what);
   return fill(m.shippingStopped, {
-    box: source === null || view.value === null ? "" : boxLabel(view.value, source),
+    box: source === null ? "" : boxLabel(view.value, source),
   });
 });
 const broken = computed(() => props.policy !== undefined && isBroken(props.policy));

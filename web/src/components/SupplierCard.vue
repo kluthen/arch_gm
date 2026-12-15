@@ -20,7 +20,8 @@ import { computed, nextTick, ref, useId, useTemplateRef, watch } from "vue";
 import { sendAction, type ActionEntry } from "../actions";
 import { amount, minuteInstant, wait } from "../format";
 import { controlsPresent, useGameScreen } from "../gameScreen";
-import { hardwarePart, type Supplier } from "../hardware";
+import { boxLabel } from "../boxes";
+import { hardwarePart, siteLabel, type Supplier } from "../hardware";
 import { useLateLoading } from "../loading";
 import { fill, messages } from "../messages";
 import type { FieldWords } from "../refusals";
@@ -143,11 +144,11 @@ const summary = computed(() => {
       box === null
         ? fill(s.summaryAt, {
             part: name,
-            site: state.value?.sites?.find((x) => x.id === found.site)?.label ?? found.site,
+            site: siteLabel(state.value, found.site),
           })
         : fill(s.summaryIn, {
             part: name,
-            box: state.value?.boxes.find((b) => b.id === box)?.label ?? box,
+            box: boxLabel(state.value, box),
           });
   }
   const at = expected.value?.at ?? null;

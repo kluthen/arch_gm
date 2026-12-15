@@ -31,6 +31,7 @@ import {
   partsOfBox,
   partsOfSite,
   siteInventory,
+  siteLabel,
   siteOf,
   siteOfBox,
   supplierOf,
@@ -168,12 +169,12 @@ const whereLine = computed(() => {
     if (p.travelling === props.site) {
       return { text: fill(t.whereTravellingHere, { at: w.at }), left: w.left };
     }
-    const to = siteOf(state.value, p.travelling)?.label ?? p.travelling;
+    const to = siteLabel(state.value, p.travelling);
     return { text: fill(t.whereTravelling, { site: to, at: w.at }), left: w.left };
   }
   if (p.site === props.site) return { text: t.whereHere, left: null };
   if (p.site !== null) {
-    const at = siteOf(state.value, p.site)?.label ?? p.site;
+    const at = siteLabel(state.value, p.site);
     return { text: fill(t.whereAt, { site: at }), left: null };
   }
   return { text: t.whereElsewhere, left: null };
