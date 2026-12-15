@@ -111,6 +111,15 @@ type Walker struct {
 	Before, After func(t reflect.Type) []any
 }
 
+// scalarTypes is the JSON type of each scalar Go kind.
+var scalarTypes = map[reflect.Kind]string{
+	reflect.String:  "string",
+	reflect.Int:     "integer",
+	reflect.Int64:   "integer",
+	reflect.Float64: "number",
+	reflect.Bool:    "boolean",
+}
+
 // SchemaOf is Go type t's schema; a pointer admits null unless omitted
 // when empty.
 func (w *Walker) SchemaOf(t reflect.Type, omitEmpty bool) (*Obj, error) {
@@ -137,14 +146,9 @@ func (w *Walker) SchemaOf(t reflect.Type, omitEmpty bool) (*Obj, error) {
 			return nil, err
 		}
 		return New("type", "object", "additionalProperties", values), nil
-	case t.Kind() == reflect.String:
-		return New("type", "string"), nil
-	case t.Kind() == reflect.Int || t.Kind() == reflect.Int64:
-		return New("type", "integer"), nil
-	case t.Kind() == reflect.Float64:
-		return New("type", "number"), nil
-	case t.Kind() == reflect.Bool:
-		return New("type", "boolean"), nil
+	}
+	if jt, ok := scalarTypes[t.Kind()]; ok {
+		return New("type", jt), nil
 	}
 	return nil, fmt.Errorf("%s: schema: no schema for type %v", w.Pkg, t)
 }

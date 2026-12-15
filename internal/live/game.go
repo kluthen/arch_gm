@@ -131,8 +131,22 @@ type Closer interface {
 func (g *Game) loop() {
 	defer close(g.done)
 	defer func() {
+		// A panic on this goroutine holds the game as failed (ISS-009):
+		// logged with its stack, its id and its tick, its observers closed
+		// without an end, out of the driver's listing, and every request on
+		// it, the one that was running included, refused with ErrFailed.
+		// Nothing is written: its save, snapshot and live log stay as last
+		// written.
 		if p := recover(); p != nil {
-			g.fail(p, debug.Stack())
+			g.gone = fmt.Errorf("%w: game %s", ErrFailed, g.id)
+			g.d.opt.Logf("live: game %s failed at tick %d: panic: %v\n%s", g.id, g.s.Tick(), p, debug.Stack())
+			g.d.unlist(g)
+			for _, o := range g.observers {
+				if c, ok := o.(Closer); ok {
+					c.Close()
+				}
+			}
+			g.observers = nil
 		}
 	}()
 	var woke func()
@@ -179,23 +193,6 @@ func (g *Game) loop() {
 			t.Stop()
 		}
 	}
-}
-
-// fail holds the game as failed after a panic p on its goroutine (ISS-009):
-// logged with its stack, its id and its tick, its observers closed without
-// an end, out of the driver's listing, and every request on it, the one
-// that was running included, refused with ErrFailed. Nothing is written:
-// its save, snapshot and live log stay as last written.
-func (g *Game) fail(p any, stack []byte) {
-	g.gone = fmt.Errorf("%w: game %s", ErrFailed, g.id)
-	g.d.opt.Logf("live: game %s failed at tick %d: panic: %v\n%s", g.id, g.s.Tick(), p, stack)
-	g.d.unlist(g)
-	for _, o := range g.observers {
-		if c, ok := o.(Closer); ok {
-			c.Close()
-		}
-	}
-	g.observers = nil
 }
 
 // sleep is how long the goroutine may sleep before the next batch, a
