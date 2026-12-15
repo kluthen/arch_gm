@@ -17,6 +17,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/kluthen/arch_gm/internal/jsonschema"
 	"github.com/kluthen/arch_gm/internal/version"
 )
 
@@ -181,134 +182,55 @@ func Encode(d *Document) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-// obj is a JSON object that keeps its keys in the order they were set.
-type obj struct {
-	keys []string
-	vals map[string]any
-}
-
-func newObj(kv ...any) *obj {
-	o := &obj{vals: map[string]any{}}
-	for i := 0; i+1 < len(kv); i += 2 {
-		o.set(kv[i].(string), kv[i+1])
-	}
-	return o
-}
-
-func (o *obj) set(k string, v any) *obj {
-	if _, ok := o.vals[k]; !ok {
-		o.keys = append(o.keys, k)
-	}
-	o.vals[k] = v
-	return o
-}
-
-func (o *obj) MarshalJSON() ([]byte, error) {
-	var b bytes.Buffer
-	b.WriteByte('{')
-	for i, k := range o.keys {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		kb, err := json.Marshal(k)
-		if err != nil {
-			return nil, err
-		}
-		b.Write(kb)
-		b.WriteByte(':')
-		var vb bytes.Buffer
-		enc := json.NewEncoder(&vb)
-		enc.SetEscapeHTML(false)
-		if err := enc.Encode(o.vals[k]); err != nil {
-			return nil, err
-		}
-		b.Write(bytes.TrimSuffix(vb.Bytes(), []byte("\n")))
-	}
-	b.WriteByte('}')
-	return b.Bytes(), nil
-}
-
-// closedObject is the schema of struct type t, described by doc when it is
-// not empty: its fields' schemas from
-// props, by JSON name, in the type's order; every field required unless
-// omitempty; no other property. A field without a schema, or a schema
-// naming no field, is an error.
-func closedObject(t reflect.Type, doc string, props map[string]*obj) (*obj, error) {
-	properties := newObj()
-	var required []string
-	for _, f := range jsonFields(t) {
-		p, ok := props[f.name]
-		if !ok {
-			return nil, fmt.Errorf("save: schema: %s.%s has no schema", t.Name(), f.name)
-		}
-		properties.set(f.name, p)
-		if !f.omitEmpty {
-			required = append(required, f.name)
-		}
-	}
-	if len(properties.keys) != len(props) {
-		return nil, fmt.Errorf("save: schema: %s has schemas for fields it does not have", t.Name())
-	}
-	o := newObj()
-	if doc != "" {
-		o.set("description", doc)
-	}
-	return o.set("type", "object").set("properties", properties).set("required", required).set("additionalProperties", false), nil
-}
-
-func describe(doc string, kv ...any) *obj { return newObj(append([]any{"description", doc}, kv...)...) }
-
 // Schema is the save's JSON Schema (draft 2020-12), generated from the
 // document's types: what archgm schema save prints and
 // schema/save-v1.schema.json holds. The embedded scenario refers to the
 // scenario schema by its file name.
 func Schema() ([]byte, error) {
-	tick := func(doc string) *obj { return describe(doc, "type", "integer", "minimum", 0) }
-	scenario, err := closedObject(reflect.TypeFor[Scenario](), "The scenario played, embedded so the save plays anywhere.", map[string]*obj{
-		"id":       describe("The scenario's id.", "type", "string", "minLength", 1),
-		"sha256":   describe("The canonical scenario JSON's SHA-256: the version played.", "type", "string", "pattern", hashSyntax.String()),
-		"document": describe("The scenario, embedded in its canonical JSON form.", "$ref", "scenario-v1.schema.json"),
+	tick := func(doc string) *jsonschema.Obj { return jsonschema.Describe(doc, "type", "integer", "minimum", 0) }
+	scenario, err := closedObject(reflect.TypeFor[Scenario](), "The scenario played, embedded so the save plays anywhere.", map[string]*jsonschema.Obj{
+		"id":       jsonschema.Describe("The scenario's id.", "type", "string", "minLength", 1),
+		"sha256":   jsonschema.Describe("The canonical scenario JSON's SHA-256: the version played.", "type", "string", "pattern", hashSyntax.String()),
+		"document": jsonschema.Describe("The scenario, embedded in its canonical JSON form.", "$ref", "scenario-v1.schema.json"),
 	})
 	if err != nil {
 		return nil, err
 	}
-	action, err := closedObject(reflect.TypeFor[Action](), "", map[string]*obj{
+	action, err := closedObject(reflect.TypeFor[Action](), "", map[string]*jsonschema.Obj{
 		"tick":   tick("The tick the action applied at; actions are in the order they applied."),
-		"kind":   describe("The action: restart, resize, alert_set, alert_delete or alert_ack.", "type", "string", "minLength", 1),
-		"target": describe("The box acted on; left out for the alert actions.", "type", "string"),
-		"params": describe("The action's parameters; {} when there is none.", "type", "object"),
+		"kind":   jsonschema.Describe("The action: restart, resize, alert_set, alert_delete or alert_ack.", "type", "string", "minLength", 1),
+		"target": jsonschema.Describe("The box acted on; left out for the alert actions.", "type", "string"),
+		"params": jsonschema.Describe("The action's parameters; {} when there is none.", "type", "object"),
 	})
 	if err != nil {
 		return nil, err
 	}
-	checkpoint, err := closedObject(reflect.TypeFor[Checkpoint](), "", map[string]*obj{
+	checkpoint, err := closedObject(reflect.TypeFor[Checkpoint](), "", map[string]*jsonschema.Obj{
 		"tick":  tick("The tick that ended the game day; checkpoint ticks strictly increase, none after the save's tick."),
-		"state": describe("The state hash at that tick.", "type", "string", "pattern", stateSyntax.String()),
+		"state": jsonschema.Describe("The state hash at that tick.", "type", "string", "pattern", stateSyntax.String()),
 	})
 	if err != nil {
 		return nil, err
 	}
-	top, err := closedObject(reflect.TypeFor[Document](), "", map[string]*obj{
-		"format":      describe("The file's format.", "const", Format),
-		"version":     describe("The format version.", "enum", []int{Version}),
-		"engine":      describe("The engine version that wrote the save.", "type", "string", "minLength", 1),
+	top, err := closedObject(reflect.TypeFor[Document](), "", map[string]*jsonschema.Obj{
+		"format":      jsonschema.Describe("The file's format.", "const", Format),
+		"version":     jsonschema.Describe("The format version.", "enum", []int{Version}),
+		"engine":      jsonschema.Describe("The engine version that wrote the save.", "type", "string", "minLength", 1),
 		"scenario":    scenario,
 		"tick":        tick("How far the game has been played."),
-		"status":      describe("How the game stands.", "type", "string", "enum", []Status{StatusInProgress, StatusEnded}),
-		"actions":     describe("The accepted player actions, alert actions included, in the order they applied.", "type", "array", "items", action),
-		"checkpoints": describe("The state hash at the end of every game day, up to tick.", "type", "array", "items", checkpoint),
+		"status":      jsonschema.Describe("How the game stands.", "type", "string", "enum", []Status{StatusInProgress, StatusEnded}),
+		"actions":     jsonschema.Describe("The accepted player actions, alert actions included, in the order they applied.", "type", "array", "items", action),
+		"checkpoints": jsonschema.Describe("The state hash at the end of every game day, up to tick.", "type", "array", "items", checkpoint),
 	})
 	if err != nil {
 		return nil, err
 	}
-	o := newObj(
+	o := jsonschema.New(
 		"$schema", "https://json-schema.org/draft/2020-12/schema",
 		"title", fmt.Sprintf("arch_gm save (%s, version %d)", Format, Version),
 		"description", "Generated by archgm schema save from the engine's types; do not edit.",
 	)
-	for _, k := range top.keys {
-		o.set(k, top.vals[k])
-	}
+	o.Merge(top)
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
 	enc.SetEscapeHTML(false)
@@ -317,6 +239,13 @@ func Schema() ([]byte, error) {
 		return nil, err
 	}
 	return b.Bytes(), nil
+}
+
+// closedObject is the schema of struct type t, described by doc when it is
+// not empty: its fields' schemas from props, by JSON name; an empty
+// required list is written as null.
+func closedObject(t reflect.Type, doc string, props map[string]*jsonschema.Obj) (*jsonschema.Obj, error) {
+	return jsonschema.FieldObject("save", t, doc, props, jsonschema.RequiredNull)
 }
 
 // field is a struct field as JSON sees it.

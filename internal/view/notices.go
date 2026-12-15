@@ -1,11 +1,13 @@
 package view
 
+import "github.com/kluthen/arch_gm/internal/jsonschema"
+
 // @spec-link [[entity_notice]]
 // @spec-link [[rule_notice_kinds]]
 
 // NoticeKind is a notice kind and the names of its fields, in their
 // order: Fields always come first, then any of Optional, in its order; or,
-// when Variant is set, exactly Variant.
+// when Variant is set, exactly Variant. The schema builder states it.
 type NoticeKind struct {
 	Kind     string
 	Fields   []string
@@ -68,4 +70,14 @@ var NoticeKinds = []NoticeKind{
 	{Kind: "box_encrypted", Fields: []string{"box"}},
 	{Kind: "data_lost", Fields: []string{"data", "cause", "share"}},
 	{Kind: "region_outage", Fields: []string{"until"}},
+}
+
+// NoticeAlternatives are NoticeKinds as the schema builder's alternatives,
+// for the API and stream schemas.
+func NoticeAlternatives() []jsonschema.Alternative {
+	out := make([]jsonschema.Alternative, 0, len(NoticeKinds))
+	for _, k := range NoticeKinds {
+		out = append(out, jsonschema.Alternative{Name: k.Kind, Fields: k.Fields, Optional: k.Optional, Variant: k.Variant})
+	}
+	return out
 }

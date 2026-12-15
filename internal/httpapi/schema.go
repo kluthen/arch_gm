@@ -13,9 +13,9 @@ import (
 	"fmt"
 	"maps"
 	"reflect"
-	"strings"
 
 	"github.com/kluthen/arch_gm/internal/avail"
+	"github.com/kluthen/arch_gm/internal/jsonschema"
 	"github.com/kluthen/arch_gm/internal/session"
 	"github.com/kluthen/arch_gm/internal/view"
 )
@@ -835,7 +835,7 @@ var overrides = map[string][]any{
 	"view.Objective.params":               {"type", "object"},
 	"view.Objective.status":               oneOfStrings([]string{"pending", "met", "failed", "unresolved"}),
 	"view.Size.price_per_month":           amount(),
-	"view.Box.metrics":                    {"type", "object", "additionalProperties", newObj("type", []string{"integer", "null"})},
+	"view.Box.metrics":                    {"type", "object", "additionalProperties", jsonschema.New("type", []string{"integer", "null"})},
 	"view.BoxAction.up_at":                instant(),
 	"view.Policy.saved":                   instant(),
 	"view.Policy.next_run":                instant(),
@@ -913,8 +913,8 @@ var overrides = map[string][]any{
 	"view.Offer.deadline":          instant(),
 	"view.Offer.status":            oneOfStrings([]string{"open", "accepted", "declined", "lapsed"}),
 	"view.Offer.answered":          instant(),
-	"view.Offer.effects": {"type", "array", "items", newObj("type", "object",
-		"properties", newObj("kind", newObj("type", "string"), "text", newObj("type", "string")),
+	"view.Offer.effects": {"type", "array", "items", jsonschema.New("type", "object",
+		"properties", jsonschema.New("kind", jsonschema.New("type", "string"), "text", jsonschema.New("type", "string")),
 		"required", []string{"kind", "text"})},
 	"view.Receivables.total":             amount(),
 	"view.Invoice.amount":                amount(),
@@ -935,7 +935,7 @@ var overrides = map[string][]any{
 	"view.Alert.state":              oneOfStrings([]string{"resolved", "firing", "acknowledged"}),
 
 	"view.Result.outcome":                {"type", "string", "enum", []string{"won", "lost"}},
-	"view.Result.failures":               {"type", "array", "items", newObj("type", "string", "pattern", `^(bankrupt|objective_failed:[0-9]+)$`)},
+	"view.Result.failures":               {"type", "array", "items", jsonschema.New("type", "string", "pattern", `^(bankrupt|objective_failed:[0-9]+)$`)},
 	"view.Result.end":                    instant(),
 	"view.Result.cash":                   amount(),
 	"view.Result.lowest_balance":         amount(),
@@ -1023,7 +1023,7 @@ var overrides = map[string][]any{
 	"httpapi.createBody.scenario_document": {"$ref", "scenario-v1.schema.json"},
 	"httpapi.createBody.save":              {"$ref", "save-v1.schema.json"},
 	"httpapi.speedBody.speed":              {"type", []string{"integer", "string"}, "enum", []any{1, 10, 100, 1000, 10000, "max"}},
-	"httpapi.speedBody.until":              {"type", "string", "anyOf", []any{newObj("format", "date-time"), newObj("const", "month-end")}},
+	"httpapi.speedBody.until":              {"type", "string", "anyOf", []any{jsonschema.New("format", "date-time"), jsonschema.New("const", "month-end")}},
 	"httpapi.joinBody.lease":               {"type", "boolean"},
 }
 
@@ -1045,7 +1045,7 @@ type document struct {
 	name string
 	typ  reflect.Type // nil for a def given by hand
 	doc  string
-	hand *obj // the def's schema, when typ is nil
+	hand *jsonschema.Obj // the def's schema, when typ is nil
 }
 
 // responses are the documents the routes answer, in the order of the
@@ -1064,7 +1064,7 @@ var responses = []document{
 	{"alerts", reflect.TypeFor[AlertsDocument](), "GET /v1/games/{id}/alerts: the alert rules, each with its alert's state, and the game's limit on them.", nil},
 	{"history", reflect.TypeFor[History](), "GET /v1/games/{id}/history/{observable}?from=&to=: an observable's minute samples.", nil},
 	{"result", reflect.TypeFor[*session.Result](), "GET /v1/games/{id}/result?view=: the end-of-game result in the view; null while the game runs.", nil},
-	{"save", nil, "GET /v1/games/{id}/save: the save document.", newObj("$ref", "save-v1.schema.json")},
+	{"save", nil, "GET /v1/games/{id}/save: the save document.", jsonschema.New("$ref", "save-v1.schema.json")},
 	{"policy_estimate", reflect.TypeFor[view.Estimate](), "POST /v1/games/{id}/policies/estimate: the estimate of an unsaved policy, a projection.", nil},
 	{"scenarios", reflect.TypeFor[ScenariosDocument](), "GET /v1/scenarios: the scenarios a player can start.", nil},
 	{"error", reflect.TypeFor[errorDocument](), "Any route's refusal: a stable code, a message for people, the path where it applies, and for game_ended the result.", nil},
@@ -1085,33 +1085,31 @@ var requests = []document{
 // bodies are in its $defs. It is what archgm schema api prints and
 // schema/api-v1.schema.json holds.
 func Schema() ([]byte, error) {
-	defs := newObj()
+	defs := jsonschema.New()
 	var oneOf []any
 	used := map[string]bool{}
 	for _, d := range append(append([]document{}, responses...), requests...) {
-		def := newObj("description", d.doc)
+		def := jsonschema.New("description", d.doc)
 		s := d.hand
 		if d.typ != nil {
 			var err error
-			if s, err = schemaOf(d.typ, false, used); err != nil {
+			if s, err = walker(used).SchemaOf(d.typ, false); err != nil {
 				return nil, err
 			}
 		}
-		for _, k := range s.keys {
-			def.set(k, s.vals[k])
-		}
+		def.Merge(s)
 		if d.typ == reflect.TypeFor[createBody]() {
-			def.set("oneOf", []any{
-				newObj("required", []string{"scenario"}),
-				newObj("required", []string{"scenario_document"}),
-				newObj("required", []string{"save"}),
-				newObj("maxProperties", 0),
+			def.Set("oneOf", []any{
+				jsonschema.New("required", []string{"scenario"}),
+				jsonschema.New("required", []string{"scenario_document"}),
+				jsonschema.New("required", []string{"save"}),
+				jsonschema.New("maxProperties", 0),
 			})
 		}
-		defs.set(d.name, def)
+		defs.Set(d.name, def)
 	}
 	for _, d := range responses {
-		oneOf = append(oneOf, newObj("$ref", "#/$defs/"+d.name))
+		oneOf = append(oneOf, jsonschema.New("$ref", "#/$defs/"+d.name))
 	}
 	for _, m := range []map[string]bool{described(), overridden(), optional} {
 		for k := range m { // checking each: the order is irrelevant
@@ -1120,7 +1118,7 @@ func Schema() ([]byte, error) {
 			}
 		}
 	}
-	o := newObj(
+	o := jsonschema.New(
 		"$schema", "https://json-schema.org/draft/2020-12/schema",
 		"title", fmt.Sprintf("arch_gm HTTP API documents (version %d)", API),
 		"description", "Generated by archgm schema api from the engine's types; do not edit. "+
@@ -1156,188 +1154,21 @@ func overridden() map[string]bool {
 	return out
 }
 
-var rawMessage = reflect.TypeFor[json.RawMessage]()
-
-// schemaOf is Go type t's schema; a pointer admits null unless omitted
-// when empty. used collects the descriptions and overrides read.
-func schemaOf(t reflect.Type, omitEmpty bool, used map[string]bool) (*obj, error) {
-	switch {
-	case t == rawMessage:
-		return newObj(), nil
-	case t.Kind() == reflect.Pointer:
-		o, err := schemaOf(t.Elem(), false, used)
-		if err != nil || omitEmpty {
-			return o, err
-		}
-		return o.set("type", []string{o.vals["type"].(string), "null"}), nil
-	case t.Kind() == reflect.Struct:
-		return closedObject(t, used)
-	case t.Kind() == reflect.Slice:
-		items, err := schemaOf(t.Elem(), false, used)
-		if err != nil {
-			return nil, err
-		}
-		return newObj("type", "array", "items", items), nil
-	case t.Kind() == reflect.Map && t.Key().Kind() == reflect.String:
-		values, err := schemaOf(t.Elem(), false, used)
-		if err != nil {
-			return nil, err
-		}
-		return newObj("type", "object", "additionalProperties", values), nil
-	case t.Kind() == reflect.String:
-		return newObj("type", "string"), nil
-	case t.Kind() == reflect.Int || t.Kind() == reflect.Int64:
-		return newObj("type", "integer"), nil
-	case t.Kind() == reflect.Float64:
-		return newObj("type", "number"), nil
-	case t.Kind() == reflect.Bool:
-		return newObj("type", "boolean"), nil
+// walker reads the descriptions and overrides of this package's types,
+// noting in used each it reads; a notice entry's kinds are its alternatives.
+func walker(used map[string]bool) *jsonschema.Walker {
+	return &jsonschema.Walker{
+		Pkg: "httpapi", Docs: docs, Overrides: overrides, Optional: optional, Used: used,
+		After: func(t reflect.Type) []any {
+			if t == reflect.TypeFor[NoticeEntry]() {
+				return []any{"oneOf", jsonschema.NoticeAlternatives(view.NoticeAlternatives())}
+			}
+			return nil
+		},
 	}
-	return nil, fmt.Errorf("httpapi: schema: no schema for type %v", t)
-}
-
-// closedObject is struct type t's schema: its JSON fields, embedded
-// structs' included, in order, each described; every field required
-// unless omitted when empty or optional; no other property.
-func closedObject(t reflect.Type, used map[string]bool) (*obj, error) {
-	properties := newObj()
-	required := []string{}
-	if err := addFields(t, properties, &required, used); err != nil {
-		return nil, err
-	}
-	o := newObj("type", "object", "properties", properties, "required", required, "additionalProperties", false)
-	if t == reflect.TypeFor[NoticeEntry]() {
-		o.set("oneOf", noticeKinds())
-	}
-	return o, nil
 }
 
 // noticeKindNames are the notice kinds, the closed list of view.NoticeKinds.
-func noticeKindNames() []string {
-	out := make([]string, 0, len(view.NoticeKinds))
-	for _, k := range view.NoticeKinds {
-		out = append(out, k.Kind)
-	}
-	return out
-}
-
-// noticeKinds are a notice's alternatives, one per kind of
-// view.NoticeKinds: its fields' names, in their order.
-func noticeKinds() []any {
-	out := make([]any, 0, len(view.NoticeKinds))
-	for _, k := range view.NoticeKinds {
-		fields := fieldList(k.Fields, k.Optional)
-		if k.Variant != nil {
-			fields = newObj("anyOf", []any{fields, fieldList(k.Variant, nil)})
-		}
-		out = append(out, newObj("description", k.Kind+": its fields, in order.",
-			"properties", newObj("kind", newObj("const", k.Kind), "fields", fields)))
-	}
-	return out
-}
-
-// fieldList is a notice's fields' schema: names, in their order, then any
-// of optional.
-func fieldList(names, optional []string) *obj {
-	prefix := make([]any, 0, len(names))
-	for _, f := range names {
-		prefix = append(prefix, newObj("properties", newObj("name", newObj("const", f))))
-	}
-	fields := newObj("prefixItems", prefix)
-	if len(optional) > 0 {
-		fields.set("items", newObj("properties", newObj("name", newObj("enum", optional))))
-	} else {
-		fields.set("items", false)
-	}
-	return fields.set("minItems", len(names)).set("maxItems", len(names)+len(optional))
-}
-
-func addFields(t reflect.Type, properties *obj, required *[]string, used map[string]bool) error {
-	for i := range t.NumField() {
-		f := t.Field(i)
-		name, opts, _ := strings.Cut(f.Tag.Get("json"), ",")
-		if f.Anonymous && name == "" {
-			if err := addFields(f.Type, properties, required, used); err != nil {
-				return err
-			}
-			continue
-		}
-		key := t.String() + "." + name
-		used[key] = true
-		doc, ok := docs[key]
-		if !ok {
-			return fmt.Errorf("httpapi: schema: %s has no description", key)
-		}
-		omitEmpty := opts == "omitempty"
-		p := describe(doc)
-		if kv, ok := overrides[key]; ok {
-			for j := 0; j+1 < len(kv); j += 2 {
-				p.set(kv[j].(string), kv[j+1])
-			}
-		} else {
-			s, err := schemaOf(f.Type, omitEmpty, used)
-			if err != nil {
-				return fmt.Errorf("%s: %w", key, err)
-			}
-			for _, k := range s.keys {
-				p.set(k, s.vals[k])
-			}
-		}
-		properties.set(name, p)
-		if !omitEmpty && !optional[key] {
-			*required = append(*required, name)
-		}
-	}
-	return nil
-}
-
-// obj is a JSON object that keeps its keys in the order they were set.
-type obj struct {
-	keys []string
-	vals map[string]any
-}
-
-func newObj(kv ...any) *obj {
-	o := &obj{vals: map[string]any{}}
-	for i := 0; i+1 < len(kv); i += 2 {
-		o.set(kv[i].(string), kv[i+1])
-	}
-	return o
-}
-
-func (o *obj) set(k string, v any) *obj {
-	if _, ok := o.vals[k]; !ok {
-		o.keys = append(o.keys, k)
-	}
-	o.vals[k] = v
-	return o
-}
-
-func (o *obj) MarshalJSON() ([]byte, error) {
-	var b bytes.Buffer
-	b.WriteByte('{')
-	for i, k := range o.keys {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		kb, err := json.Marshal(k)
-		if err != nil {
-			return nil, err
-		}
-		b.Write(kb)
-		b.WriteByte(':')
-		var vb bytes.Buffer
-		enc := json.NewEncoder(&vb)
-		enc.SetEscapeHTML(false)
-		if err := enc.Encode(o.vals[k]); err != nil {
-			return nil, err
-		}
-		b.Write(bytes.TrimSuffix(vb.Bytes(), []byte("\n")))
-	}
-	b.WriteByte('}')
-	return b.Bytes(), nil
-}
-
-func describe(doc string, kv ...any) *obj { return newObj(append([]any{"description", doc}, kv...)...) }
+func noticeKindNames() []string { return jsonschema.KindNames(view.NoticeAlternatives()) }
 
 func init() { maps.Copy(docs, view.SharedDocs) }
