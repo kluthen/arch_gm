@@ -8,7 +8,8 @@ renumbered again): see "Inserted at v0.7 and v0.8" below; 2026-12-12
 releases, v0.5.1 to v0.5.4, before v0.6, spec D548) and the same day
 again (three of them renumbered v0.6.1, v0.7.1 and v0.8.1 and moved
 after their new parent versions, spec D573; v0.8.1 since v0.7.2,
-D574): see "Renumbered after v0.5.1" below.
+D574), and again (a new v0.5.2, the engine reorganized, spec D577):
+see "Renumbered after v0.5.1" below.
 The order is the proposal.
 Version contents will be refined into specs one version at a time, as
 db_audit_gm does. Everything up to v1.0 serves one goal: **show that the
@@ -46,6 +47,7 @@ where they first fit, as material for that version's events.
 | v0.4 | **Sites and hardware:** office, shared premises, local network | That hardware fails, that you are the remote hands, and that the landlord's network is not yours |
 | v0.5 | Data durability: more boxes, then backups and restore | That one box at the entry is a single point of failure and a box down fails only the journeys through it; that replication (and RAID) is not a backup; RPO/RTO; off-site copies; tested restores |
 | v0.5.1 | **Code quality:** a refactor, no new behaviour | (Same game; the engine and the UI reorganised so the next versions cost less) |
+| v0.5.2 | **The engine reorganized:** the engine decoupled, no new behaviour (not specified yet) | (Same game; the engine's parts separated so the next versions cost less) |
 | v0.6 | Observability and alerting | That seeing costs money; golden signals; alerts; monitoring that fails along with what it watches |
 | v0.6.1 | **The tick cost** | (Same game, cheaper per tick) |
 | v0.7 | **The world around the company:** random events, competitors, the news feed | That small things go wrong and small chances come by all the time, to you and to others; that the company has competitors; that the news can foreshadow what is coming |
@@ -121,6 +123,10 @@ numbers; read them through this table:
 | The tick cost | v0.5.4 | v0.6.1 | v0.6.1, after observability and alerting |
 | Moving boxes during a game | v0.5.3 | v0.7.1 | v0.7.1, after the world around the company |
 | Expandability (with ISS-007) | v0.5.2 | v0.8.1 | v0.7.2, after moving boxes, before the service's architecture |
+
+The number v0.5.2 was then reused (spec D577): it now names the
+engine reorganized, right after v0.5.1. In records written before
+D577, "v0.5.2" means expandability (v0.7.2).
 
 ISS-007 (the shop cannot order removable disks or NAS enclosures)
 waits until v0.7.2 unless fixed on its own earlier.
@@ -388,6 +394,17 @@ after the owner's spec session on monitoring.
   matters, enumerations for object types. A senior agent owns its
   design.
 
+### v0.5.2: the engine reorganized
+
+The owner's ruling of 2026-12-15 (spec D577): v0.5.1 left the engine
+too tightly coupled, so the heavy structural work it left as debt
+comes next, before v0.6. Durability's ports designed and durability
+extracted from the game (its cycle with the site hardware and
+continuous shipping among it, spec D572); the flow plan extracted with
+its slots (the flow's seams v0.5.1 left unbuilt, spec D576); the rest
+of the game object's coupling. No new behaviour. Not specified yet:
+its scope comes from its own design and spec session.
+
 
 ### v0.6: observability and alerting
 
@@ -422,7 +439,9 @@ after the owner's spec session on monitoring.
 ### v0.6.1: the tick cost
 
 Was v0.5.4 (spec D548, renumbered by D573). The per-tick cost brought
-down; a senior executor owns it. Scoped in its own spec session.
+down; a senior executor owns it. Scoped in its own spec session. The
+flow's seams it was to rely on (the flow plan's slots) come in v0.5.2
+(spec D577).
 
 
 ### v0.7: the world around the company

@@ -2141,3 +2141,14 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   unbuilt and unscheduled until v0.6.1's spec session takes them up.
   22a's share of methods stays on `Game` for O87 (G5). Now in: v0.5.1
   [build plan](versions/v0.5.1/build-plan.md) v15 (chunk 22a, Gates, Waves).
+- **D577 (2026-12-15): a new v0.5.2, the engine reorganized, next
+  after v0.5.1 and before v0.6; amends D572, D573 and D576.** Owner's
+  ruling: "0.5.2 as newly defined have the hefty tasks to break our
+  conundrum. engine is still too tighly coupled". It takes v0.5.1's
+  structural debt: durability's ports designed (due "before v0.7.1" by
+  D572, D573) and durability extracted, cycle and continuous shipping
+  included; the flow plan extracted with its slots and MS §13's flow
+  seams (unscheduled by D576); the rest of `sim.Game`'s coupling. Not
+  specified yet: its scope comes from its own session. The number was
+  free since D573; older records' "v0.5.2" is expandability (v0.7.2).
+  Now in: [roadmap](../docs/roadmap.md) "v0.5.2", [versions](versions/README.md).

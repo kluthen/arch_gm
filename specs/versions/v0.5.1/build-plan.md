@@ -1,7 +1,8 @@
 # v0.5.1 — Build plan
 
 Status: v15 (2026-12-15): chunk 22a dropped, G6 done, v0.5.1's
-building ends with chunk 22b (spec D576); approved by the owner (spec
+building ends with chunk 22b (spec D576); its debt goes to the new
+v0.5.2 (spec D577); approved by the owner (spec
 D563), earlier revisions in git and `decisions.md`.
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
@@ -1101,7 +1102,7 @@ Architecture doc: every section (MS §17)
   extraction chunk recorded (its subsystem's owned state and ports, in
   its commit message and the wave log), stated as current state; its
   §3.3 says durability is still embedded in the game, known debt whose
-  ports are designed before v0.7.1 (spec D572, D573): what it owns
+  ports are designed in v0.5.2 (spec D572, D577): what it owns
   (continuous shipping among it), the ports and the cycle chunk 19
   counted (wave log, wave 5), and that it reaches the flow's input and
   outputs directly (no slots exist); its §3.6 says the flow plan is
@@ -1111,8 +1112,9 @@ Architecture doc: every section (MS §17)
   extraction or slots; current state only, decisions cited by
   identifier, about 150 to 250 lines; wherever it names a later
   release (MS §13's seams in its §7 among them) it uses the current
-  numbering (spec D573, D574: v0.5.2 is v0.7.2, v0.5.3 v0.7.1, v0.5.4
-  v0.6.1); it points to `specs/repository-and-build.md` for the
+  numbering (spec D573, D574, D577: the old v0.5.2 is v0.7.2, v0.5.3
+  v0.7.1, v0.5.4 v0.6.1; v0.5.2 now names the engine reorganized, where
+  durability's ports and the flow's seams land); it points to `specs/repository-and-build.md` for the
   repository and tooling and to `CLAUDE.md` for the coding rules; each
   statement checked against the code (the owner may use
   `codebase-explorer`), the check's list kept in the wave log. Out:

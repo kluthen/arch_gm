@@ -131,7 +131,9 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   record them as the debt (spec-writer's recommendation); keep the
   target and take the partial move of durability's methods that touch
   nothing of the cycle (about 60 to 80, still short of it, and moved
-  again when v0.7.1, formerly v0.5.3 (D573), designs the ports); or accept the item unmet. Gate
+  again when v0.7.1, formerly v0.5.3 (D573), designs the ports); accept the item unmet;
+  or, since D577 gives durability's extraction to the new v0.5.2, carry
+  the halving into v0.5.2's definition of done. Gate
   G5 of the v0.5.1 build plan, blocks the release gate. Owner.
 
 ## v0.5.1's questions, closed, kept here for their IDs until its archive

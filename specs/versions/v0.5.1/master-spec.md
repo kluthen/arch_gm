@@ -371,6 +371,9 @@ against where it starts.
 ## 13. Seams kept for v0.5.2 to v0.5.4
 
 Since renumbered (spec D573, D574): v0.5.2 is now v0.7.2, v0.5.3 v0.7.1, v0.5.4 v0.6.1.
+The number v0.5.2 now names the engine reorganized (spec D577), which
+takes the v0.5.4 item's flow seams and durability's ports; in this
+document "v0.5.2" still means expandability.
 
 - **v0.5.2:** one resolution point per kind at build time (part kinds
   when the hardware is built, components when the boxes are); the
