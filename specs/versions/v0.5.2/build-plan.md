@@ -224,7 +224,8 @@ Architecture doc: §8
 
 ### Chunk 2 — The direction guards see nested packages
 
-Status: planned
+Status: merged (w1, 3405b268)
+Record: 94e07a89. No deviation; the nested packages' imports outside `sim` are the builder's reading of MS §5.3 (wave log).
 Wave: 1
 Owner: builder
 Depends on: G1

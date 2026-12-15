@@ -97,3 +97,30 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
     (about 1 s per `make test-go`); a later chunk that renames an
     owner's types or files updates `owners.txt` in the same commit.
   - Figures: 1 agents, 39 tool calls, 2.4M tokens in / 37k out, max context 87k, $0.82 at API prices.
+- **Chunk 2 merged** (94e07a89, merge 3405b268; chunk-builder, whose
+  first hand-back said only "pending" and was asked again; the safety
+  classifier was unavailable during its run, so the driver checked the
+  branch: three files, all on the chunk's lines). Done when:
+  `deps_test.go` walks `internal/` by full path, 13 inert entries for
+  MS §5.3's packages to come, transports, `save`, `live` refused any
+  `internal/sim/...` import; `rules_test.go` adds every directory under
+  `internal/sim` to the simulation set; planted faults as fixtures the
+  tests expect reported (upward import, a sideways-up import, an
+  unlisted nested package; `time.Now` in a nested package, ignored
+  under `testdata`). Chunk checks pass; the builder skipped
+  `check-reports` and `generate`, which the driver ran on the wave
+  branch after the merge: reports identical, no diff.
+  - Spec silent, builder's reading of MS §5.3 for the nested packages'
+    imports outside `sim`: calendar, detmath, money, registry; plus
+    hardware for `site`, flow for `traffic`, customers for `market`,
+    ledger for `books`. A chunk needing more adds it (shared list).
+  - For later briefs: `NO_RACE_PKGS` in the Makefile names top-level
+    packages only; a chunk creating a nested package adds it there.
+  - For the sync (the Revisions): `specification_package_dependencies`
+    — keyed by full path; a package under `internal/sim` imports only
+    those below it in MS §5.3 plus the leaves; transports, `save`,
+    `live` never import any `internal/sim/...`; an entry for a package
+    not yet created is inert. `specification_determinism_rules_test` —
+    the set is the listed packages plus every package under
+    `internal/sim/`, found in the tree.
+  - Figures: 1 agents, 14 tool calls, 465k tokens in / 15k out, max context 43k, $0.29 at API prices.
