@@ -4,8 +4,8 @@ Status: v2 (2026-12-15): spec D560, D561 (the architecture document:
 chunk 22 split, 22b writes it; each chunk names its section; M4).
 v1 (2026-12-15): written from the [master spec](master-spec.md)
 draft on `v0.5.1-prep`, under the owner's delegation; the split's
-design from a principal-advisor review of the code. **Awaiting the
-owner's approval (G1).**
+design from a principal-advisor review of the code. **Approved by the
+owner (2026-12-15, spec D563).**
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -52,8 +52,8 @@ is corrected.
 
 | Gate | What | Cleared by | Blocks | Status |
 |---|---|---|---|---|
-| G1 | The owner approves the master spec (its §12 coding rules text included), this plan and the [review register](review.md) | owner | every chunk | open |
-| G2 | `v0.5.1-prep` merged into `main` | owner | wave 1's branch | open |
+| G1 | The owner approves the master spec (its §12 coding rules text included), this plan and the [review register](review.md) | owner | every chunk | done (2026-12-15, spec D563) |
+| G2 | `v0.5.1-prep` merged into `main` | owner | wave 1's branch | done (2026-12-15, spec D563) |
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
 | G4 | If chunk 19 meets MS §7.2's trigger (more than about fifteen ports, or a cycle): spec-writer records durability staying embedded, and chunks 20 and 22 are revised | spec-writer | chunks 20, 22 | conditional |
 

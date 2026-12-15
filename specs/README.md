@@ -23,8 +23,8 @@ scoped in a fresh session; then v0.6 after the owner's spec session on
 monitoring. **v0.5.1 scoped on `v0.5.1-prep` (2026-12-15) under the
 owner's delegation:** its [master spec](versions/v0.5.1/master-spec.md),
 [build plan](versions/v0.5.1/build-plan.md) (23 chunks, six waves)
-and [review register](versions/v0.5.1/review.md) await the owner's
-approval; ISS-006 folded in by the owner (D549), the release to end
+and [review register](versions/v0.5.1/review.md) approved by the
+owner (D563), merged into `main`, wave 1 under way; ISS-006 folded in by the owner (D549), the release to end
 with a standing architecture document every later build plan starts
 from (D560), the calls D550–D559, D561. v0.5's [master spec](versions/v0.5/master-spec.md) was approved
 by the owner on `v0.5-prep` (2026-12-14): every call of its

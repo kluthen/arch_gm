@@ -2033,3 +2033,9 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   editing a document that does not exist yet. Rejected: rewriting in
   place now (a half-current document during the build). Call for the
   owner's review. Now in: v0.5.1 MS §17; build plan Read first.
+- **D563 (2026-12-15): v0.5.1 approved by the owner:** its master
+  spec (the §12 coding rules text included), its build plan v2 and
+  every call of its review register (D550–D559, D561), as written;
+  G1 cleared, and the owner's "you may start" clears G2 (`v0.5.1-prep`
+  merged into `main`, not pushed). Owner's ruling. Now in: v0.5.1
+  [build plan](versions/v0.5.1/build-plan.md) header, gates G1, G2.
