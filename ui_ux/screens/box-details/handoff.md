@@ -420,11 +420,12 @@ resize-confirmation               (.dialog, modal; see Resize Confirmation)
   available on this box."
   - **[v0.5 new]** **Restoring or encrypted.** The listing offers no
     restart or resize on a restoring or encrypted box, so nothing is
-    drawn for them. While a restore or a test runs into the box:
-    "Actions return when the restore ends." On an encrypted box with no
-    restore running: "Restart cannot undo the encryption. Bring the
-    box back with Restore… under Backups." An image restore or a
-    reinstall running: the first sentence.
+    drawn for them. While a restore or a test runs into the box, an
+    image restore included: "Actions return when the restore ends." A
+    reinstall running: "Actions return when the box is up.", as any
+    action in progress. On an encrypted box with nothing running:
+    "Restart cannot undo the encryption. Bring the box back with
+    Restore… under Backups."
 - **Locked entry.** When the listing's `more_locked` is true, last in
   `box-actions`: `p .ink-2` "⋯ More actions locked", the words "More
   actions locked" a `.term` for "locked action". Inert: no button, no
@@ -854,7 +855,8 @@ disks of "Office server", kept 14 days, carried to "Home") and
 - **Restore progress line.** A restore, a test or a reinstall running
   into this box shows in `box-progress` ([Components and
   Content](#components-and-content): Progress line), its words from
-  the restore's phase, progress, `test` and expected end, as the
+  the restore's phase, progress, `test`, copy (`policy`, `from`, `at`)
+  and expected end, as the
   latest state read or frame gives them, the end worked out again by
   the server on each read, so it moves with the restore
   ([screens/game](../game/handoff.md#stream-to-screen): Durability
@@ -882,6 +884,10 @@ disks of "Office server", kept 14 days, carried to "Home") and
     …").
   - **No end given.** A read whose restore carries no expected end
     leaves the line stopping after the percentage.
+  - **No copy given.** A read whose restore carries no copy leaves
+    out "from the copy of …" and keeps the rest of the line:
+    "Restoring Orders · copying · 45% · expected end ≈ 14:20:00 UTC".
+    The copy is never taken from a notice.
   - **Test.** The restore's `test` true, into this box: "Testing a
     copy of Orders from Main database · copying · 45% · expected end
     ≈ 14:20:00 UTC"; the box keeps serving its own data (an image

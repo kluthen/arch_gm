@@ -1646,3 +1646,40 @@ autonomous work), for the owner's end review with v0.4's specimens.
   [screens/box-details](screens/box-details/handoff.md#policy-rows)
   (Continuous; Broken backup revealed; Restore and New Policy);
   [flows/protect-and-restore](flows/protect-and-restore/handoff.md#setting-a-policy).
+
+- **D531 (2026-12-15): held copies, removable disks and the last
+  restore in BackupsPart, the restore's progress line in BoxTab**
+  (chunk 23's call, ratified): the layout tree already puts the three
+  under `box-backups` with Restore… and the dialog, and the progress
+  line in `box-progress`; the build follows it.
+  Design unchanged: [screens/box-details](screens/box-details/handoff.md#layout-tree).
+
+- **D532 (2026-12-15): compact map boxes show the restore bar alone;
+  its words live in the names, without a glyph** (chunk 23's call,
+  ratified, and corrected): bar only is the compact form's rule. The
+  build's names keep "○"; they drop it, and the build's percentage and
+  "about" are adopted. A code fix for the driver.
+  Now in: [screens/game](screens/game/handoff.md#components-and-content) (Map: Restore and encrypted names).
+
+- **D533 (2026-12-15): the restore line's copy comes from the state's
+  restore, and drops out when absent** (chunk 23's call, corrected):
+  reading it from the latest `restore_started` notice was a workaround
+  for the gap spec D545 closes (the state's restore carries `policy`,
+  `from`, `at`); spec D545's web fix replaces the notice reading.
+  Now in: [screens/box-details](screens/box-details/handoff.md#backups) (Restore progress line: No copy given).
+
+- **D534 (2026-12-15): chunk 23's unbuilt pieces are required for
+  v0.5, none trimmed**: the room kept for a restore, the Box tab's
+  encrypted line, the focus after "Show all" and after Back up now;
+  and three more the review found: the map's encrypted row and name,
+  the "Restoring or encrypted" actions words, ten durability glossary
+  entries. The encrypted state is the ransomware lesson's only sign;
+  a lost focus breaks the keyboard floor. Code fixes for the driver.
+  Design unchanged: [screens/box-details](screens/box-details/handoff.md#focus-and-keyboard), [screens/game](screens/game/handoff.md#components-and-content) (Map: Encrypted row), [screens/glossary](screens/glossary/handoff.md).
+
+- **D535 (2026-12-15): two readings made exact**: "restore available
+  or unlockable" is, for the player, a state carrying a durability
+  block; a reinstall running says "Actions return when the box is
+  up.", as any action (a reinstall is not a restore).
+  Now in: [screens/game](screens/game/handoff.md#components-and-content) (Map: Room kept for a restore);
+  [screens/box-details](screens/box-details/handoff.md#components-and-content) (No actions).

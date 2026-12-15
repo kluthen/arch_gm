@@ -44,6 +44,13 @@ Read this first. Then [open-questions.md](open-questions.md).
   time; one broken sentence on every policy of the data or image;
   Limit reached from the offer), for chunk 24. Not yet through
   `ux-critic`.
+- **v0.5 wave 6, chunk 23's unbuilt pieces and calls: settled** (ux
+  D531–D535, 2026-12-15): placement ratified; compact names without
+  a glyph; the copy from the state's restore (spec D545); every
+  unbuilt piece required (room kept, encrypted line and map row, the
+  actions words, focus after "Show all" and Back up now, ten glossary
+  entries), as code fixes for the driver before the wave gate. No
+  question raised. Not yet through `ux-critic`.
 
 - **v0.2: released and frozen as built** in
   [versions/v0.2/](versions/v0.2/README.md); its working record in
