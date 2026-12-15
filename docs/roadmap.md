@@ -7,8 +7,9 @@ renumbered again): see "Inserted at v0.7 and v0.8" below; 2026-12-12
 (more boxes moved into v0.5, spec D415); 2026-12-15 (four point
 releases, v0.5.1 to v0.5.4, before v0.6, spec D548) and the same day
 again (three of them renumbered v0.6.1, v0.7.1 and v0.8.1 and moved
-after their new parent versions, spec D573): see "Renumbered after
-v0.5.1" below. The order is the proposal.
+after their new parent versions, spec D573; v0.8.1 since v0.7.2,
+D574): see "Renumbered after v0.5.1" below.
+The order is the proposal.
 Version contents will be refined into specs one version at a time, as
 db_audit_gm does. Everything up to v1.0 serves one goal: **show that the
 system works**, with one local player, no accounts and no hosting (C14).
@@ -49,8 +50,9 @@ where they first fit, as material for that version's events.
 | v0.6.1 | **The tick cost** | (Same game, cheaper per tick) |
 | v0.7 | **The world around the company:** random events, competitors, the news feed | That small things go wrong and small chances come by all the time, to you and to others; that the company has competitors; that the news can foreshadow what is coming |
 | v0.7.1 | **Moving boxes during a game,** the paths following | (Same lessons; a box can be moved during a game) |
+| v0.7.2 | **Expandability:** a new kind is one object, registered centrally | (Same game; a new hardware kind or box kind added in one place) |
 | v0.8 | **The service's architecture:** modules and where they run | That the software and the machines it runs on are separate choices; that a split has costs (a network hop and its delay, shared fate, noisy neighbours, more to deploy); that a module failing degrades the service rather than stopping it; which module sends what on a line |
-| v0.8.1 | **Expandability:** a new kind is one object, registered centrally | (Same game; a new hardware kind or box kind added in one place) |
+
 | v0.9 | Scaling out | Load balancers, instances, caches, connection pools, the limits of adding instances |
 | v0.10 | Change management and maintenance | Deploys and config pushes as the top cause of outages; canary, blue/green, rollback; maintenance windows vs zero-downtime |
 | v0.11 | Hosting models: leaving the office | Colocation, dedicated, cloud, managed; upfront payment vs running cost; lead times; commitments |
@@ -108,21 +110,20 @@ D573, amending D548): of the four point releases planned before v0.6,
 v0.5.1 stays; the other three move after later milestones and take
 their numbers. Moving boxes comes before v0.8 because v0.8 decides
 where modules run, and a placement that can change during a game is
-its groundwork. Records written before the ruling (the decisions log,
-v0.5.1's version folder, its wave log) keep the old numbers; read them
-through this table:
+its groundwork; expandability then moved to v0.7.2 (spec D574), so
+v0.8 adds its kinds on it. Records written before the rulings (the
+decisions log, v0.5.1's version folder, its wave log) keep the old
+numbers; read them through this table:
 
-| Theme | D548 (2026-12-15) | From D573 (2026-12-15) |
-|---|---|---|
-| Code quality | v0.5.1 | v0.5.1 |
-| The tick cost | v0.5.4 | v0.6.1, after observability and alerting |
-| Moving boxes during a game | v0.5.3 | v0.7.1, after the world around the company |
-| Expandability (with ISS-007) | v0.5.2 | v0.8.1, after the service's architecture |
+| Theme | D548 | D573 | From D574 |
+|---|---|---|---|
+| Code quality | v0.5.1 | v0.5.1 | v0.5.1 |
+| The tick cost | v0.5.4 | v0.6.1 | v0.6.1, after observability and alerting |
+| Moving boxes during a game | v0.5.3 | v0.7.1 | v0.7.1, after the world around the company |
+| Expandability (with ISS-007) | v0.5.2 | v0.8.1 | v0.7.2, after moving boxes, before the service's architecture |
 
-Two consequences: v0.8 adds its kinds before the expandability lands,
-so it adds them the current way or pulls part of v0.8.1 forward; and
 ISS-007 (the shop cannot order removable disks or NAS enclosures)
-waits until v0.8.1 unless fixed on its own earlier.
+waits until v0.7.2 unless fixed on its own earlier.
 
 ## Versions
 
@@ -379,7 +380,7 @@ The owner's direction of 2026-12-15, after v0.5's
 [global review](../specs/versions/v0.5/global-review.md) (spec D548):
 four point releases, each scoped in its own spec session before it is
 built. The same day the other three moved after later milestones
-(spec D573): v0.6.1, v0.7.1 and v0.8.1 below. v0.6 follows v0.5.1,
+(spec D573, D574): v0.6.1, v0.7.1 and v0.7.2 below. v0.6 follows v0.5.1,
 after the owner's spec session on monitoring.
 
 - **v0.5.1, code quality.** A refactor: SOLID, no god object (such as
@@ -505,6 +506,14 @@ with the monitoring version. What a move is exactly is the scoping
 session's. It comes before v0.8, which decides where modules run: a
 placement that can change during a game is its groundwork.
 
+### v0.7.2: expandability
+
+Was v0.5.2 (spec D548), then v0.8.1 (D573), moved to v0.7.2 (D574). A
+new hardware kind is one object implementing a hardware interface, in
+a package of its own when it is complex, registered in one central
+place; the same for box kinds; the UI built on the same principles,
+with no hard-coded list of kinds (ISS-007). v0.8 adds its kinds on it.
+
 
 ### v0.8: the service's architecture
 
@@ -601,15 +610,6 @@ plan: its master spec comes when it is prepared.
     providers' own outages, prices and limits.
 - Every question raised with it is settled (spec D405–D412); the rest
   is for its master spec.
-
-### v0.8.1: expandability
-
-Was v0.5.2 (spec D548, renumbered by D573). A new hardware kind is one
-object implementing a hardware interface, in a package of its own when
-it is complex, registered in one central place; the same for box
-kinds; the UI built on the same principles, with no hard-coded list of
-kinds (ISS-007). v0.8 comes first, so its kinds are added the current
-way unless part of this work is pulled forward.
 
 
 ### v0.9: scaling out

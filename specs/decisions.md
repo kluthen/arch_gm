@@ -2117,3 +2117,7 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   durability ports are now due before v0.7.1. Owner's ruling. Now in:
   [roadmap](../docs/roadmap.md) overview, "Renumbered after v0.5.1",
   "v0.6.1", "v0.7.1", "v0.8.1".
+- **D574 (2026-12-15): expandability moves from v0.8.1 to v0.7.2,
+  after moving boxes; amends D573,** so v0.8 adds its kinds on it.
+  ISS-007 waits until v0.7.2 unless fixed earlier. Owner's ruling. Now
+  in: [roadmap](../docs/roadmap.md) "Renumbered after v0.5.1", "v0.7.2".

@@ -370,7 +370,7 @@ against where it starts.
 
 ## 13. Seams kept for v0.5.2 to v0.5.4
 
-Since renumbered (spec D573): v0.5.2 is now v0.8.1, v0.5.3 v0.7.1, v0.5.4 v0.6.1.
+Since renumbered (spec D573, D574): v0.5.2 is now v0.7.2, v0.5.3 v0.7.1, v0.5.4 v0.6.1.
 
 - **v0.5.2:** one resolution point per kind at build time (part kinds
   when the hardware is built, components when the boxes are); the
