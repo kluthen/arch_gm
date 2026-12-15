@@ -319,6 +319,9 @@ describe("the editor's settings", () => {
 
 describe("the live estimate", () => {
   it("asks at once for the draft as preset, create included, nothing saved", async () => {
+    // Fake timers: the 600 ms rest never elapses on a loaded machine, so any
+    // second call would be a real second ask, not the debounce firing late.
+    vi.useFakeTimers();
     const { estimates, actions } = serve();
     await openNew();
     expect(estimates.length).toBe(1);
