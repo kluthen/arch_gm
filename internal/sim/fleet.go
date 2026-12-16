@@ -269,3 +269,36 @@ func (f *fleet) decodeMinute(d *decoder, order []int) {
 		bm.MemShareSum = d.Float()
 	}
 }
+
+// profile is box i's kind's profile: what its kind has.
+func (f *fleet) profile(i int) registry.Profile { return f.boxes[i].prof }
+
+// boxSpec is box i's component parameters.
+func (f *fleet) boxSpec(i int) registry.BoxSpec { return f.boxes[i].spec }
+
+// billedSize is the size id box i is billed at.
+func (f *fleet) billedSize(i int) string { return f.boxes[i].billed }
+
+// index is the index of the box of that id.
+func (f *fleet) index(id string) (int, bool) {
+	i, ok := f.boxByID[id]
+	return i, ok
+}
+
+// stores tells whether box i holds copies rather than data of its own:
+// object storage, disk space and no data (MS v0.5 §11.5).
+func (f *fleet) stores(i int) bool {
+	p := f.boxes[i].prof
+	return p.Space && !p.Data
+}
+
+// anyStores tells whether the game has an object storage box, on a site
+// or not.
+func (f *fleet) anyStores() bool {
+	for i := range f.boxes {
+		if f.stores(i) {
+			return true
+		}
+	}
+	return false
+}

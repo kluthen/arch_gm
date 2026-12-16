@@ -45,8 +45,8 @@ func (g *Game) DurabilityFacts() string {
 	for i := range g.fleet.boxes {
 		fmt.Fprintf(&b, "%s stored=%.3f enc=%v; ", g.fleet.boxes[i].id, g.disk.stored[i], g.encrypted(i))
 	}
-	for _, d := range g.disk.data {
-		fmt.Fprintf(&b, "%s gb=%.3f losses=%+v; ", d.id, d.gb, d.losses)
+	for k, d := range g.disk.data {
+		fmt.Fprintf(&b, "%s gb=%.3f losses=%+v; ", d.id, d.gb, g.dur.loss[k].losses)
 	}
 	return b.String()
 }

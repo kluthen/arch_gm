@@ -169,7 +169,7 @@ func (g *Game) subject(r *restoreState) string {
 	if r.image {
 		return registry.WhatImage + g.fleet.boxes[r.src].id
 	}
-	return g.disk.data[r.data].id
+	return g.disk.dataID(r.data)
 }
 
 // what is subject as the notices and the view name it: data.<id> or
@@ -182,7 +182,7 @@ func (g *Game) what(r *restoreState) string {
 }
 
 // HoldsData tells whether box i holds data of its own.
-func (g *Game) HoldsData(i int) bool { return g.disk.dataAt[i] >= 0 }
+func (g *Game) HoldsData(i int) bool { return g.disk.dataOn(i) >= 0 }
 
 // imageFits tells whether restore r names what it can: data its box holds,
 // or an image restore that is a full, whole restore of the box's own image.
@@ -202,7 +202,7 @@ func (r *restoreState) restoring() bool { return !r.test && r.mode != restorePar
 // copy's point); its tick is the earliest's, its share their sum capped at
 // 1. ok is false with none.
 func (g *Game) toldLoss(k int, since int64) (at int64, share float64, ok bool) {
-	for _, l := range g.disk.data[k].losses {
+	for _, l := range g.dur.loss[k].losses {
 		if !l.noticed || l.tick < since {
 			continue
 		}
@@ -302,7 +302,7 @@ func (g *Game) readRestore(i int, p registry.Block) (restoreReq, *registry.Refus
 	if image {
 		return g.readImage(i, ref, p)
 	}
-	req.data = slices.IndexFunc(g.disk.data, func(d dataState) bool { return d.id == ref && d.box == i })
+	req.data = g.disk.dataIndexOn(ref, i)
 	if req.data < 0 {
 		return req, invalidRestore(registry.RestoreWhat, fmt.Sprintf("box %s holds no data %q", g.fleet.boxes[i].id, ref))
 	}
@@ -520,7 +520,7 @@ func (g *Game) restoreRefusal(i int, req restoreReq, gb float64) *registry.Refus
 		return state(registry.RefusalHardwareWork, fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id))
 	}
 	if c, bounded := g.capacityGB(dest); bounded && req.mode != restorePartial {
-		held := g.disk.stored[dest]
+		held := g.disk.storedOn(dest)
 		if req.into >= 0 {
 			held = g.usedGB(dest)
 		}
@@ -545,7 +545,7 @@ func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *regis
 	if r.image {
 		r.sizeGB = g.imageGB(i)
 	} else {
-		r.sizeGB = g.disk.data[req.data].gb
+		r.sizeGB = g.disk.dataGB(req.data)
 	}
 	if r.test {
 		r.box = req.into
@@ -938,7 +938,7 @@ func (g *Game) finishRestore(i int, t int64) {
 		g.uncover(&r)
 	}
 	if r.usable && !r.test && r.mode != restorePartial {
-		g.disk.data[r.data].gb = r.copyGB + r.logGB // the copy's size, plus the log replayed for a point in time
+		g.disk.setDataGB(r.data, r.copyGB+r.logGB) // the copy's size, plus the log replayed for a point in time
 	}
 	if r.usable {
 		g.coverLosses(&r, o, t)
@@ -1100,13 +1100,13 @@ func (g *Game) policyTests(t int64) {
 				latest = n
 			}
 		}
-		d := slices.IndexFunc(g.disk.data, func(d dataState) bool { return d.id == id })
+		d := g.disk.dataIndex(id)
 		if latest < 0 || d < 0 {
 			continue
 		}
 		c := g.dur.copies[latest]
 		req := restoreReq{data: d, mode: restoreFull, policy: p.id, from: c.target, at: c.point, copy: latest, into: into, continuous: -1}
-		if r, refuse := g.planRestore(g.disk.data[d].box, req, t); refuse == nil {
+		if r, refuse := g.planRestore(g.disk.dataBox(d), req, t); refuse == nil {
 			g.beginRestore(r)
 		}
 	}
@@ -1116,7 +1116,7 @@ func (g *Game) policyTests(t int64) {
 // the segments' journeys, pushes and workloads at a restoring box: it serves
 // only the restore's own classes.
 func (g *Game) markRestoring() {
-	if g.hardware.hw == nil && !g.disk.backups {
+	if g.hardware.hw == nil && !g.disk.backupsCanRun() {
 		return
 	}
 	mark := func(out int, path []pathStep) {
@@ -1255,7 +1255,7 @@ func (g *Game) decodeRestore(d *decoder) restoreState {
 		r.image = ref == g.fleet.boxes[r.src].id && g.hasImage(r.src)
 		r.data = -1
 	} else {
-		r.data = slices.IndexFunc(g.disk.data, func(dd dataState) bool { return dd.id == data && dd.box == r.src })
+		r.data = g.disk.dataIndexOn(data, r.src)
 	}
 	if part != "" {
 		k, ok := -1, false

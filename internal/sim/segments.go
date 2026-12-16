@@ -272,8 +272,7 @@ func (g *Game) layoutFlow() {
 	}
 	g.in.Journeys = g.in.Journeys[:0]
 	g.outs = g.outs[:0]
-	g.disk.writes = g.disk.writes[:0]
-	clear(g.disk.writeBox)
+	g.disk.resetWrites()
 	for i := range g.market.segments {
 		s := &g.market.segments[i]
 		if !s.active {
@@ -328,8 +327,7 @@ func (g *Game) layoutPath(apdexT, timeout float64, path []pathStep) {
 	for n, st := range path {
 		fj.Path[n] = g.class(st, n)
 		if st.writesKB > 0 {
-			g.disk.writes = append(g.disk.writes, writeRef{j: len(g.in.Journeys), k: n, box: st.box, kb: st.writesKB})
-			g.disk.writeBox[st.box] = true
+			g.disk.appendWrite(len(g.in.Journeys), n, st.box, st.writesKB)
 		}
 	}
 	g.in.Journeys = append(g.in.Journeys, fj)
@@ -539,4 +537,24 @@ func (m *market) decodeReputation(d *decoder) {
 		return
 	}
 	m.reputation.Level = r
+}
+
+// stepCosts is p with its step's costs beyond CPU (MS v0.5 §11.2), for a
+// journey's step and a workload's alike.
+func stepCosts(p pathStep, st registry.JourneyStep) pathStep {
+	p.ioOps, p.ioKB, p.memMB, p.ownMem, p.writesKB = st.IOOps, st.IOKB, st.MemMB, st.OwnMem, st.WritesKB
+	return p
+}
+
+// class is a path step's flow class at its place n on the path.
+func (g *Game) class(st pathStep, n int) flow.Class {
+	c := flow.Class{Box: g.inBox[st.box], CPU: st.cpu, Calls: st.calls, Back: st.back,
+		IOOps: st.ioOps, IOKB: st.ioKB, Writes: st.writesKB > 0}
+	if st.ownMem {
+		c.MemMB = st.memMB
+	}
+	if st.caller >= 0 && st.caller != n-1 {
+		c.Caller = st.caller + 1
+	}
+	return c
 }

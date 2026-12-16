@@ -131,7 +131,7 @@ encryption, the image restore or reinstall in progress, the state before)
 and the cloud region's outage, taken from durability, and writes them as
 its two parts of the `durability` section. Handed at build and held, it
 calls downward only: `*fleet`, `*siteHardware` (`endBoot`, `runs`,
-`reached`, `place`, the power), `*diskState` (`dropIO`); and `sim`'s
+`reached`, `place`, the power), `*disks` (`dropIO`); and `sim`'s
 helper `seconds`. Loading its records, it is handed the coordinator's
 `hasImage` as a function, for that call only. Its field sits in the
 embedded `durability` struct (`subsystems.go`), so `Game` keeps its 25
@@ -164,8 +164,26 @@ kinds are a table, `hardwareKinds` (`due`, `apply`, `next`). State: the
 
 ### 3.3 Durability: embedded, known debt
 
-Owns the disks' state (`diskState`, `disk.go`: I/O backlogs, data held,
-object storage's month) and the backups' (`durabilityState`,
+The disks are `disks` (`disk.go`, v0.5.2 MS §5.2): a type of `sim` in the
+`durability` embedded struct that owns each box's disk state (data sizes
+with the KB written in the minute, I/O queue backlogs, the stored total
+per box, the writes the flow's input carries, object storage's GB-days of
+the month) and saves its two parts, `io_backlog` and `data`. Every write
+goes through a command: `resetStored` and `addStored`, `keepIO` and
+`dropIO`, `resetWrites` and `appendWrite`, `addWrites`, `growData`,
+`closeStorageDay`, and `setDataGB` (a restored copy's size); the rest is
+answers (`usedGB`, `capacityGB`, `full`, `ioRates`, `gauge`,
+`dataIndex`, `dataGB`, and so on). It is handed `*fleet` and
+`*siteHardware` at build and calls them downward only (the site's array
+through `arrayRates` and `arrayCapacityGB`); nothing below calls it.
+The recomputation of the stored totals (`restock`) stays with
+durability, which calls `addStored` in the order the total is summed.
+The data's losses and whether their RPO and RTO failed are durability's
+(`dataLoss`, one per data in `durabilityState.loss`, written by
+`losses.go` and `restore.go`). `disks.Holder` is not yet declared. The
+ownership table marks `disks` split, with `disk.go`'s records.
+
+Durability owns the backups' state (`durabilityState`,
 `durability.go`: policies, copies, transfers, couriers and media, losses,
 shocks, restores), with continuous shipping (`continuous.go`),
 transfers, restores, recovery and losses in their own files; the boxes'

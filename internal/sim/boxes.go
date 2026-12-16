@@ -305,11 +305,23 @@ func (g *Game) targetID(e *event) string {
 	case e.impl.Target() == registry.TargetSite:
 		return g.sc.Hardware.Sites[e.target].ID
 	case e.impl.Target() == registry.TargetData:
-		return registry.WhatData + g.disk.data[e.target].id
-	case e.impl.Target() == registry.TargetBackup && e.target < len(g.disk.data):
-		return registry.WhatData + g.disk.data[e.target].id
+		return registry.WhatData + g.disk.dataID(e.target)
+	case e.impl.Target() == registry.TargetBackup && e.target < g.disk.dataCount():
+		return registry.WhatData + g.disk.dataID(e.target)
 	case e.impl.Target() == registry.TargetBackup:
-		return registry.WhatImage + g.fleet.boxes[e.target-len(g.disk.data)].id
+		return registry.WhatImage + g.fleet.boxes[e.target-g.disk.dataCount()].id
 	}
 	return g.fleet.boxes[e.target].id
 }
+
+// stores tells whether box i holds copies rather than data of its own.
+func (g *Game) stores(i int) bool { return g.fleet.stores(i) }
+
+// BoxID is box i's id.
+func (g *Game) BoxID(i int) string { return g.fleet.boxes[i].id }
+
+// BoxIndex is the index of the box of that id.
+func (g *Game) BoxIndex(id string) (int, bool) { return g.fleet.index(id) }
+
+// SizeDiskGB is the size's disk, in GB.
+func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.sizeOf(size).DiskGB }
