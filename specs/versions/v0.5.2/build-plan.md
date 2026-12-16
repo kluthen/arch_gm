@@ -815,7 +815,7 @@ Architecture doc: §2, §3.1, §3.5
 
 ### Chunk 12 — `site` becomes a package, whole
 
-Status: planned
+Status: in progress (12a merged, w4, 3b6632d0)
 Wave: 4
 Owner: builder
 Depends on: chunks 10, 11

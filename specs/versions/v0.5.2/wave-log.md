@@ -1080,3 +1080,38 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   test files only, under the same guard). The driver's reading of D611
   for the same problem, not a new ruling; a force the seam cannot
   carry without changing what its test checks is a stop (G7).
+- **Chunk 12a merged** (chunk-builder; a5aff3ef, merge 3b6632d0). Done
+  when met: every test read of the hardware's private state a call, same
+  expected values, no code moved; the forces routed through twenty
+  helpers in `forces_test.go` (D611 as the driver applied it), no G7.
+  **Deviation:** the reads sit on a separate type `siteReads`
+  (`internal/sim/site_reads.go`, from `g.hardware.Reads()`), not on
+  `siteHardware`: on it they took the type to 153 methods against its
+  132 ceiling (G8 not asked); `outageRunning` moved to
+  `hardwareState` to stay at 132. Private methods the tests call
+  exported in place (`Place`, `GearPowered`, `Internal`, `Online`,
+  `Project`, `NewPartID`, `FailPart`, `CutPower`, `PowerOff`,
+  `PowerReturns`, `EncodeActionParams`). For 12b: `forceSitePower`
+  and `forceRebuildWork` take private enum types; `EncodeActionParams`
+  takes sim's private `*encoder`. Chunk checks pass; no dependency
+  added.
+  Figures: 1 agents, 46 tool calls, 3.5M tokens in / 35k out, max context 108k, $0.94 at API prices
+- **The tick's cost after 11b** (found by the driver before 12b, not
+  waiting for the gate): first-server `overall`, idle host, best of 3
+  interleaved: main 337.4, after 11a 342.8, after 11b 381.7, after 12a
+  371.1 ns/tick (M1's 5 % broken by 11b). Fixed on the wave branch by a
+  senior-executor (be8de5a8): `Fleet.BoxSpec(i)` returned a 40-byte
+  struct by value, copied twice per box in `flowPhase` (a
+  store-forwarding stall); now `*registry.BoxSpec`. Also the per-box
+  `SizeOf(Size(b))` map lookup main paid too: a new read
+  `CurrentSize(i) *scenario.Size` (a box keeps its running size as a
+  pointer, save bytes unchanged). `Readings(i)` now a view, not a copy
+  (`Game.Readings` keeps the copy); `Reading(i,k)` removed, `Fleet`
+  at 40. After: first-server 323.2 vs main 335.7 (−3.7 %);
+  `BenchmarkTick` 349.1 vs 359.2; `V05Reference` 1649 vs 1749;
+  `Caps` 76119 vs 77192. The driver's check: 318.3 vs 332.6. Every
+  chunk check passes, reports identical, allocations 0. For the sync:
+  `specification_sim_boxes_api` (`CurrentSize`; `BoxSpec`,
+  `Readings` read in place; `Reading` gone); chunk 11's text still
+  says "`Readings(i)` (returns a copy)", left as history of the
+  merged chunk.
