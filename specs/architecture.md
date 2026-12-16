@@ -27,13 +27,20 @@ browser UI built in (`internal/webui`). Every engine package is under
   `client`, `cli`, `webui`. The UI (`web/`) renders what the server
   sends, a kind from what the server says about it. `save`, `version`
   and `jsonschema` are shared formats, in none of the three (§2).
-  `internal/detmath/rules_test.go` lists both sets and checks their rules.
+  `internal/detmath/rules_test.go` lists both sets and checks their rules;
+  every package under `internal/sim/` is a simulation package by itself,
+  found in the tree, not listed.
 
 ## 2. Packages and their direction
 
 Bottom to top. `internal/deps_test.go` lists, per package, the internal
 packages its non-test files may import, and fails on any other import or
-on an unlisted package.
+on an unlisted package. A package is named by its full path under
+`internal/` (`sim/boxes`), so an import of a nested package is checked as
+one of any other. Only `sim` and the packages under it list a package
+under `internal/sim/`: every other package, `view`, `session`, `avail`
+and `validate` included, reaches the engine through `sim` alone, and a
+package under `sim` lists only the ones below it.
 
 - **Leaves:** `detmath`, `rng`, `money`, `calendar`, `version`,
   `jsonschema` (the schema builder), `webui`. **Models:** `flow`
@@ -283,3 +290,12 @@ In [`CLAUDE.md`](../CLAUDE.md), "Coding rules": size, dependencies,
 architecture (this document kept current in the same change),
 responsibility, kinds, duplication, errors, tests; the checked figures
 are `make quality`'s ([quality.md](../docs/quality.md)).
+
+Two Go checks are tests, with their lists committed beside them: the
+per-type limits (40 methods, 20 fields) in `tools/quality/shape`, with
+the exceptions in `tools/quality/type-exceptions.txt`, and the ownership
+check in `tools/quality/ownership`, with its table
+`tools/quality/ownership/owners.txt`: no function touches an unexported
+field of a type another owner holds, for the owners marked split or done.
+Both lists are shared: a chunk that cuts a type or an owner edits them in
+its own commit.

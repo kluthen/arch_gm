@@ -135,11 +135,15 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   or, since D577 gives durability's extraction to the new v0.5.2, carry
   the halving into v0.5.2's definition of done. Gate
   G5 of the v0.5.1 build plan, blocks the release gate. Owner.
-
 ## v0.5.2's questions, closed, kept here for their IDs until its archive
 
 - **O89 (2026-12-15) — the per-type exceptions list's opening content
   (v0.5.2).** Closed by D589: option (a), re-evaluated at v0.5.2's end.
+- **O92 (2026-12-16) — an order test's expectation under D597
+  (v0.5.2).** Closed by D603: option (b), a changed order test stays a
+  stop.
+- **O93 (2026-12-16) — does D600's narrowing reach chunk 4 (map rows
+  5–8)? (v0.5.2).** Closed by D602: option (a), yes.
 
 ## v0.5.1's questions, closed, kept here for their IDs until its archive
 

@@ -1,15 +1,22 @@
 // shape measures the Go code's shape for make quality (docs/quality.md),
 // stdlib only:
 //
-//	go run ./tools/quality/shape <dir>...
+//	go run ./tools/quality/shape [-types <exceptions file>] <dir>...
 //
 // It prints a JSON report of the coding rules' size limits (CLAUDE.md,
-// "Coding rules"): function lines, nesting, file lines, methods per type
-// and fields per struct. For each limit, the offenders and the total
-// excess over it, so that splitting an offender always lowers the figure.
-// Test files, generated files and testdata are out, as for the other Go
-// figures. Functions are the declarations and the literals, each counted
-// on its own, as ESLint counts the UI's.
+// "Coding rules"): function lines, nesting and file lines. For each
+// limit, the offenders and the total excess over it, so that splitting an
+// offender always lowers the figure. Test files, generated files and
+// testdata are out, as for the other Go figures. Functions are the
+// declarations and the literals, each counted on its own, as ESLint counts
+// the UI's.
+//
+// The per-type limits (methods per type, fields per struct) have no total:
+// the report lists every type over a limit ("types") with its ceiling from
+// the exceptions file, and with -types the tool exits 1 when one is not on
+// the list, is over its ceiling, or is listed without being over its limit.
+// The file's format is in the type exceptions' own header
+// (tools/quality/type-exceptions.txt).
 package main
 
 import (
@@ -53,11 +60,10 @@ type Figure struct {
 
 // Report is the tool's output.
 type Report struct {
-	FunctionLines   *Figure `json:"function_lines"`
-	Nesting         *Figure `json:"nesting"`
-	FileLines       *Figure `json:"file_lines"`
-	MethodsPerType  *Figure `json:"methods_per_type"`
-	FieldsPerStruct *Figure `json:"fields_per_struct"`
+	FunctionLines *Figure       `json:"function_lines"`
+	Nesting       *Figure       `json:"nesting"`
+	FileLines     *Figure       `json:"file_lines"`
+	Types         []TypeFinding `json:"types"`
 }
 
 func newFigure(limit int) *Figure { return &Figure{Limit: limit, Offenders: []Offender{}} }
@@ -119,13 +125,12 @@ func Measure(dirs []string) (*Report, error) {
 		return nil, err
 	}
 	r := &Report{
-		FunctionLines:   newFigure(maxFunctionLines),
-		Nesting:         newFigure(maxNesting),
-		FileLines:       newFigure(maxFileLines),
-		MethodsPerType:  newFigure(maxMethods),
-		FieldsPerStruct: newFigure(maxFields),
+		FunctionLines: newFigure(maxFunctionLines),
+		Nesting:       newFigure(maxNesting),
+		FileLines:     newFigure(maxFileLines),
 	}
 	methods := map[string]*Offender{} // by package directory and type
+	fields := map[string]*Offender{}
 	for _, f := range files {
 		src, err := os.ReadFile(f)
 		if err != nil {
@@ -140,12 +145,10 @@ func Measure(dirs []string) (*Report, error) {
 			return nil, err
 		}
 		r.FileLines.add(f, 1, f, strings.Count(string(src), "\n")+boolInt(!strings.HasSuffix(string(src), "\n") && len(src) > 0))
-		measureFile(r, fset, f, af, methods)
+		measureFile(r, fset, f, af, methods, fields)
 	}
-	for _, m := range methods {
-		r.MethodsPerType.add(m.File, m.Line, m.Name, m.Value)
-	}
-	for _, fg := range []*Figure{r.FunctionLines, r.Nesting, r.FileLines, r.MethodsPerType, r.FieldsPerStruct} {
+	r.Types = typeFindings(methods, fields)
+	for _, fg := range []*Figure{r.FunctionLines, r.Nesting, r.FileLines} {
 		fg.sort()
 	}
 	return r, nil
@@ -158,7 +161,7 @@ func boolInt(b bool) int {
 	return 0
 }
 
-func measureFile(r *Report, fset *token.FileSet, file string, af *ast.File, methods map[string]*Offender) {
+func measureFile(r *Report, fset *token.FileSet, file string, af *ast.File, methods, fields map[string]*Offender) {
 	line := func(p token.Pos) int { return fset.Position(p).Line }
 	name := func(fn *ast.FuncDecl) string {
 		if fn.Recv != nil && len(fn.Recv.List) > 0 {
@@ -187,7 +190,7 @@ func measureFile(r *Report, fset *token.FileSet, file string, af *ast.File, meth
 			r.Nesting.add(file, line(n.Pos()), "func literal", depth(n.Body))
 		case *ast.TypeSpec:
 			if st, ok := n.Type.(*ast.StructType); ok {
-				r.FieldsPerStruct.add(file, line(n.Pos()), n.Name.Name, fieldCount(st))
+				fields[filepath.Dir(file)+" "+n.Name.Name] = &Offender{File: file, Line: line(n.Pos()), Name: n.Name.Name, Value: fieldCount(st)}
 			}
 		}
 		return true
@@ -259,15 +262,30 @@ func control(c ast.Node, d int) int {
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: shape <dir>...")
+	args := os.Args[1:]
+	exceptions := ""
+	if len(args) >= 2 && args[0] == "-types" {
+		exceptions, args = args[1], args[2:]
+	}
+	if len(args) < 1 {
+		fmt.Fprintln(os.Stderr, "usage: shape [-types <exceptions file>] <dir>...")
 		os.Exit(2)
 	}
-	r, err := Measure(os.Args[1:])
+	r, err := Measure(args)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "shape:", err)
 		os.Exit(1)
 	}
+	pass := true
+	if exceptions != "" {
+		if pass, err = checkTypes(r, exceptions); err != nil {
+			fmt.Fprintln(os.Stderr, "shape:", err)
+			os.Exit(1)
+		}
+	}
 	out, _ := json.MarshalIndent(r, "", "  ")
 	fmt.Println(string(out))
+	if !pass {
+		os.Exit(1)
+	}
 }

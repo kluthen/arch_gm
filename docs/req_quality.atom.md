@@ -15,6 +15,7 @@ dependents:
   - [[req_performance_budget_sites_and_hardware]]
   - [[rule_golden_replays]]
   - [[rule_whole_game_checks_by_hand]]
+  - [[specification_quality_shared_lists]]
 ---
 
 # Quality: tests to the point, CI, whole-game checks

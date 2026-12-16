@@ -1,0 +1,41 @@
+# The owners of the engine's state (specs/versions/v0.5.2/master-spec.md §5.2,
+# §8, §13.2). The format is in ownership.go. A shared list: a chunk that
+# separates a subsystem adds its types and files here and marks it "split";
+# once its package passes it is marked "done", and never goes back.
+#
+# No owner is split yet: none is clean today (the map, §3).
+
+owner clock
+type  clock internal/sim clock
+
+owner boxes
+type  boxes internal/sim box fleet sensor
+
+owner books
+type  books internal/sim books tickCash month billTally
+
+owner site
+type  site internal/sim siteHardware hardwareState hwPart hwArray sitePower shopModel hwWork hwSupplier hwTicket trip knownState hwObservable
+
+owner disks
+type  disks internal/sim diskState dataState writeRef
+
+owner boxlife
+type  boxlife internal/sim recoveryState
+
+owner traffic
+type  traffic internal/sim flowPlan layoutOf callGraph backRef
+
+owner workloads
+type  workloads internal/sim workload thirdParty
+
+owner market
+type  market internal/sim market account contract offer push
+
+# Durability is one package of nine types (§8); each is held apart by this
+# check alone. The remaining types are named as the cut separates them.
+owner durability
+type  durability internal/sim durabilityState policyState copyState transfer transferFlow shipState logDay lossState restoreState restoreReq medium
+
+owner monitoring
+type  monitoring internal/sim monitoring observable alertRule

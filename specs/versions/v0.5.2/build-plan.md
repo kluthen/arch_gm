@@ -1,9 +1,20 @@
 # v0.5.2 — Build plan
 
-Status: v4 (2026-12-15): **approved by the owner, ready to build**
-(spec D591, G1 done); the ownership line on chunks 7, 8, 11, 18, 21
-(spec D590). v3: the exceptions list (spec D589); v2: the architect's
-review (spec D585–D587). From the [master spec](master-spec.md) (MS)
+Status: v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
+(spec D602; Read first, chunk 4); an order test's expectation never
+moves, a changed one is a stop (spec D603; Read first, the golden
+procedure). v8 (2026-12-16): the architect's wave 1 findings, as the owner
+ruled (spec D601; Read first, workflow deltas, chunks 7–9, 11–14, 17–24).
+v7 (2026-12-16): chunk 5 narrowed to the orders that decide a
+rule of the game; the rest of rows 9–14 left to the goldens (spec
+D600; chunk 5). v6 (2026-12-16): the owner's rulings 5–7: goldens may change, a
+rule of the game may not (spec D597; Read first, workflow deltas, G4,
+M2, chunk 6); a package may be written fresh from the design (spec
+D598; Read first); the wave log's results table (spec D599; workflow
+deltas). v5 (2026-12-16): an order proven to commute counts as met
+(spec D592); a stop holds only its chunk and its dependents (spec
+D593). v4 (2026-12-15): **approved by the owner, ready to build**
+(spec D591, G1 done). From the [master spec](master-spec.md) (MS)
 and the approved [design](design.md) with the owner's rulings (spec
 D578–D582) and spec D583.
 
@@ -14,11 +25,19 @@ corrected.
 
 ## Read first
 
-- **This release is a refactor that changes no byte.** Every chunk
-  leaves every check of [MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked)
-  identical. **Never `make golden`**, never `--update` on a validator
-  report, never a generated file edited: a chunk that would need one has
-  changed behaviour; it stops and reports.
+- **This release changes no rule of the game** (spec D597). Every chunk
+  passes every check of [MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked);
+  determinism, snapshot and resume, zero allocations per tick and the
+  bench against M0 hold as before. Where keeping an accidental order or
+  value costs a chunk real work, it may change it: the goldens, the
+  validator reports (each figure within 1 % per scenario) and the
+  values the same cause moves in other tests are re-recorded by **the
+  golden procedure** (workflow deltas), never in the commit that
+  changed them. A change to an outcome, to what is lost or to what is
+  charged, a difference whose cause is not found, a report figure past
+  1 %, or a generated file edited by hand is a stop. ISS-013 and
+  ISS-014 may be fixed under this rule, each its failing test first; no
+  chunk is planned for them.
 - **Two steps per subsystem** ([MS §5](master-spec.md#5-the-structure),
   [MS §12](master-spec.md#12-the-tests)): its types separated inside
   `sim` under the checks, then moved to its package. A package move is a
@@ -26,15 +45,30 @@ corrected.
   subsystem's private state into calls to its read methods (exported,
   added on the type while it is still in `sim`), no code moved; half `b`
   moves the code, the tests following only by the compiler (imports,
-  qualified names). **A test rewrite is never in the same commit as a
-  code move.**
+  qualified names).
+- **Or written fresh** (spec D598): a chunk may write its package fresh
+  from the [design](design.md) instead of moving the old code, as long
+  as its Done when holds; its first commit says so. Half `a` is
+  unchanged, against the old code, its read methods named as the fresh
+  package names them; half `b` replaces the old code with the fresh
+  package, the tests following only by the compiler. A choice that
+  would skip or merge another chunk's work (a type-split chunk whose
+  types the fresh package writes) comes to spec-writer for a plan
+  revision first. **A test rewrite is never in the same commit as a
+  code move or a fresh package replacing the old code.**
 - **A test that cannot be converted without changing what it checks**
   goes to the owner (G7); it is never dropped or weakened.
 - **The order of effects is the invariant.** The map's
   [order table](map.md#6-the-order-of-effects-a-cut-must-keep) lists the
   orders a cut must keep; wave 1 pins each with a test shown to fail on
-  its reversal. A chunk that would change an order test's expectation
-  has changed behaviour: it stops and reports.
+  its reversal (rows 5–14: only those that decide a rule of the game,
+  the rest listed as accidental, spec D600 and D602). A chunk that
+  would change an order test's expectation stops and reports, spec D597
+  notwithstanding (spec D603).
+- **An order proven to commute counts as met** (spec D592): the commit
+  message names the state each side reads and writes, shows the two
+  sets disjoint and the swap passing the chunk checks' tests; it gets no
+  order test. A claim without that proof is a stop.
 - **Where the owner's rulings amend the design:** the coordinator's
   table of facts is MS §6.1, not design §3.1 (every box fact goes to
   `boxlife`; the hand-on rule); the probe before the flow's cut is
@@ -47,6 +81,14 @@ corrected.
   route's delivery), §6 (state: the parts) and §7 (the seams). Each
   chunk names on its `Architecture doc:` line the sections it changes,
   and changes them in its own commit.
+- **Only `sim` imports the packages under it** ([MS §10.3](master-spec.md#103-read-only-views),
+  [MS §13.4](master-spec.md#134-the-coordinator); spec D601):
+  `view`, `session`, `avail` and `validate` keep naming `sim` alone.
+  A chunk that moves an exported type, a constant or a variable that
+  any of them names into a package under `sim` keeps it reachable in
+  `sim`: a type alias (`type X = pkg.X`), each constant and variable
+  declared again in `sim` from the package's. The names are on the
+  chunk's Scope; the compiler lists any it missed.
 - **Chunk owners:** *builder* a `chunk-builder`; *senior* a
   `senior-executor`, for a chunk whose order of effects or saved bytes
   the existing checks cannot fully confirm (named on the line).
@@ -67,7 +109,7 @@ corrected.
 | G1 | The owner approves the master spec, `specs/growth.md` and this plan | owner | every chunk | done (2026-12-15, spec D591) |
 | G2 | The owner rules on O89: the per-type exceptions list's opening content ([MS §13.1](master-spec.md#131-per-type)) | owner | chunk 1 | done (2026-12-15, spec D589: every type over a limit at its count, a ceiling that only falls) |
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
-| G4 | The probe's result (chunk 6). All identical: the driver records it and the gate clears. Any difference: the owner rules before cut 2 | driver, or owner | chunk 14 | open |
+| G4 | The probe's result (chunk 6). All identical, or every difference one MS §4 allows (an accidental order or value with its cause, the reports within 1 %; determinism, snapshot and resume, allocations and the bench held; spec D597): the driver records it and the gate clears. Any other difference: the owner rules before cut 2 | driver, or owner | chunk 14 | open |
 | G5 | A cut's condition ([MS §14.3](master-spec.md#143-the-cuts)), checked by the chunk that ends the cut (cut 0: chunks 1–7; cut 1: 13; cut 2: 17; cut 3: 20; cut 4: 22; cut 5: 23; cut 6: 27) before the next cut's first chunk starts, and confirmed at that wave's gate. Met: the driver records it. Not met: work stops for the owner; no cut is dropped or narrowed by a log entry | driver, or owner | the next cut's chunks | standing |
 | G6 | **The stop after cut 3:** the driver reports to the owner after wave 8's gate; the owner says go on to cuts 4–6 in this release, or close v0.5.2 here (release gate on MS §17 items 1–9 and 14) with cuts 4–6 their own version | owner | chunks 21–27 | open |
 | G7 | A test that cannot be converted without changing what it checks (MS §12) | owner | the chunk that meets it | standing |
@@ -78,7 +120,7 @@ corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | planned |
+| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | gated, DRIFT ruled (D601); O92, O93 ruled (D602, D603); ready to merge into `main` |
 | 2 | 6, 7, 8 | wave 1 | planned |
 | 3 | 9, 10 | wave 2 | planned — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | planned — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
@@ -126,35 +168,103 @@ which holds the five guards cut 1 needs.
   `internal/sim/export_test.go` and `internal/sim/sim_test.go`'s
   helpers; `internal/deps_test.go`'s table of allowed imports; the
   ownership table and the exceptions list (chunk 1); the architecture
-  atoms named in Read first.
+  atoms named in Read first; when a chunk re-records them, the golden
+  replays (`testdata/golden/`), the committed validation reports and
+  the UI's golden streams: a chunk merging after another that
+  re-recorded them re-records again on the wave branch, by the golden
+  procedure, rather than resolving the files by hand.
 - **Order-bound files, never shared lists:** the encoder, the decoder
   and the tick's phase calls in `internal/sim` (`encode.go`,
   `decode.go`, `tick.go`); the plan's edges keep two chunks from
   changing them side by side.
+- **Marking an owner split or done** (spec D601): the chunk adds, in
+  the same commit, that owner's `files` records to
+  `tools/quality/ownership/owners.txt`: the files whose free functions
+  serve it. Without them a free function is the coordinator's, and
+  every one that touches the owner's fields is a violation. A file
+  is listed only when all its free functions serve that owner. A free
+  function that serves one owner but sits in a file of another's, or
+  in a file of the coordinator's, moves to a file of its owner in the
+  same commit (a move, no change to its body). A function whose owner
+  the chunk cannot tell from MS §5.2 and §8 is a stop.
+- **The nested packages' imports outside `sim`** (spec D601):
+  `internal/deps_test.go`'s entries start narrower than
+  [MS §5.2](master-spec.md#52-the-subsystems) says; the chunk that
+  creates a package widens its entry, in its own commit, with what its
+  code imports today. From today's files (the creating chunk confirms
+  with the compiler): `notice` `customers` if the notices' wording
+  moves with the outbox (7); `boxes` `scenario`, `flow` (11); `books`
+  `scenario`, `ledger` (11); `site` `scenario`, `ledger`, `rng` (12);
+  `disks` `scenario`, `flow`, `ledger` (13); `boxlife` `scenario` if
+  it needs it (13); `traffic` `scenario`, `flow` (17); `workloads`
+  `scenario`, `flow`, `customers` (17); `durability` `scenario`,
+  `flow`, `ledger` (20); `market` `scenario`, `flow`, `ledger`,
+  `customers`, `rng` (22); `monitoring` `scenario`, `ledger` (24).
+  `rng` is allowed only to `site` and `market`; any other import
+  outside this list is a stop.
 - **Chunk checks,** beyond the model's: `make check-env`; `make
   lint-go`; `go test` on the packages touched, and always `./internal/sim/...
   ./internal/save ./internal/validate ./internal/session ./internal/view`
   (the order tests, the goldens with the snapshot sweep, the restore
   tests); `go test ./internal ./internal/detmath ./tools/quality/...` (the
   direction, determinism, per-type and ownership checks);
-  `make check-reports`; `make generate` then `git diff --exit-code`;
+  `make check-reports` (identical to the reports committed, the
+  chunk's own re-record included); `make generate` then `git diff
+  --exit-code`;
   `make quality-chunk BASE=v0.5.2-w<n>`; `doc-ids lint spec` and `doc-get
   lint plan` when `specs/` is touched; `make bench` on `first-server`
   against M0, best of three.
+- **The golden procedure** (spec D597; [MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked)
+  item 1), when a chunk changes an accidental order or value:
+  1. The commit that changes it holds code only; its message names the
+     goldens it moves and why keeping them would cost real work.
+  2. The next commit, of its own, holds the re-record and nothing else:
+     `make golden`; each moved scenario's report rewritten (`archgm
+     validate scenarios/<id>/scenario.yaml --write --hardware
+     hardware`), and the validator's fixtures (`go test
+     ./internal/validate -update`) if they moved; `make generate` (the
+     UI's golden streams); the values other tests pin that the same
+     cause moves, never an order test's (spec D603).
+  3. Its message lists each difference: the case or scenario, the hash
+     or figure, old and new, and its cause. A report figure past 1 % of
+     its committed value, a difference whose cause is not found, or one
+     that changes an outcome, what is lost or what is charged: a stop,
+     the re-record not committed.
+  4. The chunk checks run on the pair. The snapshot sweep, the
+     determinism rules, the allocation tests and the bench against M0
+     are never re-recorded or relaxed.
 - **Wave gate:** `make lint`; `make quality` (the Go tests once inside
   it, the goldens and the sweep among them); `make test-race`; `make
   generate` and `git diff --exit-code`; M1, M2, M3; G5 at a cut's last
   wave; `doc-ids lint spec`; then the documentalist sync, after the
   tests. No `QUALITY_ALLOW`: from chunk 1 on, the per-type figures are
   checks, not totals.
+- **The wave log's results table** (spec D599): each wave's log entry
+  opens with it, one row per figure, the value at this gate and at the
+  last one:
+
+  | Figure | Source |
+  |---|---|
+  | Subsystems done as packages | the ownership table (`tools/quality/ownership/owners.txt`): the owners marked done, each a package under `internal/sim/`, out of [MS §5.2](master-spec.md#52-the-subsystems)'s subsystems |
+  | `Game`'s methods | the per-type check (`tools/quality/shape`, its report from `make quality`): `Game`'s declared methods, the count of spec D595, with its ceiling |
+  | Cycles among subsystems | between packages: none, or the build fails (the compiler; `internal/deps_test.go` allows only [MS §5.3](master-spec.md#53-the-graph)'s downward imports). Among the subsystems still inside `sim`: the driver's count by the [map's method](map.md#2-how-it-was-measured-and-its-limits) (calls and field accesses read with `go/types`), said in the table as a hand count (spec D601): each function assigned to an owner by the ownership table's `type` and `files` records, else by the map's hand assignment; an upward interface counts as an edge to the package that declares it. Re-measured at the gates of the waves holding chunks 8, 10, 13, 17, 19 and 22; at other gates the last figure is carried, said so. Expected: 1 until chunk 13, then the cycle of `traffic`, `market` and durability, 0 from chunk 17 |
+  | Types over the limit | M3, the per-type check's report: the exceptions list's lines, their number, each type's count against its ceiling |
+  | Bench vs M0 | M1: each bench scenario's mean tick as a share of M0, the worst named |
 - **The sweep** (`make whole-game`) and `make e2e`: at the release gate
   only; `make e2e` also at wave 11's gate (the views carry the exported
   reads `view`, `session`, `avail` and `validate` use).
 - **Performance figures** on the reference machine, processor and
   versions recorded; a virtual machine's figure never gates.
-- **Escalation:** a chunk owner who finds the work would change a golden
-  byte, a report, a schema or an order test's expectation stops and
-  reports.
+- **A stop holds only its chunk** (spec D593): a stop on one chunk holds
+  that chunk and the chunks that depend on it; the wave's independent
+  chunks go on.
+- **Escalation:** a chunk owner who finds the work would change a rule
+  of the game (an outcome, what is lost, what is charged; the two
+  issues of Read first excepted), a report figure past 1 %, the API, a
+  schema, a save's or a stream's format, or an order test's
+  expectation, or who finds a difference it cannot explain, stops and
+  reports. An accidental order or value it may change by the golden
+  procedure.
 
 ## Measurements and hand checks
 
@@ -162,7 +272,7 @@ which holds the five guards cut 1 needs.
 |---|---|---|
 | M0. `make bench` on `main` before wave 1, best of three: every bench scenario's mean tick and the Go benchmarks | the driver, before wave 1's first chunk | figures, machine; never re-measured |
 | M1. `make bench` against M0: each mean within 5 % (MS §4, item 9) | every wave gate: one run, best of three only past 5 %; the release gate: best of three | figures |
-| M2. `make check-reports` unchanged | every wave gate; the release gate | pass, or the diff |
+| M2. `make check-reports` passes against the reports as last committed; the wave's re-records listed (chunk, commit, scenarios moved, largest figure moved, all within 1 %; spec D597) | every wave gate; the release gate | pass and the re-records, or the diff |
 | M3. The per-type check's report: each exception's count against its ceiling; ceilings lowered to the counts reached (anyone may lower) | every wave gate | the list's changes |
 | M4. The architecture document against the merged code, statement by statement (an independent `reviewer` or `codebase-explorer`) | the release gate | statements checked, any false one and its fix |
 | M5. The cut's condition (G5) | the chunk that ends the cut; confirmed at its wave's gate | met, or the owner's ruling |
@@ -171,7 +281,8 @@ which holds the five guards cut 1 needs.
 
 ### Chunk 1 — The per-type limits and the ownership check
 
-Status: planned
+Status: merged (w1, 752a0aa8)
+Record: fd04a9c0, one commit (no split needed). `Game` counted 485 methods by the shape tool, its ceiling (MS §13.1 corrected to 485, spec D595); a new file `tools/quality/shape/types.go` outside the Creates line; reported in the wave log.
 Wave: 1
 Owner: builder
 Depends on: G1, G2
@@ -223,7 +334,8 @@ Architecture doc: §8
 
 ### Chunk 2 — The direction guards see nested packages
 
-Status: planned
+Status: merged (w1, 3405b268)
+Record: 94e07a89. No deviation; the nested packages' imports outside `sim` are the builder's reading of MS §5.3 (wave log).
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -254,7 +366,8 @@ Architecture doc: §1, §2
 
 ### Chunk 3 — Order tests: a box's change and the hardware
 
-Status: planned
+Status: merged (w1, d118912a)
+Record: 90496329. Row 1's box change against `dropIO` and row 3's power return against the boxes proven to commute (senior-executor, wave log), met by spec D592.
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -295,12 +408,16 @@ Architecture doc: none
 - Atoms: `rule_failures_on_one_tick_ordered`,
   `rule_hardware_instants_order_in_a_tick`, `rule_order_part_action`.
 - Done when: rows 1–4 and the failed rebuild each pinned, each shown to
-  fail on its reversal.
+  fail on its reversal, but for the two orders proven to commute (spec
+  D592; [map §6](map.md#6-the-order-of-effects-a-cut-must-keep) rows 1
+  and 3): row 1's box change against `dropIO`, row 3's power return
+  against the boxes.
 - Verification: chunk checks.
 
 ### Chunk 4 — Order tests: restores, ransomware, a region's outage
 
-Status: planned
+Status: merged (w1, e712e831)
+Record: 40e69510 (chunk-builder) and e2070afc (senior-executor: the open orders); all 21 orders of rows 5–8 pinned or proven; 7.1, 7.2, 8.3, 8.4 (`disk.stored` rebuilt whole by `restock`, no reader between) listed as accidental under spec D602, the reason in the wave log.
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -320,12 +437,18 @@ Architecture doc: none
 - Spec sections: [MS §6.3](master-spec.md#63-why-the-order-is-kept);
   definition of done item 2.
 - Atoms: none expected.
-- Done when: rows 5–8 each pinned and shown to fail on its reversal.
+- Done when (narrowed by spec D602, as chunk 5 by D600): of rows 5–8,
+  each order that decides a rule of the game (an outcome, what is lost,
+  what is charged) pinned and shown to fail on its reversal, or proven
+  to commute (Read first); what is already pinned or proven kept; every
+  other order listed as accidental, with why it decides no rule, in the
+  wave log, no pin and no proof owed.
 - Verification: chunk checks.
 
 ### Chunk 5 — Order tests: the run phase, the flow, the minute, counters and the ledger
 
-Status: planned
+Status: merged (w1, 91e594e7)
+Record: 1eb8f164 (from WIP 2c4ed725; chunk-builder, a senior paused, a builder resumed under D600). `chargeEgress` against `finishTransfers` pinned on the ledger entries' split (the total charged is the same either way); the accidental orders listed in the wave log.
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -349,7 +472,19 @@ Architecture doc: none
 - Spec sections: [MS §7.4](master-spec.md#74-why-the-order-is-kept);
   definition of done item 2.
 - Atoms: `rule_tick_processing_order`, `rule_segment_minute_order`.
-- Done when: rows 9–14 each pinned and shown to fail on its reversal.
+- Done when (narrowed by spec D600): what WIP 2c4ed725 pins is kept
+  (rows 11 and 12 as pinned there; row 9's couriers before restores and
+  restores before runs, which is row 13's restore leg). Of rows 9–14's
+  remaining orders, each that decides a rule of the game (an outcome,
+  what is lost, what is charged) is pinned and shown to fail on its
+  reversal; in doubt, it is pinned. `chargeEgress` against
+  `finishTransfers` is one: a surgery test (the state set directly, then
+  `runPhase` on a month's first tick, as `TestEgressAtTheMonthsStart`)
+  shows a finished transfer's owed egress charged before it is removed,
+  and fails on the swap. Every other remaining order gets no pin and no
+  commute proof: the chunk owner lists each in its report as
+  "accidental, left to the goldens (rule 5)" with one line on why it
+  decides no rule, and the driver copies the list into the wave log.
 - Verification: chunk checks.
 
 ### Chunk 6 — The probe of the flow's values and the transfers
@@ -371,7 +506,9 @@ Architecture doc: none
   the allocation tests and `make bench` against M0. Out: committing any
   code; the probe's files are thrown away.
 - Creates: `specs/versions/v0.5.2/probe-flow.md` (what was tried, each
-  result, every difference found and where).
+  result, every difference found, where, its cause, and whether
+  [MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked)
+  allows it).
 - Changes: none.
 - Interfaces: `keepBackEdges`, `layoutFlow`, `flowPhase` —
   `internal/sim/layout_index.go`, `internal/sim/segments.go`,
@@ -380,7 +517,8 @@ Architecture doc: none
   definition of done item 3.
 - Atoms: none expected.
 - Done when: the report exists with a result for every check; G4 is
-  cleared by the driver (all identical) or put to the owner.
+  cleared by the driver (all identical, or every difference one MS §4
+  allows) or put to the owner.
 - Verification: the checks the probe runs.
 
 ### Chunk 7 — The three leaves: `codec`, `notice`, `clock`
@@ -396,8 +534,17 @@ Architecture doc: §2, §3, §6
   packages.
 - Scope: in: the encoder and decoder, the notice outbox and the clock
   moved to `internal/sim/codec`, `internal/sim/notice`,
-  `internal/sim/clock`, their tests with them; `deps_test.go` entries.
-  Out: any section's body.
+  `internal/sim/clock`, their tests with them; `deps_test.go` entries
+  widened as the workflow deltas say, and its comment above `allowed`
+  corrected ("the model packages know only rng, detmath and money" is
+  false against the table); `Notice`, `NoticeKind`, `NoticeKinds`,
+  `Severity`, `Field` and every notice kind constant kept reachable in
+  `sim` for `session` (aliases, constants declared in `sim`; Read
+  first); the ownership table: a `notice` owner of the outbox
+  (`noticeOutbox`, by its name in the new package) and `clock`'s
+  record pointed at its package, both marked done with their `files`
+  records; `codec`, holding no state, has no owner. Out: any section's
+  body.
 - Creates: `internal/sim/codec/codec.go`, `internal/sim/notice/notice.go`,
   `internal/sim/clock/clock.go`, and their `_test.go` files.
 - Changes: `internal/sim/encode.go`, `internal/sim/decode.go`,
@@ -410,9 +557,10 @@ Architecture doc: §2, §3, §6
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both, for the new packages.
 - Done when: the three packages exist and import nothing above them;
-  `notice` (the outbox's owner) marked done in the ownership table,
-  `codec` and `clock` listed there as leaves holding no state;
-  everything passes.
+  `notice` and `clock` marked done in the ownership table, with their
+  `files` records (`clock` is an owner: its start and end instants are
+  state, fixed at build); `codec` not in the table; `session` still
+  imports only `sim` of the engine; everything passes.
 - Verification: chunk checks.
 
 ### Chunk 8 — `boxlife`: one guarded route for a box's state
@@ -435,9 +583,12 @@ Architecture doc: §3.1, §3.3, §4, §6
   `reachedByCallers`, `hasPower`'s box side and `encrypted` answered by
   `boxlife`; `changeBox`, `enterRestoring`, `leaveRestoring` and
   `finishRestore`'s assignment routed through it in today's order; the
-  ownership table marks `boxes` and `boxlife` split; the tests follow
-  renamed fields (step 1). Out: the hardware's callbacks (chunk 10); the
-  disks (chunk 9); packages.
+  ownership table marks `boxlife` split, with its `files` records
+  (workflow deltas); the tests follow renamed fields (step 1). Out:
+  marking `boxes` split (chunk 11: its package holds it; marked now it
+  would make every coordinator function that touches a box a
+  violation); the hardware's callbacks (chunk 10); the disks (chunk 9);
+  packages.
 - Creates: `internal/sim/boxlife.go`, `internal/sim/boxlife_test.go`
   (the table's rows and guards).
 - Changes: `internal/sim/boxes.go`, `internal/sim/fleet.go`,
@@ -456,8 +607,9 @@ Architecture doc: §3.1, §3.3, §4, §6
 - Atoms: `specification_sim_box_order`.
 - Done when: a box's state is assigned in one method of `boxes`, called
   only from `boxlife`; each guard panics on a disallowed transition in
-  its own test; `boxes` and `boxlife` marked split in the ownership
-  table; the order tests and everything else pass.
+  its own test; `boxlife` marked split in the ownership table, with its
+  `files` records, and the ownership check passes; the order tests and
+  everything else pass.
 - Verification: chunk checks.
 - Split rule: none; its many files are one change of order, and its
   projected peak is under budget.
@@ -477,16 +629,25 @@ Architecture doc: §3.3, §6
   object storage's month) as a `disks` type with its own save parts
   (`io_backlog`, `data`); the writes by the stored-size recomputation and
   by the flow plan through `disks`' commands, in today's order (the
-  recomputation itself stays with durability until chunk 18); the
-  ownership table marks `disks` split; tests follow (step 1). Out: the
-  holders (chunk 18).
+  recomputation itself stays with durability until chunk 18);
+  `dataState`'s `losses`, `rpoFailed` and `rtoFailed`
+  (`internal/sim/disk.go`) moved to durability's loss state, a
+  per-data record indexed as the data are, read and written by
+  `losses.go` and `restore.go` there, in the save's bytes of today;
+  `writeRef` and the flow plan's appends to it stay with `disks`,
+  through a command, until chunk 16 moves them to `traffic`; the
+  ownership table marks `disks` split, with its `files` records
+  (workflow deltas); tests follow (step 1). Out: the holders
+  (chunk 18).
 - Creates: none.
 - Changes: `internal/sim/disk.go`, `internal/sim/durability.go`,
   `internal/sim/transfers.go`, `internal/sim/rebuild.go`,
   `internal/sim/hardware.go`, `internal/sim/restore.go`,
-  `internal/sim/recovery.go`, `internal/sim/encode.go`,
+  `internal/sim/recovery.go`, `internal/sim/losses.go`,
+  `internal/sim/segments.go`, `internal/sim/encode.go`,
   `internal/sim/decode.go`, `internal/sim/tick.go`,
-  `internal/sim/disk_test.go`.
+  `internal/sim/disk_test.go`, `internal/sim/losses_test.go`,
+  `internal/sim/restore_test.go`.
 - Shared: `internal/sim/state.go`, `internal/sim/subsystems.go`,
   `internal/sim/export_test.go`, `specs/architecture.md`, the ownership
   table.
@@ -494,8 +655,9 @@ Architecture doc: §3.3, §6
 - Spec sections: [MS §5.2](master-spec.md#52-the-subsystems),
   [MS §11.2](master-spec.md#112-the-save).
 - Atoms: none expected.
-- Done when: no function outside `disks` touches its fields; everything
-  passes.
+- Done when: no function outside `disks` touches its fields (the
+  ownership check, `disks` marked split with its `files` records); no
+  loss record left on `dataState`; everything passes.
 - Verification: chunk checks.
 
 ### Chunk 10 — The hardware reports facts; its ports are gone
@@ -559,7 +721,9 @@ Architecture doc: §2, §3.1, §3.5
   tests that force a box's or the books' state done by hand (G7 for any
   that cannot be). 11b, `fleet` and `books` moved to
   `internal/sim/boxes` and `internal/sim/books` with their save parts;
-  marked done in the ownership table. Out: other subsystems.
+  their `deps_test.go` entries widened (workflow deltas); both marked
+  split and done in the ownership table, with their `files` records
+  (`boxes` is first held here, not at chunk 8). Out: other subsystems.
 - Creates: `internal/sim/boxes/boxes.go`, `internal/sim/books/books.go`,
   and their tests.
 - Changes: `internal/sim/fleet.go`, `internal/sim/boxes.go`,
@@ -575,7 +739,8 @@ Architecture doc: §2, §3.1, §3.5
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both, for the new packages.
 - Done when: both packages import only as MS §5.3 allows; `boxes` and
-  `books` marked done in the ownership table; everything passes.
+  `books` marked done in the ownership table, with their `files`
+  records; everything passes.
 - Verification: chunk checks.
 - Split rule: 11a tests (no code moved), 11b the move (no assertion
   changed), each its own owner and commit.
@@ -594,7 +759,11 @@ Architecture doc: §2, §3.2
 - Scope: in: 12a, the tests' private reads of the hardware (252 field
   accesses) converted to read methods; the tests that force a hardware
   state by hand (G7). 12b, the site hardware and its files moved to
-  `internal/sim/site` with the `hardware` section. Out: its inner types.
+  `internal/sim/site` with the `hardware` section; its `deps_test.go`
+  entry widened (workflow deltas; `rng` allowed); `PartFailure`,
+  `PartStatus` and `ShopModel` kept reachable in `sim` (Read first);
+  `site` marked split and done, with its `files` records. Out: its
+  inner types.
 - Creates: `internal/sim/site/` (the moved files) and its tests.
 - Changes: `internal/sim/site_hardware.go`, `internal/sim/hardware.go`,
   `internal/sim/hardware_view.go`, `internal/sim/power.go`,
@@ -612,7 +781,8 @@ Architecture doc: §2, §3.2
   `specification_spares_and_orders_state`.
 - Revisions: the first two, for the new package.
 - Done when: `site` compiles importing nothing above it (cut 1's
-  condition, first half); `site` marked done in the ownership table;
+  condition, first half); `site` marked done in the ownership table,
+  with its `files` records; no package outside `sim` imports `site`;
   everything passes.
 - Verification: chunk checks.
 - Split rule: 12a tests, 12b the move.
@@ -629,8 +799,10 @@ Architecture doc: §2, §3.1, §3.3
 - Goal: cut 1's end.
 - Scope: in: 13a, the tests' private reads of the disks and the
   recovery records converted; 13b, both moved to `internal/sim/disks`
-  and `internal/sim/boxlife` with their parts. Out: durability's other
-  state.
+  and `internal/sim/boxlife` with their parts; their `deps_test.go`
+  entries widened (workflow deltas); `DiskMetric` kept reachable in
+  `sim` (Read first); both marked done, with their `files` records.
+  Out: durability's other state.
 - Creates: `internal/sim/disks/`, `internal/sim/boxlife/` and their
   tests.
 - Changes: `internal/sim/disk.go`, `internal/sim/boxlife.go`,
@@ -645,7 +817,7 @@ Architecture doc: §2, §3.1, §3.3
 - Revisions: both.
 - Done when: cut 1's condition holds (`site` imports nothing above it,
   `hwPorts` gone; G5); `disks` and `boxlife` marked done in the
-  ownership table; everything passes.
+  ownership table, with their `files` records; everything passes.
 - Verification: chunk checks.
 - Split rule: 13a tests, 13b the move.
 
@@ -665,8 +837,8 @@ Architecture doc: §3.4, §3.6, §6
   the back edges' stored addresses become indexes into its array; the
   gate's shared success moves to it; `gates` and `back_edges` written as
   `traffic`'s and `market`'s parts in today's bytes; the ownership table
-  marks `traffic` split. Out: the transfers (chunk 16); the marks and the
-  single layout (chunk 15).
+  marks `traffic` split, with its `files` records. Out: the transfers
+  and `writeRef` (chunk 16); the marks and the single layout (chunk 15).
 - Creates: `internal/sim/traffic.go`.
 - Changes: `internal/sim/layout_index.go`, `internal/sim/gates.go`,
   `internal/sim/calls.go`, `internal/sim/segments.go`,
@@ -683,7 +855,8 @@ Architecture doc: §3.4, §3.6, §6
   [MS §11.2](master-spec.md#112-the-save).
 - Atoms: none expected.
 - Done when: no stored address into another subsystem's slice remains;
-  the market holds no flow value; everything passes.
+  the market holds no flow value; `traffic` marked split, with its
+  `files` records, and the ownership check passes; everything passes.
 - Verification: chunk checks.
 - Split rule: none; as chunk 8.
 
@@ -733,19 +906,27 @@ Architecture doc: §3.3, §3.6, §4
 - Scope: in: durability describes each transfer as a tree, asks its
   share each tick, reads what was admitted; `traffic` fills each box's
   input and hands back each box's queue, its disk's queue and its writes;
-  the out-of-memory kills applied by the coordinator after the loop over
-  the boxes (chunk 5's test pins it). Out: durability's types.
+  `writeRef` and the list of the flow's writing classes move from
+  `disks` to `traffic` (spec D601: their indexes are the flow input's),
+  `disks` receiving each box's written KB through a command, in
+  today's order; the ownership table's `writeRef` record moves to
+  `traffic`; the out-of-memory kills applied by the coordinator after
+  the loop over the boxes (chunk 5's test pins it). Out: durability's
+  types.
 - Creates: none.
 - Changes: `internal/sim/transfers.go`, `internal/sim/continuous.go`,
   `internal/sim/traffic.go`, `internal/sim/tick.go`,
+  `internal/sim/segments.go`, `internal/sim/disks/` (`writeRef` out),
   `internal/sim/transfers_test.go`.
-- Shared: `internal/sim/export_test.go`, `specs/architecture.md`.
+- Shared: `internal/sim/export_test.go`, `specs/architecture.md`, the
+  ownership table.
 - Interfaces: `traffic` — chunks 14, 15.
 - Spec sections: [MS §7.3](master-spec.md#73-transfers),
   [MS §7.4](master-spec.md#74-why-the-order-is-kept).
 - Atoms: none expected.
 - Done when: `traffic` names no transfer; durability writes nothing of
-  the flow's input; everything passes.
+  the flow's input; `disks` holds no index into the flow's input;
+  everything passes.
 - Verification: chunk checks.
 
 ### Chunk 17 — `traffic` and `workloads` become packages
@@ -760,7 +941,9 @@ Architecture doc: §2, §3.6
 - Goal: cut 2's end.
 - Scope: in: 17a, the tests' private reads of the flow plan and the
   workloads converted; 17b, both moved to `internal/sim/traffic` and
-  `internal/sim/workloads`. Out: the market.
+  `internal/sim/workloads`, their `deps_test.go` entries widened
+  (workflow deltas); `workloads` marked split, both done, with their
+  `files` records. Out: the market.
 - Creates: `internal/sim/traffic/`, `internal/sim/workloads/` and their
   tests.
 - Changes: `internal/sim/traffic.go`, `internal/sim/layout_index.go`,
@@ -778,7 +961,8 @@ Architecture doc: §2, §3.6
 - Revisions: both.
 - Done when: cut 2's condition holds (no other package names the flow's
   input; no stored address; G5); `traffic` and `workloads` marked done
-  in the ownership table; everything passes.
+  in the ownership table, with their `files` records; everything
+  passes.
 - Verification: chunk checks.
 - Split rule: 17a tests, 17b the move.
 
@@ -797,8 +981,14 @@ Architecture doc: §3.3, §6
   asks its holders in the fixed order (copies, transfers, tests, logs);
   each type writes and reads its own part of `durability` in today's
   bytes; the policies, copies, estimates, transfers, media and shipping
-  types, each with its responsibility; the ownership table marks them
-  split. Out: losses, restore choices, restores, the front and the view.
+  types, each with its responsibility; the ownership table's one
+  `durability` owner replaced by [MS §8](master-spec.md#8-durability-cut-3)'s
+  nine (policies, copies, estimates, transfers, media, shipping,
+  losses, restore choices, restores; [MS §13.2](master-spec.md#132-ownership)),
+  each with its `type` records, the six of this chunk marked split
+  with their `files` records; the front and the view the coordinator's
+  until chunk 19. Out: losses, restore choices, restores (listed, not
+  split), the front and the view.
 - Creates: `internal/sim/policies.go`, `internal/sim/copies.go`,
   `internal/sim/media.go`.
 - Changes: `internal/sim/durability.go`, `internal/sim/estimate.go`,
@@ -814,8 +1004,9 @@ Architecture doc: §3.3, §6
 - Spec sections: [MS §8](master-spec.md#8-durability-cut-3),
   [MS §11.2](master-spec.md#112-the-save).
 - Atoms: none expected.
-- Done when: `restock` is gone; the six types pass the per-type and
-  ownership checks, each marked split in the ownership table;
+- Done when: `restock` is gone; the table holds durability's nine
+  owners in place of one; the six types pass the per-type and
+  ownership checks, each marked split, with its `files` records;
   everything passes.
 - Verification: chunk checks.
 - Split rule: 18a the holders and the save parts; 18b the six types.
@@ -850,8 +1041,10 @@ Architecture doc: §3.3, §4
 - Spec sections: [MS §8](master-spec.md#8-durability-cut-3).
 - Atoms: none expected.
 - Done when: the nine types, the front and the view pass the per-type
-  and ownership checks, each marked split in the ownership table;
-  `Game` holds no durability method; everything passes.
+  and ownership checks, the last three owners marked split with their
+  `files` records (the front's and the view's files given to an owner
+  or left to the coordinator, said in the commit); `Game` holds no
+  durability method; everything passes.
 - Verification: chunk checks.
 - Split rule: 19a restore choices and restores; 19b losses, the front,
   the view, the two routines.
@@ -868,7 +1061,11 @@ Architecture doc: §2, §3.3
 - Goal: cut 3's end.
 - Scope: in: 20a, the tests' private reads of durability (589 field
   accesses) converted, the forced states by hand (G7); 20b, durability's
-  files moved to `internal/sim/durability`. Out: the market.
+  files moved to `internal/sim/durability`, its `deps_test.go` entry
+  widened (workflow deltas); `Estimate`, `PolicyInfo`,
+  `RestoreOutcome` and `EgressFreeGB` kept reachable in `sim` (Read
+  first); the nine owners' records pointed at the package, each
+  marked done. Out: the market.
 - Creates: `internal/sim/durability/` and its tests.
 - Changes: `internal/sim/durability.go`, `internal/sim/durability_view.go`,
   `internal/sim/estimate.go`, `internal/sim/transfers.go`,
@@ -887,8 +1084,8 @@ Architecture doc: §2, §3.3
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
 - Done when: cut 3's condition holds (nothing of durability on `Game`;
-  G5); durability's owners marked done in the ownership table;
-  everything passes. Then G6.
+  G5); durability's nine owners marked done in the ownership table,
+  with their `files` records; everything passes. Then G6.
 - Verification: chunk checks.
 - Split rule: 20a tests, 20b the move.
 
@@ -905,7 +1102,8 @@ Architecture doc: §3.4
   for the market, inside `sim`.
 - Scope: in: signals, segments, accounts, pushes, offers as types, the
   build, save and planning code moved to a front that runs the minute's
-  stages in order; marked split. Out: the package.
+  stages in order; marked split, with their `files` records. Out: the
+  package.
 - Creates: `internal/sim/market_front.go`.
 - Changes: `internal/sim/market.go`, `internal/sim/accounts.go`,
   `internal/sim/segments.go`, `internal/sim/push.go`,
@@ -917,7 +1115,8 @@ Architecture doc: §3.4
 - Spec sections: [MS §9](master-spec.md#9-the-site-and-the-market-cuts-4-and-5).
 - Atoms: `module_customer_segment`.
 - Done when: no market type over the limits; the ownership check passes
-  for them, each marked split in the ownership table; everything passes.
+  for them, each marked split in the ownership table, with its `files`
+  records; everything passes.
 - Verification: chunk checks.
 - Split rule: 21a signals, segments, accounts; 21b pushes, offers, the
   front.
@@ -934,7 +1133,9 @@ Architecture doc: §2, §3.4
 - Goal: cut 4's end.
 - Scope: in: 22a, the tests' private reads of the market (615 field
   accesses) converted, forced states by hand (G7); 22b, the move to
-  `internal/sim/market`.
+  `internal/sim/market`, its `deps_test.go` entry widened (workflow
+  deltas; `rng` allowed); `SegmentStatus` and `RenewalDraw` kept
+  reachable in `sim` (Read first); the market's owners marked done.
 - Creates: `internal/sim/market/` and its tests.
 - Changes: the market's files of chunk 21; their tests
   `internal/sim/accounts_test.go`, `internal/sim/segments_test.go`,
@@ -950,7 +1151,8 @@ Architecture doc: §2, §3.4
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
 - Done when: cut 4's condition holds (G5); the market's owners marked
-  done in the ownership table; everything passes.
+  done in the ownership table, with their `files` records; everything
+  passes.
 - Verification: chunk checks.
 - Split rule: 22a tests, 22b the move.
 
@@ -977,7 +1179,7 @@ Architecture doc: §3.2
 - Atoms: `specification_spares_and_orders_state`.
 - Done when: cut 5's condition holds (no site type over the limits;
   G5); the site's inner types marked split, then done, in the ownership
-  table; everything passes.
+  table, with their `files` records; everything passes.
 - Verification: chunk checks.
 - Split rule: 23a shop, parts, power, reach, work; 23b orders, tickets,
   the player's place, known state, view, the front.
@@ -996,7 +1198,13 @@ Architecture doc: §2, §3.7
   `monitoring.Source`; `obsPorts` gone; the workloads' and disks'
   observables answered by their packages; monitoring moved to
   `internal/sim/monitoring` (its tests converted in a first commit, the
-  move in a second). Out: the alert step's place in the tick.
+  move in a second), its `deps_test.go` entry widened (workflow
+  deltas); `Value`, `ObservableInfo` and the alert types kept reachable
+  in `sim` (Read first); `monitoring.Source` names only leaf and model
+  types, or each source is an adapter in `sim` over its subsystem's
+  reads (the chunk says which in its commit); `monitoring` marked split
+  and done, with its `files` records. Out: the alert step's place in
+  the tick.
 - Creates: `internal/sim/monitoring/` and its tests.
 - Changes: `internal/sim/monitoring.go`, `internal/sim/observables.go`,
   `internal/sim/alerts.go`, `internal/sim/conditions.go`,
@@ -1006,8 +1214,10 @@ Architecture doc: §2, §3.7
 - Interfaces: `market` — chunk 22.
 - Spec sections: [MS §10.1](master-spec.md#101-monitorings-sources).
 - Atoms: `module_alert_engine`.
-- Done when: monitoring imports none of the subsystems; `monitoring`
-  marked done in the ownership table; everything passes.
+- Done when: monitoring imports none of the subsystems;
+  `monitoring.Source` names only leaf and model types; `monitoring`
+  marked done in the ownership table, with
+  its `files` records; everything passes.
 - Verification: chunk checks.
 - Split rule: 24a tests, 24b the sources and the move.
 

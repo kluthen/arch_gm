@@ -99,7 +99,9 @@ lint-go: check-env-go
 # The quality gate (docs/quality.md): golangci-lint, deadcode, the Go tests'
 # coverage, ESLint's stricter config, knip, the UI's unit tests' coverage
 # and jscpd, each at its pinned version, into quality-report.json; it fails
-# when a figure is worse than the committed quality-baseline.json.
+# when a figure is worse than the committed quality-baseline.json, or a Go
+# type is over a per-type limit without a line in tools/quality/type-exceptions.txt
+# (the ownership check runs in make test-go).
 # quality-baseline writes the baseline, only with a logged decision.
 quality: web-deps
 	tools/quality/quality.sh

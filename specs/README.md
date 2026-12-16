@@ -29,7 +29,18 @@ approved by the owner (D578–D582); its
 a stop after cut 3) approved by the owner, ready to build (D591; plan
 v4 with D585–D587, D589, D590);** the exceptions list's opening content
 ruled (D589, O89 closed); the engine's growth rules are in
-[growth.md](growth.md) (D582, D588).
+[growth.md](growth.md) (D582, D588). Wave 1's stop ruled (plan v5): an
+order proven to commute counts as met (D592), a stop holds only its
+chunk and dependents (D593), ISS-014 a bug fixed after v0.5.2 (D594),
+`Game` counted 485 methods (D595). Rulings 5–7 (plan v6): goldens may
+change where an accidental order or value costs a cut real work, each
+re-record its own commit with its causes, reports within 1 %, a rule of
+the game still a stop, ISS-013/014 fixable (D597); a package may be
+written fresh from the design (D598); each wave log opens with a
+results table (D599). Chunk 5 narrowed to the orders that decide a rule
+(D600), chunk 4 likewise (D602, O93 closed); an order test's
+expectation never moves with the goldens (D603, O92 closed). The
+architect's wave 1 findings ruled (D601).
 v0.5.1 built, its last wave merged (D576). **v0.5.1 scoped on `v0.5.1-prep` (2026-12-15) under the
 owner's delegation:** its [master spec](versions/v0.5.1/master-spec.md),
 [build plan](versions/v0.5.1/build-plan.md) (23 chunks, six waves)
@@ -186,7 +197,7 @@ repository and tooling facts are in
 | [quality.md](quality.md) | Test layers and tiers, CI, whole-game checks (the game image included), performance budget, what the declared intent covers | draft v9 (v0.5's budget §7, D430), feeds master §17 |
 | [extension-points.md](extension-points.md) | Where each later version (v0.2 to v1.x) plugs into the v0.1 design; the roadmap's numbers from 2026-12-11 (D406) | draft v11 (the v0.8 row's contract MAJOR and format 2, D501; more boxes in the v0.5 row, settled, D415–D432), feeds master §19 |
 | [open-questions.md](open-questions.md) | Open-questions register (O6, O7, O12, O13, O21, O45, O51–O55, O57, O64 open; O49, O50, the roadmap's v0.8's, closed by D409, D411; v0.7's O37–O42 closed by D327–D333; v0.5's O56, O58–O63, O65, O67–O76, O78, O79 closed by D423–D429, D433–D435, D439–D452, D523, D524 and archived once v0.5 was built (D547); O24–O28 closed by D296–D300, O31–O35 by D303–D307 and O36 by D349, archived once v0.4 was built; O30 closed by D293; O22, O23 closed on `v0.4-prep` by the owner's rulings D266, D267; O5 closed by delegation on `v0.3-prep` and archived once v0.3 was built; O4, O8 closed on `v0.2-prep`; O1, O2 archived with v0.1; O11, O18, O19 archived once v0.2 was built) | live |
-| [decisions.md](decisions.md) | Decisions log (live: v0.5's D482 onwards, D482 the roadmap's v0.6, D483–D546 the owner's rulings and the calls for the owner's end review, D547 the archive, D548 the point releases v0.5.1–v0.5.4 (renumbered by D573); D549 ISS-006 into v0.5.1, D550–D559 v0.5.1's calls for the owner's review; D573 the point releases renumbered v0.6.1, v0.7.1, v0.8.1; D574 expandability moved to v0.7.2; D575 chunk 22a stopped; D576 22a dropped, v0.5.1 ends with 22b; D577 a new v0.5.2, the engine reorganized; v0.4's D310–D414 (D318–D320, D322 and D327–D335 the roadmap's v0.7; D405–D412 its v0.8), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167, D168–D175, D259–D309 and D415–D481 archived) | live |
+| [decisions.md](decisions.md) | Decisions log (live: v0.5's D482 onwards, D482 the roadmap's v0.6, D483–D546 the owner's rulings and the calls for the owner's end review, D547 the archive, D548 the point releases v0.5.1–v0.5.4 (renumbered by D573); D549 ISS-006 into v0.5.1, D550–D559 v0.5.1's calls for the owner's review; D573 the point releases renumbered v0.6.1, v0.7.1, v0.8.1; D574 expandability moved to v0.7.2; D575 chunk 22a stopped; D576 22a dropped, v0.5.1 ends with 22b; D577 a new v0.5.2, the engine reorganized; D578–D595 v0.5.2's rulings; v0.4's D310–D414 (D318–D320, D322 and D327–D335 the roadmap's v0.7; D405–D412 its v0.8), the owner's rulings and the calls for the owner's end review G8; v0.3's D200–D258, its calls for the owner's end review G6; v0.2's D84–D95, D104–D107, D132–D133, D177–D199, kept for the owner's end review G11; D1–D167, D168–D175, D259–D309 and D415–D481 archived) | live |
 | [archive/](archive/README.md) | Closed milestones' working records, verbatim, each with a table of where every archived entry now lives: [v0.1](archive/v0.1/README.md); [v0.2-built](archive/v0.2-built/README.md), [v0.3-built](archive/v0.3-built/README.md), [v0.4-built](archive/v0.4-built/README.md) and [v0.5-built](archive/v0.5-built/README.md), partial passes | v0.1 and v0.2-built archived 2026-12-09; v0.3-built 2026-12-10; v0.4-built 2026-12-11; v0.5-built 2026-12-15 |
 
 ## Status snapshot — v0.4 (sites and hardware), master spec and build plan approved

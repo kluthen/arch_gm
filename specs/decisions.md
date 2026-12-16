@@ -2236,3 +2236,69 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   (signed off, D588) and the [build plan](versions/v0.5.2/build-plan.md)
   v4, as amended by D585–D587, D589 and D590; gate G1 cleared. Owner's
   ruling.
+- **D592 (2026-12-16): an order proven to commute counts as met; it
+  gets no order test.** The proof: the state each side reads and writes
+  named, the two sets shown disjoint, the swap shown passing the suites;
+  a claim without it is still a stop. Holds for every later order test.
+  Owner's ruling on wave 1's stop. Now in: v0.5.2 [map](versions/v0.5.2/map.md)
+  §6 rows 1 and 3; [master spec](versions/v0.5.2/master-spec.md) §14.1,
+  §17 item 2; [build plan](versions/v0.5.2/build-plan.md) Read first, chunks 3–5.
+- **D593 (2026-12-16): a stop on one chunk holds only that chunk and its
+  dependents; the wave's independent chunks go on.** A driving rule for
+  v0.5.2. Owner's ruling. Now in: v0.5.2
+  [build plan](versions/v0.5.2/build-plan.md) workflow deltas.
+- **D594 (2026-12-16): ISS-014 is a bug, fixed after v0.5.2 with
+  ISS-013.** A lost array loses its data whatever lost it. Owner's
+  ruling. Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md)
+  §2 (out of scope).
+- **D595 (2026-12-16): `Game`'s method count is the per-type check's,
+  485.** The shape tool's count is the measure; MS §13.1 said 497.
+  Owner's ruling. Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §13.1.
+- **D597 (2026-12-16): goldens may change in v0.5.2; a rule of the game
+  may not.** Owner's ruling 5, stated in full in MS §4; ISS-013 and
+  ISS-014 may be fixed under it, no chunk planned (amends D594).
+  Spec-writer's reading: other tests' pinned values move with the
+  goldens, an order test's does not (O92). Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §2–§4, §12, §14, §16–§18;
+  [build plan](versions/v0.5.2/build-plan.md) Read first, workflow deltas, G4, M2, chunk 6.
+- **D598 (2026-12-16): a cut may write its package fresh from
+  `design.md` instead of moving the old code, as long as its Done when
+  holds.** Owner's ruling 6. It lifts nothing of MS §12 (spec-writer's
+  reading): the tests are converted first against the old code, and a
+  test rewrite is never in the same commit as a code move or a fresh
+  package replacing the old code. Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §2, §12, §14.3;
+  [build plan](versions/v0.5.2/build-plan.md) Read first.
+- **D599 (2026-12-16): each wave's log entry opens with a results
+  table:** subsystems done as packages, `Game`'s methods, cycles among
+  subsystems, types over the limit, bench vs M0. Owner's ruling 7. Now
+  in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) workflow deltas
+  (the figures' sources).
+- **D600 (2026-12-16): chunk 5 narrowed: of map rows 9–14, only an order
+  that decides a rule of the game (an outcome, what is lost, what is
+  charged) is pinned; WIP 2c4ed725's pins kept; `chargeEgress` against
+  `finishTransfers` gets a surgery test; every other order is listed
+  as accidental, left to the goldens (D597), no pin, no proof.** A builder
+  resumes if it can finish that. Owner's ruling on chunk 5 only (chunk 4: O93).
+  Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunk 5, Read first;
+  [map](versions/v0.5.2/map.md) §6; [master spec](versions/v0.5.2/master-spec.md) §14.1, §17.
+- **D601 (2026-12-16): the architect's wave 1 findings ruled as
+  proposed** ("ok agreed with the architect"): chunk 8 marks only
+  `boxlife` split, `boxes` at chunk 11, each mark with its owner's
+  `files` records; chunk 9 moves `dataState`'s loss fields to
+  durability; only `sim` imports its nested packages (aliases); the
+  table gaps; imports widened by creating chunks; the cycles count. Now
+  in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) v8.
+- **D602 (2026-12-16): D600's narrowing reaches chunk 4 (map rows
+  5–8).** Of those rows, only an order that decides a rule of the game
+  is pinned; the rest are listed as accidental, no proof needed. The
+  same reasoning as chunk 5's. Owner's ruling, resolves O93 (option a).
+  Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunk 4,
+  Read first; [map](versions/v0.5.2/map.md) §6; [master spec](versions/v0.5.2/master-spec.md) §14.1, §17.
+- **D603 (2026-12-16): a cut may not change an order an order test
+  pins; a changed order test stays a stop.** Those orders are what a
+  cut, or a package written fresh (D598), is checked against. Owner's
+  ruling, resolves O92 (option b). Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §4 item 4, §18;
+  [build plan](versions/v0.5.2/build-plan.md) Read first, the golden procedure; [map](versions/v0.5.2/map.md) §6.

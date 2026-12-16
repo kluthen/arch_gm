@@ -98,7 +98,9 @@ if [ -n "$go_pkgs" ]; then
 fi
 
 echo "quality: shape (tools/quality/shape)"
-go run ./tools/quality/shape cmd internal tools >"$out/shape.json" || exit 1
+# It also fails on a type over a per-type limit that tools/quality/type-exceptions.txt
+# does not list, or over its ceiling.
+go run ./tools/quality/shape -types tools/quality/type-exceptions.txt cmd internal tools >"$out/shape.json" || exit 1
 
 echo "quality: ESLint (eslint.quality.config.js)"
 (cd web && node_modules/.bin/eslint -c eslint.quality.config.js -f json -o "$out/eslint.json" .)

@@ -57,31 +57,119 @@ func TestNestingCountsControlStatementsAndLetsElseIfStay(t *testing.T) {
 	}
 }
 
-func TestFileLinesMethodsAndFields(t *testing.T) {
+func typesFixture(t *testing.T, methods, fields int) string {
+	t.Helper()
 	dir := t.TempDir()
 	var sb strings.Builder
 	sb.WriteString("package a\n\ntype T struct {\n")
-	for i := range 23 {
+	for i := range fields {
 		fmt.Fprintf(&sb, "\tf%d int\n", i)
 	}
 	sb.WriteString("}\n")
 	write(t, dir, "t.go", sb.String())
 	sb.Reset()
 	sb.WriteString("package a\n")
-	for i := range 42 {
+	for i := range methods {
 		fmt.Fprintf(&sb, "func (t *T) m%d() {}\n", i)
 	}
 	sb.WriteString(strings.Repeat("\n", 600))
 	write(t, dir, "m.go", sb.String())
+	return dir
+}
+
+func TestFileLinesAndTheTypesOverALimit(t *testing.T) {
+	dir := typesFixture(t, 42, 23)
 	r := measure(t, dir)
-	if got := r.FieldsPerStruct.TotalExcess; got != 3 {
-		t.Errorf("fields excess = %d, want 3", got)
-	}
-	if got := r.MethodsPerType.TotalExcess; got != 2 {
-		t.Errorf("methods excess = %d, want 2", got)
-	}
 	if got := r.FileLines.TotalExcess; got != 43 {
 		t.Errorf("file lines excess = %d, want 43", got)
+	}
+	if len(r.Types) != 2 {
+		t.Fatalf("types = %+v", r.Types)
+	}
+	for _, f := range r.Types {
+		want := map[string]int{kindMethods: 42, kindFields: 23}[f.Kind]
+		if f.Name != "T" || f.Value != want || f.Status != statusUnlisted {
+			t.Errorf("finding = %+v", f)
+		}
+	}
+}
+
+func exceptions(t *testing.T, src string) []TypeFinding {
+	t.Helper()
+	e, err := ReadExceptions(strings.NewReader(src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+// The planted fault: a 41st method on a type that has 40.
+func TestA41stMethodFailsAndAListedTypeHoldsToItsCeiling(t *testing.T) {
+	dir := typesFixture(t, 41, 3)
+	found := measure(t, dir).Types
+	_, failures, _ := ApplyExceptions(found, nil)
+	if len(failures) != 1 || !strings.Contains(failures[0], "41 methods") {
+		t.Fatalf("failures = %v", failures)
+	}
+	list := exceptions(t, "# c\n"+filepath.ToSlash(dir)+" T methods 41 reason\n")
+	if _, failures, _ := ApplyExceptions(found, list); len(failures) != 0 {
+		t.Fatalf("listed at its count fails: %v", failures)
+	}
+	found = measure(t, typesFixture(t, 42, 3)).Types
+	list[0].Dir = found[0].Dir
+	if _, failures, _ := ApplyExceptions(found, list); len(failures) != 1 || !strings.Contains(failures[0], "over its ceiling 41") {
+		t.Fatalf("over the ceiling: %v", failures)
+	}
+}
+
+func TestACeilingAboveItsCountCanFallAndALineForATypeUnderItsLimitIsStale(t *testing.T) {
+	found := []TypeFinding{{Dir: "p", Name: "T", Kind: kindMethods, Value: 44, Limit: 40}}
+	list := exceptions(t, "p T methods 50 why\np U fields 30 gone\n")
+	all, failures, notices := ApplyExceptions(found, list)
+	if len(notices) != 1 || !strings.Contains(notices[0], "ceiling 50 can fall to 44") {
+		t.Errorf("notices = %v", notices)
+	}
+	if len(failures) != 1 || !strings.Contains(failures[0], "p U") {
+		t.Errorf("failures = %v", failures)
+	}
+	if len(all) != 2 {
+		t.Errorf("all = %+v", all)
+	}
+}
+
+func TestExceptionsRejectABadLine(t *testing.T) {
+	for _, src := range []string{"p T methods 50\n", "p T lines 50 why\n", "p T methods x why\n", "p T methods 50 a\np T methods 49 b\n"} {
+		if _, err := ReadExceptions(strings.NewReader(src)); err == nil {
+			t.Errorf("%q accepted", src)
+		}
+	}
+}
+
+// The committed list against the code: the per-type check of MS 13.1.
+func TestTheRepositoryKeepsItsTypesWithinTheirCeilings(t *testing.T) {
+	t.Chdir("../../..")
+	r, err := Measure([]string{"cmd", "internal", "tools"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := checkTypes(r, "tools/quality/type-exceptions.txt"); err != nil || !ok {
+		t.Fatalf("the committed list fails: ok=%v err=%v", ok, err)
+	}
+}
+
+func TestCheckTypesFailsOnAnUnlistedTypeAndAMissingFile(t *testing.T) {
+	r := measure(t, typesFixture(t, 41, 3))
+	empty := filepath.Join(t.TempDir(), "none.txt")
+	write(t, filepath.Dir(empty), "none.txt", "# nothing listed\n")
+	if ok, err := checkTypes(r, empty); err != nil || ok {
+		t.Fatalf("an unlisted type passed: ok=%v err=%v", ok, err)
+	}
+	if _, err := checkTypes(r, empty+".gone"); err == nil {
+		t.Fatal("a missing list passed")
+	}
+	write(t, filepath.Dir(empty), "bad.txt", "p T nope 1 x\n")
+	if _, err := checkTypes(r, filepath.Join(filepath.Dir(empty), "bad.txt")); err == nil {
+		t.Fatal("a bad list passed")
 	}
 }
 

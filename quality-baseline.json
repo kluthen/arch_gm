@@ -516,109 +516,6 @@
             "excess": 32
           }
         ]
-      },
-      "methods_per_type": {
-        "limit": 40,
-        "total_excess": 682,
-        "offenders": [
-          {
-            "file": "internal/live/game.go",
-            "line": 93,
-            "name": "Game",
-            "value": 45,
-            "excess": 5
-          },
-          {
-            "file": "internal/scenario/decode.go",
-            "line": 221,
-            "name": "decoder",
-            "value": 46,
-            "excess": 6
-          },
-          {
-            "file": "internal/scenario/effects.go",
-            "line": 85,
-            "name": "semantics",
-            "value": 67,
-            "excess": 27
-          },
-          {
-            "file": "internal/session/act.go",
-            "line": 48,
-            "name": "Session",
-            "value": 57,
-            "excess": 17
-          },
-          {
-            "file": "internal/sim/accounts.go",
-            "line": 113,
-            "name": "market",
-            "value": 118,
-            "excess": 78
-          },
-          {
-            "file": "internal/sim/accounts.go",
-            "line": 232,
-            "name": "Game",
-            "value": 497,
-            "excess": 457
-          },
-          {
-            "file": "internal/sim/hardware.go",
-            "line": 148,
-            "name": "siteHardware",
-            "value": 132,
-            "excess": 92
-          }
-        ]
-      },
-      "fields_per_struct": {
-        "limit": 20,
-        "total_excess": 46,
-        "offenders": [
-          {
-            "file": "internal/live/game.go",
-            "line": 34,
-            "name": "Game",
-            "value": 23,
-            "excess": 3
-          },
-          {
-            "file": "internal/sim/hardware.go",
-            "line": 82,
-            "name": "hardwareState",
-            "value": 27,
-            "excess": 7
-          },
-          {
-            "file": "internal/sim/restore.go",
-            "line": 87,
-            "name": "restoreState",
-            "value": 24,
-            "excess": 4
-          },
-          {
-            "file": "internal/sim/state.go",
-            "line": 309,
-            "name": "Game",
-            "value": 25,
-            "excess": 5
-          },
-          {
-            "file": "internal/validate/ablation.go",
-            "line": 66,
-            "name": "Run",
-            "value": 32,
-            "excess": 12
-          },
-          {
-            "file": "internal/view/view.go",
-            "line": 75,
-            "name": "Document",
-            "value": 35,
-            "excess": 15
-          }
-        ]
       }
     },
     "dead_functions": [
@@ -1319,20 +1216,12 @@
       "value": 0,
       "better": "lower"
     },
-    "go.shape.fields_per_struct": {
-      "value": 86,
-      "better": "lower"
-    },
     "go.shape.file_lines": {
       "value": 6151,
       "better": "lower"
     },
     "go.shape.function_lines": {
       "value": 0,
-      "better": "lower"
-    },
-    "go.shape.methods_per_type": {
-      "value": 688,
       "better": "lower"
     },
     "go.shape.nesting": {
