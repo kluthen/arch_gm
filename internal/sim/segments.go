@@ -272,7 +272,7 @@ func (g *Game) layoutFlow() {
 	}
 	g.in.Journeys = g.in.Journeys[:0]
 	g.outs = g.outs[:0]
-	g.disk.resetWrites()
+	g.disk.ResetWrites()
 	for i := range g.market.segments {
 		s := &g.market.segments[i]
 		if !s.active {
@@ -327,7 +327,7 @@ func (g *Game) layoutPath(apdexT, timeout float64, path []pathStep) {
 	for n, st := range path {
 		fj.Path[n] = g.class(st, n)
 		if st.writesKB > 0 {
-			g.disk.appendWrite(len(g.in.Journeys), n, st.box, st.writesKB)
+			g.disk.AppendWrite(len(g.in.Journeys), n, st.box, st.writesKB)
 		}
 	}
 	g.in.Journeys = append(g.in.Journeys, fj)

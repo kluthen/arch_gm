@@ -3,7 +3,7 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife is split (chunk 8); disks is split (chunk 9); the others
+# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); the others
 # are not yet split.
 
 owner clock
@@ -33,20 +33,15 @@ type  site internal/sim/site Hardware hardwareState hwPart hwArray sitePower sho
 files site internal/sim/site/facts.go internal/sim/site/force.go internal/sim/site/hardware.go internal/sim/site/hardware_codec.go internal/sim/site/hardware_view.go internal/sim/site/known.go internal/sim/site/location.go internal/sim/site/orders.go internal/sim/site/power.go internal/sim/site/reach.go internal/sim/site/reads.go internal/sim/site/reads_game.go internal/sim/site/rebuild.go internal/sim/site/shop.go internal/sim/site/site_hardware.go internal/sim/site/tickets.go internal/sim/site/views.go
 done  site
 
-# disks is a type of sim (chunk 9): its own functions are its methods and the
-# sections, in disk.go; the others reach its state through its commands and
-# reads.
 owner disks
-type  disks internal/sim disks dataState writeRef
-files disks internal/sim/disk.go
-split disks
+type  disks internal/sim/disks Disks dataState writeRef
+files disks internal/sim/disks/codec.go internal/sim/disks/disks.go internal/sim/disks/force.go
+done  disks
 
-# boxlife is a type of sim (chunk 8): its own functions are its methods, in
-# boxlife.go; the coordinator reaches its records through them.
 owner boxlife
-type  boxlife internal/sim boxlife recoveryState
-files boxlife internal/sim/boxlife.go
-split boxlife
+type  boxlife internal/sim/boxlife Boxlife recoveryState
+files boxlife internal/sim/boxlife/boxlife.go internal/sim/boxlife/force.go
+done  boxlife
 
 owner traffic
 type  traffic internal/sim flowPlan layoutOf callGraph backRef

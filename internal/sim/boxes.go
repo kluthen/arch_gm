@@ -114,7 +114,7 @@ func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 // or fault: boxlife's change, the hardware's end of its boot, the box, its
 // disk's I/O queue dropped.
 func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
-	g.boxlife.change(i, c, from, player)
+	g.boxlife.Change(i, c, from, player)
 }
 
 // complete applies box i's completion (boxlife's): the box up, at the size
@@ -123,7 +123,7 @@ func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
 // A site box that cannot run, for a failed part, goes back down instead,
 // with no return and nothing announced.
 func (g *Game) complete(i int, gen int64) {
-	if kind, own := g.boxlife.complete(i, gen, g.tick); own {
+	if kind, own := g.boxlife.Complete(i, gen, g.tick); own {
 		g.actionCompleted(kind, g.fleet.ID(i))
 	}
 }

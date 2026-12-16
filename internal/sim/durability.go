@@ -228,7 +228,7 @@ func (g *Game) policyIndex(id string) int {
 // buildDisk builds the disks from the scenario: a backup can run when it
 // declares policies or makes a policy action reachable.
 func (g *Game) buildDisk() {
-	g.disk.build(&g.fleet, &g.hardware, g.sc, len(g.sc.Policies) > 0 || g.policyActionReachable())
+	g.disk.Build(&g.fleet, &g.hardware, g.sc, len(g.sc.Policies) > 0 || g.policyActionReachable())
 }
 
 // buildDurability takes the starting state's policies and their copies:
@@ -267,7 +267,7 @@ func (g *Game) protectedGB(what string) float64 {
 	prefix, ref, _ := registry.SplitRef(what, registry.WhatData, registry.WhatImage, registry.WhatCopies)
 	switch prefix {
 	case registry.WhatData:
-		if k := g.disk.dataIndex(ref); k >= 0 {
+		if k := g.disk.DataIndex(ref); k >= 0 {
 			return g.disk.DataGB(k)
 		}
 	case registry.WhatImage:
@@ -302,30 +302,30 @@ func (g *Game) lockEnd(set registry.PolicySettings, target string, point int64) 
 // kept on it and the runs' reservations there (MS v0.5 §11.3, §14.1); a
 // removable disk's copy is on no box disk.
 func (g *Game) restock() {
-	g.disk.resetStored()
+	g.disk.ResetStored()
 	for _, c := range g.dur.copies {
 		if i, ok := g.fleet.Index(c.target); ok {
-			g.disk.addStored(i, c.gb)
+			g.disk.AddStored(i, c.gb)
 		}
 	}
 	for _, x := range g.dur.transfers {
 		if i, ok := g.fleet.Index(x.to); ok {
-			g.disk.addStored(i, x.reserved)
+			g.disk.AddStored(i, x.reserved)
 		}
 	}
 	for _, r := range g.dur.restores {
 		if r.test { // a test's copy uses the room of its box while it runs
-			g.disk.addStored(r.box, r.copyGB+r.logGB)
+			g.disk.AddStored(r.box, r.copyGB+r.logGB)
 		}
 	}
 	for k := range g.dur.ships {
 		s := &g.dur.ships[k]
 		set := g.dur.policies[g.policyIndex(s.policy)].set
 		if i := g.sourceBox(set.What, 0); i >= 0 {
-			g.disk.addStored(i, s.waitingKB()/kbPerGB)
+			g.disk.AddStored(i, s.waitingKB()/kbPerGB)
 		}
 		if i, ok := g.fleet.Index(set.Where[0]); ok {
-			g.disk.addStored(i, s.logGB())
+			g.disk.AddStored(i, s.logGB())
 		}
 	}
 }
@@ -600,9 +600,9 @@ func (g *Game) encodeDurability(e *encoder) {
 	g.encodeShips(e)
 	g.encodeMedia(e)
 	g.encodeBroken(e)
-	g.boxlife.encodeRegion(e)
+	g.boxlife.EncodeRegion(e)
 	e.Float(dur.egressUsed)
-	g.boxlife.encodeRecovery(e)
+	g.boxlife.EncodeRecovery(e)
 }
 
 // encodeTransfer writes one transfer, its source box by id.
@@ -678,12 +678,12 @@ func (g *Game) decodeDurability(d *decoder) {
 	g.decodeShips(d)
 	g.decodeMedia(d)
 	g.decodeBroken(d)
-	g.boxlife.decodeRegion(d)
+	g.boxlife.DecodeRegion(d)
 	g.dur.egressUsed = d.Float()
 	if d.Err() == nil && (!detmath.IsFinite(g.dur.egressUsed) || g.dur.egressUsed < 0) {
 		d.Fail("durability: free egress used %v negative or not finite", g.dur.egressUsed)
 	}
-	g.boxlife.decodeRecovery(d, g.hasImage)
+	g.boxlife.DecodeRecovery(d, g.hasImage)
 	g.restock()
 	g.layoutFlow()
 }

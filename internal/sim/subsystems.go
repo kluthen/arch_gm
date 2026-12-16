@@ -3,6 +3,8 @@ package sim
 
 import (
 	"github.com/kluthen/arch_gm/internal/flow"
+	"github.com/kluthen/arch_gm/internal/sim/boxlife"
+	"github.com/kluthen/arch_gm/internal/sim/disks"
 )
 
 // The subsystems of the game (specs/versions/v0.5.1/master-spec.md §7.1):
@@ -15,14 +17,14 @@ import (
 type durability struct {
 	// disk is the boxes' disks: their I/O queues' backlogs, the data they
 	// hold and cloud object storage's month (disk.go).
-	disk disks
+	disk disks.Disks
 	// dur is the backups: policies, copies and the transfer sequence
 	// number (durability.go).
 	dur durabilityState
 	// boxlife decides each box's state; it owns the recovery records and
 	// the cloud region's outage, two parts of the durability section
 	// (boxlife.go).
-	boxlife boxlife
+	boxlife boxlife.Boxlife
 }
 
 // flowPlan is the flow's input and outputs, the boxes' orders and indexes,

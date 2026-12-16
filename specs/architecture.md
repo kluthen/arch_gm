@@ -76,6 +76,14 @@ package under `sim` lists only the ones below it.
   test seam in `force.go`: `Force…` methods, plain assignments for the
   tests that force a state; a guard test (`forces_test.go`) fails on a
   call of one from any non-test file.
+- **Under `sim`, the disks and a box's life** (chunk 13, v0.5.2):
+  `sim/disks` (the `Disks`; imports `flow`, `ledger`, `scenario`, `boxes`,
+  `site`, the codec and `detmath`) and `sim/boxlife` (the `Boxlife`, its
+  `RecoveryKind` and `Settled`; imports `registry`, `boxes`, `site`,
+  `disks`, the codec and `clock`). `sim` keeps their names it uses by
+  aliases and constants declared again (`disk.go`, `boxlife.go`), and
+  holds each in `Game`'s embedded `durability` struct. Each has its test
+  seam in `force.go`, guarded like the others.
 - **`registry`**, the framework (entries, parameter specs, the action
   route): `calendar`, `money`, `rng`, and `customers` for its interfaces'
   signatures, the one known exception to "registry imports no model
@@ -112,19 +120,18 @@ call, thin delegations where a subsystem owns the answer. An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
 change of state is `boxlife`'s (§3.1).
 
-Three subsystems are packages under `sim` (v0.5.2 chunks 11 and 12):
-`boxes`, `books` and `site` (§2); the others are still types in `sim`.
-Those three and the market and monitoring are **extracted**: a
+Five subsystems are packages under `sim` (v0.5.2 chunks 11 to 13):
+`boxes`, `books`, `site`, `disks` and `boxlife` (§2); the others are
+still types in `sim`. Those five and the market and monitoring are **extracted**: a
 named field of `Game`, pointer receivers only, no pointer to the game,
 reaching another subsystem only through what it is handed. Durability
 and the flow plan are still **embedded** in `Game`
 (`internal/sim/subsystems.go`): fields promoted, code on `Game` (D572,
-D575). `boxlife` and `disks` are types of their own with their own
-methods, their fields (`boxlife`, `disk`) inside the embedded
-`durability` struct (§3.1, §3.3; D605, D608). `Game` remains
+D575). `boxlife` and `disks` are packages, their fields (`boxlife`, `disk`)
+inside the embedded `durability` struct (§3.1, §3.3; D605, D608). `Game` remains
 the type with the most methods, the largest share durability's.
 
-### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`boxlife.go`)
+### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`sim/boxlife`)
 
 `boxes.Fleet` owns the boxes, their lookup by id, the sizes, the sensors,
 the boxes' minute sums (`minutes.go`). Needs no other subsystem; handed
@@ -141,24 +148,24 @@ box runs at, and `Readings`) are read in place, never written through. The
 `Force…` methods of `force.go` are the tests' seam (§2). State: section 3,
 the boxes' part of 5.
 
-`boxlife` (v0.5.2 MS §6.2) decides each box's state: one command per row
+`boxlife` (`sim/boxlife`, v0.5.2 MS §6.2) decides each box's state: one command per row
 of the box-state table, each with its guard (a panic) and a new
-generation: `change` (command or fault, from any state but restoring;
-ends a boot, empties the queues), `complete` (from down for an
+generation: `Change` (command or fault, from any state but restoring;
+ends a boot, empties the queues), `Complete` (from down for an
 auto-recovery, restarting or resizing, when due; ends a boot, keeps the
-queues, else `change` to down when the box cannot run), `startRecovery`
-(from any state but restoring; empties the queues), `endRecovery` (from
+queues, else `Change` to down when the box cannot run), `StartRecovery`
+(from any state but restoring; empties the queues), `EndRecovery` (from
 restoring to down or the state before; empties the queues, down when up
-and unable to run), `endDataRestore` (from restoring to up; neither
-empties the queues nor checks the box can run). It answers `runs`,
-`serves`, `flowServes`, `reachedByCallers`, `regionBlocks`, `hasPower`
-and `encrypted`, and `PlayerReaches`, the site hardware's `Reacher`
+and unable to run), `EndDataRestore` (from restoring to up; neither
+empties the queues nor checks the box can run). It answers `Runs`,
+`Serves`, `FlowServes`, `ReachedByCallers`, `RegionBlocks`, `HasPower`
+and `Encrypted`, and `PlayerReaches`, the site hardware's `Reacher`
 (§3.2). It receives the site hardware's facts about a box (§3.2):
-`settle` (its equipment changed: a restoring box returned as "a restoring
+`Settle` (its equipment changed: a restoring box returned as "a restoring
 box changed" for durability; down when it cannot run; booting when it was
 down for want of a power supply, returning "the swap booted the box" when
-the player's swap did it), `powerBack` (booting, unless up, restoring or
-encrypted) and `reinstallEnded` (booting when down and able to run, and
+the player's swap did it), `PowerBack` (booting, unless up, restoring or
+encrypted) and `ReinstallEnded` (booting when down and able to run, and
 telling the site hardware when the boot ends, `AwaitBoot`). It owns the
 recovery records (`recoveryState`:
 encryption, the image restore or reinstall in progress, the state before)
@@ -166,13 +173,16 @@ and the cloud region's outage, taken from durability, and writes them as
 its two parts of the `durability` section. Handed at build and held, it
 calls downward only: `*boxes.Fleet`, `*site.Hardware` (`EndBoot`,
 `AwaitBoot`, `Runs`, `Reached`, `PlayerReaches`, `Place`, `SiteBox`, the
-power), `*disks` (`dropIO`); and `clock.Seconds`. Loading its records, it is handed the coordinator's
+power), `*disks.Disks` (`DropIO`); and `clock.Seconds`. Loading its records, it is handed the coordinator's
 `hasImage` as a function, for that call only. Its field sits in the
 embedded `durability` struct (`subsystems.go`), so `Game` keeps its 25
-fields (D605). It is marked split in
+fields (D605). It is marked done in
 the ownership table (`tools/quality/ownership/owners.txt`), with
-`boxlife.go` its file: the coordinator reaches its records through its
-methods only. The coordinator keeps what crosses further: re-marking
+`boxlife.go` and `force.go` its files: the coordinator reaches its
+records through its methods only. Its kinds (`RecoveryKind` and its
+constants, `Settled`) live in the package; the test seam
+(`ForceRegionUntil`, `ForceEncrypted`, `ForceReinstall`) is in
+`force.go`. The coordinator keeps what crosses further: re-marking
 reach after a recovery's start or end, the notices, the restore's abort,
 and `changeBox`, a thin delegation to it.
 
@@ -220,8 +230,8 @@ handed on, drops them (`Forget`); then the site **replans** (`Replan`:
 the reach flags, then the next instant), reporting whether it set the
 reach flags, for the coordinator to mark each call's reach (`markReach`).
 The coordinator's table is in `sim`'s `facts.go`: `routes` by the site's
-fact kinds and `returns` by what `boxlife.settle` returns (its own type,
-`settled`: "a restoring box changed" for durability, "the swap booted the
+fact kinds and `returns` by what `Boxlife.Settle` returns (its own type,
+`boxlife.Settled`: "a restoring box changed" for durability, "the swap booted the
 box" for the site; spec D610). A receiver's nested command calls
 `afterSite` in the middle of its loop; that is safe only because the
 arrival fact is the last one `applyArrival` records, an order the move
@@ -235,25 +245,29 @@ its own reason; the player's reach, by its one-method interface
 
 ### 3.3 Durability: embedded, known debt
 
-The disks are `disks` (`disk.go`, v0.5.2 MS §5.2): a type of `sim` in the
-`durability` embedded struct that owns each box's disk state (data sizes
+The disks are `disks.Disks` (`sim/disks`, v0.5.2 MS §5.2), held in the
+`durability` embedded struct, that owns each box's disk state (data sizes
 with the KB written in the minute, I/O queue backlogs, the stored total
 per box, the writes the flow's input carries, object storage's GB-days of
 the month) and saves its two parts, `io_backlog` and `data`. Every write
-goes through a command: `resetStored` and `addStored`, `keepIO` and
-`dropIO`, `resetWrites` and `appendWrite`, `addWrites`, `growData`,
-`closeStorageDay`, and `setDataGB` (a restored copy's size); the rest is
-answers (`usedGB`, `capacityGB`, `full`, `ioRates`, `gauge`,
-`dataIndex`, `dataGB`, and so on). It is handed `*boxes.Fleet` and
+goes through a command: `ResetStored` and `AddStored`, `KeepIO` and
+`DropIO`, `ResetWrites` and `AppendWrite`, `AddWrites`, `GrowData`,
+`CloseStorageDay`, and `SetDataGB` (a restored copy's size); the rest is
+answers (`UsedGB`, `CapacityGB`, `Full`, `IORates`, `Gauge`,
+`DataIndex`, `DataGB`, and so on). The two saved parts are free functions
+of the package (`EncodeIO`, `DecodeIO`, `EncodeData`, `DecodeData`,
+`AnyData`, `codec.go`), the sections' wrappers staying in `sim`'s
+`disk.go`; the gauge is given as a percent and a flag, `sim` making the
+`Value`; the test seam is `force.go`. It is handed `*boxes.Fleet` and
 `*site.Hardware` at build and calls them downward only (the site's array
 through `site.ArrayRates` and `site.ArrayCapacityGB`); nothing below
 calls it.
 The recomputation of the stored totals (`restock`) stays with
-durability, which calls `addStored` in the order the total is summed.
+durability, which calls `AddStored` in the order the total is summed.
 The data's losses and whether their RPO and RTO failed are durability's
 (`dataLoss`, one per data in `durabilityState.loss`, written by
 `losses.go` and `restore.go`). `disks.Holder` is not yet declared. The
-ownership table marks `disks` split, with `disk.go`'s records.
+ownership table marks `disks` done, with the package's files.
 
 Durability owns the backups' state (`durabilityState`,
 `durability.go`: policies, copies, transfers, couriers and media, losses,
@@ -421,7 +435,7 @@ appended last. The order is the coordinator's; most bodies are their
 subsystem's methods, the alerts' and a few one-field sections inline. A
 section may be written by several owners in turn, each its part with no
 header, in the section's byte order: `io_backlog` and `data` are
-`disks`' (`disk.go`); `durability`'s holds `boxlife`'s two
+`disks`' (`sim/disks`'s codec, `disk.go`'s wrappers); `durability`'s holds `boxlife`'s two
 parts, the region outage's end after the broken backups and the recovery
 records last, after the free egress used.
 `Game.Hash` is the encoding's SHA-256. `EncodeOutputs` carries what the

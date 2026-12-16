@@ -225,7 +225,7 @@ func (g *Game) closeSegments(t int64) error {
 		p := g.dur.policies[g.policyIndex(s.policy)].set
 		var kb float64
 		if _, id, ok := registry.SplitRef(p.What, registry.WhatData); ok {
-			if k := g.disk.dataIndex(id); k >= 0 {
+			if k := g.disk.DataIndex(id); k >= 0 {
 				kb = g.disk.WritesKB(k)
 			}
 		}

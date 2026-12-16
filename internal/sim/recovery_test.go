@@ -254,8 +254,8 @@ func TestImageRestoreCarriesOnAndFailsWhenTheArrayIsLostAtItsEnd(t *testing.T) {
 func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 	g := siteImageGame(t)
 	app := encrypt(t, g, "app")
-	if g.BoxCause(app) != causeEncrypted || g.boxlife.runs(app) {
-		t.Fatalf("cause %q, runs %v", g.BoxCause(app), g.boxlife.runs(app))
+	if g.BoxCause(app) != causeEncrypted || g.boxlife.Runs(app) {
+		t.Fatalf("cause %q, runs %v", g.BoxCause(app), g.boxlife.Runs(app))
 	}
 	g.hardware.CutPower(0, 600, g.tick)
 	g.afterSite(0)
@@ -323,14 +323,14 @@ func TestReinstallOfACloudBox(t *testing.T) {
 		t.Errorf("restores %+v", v)
 	}
 	r := roundTrip(t, g)
-	if !r.boxlife.reinstalling(i) || !r.Encrypted(i) {
+	if !r.boxlife.Reinstalling(i) || !r.Encrypted(i) {
 		t.Error("a save mid-reinstall lost it")
 	}
 	h := roundTrip(t, g)
 	h.RegionOutage(i)
 	if n, ok := noticeOf(h.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "region_outage" || h.BoxState(i) != registry.BoxDown ||
 		fieldOf(n, "policy") != "" || fieldOf(n, "from") != "" || fieldOf(n, "at") != "" ||
-		!h.Encrypted(i) || h.boxlife.reinstalling(i) {
+		!h.Encrypted(i) || h.boxlife.Reinstalling(i) {
 		t.Errorf("a region's outage: %v encrypted %v", h.BoxState(i), h.Encrypted(i))
 	}
 	stepTo(t, g, start+4*3600-1)
