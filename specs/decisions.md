@@ -2390,3 +2390,11 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   old method and 88.2 by the new; the baseline's 88 does not move. For
   the owner's end review. Now in: v0.5.2 wave 4 gate,
   [quality](../docs/quality.md).
+- **D615 (2026-12-16): the save's bytes may change; the goldens still
+  move only by the golden procedure.** Owner: "there are no saved games
+  (or existing ones don't matter anyway)"; slight changes against the
+  goldens are fine when documented and acceptable. No save compatibility
+  is owed (saves disposable until v1.0); the round trip, determinism,
+  the order tests (D603) and the rules of the game still hold. Owner
+  ruling, during chunk 14. Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md)
+  §2, §4, §8, §11.2, §16; [build plan](versions/v0.5.2/build-plan.md) v21.

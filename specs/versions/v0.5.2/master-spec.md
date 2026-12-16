@@ -4,7 +4,8 @@
 owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
 2, 13.1, 14.1, 17; spec D597, D598: sections 2–4, 12, 14, 16–18;
 spec D600: sections 14.1, 17; spec D602, D603: sections 4, 14.1, 17,
-18; spec D606: section 7.2; spec D609: section 6.1).
+18; spec D606: section 7.2; spec D609: section 6.1; spec D615: sections 2,
+4, 8, 11.2, 16).
 Written from the approved
 [design](design.md) and the owner's rulings on it; the
 [coupling map](map.md) is its measured ground, the
@@ -92,9 +93,10 @@ cut demands it, so that:
 **Out:**
 
 - Any change to a rule of the game (an outcome, what is lost, what is
-  charged), to the API, to the save's or the stream's format, or to a
-  schema; any UI work. An accidental order or value may move by
-  section 4's rule.
+  charged), to the API, to the stream's format, or to a schema other
+  than the save's; any UI work. An accidental order or value may move
+  by section 4's rule; the save's bytes may change (spec D615,
+  section 4).
 - Whether a box should come back up after a data restore without the
   "can it run" check (section 6.2, last row): kept as today, a question
   for after this release.
@@ -126,6 +128,14 @@ what is lost, what is charged) is still a stop and comes to the owner,
 save the two bug fixes of section 2. Determinism, snapshot and resume,
 zero allocations per tick and the cost per tick are held as before
 (items 2, 7, 8, 9).
+
+**The save's bytes may change (the owner's ruling, spec D615).** No
+save compatibility is owed: no saved game has to load across the
+change. What holds is the round trip (a save loaded and resumed plays
+the same run, item 2) and every other item. The goldens are a separate
+check and keep it: a save's bytes that move, move them, and they are
+re-recorded by item 1, each difference listed with its cause. Keeping
+today's bytes is still preferred where it is cheap.
 
 1. **Golden replays identical, or re-recorded with their causes** (`go
    test ./internal/save -run '^TestGolden$'`): every case's stream,
@@ -168,9 +178,11 @@ zero allocations per tick and the cost per tick are held as before
    three at the release gate; one run at a wave gate, best of three only
    when a figure is past the limit. The flow's loops use concrete types,
    never an interface call per box or per call class.
-10. **The wire and the saves keep their formats:** every string, every
-    field and every section in today's order; only values, and the
-    order of entries an accidental order sets, move, by item 1.
+10. **The wire keeps its format:** every string, every field and every
+    section in today's order; only values, and the order of entries an
+    accidental order sets, move, by item 1. The save's format may
+    change (spec D615): its moved bytes by item 1, its generated schema
+    by `make generate` in the same change.
 11. **The checks of section 13** pass, and `make quality` passes against
     its baseline (its figures other than the two removed by section
     13.1 are held as before).
@@ -448,7 +460,7 @@ One package of nine types, a front and a view:
   `disks` asks its holders (`disks.Holder`), in the fixed order of
   section 7.4.
 - Each type writes and reads its own part of the save, in today's byte
-  order (section 11.2).
+  order where that is cheap (section 11.2).
 - Planning a restore receives a description of the restore, not the
   running record.
 - The one knot left: a loss aborts a restore, and a restore settles
@@ -534,7 +546,9 @@ phases, the queue and the save's list of parts.
 A section writes no header, only its values, so one section can be
 written by several owners in turn without changing a byte. The
 coordinator's list of sections becomes a list of **parts**, each with
-one owner, in today's byte order. `durability`'s section:
+one owner, in today's byte order. Keeping that order is preferred, not
+owed (spec D615): a part whose bytes change does so by section 4's
+rule, the round trip held. `durability`'s section:
 
 | Bytes, in today's order | Owner |
 |---|---|
@@ -708,9 +722,10 @@ that is.
 
 ## 16. Existing code at risk
 
-- **The save's byte order** across sections written by several owners
-  (`durability`, `gates`, section 5, `offers`): the part lists keep
-  today's order; the snapshot sweep and the goldens catch a slip.
+- **The save's round trip** across sections written by several owners
+  (`durability`, `gates`, section 5, `offers`): the encoder's and the
+  decoder's part lists must agree; the snapshot sweep catches a
+  mismatch, and the goldens show any byte that moved (spec D615).
 - **A re-record hiding a change:** once a cut may re-record the goldens
   (section 4), a change to a rule of the game, or a slip in the save's
   order, could pass as an accidental one. Each difference is listed
