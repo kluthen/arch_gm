@@ -9,7 +9,7 @@ layer: ARCHITECTURE
 version: 0.5
 priority: 2
 human_name: The exceptions list and the ownership table
-tags: [v0.5.2
+tags: [v0.5.2]
 ---
 
 # The exceptions list and the ownership table
