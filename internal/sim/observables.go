@@ -668,19 +668,7 @@ type OwnAction struct {
 // else their rebuild, reinstall or the boot after it, and false when there
 // is none: never a crash, a recovery or an out-of-memory restart, which
 // are no one's.
-func (g *Game) OwnAction(i int) (OwnAction, bool) {
-	b := &g.fleet.boxes[i]
-	if !b.own {
-		return g.hardware.ownWork(i)
-	}
-	switch b.state {
-	case registry.BoxRestarting:
-		return OwnAction{Kind: actionRestart, UpAt: b.pending, Started: -1}, true
-	case registry.BoxResizing:
-		return OwnAction{Kind: actionResize, Size: b.billed, UpAt: b.pending, Started: -1}, true
-	}
-	return OwnAction{}, false
-}
+func (g *Game) OwnAction(i int) (OwnAction, bool) { return g.hardware.ownAction(i) }
 
 // BoxStatus is a box's whole state, for the omniscient view.
 type BoxStatus struct {

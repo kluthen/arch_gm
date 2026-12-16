@@ -204,7 +204,7 @@ func TestAFailedLineFailsEveryRequestOfTheSegments(t *testing.T) {
 func TestASiteWithNoLineFailsEveryRequest(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true}, withAnnex...)
 	g.hardware.hw.parts[part(t, g, "line1")].at = 1
-	g.hardware.plan(g)
+	g.afterSite(0)
 	step(t, g, 10*3600)
 	if o := g.outs[0]; !o.Exposure || o.ErrorRate != 1 || o.Boxes[0].Serves || g.BoxCause(boxApp) != causeUnreachable {
 		t.Errorf("no line: error rate %v, serves %v, cause %q; want 1, no, unreachable", o.ErrorRate, o.Boxes[0].Serves, g.BoxCause(boxApp))

@@ -4,6 +4,7 @@ package sim
 // @spec-link [[specification_hardware_instants_queue]]
 // @spec-link [[rule_hardware_instants_order_in_a_tick]]
 // @spec-link [[rule_seeded_random_streams]]
+// @spec-link [[specification_sim_site_facts]]
 
 import (
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -14,8 +15,9 @@ import (
 // (specs/versions/v0.5.1/master-spec.md §7.1). It holds no pointer to the
 // game: what it reads of the scenario, the registries, the clock and the
 // boxes is handed to it when the game is built (build), the tick is handed
-// to each method that needs it, and what a change of its reaches in the
-// other subsystems goes through the ports its caller hands it (hwPorts).
+// to each method that needs it. It calls nothing above it: what a change of
+// its means for the other subsystems it records as facts (facts.go), which
+// the coordinator takes and hands on; then it replans (Replan).
 type siteHardware struct {
 	// hw is the game's hardware (hardware.go), nil without a hardware
 	// block; hwNext is its earliest pending instant, −1 for none: the one
@@ -37,42 +39,21 @@ type siteHardware struct {
 	boxes     *fleet
 	partKinds *registry.Registry[registry.PartKind]
 	actions   *registry.Registry[registry.Action]
+	// segmentIDs are the scenario's segments' ids, which a part installed
+	// in play does not take (newPartID).
+	segmentIDs []string
+
+	// facts are what the commands recorded since the coordinator last took
+	// them, in order: one slice, reused, so a quiet tick allocates nothing.
+	facts []fact
 }
 
-// hwPorts are what a change of the hardware reaches beyond it, the
-// coordinator's (the game's) to carry out across the subsystems in today's
-// order: handed to each method that needs them, never held.
-type hwPorts interface {
-	// The boxes: a site box brought in line with its hardware, a box's
-	// change of state, whether a box can run, and the player's own action
-	// on it.
-	settleBox(i int, wasUnpowered bool)
-	changeBox(i int, c registry.BoxChange, from int64, player bool)
-	runs(i int) bool
-	OwnAction(i int) (OwnAction, bool)
-	// A box's encryption (boxlife's), an array's data lost (durability's).
-	encrypted(i int) bool
-	arrayLostData(i int)
-	// The flow plan: each call's reach marked again.
-	markReach()
-	// The player's reach of a box, its console's answer, and an action of
-	// theirs failed.
-	PlayerReaches(i int) bool
-	consoleAnswers(i int) bool
-	actionFailed(kind string, i int, reason string)
-	// The outbox, the validator's reads, a new part's id, and the game an
-	// entry applies through.
-	notify(kind NoticeKind, sev Severity, text string, fields ...Field)
-	recordFailure(i int)
-	newPartID() string
-	entryFor(player bool, kind string) registry.Game
-}
+// Facts are the facts the commands recorded and the coordinator has not yet
+// handed on, in the order they happened.
+func (s *siteHardware) Facts() []fact { return s.facts }
 
-// entryFor is the game an entry applies through: the player's, the action
-// of that kind being applied, or no one's.
-func (g *Game) entryFor(player bool, kind string) registry.Game {
-	return &entryGame{g: g, player: player, kind: kind}
-}
+// forget drops the facts from n on, handed on, the slice kept for reuse.
+func (s *siteHardware) forget(n int) { s.facts = s.facts[:n] }
 
 // hardwareKind is a kind of hardware instant: a queue entry kind of the
 // completion class, ranked after the boxes' own completions in the order
@@ -84,7 +65,7 @@ type hardwareKind struct {
 	due func(s *siteHardware, t int64, q []entry) []entry
 	// apply applies the kind's entry of order n due at t: an entry no
 	// longer due is dropped unapplied.
-	apply func(s *siteHardware, co hwPorts, t, n int64)
+	apply func(s *siteHardware, t, n int64)
 	// next is the kind's earliest pending instant, −1 for none.
 	next func(s *siteHardware) int64
 }
@@ -100,19 +81,37 @@ var hardwareKinds = []hardwareKind{
 	{kind: entryFailure, due: dueFailures, apply: applyFailure, next: nextFailure},
 }
 
-// plan follows a hardware change: the boxes' reach flags, then the
-// earliest pending hardware instant from every kind's.
-func (s *siteHardware) plan(co hwPorts) {
+// Replan follows a hardware change, once its facts are handed on: each box's
+// reach flag, whether one of its callers reaches it or it has none, then the
+// earliest pending hardware instant from every kind's. It reports whether it
+// set the reach flags, the boxes' callers known: each call's reach is then
+// to be marked again.
+func (s *siteHardware) Replan() (reach bool) {
 	s.hwNext = -1
 	if s.hw == nil {
-		return
+		return false
 	}
-	s.updateReach(co)
+	hw := s.hw
+	if hw.callers != nil {
+		if hw.reached == nil {
+			hw.reached = make([]bool, len(s.boxes.boxes))
+		}
+		for i := range s.boxes.boxes {
+			hw.reached[i] = len(hw.callers[i]) == 0
+			for _, c := range hw.callers[i] {
+				if s.callReaches(c, i) {
+					hw.reached[i] = true
+					break
+				}
+			}
+		}
+	}
 	for _, k := range hardwareKinds {
 		if n := k.next(s); n >= 0 && (s.hwNext < 0 || n < s.hwNext) {
 			s.hwNext = n
 		}
 	}
+	return hw.callers != nil
 }
 
 // due appends the hardware entries due at t, in the completion class after
@@ -124,15 +123,14 @@ func (s *siteHardware) due(t int64, q []entry) []entry {
 	return q
 }
 
-// apply applies a hardware entry at t, then sets the earliest pending
-// instant again.
-func (s *siteHardware) apply(e entry, t int64, co hwPorts) {
+// apply applies a hardware entry at t; the coordinator hands on its facts,
+// then has it replan.
+func (s *siteHardware) apply(e entry, t int64) {
 	for _, k := range hardwareKinds {
 		if k.kind == e.kind {
-			k.apply(s, co, t, e.seq)
+			k.apply(s, t, e.seq)
 		}
 	}
-	s.plan(co)
 }
 
 // place is box i's site, outside for a box with no site (the cloud) and

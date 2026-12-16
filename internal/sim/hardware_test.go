@@ -348,7 +348,7 @@ func TestScriptedPartFailure(t *testing.T) {
 func TestDrawnFailureAppliesAtItsTick(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true})
 	g.hardware.hw.parts[partP1].pending = 500
-	g.hardware.plan(g)
+	g.afterSite(0)
 	if _, err := g.Step(500, false); err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +373,7 @@ func TestHardwareInstantsOrder(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true})
 	g.fleet.boxes[0].pending, g.fleet.boxes[1].pending = 700, 700
 	g.hardware.hw.parts[partP1].pending, g.hardware.hw.parts[partD1].pending = 700, 700
-	g.hardware.plan(g)
+	g.afterSite(0)
 	var got []entry
 	for _, e := range g.due(700) {
 		if e.class() == classCompletion {
@@ -546,7 +546,7 @@ func TestFailureEffects(t *testing.T) {
 		{"d1", FailureArrayDegraded}, {"d2", FailureArrayLost},
 	} {
 		i := g.hardware.hw.partByID[c.part]
-		if !g.hardware.failPart(i, g) {
+		if !(&entryGame{g: g}).FailPart(i) {
 			t.Fatalf("%s: already failed", c.part)
 		}
 		if got := g.failureEffect(i); got != c.effect {

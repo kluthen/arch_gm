@@ -135,8 +135,8 @@ func TestRansomwareSparesLockedCopiesAndCarriedDisks(t *testing.T) {
 		t.Errorf("copies %+v; want only the locked one", g.dur.copies)
 	}
 	for i := range g.fleet.boxes {
-		if g.hasImage(i) && (!g.encrypted(i) || g.fleet.boxes[i].state != registry.BoxDown) {
-			t.Errorf("box %s: encrypted %v, %v; want encrypted and down", g.fleet.boxes[i].id, g.encrypted(i), g.fleet.boxes[i].state)
+		if g.hasImage(i) && (!g.Encrypted(i) || g.fleet.boxes[i].state != registry.BoxDown) {
+			t.Errorf("box %s: encrypted %v, %v; want encrypted and down", g.fleet.boxes[i].id, g.Encrypted(i), g.fleet.boxes[i].state)
 		}
 	}
 	ns := g.TakeNotices()
@@ -177,8 +177,8 @@ func TestRansomwareDuringARestoreFailsIt(t *testing.T) {
 	if !ok || fieldOf(n, "reason") != "ransomware" {
 		t.Fatalf("restore_failed %+v; want reason ransomware", n)
 	}
-	if g.restoreAt(db) >= 0 || g.fleet.boxes[db].state != registry.BoxDown || !g.encrypted(db) {
-		t.Errorf("restore %d, box %v, encrypted %v; want none, down, encrypted", g.restoreAt(db), g.fleet.boxes[db].state, g.encrypted(db))
+	if g.restoreAt(db) >= 0 || g.fleet.boxes[db].state != registry.BoxDown || !g.Encrypted(db) {
+		t.Errorf("restore %d, box %v, encrypted %v; want none, down, encrypted", g.restoreAt(db), g.fleet.boxes[db].state, g.Encrypted(db))
 	}
 	step(t, g, 10)
 
@@ -188,7 +188,7 @@ func TestRansomwareDuringARestoreFailsIt(t *testing.T) {
 	startRestore(t, h, "service-a-1", imageOf())
 	step(t, h, 100)
 	h.hand().Ransomware()
-	if n, ok := noticeOf(h.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "ransomware" || h.fleet.boxes[i].state != registry.BoxDown || !h.encrypted(i) {
+	if n, ok := noticeOf(h.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "ransomware" || h.fleet.boxes[i].state != registry.BoxDown || !h.Encrypted(i) {
 		t.Errorf("image restore: %+v, box %v", n, h.fleet.boxes[i].state)
 	}
 }

@@ -24,9 +24,9 @@ const outside = -1
 
 // buildReach lists each box's callers, from every segment's call trees:
 // the segments (outside) for a journey's first step, the box of the step
-// that calls it for the others; then hands them to the hardware, which
-// sets the boxes' reach flags (siteHardware.openReach). It runs once the
-// segments are built.
+// that calls it for the others; then hands them to the hardware
+// (siteHardware.openReach), which sets the boxes' reach flags as it
+// replans. It runs once the segments are built.
 func (g *Game) buildReach() {
 	if g.hardware.hw == nil {
 		return
@@ -40,19 +40,20 @@ func (g *Game) buildReach() {
 		}
 	}
 	g.addWorkloadCallers(callers)
-	g.hardware.openReach(callers, g)
+	n := len(g.hardware.Facts())
+	g.hardware.openReach(callers)
+	g.afterSite(n)
 }
 
-// openReach keeps each box's callers, puts the player on the scenario's
-// site, then sets the boxes' reach flags.
-func (s *siteHardware) openReach(callers [][]int, co hwPorts) {
+// openReach keeps each box's callers and puts the player on the scenario's
+// site; the boxes' reach flags follow as it replans.
+func (s *siteHardware) openReach(callers [][]int) {
 	hw := s.hw
 	hw.callers = callers
 	hw.playerAt = outside
 	if k, ok := s.siteIndex(s.block.PlayerAt); ok {
 		hw.playerAt = k
 	}
-	s.updateReach(co)
 }
 
 // appendNew appends v to s when s does not hold it yet.
@@ -74,29 +75,6 @@ func callerBox(path []pathStep, st pathStep) int {
 	return path[st.caller].box
 }
 
-// updateReach sets each box's reach flag from the hardware state: whether
-// one of its callers reaches it, or it has none; then each call's reach
-// (markReach). It runs on every hardware change.
-func (s *siteHardware) updateReach(co hwPorts) {
-	hw := s.hw
-	if hw.callers == nil {
-		return
-	}
-	if hw.reached == nil {
-		hw.reached = make([]bool, len(s.boxes.boxes))
-	}
-	for i := range s.boxes.boxes {
-		hw.reached[i] = len(hw.callers[i]) == 0
-		for _, c := range hw.callers[i] {
-			if s.callReaches(c, i) {
-				hw.reached[i] = true
-				break
-			}
-		}
-	}
-	co.markReach()
-}
-
 // callReaches tells whether a call from box from (outside for a segment or
 // a third party) reaches box to, only the callee's site checked (MS v0.5
 // §7.5): a cloud box always; a site box on S needs internal(S) from a
@@ -115,7 +93,8 @@ func (s *siteHardware) callReaches(from, to int) bool {
 }
 
 // markReach marks each call class of the flow's input its call cannot
-// reach as unreached: it fails, and the box's other classes are served.
+// reach as unreached: it fails, and the box's other classes are served. It
+// follows the site's replan where the site set its reach flags (afterSite).
 func (g *Game) markReach() {
 	defer g.markRestoring()
 	defer g.markLost()
@@ -190,13 +169,14 @@ func (s *siteHardware) gearWorks(k int, kind string, noneEnough bool) bool {
 }
 
 // PlayerReaches tells whether the player reaches box i, its metrics and a
-// remote action: not while a region outage cuts it off (boxlife's); then
-// the hardware's say (siteHardware.playerReaches).
-func (g *Game) PlayerReaches(i int) bool {
-	if g.boxlife.regionBlocks(i) {
-		return false
-	}
-	return g.hardware.playerReaches(i)
+// remote action: boxlife's answer.
+func (g *Game) PlayerReaches(i int) bool { return g.boxlife.PlayerReaches(i) }
+
+// Reacher answers whether the player reaches a box: the site hardware asks
+// it once a minute (markUnseen); boxlife answers, a cloud region's outage,
+// above the site, cutting a box off (MS v0.5.2 §5.4).
+type Reacher interface {
+	PlayerReaches(i int) bool
 }
 
 // playerReaches tells whether the player reaches box i through the
@@ -213,13 +193,12 @@ func (s *siteHardware) playerReaches(i int) bool {
 // startOutage starts a network outage at site k from tick t for dur
 // seconds; during one, its end moved to the later of the two, with an
 // effect only when it moves.
-func (s *siteHardware) startOutage(k int, dur, t int64, co hwPorts) bool {
+func (s *siteHardware) startOutage(k int, dur, t int64) bool {
 	st := &s.hw.sites[k]
 	end := t + dur
 	if st.outageEnd >= 0 && end <= st.outageEnd {
 		return false
 	}
 	st.outageEnd = end
-	s.plan(co)
 	return true
 }

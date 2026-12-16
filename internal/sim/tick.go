@@ -159,7 +159,7 @@ func (g *Game) step() (fired bool, err error) {
 		return false, err
 	}
 	g.end(LayerFlow)
-	g.hardware.followKnown(g)
+	g.hardware.followKnown()
 
 	if endsMinute(t) {
 		g.begin(LayerMinute)
@@ -239,7 +239,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 			}
 		case classCompletion:
 			if e.kind != entryCompletion {
-				g.hardware.apply(e, g.tick, g)
+				g.applyHardware(e)
 			} else {
 				g.complete(int(e.seq), e.gen)
 			}
@@ -528,7 +528,7 @@ func (g *Game) minutePhase(t int64) error {
 		return err
 	}
 	g.fleet.sample()
-	g.hardware.markUnseen(g)
+	g.hardware.markUnseen(&g.boxlife)
 	g.monitoring.minuteRan = true
 	g.market.recordMinute()
 	g.workloadsMinute()

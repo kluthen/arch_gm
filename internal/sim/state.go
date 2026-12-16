@@ -396,7 +396,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.opening()
-	g.hardware.keepKnown(g)
+	g.hardware.keepKnown(&g.boxlife)
 	return g, nil
 }
 
@@ -415,7 +415,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err := g.fleet.build(s.Architecture.Boxes, set.Components); err != nil {
 		return nil, err
 	}
-	if err := g.hardware.build(s, set, g.clock, &g.fleet, opt.WithoutFailureDraws, g); err != nil {
+	if err := g.hardware.build(s, set, g.clock, &g.fleet, opt.WithoutFailureDraws); err != nil {
 		return nil, err
 	}
 	g.boxlife.build(&g.fleet, &g.hardware, &g.disk)

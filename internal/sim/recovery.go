@@ -25,10 +25,6 @@ import (
 // The reinstall's mode, as the restore notices and the view name it.
 const modeReinstall = "reinstall"
 
-// encrypted tells whether box i is encrypted (boxlife's): the site
-// hardware's port.
-func (g *Game) encrypted(i int) bool { return g.boxlife.encrypted(i) }
-
 // Recovering tells whether box i is encrypted or restoring: restart and
 // resize are not offered on it.
 func (g *Game) Recovering(i int) bool {

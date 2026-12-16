@@ -17,7 +17,7 @@ func sensorOnOffice() []string {
 func failIn(t *testing.T, g *Game, id string, d int64) {
 	t.Helper()
 	g.hardware.hw.parts[part(t, g, id)].pending = g.tick + d
-	g.hardware.plan(g)
+	g.afterSite(0)
 }
 
 // playerValueOf and omniscientValueOf are the named observable's values.
@@ -61,7 +61,7 @@ func TestHardwareRevMovesOnlyOnAKnownChange(t *testing.T) {
 		}
 		g := powerGame(t, e...)
 		rev, _ := g.HardwareRev()
-		before := g.hardware.project(nil, g)
+		before := g.hardware.project(nil)
 		failIn(t, g, "d1", 10)
 		step(t, g, 20)
 		if !g.hardware.hw.parts[partD1].failed {
@@ -71,7 +71,7 @@ func TestHardwareRevMovesOnlyOnAKnownChange(t *testing.T) {
 		if !ok || got-rev != c.want {
 			t.Errorf("%s: hardware_rev moved by %d, want %d", c.name, got-rev, c.want)
 		}
-		if moved := !equalInts(before, g.hardware.project(nil, g)); moved != (c.want > 0) {
+		if moved := !equalInts(before, g.hardware.project(nil)); moved != (c.want > 0) {
 			t.Errorf("%s: projection moved %v, want %v", c.name, moved, c.want > 0)
 		}
 		if g.KnownSite(0) != (c.want > 0) {

@@ -36,7 +36,7 @@ func serviceFeeRows(g *Game) []ledger.Upcoming {
 // @test-link [[rule_cash_timing_in_view]]
 func TestLineFeeOnTheSecondFirst(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true}, startOnTheFirst...)
-	g.hardware.failPart(partLine1, g)
+	(&entryGame{g: g}).FailPart(partLine1)
 	if e := entriesAt(g, 0); len(e) != 0 {
 		t.Fatalf("entries at the start's 1st: %+v", e)
 	}
@@ -119,7 +119,7 @@ func TestLineSubscribedInPlay(t *testing.T) {
 	if rows := serviceFeeRows(g); !slices.Equal(rows, []ledger.Upcoming{line1, contract}) {
 		t.Errorf("before: %+v", rows)
 	}
-	i := g.hardware.installPart("line2", registry.PlaceSite, 0, "isp-pro", g.tick, g)
+	i := (&entryGame{g: g}).InstallPart("line2", registry.PlaceSite, 0, "isp-pro")
 	g.hardware.hw.parts[i].fee = 70 * money.MicrosPerUnit
 	line2 := line1
 	line2.Subject = "line2"
