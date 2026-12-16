@@ -222,3 +222,14 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   fixed after v0.5.2, with ISS-013. (4) The shape tool's count (485) is
   the measure; spec-writer corrects MS §13.1. Then resume wave 1 at
   chunks 4 and 5 under the same standing orders.
+- **Rulings recorded** (spec-writer, cc702c89; plan v5): D592 (a
+  commuting order, proven, counts as met; map §6 rows 1 and 3, chunk 3's
+  Done when, MS §14.1 and §17 item 2, the plan's Read first, chunks 4
+  and 5's Done when), D593 (a stop holds only its chunk and dependents;
+  the deltas), D594 (ISS-014 a bug, after v0.5.2; MS §2), D595 (`Game`
+  485; MS §13.1). Chunk 3 now met. spec-writer's open point for the
+  owner: the plan says the swap passes "the chunk checks' tests", the
+  owner said "the suites"; the driver briefs chunks 4 and 5 to show the
+  swap passing `go test ./...` (every Go package), the wider reading,
+  so no plan line waits on it.
+- **Wave 1 resumed** (2026-12-16) at chunk 4, then 5, κ = 1.
