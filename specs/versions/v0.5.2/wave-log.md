@@ -630,3 +630,25 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   state route). Figures (with the ruling's spec-writer): 2 agents, 87
   tool calls, 11.3M tokens in / 86k out, max context 199k, $5.21 at API
   prices.
+- **Chunk 6 merged** (senior-executor; 02ce99ca, merge 17289c76),
+  report [probe-flow.md](probe-flow.md). The probe ran against w2 at
+  2f5bcfdb. Variant D-b (the transfers' trees in durability's
+  visiting order): goldens, sweep, the 8 reports, allocations and
+  state hashes identical; only the per-type check failed, `Game` at
+  489–490 methods from the probe's own functions on `Game` (the cut
+  puts them on `traffic` and durability). Variant D-a (add order): a
+  2-ulp memory-share sum on `db-auth-1`, and a save's reload sorts the
+  transfers, so resume would differ (MS §4 item 2): not allowed, and no
+  existing test catches it. Bench (loaded, control run alongside):
+  first-server +0.3 %, api-gateway +4.3 % (real, ~0.7 % headroom left),
+  others within 3.3 %. **G4 cleared by the driver** (2026-12-16): D-b
+  all identical; chunk 14 holds to D-b. The probe's 8 risks for chunk
+  14 (the order inside a group, a test pinning it, a double removal
+  failing loud, a push's copy on an inactive segment, the nine `out`
+  readers, one description per transfer, the removed push's slots, the
+  cost headroom) sent to spec-writer for chunk 14's text.
+  Figures: 1 agents, 105 tool calls, 13.8M tokens in / 73k out, max
+  context 192k, $6.01 at API prices.
+- **G5, cut 0** (chunks 1–7): each guard shown to fail on a planted
+  fault and each order test on its reversal (wave 1); the probe
+  reported (chunk 6). Met; confirmed at this wave's gate.

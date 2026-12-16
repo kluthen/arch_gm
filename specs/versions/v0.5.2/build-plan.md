@@ -112,7 +112,7 @@ corrected.
 | G1 | The owner approves the master spec, `specs/growth.md` and this plan | owner | every chunk | done (2026-12-15, spec D591) |
 | G2 | The owner rules on O89: the per-type exceptions list's opening content ([MS §13.1](master-spec.md#131-per-type)) | owner | chunk 1 | done (2026-12-15, spec D589: every type over a limit at its count, a ceiling that only falls) |
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
-| G4 | The probe's result (chunk 6). All identical, or every difference one MS §4 allows (an accidental order or value with its cause, the reports within 1 %; determinism, snapshot and resume, allocations and the bench held; spec D597): the driver records it and the gate clears. Any other difference: the owner rules before cut 2 | driver, or owner | chunk 14 | open |
+| G4 | The probe's result (chunk 6). All identical, or every difference one MS §4 allows (an accidental order or value with its cause, the reports within 1 %; determinism, snapshot and resume, allocations and the bench held; spec D597): the driver records it and the gate clears. Any other difference: the owner rules before cut 2 | driver, or owner | chunk 14 | done (2026-12-16, the driver: D-b identical on every check; chunk 14 holds to D-b) |
 | G5 | A cut's condition ([MS §14.3](master-spec.md#143-the-cuts)), checked by the chunk that ends the cut (cut 0: chunks 1–7; cut 1: 13; cut 2: 17; cut 3: 20; cut 4: 22; cut 5: 23; cut 6: 27) before the next cut's first chunk starts, and confirmed at that wave's gate. Met: the driver records it. Not met: work stops for the owner; no cut is dropped or narrowed by a log entry | driver, or owner | the next cut's chunks | standing |
 | G6 | **The stop after cut 3:** the driver reports to the owner after wave 8's gate; the owner says go on to cuts 4–6 in this release, or close v0.5.2 here (release gate on MS §17 items 1–9 and 14) with cuts 4–6 their own version | owner | chunks 21–27 | open |
 | G7 | A test that cannot be converted without changing what it checks (MS §12) | owner | the chunk that meets it | standing |
@@ -124,7 +124,7 @@ corrected.
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
 | 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | merged into `main` (f0a423ff) |
-| 2 | 6, 7, 8 | wave 1 | in progress (κ 2) |
+| 2 | 6, 7, 8 | wave 1 | chunks merged; wave gate |
 | 3 | 9, 10 | wave 2 | planned — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | planned — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
 | 5 | 13, 14 | wave 4; G4 | planned — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
@@ -492,7 +492,7 @@ Architecture doc: none
 
 ### Chunk 6 — The probe of the flow's values and the transfers
 
-Status: in progress
+Status: merged (w2, 17289c76)
 Wave: 2
 Owner: senior (saved bytes and float sums: the back edges' values read by the save before any layout; the classes' summation order)
 Depends on: wave 1
@@ -523,6 +523,10 @@ Architecture doc: none
   cleared by the driver (all identical, or every difference one MS §4
   allows) or put to the owner.
 - Verification: the checks the probe runs.
+- Record: 02ce99ca, merged 17289c76. G4 cleared on variant D-b (the
+  transfers' trees laid out in durability's visiting order: every check
+  identical); D-a (add order) breaks snapshot and resume, so chunk 14
+  uses D-b ([probe-flow.md](probe-flow.md)).
 
 ### Chunk 7 — The three leaves: `codec`, `notice`, `clock`
 
