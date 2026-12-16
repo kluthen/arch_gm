@@ -258,9 +258,10 @@ func TestOrderEgressBeforeFinish(t *testing.T) {
 	moving := g.dur.transfers[0]
 	moving.egressKB = 150 * kbPerGB
 	done := moving
-	done.kb, done.egressKB = 0, 50*kbPerGB
+	done.seq, done.kb, done.egressKB = g.dur.nextTransfer, 0, 50*kbPerGB
+	g.dur.nextTransfer++
 	g.dur.transfers[0] = moving
-	g.dur.transfers = append(g.dur.transfers, done)
+	g.insertTransfer(done) // after moving in the visiting order: its sequence number is later
 	g.dur.egressUsed = 20
 	before := len(g.books.Ledger().Journal().Entries(0))
 	g.runPhase(tickOf(t, g, "2027-02-01T00:00:00Z"))

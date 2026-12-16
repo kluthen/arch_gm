@@ -88,15 +88,13 @@ func (g *Game) startShipping(id string, t, since int64) {
 	x := transfer{seq: g.dur.nextTransfer, policy: id, from: src, to: p.Where[0], start: t, phase: transferShipping,
 		what: p.What, point: t, usable: true}
 	g.dur.nextTransfer++
-	n, _ := slices.BinarySearchFunc(g.dur.transfers, x, visitOrder)
-	g.dur.transfers = slices.Insert(g.dur.transfers, n, x)
+	g.insertTransfer(x)
 	at := g.policyIndex(id)
 	k := slices.IndexFunc(g.dur.ships, func(s shipState) bool { return g.policyIndex(s.policy) > at })
 	if k < 0 {
 		k = len(g.dur.ships)
 	}
 	g.dur.ships = slices.Insert(g.dur.ships, k, shipState{policy: id, since: since, shipped: t})
-	g.dur.relayout = true
 	g.restock()
 }
 

@@ -15,10 +15,9 @@ package sim
 
 import (
 	"fmt"
-	"math"
+	"slices"
 
 	"github.com/kluthen/arch_gm/internal/flow"
-	"github.com/kluthen/arch_gm/internal/sim/disks"
 )
 
 // handle names one call tree of the plan, from Add on.
@@ -32,13 +31,16 @@ type group int
 // callTree is what a source describes of one call tree: the Apdex threshold
 // and the timeout the flow is given, its path, whether its classes give the
 // boxes it crosses their own fields (backlog, I/O backlog, memory kill) when
-// no earlier tree's does, and whether its first step makes no call, its
-// traffic starting in its box (an internal workload's).
+// no earlier tree's does, whether its first step makes no call, its
+// traffic starting in its box (an internal workload's), and whether its
+// classes are never marked, its source settling itself whether its way
+// holds.
 type callTree struct {
 	apdexT, timeout float64
 	path            []pathStep
 	ownsBoxes       bool
 	inside          bool
+	unmarked        bool
 }
 
 // treeState is one tree of the plan: its description and its values.
@@ -78,20 +80,38 @@ type traffic struct {
 	stale  bool
 	// marks are what the classes' marks are computed from.
 	marks marks
+	// boxes is what each box's input is filled from at each run.
+	boxes boxSource
 
 	// in and outs are the flow's input and its outputs, one per laid-out
-	// tree then per class the transfers append. order is the boxes' order
-	// the flow indexes them in, callers before callees (layout_index.go);
-	// inBox is each box's index in in.Boxes, −1 when no class reaches it;
-	// boxAt is where its own fields are in outs; backs are the input's
-	// back-edge classes and gated its gate trees, laid out with it.
-	in    flow.Input
-	outs  []flow.Output
-	order []int
-	inBox []int
-	boxAt []boxRef
-	backs []backRef
-	gated []handle
+	// tree. order is the boxes' order the flow indexes them in, callers
+	// before callees (layout_index.go); inBox is each box's index in
+	// in.Boxes, −1 when no class reaches it; boxAt is where its own fields
+	// are in outs; backs are the input's back-edge classes, gated its gate
+	// trees and writes its writing classes, laid out with it; writeBox
+	// tells, per box, that a writing class is at it.
+	in       flow.Input
+	outs     []flow.Output
+	order    []int
+	inBox    []int
+	boxAt    []boxRef
+	backs    []backRef
+	gated    []handle
+	writes   []writeRef
+	writeBox []bool
+}
+
+// boxSource is what traffic fills each box's input from, at each run: box
+// b's figures for the flow, writes telling that a writing class is at it
+// (its disk's fullness then read).
+type boxSource interface {
+	Input(b int, writes bool) flow.Box
+}
+
+// writeSink is what traffic hands the run's writes to: the KB one writing
+// class wrote at box b.
+type writeSink interface {
+	AddWritten(b int, kb float64)
 }
 
 // boxRef is where a box's own fields are in the tick's outputs.
@@ -107,13 +127,23 @@ type backRef struct {
 	slot         int
 }
 
+// writeRef is a class of the input that writes: its journey's and step's
+// index, its box and the KB each admitted call writes.
+type writeRef struct {
+	j, k, box int
+	kb        float64
+}
+
 // Build keeps the layout l, whose boxes' order the flow indexes them in and
-// whose back edges the trees added are marked with, over boxes boxes.
-func (t *traffic) Build(l *layoutOf, boxes int) {
+// whose back edges the trees added are marked with, over boxes boxes, whose
+// inputs are filled from src.
+func (t *traffic) Build(l *layoutOf, boxes int, src boxSource) {
 	t.layout = *l
 	t.order = l.order
+	t.boxes = src
 	t.inBox = make([]int, boxes)
 	t.boxAt = make([]boxRef, boxes)
+	t.writeBox = make([]bool, boxes)
 	for b := range t.inBox {
 		t.inBox[b], t.boxAt[b] = -1, boxRef{out: -1}
 	}
@@ -126,11 +156,15 @@ func (t *traffic) Group() group {
 	return group(len(t.groups) - 1)
 }
 
-// Add describes a tree at the end of group g and gives its handle: on, not
-// laid out, its gate's success 1, its back-edge values 0. The tree keeps a
-// copy of c's path, each step's back edge marked on it from the layout
-// kept at Build: the source's path is never written.
-func (t *traffic) Add(g group, c callTree) handle {
+// Add describes a tree at the end of group g and gives its handle (Insert).
+func (t *traffic) Add(g group, c callTree) handle { return t.Insert(g, len(t.groups[g]), c) }
+
+// Insert describes a tree at place at of group g, the group's trees from
+// there on after it, and gives its handle: on, not laid out, its gate's
+// success 1, its back-edge values 0. The tree keeps a copy of c's path,
+// each step's back edge marked on it from the layout kept at Build: the
+// source's path is never written.
+func (t *traffic) Insert(g group, at int, c callTree) handle {
 	h := handle(len(t.trees))
 	path := make([]pathStep, len(c.path))
 	copy(path, c.path)
@@ -147,7 +181,7 @@ func (t *traffic) Add(g group, c callTree) handle {
 		}
 	}
 	t.trees = append(t.trees, ts)
-	t.groups[g] = append(t.groups[g], h)
+	t.groups[g] = slices.Insert(t.groups[g], at, h)
 	t.stale = true
 	return h
 }
@@ -213,10 +247,6 @@ func (t *traffic) share(r handle) float64 {
 	return m
 }
 
-// AskAt sets the arrivals of the input's journey at place out: a
-// transfer's class, which has no tree yet.
-func (t *traffic) AskAt(out int, arrivals float64) { t.in.Journeys[out].Arrivals = arrivals }
-
 // Result is tree h's output of the last run, nil when it is not laid out.
 func (t *traffic) Result(h handle) *flow.Output {
 	if out := t.trees[h].out; out >= 0 {
@@ -224,9 +254,6 @@ func (t *traffic) Result(h handle) *flow.Output {
 	}
 	return nil
 }
-
-// Output is the output at place out: a transfer's class's.
-func (t *traffic) Output(out int) *flow.Output { return &t.outs[out] }
 
 // Outputs are the last run's outputs, in the input's order.
 func (t *traffic) Outputs() []flow.Output { return t.outs }
@@ -243,15 +270,13 @@ func (t *traffic) Classes(h handle) []flow.Class {
 // reaches it.
 func (t *traffic) BoxIndex(b int) int { return t.inBox[b] }
 
-// FlowBox is the input's box at index k.
-func (t *traffic) FlowBox(k int) *flow.Box { return &t.in.Boxes[k] }
-
-// BoxIn is box b's input, nil when no class reaches it.
-func (t *traffic) BoxIn(b int) *flow.Box {
+// BoxInput is box b's input to the last run, a value, and whether a class
+// reaches it.
+func (t *traffic) BoxInput(b int) (flow.Box, bool) {
 	if k := t.inBox[b]; k >= 0 {
-		return &t.in.Boxes[k]
+		return t.in.Boxes[k], true
 	}
-	return nil
+	return flow.Box{}, false
 }
 
 // BoxOut is box b's own fields in the last run's outputs, read from the
@@ -278,10 +303,10 @@ func (t *traffic) Reach(reached []bool) {
 
 // Layout lays the input out: the reached boxes in the boxes' order, then
 // the trees that are on, group by group, each in its group's order, the
-// writing classes listed in d for the data's growth; each box's own
-// fields are read from the first tree crossing it that owns them. The
-// classes are new, so the next run marks them.
-func (t *traffic) Layout(reached []bool, d *disks.Disks) {
+// writing classes listed for the data's growth; each box's own fields are
+// read from the first tree crossing it that owns them. The classes are
+// new, so the next run marks them.
+func (t *traffic) Layout(reached []bool) {
 	t.stale, t.marks.stale = false, true
 	t.in.Boxes = t.in.Boxes[:0]
 	for b := range t.inBox {
@@ -295,12 +320,14 @@ func (t *traffic) Layout(reached []bool, d *disks.Disks) {
 	}
 	t.in.Journeys = t.in.Journeys[:0]
 	t.outs = t.outs[:0]
+	t.writes = t.writes[:0]
+	clear(t.writeBox)
 	for _, g := range t.groups {
 		for _, h := range g {
 			ts := &t.trees[h]
 			ts.out = -1
 			if ts.on {
-				ts.out = t.AppendPath(ts.apdexT, ts.timeout, ts.path, d)
+				ts.out = t.appendPath(ts.apdexT, ts.timeout, ts.path)
 			}
 		}
 	}
@@ -311,23 +338,26 @@ func (t *traffic) Layout(reached []bool, d *disks.Disks) {
 		for _, h := range g {
 			if ts := &t.trees[h]; ts.out >= 0 && ts.ownsBoxes {
 				for n, st := range ts.path {
-					t.ClaimBox(st.box, ts.out, n)
+					if t.boxAt[st.box].out < 0 {
+						t.boxAt[st.box] = boxRef{out: ts.out, step: n}
+					}
 				}
 			}
 		}
 	}
 }
 
-// AppendPath appends a path's flow journey, of that Apdex threshold and
+// appendPath appends a path's flow journey, of that Apdex threshold and
 // timeout, and its output to the input, each step a class with its costs,
-// the writing classes listed in d; it gives the journey's place.
-func (t *traffic) AppendPath(apdexT, timeout float64, path []pathStep, d *disks.Disks) int {
+// the writing classes listed; it gives the journey's place.
+func (t *traffic) appendPath(apdexT, timeout float64, path []pathStep) int {
 	out := len(t.in.Journeys)
 	fj := flow.Journey{ApdexT: apdexT, Timeout: timeout, Path: make([]flow.Class, len(path))}
 	for n, st := range path {
 		fj.Path[n] = t.class(st, n)
 		if st.writesKB > 0 {
-			d.AppendWrite(out, n, st.box, st.writesKB)
+			t.writes = append(t.writes, writeRef{j: out, k: n, box: st.box, kb: st.writesKB})
+			t.writeBox[st.box] = true
 		}
 	}
 	t.in.Journeys = append(t.in.Journeys, fj)
@@ -346,14 +376,6 @@ func (t *traffic) class(st pathStep, n int) flow.Class {
 		c.Caller = st.caller + 1
 	}
 	return c
-}
-
-// ClaimBox reads box b's own fields from step n of the output at place
-// out, unless an earlier class already gives them.
-func (t *traffic) ClaimBox(b, out, n int) {
-	if t.boxAt[b].out < 0 {
-		t.boxAt[b] = boxRef{out: out, step: n}
-	}
 }
 
 // Index lays out, once the input is whole, the class index, the back-edge
@@ -401,11 +423,12 @@ func (t *traffic) SetTick(tick int64) { t.in.Tick = tick }
 // SetActivity sets the activity the flow copies into its outputs.
 func (t *traffic) SetActivity(a float64) { t.in.Activity = a }
 
-// Run marks the trees' classes when an input of the marks moved, then runs
-// the flow over the input, each back-edge class given its caller's admitted
-// calls of the previous tick, then keeps this tick's for the next, and each
-// gate tree's success.
+// Run fills each box's input, marks the trees' classes when an input of the
+// marks moved, then runs the flow over the input, each back-edge class
+// given its caller's admitted calls of the previous tick, then keeps this
+// tick's for the next, and each gate tree's success.
 func (t *traffic) Run() error {
+	t.fill()
 	t.mark()
 	if len(t.in.Journeys) == 0 {
 		return nil
@@ -425,6 +448,24 @@ func (t *traffic) Run() error {
 		ts.success = success(o.Exposure, o.ErrorRate)
 	}
 	return nil
+}
+
+// fill fills each box a class reaches with its figures for the run, from
+// the boxes' source.
+func (t *traffic) fill() {
+	for b, k := range t.inBox {
+		if k >= 0 {
+			t.in.Boxes[k] = t.boxes.Input(b, t.writeBox[b])
+		}
+	}
+}
+
+// Written hands the last run's writes to w, in the input's order: the KB
+// each writing class's admitted calls wrote at its box.
+func (t *traffic) Written(w writeSink) {
+	for _, r := range t.writes {
+		w.AddWritten(r.box, t.outs[r.j].Boxes[r.k].Admitted*r.kb)
+	}
 }
 
 // success is s_g(t): 1 − err when the journey had arrivals, else 1.
@@ -504,7 +545,7 @@ func (t *traffic) mark() {
 	m.stale, m.siteRev, m.lifeRev = false, siteRev, lifeRev
 	for _, g := range t.groups {
 		for _, h := range g {
-			if ts := &t.trees[h]; ts.out >= 0 {
+			if ts := &t.trees[h]; ts.out >= 0 && !ts.unmarked {
 				m.tree(ts, t.in.Journeys[ts.out].Path)
 			}
 		}
@@ -530,70 +571,4 @@ func (m *marks) unreached(ts *treeState, st pathStep) bool {
 		return false
 	}
 	return !m.site.CallReaches(callerBox(ts.path, st), st.box)
-}
-
-// EncodeSuccess writes, for each gate tree of group g in its order, its
-// success of the previous tick.
-func (t *traffic) EncodeSuccess(e *encoder, g group) {
-	for _, h := range t.groups[g] {
-		if ts := &t.trees[h]; ts.gate {
-			e.Float(ts.success)
-		}
-	}
-}
-
-// DecodeSuccess reads what EncodeSuccess writes, refusing a success out of
-// [0, 1], what naming it; false when the save is refused.
-func (t *traffic) DecodeSuccess(d *decoder, g group, what string) bool {
-	for _, h := range t.groups[g] {
-		ts := &t.trees[h]
-		if !ts.gate {
-			continue
-		}
-		v := d.Float()
-		if d.Err() == nil && !unit01(v) {
-			d.Fail("gates: %s %v out of range", what, v)
-		}
-		if d.Err() != nil {
-			return false
-		}
-		ts.success = v
-	}
-	return true
-}
-
-// EncodeBacks writes, for each tree of group g in its order, each of its
-// back-edge steps' value in step order.
-func (t *traffic) EncodeBacks(e *encoder, g group) {
-	for _, h := range t.groups[g] {
-		ts := &t.trees[h]
-		for n, st := range ts.path {
-			if st.back {
-				e.Float(t.vals[ts.back+n])
-			}
-		}
-	}
-}
-
-// DecodeBacks reads what EncodeBacks writes, refusing a value negative or
-// not finite; false when the save is refused.
-func (t *traffic) DecodeBacks(d *decoder, g group) bool {
-	for _, h := range t.groups[g] {
-		ts := &t.trees[h]
-		for n, st := range ts.path {
-			if !st.back {
-				continue
-			}
-			v := d.Float()
-			if d.Err() != nil {
-				return false
-			}
-			if !(v >= 0) || math.IsInf(v, 1) {
-				d.Fail("a back edge's previous admitted calls %v: must be finite and non-negative", v)
-				return false
-			}
-			t.vals[ts.back+n] = v
-		}
-	}
-	return true
 }

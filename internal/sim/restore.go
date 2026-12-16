@@ -837,9 +837,7 @@ func (g *Game) startRestoreLeg(r *restoreState, from int, phase transferPhase, g
 	x := transfer{seq: g.dur.nextTransfer, from: from, to: g.fleet.ID(r.box), start: t, phase: phase, kb: gb * kbPerGB,
 		what: g.what(r), point: r.point, gb: gb, usable: r.usable}
 	g.dur.nextTransfer++
-	n, _ := slices.BinarySearchFunc(g.dur.transfers, x, visitOrder)
-	g.dur.transfers = slices.Insert(g.dur.transfers, n, x)
-	g.dur.relayout = true
+	g.insertTransfer(x)
 	g.restock()
 }
 

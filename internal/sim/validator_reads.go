@@ -230,8 +230,8 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 		}
 		for k := range cls {
 			cl, o := &cls[k], &out.Boxes[k]
-			box := g.traffic.FlowBox(cl.Box)
-			l := ClassLoad{Tree: tree, Box: scen[cl.Box], Calls: o.Arrivals, IO: o.Arrivals * flow.IODemand(box, cl)}
+			box, _ := g.traffic.BoxInput(scen[cl.Box])
+			l := ClassLoad{Tree: tree, Box: scen[cl.Box], Calls: o.Arrivals, IO: o.Arrivals * flow.IODemand(&box, cl)}
 			if !box.ObjectStorage {
 				m := cl.MemMB
 				if m == 0 {
@@ -267,8 +267,9 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 // scenario's order of the boxes.
 func (g *Game) BoxLoads(dst []BoxLoad) []BoxLoad {
 	for b := range g.fleet.Count() {
-		box, o := g.traffic.BoxIn(b), g.traffic.BoxOut(b)
-		if !g.monitoring.flowRan || box == nil || o == nil {
+		box, in := g.traffic.BoxInput(b)
+		o := g.traffic.BoxOut(b)
+		if !g.monitoring.flowRan || !in || o == nil {
 			dst = append(dst, BoxLoad{})
 			continue
 		}
