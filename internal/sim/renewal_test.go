@@ -118,7 +118,7 @@ func TestRenewalOutcome(t *testing.T) {
 	if s.Customers != 0 || s.contract.users != 0 || s.mrr() != 0 || s.LostUnhappy != 1 || s.LostOther != 0 {
 		t.Errorf("after the loss: customers %d, users %d, MRR %d, lost %d/%d", s.Customers, s.contract.users, s.mrr(), s.LostUnhappy, s.LostOther)
 	}
-	if got := b.in.Journeys[s.journeys[0].out].Arrivals; got != 0 {
+	if got := b.traffic.in.Journeys[b.place(s.journeys[0].tree)].Arrivals; got != 0 {
 		t.Errorf("a lost account's users still arrive: %v", got)
 	}
 	ns = takeNotices(b, NoticeAccountLost)

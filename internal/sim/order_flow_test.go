@@ -32,7 +32,7 @@ func newTracer(t *testing.T, g *Game) *tracer {
 
 func (r *tracer) busy() bool {
 	d := &r.g.dur
-	return len(d.transfers) > 0 || len(d.restores) > 0 || d.relayout || r.g.boxlife.anyReinstall() ||
+	return len(d.transfers) > 0 || len(d.restores) > 0 || d.relayout || r.g.boxlife.AnyReinstall() ||
 		slices.ContainsFunc(d.media, func(m medium) bool { return m.to != noTrip })
 }
 
@@ -345,11 +345,11 @@ func TestOrderExpireBeforeGrow(t *testing.T) {
 `)
 	step(t, g, 120)
 	g.dur.copies[0].expires = g.Tick()
-	g.disk.data[1].writesKB = 70 * kbPerGB
+	g.forceWritesKB(1, 70*kbPerGB)
 	if err := g.minutePhase(g.Tick()); err != nil {
 		t.Fatal(err)
 	}
-	if got := g.disk.data[1].gb; got != 72 {
+	if got := g.disk.DataGB(1); got != 72 {
 		t.Errorf("accounts grew to %v GB; want 72, the expired copy's room freed first", got)
 	}
 }

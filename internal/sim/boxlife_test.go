@@ -18,14 +18,14 @@ func lifeGame(t *testing.T) (*Game, int) {
 // loaded puts something in box i's queues: its backlog and its disk's.
 func loaded(g *Game, i int) {
 	g.forceBoxBacklog(i, 7)
-	g.disk.ioBacklog[i] = 5
+	g.forceIOBacklog(i, 5)
 }
 
 // queuesEmpty tells whether box i's queues are empty, and fails the test on
 // one emptied without the other.
 func queuesEmpty(t *testing.T, g *Game, i int) bool {
 	t.Helper()
-	box, disk := g.fleet.Backlog(i) == 0, g.disk.ioBacklog[i] == 0
+	box, disk := g.fleet.Backlog(i) == 0, g.disk.IOBacklog(i) == 0
 	if box != disk {
 		t.Fatalf("box queue empty %v, disk queue empty %v", box, disk)
 	}
@@ -41,7 +41,7 @@ func panics(f func()) (did bool) {
 
 // restoring puts box i restoring, by a recovery's start.
 func restoring(g *Game, i int) {
-	g.boxlife.startRecovery(i)
+	g.boxlife.StartRecovery(i)
 	g.markReach()
 }
 
@@ -51,16 +51,16 @@ func restoring(g *Game, i int) {
 // @test-link [[specification_sim_boxlife]]
 func TestBoxlifeChangeEmptiesTheQueuesAndChecksNothing(t *testing.T) {
 	g, i := lifeGame(t)
-	g.boxlife.encrypt(i)
+	g.boxlife.Encrypt(i)
 	loaded(g, i)
 	gen := g.fleet.Gen(i)
-	g.boxlife.change(i, registry.BoxChange{To: registry.BoxRestarting, For: time.Minute}, g.tick, true)
+	g.boxlife.Change(i, registry.BoxChange{To: registry.BoxRestarting, For: time.Minute}, g.tick, true)
 	fl := &g.fleet
 	if fl.State(i) != registry.BoxRestarting || fl.Gen(i) != gen+1 || !fl.Own(i) || fl.Pending(i) != g.tick+60 || !queuesEmpty(t, g, i) {
 		t.Errorf("state %v gen %d own %v pending %d; want restarting, %d, own, %d, queues empty", fl.State(i), fl.Gen(i), fl.Own(i), fl.Pending(i), gen+1, g.tick+60)
 	}
 	restoring(g, i)
-	if !panics(func() { g.boxlife.change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false) }) {
+	if !panics(func() { g.boxlife.Change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false) }) {
 		t.Error("a change of a restoring box did not panic")
 	}
 }
@@ -73,37 +73,37 @@ func TestBoxlifeChangeEmptiesTheQueuesAndChecksNothing(t *testing.T) {
 func TestBoxlifeCompletion(t *testing.T) {
 	for _, from := range []registry.BoxState{registry.BoxDown, registry.BoxRestarting} {
 		g, i := lifeGame(t)
-		g.boxlife.change(i, registry.BoxChange{To: from, For: time.Minute}, g.tick, false)
+		g.boxlife.Change(i, registry.BoxChange{To: from, For: time.Minute}, g.tick, false)
 		gen, due := g.fleet.Gen(i), g.fleet.Pending(i)
 		loaded(g, i)
-		if _, own := g.boxlife.complete(i, gen-1, due); own || g.fleet.State(i) != from {
+		if _, own := g.boxlife.Complete(i, gen-1, due); own || g.fleet.State(i) != from {
 			t.Fatalf("from %v: an earlier generation's completion applied", from)
 		}
-		g.boxlife.complete(i, gen, due)
+		g.boxlife.Complete(i, gen, due)
 		if fl := &g.fleet; fl.State(i) != registry.BoxUp || fl.Gen(i) != gen+1 || fl.Pending(i) != -1 || queuesEmpty(t, g, i) {
 			t.Errorf("from %v: state %v gen %d pending %d; want up, %d, none, queues kept", from, fl.State(i), fl.Gen(i), fl.Pending(i), gen+1)
 		}
 	}
 
 	g, i := lifeGame(t)
-	g.boxlife.change(i, registry.BoxChange{To: registry.BoxResizing, Size: "vm-2", For: time.Minute}, g.tick, true)
+	g.boxlife.Change(i, registry.BoxChange{To: registry.BoxResizing, Size: "vm-2", For: time.Minute}, g.tick, true)
 	gen, due := g.fleet.Gen(i), g.fleet.Pending(i)
-	if kind, own := g.boxlife.complete(i, gen, due); kind != actionResize || !own || g.fleet.Size(i) != "vm-2" {
+	if kind, own := g.boxlife.Complete(i, gen, due); kind != actionResize || !own || g.fleet.Size(i) != "vm-2" {
 		t.Errorf("resize: kind %q own %v size %s; want resize, own, vm-2", kind, own, g.fleet.Size(i))
 	}
 
 	g, i = lifeGame(t)
-	g.boxlife.change(i, registry.BoxChange{To: registry.BoxRestarting, For: time.Minute}, g.tick, true)
-	g.boxlife.encrypt(i)
+	g.boxlife.Change(i, registry.BoxChange{To: registry.BoxRestarting, For: time.Minute}, g.tick, true)
+	g.boxlife.Encrypt(i)
 	gen, due = g.fleet.Gen(i), g.fleet.Pending(i)
 	loaded(g, i)
-	if _, own := g.boxlife.complete(i, gen, due); own || g.fleet.State(i) != registry.BoxDown || g.fleet.Gen(i) != gen+1 || !queuesEmpty(t, g, i) {
+	if _, own := g.boxlife.Complete(i, gen, due); own || g.fleet.State(i) != registry.BoxDown || g.fleet.Gen(i) != gen+1 || !queuesEmpty(t, g, i) {
 		t.Errorf("unable to run: own %v state %v; want down by a change, not announced", own, g.fleet.State(i))
 	}
 
 	g, i = lifeGame(t)
 	g.forceBoxPending(i, g.tick)
-	if !panics(func() { g.boxlife.complete(i, g.fleet.Gen(i), g.tick) }) {
+	if !panics(func() { g.boxlife.Complete(i, g.fleet.Gen(i), g.tick) }) {
 		t.Error("a due completion of an up box did not panic")
 	}
 }
@@ -115,11 +115,11 @@ func TestBoxlifeRecoveryStarts(t *testing.T) {
 	g, i := lifeGame(t)
 	loaded(g, i)
 	gen := g.fleet.Gen(i)
-	g.boxlife.startRecovery(i)
+	g.boxlife.StartRecovery(i)
 	if fl := &g.fleet; fl.State(i) != registry.BoxRestoring || fl.Gen(i) != gen+1 || !queuesEmpty(t, g, i) {
 		t.Errorf("state %v gen %d; want restoring, %d, queues empty", fl.State(i), fl.Gen(i), gen+1)
 	}
-	if !panics(func() { g.boxlife.startRecovery(i) }) {
+	if !panics(func() { g.boxlife.StartRecovery(i) }) {
 		t.Error("a recovery started on a restoring box did not panic")
 	}
 }
@@ -133,11 +133,11 @@ func TestBoxlifeRecoveryEnds(t *testing.T) {
 		g, i := lifeGame(t)
 		restoring(g, i)
 		if encrypted {
-			g.boxlife.encrypt(i)
+			g.boxlife.Encrypt(i)
 		}
 		loaded(g, i)
 		gen := g.fleet.Gen(i)
-		g.boxlife.endRecovery(i, registry.BoxUp)
+		g.boxlife.EndRecovery(i, registry.BoxUp)
 		want := registry.BoxUp
 		if encrypted {
 			want = registry.BoxDown
@@ -145,7 +145,7 @@ func TestBoxlifeRecoveryEnds(t *testing.T) {
 		if fl := &g.fleet; fl.State(i) != want || fl.Gen(i) != gen+1 || !queuesEmpty(t, g, i) {
 			t.Errorf("encrypted %v: state %v gen %d; want %v, %d, queues empty", encrypted, fl.State(i), fl.Gen(i), want, gen+1)
 		}
-		if !panics(func() { g.boxlife.endRecovery(i, registry.BoxDown) }) {
+		if !panics(func() { g.boxlife.EndRecovery(i, registry.BoxDown) }) {
 			t.Errorf("encrypted %v: a recovery ended on a box not restoring did not panic", encrypted)
 		}
 	}
@@ -158,14 +158,14 @@ func TestBoxlifeRecoveryEnds(t *testing.T) {
 func TestBoxlifeDataRestoreEnds(t *testing.T) {
 	g, i := lifeGame(t)
 	restoring(g, i)
-	g.boxlife.encrypt(i)
+	g.boxlife.Encrypt(i)
 	loaded(g, i)
 	gen := g.fleet.Gen(i)
-	g.boxlife.endDataRestore(i)
+	g.boxlife.EndDataRestore(i)
 	if fl := &g.fleet; fl.State(i) != registry.BoxUp || fl.Gen(i) != gen+1 || queuesEmpty(t, g, i) {
 		t.Errorf("state %v gen %d; want up unchecked, %d, queues kept", fl.State(i), fl.Gen(i), gen+1)
 	}
-	if !panics(func() { g.boxlife.endDataRestore(i) }) {
+	if !panics(func() { g.boxlife.EndDataRestore(i) }) {
 		t.Error("a data restore ended on a box not restoring did not panic")
 	}
 }
@@ -175,22 +175,22 @@ func TestBoxlifeDataRestoreEnds(t *testing.T) {
 // @test-link [[specification_sim_boxlife]]
 func TestBoxlifeEveryRowDropsAnEarlierCompletion(t *testing.T) {
 	rows := map[string]func(g *Game, i int){
-		"change":     func(g *Game, i int) { g.boxlife.change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false) },
-		"start":      func(g *Game, i int) { g.boxlife.startRecovery(i) },
-		"end":        func(g *Game, i int) { g.boxlife.startRecovery(i); g.boxlife.endRecovery(i, registry.BoxDown) },
-		"data end":   func(g *Game, i int) { g.boxlife.startRecovery(i); g.boxlife.endDataRestore(i) },
-		"completion": func(g *Game, i int) { g.boxlife.complete(i, g.fleet.Gen(i), g.fleet.Pending(i)) },
+		"change":     func(g *Game, i int) { g.boxlife.Change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false) },
+		"start":      func(g *Game, i int) { g.boxlife.StartRecovery(i) },
+		"end":        func(g *Game, i int) { g.boxlife.StartRecovery(i); g.boxlife.EndRecovery(i, registry.BoxDown) },
+		"data end":   func(g *Game, i int) { g.boxlife.StartRecovery(i); g.boxlife.EndDataRestore(i) },
+		"completion": func(g *Game, i int) { g.boxlife.Complete(i, g.fleet.Gen(i), g.fleet.Pending(i)) },
 	}
 	for name, row := range rows {
 		g, i := lifeGame(t)
-		g.boxlife.change(i, registry.BoxChange{To: registry.BoxRestarting, For: time.Minute}, g.tick, true)
+		g.boxlife.Change(i, registry.BoxChange{To: registry.BoxRestarting, For: time.Minute}, g.tick, true)
 		gen, due := g.fleet.Gen(i), g.fleet.Pending(i)
 		row(g, i)
 		afterGen, afterState := g.fleet.Gen(i), g.fleet.State(i)
 		if afterGen == gen {
 			t.Errorf("%s: no new generation", name)
 		}
-		if _, own := g.boxlife.complete(i, gen, due); own || g.fleet.Gen(i) != afterGen || g.fleet.State(i) != afterState {
+		if _, own := g.boxlife.Complete(i, gen, due); own || g.fleet.Gen(i) != afterGen || g.fleet.State(i) != afterState {
 			t.Errorf("%s: the earlier completion applied: %v", name, g.fleet.State(i))
 		}
 	}

@@ -132,7 +132,7 @@ func (g *Game) step() (fired bool, err error) {
 		g.market.beginTick()
 	}
 	g.sinceStep(t)
-	g.disk.closeStorageDay(t, g.clock.Start())
+	g.disk.CloseStorageDay(t, g.clock.Start())
 	g.begin(LayerQueue)
 	g.queuePhase(t)
 	g.runPhase(t)
@@ -253,7 +253,7 @@ func (g *Game) bill(t int64) {
 // month is what the 1st's billing is computed from, the inputs the books are
 // handed.
 func (g *Game) month() books.Month {
-	return books.Month{Segments: g.market.monthlyBills(), Fees: g.serviceFees(), Storage: g.disk.storageBills()}
+	return books.Month{Segments: g.market.monthlyBills(), Fees: g.serviceFees(), Storage: g.disk.StorageBills()}
 }
 
 // batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
@@ -345,7 +345,7 @@ func (g *Game) bookOutside(kind ledger.EntryKind, subject, description string, a
 // the next tick.
 func (g *Game) flowPhase(t int64) error {
 	now := g.clock.Instant(t)
-	g.in.Tick = t
+	g.traffic.SetTick(t)
 	g.pushFlow(t)
 	first := true
 	for i := range g.market.segments {
@@ -357,7 +357,8 @@ func (g *Game) flowPhase(t int64) error {
 		if first {
 			// The flow copies one activity into its outputs; each segment's
 			// own is read from the segment.
-			g.in.Activity, first = s.activity, false
+			g.traffic.SetActivity(s.activity)
+			first = false
 		}
 		for k := range s.journeys {
 			g.demand(s, k, float64(s.people())*s.journeys[k].rate*s.activity)
@@ -366,13 +367,13 @@ func (g *Game) flowPhase(t int64) error {
 	g.workloadArrivals(now)
 	g.askTransfers()
 	for b := range g.fleet.Count() {
-		k := g.inBox[b]
-		if k < 0 {
+		fb := g.traffic.BoxIn(b)
+		if fb == nil {
 			continue
 		}
 		z, spec := g.fleet.CurrentSize(b), g.fleet.BoxSpec(b)
-		g.in.Boxes[k] = flow.Box{
-			Serves:         g.boxlife.flowServes(b),
+		*fb = flow.Box{
+			Serves:         g.boxlife.FlowServes(b),
 			VCPUs:          int(z.VCPU),
 			RAM:            float64(z.RAMMB),
 			BaseMem:        float64(spec.BaseMemMB),
@@ -380,28 +381,22 @@ func (g *Game) flowPhase(t int64) error {
 			MaxQueue:       float64(spec.MaxQueue),
 			Backlog:        g.fleet.Backlog(b),
 		}
-		g.disk.input(b, &g.in.Boxes[k])
+		g.disk.Input(b, fb)
 	}
-	if len(g.in.Journeys) > 0 {
-		g.feedBackEdges()
-		if err := flow.Run(&g.in, g.outs); err != nil {
-			return err
-		}
-		g.keepBackEdges()
-		g.keepGates()
+	if err := g.traffic.Run(); err != nil {
+		return err
 	}
 	for b := range g.fleet.Count() {
-		if ref := g.boxAt[b]; ref.out >= 0 {
-			o := &g.outs[ref.out].Boxes[ref.step]
+		if o := g.traffic.BoxOut(b); o != nil {
 			g.fleet.SetBacklog(b, o.Backlog)
-			g.disk.keepIO(b, o)
+			g.disk.KeepIO(b, o)
 			if o.OOM {
 				g.oom(b, t)
 				g.hardware.TouchKnown()
 			}
 		}
 	}
-	g.disk.addWrites(g.outs)
+	g.disk.AddWrites(g.traffic.Outputs())
 	if err := g.moveTransfers(t); err != nil {
 		return err
 	}
@@ -422,7 +417,7 @@ func (g *Game) addMinutes(t int64) error {
 	if err := g.addMinute(t); err != nil {
 		return err
 	}
-	if err := g.market.addPushMinute(t, g.outs); err != nil {
+	if err := g.market.addPushMinute(t, &g.traffic); err != nil {
 		return err
 	}
 	return g.addWorkloadMinute(t)
@@ -445,7 +440,7 @@ func (g *Game) addMinute(t int64) error {
 		s.asum += s.activity
 		for k := range s.journeys {
 			j := &s.journeys[k]
-			j.addJourneyMinute(&g.outs[j.out])
+			j.addJourneyMinute(g.traffic.Result(j.tree))
 			for _, q := range [...]struct {
 				name string
 				v    float64
@@ -470,11 +465,11 @@ func (g *Game) addMinute(t int64) error {
 // remake its system (MS v0.5 §21.1).
 func (g *Game) meterBox(b int) {
 	bm := g.fleet.Minute(b)
-	if g.boxlife.recovery(b) != recoveryNone {
+	if g.boxlife.Recovery(b) != recoveryNone {
 		return
 	}
-	if ref := g.boxAt[b]; ref.out >= 0 {
-		if o := &g.outs[ref.out].Boxes[ref.step]; o.Serves {
+	if o := g.traffic.BoxOut(b); o != nil {
+		if o.Serves {
 			bm.Up++
 			bm.BusySum += o.Busy
 			if o.RAM > 0 { // object storage has no memory model
@@ -504,7 +499,7 @@ func (g *Game) minutePhase(t int64) error {
 	if err := g.closeSegments(t); err != nil {
 		return err
 	}
-	if err := g.disk.growData(t); err != nil {
+	if err := g.disk.GrowData(t); err != nil {
 		return err
 	}
 	g.fleet.Sample()

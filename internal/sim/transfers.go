@@ -169,7 +169,7 @@ func (g *Game) CheckBackup(id string) *PolicyRefusal {
 // laid out again when a transfer started or ended since it was.
 func (g *Game) runPhase(t int64) {
 	g.lossPhase(t)
-	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && len(g.dur.restores) == 0 && !g.dur.relayout && !g.boxlife.anyReinstall() {
+	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && len(g.dur.restores) == 0 && !g.dur.relayout && !g.boxlife.AnyReinstall() {
 		return
 	}
 	if t > 0 && g.startsMonth(t) {
@@ -339,9 +339,9 @@ func (g *Game) startLeg(x transfer, k int, t int64) {
 // not serve, a line on its way is down, or its target does not serve.
 func (g *Game) wayFails(x *transfer) string {
 	to := g.targetBox(x.to)
-	serves, toServes := g.boxlife.serves, g.boxlife.serves
+	serves, toServes := g.boxlife.Serves, g.boxlife.Serves
 	if x.phase == transferRestoring || x.phase == transferReplaying {
-		serves, toServes = g.boxlife.flowServes, g.boxlife.flowServes // a restored box serves the restore's own classes
+		serves, toServes = g.boxlife.FlowServes, g.boxlife.FlowServes // a restored box serves the restore's own classes
 	}
 	switch {
 	case !serves(x.from):
@@ -511,12 +511,10 @@ func (g *Game) layoutTransfers() {
 		x := &g.dur.transfers[k]
 		f := transferFlow{src: -1, dst: -1}
 		if st, ok := g.readStep(x); ok {
-			f.src = len(g.in.Journeys)
-			g.layoutPath(workloadThreshold, workloadThreshold, []pathStep{st})
+			f.src = g.traffic.AppendPath(workloadThreshold, workloadThreshold, []pathStep{st}, &g.disk)
 		}
 		if st, ok := g.writeStep(x); ok {
-			f.dst = len(g.in.Journeys)
-			g.layoutPath(workloadThreshold, workloadThreshold, []pathStep{st})
+			f.dst = g.traffic.AppendPath(workloadThreshold, workloadThreshold, []pathStep{st}, &g.disk)
 		}
 		g.dur.flows = append(g.dur.flows, f)
 	}
@@ -528,11 +526,11 @@ func (g *Game) layoutTransfers() {
 func (g *Game) transferBoxAt() {
 	for k := range g.dur.transfers {
 		x, f := &g.dur.transfers[k], g.dur.flows[k]
-		if st, ok := g.readStep(x); ok && g.boxAt[st.box].out < 0 {
-			g.boxAt[st.box] = boxRef{out: f.src}
+		if st, ok := g.readStep(x); ok {
+			g.traffic.ClaimBox(st.box, f.src, 0)
 		}
-		if st, ok := g.writeStep(x); ok && g.boxAt[st.box].out < 0 {
-			g.boxAt[st.box] = boxRef{out: f.dst}
+		if st, ok := g.writeStep(x); ok {
+			g.traffic.ClaimBox(st.box, f.dst, 0)
 		}
 	}
 }
@@ -621,7 +619,7 @@ func (g *Game) askTransfers() {
 		f.asked = max(asked, 0)
 		for _, out := range []int{f.src, f.dst} {
 			if out >= 0 {
-				g.in.Journeys[out].Arrivals = f.asked
+				g.traffic.AskAt(out, f.asked)
 			}
 		}
 	}
@@ -650,7 +648,7 @@ func (g *Game) moveTransfers(t int64) error {
 		moved := f.asked
 		for _, out := range []int{f.src, f.dst} {
 			if out >= 0 {
-				moved = min(moved, g.outs[out].Boxes[0].Admitted)
+				moved = min(moved, g.traffic.Output(out).Boxes[0].Admitted)
 			}
 		}
 		moved = min(moved, x.kb/transferIOKB)

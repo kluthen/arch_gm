@@ -177,7 +177,7 @@ func TestInternalAndOnlineOverEveryCombination(t *testing.T) {
 func TestAFailedLineFailsEveryRequestOfTheSegments(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true})
 	step(t, g, 10*3600) // 11:00 local, Monday
-	if o := g.outs[0]; !o.Exposure || o.ErrorRate != 0 || !o.Boxes[0].Serves {
+	if o := g.traffic.outs[0]; !o.Exposure || o.ErrorRate != 0 || !o.Boxes[0].Serves {
 		t.Fatalf("with the line: exposure %v, error rate %v, server serves %v; want traffic, no error", o.Exposure, o.ErrorRate, o.Boxes[0].Serves)
 	}
 	fail(t, g, "line1")
@@ -185,12 +185,12 @@ func TestAFailedLineFailsEveryRequestOfTheSegments(t *testing.T) {
 		t.Fatalf("line failed: server %v, cause %q; want up, unreachable", g.BoxState(boxApp), g.BoxCause(boxApp))
 	}
 	step(t, g, 1)
-	if o := g.outs[0]; !o.Exposure || o.Apdex != 0 || o.ErrorRate != 1 || o.Boxes[0].Serves || o.Boxes[0].Admitted != 0 {
+	if o := g.traffic.outs[0]; !o.Exposure || o.Apdex != 0 || o.ErrorRate != 1 || o.Boxes[0].Serves || o.Boxes[0].Admitted != 0 {
 		t.Fatalf("line failed: apdex %v, error rate %v, server serves %v, admits %v; want 0, 1, no, 0", o.Apdex, o.ErrorRate, o.Boxes[0].Serves, o.Boxes[0].Admitted)
 	}
 	eventGame(g).RestorePart(part(t, g, "line1"))
 	step(t, g, 1)
-	if o := g.outs[0]; o.ErrorRate != 0 || !o.Boxes[0].Serves || g.BoxCause(boxApp) != "" {
+	if o := g.traffic.outs[0]; o.ErrorRate != 0 || !o.Boxes[0].Serves || g.BoxCause(boxApp) != "" {
 		t.Errorf("line restored: error rate %v, serves %v, cause %q; want 0, yes, none", o.ErrorRate, o.Boxes[0].Serves, g.BoxCause(boxApp))
 	}
 }
@@ -206,7 +206,7 @@ func TestASiteWithNoLineFailsEveryRequest(t *testing.T) {
 	g.forcePartAt(part(t, g, "line1"), 1)
 	g.afterSite(0)
 	step(t, g, 10*3600)
-	if o := g.outs[0]; !o.Exposure || o.ErrorRate != 1 || o.Boxes[0].Serves || g.BoxCause(boxApp) != causeUnreachable {
+	if o := g.traffic.outs[0]; !o.Exposure || o.ErrorRate != 1 || o.Boxes[0].Serves || g.BoxCause(boxApp) != causeUnreachable {
 		t.Errorf("no line: error rate %v, serves %v, cause %q; want 1, no, unreachable", o.ErrorRate, o.Boxes[0].Serves, g.BoxCause(boxApp))
 	}
 }
@@ -221,12 +221,12 @@ func TestASiteWithNoLineFailsEveryRequest(t *testing.T) {
 func TestABoxOnTheSameSiteNeedsInternal(t *testing.T) {
 	g := powerGame(t, edits(officeWith("line1", "isp-pro", "sw1", "switch-8p"), dbOn("office"))...)
 	fail(t, g, "line1")
-	if g.boxlife.serves(boxApp) || !g.boxlife.serves(boxDB) || g.BoxCause(boxDB) != "" {
-		t.Fatalf("line failed: server serves %v, database %v (cause %q); want no, yes", g.boxlife.serves(boxApp), g.boxlife.serves(boxDB), g.BoxCause(boxDB))
+	if g.boxlife.Serves(boxApp) || !g.boxlife.Serves(boxDB) || g.BoxCause(boxDB) != "" {
+		t.Fatalf("line failed: server serves %v, database %v (cause %q); want no, yes", g.boxlife.Serves(boxApp), g.boxlife.Serves(boxDB), g.BoxCause(boxDB))
 	}
 	fail(t, g, "sw1")
-	if g.boxlife.serves(boxDB) || g.BoxCause(boxDB) != causeUnreachable {
-		t.Errorf("switch failed: database serves %v, cause %q; want no, unreachable", g.boxlife.serves(boxDB), g.BoxCause(boxDB))
+	if g.boxlife.Serves(boxDB) || g.BoxCause(boxDB) != causeUnreachable {
+		t.Errorf("switch failed: database serves %v, cause %q; want no, unreachable", g.boxlife.Serves(boxDB), g.BoxCause(boxDB))
 	}
 }
 
@@ -243,12 +243,12 @@ func TestABoxOnAnotherSiteNeedsItsOwnSiteOnline(t *testing.T) {
 		server, store bool
 	}{{"line1", false, true}, {"line2", true, false}} {
 		g := powerGame(t, edits(withAnnex, dbOn("annex"))...)
-		if !g.boxlife.serves(boxApp) || !g.boxlife.serves(boxDB) {
-			t.Fatalf("both online: server %v, database %v; want both serving", g.boxlife.serves(boxApp), g.boxlife.serves(boxDB))
+		if !g.boxlife.Serves(boxApp) || !g.boxlife.Serves(boxDB) {
+			t.Fatalf("both online: server %v, database %v; want both serving", g.boxlife.Serves(boxApp), g.boxlife.Serves(boxDB))
 		}
 		fail(t, g, c.line)
-		if g.boxlife.serves(boxApp) != c.server || g.boxlife.serves(boxDB) != c.store {
-			t.Errorf("%s failed: server serves %v, database %v; want %v, %v", c.line, g.boxlife.serves(boxApp), g.boxlife.serves(boxDB), c.server, c.store)
+		if g.boxlife.Serves(boxApp) != c.server || g.boxlife.Serves(boxDB) != c.store {
+			t.Errorf("%s failed: server serves %v, database %v; want %v, %v", c.line, g.boxlife.Serves(boxApp), g.boxlife.Serves(boxDB), c.server, c.store)
 		}
 		if !c.store && g.BoxCause(boxDB) != causeUnreachable {
 			t.Errorf("%s failed: database cause %q, want unreachable", c.line, g.BoxCause(boxDB))
@@ -266,9 +266,9 @@ func TestABoxOnAnotherSiteNeedsItsOwnSiteOnline(t *testing.T) {
 func TestACloudBoxCalledFromASite(t *testing.T) {
 	g := powerGame(t)
 	fail(t, g, "line1")
-	if !g.boxlife.serves(boxDB) || g.BoxCause(boxDB) != "" || !g.PlayerReaches(boxDB) {
+	if !g.boxlife.Serves(boxDB) || g.BoxCause(boxDB) != "" || !g.PlayerReaches(boxDB) {
 		t.Errorf("office offline: cloud database serves %v, cause %q, player reaches %v; want yes, none, yes",
-			g.boxlife.serves(boxDB), g.BoxCause(boxDB), g.PlayerReaches(boxDB))
+			g.boxlife.Serves(boxDB), g.BoxCause(boxDB), g.PlayerReaches(boxDB))
 	}
 }
 
@@ -284,9 +284,9 @@ func TestACloudBoxKeepsServingWhenItsCallerIsCutOff(t *testing.T) {
 	g := powerGame(t)
 	fail(t, g, "line1")
 	step(t, g, 1)
-	if !g.in.Boxes[g.inBox[boxDB]].Serves || g.in.Boxes[g.inBox[boxApp]].Serves || g.fleet.BoxMinute(boxDB).Up != 1 {
+	if !g.traffic.in.Boxes[g.traffic.inBox[boxDB]].Serves || g.traffic.in.Boxes[g.traffic.inBox[boxApp]].Serves || g.fleet.BoxMinute(boxDB).Up != 1 {
 		t.Errorf("office offline: database serves %v, server %v, database up ticks %d; want yes, no, 1",
-			g.in.Boxes[g.inBox[boxDB]].Serves, g.in.Boxes[g.inBox[boxApp]].Serves, g.fleet.BoxMinute(boxDB).Up)
+			g.traffic.in.Boxes[g.traffic.inBox[boxDB]].Serves, g.traffic.in.Boxes[g.traffic.inBox[boxApp]].Serves, g.fleet.BoxMinute(boxDB).Up)
 	}
 }
 
@@ -307,9 +307,9 @@ func TestANetworkOutage(t *testing.T) {
 	if siteNowOf(g, 0).outageEnd != start+1800 || g.hardware.Reads().Next() != start+1800 {
 		t.Fatalf("outage: ends %d, next %d; want %d", siteNowOf(g, 0).outageEnd, g.hardware.Reads().Next(), start+1800)
 	}
-	if g.BoxState(boxApp) != registry.BoxUp || g.boxlife.serves(boxApp) || !g.boxlife.serves(boxDB) || g.BoxCause(boxApp) != causeUnreachable {
+	if g.BoxState(boxApp) != registry.BoxUp || g.boxlife.Serves(boxApp) || !g.boxlife.Serves(boxDB) || g.BoxCause(boxApp) != causeUnreachable {
 		t.Fatalf("during: server %v serving %v (cause %q), database serving %v; want up, unreachable, database serving",
-			g.BoxState(boxApp), g.boxlife.serves(boxApp), g.BoxCause(boxApp), g.boxlife.serves(boxDB))
+			g.BoxState(boxApp), g.boxlife.Serves(boxApp), g.BoxCause(boxApp), g.boxlife.Serves(boxDB))
 	}
 	if outage(g, 0, 10*time.Minute) || siteNowOf(g, 0).outageEnd != start+1800 {
 		t.Errorf("a shorter outage during: effect, or end moved to %d", siteNowOf(g, 0).outageEnd)
@@ -319,12 +319,12 @@ func TestANetworkOutage(t *testing.T) {
 		t.Fatalf("a later outage during: end %d, want %d", siteNowOf(g, 0).outageEnd, start+600+2400)
 	}
 	step(t, g, 2400)
-	if g.boxlife.serves(boxApp) {
+	if g.boxlife.Serves(boxApp) {
 		t.Fatal("at the end, before its instant applies: the server serves")
 	}
 	step(t, g, 1)
-	if s := siteNowOf(g, 0); s.outageEnd != -1 || !g.boxlife.serves(boxApp) || g.BoxCause(boxApp) != "" {
-		t.Errorf("after: outage end %d, server serving %v, cause %q; want none, serving, none", s.outageEnd, g.boxlife.serves(boxApp), g.BoxCause(boxApp))
+	if s := siteNowOf(g, 0); s.outageEnd != -1 || !g.boxlife.Serves(boxApp) || g.BoxCause(boxApp) != "" {
+		t.Errorf("after: outage end %d, server serving %v, cause %q; want none, serving, none", s.outageEnd, g.boxlife.Serves(boxApp), g.BoxCause(boxApp))
 	}
 	if n := g.TakeNotices(); len(n) != 0 {
 		t.Errorf("notices %+v, want none", n)
@@ -365,12 +365,12 @@ func TestACutOnSharedPremisesLeavesTheBoxesUnreachable(t *testing.T) {
 		g := powerGame(t, ed...)
 		cut(g, 30*time.Minute)
 		up := g.BoxState(boxApp) == registry.BoxUp && g.BoxState(boxDB) == registry.BoxUp
-		if !up || g.boxlife.serves(boxApp) != (kind == "office") || !g.boxlife.serves(boxDB) {
+		if !up || g.boxlife.Serves(boxApp) != (kind == "office") || !g.boxlife.Serves(boxDB) {
 			t.Errorf("%s on battery: both up %v, server serves %v, database %v; want up, server serving only on an office, database serving",
-				kind, up, g.boxlife.serves(boxApp), g.boxlife.serves(boxDB))
+				kind, up, g.boxlife.Serves(boxApp), g.boxlife.Serves(boxDB))
 		}
 		step(t, g, 1801)
-		if !g.boxlife.serves(boxApp) {
+		if !g.boxlife.Serves(boxApp) {
 			t.Errorf("%s after the cut: server not serving", kind)
 		}
 	}
@@ -452,30 +452,30 @@ func TestReachIsPerCall(t *testing.T) {
 	g := powerGame(t, reachPerCall()...)
 	web := boxIndex(t, g, "web")
 	step(t, g, 10*3600-3600) // 11:00 local, Monday
-	bakeries, cafes := g.market.segments[0].journeys[0].out, g.market.segments[1].journeys[0].out
-	if g.outs[cafes].ErrorRate != 0 || g.outs[bakeries].ErrorRate != 0 {
-		t.Fatalf("online: error rates %v, %v; want 0", g.outs[bakeries].ErrorRate, g.outs[cafes].ErrorRate)
+	bakeries, cafes := g.place(g.market.segments[0].journeys[0].tree), g.place(g.market.segments[1].journeys[0].tree)
+	if g.traffic.outs[cafes].ErrorRate != 0 || g.traffic.outs[bakeries].ErrorRate != 0 {
+		t.Fatalf("online: error rates %v, %v; want 0", g.traffic.outs[bakeries].ErrorRate, g.traffic.outs[cafes].ErrorRate)
 	}
 	fail(t, g, "line1")
-	if !g.boxlife.serves(boxDB) || g.boxlife.serves(boxApp) || !g.boxlife.serves(web) || g.BoxCause(boxDB) != "" {
+	if !g.boxlife.Serves(boxDB) || g.boxlife.Serves(boxApp) || !g.boxlife.Serves(web) || g.BoxCause(boxDB) != "" {
 		t.Fatalf("line failed: database serves %v (cause %q), server %v, web %v; want yes, no, yes",
-			g.boxlife.serves(boxDB), g.BoxCause(boxDB), g.boxlife.serves(boxApp), g.boxlife.serves(web))
+			g.boxlife.Serves(boxDB), g.BoxCause(boxDB), g.boxlife.Serves(boxApp), g.boxlife.Serves(web))
 	}
 	for _, c := range []struct {
 		out, k int
 		want   bool
 	}{{bakeries, 0, true}, {bakeries, 1, false}, {cafes, 0, false}, {cafes, 1, true}} {
-		if got := g.in.Journeys[c.out].Path[c.k].Unreached; got != c.want {
+		if got := g.traffic.in.Journeys[c.out].Path[c.k].Unreached; got != c.want {
 			t.Errorf("journey %d step %d: unreached %v, want %v", c.out+1, c.k+1, got, c.want)
 		}
 	}
 	step(t, g, 1)
-	if o := g.outs[cafes]; o.ErrorRate != 1 || o.Boxes[1].Admitted != 0 || !o.Boxes[1].Serves {
+	if o := g.traffic.outs[cafes]; o.ErrorRate != 1 || o.Boxes[1].Admitted != 0 || !o.Boxes[1].Serves {
 		t.Errorf("the cafes' call cut off: error rate %v, admitted %v at a serving database %v; want 1, 0, serving",
 			o.ErrorRate, o.Boxes[1].Admitted, o.Boxes[1].Serves)
 	}
 	eventGame(g).RestorePart(part(t, g, "line1"))
-	if g.in.Journeys[cafes].Path[1].Unreached || !g.boxlife.serves(boxApp) {
+	if g.traffic.in.Journeys[cafes].Path[1].Unreached || !g.boxlife.Serves(boxApp) {
 		t.Error("line restored: the cafes' call still unreached, or the server still cut off")
 	}
 }

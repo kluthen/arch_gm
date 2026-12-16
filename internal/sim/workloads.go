@@ -36,12 +36,9 @@ type workload struct {
 	path   []pathStep
 	source int // its third party's index, −1 for internal traffic
 
-	// out is its index in the tick's flow input and outputs. An output,
-	// not state.
-	out int
-	// back is, per step, a back edge's caller's admitted calls of the
-	// previous tick, state; nil without a back edge.
-	back []float64
+	// tree is its call tree's handle in the flow's plan (traffic.go),
+	// which holds its place in the input and its back edges' values.
+	tree handle
 
 	// arr and succ are the current minute's sums of its arrivals, Σ λ_1,
 	// and of its successful arrivals, Σ λ_1 · p_admit. State.
@@ -80,7 +77,7 @@ func (g *Game) buildWorkloads() error {
 		if err != nil {
 			return fmt.Errorf("sim: workload %s: %w", sw.ID, err)
 		}
-		w := workload{id: sw.ID, driver: e.Impl.Arrivals(sw.Driver.Params), source: -1, out: -1}
+		w := workload{id: sw.ID, driver: e.Impl.Arrivals(sw.Driver.Params), source: -1}
 		if sw.Source != "" {
 			k, ok := tps[sw.Source]
 			if !ok {
@@ -121,18 +118,22 @@ func (g *Game) readPath(steps []registry.JourneyStep) ([]pathStep, error) {
 	return path, nil
 }
 
-// markWorkloadBackEdges marks each workload's back edges in the boxes'
-// order pos, giving a workload with one its slots.
-func (g *Game) markWorkloadBackEdges(pos []int) {
+// markWorkloadBackEdges marks each workload's back edges in the layout l.
+func (g *Game) markWorkloadBackEdges(l *layoutOf) {
 	for i := range g.workloads {
 		w := &g.workloads[i]
 		for n := range w.path {
-			st := &w.path[n]
-			st.back = n > 0 && pos[st.box] <= pos[w.path[st.caller].box]
-			if st.back && w.back == nil {
-				w.back = make([]float64, len(w.path))
-			}
+			w.path[n].back = l.backEdge(w.path, n)
 		}
+	}
+}
+
+// addWorkloadTrees describes each workload's tree in the workloads' group,
+// in file order.
+func (g *Game) addWorkloadTrees() {
+	for i := range g.workloads {
+		w := &g.workloads[i]
+		w.tree = g.traffic.Add(g.groups.workloads, callTree{apdexT: workloadThreshold, timeout: workloadThreshold, path: w.path, ownsBoxes: true})
 	}
 }
 
@@ -159,38 +160,6 @@ func (g *Game) addWorkloadCallers(callers [][]int) {
 	}
 }
 
-// reachWorkloads marks the boxes the workloads' trees reach.
-func (g *Game) reachWorkloads(reached []bool) {
-	for i := range g.workloads {
-		for _, st := range g.workloads[i].path {
-			reached[st.box] = true
-		}
-	}
-}
-
-// layoutWorkloads appends each workload's flow journey to the input,
-// after the running pushes' copies, in file order.
-func (g *Game) layoutWorkloads() {
-	for i := range g.workloads {
-		w := &g.workloads[i]
-		w.out = len(g.in.Journeys)
-		g.layoutPath(workloadThreshold, workloadThreshold, w.path)
-	}
-}
-
-// workloadBoxAt reads a box's own fields from the first workload whose tree
-// crosses it, for each box no journey crosses.
-func (g *Game) workloadBoxAt() {
-	for i := range g.workloads {
-		w := &g.workloads[i]
-		for n, st := range w.path {
-			if g.boxAt[st.box].out < 0 {
-				g.boxAt[st.box] = boxRef{out: w.out, step: n}
-			}
-		}
-	}
-}
-
 // markWorkloadReach marks each workload class whose call cannot reach its
 // box; an internal workload's first step makes no call and is reached. A
 // workload not laid out yet (the hardware's first reach, built before the
@@ -198,29 +167,13 @@ func (g *Game) workloadBoxAt() {
 func (g *Game) markWorkloadReach() {
 	for i := range g.workloads {
 		w := &g.workloads[i]
-		if w.out < 0 {
+		cls := g.traffic.Classes(w.tree)
+		if cls == nil {
 			continue
 		}
-		cls := g.in.Journeys[w.out].Path
 		for k, st := range w.path {
 			from, ok := w.caller(st)
 			cls[k].Unreached = ok && !g.hardware.CallReaches(from, st.box)
-		}
-	}
-}
-
-// layoutWorkloadBackEdges lists the workloads' back-edge classes, after
-// the journeys' and the pushes'.
-func (g *Game) layoutWorkloadBackEdges() {
-	for i := range g.workloads {
-		w := &g.workloads[i]
-		if w.back == nil {
-			continue
-		}
-		for k, st := range w.path {
-			if st.back {
-				g.backs = append(g.backs, backRef{j: w.out, k: k, caller: st.caller, val: &w.back[k]})
-			}
 		}
 	}
 }
@@ -256,7 +209,7 @@ func (g *Game) workloadArrivals(now time.Time) {
 	segs := gameSegments{g}
 	for i := range g.workloads {
 		w := &g.workloads[i]
-		g.in.Journeys[w.out].Arrivals = w.driver.At(now, segs)
+		g.traffic.Ask(w.tree, w.driver.At(now, segs))
 	}
 }
 
@@ -267,7 +220,7 @@ func (g *Game) workloadArrivals(now time.Time) {
 func (g *Game) addWorkloadMinute(t int64) error {
 	for i := range g.workloads {
 		w := &g.workloads[i]
-		o := &g.outs[w.out]
+		o := g.traffic.Result(w.tree)
 		w.arr += o.Arrivals
 		w.succ += o.Arrivals * o.PAdmit
 		if !detmath.IsFinite(w.arr) || !detmath.IsFinite(w.succ) {

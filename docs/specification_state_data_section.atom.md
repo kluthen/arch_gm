@@ -27,7 +27,7 @@ A save keeps each data's size and the writes of the minute under way, and the mo
 - The counts are fixed by the scenario, so nothing is prefixed. Decoding refuses a value negative or not finite.
 
 ## TECHNICAL INTERFACE
-internal/sim/disk.go (the disks type: the data part's section, its presence condition, encoder and decoder; growth at the minute's end, growData); internal/ledger/storage.go (the month's GB-days read for the booking on the 1st); internal/sim/encode.go and decode.go (its place in optionalSections).
+internal/sim/disks/codec.go (EncodeData, DecodeData and AnyData, the data part's encoder, decoder and presence condition), internal/sim/disks/disks.go (growth at the minute's end, GrowData), internal/sim/disk.go (the section's registration); internal/ledger/storage.go (the month's GB-days read for the booking on the 1st); internal/sim/encode.go and decode.go (its place in optionalSections).
 
 ## EXPECTATION
 - A scenario with no data and no object storage has no data section and the bytes it had.

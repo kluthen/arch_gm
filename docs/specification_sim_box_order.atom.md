@@ -27,7 +27,7 @@ The flow computes a box after the boxes that feed it whatever map the scenario d
 - The order is decided from the scenario alone: a workload made in play adds no call edge and moves no box.
 
 ## TECHNICAL INTERFACE
-internal/sim/layout_index.go (the order and its back edges, computed once at layout); internal/sim/segments.go (the flow input's boxes in that order); the class's caller and back-edge marks in the flow input are set by the layout.
+internal/sim/layout_index.go (the order and its back edges, computed once at layout); internal/sim/segments.go (buildOrder, the order of the boxes the journeys reach), internal/sim/traffic.go (the flow input's boxes in that order); the class's caller and back-edge marks in the flow input are set by the layout.
 
 ## EXPECTATION
 - A map of the server and the database lays out as before.

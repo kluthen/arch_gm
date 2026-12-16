@@ -17,70 +17,12 @@ import (
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
-// gateShare is m_j for journey k of js: the product of the previous
-// tick's success of every journey it requires, through the chain, read
-// from own when given (a push's copies), else from the journeys.
-func gateShare(js []journey, own []float64, k int) float64 {
-	m := 1.0
-	for r := js[k].requires; r >= 0; r = js[r].requires {
-		if own != nil {
-			m *= own[r]
-		} else {
-			m *= js[r].success
-		}
-	}
-	return m
-}
-
-// success is s_g(t): 1 − err when the journey had arrivals, else 1.
-func success(exposure bool, errorRate float64) float64 {
-	if exposure {
-		return 1 - errorRate
-	}
-	return 1
-}
-
-// demand sets journey j's arrivals for the tick from its demand d: d
-// itself without a requirement; with one, d · m_j, the rest blocked.
+// demand asks traffic for journey k of segment s its demand d of the
+// tick: d itself without a requirement; with one, d · m_j, the rest kept
+// as the journey's blocked requests β_j.
 func (g *Game) demand(s *segment, k int, d float64) {
 	j := &s.journeys[k]
-	if j.requires < 0 {
-		g.in.Journeys[j.out].Arrivals = d
-		return
-	}
-	l := d * gateShare(s.journeys, nil, k)
-	j.beta = d - l
-	g.in.Journeys[j.out].Arrivals = l
-}
-
-// keepGates keeps, after the flow ran, each gate journey's success of the
-// tick for the next: the active segments' journeys', then each running
-// push's own copies'.
-func (g *Game) keepGates() {
-	if !g.gates {
-		return
-	}
-	for i := range g.market.segments {
-		s := &g.market.segments[i]
-		if !s.active {
-			continue
-		}
-		for k := range s.journeys {
-			if j := &s.journeys[k]; j.gate {
-				o := &g.outs[j.out]
-				j.success = success(o.Exposure, o.ErrorRate)
-			}
-		}
-	}
-	for i := range g.market.pushes {
-		p := &g.market.pushes[i]
-		for k, j := range p.journeys(g.market.segments) {
-			if j.gate {
-				o := &g.outs[p.out+k]
-				p.success[k] = success(o.Exposure, o.ErrorRate)
-			}
-		}
-	}
+	j.beta = g.traffic.Ask(j.tree, d)
 }
 
 // addJourneyMinute adds the tick to journey j's minute integrals from its
@@ -107,93 +49,76 @@ func (j *journey) addJourneyMinute(o *flow.Output) {
 	j.blocked += j.beta
 }
 
-// unit01 reports v within [0, 1].
-func unit01(v float64) bool { return v >= 0 && v <= 1 }
-
 // gatesSection is the gates' optional state section, present only when a
 // journey of the scenario requires another: the previous tick's success of
 // each gate journey, per segment in scenario order, its gate journeys in
-// file order; then the running pushes' part (pushCount): per running push
-// in the list's order, its own copy of each gate journey of its segment,
-// 1 at its start; then the current minute's blocked requests of each
-// journey that requires another, per segment then file order.
+// file order (traffic's); then the running pushes' part, the market's count
+// of running pushes then, per running push in the list's order, its own
+// copy of each gate journey of its segment, 1 at its start (traffic's);
+// then the current minute's blocked requests of each journey that requires
+// another, per segment then file order (the market's).
 var gatesSection = &optionalSection{
 	name:    "gates",
 	present: (*scenario.Scenario).Requires,
 	encode: func(g *Game, e *encoder) {
-		for i := range g.market.segments {
-			for _, j := range g.market.segments[i].journeys {
-				if j.gate {
-					e.Float(j.success)
-				}
-			}
-		}
-		e.Int(int64(len(g.market.pushes)))
-		for i := range g.market.pushes {
-			p := &g.market.pushes[i]
-			for k, j := range p.journeys(g.market.segments) {
-				if j.gate {
-					e.Float(p.success[k])
-				}
-			}
-		}
-		for i := range g.market.segments {
-			for _, j := range g.market.segments[i].journeys {
-				if j.requires >= 0 {
-					e.Float(j.blocked)
-				}
-			}
-		}
+		g.traffic.EncodeSuccess(e, g.groups.segments)
+		encodePushCount(&g.market, e)
+		g.traffic.EncodeSuccess(e, g.groups.pushes)
+		encodeBlocked(&g.market, e)
 	},
 	decode: func(g *Game, d *decoder) {
-		read := func(ok func(float64) bool, what string) (float64, bool) {
-			v := d.Float()
-			if d.Err() == nil && !ok(v) {
-				d.Fail("gates: %s %v out of range", what, v)
-			}
-			return v, d.Err() == nil
-		}
-		for i := range g.market.segments {
-			js := g.market.segments[i].journeys
-			for k := range js {
-				if !js[k].gate {
-					continue
-				}
-				v, ok := read(unit01, "a gate journey's success")
-				if !ok {
-					return
-				}
-				js[k].success = v
-			}
-		}
-		if !pushCount(g, d, "gates") {
-			return
-		}
-		for i := range g.market.pushes {
-			p := &g.market.pushes[i]
-			for k, j := range p.journeys(g.market.segments) {
-				if !j.gate {
-					continue
-				}
-				v, ok := read(unit01, "a push's gate journey's success")
-				if !ok {
-					return
-				}
-				p.success[k] = v
-			}
-		}
-		for i := range g.market.segments {
-			js := g.market.segments[i].journeys
-			for k := range js {
-				if js[k].requires < 0 {
-					continue
-				}
-				v, ok := read(func(v float64) bool { return v >= 0 && !math.IsInf(v, 1) }, "a journey's blocked requests")
-				if !ok {
-					return
-				}
-				js[k].blocked = v
-			}
+		if g.traffic.DecodeSuccess(d, g.groups.segments, "a gate journey's success") && decodePushCount(&g.market, d, "gates") &&
+			g.traffic.DecodeSuccess(d, g.groups.pushes, "a push's gate journey's success") {
+			decodeBlocked(&g.market, d)
 		}
 	},
+}
+
+// encodePushCount writes the running pushes' part's count, which the gates
+// and back_edges sections write ahead of one entry per running push, in the
+// running list's order, whatever the push's origin (the marketing_pushes
+// section, earlier, holds that list).
+func encodePushCount(m *market, e *encoder) { e.Int(int64(len(m.pushes))) }
+
+// decodePushCount reads what encodePushCount writes, refusing a count
+// other than the running list's length; false when the save is refused.
+func decodePushCount(m *market, d *decoder, section string) bool {
+	n := d.Int()
+	if d.Err() == nil && n != int64(len(m.pushes)) {
+		d.Fail("%s: %d running pushes' copies, and %d pushes running", section, n, len(m.pushes))
+	}
+	return d.Err() == nil
+}
+
+// encodeBlocked writes the current minute's blocked requests of each
+// journey that requires another, per segment then file order.
+func encodeBlocked(m *market, e *encoder) {
+	for i := range m.segments {
+		for _, j := range m.segments[i].journeys {
+			if j.requires >= 0 {
+				e.Float(j.blocked)
+			}
+		}
+	}
+}
+
+// decodeBlocked reads what encodeBlocked writes, refusing a count negative
+// or not finite.
+func decodeBlocked(m *market, d *decoder) {
+	for i := range m.segments {
+		js := m.segments[i].journeys
+		for k := range js {
+			if js[k].requires < 0 {
+				continue
+			}
+			v := d.Float()
+			if d.Err() == nil && !(v >= 0 && !math.IsInf(v, 1)) {
+				d.Fail("gates: a journey's blocked requests %v out of range", v)
+			}
+			if d.Err() != nil {
+				return
+			}
+			js[k].blocked = v
+		}
+	}
 }

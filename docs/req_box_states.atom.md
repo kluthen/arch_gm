@@ -17,6 +17,7 @@ dependents:
   - [[specification_sim_boxes_api]]
   - [[specification_sim_boxes_state_route]]
   - [[specification_sim_boxlife]]
+  - [[specification_sim_boxlife_api]]
 layer: BUSINESS
 ---
 

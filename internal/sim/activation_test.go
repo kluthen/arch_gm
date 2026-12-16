@@ -98,7 +98,7 @@ func restoreSame(t *testing.T, g *Game) *Game {
 func TestContractSegmentActivated(t *testing.T) {
 	g := activationGame(t, "{kind: activate_segment, segment: firms}, "+cobalt, true, false)
 	firms := &g.market.segments[0]
-	if firms.active || firms.journeys[0].out >= 0 {
+	if firms.active || g.place(firms.journeys[0].tree) >= 0 {
 		t.Fatal("the firms are active at the start")
 	}
 	g.TakeNotices()
@@ -110,7 +110,7 @@ func TestContractSegmentActivated(t *testing.T) {
 	if !slices.Contains(kinds, NoticeSegmentActivated) || slices.Contains(kinds, NoticeCustomersWon) {
 		t.Fatalf("notices %v", kinds)
 	}
-	if !firms.active || firms.journeys[0].out < 0 {
+	if !firms.active || g.place(firms.journeys[0].tree) < 0 {
 		t.Fatal("the firms are not in the flow after the activation")
 	}
 	c := firms.contract

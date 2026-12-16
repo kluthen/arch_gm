@@ -24,13 +24,13 @@ import (
 // power supplies has failed, else power when its site is off, else crash;
 // unreachable for an up site box a caller cannot reach; empty otherwise.
 func (g *Game) BoxCause(i int) string {
-	if g.fleet.State(i) == registry.BoxUp && g.hardware.Place(i) != outside && !g.boxlife.serves(i) {
+	if g.fleet.State(i) == registry.BoxUp && g.hardware.Place(i) != outside && !g.boxlife.Serves(i) {
 		return site.CauseUnreachable
 	}
 	if g.fleet.State(i) != registry.BoxDown {
 		return ""
 	}
-	if g.boxlife.encrypted(i) {
+	if g.boxlife.Encrypted(i) {
 		return site.CauseEncrypted
 	}
 	return g.hardware.Reads().HardwareCause(i)
@@ -62,7 +62,7 @@ func (g *Game) decodeHardware(d *decoder) {
 		return
 	}
 	for i := range g.fleet.Count() {
-		if d.Err() == nil && g.fleet.State(i) == registry.BoxUp && !g.boxlife.runs(i) {
+		if d.Err() == nil && g.fleet.State(i) == registry.BoxUp && !g.boxlife.Runs(i) {
 			d.Fail("box %s up and unable to run", g.fleet.ID(i))
 		}
 	}
@@ -104,23 +104,22 @@ func (g *Game) markReach() {
 	if !g.hardware.Reads().Views().HasCallers() {
 		return
 	}
-	mark := func(out int, path []pathStep) {
-		cls := g.in.Journeys[out].Path
-		for k, st := range path {
+	mark := func(h handle, path []pathStep) {
+		cls := g.traffic.Classes(h)
+		for k := range cls {
+			st := path[k]
 			cls[k].Unreached = !g.hardware.CallReaches(callerBox(path, st), st.box)
 		}
 	}
 	for i := range g.market.segments {
 		for _, j := range g.market.segments[i].journeys {
-			if j.out >= 0 {
-				mark(j.out, j.path)
-			}
+			mark(j.tree, j.path)
 		}
 	}
 	for i := range g.market.pushes {
 		p := &g.market.pushes[i]
 		for k, j := range p.journeys(g.market.segments) {
-			mark(p.out+k, j.path)
+			mark(p.trees[k], j.path)
 		}
 	}
 	g.markWorkloadReach()

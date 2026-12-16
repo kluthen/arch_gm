@@ -30,7 +30,7 @@ Every active segment's journeys load the same server and database through one ca
 - One active segment with one journey gives exactly the single journey's input and outputs, bit for bit.
 
 ## TECHNICAL INTERFACE
-internal/sim/tick.go: the flow phase's call to internal/flow (flow.Input with Journeys []Journey{Arrivals, ApdexT, Timeout, Path []Class{Box, CPU, Calls, Caller, IOOps, IOKB, MemMB, Unreached, Writes, Back, Prev}}; Input.ByBox []ClassRef; one flow.Output per journey); internal/sim/segments.go, push.go and workloads.go lay the input out.
+internal/sim/tick.go: the flow phase's call to internal/flow (flow.Input with Journeys []Journey{Arrivals, ApdexT, Timeout, Path []Class{Box, CPU, Calls, Caller, IOOps, IOKB, MemMB, Unreached, Writes, Back, Prev}}; Input.ByBox []ClassRef; one flow.Output per journey); internal/sim/segments.go, push.go and workloads.go describe the call trees, and internal/sim/traffic.go lays the input out.
 
 ## EXPECTATION
 - Every committed game of one segment with one journey replays to its checkpoints, results and streams.

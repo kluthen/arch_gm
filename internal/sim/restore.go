@@ -171,7 +171,7 @@ func (g *Game) subject(r *restoreState) string {
 	if r.image {
 		return registry.WhatImage + g.fleet.ID(r.src)
 	}
-	return g.disk.dataID(r.data)
+	return g.disk.DataID(r.data)
 }
 
 // what is subject as the notices and the view name it: data.<id> or
@@ -184,7 +184,7 @@ func (g *Game) what(r *restoreState) string {
 }
 
 // HoldsData tells whether box i holds data of its own.
-func (g *Game) HoldsData(i int) bool { return g.disk.dataOn(i) >= 0 }
+func (g *Game) HoldsData(i int) bool { return g.disk.DataOn(i) >= 0 }
 
 // imageFits tells whether restore r names what it can: data its box holds,
 // or an image restore that is a full, whole restore of the box's own image.
@@ -240,7 +240,7 @@ var restorePhaseNames = []string{"start", "fetch", "copy", "log", "replay"}
 func (g *Game) Restores() []RestoreView {
 	out := make([]RestoreView, 0, len(g.dur.restores))
 	for i := range g.fleet.Count() {
-		if g.boxlife.reinstalling(i) {
+		if g.boxlife.Reinstalling(i) {
 			out = append(out, g.reinstallView(i))
 		}
 		if k := g.restoreAt(i); k >= 0 {
@@ -304,7 +304,7 @@ func (g *Game) readRestore(i int, p registry.Block) (restoreReq, *registry.Refus
 	if image {
 		return g.readImage(i, ref, p)
 	}
-	req.data = g.disk.dataIndexOn(ref, i)
+	req.data = g.disk.DataIndexOn(ref, i)
 	if req.data < 0 {
 		return req, invalidRestore(registry.RestoreWhat, fmt.Sprintf("box %s holds no data %q", g.fleet.ID(i), ref))
 	}
@@ -522,7 +522,7 @@ func (g *Game) restoreRefusal(i int, req restoreReq, gb float64) *registry.Refus
 		return state(registry.RefusalHardwareWork, fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id))
 	}
 	if c, bounded := g.capacityGB(dest); bounded && req.mode != restorePartial {
-		held := g.disk.storedOn(dest)
+		held := g.disk.StoredOn(dest)
 		if req.into >= 0 {
 			held = g.usedGB(dest)
 		}
@@ -547,7 +547,7 @@ func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *regis
 	if r.image {
 		r.sizeGB = g.imageGB(i)
 	} else {
-		r.sizeGB = g.disk.dataGB(req.data)
+		r.sizeGB = g.disk.DataGB(req.data)
 	}
 	if r.test {
 		r.box = req.into
@@ -651,7 +651,7 @@ func (g *Game) beginRestore(r restoreState) {
 	k, _ := slices.BinarySearchFunc(g.dur.restores, r.box, func(o restoreState, box int) int { return o.box - box })
 	g.dur.restores = slices.Insert(g.dur.restores, k, r)
 	if r.image {
-		g.boxlife.beginImage(r.box, r.started)
+		g.boxlife.BeginImage(r.box, r.started)
 	}
 	if r.restoring() {
 		g.enterRestoring(r.box)
@@ -931,7 +931,7 @@ func (g *Game) finishRestore(i int, t int64) {
 	}
 	o.rpoGB = r.share * r.sizeGB
 	if r.restoring() {
-		g.boxlife.endDataRestore(r.box)
+		g.boxlife.EndDataRestore(r.box)
 		g.markReach()
 	}
 	g.settleCopy(r)
@@ -940,7 +940,7 @@ func (g *Game) finishRestore(i int, t int64) {
 		g.uncover(&r)
 	}
 	if r.usable && !r.test && r.mode != restorePartial {
-		g.disk.setDataGB(r.data, r.copyGB+r.logGB) // the copy's size, plus the log replayed for a point in time
+		g.disk.SetDataGB(r.data, r.copyGB+r.logGB) // the copy's size, plus the log replayed for a point in time
 	}
 	if r.usable {
 		g.coverLosses(&r, o, t)
@@ -1067,13 +1067,13 @@ func (g *Game) finishImage(r restoreState, t int64) {
 		rpo: r.started - r.at, rpoGB: r.sizeGB}
 	g.addOutcome(o)
 	if reason != "" {
-		g.leaveRestoring(i, g.boxlife.abandon(i))
+		g.leaveRestoring(i, g.boxlife.Abandon(i))
 		g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed at its end: %s.", what, box, reason),
 			Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "reason", Value: reason},
 			Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(g.clock.Instant(r.at))})
 		return
 	}
-	g.boxlife.recovered(i)
+	g.boxlife.Recovered(i)
 	g.notify(NoticeRestoreFinished, Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
 		hoursText(o.rpo), gbRound(o.rpoGB), timeSecs(o.rto)),
 		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "mode", Value: restoreModeNames[r.mode]},
@@ -1102,13 +1102,13 @@ func (g *Game) policyTests(t int64) {
 				latest = n
 			}
 		}
-		d := g.disk.dataIndex(id)
+		d := g.disk.DataIndex(id)
 		if latest < 0 || d < 0 {
 			continue
 		}
 		c := g.dur.copies[latest]
 		req := restoreReq{data: d, mode: restoreFull, policy: p.id, from: c.target, at: c.point, copy: latest, into: into, continuous: -1}
-		if r, refuse := g.planRestore(g.disk.dataBox(d), req, t); refuse == nil {
+		if r, refuse := g.planRestore(g.disk.DataBox(d), req, t); refuse == nil {
 			g.beginRestore(r)
 		}
 	}
@@ -1118,11 +1118,14 @@ func (g *Game) policyTests(t int64) {
 // the segments' journeys, pushes and workloads at a restoring box: it serves
 // only the restore's own classes.
 func (g *Game) markRestoring() {
-	if !g.hardware.Reads().HasHardware() && !g.disk.backupsCanRun() {
+	if !g.hardware.Reads().HasHardware() && !g.disk.BackupsCanRun() {
 		return
 	}
-	mark := func(out int, path []pathStep) {
-		cls := g.in.Journeys[out].Path
+	mark := func(h handle, path []pathStep) {
+		cls := g.traffic.Classes(h)
+		if cls == nil {
+			return
+		}
 		for k, st := range path {
 			restoring := g.fleet.State(st.box) == registry.BoxRestoring
 			if !g.hardware.Reads().HasHardware() {
@@ -1134,21 +1137,18 @@ func (g *Game) markRestoring() {
 	}
 	for i := range g.market.segments {
 		for _, j := range g.market.segments[i].journeys {
-			if j.out >= 0 {
-				mark(j.out, j.path)
-			}
+			mark(j.tree, j.path)
 		}
 	}
 	for i := range g.market.pushes {
 		p := &g.market.pushes[i]
 		for k, j := range p.journeys(g.market.segments) {
-			mark(p.out+k, j.path)
+			mark(p.trees[k], j.path)
 		}
 	}
 	for i := range g.workloads {
-		if w := &g.workloads[i]; w.out >= 0 {
-			mark(w.out, w.path)
-		}
+		w := &g.workloads[i]
+		mark(w.tree, w.path)
 	}
 }
 
@@ -1257,7 +1257,7 @@ func (g *Game) decodeRestore(d *decoder) restoreState {
 		r.image = ref == g.fleet.ID(r.src) && g.hasImage(r.src)
 		r.data = -1
 	} else {
-		r.data = g.disk.dataIndexOn(data, r.src)
+		r.data = g.disk.DataIndexOn(data, r.src)
 	}
 	if part != "" {
 		k, ok := -1, false

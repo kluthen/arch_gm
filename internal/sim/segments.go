@@ -15,7 +15,6 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/detmath"
-	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
@@ -34,24 +33,18 @@ type journey struct {
 	// Σ λ_j, Σ λ_j · X_j, Σ λ_j · err_j. State.
 	e, xe, errE float64
 
-	// out is its index in the tick's flow input and outputs, −1 when its
-	// segment is not active. An output, not state.
-	out int
+	// tree is its call tree's handle in the flow's plan (traffic.go),
+	// which holds its place in the input, its gate's success and its back
+	// edges' values.
+	tree handle
 	// last is what the last minute's end left of its integrals.
 	last journeyMinute
 
 	// The gates (gates.go): requires is the index of the journey it
-	// requires, −1 for none; gate says another requires it, and success is
-	// then its success of the previous tick, state; blocked is its
-	// requests blocked in the current minute, Σ β_j, state; beta is the
-	// tick's β_j, an output.
+	// requires, −1 for none; blocked is its requests blocked in the
+	// current minute, Σ β_j, state; beta is the tick's β_j, an output.
 	requires      int
-	gate          bool
-	success       float64
 	blocked, beta float64
-	// back is, per step, a back edge's caller's admitted calls of the
-	// previous tick, state; nil without a back edge (layout_index.go).
-	back []float64
 }
 
 // journeyMinute is a journey's last minute: whether it had traffic, and
@@ -229,114 +222,64 @@ func (m *market) resetMinute() {
 	}
 }
 
-// layoutFlow lays out the flow's input from the active segments: their
-// journeys in scenario then file order, each step a call class at its
-// box's index among the boxes some journey reaches, in the boxes' order
-// (the server before the database), then the running marketing pushes'
-// journeys, then the workloads; then the class index, the back edges and
-// each call's reach.
-// It runs at New, and again whenever a segment becomes active or a push
-// starts or leaves the running list.
-func (g *Game) layoutFlow() {
-	for b := range g.inBox {
-		g.inBox[b] = -1
-	}
-	reached := make([]bool, g.fleet.Count())
-	for i := range g.market.segments {
-		s := &g.market.segments[i]
-		for k := range s.journeys {
-			s.journeys[k].out = -1
-			if !s.active {
-				continue
-			}
-			for _, st := range s.journeys[k].path {
-				reached[st.box] = true
-			}
-		}
-	}
-	for _, p := range g.market.pushes {
-		for _, j := range p.journeys(g.market.segments) {
-			for _, st := range j.path {
-				reached[st.box] = true
-			}
-		}
-	}
-	g.reachWorkloads(reached)
-	g.reachTransfers(reached)
-	g.in.Boxes = g.in.Boxes[:0]
-	for _, b := range g.order {
-		if reached[b] {
-			g.inBox[b] = len(g.in.Boxes)
-			g.in.Boxes = append(g.in.Boxes, flow.Box{})
-		}
-	}
-	g.in.Journeys = g.in.Journeys[:0]
-	g.outs = g.outs[:0]
-	g.disk.resetWrites()
-	for i := range g.market.segments {
-		s := &g.market.segments[i]
-		if !s.active {
-			continue
-		}
-		for k := range s.journeys {
-			j := &s.journeys[k]
-			j.out = len(g.in.Journeys)
-			g.layoutJourney(j)
-		}
-	}
-	g.layoutPushes()
-	g.layoutWorkloads()
-	g.layoutTransfers()
-	// Each box's own fields are read once, from the first output whose
-	// path crosses it.
-	for b := range g.boxAt {
-		g.boxAt[b] = boxRef{out: -1}
-	}
+// buildOrder fixes the boxes' order the flow indexes them in and marks
+// each journey's and workload's back edges, then registers traffic's
+// groups (the segments', the pushes', the workloads') and describes the
+// segments' journeys, active or not, and the workloads in them, in
+// scenario then file order: their values exist from then on.
+func (g *Game) buildOrder() {
+	l := newLayout(g.sc)
 	for i := range g.market.segments {
 		for k := range g.market.segments[i].journeys {
 			j := &g.market.segments[i].journeys[k]
-			if j.out < 0 {
-				continue
-			}
-			for n, st := range j.path {
-				if g.boxAt[st.box].out < 0 {
-					g.boxAt[st.box] = boxRef{out: j.out, step: n}
-				}
+			for n := range j.path {
+				j.path[n].back = l.backEdge(j.path, n)
 			}
 		}
 	}
-	g.workloadBoxAt()
+	g.markWorkloadBackEdges(&l)
+	g.traffic.Build(&l, g.fleet.Count())
+	g.groups = flowGroups{segments: g.traffic.Group(), pushes: g.traffic.Group(), workloads: g.traffic.Group()}
+	for i := range g.market.segments {
+		js := g.market.segments[i].journeys
+		for k := range js {
+			js[k].tree = g.traffic.Add(g.groups.segments, callTree{apdexT: js[k].apdexT, timeout: js[k].timeout, path: js[k].path, ownsBoxes: true})
+		}
+		for k := range js {
+			if r := js[k].requires; r >= 0 {
+				g.traffic.Require(js[k].tree, js[r].tree)
+			}
+		}
+	}
+	g.addWorkloadTrees()
+}
+
+// layoutFlow lays out the flow's input from traffic's trees: the active
+// segments' journeys in scenario then file order, each step a call class
+// at its box's index among the boxes some class reaches, in the boxes'
+// order (the server before the database), then the running marketing
+// pushes' journeys, then the workloads, then the transfers' classes; then
+// the class index, the back edges and each call's reach. Each box's own
+// fields are read once, from the first output whose path crosses it,
+// among the segments', the workloads' and the transfers' classes.
+// It runs at New, and again whenever a segment becomes active or a push
+// starts or leaves the running list.
+func (g *Game) layoutFlow() {
+	for i := range g.market.segments {
+		s := &g.market.segments[i]
+		for k := range s.journeys {
+			g.traffic.SetOn(s.journeys[k].tree, s.active)
+		}
+	}
+	reached := make([]bool, g.fleet.Count())
+	g.traffic.Reach(reached)
+	g.reachTransfers(reached)
+	g.disk.ResetWrites()
+	g.traffic.Layout(reached, &g.disk)
+	g.layoutTransfers()
 	g.transferBoxAt()
-	g.indexClasses()
-	g.layoutBackEdges()
+	g.traffic.Index()
 	g.markReach()
-}
-
-// layoutJourney appends journey j's flow journey and its output to the
-// input, each step a call class at its box's index, naming its caller,
-// marked when it is a back edge.
-func (g *Game) layoutJourney(j *journey) {
-	g.layoutPath(j.apdexT, j.timeout, j.path)
-}
-
-// layoutPath appends a call tree's flow journey, of that Apdex threshold
-// and timeout, and its output to the input, each step a class with its
-// costs; the writing classes are listed for the data's growth.
-func (g *Game) layoutPath(apdexT, timeout float64, path []pathStep) {
-	fj := flow.Journey{ApdexT: apdexT, Timeout: timeout, Path: make([]flow.Class, len(path))}
-	for n, st := range path {
-		fj.Path[n] = g.class(st, n)
-		if st.writesKB > 0 {
-			g.disk.appendWrite(len(g.in.Journeys), n, st.box, st.writesKB)
-		}
-	}
-	g.in.Journeys = append(g.in.Journeys, fj)
-	g.outs = append(g.outs, flow.Output{Boxes: make([]flow.BoxOutput, len(path))})
-}
-
-// boxRef is where a box's own fields are in the tick's outputs.
-type boxRef struct {
-	out, step int // out −1: the box carries no class
 }
 
 // buildJourneys reads a segment's journeys, their call trees and what each
@@ -349,8 +292,8 @@ func (m *market) buildJourneys(seg *segment, id string, js []registry.Journey, b
 	for _, rj := range js {
 		j := journey{
 			id: rj.ID, weight: rj.Weight, rate: rj.RequestsPerCustomerPerSecond,
-			apdexT: rj.ApdexT.Seconds(), timeout: rj.Timeout.Seconds(), out: -1,
-			requires: rj.Requires, success: 1,
+			apdexT: rj.ApdexT.Seconds(), timeout: rj.Timeout.Seconds(),
+			requires: rj.Requires,
 		}
 		if j.requires >= len(js) {
 			return fmt.Errorf("sim: segment %s: journey %q requires journey %d of %d", id, rj.ID, j.requires+1, len(js))
@@ -373,11 +316,6 @@ func (m *market) buildJourneys(seg *segment, id string, js []registry.Journey, b
 			return fmt.Errorf("sim: segment %s: a journey has no step", id)
 		}
 		seg.journeys = append(seg.journeys, j)
-	}
-	for k := range seg.journeys {
-		if r := seg.journeys[k].requires; r >= 0 {
-			seg.journeys[r].gate = true
-		}
 	}
 	return nil
 }
@@ -403,8 +341,6 @@ func (g *Game) buildMeterOrder() {
 			g.meterOrder = append(g.meterOrder, b)
 		}
 	}
-	g.inBox = make([]int, g.fleet.Count())
-	g.boxAt = make([]boxRef, g.fleet.Count())
 }
 
 // activeSection is the segments' active flags, one per segment in scenario
@@ -543,17 +479,4 @@ func (m *market) decodeReputation(d *decoder) {
 func stepCosts(p pathStep, st registry.JourneyStep) pathStep {
 	p.ioOps, p.ioKB, p.memMB, p.ownMem, p.writesKB = st.IOOps, st.IOKB, st.MemMB, st.OwnMem, st.WritesKB
 	return p
-}
-
-// class is a path step's flow class at its place n on the path.
-func (g *Game) class(st pathStep, n int) flow.Class {
-	c := flow.Class{Box: g.inBox[st.box], CPU: st.cpu, Calls: st.calls, Back: st.back,
-		IOOps: st.ioOps, IOKB: st.ioKB, Writes: st.writesKB > 0}
-	if st.ownMem {
-		c.MemMB = st.memMB
-	}
-	if st.caller >= 0 && st.caller != n-1 {
-		c.Caller = st.caller + 1
-	}
-	return c
 }

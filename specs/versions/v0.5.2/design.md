@@ -13,7 +13,7 @@ options and the reasons.
 |---|---|---|---|
 | 1 | One `sim` package, or one package per subsystem | One package per subsystem, under `internal/sim/` | 9.1 |
 | 2 | Who may change a box's state | One new subsystem, `boxlife`, by one guarded route | 3 |
-| 3 | Where the flow's working values live | All in the flow plan (`traffic`); the market keeps none | 4 |
+| 3 | Where the flow's working values live | All in `traffic` (the trees, their places, gates' success, back-edge values); the market keeps none; the groups and the metering order stay the coordinator's (D616) | 4 |
 | 4 | Durability: one package or several | One package of nine types with a front and a view; disks and recovery records leave it | 7.1 |
 | 5 | `siteHardware` and `market` | Split along their groups, each in its own package, after the durability cut | 7.2 |
 | 6 | The tests' private reads | A mix, in two steps, never in the same commit as a code move | 9.2 |
@@ -288,7 +288,11 @@ becomes a list of **parts**, each with one owner. `durability` becomes:
 | free egress used | `durability` |
 | recovery records | `boxlife` |
 
-`gates` is two parts of `traffic` and one of `market`; section 5 is
+`gates` is four parts: `traffic` (the segments' gate successes),
+`market` (the count of running pushes), `traffic` (the pushes' gate
+successes), `market` (the blocked requests); `back_edges` is `traffic`
+(the segments'), `market` (the count), `traffic` (the pushes'), `traffic`
+(the workloads') (D616); section 5 is
 `market` then `boxes`; `offers` is `market` then the objectives. Derived
 values (stored totals, layout, next instants) are recomputed once, after
 the last part, instead of in the middle of decoding.

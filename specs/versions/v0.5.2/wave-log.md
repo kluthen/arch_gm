@@ -1302,3 +1302,238 @@ to finish in one go).
   `archgm bench testdata/scenarios/valid/first-server/scenario.yaml`,
   best of 3–4, line `overall`). Wave 5's preflight: the eight atoms
   with stale paths; `books.Invoices()`'s write-through.
+
+## Wave 5 — chunks 13, 14 (started 2026-12-16)
+
+- **Branch:** `v0.5.2-w5` from `main` 4a52dc1a, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w5`. κ = 1 (default; the owner
+  set none): 13a, 13b, then 14, a chain.
+- **Preflight** (documentalist, 4765331e): 13 PROCEED, 14 PROCEED; no
+  owner decision needed. Captures (DRAFT, ARCHITECTURE):
+  `specification_sim_disks_api`, `specification_sim_boxlife_api` (the
+  13 → 14 edge), `specification_sim_traffic_plan` (14). Wave 4's
+  leftovers: of the eight stale-path atoms, chunk 13 touches
+  `specification_sim_boxlife`, `_recovery_record` (and `_sim_disks`,
+  not in the eight); `api_entry_state_access` was already right; the
+  driver's call (for the owner's end review): the wave 5 sync fixes the
+  other five's paths too (`_part_failure_draw`,
+  `_known_hardware_projection`, `_hardware_state_section`,
+  `_hardware_instants_queue`, `_run_without_drawn_failures`), plain
+  path fixes. `books.Invoices()`: no bearing on 13–14.
+- **Plan v20** (spec-writer, 1f542672): chunks 13, 14's Atoms lines
+  (the atoms whose paths move, the captures); 13's Revisions spelled
+  out; 14 gains a Revisions line (`module_simulation`'s `segments.go`
+  clause becomes `traffic.go`'s).
+- **Chunk 13a merged** (chunk-builder; 0817ecf3, merge bbb6de7e). Done
+  when met: every test read of the disks' and recovery records' private
+  state a read method, same expected values, no code moved; 1079 tests
+  pass, reports identical, generate clean, quality-chunk exit 0.
+  `disks` reads exported by rename: `DataCount`, `DataID`, `DataBox`,
+  `DataGB`, `WritesKB`, `StoredOn`, `GBDaysOf`; added `IOBacklog`,
+  `IOBox`, `CloudCount`. `boxlife`: `recovery` → `Recovery` (does not
+  create the record on read, unlike `record`), added `RegionUntil`.
+  For the sync: the four added reads are not in the captures' lists.
+  Forces in `forces_test.go`: `forceIOBacklog`, `forceStored`,
+  `forceWritesKB`, `forceRegionUntil`, `forceEncrypted`,
+  `forceReinstall`. No dependency added.
+  Figures: 1 agents, 26 tool calls, 1.3M tokens in / 12k out, max context 67k, $0.40 at API prices
+- **Chunk 13b merged** (chunk-builder; f72cec09, merge 04166f55; a
+  move by `git mv`, not written fresh). Done when met: G5, cut 1's
+  condition, holds (`go list -deps ./internal/sim/site`: leaves and
+  `sim/{codec,boxes,books,clock,notice}` only; `hwPorts` nowhere; the
+  driver checked both); `disks` (`disks.go`, `codec.go`, `force.go`)
+  and `boxlife` (`boxlife.go`, `force.go`) marked done; 1081 tests,
+  reports identical, generate clean, quality-chunk exit 0 (an unused
+  `recoveryKind` alias removed after the first run). `deps_test.go`:
+  `sim/disks` gains `flow`, `ledger`, `scenario`; `boxlife` nothing.
+  `Game` gained no field (both in `durability`); no exception line
+  added or raised: `Disks` hit 41 methods, its saved parts became
+  free functions. D611's seam: `Force…` in each package's `force.go`.
+  Architecture.md §2, §3, §3.1, §3.3. **For the sync:** the captures
+  differ: `disks`' saved parts free functions; `Gauge(i) (percent,
+  ok)` (a package under `sim` cannot name `Value`; `DiskMetric` stays
+  in `sim`); `Holder` not declared yet; `RecoveryKind`, `Settled`
+  exported in `boxlife`. Dependencies: `disks` → `boxes`, `site` (at
+  `Build`); `boxlife` → `boxes`, `site`, `disks` (at `Build`; calls
+  `Disks.DropIO`); `site` → `boxlife` only through `Reacher`; no cycle.
+  Bench (builder, first-server, interleaved best of 4): base 331.2,
+  chunk 317.8 ns/tick (−4 %).
+  Figures: 1 agents, 45 tool calls, 3.1M tokens in / 27k out, max context 95k, $0.79 at API prices
+- **G5 (cut 1):** met at chunk 13; confirmed at this wave's gate.
+- **Owner, 2026-12-16 (during chunk 14):** "there are no saved games
+  (or existing ones don't matter anyway)". Relayed to chunk 14's owner:
+  a change to the save's bytes is no longer a stop; determinism,
+  snapshot and resume, allocations, the order tests (D603) and the
+  outcomes still hold; moved bytes go through the golden procedure;
+  keeping today's bytes still preferred when cheap. For spec-writer to
+  record as a ruling (with the memory "saves disposable until v1.0")
+  and revise Read first / the escalation delta.
+- **Owner, same day:** comparing with the golden records is another
+  matter: slight changes are accepted when documented and acceptable
+  (the golden procedure). **Spec D615** (spec-writer, 4d7a2142): save
+  compatibility dropped; the goldens stay a check moved only by the
+  golden procedure; round trip, determinism, D603, outcomes, losses and
+  charges hold. MS §2, §4 (item 10 the wire only), §8, §11.2, §16;
+  plan v21: Read first, the owners delta, Escalation, chunks 14 and
+  18's Owner and Scope. Merged chunks 6, 9 left as written. Chunk 14's
+  running owner already had the same instruction.
+- **Chunk 14 merged** (senior-executor; 14ac1e80, merge a7b8ad18).
+  Done when met: back edges are indexes into `traffic.vals` (the
+  transfers' places stay plain indexes until 16); the market holds no
+  flow value (`journey`/`push`/`workload` `success`, `back`, `out`
+  gone; it keeps `requires`, `beta`, `blocked`); readers go through
+  `Result(h)`, `Classes(h)`; `TestAPushsTreesAreRemovedOnce` (second
+  `Remove` panics); `traffic` split with `files` `traffic.go`,
+  `layout_index.go`; 1082 tests, reports identical, generate clean,
+  quality-chunk exit 0. Today's bytes kept (D615 not needed). `Game`'s
+  ceiling 463 → 454 (fell).
+  **Differs from the spec (for spec-writer, at the report):** (1) `gates`
+  is traffic, market, traffic, market (push count and blocked as market
+  free functions in `gates.go`, `market` held at its 118 ceiling); MS
+  §11.2 says two traffic parts and one market part; bytes identical.
+  (2) `Ask(h, demand)` returns the blocked demand (the market keeps
+  `beta`); MS §7.2 shows no return. (3) `flowPlan` (traffic, groups,
+  metering order, workloads) left unowned, the coordinator's. **For the
+  sync:** `specification_sim_traffic_plan` differs (`Ask`'s return,
+  `Require`, `SetOn`, the temporary place methods `AppendPath`,
+  `AskAt`, `Output`, `ClaimBox` until 16); `module_simulation`'s
+  revision. Files beyond the plan's list, by the compiler: `restore.go`,
+  `transfers.go`, ten test files (no expectation changed);
+  `buildOrder` moved to `segments.go`. Architecture.md §3, §3.4, §3.6,
+  §3.7, §6, §7. D-a's order test left to chunk 16.
+  Dependencies: `market` → `traffic` (per call), `traffic` → `disks`
+  (per call), coordinator → `traffic` via `flowPlan`; no cycle.
+  Bench (builder, shared machine, best of 3): api-gateway 1627.0 vs
+  base 1624.4, −0.7 % vs M0 (the chunk's point: met); first-server
+  325.1 vs base 312.0 (+4.2 %), −5.5 % vs M0; `BenchmarkTick` +5.3 %
+  vs base, +3.1 % vs M0; allocations 0. A fixed ~15–18 ns/tick on
+  one-journey games, mostly in untouched code (placement suspected).
+  Risks: tree and back-edge slots never reused (bounded by pushes).
+  Figures: 1 agents, 148 tool calls, 31.0M tokens in / 116k out, max context 314k, $10.00 at API prices
+
+### Wave 5 gate (2026-12-16)
+
+| Wave 5 results (D599), 2026-12-16 | Wave 5 | Wave 4 |
+|---|---|---|
+| Subsystems done as packages | 7 (`notice`, `clock`, `boxes`, `books`, `site`, `disks`, `boxlife`); split: `traffic` | 5; split: `boxlife`, `disks` |
+| `Game`'s methods | 454, ceiling 454 (fell from 463, chunk 14) | 463, ceiling 463 |
+| Cycles among subsystems | between packages 0; inside `sim` 1, 3 groups (durability, market, traffic), re-measured by the architect at chunk 13's merge and at the head; traffic → durability (19 edges, the transfers: chunk 16), traffic → market (11, the marks: chunk 15) | 0; **6 groups** (re-measured now on 4a52dc1a: the wave 4 row's "1, 3 groups" was carried, not measured; the rise is the method's, `site`'s calls left its sight) |
+| Types over the limit | 13 exception lines, each at its ceiling; `Game` methods 463 → 454; none added, none raised (`Disks` held at 40 by free functions) | 13 |
+| Bench vs M0 | scenarios, interleaved with `main`, best of 3: first-server 330.2 (main 330.7, M0 −4.0 %), api-gateway 1675.8 (main 1688.7, M0 +2.3 %), v03-reference 1047.2 (main 1064.7), v04-reference 1068.5 (main 1075.6), caps 75402 (main 74947, +0.6 %). Go benchmarks, interleaved best of 4: `BenchmarkTick` 361.9 vs main 342.7 (+5.6 %; M0 +4.4 %), `TickHardware` 365.6 vs 347.4 (+5.2 %); sequential best of 3: `SixBoxes` 1686 vs 1695, `V05Reference` 1769 vs 1779 | worst caps +2.7 % |
+
+- **Checks** (wave worktree; AMD Ryzen 5 PRO 8640HS, 12 threads, host,
+  go1.27.5, `GOAMD64=v1`, load ~1.6–2.9, the owner's apps open): `make
+  lint`, `make quality` (no figure worse than the baseline), `make
+  test-race`, `make generate` with no diff, `make check-reports` (M2:
+  the 8 reports identical, no re-record this wave), `doc-ids lint
+  spec`: all pass first time, no fix on the wave branch. M3: no line
+  added or raised.
+- **M1:** met; the scenarios are level with `main`. The Go benchmarks
+  on one-journey games are ~5 % over `main` (chunk 14; recorded, not
+  gating, D607). The architect finds no structural cause (every
+  `traffic` accessor on the tick inlined, no interface, no allocation;
+  a few ns of extra loads at most): code placement suspected. A watch
+  item for chunks 15–16 (the flow phase again); if it persists at the
+  release gate, diff CPU profiles of `BenchmarkTick`.
+- **G5 (cut 1):** met at chunk 13, confirmed at this gate (driver and
+  architect).
+- **Architect** (ON COURSE, architecture.md §3.6 f587e1f2): no finding
+  breaks a later chunk. (1) the marks (four, `markWorkloadReach`
+  included) write `Classes(h)`'s slice, and `flowPhase`/`Disks.Input`
+  fill `BoxIn`'s box, from outside `traffic`: end checked at 15, 16.
+  (2) a tree's path is the source's slice (`back` set by `buildOrder`):
+  `Add` copies it. (3) `gates.go`'s market code has no owner record:
+  chunk 21. (4) MS §11.2 and design §5.2 named the save parts wrongly;
+  chunk 14 is right. Watch: `flowPlan`'s rest; `SetOn` decided by the
+  coordinator; `traffic` at 31 of 40 methods.
+- **Plan v22** (spec-writer, ea685018): D616 (`flowPlan`'s groups and
+  metering order stay the coordinator's; `traffic` and `market` each
+  own their parts of `gates`, `back_edges`), D618 (`traffic.Add` copies
+  the path, at chunk 15); D617 skipped (taken by another session while
+  it worked). Chunks 15, 16, 17, 18, 21, 22, 24 revised; MS §5.2, §7.1,
+  §7.2 (`blocked := Ask(h, demand)`), §11.2. Both for the owner's end
+  review. Design §1 row 3 and §5.2 (architect, fd244de1).
+- **Wave sync** (documentalist, 9a091552, then aa299555): revisions of
+  `module_simulation` (chunks 13, 14) and `module_internal_packages`
+  (five packages under `sim`; `disks.Holder` not claimed); the three
+  captures brought to the code; path fixes in 15 atoms (wave 4's five
+  included); tags all resolve; `atd lint` passes, `atd check --full`
+  no row of this wave. Six DRAFT/REVIEW atoms reworded to D615 (a save
+  resumes to the same run; goldens move only by the golden procedure),
+  aa299555, on the owner's ruling. No dependency changed: no
+  security-advisor check.
+- **`doc-ids compare main v0.5.2-w5`:** 0 collisions.
+
+#### Wave 5 figures (`agent-stats wave 5 --md`)
+
+### v0.5.2 wave 5
+
+- Time: 2026-12-16 19:22 → 2026-12-16 21:29 (2h07)
+- Agents: 10 · tool calls: 443 · model turns: 442
+- Tokens in: 56.7M (fresh 902, cache write 1.2M, cache read 55.6M) · out: 294k
+- Max context: 314k (senior-executor: Build chunk 14 (traffic handles))
+- Cost: $20.66 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: a5a0b227
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 1 | 148 | 31.0M | 116k | $10.00 | 48% | 314k |
+| driver (top level) | 1 | 48 | 7.2M | 35k | $3.24 | 16% | 163k |
+| architect | 1 | 57 | 6.0M | 34k | $2.62 | 13% | 155k |
+| spec-writer | 3 | 56 | 3.8M | 29k | $2.28 | 11% | 97k |
+| documentalist | 2 | 63 | 4.3M | 41k | $1.34 | 6% | 103k |
+| chunk-builder | 2 | 71 | 4.4M | 39k | $1.19 | 6% | 95k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 13a | 1 | 26 | 1.3M | 12k | $0.40 | 2% | 67k |
+| 13b | 1 | 45 | 3.1M | 27k | $0.79 | 4% | 95k |
+| 14 | 1 | 148 | 31.0M | 116k | $10.00 | 48% | 314k |
+| outside chunks |  |  |  |  | $9.47 | 46% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 13 | 3% |  | 11k |
+| doc-get | 8 | 2% |  | 60k |
+| plan | 56 | 13% | 9 | 192k |
+| spec | 41 | 9% | 4 | 168k |
+| intent | 35 | 8% | 5 | 130k |
+| other docs | 11 | 2% | 3 | 121k |
+| source | 6 | 1% | 6 | 6k |
+| git | 38 | 9% |  | 66k |
+| shell other | 214 | 48% | 42 | 504k |
+| skills | 3 | 1% |  | 103 |
+| other files | 5 | 1% | 2 | 1k |
+| other tools | 13 | 3% |  | 790 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| senior-executor | Build chunk 14 (traffic handles) | 148 | 314k | $10.00 |
+| driver (top level) | driver session aa998e64 | 48 | 163k | $3.24 |
+| architect | Wave 5 structural review | 57 | 155k | $2.62 |
+| documentalist | Wave 5 preflight | 31 | 103k | $0.63 |
+| documentalist | Wave 5 post-task sync | 32 | 102k | $0.70 |
+
+No agent over 350k (chunk 14's senior-executor at 314k, 148 tool calls,
+past the 100-call WIP mark: one chunk with no split rule, finished in
+one go).
+
+- **Report to the owner** (2026-12-16): both chunks merged; gate green
+  first time; architect ON COURSE; cut 1 done. For the owner's end
+  review: D615 (the owner's, recorded), D616, D618; the Go benchmarks'
+  ~5 % on one-journey games (watch). The merge into `main` (G3).
+- **For the next driver:** wave 6 is chunks 15, 16 (15 before 16; both
+  change the flow phase; watch the Go benchmarks). Open gates: G3
+  (standing), G5 (cut 2 ends at chunk 17), G6, G7, G8, G9. Branch left:
+  `v0.5.2-w5` until it merges. Cycles re-measured next at chunk 17's
+  wave (the architect's tool and hand assignments: the review's
+  scratch `cyc/main.go`, `ovr3.txt` plus `Game.StepOn=coord`,
+  `Game.applyDue=coord`, `IFACE=Reacher=site`; scratch may be gone,
+  the method is map §2). Bench method: interleaved binaries on the
+  scenarios, and the compiled `sim` test binaries interleaved for the
+  Go benchmarks.

@@ -4,7 +4,8 @@
 owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
 2, 13.1, 14.1, 17; spec D597, D598: sections 2–4, 12, 14, 16–18;
 spec D600: sections 14.1, 17; spec D602, D603: sections 4, 14.1, 17,
-18; spec D606: section 7.2; spec D609: section 6.1).
+18; spec D606: section 7.2; spec D609: section 6.1; spec D615: sections 2,
+4, 8, 11.2, 16; spec D616, D618: sections 5.2, 7.1, 7.2, 11.2).
 Written from the approved
 [design](design.md) and the owner's rulings on it; the
 [coupling map](map.md) is its measured ground, the
@@ -92,9 +93,10 @@ cut demands it, so that:
 **Out:**
 
 - Any change to a rule of the game (an outcome, what is lost, what is
-  charged), to the API, to the save's or the stream's format, or to a
-  schema; any UI work. An accidental order or value may move by
-  section 4's rule.
+  charged), to the API, to the stream's format, or to a schema other
+  than the save's; any UI work. An accidental order or value may move
+  by section 4's rule; the save's bytes may change (spec D615,
+  section 4).
 - Whether a box should come back up after a data restore without the
   "can it run" check (section 6.2, last row): kept as today, a question
   for after this release.
@@ -126,6 +128,14 @@ what is lost, what is charged) is still a stop and comes to the owner,
 save the two bug fixes of section 2. Determinism, snapshot and resume,
 zero allocations per tick and the cost per tick are held as before
 (items 2, 7, 8, 9).
+
+**The save's bytes may change (the owner's ruling, spec D615).** No
+save compatibility is owed: no saved game has to load across the
+change. What holds is the round trip (a save loaded and resumed plays
+the same run, item 2) and every other item. The goldens are a separate
+check and keep it: a save's bytes that move, move them, and they are
+re-recorded by item 1, each difference listed with its cause. Keeping
+today's bytes is still preferred where it is cheap.
 
 1. **Golden replays identical, or re-recorded with their causes** (`go
    test ./internal/save -run '^TestGolden$'`): every case's stream,
@@ -168,9 +178,11 @@ zero allocations per tick and the cost per tick are held as before
    three at the release gate; one run at a wave gate, best of three only
    when a figure is past the limit. The flow's loops use concrete types,
    never an interface call per box or per call class.
-10. **The wire and the saves keep their formats:** every string, every
-    field and every section in today's order; only values, and the
-    order of entries an accidental order sets, move, by item 1.
+10. **The wire keeps its format:** every string, every field and every
+    section in today's order; only values, and the order of entries an
+    accidental order sets, move, by item 1. The save's format may
+    change (spec D615): its moved bytes by item 1, its generated schema
+    by `make generate` in the same change.
 11. **The checks of section 13** pass, and `make quality` passes against
     its baseline (its figures other than the two removed by section
     13.1 are held as before).
@@ -204,12 +216,12 @@ Package names are the design's; the boundaries are what is settled.
 | `site` | Simulates the equipment on the company's sites, and where the player stands | parts, arrays, power, network, shop, orders, tickets, work, trip, known state | `hardware` |
 | `disks` | Says what each box's disk holds, how fast it is and how full | data sizes, disk queues, stored totals, object storage's month | `io_backlog`, `data` |
 | `boxlife` | Decides each box's state, and answers whether it can run, serve and be reached | recovery records (reinstall, image restore, encryption), the cloud region's outage | two parts of `durability` |
-| `traffic` | Turns every call tree into the flow's input, runs the flow, hands each source its result | flow input and outputs, layout, marks, gate results, back-edge values | `back_edges`, most of `gates` |
+| `traffic` | Turns every call tree into the flow's input, runs the flow, hands each source its result | flow input and outputs, layout, marks, gate results, back-edge values | its parts of `gates` and `back_edges` (section 11.2) |
 | `workloads` | Produces the load that no customer journey produces | workloads, third parties | `workloads` |
-| `market` | Simulates the customers: who they are, what they ask for, whether they stay | segments, accounts, signals, pushes, offers | section 4, its part of 5, its optional sections |
+| `market` | Simulates the customers: who they are, what they ask for, whether they stay | segments, accounts, signals, pushes, offers | section 4, its part of 5, its optional sections, its parts of `gates` and `back_edges` |
 | `durability` | Protects the data: copies it, moves the copies, restores it, judges what was lost | policies, copies, transfers, shipping, media, restores, losses | the rest of `durability` |
 | `monitoring` | Reads the game's figures and raises the alerts | observables, alert rules | section 10 |
-| `sim` | Decides the order: the tick, the queue, the hand-offs | the tick, the queue, events, objectives, availability, checkpoints | the other sections, and their order |
+| `sim` | Decides the order: the tick, the queue, the hand-offs | the tick, the queue, events, objectives, availability, checkpoints; the flow's groups and the boxes' metering order | the other sections, and their order |
 
 `flow`, `ledger`, `customers`, `scenario` and `hardware` (the catalogue)
 stay as they are, below all of these, as does `registry`, except that
@@ -361,7 +373,9 @@ The numbers are the rows of the map's [order table](map.md#6-the-order-of-effect
 
 Nine places recompute which calls cannot reach their box and which read
 lost data; only the flow's run reads the result. `traffic` computes them
-once, just before the run, when something they depend on changed:
+once, just before the run, when something they depend on changed (the
+four marks, on reach, loss, restoring and a workload's reach, become
+`traffic`'s, and no other code writes the call classes):
 `site` and `boxlife` each keep a revision number that `traffic` compares,
 and `durability` tells `traffic` the share lost on a box.
 
@@ -372,7 +386,7 @@ of its call trees once and gets a handle:
 
 ```go
 h := plan.Add(group, tree) // at build, or when a push or a transfer starts
-plan.Ask(h, arrivals)      // each tick
+blocked := plan.Ask(h, demand) // each tick: the share its gate blocked
 r := plan.Result(h)        // after the run: arrivals, Apdex, errors
 ```
 
@@ -387,13 +401,17 @@ r := plan.Result(h)        // after the run: arrivals, Apdex, errors
   can outlive the slice it points into.
 - The gate's shared success moves to `traffic`; the market keeps
   `requires` as part of the description, and what it makes of a result
-  (the minute's sums, the blocked requests).
+  (the minute's sums, the blocked requests, from what `Ask` returns).
+- `Add` copies the tree's path and marks its back edges on the copy,
+  from the layout `traffic` keeps, so no source's slice is written by the
+  layout (spec D618).
 - Trees are grouped by source in a fixed order: segments, pushes,
   workloads, transfers. That is today's order of layout, of summation and
   of both save sections. `sim` registers the groups at build, in that
   order; `traffic` holds no list of sources, so a new source joins by
   being registered, after the existing ones, and changes no existing
-  package.
+  package. The groups and the boxes' metering order stay `sim`'s, not
+  `traffic`'s (spec D616).
 - Inside a group, the trees are in their source's own order: the
   scenario's for segments and workloads, the running list's for pushes,
   and for the transfers durability's visiting order (start tick, policy
@@ -402,7 +420,8 @@ r := plan.Result(h)        // after the run: arrivals, Apdex, errors
   other order would sum a box's classes differently in a resumed game
   than in the game that went on (§4, item 2; spec D606).
 - The plan is laid out again at one place in the tick, when a tree was
-  added or removed, instead of by eight callers.
+  added or removed, instead of at nine call sites; a segment switching
+  on or off tells `traffic` itself (`SetOn`).
 
 ### 7.3 Transfers
 
@@ -448,7 +467,7 @@ One package of nine types, a front and a view:
   `disks` asks its holders (`disks.Holder`), in the fixed order of
   section 7.4.
 - Each type writes and reads its own part of the save, in today's byte
-  order (section 11.2).
+  order where that is cheap (section 11.2).
 - Planning a restore receives a description of the restore, not the
   running record.
 - The one knot left: a loss aborts a restore, and a restore settles
@@ -534,7 +553,9 @@ phases, the queue and the save's list of parts.
 A section writes no header, only its values, so one section can be
 written by several owners in turn without changing a byte. The
 coordinator's list of sections becomes a list of **parts**, each with
-one owner, in today's byte order. `durability`'s section:
+one owner, in today's byte order. Keeping that order is preferred, not
+owed (spec D615): a part whose bytes change does so by section 4's
+rule, the round trip held. `durability`'s section:
 
 | Bytes, in today's order | Owner |
 |---|---|
@@ -543,7 +564,9 @@ one owner, in today's byte order. `durability`'s section:
 | free egress used | `durability` |
 | recovery records | `boxlife` |
 
-`gates` is two parts of `traffic` and one of `market`; section 5 is
+`gates` is four parts: `traffic`, `market` (the push count), `traffic`,
+`market` (the blocked); `back_edges` is four: `traffic`, `market` (the
+push count), `traffic`, `traffic`; section 5 is
 `market` then `boxes`; `offers` is `market` then the objectives. Derived
 values (stored totals, layout, next instants) are recomputed once, after
 the last part, instead of in the middle of decoding.
@@ -708,9 +731,10 @@ that is.
 
 ## 16. Existing code at risk
 
-- **The save's byte order** across sections written by several owners
-  (`durability`, `gates`, section 5, `offers`): the part lists keep
-  today's order; the snapshot sweep and the goldens catch a slip.
+- **The save's round trip** across sections written by several owners
+  (`durability`, `gates`, section 5, `offers`): the encoder's and the
+  decoder's part lists must agree; the snapshot sweep catches a
+  mismatch, and the goldens show any byte that moved (spec D615).
 - **A re-record hiding a change:** once a cut may re-record the goldens
   (section 4), a change to a rule of the game, or a slip in the save's
   order, could pass as an accidental one. Each difference is listed
