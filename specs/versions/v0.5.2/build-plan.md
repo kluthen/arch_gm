@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v24 (2026-12-16): chunk 15's departures ruled (spec D619: the layout's one tick site, build and `Restore`; the pushes ended before it); chunk 16's Scope and Watch follow (the layout's place, `traffic.go`'s split).
+Status: v25 (2026-12-16): chunk 16's fill of the boxes' input made concrete (spec D620, design §4.3: `traffic` reads `boxes`, `boxlife`, `disks` through pointers handed at `Build`; no interface or adapter); chunk 17 makes `traffic`'s downward `siteMarks` and `lifeMarks` concrete; the deltas' `traffic` imports line corrected.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -192,7 +192,10 @@ which holds the five guards cut 1 needs.
   moves with the outbox (7); `boxes` `scenario`, `flow` (11); `books`
   `scenario`, `ledger` (11); `site` `scenario`, `ledger`, `rng` (12);
   `disks` `scenario`, `flow`, `ledger` (13); `boxlife` `scenario` if
-  it needs it (13); `traffic` `scenario`, `flow` (17); `workloads`
+  it needs it (13); `traffic` `scenario` if its code needs it (17;
+  `flow` and the nested `boxes`, `boxlife`, `disks`, `site` its
+  concrete pointers read, design §4.3, are already in its entry);
+  `workloads`
   `scenario`, `flow`, `customers` (17); `durability` `scenario`,
   `flow`, `ledger` (20); `market` `scenario`, `flow`, `ledger`,
   `customers`, `rng` (22); `monitoring` `scenario`, `ledger` (24).
@@ -1121,10 +1124,18 @@ Architecture doc: §3.3, §3.6, §4
   input and hands back each box's queue, its disk's queue and its writes;
   `writeRef` and the list of the flow's writing classes move from
   `disks` to `traffic` (spec D601: their indexes are the flow input's),
-  `disks` receiving each box's written KB through a command, in
-  today's order; `traffic` fills the boxes' input itself (`flowPhase`
-  and `Disks.Input` no longer write it), so `BoxIn` and `FlowBox` go,
-  a reader that needs a box's input reading a value, not a pointer;
+  `disks` receiving each box's written KB through its command
+  `AddWritten`, called concretely from `Written()`, in today's order;
+  `traffic` fills the boxes' input itself (spec D620,
+  [design](design.md) §4.3): at the start of `Run` it fills in place,
+  in its own input, the entry of each box a class reaches, reading
+  `*boxes.Fleet`, `*boxlife.Boxlife` and `*disks.Disks` through the
+  concrete pointers it is handed at `Build`; `disks.Input(b, writes,
+  fb *flow.Box)` sets `disks`' figures in the entry handed for that
+  one call and keeps no pointer to it; no interface, no coordinator
+  adapter and no value built by the coordinator on this path
+  (`flowPhase` writes none of the input), so `BoxIn` and `FlowBox`
+  go, a reader that needs a box's input reading a value, not a pointer;
   `traffic`'s place methods kept for the transfers since chunk 14
   (`AppendPath`, `AskAt`, `Output`, `ClaimBox`) removed; the ownership table's `writeRef` record moves to
   `traffic`; the out-of-memory kills applied by the coordinator after
@@ -1164,10 +1175,13 @@ Architecture doc: §3.3, §3.6, §4
   (`writeRef`, `Input`, `AppendWrite`, `ResetWrites` out or changed),
   `internal/sim/durability_view.go`, `internal/sim/validator_reads.go`
   (`BoxIn`, `FlowBox`), `internal/sim/transfers_test.go`,
-  `internal/sim/order_flow_test.go`.
+  `internal/sim/order_flow_test.go`; `internal/sim/box_input.go`
+  (the fill), `internal/sim/transfer_trees.go` (the transfers'
+  trees), named in the commit.
 - Shared: `internal/sim/export_test.go`, `specs/architecture.md`, the
   ownership table (`tools/quality/ownership/owners.txt`).
-- Interfaces: `traffic` — chunks 14, 15.
+- Interfaces: `traffic` — chunks 14, 15; `boxes`, `boxlife`, `disks`
+  — chunks 11, 13, as concrete pointers (design §2.4, §4.3).
 - Spec sections: [MS §7.3](master-spec.md#73-transfers),
   [MS §7.4](master-spec.md#74-why-the-order-is-kept).
 - Atoms: `specification_sim_traffic_transfers`,
@@ -1175,12 +1189,15 @@ Architecture doc: §3.3, §3.6, §4
   `specification_sim_disks_api`, `specification_sim_class_index`.
 - Revisions: `specification_sim_transfers` (the trees described to the
   flow through the handles); `specification_sim_disks` and
-  `specification_sim_disks_api` (`Input` and the writes' index gone, the
-  written KB received through a command); `specification_sim_class_index`
-  (`traffic` filling the boxes' input).
+  `specification_sim_disks_api` (`Input` setting its figures in the
+  entry `traffic` hands it for one call, keeping no pointer; the
+  writes' index gone, the written KB received through `AddWritten`);
+  `specification_sim_class_index` (`traffic` filling the boxes' input
+  through concrete pointers).
 - Done when: `traffic` names no transfer; durability writes nothing of
   the flow's input; `disks` holds no index into the flow's input;
-  `BoxIn` and `FlowBox` gone, `traffic` filling the boxes' input;
+  `BoxIn` and `FlowBox` gone, `traffic` filling the boxes' input
+  through concrete pointers, no interface on the fill or the writes;
   `AppendPath`, `AskAt`, `Output` and `ClaimBox` gone; a
   test pins the transfers' order (the probe's D-a fixture: several
   policies starting on one tick, a later leg starting ahead of a
@@ -1211,26 +1228,40 @@ Architecture doc: §2, §3.6
   coordinator's list of parts: `gates` is traffic, market (the push
   count), traffic, market (the blocked); `back_edges` is traffic,
   market (the push count), traffic, traffic
-  ([MS §11.2](master-spec.md#112-the-save)). Out: the market.
+  ([MS §11.2](master-spec.md#112-the-save)); `traffic`'s `siteMarks`
+  and `lifeMarks` interfaces (chunk 15), which point downward against
+  [design](design.md) §2.4's rule (an interface only upward), made
+  concrete: `traffic` handed `*site.Hardware` and `*boxlife.Boxlife`
+  at build, nil where the game has none as today, and the
+  coordinator's `siteReach` adapter gone; if one cannot be, the chunk
+  says why in its commit and in `specs/architecture.md` §3.6, for the
+  wave's structural review. Out: the market.
 - Creates: `internal/sim/traffic/`, `internal/sim/workloads/` and their
   tests.
 - Changes: `internal/sim/traffic.go`, `internal/sim/layout_index.go`,
   `internal/sim/gates.go`, `internal/sim/calls.go`,
   `internal/sim/workloads.go`, `internal/sim/subsystems.go`,
-  `internal/sim/state.go` (`pathStep`),
+  `internal/sim/state.go` (`pathStep`), `internal/sim/site_joins.go`
+  (`siteReach`, `markFrom`),
   `internal/sim/workloads_test.go`, `internal/sim/gates_test.go`,
   `internal/sim/cycles_test.go`, `internal/sim/layout_index_test.go`,
   and every file that names them.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
   `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
   table.
-- Interfaces: `boxlife`, `disks` — chunk 13.
+- Interfaces: `boxlife`, `disks` — chunk 13; `site` — chunk 12;
+  `traffic`'s entry in `internal/deps_test.go` allows `flow`,
+  `sim/boxes`, `sim/boxlife`, `sim/disks` and `sim/site` (already
+  there), widened only by what the moved code imports outside `sim`
+  (workflow deltas).
 - Spec sections: [MS §14.3](master-spec.md#143-the-cuts),
   [MS §11.2](master-spec.md#112-the-save).
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
 - Done when: cut 2's condition holds (no other package names the flow's
-  input; no stored address; G5); `traffic` and `workloads` marked done
+  input; no stored address; G5); `traffic` declares no interface to a
+  package below it (or the reason is in the commit and architecture
+  §3.6); `traffic` and `workloads` marked done
   in the ownership table, with their `files` records; everything
   passes.
 - Verification: chunk checks.

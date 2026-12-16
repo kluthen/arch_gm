@@ -2426,3 +2426,8 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   Spec-writer, under delegation; for the owner's end review. Now in:
   v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §7.1, §7.2, §7.4,
   §11.1; [build plan](versions/v0.5.2/build-plan.md) v24, chunks 15, 16.
+- **D620 (2026-12-16): `traffic` fills the boxes' input through concrete pointers.**
+  The interface fill cost first-server +17.7 % over M0; this one +1.0 %.
+  The architect's design; the driver's call under the owner's hand-over,
+  for the owner's end review. Now in: v0.5.2 [design](versions/v0.5.2/design.md)
+  §4.3; [build plan](versions/v0.5.2/build-plan.md) v25, chunks 16, 17.
