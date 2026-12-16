@@ -330,13 +330,15 @@ func ticketID(n int) string { return "ticket-" + strconv.Itoa(n+1) }
 
 // OpenTicket opens the player's ticket on the part.
 func (e *entryGame) OpenTicket(part int, about string) {
-	e.g.hardware.openTicket(part, about, e.g.tick, e.g)
+	n := len(e.g.hardware.Facts())
+	e.g.hardware.openTicket(part, about, e.g.tick)
+	e.g.afterSite(n)
 }
 
 // openTicket opens a ticket on part i with its supplier at tick t, expected
 // by its clock's end; the listing offers it only on a part with a supplier
 // and no ticket open.
-func (s *siteHardware) openTicket(i int, about string, t int64, co hwPorts) {
+func (s *siteHardware) openTicket(i int, about string, t int64) {
 	sp := s.partSupplier(i)
 	if sp < 0 || s.ticketOpen(i) {
 		panic(fmt.Sprintf("sim: open_ticket on part %s, supplier %d", s.hw.parts[i].id, sp))
@@ -355,10 +357,9 @@ func (s *siteHardware) openTicket(i int, about string, t int64, co hwPorts) {
 		expected: s.ticketEnd(sp, i, t), status: ticketOpen, knownAt: -1, closed: -1})
 	n := len(hw.tickets) - 1
 	expected := registry.InstantText(s.clock.Instant(hw.tickets[n].expected))
-	co.notify(NoticeTicketOpened, Info,
+	s.facts = append(s.facts, noticeFactOf(NoticeTicketOpened, Info,
 		fmt.Sprintf("Repair ticket %s opened with %s for %s; expected by %s.", ticketID(n), hw.suppliers[sp].label, s.partLabel(i), expected),
-		append(s.ticketFields(n), Field{Name: "expected_by", Value: expected})...)
-	s.plan(co)
+		append(s.ticketFields(n), Field{Name: "expected_by", Value: expected})...))
 }
 
 // ticketFields are a ticket notice's fields: the ticket, its supplier's
@@ -408,47 +409,47 @@ func ticketNext(s *siteHardware, n int) int64 {
 // known incident, any other closes it no_fault_found; a known incident
 // closes once its outage has
 // ended, the outages' ends applying first in the tick.
-func applyTicket(s *siteHardware, co hwPorts, t, n int64) {
+func applyTicket(s *siteHardware, t, n int64) {
 	tk := &s.hw.tickets[n]
 	switch {
 	case tk.status == ticketOpen && tk.expected == t:
-		s.ticketClockEnds(int(n), t, co)
+		s.ticketClockEnds(int(n), t)
 	case tk.status == ticketKnownIncident && tk.closed < 0 && !s.outageRunning(s.ticketSite(int(n))):
 		tk.closed = t
-		s.ticketClosed(int(n), co)
+		s.ticketClosed(int(n))
 	}
 }
 
 // ticketClockEnds ends ticket n's clock at tick t.
-func (s *siteHardware) ticketClockEnds(n int, t int64, co hwPorts) {
+func (s *siteHardware) ticketClockEnds(n int, t int64) {
 	hw := s.hw
 	tk := &hw.tickets[n]
 	p := &hw.parts[tk.part]
 	switch {
 	case p.failed:
 		if hw.suppliers[tk.supplier].kind == SupplierVendor {
-			s.replaceInSlot(tk.part, hw.models[p.model].ID, t, co)
+			s.replacePart(tk.part, hw.models[p.model].ID, t, false)
 		} else {
-			s.repairInPlace(tk.part, t, co)
+			s.restorePart(tk.part, t)
 		}
 		tk.status, tk.closed = ticketResolved, t
-		s.ticketClosed(n, co)
+		s.ticketClosed(n)
 	case hw.suppliers[tk.supplier].kind != SupplierVendor && s.outageRunning(s.ticketSite(n)):
 		tk.status, tk.knownAt = ticketKnownIncident, t
 		site := s.block.Sites[s.ticketSite(n)].Label
-		co.notify(NoticeTicketUpdated, Info,
+		s.facts = append(s.facts, noticeFactOf(NoticeTicketUpdated, Info,
 			fmt.Sprintf("Repair ticket %s for %s: known incident, a network outage at %s. It closes when the outage ends.",
 				ticketID(n), s.partLabel(tk.part), site),
-			s.ticketFields(n)...)
+			s.ticketFields(n)...))
 	default:
 		tk.status, tk.closed = ticketNoFaultFound, t
-		s.ticketClosed(n, co)
+		s.ticketClosed(n)
 	}
 }
 
-// ticketClosed emits ticket_resolved for ticket n, closed with its final
+// ticketClosed records ticket_resolved for ticket n, closed with its final
 // status.
-func (s *siteHardware) ticketClosed(n int, co hwPorts) {
+func (s *siteHardware) ticketClosed(n int) {
 	tk := &s.hw.tickets[n]
 	sp := &s.hw.suppliers[tk.supplier]
 	head := fmt.Sprintf("Repair ticket %s for %s closed: ", ticketID(n), s.partLabel(tk.part))
@@ -461,7 +462,7 @@ func (s *siteHardware) ticketClosed(n int, co hwPorts) {
 	default:
 		text = head + "the network outage at " + s.block.Sites[s.ticketSite(n)].Label + " has ended."
 	}
-	co.notify(NoticeTicketResolved, Info, text, s.ticketFields(n)...)
+	s.facts = append(s.facts, noticeFactOf(NoticeTicketResolved, Info, text, s.ticketFields(n)...))
 }
 
 func nextTickets(s *siteHardware) int64 {

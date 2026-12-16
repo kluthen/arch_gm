@@ -57,16 +57,24 @@ func (e *entryGame) Change(box int, c registry.BoxChange) {
 }
 
 // The hardware surface (api_hardware_game_surface): no one's change, and
-// no notice.
+// no notice. Each runs a command of the site hardware, then hands on its
+// facts (afterSite).
 func (e *entryGame) FailPart(part int) bool {
-	effect := e.g.hardware.failPart(part, e.g)
-	e.g.hardware.plan(e.g)
+	n := len(e.g.hardware.Facts())
+	effect := e.g.hardware.failPart(part)
+	e.g.afterSite(n)
 	return effect
 }
 func (e *entryGame) ReplacePart(part int, model string) {
-	e.g.hardware.replacePart(part, model, e.g.tick, e.g)
+	n := len(e.g.hardware.Facts())
+	e.g.hardware.replacePart(part, model, e.g.tick, false)
+	e.g.afterSite(n)
 }
-func (e *entryGame) RestorePart(part int) { e.g.hardware.restorePart(part, e.g.tick, e.g) }
+func (e *entryGame) RestorePart(part int) {
+	n := len(e.g.hardware.Facts())
+	e.g.hardware.restorePart(part, e.g.tick)
+	e.g.afterSite(n)
+}
 
 // Restore starts the player's restore on the box, or fails the action.
 func (e *entryGame) Restore(box int, p registry.Block) {
@@ -74,24 +82,37 @@ func (e *entryGame) Restore(box int, p registry.Block) {
 	e.noticed = true
 }
 func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
-	return e.g.hardware.installPart(id, place, at, model, e.g.tick, e.g)
+	n := len(e.g.hardware.Facts())
+	i := e.g.hardware.installPart(id, place, at, model, e.g.tick)
+	e.g.afterSite(n)
+	return i
 }
 
 // CutPower cuts the site's power, a drawn duration drawn on the stream of
 // the event being fired and its occurrence.
 func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
-	return e.g.hardware.cutPower(site, e.g.drawDuration(e.origin, d), e.g.tick, e.g)
+	n := len(e.g.hardware.Facts())
+	effect := e.g.hardware.cutPower(site, e.g.drawDuration(e.origin, d), e.g.tick)
+	if effect {
+		e.g.afterSite(n)
+	}
+	return effect
 }
 
 // StartOutage starts a network outage at the site, a drawn duration drawn
 // on the stream of the event being fired and its occurrence.
 func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
-	return e.g.hardware.startOutage(site, e.g.drawDuration(e.origin, d), e.g.tick, e.g)
+	n := len(e.g.hardware.Facts())
+	effect := e.g.hardware.startOutage(site, e.g.drawDuration(e.origin, d), e.g.tick)
+	if effect {
+		e.g.afterSite(n)
+	}
+	return effect
 }
 
 // changeBox is box i's change of state to c.To from tick from, by command
 // or fault: boxlife's change, the hardware's end of its boot, the box, its
-// disk's I/O queue dropped. The site hardware's port.
+// disk's I/O queue dropped.
 func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
 	g.boxlife.change(i, c, from, player)
 }
@@ -305,11 +326,23 @@ func (g *Game) targetID(e *event) string {
 	case e.impl.Target() == registry.TargetSite:
 		return g.sc.Hardware.Sites[e.target].ID
 	case e.impl.Target() == registry.TargetData:
-		return registry.WhatData + g.disk.data[e.target].id
-	case e.impl.Target() == registry.TargetBackup && e.target < len(g.disk.data):
-		return registry.WhatData + g.disk.data[e.target].id
+		return registry.WhatData + g.disk.dataID(e.target)
+	case e.impl.Target() == registry.TargetBackup && e.target < g.disk.dataCount():
+		return registry.WhatData + g.disk.dataID(e.target)
 	case e.impl.Target() == registry.TargetBackup:
-		return registry.WhatImage + g.fleet.boxes[e.target-len(g.disk.data)].id
+		return registry.WhatImage + g.fleet.boxes[e.target-g.disk.dataCount()].id
 	}
 	return g.fleet.boxes[e.target].id
 }
+
+// stores tells whether box i holds copies rather than data of its own.
+func (g *Game) stores(i int) bool { return g.fleet.stores(i) }
+
+// BoxID is box i's id.
+func (g *Game) BoxID(i int) string { return g.fleet.boxes[i].id }
+
+// BoxIndex is the index of the box of that id.
+func (g *Game) BoxIndex(id string) (int, bool) { return g.fleet.index(id) }
+
+// SizeDiskGB is the size's disk, in GB.
+func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.sizeOf(size).DiskGB }

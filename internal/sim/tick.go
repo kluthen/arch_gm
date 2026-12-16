@@ -148,7 +148,7 @@ func (g *Game) step() (fired bool, err error) {
 		g.market.beginTick()
 	}
 	g.sinceStep(t)
-	g.storageDay(t)
+	g.disk.closeStorageDay(t, g.clock.Start())
 	g.begin(LayerQueue)
 	g.queuePhase(t)
 	g.runPhase(t)
@@ -159,7 +159,7 @@ func (g *Game) step() (fired bool, err error) {
 		return false, err
 	}
 	g.end(LayerFlow)
-	g.hardware.followKnown(g)
+	g.hardware.followKnown()
 
 	if endsMinute(t) {
 		g.begin(LayerMinute)
@@ -239,7 +239,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 			}
 		case classCompletion:
 			if e.kind != entryCompletion {
-				g.hardware.apply(e, g.tick, g)
+				g.applyHardware(e)
 			} else {
 				g.complete(int(e.seq), e.gen)
 			}
@@ -269,7 +269,7 @@ func (g *Game) bill(t int64) {
 // month is what the 1st's billing is computed from, the inputs the books are
 // handed.
 func (g *Game) month() month {
-	return month{segments: g.market.monthlyBills(), fees: g.serviceFees(), storage: g.storageBills()}
+	return month{segments: g.market.monthlyBills(), fees: g.serviceFees(), storage: g.disk.storageBills()}
 }
 
 // batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
@@ -399,7 +399,7 @@ func (g *Game) flowPhase(t int64) error {
 			MaxQueue:       float64(bx.spec.MaxQueue),
 			Backlog:        bx.backlog,
 		}
-		g.diskInput(b, &g.in.Boxes[k])
+		g.disk.input(b, &g.in.Boxes[k])
 	}
 	if len(g.in.Journeys) > 0 {
 		g.feedBackEdges()
@@ -413,14 +413,14 @@ func (g *Game) flowPhase(t int64) error {
 		if ref := g.boxAt[b]; ref.out >= 0 {
 			o := &g.outs[ref.out].Boxes[ref.step]
 			g.fleet.boxes[b].backlog = o.Backlog
-			g.keepIO(b, o)
+			g.disk.keepIO(b, o)
 			if o.OOM {
 				g.oom(b, t)
 				g.hardware.touchKnown()
 			}
 		}
 	}
-	g.addWrites()
+	g.disk.addWrites(g.outs)
 	if err := g.moveTransfers(t); err != nil {
 		return err
 	}
@@ -524,11 +524,11 @@ func (g *Game) minutePhase(t int64) error {
 	if err := g.closeSegments(t); err != nil {
 		return err
 	}
-	if err := g.growData(t); err != nil {
+	if err := g.disk.growData(t); err != nil {
 		return err
 	}
 	g.fleet.sample()
-	g.hardware.markUnseen(g)
+	g.hardware.markUnseen(&g.boxlife)
 	g.monitoring.minuteRan = true
 	g.market.recordMinute()
 	g.workloadsMinute()

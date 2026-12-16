@@ -82,10 +82,10 @@ func (s *siteHardware) knownSite(k int) bool {
 // player's own (OwnAction); else, on a site box, the boot after the
 // player's swap wherever the site, and any other boot where the site is
 // known.
-func (g *Game) ShownAction(i int) (OwnAction, bool) { return g.hardware.shownAction(i, g) }
+func (g *Game) ShownAction(i int) (OwnAction, bool) { return g.hardware.shownAction(i) }
 
-func (s *siteHardware) shownAction(i int, co hwPorts) (OwnAction, bool) {
-	if a, ok := co.OwnAction(i); ok {
+func (s *siteHardware) shownAction(i int) (OwnAction, bool) {
+	if a, ok := s.ownAction(i); ok {
 		return a, true
 	}
 	b := &s.boxes.boxes[i]
@@ -145,13 +145,14 @@ func (s *siteHardware) buildKnown() {
 }
 
 // markUnseen records, at a minute's end, which boxes the player cannot
-// reach: their readings for that minute are no data in the player view.
-func (s *siteHardware) markUnseen(co hwPorts) {
+// reach, as r answers: their readings for that minute are no data in the
+// player view.
+func (s *siteHardware) markUnseen(r Reacher) {
 	if s.hw == nil {
 		return
 	}
 	for i := range s.boxes.boxes {
-		s.hw.known.unseen[i] = !co.PlayerReaches(i)
+		s.hw.known.unseen[i] = !r.PlayerReaches(i)
 	}
 }
 
@@ -165,13 +166,13 @@ func (s *siteHardware) touchKnown() {
 
 // followKnown computes the projection after a tick that may have changed
 // it, and moves hardware_rev by one when it differs from the one kept.
-func (s *siteHardware) followKnown(co hwPorts) {
+func (s *siteHardware) followKnown() {
 	if s.hw == nil || !s.hw.known.dirty {
 		return
 	}
 	k := &s.hw.known
 	k.dirty = false
-	k.scratch = s.project(k.scratch[:0], co)
+	k.scratch = s.project(k.scratch[:0])
 	if !slices.Equal(k.scratch, k.kept) {
 		k.rev++
 		k.kept, k.scratch = k.scratch, k.kept
@@ -180,15 +181,15 @@ func (s *siteHardware) followKnown(co hwPorts) {
 
 // keepKnown keeps the projection of the state as it is, at the game's
 // start and at a restore, with the boxes' reach for the minute that ended
-// last.
-func (s *siteHardware) keepKnown(co hwPorts) {
+// last, as r answers.
+func (s *siteHardware) keepKnown(r Reacher) {
 	if s.hw == nil {
 		return
 	}
 	k := &s.hw.known
 	k.dirty = false
-	k.kept = s.project(k.kept[:0], co)
-	s.markUnseen(co)
+	k.kept = s.project(k.kept[:0])
+	s.markUnseen(r)
 }
 
 // project appends the known-state projection to p: the player's place and
@@ -200,7 +201,7 @@ func (s *siteHardware) keepKnown(co hwPorts) {
 // of the rebuild, reinstall or boot the view shows. Lists are prefixed
 // with their length, so two projections are equal exactly when the player
 // could tell no difference.
-func (s *siteHardware) project(p []int64, co hwPorts) []int64 {
+func (s *siteHardware) project(p []int64) []int64 {
 	hw := s.hw
 	p = append(p, int64(hw.playerAt))
 	if tr := hw.trip; tr != nil {
@@ -236,7 +237,7 @@ func (s *siteHardware) project(p []int64, co hwPorts) []int64 {
 	}
 	p = s.projectSupplies(p)
 	for i := range s.boxes.boxes {
-		a, ok := s.shownAction(i, co)
+		a, ok := s.shownAction(i)
 		if code := workCodes[a.Kind]; ok && code > 0 {
 			p = append(p, code, a.UpAt)
 			continue

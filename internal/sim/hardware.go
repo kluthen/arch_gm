@@ -145,9 +145,12 @@ type hardwareState struct {
 // handed and kept (the scenario's boxes, its seed, the clock, the boxes and
 // two of the registries): the part list, the arrays and each part's first
 // draw (generation 0), at tick 0.
-func (s *siteHardware) build(sc *scenario.Scenario, set *registry.Set, c clock, boxes *fleet, noDraws bool, co hwPorts) error {
+func (s *siteHardware) build(sc *scenario.Scenario, set *registry.Set, c clock, boxes *fleet, noDraws bool) error {
 	s.block, s.boxSpecs, s.seed, s.clock, s.boxes = sc.Hardware, sc.Architecture.Boxes, uint64(sc.Seed), c, boxes
 	s.partKinds, s.actions = set.PartKinds, set.Actions
+	for _, sg := range sc.Customers.Segments {
+		s.segmentIDs = append(s.segmentIDs, sg.ID)
+	}
 	s.hwNext = -1
 	h := s.block
 	if h == nil {
@@ -197,7 +200,7 @@ func (s *siteHardware) build(sc *scenario.Scenario, set *registry.Set, c clock, 
 	for i := range hw.parts {
 		s.drawFailure(i, 0)
 	}
-	s.plan(co)
+	s.Replan()
 	return nil
 }
 
@@ -288,9 +291,9 @@ func dueFailures(s *siteHardware, t int64, q []entry) []entry {
 	return q
 }
 
-func applyFailure(s *siteHardware, co hwPorts, t, n int64) {
-	if s.hw.parts[n].pending == t && s.failPart(int(n), co) {
-		co.recordFailure(int(n))
+func applyFailure(s *siteHardware, t, n int64) {
+	if s.hw.parts[n].pending == t && s.failPart(int(n)) {
+		s.facts = append(s.facts, fact{kind: factFailure, at: int(n)})
 	}
 }
 
@@ -305,44 +308,40 @@ func nextFailure(s *siteHardware) int64 {
 }
 
 // failPart fails part i at the tick the game is at, its pending failure
-// dropped, and its box follows; a part already failed is left as it is.
-// Its caller sets the earliest pending instant again.
-func (s *siteHardware) failPart(i int, co hwPorts) bool {
+// dropped; a part already failed is left as it is. Its facts: its box's
+// equipment changed, then, for an array it loses, the array's data lost; a
+// UPS failing with its site on battery turns the site off.
+func (s *siteHardware) failPart(i int) bool {
 	p := &s.hw.parts[i]
 	if p.failed {
 		return false
 	}
 	p.failed, p.pending = true, -1
+	lost := false
 	if p.kind == kindDisk {
 		a := &s.hw.arrays[s.hw.array[p.at]]
 		if a.outOfService(s.hw) > a.level.Tolerates(len(a.disks)) {
-			if !a.lost {
-				defer co.arrayLostData(p.at) // the data on it is lost, where declared
-			}
+			lost = !a.lost // the data on it is lost, where declared
 			a.lost = true
 		}
 	}
 	switch {
 	case p.place != registry.PlaceSite:
-		co.settleBox(p.at, false)
-	case p.kind == kindUPS:
-		s.upsFailed(p.at, co)
+		s.facts = append(s.facts, fact{kind: factBoxChanged, at: p.at})
+	case p.kind == kindUPS && s.hw.sites[p.at].power == powerBattery:
+		s.powerOff(p.at)
+	}
+	if lost {
+		s.facts = append(s.facts, fact{kind: factDataLost, at: p.at})
 	}
 	return true
 }
 
-// replacePart puts a new part of model in part i's slot at tick t, then
-// sets the earliest pending instant again.
-func (s *siteHardware) replacePart(i int, model string, t int64, co hwPorts) {
-	s.replaceInSlot(i, model, t, co)
-	s.plan(co)
-}
-
-// replaceInSlot puts a new part of model in part i's slot: installed at
-// tick t, working, its generation one more, its failure drawn from age 0;
-// a disk swapped in is not in sync. Its caller sets the earliest pending
-// instant again.
-func (s *siteHardware) replaceInSlot(i int, model string, t int64, co hwPorts) {
+// replacePart puts a new part of model in part i's slot: installed at tick
+// t, working, its generation one more, its failure drawn from age 0; a disk
+// swapped in is not in sync. Its fact: its box's equipment changed, swap
+// saying the player's own swap made the change.
+func (s *siteHardware) replacePart(i int, model string, t int64, swap bool) {
 	hw := s.hw
 	m, ok := hw.modelAt[model]
 	if !ok || hw.models[m].Kind != hw.parts[i].kind {
@@ -361,33 +360,27 @@ func (s *siteHardware) replaceInSlot(i int, model string, t int64, co hwPorts) {
 	}
 	s.drawFailure(i, t)
 	if p.place != registry.PlaceSite {
-		co.settleBox(p.at, unpowered)
+		s.facts = append(s.facts, fact{kind: factBoxChanged, at: p.at, unpowered: unpowered, swap: swap})
 	}
 }
 
-// restorePart repairs part i in place at tick t, then sets the earliest
-// pending instant again.
-func (s *siteHardware) restorePart(i int, t int64, co hwPorts) {
-	s.repairInPlace(i, t, co)
-	s.plan(co)
-}
-
-// repairInPlace repairs part i in place at tick t: working, its generation
+// restorePart repairs part i in place at tick t: working, its generation
 // one more, its install instant kept, its failure drawn from its current
-// age. Its caller sets the earliest pending instant again.
-func (s *siteHardware) repairInPlace(i int, t int64, co hwPorts) {
+// age. Its fact: its box's equipment changed.
+func (s *siteHardware) restorePart(i int, t int64) {
 	p := &s.hw.parts[i]
 	unpowered := s.unpowered(p)
 	p.gen, p.failed = p.gen+1, false
 	s.drawFailure(i, t)
 	if p.place != registry.PlaceSite {
-		co.settleBox(p.at, unpowered)
+		s.facts = append(s.facts, fact{kind: factBoxChanged, at: p.at, unpowered: unpowered})
 	}
 }
 
 // installPart adds a part of model at a place, a box or a site: installed
-// at tick t, generation 0, its failure drawn from age 0.
-func (s *siteHardware) installPart(id string, place registry.PartPlace, at int, model string, t int64, co hwPorts) int {
+// at tick t, generation 0, its failure drawn from age 0. Its fact, in a
+// box: the box's equipment changed.
+func (s *siteHardware) installPart(id string, place registry.PartPlace, at int, model string, t int64) int {
 	hw := s.hw
 	m, ok := hw.modelAt[model]
 	if !ok {
@@ -409,9 +402,8 @@ func (s *siteHardware) installPart(id string, place registry.PartPlace, at int, 
 		s.addISP(m)
 	}
 	if place == registry.PlaceBox {
-		co.settleBox(at, unpowered)
+		s.facts = append(s.facts, fact{kind: factBoxChanged, at: at, unpowered: unpowered})
 	}
-	s.plan(co)
 	return i
 }
 
@@ -477,9 +469,6 @@ func (s *siteHardware) powered(i int) bool {
 	return false
 }
 
-// runs tells whether box i can run (boxlife's): the site hardware's port.
-func (g *Game) runs(i int) bool { return g.boxlife.runs(i) }
-
 // runs tells whether box i's hardware lets it run: a box with no site
 // always; a site box with its site powering its boxes, a working power
 // supply and its array not lost.
@@ -488,25 +477,6 @@ func (s *siteHardware) runs(i int) bool {
 		return true
 	}
 	return s.sitePowered(i) && !s.hw.arrays[s.hw.array[i]].lost && s.powered(i)
-}
-
-// settleBox brings site box i in line with its hardware: a restoring box
-// judged by its power only (MS v0.5 §15.5); else down, with no
-// return, when it can no longer run and is not down already; booting
-// (restarting for its boot time) when it was down for want of a power
-// supply, wasUnpowered, and now can run.
-func (g *Game) settleBox(i int, wasUnpowered bool) {
-	b := &g.fleet.boxes[i]
-	switch {
-	case b.state == registry.BoxRestoring:
-		g.settleRestoring(i)
-	case !g.boxlife.runs(i):
-		if b.state != registry.BoxDown {
-			g.changeBox(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
-		}
-	case wasUnpowered && b.state == registry.BoxDown:
-		g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: b.spec.BootTime}, g.tick, false)
-	}
 }
 
 // The box causes (specification_box_cause) this change gives.
@@ -661,9 +631,9 @@ func (g *Game) decodeHardware(d *decoder) {
 			d.Fail("box %s up and unable to run", g.fleet.boxes[i].id)
 		}
 	}
-	g.hardware.plan(g)
+	g.afterSite(len(g.hardware.Facts()))
 	if d.Err() == nil {
-		g.hardware.keepKnown(g)
+		g.hardware.keepKnown(&g.boxlife)
 	}
 }
 

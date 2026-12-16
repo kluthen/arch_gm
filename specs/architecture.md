@@ -100,8 +100,9 @@ named field of `Game`, pointer receivers only, no pointer to the game,
 reaching another subsystem only through what it is handed. Durability
 and the flow plan are still **embedded** in `Game`
 (`internal/sim/subsystems.go`): fields promoted, code on `Game` (D572,
-D575). `boxlife` is a type of its own with its own methods, its field
-inside the embedded `durability` struct (§3.1, D605). `Game` remains
+D575). `boxlife` and `disks` are types of their own with their own
+methods, their fields (`boxlife`, `disk`) inside the embedded
+`durability` struct (§3.1, §3.3; D605, D608). `Game` remains
 the type with the most methods, the largest share durability's.
 
 ### 3.1 The boxes: `fleet` (`fleet.go`), and their life: `boxlife` (`boxlife.go`)
@@ -126,12 +127,21 @@ restoring to down or the state before; empties the queues, down when up
 and unable to run), `endDataRestore` (from restoring to up; neither
 empties the queues nor checks the box can run). It answers `runs`,
 `serves`, `flowServes`, `reachedByCallers`, `regionBlocks`, `hasPower`
-and `encrypted`. It owns the recovery records (`recoveryState`:
+and `encrypted`, and `PlayerReaches`, the site hardware's `Reacher`
+(§3.2). It receives the site hardware's facts about a box (§3.2):
+`settle` (its equipment changed: a restoring box returned as "a restoring
+box changed" for durability; down when it cannot run; booting when it was
+down for want of a power supply, returning "the swap booted the box" when
+the player's swap did it), `powerBack` (booting, unless up, restoring or
+encrypted) and `reinstallEnded` (booting when down and able to run, and
+telling the site hardware when the boot ends, `awaitBoot`). It owns the
+recovery records (`recoveryState`:
 encryption, the image restore or reinstall in progress, the state before)
 and the cloud region's outage, taken from durability, and writes them as
 its two parts of the `durability` section. Handed at build and held, it
-calls downward only: `*fleet`, `*siteHardware` (`endBoot`, `runs`,
-`reached`, `place`, the power), `*diskState` (`dropIO`); and `sim`'s
+calls downward only: `*fleet`, `*siteHardware` (`endBoot`, `awaitBoot`,
+`runs`, `reached`, `playerReaches`, `place`, the power), `*disks`
+(`dropIO`); and `sim`'s
 helper `seconds`. Loading its records, it is handed the coordinator's
 `hasImage` as a function, for that call only. Its field sits in the
 embedded `durability` struct (`subsystems.go`), so `Game` keeps its 25
@@ -140,8 +150,7 @@ the ownership table (`tools/quality/ownership/owners.txt`), with
 `boxlife.go` its file: the coordinator reaches its records through its
 methods only. The coordinator keeps what crosses further: re-marking
 reach after a recovery's start or end, the notices, the restore's abort,
-and the site hardware's ports `changeBox`, `runs` and `encrypted`, thin
-delegations to it.
+and `changeBox`, a thin delegation to it.
 
 ### 3.2 The site hardware: `siteHardware` (`site_hardware.go`, `hardware.go`, the hardware files)
 
@@ -150,22 +159,52 @@ arrays, power, the shop, reach, the player's place and trip, spares,
 orders, lines, suppliers, tickets, the known-state projection), its next
 instant, the hardware sensors' observables. Handed at build, read only:
 the scenario's hardware block and boxes, the seed, the clock, `*fleet`,
-the part kinds' and actions' registries. Its ports, `hwPorts`, defined by
-it, implemented by `*Game`, handed per call and never held: the boxes
-(`settleBox`, `changeBox`, `runs`, `OwnAction`; `changeBox`, `runs` and
-`encrypted` delegate to `boxlife`), durability (`arrayLostData`; and
-`settleBox`, which hands a restoring box to the restores), the flow plan
-(`markReach`), the player
-(`PlayerReaches`, `consoleAnswers`, `actionFailed`), the outbox
-(`notify`), the validator's reads (`recordFailure`), the coordinator
-(`newPartID`, `entryFor`); `*books` for trips and purchases. Its instant
-kinds are a table, `hardwareKinds` (`due`, `apply`, `next`). State: the
-`hardware` section.
+the part kinds' and actions' registries, the segments' ids (which a part
+installed in play does not take, `newPartID`); `*books` for trips and
+purchases, per call. Its instant kinds are a table, `hardwareKinds`
+(`due`, `apply`, `next`). State: the `hardware` section.
+
+It calls nothing above it (v0.5.2 MS §6.1). A command changes the
+equipment and records **facts** (`facts.go`), in the order they happened,
+in one slice it keeps and reuses (`facts`; a quiet tick records none and
+allocates nothing): a box's equipment changed (with whether it was down
+for want of a power supply and whether the player's swap made the
+change), power back for a box, an array's data lost, a reinstall ended, a
+notice, the player arrived with the actions waiting, a part failure to
+record for the validator. The coordinator takes them (`Facts`) and, once
+handed on, drops them (`forget`); then the site **replans** (`Replan`:
+the reach flags, then the next instant), reporting whether it set the
+reach flags, for the coordinator to mark each call's reach (`markReach`).
+What its former ports answered: whether a box runs or is encrypted,
+decided by `boxlife` as it receives the fact; the player's own action
+(`ownAction`) and a new part's id (`newPartID`), inside it; a console's
+answer, checked by the coordinator before `rebuildArray`, which returns
+its own reason; the player's reach, by its one-method interface
+`Reacher`, which `boxlife` answers, handed per call to `markUnseen` and
+`keepKnown`, asked once a minute.
 
 ### 3.3 Durability: embedded, known debt
 
-Owns the disks' state (`diskState`, `disk.go`: I/O backlogs, data held,
-object storage's month) and the backups' (`durabilityState`,
+The disks are `disks` (`disk.go`, v0.5.2 MS §5.2): a type of `sim` in the
+`durability` embedded struct that owns each box's disk state (data sizes
+with the KB written in the minute, I/O queue backlogs, the stored total
+per box, the writes the flow's input carries, object storage's GB-days of
+the month) and saves its two parts, `io_backlog` and `data`. Every write
+goes through a command: `resetStored` and `addStored`, `keepIO` and
+`dropIO`, `resetWrites` and `appendWrite`, `addWrites`, `growData`,
+`closeStorageDay`, and `setDataGB` (a restored copy's size); the rest is
+answers (`usedGB`, `capacityGB`, `full`, `ioRates`, `gauge`,
+`dataIndex`, `dataGB`, and so on). It is handed `*fleet` and
+`*siteHardware` at build and calls them downward only (the site's array
+through `arrayRates` and `arrayCapacityGB`); nothing below calls it.
+The recomputation of the stored totals (`restock`) stays with
+durability, which calls `addStored` in the order the total is summed.
+The data's losses and whether their RPO and RTO failed are durability's
+(`dataLoss`, one per data in `durabilityState.loss`, written by
+`losses.go` and `restore.go`). `disks.Holder` is not yet declared. The
+ownership table marks `disks` split, with `disk.go`'s records.
+
+Durability owns the backups' state (`durabilityState`,
 `durability.go`: policies, copies, transfers, couriers and media, losses,
 shocks, restores), with continuous shipping (`continuous.go`),
 transfers, restores, recovery and losses in their own files; the boxes'
@@ -179,13 +218,12 @@ the books, the market, the outbox), 9 calls back into the game
 (`changeBox`, `runs`, `OwnWorkInProgress`, `consoleAnswers`,
 `actionFailed`, `markReach`, `serves`, `flowServes`, `drawDuration`), 8
 flow-plan reads and writes (a count taken before `boxlife` took the box's
-life). Two cycles run through the hardware today: the hardware calls
-durability (`arrayLostData`, and `settleBox`'s restore abort, through
-`hwPorts`) and durability calls the hardware back (`remakeArray` when a
-reinstall or an image restore ends, the coordinator's `markReach`, and
-its reads of parts, arrays and reach); the hardware calls `boxlife`
-(`changeBox`, `runs`, `encrypted`, through `hwPorts`) and `boxlife`
-calls the hardware (`endBoot`, `runs`). Durability reads `g.hardware`
+life). The hardware no longer calls durability or `boxlife`: what it has
+to say it records as facts, which the coordinator hands to them (§3.2);
+durability calls the hardware (`remakeArray` when a reinstall or an image
+restore ends, the coordinator's `markReach`, and its reads of parts,
+arrays and reach), and `boxlife` calls it (`endBoot`, `awaitBoot`,
+`runs`), downward. Durability reads `g.hardware`
 directly and reaches the
 flow's input and outputs directly (the transfers' arrivals, the disks'
 I/O): no slots exist. Its ports are designed, and durability extracted,
@@ -277,6 +315,26 @@ actions, in queueing order). Entries sort by class, rank, sequence,
 generation, then kind. Tick 0's non-action entries run when the game is
 built (`opening`).
 
+**A command of the site hardware** (a hardware instant, an entry's
+hardware surface, a hardware action) is followed by the coordinator's
+`afterSite` (`facts.go`): it takes the facts the command recorded, in
+order, and hands each to its receiver by the fixed table `routes`, the
+row chosen by `routeFact` from the fact alone (no access to the game or
+any subsystem's state): a box's change, power back and a reinstall's end
+to `boxlife`; an array's data lost to durability (`arrayLostData`); a
+notice to the outbox; the player's arrival to the coordinator, which
+applies the waiting actions one by one, each through the player's entry
+for its kind; a failure to record to the validator's reads
+(`recordFailure`). What a receiver returns is a fact for the same table:
+"a restoring box changed" to durability (`settleRestoring`), "the swap
+booted the box" to the site hardware (`markPlayerBoot`). **The hand-on
+rule:** everything a receiver returns is handed on, in order, before the
+next fact is taken (an array lost while its box restores: the restore
+failed, then data lost). A receiver may run a command of its own (an
+action on arrival); its facts are handed on first. Then the site
+replans once, and the coordinator marks each call's reach where the
+reach flags were set.
+
 ## 5. Actions: the route
 
 A player action goes from `client` or the UI through `httpapi` and
@@ -289,7 +347,10 @@ simulation's own. In the queue phase `Game.apply` sends an alert action
 to monitoring; an answer to the coordinator's `answerOffer` (the
 market's offer, then the offer's effects); a hardware action to the
 coordinator's `applyHardwareAction` (the site hardware, the books, the
-entry's `ApplyOn`); a policy action to durability's `backupNow` or
+entry's `ApplyOn`; each command of the site hardware's followed by its
+facts handed on, §4; `rebuild_array`'s console checked before the site
+hardware is called, which returns its own reason for an action that
+fails); a policy action to durability's `backupNow` or
 `applyPolicy`, on the game; a box action to its entry's `Apply` through
 `entryGame`.
 
@@ -307,7 +368,8 @@ the scenario at build; an absent one writes nothing; a new one is
 appended last. The order is the coordinator's; most bodies are their
 subsystem's methods, the alerts' and a few one-field sections inline. A
 section may be written by several owners in turn, each its part with no
-header, in the section's byte order: `durability`'s holds `boxlife`'s two
+header, in the section's byte order: `io_backlog` and `data` are
+`disks`' (`disk.go`); `durability`'s holds `boxlife`'s two
 parts, the region outage's end after the broken backups and the recovery
 records last, after the free egress used.
 `Game.Hash` is the encoding's SHA-256. `EncodeOutputs` carries what the
@@ -329,7 +391,10 @@ an invalid one is ignored and the save replayed in full.
 - **Where a kind is resolved:** components when the boxes are built,
   part kinds when the hardware is, events, objectives and segment models
   at build, an action's entry and route when it is queued; the entry is
-  kept with what it resolves. Hardware instants: `hardwareKinds`.
+  kept with what it resolves. Hardware instants: `hardwareKinds`. The
+  site hardware's facts: the coordinator's table `routes` (`facts.go`),
+  one row per fact kind, its receiver and its hand-over; a new fact kind
+  adds its row.
 - **Seams (MS v0.5.1 §13, renumbered by D573, D574; the engine's
   decoupling, durability's ports and the flow's slots, comes first, in
   v0.5.2, D577):**

@@ -227,7 +227,11 @@ func (g *Game) applyHardwareAction(kind string, h registry.HardwareAction, tk re
 	case registry.DoerContractor:
 		g.intervention(ledger.KindContractorFee, k, st.Contractor)
 	case registry.DoerSelf:
-		if g.hardware.awaitArrival(k, thenAction{kind: kind, targetKind: tk, target: target, params: p}, g.tick, &g.books, g) {
+		n := len(g.hardware.Facts())
+		if waits, started := g.hardware.awaitArrival(k, thenAction{kind: kind, targetKind: tk, target: target, params: p}, g.tick, &g.books); waits {
+			if started {
+				g.afterSite(n)
+			}
 			return
 		}
 	default:
@@ -237,22 +241,23 @@ func (g *Game) applyHardwareAction(kind string, h registry.HardwareAction, tk re
 }
 
 // awaitArrival puts action a, by the player on site k, on the trip there
-// at tick t, starting the trip when none is under way, and reports true;
-// false, the trip left as it is, when the player is on site k already and
-// the action applies at once.
-func (s *siteHardware) awaitArrival(k int, a thenAction, t int64, b *books, co hwPorts) bool {
+// at tick t, starting the trip when none is under way (started), and
+// reports waits; not, the trip left as it is, when the player is on site k
+// already and the action applies at once.
+func (s *siteHardware) awaitArrival(k int, a thenAction, t int64, b *books) (waits, started bool) {
 	hw := s.hw
 	if hw.trip == nil && hw.playerAt == k {
-		return false
+		return false, false
 	}
 	if hw.trip == nil {
-		s.startTrip(k, t, b, co)
+		s.startTrip(k, t, b)
+		started = true
 	}
 	if hw.trip.dest != k {
 		panic(fmt.Sprintf("sim: %s by self on site %d while travelling to %d", a.kind, k, hw.trip.dest))
 	}
 	hw.trip.then = append(hw.trip.then, a)
-	return true
+	return true, started
 }
 
 // intervention books a doer's cost on site k at the tick being processed.
@@ -266,12 +271,16 @@ func (g *Game) intervention(kind ledger.EntryKind, k int, cost *money.Amount) {
 }
 
 // GoOnSite starts the player's trip to the site.
-func (e *entryGame) GoOnSite(site int) { e.g.hardware.startTrip(site, e.g.tick, &e.g.books, e.g) }
+func (e *entryGame) GoOnSite(site int) {
+	n := len(e.g.hardware.Facts())
+	e.g.hardware.startTrip(site, e.g.tick, &e.g.books)
+	e.g.afterSite(n)
+}
 
 // startTrip starts the player's trip to site k at tick t: its travel cost
 // booked in the books, the player elsewhere, the arrival the travel time
 // later. A trip under way is a bug: the listing offers none.
-func (s *siteHardware) startTrip(k int, t int64, b *books, co hwPorts) {
+func (s *siteHardware) startTrip(k int, t int64, b *books) {
 	hw := s.hw
 	if hw.trip != nil {
 		panic(fmt.Sprintf("sim: a trip to site %d while travelling to %d", k, hw.trip.dest))
@@ -281,7 +290,6 @@ func (s *siteHardware) startTrip(k int, t int64, b *books, co hwPorts) {
 	b.cash.add(failures)
 	hw.trip = &trip{dest: k, start: t, arrive: t + s.travelTicks(k)}
 	hw.playerAt = outside
-	s.plan(co)
 }
 
 func dueArrival(s *siteHardware, t int64, q []entry) []entry {
@@ -291,10 +299,10 @@ func dueArrival(s *siteHardware, t int64, q []entry) []entry {
 	return q
 }
 
-// applyArrival puts the player on the trip's destination, notices it, then
-// applies each action waiting for the arrival, in acceptance order, by the
-// player on site.
-func applyArrival(s *siteHardware, co hwPorts, t, _ int64) {
+// applyArrival puts the player on the trip's destination. Its facts: the
+// notice, then the player arrived with the actions waiting for it, which the
+// coordinator applies in acceptance order, by the player on site.
+func applyArrival(s *siteHardware, t, _ int64) {
 	hw := s.hw
 	tr := hw.trip
 	if tr == nil || tr.arrive != t {
@@ -302,14 +310,8 @@ func applyArrival(s *siteHardware, co hwPorts, t, _ int64) {
 	}
 	hw.trip, hw.playerAt, hw.lastArrival = nil, tr.dest, t
 	st := &s.block.Sites[tr.dest]
-	co.notify(NoticeArrivedOnSite, Info, "You are on site at "+st.Label+".", Field{Name: "site", Value: st.ID})
-	for _, a := range tr.then {
-		e, err := s.actions.Lookup(a.kind)
-		if err != nil {
-			panic(fmt.Sprintf("sim: an action on arrival: %v", err))
-		}
-		e.Impl.(registry.HardwareAction).ApplyOn(co.entryFor(true, a.kind), a.targetKind, a.target, a.params)
-	}
+	s.facts = append(s.facts, noticeFactOf(NoticeArrivedOnSite, Info, "You are on site at "+st.Label+".", Field{Name: "site", Value: st.ID}),
+		fact{kind: factArrived, at: tr.dest, then: tr.then})
 }
 
 func nextArrival(s *siteHardware) int64 {

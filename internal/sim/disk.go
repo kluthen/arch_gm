@@ -5,6 +5,7 @@ package sim
 // holds growing by its writes and capped at its disk, the disk gauge, and
 // cloud object storage's stored GB-days billed on the 1st.
 //
+// @spec-link [[specification_sim_disks]]
 // @spec-link [[rule_disk_io_is_a_queue]]
 // @spec-link [[rule_disk_full_rejects_writes]]
 // @spec-link [[rule_disk_gauge_host_metric]]
@@ -17,20 +18,25 @@ package sim
 
 import (
 	"math"
+	"slices"
 
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/ledger"
-	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
 
 // kbPerGB converts the writes, in KB, to the data's size, in GB.
 const kbPerGB = 1024 * 1024
 
-// diskState is the boxes' disks. ioBox, dataAt and clouds are fixed by the
-// scenario; writes by the flow's layout.
-type diskState struct {
+// disks says what each box's disk holds, how fast it is and how full
+// (specification_sim_disks). It owns the data's sizes, the I/O queues, the
+// stored totals, the writes the flow's input carries and object storage's
+// month; every write to them goes through its commands. It holds, from
+// build, the boxes and the site hardware, which it reads; nothing below
+// calls it. ioBox, dataAt and clouds are fixed by the scenario; writes by the
+// flow's layout.
+type disks struct {
 	// backups tells that a backup can run: the scenario declares policies
 	// or makes a policy action available or unlockable.
 	backups bool
@@ -55,20 +61,19 @@ type diskState struct {
 	// the layout; writeBox tells, per box, that one of them is its.
 	writes   []writeRef
 	writeBox []bool
+
+	boxes *fleet
+	site  *siteHardware
 }
 
 // dataState is one data: its id, its box, its size in GB at the end of
-// the last minute, and the KB written to it in the minute under way.
+// the last minute, and the KB written to it in the minute under way. Its
+// losses are durability's (dataLoss).
 type dataState struct {
 	id       string
 	box      int
 	gb       float64
 	writesKB float64
-	// losses are the data's losses not yet restored, oldest first
-	// (losses.go); rpoFailed and rtoFailed tell that a settled loss failed
-	// its tier's objective.
-	losses               []lossState
-	rpoFailed, rtoFailed bool
 }
 
 // writeRef is a class of the flow's input that writes: its journey's and
@@ -79,182 +84,80 @@ type writeRef struct {
 	kb   float64
 }
 
-// stores tells whether box i holds copies rather than data of its own:
-// object storage, disk space and no data (MS v0.5 §11.5).
-func (g *Game) stores(i int) bool {
-	p := g.fleet.boxes[i].prof
-	return p.Space && !p.Data
-}
-
-// buildDisk fixes the I/O boxes, the data and the cloud object storage
-// boxes from the scenario.
-func (g *Game) buildDisk() {
-	d := &g.disk
-	n := len(g.fleet.boxes)
+// build fixes the I/O boxes, the data and the cloud object storage boxes
+// from the scenario; backups tells that a backup can run.
+func (d *disks) build(boxes *fleet, site *siteHardware, sc *scenario.Scenario, backups bool) {
+	d.boxes, d.site = boxes, site
+	n := boxes.count()
 	d.ioBox, d.ioBacklog, d.dataAt, d.stored = make([]bool, n), make([]float64, n), make([]int, n), make([]float64, n)
 	d.writeBox = make([]bool, n)
-	d.backups = len(g.sc.Policies) > 0 || g.policyActionReachable()
-	for i := range g.fleet.boxes {
-		d.ioBox[i] = d.backups && g.fleet.boxes[i].prof.IO
+	d.backups = backups
+	for i := range n {
+		d.ioBox[i] = d.backups && boxes.profile(i).IO
 	}
-	for _, tree := range g.sc.CallTrees() {
+	for _, tree := range sc.CallTrees() {
 		for _, st := range tree {
-			if b, ok := g.fleet.boxByID[st.Box]; ok && st.IOOps > 0 && g.fleet.boxes[b].prof.IO {
+			if b, ok := boxes.index(st.Box); ok && st.IOOps > 0 && boxes.profile(b).IO {
 				d.ioBox[b] = true
 			}
 		}
 	}
-	for i, b := range g.sc.Architecture.Boxes {
+	for i, b := range sc.Architecture.Boxes {
 		d.dataAt[i] = -1
 		if b.Data != nil {
 			d.dataAt[i] = len(d.data)
 			d.data = append(d.data, dataState{id: b.Data.ID, box: i, gb: b.Data.GB})
 		}
-		if g.hardware.place(i) == outside && g.stores(i) {
+		if site.place(i) == outside && boxes.stores(i) {
 			d.clouds = append(d.clouds, i)
 		}
 	}
 	d.gbDays = make([]float64, len(d.clouds))
 }
 
-// stepCosts is p with its step's costs beyond CPU (MS v0.5 §11.2), for a
-// journey's step and a workload's alike.
-func stepCosts(p pathStep, st registry.JourneyStep) pathStep {
-	p.ioOps, p.ioKB, p.memMB, p.ownMem, p.writesKB = st.IOOps, st.IOKB, st.MemMB, st.OwnMem, st.WritesKB
-	return p
-}
+// The commands: every write to the disks' state.
 
-// class is a path step's flow class at its place n on the path.
-func (g *Game) class(st pathStep, n int) flow.Class {
-	c := flow.Class{Box: g.inBox[st.box], CPU: st.cpu, Calls: st.calls, Back: st.back,
-		IOOps: st.ioOps, IOKB: st.ioKB, Writes: st.writesKB > 0}
-	if st.ownMem {
-		c.MemMB = st.memMB
-	}
-	if st.caller >= 0 && st.caller != n-1 {
-		c.Caller = st.caller + 1
-	}
-	return c
-}
+// resetStored empties every box's stored total, before the recomputation
+// adds each holder's bytes.
+func (d *disks) resetStored() { clear(d.stored) }
 
-// diskInput sets box i's disk figures in its flow box for the tick: its
-// I/O capacity, its I/O backlog, whether its data fills its disk, and for
-// object storage, its first-byte latency. A box no class of I/O calls has
-// no I/O queue to size (the flow reads the capacity only for an I/O
-// class), so it is given none; the fullness of its disk is read only for a
-// box a write class calls, the one class it rejects.
-func (g *Game) diskInput(i int, fb *flow.Box) {
-	bx := &g.fleet.boxes[i]
-	if !bx.prof.IO {
-		return
-	}
-	fb.DiskFull = g.disk.writeBox[i] && g.diskFull(i)
-	if !g.disk.ioBox[i] && bx.prof.CPU {
-		return
-	}
-	fb.IOPS, fb.MBps = g.ioRates(i)
-	fb.IOBacklog = g.disk.ioBacklog[i]
-	if !bx.prof.CPU {
-		fb.ObjectStorage = true
-		fb.Latency = bx.spec.LatencyMs / 1000
-	}
-}
-
-// ioRates is box i's I/O capacity for the tick: a cloud size's iops and
-// mb_s; a site box's array's, its disk models' rates summed over the disks
-// that serve reads (every disk when none does: the box then serves
-// nothing), the parity write penalty ignored, halved while it rebuilds.
-func (g *Game) ioRates(i int) (iops, mbs float64) {
-	if !g.SiteBox(i) {
-		z := g.fleet.sizeOf(g.fleet.boxes[i].size)
-		return float64(z.IOPS), float64(z.MBs)
-	}
-	hw := g.hardware.hw
-	a := &hw.arrays[hw.array[i]]
-	sum := func(serving bool) {
-		for k, d := range a.disks {
-			p := &hw.parts[d]
-			disk := hw.models[p.model].Disk
-			if disk == nil || (serving && (p.failed || !a.inSync[k])) {
-				continue
-			}
-			iops += float64(disk.IOPS)
-			mbs += float64(disk.MBs)
-		}
-	}
-	if sum(true); iops == 0 || mbs == 0 {
-		iops, mbs = 0, 0
-		sum(false)
-	}
-	if g.ArrayState(i) == ArrayRebuilding {
-		iops, mbs = iops/2, mbs/2
-	}
-	return iops, mbs
-}
-
-// capacityGB is box i's disk space in GB, and whether it is bounded: a
-// site box's array's (its disks that hold data, at its smallest disk's
-// capacity); a cloud database's size's disk; cloud object storage's is
-// unbounded, as is a box with no disk space.
-func (g *Game) capacityGB(i int) (float64, bool) {
-	bx := &g.fleet.boxes[i]
-	switch {
-	case !bx.prof.Space:
-		return 0, false
-	case g.SiteBox(i):
-		hw := g.hardware.hw
-		a := &hw.arrays[hw.array[i]]
-		n := len(a.disks)
-		smallest := int64(-1)
-		for _, d := range a.disks {
-			if disk := hw.models[hw.parts[d].model].Disk; disk != nil && (smallest < 0 || disk.CapacityGB < smallest) {
-				smallest = disk.CapacityGB
-			}
-		}
-		return float64(int64(n-a.level.Tolerates(n)) * max(smallest, 0)), true
-	case !bx.prof.Data:
-		return 0, false
-	}
-	return float64(g.fleet.sizeOf(bx.size).DiskGB), true
-}
-
-// usedGB is the disk box i uses: its data, and the copies kept there.
-func (g *Game) usedGB(i int) float64 {
-	used := g.disk.stored[i]
-	if k := g.disk.dataAt[i]; k >= 0 {
-		used += g.disk.data[k].gb
-	}
-	return used
-}
-
-// diskFull tells whether box i's disk is full: bounded, and its use at its
-// capacity. Its write classes are then rejected; reads go on.
-func (g *Game) diskFull(i int) bool {
-	c, ok := g.capacityGB(i)
-	return ok && g.usedGB(i) >= c
-}
+// addStored adds gb to what box i holds beside its own data.
+func (d *disks) addStored(i int, gb float64) { d.stored[i] += gb }
 
 // keepIO keeps box i's I/O backlog after the tick's flow: its queue's
 // when it serves and carries an I/O class, else none.
-func (g *Game) keepIO(i int, o *flow.BoxOutput) {
-	if g.disk.ioBox[i] && o.Serves {
-		g.disk.ioBacklog[i] = o.IOBacklog
+func (d *disks) keepIO(i int, o *flow.BoxOutput) {
+	if d.ioBox[i] && o.Serves {
+		d.ioBacklog[i] = o.IOBacklog
 		return
 	}
-	g.disk.ioBacklog[i] = 0
+	d.ioBacklog[i] = 0
 }
 
 // dropIO drops box i's I/O backlog with its processor's, when it changes
 // state.
-func (d *diskState) dropIO(i int) { d.ioBacklog[i] = 0 }
+func (d *disks) dropIO(i int) { d.ioBacklog[i] = 0 }
+
+// resetWrites empties the flow plan's list of the classes that write.
+func (d *disks) resetWrites() {
+	d.writes = d.writes[:0]
+	clear(d.writeBox)
+}
+
+// appendWrite adds the class at journey j's step k, at box i, adding kb KB
+// per admitted call.
+func (d *disks) appendWrite(j, k, box int, kb float64) {
+	d.writes = append(d.writes, writeRef{j: j, k: k, box: box, kb: kb})
+	d.writeBox[box] = true
+}
 
 // addWrites adds the tick's writes to the minute's: each writing class's
 // admitted calls times its KB, at a box holding data. Elsewhere they are
 // kept by nothing.
-func (g *Game) addWrites() {
-	for _, w := range g.disk.writes {
-		if k := g.disk.dataAt[w.box]; k >= 0 {
-			g.disk.data[k].writesKB += g.outs[w.j].Boxes[w.k].Admitted * w.kb
+func (d *disks) addWrites(outs []flow.Output) {
+	for _, w := range d.writes {
+		if k := d.dataAt[w.box]; k >= 0 {
+			d.data[k].writesKB += outs[w.j].Boxes[w.k].Admitted * w.kb
 		}
 	}
 }
@@ -263,83 +166,183 @@ func (g *Game) addWrites() {
 // them, capped at its box's capacity less the copies kept there, a cap
 // that stops its growth and never shrinks it below its size at the
 // minute's start; the writes start again from 0.
-func (g *Game) growData(t int64) error {
-	for k := range g.disk.data {
-		d := &g.disk.data[k]
-		start := d.gb
-		d.gb += d.writesKB / kbPerGB
-		d.writesKB = 0
-		if c, ok := g.capacityGB(d.box); ok {
-			d.gb = min(d.gb, max(c-g.disk.stored[d.box], start))
+func (d *disks) growData(t int64) error {
+	for k := range d.data {
+		x := &d.data[k]
+		start := x.gb
+		x.gb += x.writesKB / kbPerGB
+		x.writesKB = 0
+		if c, ok := d.capacityGB(x.box); ok {
+			x.gb = min(x.gb, max(c-d.stored[x.box], start))
 		}
-		if !detmath.IsFinite(d.gb) {
-			return detmath.CheckFinite(t, flow.Layer, "data "+d.id+" size", d.gb)
+		if !detmath.IsFinite(x.gb) {
+			return detmath.CheckFinite(t, flow.Layer, "data "+x.id+" size", x.gb)
 		}
 	}
 	return nil
 }
 
-// storageDay adds, at each 00:00 UTC after the start, the day just ended
-// to each cloud object storage box's month: what it stores now, in GB.
-func (g *Game) storageDay(t int64) {
-	if t <= 0 || (g.clock.Start()+t)%secondsPerDay != 0 {
+// closeStorageDay adds, at each 00:00 UTC after the start (start is the
+// game's first instant), the day just ended to each cloud object storage
+// box's month: what it stores now, in GB.
+func (d *disks) closeStorageDay(t, start int64) {
+	if t <= 0 || (start+t)%secondsPerDay != 0 {
 		return
 	}
-	for n, i := range g.disk.clouds {
-		g.disk.gbDays[n] += g.usedGB(i)
+	for n, i := range d.clouds {
+		d.gbDays[n] += d.usedGB(i)
 	}
 }
+
+// setDataGB sets data k's size, a restored copy's.
+func (d *disks) setDataGB(k int, gb float64) { d.data[k].gb = gb }
 
 // storageBills are the month's storage lines, one per cloud object
 // storage box in scenario order, its GB-days so far at its size's price;
 // the month then starts again from 0.
-func (g *Game) storageBills() []ledger.StorageBill {
+func (d *disks) storageBills() []ledger.StorageBill {
 	var out []ledger.StorageBill
-	for n, i := range g.disk.clouds {
-		out = append(out, ledger.StorageBill{Subject: g.fleet.boxes[i].id, GBDays: g.disk.gbDays[n],
-			PriceGBMonth: g.fleet.sizeOf(g.fleet.boxes[i].billed).PriceGBMonth})
-		g.disk.gbDays[n] = 0
+	for n, i := range d.clouds {
+		out = append(out, ledger.StorageBill{Subject: d.boxes.id(i), GBDays: d.gbDays[n],
+			PriceGBMonth: d.boxes.sizeOf(d.boxes.billedSize(i)).PriceGBMonth})
+		d.gbDays[n] = 0
 	}
 	return out
 }
 
-// diskObservable tells whether box i has a disk gauge: it holds data, is a
-// NAS, whose array bounds what it stores, or is a database when a backup
-// can run, since copies may be kept there.
-func (g *Game) diskObservable(i int) bool {
-	return g.disk.dataAt[i] >= 0 || (g.stores(i) && g.SiteBox(i)) || (g.disk.backups && g.fleet.boxes[i].prof.Data)
+// The reads: answers, never fields.
+
+// gbDaysOf is cloud object storage box i's stored GB-days of the month so
+// far, and whether i is one.
+func (d *disks) gbDaysOf(i int) (float64, bool) {
+	for n, c := range d.clouds {
+		if c == i {
+			return d.gbDays[n], true
+		}
+	}
+	return 0, false
 }
 
-// diskValue is box i's disk gauge, as an integer percent of its capacity
+// dataCount is the number of data.
+func (d *disks) dataCount() int { return len(d.data) }
+
+// dataID is data k's id.
+func (d *disks) dataID(k int) string { return d.data[k].id }
+
+// dataBox is the box data k is on.
+func (d *disks) dataBox(k int) int { return d.data[k].box }
+
+// dataGB is data k's size in GB at the end of the last minute.
+func (d *disks) dataGB(k int) float64 { return d.data[k].gb }
+
+// dataIndex is the index of the data of that id, −1 for none.
+func (d *disks) dataIndex(id string) int {
+	return slices.IndexFunc(d.data, func(x dataState) bool { return x.id == id })
+}
+
+// dataIndexOn is the index of the data of that id on box i, −1 for none.
+func (d *disks) dataIndexOn(id string, i int) int {
+	return slices.IndexFunc(d.data, func(x dataState) bool { return x.id == id && x.box == i })
+}
+
+// writesKB is the KB written to data k in the minute under way.
+func (d *disks) writesKB(k int) float64 { return d.data[k].writesKB }
+
+// dataOn is the index of the data box i holds, −1 for none.
+func (d *disks) dataOn(i int) int { return d.dataAt[i] }
+
+// storedOn is what box i holds beside its own data, in GB.
+func (d *disks) storedOn(i int) float64 { return d.stored[i] }
+
+// backupsCanRun tells that a backup can run.
+func (d *disks) backupsCanRun() bool { return d.backups }
+
+// input sets box i's disk figures in its flow box for the tick: its I/O
+// capacity, its I/O backlog, whether its data fills its disk, and for
+// object storage, its first-byte latency. A box no class of I/O calls has
+// no I/O queue to size (the flow reads the capacity only for an I/O
+// class), so it is given none; the fullness of its disk is read only for a
+// box a write class calls, the one class it rejects.
+func (d *disks) input(i int, fb *flow.Box) {
+	prof := d.boxes.profile(i)
+	if !prof.IO {
+		return
+	}
+	fb.DiskFull = d.writeBox[i] && d.full(i)
+	if !d.ioBox[i] && prof.CPU {
+		return
+	}
+	fb.IOPS, fb.MBps = d.ioRates(i)
+	fb.IOBacklog = d.ioBacklog[i]
+	if !prof.CPU {
+		fb.ObjectStorage = true
+		fb.Latency = d.boxes.boxSpec(i).LatencyMs / 1000
+	}
+}
+
+// ioRates is box i's I/O capacity for the tick: a cloud size's iops and
+// mb_s; a site box's array's (arrayRates).
+func (d *disks) ioRates(i int) (iops, mbs float64) {
+	if !d.site.siteBox(i) {
+		z := d.boxes.sizeOf(d.boxes.size(i))
+		return float64(z.IOPS), float64(z.MBs)
+	}
+	return arrayRates(d.site, i)
+}
+
+// capacityGB is box i's disk space in GB, and whether it is bounded: a
+// site box's array's (arrayCapacityGB); a cloud database's
+// size's disk; cloud object storage's is unbounded, as is a box with no
+// disk space.
+func (d *disks) capacityGB(i int) (float64, bool) {
+	prof := d.boxes.profile(i)
+	switch {
+	case !prof.Space:
+		return 0, false
+	case d.site.siteBox(i):
+		return arrayCapacityGB(d.site, i), true
+	case !prof.Data:
+		return 0, false
+	}
+	return float64(d.boxes.sizeOf(d.boxes.size(i)).DiskGB), true
+}
+
+// usedGB is the disk box i uses: its data, and the copies kept there.
+func (d *disks) usedGB(i int) float64 {
+	used := d.stored[i]
+	if k := d.dataAt[i]; k >= 0 {
+		used += d.data[k].gb
+	}
+	return used
+}
+
+// full tells whether box i's disk is full: bounded, and its use at its
+// capacity. Its write classes are then rejected; reads go on.
+func (d *disks) full(i int) bool {
+	c, ok := d.capacityGB(i)
+	return ok && d.usedGB(i) >= c
+}
+
+// observable tells whether box i has a disk gauge: it holds data, is a
+// NAS, whose array bounds what it stores, or is a database when a backup
+// can run, since copies may be kept there.
+func (d *disks) observable(i int) bool {
+	return d.dataAt[i] >= 0 || (d.boxes.stores(i) && d.site.siteBox(i)) || (d.backups && d.boxes.profile(i).Data)
+}
+
+// gauge is box i's disk gauge, as an integer percent of its capacity
 // in use at the last minute's end, never above 100: no data when its basic
 // metrics have none for that minute (the box down all of it).
-func (g *Game) diskValue(i int) Value {
-	if len(g.fleet.boxes[i].readings) == 0 || !g.fleet.boxes[i].readings[0].Data {
+func (d *disks) gauge(i int) Value {
+	if r := d.boxes.readings(i); len(r) == 0 || !r[0].Data {
 		return Value{}
 	}
-	c, ok := g.capacityGB(i)
+	c, ok := d.capacityGB(i)
 	if !ok || c <= 0 {
 		return Value{}
 	}
-	return intValue(min(int64(math.Floor(g.usedGB(i)/c*100+0.5)), 100))
+	return intValue(min(int64(math.Floor(d.usedGB(i)/c*100+0.5)), 100))
 }
-
-// The reads a refusing action makes (registry.StateView).
-
-// BoxID is box i's id.
-func (g *Game) BoxID(i int) string { return g.fleet.boxes[i].id }
-
-// BoxIndex is the index of the box of that id.
-func (g *Game) BoxIndex(id string) (int, bool) {
-	i, ok := g.fleet.boxByID[id]
-	return i, ok
-}
-
-// DataGB is the disk box i's data and the copies kept there use, in GB.
-func (g *Game) DataGB(i int) float64 { return g.usedGB(i) }
-
-// SizeDiskGB is the size's disk, in GB.
-func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.sizeOf(size).DiskGB }
 
 // ioBacklogSection is the I/O queues' optional state section
 // (specification_state_io_backlog_section): each I/O box's backlog, in
@@ -371,8 +374,8 @@ var ioBacklogSection = &optionalSection{
 				continue
 			}
 			v := d.Float()
-			if d.Err() == nil && (!detmath.IsFinite(v) || v < 0 || v > float64(g.fleet.boxes[i].spec.MaxQueue)) {
-				d.Fail("io_backlog: box %s: backlog %v outside [0, %d]", g.fleet.boxes[i].id, v, g.fleet.boxes[i].spec.MaxQueue)
+			if d.Err() == nil && (!detmath.IsFinite(v) || v < 0 || v > float64(g.fleet.boxSpec(i).MaxQueue)) {
+				d.Fail("io_backlog: box %s: backlog %v outside [0, %d]", g.fleet.id(i), v, g.fleet.boxSpec(i).MaxQueue)
 			}
 			g.disk.ioBacklog[i] = v
 		}
@@ -387,7 +390,7 @@ var dataSection = &optionalSection{
 	name:    "data",
 	present: func(*scenario.Scenario) bool { return false },
 	presentIn: func(g *Game) bool {
-		return len(g.disk.data) > 0 || len(g.disk.clouds) > 0 || g.anyStores()
+		return len(g.disk.data) > 0 || len(g.disk.clouds) > 0 || g.fleet.anyStores()
 	},
 	encode: func(g *Game, e *encoder) {
 		for _, d := range g.disk.data {
@@ -411,18 +414,7 @@ var dataSection = &optionalSection{
 			x.writesKB = check(x.id+"'s writes", d.Float())
 		}
 		for n := range g.disk.gbDays {
-			g.disk.gbDays[n] = check(g.fleet.boxes[g.disk.clouds[n]].id+"'s GB-days", d.Float())
+			g.disk.gbDays[n] = check(g.fleet.id(g.disk.clouds[n])+"'s GB-days", d.Float())
 		}
 	},
-}
-
-// anyStores tells whether the game has an object storage box, on a site
-// or not.
-func (g *Game) anyStores() bool {
-	for i := range g.fleet.boxes {
-		if g.stores(i) {
-			return true
-		}
-	}
-	return false
 }

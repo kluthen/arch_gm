@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v14 (2026-12-16): the Go benchmarks recorded at every wave gate against M0 and the last gate (spec D607; M1, workflow deltas); the moved subsystems' fields grouped, `Game` never over 25 fields (spec D608; chunks 13, 20, 27). v13 (2026-12-16): the wave 2 structural review's placements (`seconds` to `clock`, chunk 12; `boxStateCode` and its inverse to `boxes`, chunk 11; `recoveryKind` into `boxlife.go`, chunk 13; `recovery.go`, chunk 10; `hasImage`'s note, chunk 13). v12 (2026-12-16): the probe's findings (chunk 6, G4 on D-b), the trees' order inside a group (spec D606; chunks 14, 16). v11 (2026-12-16): a completion allowed from down, a crash's
+Status: v16 (2026-12-16): the wave 3 structural review's findings (spec D609: MS §6.1's ports, `entryFor` gone; spec D610: `boxlife.settle`'s own result type at chunk 12; chunk 12's split of `facts.go`, `OwnAction`, the site's exported reads and the joins; chunks 11–13's Changes after chunks 9–10; the cycles' expected figures; the `afterSite` note, chunks 12, 23). v15 (2026-12-16): the wave 3 preflight's corrections (chunks 9, 10: Atoms lines, chunk 9's Changes and capture named as `specification_sim_disks` names `disks`' commands). v14 (2026-12-16): the Go benchmarks recorded at every wave gate against M0 and the last gate (spec D607; M1, workflow deltas); the moved subsystems' fields grouped, `Game` never over 25 fields (spec D608; chunks 13, 20, 27). v13 (2026-12-16): the wave 2 structural review's placements (`seconds` to `clock`, chunk 12; `boxStateCode` and its inverse to `boxes`, chunk 11; `recoveryKind` into `boxlife.go`, chunk 13; `recovery.go`, chunk 10; `hasImage`'s note, chunk 13). v12 (2026-12-16): the probe's findings (chunk 6, G4 on D-b), the trees' order inside a group (spec D606; chunks 14, 16). v11 (2026-12-16): a completion allowed from down, a crash's
 auto-recovery (spec D604; chunk 8); `boxlife`'s field inside
 `durability` until chunk 13 (spec D605; chunks 8, 13). v10
 (2026-12-16): the wave 2 preflight's Atoms lines (chunks 6–8). v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
@@ -125,7 +125,7 @@ corrected.
 |---|---|---|---|
 | 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | merged into `main` (f0a423ff) |
 | 2 | 6, 7, 8 | wave 1 | merged into `main` (2026-12-16) |
-| 3 | 9, 10 | wave 2 | planned — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
+| 3 | 9, 10 | wave 2 | gated (2026-12-16), merge on the owner's word — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | planned — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
 | 5 | 13, 14 | wave 4; G4 | planned — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
 | 6 | 15, 16 | wave 5 | planned — two chunks: both change the flow phase after 14; 15 before 16 |
@@ -250,7 +250,7 @@ which holds the five guards cut 1 needs.
   |---|---|
   | Subsystems done as packages | the ownership table (`tools/quality/ownership/owners.txt`): the owners marked done, each a package under `internal/sim/`, out of [MS §5.2](master-spec.md#52-the-subsystems)'s subsystems |
   | `Game`'s methods | the per-type check (`tools/quality/shape`, its report from `make quality`): `Game`'s declared methods, the count of spec D595, with its ceiling |
-  | Cycles among subsystems | between packages: none, or the build fails (the compiler; `internal/deps_test.go` allows only [MS §5.3](master-spec.md#53-the-graph)'s downward imports). Among the subsystems still inside `sim`: the driver's count by the [map's method](map.md#2-how-it-was-measured-and-its-limits) (calls and field accesses read with `go/types`), said in the table as a hand count (spec D601): each function assigned to an owner by the ownership table's `type` and `files` records, else by the map's hand assignment; an upward interface counts as an edge to the package that declares it. Re-measured at the gates of the waves holding chunks 8, 10, 13, 17, 19 and 22; at other gates the last figure is carried, said so. Expected: 1 until chunk 13, then the cycle of `traffic`, `market` and durability, 0 from chunk 17 |
+  | Cycles among subsystems | between packages: none, or the build fails (the compiler; `internal/deps_test.go` allows only [MS §5.3](master-spec.md#53-the-graph)'s downward imports). Among the subsystems still inside `sim`: the driver's count by the [map's method](map.md#2-how-it-was-measured-and-its-limits) (calls and field accesses read with `go/types`), said in the table as a hand count (spec D601): each function assigned to an owner by the ownership table's `type` and `files` records, else by the map's hand assignment; an upward interface counts as an edge to the package that declares it. Re-measured at the gates of the waves holding chunks 8, 10, 13, 17, 19 and 22; at other gates the last figure is carried, said so. Expected: 1 (`traffic`, `market`, durability) from chunk 10, 0 from chunk 17 |
   | Types over the limit | M3, the per-type check's report: the exceptions list's lines, their number, each type's count against its ceiling |
   | Bench vs M0 | M1: each bench scenario's mean tick as a share of M0, the worst named; the Go benchmarks (`BenchmarkTick`, `BenchmarkTickHardware` and the rest of `make bench`'s), best of three, each against M0 and against the last gate (spec D607), recorded, not gating |
 - **The sweep** (`make whole-game`) and `make e2e`: at the release gate
@@ -637,11 +637,12 @@ Architecture doc: §3.1, §3.3, §4, §6
 
 ### Chunk 9 — `disks` out of durability
 
-Status: planned
+Status: merged (w3, d0664ad9)
+Record: 6f1f8001, merge d0664ad9. Differs from the capture's wording (for the wave sync): a tenth command `setDataGB` (a restored copy's size); `addWrites(outs)`, `closeStorageDay(t, start)`; the loss record `dataLoss` in `durabilityState.loss`. Free functions moved to their owners' files (`fleet.go`, `boxes.go`, `segments.go`, `rebuild.go`'s `arrayRates`, `arrayCapacityGB`); `Game`'s method ceiling 474 → 466. Wave log, wave 3.
 Wave: 3
 Owner: builder
 Depends on: chunks 5, 8
-Architecture capture: `disks`' commands (the stored totals set, the disk queue kept, data growth) and `disks.Holder`
+Architecture capture: `disks`' commands (`resetStored`, `addStored`, `keepIO`, `dropIO`, `resetWrites`, `appendWrite`, `addWrites`, `growData`, `closeStorageDay`; `specification_sim_disks`) and `disks.Holder` (captured now, declared at chunk 18; `specification_sim_disk_holder`)
 Architecture doc: §3.3, §6
 
 - Goal: the `disks` subsystem of [MS §5.2](master-spec.md#52-the-subsystems)
@@ -667,15 +668,25 @@ Architecture doc: §3.3, §6
   `internal/sim/recovery.go`, `internal/sim/losses.go`,
   `internal/sim/segments.go`, `internal/sim/encode.go`,
   `internal/sim/decode.go`, `internal/sim/tick.go`,
+  `internal/sim/boxlife.go` (its `dropIO` calls),
+  `internal/sim/calls.go`, `internal/sim/continuous.go`,
+  `internal/sim/estimate.go`, `internal/sim/durability_view.go`,
+  `internal/sim/boxes.go` (read the disk state directly today),
   `internal/sim/disk_test.go`, `internal/sim/losses_test.go`,
-  `internal/sim/restore_test.go`.
+  `internal/sim/restore_test.go`, `internal/sim/boxlife_test.go`,
+  `internal/sim/transfers_test.go`, `internal/sim/order_flow_test.go`
+  (their direct field accesses only; an order test's expectation never
+  moves).
 - Shared: `internal/sim/state.go`, `internal/sim/subsystems.go`,
   `internal/sim/export_test.go`, `specs/architecture.md`, the ownership
   table.
 - Interfaces: `boxlife` — chunk 8; `codec` — chunk 7.
 - Spec sections: [MS §5.2](master-spec.md#52-the-subsystems),
   [MS §11.2](master-spec.md#112-the-save).
-- Atoms: none expected.
+- Atoms: `specification_sim_disks`, `specification_sim_disk_holder`
+  (captures); `specification_state_io_backlog_section`,
+  `specification_state_data_section`, `specification_sim_losses`,
+  `specification_sim_boxlife` (`dropIO`).
 - Done when: no function outside `disks` touches its fields (the
   ownership check, `disks` marked split with its `files` records); no
   loss record left on `dataState`; everything passes.
@@ -683,7 +694,8 @@ Architecture doc: §3.3, §6
 
 ### Chunk 10 — The hardware reports facts; its ports are gone
 
-Status: planned
+Status: merged (w3, 817c1208)
+Record: b2c5fe3c, merge 817c1208. Differs from the capture (reported, wave log, wave 3): "the entry an action resolves to" has no fact kind; the arrival fact carries the waiting actions and the coordinator (`applyOnArrival`) applies them, a delivery installing a line calls the site's `installPart` (7 recorded kinds plus 2 `boxlife` returns, not 8). Rows to the coordinator: the failure record to the validator's reads (`Game.recordFailure`), the arrival to the action application. Also changed `known.go`, `observables.go`, `durability_view.go`, `state.go` and nine test files (call sites only), architecture §3.1, §3.3. `Game`'s method ceiling 466 → 463; `siteHardware` held at 132.
 Wave: 3
 Owner: senior (the order inside one hardware change, which only the order tests of chunks 3 and 4 pin)
 Depends on: chunks 8, 9
@@ -714,9 +726,17 @@ Architecture doc: §3.2, §4, §5, §7
   `internal/sim/power_test.go`, `internal/sim/rebuild_test.go`.
 - Shared: `internal/sim/state.go`, `internal/sim/export_test.go`,
   `specs/architecture.md`, the ownership table.
-- Interfaces: `boxlife` — chunk 8; `disks` — chunk 9.
+- Interfaces: `boxlife` — chunk 8; `disks` — chunk 9, its commands as
+  `specification_sim_disks` names them.
 - Spec sections: [MS §6](master-spec.md#6-a-boxs-life-and-the-hardwaredurability-cycle-cut-1).
-- Atoms: `rule_failures_on_one_tick_ordered`, `rule_order_part_action`.
+- Atoms: `rule_failures_on_one_tick_ordered`, `rule_order_part_action`,
+  `specification_sim_site_facts`, `specification_sim_fact_routing`,
+  `specification_sim_fact_hand_on` (captures);
+  `specification_sim_boxlife` (the site `Reacher`);
+  `specification_hardware_instants_queue`,
+  `rule_hardware_instants_order_in_a_tick`;
+  `specification_site_reachability` (`markReach` goes, `PlayerReaches`
+  becomes the `Reacher`); `specification_hardware_state_section`.
 - Done when: `hwPorts` is gone; the site hardware calls nothing above it;
   the routing function, `routeFact` in `internal/sim/facts.go` (named for
   the wave gate's structural review), takes only the fact and has no
@@ -748,12 +768,17 @@ Architecture doc: §2, §3.1, §3.5
   (`boxes` is first held here, not at chunk 8); `boxStateCode` moved
   from `encode.go` to `boxes`, exported with its inverse, which replaces
   the two inline decodes (`fleet.go`'s and `boxlife.decodeRecovery`):
-  one function each way. Out: other subsystems.
+  one function each way; the reads chunk 9 added to `fleet.go`
+  (`profile`, `boxSpec`, `billedSize`, `index`, `stores`, `anyStores`)
+  exported with it; `SensorObservables` (`boxes.go`, returned by
+  `fleet.sensorObservables`) moved to `boxes`, kept reachable in `sim`
+  (Read first). Out: other subsystems.
 - Creates: `internal/sim/boxes/boxes.go`, `internal/sim/books/books.go`,
   and their tests.
 - Changes: `internal/sim/fleet.go`, `internal/sim/boxes.go`,
   `internal/sim/books.go`, `internal/sim/encode.go`,
-  `internal/sim/boxlife.go`, `internal/sim/batch_test.go`,
+  `internal/sim/boxlife.go`, `internal/sim/disk.go` (chunk 9's reads
+  `stores`, `profile`), `internal/sim/batch_test.go`,
   `internal/sim/invoices_test.go`, `internal/sim/money_test.go`, and
   every file of package `sim` that names them.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
@@ -787,28 +812,62 @@ Architecture doc: §2, §3.2
   state by hand (G7). 12b, the site hardware and its files moved to
   `internal/sim/site` with the `hardware` section; its `deps_test.go`
   entry widened (workflow deltas; `rng` allowed); `PartFailure`,
-  `PartStatus` and `ShopModel` kept reachable in `sim` (Read first);
+  `PartStatus`, `ShopModel` and `OwnAction` (`observables.go`) kept
+  reachable in `sim` (Read first);
   `site` marked split and done, with its `files` records; `seconds`
   moved from `internal/sim/clock.go` to the `clock` package, exported,
   every caller (the site's files, `boxlife`, durability) calling it
-  there, no copy. Out: its inner types.
-- Creates: `internal/sim/site/` (the moved files) and its tests.
+  there, no copy. `facts.go` split (12b): the site's vocabulary
+  (`fact`, `factKind`, `noticeFact`, the seven kinds the site records)
+  goes to `site`, exported; the coordinator's table (`routes`,
+  `routeFact`, `afterSite`, `applyOnArrival`, `handNotice`,
+  `applyHardware`) stays in `sim`'s `facts.go`; `thenAction`
+  (`location.go`) exported for `applyOnArrival`. `boxlife.settle`
+  returns its own result type, declared in `boxlife.go`, its values
+  "a restoring box changed" and "the swap booted the box", each one row
+  of `sim`'s table under the hand-on rule; the site's enum loses
+  `factRestoringChanged` and `factSwapBooted` (spec D610). The site's
+  reads used outside it become exported read methods at 12b (12a's
+  read methods reused where they match): the place, the player's
+  place, `siteBox`, `powered`, `sitePowered`, `arrayRates`,
+  `arrayCapacityGB` and the rest `boxlife` and `disks` call; the
+  joins `answers`, `consoleAnswers` (`rebuild.go`) and `BoxCause`
+  (`hardware.go`), with the other `Game` methods the moved files hold,
+  stay in `sim` and read through them. Out: its inner types.
+- Note (no decision): a receiver's nested command calls `afterSite`
+  in the middle of its loop; that is safe only because the arrival
+  fact is the last one `applyArrival` records (`location.go`). The
+  move keeps that order; the chunk says it beside `afterSite`.
+- Creates: `internal/sim/site/` (the moved files) and its tests;
+  `internal/sim/site_joins.go` (the moved files' `Game` methods, the
+  joins among them; split by responsibility if the builder needs,
+  named in the commit).
 - Changes: `internal/sim/site_hardware.go`, `internal/sim/hardware.go`,
   `internal/sim/hardware_view.go`, `internal/sim/power.go`,
   `internal/sim/reach.go`, `internal/sim/rebuild.go`,
   `internal/sim/tickets.go`, `internal/sim/orders.go`,
   `internal/sim/shop.go`, `internal/sim/known.go`,
   `internal/sim/location.go`, `internal/sim/facts.go`,
+  `internal/sim/facts_test.go`, `internal/sim/observables.go`
+  (`OwnAction`), `internal/sim/boxlife.go` (its site reads, `settle`'s
+  result type), `internal/sim/disk.go` (`arrayRates`,
+  `arrayCapacityGB`, `siteBox`, the place),
   `internal/sim/clock.go`, `internal/sim/clock/clock.go`, their
   `_test.go` files, and every file that names them or `seconds`.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
   `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
   table, the exceptions list.
-- Interfaces: `boxes`, `books` — chunk 11.
-- Spec sections: [MS §14.3](master-spec.md#143-the-cuts).
+- Interfaces: `boxes`, `books` — chunk 11; `boxlife` — chunk 8, the
+  facts' table — chunk 10.
+- Spec sections: [MS §6.1](master-spec.md#61-facts-and-the-coordinators-table),
+  [MS §14.3](master-spec.md#143-the-cuts).
 - Atoms: `module_simulation`, `module_internal_packages`,
-  `specification_spares_and_orders_state`.
-- Revisions: the first two, for the new package.
+  `specification_spares_and_orders_state`,
+  `specification_sim_site_facts`, `specification_sim_fact_routing`,
+  `specification_sim_fact_hand_on`.
+- Revisions: the first two, for the new package;
+  `specification_sim_site_facts` and `specification_sim_fact_routing`,
+  for `boxlife`'s own result type (spec D610).
 - Done when: `site` compiles importing nothing above it (cut 1's
   condition, first half); `site` marked done in the ownership table,
   with its `files` records; no package outside `sim` imports `site`;
@@ -843,13 +902,15 @@ Architecture doc: §2, §3.1, §3.3
 - Creates: `internal/sim/disks/`, `internal/sim/boxlife/` and their
   tests.
 - Changes: `internal/sim/disk.go`, `internal/sim/boxlife.go`,
-  `internal/sim/vocab.go`, `internal/sim/boxlife_test.go`, `internal/sim/disk_test.go`,
+  `internal/sim/vocab.go`, `internal/sim/facts.go` (`boxlife`'s
+  result rows, spec D610), `internal/sim/subsystems.go` (the grouped
+  fields, spec D608), `internal/sim/boxlife_test.go`, `internal/sim/disk_test.go`,
   `internal/sim/recovery_test.go`, and every file that names them.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
   `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
   table.
-- Interfaces: `site`, `clock.Seconds` — chunk 12; `boxes`' state code
-  and its inverse — chunk 11.
+- Interfaces: `site`, its exported reads, `clock.Seconds` — chunk 12;
+  `boxes`' state code and its inverse, its reads — chunk 11.
 - Spec sections: [MS §14.3](master-spec.md#143-the-cuts).
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
@@ -1249,6 +1310,9 @@ Architecture doc: §3.2
   player's place, known state, view as types inside `site`; the
   hardware state's 27 fields shared out among them; the build, save
   and planning code in the front. Out: anything outside `site`.
+- Note (no decision): the arrival fact stays the last one the player's
+  arrival records (chunk 12's note on `afterSite`); the player's place
+  as a type keeps that order.
 - Creates: `internal/sim/site/front.go`.
 - Changes: the files of `internal/sim/site/` (chunk 12) and their tests.
 - Shared: `specs/architecture.md`, the ownership table, the exceptions

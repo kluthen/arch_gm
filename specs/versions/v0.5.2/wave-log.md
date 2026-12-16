@@ -792,3 +792,214 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   branch left but `main`. Baseline for wave 3's Go benchmarks: this
   gate's best of three (above). Chunk 10 breaks the site → `hwPorts` →
   `boxlife` link; its Changes now include `recovery.go` (plan v13).
+
+## Wave 3 — chunks 9, 10 (started 2026-12-16)
+
+- **Branch:** `v0.5.2-w3` from `main` 40c34c6a, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w3`. κ = 1 (default; the owner
+  set none for this wave): 9 then 10, a chain.
+- **Preflight** (documentalist, 8bafe50d): 9 PROCEED, 10 PROCEED; no
+  owner decision needed. Captures (DRAFT, ARCHITECTURE):
+  `specification_sim_disks` (the 9 → 10 edge: `resetStored`,
+  `addStored`, `keepIO`, `dropIO`, `resetWrites`, `appendWrite`,
+  `addWrites`, `growData`, `closeStorageDay`),
+  `specification_sim_disk_holder` (declared at chunk 18) (9);
+  `specification_sim_site_facts`, `specification_sim_fact_routing`,
+  `specification_sim_fact_hand_on` (10). For the wave sync:
+  `module_simulation` (file list: `facts.go`, `disk.go`, the disks
+  owner; `hwPorts` gone), `specification_sim_losses` (loss state in
+  durability), `specification_state_data_section` and
+  `specification_state_io_backlog_section` (`disk.go` pointers),
+  `specification_sim_boxlife` (`disks` a type),
+  `specification_sim_recovery_record` (`settleBox`, `runs`,
+  `hardware.go` pointers); the five captures' interface lines against
+  the final code. Promoting them to REVIEW is the owner's call.
+- **Plan v15** (spec-writer, 9f8a2b5a): the preflight's Atoms lines
+  (chunks 9, 10); chunk 9's Changes gains `boxlife.go`, `calls.go`,
+  `continuous.go`, `estimate.go`, `durability_view.go`, `boxes.go` and
+  three test files (direct field accesses); the 9 → 10 interface named
+  as the capture names it. `chunk-cost plan`: 9 at ~225k, 10 at ~215k,
+  no split.
+- **Chunk 9 merged** (chunk-builder; 6f1f8001, merge d0664ad9). Done
+  when met: `disks` marked split (`files disks internal/sim/disk.go`),
+  the ownership check passing; the loss records off `dataState`, now
+  `dataLoss` in `durabilityState.loss`, save bytes unchanged; every
+  chunk check passes, no golden, report or order test moved. `disks`
+  is the field `disk` inside the embedded `durability` struct (D608, no
+  `Game` field); it is handed `*fleet` and `*siteHardware` at build and
+  calls them downward; `boxlife` calls `disks.dropIO`, nothing calls
+  back. `Game`'s method ceiling 474 → 466. For the wave sync
+  (`specification_sim_disks`): a tenth command `setDataGB`;
+  `addWrites(outs)`, `closeStorageDay(t, start)`. Free functions moved
+  without body change to their owners' files: `fleet.go` (not on the
+  Changes line), `boxes.go`, `segments.go`, `durability_view.go`, and
+  `arrayRates`/`arrayCapacityGB` as free functions in `rebuild.go`
+  (`siteHardware` at its 132-method ceiling, `hardware.go` over 600
+  lines). For the wave gate: `quality-chunk` listed two complexity
+  entries in `observables.go` (`buildObservables`, `value`), a file the
+  chunk did not touch, not worse than the baseline; the Go benchmarks.
+  Bench first-server 344.1 ns/tick vs M0 343.9.
+  Figures: 1 agents, 66 tool calls, 5.3M tokens in / 41k out, max
+  context 117k, $1.21 at API prices.
+- **Chunk 10 merged** (senior-executor; b2c5fe3c, merge 817c1208). Done
+  when met: `hwPorts`, `settleBox`, `entryFor` gone (grep); the site
+  hardware appends facts to a reused slice and calls nothing above it
+  but `Reacher` (MS §5.4's one read, answered by `boxlife.PlayerReaches`,
+  handed per call); `routeFact(f fact) route` in `facts.go` reads a
+  fixed table only; the hand-on rule pinned by
+  `TestOrderOfAHardwareChange` (shown to fail with returned facts
+  deferred; `@test-link` added); the allocation tests at 0; the order
+  tests unchanged. No golden, report or generated file moved.
+  `quality-chunk`: no figure worse (Go file-lines excess 6140 → 6100,
+  `hardware.go` 777 → 747). `Game`'s method ceiling 466 → 463;
+  `siteHardware` held at 132 by merging four methods. Bench on a loaded
+  machine, interleaved with the w3 base: 491.6 vs 492.4 ns/tick
+  (parity); M1 at the gate.
+  **Deviations, for the architect and the sync:** (1) "the entry an
+  action resolves to" has no fact kind: the arrival fact carries the
+  waiting actions, the coordinator's `applyOnArrival` applies each; a
+  delivery installing a line calls the site's `installPart` (a part on
+  a site changes no box): 7 recorded kinds plus 2 that `boxlife`
+  returns, against the capture's 8. (2) The coordinator's rows: a
+  failure record to the validator's reads (`Game.recordFailure`), the
+  arrival to the action application. (3) Replans exactly where today's
+  plans were; one bug-path difference: an unreachable console is
+  checked before the site is called, skipping `rebuildArray`'s
+  work-in-progress panic. (4) Also changed `known.go`, `observables.go`,
+  `durability_view.go`, `state.go` and nine test files (call sites to
+  new signatures, same commit since the old ones no longer compile);
+  new `facts_test.go`. (5) architecture.md §3.1 and §3.3 too.
+  Dependencies: `boxlife` → site (`awaitBoot`, `playerReaches`); site →
+  `Reacher` (declared by site); the coordinator → `boxlife`, durability,
+  site, validator reads. The site → `boxlife` → site cycle broken.
+  Risk named: receivers run after the whole command; the one late read
+  (`markReach` in `failRecovery`) is recomputed by the replan after.
+  For the sync: `module_simulation`'s "ports hwPorts";
+  `specification_sim_recovery_record`'s `settleBox` (now `boxlife.settle`
+  and `Game.settleRestoring`); `specification_sim_site_facts`' eighth kind.
+  Figures: 1 agents, 100 tool calls, 17.1M tokens in / 101k out, max
+  context 248k, $6.62 at API prices.
+
+### Wave 3 gate (2026-12-16)
+
+| Wave 3 results (D599), 2026-12-16 | Wave 3 | Wave 2 |
+|---|---|---|
+| Subsystems done as packages | 2 (`notice`, `clock`); split: `boxlife`, `disks` | 2; split: `boxlife` |
+| `Game`'s methods | 463, ceiling 463 (lowered by chunks 9, 10) | 474, ceiling 474 |
+| Cycles among subsystems | between packages 0; inside `sim` 1, 3 groups (`traffic`, `market`, durability), the site → `hwPorts` → `boxlife` → site link gone (architect, re-measured: chunk 10's wave; the same method on 40c34c6a gives wave 2's 9) | 0; 1, 9 groups |
+| Types over the limit | 13 exception lines, each at its ceiling: 6 in `sim` (`Game` 463 methods, 25 fields; `siteHardware` 132; `market` 118; `hardwareState` 27 fields; `restoreState` 24 fields), 7 outside v0.5.2 | 13 |
+| Bench vs M0 | scenarios, one run: worst api-gateway +3.2 %, first-server −3.2 %, v03-reference −1.1 %, v04-reference −0.7 %, caps +0.2 %. Go benchmarks best of three: all within 1.9 % of M0 (`BenchmarkTick` 344.1 vs 346.8, `Hardware` 350.5 vs 350.8, `V05Reference` 1698 vs 1667 the worst); against wave 2's gate every one at or below (`BenchmarkTick` −6.9 %, `Hardware` −5.7 %) | worst +2.9 %; `BenchmarkTick` +6.6 % |
+
+- **Checks** (wave worktree at 2e3a9500; machine AMD Ryzen 5 PRO 8640HS,
+  12 threads, host, go1.27.5, `GOAMD64=v1`): `make lint`, `make quality`
+  (no figure worse than the baseline; the vitest teardown's happy-dom
+  `AbortError` traces are noise, tests pass), `make test-race`, `make
+  generate` with no diff, `make check-reports` (M2: the 8 reports
+  identical, no re-record this wave), `doc-ids lint spec`: all pass. M3:
+  no exception line added; `Game`'s method ceiling 474 → 463.
+- **M1 in detail** (14:50–14:55 local, load 1.2–1.6, machine otherwise
+  idle): first-server 332.8, v03-reference 1048.6, v04-reference
+  1069.6, api-gateway 1691.6, caps 74515.0 ns/tick. Go benchmarks, best
+  of three: `BenchmarkTick` 344.1, `V03Reference` 1063, `V04Reference`
+  1083, `Hardware` 350.5, `HardwareLeftOut` 351.8, `SixBoxes` 1600,
+  `Layers` 507.4, `LayersV03Reference` 1220, `LayersV04Reference` 1247,
+  `V05Reference` 1698, `Caps` 74528, `CapsRestoring` 67021,
+  `LayersV05Reference` 1834, `LayersCaps` 74603. Wave 2's ~4–5 % on
+  the small-tick benchmarks is gone. M1 met.
+- **G5:** cut 1 ends at chunk 13; nothing to confirm at this gate.
+- **Architect** (ON COURSE; architecture.md §3 and §6 corrected,
+  2262c16b). The cycle is already down to the three groups cuts B–D
+  break (chunks 14–16), ahead of the plan. Findings: (1) chunk 10's
+  missing "entry" fact is design §3.1's intent; MS §6.1's wording
+  corrected. (2) Deviations 2–4 match MS §6.1; a nested `afterSite`
+  mid-loop is safe only while the arrival fact is recorded last. (3)
+  Chunk 12's Scope: `facts.go`'s split, `boxlife`'s two kinds, `OwnAction`,
+  the site's exported reads. (4) `disks` as designed; chunks 14–16 find
+  the commands they assume. None breaks a later chunk.
+- **Plan v16** (spec-writer, 16ecd30a): D609 (MS §6.1 and design §3.1:
+  no "entry" fact; `entryFor` gone; a correction in the owner's stead,
+  no rule of the game changed); D610 (`boxlife.settle` returns its own
+  result type, at chunk 12b); chunk 12's Scope (a)–(d), `site_joins.go`
+  created; the `afterSite` note on chunks 12 and 23; chunks 11 and 13's
+  Changes gain what chunks 9–10 moved; the cycles' Expected line "1
+  (`traffic`, `market`, durability) from chunk 10, 0 from chunk 17".
+  `chunk-cost plan`: 11 ~204k, 12 ~224k, 13 ~200k.
+- **Wave sync** (documentalist, 47a014ae): `module_simulation` (STABLE;
+  the pre-authorized file-list revision: `hwPorts` gone, `facts.go`,
+  `disk.go`), `specification_sim_losses`, `_state_data_section`,
+  `_state_io_backlog_section`, `_sim_boxlife` (also its received facts
+  `settle`, `powerBack`, `reinstallEnded` and `PlayerReaches`, beyond the
+  brief, from the code), `_sim_recovery_record`, `_site_reachability`;
+  the four wave 3 captures against the code (`specification_sim_disks`'
+  tenth command; `_site_facts` and `_fact_routing` to D609). Tags:
+  `@spec-link` and `@test-link` for `specification_sim_disks`. No status
+  moved, no drift, `atd check` passed (no NO_TESTS left).
+  `specification_sim_boxlife` and `_sim_losses` flagged bloated (already
+  so). No dependency changed: no security-advisor check.
+- **`doc-ids compare main v0.5.2-w3`:** 0 collisions.
+
+#### Wave 3 figures (`agent-stats wave 3 --md`)
+
+### v0.5.2 wave 3
+
+- Time: 2026-12-16 13:50 → 2026-12-16 15:08 (1h18)
+- Agents: 8 · tool calls: 340 · model turns: 337
+- Tokens in: 37.4M (fresh 680, cache write 931k, cache read 36.5M) · out: 251k
+- Max context: 248k (senior-executor: Build chunk 10 (hardware facts))
+- Cost: $15.23 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: 24a36e33
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 1 | 100 | 17.1M | 101k | $6.62 | 43% | 248k |
+| architect | 1 | 60 | 6.0M | 30k | $2.51 | 17% | 147k |
+| driver (top level) | 1 | 27 | 3.6M | 29k | $2.24 | 15% | 141k |
+| spec-writer | 2 | 43 | 2.9M | 25k | $1.74 | 11% | 97k |
+| chunk-builder | 1 | 66 | 5.3M | 41k | $1.21 | 8% | 117k |
+| documentalist | 2 | 44 | 2.5M | 26k | $0.90 | 6% | 89k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 9 | 1 | 66 | 5.3M | 41k | $1.21 | 8% | 117k |
+| 10 | 1 | 100 | 17.1M | 101k | $6.62 | 43% | 248k |
+| outside chunks |  |  |  |  | $7.39 | 49% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 7 | 2% |  | 7k |
+| doc-get | 4 | 1% |  | 35k |
+| plan | 33 | 10% | 4 | 155k |
+| spec | 29 | 9% | 3 | 86k |
+| intent | 17 | 5% |  | 68k |
+| other docs | 10 | 3% | 1 | 73k |
+| source | 8 | 2% | 4 | 25k |
+| git | 33 | 10% |  | 72k |
+| shell other | 175 | 51% | 36 | 346k |
+| skills | 5 | 1% |  | 170 |
+| other files | 12 | 4% | 2 | 95k |
+| other tools | 7 | 2% |  | 427 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| senior-executor | Build chunk 10 (hardware facts) | 100 | 248k | $6.62 |
+| architect | Wave 3 structural review | 60 | 147k | $2.51 |
+| driver (top level) | driver session c5f0b598 | 27 | 141k | $2.24 |
+| chunk-builder | Build chunk 9 (disks) | 66 | 117k | $1.21 |
+| spec-writer | Plan v16: wave 3 review findings | 32 | 97k | $1.32 |
+
+- **Report to the owner** (2026-12-16): both chunks merged; gate green;
+  ON COURSE. For the owner: the merge into `main` (G3); D609 (an
+  approved spec's wording corrected to the build) and D610 (review
+  list); the sync's additions to `specification_sim_boxlife`; promoting
+  the wave 3 captures to REVIEW (`specification_sim_disks`,
+  `_site_facts`, `_fact_routing`, `_fact_hand_on`).
+- **For the next driver:** wave 4 is chunks 11, 12 (11 before 12; 12
+  carries D610 and the architect's Scope notes). Open gates: G3
+  (standing), G5 (cut 1 ends at chunk 13), G6, G7, G8, G9. Branch left:
+  `v0.5.2-w3` until it merges. Baseline for wave 4's Go benchmarks: this
+  gate's best of three (above). No chunk over 350k (chunk 10 at 248k).

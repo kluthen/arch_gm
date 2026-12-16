@@ -66,6 +66,7 @@ func pointOf(g *Game) orderPoint {
 // hardware's next instant at each point are those of the code before the
 // cut. A part failing hands on "restore failed" before "data lost".
 //
+// @test-link [[specification_sim_fact_hand_on]]
 // @test-link [[rule_hardware_instants_order_in_a_tick]]
 // @test-link [[rule_failures_on_one_tick_ordered]]
 func TestOrderOfAHardwareChange(t *testing.T) {

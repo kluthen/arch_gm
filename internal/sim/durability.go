@@ -47,6 +47,9 @@ type durabilityState struct {
 	// outcomes the last 64 that ended, oldest first.
 	restores []restoreState
 	outcomes []restoreOutcome
+	// loss is each data's loss record, indexed as the data are
+	// (losses.go).
+	loss []dataLoss
 
 	// flows are the transfers' places in the flow's input, and relayout
 	// tells that a transfer started or ended since it was laid out. Not
@@ -220,10 +223,17 @@ func (g *Game) policyIndex(id string) int {
 	return slices.IndexFunc(g.dur.policies, func(p policyState) bool { return p.id == id })
 }
 
+// buildDisk builds the disks from the scenario: a backup can run when it
+// declares policies or makes a policy action reachable.
+func (g *Game) buildDisk() {
+	g.disk.build(&g.fleet, &g.hardware, g.sc, len(g.sc.Policies) > 0 || g.policyActionReachable())
+}
+
 // buildDurability takes the starting state's policies and their copies:
 // each copy full, a chain of its own, its size the file's or that of what
 // it protects at the start.
 func (g *Game) buildDurability() {
+	g.dur.loss = make([]dataLoss, g.disk.dataCount())
 	var chain int64
 	for _, p := range g.sc.Policies {
 		set := p.Settings()
@@ -255,10 +265,8 @@ func (g *Game) protectedGB(what string) float64 {
 	prefix, ref, _ := registry.SplitRef(what, registry.WhatData, registry.WhatImage, registry.WhatCopies)
 	switch prefix {
 	case registry.WhatData:
-		for _, d := range g.disk.data {
-			if d.id == ref {
-				return d.gb
-			}
+		if k := g.disk.dataIndex(ref); k >= 0 {
+			return g.disk.dataGB(k)
 		}
 	case registry.WhatImage:
 		if i, ok := g.fleet.boxByID[ref]; ok {
@@ -292,32 +300,30 @@ func (g *Game) lockEnd(set registry.PolicySettings, target string, point int64) 
 // kept on it and the runs' reservations there (MS v0.5 §11.3, §14.1); a
 // removable disk's copy is on no box disk.
 func (g *Game) restock() {
-	for i := range g.disk.stored {
-		g.disk.stored[i] = 0
-	}
+	g.disk.resetStored()
 	for _, c := range g.dur.copies {
 		if i, ok := g.fleet.boxByID[c.target]; ok {
-			g.disk.stored[i] += c.gb
+			g.disk.addStored(i, c.gb)
 		}
 	}
 	for _, x := range g.dur.transfers {
 		if i, ok := g.fleet.boxByID[x.to]; ok {
-			g.disk.stored[i] += x.reserved
+			g.disk.addStored(i, x.reserved)
 		}
 	}
 	for _, r := range g.dur.restores {
 		if r.test { // a test's copy uses the room of its box while it runs
-			g.disk.stored[r.box] += r.copyGB + r.logGB
+			g.disk.addStored(r.box, r.copyGB+r.logGB)
 		}
 	}
 	for k := range g.dur.ships {
 		s := &g.dur.ships[k]
 		set := g.dur.policies[g.policyIndex(s.policy)].set
 		if i := g.sourceBox(set.What, 0); i >= 0 {
-			g.disk.stored[i] += s.waitingKB() / kbPerGB
+			g.disk.addStored(i, s.waitingKB()/kbPerGB)
 		}
 		if i, ok := g.fleet.boxByID[set.Where[0]]; ok {
-			g.disk.stored[i] += s.logGB()
+			g.disk.addStored(i, s.logGB())
 		}
 	}
 }
@@ -462,7 +468,7 @@ var durabilitySection = &optionalSection{
 		return len(s.Policies) > 0 || explicitImage(s) || usesLosses(s)
 	},
 	presentIn: func(g *Game) bool {
-		return g.anyStores() || g.policyActionReachable()
+		return g.fleet.anyStores() || g.policyActionReachable()
 	},
 	encode: func(g *Game, e *encoder) { g.encodeDurability(e) },
 	decode: func(g *Game, d *decoder) { g.decodeDurability(d) },
@@ -622,7 +628,7 @@ func encodeTransfer(e *encoder, g *Game, x transfer) {
 // above its cap, a value negative or not finite, and a reference the
 // scenario or the section does not hold; then sets what the boxes keep.
 func (g *Game) decodeDurability(d *decoder) {
-	dur := durabilityState{}
+	dur := durabilityState{loss: make([]dataLoss, g.disk.dataCount())}
 	n := d.Count(8)
 	if n > registry.MaxPolicies {
 		d.Fail("durability: %d policies, more than %d", n, registry.MaxPolicies)

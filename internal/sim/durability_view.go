@@ -19,7 +19,7 @@ import (
 
 // Encrypted tells whether box i is encrypted by ransomware, from the tick
 // the ransom note is given until an image restore or a reinstall clears it.
-func (g *Game) Encrypted(i int) bool { return g.encrypted(i) }
+func (g *Game) Encrypted(i int) bool { return g.boxlife.encrypted(i) }
 
 // NextRun is the instant policy id's next scheduled run starts, ok false
 // for a continuous policy, which has none, and for an unknown id.
@@ -197,9 +197,8 @@ type RestoreChoices struct {
 // data nor recovery to offer.
 func (g *Game) RestoreChoices(i int) RestoreChoices {
 	var c RestoreChoices
-	if k := g.disk.dataAt[i]; k >= 0 {
-		d := &g.disk.data[k]
-		w := RestoreWhat{What: registry.WhatData + d.id, Modes: []string{registry.ModeFull}}
+	if k := g.disk.dataOn(i); k >= 0 {
+		w := RestoreWhat{What: registry.WhatData + g.disk.dataID(k), Modes: []string{registry.ModeFull}}
 		w.Copies = g.offeredCopies(w.What, false)
 		w.Windows = g.offeredWindows(w.What)
 		if _, _, ok := g.toldLoss(k, minTick); ok {
@@ -208,7 +207,7 @@ func (g *Game) RestoreChoices(i int) RestoreChoices {
 		if len(w.Windows) > 0 {
 			w.Modes = append(w.Modes, registry.ModePointInTime)
 		}
-		w.Tests = g.testBoxes(i, d.gb)
+		w.Tests = g.testBoxes(i, g.disk.dataGB(k))
 		c.Whats = append(c.Whats, w)
 	}
 	if g.Recoverable(i) {
@@ -296,9 +295,9 @@ type DataInfo struct {
 
 // Data are the game's data, in the boxes' order.
 func (g *Game) Data() []DataInfo {
-	out := make([]DataInfo, len(g.disk.data))
-	for k, d := range g.disk.data {
-		out[k] = DataInfo{ID: d.id, Box: g.fleet.boxes[d.box].id, GB: d.gb, Lost: g.lostShare(k)}
+	out := make([]DataInfo, g.disk.dataCount())
+	for k := range out {
+		out[k] = DataInfo{ID: g.disk.dataID(k), Box: g.fleet.boxes[g.disk.dataBox(k)].id, GB: g.disk.dataGB(k), Lost: g.lostShare(k)}
 	}
 	return out
 }
@@ -323,3 +322,23 @@ func (g *Game) PolicySourceMBs(what string) (float64, bool) {
 	}
 	return g.boxMBs(src), true
 }
+
+// The disks' reads, as the game's (specification_sim_disks).
+
+// usedGB is the disk box i uses: its data, and the copies kept there.
+func (g *Game) usedGB(i int) float64 { return g.disk.usedGB(i) }
+
+// capacityGB is box i's disk space in GB, and whether it is bounded.
+func (g *Game) capacityGB(i int) (float64, bool) { return g.disk.capacityGB(i) }
+
+// ioRates is box i's I/O capacity for the tick.
+func (g *Game) ioRates(i int) (iops, mbs float64) { return g.disk.ioRates(i) }
+
+// diskObservable tells whether box i has a disk gauge.
+func (g *Game) diskObservable(i int) bool { return g.disk.observable(i) }
+
+// diskValue is box i's disk gauge.
+func (g *Game) diskValue(i int) Value { return g.disk.gauge(i) }
+
+// DataGB is the disk box i's data and the copies kept there use, in GB.
+func (g *Game) DataGB(i int) float64 { return g.disk.usedGB(i) }

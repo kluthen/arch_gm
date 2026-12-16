@@ -202,7 +202,7 @@ func TestInstallSpares(t *testing.T) {
 func TestNewPartIDSkipsTakenIDs(t *testing.T) {
 	g := newHardwareGame(t, Options{}, "{id: line1, model: isp-pro}", "{id: part-1, model: isp-pro}",
 		"    - id: bakeries\n", "    - id: part-2\n", "{from: bakeries, to: app}", "{from: part-2, to: app}")
-	if id := g.newPartID(); id != "part-3" {
+	if id := g.hardware.newPartID(); id != "part-3" {
 		t.Errorf("new part id %s, want part-3", id)
 	}
 }

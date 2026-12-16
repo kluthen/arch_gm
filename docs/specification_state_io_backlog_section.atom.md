@@ -25,7 +25,7 @@ A save keeps each disk queue's backlog, so a saturated disk replays across a sav
 - A backlog at a box that does not serve is 0, and a backlog is dropped when the box changes state, with its processor's. A backlog at a box with no I/O class is never written. Decoding refuses a value negative, not finite or above the box's maximum queue.
 
 ## TECHNICAL INTERFACE
-internal/sim/disk.go (the section, its presence condition, encoder and decoder; the backlog carried into the flow's I/O input); internal/sim/encode.go and decode.go (its place in optionalSections). Both halves are built, the backup half with the runs (internal/sim/transfers.go).
+internal/sim/disk.go (the disks type: the io_backlog part's section, its presence condition, encoder and decoder; the backlog carried into the flow's I/O input, kept by keepIO and emptied by dropIO); internal/sim/encode.go and decode.go (its place in optionalSections). Both halves are built, the backup half with the runs (internal/sim/transfers.go).
 
 ## EXPECTATION
 - A scenario with no io_ops and no backup that can run has no io_backlog section and the bytes it had.

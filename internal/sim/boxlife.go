@@ -12,6 +12,7 @@ package sim
 // @spec-link [[req_box_states]]
 // @spec-link [[rule_restoring_box_state]]
 // @spec-link [[rule_encrypted_box_cannot_run]]
+// @spec-link [[specification_sim_fact_routing]]
 
 import (
 	"fmt"
@@ -50,11 +51,11 @@ type boxlife struct {
 
 	boxes *fleet
 	site  *siteHardware
-	disks *diskState
+	disks *disks
 }
 
 // build hands boxlife what it calls.
-func (l *boxlife) build(boxes *fleet, site *siteHardware, disks *diskState) {
+func (l *boxlife) build(boxes *fleet, site *siteHardware, disks *disks) {
 	l.boxes, l.site, l.disks = boxes, site, disks
 }
 
@@ -64,8 +65,9 @@ func (l *boxlife) build(boxes *fleet, site *siteHardware, disks *diskState) {
 // goes to c.To (down, restarting or resizing) from tick from, its boot ended,
 // its queues emptied, a new generation, a completion due c.For later when
 // c.For is above 0, and for a resize billed at c.Size from now. Whether it can
-// run is not checked. player says the change is the player's own.
-func (l *boxlife) change(i int, c registry.BoxChange, from int64, player bool) {
+// run is not checked. player says the change is the player's own. It returns
+// the completion's tick, −1 for none.
+func (l *boxlife) change(i int, c registry.BoxChange, from int64, player bool) (pending int64) {
 	l.site.endBoot(i)
 	if l.boxes.state(i) == registry.BoxRestoring {
 		// A restoring box leaves it by its recovery's end or failure only
@@ -82,7 +84,7 @@ func (l *boxlife) change(i int, c registry.BoxChange, from int64, player bool) {
 	default:
 		panic(fmt.Sprintf("sim: box %s: a change to %v", l.boxes.id(i), c.To))
 	}
-	pending := int64(-1)
+	pending = -1
 	if c.For > 0 {
 		pending = from + seconds(c.For)
 	}
@@ -90,6 +92,7 @@ func (l *boxlife) change(i int, c registry.BoxChange, from int64, player bool) {
 	l.boxes.emptyQueue(i)
 	l.boxes.await(i, player, pending)
 	l.disks.dropIO(i)
+	return pending
 }
 
 // complete is box i's completion at generation gen, at tick t: dropped
@@ -159,6 +162,51 @@ func (l *boxlife) endDataRestore(i int) {
 	l.boxes.await(i, false, -1)
 }
 
+// The site hardware's facts it receives (facts.go).
+
+// settle brings box i in line with its hardware at tick t, its equipment
+// changed: a restoring box is durability's to judge, returned as the fact
+// "a restoring box changed"; else down, with no return, when it can no
+// longer run and is not down already; booting (restarting for its boot time)
+// when it was down for want of a power supply, unpowered, and now can run,
+// which, the player's own swap having made the change, returns the fact "the
+// swap booted the box".
+func (l *boxlife) settle(i int, unpowered, swap bool, t int64) fact {
+	switch st := l.boxes.state(i); {
+	case st == registry.BoxRestoring:
+		return fact{kind: factRestoringChanged, at: i}
+	case !l.runs(i):
+		if st != registry.BoxDown {
+			l.change(i, registry.BoxChange{To: registry.BoxDown}, t, false)
+		}
+	case unpowered && st == registry.BoxDown:
+		l.change(i, registry.BoxChange{To: registry.BoxRestarting, For: l.boxes.bootTime(i)}, t, false)
+		if swap {
+			return fact{kind: factSwapBooted, at: i}
+		}
+	}
+	return fact{}
+}
+
+// powerBack boots box i at tick t, its site's power back: restarting for its
+// boot time unless it is up, restoring or encrypted.
+func (l *boxlife) powerBack(i int, t int64) {
+	if st := l.boxes.state(i); st == registry.BoxUp || st == registry.BoxRestoring || l.encrypted(i) {
+		return
+	}
+	l.change(i, registry.BoxChange{To: registry.BoxRestarting, For: l.boxes.bootTime(i)}, t, false)
+}
+
+// reinstallEnded boots box i at tick t, its array's reinstall ended, when it
+// is down and can run, and tells the site hardware when the boot ends: the
+// reinstall's last step.
+func (l *boxlife) reinstallEnded(i int, t int64) {
+	if l.boxes.state(i) != registry.BoxDown || !l.runs(i) {
+		return
+	}
+	l.site.awaitBoot(i, l.change(i, registry.BoxChange{To: registry.BoxRestarting, For: l.boxes.bootTime(i)}, t, false))
+}
+
 // The questions.
 
 // runs tells whether box i can run: an encrypted box never can, tested
@@ -202,6 +250,13 @@ func (l *boxlife) regionBlocks(i int) bool { return l.regionUntil > 0 && l.site.
 // judged by it alone (MS v0.5 §15.5).
 func (l *boxlife) hasPower(i int) bool {
 	return !l.site.siteBox(i) || (l.site.sitePowered(i) && l.site.powered(i))
+}
+
+// PlayerReaches tells whether the player reaches box i, its metrics and a
+// remote action: not while a region outage cuts it off; then the hardware's
+// say. It answers the site hardware's Reacher.
+func (l *boxlife) PlayerReaches(i int) bool {
+	return !l.regionBlocks(i) && l.site.playerReaches(i)
 }
 
 // encrypted tells whether box i is encrypted: it cannot run.

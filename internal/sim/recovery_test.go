@@ -187,10 +187,12 @@ func TestPowerCutFailsARestoreAndTheBoxIsBackDown(t *testing.T) {
 	copies := len(g.dur.copies)
 	act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, siteImage())})
 	step(t, g, 600)
-	if !g.hardware.cutPower(0, 3600, g.tick, g) {
+	if !g.hardware.cutPower(0, 3600, g.tick) {
 		t.Fatal("no cut")
 	}
-	g.hardware.powerOff(0, g)
+	g.afterSite(0)
+	g.hardware.powerOff(0)
+	g.afterSite(0)
 	ns := g.TakeNotices()
 	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "power_lost" {
 		t.Fatalf("notices %+v; want restore_failed power_lost", ns)
@@ -199,8 +201,8 @@ func TestPowerCutFailsARestoreAndTheBoxIsBackDown(t *testing.T) {
 		g.boxlife.record(boxApp).kind != recoveryNone {
 		t.Errorf("box %v, restores %+v, transfers %d, copies %d", g.BoxState(boxApp), g.dur.restores, len(g.dur.transfers), len(g.dur.copies))
 	}
-	g.hardware.powerReturns(0, g.tick, g)
-	g.hardware.plan(g)
+	g.hardware.powerReturns(0)
+	g.afterSite(0)
 	step(t, g, 600)
 	if g.BoxState(boxApp) != registry.BoxDown {
 		t.Errorf("box %v after the power returned; want down, its array still lost", g.BoxState(boxApp))
@@ -250,13 +252,15 @@ func TestImageRestoreCarriesOnAndFailsWhenTheArrayIsLostAtItsEnd(t *testing.T) {
 func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 	g := siteImageGame(t)
 	app := encrypt(t, g, "app")
-	if g.BoxCause(app) != causeEncrypted || g.runs(app) {
-		t.Fatalf("cause %q, runs %v", g.BoxCause(app), g.runs(app))
+	if g.BoxCause(app) != causeEncrypted || g.boxlife.runs(app) {
+		t.Fatalf("cause %q, runs %v", g.BoxCause(app), g.boxlife.runs(app))
 	}
-	g.hardware.cutPower(0, 600, g.tick, g)
-	g.hardware.powerOff(0, g)
-	g.hardware.powerReturns(0, g.tick, g)
-	g.hardware.plan(g)
+	g.hardware.cutPower(0, 600, g.tick)
+	g.afterSite(0)
+	g.hardware.powerOff(0)
+	g.afterSite(0)
+	g.hardware.powerReturns(0)
+	g.afterSite(0)
 	step(t, g, 3600)
 	if g.BoxState(app) != registry.BoxDown {
 		t.Fatalf("a power return booted the encrypted box: %v", g.BoxState(app))
@@ -266,11 +270,11 @@ func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 		t.Errorf("a restart over encryption: %+v", n)
 	}
 	act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, siteImage())})
-	if g.BoxState(app) != registry.BoxRestoring || !g.encrypted(app) {
-		t.Fatalf("box %v encrypted %v; want restoring, still encrypted", g.BoxState(app), g.encrypted(app))
+	if g.BoxState(app) != registry.BoxRestoring || !g.Encrypted(app) {
+		t.Fatalf("box %v encrypted %v; want restoring, still encrypted", g.BoxState(app), g.Encrypted(app))
 	}
 	r := roundTrip(t, g)
-	if !r.encrypted(app) || !r.RestoreRunning(app) {
+	if !r.Encrypted(app) || !r.RestoreRunning(app) {
 		t.Error("the encryption and the restore do not survive a save")
 	}
 	for n := 0; g.RestoreRunning(app); n++ {
@@ -278,7 +282,7 @@ func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 			t.Fatalf("the restore never ends: %+v, transfers %+v", g.dur.restores, g.dur.transfers)
 		}
 	}
-	if g.encrypted(app) {
+	if g.Encrypted(app) {
 		t.Error("the end of the restore left the box encrypted")
 	}
 	step(t, g, seconds(g.fleet.boxes[app].spec.BootTime)+1)
@@ -317,23 +321,23 @@ func TestReinstallOfACloudBox(t *testing.T) {
 		t.Errorf("restores %+v", v)
 	}
 	r := roundTrip(t, g)
-	if !r.boxlife.reinstalling(i) || !r.encrypted(i) {
+	if !r.boxlife.reinstalling(i) || !r.Encrypted(i) {
 		t.Error("a save mid-reinstall lost it")
 	}
 	h := roundTrip(t, g)
 	h.RegionOutage(i)
 	if n, ok := noticeOf(h.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "region_outage" || h.BoxState(i) != registry.BoxDown ||
 		fieldOf(n, "policy") != "" || fieldOf(n, "from") != "" || fieldOf(n, "at") != "" ||
-		!h.encrypted(i) || h.boxlife.reinstalling(i) {
-		t.Errorf("a region's outage: %v encrypted %v", h.BoxState(i), h.encrypted(i))
+		!h.Encrypted(i) || h.boxlife.reinstalling(i) {
+		t.Errorf("a region's outage: %v encrypted %v", h.BoxState(i), h.Encrypted(i))
 	}
 	stepTo(t, g, start+4*3600-1)
 	if g.BoxState(i) != registry.BoxRestoring {
 		t.Fatalf("box %v before the reinstall time", g.BoxState(i))
 	}
 	step(t, g, 2)
-	if g.BoxState(i) != registry.BoxRestarting || g.encrypted(i) {
-		t.Fatalf("box %v encrypted %v at the reinstall's end", g.BoxState(i), g.encrypted(i))
+	if g.BoxState(i) != registry.BoxRestarting || g.Encrypted(i) {
+		t.Fatalf("box %v encrypted %v at the reinstall's end", g.BoxState(i), g.Encrypted(i))
 	}
 	step(t, g, seconds(g.fleet.boxes[i].spec.BootTime)+1)
 	if g.BoxState(i) != registry.BoxUp {
@@ -368,8 +372,8 @@ func TestImageRestoreOfACloudBox(t *testing.T) {
 	if took < 2700+240 || took > 2700+260 {
 		t.Errorf("the image restore took %d s", took)
 	}
-	if g.encrypted(i) || g.BoxState(i) != registry.BoxRestarting {
-		t.Errorf("box %v encrypted %v at the end", g.BoxState(i), g.encrypted(i))
+	if g.Encrypted(i) || g.BoxState(i) != registry.BoxRestarting {
+		t.Errorf("box %v encrypted %v at the end", g.BoxState(i), g.Encrypted(i))
 	}
 	if o := g.RestoreOutcomes(); len(o) != 1 || !o[0].Succeeded || o[0].Data != "image.service-a-1" {
 		t.Errorf("outcomes %+v", o)
