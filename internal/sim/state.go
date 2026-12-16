@@ -396,7 +396,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err := g.hardware.Build(s, set, g.clock, &g.fleet, opt.WithoutFailureDraws); err != nil {
 		return nil, err
 	}
-	g.boxlife.build(&g.fleet, &g.hardware, &g.disk)
+	g.boxlife.Build(&g.fleet, &g.hardware, &g.disk)
 	g.buildAvailability()
 	g.market.open(s, set, c, &g.books, &g.outbox, &g.reads)
 	if err := g.market.buildSegments(g.fleet.Index); err != nil {

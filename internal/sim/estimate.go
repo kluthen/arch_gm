@@ -145,7 +145,7 @@ func (g *Game) sourceBox(what string, depth int) int {
 	prefix, ref, _ := registry.SplitRef(what, registry.WhatData, registry.WhatImage, registry.WhatCopies)
 	switch prefix {
 	case registry.WhatData:
-		if k := g.disk.dataIndex(ref); k >= 0 {
+		if k := g.disk.DataIndex(ref); k >= 0 {
 			return g.disk.DataBox(k)
 		}
 	case registry.WhatImage:

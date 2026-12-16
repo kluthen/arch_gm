@@ -182,7 +182,7 @@ func (g *Game) lostShare(k int) float64 {
 // LostShare is the share of data id that is lost, 0 for none or an unknown
 // data: the omniscient view's figure.
 func (g *Game) LostShare(id string) float64 {
-	if k := g.disk.dataIndex(id); k >= 0 {
+	if k := g.disk.DataIndex(id); k >= 0 {
 		return g.lostShare(k)
 	}
 	return 0
@@ -231,7 +231,7 @@ func (g *Game) markLost() {
 		cls := g.in.Journeys[out].Path
 		for k, st := range path {
 			cls[k].Lost = 0
-			if d := g.disk.dataOn(st.box); d >= 0 {
+			if d := g.disk.DataOn(st.box); d >= 0 {
 				cls[k].Lost = g.lostShare(d)
 			}
 		}
@@ -331,8 +331,8 @@ func (e *entryGame) Ransomware() bool {
 		if !g.hasImage(i) {
 			continue
 		}
-		wasEncrypted := g.boxlife.encrypt(i)
-		if g.restoreAt(i) >= 0 || g.boxlife.reinstalling(i) {
+		wasEncrypted := g.boxlife.Encrypt(i)
+		if g.restoreAt(i) >= 0 || g.boxlife.Reinstalling(i) {
 			effect = true
 		}
 		g.failRestoreInto(i, reasonRansomware)
@@ -378,7 +378,7 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 	g := e.g
 	end := g.tick + g.drawDuration(e.origin, d)
 	effect := false
-	if g.boxlife.startRegionOutage(end) {
+	if g.boxlife.StartRegionOutage(end) {
 		effect = true
 		g.notify(NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", registry.InstantText(g.clock.Instant(end))),
 			Field{Name: "until", Value: registry.InstantText(g.clock.Instant(end))})
@@ -491,7 +491,7 @@ func (g *Game) regionLogs() bool {
 // loss a restore in progress covers waits for its end, and one whose restore
 // failed settles at the first tick after.
 func (g *Game) lossPhase(t int64) {
-	if g.boxlife.endRegionOutage(t) {
+	if g.boxlife.EndRegionOutage(t) {
 		g.markReach()
 	}
 	if !g.anyLost() {
@@ -542,7 +542,7 @@ func (g *Game) shocksFor(s *segment) []float64 {
 // arrayLostData loses the data of site box i, whose array was just lost
 // (MS v0.5 §17: a lost array loses the data on it where data is declared).
 func (g *Game) arrayLostData(i int) {
-	if k := g.disk.dataOn(i); k >= 0 {
+	if k := g.disk.DataOn(i); k >= 0 {
 		g.loseData(k, 1, true, site.CauseArrayLost)
 	}
 }
@@ -683,7 +683,7 @@ func (g *Game) eventTargetBackup(target string) (int, bool) {
 	prefix, id, _ := registry.SplitRef(target, registry.WhatData, registry.WhatImage)
 	switch prefix {
 	case registry.WhatData:
-		if k := g.disk.dataIndex(id); k >= 0 {
+		if k := g.disk.DataIndex(id); k >= 0 {
 			return k, true
 		}
 	case registry.WhatImage:
@@ -700,7 +700,7 @@ func (g *Game) eventTargetData(target string) (int, bool) {
 	if !ok {
 		return 0, false
 	}
-	k := g.disk.dataIndex(id)
+	k := g.disk.DataIndex(id)
 	return k, k >= 0
 }
 

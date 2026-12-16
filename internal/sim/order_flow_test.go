@@ -32,7 +32,7 @@ func newTracer(t *testing.T, g *Game) *tracer {
 
 func (r *tracer) busy() bool {
 	d := &r.g.dur
-	return len(d.transfers) > 0 || len(d.restores) > 0 || d.relayout || r.g.boxlife.anyReinstall() ||
+	return len(d.transfers) > 0 || len(d.restores) > 0 || d.relayout || r.g.boxlife.AnyReinstall() ||
 		slices.ContainsFunc(d.media, func(m medium) bool { return m.to != noTrip })
 }
 

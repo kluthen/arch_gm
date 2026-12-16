@@ -41,11 +41,11 @@ type route struct {
 // routes is the coordinator's fixed table, by fact kind.
 var routes = [site.FactKinds]route{
 	site.FactBoxChanged: {toBoxlife, func(g *Game, f site.Fact) settled {
-		return g.boxlife.settle(f.At, f.Unpowered, f.Swap, g.tick)
+		return g.boxlife.Settle(f.At, f.Unpowered, f.Swap, g.tick)
 	}},
-	site.FactPowerBack:      {toBoxlife, func(g *Game, f site.Fact) settled { g.boxlife.powerBack(f.At, g.tick); return settledNothing }},
+	site.FactPowerBack:      {toBoxlife, func(g *Game, f site.Fact) settled { g.boxlife.PowerBack(f.At, g.tick); return settledNothing }},
 	site.FactDataLost:       {toDurability, func(g *Game, f site.Fact) settled { g.arrayLostData(f.At); return settledNothing }},
-	site.FactReinstallEnded: {toBoxlife, func(g *Game, f site.Fact) settled { g.boxlife.reinstallEnded(f.At, g.tick); return settledNothing }},
+	site.FactReinstallEnded: {toBoxlife, func(g *Game, f site.Fact) settled { g.boxlife.ReinstallEnded(f.At, g.tick); return settledNothing }},
 	site.FactNotice:         {toOutbox, handNotice},
 	site.FactArrived:        {toCoordinator, applyOnArrival},
 	site.FactFailure:        {toCoordinator, func(g *Game, f site.Fact) settled { g.recordFailure(f.At); return settledNothing }},
