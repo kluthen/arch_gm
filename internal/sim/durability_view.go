@@ -127,10 +127,8 @@ func (g *Game) Transfers() []TransferInfo {
 	}
 	out := make([]TransferInfo, 0, len(g.dur.transfers))
 	for k, x := range g.dur.transfers {
-		t := TransferInfo{Kind: transferKinds[x.phase], Policy: x.policy, From: g.fleet.ID(x.from), To: x.to}
-		if k < len(g.dur.flows) {
-			t.AskedMBs, t.MovedMBs = g.dur.flows[k].asked, g.dur.flows[k].moved
-		}
+		t := TransferInfo{Kind: transferKinds[x.phase], Policy: x.policy, From: g.fleet.ID(x.from), To: x.to,
+			AskedMBs: g.dur.flows[k].asked, MovedMBs: g.dur.flows[k].moved}
 		for _, l := range g.lines(x.from, g.targetBox(x.to)) {
 			t.Lines = append(t.Lines, LineShare{Line: g.lineName(l), Share: 1 / float64(crossing[l])})
 		}

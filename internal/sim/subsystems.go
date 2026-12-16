@@ -47,7 +47,8 @@ type flowPlan struct {
 }
 
 // flowGroups are traffic's groups, in the order sim registers them: the
-// segments' journeys, the running pushes' copies, the workloads.
+// segments' journeys, the running pushes' copies, the workloads, the
+// transfers' classes.
 type flowGroups struct {
-	segments, pushes, workloads group
+	segments, pushes, workloads, transfers group
 }

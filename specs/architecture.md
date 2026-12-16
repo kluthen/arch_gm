@@ -253,15 +253,19 @@ its own reason; the player's reach, by its one-method interface
 The disks are `disks.Disks` (`sim/disks`, v0.5.2 MS §5.2), held in the
 `durability` embedded struct, that owns each box's disk state (data sizes
 with the KB written in the minute, I/O queue backlogs, the stored total
-per box, the writes the flow's input carries, object storage's GB-days of
-the month) and saves its two parts, `io_backlog` and `data`. Every write
-goes through a command: `ResetStored` and `AddStored`, `KeepIO` and
-`DropIO`, `ResetWrites` and `AppendWrite`, `AddWrites`, `GrowData`,
-`CloseStorageDay`, and `SetDataGB` (a restored copy's size); the rest is
-answers (`UsedGB`, `CapacityGB`, `Full`, `IORates`, `Gauge`,
-`DataIndex`, `DataGB`, and so on). The two saved parts are free functions
-of the package (`EncodeIO`, `DecodeIO`, `EncodeData`, `DecodeData`,
-`AnyData`, `codec.go`), the sections' wrappers staying in `sim`'s
+per box, object storage's GB-days of the month) and saves its two parts,
+`io_backlog` and `data`. It holds no index into the flow's input. Every
+write goes through a command: `ResetStored` and `AddStored`, `KeepIO`
+and `DropIO`, `AddWritten` (the KB one writing class of the tick's flow
+wrote at a box, which `traffic` hands it class by class in the input's
+order), `GrowData`, `CloseStorageDay`, and `SetDataGB` (a restored
+copy's size); the rest is answers (`UsedGB`, `CapacityGB`, `Full`,
+`IORates`, `Gauge`, `DataIndex`, `DataGB`, and so on), `Input` among
+them: a box's disk figures set in a flow box its caller builds, never the
+flow's input itself. The
+two saved parts are free functions of the package (`EncodeIO`,
+`DecodeIO`, `EncodeData`, `DecodeData`, `AnyData`, `codec.go`), the
+sections' wrappers staying in `sim`'s
 `disk.go`; the gauge is given as a percent and a flag, `sim` making the
 `Value`; the test seam is `force.go`. It is handed `*boxes.Fleet` and
 `*site.Hardware` at build and calls them downward only (the site's array
@@ -277,7 +281,22 @@ ownership table marks `disks` done, with the package's files.
 Durability owns the backups' state (`durabilityState`,
 `durability.go`: policies, copies, transfers, couriers and media, losses,
 shocks, restores), with continuous shipping (`continuous.go`),
-transfers, restores, recovery and losses in their own files; the boxes'
+transfers, restores, recovery and losses in their own files. It
+describes each transfer to the flow's plan as one-step trees in
+`traffic`'s transfers group (`transfer_trees.go`): its read class at the
+source and its write class at the target, each once, when the transfer
+enters the visiting order (`insertTransfer`, from a run's leg, a
+restore's leg and a continuous policy's shipping) and when the
+`durability` section is read, after its sort (`transferTrees`, the trees
+inserted after those of the transfers before it, so the group is the
+visiting order, spec D606); it keeps the handles beside the transfers
+(`durabilityState.flows`, one per transfer in the same order, with the
+rate asked and moved), asks each tree its rate (`Ask`), reads what was
+admitted (`Result`) and removes the trees, once, when the transfer ends
+(`endTransfer`). The trees are never marked: a transfer settles its way
+itself (`wayFails`). A transfer's start or end still sets
+`dur.relayout`, which the layout step reads beside `NeedsLayout` (a
+transfer without a tree sets it too). The boxes'
 recovery records and the region's outage are `boxlife`'s (§3.1), which
 durability's restores, recovery and losses call at the same points as
 before (a restore's start and end, a recovery's failure, ransomware, a
@@ -296,9 +315,8 @@ each data's lost share on its box whenever its losses change
 (`tellLost`: a loss started or dropped for the cap, the losses a restore
 gave back, a save's), and `boxlife` calls it (`EndBoot`, `AwaitBoot`,
 `Runs`), downward. Durability reads `g.hardware`
-directly and reaches the
-flow's input and outputs directly (the transfers' arrivals, the disks'
-I/O): no slots exist. Its ports are designed, and durability extracted,
+directly and reaches the flow only through its trees' handles: no slots
+exist. Its ports are designed, and durability extracted,
 in v0.5.2, the engine reorganized (D572, D577).
 State: the `io_backlog`, `data` and `durability` sections.
 
@@ -339,7 +357,8 @@ and the third parties (the coordinator's). A source describes each of
 its call trees once (`callTree`: Apdex threshold, timeout, path, whether
 its classes give the boxes their own fields, whether its first step
 makes no call, an internal workload's) and gets a handle:
-`Add(group, tree)`, `Require(h, of)` (h gated by of's success),
+`Add(group, tree)` (at the group's end) or `Insert(group, at, tree)` (at
+a place of it, the transfers'), `Require(h, of)` (h gated by of's success),
 `Remove(h)` (a handle removed twice panics; a removed tree's back-edge
 slots are never reused), `SetOn(h, on)` (laid out from the next
 layout), `Ask(h, demand)` (straight into the input at
@@ -355,10 +374,23 @@ place in the input, its gate's shared success (1 at `Add`) and the
 offset of its back-edge values in one array of its own (`vals`), and the
 flow's input and outputs, the boxes' order (`order`, from the layout,
 `layout_index.go`), each box's index and where its own fields are read
-(`BoxIn`, `BoxOut`), the back-edge classes (`backRef.slot`, an index
-into `vals`) and the gate trees, both flat lists laid out with the input.
-`Run` marks the classes when an input of the marks moved, feeds the back
-edges, runs `flow.Run`, keeps the back edges and the gates' success.
+(`BoxOut`, a pointer into the outputs), the back-edge classes
+(`backRef.slot`, an index into `vals`), the gate trees and the writing
+classes (`writeRef`, with each box's flag that one is at it), flat lists
+laid out with the input. `traffic` alone writes the input: `Run` fills,
+in place, each reached box's entry through the concrete pointers it is
+handed at `Build` (`*boxes.Fleet`, `*boxlife.Boxlife`, `*disks.Disks`;
+no interface, no coordinator adapter): the box's size, spec and backlog
+from `boxes`, whether it serves from `boxlife`, its disk's figures set
+by `Disks.Input` in the entry handed for that one call, which keeps no
+pointer to it), marks the classes when an input of the
+marks moved, feeds the back edges, runs `flow.Run`, keeps the back edges
+and the gates' success. A reader that needs a box's input reads a value
+(`BoxInput`). After the run it hands back each box's queue and its
+disk's queue (`BoxOut`, which the coordinator keeps in `boxes` and
+`disks`) and its writes (`Written`, through `Disks.AddWritten` per
+writing class, in the input's order). Its saved parts are free functions (`traffic_codec.go`:
+`encodeSuccesses`, `decodeSuccesses`, `encodeBacks`, `decodeBacks`).
 
 **The marks** (MS v0.5.2 §7.1) are `traffic`'s alone (`marks`, in
 `traffic.go`): each laid-out tree's classes, a call unreached when its
@@ -379,27 +411,25 @@ the segments' journeys (all, active or not; each segment tells
 its activation and when the `segments_active` section is read), the
 running pushes' copies (added at a push's start and when
 the `marketing_pushes` section is read, removed when it ends), the
-workloads. `traffic` holds no list of sources. `layoutFlow` (the
-coordinator, `segments.go`) has `traffic` reach and lay out the groups'
-trees in group then source order, appends the transfers' classes after
-them by place (`AppendPath`, `AskAt`, `Output`: the transfers become
-trees in chunk 16), then indexes the classes. It runs at one place in
+workloads, the transfers' classes (durability's, §3.3, in its visiting
+order). `traffic` holds no list of sources and names no transfer.
+`layoutFlow` (the coordinator, `segments.go`) has `traffic` reach and lay
+out the groups' trees in group then source order, then index the
+classes. It runs at one place in
 the tick, the run phase's layout step (`layoutStep`, §4), when the plan
 is stale or a transfer started or ended; outside a tick, once when the
 game is built and once when a save is loaded, before its outputs are
-read. A box's own fields come from the first segment's or
-workload's tree crossing it, then a transfer's, never a push's copy. The
-readers of a tree's place or result (the observables, the
-validator's reads, `calls.go`) reach it through its handle. One write
-of `traffic`'s input still comes from outside it, through the pointers
-it returns, which the ownership check does not see (the boxes are
-`flow`'s type): `flowPhase` and `Disks.Input` fill the boxes `BoxIn`
-returns (chunk 16). `traffic`
-reaches `*disks.Disks` only as an argument of the layout (the writing
-classes). State: its parts of `gates` (the segments' then the pushes'
-gate successes) and `back_edges` (the segments', the pushes', the
-workloads' values); the `workloads` section is the coordinator's.
-Marked split in the ownership table (`traffic.go`, `layout_index.go`).
+read. A box's own fields come from the first segment's,
+workload's or transfer's tree crossing it, in that group order, never a
+push's copy. The readers of a tree's place or result (the observables,
+the validator's reads, `calls.go`, the transfers) reach it through its
+handle. `traffic` reaches the subsystems through the concrete pointers
+to `boxes`, `boxlife` and `disks` it is handed at `Build` (the fill and
+the writes) and through `siteMarks` and `lifeMarks` (the marks). State: its parts of `gates`
+(the segments' then the pushes' gate successes) and `back_edges` (the
+segments', the pushes', the workloads' values); the `workloads` section
+is the coordinator's. Marked split in the ownership table (`traffic.go`,
+`layout_index.go`, `traffic_codec.go`).
 
 ### 3.7 Monitoring: `monitoring` (`monitoring.go`, observables, conditions)
 
@@ -427,10 +457,13 @@ State: section 10, written by the coordinator's `encode`.
    when a tree was added, removed or switched on or off or a transfer
    started or ended since the last.
 3. **Flow:** pushes' and segments' demand, workloads' and transfers'
-   arrivals, the boxes' inputs, the classes marked when an input of the
-   marks moved (§3.6), one `flow.Run`; then back edges, gates,
-   backlogs and I/O kept, an out-of-memory box restarted, writes and
-   transfers moved, minute integrals and usage meters advanced. Then the
+   arrivals asked of their trees; then `traffic`'s run: the boxes'
+   inputs filled, the classes marked when an input of the marks moved
+   (§3.6), one `flow.Run`, back edges and gates kept; then each box's
+   backlog and I/O queue kept, then, after that loop over the boxes,
+   each out-of-memory box restarted (a kill touches only its own box and
+   announces nothing), the writes handed to the disks, the transfers
+   moved, minute integrals and usage meters advanced. Then the
    hardware's known state followed.
 4. **Minute** (a minute's last tick): the segments' minute, copies
    expired, continuous shipping, data growth, sensor readings, unseen
@@ -549,12 +582,12 @@ an invalid one is ignored and the save replayed in full.
     (§3.6); new state goes in an optional
     section appended last; durability's ports come first, in v0.5.2
     (D572, D577);
-  - the tick cost (v0.6.1): the segments, the pushes and the workloads
-    ask through `traffic`'s handles, straight into the input at the
-    tree's place; durability still writes the transfers' arrivals by
-    place (§3.6). `layoutFlow` lays out the trees and empty box slots;
-    `flowPhase` fills the boxes' values each tick in its own loop, in
-    place in the same input (`BoxIn`).
+  - the tick cost (v0.6.1): the segments, the pushes, the workloads and
+    the transfers ask through `traffic`'s handles, straight into the
+    input at the tree's place. `layoutFlow` lays out the trees and empty
+    box slots; `traffic`'s run fills the boxes' values each tick in its
+    own loop, in place in the same input, through its concrete pointers
+    to `boxes`, `boxlife` and `disks`.
 
 ## 8. Coding rules
 

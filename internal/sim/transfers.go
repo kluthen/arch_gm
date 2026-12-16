@@ -92,18 +92,6 @@ type transfer struct {
 	failReason, failTarget string
 }
 
-// transferFlow is a transfer's place in the tick's flow input, laid out
-// with it: the journey of its read class at the source and of its write
-// class at the target (−1 for a rate cap, unqueued), and its asked rate
-// this tick, in MB/s. An output, not state.
-type transferFlow struct {
-	src, dst int
-	asked    float64
-	// moved is the rate it moved last tick, in MB/s: what the omniscient
-	// view reads.
-	moved float64
-}
-
 // visitOrder orders transfers as they are visited: by start tick, policy
 // id, target order, then sequence number, which no two share.
 func visitOrder(a, b transfer) int {
@@ -326,9 +314,7 @@ func (g *Game) startLeg(x transfer, k int, t int64) {
 		g.legFailed(failedAt(x, reason), t)
 		return
 	}
-	n, _ := slices.BinarySearchFunc(g.dur.transfers, x, visitOrder)
-	g.dur.transfers = slices.Insert(g.dur.transfers, n, x)
-	g.dur.relayout = true
+	g.insertTransfer(x)
 	g.restock()
 }
 
@@ -380,11 +366,13 @@ func failedAt(x transfer, reason string) transfer {
 	return x
 }
 
-// endTransfer removes transfer k, its egress charged and its reservation
-// freed.
+// endTransfer removes transfer k, its egress charged, its trees taken out
+// of the flow's plan and its reservation freed.
 func (g *Game) endTransfer(k int) {
 	g.chargeEgress(&g.dur.transfers[k])
+	g.dur.flows[k].remove(&g.traffic)
 	g.dur.transfers = slices.Delete(g.dur.transfers, k, k+1)
+	g.dur.flows = slices.Delete(g.dur.flows, k, k+1)
 	g.dur.relayout = true
 	g.restock()
 }
@@ -437,19 +425,6 @@ func (g *Game) leavesCloud(x *transfer) bool {
 	return g.hardware.Place(x.from) == outside && g.hardware.Place(g.targetBox(x.to)) != outside
 }
 
-// reachTransfers marks the boxes the transfers' classes load.
-func (g *Game) reachTransfers(reached []bool) {
-	for k := range g.dur.transfers {
-		x := &g.dur.transfers[k]
-		if st, ok := g.readStep(x); ok {
-			reached[st.box] = true
-		}
-		if st, ok := g.writeStep(x); ok {
-			reached[st.box] = true
-		}
-	}
-}
-
 // readStep is the class a transfer makes at its source: 1 MB reads in its
 // I/O queue, with 2,000 ms of CPU per GB on a database; a server reads its
 // image unqueued, spending its CPU; removable disks read unqueued.
@@ -500,38 +475,6 @@ func (g *Game) policyWhere(x *transfer) []string {
 	return g.dur.policies[g.policyIndex(x.policy)].set.Where
 }
 
-// layoutTransfers appends each transfer's classes to the flow's input,
-// after the workloads, in the visiting order: a workload made in play.
-func (g *Game) layoutTransfers() {
-	g.dur.flows = g.dur.flows[:0]
-	for k := range g.dur.transfers {
-		x := &g.dur.transfers[k]
-		f := transferFlow{src: -1, dst: -1}
-		if st, ok := g.readStep(x); ok {
-			f.src = g.traffic.AppendPath(workloadThreshold, workloadThreshold, []pathStep{st}, &g.disk)
-		}
-		if st, ok := g.writeStep(x); ok {
-			f.dst = g.traffic.AppendPath(workloadThreshold, workloadThreshold, []pathStep{st}, &g.disk)
-		}
-		g.dur.flows = append(g.dur.flows, f)
-	}
-	g.dur.relayout = false
-}
-
-// transferBoxAt reads a box's own fields from the first transfer class at
-// it, for each box no journey and no workload crosses.
-func (g *Game) transferBoxAt() {
-	for k := range g.dur.transfers {
-		x, f := &g.dur.transfers[k], g.dur.flows[k]
-		if st, ok := g.readStep(x); ok {
-			g.traffic.ClaimBox(st.box, f.src, 0)
-		}
-		if st, ok := g.writeStep(x); ok {
-			g.traffic.ClaimBox(st.box, f.dst, 0)
-		}
-	}
-}
-
 // lineKey names a line a transfer crosses: a site's switch, a site's
 // internet line, or the cloud line between two cloud boxes.
 type lineKey struct {
@@ -580,8 +523,8 @@ func (g *Game) lineRate(l lineKey) float64 {
 	return cloudLineMbps / 8.0
 }
 
-// askTransfers sets each transfer's asked rate as its classes' arrivals
-// for the tick: the lowest of the rate it asks of its source (the throttle
+// askTransfers asks each transfer's asked rate of its trees for the tick:
+// the lowest of the rate it asks of its source (the throttle
 // or the source disk's, for a further target the first target's), its
 // line share, and its target's rate. A line's rate is split equally among
 // the transfers crossing it; a share one cannot use is not handed on.
@@ -614,9 +557,9 @@ func (g *Game) askTransfers() {
 		}
 		f := &g.dur.flows[k]
 		f.asked = max(asked, 0)
-		for _, out := range []int{f.src, f.dst} {
-			if out >= 0 {
-				g.traffic.AskAt(out, f.asked)
+		for _, h := range [...]handle{f.src, f.dst} {
+			if h >= 0 {
+				g.traffic.Ask(h, f.asked)
 			}
 		}
 	}
@@ -634,18 +577,19 @@ func (g *Game) readMBs(x *transfer) float64 {
 }
 
 // moveTransfers moves each transfer, after the flow, by the lower of what
-// its source and its target admitted of it this tick (its asked rate where
-// it is unqueued), at most what it has left, counting what leaves the
-// cloud. A transfer with nothing left to move ends in the next tick's run
-// phase, so that the flow's layout stays the state's until then.
+// its source's and its target's trees admitted of it this tick (its asked
+// rate where it is unqueued), at most what it has left, counting what
+// leaves the cloud. A transfer with nothing left to move ends in the next
+// tick's run phase, so that the flow's layout stays the state's until
+// then.
 func (g *Game) moveTransfers(t int64) error {
 	for k := range g.dur.transfers {
 		x := &g.dur.transfers[k]
 		f := g.dur.flows[k]
 		moved := f.asked
-		for _, out := range []int{f.src, f.dst} {
-			if out >= 0 {
-				moved = min(moved, g.traffic.Output(out).Boxes[0].Admitted)
+		for _, h := range [...]handle{f.src, f.dst} {
+			if h >= 0 {
+				moved = min(moved, g.traffic.Result(h).Boxes[0].Admitted)
 			}
 		}
 		moved = min(moved, x.kb/transferIOKB)

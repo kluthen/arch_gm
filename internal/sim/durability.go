@@ -53,9 +53,10 @@ type durabilityState struct {
 	// (losses.go).
 	loss []dataLoss
 
-	// flows are the transfers' places in the flow's input, and relayout
-	// tells that a transfer started or ended since it was laid out. Not
-	// state: laid out again from the transfers.
+	// flows are the transfers' trees in the flow's plan, one per transfer
+	// in the same order, and relayout tells that a transfer started or
+	// ended since the flow was laid out. Not state: described again from
+	// the transfers when a save is read.
 	flows    []transferFlow
 	relayout bool
 }
@@ -656,6 +657,9 @@ func (g *Game) decodeDurability(d *decoder) {
 	if d.Err() == nil && dur.nextTransfer < 0 {
 		d.Fail("durability: transfer sequence number %d negative", dur.nextTransfer)
 	}
+	for _, f := range g.dur.flows {
+		f.remove(&g.traffic) // the built game's transfers', its standing ones
+	}
 	g.dur = dur
 	g.decodeRestores(d)
 	if d.Err() != nil {
@@ -674,6 +678,9 @@ func (g *Game) decodeDurability(d *decoder) {
 		g.dur.transfers = append(g.dur.transfers, x)
 	}
 	slices.SortFunc(g.dur.transfers, visitOrder)
+	for n := range g.dur.transfers {
+		g.dur.flows = append(g.dur.flows, g.transferTrees(n))
+	}
 	g.decodeLosses(d)
 	g.decodeShips(d)
 	g.decodeMedia(d)

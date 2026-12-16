@@ -61,14 +61,14 @@ var gatesSection = &optionalSection{
 	name:    "gates",
 	present: (*scenario.Scenario).Requires,
 	encode: func(g *Game, e *encoder) {
-		g.traffic.EncodeSuccess(e, g.groups.segments)
+		encodeSuccesses(&g.traffic, e, g.groups.segments)
 		encodePushCount(&g.market, e)
-		g.traffic.EncodeSuccess(e, g.groups.pushes)
+		encodeSuccesses(&g.traffic, e, g.groups.pushes)
 		encodeBlocked(&g.market, e)
 	},
 	decode: func(g *Game, d *decoder) {
-		if g.traffic.DecodeSuccess(d, g.groups.segments, "a gate journey's success") && decodePushCount(&g.market, d, "gates") &&
-			g.traffic.DecodeSuccess(d, g.groups.pushes, "a push's gate journey's success") {
+		if decodeSuccesses(&g.traffic, d, g.groups.segments, "a gate journey's success") && decodePushCount(&g.market, d, "gates") &&
+			decodeSuccesses(&g.traffic, d, g.groups.pushes, "a push's gate journey's success") {
 			decodeBlocked(&g.market, d)
 		}
 	},
