@@ -792,3 +792,31 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   branch left but `main`. Baseline for wave 3's Go benchmarks: this
   gate's best of three (above). Chunk 10 breaks the site → `hwPorts` →
   `boxlife` link; its Changes now include `recovery.go` (plan v13).
+
+## Wave 3 — chunks 9, 10 (started 2026-12-16)
+
+- **Branch:** `v0.5.2-w3` from `main` 40c34c6a, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w3`. κ = 1 (default; the owner
+  set none for this wave): 9 then 10, a chain.
+- **Preflight** (documentalist, 8bafe50d): 9 PROCEED, 10 PROCEED; no
+  owner decision needed. Captures (DRAFT, ARCHITECTURE):
+  `specification_sim_disks` (the 9 → 10 edge: `resetStored`,
+  `addStored`, `keepIO`, `dropIO`, `resetWrites`, `appendWrite`,
+  `addWrites`, `growData`, `closeStorageDay`),
+  `specification_sim_disk_holder` (declared at chunk 18) (9);
+  `specification_sim_site_facts`, `specification_sim_fact_routing`,
+  `specification_sim_fact_hand_on` (10). For the wave sync:
+  `module_simulation` (file list: `facts.go`, `disk.go`, the disks
+  owner; `hwPorts` gone), `specification_sim_losses` (loss state in
+  durability), `specification_state_data_section` and
+  `specification_state_io_backlog_section` (`disk.go` pointers),
+  `specification_sim_boxlife` (`disks` a type),
+  `specification_sim_recovery_record` (`settleBox`, `runs`,
+  `hardware.go` pointers); the five captures' interface lines against
+  the final code. Promoting them to REVIEW is the owner's call.
+- **Plan v15** (spec-writer, 9f8a2b5a): the preflight's Atoms lines
+  (chunks 9, 10); chunk 9's Changes gains `boxlife.go`, `calls.go`,
+  `continuous.go`, `estimate.go`, `durability_view.go`, `boxes.go` and
+  three test files (direct field accesses); the 9 → 10 interface named
+  as the capture names it. `chunk-cost plan`: 9 at ~225k, 10 at ~215k,
+  no split.
