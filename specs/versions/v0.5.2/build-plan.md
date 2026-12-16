@@ -694,7 +694,8 @@ Architecture doc: §3.3, §6
 
 ### Chunk 10 — The hardware reports facts; its ports are gone
 
-Status: planned
+Status: merged (w3, 817c1208)
+Record: b2c5fe3c, merge 817c1208. Differs from the capture (reported, wave log, wave 3): "the entry an action resolves to" has no fact kind; the arrival fact carries the waiting actions and the coordinator (`applyOnArrival`) applies them, a delivery installing a line calls the site's `installPart` (7 recorded kinds plus 2 `boxlife` returns, not 8). Rows to the coordinator: the failure record to the validator's reads (`Game.recordFailure`), the arrival to the action application. Also changed `known.go`, `observables.go`, `durability_view.go`, `state.go` and nine test files (call sites only), architecture §3.1, §3.3. `Game`'s method ceiling 466 → 463; `siteHardware` held at 132.
 Wave: 3
 Owner: senior (the order inside one hardware change, which only the order tests of chunks 3 and 4 pin)
 Depends on: chunks 8, 9

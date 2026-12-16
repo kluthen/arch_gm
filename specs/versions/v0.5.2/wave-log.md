@@ -841,3 +841,41 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   Bench first-server 344.1 ns/tick vs M0 343.9.
   Figures: 1 agents, 66 tool calls, 5.3M tokens in / 41k out, max
   context 117k, $1.21 at API prices.
+- **Chunk 10 merged** (senior-executor; b2c5fe3c, merge 817c1208). Done
+  when met: `hwPorts`, `settleBox`, `entryFor` gone (grep); the site
+  hardware appends facts to a reused slice and calls nothing above it
+  but `Reacher` (MS §5.4's one read, answered by `boxlife.PlayerReaches`,
+  handed per call); `routeFact(f fact) route` in `facts.go` reads a
+  fixed table only; the hand-on rule pinned by
+  `TestOrderOfAHardwareChange` (shown to fail with returned facts
+  deferred; `@test-link` added); the allocation tests at 0; the order
+  tests unchanged. No golden, report or generated file moved.
+  `quality-chunk`: no figure worse (Go file-lines excess 6140 → 6100,
+  `hardware.go` 777 → 747). `Game`'s method ceiling 466 → 463;
+  `siteHardware` held at 132 by merging four methods. Bench on a loaded
+  machine, interleaved with the w3 base: 491.6 vs 492.4 ns/tick
+  (parity); M1 at the gate.
+  **Deviations, for the architect and the sync:** (1) "the entry an
+  action resolves to" has no fact kind: the arrival fact carries the
+  waiting actions, the coordinator's `applyOnArrival` applies each; a
+  delivery installing a line calls the site's `installPart` (a part on
+  a site changes no box): 7 recorded kinds plus 2 that `boxlife`
+  returns, against the capture's 8. (2) The coordinator's rows: a
+  failure record to the validator's reads (`Game.recordFailure`), the
+  arrival to the action application. (3) Replans exactly where today's
+  plans were; one bug-path difference: an unreachable console is
+  checked before the site is called, skipping `rebuildArray`'s
+  work-in-progress panic. (4) Also changed `known.go`, `observables.go`,
+  `durability_view.go`, `state.go` and nine test files (call sites to
+  new signatures, same commit since the old ones no longer compile);
+  new `facts_test.go`. (5) architecture.md §3.1 and §3.3 too.
+  Dependencies: `boxlife` → site (`awaitBoot`, `playerReaches`); site →
+  `Reacher` (declared by site); the coordinator → `boxlife`, durability,
+  site, validator reads. The site → `boxlife` → site cycle broken.
+  Risk named: receivers run after the whole command; the one late read
+  (`markReach` in `failRecovery`) is recomputed by the replan after.
+  For the sync: `module_simulation`'s "ports hwPorts";
+  `specification_sim_recovery_record`'s `settleBox` (now `boxlife.settle`
+  and `Game.settleRestoring`); `specification_sim_site_facts`' eighth kind.
+  Figures: 1 agents, 100 tool calls, 17.1M tokens in / 101k out, max
+  context 248k, $6.62 at API prices.
