@@ -34,7 +34,7 @@ files site internal/sim/site/facts.go internal/sim/site/force.go internal/sim/si
 done  site
 
 owner disks
-type  disks internal/sim/disks Disks dataState writeRef
+type  disks internal/sim/disks Disks dataState
 files disks internal/sim/disks/codec.go internal/sim/disks/disks.go internal/sim/disks/force.go
 done  disks
 
@@ -45,12 +45,14 @@ done  boxlife
 
 # traffic is a type of sim (chunk 14): its own functions are its methods, in
 # traffic.go, and the layout's and the back_edges section's, in
-# layout_index.go; the sources reach its trees through its handles.
-# flowPlan, the struct that holds it beside the workloads, is the
-# coordinator's.
+# layout_index.go; its saved parts are free functions, in traffic_codec.go
+# (chunk 16); the sources reach its trees through its handles. Its marks
+# (chunk 15) are its own, in traffic.go; the writing classes too (writeRef,
+# chunk 16). flowPlan, the struct that holds it beside the workloads, is
+# the coordinator's.
 owner traffic
-type  traffic internal/sim traffic treeState boxRef backRef layoutOf callGraph
-files traffic internal/sim/traffic.go internal/sim/layout_index.go
+type  traffic internal/sim traffic treeState boxRef backRef writeRef layoutOf callGraph marks
+files traffic internal/sim/traffic.go internal/sim/layout_index.go internal/sim/traffic_codec.go
 split traffic
 
 owner workloads

@@ -246,11 +246,37 @@ the line each tick, and reads what was admitted. `traffic` no longer knows
 what a transfer is. It also fills each box's input and, after the run,
 hands back each box's queue, its disk's queue and its writes.
 
+**How `traffic` fills a box's input** (decided at chunk 16's stop,
+2026-12-16). At the start of its run, `traffic` fills the entry of each
+box a class reaches in place, in its own input, reading the boxes, their
+life and their disks through the concrete pointers it is handed at build:
+a per-box path of the tick, so concrete, never an interface (§2.4).
+`disks` sets its own figures (I/O rates and backlog, a full disk, object
+storage's latency) in the entry `traffic` hands it for that one call, and
+keeps no pointer to it. The coordinator writes none of the input and keeps
+no pointer into it; a reader of a box's input reads a value. The run's
+writes go to `disks` the same way, by its command per writing class.
+
+The rule that `traffic` alone writes the input exists for two things: one
+owner decides what the input holds and when, and no pointer outlives the
+slice a layout reallocates (why `backRef.val` went, §4.2). A pointer the
+owner passes for one call keeps both. Rejected: an interface on this path
+(+15–18 % on first-server, against §2.4); a value built by the coordinator
+and copied in (every box written twice, still over 5 %); a cache of the
+box facts in `traffic`, refreshed by revision numbers, which would be a
+second copy of state `boxes`, `site` and `disks` own, with a revision to
+keep for every fact a box's input reads.
+
+Measured on the reference machine, interleaved, four rounds, against the
+wave base (314a89b3): first-server 347.5 against 347.2 ns/tick (M0 343.9:
++1.0 %), api-gateway 1643.7 against 1631.6 (+0.7 %); `BenchmarkTick`
+347–352 against 329–336, recorded, not gating (spec D607).
+
 ### 4.4 Why the order is kept
 
 | Row | Why it holds |
 |---|---|
-| 9 the run phase | the same sequence, as `durability`'s own phase method; the new layout is the step after it |
+| 9 the run phase | the same sequence, as `durability`'s own phase method; ending the pushes, then the new layout, are the steps after it (spec D619) |
 | 10 scans that start again | unchanged, each inside its type |
 | 11 after the flow | the same steps. An out-of-memory kill touches only its own box, and nothing announces it, so killing after the loop over the boxes gives the same state as killing inside it |
 | 12 the minute | the coordinator's list of calls, unchanged |
@@ -270,8 +296,8 @@ order, each adding into the same total.
 |---|---|---|
 | 1 start | cash, offers, renewals reset; counts; object storage's day | the same calls |
 | 2 queue | entries in queue order; the hardware calls back while it changes | the same entries; after each, the facts are handed on, then `site` replans |
-| 3 run phase | durability's phase; layout if a transfer changed | the same phase; then the one layout, if any tree changed |
-| 4 flow | coordinator fills the input from five subsystems, runs, writes back | pushes ended; each source asks; `traffic` marks, fills, runs, keeps; the coordinator applies the kills; each source takes its result |
+| 3 run phase | durability's phase; layout if a transfer changed | the same phase; then the pushes ended; then the one layout, if any tree changed (spec D619) |
+| 4 flow | coordinator fills the input from five subsystems, runs, writes back | each source asks; `traffic` marks, fills, runs, keeps; the coordinator applies the kills; each source takes its result |
 | 5 minute | twelve calls | the same calls in the same order |
 | 6 checks, alerts, day | unchanged | unchanged |
 

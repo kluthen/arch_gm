@@ -118,22 +118,13 @@ func (g *Game) readPath(steps []registry.JourneyStep) ([]pathStep, error) {
 	return path, nil
 }
 
-// markWorkloadBackEdges marks each workload's back edges in the layout l.
-func (g *Game) markWorkloadBackEdges(l *layoutOf) {
-	for i := range g.workloads {
-		w := &g.workloads[i]
-		for n := range w.path {
-			w.path[n].back = l.backEdge(w.path, n)
-		}
-	}
-}
-
 // addWorkloadTrees describes each workload's tree in the workloads' group,
-// in file order.
+// in file order: an internal workload's first step makes no call.
 func (g *Game) addWorkloadTrees() {
 	for i := range g.workloads {
 		w := &g.workloads[i]
-		w.tree = g.traffic.Add(g.groups.workloads, callTree{apdexT: workloadThreshold, timeout: workloadThreshold, path: w.path, ownsBoxes: true})
+		w.tree = g.traffic.Add(g.groups.workloads, callTree{apdexT: workloadThreshold, timeout: workloadThreshold, path: w.path,
+			ownsBoxes: true, inside: w.source < 0})
 	}
 }
 
@@ -156,24 +147,6 @@ func (g *Game) addWorkloadCallers(callers [][]int) {
 			if c, ok := w.caller(st); ok {
 				callers[st.box] = appendNew(callers[st.box], c)
 			}
-		}
-	}
-}
-
-// markWorkloadReach marks each workload class whose call cannot reach its
-// box; an internal workload's first step makes no call and is reached. A
-// workload not laid out yet (the hardware's first reach, built before the
-// layout) has no class to mark.
-func (g *Game) markWorkloadReach() {
-	for i := range g.workloads {
-		w := &g.workloads[i]
-		cls := g.traffic.Classes(w.tree)
-		if cls == nil {
-			continue
-		}
-		for k, st := range w.path {
-			from, ok := w.caller(st)
-			cls[k].Unreached = ok && !g.hardware.CallReaches(from, st.box)
 		}
 	}
 }

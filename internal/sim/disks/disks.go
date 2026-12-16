@@ -6,6 +6,7 @@ package disks
 // cloud object storage's stored GB-days billed on the 1st.
 //
 // @spec-link [[specification_sim_disks]]
+// @spec-link [[specification_sim_disks_api]]
 // @spec-link [[rule_disk_io_is_a_queue]]
 // @spec-link [[rule_disk_full_rejects_writes]]
 // @spec-link [[rule_disk_gauge_host_metric]]
@@ -33,12 +34,12 @@ import (
 const KBPerGB = 1024 * 1024
 
 // Disks says what each box's disk holds, how fast it is and how full
-// (specification_sim_disks). It owns the data's sizes, the I/O queues, the
-// stored totals, the writes the flow's input carries and object storage's
-// month; every write to them goes through its commands. It holds, from
-// Build, the boxes and the site hardware, which it reads; nothing below
-// calls it. ioBox, dataAt and clouds are fixed by the scenario; writes by the
-// flow's layout.
+// (specification_sim_disks). It owns the data's sizes with the KB written
+// to each in the minute, the I/O queues, the stored totals and object
+// storage's month; every write to them goes through its commands. It
+// holds, from Build, the boxes and the site hardware, which it reads;
+// nothing below calls it. ioBox, dataAt and clouds are fixed by the
+// scenario.
 type Disks struct {
 	// backups tells that a backup can run: the scenario declares policies
 	// or makes a policy action available or unlockable.
@@ -60,10 +61,6 @@ type Disks struct {
 	// stored is what each box holds beside its own data: the copies kept
 	// there, in GB. No copy is kept before the durability's runs keep one.
 	stored []float64
-	// writes are the classes of the flow's input that write, rebuilt with
-	// the layout; writeBox tells, per box, that one of them is its.
-	writes   []writeRef
-	writeBox []bool
 
 	boxes *boxes.Fleet
 	site  *site.Hardware
@@ -79,21 +76,12 @@ type dataState struct {
 	writesKB float64
 }
 
-// writeRef is a class of the flow's input that writes: its journey's and
-// step's index, its box and the KB each admitted call adds.
-type writeRef struct {
-	j, k int
-	box  int
-	kb   float64
-}
-
 // Build fixes the I/O boxes, the data and the cloud object storage boxes
 // from the scenario; backups tells that a backup can run.
 func (d *Disks) Build(fleet *boxes.Fleet, hw *site.Hardware, sc *scenario.Scenario, backups bool) {
 	d.boxes, d.site = fleet, hw
 	n := fleet.Count()
 	d.ioBox, d.ioBacklog, d.dataAt, d.stored = make([]bool, n), make([]float64, n), make([]int, n), make([]float64, n)
-	d.writeBox = make([]bool, n)
 	d.backups = backups
 	for i := range n {
 		d.ioBox[i] = d.backups && fleet.Profile(i).IO
@@ -141,27 +129,12 @@ func (d *Disks) KeepIO(i int, o *flow.BoxOutput) {
 // state.
 func (d *Disks) DropIO(i int) { d.ioBacklog[i] = 0 }
 
-// ResetWrites empties the flow plan's list of the classes that write.
-func (d *Disks) ResetWrites() {
-	d.writes = d.writes[:0]
-	clear(d.writeBox)
-}
-
-// AppendWrite adds the class at journey j's step k, at box i, adding kb KB
-// per admitted call.
-func (d *Disks) AppendWrite(j, k, box int, kb float64) {
-	d.writes = append(d.writes, writeRef{j: j, k: k, box: box, kb: kb})
-	d.writeBox[box] = true
-}
-
-// AddWrites adds the tick's writes to the minute's: each writing class's
-// admitted calls times its KB, at a box holding data. Elsewhere they are
-// kept by nothing.
-func (d *Disks) AddWrites(outs []flow.Output) {
-	for _, w := range d.writes {
-		if k := d.dataAt[w.box]; k >= 0 {
-			d.data[k].writesKB += outs[w.j].Boxes[w.k].Admitted * w.kb
-		}
+// AddWritten adds kb KB, written at box i by one class of the tick's flow,
+// to the minute's writes of the data box i holds. Elsewhere they are kept
+// by nothing.
+func (d *Disks) AddWritten(i int, kb float64) {
+	if k := d.dataAt[i]; k >= 0 {
+		d.data[k].writesKB += kb
 	}
 }
 
@@ -269,18 +242,19 @@ func (d *Disks) CloudCount() int { return len(d.clouds) }
 // BackupsCanRun tells that a backup can run.
 func (d *Disks) BackupsCanRun() bool { return d.backups }
 
-// Input sets box i's disk figures in its flow box for the tick: its I/O
-// capacity, its I/O backlog, whether its data fills its disk, and for
+// Input sets box i's disk figures for the tick in fb, the entry of the
+// flow's input traffic hands it for that one call (no pointer to it kept):
+// its I/O capacity, its I/O backlog, whether its data fills its disk, and for
 // object storage, its first-byte latency. A box no class of I/O calls has
 // no I/O queue to size (the flow reads the capacity only for an I/O
-// class), so it is given none; the fullness of its disk is read only for a
-// box a write class calls, the one class it rejects.
-func (d *Disks) Input(i int, fb *flow.Box) {
+// class), so it is given none; the fullness of its disk is read only when
+// writes says a write class calls it, the one class it rejects.
+func (d *Disks) Input(i int, writes bool, fb *flow.Box) {
 	prof := d.boxes.Profile(i)
 	if !prof.IO {
 		return
 	}
-	fb.DiskFull = d.writeBox[i] && d.Full(i)
+	fb.DiskFull = writes && d.Full(i)
 	if !d.ioBox[i] && prof.CPU {
 		return
 	}

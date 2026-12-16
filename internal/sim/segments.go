@@ -222,26 +222,21 @@ func (m *market) resetMinute() {
 	}
 }
 
-// buildOrder fixes the boxes' order the flow indexes them in and marks
-// each journey's and workload's back edges, then registers traffic's
-// groups (the segments', the pushes', the workloads') and describes the
-// segments' journeys, active or not, and the workloads in them, in
-// scenario then file order: their values exist from then on.
+// buildOrder fixes the boxes' order the flow indexes them in, whose back
+// edges traffic marks on each tree it is given, and what it fills the
+// boxes' inputs from, then registers traffic's groups (the segments', the
+// pushes', the workloads', the transfers') and describes the
+// segments' journeys, active or not, each segment saying whether its trees
+// are on, and the workloads in them, in scenario then file order: their
+// values exist from then on.
 func (g *Game) buildOrder() {
 	l := newLayout(g.sc)
+	g.traffic.Build(&l, g.fleet.Count(), &g.fleet, &g.boxlife, &g.disk)
+	g.groups = flowGroups{segments: g.traffic.Group(), pushes: g.traffic.Group(), workloads: g.traffic.Group(),
+		transfers: g.traffic.Group()}
 	for i := range g.market.segments {
-		for k := range g.market.segments[i].journeys {
-			j := &g.market.segments[i].journeys[k]
-			for n := range j.path {
-				j.path[n].back = l.backEdge(j.path, n)
-			}
-		}
-	}
-	g.markWorkloadBackEdges(&l)
-	g.traffic.Build(&l, g.fleet.Count())
-	g.groups = flowGroups{segments: g.traffic.Group(), pushes: g.traffic.Group(), workloads: g.traffic.Group()}
-	for i := range g.market.segments {
-		js := g.market.segments[i].journeys
+		s := &g.market.segments[i]
+		js := s.journeys
 		for k := range js {
 			js[k].tree = g.traffic.Add(g.groups.segments, callTree{apdexT: js[k].apdexT, timeout: js[k].timeout, path: js[k].path, ownsBoxes: true})
 		}
@@ -250,36 +245,46 @@ func (g *Game) buildOrder() {
 				g.traffic.Require(js[k].tree, js[r].tree)
 			}
 		}
+		s.treesOn(&g.traffic)
 	}
 	g.addWorkloadTrees()
+}
+
+// treesOn tells traffic whether segment s's trees are laid out: while it is
+// active.
+func (s *segment) treesOn(tr *traffic) {
+	for k := range s.journeys {
+		tr.SetOn(s.journeys[k].tree, s.active)
+	}
+}
+
+// layoutStep is the tick's one layout, once the run phase has run: the
+// flow's input laid out again when a tree was added, removed or switched on
+// or off, or a transfer started or ended (dur.relayout, which a transfer
+// without a tree sets too), since the last.
+func (g *Game) layoutStep() {
+	if g.traffic.NeedsLayout() || g.dur.relayout {
+		g.layoutFlow()
+	}
 }
 
 // layoutFlow lays out the flow's input from traffic's trees: the active
 // segments' journeys in scenario then file order, each step a call class
 // at its box's index among the boxes some class reaches, in the boxes'
 // order (the server before the database), then the running marketing
-// pushes' journeys, then the workloads, then the transfers' classes; then
-// the class index, the back edges and each call's reach. Each box's own
-// fields are read once, from the first output whose path crosses it,
-// among the segments', the workloads' and the transfers' classes.
-// It runs at New, and again whenever a segment becomes active or a push
-// starts or leaves the running list.
+// pushes' journeys, then the workloads, then the transfers' trees in
+// their visiting order; then the class index and the back edges; the next
+// run marks the classes. Each box's own fields are read once, from the
+// first output whose path crosses it, among the segments', the workloads'
+// and the transfers' trees. It runs at the tick's layout step, and outside
+// a tick once when the game is built and once when a save is loaded,
+// before its outputs are read.
 func (g *Game) layoutFlow() {
-	for i := range g.market.segments {
-		s := &g.market.segments[i]
-		for k := range s.journeys {
-			g.traffic.SetOn(s.journeys[k].tree, s.active)
-		}
-	}
 	reached := make([]bool, g.fleet.Count())
 	g.traffic.Reach(reached)
-	g.reachTransfers(reached)
-	g.disk.ResetWrites()
-	g.traffic.Layout(reached, &g.disk)
-	g.layoutTransfers()
-	g.transferBoxAt()
+	g.traffic.Layout(reached)
 	g.traffic.Index()
-	g.markReach()
+	g.dur.relayout = false
 }
 
 // buildJourneys reads a segment's journeys, their call trees and what each
@@ -356,11 +361,7 @@ var activeSection = &optionalSection{
 		return false
 	},
 	encode: func(g *Game, e *encoder) { g.market.encodeActive(e) },
-	decode: func(g *Game, d *decoder) {
-		if g.market.decodeActive(d) {
-			g.layoutFlow()
-		}
-	},
+	decode: func(g *Game, d *decoder) { g.market.decodeActive(d, &g.traffic) },
 }
 
 func (m *market) encodeActive(e *encoder) {
@@ -369,17 +370,17 @@ func (m *market) encodeActive(e *encoder) {
 	}
 }
 
-// decodeActive reads the active flags and reports whether one changed, the
-// flow to be laid out again.
-func (m *market) decodeActive(d *decoder) bool {
-	changed := false
+// decodeActive reads the active flags, each segment telling tr whether its
+// trees are on.
+func (m *market) decodeActive(d *decoder, tr *traffic) {
 	for i := range m.segments {
 		s := &m.segments[i]
-		a := d.Bool()
-		changed = changed || a != s.active
-		s.active = a
+		s.active = d.Bool()
+		if d.Err() != nil {
+			return
+		}
+		s.treesOn(tr)
 	}
-	return d.Err() == nil && changed
 }
 
 // memoriesSection is every segment's peak_end memories, in scenario order:

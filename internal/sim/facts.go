@@ -124,9 +124,9 @@ var entryOfInstant = [...]entryKind{
 // afterSite follows a command of the site hardware: it takes the facts the
 // command recorded, from n on, in order, hands each to its receiver and, by
 // the hand-on rule, everything the receiver returns before the next; then
-// the site replans, and where it set its reach flags each call's reach is
-// marked again. n is the facts' count before the command: a fact's receiver
-// may run a command of its own, whose facts it hands on first.
+// the site replans, its revision moving where it set its reach flags, for
+// the next run's marks. n is the facts' count before the command: a fact's
+// receiver may run a command of its own, whose facts it hands on first.
 //
 // A receiver's nested command calls afterSite in the middle of this loop;
 // that is safe only because the arrival fact is the last one the site
@@ -142,7 +142,5 @@ func (g *Game) afterSite(n int) {
 		}
 	}
 	g.hardware.Forget(from)
-	if g.hardware.Replan() {
-		g.markReach()
-	}
+	g.hardware.Replan()
 }

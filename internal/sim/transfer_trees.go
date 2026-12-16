@@ -1,0 +1,83 @@
+package sim
+
+// The transfers described to the flow (MS v0.5.2 §7.3): each transfer's
+// classes are one-step trees in traffic's transfers group, described once,
+// in the visiting order, and taken out when the transfer ends.
+//
+// @spec-link [[specification_sim_traffic_transfers]]
+// @spec-link [[specification_sim_transfers]]
+
+import "slices"
+
+// transferFlow is a transfer's trees in the flow's plan, kept beside it in
+// the visiting order (durabilityState.flows): the one-step tree of its read
+// class at the source and of its write class at the target (−1 for a rate
+// cap, unqueued), each described once, when the transfer enters the
+// visiting order and when a save is read; and its asked rate this tick, in
+// MB/s. Not state.
+type transferFlow struct {
+	src, dst handle
+	asked    float64
+	// moved is the rate it moved last tick, in MB/s: what the omniscient
+	// view reads.
+	moved float64
+}
+
+// trees is the number of trees f has in the plan.
+func (f transferFlow) trees() int {
+	n := 0
+	for _, h := range [...]handle{f.src, f.dst} {
+		if h >= 0 {
+			n++
+		}
+	}
+	return n
+}
+
+// remove takes f's trees out of the plan tr, each once.
+func (f transferFlow) remove(tr *traffic) {
+	for _, h := range [...]handle{f.src, f.dst} {
+		if h >= 0 {
+			tr.Remove(h)
+		}
+	}
+}
+
+// transferTree is the call tree of a transfer's class st: one step, at a
+// workload's Apdex threshold and timeout, giving the box its own fields
+// when no earlier tree does, never marked (the transfer settles its way
+// itself, wayFails).
+func transferTree(st pathStep) callTree {
+	return callTree{apdexT: workloadThreshold, timeout: workloadThreshold, path: []pathStep{st}, ownsBoxes: true, unmarked: true}
+}
+
+// insertTransfer puts transfer x in the visiting order and describes its
+// classes to the flow's plan at the same place (transferTrees); the flow is
+// laid out again at the run phase's layout step.
+func (g *Game) insertTransfer(x transfer) {
+	n, _ := slices.BinarySearchFunc(g.dur.transfers, x, visitOrder)
+	g.dur.transfers = slices.Insert(g.dur.transfers, n, x)
+	g.dur.flows = slices.Insert(g.dur.flows, n, g.transferTrees(n))
+	g.dur.relayout = true
+}
+
+// transferTrees describes transfer n's classes to the flow's plan, in the
+// transfers' group after the trees of the transfers before it in the
+// visiting order (spec D606): its read class at the source, then its write
+// class at the target, as readStep and writeStep give them.
+func (g *Game) transferTrees(n int) transferFlow {
+	at := 0
+	for _, f := range g.dur.flows[:n] {
+		at += f.trees()
+	}
+	x := &g.dur.transfers[n]
+	f := transferFlow{src: -1, dst: -1}
+	if st, ok := g.readStep(x); ok {
+		f.src = g.traffic.Insert(g.groups.transfers, at, transferTree(st))
+		at++
+	}
+	if st, ok := g.writeStep(x); ok {
+		f.dst = g.traffic.Insert(g.groups.transfers, at, transferTree(st))
+	}
+	return f
+}

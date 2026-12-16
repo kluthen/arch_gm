@@ -187,6 +187,15 @@ func (g *Game) end(l Layer) {
 	}
 }
 
+// runPhase is the tick's run phase (MS v0.5.2 §11.1 step 3): durability's
+// phase, then the pushes no visitor is left of ended, then the tick's one
+// layout, so the flow is laid out when the phase ends.
+func (g *Game) runPhase(t int64) {
+	g.durabilityPhase(t)
+	g.endPushes(t)
+	g.layoutStep()
+}
+
 // opening is tick 0's start-time work, run at the game's creation: every
 // entry due at tick 0, in the queue's order, the player's actions
 // left to tick 0's step, which come after them in the queue's order. Its
@@ -337,16 +346,21 @@ func (g *Game) bookOutside(kind ledger.EntryKind, subject, description string, a
 }
 
 // flowPhase runs the flow for tick t (specification_flow_call_classes_from_journeys):
-// one call to the flow with every active segment's journeys, each box's
-// backlog carried from the previous tick's output, the minute integrals
-// advanced, and every box with no site metered at the size it is billed
-// at, whatever its state (the ledger meters no box on a site). A box whose
-// memory passed its RAM is killed: restarting from
-// the next tick.
+// one call to the flow with every active segment's journeys and each
+// running push's, the workloads' and the transfers', laid out by the run
+// phase, each box's input filled by traffic with its backlog carried from
+// the previous tick's output, the classes marked first when their inputs
+// moved; then each box's queue and its disk's queue kept; then, after that
+// loop over the boxes, each box whose memory passed its RAM killed,
+// restarting from the next tick (a kill touches only its own box and
+// announces nothing); then the writes handed to the disks, the transfers
+// moved, the minute integrals advanced, and every box with no site metered
+// at the size it is billed at, whatever its state (the ledger meters no box
+// on a site).
 func (g *Game) flowPhase(t int64) error {
 	now := g.clock.Instant(t)
 	g.traffic.SetTick(t)
-	g.pushFlow(t)
+	g.market.pushArrivals(t, &g.traffic)
 	first := true
 	for i := range g.market.segments {
 		s := &g.market.segments[i]
@@ -366,23 +380,6 @@ func (g *Game) flowPhase(t int64) error {
 	}
 	g.workloadArrivals(now)
 	g.askTransfers()
-	for b := range g.fleet.Count() {
-		fb := g.traffic.BoxIn(b)
-		if fb == nil {
-			continue
-		}
-		z, spec := g.fleet.CurrentSize(b), g.fleet.BoxSpec(b)
-		*fb = flow.Box{
-			Serves:         g.boxlife.FlowServes(b),
-			VCPUs:          int(z.VCPU),
-			RAM:            float64(z.RAMMB),
-			BaseMem:        float64(spec.BaseMemMB),
-			MemPerInFlight: float64(spec.MemPerInflightMB),
-			MaxQueue:       float64(spec.MaxQueue),
-			Backlog:        g.fleet.Backlog(b),
-		}
-		g.disk.Input(b, fb)
-	}
 	if err := g.traffic.Run(); err != nil {
 		return err
 	}
@@ -390,13 +387,15 @@ func (g *Game) flowPhase(t int64) error {
 		if o := g.traffic.BoxOut(b); o != nil {
 			g.fleet.SetBacklog(b, o.Backlog)
 			g.disk.KeepIO(b, o)
-			if o.OOM {
-				g.oom(b, t)
-				g.hardware.TouchKnown()
-			}
 		}
 	}
-	g.disk.AddWrites(g.traffic.Outputs())
+	for b := range g.fleet.Count() {
+		if o := g.traffic.BoxOut(b); o != nil && o.OOM {
+			g.oom(b, t)
+			g.hardware.TouchKnown()
+		}
+	}
+	g.traffic.Written()
 	if err := g.moveTransfers(t); err != nil {
 		return err
 	}

@@ -50,6 +50,11 @@ func (s *Hardware) CallReaches(from, to int) bool {
 	}
 }
 
+// Rev is the reach's revision: it moves at each replan that sets the
+// boxes' reach flags, so CallReaches may answer otherwise only once it
+// moved.
+func (r Reads) Rev() uint64 { return r.s.rev }
+
 // Reached is box i's reach flag, true without hardware or before the
 // flags are set.
 func (s *Hardware) Reached(i int) bool {

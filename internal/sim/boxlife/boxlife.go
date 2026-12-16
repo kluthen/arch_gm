@@ -13,6 +13,7 @@ package boxlife
 // @spec-link [[rule_restoring_box_state]]
 // @spec-link [[rule_encrypted_box_cannot_run]]
 // @spec-link [[specification_sim_fact_routing]]
+// @spec-link [[specification_sim_flow_marks]]
 
 import (
 	"fmt"
@@ -52,12 +53,15 @@ type recoveryState struct {
 
 // Boxlife decides each box's state. It owns the recovery records, nil until a
 // box is first encrypted or recovered, and the tick a cloud region's outage in
-// progress ends, 0 for none. It holds, from build, the boxes, the site
-// hardware and the disks, which it calls downward in a fixed order; nothing
-// below calls it.
+// progress ends, 0 for none; rev is the revision of all three, moving at each
+// change of a box's state, a recovery record or the region's outage, so a
+// reader (the flow's marks) knows when to ask again. It holds, from build,
+// the boxes, the site hardware and the disks, which it calls downward in a
+// fixed order; nothing below calls it.
 type Boxlife struct {
 	rec         []recoveryState
 	regionUntil int64
+	rev         uint64
 
 	boxes *boxes.Fleet
 	site  *site.Hardware
@@ -99,6 +103,7 @@ func (l *Boxlife) Change(i int, c registry.BoxChange, from int64, player bool) (
 		pending = from + clk.Seconds(c.For)
 	}
 	l.boxes.SetState(i, c.To)
+	l.rev++
 	l.boxes.EmptyQueue(i)
 	l.boxes.Await(i, player, pending)
 	l.disks.DropIO(i)
@@ -127,6 +132,7 @@ func (l *Boxlife) Complete(i int, gen, t int64) (kind string, own bool) {
 	}
 	kind, own = l.boxes.Completion(i)
 	l.boxes.SetState(i, registry.BoxUp)
+	l.rev++
 	l.boxes.RunBilled(i)
 	l.boxes.Await(i, false, -1)
 	return kind, own
@@ -140,6 +146,7 @@ func (l *Boxlife) StartRecovery(i int) {
 		panic(fmt.Sprintf("sim: box %s: a recovery starts while %v", l.boxes.ID(i), st))
 	}
 	l.boxes.SetState(i, registry.BoxRestoring)
+	l.rev++
 	l.boxes.EmptyQueue(i)
 	l.boxes.Await(i, false, -1)
 	l.disks.DropIO(i)
@@ -156,6 +163,7 @@ func (l *Boxlife) EndRecovery(i int, to registry.BoxState) {
 		to = registry.BoxDown
 	}
 	l.boxes.SetState(i, to)
+	l.rev++
 	l.boxes.EmptyQueue(i)
 	l.boxes.Await(i, false, -1)
 	l.disks.DropIO(i)
@@ -169,6 +177,7 @@ func (l *Boxlife) EndDataRestore(i int) {
 		panic(fmt.Sprintf("sim: box %s: a data restore ends while %v", l.boxes.ID(i), st))
 	}
 	l.boxes.SetState(i, registry.BoxUp)
+	l.rev++
 	l.boxes.Await(i, false, -1)
 }
 
@@ -292,13 +301,23 @@ func (l *Boxlife) PlayerReaches(i int) bool {
 // Encrypted tells whether box i is encrypted: it cannot run.
 func (l *Boxlife) Encrypted(i int) bool { return l.rec != nil && l.rec[i].encrypted }
 
+// Restoring tells whether box i is restoring: it serves only its restore's
+// classes.
+func (l *Boxlife) Restoring(i int) bool { return l.boxes.State(i) == registry.BoxRestoring }
+
+// Rev is the revision of the boxes' states, the recovery records and the
+// region's outage: what boxlife answers may differ only once it moved.
+func (l *Boxlife) Rev() uint64 { return l.rev }
+
 // The recovery records.
 
-// record is box i's recovery record, made on first use.
+// record is box i's recovery record, made on first use, for a change: the
+// revision moves.
 func (l *Boxlife) record(i int) *recoveryState {
 	if l.rec == nil {
 		l.rec = make([]recoveryState, l.boxes.Count())
 	}
+	l.rev++
 	return &l.rec[i]
 }
 
@@ -389,6 +408,7 @@ func (l *Boxlife) StartRegionOutage(end int64) bool {
 		return false
 	}
 	l.regionUntil = end
+	l.rev++
 	return true
 }
 
@@ -399,6 +419,7 @@ func (l *Boxlife) EndRegionOutage(t int64) bool {
 		return false
 	}
 	l.regionUntil = 0
+	l.rev++
 	return true
 }
 
@@ -410,6 +431,7 @@ func (l *Boxlife) EncodeRegion(e *codec.Encoder) { e.Int(l.regionUntil) }
 // DecodeRegion reads what encodeRegion writes, refusing a negative tick.
 func (l *Boxlife) DecodeRegion(d *codec.Decoder) {
 	l.regionUntil = d.Int()
+	l.rev++
 	if d.Err() == nil && l.regionUntil < 0 {
 		d.Fail("durability: a region outage ends at tick %d", l.regionUntil)
 	}
@@ -443,6 +465,7 @@ func (l *Boxlife) EncodeRecovery(e *codec.Encoder) {
 // ends before it starts.
 func (l *Boxlife) DecodeRecovery(d *codec.Decoder, hasImage func(i int) bool) {
 	l.rec = make([]recoveryState, l.boxes.Count())
+	l.rev++
 	for i := range l.rec {
 		r := &l.rec[i]
 		r.encrypted = d.Bool()

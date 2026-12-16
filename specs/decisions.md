@@ -2417,3 +2417,17 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   under delegation; for the owner's end review. Now in: v0.5.2
   [master spec](versions/v0.5.2/master-spec.md) §7.2;
   [build plan](versions/v0.5.2/build-plan.md) chunks 15, 17.
+- **D619 (2026-12-16): the spec follows chunk 15's layout and order.**
+  In the tick the layout has one site, `layoutStep` at the run phase's
+  end; outside it, once at build and once in `Restore` (the outputs are
+  the last layout's). The pushes end before that layout, not at the flow's
+  start, else removed trees stay in the input (D592 proof: ff42284b's
+  message). `site`'s revision moving at each replan only over-marks.
+  Spec-writer, under delegation; for the owner's end review. Now in:
+  v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §7.1, §7.2, §7.4,
+  §11.1; [build plan](versions/v0.5.2/build-plan.md) v24, chunks 15, 16.
+- **D620 (2026-12-16): `traffic` fills the boxes' input through concrete pointers.**
+  The interface fill cost first-server +17.7 % over M0; this one +1.0 %.
+  The architect's design; the driver's call under the owner's hand-over,
+  for the owner's end review. Now in: v0.5.2 [design](versions/v0.5.2/design.md)
+  §4.3; [build plan](versions/v0.5.2/build-plan.md) v25, chunks 16, 17.

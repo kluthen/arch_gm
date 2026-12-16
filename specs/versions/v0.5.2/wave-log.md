@@ -1537,3 +1537,247 @@ one go).
   the method is map §2). Bench method: interleaved binaries on the
   scenarios, and the compiled `sim` test binaries interleaved for the
   Go benchmarks.
+
+## Wave 6 — chunks 15, 16 (started 2026-12-16)
+
+- **Branch:** `v0.5.2-w6` from `main` 81ec0b1d, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w6`. κ = 1 (default; the owner
+  set none): 15 then 16, a chain.
+- **Preflight** (documentalist, 48e584cc): 15 PROCEED, 16 PROCEED; no
+  owner decision needed. Captures (DRAFT, ARCHITECTURE):
+  `specification_sim_flow_marks` (15), `specification_sim_traffic_transfers`
+  (16); `specification_sim_traffic_plan` revised (`Add` copies the path,
+  one layout site, `SetOn` by the segment's activation): the 15 → 16
+  edge. For the owner's end review: the marks atom's list of what bumps
+  the `site`/`boxlife` revision numbers, and "durability tells `traffic`
+  the share lost" read literally (a kept value, never asked during the
+  run). Existing drift, not this wave's: `specification_site_reachability`
+  names `internal/sim/reach.go` and `Game.markReach` (now
+  `site/reach.go`, `site_joins.go`); for the wave 6 sync.
+- **Plan v23** (spec-writer, d125b096): chunk 15's Changes (`buildOrder`
+  in `segments.go`, `layout_index.go` dropped), Scope (the lost share
+  told to `traffic`, built by 15), Atoms, Revisions; chunk 16's Changes
+  (`disks/disks.go`), Shared (`owners.txt`), Atoms, Revisions.
+  `chunk-cost plan`: 15 peak 210.6k, 16 196.4k, no split.
+- **Chunk 15 merged** (senior-executor; ff42284b, merge a2071b49). Done
+  when met: the four marks and `lostMarked` gone, marked in `traffic`
+  (`marks`, in `Run` before `flow.Run`, again only on a new layout, a
+  moved lost share or a moved `site`/`boxlife` revision); only
+  `traffic.go` writes `Unreached`/`Lost`; `Add` copies the path, one
+  `back` assignment (`traffic.go`), `markWorkloadBackEdges` gone;
+  `layoutStep` called from `runPhase` only. All chunk checks pass;
+  goldens, reports, generated files unchanged (no golden procedure).
+  Probes (not committed): a skipped marking equalled a full recompute
+  in every sim/save/session/view/validate test; new marks equal the old.
+  **Differs (to spec-writer):** (1) `layoutFlow` also runs at build
+  and in `Restore` (`decodeOutputs` reads the last layout; tests read
+  the layout after `New`): the Done when's "one layout call site" read
+  as MS §7.2's "one place in the tick". (2) `endPushes` moved to the
+  run phase's end, before the layout (MS §11.1 lists pushes ended at
+  step 4, after step 3's layout: the removed trees would stay in the
+  input); D592 proof in the commit; `TestOrderWaysBeforeLayout` kept.
+  (3) The site's revision moves at each reach-setting `Replan`
+  (every site command passes `afterSite` → `Replan`), read through
+  `Reads().Rev()` (`Hardware` at its 132 ceiling); `Replan` returns
+  nothing. (4) Tests: `TestReachIsPerCall` (next tick, the design's
+  one), `TestWorkloadBackEdge` (reads `traffic`'s copy, D618); the
+  hand-set tests call `tellLost`. architecture.md §3.1–3.3, §3.6, §4,
+  §7 (§3.x beyond the plan's line). **For the sync:** the five
+  Revisions atoms; `specification_sim_flow_marks` and `_traffic_plan`
+  to say the layout ends the run phase after `endPushes`.
+  Dependencies: `traffic` → site via `siteMarks` (coordinator's
+  `siteReach` adapter), → boxlife via `lifeMarks`, both handed at build
+  (`markFrom`); durability → `traffic.SetLost`; `activateSegment`,
+  `decodeActive` take `*traffic`. No cycle. **Watch:** `traffic.go` at
+  599/600 lines, `traffic` 35/40 methods, `boxlife` 37: chunk 16 must
+  split. Bench: first-server 346.2 vs M0 343.9 (+0.7 %);
+  `BenchmarkTick` interleaved ×4 345.3 vs wave base 365.3 (−5.5 %: wave
+  5's drift gone), allocations 0.
+  Figures: 1 agents, 136 tool calls, 26.5M tokens in / 109k out, max context 301k, $8.90 at API prices
+- **Spec D619** (spec-writer, 10601fe8; the driver's call under the
+  owner's hand-over, for the owner's end review): chunk 15's departures
+  ruled: one layout in the tick (`layoutStep`, run phase's end, after
+  `endPushes`) plus one at build and one in `Restore`; MS §7.1, §7.2,
+  §7.4, §11.1, design rows, chunk 15's Done when. Plan v24: chunk 16's
+  Scope (a transfer asks for a layout through `NeedsLayout`/`dur.relayout`,
+  never calls it), Watch (split `traffic.go` before adding), Creates
+  `internal/sim/traffic_codec.go`.
+- **Chunk 16 stopped** (senior-executor; WIP b1a736cb on
+  `v0.5.2-c16-transfers`, worktree kept, not merged). Every Done when
+  item met on the WIP but the bench: first-server 404.9 ns/tick vs M0
+  343.9 (+17.7 %), api-gateway +7.5 %, `BenchmarkTick` +14.8 % (0
+  allocs), interleaved with the wave base. Cause (pprof): `traffic`
+  filling each box's input through the `boxSource` interface (the
+  coordinator's `boxInputs` adapter returning a `flow.Box` value),
+  ~40–60 ns/tick on two boxes; `Written` via interface, the separate
+  OOM loop and the fourth group ~10–20 ns. Variants measured (noisy):
+  (c) the old in-place fill in `flowPhase` ~342–358 (base 327–355),
+  breaks "traffic alone fills the input"; (d) the interface writing
+  into `&t.in.Boxes[k]` ~361–390, breaks "no pointer to a box's input
+  outside traffic"; (e) value built by the coordinator, copied in
+  ~372–376. No variant keeps the capture
+  (`specification_sim_traffic_transfers`) within 5 % of M0. Not run
+  yet: check-reports, generate, quality-chunk, doc-ids, make bench.
+  Also: `traffic_codec.go`, `transfer_trees.go`, `box_input.go`
+  created; `traffic.Insert`; `dur.relayout` kept; architecture.md §7's
+  tick-cost line. Routed to the architect for the fill's design.
+  Figures: see the chunk's line at merge (agent-stats chunk 16).
+- **The fill decided** (architect, design §4.3, 180822d5): variant (g),
+  `traffic` fills each reached box's entry in place at `Run`'s start
+  through concrete `*boxes.Fleet`, `*boxlife.Boxlife`, `*disks.Disks`
+  handed at `Build` (design §2.4 already said concrete; the WIP's
+  interface was the cost); `disks.Input(b, writes, fb *flow.Box)` for
+  that call only; `Written()` concrete. Measured on scratch copies off
+  the WIP, interleaved ×4 with the wave base: first-server 347.5 vs
+  base 347.2 (M0 +1.0 %), api-gateway +0.7 %; `BenchmarkTick` ~+5 % vs
+  base (not gating, D607). Rejected: (c) the coordinator writes the
+  input; (d), (e) cost; (f) a revision-kept cache of box facts, a
+  second copy of state. Not costly to reverse: the driver's call under
+  the owner's hand-over. **Spec D620** (spec-writer, fae65f8c), plan
+  v25: chunk 16's Scope/Interfaces/Done when; chunk 17 makes chunk 15's
+  downward `siteMarks`/`lifeMarks` concrete (or says why), the
+  `traffic` imports delta corrected. Capture
+  `specification_sim_traffic_transfers` reworded (documentalist,
+  d8eb7893). For the owner's end review: D620.
+- **Chunk 16 resumed** by a fresh senior-executor from b1a736cb.
+- **Chunk 16 merged** (senior-executor, resumed; 0274f148 on the WIP
+  b1a736cb, merge b57a19ea). Done when met: `traffic` names no
+  transfer; durability and `flowPhase` write none of the input
+  (`traffic.fill` alone, concrete pointers, D620); `disks` holds no
+  index into the input (`writeRef`, `AppendWrite`, `ResetWrites`
+  gone; `AddWritten`); `BoxIn`, `FlowBox`, `AppendPath`, `AskAt`,
+  `Output`, `ClaimBox` gone; `TestTransfersLaidOutInVisitingOrder`
+  (the probe's D-a fixture, shown failing on the add order); no tree
+  removed twice. 1171 tests pass; reports identical; generate clean;
+  quality-chunk no worse; no golden moved. `traffic.go` 584/600,
+  `traffic` 30 methods (encode/decode free in `traffic_codec.go`);
+  `transfers.go` 739 → 683 (`transfer_trees.go`).
+  Bench (reference machine, interleaved best of 3): first-server 350.9
+  vs base 347.2 (+1.1 %; M0 +2.0 %), api-gateway 1642.7 vs 1647.3: M1
+  met. `BenchmarkTick` ×4: ~+6 % vs base (355–365 vs 333–344), 0
+  allocs; profile: the fill's move neutral, the flow's input checks
+  (`checkOutput`, `checkClass`, `checkBackEdge`) on the transfers'
+  group ~+10–20 ns. For the architect at the gate.
+  **For the sync:** `specification_sim_transfers`, `_disks`,
+  `_disks_api`, `_class_index` (concrete fill). Dependencies:
+  `traffic` → `boxes`, `boxlife`, `disks` (concrete, at `Build`);
+  durability → `traffic` handles and `SetLost`; no cycle.
+  Figures (both owners, WIP and resume): 2 agents, 156 tool calls, 23.9M tokens in / 138k out, max context 272k, $9.17 at API prices
+
+### Wave 6 gate (2026-12-17)
+
+| Wave 6 results (D599), 2026-12-17 | Wave 6 | Wave 5 |
+|---|---|---|
+| Subsystems done as packages | 7 (`notice`, `clock`, `boxes`, `books`, `site`, `disks`, `boxlife`); split: `traffic` | 7; split: `traffic` |
+| `Game`'s methods | 451, ceiling 451 (fell from 454 at this gate) | 454, ceiling 454 |
+| Cycles among subsystems | between packages 0; inside `sim` carried from wave 5 (1, 3 groups), not re-measured (next at chunk 17); the architect reads both edges holding it (traffic → durability via the transfers, traffic → market via the marks) as gone | 1, 3 groups |
+| Types over the limit | 13 exception lines; `Game` methods 454 → 451, `market` methods 118 → 117 (5dd65119); none added, none raised | 13 |
+| Bench vs M0 | scenarios, interleaved with `main` 81ec0b1d, best of 3: first-server 343.8 (main 325.7, +5.6 %; M0 0.0 %), api-gateway 1626.6 (main 1612.4), v03-reference 1083.9 (main 1051.0), v04-reference 1087.8 (main 1059.2), caps 75202 (main 77462). Go benchmarks, interleaved best of 4: `BenchmarkTick` 350.3 vs main 349.7, `TickHardware` 358.2 vs 351.4, `SixBoxes` 1547 vs 1525, `V05Reference` 1641 vs 1612, the rest within 2 % | first-server M0 −4.0 %; `BenchmarkTick` +5.6 % vs main |
+
+- **Checks** (wave worktree; AMD Ryzen 5 PRO 8640HS, 12 threads, host,
+  go1.27.5, `GOAMD64=v1`, load ~1.6–2.9): `make lint`, `make quality`
+  (no figure worse), `make test-race`, `make generate` with no diff,
+  `make check-reports` (M2: the 8 reports identical, no re-record this
+  wave), `doc-ids lint spec`: all pass first time, no fix. M3: two
+  ceilings lowered, none added or raised.
+- **M1:** met (first-server at M0). first-server +5.6 % over `main`:
+  the architect's short check (6 runs) finds a steady ~20–25 ns in the
+  `archgm` binary but ~5 ns (+1.5 %) in `BenchmarkTick` on the same
+  scenario and loop: ~5 ns real fixed work (`endPushes` and
+  `layoutStep` every tick, `mark()`'s two revision reads, the OOM
+  loop, `fill`'s `writeBox` lookup, `Written`), the rest binary
+  layout. No fix; cheapest if ever needed: guard `endPushes` on the
+  push count again. Wave 5's `BenchmarkTick` drift: gone.
+- **Architect** (ON COURSE, nothing committed): wave 5's items closed
+  (only `traffic.go` writes a class; `traffic.fill` alone fills the
+  input). `traffic` 30/40 methods, `traffic.go` 584/600. Findings for
+  later chunks, put into **plan v26** (spec-writer, 51b1f363, no
+  ruling): chunk 17 moves `callerBox` with `pathStep`; chunk 18 owns
+  `dur.relayout` (read and cleared by the coordinator today; a
+  `TakeRelayout()` or `NeedsLayout`, the chunk's choice, keeping a
+  tree-less transfer's layout so `egressUsed` holds).
+- **Wave sync** (documentalist, aee4ffb5, 74677449): chunk 15's and
+  16's Revisions applied (`_boxlife_api`, `_site_api`,
+  `_segment_activation`, `_box_order`, `module_simulation`,
+  `_transfers`, `_disks`, `_disks_api`, `_class_index`); the captures
+  brought to the code (the layout ends the run phase after
+  `endPushes`; build and restore; the concrete fill);
+  `specification_site_reachability`'s stale paths fixed; one tag
+  (`disks.go` → `specification_sim_disks_api`). D619, D620 not cited in
+  atoms (the register restates, never cites); in the commit message.
+  `atd lint` passes; `atd check --full`: the wave's rows have impl;
+  `_flow_marks`, `_boxlife_api`, `_disks_api` have no test link (for
+  the owner: which test claims them). No dependency changed: no
+  security-advisor check.
+- **`doc-ids compare main v0.5.2-w6`:** 0 collisions.
+
+#### Wave 6 figures (`agent-stats wave 6 --md`)
+
+### v0.5.2 wave 6
+
+- Time: 2026-12-16 21:30 → 2026-12-17 00:12 (2h41)
+- Agents: 13 · tool calls: 557 · model turns: 541
+- Tokens in: 71.1M (fresh 1k, cache write 1.4M, cache read 69.7M) · out: 396k
+- Max context: 301k (senior-executor: Build chunk 15 (marks, layout))
+- Cost: $28.38 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: aa998e64
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 3 | 292 | 50.4M | 247k | $18.07 | 64% | 301k |
+| architect | 2 | 93 | 7.3M | 53k | $3.53 | 12% | 126k |
+| driver (top level) | 1 | 42 | 6.4M | 32k | $3.03 | 11% | 162k |
+| spec-writer | 4 | 67 | 3.6M | 32k | $2.61 | 9% | 76k |
+| documentalist | 3 | 63 | 3.5M | 32k | $1.14 | 4% | 87k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 15 | 1 | 136 | 26.5M | 109k | $8.90 | 31% | 301k |
+| 16 | 2 | 156 | 23.9M | 138k | $9.17 | 32% | 272k |
+| outside chunks |  |  |  |  | $10.31 | 36% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 12 | 2% |  | 13k |
+| doc-get | 18 | 3% |  | 72k |
+| plan | 51 | 9% | 8 | 150k |
+| spec | 43 | 8% | 1 | 140k |
+| intent | 31 | 6% | 12 | 115k |
+| other docs | 8 | 1% | 1 | 80k |
+| git | 42 | 8% |  | 102k |
+| shell other | 318 | 57% | 24 | 500k |
+| skills | 3 | 1% |  | 98 |
+| other files | 19 | 3% | 2 | 202k |
+| other tools | 12 | 2% |  | 732 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| senior-executor | Build chunk 15 (marks, layout) | 136 | 301k | $8.90 |
+| senior-executor | Build chunk 16 (transfers) | 120 | 272k | $8.08 |
+| driver (top level) | driver session ea87a87a | 42 | 162k | $3.03 |
+| architect | Design the box input fill | 58 | 126k | $2.33 |
+| architect | Wave 6 structural review | 35 | 91k | $1.20 |
+
+No agent over 350k (chunk 15's senior-executor at 301k, 136 tool
+calls; chunk 16's first owner at 272k, stopped on the bench).
+
+- **Report to the owner** (2026-12-17): both chunks merged; chunk 16
+  stopped once on the bench and resumed after the architect's fill
+  (D620); gate green first time; architect ON COURSE. For the owner's
+  end review: D619, D620 (the driver's calls under the hand-over), the
+  marks atom's revision list, the three atoms without a test link.
+- **For the next driver:** wave 7 is chunks 17, 18 (17 before 18:
+  18's durability types call 17's `traffic` package; both change
+  `transfers.go`). Chunk 17 ends cut 2 (G5: check it, confirm at the
+  gate) and makes chunk 15's downward `siteMarks`/`lifeMarks` concrete
+  (plan v25) and moves `callerBox` (v26); chunk 18 owns `dur.relayout`
+  (v26). Cycles re-measured at wave 7's gate (map §2's method; the
+  architect expects the 3-group cycle gone). Open gates: G3 (standing),
+  G5 (cut 2 at 17), G6, G7, G8, G9. Bench method: interleaved
+  binaries; run the `sim` test binary from `internal/sim` (its
+  testdata paths are relative).

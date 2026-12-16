@@ -26,6 +26,7 @@ Every sum over a box's classes runs in one fixed order, and the tick visits each
 - A marketing push's class copies join the index when the push is laid out and leave it when it ends, as the input is laid out again (specification_flow_call_classes_from_journeys).
 - A workload written in the scenario joins the index when the game is built, at the box its first step names and at every box its tree reaches; a segment that is not active still has none of its classes there.
 - A workload made in play (a backup run, a restore, a test) is a single-step tree at the box it reads or writes: a database, object storage, or a server for its image's CPU. It adds its class to that box's list when it is laid out and leaves when it ends; the index gains none before then. It adds no call edge, so the order and the back edges stay as the file decided them.
+- traffic fills each box's input from its classes through concrete pointers to the boxes, their life and their disks, handed at build (specification_sim_traffic_transfers).
 - The tick reads each box's classes from its list for the box's queues, its memory, its sensors and its minute sums.
 
 ## TECHNICAL INTERFACE

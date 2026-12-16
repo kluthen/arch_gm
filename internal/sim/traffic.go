@@ -6,6 +6,7 @@ package sim
 // success, its back-edge values) and the input and outputs themselves.
 //
 // @spec-link [[specification_sim_traffic_plan]]
+// @spec-link [[specification_sim_flow_marks]]
 // @spec-link [[specification_flow_call_classes_from_journeys]]
 // @spec-link [[specification_sim_class_index]]
 // @spec-link [[specification_state_gates_section]]
@@ -14,9 +15,11 @@ package sim
 
 import (
 	"fmt"
-	"math"
+	"slices"
 
 	"github.com/kluthen/arch_gm/internal/flow"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
+	"github.com/kluthen/arch_gm/internal/sim/boxlife"
 	"github.com/kluthen/arch_gm/internal/sim/disks"
 )
 
@@ -29,13 +32,18 @@ type handle int
 type group int
 
 // callTree is what a source describes of one call tree: the Apdex threshold
-// and the timeout the flow is given, its path, and whether its classes give
-// the boxes it crosses their own fields (backlog, I/O backlog, memory kill)
-// when no earlier tree's does.
+// and the timeout the flow is given, its path, whether its classes give the
+// boxes it crosses their own fields (backlog, I/O backlog, memory kill) when
+// no earlier tree's does, whether its first step makes no call, its
+// traffic starting in its box (an internal workload's), and whether its
+// classes are never marked, its source settling itself whether its way
+// holds.
 type callTree struct {
 	apdexT, timeout float64
 	path            []pathStep
 	ownsBoxes       bool
+	inside          bool
+	unmarked        bool
 }
 
 // treeState is one tree of the plan: its description and its values.
@@ -67,20 +75,37 @@ type traffic struct {
 	// previous tick per back-edge step; a removed tree's slots are never
 	// given to another.
 	vals []float64
+	// layout is the scenario's layout, kept at Build: the back edges of
+	// each tree added are marked on its copy of the path from it. stale
+	// says a tree was added, removed or switched on or off since the last
+	// layout.
+	layout layoutOf
+	stale  bool
+	// marks are what the classes' marks are computed from.
+	marks marks
+	// fleet, life and disk are what each box's input is filled from at
+	// each run (its size, spec and backlog, whether it serves, its disk's
+	// figures), disk also what the run's writes are handed to.
+	fleet *boxes.Fleet
+	life  *boxlife.Boxlife
+	disk  *disks.Disks
 
 	// in and outs are the flow's input and its outputs, one per laid-out
-	// tree then per class the transfers append. order is the boxes' order
-	// the flow indexes them in, callers before callees (layout_index.go);
-	// inBox is each box's index in in.Boxes, −1 when no class reaches it;
-	// boxAt is where its own fields are in outs; backs are the input's
-	// back-edge classes and gated its gate trees, laid out with it.
-	in    flow.Input
-	outs  []flow.Output
-	order []int
-	inBox []int
-	boxAt []boxRef
-	backs []backRef
-	gated []handle
+	// tree. order is the boxes' order the flow indexes them in, callers
+	// before callees (layout_index.go); inBox is each box's index in
+	// in.Boxes, −1 when no class reaches it; boxAt is where its own fields
+	// are in outs; backs are the input's back-edge classes, gated its gate
+	// trees and writes its writing classes, laid out with it; writeBox
+	// tells, per box, that a writing class is at it.
+	in       flow.Input
+	outs     []flow.Output
+	order    []int
+	inBox    []int
+	boxAt    []boxRef
+	backs    []backRef
+	gated    []handle
+	writes   []writeRef
+	writeBox []bool
 }
 
 // boxRef is where a box's own fields are in the tick's outputs.
@@ -96,15 +121,28 @@ type backRef struct {
 	slot         int
 }
 
-// Build sets the boxes' order the flow indexes them in, the layout l's,
-// over boxes boxes.
-func (t *traffic) Build(l *layoutOf, boxes int) {
+// writeRef is a class of the input that writes: its journey's and step's
+// index, its box and the KB each admitted call writes.
+type writeRef struct {
+	j, k, box int
+	kb        float64
+}
+
+// Build keeps the layout l, whose boxes' order the flow indexes them in and
+// whose back edges the trees added are marked with, over n boxes, whose
+// inputs are filled from fleet, life and disk, the run's writes handed to
+// disk.
+func (t *traffic) Build(l *layoutOf, n int, fleet *boxes.Fleet, life *boxlife.Boxlife, disk *disks.Disks) {
+	t.layout = *l
 	t.order = l.order
-	t.inBox = make([]int, boxes)
-	t.boxAt = make([]boxRef, boxes)
+	t.fleet, t.life, t.disk = fleet, life, disk
+	t.inBox = make([]int, n)
+	t.boxAt = make([]boxRef, n)
+	t.writeBox = make([]bool, n)
 	for b := range t.inBox {
 		t.inBox[b], t.boxAt[b] = -1, boxRef{out: -1}
 	}
+	t.marks.lost = make([]float64, n)
 }
 
 // Group registers the next group, after the groups registered before it.
@@ -113,10 +151,22 @@ func (t *traffic) Group() group {
 	return group(len(t.groups) - 1)
 }
 
-// Add describes a tree at the end of group g and gives its handle: on, not
-// laid out, its gate's success 1, its back-edge values 0.
-func (t *traffic) Add(g group, c callTree) handle {
+// Add describes a tree at the end of group g and gives its handle (Insert).
+func (t *traffic) Add(g group, c callTree) handle { return t.Insert(g, len(t.groups[g]), c) }
+
+// Insert describes a tree at place at of group g, the group's trees from
+// there on after it, and gives its handle: on, not laid out, its gate's
+// success 1, its back-edge values 0. The tree keeps a copy of c's path,
+// each step's back edge marked on it from the layout kept at Build: the
+// source's path is never written.
+func (t *traffic) Insert(g group, at int, c callTree) handle {
 	h := handle(len(t.trees))
+	path := make([]pathStep, len(c.path))
+	copy(path, c.path)
+	for n := range path {
+		path[n].back = t.layout.backEdge(path, n)
+	}
+	c.path = path
 	ts := treeState{callTree: c, group: g, on: true, requires: -1, out: -1, success: 1, back: -1}
 	for _, st := range c.path {
 		if st.back {
@@ -126,7 +176,8 @@ func (t *traffic) Add(g group, c callTree) handle {
 		}
 	}
 	t.trees = append(t.trees, ts)
-	t.groups[g] = append(t.groups[g], h)
+	t.groups[g] = slices.Insert(t.groups[g], at, h)
+	t.stale = true
 	return h
 }
 
@@ -145,6 +196,7 @@ func (t *traffic) Remove(h handle) {
 		panic(fmt.Sprintf("sim: traffic: tree %d removed twice", h))
 	}
 	ts.removed, ts.out = true, -1
+	t.stale = true
 	g := t.groups[ts.group]
 	for i, x := range g {
 		if x == h {
@@ -155,7 +207,15 @@ func (t *traffic) Remove(h handle) {
 }
 
 // SetOn says whether tree h is laid out from the next layout.
-func (t *traffic) SetOn(h handle, on bool) { t.trees[h].on = on }
+func (t *traffic) SetOn(h handle, on bool) {
+	if ts := &t.trees[h]; ts.on != on {
+		ts.on, t.stale = on, true
+	}
+}
+
+// NeedsLayout tells whether a tree was added, removed or switched on or off
+// since the last layout.
+func (t *traffic) NeedsLayout() bool { return t.stale }
 
 // Ask gives tree h's demand d for the tick, straight into the input at its
 // place: without a requirement d itself; with one, d times the share its
@@ -182,10 +242,6 @@ func (t *traffic) share(r handle) float64 {
 	return m
 }
 
-// AskAt sets the arrivals of the input's journey at place out: a
-// transfer's class, which has no tree yet.
-func (t *traffic) AskAt(out int, arrivals float64) { t.in.Journeys[out].Arrivals = arrivals }
-
 // Result is tree h's output of the last run, nil when it is not laid out.
 func (t *traffic) Result(h handle) *flow.Output {
 	if out := t.trees[h].out; out >= 0 {
@@ -193,9 +249,6 @@ func (t *traffic) Result(h handle) *flow.Output {
 	}
 	return nil
 }
-
-// Output is the output at place out: a transfer's class's.
-func (t *traffic) Output(out int) *flow.Output { return &t.outs[out] }
 
 // Outputs are the last run's outputs, in the input's order.
 func (t *traffic) Outputs() []flow.Output { return t.outs }
@@ -212,15 +265,13 @@ func (t *traffic) Classes(h handle) []flow.Class {
 // reaches it.
 func (t *traffic) BoxIndex(b int) int { return t.inBox[b] }
 
-// FlowBox is the input's box at index k.
-func (t *traffic) FlowBox(k int) *flow.Box { return &t.in.Boxes[k] }
-
-// BoxIn is box b's input, nil when no class reaches it.
-func (t *traffic) BoxIn(b int) *flow.Box {
+// BoxInput is box b's input to the last run, a value, and whether a class
+// reaches it.
+func (t *traffic) BoxInput(b int) (flow.Box, bool) {
 	if k := t.inBox[b]; k >= 0 {
-		return &t.in.Boxes[k]
+		return t.in.Boxes[k], true
 	}
-	return nil
+	return flow.Box{}, false
 }
 
 // BoxOut is box b's own fields in the last run's outputs, read from the
@@ -247,9 +298,11 @@ func (t *traffic) Reach(reached []bool) {
 
 // Layout lays the input out: the reached boxes in the boxes' order, then
 // the trees that are on, group by group, each in its group's order, the
-// writing classes listed in d for the data's growth; each box's own
-// fields are read from the first tree crossing it that owns them.
-func (t *traffic) Layout(reached []bool, d *disks.Disks) {
+// writing classes listed for the data's growth; each box's own fields are
+// read from the first tree crossing it that owns them. The classes are
+// new, so the next run marks them.
+func (t *traffic) Layout(reached []bool) {
+	t.stale, t.marks.stale = false, true
 	t.in.Boxes = t.in.Boxes[:0]
 	for b := range t.inBox {
 		t.inBox[b] = -1
@@ -262,12 +315,14 @@ func (t *traffic) Layout(reached []bool, d *disks.Disks) {
 	}
 	t.in.Journeys = t.in.Journeys[:0]
 	t.outs = t.outs[:0]
+	t.writes = t.writes[:0]
+	clear(t.writeBox)
 	for _, g := range t.groups {
 		for _, h := range g {
 			ts := &t.trees[h]
 			ts.out = -1
 			if ts.on {
-				ts.out = t.AppendPath(ts.apdexT, ts.timeout, ts.path, d)
+				ts.out = t.appendPath(ts.apdexT, ts.timeout, ts.path)
 			}
 		}
 	}
@@ -278,23 +333,26 @@ func (t *traffic) Layout(reached []bool, d *disks.Disks) {
 		for _, h := range g {
 			if ts := &t.trees[h]; ts.out >= 0 && ts.ownsBoxes {
 				for n, st := range ts.path {
-					t.ClaimBox(st.box, ts.out, n)
+					if t.boxAt[st.box].out < 0 {
+						t.boxAt[st.box] = boxRef{out: ts.out, step: n}
+					}
 				}
 			}
 		}
 	}
 }
 
-// AppendPath appends a path's flow journey, of that Apdex threshold and
+// appendPath appends a path's flow journey, of that Apdex threshold and
 // timeout, and its output to the input, each step a class with its costs,
-// the writing classes listed in d; it gives the journey's place.
-func (t *traffic) AppendPath(apdexT, timeout float64, path []pathStep, d *disks.Disks) int {
+// the writing classes listed; it gives the journey's place.
+func (t *traffic) appendPath(apdexT, timeout float64, path []pathStep) int {
 	out := len(t.in.Journeys)
 	fj := flow.Journey{ApdexT: apdexT, Timeout: timeout, Path: make([]flow.Class, len(path))}
 	for n, st := range path {
 		fj.Path[n] = t.class(st, n)
 		if st.writesKB > 0 {
-			d.AppendWrite(out, n, st.box, st.writesKB)
+			t.writes = append(t.writes, writeRef{j: out, k: n, box: st.box, kb: st.writesKB})
+			t.writeBox[st.box] = true
 		}
 	}
 	t.in.Journeys = append(t.in.Journeys, fj)
@@ -313,14 +371,6 @@ func (t *traffic) class(st pathStep, n int) flow.Class {
 		c.Caller = st.caller + 1
 	}
 	return c
-}
-
-// ClaimBox reads box b's own fields from step n of the output at place
-// out, unless an earlier class already gives them.
-func (t *traffic) ClaimBox(b, out, n int) {
-	if t.boxAt[b].out < 0 {
-		t.boxAt[b] = boxRef{out: out, step: n}
-	}
 }
 
 // Index lays out, once the input is whole, the class index, the back-edge
@@ -368,10 +418,13 @@ func (t *traffic) SetTick(tick int64) { t.in.Tick = tick }
 // SetActivity sets the activity the flow copies into its outputs.
 func (t *traffic) SetActivity(a float64) { t.in.Activity = a }
 
-// Run runs the flow over the input, each back-edge class given its
-// caller's admitted calls of the previous tick, then keeps this tick's for
-// the next, and each gate tree's success.
+// Run fills each box's input, marks the trees' classes when an input of the
+// marks moved, then runs the flow over the input, each back-edge class
+// given its caller's admitted calls of the previous tick, then keeps this
+// tick's for the next, and each gate tree's success.
 func (t *traffic) Run() error {
+	t.fill()
+	t.mark()
 	if len(t.in.Journeys) == 0 {
 		return nil
 	}
@@ -392,6 +445,39 @@ func (t *traffic) Run() error {
 	return nil
 }
 
+// fill fills, in place, the entry of each box a class reaches with its
+// figures for the run: whether it serves the flow, its current size's
+// processors and RAM, its spec's memory and queue, the backlog carried from
+// the previous tick, and its disk's figures, set by disks in that entry.
+func (t *traffic) fill() {
+	for b, k := range t.inBox {
+		if k < 0 {
+			continue
+		}
+		serves := t.life.FlowServes(b)
+		z, spec := t.fleet.CurrentSize(b), t.fleet.BoxSpec(b)
+		fb := &t.in.Boxes[k]
+		*fb = flow.Box{
+			Serves:         serves,
+			VCPUs:          int(z.VCPU),
+			RAM:            float64(z.RAMMB),
+			BaseMem:        float64(spec.BaseMemMB),
+			MemPerInFlight: float64(spec.MemPerInflightMB),
+			MaxQueue:       float64(spec.MaxQueue),
+			Backlog:        t.fleet.Backlog(b),
+		}
+		t.disk.Input(b, t.writeBox[b], fb)
+	}
+}
+
+// Written hands the last run's writes to the disks, in the input's order:
+// the KB each writing class's admitted calls wrote at its box.
+func (t *traffic) Written() {
+	for _, r := range t.writes {
+		t.disk.AddWritten(r.box, t.outs[r.j].Boxes[r.k].Admitted*r.kb)
+	}
+}
+
 // success is s_g(t): 1 − err when the journey had arrivals, else 1.
 func success(exposure bool, errorRate float64) float64 {
 	if exposure {
@@ -403,68 +489,96 @@ func success(exposure bool, errorRate float64) float64 {
 // unit01 reports v within [0, 1].
 func unit01(v float64) bool { return v >= 0 && v <= 1 }
 
-// EncodeSuccess writes, for each gate tree of group g in its order, its
-// success of the previous tick.
-func (t *traffic) EncodeSuccess(e *encoder, g group) {
-	for _, h := range t.groups[g] {
-		if ts := &t.trees[h]; ts.gate {
-			e.Float(ts.success)
+// The marks (MS v0.5.2 §7.1): which calls cannot reach their box and which
+// classes read lost data, computed once, just before the run, when one of
+// their inputs moved, and by traffic alone.
+
+// siteMarks is what the marks ask of the site: whether a call from a place
+// (outside for a tree's first step) reaches a box, and the revision of
+// what that answer reads.
+type siteMarks interface {
+	Rev() uint64
+	CallReaches(from, to int) bool
+}
+
+// lifeMarks is what the marks ask of the boxes' life: whether a box is
+// restoring, and the revision of what that answer reads.
+type lifeMarks interface {
+	Rev() uint64
+	Restoring(i int) bool
+}
+
+// marks is what the trees' classes are marked from: the site, nil when no
+// call is checked for reach; the boxes' life, nil when no restoring box
+// fails a call; each box's share of its data lost, as durability tells it;
+// the revisions last marked at, and whether a layout or a lost share moved
+// since.
+type marks struct {
+	site             siteMarks
+	life             lifeMarks
+	lost             []float64
+	siteRev, lifeRev uint64
+	stale            bool
+}
+
+// MarkFrom sets what the marks read: the site s, nil when no call is
+// checked for reach (a game without hardware); the boxes' life l, nil when
+// no box can be restoring for the marks (neither hardware nor backups).
+func (t *traffic) MarkFrom(s siteMarks, l lifeMarks) {
+	t.marks.site, t.marks.life, t.marks.stale = s, l, true
+}
+
+// SetLost is durability telling the share of box b's data that is lost; the
+// next run marks again when it moved.
+func (t *traffic) SetLost(b int, share float64) {
+	if t.marks.lost[b] != share {
+		t.marks.lost[b], t.marks.stale = share, true
+	}
+}
+
+// mark marks every laid-out tree's classes, when the classes are new, a
+// lost share moved, or the site's or the boxes' life's revision moved
+// since the last marking: a call unreached when its box is restoring or
+// its caller cannot reach it, a class's lost share its box's.
+func (t *traffic) mark() {
+	m := &t.marks
+	var siteRev, lifeRev uint64
+	if m.site != nil {
+		siteRev = m.site.Rev()
+	}
+	if m.life != nil {
+		lifeRev = m.life.Rev()
+	}
+	if !m.stale && siteRev == m.siteRev && lifeRev == m.lifeRev {
+		return
+	}
+	m.stale, m.siteRev, m.lifeRev = false, siteRev, lifeRev
+	for _, g := range t.groups {
+		for _, h := range g {
+			if ts := &t.trees[h]; ts.out >= 0 && !ts.unmarked {
+				m.tree(ts, t.in.Journeys[ts.out].Path)
+			}
 		}
 	}
 }
 
-// DecodeSuccess reads what EncodeSuccess writes, refusing a success out of
-// [0, 1], what naming it; false when the save is refused.
-func (t *traffic) DecodeSuccess(d *decoder, g group, what string) bool {
-	for _, h := range t.groups[g] {
-		ts := &t.trees[h]
-		if !ts.gate {
-			continue
-		}
-		v := d.Float()
-		if d.Err() == nil && !unit01(v) {
-			d.Fail("gates: %s %v out of range", what, v)
-		}
-		if d.Err() != nil {
-			return false
-		}
-		ts.success = v
-	}
-	return true
-}
-
-// EncodeBacks writes, for each tree of group g in its order, each of its
-// back-edge steps' value in step order.
-func (t *traffic) EncodeBacks(e *encoder, g group) {
-	for _, h := range t.groups[g] {
-		ts := &t.trees[h]
-		for n, st := range ts.path {
-			if st.back {
-				e.Float(t.vals[ts.back+n])
-			}
-		}
+// tree marks tree ts's classes cls.
+func (m *marks) tree(ts *treeState, cls []flow.Class) {
+	for k, st := range ts.path {
+		cls[k].Unreached = m.unreached(ts, st)
+		cls[k].Lost = m.lost[st.box]
 	}
 }
 
-// DecodeBacks reads what EncodeBacks writes, refusing a value negative or
-// not finite; false when the save is refused.
-func (t *traffic) DecodeBacks(d *decoder, g group) bool {
-	for _, h := range t.groups[g] {
-		ts := &t.trees[h]
-		for n, st := range ts.path {
-			if !st.back {
-				continue
-			}
-			v := d.Float()
-			if d.Err() != nil {
-				return false
-			}
-			if !(v >= 0) || math.IsInf(v, 1) {
-				d.Fail("a back edge's previous admitted calls %v: must be finite and non-negative", v)
-				return false
-			}
-			t.vals[ts.back+n] = v
-		}
+// unreached tells whether step st of tree ts fails before its box: the box
+// is restoring, serving only the restore's classes; or its call, if it
+// makes one, cannot reach the box.
+func (m *marks) unreached(ts *treeState, st pathStep) bool {
+	if m.life != nil && m.life.Restoring(st.box) {
+		return true
 	}
-	return true
+	if m.site == nil || (st.caller < 0 && ts.inside) {
+		return false
+	}
+	return !m.site.CallReaches(callerBox(ts.path, st), st.box)
 }

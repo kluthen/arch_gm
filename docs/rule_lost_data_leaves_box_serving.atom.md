@@ -8,7 +8,8 @@ human_name: A lost data leaves its box serving
 tags: [v0.5,durability,data]
 parents:
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_sim_flow_marks]]
 type: RULE
 ---
 

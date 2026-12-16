@@ -16,6 +16,7 @@ dependents:
   - [[specification_sim_box_order]]
   - [[specification_sim_class_index]]
   - [[specification_sim_traffic_plan]]
+  - [[specification_sim_traffic_transfers]]
 type: RULE
 priority: 2
 ---

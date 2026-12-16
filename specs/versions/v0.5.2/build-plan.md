@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v22 (2026-12-16): wave 5's gate: the architect's structural review and chunks 13–14's departures written in (spec D616, D618; chunks 15–18, 21, 24).
+Status: v26 (2026-12-17): from wave 6's structural review, chunk 17 moves `callerBox` down with `pathStep`, and chunk 18 owns durability's `relayout` flag, which the coordinator writes today.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -121,7 +121,7 @@ corrected.
 | 3 | 9, 10 | wave 2 | merged into main (ba17708b) — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | merged into main (4a52dc1a) — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
 | 5 | 13, 14 | wave 4; G4 | gated (2026-12-16), merge on the owner's word — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
-| 6 | 15, 16 | wave 5 | planned — two chunks: both change the flow phase after 14; 15 before 16 |
+| 6 | 15, 16 | wave 5 | gated (2026-12-17) — two chunks: both change the flow phase after 14; 15 before 16 |
 | 7 | 17, 18 | wave 6 | planned — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
 | 8 | 19, 20 | wave 7 | planned — two chunks: cut 3's end; 20 moves what 19 splits. Then G6 |
 | 9 | 21, 23 | wave 8; G6 | planned — two chunks: the market's and the site's types, disjoint files; 22 needs 21 |
@@ -192,7 +192,10 @@ which holds the five guards cut 1 needs.
   moves with the outbox (7); `boxes` `scenario`, `flow` (11); `books`
   `scenario`, `ledger` (11); `site` `scenario`, `ledger`, `rng` (12);
   `disks` `scenario`, `flow`, `ledger` (13); `boxlife` `scenario` if
-  it needs it (13); `traffic` `scenario`, `flow` (17); `workloads`
+  it needs it (13); `traffic` `scenario` if its code needs it (17;
+  `flow` and the nested `boxes`, `boxlife`, `disks`, `site` its
+  concrete pointers read, design §4.3, are already in its entry);
+  `workloads`
   `scenario`, `flow`, `customers` (17); `durability` `scenario`,
   `flow`, `ledger` (20); `market` `scenario`, `flow`, `ledger`,
   `customers`, `rng` (22); `monitoring` `scenario`, `ledger` (24).
@@ -1037,7 +1040,8 @@ Record: 14ac1e80 (merge a7b8ad18), today's bytes kept, no re-record. Differs fro
 
 ### Chunk 15 — The marks once, the layout at one place
 
-Status: planned
+Status: merged (w6, a2071b49)
+Record: ff42284b, merge a2071b49. Differs: the layout also runs once at build and once in `Restore` (outside the tick; one site in the tick, `layoutStep` at the run phase's end); `endPushes` moved to the run phase's end, before the layout (MS §11.1 has it after; D592 proof in the commit); the site's revision moves at each reach-setting `Replan`. Ruled in spec D619 (MS §7.1, §7.2, §7.4, §11.1 follow).
 Wave: 6
 Owner: senior (the marks' and the layout's timing against the reads in the same phase)
 Depends on: chunk 14
@@ -1056,7 +1060,11 @@ Architecture doc: §4, §7
   and sets each step's `back` on its copy from the layout it keeps at
   `Build` (one allocation at build or a push's start, none per tick),
   so `buildOrder` and `markWorkloadBackEdges` write nothing into the
-  sources' slices (spec D618); the `sim`
+  sources' slices (spec D618); durability tells `traffic` the share of
+  each box's data that is lost as a value it keeps current when a loss
+  starts, grows or is settled, and `traffic` marks again when it moved,
+  never asking durability during the run (today's `lostMarked` and
+  `anyLost` do neither: built here); the `sim`
   test that reads a mark between an event and the next tick becomes a
   check on the next tick (the one assertion change the design names,
   said in the commit); the two tests that set private state by hand and
@@ -1067,32 +1075,44 @@ Architecture doc: §4, §7
 - Creates: none.
 - Changes: `internal/sim/site_joins.go` (`markReach`),
   `internal/sim/site/reach.go` (`OpenReach`, `CallReaches`, `Reached`),
-  `internal/sim/losses.go` (`markLost`), `internal/sim/restore.go`
+  `internal/sim/losses.go` (`markLost`, `anyLost`, the lost share told
+  to `traffic`), `internal/sim/restore.go`
   (`markRestoring`), `internal/sim/workloads.go` (`markWorkloadReach`,
-  `markWorkloadBackEdges`), `internal/sim/layout_index.go`
-  (`buildOrder`), `internal/sim/subsystems.go` (`lostMarked`),
+  `markWorkloadBackEdges`), `internal/sim/segments.go` (`buildOrder`,
+  `layoutFlow`), `internal/sim/subsystems.go` (`lostMarked`),
   `internal/sim/recovery.go`, `internal/sim/traffic.go`,
-  `internal/sim/segments.go`, `internal/sim/transfers.go`,
+  `internal/sim/transfers.go`,
   `internal/sim/push.go`, `internal/sim/effects.go`,
   `internal/sim/durability.go`, `internal/sim/state.go`,
   `internal/sim/offers.go` (the layout's call sites),
-  `internal/sim/tick.go`, `internal/sim/reach_test.go`, and the site and
-  boxlife packages' revision counters.
+  `internal/sim/tick.go`, `internal/sim/reach_test.go`, and the
+  revision counters in `internal/sim/site/` and `internal/sim/boxlife/`.
 - Shared: `internal/sim/export_test.go`, `specs/architecture.md`.
-- Interfaces: `traffic` — chunk 14.
+- Interfaces: `traffic` — chunk 14; `layoutOf`'s `backEdge`
+  (`internal/sim/layout_index.go`, unchanged).
 - Spec sections: [MS §7.1](master-spec.md#71-the-marks),
   [MS §7.2](master-spec.md#72-call-trees-their-handles-and-their-values),
   [MS §11.1](master-spec.md#111-the-tick).
-- Atoms: `rule_tick_processing_order`.
+- Atoms: `rule_tick_processing_order`, `specification_sim_flow_marks`,
+  `specification_sim_traffic_plan`.
+- Revisions: `specification_sim_boxlife_api` and
+  `specification_sim_site_api` (their revision counters);
+  `specification_segment_activation` (`SetOn`, one layout step, no
+  `layoutFlow` at the activation); `specification_sim_box_order` (the
+  back edges set on `traffic`'s copies); `module_simulation` (its
+  `layoutFlow` and `buildOrder` mentions in `segments.go`).
 - Done when: `markReach`, `markLost`, `markRestoring` and
   `markWorkloadReach` are gone; no function outside `traffic`'s files
   writes a class `Classes` returns; no source's path slice written by
-  the layout; one layout call site; everything passes.
+  the layout; one layout call site in the tick (`layoutStep`, at the run
+  phase's end, after `endPushes`), besides the one at build and the one
+  in `Restore` (spec D619); everything passes.
 - Verification: chunk checks.
 
 ### Chunk 16 — Transfers described to the flow
 
-Status: planned
+Status: merged (w6, b57a19ea)
+Record: WIP b1a736cb, 0274f148, merge b57a19ea. Differs: the fill's interface (WIP) replaced by concrete pointers (spec D620), so `internal/sim/box_input.go` is deleted, not changed; `dur.relayout` kept (removing it could move `egressUsed` at a month start). Reported in the wave log.
 Wave: 6
 Owner: senior (the transfers' admitted shares and the disk queue after the run)
 Depends on: chunk 15
@@ -1105,15 +1125,35 @@ Architecture doc: §3.3, §3.6, §4
   input and hands back each box's queue, its disk's queue and its writes;
   `writeRef` and the list of the flow's writing classes move from
   `disks` to `traffic` (spec D601: their indexes are the flow input's),
-  `disks` receiving each box's written KB through a command, in
-  today's order; `traffic` fills the boxes' input itself (`flowPhase`
-  and `Disks.Input` no longer write it), so `BoxIn` and `FlowBox` go,
-  a reader that needs a box's input reading a value, not a pointer;
+  `disks` receiving each box's written KB through its command
+  `AddWritten`, called concretely from `Written()`, in today's order;
+  `traffic` fills the boxes' input itself (spec D620,
+  [design](design.md) §4.3): at the start of `Run` it fills in place,
+  in its own input, the entry of each box a class reaches, reading
+  `*boxes.Fleet`, `*boxlife.Boxlife` and `*disks.Disks` through the
+  concrete pointers it is handed at `Build`; `disks.Input(b, writes,
+  fb *flow.Box)` sets `disks`' figures in the entry handed for that
+  one call and keeps no pointer to it; no interface, no coordinator
+  adapter and no value built by the coordinator on this path
+  (`flowPhase` writes none of the input), so `BoxIn` and `FlowBox`
+  go, a reader that needs a box's input reading a value, not a pointer;
   `traffic`'s place methods kept for the transfers since chunk 14
   (`AppendPath`, `AskAt`, `Output`, `ClaimBox`) removed; the ownership table's `writeRef` record moves to
   `traffic`; the out-of-memory kills applied by the coordinator after
-  the loop over the boxes (chunk 5's test pins it). Out: durability's
+  the loop over the boxes (chunk 5's test pins it); the layout stays at
+  its places since chunk 15 (spec D619): in the tick `layoutStep` only,
+  at the run phase's end after `endPushes`, plus build and `Restore`; a
+  transfer's start, end or change in the run phase still asks for it
+  (today `dur.relayout`, set in `transfers.go`, `continuous.go` and
+  `restore.go`), through `traffic`'s `NeedsLayout` or that flag, never
+  by a layout call of its own; `traffic.go` split by responsibility
+  (at 599 of 600 lines after chunk 15), its encode and decode moved out
+  as free functions, as `disks`' were (chunk 13). Out: durability's
   types.
+- Watch: after chunk 15 `traffic.go` has 599 of its 600 lines and
+  `traffic` 35 of its 40 methods (`boxlife` 37): chunk 16 adds the
+  transfers' filling and hand-back to `traffic` only by splitting the
+  file first, never by growing it past either limit.
 - The probe's findings ([probe](probe-flow.md) §3.1, §3.3, §4, items
   1–6, 8): the transfers' trees are laid out in durability's visiting
   order, never the order they are added in (spec D606; durability lists
@@ -1127,22 +1167,38 @@ Architecture doc: §3.3, §3.6, §4
   a push's); `TestOrderEgressBeforeFinish`'s hand-made copy of a running
   transfer built through a surface that describes it, its expectation
   unchanged (spec D603; if it cannot be, G7). Cost as chunk 14's.
-- Creates: none.
+- Creates: `internal/sim/traffic_codec.go` (`traffic`'s saved parts as
+  free functions); a further split of `traffic.go` by responsibility,
+  if the transfers' part needs one, named in the commit.
 - Changes: `internal/sim/transfers.go`, `internal/sim/continuous.go`,
   `internal/sim/traffic.go`, `internal/sim/tick.go`,
-  `internal/sim/segments.go`, `internal/sim/disks/` (`writeRef` out),
+  `internal/sim/segments.go`, `internal/sim/disks/disks.go`
+  (`writeRef`, `Input`, `AppendWrite`, `ResetWrites` out or changed),
   `internal/sim/durability_view.go`, `internal/sim/validator_reads.go`
   (`BoxIn`, `FlowBox`), `internal/sim/transfers_test.go`,
-  `internal/sim/order_flow_test.go`.
+  `internal/sim/order_flow_test.go`; `internal/sim/box_input.go`
+  (the fill), `internal/sim/transfer_trees.go` (the transfers'
+  trees), named in the commit.
 - Shared: `internal/sim/export_test.go`, `specs/architecture.md`, the
-  ownership table.
-- Interfaces: `traffic` — chunks 14, 15.
+  ownership table (`tools/quality/ownership/owners.txt`).
+- Interfaces: `traffic` — chunks 14, 15; `boxes`, `boxlife`, `disks`
+  — chunks 11, 13, as concrete pointers (design §2.4, §4.3).
 - Spec sections: [MS §7.3](master-spec.md#73-transfers),
   [MS §7.4](master-spec.md#74-why-the-order-is-kept).
-- Atoms: none expected.
+- Atoms: `specification_sim_traffic_transfers`,
+  `specification_sim_transfers`, `specification_sim_disks`,
+  `specification_sim_disks_api`, `specification_sim_class_index`.
+- Revisions: `specification_sim_transfers` (the trees described to the
+  flow through the handles); `specification_sim_disks` and
+  `specification_sim_disks_api` (`Input` setting its figures in the
+  entry `traffic` hands it for one call, keeping no pointer; the
+  writes' index gone, the written KB received through `AddWritten`);
+  `specification_sim_class_index` (`traffic` filling the boxes' input
+  through concrete pointers).
 - Done when: `traffic` names no transfer; durability writes nothing of
   the flow's input; `disks` holds no index into the flow's input;
-  `BoxIn` and `FlowBox` gone, `traffic` filling the boxes' input;
+  `BoxIn` and `FlowBox` gone, `traffic` filling the boxes' input
+  through concrete pointers, no interface on the fill or the writes;
   `AppendPath`, `AskAt`, `Output` and `ClaimBox` gone; a
   test pins the transfers' order (the probe's D-a fixture: several
   policies starting on one tick, a later leg starting ahead of a
@@ -1166,33 +1222,50 @@ Architecture doc: §2, §3.6
   workloads converted; 17b, both moved to `internal/sim/traffic` and
   `internal/sim/workloads`, their `deps_test.go` entries widened
   (workflow deltas); `workloads` marked split, both done, with their
-  `files` records; `pathStep` moves down into `traffic`; `flowPlan`'s
+  `files` records; `pathStep` moves down into `traffic`, and with it
+  `callerBox` (`site_joins.go`), a pure function of `pathStep` that
+  `traffic`'s marks, `workloads` and the coordinator's
+  `site_joins.go` call, exported from `traffic`; `flowPlan`'s
   rest given out: `segByID` to `workloads`, the metering order and the
   groups the coordinator's (spec D616); `gatesSection` and
   `backEdgesSection` stay in `sim` when `layout_index.go` moves, as the
   coordinator's list of parts: `gates` is traffic, market (the push
   count), traffic, market (the blocked); `back_edges` is traffic,
   market (the push count), traffic, traffic
-  ([MS §11.2](master-spec.md#112-the-save)). Out: the market.
+  ([MS §11.2](master-spec.md#112-the-save)); `traffic`'s `siteMarks`
+  and `lifeMarks` interfaces (chunk 15), which point downward against
+  [design](design.md) §2.4's rule (an interface only upward), made
+  concrete: `traffic` handed `*site.Hardware` and `*boxlife.Boxlife`
+  at build, nil where the game has none as today, and the
+  coordinator's `siteReach` adapter gone; if one cannot be, the chunk
+  says why in its commit and in `specs/architecture.md` §3.6, for the
+  wave's structural review. Out: the market.
 - Creates: `internal/sim/traffic/`, `internal/sim/workloads/` and their
   tests.
 - Changes: `internal/sim/traffic.go`, `internal/sim/layout_index.go`,
   `internal/sim/gates.go`, `internal/sim/calls.go`,
   `internal/sim/workloads.go`, `internal/sim/subsystems.go`,
-  `internal/sim/state.go` (`pathStep`),
+  `internal/sim/state.go` (`pathStep`), `internal/sim/site_joins.go`
+  (`siteReach`, `markFrom`, `callerBox`),
   `internal/sim/workloads_test.go`, `internal/sim/gates_test.go`,
   `internal/sim/cycles_test.go`, `internal/sim/layout_index_test.go`,
   and every file that names them.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
   `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
   table.
-- Interfaces: `boxlife`, `disks` — chunk 13.
+- Interfaces: `boxlife`, `disks` — chunk 13; `site` — chunk 12;
+  `traffic`'s entry in `internal/deps_test.go` allows `flow`,
+  `sim/boxes`, `sim/boxlife`, `sim/disks` and `sim/site` (already
+  there), widened only by what the moved code imports outside `sim`
+  (workflow deltas).
 - Spec sections: [MS §14.3](master-spec.md#143-the-cuts),
   [MS §11.2](master-spec.md#112-the-save).
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
 - Done when: cut 2's condition holds (no other package names the flow's
-  input; no stored address; G5); `traffic` and `workloads` marked done
+  input; no stored address; G5); `traffic` declares no interface to a
+  package below it (or the reason is in the commit and architecture
+  §3.6); `traffic` and `workloads` marked done
   in the ownership table, with their `files` records; everything
   passes.
 - Verification: chunk checks.
@@ -1224,12 +1297,25 @@ Architecture doc: §3.3, §6
   undeclared), the holders' question added without a method on `Disks`,
   which is at its 40 (a free function in `disks`, or replacing the
   stored-size commands it supersedes), and `disks`' saved parts staying
-  free functions in `disks/codec.go` (chunk 13). Out: losses, restore
+  free functions in `disks/codec.go` (chunk 13); durability's
+  `relayout` flag, which the coordinator writes today
+  (`layoutStep` reads it and `layoutFlow` clears it in `segments.go`,
+  `insertTransfer` and `endTransfer` set it, `durabilityPhase`'s
+  has-work test reads it), made the transfers type's own, so that the
+  ownership check passes once `transfers` is split: either the flag
+  read and cleared through one transfers method (such as
+  `TakeRelayout()`), or a transfer's start and end asking for the
+  layout through `traffic`'s `NeedsLayout` and the flag gone, the
+  choice the chunk owner's; either way chunk 16's reason for it holds
+  (a transfer with no tree still forces a layout, and `egressUsed`
+  does not move at a month start), the golden replays unchanged. Out: losses, restore
   choices, restores (listed, not split), the front and the view.
 - Creates: `internal/sim/policies.go`, `internal/sim/copies.go`,
   `internal/sim/media.go`.
 - Changes: `internal/sim/durability.go`, `internal/sim/estimate.go`,
-  `internal/sim/transfers.go`, `internal/sim/couriers.go`,
+  `internal/sim/transfers.go`, `internal/sim/transfer_trees.go`,
+  `internal/sim/segments.go` (`layoutStep`, `layoutFlow`),
+  `internal/sim/order_flow_test.go`, `internal/sim/couriers.go`,
   `internal/sim/continuous.go`, `internal/sim/restore.go`,
   `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/durability_test.go`, `internal/sim/estimate_test.go`,
@@ -1241,7 +1327,8 @@ Architecture doc: §3.3, §6
 - Spec sections: [MS §8](master-spec.md#8-durability-cut-3),
   [MS §11.2](master-spec.md#112-the-save).
 - Atoms: none expected.
-- Done when: `restock` is gone; the table holds durability's nine
+- Done when: `restock` is gone; no code outside the transfers type
+  names its `relayout` flag; the table holds durability's nine
   owners in place of one; the six types pass the per-type and
   ownership checks, each marked split, with its `files` records;
   everything passes.

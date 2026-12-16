@@ -113,6 +113,82 @@ func TestTransfersVisitingOrder(t *testing.T) {
 	}
 }
 
+// The transfers' trees sit in the flow's plan in the visiting order, never
+// the order they were added in (spec D606): three policies due on one
+// morning tick, declared in the reverse of their ids' order, and a further
+// leg starting on the tick a later policy's run was pressed, ahead of it; a
+// save taken then resumes to the run kept going, state hash for state hash,
+// while their classes share the main database's queues with the morning's
+// calls. Laid out in the order they were added, the resumed game sums the
+// database's classes in another order from the next tick.
+//
+// @test-link [[specification_sim_traffic_transfers]]
+// @test-link [[specification_sim_transfers]]
+// @test-link [[rule_saves_resume_with_backups_in_flight]]
+func TestTransfersLaidOutInVisitingOrder(t *testing.T) {
+	g := backupGame(t, `  - {id: c-auth, what: data.accounts, kind: full, every: 1d, at: "10:00", where: [db-main-1, backups-1], retention: 14d}
+  - {id: b-main, what: data.main, kind: full, every: 1d, at: "10:00", where: [backups-1], retention: 14d}
+  - {id: a-main, what: data.main, kind: full, every: 1d, at: "10:00", where: [backups-1], retention: 14d}
+  - {id: d-auth, what: data.accounts, kind: full, every: 1d, at: "05:00", where: [db-main-1], retention: 14d}
+`)
+	runTo(t, g, tickOf(t, g, "2027-01-05T10:00:00Z"))
+	step(t, g, 1)
+	order := func() string {
+		var b []byte
+		for _, x := range g.dur.transfers {
+			b = append(b, x.policy...)
+			b = strconv.AppendInt(append(b, '/'), int64(x.leg), 10)
+			b = append(b, ' ')
+		}
+		return string(b)
+	}
+	if got := order(); got != "a-main/0 b-main/0 c-auth/0 " {
+		t.Fatalf("visited %q; want a-main, b-main, c-auth", got)
+	}
+	for n := 0; g.dur.transfers[2].kb > 0; n++ {
+		if n > 3600 {
+			t.Fatal("c-auth's first leg never moves whole")
+		}
+		step(t, g, 1)
+	}
+	// The next tick presses d-auth's run in its queue phase, then ends
+	// c-auth's first leg and starts its second in the run phase.
+	g.Queue(Action{Kind: "backup", Target: "d-auth"})
+	step(t, g, 1)
+	if got := order(); got != "a-main/0 b-main/0 c-auth/1 d-auth/0 " {
+		t.Fatalf("visited %q; want c-auth's second leg ahead of d-auth's run", got)
+	}
+	var trees []handle
+	for _, f := range g.dur.flows {
+		trees = append(trees, f.src, f.dst)
+	}
+	if got := g.traffic.groups[g.groups.transfers]; !slices.Equal(got, trees) {
+		t.Fatalf("the transfers' trees %v; want %v, the visiting order", got, trees)
+	}
+	step(t, g, 5)
+	back, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs())
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared := 0 // ticks compared with two transfers or more
+	for n := 0; len(g.dur.transfers) > 0; n++ {
+		if n > 7200 {
+			t.Fatal("the runs never end")
+		}
+		if len(g.dur.transfers) > 1 {
+			shared++
+		}
+		step(t, g, 1)
+		step(t, back, 1)
+		if g.Hash() != back.Hash() {
+			t.Fatalf("tick %d: the resumed game's state hash %s, the game kept going %s", g.Tick(), back.Hash(), g.Hash())
+		}
+	}
+	if shared < 60 {
+		t.Errorf("%d ticks compared with the runs sharing the queues; want a minute at least", shared)
+	}
+}
+
 // A save taken mid-transfer resumes to the same state as the game run
 // uninterrupted, and its copy is the same.
 //

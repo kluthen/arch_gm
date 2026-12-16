@@ -206,8 +206,9 @@ func TestWorkloadBackEdge(t *testing.T) {
 `
 	g := fixtureGame(t, sixBoxes, "    - id: health-checks\n", sync)
 	w := &g.workloads[2]
-	if w.id != "sync" || !w.path[1].back || g.backOf(w.tree) == nil {
-		t.Fatalf("workload %s: back edge %v", w.id, w.path[1].back)
+	back := g.traffic.trees[w.tree].path[1].back // traffic's copy of the path (spec D618)
+	if w.id != "sync" || !back || g.backOf(w.tree) == nil {
+		t.Fatalf("workload %s: back edge %v", w.id, back)
 	}
 	stepTill(t, g, 1)
 	if got := g.traffic.outs[g.place(w.tree)].Boxes[1].Arrivals; got != 0 {

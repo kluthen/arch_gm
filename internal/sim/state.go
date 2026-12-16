@@ -412,6 +412,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	g.buildMeterOrder()
 	g.buildDisk()
 	g.buildDurability()
+	g.markFrom()
 	g.layoutFlow()
 	if err := g.buildObjectives(); err != nil {
 		return nil, err
