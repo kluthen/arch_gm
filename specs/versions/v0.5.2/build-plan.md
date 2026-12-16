@@ -1,6 +1,8 @@
 # v0.5.2 — Build plan
 
-Status: v6 (2026-12-16): the owner's rulings 5–7: goldens may change, a
+Status: v7 (2026-12-16): chunk 5 narrowed to the orders that decide a
+rule of the game; the rest of rows 9–14 left to the goldens (spec
+D600; chunk 5). v6 (2026-12-16): the owner's rulings 5–7: goldens may change, a
 rule of the game may not (spec D597; Read first, workflow deltas, G4,
 M2, chunk 6); a package may be written fresh from the design (spec
 D598; Read first); the wave log's results table (spec D599; workflow
@@ -54,7 +56,8 @@ corrected.
 - **The order of effects is the invariant.** The map's
   [order table](map.md#6-the-order-of-effects-a-cut-must-keep) lists the
   orders a cut must keep; wave 1 pins each with a test shown to fail on
-  its reversal. A chunk that would change an order test's expectation
+  its reversal (rows 9–14: only those that decide a rule of the game,
+  the rest listed as accidental, spec D600). A chunk that would change an order test's expectation
   stops and reports, spec D597 notwithstanding, until the owner rules
   on spec O92.
 - **An order proven to commute counts as met** (spec D592): the commit
@@ -425,8 +428,19 @@ Architecture doc: none
 - Spec sections: [MS §7.4](master-spec.md#74-why-the-order-is-kept);
   definition of done item 2.
 - Atoms: `rule_tick_processing_order`, `rule_segment_minute_order`.
-- Done when: rows 9–14 each pinned and shown to fail on its reversal, or
-  proven to commute, the proof in the commit message (Read first).
+- Done when (narrowed by spec D600): what WIP 2c4ed725 pins is kept
+  (rows 11 and 12 as pinned there; row 9's couriers before restores and
+  restores before runs, which is row 13's restore leg). Of rows 9–14's
+  remaining orders, each that decides a rule of the game (an outcome,
+  what is lost, what is charged) is pinned and shown to fail on its
+  reversal; in doubt, it is pinned. `chargeEgress` against
+  `finishTransfers` is one: a surgery test (the state set directly, then
+  `runPhase` on a month's first tick, as `TestEgressAtTheMonthsStart`)
+  shows a finished transfer's owed egress charged before it is removed,
+  and fails on the swap. Every other remaining order gets no pin and no
+  commute proof: the chunk owner lists each in its report as
+  "accidental, left to the goldens (rule 5)" with one line on why it
+  decides no rule, and the driver copies the list into the wave log.
 - Verification: chunk checks.
 
 ### Chunk 6 — The probe of the flow's values and the transfers

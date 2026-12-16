@@ -145,6 +145,16 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   must keep them, and they are what a package written fresh under D598
   is checked against)? Until ruled, (b) holds. Blocks nothing today.
   Owner.
+- **O93 (2026-12-16) — does D600's narrowing reach chunk 4 (map rows
+  5–8)? (v0.5.2).** D600 names chunk 5 only, so chunk 4's Done when
+  still asks every order of rows 5–8 pinned or proven to commute, and a
+  senior is closing its unproven orders now. Extend D600 to chunk 4 (a:
+  its remaining orders that decide no outcome, loss or charge listed as
+  accidental, no proof; spec-writer's recommendation, the same reasoning
+  holds, though rows 5–8 sit in restores, ransomware and an outage,
+  where most orders do touch what is lost); or keep chunk 4 as written
+  (b). Until ruled, (b) holds. Blocks nothing; it decides how much work
+  chunk 4's senior still has. Owner.
 
 ## v0.5.2's questions, closed, kept here for their IDs until its archive
 

@@ -2275,3 +2275,11 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   subsystems, types over the limit, bench vs M0. Owner's ruling 7. Now
   in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) workflow deltas
   (the figures' sources).
+- **D600 (2026-12-16): chunk 5 narrowed: of map rows 9–14, only an order
+  that decides a rule of the game (an outcome, what is lost, what is
+  charged) is pinned; WIP 2c4ed725's pins kept; `chargeEgress` against
+  `finishTransfers` gets a surgery test; every other order is listed
+  as accidental, left to the goldens (D597), no pin, no proof.** A builder
+  resumes if it can finish that. Owner's ruling on chunk 5 only (chunk 4: O93).
+  Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunk 5, Read first;
+  [map](versions/v0.5.2/map.md) §6; [master spec](versions/v0.5.2/master-spec.md) §14.1, §17.

@@ -2,7 +2,8 @@
 
 Status: **reviewed by the owner** (2026-12-15), with the additions marked
 in §4.2 C and §10; §6 rows 1 and 3 amended by the owner's ruling of
-2026-12-16 (spec D592). Phase 1 of the
+2026-12-16 (spec D592), rows 9–14 by the owner's ruling of 2026-12-16
+on chunk 5 (spec D600). Phase 1 of the
 [brief](fable-brief.md): what `internal/sim` is today, no design. Code
 measured: `main` at 120b56f4. Phase 2 is [design.md](design.md).
 
@@ -284,6 +285,20 @@ and each crosses a subsystem boundary.
 The two orders marked **commute** have no order test (spec D592); the
 proofs are in the [wave log](wave-log.md), wave 1, "Chunk 3, the
 senior's resume".
+
+**Rows 9–14: rules, or accidental** (spec D600, under spec D597). Of
+these rows, an order is pinned only when it decides a rule of the game
+(an outcome, what is lost, what is charged), and what chunk 5 had
+already pinned is kept: row 9's couriers before restores and restores
+before runs (with row 13's restore leg), row 11's backlog and I/O
+backlog before the out-of-memory kill, row 12's close before grow,
+sensors before conditionals, clear after sample, reset after segments
+and record; and row 9's `chargeEgress` before `finishTransfers` (a
+finished transfer's owed egress is charged), by a surgery test. Every
+other order of rows 9–14 is accidental: a cut may change it, the
+goldens re-recorded by the golden procedure; it has no order test and
+no commute proof. Which those are, each with why it decides no rule, is
+chunk 5's list in the [wave log](wave-log.md), wave 1.
 
 **Timing that is free.** The `Unreached` and `Lost` marks are only an
 input of `flow.Run` (§4.2 B), so when they are recomputed before it is not
