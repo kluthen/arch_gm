@@ -1337,3 +1337,26 @@ to finish in one go).
   `forceWritesKB`, `forceRegionUntil`, `forceEncrypted`,
   `forceReinstall`. No dependency added.
   Figures: 1 agents, 26 tool calls, 1.3M tokens in / 12k out, max context 67k, $0.40 at API prices
+- **Chunk 13b merged** (chunk-builder; f72cec09, merge 04166f55; a
+  move by `git mv`, not written fresh). Done when met: G5, cut 1's
+  condition, holds (`go list -deps ./internal/sim/site`: leaves and
+  `sim/{codec,boxes,books,clock,notice}` only; `hwPorts` nowhere; the
+  driver checked both); `disks` (`disks.go`, `codec.go`, `force.go`)
+  and `boxlife` (`boxlife.go`, `force.go`) marked done; 1081 tests,
+  reports identical, generate clean, quality-chunk exit 0 (an unused
+  `recoveryKind` alias removed after the first run). `deps_test.go`:
+  `sim/disks` gains `flow`, `ledger`, `scenario`; `boxlife` nothing.
+  `Game` gained no field (both in `durability`); no exception line
+  added or raised: `Disks` hit 41 methods, its saved parts became
+  free functions. D611's seam: `Force…` in each package's `force.go`.
+  Architecture.md §2, §3, §3.1, §3.3. **For the sync:** the captures
+  differ: `disks`' saved parts free functions; `Gauge(i) (percent,
+  ok)` (a package under `sim` cannot name `Value`; `DiskMetric` stays
+  in `sim`); `Holder` not declared yet; `RecoveryKind`, `Settled`
+  exported in `boxlife`. Dependencies: `disks` → `boxes`, `site` (at
+  `Build`); `boxlife` → `boxes`, `site`, `disks` (at `Build`; calls
+  `Disks.DropIO`); `site` → `boxlife` only through `Reacher`; no cycle.
+  Bench (builder, first-server, interleaved best of 4): base 331.2,
+  chunk 317.8 ns/tick (−4 %).
+  Figures: 1 agents, 45 tool calls, 3.1M tokens in / 27k out, max context 95k, $0.79 at API prices
+- **G5 (cut 1):** met at chunk 13; confirmed at this wave's gate.

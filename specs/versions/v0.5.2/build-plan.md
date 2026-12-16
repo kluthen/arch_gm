@@ -903,7 +903,7 @@ Architecture doc: §2, §3.2
 
 ### Chunk 13 — `disks` and `boxlife` become packages
 
-Status: in progress (13a merged, w5, bbb6de7e)
+Status: merged (w5, 04166f55)
 Wave: 5
 Owner: builder
 Depends on: chunk 12
@@ -955,6 +955,8 @@ Architecture doc: §2, §3.1, §3.3
   ownership table, with their `files` records; everything passes.
 - Verification: chunk checks.
 - Split rule: 13a tests, 13b the move.
+
+Record: 13a 0817ecf3 (merge bbb6de7e), 13b f72cec09 (merge 04166f55), moved, not written fresh. Differs from the captures: `disks`' saved parts are free functions (`EncodeIO`, `DecodeIO`, `EncodeData`, `DecodeData`, `AnyData`), `Disks` at its 40 methods; `Gauge` returns a percent and a flag, `sim` builds the `Value`; `Holder` not declared yet. Reported in the wave log, for the wave sync.
 
 ### Chunk 14 — The plan's handles: the flow's values in `traffic`
 
