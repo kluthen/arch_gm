@@ -233,3 +233,18 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   swap passing `go test ./...` (every Go package), the wider reading,
   so no plan line waits on it.
 - **Wave 1 resumed** (2026-12-16) at chunk 4, then 5, κ = 1.
+- **The owner's rulings 5–7** (2026-12-16, while chunk 4 ran; the
+  owner also said to stop after chunk 4): (5) goldens may change in
+  v0.5.2: where keeping an accidental order or value costs a cut real
+  work, the cut may change it, goldens re-recorded in a commit of their
+  own, each difference listed with its cause, check-reports figures
+  within 1 % per scenario; a change to a rule of the game (an outcome,
+  what is lost, what is charged) is still a stop; determinism,
+  snapshot/resume, 0 allocs/tick and the bench gate unchanged; ISS-013
+  and ISS-014 may be fixed under this rule. (6) A cut may write its
+  package fresh from `design.md` instead of moving the old code, as
+  long as its Done when holds. (7) Each wave's log entry opens with a
+  results table: subsystems done as packages, `Game`'s methods, cycles
+  among subsystems, types over the limit, bench vs M0. spec-writer
+  records 5–7 and adjusts the plan's Done when lines and the master
+  spec's constraints.
