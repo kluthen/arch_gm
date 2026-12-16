@@ -378,7 +378,8 @@ Architecture doc: none
 
 ### Chunk 4 — Order tests: restores, ransomware, a region's outage
 
-Status: ready
+Status: merged (w1, e712e831); four commute proofs not strictly disjoint, the owner rules (O93, wave log)
+Record: 40e69510 (chunk-builder) and e2070afc (senior-executor: the open orders); all 21 orders of rows 5–8 pinned or proven; 7.1, 7.2, 8.3, 8.4 commute with `disk.stored` written by both sides, rebuilt whole by each.
 Wave: 1
 Owner: builder
 Depends on: G1

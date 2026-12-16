@@ -312,3 +312,21 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   chunk-builder resumes. **O93, for the owner:** does D600 reach chunk 4
   (rows 5–8)? spec-writer recommends yes; chunk 4 stays as written
   until ruled, its senior goes on.
+- **Chunk 4 completed** (senior-executor; e2070afc, merge e712e831;
+  `TestOrderOfARestoreTestEndAndItsRoom`, a restore test with no
+  continuous policy). All 21 orders of rows 5–8 settled, none open.
+  New pins: 5.6 (expected end read before the notice: "expected_end=none"),
+  6.1 (record gone before restock: "db-auth-1 stored=50.000" want 0.000;
+  the first commit's swap had passed only because durGame's continuous
+  policy recomputes stored sizes every tick). New commute proofs: 5.1,
+  7.2, 7.5, 7.7; the first commit's 5.3–5.5, 6.2–6.8, 7.1, 8.3–8.4
+  re-checked with lines. Every swap together passes `go test ./...`
+  (2274 tests, 30 packages). Chunk checks pass; reports identical.
+  - **For the owner (holds chunk 4 only, D593):** 7.1, 7.2, 8.3, 8.4
+    commute but their sets are not strictly disjoint: both sides write
+    `disk.stored`, which `restock` (durability.go:299-328) rebuilds
+    whole from the final state, with no reader between the calls (its
+    readers: disk.go:223, :273, restore.go:523, transfers.go:320). D592
+    says "show the two sets disjoint". Met or not is the owner's call;
+    O93 (D600 extended to chunk 4) would make it moot.
+  - Figures (builder and both seniors): 2 agents, 135 tool calls, 13.6M tokens in / 101k out, max context 161k, $5.01 at API prices
