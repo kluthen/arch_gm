@@ -1,6 +1,8 @@
 package sim
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -34,3 +36,17 @@ func (g *Game) HardwareNext() int64 { return g.hardware.hwNext }
 // ForceRebuildHit makes the rebuild in progress on box i hit an unreadable
 // sector at its end, whatever its draw was.
 func (g *Game) ForceRebuildHit(i int) { g.hardware.work(i).hit = true }
+
+// DurabilityFacts are the private facts of the durability orders the order
+// tests compare, as one line: each box's stored size, each data's losses
+// with their cover, and the boxes encrypted.
+func (g *Game) DurabilityFacts() string {
+	var b strings.Builder
+	for i := range g.fleet.boxes {
+		fmt.Fprintf(&b, "%s stored=%.3f enc=%v; ", g.fleet.boxes[i].id, g.disk.stored[i], g.encrypted(i))
+	}
+	for _, d := range g.disk.data {
+		fmt.Fprintf(&b, "%s gb=%.3f losses=%+v; ", d.id, d.gb, d.losses)
+	}
+	return b.String()
+}
