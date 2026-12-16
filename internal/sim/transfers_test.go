@@ -11,7 +11,6 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
-	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/codec"
 )
 
@@ -235,8 +234,7 @@ policies:
 customers:
 `)
 	app := boxIndex(t, g, "app")
-	model := slices.IndexFunc(g.hardware.hw.models, func(m scenario.PartModel) bool { return m.Removable != nil })
-	g.hardware.hw.parts = append(g.hardware.hw.parts, hwPart{id: "r1", kind: "removable_disk", place: registry.PlaceBox, at: app, model: model})
+	g.forceAddRemovable("r1", app)
 	g.startRun(g.policyIndex("orders"), g.Tick())
 	for n := 0; g.running("orders"); n++ {
 		if n > 100_000 {
@@ -511,7 +509,8 @@ func TestNinthOrCloudRemovableDiskRefused(t *testing.T) {
 	if got := g.Free(registry.TargetBox, db, kindRemovable); got != 0 {
 		t.Errorf("the cloud database takes %d removable disks; want none", got)
 	}
-	g.hardware.hw.spares[0][g.hardware.hw.modelAt["removable-hdd-2tb"]] = 3
+	rm, _ := g.hardware.Reads().ModelIndex("removable-hdd-2tb")
+	g.forceSpares(0, rm, 3)
 	e, err := g.set.Actions.Lookup("install_part")
 	if err != nil {
 		t.Fatal(err)

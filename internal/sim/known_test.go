@@ -16,7 +16,7 @@ func sensorOnOffice() []string {
 // failIn schedules part id's failure d ticks from now, a hardware instant.
 func failIn(t *testing.T, g *Game, id string, d int64) {
 	t.Helper()
-	g.hardware.hw.parts[part(t, g, id)].pending = g.tick + d
+	g.forcePartPending(part(t, g, id), g.tick+d)
 	g.afterSite(0)
 }
 
@@ -61,17 +61,17 @@ func TestHardwareRevMovesOnlyOnAKnownChange(t *testing.T) {
 		}
 		g := powerGame(t, e...)
 		rev, _ := g.HardwareRev()
-		before := g.hardware.project(nil)
+		before := g.hardware.Project(nil)
 		failIn(t, g, "d1", 10)
 		step(t, g, 20)
-		if !g.hardware.hw.parts[partD1].failed {
+		if !g.hardware.Reads().PartFailed(partD1) {
 			t.Fatalf("%s: d1 has not failed", c.name)
 		}
 		got, ok := g.HardwareRev()
 		if !ok || got-rev != c.want {
 			t.Errorf("%s: hardware_rev moved by %d, want %d", c.name, got-rev, c.want)
 		}
-		if moved := !equalInts(before, g.hardware.project(nil)); moved != (c.want > 0) {
+		if moved := !equalInts(before, g.hardware.Project(nil)); moved != (c.want > 0) {
 			t.Errorf("%s: projection moved %v, want %v", c.name, moved, c.want > 0)
 		}
 		if g.KnownSite(0) != (c.want > 0) {
@@ -290,14 +290,14 @@ func TestThePlayersBootShowsWhereverTheSite(t *testing.T) {
 	fail(t, g, "p1")
 	g.Queue(swapPart("p1", "psu-550w", registry.DoerContractor))
 	step(t, g, 1)
-	if !g.hardware.work(boxApp).playerBoot {
+	if !g.hardware.Reads().Work(boxApp).PlayerBoot {
 		t.Fatal("the swap's boot is not the player's")
 	}
 	if !cut(g, 10*time.Second) {
 		t.Fatal("no power cut")
 	}
 	step(t, g, 1)
-	if g.hardware.work(boxApp).playerBoot {
+	if g.hardware.Reads().Work(boxApp).PlayerBoot {
 		t.Error("the power loss left the boot the player's")
 	}
 	step(t, g, 20)
@@ -307,7 +307,7 @@ func TestThePlayersBootShowsWhereverTheSite(t *testing.T) {
 	if a, ok := g.ShownAction(boxApp); ok {
 		t.Errorf("power returned on a site unknown: shown %+v", a)
 	}
-	if r := roundTrip(t, g); r.hardware.work(boxApp).playerBoot {
+	if r := roundTrip(t, g); r.hardware.Reads().Work(boxApp).PlayerBoot {
 		t.Error("restored: the boot the player's")
 	}
 }

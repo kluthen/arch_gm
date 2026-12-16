@@ -293,7 +293,7 @@ func dueFailures(s *siteHardware, t int64, q []entry) []entry {
 }
 
 func applyFailure(s *siteHardware, t, n int64) {
-	if s.hw.parts[n].pending == t && s.failPart(int(n)) {
+	if s.hw.parts[n].pending == t && s.FailPart(int(n)) {
 		s.facts = append(s.facts, fact{kind: factFailure, at: int(n)})
 	}
 }
@@ -308,11 +308,11 @@ func nextFailure(s *siteHardware) int64 {
 	return next
 }
 
-// failPart fails part i at the tick the game is at, its pending failure
+// FailPart fails part i at the tick the game is at, its pending failure
 // dropped; a part already failed is left as it is. Its facts: its box's
 // equipment changed, then, for an array it loses, the array's data lost; a
 // UPS failing with its site on battery turns the site off.
-func (s *siteHardware) failPart(i int) bool {
+func (s *siteHardware) FailPart(i int) bool {
 	p := &s.hw.parts[i]
 	if p.failed {
 		return false
@@ -330,7 +330,7 @@ func (s *siteHardware) failPart(i int) bool {
 	case p.place != registry.PlaceSite:
 		s.facts = append(s.facts, fact{kind: factBoxChanged, at: p.at})
 	case p.kind == kindUPS && s.hw.sites[p.at].power == powerBattery:
-		s.powerOff(p.at)
+		s.PowerOff(p.at)
 	}
 	if lost {
 		s.facts = append(s.facts, fact{kind: factDataLost, at: p.at})
@@ -496,7 +496,7 @@ const (
 // unreachable for an up site box a caller cannot reach; empty otherwise.
 func (g *Game) BoxCause(i int) string {
 	s := &g.hardware
-	if g.fleet.State(i) == registry.BoxUp && s.place(i) != outside && !g.boxlife.serves(i) {
+	if g.fleet.State(i) == registry.BoxUp && s.Place(i) != outside && !g.boxlife.serves(i) {
 		return causeUnreachable
 	}
 	if g.fleet.State(i) != registry.BoxDown {

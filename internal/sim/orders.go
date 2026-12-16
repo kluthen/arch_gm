@@ -107,7 +107,7 @@ func (s *siteHardware) holds(k int, model string) bool {
 	kind := s.hw.models[s.hw.modelAt[model]].Kind
 	if s.partKind(kind).Installed().Housing {
 		for i := range s.boxes.Count() {
-			if s.place(i) == k && s.free(registry.TargetBox, i, kind) > 0 {
+			if s.Place(i) == k && s.free(registry.TargetBox, i, kind) > 0 {
 				return true
 			}
 		}
@@ -310,10 +310,10 @@ func (e *entryGame) InstallSpare(place registry.PartPlace, at int, model, by str
 func (s *siteHardware) installSpare(place registry.PartPlace, at int, model, by string, t int64) {
 	k := at
 	if place == registry.PlaceBox {
-		k = s.place(at)
+		k = s.Place(at)
 	}
 	s.takeSpare(k, model)
-	i := s.installPart(s.newPartID(), place, at, model, t)
+	i := s.installPart(s.NewPartID(), place, at, model, t)
 	m := &s.hw.models[s.hw.parts[i].model]
 	s.facts = append(s.facts, noticeFactOf(NoticePartInstalled, Info, s.partLabel(i)+" installed "+doerWords(by)+" ("+m.Label+").",
 		s.partNoticeFields(i, Field{Name: "model", Value: m.ID}, Field{Name: "model_label", Value: m.Label}, Field{Name: "by", Value: by})...))
@@ -343,9 +343,9 @@ func (s *siteHardware) takeSpare(k int, model string) {
 	*n--
 }
 
-// newPartID is the id of a part installed in play: part-<n>, n the
+// NewPartID is the id of a part installed in play: part-<n>, n the
 // smallest from 1 that no box, segment, part or site has.
-func (s *siteHardware) newPartID() string {
+func (s *siteHardware) NewPartID() string {
 	for n := 1; ; n++ {
 		id := "part-" + strconv.Itoa(n)
 		if _, ok := s.boxes.Index(id); ok {
@@ -428,7 +428,7 @@ func applyDeliveries(s *siteHardware, t, _ int64) {
 	// As an event installs a part: on a site, it changes no box.
 	for _, l := range due {
 		m := &hw.models[l.model]
-		i := s.installPart(s.newPartID(), registry.PlaceSite, l.site, m.ID, t)
+		i := s.installPart(s.NewPartID(), registry.PlaceSite, l.site, m.ID, t)
 		hw.parts[i].fee = l.fee
 		s.facts = append(s.facts, noticeFactOf(NoticeLineInstalled, Info, "The ISP installed "+s.partLabel(i)+".",
 			s.partNoticeFields(i, Field{Name: "model", Value: m.ID}, Field{Name: "model_label", Value: m.Label})...))

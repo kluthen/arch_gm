@@ -81,14 +81,14 @@ func callerBox(path []pathStep, st pathStep) int {
 // caller on S and online(S) from any other. A caller on a site cut off
 // never takes a cloud box down.
 func (s *siteHardware) callReaches(from, to int) bool {
-	k := s.place(to)
+	k := s.Place(to)
 	switch {
 	case k == outside:
 		return true
-	case from != outside && s.place(from) == k:
-		return s.internal(k)
+	case from != outside && s.Place(from) == k:
+		return s.Internal(k)
 	default:
-		return s.online(k)
+		return s.Online(k)
 	}
 }
 
@@ -134,21 +134,21 @@ func (s *siteHardware) reached(i int) bool {
 // crossed, the caller's and the callee's, online.
 func (s *siteHardware) reaches(from, to int) bool {
 	if from != outside && from == to {
-		return s.internal(from)
+		return s.Internal(from)
 	}
-	return (from == outside || s.online(from)) && (to == outside || s.online(to))
+	return (from == outside || s.Online(from)) && (to == outside || s.Online(to))
 }
 
-// internal tells whether site k's boxes reach one another: the site has no
+// Internal tells whether site k's boxes reach one another: the site has no
 // switch, or one of its switches works.
-func (s *siteHardware) internal(k int) bool {
+func (s *siteHardware) Internal(k int) bool {
 	return s.gearWorks(k, kindSwitch, true)
 }
 
-// online tells whether site k reaches the outside: internal(k), one of its
+// Online tells whether site k reaches the outside: internal(k), one of its
 // lines works, and no network outage is in progress.
-func (s *siteHardware) online(k int) bool {
-	return s.internal(k) && s.gearWorks(k, kindLine, false) && s.hw.sites[k].outageEnd < 0
+func (s *siteHardware) Online(k int) bool {
+	return s.Internal(k) && s.gearWorks(k, kindLine, false) && s.hw.sites[k].outageEnd < 0
 }
 
 // gearWorks tells whether one of site k's parts of the kind works, not
@@ -160,7 +160,7 @@ func (s *siteHardware) gearWorks(k int, kind string, noneEnough bool) bool {
 		if p.place != registry.PlaceSite || p.at != k || p.kind != kind {
 			continue
 		}
-		if !p.failed && s.gearPowered(k) {
+		if !p.failed && s.GearPowered(k) {
 			return true
 		}
 		listed = true
@@ -184,10 +184,10 @@ type Reacher interface {
 // on S and internal(S), elsewhere and online(S), or on another site T and
 // online(S) and online(T).
 func (s *siteHardware) playerReaches(i int) bool {
-	if s.place(i) == outside {
+	if s.Place(i) == outside {
 		return true
 	}
-	return s.reaches(s.hw.playerAt, s.place(i))
+	return s.reaches(s.hw.playerAt, s.Place(i))
 }
 
 // startOutage starts a network outage at site k from tick t for dur

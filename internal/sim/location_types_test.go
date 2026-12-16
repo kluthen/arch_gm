@@ -45,7 +45,7 @@ func TestEncodeActionParamsEveryParameterType(t *testing.T) {
 		}
 		if v, ok := written[typ]; ok {
 			e := &encoder{}
-			g.hardware.encodeActionParams(e, name, registry.Block{"x": v})
+			g.hardware.EncodeActionParams(e, name, registry.Block{"x": v})
 			if len(e.Bytes()) == 0 {
 				t.Errorf("%v: nothing written", typ)
 			}
@@ -61,7 +61,7 @@ func TestEncodeActionParamsEveryParameterType(t *testing.T) {
 					t.Errorf("%v: expected a refusal", typ)
 				}
 			}()
-			g.hardware.encodeActionParams(&encoder{}, name, registry.Block{"x": v})
+			g.hardware.EncodeActionParams(&encoder{}, name, registry.Block{"x": v})
 		}()
 	}
 }

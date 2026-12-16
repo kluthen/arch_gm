@@ -366,7 +366,7 @@ func (g *Game) spared(c copyState) bool {
 }
 
 // cloudBox tells whether box i is rented in the cloud: it stands on no site.
-func (g *Game) cloudBox(i int) bool { return g.hardware.place(i) == outside }
+func (g *Game) cloudBox(i int) bool { return g.hardware.Place(i) == outside }
 
 // RegionOutage starts a cloud region's outage (MS v0.5 §17): every cloud box
 // stops serving and cannot be reached until it ends, its state unchanged, a

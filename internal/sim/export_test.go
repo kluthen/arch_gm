@@ -31,11 +31,11 @@ func UseTickSection(t *testing.T, present func(*scenario.Scenario) bool) {
 
 // HardwareNext is the hardware's next instant, the tick of the earliest
 // pending completion, −1 for none.
-func (g *Game) HardwareNext() int64 { return g.hardware.hwNext }
+func (g *Game) HardwareNext() int64 { return g.hardware.Reads().Next() }
 
 // ForceRebuildHit makes the rebuild in progress on box i hit an unreadable
 // sector at its end, whatever its draw was.
-func (g *Game) ForceRebuildHit(i int) { g.hardware.work(i).hit = true }
+func (g *Game) ForceRebuildHit(i int) { g.forceHit(i, true) }
 
 // DurabilityFacts are the private facts of the durability orders the order
 // tests compare, as one line: each box's stored size, each data's losses

@@ -134,10 +134,10 @@ func (s *siteHardware) apply(e entry, t int64) {
 	}
 }
 
-// place is box i's site, outside for a box with no site (the cloud) and
+// Place is box i's site, outside for a box with no site (the cloud) and
 // for i outside (a segment, a third party): the one read of a box's site
 // (MS §13), siteOf read nowhere else.
-func (s *siteHardware) place(i int) int {
+func (s *siteHardware) Place(i int) int {
 	if s.hw == nil || i < 0 {
 		return outside
 	}

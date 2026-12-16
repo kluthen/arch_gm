@@ -97,12 +97,12 @@ func TestRebuildRunsToItsEnd(t *testing.T) {
 			if n.Kind != NoticeRebuildStarted || field(n, "box") != "app" || field(n, "ends") != registry.InstantText(g.clock.Instant(end)) {
 				t.Fatalf("started: %+v, want rebuild_started ending at tick %d", n, end)
 			}
-			w := g.hardware.work(boxApp)
+			w := g.hardware.Reads().Work(boxApp)
 			u := rng.New(uint64(g.sc.Seed), "rebuild:app:1").Float64()
-			if w.rebuilds != 1 || w.hit != (u < ureProbability(4000, 14)) {
-				t.Errorf("the draw: %+v, u %v", *w, u)
+			if w.Rebuilds != 1 || w.Hit != (u < ureProbability(4000, 14)) {
+				t.Errorf("the draw: %+v, u %v", w, u)
 			}
-			w.hit = hit
+			g.forceHit(boxApp, hit)
 			if a, ok := g.OwnAction(boxApp); !ok || a != (OwnAction{Kind: actionRebuild, UpAt: end, Started: -1}) || !g.OwnWorkInProgress(boxApp) {
 				t.Errorf("the box's action %+v %v, want a rebuild to %d", a, ok, end)
 			}
@@ -143,8 +143,8 @@ func TestRAID5RebuildReadsEveryOtherDisk(t *testing.T) {
 	degradedAndSwapped(t, g)
 	act(t, g, rebuildArrayOn("app"))
 	u := rng.New(uint64(g.sc.Seed), "rebuild:app:1").Float64()
-	if w := g.hardware.work(boxApp); w.kind != workRebuild || w.hit != (u < ureProbability(12000, 14)) {
-		t.Errorf("the draw: %+v, u %v against %v", *w, u, ureProbability(12000, 14))
+	if w := g.hardware.Reads().Work(boxApp); !w.Rebuilding() || w.Hit != (u < ureProbability(12000, 14)) {
+		t.Errorf("the draw: %+v, u %v against %v", w, u, ureProbability(12000, 14))
 	}
 }
 
@@ -161,7 +161,7 @@ func TestMemberFailingMidRebuildIsHeardOfAtTheEnd(t *testing.T) {
 	degradedAndSwapped(t, g)
 	n := only(t, act(t, g, rebuildArrayOn("app")))
 	end := n.Tick + rebuildSeconds(4000, 150)
-	g.hardware.work(boxApp).hit = false
+	g.forceHit(boxApp, false)
 	step(t, g, 3600)
 	eventGame(g).FailPart(partD2)
 	if g.ArrayState(boxApp) != ArrayLost || g.BoxState(boxApp) != registry.BoxDown {
@@ -240,7 +240,7 @@ func TestNothingToRebuildAndReinstall(t *testing.T) {
 	}
 	stepTo(t, g, end+boot+1)
 	if ns := g.TakeNotices(); len(ns) != 0 || g.BoxState(boxApp) != registry.BoxUp || g.OwnWorkInProgress(boxApp) {
-		t.Errorf("after the boot: notices %+v, box %v, work %+v", ns, g.BoxState(boxApp), *g.hardware.work(boxApp))
+		t.Errorf("after the boot: notices %+v, box %v, work %+v", ns, g.BoxState(boxApp), g.hardware.Reads().Work(boxApp))
 	}
 	if got := len(g.LedgerEntries(0)); got != ledger {
 		t.Errorf("the ledger grew by %d entries", got-ledger)
@@ -325,15 +325,14 @@ func TestWorkRoundTrips(t *testing.T) {
 	degradedAndSwapped(t, g)
 	act(t, g, rebuildArrayOn("app"))
 	r := roundTrip(t, g)
-	if *r.hardware.work(boxApp) != *g.hardware.work(boxApp) || r.ArrayState(boxApp) != ArrayRebuilding || r.hardware.hwNext != g.hardware.hwNext {
-		t.Errorf("restored %+v, want %+v", *r.hardware.work(boxApp), *g.hardware.work(boxApp))
+	if r.hardware.Reads().Work(boxApp) != g.hardware.Reads().Work(boxApp) || r.ArrayState(boxApp) != ArrayRebuilding || r.hardware.Reads().Next() != g.hardware.Reads().Next() {
+		t.Errorf("restored %+v, want %+v", r.hardware.Reads().Work(boxApp), g.hardware.Reads().Work(boxApp))
 	}
-	w := g.hardware.work(boxApp)
-	w.kind = workReinstall
+	g.forceWorkKind(boxApp, workReinstall)
 	if _, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs()); err == nil {
 		t.Error("a reinstall of an array not lost was restored")
 	}
-	w.kind = workRebuild
+	g.forceWorkKind(boxApp, workRebuild)
 	state := g.Encode()
 	// The rebuild's kind is followed by its end, its draw and whether the
 	// box's boot is the player's, then the tickets' count, 0, and

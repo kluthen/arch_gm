@@ -176,13 +176,13 @@ func (s *siteHardware) targetSite(kind registry.TargetKind, target int) int {
 	case registry.TargetSite:
 		return target
 	case registry.TargetBox:
-		return s.place(target)
+		return s.Place(target)
 	case registry.TargetPart:
 		p := &s.hw.parts[target]
 		if p.place == registry.PlaceSite {
 			return p.at
 		}
-		return s.place(p.at)
+		return s.Place(p.at)
 	}
 	panic(fmt.Sprintf("sim: a hardware target of kind %v", kind))
 }
@@ -340,16 +340,16 @@ func (s *siteHardware) encodeLocation(e *encoder) {
 			e.String(a.kind)
 			e.Byte(uint8(a.targetKind))
 			e.Int(int64(a.target))
-			s.encodeActionParams(e, a.kind, a.params)
+			s.EncodeActionParams(e, a.kind, a.params)
 		}
 	}
 	e.Int(hw.lastArrival)
 }
 
-// encodeActionParams writes an action's parameters in its specification's
+// EncodeActionParams writes an action's parameters in its specification's
 // order: per parameter whether it is given and, when it is, its canonical
 // text, an integer in decimal and any other value as it is written.
-func (s *siteHardware) encodeActionParams(e *encoder, kind string, p registry.Block) {
+func (s *siteHardware) EncodeActionParams(e *encoder, kind string, p registry.Block) {
 	for _, sp := range s.actionSpec(kind) {
 		v, ok := p[sp.Name]
 		e.Bool(ok)

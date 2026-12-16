@@ -182,7 +182,7 @@ func (s *siteHardware) ownAction(i int) (OwnAction, bool) {
 // supply and its array not lost.
 func (g *Game) answers(i int) bool {
 	s := &g.hardware
-	if !s.siteBox(i) || s.hw.playerAt == s.place(i) {
+	if !s.siteBox(i) || s.hw.playerAt == s.Place(i) {
 		return true
 	}
 	return g.consoleAnswers(i) && !s.hw.arrays[s.hw.array[i]].lost
@@ -193,7 +193,7 @@ func (g *Game) answers(i int) bool {
 // supply on a powered site, whatever its array.
 func (g *Game) consoleAnswers(i int) bool {
 	s := &g.hardware
-	if s.hw.playerAt == s.place(i) {
+	if s.hw.playerAt == s.Place(i) {
 		return true
 	}
 	return g.PlayerReaches(i) && s.sitePowered(i) && s.powered(i)

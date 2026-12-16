@@ -372,7 +372,7 @@ func (s *siteHardware) ticketFields(n int) []Field {
 }
 
 // outageRunning tells whether a network outage is in progress at site k.
-func (s *siteHardware) outageRunning(k int) bool { return s.hw.sites[k].outageEnd >= 0 }
+func (hw *hardwareState) outageRunning(k int) bool { return hw.sites[k].outageEnd >= 0 }
 
 // ticketSite is ticket n's part's site.
 func (s *siteHardware) ticketSite(n int) int {
@@ -414,7 +414,7 @@ func applyTicket(s *siteHardware, t, n int64) {
 	switch {
 	case tk.status == ticketOpen && tk.expected == t:
 		s.ticketClockEnds(int(n), t)
-	case tk.status == ticketKnownIncident && tk.closed < 0 && !s.outageRunning(s.ticketSite(int(n))):
+	case tk.status == ticketKnownIncident && tk.closed < 0 && !s.hw.outageRunning(s.ticketSite(int(n))):
 		tk.closed = t
 		s.ticketClosed(int(n))
 	}
@@ -434,7 +434,7 @@ func (s *siteHardware) ticketClockEnds(n int, t int64) {
 		}
 		tk.status, tk.closed = ticketResolved, t
 		s.ticketClosed(n)
-	case hw.suppliers[tk.supplier].kind != SupplierVendor && s.outageRunning(s.ticketSite(n)):
+	case hw.suppliers[tk.supplier].kind != SupplierVendor && s.hw.outageRunning(s.ticketSite(n)):
 		tk.status, tk.knownAt = ticketKnownIncident, t
 		site := s.block.Sites[s.ticketSite(n)].Label
 		s.facts = append(s.facts, noticeFactOf(NoticeTicketUpdated, Info,
@@ -537,7 +537,7 @@ func (s *siteHardware) ticketTicksValid(t *hwTicket, now int64) bool {
 		return t.expected >= now && t.knownAt == -1 && t.closed == -1
 	case ticketKnownIncident:
 		if t.closed == -1 {
-			return t.knownAt == t.expected && t.knownAt <= now && s.outageRunning(s.targetSite(registry.TargetPart, t.part))
+			return t.knownAt == t.expected && t.knownAt <= now && s.hw.outageRunning(s.targetSite(registry.TargetPart, t.part))
 		}
 		return t.knownAt == t.expected && t.closed > t.knownAt && t.closed <= now
 	}
