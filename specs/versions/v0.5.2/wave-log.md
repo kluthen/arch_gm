@@ -1410,3 +1410,130 @@ to finish in one go).
   one-journey games, mostly in untouched code (placement suspected).
   Risks: tree and back-edge slots never reused (bounded by pushes).
   Figures: 1 agents, 148 tool calls, 31.0M tokens in / 116k out, max context 314k, $10.00 at API prices
+
+### Wave 5 gate (2026-12-16)
+
+| Wave 5 results (D599), 2026-12-16 | Wave 5 | Wave 4 |
+|---|---|---|
+| Subsystems done as packages | 7 (`notice`, `clock`, `boxes`, `books`, `site`, `disks`, `boxlife`); split: `traffic` | 5; split: `boxlife`, `disks` |
+| `Game`'s methods | 454, ceiling 454 (fell from 463, chunk 14) | 463, ceiling 463 |
+| Cycles among subsystems | between packages 0; inside `sim` 1, 3 groups (durability, market, traffic), re-measured by the architect at chunk 13's merge and at the head; traffic → durability (19 edges, the transfers: chunk 16), traffic → market (11, the marks: chunk 15) | 0; **6 groups** (re-measured now on 4a52dc1a: the wave 4 row's "1, 3 groups" was carried, not measured; the rise is the method's, `site`'s calls left its sight) |
+| Types over the limit | 13 exception lines, each at its ceiling; `Game` methods 463 → 454; none added, none raised (`Disks` held at 40 by free functions) | 13 |
+| Bench vs M0 | scenarios, interleaved with `main`, best of 3: first-server 330.2 (main 330.7, M0 −4.0 %), api-gateway 1675.8 (main 1688.7, M0 +2.3 %), v03-reference 1047.2 (main 1064.7), v04-reference 1068.5 (main 1075.6), caps 75402 (main 74947, +0.6 %). Go benchmarks, interleaved best of 4: `BenchmarkTick` 361.9 vs main 342.7 (+5.6 %; M0 +4.4 %), `TickHardware` 365.6 vs 347.4 (+5.2 %); sequential best of 3: `SixBoxes` 1686 vs 1695, `V05Reference` 1769 vs 1779 | worst caps +2.7 % |
+
+- **Checks** (wave worktree; AMD Ryzen 5 PRO 8640HS, 12 threads, host,
+  go1.27.5, `GOAMD64=v1`, load ~1.6–2.9, the owner's apps open): `make
+  lint`, `make quality` (no figure worse than the baseline), `make
+  test-race`, `make generate` with no diff, `make check-reports` (M2:
+  the 8 reports identical, no re-record this wave), `doc-ids lint
+  spec`: all pass first time, no fix on the wave branch. M3: no line
+  added or raised.
+- **M1:** met; the scenarios are level with `main`. The Go benchmarks
+  on one-journey games are ~5 % over `main` (chunk 14; recorded, not
+  gating, D607). The architect finds no structural cause (every
+  `traffic` accessor on the tick inlined, no interface, no allocation;
+  a few ns of extra loads at most): code placement suspected. A watch
+  item for chunks 15–16 (the flow phase again); if it persists at the
+  release gate, diff CPU profiles of `BenchmarkTick`.
+- **G5 (cut 1):** met at chunk 13, confirmed at this gate (driver and
+  architect).
+- **Architect** (ON COURSE, architecture.md §3.6 f587e1f2): no finding
+  breaks a later chunk. (1) the marks (four, `markWorkloadReach`
+  included) write `Classes(h)`'s slice, and `flowPhase`/`Disks.Input`
+  fill `BoxIn`'s box, from outside `traffic`: end checked at 15, 16.
+  (2) a tree's path is the source's slice (`back` set by `buildOrder`):
+  `Add` copies it. (3) `gates.go`'s market code has no owner record:
+  chunk 21. (4) MS §11.2 and design §5.2 named the save parts wrongly;
+  chunk 14 is right. Watch: `flowPlan`'s rest; `SetOn` decided by the
+  coordinator; `traffic` at 31 of 40 methods.
+- **Plan v22** (spec-writer, ea685018): D616 (`flowPlan`'s groups and
+  metering order stay the coordinator's; `traffic` and `market` each
+  own their parts of `gates`, `back_edges`), D618 (`traffic.Add` copies
+  the path, at chunk 15); D617 skipped (taken by another session while
+  it worked). Chunks 15, 16, 17, 18, 21, 22, 24 revised; MS §5.2, §7.1,
+  §7.2 (`blocked := Ask(h, demand)`), §11.2. Both for the owner's end
+  review. Design §1 row 3 and §5.2 (architect, fd244de1).
+- **Wave sync** (documentalist, 9a091552, then aa299555): revisions of
+  `module_simulation` (chunks 13, 14) and `module_internal_packages`
+  (five packages under `sim`; `disks.Holder` not claimed); the three
+  captures brought to the code; path fixes in 15 atoms (wave 4's five
+  included); tags all resolve; `atd lint` passes, `atd check --full`
+  no row of this wave. Six DRAFT/REVIEW atoms reworded to D615 (a save
+  resumes to the same run; goldens move only by the golden procedure),
+  aa299555, on the owner's ruling. No dependency changed: no
+  security-advisor check.
+- **`doc-ids compare main v0.5.2-w5`:** 0 collisions.
+
+#### Wave 5 figures (`agent-stats wave 5 --md`)
+
+### v0.5.2 wave 5
+
+- Time: 2026-12-16 19:22 → 2026-12-16 21:29 (2h07)
+- Agents: 10 · tool calls: 443 · model turns: 442
+- Tokens in: 56.7M (fresh 902, cache write 1.2M, cache read 55.6M) · out: 294k
+- Max context: 314k (senior-executor: Build chunk 14 (traffic handles))
+- Cost: $20.66 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: a5a0b227
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 1 | 148 | 31.0M | 116k | $10.00 | 48% | 314k |
+| driver (top level) | 1 | 48 | 7.2M | 35k | $3.24 | 16% | 163k |
+| architect | 1 | 57 | 6.0M | 34k | $2.62 | 13% | 155k |
+| spec-writer | 3 | 56 | 3.8M | 29k | $2.28 | 11% | 97k |
+| documentalist | 2 | 63 | 4.3M | 41k | $1.34 | 6% | 103k |
+| chunk-builder | 2 | 71 | 4.4M | 39k | $1.19 | 6% | 95k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 13a | 1 | 26 | 1.3M | 12k | $0.40 | 2% | 67k |
+| 13b | 1 | 45 | 3.1M | 27k | $0.79 | 4% | 95k |
+| 14 | 1 | 148 | 31.0M | 116k | $10.00 | 48% | 314k |
+| outside chunks |  |  |  |  | $9.47 | 46% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 13 | 3% |  | 11k |
+| doc-get | 8 | 2% |  | 60k |
+| plan | 56 | 13% | 9 | 192k |
+| spec | 41 | 9% | 4 | 168k |
+| intent | 35 | 8% | 5 | 130k |
+| other docs | 11 | 2% | 3 | 121k |
+| source | 6 | 1% | 6 | 6k |
+| git | 38 | 9% |  | 66k |
+| shell other | 214 | 48% | 42 | 504k |
+| skills | 3 | 1% |  | 103 |
+| other files | 5 | 1% | 2 | 1k |
+| other tools | 13 | 3% |  | 790 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| senior-executor | Build chunk 14 (traffic handles) | 148 | 314k | $10.00 |
+| driver (top level) | driver session aa998e64 | 48 | 163k | $3.24 |
+| architect | Wave 5 structural review | 57 | 155k | $2.62 |
+| documentalist | Wave 5 preflight | 31 | 103k | $0.63 |
+| documentalist | Wave 5 post-task sync | 32 | 102k | $0.70 |
+
+No agent over 350k (chunk 14's senior-executor at 314k, 148 tool calls,
+past the 100-call WIP mark: one chunk with no split rule, finished in
+one go).
+
+- **Report to the owner** (2026-12-16): both chunks merged; gate green
+  first time; architect ON COURSE; cut 1 done. For the owner's end
+  review: D615 (the owner's, recorded), D616, D618; the Go benchmarks'
+  ~5 % on one-journey games (watch). The merge into `main` (G3).
+- **For the next driver:** wave 6 is chunks 15, 16 (15 before 16; both
+  change the flow phase; watch the Go benchmarks). Open gates: G3
+  (standing), G5 (cut 2 ends at chunk 17), G6, G7, G8, G9. Branch left:
+  `v0.5.2-w5` until it merges. Cycles re-measured next at chunk 17's
+  wave (the architect's tool and hand assignments: the review's
+  scratch `cyc/main.go`, `ovr3.txt` plus `Game.StepOn=coord`,
+  `Game.applyDue=coord`, `IFACE=Reacher=site`; scratch may be gone,
+  the method is map §2). Bench method: interleaved binaries on the
+  scenarios, and the compiled `sim` test binaries interleaved for the
+  Go benchmarks.
