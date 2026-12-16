@@ -164,10 +164,10 @@ func TestContractSegmentFigures(t *testing.T) {
 
 	// The users make the arrivals: 150 users × 0.05 × activity 1.
 	step(t, g, 1)
-	if got := g.in.Journeys[firms.journeys[0].out].Arrivals; got != 150*0.05 {
+	if got := g.traffic.in.Journeys[g.place(firms.journeys[0].tree)].Arrivals; got != 150*0.05 {
 		t.Errorf("firms' arrivals %v, want 7.5", got)
 	}
-	if got := g.in.Journeys[g.market.segments[1].journeys[0].out].Arrivals; got != 10*0.5 {
+	if got := g.traffic.in.Journeys[g.place(g.market.segments[1].journeys[0].tree)].Arrivals; got != 10*0.5 {
 		t.Errorf("bakeries' arrivals %v, want 5", got)
 	}
 

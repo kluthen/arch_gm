@@ -27,7 +27,7 @@ func classAt(t *testing.T, g *Game, seg, k int, id string) (*flow.BoxOutput, *fl
 	j := &g.market.segments[seg].journeys[k]
 	for n, st := range j.path {
 		if g.fleet.ID(st.box) == id {
-			return &g.outs[j.out].Boxes[n], &g.outs[j.out]
+			return &g.traffic.outs[g.place(j.tree)].Boxes[n], &g.traffic.outs[g.place(j.tree)]
 		}
 	}
 	t.Fatalf("segment %d's journey %d does not call %s", seg, k, id)

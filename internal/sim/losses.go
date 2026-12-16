@@ -227,8 +227,11 @@ func (g *Game) markLost() {
 		return
 	}
 	g.lostMarked = g.anyLost()
-	mark := func(out int, path []pathStep) {
-		cls := g.in.Journeys[out].Path
+	mark := func(h handle, path []pathStep) {
+		cls := g.traffic.Classes(h)
+		if cls == nil {
+			return
+		}
 		for k, st := range path {
 			cls[k].Lost = 0
 			if d := g.disk.DataOn(st.box); d >= 0 {
@@ -238,21 +241,18 @@ func (g *Game) markLost() {
 	}
 	for i := range g.market.segments {
 		for _, j := range g.market.segments[i].journeys {
-			if j.out >= 0 {
-				mark(j.out, j.path)
-			}
+			mark(j.tree, j.path)
 		}
 	}
 	for i := range g.market.pushes {
 		p := &g.market.pushes[i]
 		for k, j := range p.journeys(g.market.segments) {
-			mark(p.out+k, j.path)
+			mark(p.trees[k], j.path)
 		}
 	}
 	for i := range g.workloads {
-		if w := &g.workloads[i]; w.out >= 0 {
-			mark(w.out, w.path)
-		}
+		w := &g.workloads[i]
+		mark(w.tree, w.path)
 	}
 }
 

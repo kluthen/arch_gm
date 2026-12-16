@@ -11,9 +11,6 @@ package sim
 // @spec-link [[rule_one_queue_per_box]]
 
 import (
-	"math"
-
-	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
@@ -127,6 +124,12 @@ func contains(s []int, v int) bool {
 	return false
 }
 
+// backEdge reports whether step n of path is a back edge: a call whose
+// box is placed at or before its caller's.
+func (l *layoutOf) backEdge(path []pathStep, n int) bool {
+	return n > 0 && l.pos[path[n].box] <= l.pos[path[path[n].caller].box]
+}
+
 // hasCycle reports whether the scenario's calls graph has a cycle: some
 // call of a tree is a back edge, its box placed at or before its caller's.
 func (l *layoutOf) hasCycle(s *scenario.Scenario) bool {
@@ -144,121 +147,15 @@ func (l *layoutOf) hasCycle(s *scenario.Scenario) bool {
 	return false
 }
 
-// buildOrder fixes the boxes' order the flow indexes them in and marks
-// each journey's back edges, giving a journey with one its slots.
-func (g *Game) buildOrder() {
-	l := newLayout(g.sc)
-	g.order = l.order
-	for i := range g.market.segments {
-		for k := range g.market.segments[i].journeys {
-			j := &g.market.segments[i].journeys[k]
-			for n := range j.path {
-				st := &j.path[n]
-				st.back = n > 0 && l.pos[st.box] <= l.pos[j.path[st.caller].box]
-				if st.back && j.back == nil {
-					j.back = make([]float64, len(j.path))
-				}
-			}
-		}
-	}
-	g.markWorkloadBackEdges(l.pos)
-	g.gates = g.sc.Requires()
-}
-
-// hasBackEdge reports whether one of the journeys has a back edge.
-func hasBackEdge(js []journey) bool {
-	for k := range js {
-		if js[k].back != nil {
-			return true
-		}
-	}
-	return false
-}
-
-// indexClasses lays out the class index: per box of the input, its
-// classes in the input's journey then step order, so every sum over a
-// box's classes adds as the flow's scan did.
-func (g *Game) indexClasses() {
-	by := make([][]flow.ClassRef, len(g.in.Boxes))
-	for j := range g.in.Journeys {
-		for k, c := range g.in.Journeys[j].Path {
-			by[c.Box] = append(by[c.Box], flow.ClassRef{J: j, K: k})
-		}
-	}
-	g.in.ByBox = by
-}
-
-// backRef is a back-edge class of the input: its journey and step, its
-// caller's step, and the slot its caller's admitted calls are kept in.
-type backRef struct {
-	j, k, caller int
-	val          *float64
-}
-
-// layoutBackEdges lists the input's back-edge classes, the active
-// segments' journeys' then the running pushes' copies'.
-func (g *Game) layoutBackEdges() {
-	g.backs = g.backs[:0]
-	add := func(out int, path []pathStep, slots []float64) {
-		for k, st := range path {
-			if st.back {
-				g.backs = append(g.backs, backRef{j: out, k: k, caller: st.caller, val: &slots[k]})
-			}
-		}
-	}
-	for i := range g.market.segments {
-		for k := range g.market.segments[i].journeys {
-			if j := &g.market.segments[i].journeys[k]; j.out >= 0 && j.back != nil {
-				add(j.out, j.path, j.back)
-			}
-		}
-	}
-	for i := range g.market.pushes {
-		p := &g.market.pushes[i]
-		for k, j := range p.journeys(g.market.segments) {
-			if j.back != nil {
-				add(p.out+k, j.path, p.back[k])
-			}
-		}
-	}
-	g.layoutWorkloadBackEdges()
-}
-
-// feedBackEdges gives each back-edge class its caller's admitted calls of
-// the previous tick, before the flow runs.
-func (g *Game) feedBackEdges() {
-	for _, r := range g.backs {
-		g.in.Journeys[r.j].Path[r.k].Prev = *r.val
-	}
-}
-
-// keepBackEdges keeps each back-edge class's caller's admitted calls of
-// the tick, after the flow ran, for the next.
-func (g *Game) keepBackEdges() {
-	for _, r := range g.backs {
-		*r.val = g.outs[r.j].Boxes[r.caller].Admitted
-	}
-}
-
-// pushCount reads the running pushes' part's count, which the gates and
-// back_edges sections write ahead of one entry per running push, in the
-// running list's order, whatever the push's origin (the marketing_pushes
-// section, earlier, holds that list); false when the save is refused.
-func pushCount(g *Game, d *decoder, section string) bool {
-	n := d.Int()
-	if d.Err() == nil && n != int64(len(g.market.pushes)) {
-		d.Fail("%s: %d running pushes' copies, and %d pushes running", section, n, len(g.market.pushes))
-	}
-	return d.Err() == nil
-}
-
 // backEdgesSection is the back edges' optional state section, present only
 // when the scenario's calls graph has a cycle: each back-edge class's
 // caller's admitted calls of the previous tick, per segment in scenario
 // order, its journeys in file order, their steps in order; then the
-// running pushes' part (pushCount): per running push in the list's order,
-// its own copy of each of its segment's journeys' back edges, 0 at its
-// start; then each workload's back edges, in scenario then step order.
+// running pushes' part, the market's count of running pushes then, per
+// running push in the list's order, its own copy of each of its segment's
+// journeys' back edges, 0 at its start; then each workload's back edges,
+// in scenario then step order. The values are traffic's, its groups in
+// that order.
 var backEdgesSection = &optionalSection{
 	name: "back_edges",
 	present: func(s *scenario.Scenario) bool {
@@ -266,67 +163,15 @@ var backEdgesSection = &optionalSection{
 		return l.hasCycle(s)
 	},
 	encode: func(g *Game, e *encoder) {
-		write := func(js []journey, slots func(k int) []float64) {
-			for k := range js {
-				for n, st := range js[k].path {
-					if !st.back {
-						continue
-					}
-					v := 0.0
-					if s := slots(k); s != nil {
-						v = s[n]
-					}
-					e.Float(v)
-				}
-			}
-		}
-		for i := range g.market.segments {
-			js := g.market.segments[i].journeys
-			write(js, func(k int) []float64 { return js[k].back })
-		}
-		e.Int(int64(len(g.market.pushes)))
-		for i := range g.market.pushes {
-			p := &g.market.pushes[i]
-			write(p.journeys(g.market.segments), func(k int) []float64 { return p.back[k] })
-		}
-		for i := range g.workloads {
-			w := &g.workloads[i]
-			write([]journey{{path: w.path}}, func(int) []float64 { return w.back })
-		}
+		g.traffic.EncodeBacks(e, g.groups.segments)
+		encodePushCount(&g.market, e)
+		g.traffic.EncodeBacks(e, g.groups.pushes)
+		g.traffic.EncodeBacks(e, g.groups.workloads)
 	},
 	decode: func(g *Game, d *decoder) {
-		read := func(js []journey, set func(k, n int, v float64)) {
-			for k := range js {
-				for n, st := range js[k].path {
-					if !st.back {
-						continue
-					}
-					v := d.Float()
-					if d.Err() != nil {
-						return
-					}
-					if !(v >= 0) || math.IsInf(v, 1) {
-						d.Fail("a back edge's previous admitted calls %v: must be finite and non-negative", v)
-						return
-					}
-					set(k, n, v)
-				}
-			}
-		}
-		for i := range g.market.segments {
-			js := g.market.segments[i].journeys
-			read(js, func(k, n int, v float64) { js[k].back[n] = v })
-		}
-		if !pushCount(g, d, "back_edges") {
-			return
-		}
-		for i := range g.market.pushes {
-			p := &g.market.pushes[i]
-			read(p.journeys(g.market.segments), func(k, n int, v float64) { p.back[k][n] = v })
-		}
-		for i := range g.workloads {
-			w := &g.workloads[i]
-			read([]journey{{path: w.path}}, func(_, n int, v float64) { w.back[n] = v })
+		if g.traffic.DecodeBacks(d, g.groups.segments) && decodePushCount(&g.market, d, "back_edges") &&
+			g.traffic.DecodeBacks(d, g.groups.pushes) {
+			g.traffic.DecodeBacks(d, g.groups.workloads)
 		}
 	},
 }

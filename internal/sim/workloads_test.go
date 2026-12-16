@@ -51,8 +51,8 @@ func TestNightlyWorkloadLoadsTheDatabaseInItsWindow(t *testing.T) {
 	without := fixtureGame(t, sixBoxes, nightlyBlock, "")
 	db := boxIndex(t, g, "db-main-1")
 	busy := func(g *Game) float64 {
-		ref := g.boxAt[db]
-		return g.outs[ref.out].Boxes[ref.step].Utilisation
+		ref := g.traffic.boxAt[db]
+		return g.traffic.outs[ref.out].Boxes[ref.step].Utilisation
 	}
 	for _, c := range []struct {
 		name string
@@ -66,7 +66,7 @@ func TestNightlyWorkloadLoadsTheDatabaseInItsWindow(t *testing.T) {
 	} {
 		stepTill(t, g, c.at+1)
 		stepTill(t, without, c.at+1)
-		offered := g.outs[g.workloads[nightly].out].Boxes[0].Arrivals
+		offered := g.traffic.outs[g.place(g.workloads[nightly].tree)].Boxes[0].Arrivals
 		switch {
 		case c.in && (offered != 20 || busy(g) <= busy(without)):
 			t.Errorf("%s, in the window: offered %v, the database's utilisation %v against %v without it; want 20, higher",
@@ -206,21 +206,21 @@ func TestWorkloadBackEdge(t *testing.T) {
 `
 	g := fixtureGame(t, sixBoxes, "    - id: health-checks\n", sync)
 	w := &g.workloads[2]
-	if w.id != "sync" || !w.path[1].back || w.back == nil {
+	if w.id != "sync" || !w.path[1].back || g.backOf(w.tree) == nil {
 		t.Fatalf("workload %s: back edge %v", w.id, w.path[1].back)
 	}
 	stepTill(t, g, 1)
-	if got := g.outs[w.out].Boxes[1].Arrivals; got != 0 {
+	if got := g.traffic.outs[g.place(w.tree)].Boxes[1].Arrivals; got != 0 {
 		t.Errorf("the back edge at the first tick: offered %v, want 0", got)
 	}
 	stepTill(t, g, 2)
-	if got := g.outs[w.out].Boxes[1].Arrivals; got != 5 {
+	if got := g.traffic.outs[g.place(w.tree)].Boxes[1].Arrivals; got != 5 {
 		t.Errorf("the back edge at the second tick: offered %v, want the previous tick's 5", got)
 	}
 	r := restored(t, g)
 	stepTill(t, g, 3)
 	stepTill(t, r, 3)
-	if g.Hash() != r.Hash() || r.workloads[2].back[1] != 5 {
+	if g.Hash() != r.Hash() || r.backOf(r.workloads[2].tree)[1] != 5 {
 		t.Error("the back edge's previous admitted calls are lost across a save")
 	}
 }
@@ -241,11 +241,11 @@ func TestWorkloadOnAMapWithHardware(t *testing.T) {
         - {box: db, cpu_ms: 1}
 `)
 	w := &g.workloads[0]
-	if w.out < 0 {
+	if g.place(w.tree) < 0 {
 		t.Fatal("the workload is not laid out")
 	}
 	stepTill(t, g, 1)
-	if got := g.outs[w.out].Boxes[0].Arrivals; got != 2 {
+	if got := g.traffic.outs[g.place(w.tree)].Boxes[0].Arrivals; got != 2 {
 		t.Errorf("the workload's first step offered %v, want its rate 2", got)
 	}
 }

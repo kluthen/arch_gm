@@ -35,8 +35,9 @@ func (g *Game) EncodeOutputs() []byte {
 	e.Raw(outputsMagic)
 	e.Int(outputsVersion)
 	e.Bool(g.monitoring.flowRan)
-	for k := range g.outs {
-		o := &g.outs[k]
+	outs := g.traffic.Outputs()
+	for k := range outs {
+		o := &outs[k]
 		e.Int(o.Tick)
 		e.Float(o.Arrivals)
 		e.Float(o.Activity)
@@ -248,8 +249,9 @@ func (g *Game) decodeOutputs(outputs []byte) error {
 		d.Fail("outputs version %d, not %d", v, outputsVersion)
 	}
 	g.monitoring.flowRan = d.Bool()
-	for k := range g.outs {
-		o := &g.outs[k]
+	outs := g.traffic.Outputs()
+	for k := range outs {
+		o := &outs[k]
 		o.Tick = d.Int()
 		o.Arrivals = d.Float()
 		o.Activity = d.Float()
