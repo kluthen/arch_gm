@@ -815,7 +815,8 @@ Architecture doc: §2, §3.1, §3.5
 
 ### Chunk 12 — `site` becomes a package, whole
 
-Status: in progress (12a merged, w4, 3b6632d0)
+Status: merged (w4, 8c8335b3)
+Record: 12a a5aff3ef (merge 3b6632d0), 12b 4bccc83d (merge 8c8335b3). No deviation from the spec or the design. Beyond the Creates line: `internal/sim/site_reads.go` (12a, the reads on `siteReads`, `siteHardware` at its ceiling), `site/hardware_codec.go`, `site/site_test.go`, `sim/site_aliases.go`, `site_joins_view.go`, `site_joins_orders.go`; `site`'s `deps_test` entry without `ledger` (not imported). Reported in the wave log.
 Wave: 4
 Owner: builder
 Depends on: chunks 10, 11

@@ -1115,3 +1115,32 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   `Readings` read in place; `Reading` gone); chunk 11's text still
   says "`Readings(i)` (returns a copy)", left as history of the
   merged chunk.
+- **Chunk 12b merged** (chunk-builder; 4bccc83d, merge 8c8335b3). Done
+  when met: `site` imports only `hardware`, `money`, `registry`,
+  `rng`, `scenario`, `sim/books`, `sim/boxes`, `sim/clock`,
+  `sim/codec`, `sim/notice` (`deps_test` passes; `ledger` not
+  needed, so not allowed); `site` marked done with its `files`
+  records (types `Hardware`, `Reads`, `Views`, `Forces`); no
+  package outside `sim` imports it; every chunk check passes, no
+  golden, report or generated file moved. `clock.Seconds`, no copy.
+  D610: `boxlife.settle` returns `settled`; `facts.go` holds
+  `routes` (the site's seven kinds) and `returns` (the two
+  `settle` values), asserted by `TestBoxlifeReturnsRoutes`; the
+  `afterSite` note beside it. D611's seam: `site.ForcesOf`, under
+  the guard. Joins in `site_joins.go`, `site_joins_view.go`,
+  `site_joins_orders.go`; aliases and constants in `site_aliases.go`.
+  Exception lines moved to `site` at the same ceilings (`Hardware`
+  132 methods, `hardwareState` 27 fields). `Build` now lists the
+  hardware sensors' observables (moved from `buildSensors`, same
+  order, same bytes). Dependencies: `site` → `boxes` (at `Build`),
+  `books` (per call), `clock`, `codec`, `notice`; the one upward
+  call `site.Reacher`, answered by `boxlife`, per call; no cycle.
+  For the sync: the atoms still name `site_hardware.go`,
+  `hardware.go`, `siteHardware`. Risk named: many exported site
+  methods keep their old unexported doc text.
+  **Bench:** the builder read +6 % on `archgm bench` pinned to one
+  core, `BenchmarkTick` −5 % in the same runs. The driver's check,
+  idle host, best of 4 interleaved: main 344.2, wave after the fix
+  (be8de5a8) 326.2, after 12b 342.1 ns/tick: level with main and M0,
+  within M1; +4.9 % on the fix's figure, a watch item, not a stop.
+  Figures: 1 agents, 185 tool calls, 32.7M tokens in / 117k out, max context 284k, $5.11 at API prices
