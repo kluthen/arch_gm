@@ -266,3 +266,7 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
     commit? spec-writer recommends no (a stop: those orders are what a
     fresh package is checked against). A stop until ruled; blocks
     nothing today.
+- **The owner: go on, κ = 3** (2026-12-16: "proceed onward with the
+  standing rules, 3 chunks in parallel, should they allow it"),
+  replacing "stop after chunk 4". Chunk 5 starts beside chunk 4 (no
+  path between them; only `export_test.go`, a shared list, in common).
