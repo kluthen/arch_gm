@@ -2,6 +2,7 @@
 id: rule_transfers_progress_tick_by_tick
 status: STABLE
 dependents:
+  - [[specification_sim_traffic_transfers]]
   - [[specification_sim_transfers]]
 type: RULE
 version: 0.5

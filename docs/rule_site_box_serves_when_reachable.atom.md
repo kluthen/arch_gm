@@ -11,6 +11,7 @@ parents:
   - [[req_flow_model]]
   - [[req_sites]]
 dependents:
+  - [[specification_sim_flow_marks]]
   - [[specification_site_reachability]]
 ---
 

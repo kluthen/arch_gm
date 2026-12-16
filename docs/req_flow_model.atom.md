@@ -20,7 +20,9 @@ dependents:
   - [[rule_saturation_builds_backlog_then_rejects]]
   - [[rule_site_box_serves_when_reachable]]
   - [[specification_flow_call_tree]]
+  - [[specification_sim_flow_marks]]
   - [[specification_sim_traffic_plan]]
+  - [[specification_sim_traffic_transfers]]
 ---
 
 # Flow model: requests as rates through boxes

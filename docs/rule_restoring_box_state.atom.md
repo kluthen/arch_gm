@@ -6,6 +6,7 @@ parents:
   - [[req_data_durability]]
 dependents:
   - [[specification_restore_expected_end]]
+  - [[specification_sim_flow_marks]]
   - [[specification_sim_recovery_record]]
   - [[specification_sim_restore]]
 version: 0.5
