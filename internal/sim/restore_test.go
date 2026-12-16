@@ -269,7 +269,7 @@ func TestRestoreRefusals(t *testing.T) {
 func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
 	g := restoreGame(t, restorePolicies)
 	g.dur.copies[0].usable = false
-	size := g.disk.data[0].gb
+	size := g.disk.DataGB(0)
 	startRestore(t, g, "db-main-1", fullOf())
 	cp := g.Copies()[0]
 	at := registry.InstantText(cp.At)
@@ -287,17 +287,17 @@ func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
 	if o := g.RestoreOutcomes(); len(o) != 1 || o[0].Policy != cp.Policy || o[0].From != cp.Target || o[0].At != g.clock.TicksTo(cp.At) {
 		t.Errorf("outcomes %+v; want the copy %+v named", o, cp)
 	}
-	if g.fleet.State(boxIndex(t, g, "db-main-1")) != registry.BoxUp || g.disk.data[0].gb != size || g.Copies()[0].Failed != true {
-		t.Errorf("after: box %v, data %v GB, copy %+v", g.fleet.State(0), g.disk.data[0].gb, g.Copies()[0])
+	if g.fleet.State(boxIndex(t, g, "db-main-1")) != registry.BoxUp || g.disk.DataGB(0) != size || g.Copies()[0].Failed != true {
+		t.Errorf("after: box %v, data %v GB, copy %+v", g.fleet.State(0), g.disk.DataGB(0), g.Copies()[0])
 	}
 
 	// A test of a good copy.
 	h := restoreGame(t, restorePolicies)
 	auth, main := boxIndex(t, h, "db-auth-1"), boxIndex(t, h, "db-main-1")
-	before := h.disk.stored[auth]
+	before := h.disk.StoredOn(auth)
 	startRestore(t, h, "db-main-1", fullOf("into", "db-auth-1"))
-	if h.fleet.State(auth) != registry.BoxUp || h.fleet.State(main) != registry.BoxUp || h.disk.stored[auth] != before+50 {
-		t.Errorf("during a test: auth %v, main %v, auth's copies %v GB", h.fleet.State(auth), h.fleet.State(main), h.disk.stored[auth])
+	if h.fleet.State(auth) != registry.BoxUp || h.fleet.State(main) != registry.BoxUp || h.disk.StoredOn(auth) != before+50 {
+		t.Errorf("during a test: auth %v, main %v, auth's copies %v GB", h.fleet.State(auth), h.fleet.State(main), h.disk.StoredOn(auth))
 	}
 	if !h.RestoreRunning(auth) || h.RestoreRunning(main) {
 		t.Error("the test runs on the box tested into, not the source")
@@ -307,8 +307,8 @@ func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
 	if !ok || fieldOf(n, "usable") != "true" || fieldOf(n, "duration") != "3315" || !h.Copies()[0].Proved {
 		t.Errorf("test_finished %+v, copy %+v", n, h.Copies()[0])
 	}
-	if h.disk.stored[auth] != before || h.disk.data[0].gb < 50 || h.disk.data[0].gb > 50.01 {
-		t.Errorf("after a test: auth's copies %v GB, main %v GB; want the copy discarded, the data untouched", h.disk.stored[auth], h.disk.data[0].gb)
+	if h.disk.StoredOn(auth) != before || h.disk.DataGB(0) < 50 || h.disk.DataGB(0) > 50.01 {
+		t.Errorf("after a test: auth's copies %v GB, main %v GB; want the copy discarded, the data untouched", h.disk.StoredOn(auth), h.disk.DataGB(0))
 	}
 	// The same copy, now proved, restores at the nominal pace.
 	startRestore(t, h, "db-main-1", fullOf())
@@ -439,7 +439,7 @@ func TestPointInTimeAndPartialRestores(t *testing.T) {
 	if len(o) != 1 || o[0].RPOSecs != loss-tickOf(t, p, "2027-01-03T00:00:00Z") || o[0].RPOGB < 10 || o[0].RPOGB > 10.01 {
 		t.Errorf("outcomes %+v; want an RPO from the copy to the loss and 0.2 × 50 GB", o)
 	}
-	if got := p.disk.data[0].gb; got < 50 {
+	if got := p.disk.DataGB(0); got < 50 {
 		t.Errorf("a partial restore changed the data to %v GB", got)
 	}
 }

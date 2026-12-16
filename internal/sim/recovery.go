@@ -167,7 +167,7 @@ func (g *Game) failRecovery(i int, reason string) {
 		return
 	}
 	before := registry.BoxUp
-	switch g.boxlife.recovery(i) {
+	switch g.boxlife.Recovery(i) {
 	case recoveryReinstall:
 		g.endFailed(i, reason)
 		return
@@ -233,7 +233,7 @@ func (g *Game) checkRecovery(d *decoder) {
 func (g *Game) recoveryFault(i int) string {
 	state := g.fleet.State(i)
 	k := g.restoreAt(i)
-	kind := g.boxlife.recovery(i)
+	kind := g.boxlife.Recovery(i)
 	_, end := g.boxlife.reinstallSpan(i)
 	image := k >= 0 && g.dur.restores[k].image
 	restored := k >= 0 && g.dur.restores[k].restoring()

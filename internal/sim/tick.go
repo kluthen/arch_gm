@@ -470,7 +470,7 @@ func (g *Game) addMinute(t int64) error {
 // remake its system (MS v0.5 §21.1).
 func (g *Game) meterBox(b int) {
 	bm := g.fleet.Minute(b)
-	if g.boxlife.recovery(b) != recoveryNone {
+	if g.boxlife.Recovery(b) != recoveryNone {
 		return
 	}
 	if ref := g.boxAt[b]; ref.out >= 0 {

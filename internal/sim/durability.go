@@ -235,7 +235,7 @@ func (g *Game) buildDisk() {
 // each copy full, a chain of its own, its size the file's or that of what
 // it protects at the start.
 func (g *Game) buildDurability() {
-	g.dur.loss = make([]dataLoss, g.disk.dataCount())
+	g.dur.loss = make([]dataLoss, g.disk.DataCount())
 	var chain int64
 	for _, p := range g.sc.Policies {
 		set := p.Settings()
@@ -268,7 +268,7 @@ func (g *Game) protectedGB(what string) float64 {
 	switch prefix {
 	case registry.WhatData:
 		if k := g.disk.dataIndex(ref); k >= 0 {
-			return g.disk.dataGB(k)
+			return g.disk.DataGB(k)
 		}
 	case registry.WhatImage:
 		if i, ok := g.fleet.Index(ref); ok {
@@ -630,7 +630,7 @@ func encodeTransfer(e *encoder, g *Game, x transfer) {
 // above its cap, a value negative or not finite, and a reference the
 // scenario or the section does not hold; then sets what the boxes keep.
 func (g *Game) decodeDurability(d *decoder) {
-	dur := durabilityState{loss: make([]dataLoss, g.disk.dataCount())}
+	dur := durabilityState{loss: make([]dataLoss, g.disk.DataCount())}
 	n := d.Count(8)
 	if n > registry.MaxPolicies {
 		d.Fail("durability: %d policies, more than %d", n, registry.MaxPolicies)

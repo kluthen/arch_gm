@@ -151,7 +151,7 @@ func TestDatalessDatabaseShowsItsCopies(t *testing.T) {
 `, `    - {id: backups-1, kind: object_storage`, `    - {id: db-copies-1, kind: database, label: "Copies", size: db-1}
     - {id: backups-1, kind: object_storage`, "    backups-1: [s3]", "    backups-1: [s3]\n    db-copies-1: [db-1]")
 	copies := boxIndex(t, g, "db-copies-1")
-	if !g.disk.ioBox[copies] || !g.disk.ioBox[boxIndex(t, g, "backups-1")] {
+	if !g.disk.IOBox(copies) || !g.disk.IOBox(boxIndex(t, g, "backups-1")) {
 		t.Error("the copies database and object storage carry no I/O backlog")
 	}
 	runBackup(t, g, "auth-copy")
@@ -170,7 +170,7 @@ func TestCopiesStopGrowthNeverCut(t *testing.T) {
       copies: [{at: "2027-01-03T00:00:00Z", target: db-main-1, gb: 50}]}
 `, "data: {id: main, gb: 50}", "data: {id: main, gb: 60}", hotelWrite, "{box: db-main-1, cpu_ms: 2, writes_kb: 1024}")
 	runTo(t, g, tickOf(t, g, "2027-01-04T10:00:00Z"))
-	if got := g.disk.data[0].gb; got != 60 {
+	if got := g.disk.DataGB(0); got != 60 {
 		t.Errorf("the main data at %v GB; want its 60 GB kept, neither grown nor cut", got)
 	}
 }

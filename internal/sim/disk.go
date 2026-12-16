@@ -215,9 +215,9 @@ func (d *disks) storageBills() []ledger.StorageBill {
 
 // The reads: answers, never fields.
 
-// gbDaysOf is cloud object storage box i's stored GB-days of the month so
+// GBDaysOf is cloud object storage box i's stored GB-days of the month so
 // far, and whether i is one.
-func (d *disks) gbDaysOf(i int) (float64, bool) {
+func (d *disks) GBDaysOf(i int) (float64, bool) {
 	for n, c := range d.clouds {
 		if c == i {
 			return d.gbDays[n], true
@@ -226,17 +226,17 @@ func (d *disks) gbDaysOf(i int) (float64, bool) {
 	return 0, false
 }
 
-// dataCount is the number of data.
-func (d *disks) dataCount() int { return len(d.data) }
+// DataCount is the number of data.
+func (d *disks) DataCount() int { return len(d.data) }
 
-// dataID is data k's id.
-func (d *disks) dataID(k int) string { return d.data[k].id }
+// DataID is data k's id.
+func (d *disks) DataID(k int) string { return d.data[k].id }
 
-// dataBox is the box data k is on.
-func (d *disks) dataBox(k int) int { return d.data[k].box }
+// DataBox is the box data k is on.
+func (d *disks) DataBox(k int) int { return d.data[k].box }
 
-// dataGB is data k's size in GB at the end of the last minute.
-func (d *disks) dataGB(k int) float64 { return d.data[k].gb }
+// DataGB is data k's size in GB at the end of the last minute.
+func (d *disks) DataGB(k int) float64 { return d.data[k].gb }
 
 // dataIndex is the index of the data of that id, −1 for none.
 func (d *disks) dataIndex(id string) int {
@@ -248,14 +248,23 @@ func (d *disks) dataIndexOn(id string, i int) int {
 	return slices.IndexFunc(d.data, func(x dataState) bool { return x.id == id && x.box == i })
 }
 
-// writesKB is the KB written to data k in the minute under way.
-func (d *disks) writesKB(k int) float64 { return d.data[k].writesKB }
+// WritesKB is the KB written to data k in the minute under way.
+func (d *disks) WritesKB(k int) float64 { return d.data[k].writesKB }
 
 // dataOn is the index of the data box i holds, −1 for none.
 func (d *disks) dataOn(i int) int { return d.dataAt[i] }
 
-// storedOn is what box i holds beside its own data, in GB.
-func (d *disks) storedOn(i int) float64 { return d.stored[i] }
+// StoredOn is what box i holds beside its own data, in GB.
+func (d *disks) StoredOn(i int) float64 { return d.stored[i] }
+
+// IOBacklog is box i's I/O queue's backlog after the last tick.
+func (d *disks) IOBacklog(i int) float64 { return d.ioBacklog[i] }
+
+// IOBox tells that box i carries an I/O class.
+func (d *disks) IOBox(i int) bool { return d.ioBox[i] }
+
+// CloudCount is the number of cloud object storage boxes.
+func (d *disks) CloudCount() int { return len(d.clouds) }
 
 // backupsCanRun tells that a backup can run.
 func (d *disks) backupsCanRun() bool { return d.backups }

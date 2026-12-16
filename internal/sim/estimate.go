@@ -146,7 +146,7 @@ func (g *Game) sourceBox(what string, depth int) int {
 	switch prefix {
 	case registry.WhatData:
 		if k := g.disk.dataIndex(ref); k >= 0 {
-			return g.disk.dataBox(k)
+			return g.disk.DataBox(k)
 		}
 	case registry.WhatImage:
 		if i, ok := g.fleet.Index(ref); ok {

@@ -325,11 +325,11 @@ func (g *Game) targetID(e *event) string {
 	case e.impl.Target() == registry.TargetSite:
 		return g.sc.Hardware.Sites[e.target].ID
 	case e.impl.Target() == registry.TargetData:
-		return registry.WhatData + g.disk.dataID(e.target)
-	case e.impl.Target() == registry.TargetBackup && e.target < g.disk.dataCount():
-		return registry.WhatData + g.disk.dataID(e.target)
+		return registry.WhatData + g.disk.DataID(e.target)
+	case e.impl.Target() == registry.TargetBackup && e.target < g.disk.DataCount():
+		return registry.WhatData + g.disk.DataID(e.target)
 	case e.impl.Target() == registry.TargetBackup:
-		return registry.WhatImage + g.fleet.ID(e.target-g.disk.dataCount())
+		return registry.WhatImage + g.fleet.ID(e.target-g.disk.DataCount())
 	}
 	return g.fleet.ID(e.target)
 }

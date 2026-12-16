@@ -200,7 +200,7 @@ type RestoreChoices struct {
 func (g *Game) RestoreChoices(i int) RestoreChoices {
 	var c RestoreChoices
 	if k := g.disk.dataOn(i); k >= 0 {
-		w := RestoreWhat{What: registry.WhatData + g.disk.dataID(k), Modes: []string{registry.ModeFull}}
+		w := RestoreWhat{What: registry.WhatData + g.disk.DataID(k), Modes: []string{registry.ModeFull}}
 		w.Copies = g.offeredCopies(w.What, false)
 		w.Windows = g.offeredWindows(w.What)
 		if _, _, ok := g.toldLoss(k, minTick); ok {
@@ -209,7 +209,7 @@ func (g *Game) RestoreChoices(i int) RestoreChoices {
 		if len(w.Windows) > 0 {
 			w.Modes = append(w.Modes, registry.ModePointInTime)
 		}
-		w.Tests = g.testBoxes(i, g.disk.dataGB(k))
+		w.Tests = g.testBoxes(i, g.disk.DataGB(k))
 		c.Whats = append(c.Whats, w)
 	}
 	if g.Recoverable(i) {
@@ -297,9 +297,9 @@ type DataInfo struct {
 
 // Data are the game's data, in the boxes' order.
 func (g *Game) Data() []DataInfo {
-	out := make([]DataInfo, g.disk.dataCount())
+	out := make([]DataInfo, g.disk.DataCount())
 	for k := range out {
-		out[k] = DataInfo{ID: g.disk.dataID(k), Box: g.fleet.ID(g.disk.dataBox(k)), GB: g.disk.dataGB(k), Lost: g.lostShare(k)}
+		out[k] = DataInfo{ID: g.disk.DataID(k), Box: g.fleet.ID(g.disk.DataBox(k)), GB: g.disk.DataGB(k), Lost: g.lostShare(k)}
 	}
 	return out
 }

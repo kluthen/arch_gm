@@ -171,7 +171,7 @@ func (g *Game) subject(r *restoreState) string {
 	if r.image {
 		return registry.WhatImage + g.fleet.ID(r.src)
 	}
-	return g.disk.dataID(r.data)
+	return g.disk.DataID(r.data)
 }
 
 // what is subject as the notices and the view name it: data.<id> or
@@ -522,7 +522,7 @@ func (g *Game) restoreRefusal(i int, req restoreReq, gb float64) *registry.Refus
 		return state(registry.RefusalHardwareWork, fmt.Sprintf("box %s has a rebuild or a reinstall in progress", id))
 	}
 	if c, bounded := g.capacityGB(dest); bounded && req.mode != restorePartial {
-		held := g.disk.storedOn(dest)
+		held := g.disk.StoredOn(dest)
 		if req.into >= 0 {
 			held = g.usedGB(dest)
 		}
@@ -547,7 +547,7 @@ func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *regis
 	if r.image {
 		r.sizeGB = g.imageGB(i)
 	} else {
-		r.sizeGB = g.disk.dataGB(req.data)
+		r.sizeGB = g.disk.DataGB(req.data)
 	}
 	if r.test {
 		r.box = req.into
@@ -1108,7 +1108,7 @@ func (g *Game) policyTests(t int64) {
 		}
 		c := g.dur.copies[latest]
 		req := restoreReq{data: d, mode: restoreFull, policy: p.id, from: c.target, at: c.point, copy: latest, into: into, continuous: -1}
-		if r, refuse := g.planRestore(g.disk.dataBox(d), req, t); refuse == nil {
+		if r, refuse := g.planRestore(g.disk.DataBox(d), req, t); refuse == nil {
 			g.beginRestore(r)
 		}
 	}

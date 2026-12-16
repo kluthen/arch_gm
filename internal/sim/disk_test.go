@@ -87,7 +87,7 @@ func TestFullDiskRejectsWritesServesReads(t *testing.T) {
 		t.Errorf("the disk gauge before the first minute: %+v, want no data", v)
 	}
 	runTo(t, g, tickOf(t, g, "2027-01-04T14:00:00Z"))
-	if got := g.disk.data[0].gb; got != 100 {
+	if got := g.disk.DataGB(0); got != 100 {
 		t.Fatalf("the data after the hotels' writes: %v GB, want capped at the disk's 100", got)
 	}
 	if v := valueOf(t, g, "db-main-1.disk"); !v.Data || v.Int != 100 {
@@ -105,8 +105,8 @@ func TestFullDiskRejectsWritesServesReads(t *testing.T) {
 		t.Errorf("the read: %v offered, %v admitted; want it served", r.Arrivals, r.Admitted)
 	}
 	step(t, g, 120)
-	if g.disk.data[0].gb > 100 {
-		t.Errorf("the data %v GB passed its 100 GB disk", g.disk.data[0].gb)
+	if g.disk.DataGB(0) > 100 {
+		t.Errorf("the data %v GB passed its 100 GB disk", g.disk.DataGB(0))
 	}
 }
 
@@ -122,17 +122,17 @@ func TestDataAndIOBacklogResumeAcrossASave(t *testing.T) {
 		t.Fatal("the six-box game lacks the io_backlog or data section")
 	}
 	step(t, g, 90)
-	if g.disk.data[0].writesKB <= 0 || g.disk.data[0].gb <= 50 {
-		t.Fatalf("after 90 s: %v GB and %v KB written this minute; want both grown", g.disk.data[0].gb, g.disk.data[0].writesKB)
+	if g.disk.WritesKB(0) <= 0 || g.disk.DataGB(0) <= 50 {
+		t.Fatalf("after 90 s: %v GB and %v KB written this minute; want both grown", g.disk.DataGB(0), g.disk.WritesKB(0))
 	}
-	if g.disk.ioBacklog[boxIndex(t, g, "db-main-1")] <= 0 {
+	if g.disk.IOBacklog(boxIndex(t, g, "db-main-1")) <= 0 {
 		t.Fatal("the main database's I/O queue holds no backlog")
 	}
 	r := restored(t, g)
 	step(t, g, 100)
 	step(t, r, 100)
-	if r.Hash() != g.Hash() || r.disk.data[0].gb != g.disk.data[0].gb {
-		t.Errorf("the restored game differs after 100 ticks: %v GB against %v", r.disk.data[0].gb, g.disk.data[0].gb)
+	if r.Hash() != g.Hash() || r.disk.DataGB(0) != g.disk.DataGB(0) {
+		t.Errorf("the restored game differs after 100 ticks: %v GB against %v", r.disk.DataGB(0), g.disk.DataGB(0))
 	}
 }
 
@@ -299,15 +299,15 @@ func TestObjectStorageBilledOnTheFirst(t *testing.T) {
 		"    - {id: db-1, for: database", "    - {id: obj-1, for: object_storage, price_gb_month: \"0.023\"}\n    - {id: db-1, for: database",
 		"data: {id: accounts, gb: 2}}", "data: {id: accounts, gb: 2}}\n    - {id: assets-1, kind: object_storage, label: \"Files\", size: obj-1}",
 		"    db-auth-1: [db-1]", "    db-auth-1: [db-1]\n    assets-1: [obj-1]")
-	if !slices.Contains(g.optional, dataSection) || len(g.disk.clouds) != 1 {
+	if !slices.Contains(g.optional, dataSection) || g.disk.CloudCount() != 1 {
 		t.Fatal("the cloud object storage box has no month in the data section")
 	}
 	assets := boxIndex(t, g, "assets-1")
-	g.disk.stored[assets] = 10
+	g.forceStored(assets, 10)
 	first := tickOf(t, g, "2027-02-01T00:00:00Z")
 	runTo(t, g, first-3600)
 	r := restored(t, g)
-	r.disk.stored[assets] = 10
+	r.forceStored(assets, 10)
 	var lines []ledger.Entry
 	for _, x := range []*Game{g, r} {
 		runTo(t, x, first+1)
@@ -322,8 +322,8 @@ func TestObjectStorageBilledOnTheFirst(t *testing.T) {
 			t.Fatalf("storage lines %+v; want one on the 1st for assets-1 of %s", got, want.Display())
 		}
 		lines = append(lines, got[0])
-		if x.disk.gbDays[0] != 0 {
-			t.Errorf("the month's GB-days after the 1st: %v; want 0", x.disk.gbDays[0])
+		if gbDays, _ := x.disk.GBDaysOf(assets); gbDays != 0 {
+			t.Errorf("the month's GB-days after the 1st: %v; want 0", gbDays)
 		}
 	}
 	if lines[0] != lines[1] {

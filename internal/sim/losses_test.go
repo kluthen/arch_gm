@@ -276,7 +276,7 @@ func TestABrokenBackupIsRevealedByARestoreAndEndedByAResave(t *testing.T) {
 // @test-link [[rule_service_tiers_and_objectives]]
 func TestTierObjectivesJudgeSettledLosses(t *testing.T) {
 	g := lossesGame(t, "  []")
-	g.sc.Architecture.Boxes[g.disk.data[0].box].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
+	g.sc.Architecture.Boxes[g.disk.DataBox(0)].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
 	rpo, _ := g.set.Objectives.Lookup("rpo_met")
 	rto, _ := g.set.Objectives.Lookup("rto_met")
 	holds := func(final bool) (bool, bool) {
@@ -302,7 +302,7 @@ func TestTierObjectivesJudgeSettledLosses(t *testing.T) {
 		t.Errorf("rpo_met %v, rto_met %v; want a nightly copy to fail the 1 h RPO and a 1 h restore to meet the RTO", a, b)
 	}
 	h := lossesGame(t, "  []")
-	h.sc.Architecture.Boxes[h.disk.data[0].box].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
+	h.sc.Architecture.Boxes[h.disk.DataBox(0)].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
 	h.hand().DeleteData(0, 0.5, true)
 	if b := h.settleLoss(0, &h.dur.loss[0].losses[0], false, 0, 0); b != 0.5 || !h.dur.loss[0].rpoFailed || !h.dur.loss[0].rtoFailed {
 		t.Errorf("no restore: b %v, failed %v %v; want 0.5 and both failed", b, h.dur.loss[0].rpoFailed, h.dur.loss[0].rtoFailed)
@@ -325,8 +325,8 @@ func TestASaveKeepsLossesAndBrokenBackups(t *testing.T) {
 	if !slices.Equal(r.dur.loss[0].losses, g.dur.loss[0].losses) || r.BrokenBackups()["bb"] != "active" {
 		t.Errorf("restored losses %+v, states %v", r.dur.loss[0].losses, r.BrokenBackups())
 	}
-	g.boxlife.regionUntil = g.tick + 100
-	if r := roundTrip(t, g); r.boxlife.regionUntil != g.boxlife.regionUntil {
+	g.forceRegionUntil(g.tick + 100)
+	if r := roundTrip(t, g); r.boxlife.RegionUntil() != g.boxlife.RegionUntil() {
 		t.Error("the region outage's end is lost")
 	}
 }
@@ -412,7 +412,7 @@ func TestAPointInTimeRestoreEndsWithTheCopyPlusTheLog(t *testing.T) {
 		t.Fatalf("restore %+v; want a copy and a log to replay", r)
 	}
 	runRestore(t, g, "db-main-1")
-	if got, want := g.disk.data[0].gb, r.copyGB+r.logGB; got != want {
+	if got, want := g.disk.DataGB(0), r.copyGB+r.logGB; got != want {
 		t.Errorf("the data is %v GB after; want the copy's %v plus the log's %v", got, r.copyGB, r.logGB)
 	}
 }
@@ -445,7 +445,7 @@ func stepSeeing(t *testing.T, g *Game, done func() bool) []shock {
 // @test-link [[rule_zero_loss_changes_nothing]]
 func TestARestoredDeletionSettlesWithItsRPOsShock(t *testing.T) {
 	g := lossesGame(t, "  []")
-	g.sc.Architecture.Boxes[g.disk.data[0].box].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
+	g.sc.Architecture.Boxes[g.disk.DataBox(0)].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
 	g.hand().DeleteData(0, 0.3, true)
 	lossTick := g.tick
 	step(t, g, 3600)
@@ -483,7 +483,7 @@ func TestARestoredDeletionSettlesWithItsRPOsShock(t *testing.T) {
 // @test-link [[rule_loss_shock_on_customers]]
 func TestALossSettlesAtItsDeadline(t *testing.T) {
 	g := lossesGame(t, "  []")
-	g.sc.Architecture.Boxes[g.disk.data[0].box].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
+	g.sc.Architecture.Boxes[g.disk.DataBox(0)].Data.Targets = scenario.Targets{RPO: 3600e9, RTO: 4 * 3600e9}
 	g.hand().DeleteData(0, 0.5, false)
 	l := &g.dur.loss[0].losses[0]
 	deadline := l.tick + 72*3600

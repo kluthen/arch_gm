@@ -38,6 +38,30 @@ func (g *Game) forceBoxReading(i, k int, r registry.Reading) { g.fleet.ForceRead
 // forceNextBilling sets the tick of the next billing.
 func (g *Game) forceNextBilling(at int64) { g.books.ForceNextBilling(at) }
 
+// The disks' and the recovery records' forces, the same way.
+
+// forceIOBacklog sets box i's disk I/O backlog.
+func (g *Game) forceIOBacklog(i int, v float64) { g.disk.ioBacklog[i] = v }
+
+// forceStored sets what box i holds beside its own data, in GB.
+func (g *Game) forceStored(i int, gb float64) { g.disk.stored[i] = gb }
+
+// forceWritesKB sets the KB written to data k in the minute under way.
+func (g *Game) forceWritesKB(k int, kb float64) { g.disk.data[k].writesKB = kb }
+
+// forceRegionUntil sets the tick the cloud region's outage ends.
+func (g *Game) forceRegionUntil(at int64) { g.boxlife.regionUntil = at }
+
+// forceEncrypted marks box i encrypted.
+func (g *Game) forceEncrypted(i int) { g.boxlife.record(i).encrypted = true }
+
+// forceReinstall puts a reinstall on box i, from the state before, ending at
+// the tick.
+func (g *Game) forceReinstall(i int, before registry.BoxState, end int64) {
+	r := g.boxlife.record(i)
+	r.kind, r.before, r.end = recoveryReinstall, before, end
+}
+
 // The site hardware's forces, the same way (specification_sim_site_api,
 // spec D611).
 
