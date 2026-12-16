@@ -121,8 +121,8 @@ corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | gated, DRIFT ruled (D601); O92, O93 ruled (D602, D603); ready to merge into `main` |
-| 2 | 6, 7, 8 | wave 1 | planned |
+| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | merged into `main` (f0a423ff) |
+| 2 | 6, 7, 8 | wave 1 | in progress (κ 2) |
 | 3 | 9, 10 | wave 2 | planned — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | planned — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
 | 5 | 13, 14 | wave 4; G4 | planned — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
@@ -490,7 +490,7 @@ Architecture doc: none
 
 ### Chunk 6 — The probe of the flow's values and the transfers
 
-Status: planned
+Status: in progress
 Wave: 2
 Owner: senior (saved bytes and float sums: the back edges' values read by the save before any layout; the classes' summation order)
 Depends on: wave 1
@@ -524,7 +524,7 @@ Architecture doc: none
 
 ### Chunk 7 — The three leaves: `codec`, `notice`, `clock`
 
-Status: planned
+Status: in progress
 Wave: 2
 Owner: builder
 Depends on: chunks 1, 2

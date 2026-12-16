@@ -566,3 +566,24 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   MINOR bump, put to the owner), its `tags:` line fixed (93c7673c).
   `doc-ids compare main v0.5.2-w1`: 0 collisions. Nothing open blocks
   the merge; it waits on the owner's word.
+
+## Wave 2 — chunks 6, 7, 8 (started 2026-12-16)
+
+- **Branch:** `v0.5.2-w2` from `main` f0a423ff, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w2`. κ = 2 (the owner,
+  2026-12-16): chunk 6 beside the chain 7 → 8.
+- **Preflight** (documentalist, cace7e03): 6 PROCEED, 7 PROCEED, 8
+  PROCEED; no owner decision needed. Captures (DRAFT, ARCHITECTURE):
+  `specification_sim_codec` (the 7 → 8 edge; encoding rules and the
+  decoder's failures, the Go names recorded when chunk 7 builds),
+  `specification_sim_notice_outbox`, `specification_sim_clock` (7);
+  `specification_sim_boxlife`, `specification_sim_boxes_state_route`
+  (8). For the wave sync: the Revisions of `module_simulation` and
+  `module_internal_packages`; the tech-interface lines of
+  `specification_sim_recovery_record` and `specification_sim_restore`;
+  the exported names in the three chunk 7 captures;
+  `specification_sim_clock`'s second parent `rule_real_utc_calendar`.
+  Promoting the five captures to REVIEW is the owner's call.
+- **Plan v10** (spec-writer, 5efc9ad0): the preflight's Atoms lines
+  (chunk 8 named `specification_sim_box_order`, the flow's layout
+  order; moved to chunk 6; chunks 7 and 8 name their captures).
