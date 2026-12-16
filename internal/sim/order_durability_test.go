@@ -202,3 +202,40 @@ var orderRegionWant = []durPoint{
 	{Notices: "region_outage until=2027-01-04T05:01:41Z | restore_failed box=db-main-1 what=data.main reason=region_outage policy=main-full from=backups-1 at=2027-01-03T00:00:00Z | data_lost data=data.main cause=region_outage share=1 | data_lost data=data.accounts cause=region_outage share=1", States: "api-gateway-1=up,service-a-1=up,service-b-1=up,service-c-1=up,db-main-1=up,db-auth-1=up,backups-1=up", Facts: "api-gateway-1 stored=0.000 enc=false; service-a-1 stored=0.000 enc=false; service-b-1 stored=0.000 enc=false; service-c-1 stored=0.000 enc=false; db-main-1 stored=0.000 enc=false; db-auth-1 stored=0.000 enc=false; backups-1 stored=0.000 enc=false; main gb=51.687 losses=[{tick:10901 share:1 noticed:true covered:false settled:false restored:false rpo:0 rto:0 b:0}]; accounts gb=2.000 losses=[{tick:10901 share:1 noticed:true covered:false settled:false restored:false rpo:0 rto:0 b:0}]; ", Broken: "map[bb:active]", Copies: "[]", Outcomes: "[{Tick:10901 Data:main Mode:full Policy:main-full From:backups-1 At:-86400 Test:false Succeeded:false RPOSecs:97200 RPOGB:51.687499999999744 RTOSecs:101}]", Hash: "sha256:b42385e2eac5f02127e863597e47b4966a3bb44c852b9154217d71855603beee"},
 	{Notices: "", States: "api-gateway-1=up,service-a-1=up,service-b-1=up,service-c-1=up,db-main-1=up,db-auth-1=up,backups-1=up", Facts: "api-gateway-1 stored=0.000 enc=false; service-a-1 stored=0.000 enc=false; service-b-1 stored=0.000 enc=false; service-c-1 stored=0.000 enc=false; db-main-1 stored=0.000 enc=false; db-auth-1 stored=0.000 enc=false; backups-1 stored=0.000 enc=false; main gb=51.687 losses=[{tick:10901 share:1 noticed:true covered:false settled:false restored:false rpo:0 rto:0 b:0}]; accounts gb=2.000 losses=[{tick:10901 share:1 noticed:true covered:false settled:false restored:false rpo:0 rto:0 b:0}]; ", Broken: "map[bb:active]", Copies: "[]", Outcomes: "[{Tick:10901 Data:main Mode:full Policy:main-full From:backups-1 At:-86400 Test:false Succeeded:false RPOSecs:97200 RPOGB:51.687499999999744 RTOSecs:101}]", Hash: "sha256:f9da45f619ab6d59e54bc63da9397f706886b96cc283234ac63c4535c1b2ae09"},
 }
+
+// A restore test's end frees its box's room before the stored sizes are
+// worked out again (map §6 row 6: the record gone, then the stored sizes).
+// The test runs into the auth database, its disk of 67 GB filled by its
+// writes to the room the copy leaves, in a game where nothing else works the
+// stored sizes out again: from the test's end the database has its room
+// back and its data grows.
+//
+// @test-link [[rule_restore_outcomes]]
+func TestOrderOfARestoreTestEndAndItsRoom(t *testing.T) {
+	var got []durPoint
+	g := restoreGame(t, restorePolicies,
+		`{id: s3, for: object_storage, price_gb_month: "0.023"}`,
+		`{id: s3, for: object_storage, price_gb_month: "0.023"}
+    - {id: db-s, for: database, vcpu: 2, ram_mb: 4096, disk_gb: 67, price_per_month: "50.00", iops: 6000, mb_s: 250}`,
+		`label: "Auth database", size: db-1`, `label: "Auth database", size: db-s`,
+		"    db-auth-1: [db-1]", "    db-auth-1: [db-s]",
+		"follows: hotels}\n      steps:\n        - {box: api-gateway-1, cpu_ms: 1}",
+		"follows: hotels}\n      steps:\n        - {box: api-gateway-1, cpu_ms: 1}\n        - {box: db-auth-1, cpu_ms: 1, writes_kb: 10240}")
+	beginOn(t, g, "db-main-1", fullOf("into", "db-auth-1"))
+	got = append(got, durPointOf(g)) // 1: the test started, its copy holding the database's room
+	step(t, g, 600)
+	got = append(got, durPointOf(g)) // 2: the database's disk full
+	runRestore(t, g, "db-auth-1")
+	got = append(got, durPointOf(g)) // 3: the test ended, the room freed
+	step(t, g, 60)
+	got = append(got, durPointOf(g)) // 4: a minute after, the data grown
+	checkDurPoints(t, got, orderTestRoomWant)
+}
+
+// orderTestRoomWant are the points' values, taken from the code before the cut.
+var orderTestRoomWant = []durPoint{
+	{Notices: "restore_started box=db-auth-1 what=data.main mode=full policy=main-full from=backups-1 at=2027-01-03T00:00:00Z test=true expected_end=2027-01-04T02:55:15Z", States: "api-gateway-1=up,service-a-1=up,service-b-1=up,service-c-1=up,db-main-1=up,db-auth-1=up,backups-1=up", Facts: "api-gateway-1 stored=0.000 enc=false; service-a-1 stored=0.000 enc=false; service-b-1 stored=0.000 enc=false; service-c-1 stored=0.000 enc=false; db-main-1 stored=0.000 enc=false; db-auth-1 stored=50.000 enc=false; backups-1 stored=50.000 enc=false; main gb=50.002 losses=[]; accounts gb=16.062 losses=[]; ", Broken: "map[]", Copies: "[{Policy:main-full What:data.main Target:backups-1 At:2027-01-03 00:00:00 +0000 UTC GB:50 LockedUntil:0001-01-01 00:00:00 +0000 UTC Proved:false Failed:false}]", Outcomes: "[]", Hash: "sha256:7754bb0d90c39e0fcaf741e738f47aa756ca259a40966d7a613713392f8ead9b"},
+	{Notices: "", States: "api-gateway-1=up,service-a-1=up,service-b-1=up,service-c-1=up,db-main-1=up,db-auth-1=up,backups-1=up", Facts: "api-gateway-1 stored=0.000 enc=false; service-a-1 stored=0.000 enc=false; service-b-1 stored=0.000 enc=false; service-c-1 stored=0.000 enc=false; db-main-1 stored=0.000 enc=false; db-auth-1 stored=50.000 enc=false; backups-1 stored=50.000 enc=false; main gb=50.002 losses=[]; accounts gb=17.000 losses=[]; ", Broken: "map[]", Copies: "[{Policy:main-full What:data.main Target:backups-1 At:2027-01-03 00:00:00 +0000 UTC GB:50 LockedUntil:0001-01-01 00:00:00 +0000 UTC Proved:false Failed:false}]", Outcomes: "[]", Hash: "sha256:0c2fd795c620018ce48690ff4e769bc66944b99964b7484c6bbdcf88f3ca9b55"},
+	{Notices: "test_finished policy=main-full from=backups-1 at=2027-01-03T00:00:00Z box=db-auth-1 usable=true duration=3315", States: "api-gateway-1=up,service-a-1=up,service-b-1=up,service-c-1=up,db-main-1=up,db-auth-1=up,backups-1=up", Facts: "api-gateway-1 stored=0.000 enc=false; service-a-1 stored=0.000 enc=false; service-b-1 stored=0.000 enc=false; service-c-1 stored=0.000 enc=false; db-main-1 stored=0.000 enc=false; db-auth-1 stored=0.000 enc=false; backups-1 stored=50.000 enc=false; main gb=50.003 losses=[]; accounts gb=17.000 losses=[]; ", Broken: "map[]", Copies: "[{Policy:main-full What:data.main Target:backups-1 At:2027-01-03 00:00:00 +0000 UTC GB:50 LockedUntil:0001-01-01 00:00:00 +0000 UTC Proved:true Failed:false}]", Outcomes: "[{Tick:10515 Data:main Mode:full Policy:main-full From:backups-1 At:-86400 Test:true Succeeded:true RPOSecs:93600 RPOGB:50.00219726562534 RTOSecs:3315}]", Hash: "sha256:57716afe89fc20e6ebe9d87b174d54465540e3a321e9dc7b712d515a87b07960"},
+	{Notices: "", States: "api-gateway-1=up,service-a-1=up,service-b-1=up,service-c-1=up,db-main-1=up,db-auth-1=up,backups-1=up", Facts: "api-gateway-1 stored=0.000 enc=false; service-a-1 stored=0.000 enc=false; service-b-1 stored=0.000 enc=false; service-c-1 stored=0.000 enc=false; db-main-1 stored=0.000 enc=false; db-auth-1 stored=0.000 enc=false; backups-1 stored=50.000 enc=false; main gb=50.003 losses=[]; accounts gb=17.088 losses=[]; ", Broken: "map[]", Copies: "[{Policy:main-full What:data.main Target:backups-1 At:2027-01-03 00:00:00 +0000 UTC GB:50 LockedUntil:0001-01-01 00:00:00 +0000 UTC Proved:true Failed:false}]", Outcomes: "[{Tick:10515 Data:main Mode:full Policy:main-full From:backups-1 At:-86400 Test:true Succeeded:true RPOSecs:93600 RPOGB:50.00219726562534 RTOSecs:3315}]", Hash: "sha256:958341fd06a2501f4b68675146487b34fe239c54d6c5c214bcc06a7c0691e91f"},
+}
