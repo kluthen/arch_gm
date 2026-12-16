@@ -249,7 +249,9 @@ func (g *Game) OwnActionInProgress(i int) bool { return g.fleet.Own(i) }
 // Readings are box i's latest sensor readings, sensors in registry order
 // and readings in their observables' order; no data before the first
 // minute.
-func (g *Game) Readings(i int) []registry.Reading { return g.fleet.Readings(i) }
+func (g *Game) Readings(i int) []registry.Reading {
+	return append([]registry.Reading(nil), g.fleet.Readings(i)...)
+}
 
 // SensorObservables lists, per sensor on every box in registry order, its
 // name and its observables: the order of a box's readings.

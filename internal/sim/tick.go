@@ -374,7 +374,7 @@ func (g *Game) flowPhase(t int64) error {
 		if k < 0 {
 			continue
 		}
-		z, spec := g.fleet.SizeOf(g.fleet.Size(b)), g.fleet.BoxSpec(b)
+		z, spec := g.fleet.CurrentSize(b), g.fleet.BoxSpec(b)
 		g.in.Boxes[k] = flow.Box{
 			Serves:         g.boxlife.flowServes(b),
 			VCPUs:          int(z.VCPU),
@@ -492,7 +492,7 @@ func (g *Game) meterBox(b int) {
 	}
 	bm.Up++
 	if g.fleet.Profile(b).Memory {
-		bm.MemShareSum += float64(g.fleet.BoxSpec(b).BaseMemMB) / float64(g.fleet.SizeOf(g.fleet.Size(b)).RAMMB)
+		bm.MemShareSum += float64(g.fleet.BoxSpec(b).BaseMemMB) / float64(g.fleet.CurrentSize(b).RAMMB)
 	}
 }
 

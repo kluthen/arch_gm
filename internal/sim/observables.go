@@ -422,7 +422,7 @@ func (m *monitoring) value(i int, at int64, co obsPorts) Value {
 	case obsUnbilled:
 		return moneyValue(m.books.Ledger().Unbilled(at))
 	case obsSensor:
-		r := m.fleet.Reading(o.idx, o.at)
+		r := m.fleet.Readings(o.idx)[o.at]
 		return Value{Data: r.Data, Int: r.Value}
 	case obsDisk:
 		return co.diskValue(o.idx)

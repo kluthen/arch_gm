@@ -285,7 +285,7 @@ func (d *disks) input(i int, fb *flow.Box) {
 // mb_s; a site box's array's (arrayRates).
 func (d *disks) ioRates(i int) (iops, mbs float64) {
 	if !d.site.siteBox(i) {
-		z := d.boxes.SizeOf(d.boxes.Size(i))
+		z := d.boxes.CurrentSize(i)
 		return float64(z.IOPS), float64(z.MBs)
 	}
 	return arrayRates(d.site, i)
@@ -305,7 +305,7 @@ func (d *disks) capacityGB(i int) (float64, bool) {
 	case !prof.Data:
 		return 0, false
 	}
-	return float64(d.boxes.SizeOf(d.boxes.Size(i)).DiskGB), true
+	return float64(d.boxes.CurrentSize(i).DiskGB), true
 }
 
 // usedGB is the disk box i uses: its data, and the copies kept there.

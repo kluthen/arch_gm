@@ -240,7 +240,7 @@ func (g *Game) targetEstimate(set registry.PolicySettings, k int, t string, src 
 	}
 	te.FreeGB, te.Bounded = g.freeGB(box, removable)
 	if !removable && g.stores(box) && !g.SiteBox(box) {
-		te.StorageMonthly = money.Amount(math.Floor(te.GB * float64(g.fleet.SizeOf(g.fleet.Size(box)).PriceGBMonth)))
+		te.StorageMonthly = money.Amount(math.Floor(te.GB * float64(g.fleet.CurrentSize(box).PriceGBMonth)))
 	}
 	from, asked := src, e.AskedMBs
 	if k > 0 {

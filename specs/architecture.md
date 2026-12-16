@@ -126,7 +126,9 @@ save sets it in `Decode`, and `StateCode` with its inverse `DecodeState`
 is the one number of a state each way. Beside it, `Await` (the pending
 completion), `EmptyQueue`, `Bill`, `RunBilled`, `Completion` and `Due`
 serve `boxlife`'s commands; the reads (`Count`, `ID`, `State`, `Size`,
-`Pending`, `Profile`, `BoxSpec`, `Stores`, ...) serve everyone. The
+`Pending`, `Profile`, `BoxSpec`, `Stores`, ...) serve everyone; the
+ones the tick makes for every box (`BoxSpec`, `CurrentSize`, the size a
+box runs at, and `Readings`) are read in place, never written through. The
 `Force…` methods of `force.go` are the tests' seam (§2). State: section 3,
 the boxes' part of 5.
 

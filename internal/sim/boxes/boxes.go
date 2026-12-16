@@ -51,11 +51,11 @@ type box struct {
 	id      string
 	spec    registry.BoxSpec
 	state   registry.BoxState
-	gen     int64  // bumped by every state change
-	size    string // the size it runs at
-	billed  string // the size it is billed at: the new one from a resize's start
-	own     bool   // the player's own restart or resize is in progress
-	pending int64  // the tick of its pending completion, −1 when none
+	gen     int64          // bumped by every state change
+	size    *scenario.Size // the size it runs at, read in place
+	billed  string         // the size it is billed at: the new one from a resize's start
+	own     bool           // the player's own restart or resize is in progress
+	pending int64          // the tick of its pending completion, −1 when none
 	backlog float64
 	// prof is its component's resource profile (MS v0.5 §11.1).
 	prof registry.Profile
@@ -131,7 +131,7 @@ func (f *Fleet) Build(sizes []scenario.Size, boxes []scenario.Box, components *r
 		f.boxByID[b.ID] = i
 		f.boxes = append(f.boxes, box{
 			id: b.ID, spec: comp.Impl.Box(b.Params), prof: comp.Impl.Profile(), state: registry.BoxUp,
-			size: b.Size, billed: b.Size, pending: -1,
+			size: f.sizes[b.Size], billed: b.Size, pending: -1,
 			readings: make([]registry.Reading, readingsPerBox(f.sensors)),
 		})
 	}
@@ -167,7 +167,7 @@ func (f *Fleet) Bill(i int, size string) {
 // RunBilled runs box i at the size it is billed at.
 func (f *Fleet) RunBilled(i int) {
 	b := &f.boxes[i]
-	b.size = b.billed
+	b.size = f.SizeOf(b.billed)
 }
 
 // Due tells whether a completion of box i at generation gen applies at
@@ -210,7 +210,11 @@ func (f *Fleet) IDs() []string {
 func (f *Fleet) State(i int) registry.BoxState { return f.boxes[i].state }
 
 // Size is box i's current size id.
-func (f *Fleet) Size(i int) string { return f.boxes[i].size }
+func (f *Fleet) Size(i int) string { return f.boxes[i].size.ID }
+
+// CurrentSize is the size box i runs at, read in place: SizeOf(Size(i))
+// without its lookup, which the flow and the meters would make every tick.
+func (f *Fleet) CurrentSize(i int) *scenario.Size { return f.boxes[i].size }
 
 // Gen is box i's generation: it moves with every state the box is put in.
 func (f *Fleet) Gen(i int) int64 { return f.boxes[i].gen }
@@ -228,10 +232,10 @@ func (f *Fleet) BootTime(i int) time.Duration { return f.boxes[i].spec.BootTime 
 // box i.
 func (f *Fleet) Own(i int) bool { return f.boxes[i].own }
 
-// Readings are a copy of box i's latest sensor readings.
-func (f *Fleet) Readings(i int) []registry.Reading {
-	return append([]registry.Reading(nil), f.boxes[i].readings...)
-}
+// Readings are box i's latest sensor readings, read in place (the alert
+// rules read one every tick): never written through, nor kept past the
+// next minute's end.
+func (f *Fleet) Readings(i int) []registry.Reading { return f.boxes[i].readings }
 
 // SensorObservables lists, per sensor on every box in registry order, its
 // name and its observables.
@@ -284,7 +288,7 @@ func (f *Fleet) Encode(e *codec.Encoder) {
 		b := &f.boxes[i]
 		e.Byte(StateCode(b.state))
 		e.Int(b.gen)
-		e.String(b.size)
+		e.String(b.size.ID)
 		e.String(b.billed)
 		e.Bool(b.own)
 		e.Int(b.pending)
@@ -302,7 +306,9 @@ func (f *Fleet) Decode(d *codec.Decoder) {
 		b := &f.boxes[i]
 		b.state = DecodeState(d)
 		b.gen = d.Int()
-		b.size = f.SizeID(d, d.String())
+		if z, ok := f.sizes[f.SizeID(d, d.String())]; ok {
+			b.size = z
+		}
 		b.billed = f.SizeID(d, d.String())
 		b.own = d.Bool()
 		b.pending = d.Int()
@@ -316,8 +322,10 @@ func (f *Fleet) Decode(d *codec.Decoder) {
 // Profile is box i's kind's profile: what its kind has.
 func (f *Fleet) Profile(i int) registry.Profile { return f.boxes[i].prof }
 
-// BoxSpec is box i's component parameters.
-func (f *Fleet) BoxSpec(i int) registry.BoxSpec { return f.boxes[i].spec }
+// BoxSpec is box i's component parameters, read in place (the flow reads
+// them every tick, and a copy of them costs more than the read): never
+// written through.
+func (f *Fleet) BoxSpec(i int) *registry.BoxSpec { return &f.boxes[i].spec }
 
 // BilledSize is the size id box i is billed at.
 func (f *Fleet) BilledSize(i int) string { return f.boxes[i].billed }
@@ -350,10 +358,6 @@ func (f *Fleet) AnyStores() bool {
 func (f *Fleet) AddSensor(name string, impl registry.Sensor) {
 	f.sensors = append(f.sensors, sensor{name: name, impl: impl, n: len(impl.Observables())})
 }
-
-// Reading is reading k of box i's latest sensor readings: Readings without
-// the copy.
-func (f *Fleet) Reading(i, k int) registry.Reading { return f.boxes[i].readings[k] }
 
 // SetBacklog sets box i's backlog of calls carried to the next tick: what
 // the flow's output leaves.
