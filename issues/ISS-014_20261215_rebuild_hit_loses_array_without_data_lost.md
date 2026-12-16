@@ -28,6 +28,11 @@ declared". By that rule the rebuild's loss should lose `ledger`, as a
 part's failure would. Unless losing the array this way is meant to keep
 the data, which no rule found says.
 
+## The owner's ruling (2026-12-16)
+
+A bug: a lost array loses its data whatever lost it. Fixed after
+v0.5.2, with ISS-013.
+
 ## Why it is not fixed now
 
 Fixing it changes behaviour (notices, the data's state, possibly golden

@@ -210,3 +210,15 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   top). Chunks 4 and 5 held, their briefs at
   `/tmp/claude-1001/s/615896994578/scratchpad/briefs/c4.md`, `c5.md`
   (regenerate with a fresh driver: the scratchpad may be cleared).
+- **The owner's rulings on the stop** (2026-12-16): (1) an order proven
+  to commute counts as met: the state each side reads and writes named,
+  the two sets shown disjoint, the swap shown passing the suites; it
+  gets no order test; spec-writer amends `map.md` §6 rows 1 and 3 and
+  chunk 3's Done when and records the rule; chunks 4 and 5 apply it
+  without stopping; a claim without that proof is still a stop. (2) A
+  stop on one chunk holds only that chunk and its dependents; the
+  wave's independent chunks go on (added to the standing orders).
+  (3) ISS-014 is a bug: a lost array loses its data whatever lost it;
+  fixed after v0.5.2, with ISS-013. (4) The shape tool's count (485) is
+  the measure; spec-writer corrects MS §13.1. Then resume wave 1 at
+  chunks 4 and 5 under the same standing orders.
