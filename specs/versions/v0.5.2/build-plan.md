@@ -733,7 +733,7 @@ Architecture doc: §3.2, §4, §5, §7
 
 ### Chunk 11 — `boxes` and `books` become packages
 
-Status: planned
+Status: in progress (11a merged, w4, f8d6f251)
 Wave: 4
 Owner: builder
 Depends on: chunks 7, 10

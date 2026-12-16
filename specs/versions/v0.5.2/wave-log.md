@@ -1039,3 +1039,12 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   to spec-writer.
   Figures: 1 agents, 35 tool calls, 2.4M tokens in / 24k out, max
   context 93k, $0.69 at API prices.
+- **Plan v18** (spec-writer, 23b52d65): spec D611 (for the owner's end
+  review): the forces become exported `Force…` assignments,
+  `boxes/force.go` (`ForceState` keeping the generation, `ForcePending`,
+  `ForceBacklog`, `ForceBilled`, `ForceReading`) and `books/force.go`
+  (`ForceNextBilling`); `forces_test.go`'s helpers keep their names; a
+  guard test fails on any `Force…` call outside a test file, so
+  `SetState` stays the game's only state write. Chunk 11 lists 11a's
+  read names; the sync revises the two captures and
+  `specification_sim_boxes_state_route` (the test seam).
