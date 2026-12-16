@@ -1022,3 +1022,20 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   change to it a stop); chunk 11's Changes gain `decode.go`,
   `state.go`, `restore_test.go`; waves table updated. `chunk-cost
   plan`: 11 ~208k, 12 ~224k, both with their a/b split.
+- **Chunk 11a merged** (chunk-builder; 0a06a108, merge f8d6f251). Done
+  when met: every test read of `fleet`'s or `books`' private state a
+  read method, same expected values, no code moved; the forces routed
+  through `internal/sim/forces_test.go` (six helpers, 38 call sites),
+  left for 11b. Read methods: `fleet` `State`, `ID`, `IDs`, `Index`,
+  `Size`, `SizeOf`, `BootTime`, `Own`, `Readings` (a copy), `BilledSize`,
+  `BoxSpec`, `Count`, and new `Gen`, `Pending`, `Backlog`, `BoxMinute`;
+  `books` `Ledger`, `NextBilling`, `NextBatch`, `DayCash`, `Expenses`
+  (every line, not only the added ones), `Invoices`. 36 test files
+  converted. Chunk checks pass (995 + 72 tests, reports identical,
+  generate clean, quality-chunk no worse); `make bench` ran but its
+  figures were not read: M1 at the gate. No new dependency.
+  Open for 11b: how the forces reach the moved types' private state
+  (`forceBoxState` keeps the generation; `SetState` bumps it) — sent
+  to spec-writer.
+  Figures: 1 agents, 35 tool calls, 2.4M tokens in / 24k out, max
+  context 93k, $0.69 at API prices.
