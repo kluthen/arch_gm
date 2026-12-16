@@ -1537,3 +1537,25 @@ one go).
   the method is map §2). Bench method: interleaved binaries on the
   scenarios, and the compiled `sim` test binaries interleaved for the
   Go benchmarks.
+
+## Wave 6 — chunks 15, 16 (started 2026-12-16)
+
+- **Branch:** `v0.5.2-w6` from `main` 81ec0b1d, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w6`. κ = 1 (default; the owner
+  set none): 15 then 16, a chain.
+- **Preflight** (documentalist, 48e584cc): 15 PROCEED, 16 PROCEED; no
+  owner decision needed. Captures (DRAFT, ARCHITECTURE):
+  `specification_sim_flow_marks` (15), `specification_sim_traffic_transfers`
+  (16); `specification_sim_traffic_plan` revised (`Add` copies the path,
+  one layout site, `SetOn` by the segment's activation): the 15 → 16
+  edge. For the owner's end review: the marks atom's list of what bumps
+  the `site`/`boxlife` revision numbers, and "durability tells `traffic`
+  the share lost" read literally (a kept value, never asked during the
+  run). Existing drift, not this wave's: `specification_site_reachability`
+  names `internal/sim/reach.go` and `Game.markReach` (now
+  `site/reach.go`, `site_joins.go`); for the wave 6 sync.
+- **Plan v23** (spec-writer, d125b096): chunk 15's Changes (`buildOrder`
+  in `segments.go`, `layout_index.go` dropped), Scope (the lost share
+  told to `traffic`, built by 15), Atoms, Revisions; chunk 16's Changes
+  (`disks/disks.go`), Shared (`owners.txt`), Atoms, Revisions.
+  `chunk-cost plan`: 15 peak 210.6k, 16 196.4k, no split.
