@@ -250,7 +250,7 @@ hands back each box's queue, its disk's queue and its writes.
 
 | Row | Why it holds |
 |---|---|
-| 9 the run phase | the same sequence, as `durability`'s own phase method; the new layout is the step after it |
+| 9 the run phase | the same sequence, as `durability`'s own phase method; ending the pushes, then the new layout, are the steps after it (spec D619) |
 | 10 scans that start again | unchanged, each inside its type |
 | 11 after the flow | the same steps. An out-of-memory kill touches only its own box, and nothing announces it, so killing after the loop over the boxes gives the same state as killing inside it |
 | 12 the minute | the coordinator's list of calls, unchanged |
@@ -270,8 +270,8 @@ order, each adding into the same total.
 |---|---|---|
 | 1 start | cash, offers, renewals reset; counts; object storage's day | the same calls |
 | 2 queue | entries in queue order; the hardware calls back while it changes | the same entries; after each, the facts are handed on, then `site` replans |
-| 3 run phase | durability's phase; layout if a transfer changed | the same phase; then the one layout, if any tree changed |
-| 4 flow | coordinator fills the input from five subsystems, runs, writes back | pushes ended; each source asks; `traffic` marks, fills, runs, keeps; the coordinator applies the kills; each source takes its result |
+| 3 run phase | durability's phase; layout if a transfer changed | the same phase; then the pushes ended; then the one layout, if any tree changed (spec D619) |
+| 4 flow | coordinator fills the input from five subsystems, runs, writes back | each source asks; `traffic` marks, fills, runs, keeps; the coordinator applies the kills; each source takes its result |
 | 5 minute | twelve calls | the same calls in the same order |
 | 6 checks, alerts, day | unchanged | unchanged |
 

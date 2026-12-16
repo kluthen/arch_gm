@@ -5,7 +5,8 @@ owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
 2, 13.1, 14.1, 17; spec D597, D598: sections 2–4, 12, 14, 16–18;
 spec D600: sections 14.1, 17; spec D602, D603: sections 4, 14.1, 17,
 18; spec D606: section 7.2; spec D609: section 6.1; spec D615: sections 2,
-4, 8, 11.2, 16; spec D616, D618: sections 5.2, 7.1, 7.2, 11.2).
+4, 8, 11.2, 16; spec D616, D618: sections 5.2, 7.1, 7.2, 11.2; spec D619: sections
+7.1, 7.2, 7.4, 11.1).
 Written from the approved
 [design](design.md) and the owner's rulings on it; the
 [coupling map](map.md) is its measured ground, the
@@ -377,7 +378,9 @@ once, just before the run, when something they depend on changed (the
 four marks, on reach, loss, restoring and a workload's reach, become
 `traffic`'s, and no other code writes the call classes):
 `site` and `boxlife` each keep a revision number that `traffic` compares,
-and `durability` tells `traffic` the share lost on a box.
+and `durability` tells `traffic` the share lost on a box. `site`'s moves
+at each replan that sets the reach, so at each of its commands: a
+revision moved with nothing changed costs one marking, never a missed one.
 
 ### 7.2 Call trees, their handles and their values
 
@@ -419,9 +422,13 @@ r := plan.Result(h)        // after the run: arrivals, Apdex, errors
   in. A loaded save lists the transfers in the visiting order, so any
   other order would sum a box's classes differently in a resumed game
   than in the game that went on (§4, item 2; spec D606).
-- The plan is laid out again at one place in the tick, when a tree was
-  added or removed, instead of at nine call sites; a segment switching
-  on or off tells `traffic` itself (`SetOn`).
+- The plan is laid out again at one place in the tick, the run phase's
+  end, after the ended pushes are removed (§11.1), when a tree was added,
+  removed or switched on or off or a transfer changed, instead of at nine
+  call sites; a segment switching on or off tells `traffic` itself
+  (`SetOn`). Outside the tick it is laid out once at build and once after
+  a save's last part (§11.2), so the outputs read are the last layout's
+  (spec D619).
 
 ### 7.3 Transfers
 
@@ -434,7 +441,7 @@ run, hands back each box's queue, its disk's queue and its writes.
 
 | Order | Why it holds |
 |---|---|
-| durability's run phase | the same sequence, as `durability`'s own phase method; the single layout is the step after it |
+| durability's run phase | the same sequence, as `durability`'s own phase method; ending the pushes, then the single layout, are the steps after it (spec D619) |
 | the scans that start again from the first item | unchanged, each inside its type |
 | after the flow | the same steps; an out-of-memory kill touches only its own box and announces nothing, so killing after the loop over the boxes gives the state killing inside it gives (pinned by an order test, section 14.1) |
 | the minute | the coordinator's list of calls, unchanged |
@@ -543,8 +550,8 @@ phases, the queue and the save's list of parts.
 |---|---|---|
 | 1 start | cash, offers, renewals reset; counts; object storage's day | the same calls |
 | 2 queue | entries in queue order; the hardware calls back while it changes | the same entries; after each, its facts handed on (section 6.1), then `site` replans |
-| 3 run phase | durability's phase; layout if a transfer changed | the same phase; then the one layout, if any tree was added or removed |
-| 4 flow | the coordinator fills the input from five subsystems, runs, writes back | pushes ended; each source asks; `traffic` marks, fills, runs, keeps; the coordinator applies the out-of-memory kills; each source takes its result |
+| 3 run phase | durability's phase; layout if a transfer changed | the same phase; then the pushes ended; then the one layout, if any tree was added, removed or switched, or a transfer changed (spec D619) |
+| 4 flow | the coordinator fills the input from five subsystems, runs, writes back | each source asks; `traffic` marks, fills, runs, keeps; the coordinator applies the out-of-memory kills; each source takes its result |
 | 5 minute | twelve calls | the same calls in the same order |
 | 6 checks, alerts, day | unchanged | unchanged |
 

@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v23 (2026-12-16): wave 6's preflight corrections written in (chunks 15–16: files, atoms, revisions, the lost share durability tells).
+Status: v24 (2026-12-16): chunk 15's departures ruled (spec D619: the layout's one tick site, build and `Restore`; the pushes ended before it); chunk 16's Scope and Watch follow (the layout's place, `traffic.go`'s split).
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -1038,7 +1038,7 @@ Record: 14ac1e80 (merge a7b8ad18), today's bytes kept, no re-record. Differs fro
 ### Chunk 15 — The marks once, the layout at one place
 
 Status: merged (w6, a2071b49)
-Record: ff42284b, merge a2071b49. Differs: the layout also runs once at build and once in `Restore` (outside the tick; one site in the tick, `layoutStep` at the run phase's end); `endPushes` moved to the run phase's end, before the layout (MS §11.1 has it after; D592 proof in the commit); the site's revision moves at each reach-setting `Replan`. Reported in the wave log, to spec-writer.
+Record: ff42284b, merge a2071b49. Differs: the layout also runs once at build and once in `Restore` (outside the tick; one site in the tick, `layoutStep` at the run phase's end); `endPushes` moved to the run phase's end, before the layout (MS §11.1 has it after; D592 proof in the commit); the site's revision moves at each reach-setting `Replan`. Ruled in spec D619 (MS §7.1, §7.2, §7.4, §11.1 follow).
 Wave: 6
 Owner: senior (the marks' and the layout's timing against the reads in the same phase)
 Depends on: chunk 14
@@ -1101,7 +1101,9 @@ Architecture doc: §4, §7
 - Done when: `markReach`, `markLost`, `markRestoring` and
   `markWorkloadReach` are gone; no function outside `traffic`'s files
   writes a class `Classes` returns; no source's path slice written by
-  the layout; one layout call site; everything passes.
+  the layout; one layout call site in the tick (`layoutStep`, at the run
+  phase's end, after `endPushes`), besides the one at build and the one
+  in `Restore` (spec D619); everything passes.
 - Verification: chunk checks.
 
 ### Chunk 16 — Transfers described to the flow
@@ -1126,8 +1128,20 @@ Architecture doc: §3.3, §3.6, §4
   `traffic`'s place methods kept for the transfers since chunk 14
   (`AppendPath`, `AskAt`, `Output`, `ClaimBox`) removed; the ownership table's `writeRef` record moves to
   `traffic`; the out-of-memory kills applied by the coordinator after
-  the loop over the boxes (chunk 5's test pins it). Out: durability's
+  the loop over the boxes (chunk 5's test pins it); the layout stays at
+  its places since chunk 15 (spec D619): in the tick `layoutStep` only,
+  at the run phase's end after `endPushes`, plus build and `Restore`; a
+  transfer's start, end or change in the run phase still asks for it
+  (today `dur.relayout`, set in `transfers.go`, `continuous.go` and
+  `restore.go`), through `traffic`'s `NeedsLayout` or that flag, never
+  by a layout call of its own; `traffic.go` split by responsibility
+  (at 599 of 600 lines after chunk 15), its encode and decode moved out
+  as free functions, as `disks`' were (chunk 13). Out: durability's
   types.
+- Watch: after chunk 15 `traffic.go` has 599 of its 600 lines and
+  `traffic` 35 of its 40 methods (`boxlife` 37): chunk 16 adds the
+  transfers' filling and hand-back to `traffic` only by splitting the
+  file first, never by growing it past either limit.
 - The probe's findings ([probe](probe-flow.md) §3.1, §3.3, §4, items
   1–6, 8): the transfers' trees are laid out in durability's visiting
   order, never the order they are added in (spec D606; durability lists
@@ -1141,7 +1155,9 @@ Architecture doc: §3.3, §3.6, §4
   a push's); `TestOrderEgressBeforeFinish`'s hand-made copy of a running
   transfer built through a surface that describes it, its expectation
   unchanged (spec D603; if it cannot be, G7). Cost as chunk 14's.
-- Creates: none.
+- Creates: `internal/sim/traffic_codec.go` (`traffic`'s saved parts as
+  free functions); a further split of `traffic.go` by responsibility,
+  if the transfers' part needs one, named in the commit.
 - Changes: `internal/sim/transfers.go`, `internal/sim/continuous.go`,
   `internal/sim/traffic.go`, `internal/sim/tick.go`,
   `internal/sim/segments.go`, `internal/sim/disks/disks.go`
