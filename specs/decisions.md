@@ -2321,3 +2321,17 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   order (the probe's D-a) breaks snapshot and resume. Spec-writer, no
   new rule. Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §7.2;
   [design](versions/v0.5.2/design.md) §4.2; [build plan](versions/v0.5.2/build-plan.md) chunks 14, 16.
+- **D607 (2026-12-16): the Go tick benchmarks' drift at wave 2 is
+  accepted; every wave gate records them from now on.** Wave 2's
+  scenarios passed M1 (worst +2.9 %), but `BenchmarkTick` ran +6.6 %
+  over M0 and `BenchmarkTickHardware` +6.0 %, likely chunk 7's leaf
+  packages changing what inlines. M1 still gates on the scenarios' means
+  only. Owner's ruling ("accept, watch it"). Now in: v0.5.2
+  [build plan](versions/v0.5.2/build-plan.md) M1, workflow deltas (the results table).
+- **D608 (2026-12-16): no `Game` ceiling is raised for the subsystems'
+  moves; their fields stay grouped in one embedded struct until cut 6.**
+  `boxlife`'s and `disk`'s fields leaving `durability` at chunk 13
+  (D605) would take `Game` to 26–27 fields over its 25. `Game` stays
+  at most 25 fields; G8 stays standing for other cases. Owner's ruling
+  ("keep them grouped"). Now in: v0.5.2
+  [build plan](versions/v0.5.2/build-plan.md) chunks 13, 20, 27.

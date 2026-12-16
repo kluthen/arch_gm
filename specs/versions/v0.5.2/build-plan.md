@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v13 (2026-12-16): the wave 2 structural review's placements (`seconds` to `clock`, chunk 12; `boxStateCode` and its inverse to `boxes`, chunk 11; `recoveryKind` into `boxlife.go`, chunk 13; `recovery.go`, chunk 10; `hasImage`'s note, chunk 13). v12 (2026-12-16): the probe's findings (chunk 6, G4 on D-b), the trees' order inside a group (spec D606; chunks 14, 16). v11 (2026-12-16): a completion allowed from down, a crash's
+Status: v14 (2026-12-16): the Go benchmarks recorded at every wave gate against M0 and the last gate (spec D607; M1, workflow deltas); the moved subsystems' fields grouped, `Game` never over 25 fields (spec D608; chunks 13, 20, 27). v13 (2026-12-16): the wave 2 structural review's placements (`seconds` to `clock`, chunk 12; `boxStateCode` and its inverse to `boxes`, chunk 11; `recoveryKind` into `boxlife.go`, chunk 13; `recovery.go`, chunk 10; `hasImage`'s note, chunk 13). v12 (2026-12-16): the probe's findings (chunk 6, G4 on D-b), the trees' order inside a group (spec D606; chunks 14, 16). v11 (2026-12-16): a completion allowed from down, a crash's
 auto-recovery (spec D604; chunk 8); `boxlife`'s field inside
 `durability` until chunk 13 (spec D605; chunks 8, 13). v10
 (2026-12-16): the wave 2 preflight's Atoms lines (chunks 6–8). v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
@@ -252,7 +252,7 @@ which holds the five guards cut 1 needs.
   | `Game`'s methods | the per-type check (`tools/quality/shape`, its report from `make quality`): `Game`'s declared methods, the count of spec D595, with its ceiling |
   | Cycles among subsystems | between packages: none, or the build fails (the compiler; `internal/deps_test.go` allows only [MS §5.3](master-spec.md#53-the-graph)'s downward imports). Among the subsystems still inside `sim`: the driver's count by the [map's method](map.md#2-how-it-was-measured-and-its-limits) (calls and field accesses read with `go/types`), said in the table as a hand count (spec D601): each function assigned to an owner by the ownership table's `type` and `files` records, else by the map's hand assignment; an upward interface counts as an edge to the package that declares it. Re-measured at the gates of the waves holding chunks 8, 10, 13, 17, 19 and 22; at other gates the last figure is carried, said so. Expected: 1 until chunk 13, then the cycle of `traffic`, `market` and durability, 0 from chunk 17 |
   | Types over the limit | M3, the per-type check's report: the exceptions list's lines, their number, each type's count against its ceiling |
-  | Bench vs M0 | M1: each bench scenario's mean tick as a share of M0, the worst named |
+  | Bench vs M0 | M1: each bench scenario's mean tick as a share of M0, the worst named; the Go benchmarks (`BenchmarkTick`, `BenchmarkTickHardware` and the rest of `make bench`'s), best of three, each against M0 and against the last gate (spec D607), recorded, not gating |
 - **The sweep** (`make whole-game`) and `make e2e`: at the release gate
   only; `make e2e` also at wave 11's gate (the views carry the exported
   reads `view`, `session`, `avail` and `validate` use).
@@ -274,7 +274,7 @@ which holds the five guards cut 1 needs.
 | Measurement or check | Who runs it | Records |
 |---|---|---|
 | M0. `make bench` on `main` before wave 1, best of three: every bench scenario's mean tick and the Go benchmarks | the driver, before wave 1's first chunk | figures, machine; never re-measured |
-| M1. `make bench` against M0: each mean within 5 % (MS §4, item 9) | every wave gate: one run, best of three only past 5 %; the release gate: best of three | figures |
+| M1. `make bench` against M0: each scenario's mean within 5 % (MS §4, item 9); the Go benchmarks recorded beside, best of three, against M0 and the last gate, so a drift shows, gating nothing (spec D607) | every wave gate: one run of the scenarios, best of three only past 5 %; the release gate: best of three | figures |
 | M2. `make check-reports` passes against the reports as last committed; the wave's re-records listed (chunk, commit, scenarios moved, largest figure moved, all within 1 %; spec D597) | every wave gate; the release gate | pass and the re-records, or the diff |
 | M3. The per-type check's report: each exception's count against its ceiling; ceilings lowered to the counts reached (anyone may lower) | every wave gate | the list's changes |
 | M4. The architecture document against the merged code, statement by statement (an independent `reviewer` or `codebase-explorer`) | the release gate | statements checked, any false one and its fix |
@@ -828,9 +828,10 @@ Architecture doc: §2, §3.1, §3.3
 - Goal: cut 1's end.
 - Scope: in: 13a, the tests' private reads of the disks and the
   recovery records converted; 13b, both moved to `internal/sim/disks`
-  and `internal/sim/boxlife` with their parts, `boxlife`'s field
-  leaving the embedded `durability` struct (spec D605; `Game` over its
-  25 fields is G8); their `deps_test.go`
+  and `internal/sim/boxlife` with their parts, `boxlife`'s and
+  `disk`'s fields staying grouped in one embedded struct, never fields
+  of `Game` of their own (spec D605, D608; `Game` at most 25 fields, no
+  ceiling raised); their `deps_test.go`
   entries widened (workflow deltas); `DiskMetric` kept reachable in
   `sim` (Read first); both marked done, with their `files` records;
   the `recoveryKind` type moved from `vocab.go` into `boxlife.go`, by
@@ -1141,7 +1142,9 @@ Architecture doc: §2, §3.3
   widened (workflow deltas); `Estimate`, `PolicyInfo`,
   `RestoreOutcome` and `EgressFreeGB` kept reachable in `sim` (Read
   first); the nine owners' records pointed at the package, each
-  marked done. Out: the market.
+  marked done; `disks`' and `boxlife`'s fields stay in one embedded
+  struct of `Game` holding nothing of durability's (spec D608; `Game`
+  at most 25 fields). Out: the market.
 - Creates: `internal/sim/durability/` and its tests.
 - Changes: `internal/sim/durability.go`, `internal/sim/durability_view.go`,
   `internal/sim/estimate.go`, `internal/sim/transfers.go`,
@@ -1367,7 +1370,9 @@ Architecture doc: §3, §4, §6, §7
 - Scope: in: the events' schedule, the objectives, the availability and
   the ports' adapters as types of their own; `Game` holds the phases,
   the queue and the save's list of parts; the engine's lines leave the
-  exceptions list, or `Game`'s stays by the owner's grant (G8). Out:
+  exceptions list, or `Game`'s stays by the owner's grant (G8); the
+  embedded group of moved subsystems' fields (spec D608) undone only
+  if `Game` stays within 25 fields. Out:
   nothing else.
 - Creates: `internal/sim/schedule.go`.
 - Changes: `internal/sim/state.go`, `internal/sim/tick.go`,
