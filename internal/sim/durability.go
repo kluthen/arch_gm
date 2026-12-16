@@ -38,10 +38,8 @@ type durabilityState struct {
 	ships []shipState
 	media []medium
 	// broken are the backup_broken events' states, in the events' order
-	// (group 8); regionUntil the tick a region outage in progress ends,
-	// 0 for none.
-	broken      []brokenState
-	regionUntil int64
+	// (group 8).
+	broken []brokenState
 	// shocks are the losses settled since the customers' last minute, their
 	// b waiting for it, in loss order (group 5).
 	shocks []shock
@@ -49,9 +47,6 @@ type durabilityState struct {
 	// outcomes the last 64 that ended, oldest first.
 	restores []restoreState
 	outcomes []restoreOutcome
-	// rec is each box's recovery record, in scenario order: nil until a
-	// box is first encrypted or recovered.
-	rec []recoveryState
 
 	// flows are the transfers' places in the flow's input, and relayout
 	// tells that a transfer started or ended since it was laid out. Not
@@ -597,8 +592,9 @@ func (g *Game) encodeDurability(e *encoder) {
 	g.encodeShips(e)
 	g.encodeMedia(e)
 	g.encodeBroken(e)
+	g.boxlife.encodeRegion(e)
 	e.Float(dur.egressUsed)
-	g.encodeRecovery(e)
+	g.boxlife.encodeRecovery(e)
 }
 
 // encodeTransfer writes one transfer, its source box by id.
@@ -674,11 +670,12 @@ func (g *Game) decodeDurability(d *decoder) {
 	g.decodeShips(d)
 	g.decodeMedia(d)
 	g.decodeBroken(d)
+	g.boxlife.decodeRegion(d)
 	g.dur.egressUsed = d.Float()
 	if d.Err() == nil && (!detmath.IsFinite(g.dur.egressUsed) || g.dur.egressUsed < 0) {
 		d.Fail("durability: free egress used %v negative or not finite", g.dur.egressUsed)
 	}
-	g.decodeRecovery(d)
+	g.boxlife.decodeRecovery(d, g.hasImage)
 	g.restock()
 	g.layoutFlow()
 }

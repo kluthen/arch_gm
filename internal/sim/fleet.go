@@ -16,8 +16,9 @@ import (
 
 // fleet is the boxes: their lookup by id, sizes, sensors and minute sums
 // (specs/versions/v0.5.1/master-spec.md §7.1). It holds no pointer to the
-// game: a box's change of state that reaches another subsystem is the
-// coordinator's (Game.changeBox, Game.complete).
+// game. A box's state is assigned by setState alone, which boxlife alone
+// calls (specs/versions/v0.5.2/master-spec.md §6.2); loading a save sets it
+// in decode.
 type fleet struct {
 	boxes   []box
 	boxByID map[string]int // lookup only, never iterated
@@ -84,36 +85,35 @@ func (f *fleet) build(boxes []scenario.Box, components *registry.Registry[regist
 	return nil
 }
 
-// change puts box i in c.To from tick from: its backlog dropped, its
-// generation bumped so that every completion scheduled before is ignored,
-// a completion queued c.For later when c.For is above 0, and for a resize,
-// billed at c.Size from now and brought up at it.
-func (f *fleet) change(i int, c registry.BoxChange, from int64, player bool) {
+// setState puts box i in state st with a new generation, so that every
+// completion scheduled before is ignored: the one assignment of a box's
+// state outside loading a save, boxlife its only caller.
+func (f *fleet) setState(i int, st registry.BoxState) {
 	b := &f.boxes[i]
-	if b.state == registry.BoxRestoring {
-		// A restoring box leaves it by its recovery's end or failure only
-		// (MS v0.5 §15.5): never by a change.
-		panic(fmt.Sprintf("sim: box %s: a change to %v while restoring", b.id, c.To))
-	}
-	switch c.To {
-	case registry.BoxDown, registry.BoxRestarting:
-	case registry.BoxResizing:
-		if c.Size == "" {
-			panic(fmt.Sprintf("sim: box %s: a resize without a size", b.id))
-		}
-		f.sizeOf(c.Size)
-		b.billed = c.Size
-	default:
-		panic(fmt.Sprintf("sim: box %s: a change to %v", b.id, c.To))
-	}
-	b.state = c.To
-	b.backlog = 0
+	b.state = st
 	b.gen++
-	b.own = player
-	b.pending = -1
-	if c.For > 0 {
-		b.pending = from + seconds(c.For)
-	}
+}
+
+// await sets box i's pending completion: its tick, −1 for none, and whether
+// it ends the player's own restart or resize.
+func (f *fleet) await(i int, own bool, pending int64) {
+	b := &f.boxes[i]
+	b.own, b.pending = own, pending
+}
+
+// emptyQueue drops box i's backlog.
+func (f *fleet) emptyQueue(i int) { f.boxes[i].backlog = 0 }
+
+// bill bills box i at size from now, a size of the catalogue.
+func (f *fleet) bill(i int, size string) {
+	f.sizeOf(size)
+	f.boxes[i].billed = size
+}
+
+// runBilled runs box i at the size it is billed at.
+func (f *fleet) runBilled(i int) {
+	b := &f.boxes[i]
+	b.size = b.billed
 }
 
 // due tells whether a completion of box i at generation gen applies at
@@ -123,25 +123,25 @@ func (f *fleet) due(i int, gen, t int64) bool {
 	return gen == b.gen && b.pending == t
 }
 
-// complete brings box i up, at the size it is billed at; own says the
-// change was the player's own restart or resize, kind which.
-func (f *fleet) complete(i int) (kind string, own bool) {
+// completion is what box i's completion ends: own says the player's own
+// restart or resize, kind which.
+func (f *fleet) completion(i int) (kind string, own bool) {
 	b := &f.boxes[i]
-	was, own := b.state, b.own
-	b.state = registry.BoxUp
-	b.size = b.billed
-	b.gen++
-	b.own = false
-	b.pending = -1
-	if !own {
+	if !b.own {
 		return "", false
 	}
 	kind = actionRestart
-	if was == registry.BoxResizing {
+	if b.state == registry.BoxResizing {
 		kind = actionResize
 	}
 	return kind, true
 }
+
+// count is the number of boxes.
+func (f *fleet) count() int { return len(f.boxes) }
+
+// id is box i's id.
+func (f *fleet) id(i int) string { return f.boxes[i].id }
 
 // ids lists the box ids, in scenario order.
 func (f *fleet) ids() []string {

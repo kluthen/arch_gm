@@ -201,8 +201,8 @@ func TestARegionOutageCutsTheCloudOffAndEnds(t *testing.T) {
 	g := lossesGame(t, `  - {id: out, kind: region_outage, timing: {at: "2027-01-04T03:00:00Z"}, params: {duration: 2h, data_lost: true}, expect: felt}`+"\n")
 	runTo(t, g, tickOf(t, g, "2027-01-04T03:30:00Z"))
 	db := boxIndex(t, g, "db-main-1")
-	if g.serves(db) || g.PlayerReaches(db) || g.fleet.boxes[db].state != registry.BoxUp {
-		t.Errorf("serves %v, reached %v, state %v; want a box up, cut off", g.serves(db), g.PlayerReaches(db), g.fleet.boxes[db].state)
+	if g.boxlife.serves(db) || g.PlayerReaches(db) || g.fleet.boxes[db].state != registry.BoxUp {
+		t.Errorf("serves %v, reached %v, state %v; want a box up, cut off", g.boxlife.serves(db), g.PlayerReaches(db), g.fleet.boxes[db].state)
 	}
 	if n, ok := noticeOf(g.TakeNotices(), NoticeRegionOutage); !ok || fieldOf(n, "until") != "2027-01-04T05:00:00Z" {
 		t.Errorf("region_outage %+v", n)
@@ -211,7 +211,7 @@ func TestARegionOutageCutsTheCloudOffAndEnds(t *testing.T) {
 		t.Errorf("copies %+v, lost %v; want the cloud's gone", g.dur.copies, g.LostShare("main"))
 	}
 	runTo(t, g, tickOf(t, g, "2027-01-04T05:01:00Z"))
-	if !g.serves(db) || !g.PlayerReaches(db) {
+	if !g.boxlife.serves(db) || !g.PlayerReaches(db) {
 		t.Error("the box is still cut off after the outage")
 	}
 }
@@ -325,8 +325,8 @@ func TestASaveKeepsLossesAndBrokenBackups(t *testing.T) {
 	if !slices.Equal(r.disk.data[0].losses, g.disk.data[0].losses) || r.BrokenBackups()["bb"] != "active" {
 		t.Errorf("restored losses %+v, states %v", r.disk.data[0].losses, r.BrokenBackups())
 	}
-	g.dur.regionUntil = g.tick + 100
-	if r := roundTrip(t, g); r.dur.regionUntil != g.dur.regionUntil {
+	g.boxlife.regionUntil = g.tick + 100
+	if r := roundTrip(t, g); r.boxlife.regionUntil != g.boxlife.regionUntil {
 		t.Error("the region outage's end is lost")
 	}
 }

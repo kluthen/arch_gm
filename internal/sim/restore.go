@@ -238,7 +238,7 @@ var restorePhaseNames = []string{"start", "fetch", "copy", "log", "replay"}
 func (g *Game) Restores() []RestoreView {
 	out := make([]RestoreView, 0, len(g.dur.restores))
 	for i := range g.fleet.boxes {
-		if g.reinstalling(i) {
+		if g.boxlife.reinstalling(i) {
 			out = append(out, g.reinstallView(i))
 		}
 		if k := g.restoreAt(i); k >= 0 {
@@ -649,8 +649,7 @@ func (g *Game) beginRestore(r restoreState) {
 	k, _ := slices.BinarySearchFunc(g.dur.restores, r.box, func(o restoreState, box int) int { return o.box - box })
 	g.dur.restores = slices.Insert(g.dur.restores, k, r)
 	if r.image {
-		rec := g.rec(r.box)
-		rec.kind, rec.before, rec.started, rec.end = recoveryImage, g.fleet.boxes[r.box].state, r.started, 0
+		g.boxlife.beginImage(r.box, r.started)
 	}
 	if r.restoring() {
 		g.enterRestoring(r.box)
@@ -930,8 +929,7 @@ func (g *Game) finishRestore(i int, t int64) {
 	}
 	o.rpoGB = r.share * r.sizeGB
 	if r.restoring() {
-		b := &g.fleet.boxes[r.box]
-		b.state, b.gen, b.own, b.pending = registry.BoxUp, b.gen+1, false, -1
+		g.boxlife.endDataRestore(r.box)
 		g.markReach()
 	}
 	g.settleCopy(r)
@@ -1051,7 +1049,6 @@ func (g *Game) abortRestore(i int, reason string) {
 // otherwise the encryption is cleared and the box boots when it can run.
 func (g *Game) finishImage(r restoreState, t int64) {
 	i := r.box
-	rec := g.rec(i)
 	reason := ""
 	switch {
 	case !r.usable:
@@ -1068,15 +1065,13 @@ func (g *Game) finishImage(r restoreState, t int64) {
 		rpo: r.started - r.at, rpoGB: r.sizeGB}
 	g.addOutcome(o)
 	if reason != "" {
-		before := rec.before
-		rec.kind = recoveryNone
-		g.leaveRestoring(i, before)
+		g.leaveRestoring(i, g.boxlife.abandon(i))
 		g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The restore of %s into %s failed at its end: %s.", what, box, reason),
 			Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "reason", Value: reason},
 			Field{Name: "policy", Value: r.policy}, Field{Name: "from", Value: r.from}, Field{Name: "at", Value: registry.InstantText(g.clock.Instant(r.at))})
 		return
 	}
-	rec.kind, rec.encrypted = recoveryNone, false
+	g.boxlife.recovered(i)
 	g.notify(NoticeRestoreFinished, Info, fmt.Sprintf("The restore of %s into %s finished: RPO %s h (%s GB), RTO %s.", what, box,
 		hoursText(o.rpo), gbRound(o.rpoGB), timeSecs(o.rto)),
 		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "mode", Value: restoreModeNames[r.mode]},

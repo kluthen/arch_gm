@@ -167,7 +167,7 @@ func (g *Game) CheckBackup(id string) *PolicyRefusal {
 // laid out again when a transfer started or ended since it was.
 func (g *Game) runPhase(t int64) {
 	g.lossPhase(t)
-	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && len(g.dur.restores) == 0 && !g.dur.relayout && !g.recovering() {
+	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && len(g.dur.restores) == 0 && !g.dur.relayout && !g.boxlife.anyReinstall() {
 		return
 	}
 	if t > 0 && g.startsMonth(t) {
@@ -337,9 +337,9 @@ func (g *Game) startLeg(x transfer, k int, t int64) {
 // not serve, a line on its way is down, or its target does not serve.
 func (g *Game) wayFails(x *transfer) string {
 	to := g.targetBox(x.to)
-	serves, toServes := g.serves, g.serves
+	serves, toServes := g.boxlife.serves, g.boxlife.serves
 	if x.phase == transferRestoring || x.phase == transferReplaying {
-		serves, toServes = g.flowServes, g.flowServes // a restored box serves the restore's own classes
+		serves, toServes = g.boxlife.flowServes, g.boxlife.flowServes // a restored box serves the restore's own classes
 	}
 	switch {
 	case !serves(x.from):

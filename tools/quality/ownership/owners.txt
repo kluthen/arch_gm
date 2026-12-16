@@ -3,7 +3,8 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# clock and notice are done (chunk 7); the others are not yet split.
+# clock and notice are done (chunk 7); boxlife is split (chunk 8); the others
+# are not yet split.
 
 owner clock
 type  clock internal/sim/clock Clock
@@ -29,8 +30,12 @@ type  site internal/sim siteHardware hardwareState hwPart hwArray sitePower shop
 owner disks
 type  disks internal/sim diskState dataState writeRef
 
+# boxlife is a type of sim (chunk 8): its own functions are its methods, in
+# boxlife.go; the coordinator reaches its records through them.
 owner boxlife
-type  boxlife internal/sim recoveryState
+type  boxlife internal/sim boxlife recoveryState
+files boxlife internal/sim/boxlife.go
+split boxlife
 
 owner traffic
 type  traffic internal/sim flowPlan layoutOf callGraph backRef

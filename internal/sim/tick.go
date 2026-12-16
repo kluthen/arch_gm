@@ -391,7 +391,7 @@ func (g *Game) flowPhase(t int64) error {
 		bx := &g.fleet.boxes[b]
 		z := g.fleet.sizeOf(bx.size)
 		g.in.Boxes[k] = flow.Box{
-			Serves:         g.flowServes(b),
+			Serves:         g.boxlife.flowServes(b),
 			VCPUs:          int(z.VCPU),
 			RAM:            float64(z.RAMMB),
 			BaseMem:        float64(bx.spec.BaseMemMB),
@@ -489,7 +489,7 @@ func (g *Game) addMinute(t int64) error {
 // remake its system (MS v0.5 §21.1).
 func (g *Game) meterBox(b int) {
 	bm := &g.fleet.boxMinute[b]
-	if g.dur.rec != nil && g.dur.rec[b].kind != recoveryNone {
+	if g.boxlife.recovery(b) != recoveryNone {
 		return
 	}
 	if ref := g.boxAt[b]; ref.out >= 0 {

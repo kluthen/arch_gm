@@ -477,14 +477,8 @@ func (s *siteHardware) powered(i int) bool {
 	return false
 }
 
-// runs tells whether box i can run: an encrypted box never can, tested
-// before the rest (durability's); then the hardware's say (siteHardware.runs).
-func (g *Game) runs(i int) bool {
-	if g.encrypted(i) {
-		return false
-	}
-	return g.hardware.runs(i)
-}
+// runs tells whether box i can run (boxlife's): the site hardware's port.
+func (g *Game) runs(i int) bool { return g.boxlife.runs(i) }
 
 // runs tells whether box i's hardware lets it run: a box with no site
 // always; a site box with its site powering its boxes, a working power
@@ -506,7 +500,7 @@ func (g *Game) settleBox(i int, wasUnpowered bool) {
 	switch {
 	case b.state == registry.BoxRestoring:
 		g.settleRestoring(i)
-	case !g.runs(i):
+	case !g.boxlife.runs(i):
 		if b.state != registry.BoxDown {
 			g.changeBox(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 		}
@@ -531,13 +525,13 @@ const (
 // unreachable for an up site box a caller cannot reach; empty otherwise.
 func (g *Game) BoxCause(i int) string {
 	s := &g.hardware
-	if g.fleet.boxes[i].state == registry.BoxUp && s.place(i) != outside && !g.serves(i) {
+	if g.fleet.boxes[i].state == registry.BoxUp && s.place(i) != outside && !g.boxlife.serves(i) {
 		return causeUnreachable
 	}
 	if g.fleet.boxes[i].state != registry.BoxDown {
 		return ""
 	}
-	if g.encrypted(i) {
+	if g.boxlife.encrypted(i) {
 		return causeEncrypted
 	}
 	if s.hw == nil || s.hw.array[i] < 0 {
@@ -663,7 +657,7 @@ func (g *Game) decodeHardware(d *decoder) {
 		return
 	}
 	for i := range g.fleet.boxes {
-		if d.Err() == nil && g.fleet.boxes[i].state == registry.BoxUp && !g.runs(i) {
+		if d.Err() == nil && g.fleet.boxes[i].state == registry.BoxUp && !g.boxlife.runs(i) {
 			d.Fail("box %s up and unable to run", g.fleet.boxes[i].id)
 		}
 	}
