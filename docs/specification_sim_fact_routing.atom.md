@@ -4,7 +4,8 @@ status: DRAFT
 priority: 2
 human_name: The coordinator's fixed table of facts
 tags: [v0.5.2]
-dependents: []
+dependents:
+  - [[specification_sim_fact_hand_on]]
 type: SPECIFICATION
 layer: ARCHITECTURE
 version: 0.5
@@ -19,7 +20,7 @@ Where a fact goes is decided by the fact alone, so the order of effects is read 
 
 ## THE RULE / LOGIC
 - The routing function, routeFact in internal/sim/facts.go, takes only the fact. It has no access to the game or to any subsystem's state, and reads nothing to choose.
-- The table: a box's equipment changed goes to boxlife, always; power back for a box goes to boxlife, which skips an encrypted box; an array's data lost goes to durability; a reinstall ended goes to boxlife, which boots the box if it can run and tells the site when the boot ends, a downward call; a notice goes to the outbox; the player arrived goes to the coordinator, which applies the waiting actions one by one; the validator's failure record and an action's entry go to the coordinator's part that holds that state today, named in the commit.
+- The table: a box's equipment changed goes to boxlife, always; power back for a box goes to boxlife, which skips an encrypted box; an array's data lost goes to durability; a reinstall ended goes to boxlife, which boots the box if it can run and tells the site when the boot ends, a downward call; a notice goes to the outbox; the player arrived goes to the coordinator, which applies the waiting actions one by one (applyOnArrival); a part's failure goes to the coordinator's part that holds the validator's reads (Game.recordFailure). There is no row for the entry an action resolves to.
 - What a receiver returns is itself a fact for the table: boxlife returns that a restoring box changed, which goes to durability (it aborts the restore or reinstall as before), and that the swap booted the box, which goes to the site hardware.
 
 ## TECHNICAL INTERFACE

@@ -18,6 +18,7 @@ dependents:
   - [[rule_part_failure_event]]
   - [[rule_site_box_states]]
   - [[specification_hardware_state_section]]
+  - [[specification_sim_site_facts]]
 ---
 
 # Parts and their failures

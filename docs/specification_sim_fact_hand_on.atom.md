@@ -23,7 +23,7 @@ A reason is stated before its consequence, as it always was: when two facts foll
 - The rule is held by the coordinator's loop, not by a receiver.
 
 ## TECHNICAL INTERFACE
-internal/sim/facts.go (the loop that takes the facts and what is returned), pinned by the restore case of the order tests (internal/sim/restore_test.go).
+internal/sim/facts.go (the loop that takes the facts and what is returned), pinned by TestOrderOfAHardwareChange (internal/sim/order_hardware_test.go), whose restore case has an array lost during a restore.
 
 ## EXPECTATION
 - An array lost during a restore gives the notice restore failed before data lost.

@@ -3,7 +3,8 @@ id: specification_sim_site_facts
 status: DRAFT
 layer: ARCHITECTURE
 human_name: site facts - the hardware reports what happened
-dependents: []
+dependents:
+  - [[specification_sim_fact_routing]]
 type: SPECIFICATION
 version: 0.5
 priority: 2
@@ -19,7 +20,7 @@ A change of the equipment finishes before anything is told about it, so the hard
 
 ## THE RULE / LOGIC
 - Each command of the site hardware changes the equipment and records facts, in the order they happened, in one slice that is reused: a quiet tick allocates nothing. The site hardware calls nothing above it; its fourteen ports are gone.
-- A fact is a small value with a kind and the indices it concerns. The kinds: a box's equipment changed (with whether the player's own swap made it boot); power is back for a box; an array's data is lost; a reinstall has ended; a notice; the player arrived with actions waiting; a part failure to record for the validator; the entry an action resolves to.
+- A fact is a small value with a kind and the indices it concerns. The kinds: a box's equipment changed (with whether the player's own swap made it boot); power is back for a box; an array's data is lost; a reinstall has ended; a notice; the player arrived, carrying the actions waiting for it; a part failure to record for the validator. Seven kinds are recorded; boxlife returns two more when it receives a fact: a restoring box changed, and the swap booted the box. No kind stands for the entry an action resolves to: the arrival carries the waiting actions, the coordinator applies each through the player's entry for its kind, and a delivery that installs a line calls the site's installPart inside the site.
 - After a command, the coordinator takes the facts in order and hands each on (specification_sim_fact_routing); when all are handed on, the site replans once (Replan): its reach flags, then its next instant.
 - What the ports answered is decided elsewhere: whether a box runs and whether it is encrypted by boxlife when it receives the fact; whether an action came from the player's own swap inside the site; the part ids from the ids the scenario uses given at build; a console answer and an action's failure checked before the site is called, the site returning its own reason; reach, by the site's own Reacher answered by boxlife.
 - Facts are values, not callbacks: the same commands in the same state record the same facts in the same order.

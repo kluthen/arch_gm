@@ -5,7 +5,8 @@ priority: 2
 tags: [v0.5.2]
 parents:
   - [[req_data_durability]]
-dependents: []
+dependents:
+  - [[specification_sim_disk_holder]]
 type: SPECIFICATION
 layer: ARCHITECTURE
 version: 0.5
@@ -20,7 +21,7 @@ What a box's disk holds, how full it is and how its queue stands are written by 
 ## THE RULE / LOGIC
 - A disks type inside sim owns each box's disk state: the data sizes and the KB written to each in the minute, the I/O queue backlogs, the stored total per box beside its own data, the writes the flow's input carries, the cloud object storage boxes' GB-days of the month. It saves its two parts, io_backlog and data, in the order they have.
 - The data's losses, and whether its RPO and RTO objectives failed, are not the disks': they are durability's loss state, one record per data indexed as the data are, read and written by the losses and the restores there.
-- Every write goes through a command, in the order today's code writes: resetStored and addStored(box, GB) (the stored totals, durability's recomputation calling addStored once per holder in the order the total is summed today, so the last digit of a sum keeps); keepIO(box, output) and dropIO(box) (a box's disk queue kept from the flow's output, or emptied when the box changes state); resetWrites and appendWrite(journey, step, box, KB) (the flow plan's list of the classes that write; the list stays with disks until the flow moves to traffic); addWrites (the minute's admitted KB onto each data); growData(tick) (the data's growth at the minute's end, which can fail on a bad growth); closeStorageDay(tick) (the object storage's GB-days of the day).
+- Every write goes through a command, in the order today's code writes: resetStored and addStored(box, GB) (the stored totals, durability's recomputation calling addStored once per holder in the order the total is summed today, so the last digit of a sum keeps); keepIO(box, output) and dropIO(box) (a box's disk queue kept from the flow's output, or emptied when the box changes state); resetWrites and appendWrite(journey, step, box, KB) (the flow plan's list of the classes that write; the list stays with disks until the flow moves to traffic); addWrites(outs) (the minute's admitted KB onto each data, from the flow's outputs); growData(tick) (the data's growth at the minute's end, which can fail on a bad growth); closeStorageDay(t, start) (the object storage's GB-days of the day); setDataGB(k, gb) (a data's size set to a restored copy's).
 - Reads are answers, not fields: a box's used GB, its capacity, whether its disk is full, its I/O rates, whether it stores copies rather than data, the data a box holds, a data's size.
 - The recomputation of the stored totals stays with durability; the question of who stores bytes on a box is asked of the holders by durability for now and by disks once the holders implement an interface of disks' own.
 

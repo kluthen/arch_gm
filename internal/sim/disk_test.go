@@ -115,6 +115,7 @@ func TestFullDiskRejectsWritesServesReads(t *testing.T) {
 //
 // @test-link [[specification_state_data_section]]
 // @test-link [[specification_state_io_backlog_section]]
+// @test-link [[specification_sim_disks]]
 func TestDataAndIOBacklogResumeAcrossASave(t *testing.T) {
 	g := fixtureGame(t, sixBoxes, hotelWrite, "{box: db-main-1, cpu_ms: 2, writes_kb: 64, io_ops: 1600, io_kb: 1024}")
 	if !slices.Contains(g.optional, ioBacklogSection) || !slices.Contains(g.optional, dataSection) {

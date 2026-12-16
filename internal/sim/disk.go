@@ -5,6 +5,7 @@ package sim
 // holds growing by its writes and capped at its disk, the disk gauge, and
 // cloud object storage's stored GB-days billed on the 1st.
 //
+// @spec-link [[specification_sim_disks]]
 // @spec-link [[rule_disk_io_is_a_queue]]
 // @spec-link [[rule_disk_full_rejects_writes]]
 // @spec-link [[rule_disk_gauge_host_metric]]
