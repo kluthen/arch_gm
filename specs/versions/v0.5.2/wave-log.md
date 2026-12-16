@@ -1640,3 +1640,26 @@ one go).
   `specification_sim_traffic_transfers` reworded (documentalist,
   d8eb7893). For the owner's end review: D620.
 - **Chunk 16 resumed** by a fresh senior-executor from b1a736cb.
+- **Chunk 16 merged** (senior-executor, resumed; 0274f148 on the WIP
+  b1a736cb, merge b57a19ea). Done when met: `traffic` names no
+  transfer; durability and `flowPhase` write none of the input
+  (`traffic.fill` alone, concrete pointers, D620); `disks` holds no
+  index into the input (`writeRef`, `AppendWrite`, `ResetWrites`
+  gone; `AddWritten`); `BoxIn`, `FlowBox`, `AppendPath`, `AskAt`,
+  `Output`, `ClaimBox` gone; `TestTransfersLaidOutInVisitingOrder`
+  (the probe's D-a fixture, shown failing on the add order); no tree
+  removed twice. 1171 tests pass; reports identical; generate clean;
+  quality-chunk no worse; no golden moved. `traffic.go` 584/600,
+  `traffic` 30 methods (encode/decode free in `traffic_codec.go`);
+  `transfers.go` 739 → 683 (`transfer_trees.go`).
+  Bench (reference machine, interleaved best of 3): first-server 350.9
+  vs base 347.2 (+1.1 %; M0 +2.0 %), api-gateway 1642.7 vs 1647.3: M1
+  met. `BenchmarkTick` ×4: ~+6 % vs base (355–365 vs 333–344), 0
+  allocs; profile: the fill's move neutral, the flow's input checks
+  (`checkOutput`, `checkClass`, `checkBackEdge`) on the transfers'
+  group ~+10–20 ns. For the architect at the gate.
+  **For the sync:** `specification_sim_transfers`, `_disks`,
+  `_disks_api`, `_class_index` (concrete fill). Dependencies:
+  `traffic` → `boxes`, `boxlife`, `disks` (concrete, at `Build`);
+  durability → `traffic` handles and `SetLost`; no cycle.
+  Figures (both owners, WIP and resume): 2 agents, 156 tool calls, 23.9M tokens in / 138k out, max context 272k, $9.17 at API prices
