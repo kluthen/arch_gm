@@ -1302,3 +1302,25 @@ to finish in one go).
   `archgm bench testdata/scenarios/valid/first-server/scenario.yaml`,
   best of 3–4, line `overall`). Wave 5's preflight: the eight atoms
   with stale paths; `books.Invoices()`'s write-through.
+
+## Wave 5 — chunks 13, 14 (started 2026-12-16)
+
+- **Branch:** `v0.5.2-w5` from `main` 4a52dc1a, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w5`. κ = 1 (default; the owner
+  set none): 13a, 13b, then 14, a chain.
+- **Preflight** (documentalist, 4765331e): 13 PROCEED, 14 PROCEED; no
+  owner decision needed. Captures (DRAFT, ARCHITECTURE):
+  `specification_sim_disks_api`, `specification_sim_boxlife_api` (the
+  13 → 14 edge), `specification_sim_traffic_plan` (14). Wave 4's
+  leftovers: of the eight stale-path atoms, chunk 13 touches
+  `specification_sim_boxlife`, `_recovery_record` (and `_sim_disks`,
+  not in the eight); `api_entry_state_access` was already right; the
+  driver's call (for the owner's end review): the wave 5 sync fixes the
+  other five's paths too (`_part_failure_draw`,
+  `_known_hardware_projection`, `_hardware_state_section`,
+  `_hardware_instants_queue`, `_run_without_drawn_failures`), plain
+  path fixes. `books.Invoices()`: no bearing on 13–14.
+- **Plan v20** (spec-writer, 1f542672): chunks 13, 14's Atoms lines
+  (the atoms whose paths move, the captures); 13's Revisions spelled
+  out; 14 gains a Revisions line (`module_simulation`'s `segments.go`
+  clause becomes `traffic.go`'s).
