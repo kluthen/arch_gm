@@ -82,12 +82,14 @@ function golang(dir) {
     if (!l.startsWith("{")) continue;
     const e = JSON.parse(l);
     const pkg = e.Package?.replace(/^github\.com\/kluthen\/arch_gm\//, "");
-    if (e.Action === "output" && !e.Test) {
-      const m = /coverage: ([\d.]+)% of statements/.exec(e.Output);
-      if (m) coverage[pkg] = Number(m[1]);
-    }
     if (e.Test && e.Action === "pass") tests++;
     if (e.Action === "fail") failed.add(e.Test ? `${pkg} ${e.Test}` : pkg);
+  }
+  // Each package's figure, from the merged profile quality.sh wrote.
+  const coverPkg = join(dir, "go-cover-pkg.txt");
+  for (const l of existsSync(coverPkg) ? readFileSync(coverPkg, "utf8").split("\n").filter(Boolean) : []) {
+    const [p, pct] = l.split(" ");
+    coverage[p.replace(/^github\.com\/kluthen\/arch_gm\//, "")] = Number(pct);
   }
   const coverFunc = join(dir, "go-cover-func.txt");
   const total = existsSync(coverFunc) && /^total:\s+\(statements\)\s+([\d.]+)%/m.exec(readFileSync(coverFunc, "utf8"));
