@@ -1,25 +1,9 @@
 # v0.5.2 — Build plan
 
-Status: v16 (2026-12-16): the wave 3 structural review's findings (spec D609: MS §6.1's ports, `entryFor` gone; spec D610: `boxlife.settle`'s own result type at chunk 12; chunk 12's split of `facts.go`, `OwnAction`, the site's exported reads and the joins; chunks 11–13's Changes after chunks 9–10; the cycles' expected figures; the `afterSite` note, chunks 12, 23). v15 (2026-12-16): the wave 3 preflight's corrections (chunks 9, 10: Atoms lines, chunk 9's Changes and capture named as `specification_sim_disks` names `disks`' commands). v14 (2026-12-16): the Go benchmarks recorded at every wave gate against M0 and the last gate (spec D607; M1, workflow deltas); the moved subsystems' fields grouped, `Game` never over 25 fields (spec D608; chunks 13, 20, 27). v13 (2026-12-16): the wave 2 structural review's placements (`seconds` to `clock`, chunk 12; `boxStateCode` and its inverse to `boxes`, chunk 11; `recoveryKind` into `boxlife.go`, chunk 13; `recovery.go`, chunk 10; `hasImage`'s note, chunk 13). v12 (2026-12-16): the probe's findings (chunk 6, G4 on D-b), the trees' order inside a group (spec D606; chunks 14, 16). v11 (2026-12-16): a completion allowed from down, a crash's
-auto-recovery (spec D604; chunk 8); `boxlife`'s field inside
-`durability` until chunk 13 (spec D605; chunks 8, 13). v10
-(2026-12-16): the wave 2 preflight's Atoms lines (chunks 6–8). v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
-(spec D602; Read first, chunk 4); an order test's expectation never
-moves, a changed one is a stop (spec D603; Read first, the golden
-procedure). v8 (2026-12-16): the architect's wave 1 findings, as the owner
-ruled (spec D601; Read first, workflow deltas, chunks 7–9, 11–14, 17–24).
-v7 (2026-12-16): chunk 5 narrowed to the orders that decide a
-rule of the game; the rest of rows 9–14 left to the goldens (spec
-D600; chunk 5). v6 (2026-12-16): the owner's rulings 5–7: goldens may change, a
-rule of the game may not (spec D597; Read first, workflow deltas, G4,
-M2, chunk 6); a package may be written fresh from the design (spec
-D598; Read first); the wave log's results table (spec D599; workflow
-deltas). v5 (2026-12-16): an order proven to commute counts as met
-(spec D592); a stop holds only its chunk and its dependents (spec
-D593). v4 (2026-12-15): **approved by the owner, ready to build**
-(spec D591, G1 done). From the [master spec](master-spec.md) (MS)
-and the approved [design](design.md) with the owner's rulings (spec
-D578–D582) and spec D583.
+Status: v17 (2026-12-16): the wave 4 preflight's corrections (chunk 11: Atoms, the `deps_test` entries held to the STABLE `specification_package_dependencies`, Changes `decode.go`, `state.go`, `restore_test.go`; chunk 12: Atoms, `specification_sim_clock` revised).
+Approved by the owner (spec D591, plan v4, 2026-12-15). From the
+[master spec](master-spec.md) (MS) and the approved [design](design.md)
+with the owner's rulings (spec D578–D582) and spec D583.
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -125,8 +109,8 @@ corrected.
 |---|---|---|---|
 | 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | merged into `main` (f0a423ff) |
 | 2 | 6, 7, 8 | wave 1 | merged into `main` (2026-12-16) |
-| 3 | 9, 10 | wave 2 | gated (2026-12-16), merge on the owner's word — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
-| 4 | 11, 12 | wave 3 | planned — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
+| 3 | 9, 10 | wave 2 | merged into main (ba17708b) — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
+| 4 | 11, 12 | wave 3 | in progress — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
 | 5 | 13, 14 | wave 4; G4 | planned — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
 | 6 | 15, 16 | wave 5 | planned — two chunks: both change the flow phase after 14; 15 before 16 |
 | 7 | 17, 18 | wave 6 | planned — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
@@ -778,7 +762,10 @@ Architecture doc: §2, §3.1, §3.5
 - Changes: `internal/sim/fleet.go`, `internal/sim/boxes.go`,
   `internal/sim/books.go`, `internal/sim/encode.go`,
   `internal/sim/boxlife.go`, `internal/sim/disk.go` (chunk 9's reads
-  `stores`, `profile`), `internal/sim/batch_test.go`,
+  `stores`, `profile`), `internal/sim/decode.go`,
+  `internal/sim/state.go`, `internal/sim/restore_test.go` (it tests
+  `boxStateCode` directly; it follows the exported function),
+  `internal/sim/batch_test.go`,
   `internal/sim/invoices_test.go`, `internal/sim/money_test.go`, and
   every file of package `sim` that names them.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
@@ -787,8 +774,14 @@ Architecture doc: §2, §3.1, §3.5
 - Interfaces: `codec`, `notice` — chunk 7.
 - Spec sections: [MS §5.3](master-spec.md#53-the-graph),
   [MS §12](master-spec.md#12-the-tests).
-- Atoms: `module_simulation`, `module_internal_packages`.
-- Revisions: both, for the new packages.
+- Atoms: `module_simulation`, `module_internal_packages`,
+  `specification_sim_boxes_state_route` (`SetState`),
+  `specification_package_dependencies` (STABLE: the widened
+  `deps_test.go` entries match its layering text; a change to that
+  text needs the owner's sign-off, so the chunk stops for it rather
+  than revising it), `module_ledger`, `module_save`.
+- Revisions: `module_simulation` and `module_internal_packages`, for
+  the new packages.
 - Done when: both packages import only as MS §5.3 allows; `boxes` and
   `books` marked done in the ownership table, with their `files`
   records; everything passes.
@@ -864,10 +857,18 @@ Architecture doc: §2, §3.2
 - Atoms: `module_simulation`, `module_internal_packages`,
   `specification_spares_and_orders_state`,
   `specification_sim_site_facts`, `specification_sim_fact_routing`,
-  `specification_sim_fact_hand_on`.
+  `specification_sim_fact_hand_on`, `specification_sim_clock`,
+  `specification_site_reachability` (the Reacher),
+  `specification_hardware_state_section` (the `hardware` section),
+  `specification_known_hardware_projection`,
+  `specification_site_power_state`, `specification_shop_state`,
+  `specification_suppliers_and_tickets_state`,
+  `specification_player_location_state`,
+  `specification_hardware_instants_queue`.
 - Revisions: the first two, for the new package;
   `specification_sim_site_facts` and `specification_sim_fact_routing`,
-  for `boxlife`'s own result type (spec D610).
+  for `boxlife`'s own result type (spec D610);
+  `specification_sim_clock`, for `seconds` moving to `clock`.
 - Done when: `site` compiles importing nothing above it (cut 1's
   condition, first half); `site` marked done in the ownership table,
   with its `files` records; no package outside `sim` imports `site`;
