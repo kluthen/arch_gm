@@ -662,3 +662,42 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   fixture as a save-and-resume test shown to fail on the add order,
   `TestOrderEgressBeforeFinish` through a describing surface (else G7).
   `chunk-cost plan`: 14 at 215k, 16 at 194k, both `listed>8`.
+
+### Wave 2 gate (2026-12-16)
+
+| Wave 2 results (D599), 2026-12-16 | Wave 2 | Wave 1 |
+|---|---|---|
+| Subsystems done as packages | 2 (`notice`, `clock`; `codec` holds no state, no owner); `boxlife` split | 0 |
+| `Game`'s methods | 474, ceiling 474 (lowered by chunk 8) | 485, ceiling 485 |
+| Cycles among subsystems | between packages 0; inside `sim` 1, 9 groups as placed (the map's 8 plus `boxlife`, in it through site → `hwPorts` → `boxlife` → site, for chunk 10); joins on `Game` 11 → 7 (architect, re-measured: chunk 8's wave) | 0; 1, 8 groups |
+| Types over the limit | 13 exception lines, each at its ceiling: 6 in `sim`, 7 outside v0.5.2 | 13 |
+| Bench vs M0 | scenarios all within 5 %, one run: worst v03-reference +2.9 %, first-server +0.6 %, api-gateway +1.0 %, v04-reference +1.3 %, caps +0.1 %. Go benchmarks: `BenchmarkTick` +6.6 %, `BenchmarkTickHardware` +6.0 % over M0 (best of three), the rest within 3 % | worst +4.9 % |
+
+- **Checks** (wave worktree at fc080a20; machine AMD Ryzen 5 PRO 8640HS,
+  12 threads, host, go1.27.5, `GOAMD64=v1`): `make lint`, `make quality`
+  (no figure worse than the baseline), `make test-race`, `make generate`
+  with no diff, `make check-reports` (M2: the 8 reports identical, no
+  re-record this wave), `doc-ids lint spec`: all pass. M3: no exception
+  line changed but `Game`'s method ceiling 485 → 474.
+- **M1 in detail** (12:22 UTC, load ~1.5): first-server 345.8,
+  v03-reference 1091.2, v04-reference 1090.7, api-gateway 1656.0, caps
+  74434.8 ns/tick. The Go benchmarks' first run read 6–9 % high with
+  spec-writer active; rerun best of three at load ~1.0: `BenchmarkTick`
+  369.6 (M0 346.8), `Hardware` 371.7 (350.8), `SixBoxes` 1606 (1592),
+  `V03Reference` 1077 (1057), `V04Reference` 1093 (1079),
+  `V05Reference` 1713 (1667), `Caps` 75864 (74134). Interleaved with
+  `main` (f0a423ff), same machine: `BenchmarkTick` main 352–366, w2
+  368–380; `Hardware` main 357–364, w2 372–382: a real ~4–5 % on the
+  small-tick Go benchmarks, not seen in the scenarios' means. Chunk 7
+  (inlining moved into the leaf packages) and chunk 8 (at parity with
+  its base) point at chunk 7. M1 gates on the scenarios: met. Put to the
+  owner in the report.
+- **G5, cut 0:** confirmed (above).
+- **Architect** (ON COURSE; architecture.md corrected, 0896c577): two
+  findings for later chunks. (1) `Game` at its 25-field ceiling: at
+  chunk 13 `boxlife`'s field leaving `durability` (D605) makes 26, 27
+  if `disk` leaves too: a foreseeable G8 for the owner, put now. (2) The
+  helpers' places (`seconds`, `boxStateCode` and its inverse,
+  `recoveryKind`) and chunk 10's `recovery.go`: plan v13 (spec-writer,
+  e9230384; chunks 10–13). Note: `hasImage` could become a question to
+  `boxes` at chunk 13, kept a note (the design doesn't yet allow it).
