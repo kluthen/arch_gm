@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v19 (2026-12-16): wave 4's structural review: chunk 23 shares the site's whole surface (spec D612), views return no pointer (spec D613), chunks 14–15's reach files.
+Status: v20 (2026-12-16): wave 5's preflight: chunks 13 and 14 name the atoms whose paths move and the wave's captures, and what each sync revises.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -111,7 +111,7 @@ corrected.
 | 2 | 6, 7, 8 | wave 1 | merged into `main` (2026-12-16) |
 | 3 | 9, 10 | wave 2 | merged into main (ba17708b) — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | gated (2026-12-16), merge on the owner's word — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
-| 5 | 13, 14 | wave 4; G4 | planned — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
+| 5 | 13, 14 | wave 4; G4 | planned, preflight done — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
 | 6 | 15, 16 | wave 5 | planned — two chunks: both change the flow phase after 14; 15 before 16 |
 | 7 | 17, 18 | wave 6 | planned — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
 | 8 | 19, 20 | wave 7 | planned — two chunks: cut 3's end; 20 moves what 19 splits. Then G6 |
@@ -938,8 +938,18 @@ Architecture doc: §2, §3.1, §3.3
 - Interfaces: `site`, its exported reads, `clock.Seconds` — chunk 12;
   `boxes`' state code and its inverse, its reads — chunk 11.
 - Spec sections: [MS §14.3](master-spec.md#143-the-cuts).
-- Atoms: `module_simulation`, `module_internal_packages`.
-- Revisions: both.
+- Atoms: `module_simulation`, `module_internal_packages`,
+  `specification_sim_boxlife`, `specification_sim_disks`,
+  `specification_sim_disk_holder`, `specification_sim_recovery_record`,
+  `specification_sim_boxes_state_route` (their paths move, not their
+  meaning); the captures `specification_sim_disks_api`,
+  `specification_sim_boxlife_api`.
+- Revisions: both: `module_simulation`, whose Technical Interface makes
+  `boxlife.go` and `disk.go` fields of the embedded durability struct
+  and `facts.go` the coordinator's table, now packages
+  `internal/sim/boxlife` and `internal/sim/disks`;
+  `module_internal_packages`, "three packages under sim" becoming five,
+  with `disks.Holder` declared.
 - Done when: cut 1's condition holds (`site` imports nothing above it,
   `hwPorts` gone; G5); `disks` and `boxlife` marked done in the
   ownership table, with their `files` records; everything passes.
@@ -995,7 +1005,13 @@ Architecture doc: §3.4, §3.6, §6
 - Interfaces: `boxlife`, `disks` — chunk 13; the probe's report — chunk 6.
 - Spec sections: [MS §7.2](master-spec.md#72-call-trees-their-handles-and-their-values),
   [MS §11.2](master-spec.md#112-the-save).
-- Atoms: none expected.
+- Atoms: `module_simulation`, `specification_state_gates_section`,
+  `specification_state_back_edges_section`, `specification_sim_box_order`,
+  `specification_flow_call_classes_from_journeys`; the capture
+  `specification_sim_traffic_plan`.
+- Revisions: `module_simulation` (STABLE, revised by this line): its
+  `segments.go` clause "the segments' journeys, the flow's layout…"
+  becomes `traffic.go`'s.
 - Done when: no stored address into another subsystem's slice remains;
   the market holds no flow value; no `out` field read outside
   `traffic`; a test removing a handle twice fails loud; `traffic`
