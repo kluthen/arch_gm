@@ -1,6 +1,6 @@
 ---
 id: specification_quality_shared_lists
-status: DRAFT
+status: REVIEW
 type: SPECIFICATION
 parents:
   - [[req_quality]]
