@@ -270,3 +270,24 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   standing rules, 3 chunks in parallel, should they allow it"),
   replacing "stop after chunk 4". Chunk 5 starts beside chunk 4 (no
   path between them; only `export_test.go`, a shared list, in common).
+- **Chunk 4 merged, Done when partly met** (40e69510, merge 0626104e;
+  chunk-builder, 60 tool calls over 69 minutes). Tests only, no golden
+  moved. `order_durability_test.go`: rows 5, 7, 8 pinned by failing
+  reversals (row 5 the image recovery record after restoring; row 7
+  four reversals; row 8 two); D592 proofs in the commit message for
+  row 5's cover/restock/expected end/restoring, all of row 6, row 7's
+  copies and logs, row 8's logs/copies/losses; every swap together
+  passes `go test ./...` (29 packages). Chunk checks pass (reports
+  identical, no generate diff); no bench (no production code).
+  - **Open:** "other adjacent pairs ... pass the order tests; not
+    claimed as pinned": neither pinned nor proven, so the Done when is
+    not met for them (D592: a claim without proof is a stop). Row 6's
+    proof leaves restock/restores not disjoint. A senior-executor
+    resumes (pin or prove each, on `v0.5.2-c4-order-durability-2`).
+  - **Incident:** the builder's first merge (9197ea64) was cut from a
+    moved wave tip and would have reverted the specs; it reset the wave
+    branch one commit (`reset HEAD~1`) and merged again. The driver
+    checked: every earlier commit is in the branch, the merge's diff is
+    the two test files only. Later briefs forbid resetting the wave
+    branch.
+  - Figures (builder; the senior's added later): 2 agents, 64 tool calls, 5.6M tokens in / 46k out, max context 133k, $1.70 at API prices
