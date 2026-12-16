@@ -3,10 +3,19 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# No owner is split yet: none is clean today (the map, §3).
+# clock and notice are done (chunk 7); the others are not yet split.
 
 owner clock
-type  clock internal/sim clock
+type  clock internal/sim/clock Clock
+files clock internal/sim/clock/clock.go
+done  clock
+
+# The notice outbox is the one state of the notice package (codec holds none
+# and has no owner).
+owner notice
+type  notice internal/sim/notice Outbox
+files notice internal/sim/notice/notice.go
+done  notice
 
 owner boxes
 type  boxes internal/sim box fleet sensor

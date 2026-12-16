@@ -196,7 +196,7 @@ func TestPushAnnouncements(t *testing.T) {
 	step(t, g, pushTick+1)
 	got := announced(g)
 	if len(got) != 1 || got[0].Kind != NoticeMarketingPushStarted || got[0].Tick != pushTick || got[0].Severity != Info ||
-		!reflect.DeepEqual(got[0].Fields, []Field{{"segment", "bakeries"}, {"ends", "2027-01-04T03:00:00Z"}}) {
+		!reflect.DeepEqual(got[0].Fields, []Field{{Name: "segment", Value: "bakeries"}, {Name: "ends", Value: "2027-01-04T03:00:00Z"}}) {
 		t.Errorf("at_start: %+v", got)
 	}
 
@@ -237,9 +237,9 @@ func TestCustomersWonSource(t *testing.T) {
 		events string
 		want   []Field
 	}{
-		{"", []Field{{"segment", "bakeries"}, {"count", "1"}}},
+		{"", []Field{{Name: "segment", Value: "bakeries"}, {Name: "count", Value: "1"}}},
 		{pushAt("late", "2027-02-10T00:00:00Z", `prospects: 1, duration: "1h"`),
-			[]Field{{"segment", "bakeries"}, {"count", "1"}, {"source", "acquisition"}}},
+			[]Field{{Name: "segment", Value: "bakeries"}, {Name: "count", Value: "1"}, {Name: "source", Value: "acquisition"}}},
 	} {
 		s := defaults()
 		s.perMonth = "30"

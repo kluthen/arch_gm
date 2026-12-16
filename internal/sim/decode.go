@@ -7,13 +7,11 @@ package sim
 
 import (
 	"bytes"
-	"encoding/binary"
-	"errors"
 	"fmt"
-	"math"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/codec"
 )
 
 // outputsVersion is the outputs encoding's version.
@@ -23,98 +21,7 @@ const outputsVersion = 1
 const outputsMagic = "archgm-outputs"
 
 // errDecode is why an encoding was refused; every decoding error wraps it.
-var errDecode = errors.New("sim: decoding")
-
-// decoder reads what encoder writes. Its first failure sticks: every later
-// read gives a zero value, and err says where it failed.
-type decoder struct {
-	buf []byte
-	off int
-	err error
-}
-
-func (d *decoder) fail(format string, args ...any) {
-	if d.err == nil {
-		d.err = fmt.Errorf("%w: at byte %d: %s", errDecode, d.off, fmt.Sprintf(format, args...))
-	}
-}
-
-func (d *decoder) take(n int) []byte {
-	if d.err != nil {
-		return nil
-	}
-	if n < 0 || n > len(d.buf)-d.off {
-		d.fail("%d bytes wanted, %d left", n, len(d.buf)-d.off)
-		return nil
-	}
-	b := d.buf[d.off : d.off+n]
-	d.off += n
-	return b
-}
-
-func (d *decoder) int() int64 {
-	b := d.take(8)
-	if b == nil {
-		return 0
-	}
-	return int64(binary.LittleEndian.Uint64(b))
-}
-
-func (d *decoder) float() float64 {
-	b := d.take(8)
-	if b == nil {
-		return 0
-	}
-	return math.Float64frombits(binary.LittleEndian.Uint64(b))
-}
-
-func (d *decoder) byte() uint8 {
-	b := d.take(1)
-	if b == nil {
-		return 0
-	}
-	return b[0]
-}
-
-// enum reads an enumeration of n values, numbered from 0.
-func (d *decoder) enum(n uint8, what string) uint8 {
-	v := d.byte()
-	if v >= n {
-		d.fail("%s %d is not one of its %d values", what, v, n)
-		return 0
-	}
-	return v
-}
-
-func (d *decoder) bool() bool { return d.enum(2, "boolean") == 1 }
-
-// count reads a list's length; each item takes at least least bytes, so a
-// length the rest cannot hold is refused before anything is allocated.
-func (d *decoder) count(least int) int {
-	n := d.int()
-	if n < 0 || n > int64((len(d.buf)-d.off)/max(least, 1)) {
-		d.fail("a length of %d does not fit in what is left", n)
-		return 0
-	}
-	return int(n)
-}
-
-func (d *decoder) string() string { return string(d.take(d.count(1))) }
-
-// magic reads a header's bytes.
-func (d *decoder) magic(m string) {
-	if b := d.take(len(m)); d.err == nil && string(b) != m {
-		d.fail("the header is not %s", m)
-	}
-}
-
-// done fails when anything is left.
-func (d *decoder) done() error {
-	if d.err == nil && d.off != len(d.buf) {
-		d.fail("%d bytes left over", len(d.buf)-d.off)
-	}
-	return d.err
-}
+var errDecode = codec.ErrDecode
 
 // EncodeOutputs returns what the views read of the last tick and the last
 // minute and the state encoding leaves out (spec D120): whether a tick has
@@ -125,42 +32,42 @@ func (d *decoder) done() error {
 // order, the boxes' per step of the path.
 func (g *Game) EncodeOutputs() []byte {
 	e := &encoder{}
-	e.buf = append(e.buf, outputsMagic...)
-	e.int(outputsVersion)
-	e.bool(g.monitoring.flowRan)
+	e.Raw(outputsMagic)
+	e.Int(outputsVersion)
+	e.Bool(g.monitoring.flowRan)
 	for k := range g.outs {
 		o := &g.outs[k]
-		e.int(o.Tick)
-		e.float(o.Arrivals)
-		e.float(o.Activity)
-		e.bool(o.Exposure)
-		e.float(o.PAdmit)
-		e.float(o.RTot)
-		e.float(o.Apdex)
-		e.float(o.ErrorRate)
+		e.Int(o.Tick)
+		e.Float(o.Arrivals)
+		e.Float(o.Activity)
+		e.Bool(o.Exposure)
+		e.Float(o.PAdmit)
+		e.Float(o.RTot)
+		e.Float(o.Apdex)
+		e.Float(o.ErrorRate)
 		for i := range o.Boxes {
 			b := &o.Boxes[i]
-			e.bool(b.Serves)
-			e.float(b.Arrivals)
-			e.float(b.Admitted)
-			e.float(b.Backlog)
-			e.float(b.Utilisation)
-			e.float(b.Response)
-			e.float(b.Busy)
-			e.float(b.Hold)
-			e.float(b.InFlight)
-			e.float(b.Mem)
-			e.float(b.RAM)
-			e.bool(b.OOM)
+			e.Bool(b.Serves)
+			e.Float(b.Arrivals)
+			e.Float(b.Admitted)
+			e.Float(b.Backlog)
+			e.Float(b.Utilisation)
+			e.Float(b.Response)
+			e.Float(b.Busy)
+			e.Float(b.Hold)
+			e.Float(b.InFlight)
+			e.Float(b.Mem)
+			e.Float(b.RAM)
+			e.Bool(b.OOM)
 		}
 	}
-	e.bool(g.monitoring.minuteRan)
+	e.Bool(g.monitoring.minuteRan)
 	for i := range g.market.segments {
 		for k := range g.market.segments[i].journeys {
 			m := &g.market.segments[i].journeys[k].last
-			e.bool(m.traffic)
-			e.float(m.apdex)
-			e.float(m.errorRate)
+			e.Bool(m.traffic)
+			e.Float(m.apdex)
+			e.Float(m.errorRate)
 		}
 	}
 	// v0.5's: each journey that requires another, its last minute's
@@ -168,14 +75,14 @@ func (g *Game) EncodeOutputs() []byte {
 	for i := range g.market.segments {
 		for k := range g.market.segments[i].journeys {
 			if j := &g.market.segments[i].journeys[k]; j.requires >= 0 {
-				e.float(j.last.blocked)
+				e.Float(j.last.blocked)
 			}
 		}
 	}
 	// v0.5's: each workload's last minute's arrivals and successes, then
 	// each third party's lost events; nothing in a scenario without them.
 	g.encodeWorkloadOutputs(e)
-	return e.buf
+	return e.Bytes()
 }
 
 // Restore builds the game of a checked scenario as New does, with no event
@@ -195,7 +102,7 @@ func Restore(s *scenario.Scenario, set *registry.Set, state, outputs []byte) (*G
 		if err != nil {
 			return nil, err
 		}
-		g.outbox = nil
+		g.outbox = noticeOutbox{}
 		if !bytes.Equal(g.Encode(), state) || !bytes.Equal(g.EncodeOutputs(), outputs) {
 			return nil, fmt.Errorf("%w: a state at tick 0 that is not the game's start", errDecode)
 		}
@@ -205,7 +112,7 @@ func Restore(s *scenario.Scenario, set *registry.Set, state, outputs []byte) (*G
 	if err != nil {
 		return nil, err
 	}
-	g.outbox = nil
+	g.outbox = noticeOutbox{}
 	if err := g.decodeState(state); err != nil {
 		return nil, err
 	}
@@ -221,11 +128,11 @@ func Restore(s *scenario.Scenario, set *registry.Set, state, outputs []byte) (*G
 // encodedTick is the tick an encoded state is at, or -1 when its header
 // does not read.
 func encodedTick(state []byte) int64 {
-	d := &decoder{buf: state}
-	d.magic(encodingMagic)
-	d.int()
-	t := d.int()
-	if d.err != nil {
+	d := codec.NewDecoder(state)
+	d.Magic(encodingMagic)
+	d.Int()
+	t := d.Int()
+	if d.Err() != nil {
 		return -1
 	}
 	return t
@@ -233,20 +140,20 @@ func encodedTick(state []byte) int64 {
 
 // decodeState reads the sections encode writes, in its order.
 func (g *Game) decodeState(state []byte) error {
-	d := &decoder{buf: state}
+	d := codec.NewDecoder(state)
 
 	// 1. Header.
-	d.magic(encodingMagic)
-	if v := d.int(); d.err == nil && v != encodingVersion {
-		d.fail("encoding version %d, not %d", v, encodingVersion)
+	d.Magic(encodingMagic)
+	if v := d.Int(); d.Err() == nil && v != encodingVersion {
+		d.Fail("encoding version %d, not %d", v, encodingVersion)
 	}
 
 	// 2. Clock.
-	g.tick = d.int()
-	if d.err == nil && (g.tick < 0 || g.tick > g.clock.endTick) {
-		d.fail("tick %d is outside the game's 0 to %d", g.tick, g.clock.endTick)
+	g.tick = d.Int()
+	if d.Err() == nil && (g.tick < 0 || g.tick > g.clock.EndTick()) {
+		d.Fail("tick %d is outside the game's 0 to %d", g.tick, g.clock.EndTick())
 	}
-	g.status = status(d.enum(uint8(ended)+1, "status"))
+	g.status = status(d.Enum(uint8(ended)+1, "status"))
 
 	// 3. Boxes.
 	g.fleet.decode(d)
@@ -264,48 +171,48 @@ func (g *Game) decodeState(state []byte) error {
 	// 7. Events.
 	for i := range g.events {
 		ev := &g.events[i]
-		ev.outcome = EventOutcome(d.enum(uint8(EventLeftOut)+1, "event outcome"))
-		if d.err == nil && ev.background && ev.outcome != EventNotFired && ev.outcome != EventLeftOut {
-			d.fail("event %s: a background event's outcome is %s; its firings are its occurrences'", ev.id, ev.outcome)
+		ev.outcome = EventOutcome(d.Enum(uint8(EventLeftOut)+1, "event outcome"))
+		if d.Err() == nil && ev.background && ev.outcome != EventNotFired && ev.outcome != EventLeftOut {
+			d.Fail("event %s: a background event's outcome is %s; its firings are its occurrences'", ev.id, ev.outcome)
 		}
 	}
 
 	// 8. Objectives.
 	for i := range g.sc.Objectives {
-		g.objectives[i].status = ObjectiveStatus(d.enum(uint8(ObjectiveUnresolved)+1, "objective status"))
+		g.objectives[i].status = ObjectiveStatus(d.Enum(uint8(ObjectiveUnresolved)+1, "objective status"))
 	}
 
 	// 9. The final tick's failures.
-	for range d.count(8) {
-		f := d.int()
+	for range d.Count(8) {
+		f := d.Int()
 		switch {
 		case f == -1:
 			g.failures = append(g.failures, Failure{Bankrupt: true})
 		case f >= 0 && f < scenario.MaxObjectives: // an added objective's index is checked once the offers are read
 			g.failures = append(g.failures, Failure{Objective: int(f)})
 		default:
-			d.fail("failure %d is neither bankruptcy nor an objective", f)
+			d.Fail("failure %d is neither bankruptcy nor an objective", f)
 		}
 	}
 
 	// 10. Alerts.
-	n := d.count(17)
-	if d.err == nil && n > MaxAlertRules {
-		d.fail("%d alert rules, over the %d a game holds", n, MaxAlertRules)
+	n := d.Count(17)
+	if d.Err() == nil && n > MaxAlertRules {
+		d.Fail("%d alert rules, over the %d a game holds", n, MaxAlertRules)
 	}
 	for range n {
-		id, text := d.string(), d.string()
-		st := AlertState(d.enum(uint8(AlertAcknowledged)+1, "alert state"))
-		if d.err != nil {
+		id, text := d.String(), d.String()
+		st := AlertState(d.Enum(uint8(AlertAcknowledged)+1, "alert state"))
+		if d.Err() != nil {
 			break
 		}
 		if g.monitoring.ruleIndex(id) >= 0 {
-			d.fail("alert rule %q set twice", id)
+			d.Fail("alert rule %q set twice", id)
 			break
 		}
 		cond, err := g.CheckCondition(text)
 		if err != nil {
-			d.fail("alert rule %q: %v", id, err)
+			d.Fail("alert rule %q: %v", id, err)
 			break
 		}
 		g.monitoring.rules = append(g.monitoring.rules, alertRule{id: id, cond: cond, state: st})
@@ -314,15 +221,15 @@ func (g *Game) decodeState(state []byte) error {
 	// The optional sections the game has, fixed by its scenario when it was
 	// built, in the order encode writes them.
 	for _, sec := range g.optional {
-		if d.err != nil {
+		if d.Err() != nil {
 			break
 		}
 		sec.decode(g, d)
 	}
-	if d.err == nil {
+	if d.Err() == nil {
 		g.consistency(d)
 	}
-	if d.err == nil {
+	if d.Err() == nil {
 		g.checkRecovery(d)
 	}
 	// The remembered satisfaction is the satisfaction model's, from the
@@ -330,59 +237,59 @@ func (g *Game) decodeState(state []byte) error {
 	for i := range g.market.segments {
 		g.market.segments[i].Recall()
 	}
-	return d.done()
+	return d.Done()
 }
 
 // decodeOutputs reads what EncodeOutputs writes.
 func (g *Game) decodeOutputs(outputs []byte) error {
-	d := &decoder{buf: outputs}
-	d.magic(outputsMagic)
-	if v := d.int(); d.err == nil && v != outputsVersion {
-		d.fail("outputs version %d, not %d", v, outputsVersion)
+	d := codec.NewDecoder(outputs)
+	d.Magic(outputsMagic)
+	if v := d.Int(); d.Err() == nil && v != outputsVersion {
+		d.Fail("outputs version %d, not %d", v, outputsVersion)
 	}
-	g.monitoring.flowRan = d.bool()
+	g.monitoring.flowRan = d.Bool()
 	for k := range g.outs {
 		o := &g.outs[k]
-		o.Tick = d.int()
-		o.Arrivals = d.float()
-		o.Activity = d.float()
-		o.Exposure = d.bool()
-		o.PAdmit = d.float()
-		o.RTot = d.float()
-		o.Apdex = d.float()
-		o.ErrorRate = d.float()
+		o.Tick = d.Int()
+		o.Arrivals = d.Float()
+		o.Activity = d.Float()
+		o.Exposure = d.Bool()
+		o.PAdmit = d.Float()
+		o.RTot = d.Float()
+		o.Apdex = d.Float()
+		o.ErrorRate = d.Float()
 		for i := range o.Boxes {
 			b := &o.Boxes[i]
-			b.Serves = d.bool()
-			b.Arrivals = d.float()
-			b.Admitted = d.float()
-			b.Backlog = d.float()
-			b.Utilisation = d.float()
-			b.Response = d.float()
-			b.Busy = d.float()
-			b.Hold = d.float()
-			b.InFlight = d.float()
-			b.Mem = d.float()
-			b.RAM = d.float()
-			b.OOM = d.bool()
+			b.Serves = d.Bool()
+			b.Arrivals = d.Float()
+			b.Admitted = d.Float()
+			b.Backlog = d.Float()
+			b.Utilisation = d.Float()
+			b.Response = d.Float()
+			b.Busy = d.Float()
+			b.Hold = d.Float()
+			b.InFlight = d.Float()
+			b.Mem = d.Float()
+			b.RAM = d.Float()
+			b.OOM = d.Bool()
 		}
 	}
-	g.monitoring.minuteRan = d.bool()
+	g.monitoring.minuteRan = d.Bool()
 	for i := range g.market.segments {
 		for k := range g.market.segments[i].journeys {
 			m := &g.market.segments[i].journeys[k].last
-			m.traffic = d.bool()
-			m.apdex = d.float()
-			m.errorRate = d.float()
+			m.traffic = d.Bool()
+			m.apdex = d.Float()
+			m.errorRate = d.Float()
 		}
 	}
 	for i := range g.market.segments {
 		for k := range g.market.segments[i].journeys {
 			if j := &g.market.segments[i].journeys[k]; j.requires >= 0 {
-				j.last.blocked = d.float()
+				j.last.blocked = d.Float()
 			}
 		}
 	}
 	g.decodeWorkloadOutputs(d)
-	return d.done()
+	return d.Done()
 }

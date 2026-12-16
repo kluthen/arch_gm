@@ -91,7 +91,7 @@ func (g *Game) StorageSoFar(i int) (money.Amount, bool) {
 		}
 		now := g.Now().UTC()
 		month := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
-		from := max(month.Unix(), g.clock.start)
+		from := max(month.Unix(), g.clock.Start())
 		if now.Unix()/secondsPerDay <= from/secondsPerDay {
 			return 0, false // no 00:00 counted this month since the start
 		}

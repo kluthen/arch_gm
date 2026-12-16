@@ -93,7 +93,7 @@ func TestUnlockModelsShowsAHiddenModel(t *testing.T) {
 `)...)
 	idle := newHardwareGame(t, Options{}, edits...)
 	g := newHardwareGame(t, Options{Accept: []int{0}}, edits...)
-	open := g.clock.ticksTo(time.Date(2027, 1, 5, 9, 0, 0, 0, time.UTC))
+	open := g.clock.TicksTo(time.Date(2027, 1, 5, 9, 0, 0, 0, time.UTC))
 	stepTo(t, g, open)
 	if m := findModel(t, g, "hdd-4tb-nas"); m.Mark != "hidden" {
 		t.Fatalf("before the offer: %s", m.Mark)
@@ -141,7 +141,7 @@ func TestCatalogueChangeShortage(t *testing.T) {
     expect: unnoticed
 `)
 	before := findModel(t, g, "hdd-4tb-nas")
-	shortage := g.clock.ticksTo(time.Date(2027, 1, 5, 0, 0, 0, 0, time.UTC))
+	shortage := g.clock.TicksTo(time.Date(2027, 1, 5, 0, 0, 0, 0, time.UTC))
 	stepTo(t, g, shortage)
 	if m := findModel(t, g, "hdd-4tb-nas"); !shopModelEqual(m, before) {
 		t.Fatalf("before its tick: %+v", m)
@@ -155,7 +155,7 @@ func TestCatalogueChangeShortage(t *testing.T) {
 	if !slices.EqualFunc(r.Shop(), g.Shop(), shopModelEqual) {
 		t.Errorf("restored shop %+v, want %+v", r.Shop(), g.Shop())
 	}
-	stepTo(t, g, g.clock.ticksTo(time.Date(2027, 1, 22, 0, 0, 0, 0, time.UTC)))
+	stepTo(t, g, g.clock.TicksTo(time.Date(2027, 1, 22, 0, 0, 0, 0, time.UTC)))
 	m = findModel(t, g, "hdd-4tb-nas")
 	if m.Price != micros(120) || m.LeadTime != 3*24*time.Hour || m.Mark != "shown" || m.Reason != "" {
 		t.Errorf("the shortage ended: %+v", m)
@@ -209,7 +209,7 @@ func TestMarkedSizesAndResize(t *testing.T) {
 	if got := g.AvailableSizes(1); !slices.Equal(got, []string{"db-1"}) {
 		t.Errorf("at the start: %v, want [db-1]", got)
 	}
-	open := g.clock.ticksTo(time.Date(2027, 1, 5, 9, 0, 0, 0, time.UTC))
+	open := g.clock.TicksTo(time.Date(2027, 1, 5, 9, 0, 0, 0, time.UTC))
 	stepTo(t, g, open+1)
 	if got := g.AvailableSizes(1); !slices.Equal(got, []string{"db-1", "db-3", "db-4"}) {
 		t.Errorf("after the acceptance: %v, want [db-1 db-3 db-4]", got)

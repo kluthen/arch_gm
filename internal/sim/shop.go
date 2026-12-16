@@ -146,10 +146,10 @@ func (g *Game) unlockable(id string) bool { return g.sizeMark(id) != scenario.Sh
 // its reason.
 func (hw *hardwareState) encodeShop(e *encoder) {
 	for _, m := range hw.shop {
-		e.int(int64(m.price))
-		e.int(m.leadTime)
-		e.byte(m.mark)
-		e.string(m.reason)
+		e.Int(int64(m.price))
+		e.Int(m.leadTime)
+		e.Byte(m.mark)
+		e.String(m.reason)
 	}
 }
 
@@ -158,12 +158,12 @@ func (hw *hardwareState) encodeShop(e *encoder) {
 func (hw *hardwareState) decodeShop(d *decoder) {
 	for i := range hw.shop {
 		m := &hw.shop[i]
-		m.price = money.Amount(d.int())
-		m.leadTime = d.int()
-		m.mark = d.enum(uint8(len(shopMarks)), "shop mark")
-		m.reason = d.string()
-		if d.err == nil && (m.price < 0 || m.leadTime < 0) {
-			d.fail("model %s: price %d, lead time %d", hw.models[i].ID, m.price, m.leadTime)
+		m.price = money.Amount(d.Int())
+		m.leadTime = d.Int()
+		m.mark = d.Enum(uint8(len(shopMarks)), "shop mark")
+		m.reason = d.String()
+		if d.Err() == nil && (m.price < 0 || m.leadTime < 0) {
+			d.Fail("model %s: price %d, lead time %d", hw.models[i].ID, m.price, m.leadTime)
 		}
 	}
 }

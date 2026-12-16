@@ -145,7 +145,7 @@ func (g *Game) ObjectivePush(i int) (PushPeriod, bool) {
 	case registry.AnnounceAtStart:
 		announced = e.outcome != EventLeftOut && e.outcome != EventNotFired
 	}
-	return PushPeriod{Start: g.clock.instant(start), End: g.clock.instant(end), Announced: announced}, true
+	return PushPeriod{Start: g.clock.Instant(start), End: g.clock.Instant(end), Announced: announced}, true
 }
 
 // pushLostSection is the named pushes' counts (specification_push_prospects_lost_count):
@@ -161,16 +161,16 @@ var pushLostSection = &optionalSection{
 
 func (m *market) encodePushLost(e *encoder) {
 	for _, c := range m.pushLost {
-		e.float(c.notWon)
+		e.Float(c.notWon)
 	}
 }
 
 func (m *market) decodePushLost(d *decoder) {
 	for k := range m.pushLost {
 		c := &m.pushLost[k]
-		c.notWon = d.float()
-		if d.err == nil && (!(c.notWon >= 0) || math.IsInf(c.notWon, 1)) {
-			d.fail("push %s: %v prospects not won", m.sc.Events[c.event].ID, c.notWon)
+		c.notWon = d.Float()
+		if d.Err() == nil && (!(c.notWon >= 0) || math.IsInf(c.notWon, 1)) {
+			d.Fail("push %s: %v prospects not won", m.sc.Events[c.event].ID, c.notWon)
 			return
 		}
 	}

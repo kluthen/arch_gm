@@ -17,7 +17,7 @@ func tickOf(t *testing.T, g *Game, instant string) int64 {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return g.clock.ticksTo(at)
+	return g.clock.TicksTo(at)
 }
 
 // entriesAt is the journal's entries booked at tick.
@@ -94,7 +94,7 @@ func TestPayrollOnTheFridayBefore(t *testing.T) {
 	if len(notices) != 1 || notices[0].Tick != friday {
 		t.Fatalf("billing notices %+v, want one, at the Friday's batch", notices)
 	}
-	want := []Field{{"revenue", "0.00"}, {"invoice_payments", "0.00"}, {"charges", "0.00"}, {"expenses", "300.00"}, {"balance", "500.00"}}
+	want := []Field{{Name: "revenue", Value: "0.00"}, {Name: "invoice_payments", Value: "0.00"}, {Name: "charges", Value: "0.00"}, {Name: "expenses", Value: "300.00"}, {Name: "balance", Value: "500.00"}}
 	if !slices.Equal(notices[0].Fields, want) {
 		t.Errorf("the payroll's billing notice has %+v, want %+v", notices[0].Fields, want)
 	}
@@ -112,7 +112,7 @@ func TestPayrollOnTheFridayBefore(t *testing.T) {
 		t.Errorf("the 1st's billing booked %v, want %v", got, want)
 	}
 	notices = billingNotices(g)
-	if len(notices) != 1 || notices[0].Tick != first || notices[0].Fields[1] != (Field{"invoice_payments", "0.00"}) {
+	if len(notices) != 1 || notices[0].Tick != first || notices[0].Fields[1] != (Field{Name: "invoice_payments", Value: "0.00"}) {
 		t.Errorf("billing notices after the Friday: %+v, want the 1st's alone, invoice payments included", notices)
 	}
 	if g.books.nextBilling != tickOf(t, g, "2027-03-01T00:00:00Z") || g.books.nextBatch != first+86400 {

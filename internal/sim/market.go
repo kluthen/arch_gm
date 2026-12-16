@@ -201,16 +201,16 @@ func (m *market) monthlyBills() []ledger.SegmentBill {
 func (m *market) encodeSegments(e *encoder) {
 	for i := range m.segments {
 		s := &m.segments[i]
-		e.int(s.Customers)
-		e.float(s.Satisfaction)
-		e.float(s.BaseChurnAcc)
-		e.float(s.DissatisfactionChurnAcc)
-		e.float(s.AcquisitionAcc)
-		e.float(s.NotWon)
-		e.int(s.Won)
-		e.int(s.LostUnhappy)
-		e.int(s.LostOther)
-		e.float(s.badMinutes)
+		e.Int(s.Customers)
+		e.Float(s.Satisfaction)
+		e.Float(s.BaseChurnAcc)
+		e.Float(s.DissatisfactionChurnAcc)
+		e.Float(s.AcquisitionAcc)
+		e.Float(s.NotWon)
+		e.Int(s.Won)
+		e.Int(s.LostUnhappy)
+		e.Int(s.LostOther)
+		e.Float(s.badMinutes)
 	}
 }
 
@@ -218,16 +218,16 @@ func (m *market) encodeSegments(e *encoder) {
 func (m *market) decodeSegments(d *decoder) {
 	for i := range m.segments {
 		s := &m.segments[i]
-		s.Customers = d.int()
-		s.Satisfaction = d.float()
-		s.BaseChurnAcc = d.float()
-		s.DissatisfactionChurnAcc = d.float()
-		s.AcquisitionAcc = d.float()
-		s.NotWon = d.float()
-		s.Won = d.int()
-		s.LostUnhappy = d.int()
-		s.LostOther = d.int()
-		s.badMinutes = d.float()
+		s.Customers = d.Int()
+		s.Satisfaction = d.Float()
+		s.BaseChurnAcc = d.Float()
+		s.DissatisfactionChurnAcc = d.Float()
+		s.AcquisitionAcc = d.Float()
+		s.NotWon = d.Float()
+		s.Won = d.Int()
+		s.LostUnhappy = d.Int()
+		s.LostOther = d.Int()
+		s.badMinutes = d.Float()
 	}
 }
 
@@ -239,11 +239,11 @@ func (m *market) encodeMinute(e *encoder) {
 		s := &m.segments[i]
 		for k := range s.journeys {
 			j := &s.journeys[k]
-			e.float(j.e)
-			e.float(j.xe)
-			e.float(j.errE)
+			e.Float(j.e)
+			e.Float(j.xe)
+			e.Float(j.errE)
 		}
-		e.float(s.asum)
+		e.Float(s.asum)
 	}
 }
 
@@ -253,10 +253,10 @@ func (m *market) decodeMinute(d *decoder) {
 		s := &m.segments[i]
 		for k := range s.journeys {
 			j := &s.journeys[k]
-			j.e = d.float()
-			j.xe = d.float()
-			j.errE = d.float()
+			j.e = d.Float()
+			j.xe = d.Float()
+			j.errE = d.Float()
 		}
-		s.asum = d.float()
+		s.asum = d.Float()
 	}
 }

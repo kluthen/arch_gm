@@ -281,7 +281,7 @@ func TestUnusableCopyFailsAtTheEndAndTestsProve(t *testing.T) {
 		fieldOf(n, "policy") != cp.Policy || fieldOf(n, "from") != cp.Target || fieldOf(n, "at") != at {
 		t.Errorf("notices %+v; want restore_failed, copy_unusable, with the copy %+v", ns, cp)
 	}
-	if o := g.RestoreOutcomes(); len(o) != 1 || o[0].Policy != cp.Policy || o[0].From != cp.Target || o[0].At != g.clock.ticksTo(cp.At) {
+	if o := g.RestoreOutcomes(); len(o) != 1 || o[0].Policy != cp.Policy || o[0].From != cp.Target || o[0].At != g.clock.TicksTo(cp.At) {
 		t.Errorf("outcomes %+v; want the copy %+v named", o, cp)
 	}
 	if g.fleet.boxes[boxIndex(t, g, "db-main-1")].state != registry.BoxUp || g.disk.data[0].gb != size || g.Copies()[0].Failed != true {
@@ -608,7 +608,7 @@ func TestRestoreExpectedEndIsWorkedOutOnEachRead(t *testing.T) {
 		return v[0].ExpectedEnd
 	}
 	first := at()
-	if got := registry.InstantText(g.clock.instant(first)); got != fieldOf(n, "expected_end") {
+	if got := registry.InstantText(g.clock.Instant(first)); got != fieldOf(n, "expected_end") {
 		t.Errorf("expected end %s on the first tick; the notice says %s", got, fieldOf(n, "expected_end"))
 	}
 	step(t, g, 2700+100)

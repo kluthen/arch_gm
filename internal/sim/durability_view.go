@@ -33,11 +33,11 @@ func (g *Game) NextRun(id string) (time.Time, bool) {
 	if set.Kind == registry.PolicyContinuous || every <= 0 {
 		return time.Time{}, false
 	}
-	wait := ((set.At-(g.clock.start+g.tick))%every + every) % every
+	wait := ((set.At-(g.clock.Start()+g.tick))%every + every) % every
 	if wait == 0 {
 		wait = every // a run due now has started at this tick
 	}
-	return g.clock.instant(g.tick + wait), true
+	return g.clock.Instant(g.tick + wait), true
 }
 
 // CheckEstimate is the refusal of the checked settings b of an unsaved
@@ -234,10 +234,10 @@ func (g *Game) offeredCopies(what string, image bool) []RestoreCopy {
 		if c.what != what || g.policyIndex(c.policy) < 0 || image && c.test == copyFailed {
 			continue
 		}
-		oc := RestoreCopy{Policy: c.policy, From: c.target, At: g.clock.instant(c.point), GB: c.gb,
+		oc := RestoreCopy{Policy: c.policy, From: c.target, At: g.clock.Instant(c.point), GB: c.gb,
 			Proved: c.test == copyProved, Failed: c.test == copyFailed, Place: places[n]}
 		if c.lockEnd >= 0 {
-			oc.LockedUntil = g.clock.instant(c.lockEnd)
+			oc.LockedUntil = g.clock.Instant(c.lockEnd)
 		}
 		out = append(out, oc)
 	}

@@ -124,34 +124,34 @@ var gatesSection = &optionalSection{
 		for i := range g.market.segments {
 			for _, j := range g.market.segments[i].journeys {
 				if j.gate {
-					e.float(j.success)
+					e.Float(j.success)
 				}
 			}
 		}
-		e.int(int64(len(g.market.pushes)))
+		e.Int(int64(len(g.market.pushes)))
 		for i := range g.market.pushes {
 			p := &g.market.pushes[i]
 			for k, j := range p.journeys(g.market.segments) {
 				if j.gate {
-					e.float(p.success[k])
+					e.Float(p.success[k])
 				}
 			}
 		}
 		for i := range g.market.segments {
 			for _, j := range g.market.segments[i].journeys {
 				if j.requires >= 0 {
-					e.float(j.blocked)
+					e.Float(j.blocked)
 				}
 			}
 		}
 	},
 	decode: func(g *Game, d *decoder) {
 		read := func(ok func(float64) bool, what string) (float64, bool) {
-			v := d.float()
-			if d.err == nil && !ok(v) {
-				d.fail("gates: %s %v out of range", what, v)
+			v := d.Float()
+			if d.Err() == nil && !ok(v) {
+				d.Fail("gates: %s %v out of range", what, v)
 			}
-			return v, d.err == nil
+			return v, d.Err() == nil
 		}
 		for i := range g.market.segments {
 			js := g.market.segments[i].journeys

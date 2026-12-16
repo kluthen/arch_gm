@@ -18,9 +18,11 @@ const modulePrefix = "github.com/kluthen/arch_gm/internal/"
 // allowed lists, per package of internal/, the internal packages its
 // non-test files may import: the direction of
 // specification_package_dependencies. The simulation knows the model
-// packages; the model packages know only rng, detmath and money; the
-// transports (httpapi, stream) never import sim; save imports neither
-// session nor anything above it; webui imports nothing of the engine.
+// packages and the packages under it; the model packages know the
+// leaves (calendar, detmath, money, and rng where the table lists it),
+// not each other beyond the table; the transports (httpapi, stream) never
+// import sim; save imports neither session nor anything above it; webui
+// imports nothing of the engine.
 // registry importing customers is the one known offender of "registry
 // imports no model package" (specs/versions/v0.5.1/master-spec.md §12).
 //
@@ -59,7 +61,7 @@ var allowed = map[string][]string{
 	// packages they may import outside sim are the lowest of the
 	// simulation's: what a chunk that creates one needs beyond them it
 	// adds in its own change.
-	"sim/codec":      {"detmath"},
+	"sim/codec":      {},
 	"sim/notice":     {},
 	"sim/clock":      {"calendar"},
 	"sim/boxes":      {"calendar", "detmath", "money", "registry", "sim/clock", "sim/codec", "sim/notice"},

@@ -212,7 +212,7 @@ func (s *siteHardware) addScenarioPart(p scenario.Part, place registry.PartPlace
 	i := len(hw.parts)
 	hw.parts = append(hw.parts, hwPart{
 		id: p.ID, kind: hw.models[m].Kind, place: place, at: at, model: m,
-		installed: p.Installed.Unix() - s.clock.start, pending: -1,
+		installed: p.Installed.Unix() - s.clock.Start(), pending: -1,
 	})
 	hw.partByID[p.ID] = i
 	return i, nil
@@ -274,7 +274,7 @@ func (s *siteHardware) drawFailure(i int, t int64) {
 	}
 	u := rng.New(s.seed, "part:"+p.id+":"+strconv.FormatInt(p.gen, 10)).Float64()
 	ttf, ok := hardware.TimeToFailure(curve, hw.perYear[p.model], t-p.installed, u)
-	if ok && ttf < s.clock.endTick-t {
+	if ok && ttf < s.clock.EndTick()-t {
 		p.pending = t + ttf
 	}
 }
@@ -621,29 +621,29 @@ var hardwareSection = &optionalSection{
 func (s *siteHardware) encode(e *encoder) {
 	hw := s.hw
 	encodePart := func(p *hwPart) {
-		e.int(int64(p.model))
-		e.int(p.gen)
-		e.int(p.installed)
-		e.bool(p.failed)
-		e.int(p.pending)
+		e.Int(int64(p.model))
+		e.Int(p.gen)
+		e.Int(p.installed)
+		e.Bool(p.failed)
+		e.Int(p.pending)
 	}
 	for i := range hw.fixed {
 		encodePart(&hw.parts[i])
 	}
-	e.int(int64(len(hw.parts) - hw.fixed))
+	e.Int(int64(len(hw.parts) - hw.fixed))
 	for i := hw.fixed; i < len(hw.parts); i++ {
 		p := &hw.parts[i]
-		e.string(p.id)
-		e.byte(uint8(p.place))
-		e.int(int64(p.at))
+		e.String(p.id)
+		e.Byte(uint8(p.place))
+		e.Int(int64(p.at))
 		encodePart(p)
-		e.int(int64(p.fee))
+		e.Int(int64(p.fee))
 	}
 	for k := range hw.arrays {
 		a := &hw.arrays[k]
-		e.bool(a.lost)
+		e.Bool(a.lost)
 		for _, in := range a.inSync {
-			e.bool(in)
+			e.Bool(in)
 		}
 	}
 	s.encodePower(e)
@@ -652,7 +652,7 @@ func (s *siteHardware) encode(e *encoder) {
 	s.encodeOrders(e)
 	s.encodeWork(e)
 	s.encodeTickets(e)
-	e.int(hw.known.rev)
+	e.Int(hw.known.rev)
 }
 
 // decodeHardware reads the hardware section, refusing a value out of its
@@ -663,12 +663,12 @@ func (g *Game) decodeHardware(d *decoder) {
 		return
 	}
 	for i := range g.fleet.boxes {
-		if d.err == nil && g.fleet.boxes[i].state == registry.BoxUp && !g.runs(i) {
-			d.fail("box %s up and unable to run", g.fleet.boxes[i].id)
+		if d.Err() == nil && g.fleet.boxes[i].state == registry.BoxUp && !g.runs(i) {
+			d.Fail("box %s up and unable to run", g.fleet.boxes[i].id)
 		}
 	}
 	g.hardware.plan(g)
-	if d.err == nil {
+	if d.Err() == nil {
 		g.hardware.keepKnown(g)
 	}
 }
@@ -679,7 +679,7 @@ func (g *Game) decodeHardware(d *decoder) {
 func (s *siteHardware) decode(d *decoder, now int64) bool {
 	hw := s.hw
 	for i := range hw.fixed {
-		s.decodePart(d, &hw.parts[i], d.int(), now)
+		s.decodePart(d, &hw.parts[i], d.Int(), now)
 	}
 	if !s.decodeInstalledParts(d, now) {
 		return false
@@ -691,9 +691,9 @@ func (s *siteHardware) decode(d *decoder, now int64) bool {
 	s.decodeOrders(d, now)
 	s.decodeWork(d, now)
 	s.decodeTickets(d, now)
-	hw.known.rev = d.int()
-	if d.err == nil && hw.known.rev < 0 {
-		d.fail("hardware_rev %d", hw.known.rev)
+	hw.known.rev = d.Int()
+	if d.Err() == nil && hw.known.rev < 0 {
+		d.Fail("hardware_rev %d", hw.known.rev)
 	}
 	return true
 }
@@ -702,18 +702,18 @@ func (s *siteHardware) decode(d *decoder, now int64) bool {
 func (s *siteHardware) decodePart(d *decoder, p *hwPart, m, now int64) {
 	hw := s.hw
 	p.model = int(m)
-	p.gen = d.int()
-	p.installed = d.int()
-	p.failed = d.bool()
-	p.pending = d.int()
+	p.gen = d.Int()
+	p.installed = d.Int()
+	p.failed = d.Bool()
+	p.pending = d.Int()
 	switch {
-	case d.err != nil:
+	case d.Err() != nil:
 	case p.model < 0 || p.model >= len(hw.models) || hw.models[p.model].Kind != p.kind:
-		d.fail("part %s: model %d", p.id, p.model)
+		d.Fail("part %s: model %d", p.id, p.model)
 	case p.gen < 0 || p.installed > now:
-		d.fail("part %s: generation %d installed at %d", p.id, p.gen, p.installed)
-	case p.pending != -1 && (p.failed || p.pending < now || p.pending >= s.clock.endTick):
-		d.fail("part %s: failure pending at %d", p.id, p.pending)
+		d.Fail("part %s: generation %d installed at %d", p.id, p.gen, p.installed)
+	case p.pending != -1 && (p.failed || p.pending < now || p.pending >= s.clock.EndTick()):
+		d.Fail("part %s: failure pending at %d", p.id, p.pending)
 	}
 }
 
@@ -722,14 +722,14 @@ func (s *siteHardware) decodePart(d *decoder, p *hwPart, m, now int64) {
 // before the list's end, the rest of the section left unread.
 func (s *siteHardware) decodeInstalledParts(d *decoder, now int64) bool {
 	hw := s.hw
-	n := d.count(1)
+	n := d.Count(1)
 	for range n {
-		if d.err != nil {
+		if d.Err() != nil {
 			return false
 		}
-		p := hwPart{id: d.string(), place: registry.PartPlace(d.byte()), at: int(d.int())}
-		if _, taken := hw.partByID[p.id]; d.err == nil && (p.id == "" || taken) {
-			d.fail("installed part %q", p.id)
+		p := hwPart{id: d.String(), place: registry.PartPlace(d.Byte()), at: int(d.Int())}
+		if _, taken := hw.partByID[p.id]; d.Err() == nil && (p.id == "" || taken) {
+			d.Fail("installed part %q", p.id)
 			return false
 		}
 		if !s.decodeInstalledPart(d, &p, now) {
@@ -738,8 +738,8 @@ func (s *siteHardware) decodeInstalledParts(d *decoder, now int64) bool {
 		i := len(hw.parts)
 		hw.parts = append(hw.parts, p)
 		hw.partByID[p.id] = i
-		if err := hw.placePart(i, len(s.boxes.boxes), len(s.block.Sites)); err != nil && d.err == nil {
-			d.fail("%v", err)
+		if err := hw.placePart(i, len(s.boxes.boxes), len(s.block.Sites)); err != nil && d.Err() == nil {
+			d.Fail("%v", err)
 		}
 	}
 	return true
@@ -750,18 +750,18 @@ func (s *siteHardware) decodeInstalledParts(d *decoder, now int64) bool {
 // when the model is out of range or decoding failed before it.
 func (s *siteHardware) decodeInstalledPart(d *decoder, p *hwPart, now int64) bool {
 	hw := s.hw
-	m := d.int()
-	if d.err == nil && (m < 0 || m >= int64(len(hw.models))) {
-		d.fail("part %s: model %d", p.id, m)
+	m := d.Int()
+	if d.Err() == nil && (m < 0 || m >= int64(len(hw.models))) {
+		d.Fail("part %s: model %d", p.id, m)
 	}
-	if d.err != nil {
+	if d.Err() != nil {
 		return false
 	}
 	p.kind = hw.models[m].Kind
 	s.decodePart(d, p, m, now)
-	p.fee = money.Amount(d.int())
-	if d.err == nil && (p.fee < 0 || (p.fee > 0 && p.kind != kindLine)) {
-		d.fail("part %s: a fee of %d", p.id, p.fee)
+	p.fee = money.Amount(d.Int())
+	if d.Err() == nil && (p.fee < 0 || (p.fee > 0 && p.kind != kindLine)) {
+		d.Fail("part %s: a fee of %d", p.id, p.fee)
 	}
 	return true
 }
@@ -772,12 +772,12 @@ func (s *siteHardware) decodeArrays(d *decoder) {
 	hw := s.hw
 	for k := range hw.arrays {
 		a := &hw.arrays[k]
-		a.lost = d.bool()
+		a.lost = d.Bool()
 		for j := range a.inSync {
-			a.inSync[j] = d.bool()
+			a.inSync[j] = d.Bool()
 		}
-		if d.err == nil && !a.lost && a.outOfService(hw) > a.level.Tolerates(len(a.disks)) {
-			d.fail("an array beyond its tolerance and not lost")
+		if d.Err() == nil && !a.lost && a.outOfService(hw) > a.level.Tolerates(len(a.disks)) {
+			d.Fail("an array beyond its tolerance and not lost")
 		}
 	}
 }

@@ -70,7 +70,7 @@ func TestOfferLifecycle(t *testing.T) {
 		t.Fatalf("notices %+v", ns)
 	}
 	wantOfferNotice(t, ns[0], NoticeOfferReceived, Info, offerTick,
-		Field{"offer", "big"}, Field{"title", "Deal big"}, Field{"deadline", "2027-01-07T01:00:00Z"})
+		Field{Name: "offer", Value: "big"}, Field{Name: "title", Value: "Deal big"}, Field{Name: "deadline", Value: "2027-01-07T01:00:00Z"})
 	o := g.Offers()
 	if len(o) != 1 || o[0].ID != "big" || o[0].Status != OfferOpen || !o[0].Answered.IsZero() || o[0].Category != "business" ||
 		o[0].Offer != "A pilot." || o[0].Requirements != "" || o[0].Deadline.Format("15:04") != "01:00" {
@@ -82,7 +82,7 @@ func TestOfferLifecycle(t *testing.T) {
 	if stop.Reason != StopDone || g.market.offers[0].status != OfferAccepted || g.market.offers[0].answered != offerTick+1 || g.market.offers[0].rank != 0 {
 		t.Fatalf("after accepting: %+v", g.market.offers[0])
 	}
-	wantOfferNotice(t, offerNotices(g)[0], NoticeOfferAccepted, Info, offerTick+1, Field{"offer", "big"}, Field{"title", "Deal big"})
+	wantOfferNotice(t, offerNotices(g)[0], NoticeOfferAccepted, Info, offerTick+1, Field{Name: "offer", Value: "big"}, Field{Name: "title", Value: "Deal big"})
 
 	// late opens at 2h and lapses at 3h, after that tick's actions.
 	stepTo(t, g, 3*offerTick)
@@ -96,12 +96,12 @@ func TestOfferLifecycle(t *testing.T) {
 	}
 	ns = offerNotices(g)
 	wantOfferNotice(t, ns[0], NoticeOfferReceived, Info, 2*offerTick,
-		Field{"offer", "late"}, Field{"title", "Deal late"}, Field{"deadline", "2027-01-04T03:00:00Z"})
+		Field{Name: "offer", Value: "late"}, Field{Name: "title", Value: "Deal late"}, Field{Name: "deadline", Value: "2027-01-04T03:00:00Z"})
 	// edge opens in the event class of the tick late lapses at, before the
 	// lapse at the end of its queue phase.
 	wantOfferNotice(t, ns[1], NoticeOfferReceived, Info, 3*offerTick,
-		Field{"offer", "edge"}, Field{"title", "Deal edge"}, Field{"deadline", "2027-01-04T04:00:00Z"})
-	wantOfferNotice(t, ns[2], NoticeOfferLapsed, Warning, 3*offerTick, Field{"offer", "late"}, Field{"title", "Deal late"})
+		Field{Name: "offer", Value: "edge"}, Field{Name: "title", Value: "Deal edge"}, Field{Name: "deadline", Value: "2027-01-04T04:00:00Z"})
+	wantOfferNotice(t, ns[2], NoticeOfferLapsed, Warning, 3*offerTick, Field{Name: "offer", Value: "late"}, Field{Name: "title", Value: "Deal late"})
 	// edge opened at 3h: answered at its deadline tick, the answer counts.
 	stepTo(t, g, edgeDeadline)
 	g.Queue(answer("decline_offer", "edge"))
@@ -110,7 +110,7 @@ func TestOfferLifecycle(t *testing.T) {
 		t.Fatalf("edge answered at its deadline tick: %+v", e)
 	}
 	ns = offerNotices(g)
-	wantOfferNotice(t, ns[len(ns)-1], NoticeOfferDeclined, Info, edgeDeadline, Field{"offer", "edge"}, Field{"title", "Deal edge"})
+	wantOfferNotice(t, ns[len(ns)-1], NoticeOfferDeclined, Info, edgeDeadline, Field{Name: "offer", Value: "edge"}, Field{Name: "title", Value: "Deal edge"})
 	if _, open := g.market.openOfferIndex("edge"); open {
 		t.Fatal("a closed offer is still open")
 	}

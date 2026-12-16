@@ -46,6 +46,14 @@ package under `sim` lists only the ones below it.
   `jsonschema` (the schema builder), `webui`. **Models:** `flow`
   (`detmath`), `customers` (`calendar`, `detmath`, `money`), `ledger`
   (`calendar`, `money`); none imports `registry`.
+- **Under `sim`, three leaves** (`internal/sim/`, named by full path):
+  `sim/codec` (the canonical encoding's `Encoder` and `Decoder`; no
+  state, no owner; imports nothing of the engine), `sim/notice` (the
+  notice types and the `Outbox`; imports the standard library only) and
+  `sim/clock` (the `Clock`, its start and end instants; imports
+  `calendar`). `sim` keeps `Notice`, `NoticeKind`, `Severity`, `Field`
+  and the kind constants reachable by aliases, and `encoder`, `decoder`,
+  `clock` as aliases of the leaves' types.
 - **`registry`**, the framework (entries, parameter specs, the action
   route): `calendar`, `money`, `rng`, and `customers` for its interfaces'
   signatures, the one known exception to "registry imports no model
@@ -72,7 +80,8 @@ package under `sim` lists only the ones below it.
 
 `sim.Game` is the **coordinator**. It holds the scenario, the registry
 set, the clock and tick, the status, the error that made the game
-unusable; the queued player actions, the notice outbox, the daily
+unusable; the queued player actions, the notice outbox (a
+`notice.Outbox`), the daily
 checkpoints; the state encoding and its list of optional sections; the
 validator's reads; the scenario's events, objectives and availability;
 the phase order; `entryGame`, the `registry.Game` port the entries call
@@ -237,7 +246,9 @@ entry's `ApplyOn`); a policy action to durability's `backupNow` or
 
 ## 6. State
 
-`Game.Encode` (`encode.go`) is the canonical encoding: integers and
+`Game.Encode` (`encode.go`) is the canonical encoding, written with
+`codec.Encoder` and read with `codec.Decoder` (`internal/sim/codec`):
+integers and
 floats as 64-bit little-endian, a byte per boolean or enumeration,
 strings and lists by length. Ten sections in fixed order (header, clock,
 boxes, segments, minute integrals, ledger, events, objectives, the final

@@ -216,7 +216,7 @@ func (s *siteHardware) ticketOpen(i int) bool {
 func (s *siteHardware) ticketEnd(sp, i int, from int64) int64 {
 	st := &s.block.Sites[s.targetSite(registry.TargetPart, i)]
 	bh := hardware.BusinessHours{From: st.BusinessHours.From, To: st.BusinessHours.To, Offset: st.UTCOffset}
-	return s.clock.ticksTo(s.hw.suppliers[sp].clock.End(s.clock.instant(from), bh))
+	return s.clock.TicksTo(s.hw.suppliers[sp].clock.End(s.clock.Instant(from), bh))
 }
 
 // SupplierRef names a supplier: its id, kind and label.
@@ -240,7 +240,7 @@ func (s *siteHardware) ticketTerms(i int, t int64) (SupplierRef, time.Time, bool
 		return SupplierRef{}, time.Time{}, false
 	}
 	sp := &s.hw.suppliers[k]
-	return SupplierRef{ID: sp.id, Kind: sp.kind, Label: sp.label}, s.clock.instant(s.ticketEnd(k, i, t)), true
+	return SupplierRef{ID: sp.id, Kind: sp.kind, Label: sp.label}, s.clock.Instant(s.ticketEnd(k, i, t)), true
 }
 
 // Supplier is one supplier, as the views read it.
@@ -354,10 +354,10 @@ func (s *siteHardware) openTicket(i int, about string, t int64, co hwPorts) {
 	hw.tickets = append(hw.tickets, hwTicket{supplier: sp, part: i, about: uint8(code), opened: t,
 		expected: s.ticketEnd(sp, i, t), status: ticketOpen, knownAt: -1, closed: -1})
 	n := len(hw.tickets) - 1
-	expected := registry.InstantText(s.clock.instant(hw.tickets[n].expected))
+	expected := registry.InstantText(s.clock.Instant(hw.tickets[n].expected))
 	co.notify(NoticeTicketOpened, Info,
 		fmt.Sprintf("Repair ticket %s opened with %s for %s; expected by %s.", ticketID(n), hw.suppliers[sp].label, s.partLabel(i), expected),
-		append(s.ticketFields(n), Field{"expected_by", expected})...)
+		append(s.ticketFields(n), Field{Name: "expected_by", Value: expected})...)
 	s.plan(co)
 }
 
@@ -366,8 +366,8 @@ func (s *siteHardware) openTicket(i int, about string, t int64, co hwPorts) {
 func (s *siteHardware) ticketFields(n int) []Field {
 	t := &s.hw.tickets[n]
 	sp := &s.hw.suppliers[t.supplier]
-	return []Field{{"ticket", ticketID(n)}, {"supplier", sp.id}, {"supplier_kind", sp.kind}, {"supplier_label", sp.label},
-		{"part", s.hw.parts[t.part].id}, {"part_label", s.partLabel(t.part)}, {"status", ticketStatuses[t.status]}}
+	return []Field{{Name: "ticket", Value: ticketID(n)}, {Name: "supplier", Value: sp.id}, {Name: "supplier_kind", Value: sp.kind}, {Name: "supplier_label", Value: sp.label},
+		{Name: "part", Value: s.hw.parts[t.part].id}, {Name: "part_label", Value: s.partLabel(t.part)}, {Name: "status", Value: ticketStatuses[t.status]}}
 }
 
 // outageRunning tells whether a network outage is in progress at site k.
@@ -479,16 +479,16 @@ func nextTickets(s *siteHardware) int64 {
 // and expected-by ticks, its status, its known-incident tick and its
 // closing tick (−1 for none).
 func (s *siteHardware) encodeTickets(e *encoder) {
-	e.int(int64(len(s.hw.tickets)))
+	e.Int(int64(len(s.hw.tickets)))
 	for _, t := range s.hw.tickets {
-		e.int(int64(t.supplier))
-		e.int(int64(t.part))
-		e.byte(t.about)
-		e.int(t.opened)
-		e.int(t.expected)
-		e.byte(uint8(t.status))
-		e.int(t.knownAt)
-		e.int(t.closed)
+		e.Int(int64(t.supplier))
+		e.Int(int64(t.part))
+		e.Byte(t.about)
+		e.Int(t.opened)
+		e.Int(t.expected)
+		e.Byte(uint8(t.status))
+		e.Int(t.knownAt)
+		e.Int(t.closed)
 	}
 }
 
@@ -502,22 +502,22 @@ func (s *siteHardware) decodeTickets(d *decoder, now int64) {
 	hw := s.hw
 	s.deriveSuppliers()
 	hw.tickets = nil
-	n := d.count(ticketBytes)
+	n := d.Count(ticketBytes)
 	for range n {
-		t := hwTicket{supplier: int(d.int()), part: int(d.int())}
-		t.about = d.enum(uint8(len(ticketAbouts)), "about")
-		t.opened, t.expected = d.int(), d.int()
-		t.status = ticketStatus(d.enum(uint8(len(ticketStatuses)), "ticket status"))
-		t.knownAt, t.closed = d.int(), d.int()
-		if d.err != nil {
+		t := hwTicket{supplier: int(d.Int()), part: int(d.Int())}
+		t.about = d.Enum(uint8(len(ticketAbouts)), "about")
+		t.opened, t.expected = d.Int(), d.Int()
+		t.status = ticketStatus(d.Enum(uint8(len(ticketStatuses)), "ticket status"))
+		t.knownAt, t.closed = d.Int(), d.Int()
+		if d.Err() != nil {
 			return
 		}
 		if t.supplier < 0 || t.supplier >= len(hw.suppliers) || t.part < 0 || t.part >= len(hw.parts) || s.ticketOpen(t.part) && t.closed < 0 {
-			d.fail("ticket %d: supplier %d, part %d", len(hw.tickets)+1, t.supplier, t.part)
+			d.Fail("ticket %d: supplier %d, part %d", len(hw.tickets)+1, t.supplier, t.part)
 			return
 		}
 		if !s.ticketTicksValid(&t, now) {
-			d.fail("ticket %d: opened %d, expected %d, known incident %d, closed %d", len(hw.tickets)+1,
+			d.Fail("ticket %d: opened %d, expected %d, known incident %d, closed %d", len(hw.tickets)+1,
 				t.opened, t.expected, t.knownAt, t.closed)
 			return
 		}

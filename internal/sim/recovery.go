@@ -134,9 +134,9 @@ func (g *Game) beginReinstall(i int, t int64) {
 	r.kind, r.before, r.started, r.end = recoveryReinstall, g.fleet.boxes[i].state, t, t+g.reinstallSeconds(i)
 	g.enterRestoring(i)
 	box, what := g.fleet.boxes[i].id, registry.WhatImage+g.fleet.boxes[i].id
-	end := registry.InstantText(g.clock.instant(r.end))
+	end := registry.InstantText(g.clock.Instant(r.end))
 	g.notify(NoticeRestoreStarted, Info, fmt.Sprintf("Reinstall of %s started; it ends about %s.", box, end),
-		Field{"box", box}, Field{"what", what}, Field{"mode", modeReinstall}, Field{"expected_end", end})
+		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "mode", Value: modeReinstall}, Field{Name: "expected_end", Value: end})
 }
 
 // enterRestoring puts box i restoring: nothing in its queues, a new
@@ -192,7 +192,7 @@ func (g *Game) finishReinstall(i int) {
 		}
 	}
 	r.kind, r.encrypted = recoveryNone, false
-	g.notify(NoticeReinstallFinished, Info, fmt.Sprintf("Reinstall of %s finished.", g.sc.Architecture.Boxes[i].Label), Field{"box", box})
+	g.notify(NoticeReinstallFinished, Info, fmt.Sprintf("Reinstall of %s finished.", g.sc.Architecture.Boxes[i].Label), Field{Name: "box", Value: box})
 	g.bootAfterRecovery(i)
 }
 
@@ -213,7 +213,7 @@ func (g *Game) endFailed(i int, reason string) {
 	r.kind = recoveryNone
 	g.leaveRestoring(i, r.before)
 	g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The reinstall of %s failed: %s.", box, reason),
-		Field{"box", box}, Field{"what", what}, Field{"reason", reason})
+		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "reason", Value: reason})
 }
 
 // failRecovery fails what runs on restoring box i, for the reason (power_lost,
@@ -281,14 +281,14 @@ func (g *Game) encodeRecovery(e *encoder) {
 		if g.dur.rec != nil {
 			r = g.dur.rec[i]
 		}
-		e.bool(r.encrypted)
-		e.byte(uint8(r.kind))
+		e.Bool(r.encrypted)
+		e.Byte(uint8(r.kind))
 		if r.kind != recoveryNone {
-			e.byte(boxStateCode(r.before))
+			e.Byte(boxStateCode(r.before))
 		}
 		if r.kind == recoveryReinstall {
-			e.int(r.started)
-			e.int(r.end)
+			e.Int(r.started)
+			e.Int(r.end)
 		}
 	}
 }
@@ -300,23 +300,23 @@ func (g *Game) decodeRecovery(d *decoder) {
 	g.dur.rec = make([]recoveryState, len(g.fleet.boxes))
 	for i := range g.fleet.boxes {
 		r := &g.dur.rec[i]
-		r.encrypted = d.bool()
-		r.kind = recoveryKind(d.enum(uint8(recoveryKinds), "recovery"))
+		r.encrypted = d.Bool()
+		r.kind = recoveryKind(d.Enum(uint8(recoveryKinds), "recovery"))
 		if r.kind != recoveryNone {
-			r.before = registry.BoxUp + registry.BoxState(d.enum(boxStateCode(registry.BoxRestoring)+1, "box state"))
+			r.before = registry.BoxUp + registry.BoxState(d.Enum(boxStateCode(registry.BoxRestoring)+1, "box state"))
 		}
 		if r.kind == recoveryReinstall {
-			r.started, r.end = d.int(), d.int()
+			r.started, r.end = d.Int(), d.Int()
 		}
 		switch {
-		case d.err != nil:
+		case d.Err() != nil:
 			return
 		case r.kind != recoveryNone && !g.hasImage(i):
-			d.fail("durability: box %s has a recovery and no image", g.fleet.boxes[i].id)
+			d.Fail("durability: box %s has a recovery and no image", g.fleet.boxes[i].id)
 		case r.kind != recoveryNone && r.before != registry.BoxDown:
-			d.fail("durability: the recovery of box %s begins from %s, not down", g.fleet.boxes[i].id, r.before)
+			d.Fail("durability: the recovery of box %s begins from %s, not down", g.fleet.boxes[i].id, r.before)
 		case r.kind == recoveryReinstall && (r.started < 0 || r.end < r.started):
-			d.fail("durability: the reinstall of box %s ends before it starts", g.fleet.boxes[i].id)
+			d.Fail("durability: the reinstall of box %s ends before it starts", g.fleet.boxes[i].id)
 		}
 	}
 }
@@ -327,11 +327,11 @@ func (g *Game) decodeRecovery(d *decoder) {
 // whose restore is not the image's, a restore of an image with no record.
 func (g *Game) checkRecovery(d *decoder) {
 	for i := range g.fleet.boxes {
-		if d.err != nil {
+		if d.Err() != nil {
 			return
 		}
 		if fault := g.recoveryFault(i); fault != "" {
-			d.fail("box %s %s", g.fleet.boxes[i].id, fault)
+			d.Fail("box %s %s", g.fleet.boxes[i].id, fault)
 		}
 	}
 }
