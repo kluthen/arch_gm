@@ -88,7 +88,7 @@ type writeRef struct {
 // from the scenario; backups tells that a backup can run.
 func (d *disks) build(boxes *fleet, site *siteHardware, sc *scenario.Scenario, backups bool) {
 	d.boxes, d.site = boxes, site
-	n := boxes.count()
+	n := boxes.Count()
 	d.ioBox, d.ioBacklog, d.dataAt, d.stored = make([]bool, n), make([]float64, n), make([]int, n), make([]float64, n)
 	d.writeBox = make([]bool, n)
 	d.backups = backups
@@ -97,7 +97,7 @@ func (d *disks) build(boxes *fleet, site *siteHardware, sc *scenario.Scenario, b
 	}
 	for _, tree := range sc.CallTrees() {
 		for _, st := range tree {
-			if b, ok := boxes.index(st.Box); ok && st.IOOps > 0 && boxes.profile(b).IO {
+			if b, ok := boxes.Index(st.Box); ok && st.IOOps > 0 && boxes.profile(b).IO {
 				d.ioBox[b] = true
 			}
 		}
@@ -203,8 +203,8 @@ func (d *disks) setDataGB(k int, gb float64) { d.data[k].gb = gb }
 func (d *disks) storageBills() []ledger.StorageBill {
 	var out []ledger.StorageBill
 	for n, i := range d.clouds {
-		out = append(out, ledger.StorageBill{Subject: d.boxes.id(i), GBDays: d.gbDays[n],
-			PriceGBMonth: d.boxes.sizeOf(d.boxes.billedSize(i)).PriceGBMonth})
+		out = append(out, ledger.StorageBill{Subject: d.boxes.ID(i), GBDays: d.gbDays[n],
+			PriceGBMonth: d.boxes.SizeOf(d.boxes.BilledSize(i)).PriceGBMonth})
 		d.gbDays[n] = 0
 	}
 	return out
@@ -276,7 +276,7 @@ func (d *disks) input(i int, fb *flow.Box) {
 	fb.IOBacklog = d.ioBacklog[i]
 	if !prof.CPU {
 		fb.ObjectStorage = true
-		fb.Latency = d.boxes.boxSpec(i).LatencyMs / 1000
+		fb.Latency = d.boxes.BoxSpec(i).LatencyMs / 1000
 	}
 }
 
@@ -284,7 +284,7 @@ func (d *disks) input(i int, fb *flow.Box) {
 // mb_s; a site box's array's (arrayRates).
 func (d *disks) ioRates(i int) (iops, mbs float64) {
 	if !d.site.siteBox(i) {
-		z := d.boxes.sizeOf(d.boxes.size(i))
+		z := d.boxes.SizeOf(d.boxes.Size(i))
 		return float64(z.IOPS), float64(z.MBs)
 	}
 	return arrayRates(d.site, i)
@@ -304,7 +304,7 @@ func (d *disks) capacityGB(i int) (float64, bool) {
 	case !prof.Data:
 		return 0, false
 	}
-	return float64(d.boxes.sizeOf(d.boxes.size(i)).DiskGB), true
+	return float64(d.boxes.SizeOf(d.boxes.Size(i)).DiskGB), true
 }
 
 // usedGB is the disk box i uses: its data, and the copies kept there.
@@ -334,7 +334,7 @@ func (d *disks) observable(i int) bool {
 // in use at the last minute's end, never above 100: no data when its basic
 // metrics have none for that minute (the box down all of it).
 func (d *disks) gauge(i int) Value {
-	if r := d.boxes.readings(i); len(r) == 0 || !r[0].Data {
+	if r := d.boxes.Readings(i); len(r) == 0 || !r[0].Data {
 		return Value{}
 	}
 	c, ok := d.capacityGB(i)
@@ -374,8 +374,8 @@ var ioBacklogSection = &optionalSection{
 				continue
 			}
 			v := d.Float()
-			if d.Err() == nil && (!detmath.IsFinite(v) || v < 0 || v > float64(g.fleet.boxSpec(i).MaxQueue)) {
-				d.Fail("io_backlog: box %s: backlog %v outside [0, %d]", g.fleet.id(i), v, g.fleet.boxSpec(i).MaxQueue)
+			if d.Err() == nil && (!detmath.IsFinite(v) || v < 0 || v > float64(g.fleet.BoxSpec(i).MaxQueue)) {
+				d.Fail("io_backlog: box %s: backlog %v outside [0, %d]", g.fleet.ID(i), v, g.fleet.BoxSpec(i).MaxQueue)
 			}
 			g.disk.ioBacklog[i] = v
 		}
@@ -414,7 +414,7 @@ var dataSection = &optionalSection{
 			x.writesKB = check(x.id+"'s writes", d.Float())
 		}
 		for n := range g.disk.gbDays {
-			g.disk.gbDays[n] = check(g.fleet.id(g.disk.clouds[n])+"'s GB-days", d.Float())
+			g.disk.gbDays[n] = check(g.fleet.ID(g.disk.clouds[n])+"'s GB-days", d.Float())
 		}
 	},
 }

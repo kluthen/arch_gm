@@ -64,8 +64,8 @@ func TestOfferEffectsApplyInOrder(t *testing.T) {
 		!slices.Equal(g.AvailableSizes(0), []string{"vm-1", "vm-2"}) {
 		t.Fatalf("after: %v, %v", g.AvailableActions(), g.AvailableSizes(0))
 	}
-	if len(g.books.expenses) != 2 || g.books.expenses[1].ID != "tool" {
-		t.Fatalf("expenses %+v", g.books.expenses)
+	if len(g.books.Expenses()) != 2 || g.books.Expenses()[1].ID != "tool" {
+		t.Fatalf("expenses %+v", g.books.Expenses())
 	}
 	if len(g.objectives) != 2 || g.objectives[1].kind != "mrr_at_least" || g.objectives[1].due != at+30*86400-1 {
 		t.Fatalf("objectives %+v", g.objectives)
@@ -132,7 +132,7 @@ func TestOfferEffectsRestore(t *testing.T) {
 	stepTo(t, d, offerTick+1)
 	d.Queue(answer("decline_offer", "deal"))
 	stepTo(t, d, offerTick+10)
-	if len(d.AvailableSizes(0)) != 1 || len(d.objectives) != 1 || len(d.books.expenses) != 1 {
+	if len(d.AvailableSizes(0)) != 1 || len(d.objectives) != 1 || len(d.books.Expenses()) != 1 {
 		t.Fatal("a declined offer applied its effects")
 	}
 }

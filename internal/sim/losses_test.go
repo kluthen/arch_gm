@@ -50,8 +50,8 @@ func TestADeletionFailsItsShareOfCallsAndLeavesTheSize(t *testing.T) {
 	if g.diskValue(db) != disk {
 		t.Errorf("the gauge moved: %v; want %v", g.diskValue(db), disk)
 	}
-	if g.fleet.boxes[db].state != registry.BoxUp || g.LostShare("main") != 0.5 {
-		t.Errorf("the box is %v, lost %v; want up serving with half lost", g.fleet.boxes[db].state, g.LostShare("main"))
+	if g.fleet.State(db) != registry.BoxUp || g.LostShare("main") != 0.5 {
+		t.Errorf("the box is %v, lost %v; want up serving with half lost", g.fleet.State(db), g.LostShare("main"))
 	}
 }
 
@@ -92,8 +92,8 @@ func TestAToldDeletionIsRestoredByAPartialRestore(t *testing.T) {
 	lossTick := g.tick
 	step(t, g, 3600)
 	ns := startRestore(t, g, "db-main-1", fullOf("mode", "partial"))
-	if _, ok := noticeOf(ns, NoticeRestoreStarted); !ok || g.fleet.boxes[db].state != registry.BoxUp {
-		t.Fatalf("partial restore: notices %+v, box %v", ns, g.fleet.boxes[db].state)
+	if _, ok := noticeOf(ns, NoticeRestoreStarted); !ok || g.fleet.State(db) != registry.BoxUp {
+		t.Fatalf("partial restore: notices %+v, box %v", ns, g.fleet.State(db))
 	}
 	runRestore(t, g, "db-main-1")
 	n, ok := noticeOf(g.TakeNotices(), NoticeRestoreFinished)
@@ -134,9 +134,9 @@ func TestRansomwareSparesLockedCopiesAndCarriedDisks(t *testing.T) {
 	if len(g.dur.copies) != 1 || g.dur.copies[0].lockEnd < 0 {
 		t.Errorf("copies %+v; want only the locked one", g.dur.copies)
 	}
-	for i := range g.fleet.boxes {
-		if g.hasImage(i) && (!g.Encrypted(i) || g.fleet.boxes[i].state != registry.BoxDown) {
-			t.Errorf("box %s: encrypted %v, %v; want encrypted and down", g.fleet.boxes[i].id, g.Encrypted(i), g.fleet.boxes[i].state)
+	for i := 0; i < g.fleet.Count(); i++ {
+		if g.hasImage(i) && (!g.Encrypted(i) || g.fleet.State(i) != registry.BoxDown) {
+			t.Errorf("box %s: encrypted %v, %v; want encrypted and down", g.fleet.ID(i), g.Encrypted(i), g.fleet.State(i))
 		}
 	}
 	ns := g.TakeNotices()
@@ -177,8 +177,8 @@ func TestRansomwareDuringARestoreFailsIt(t *testing.T) {
 	if !ok || fieldOf(n, "reason") != "ransomware" {
 		t.Fatalf("restore_failed %+v; want reason ransomware", n)
 	}
-	if g.restoreAt(db) >= 0 || g.fleet.boxes[db].state != registry.BoxDown || !g.Encrypted(db) {
-		t.Errorf("restore %d, box %v, encrypted %v; want none, down, encrypted", g.restoreAt(db), g.fleet.boxes[db].state, g.Encrypted(db))
+	if g.restoreAt(db) >= 0 || g.fleet.State(db) != registry.BoxDown || !g.Encrypted(db) {
+		t.Errorf("restore %d, box %v, encrypted %v; want none, down, encrypted", g.restoreAt(db), g.fleet.State(db), g.Encrypted(db))
 	}
 	step(t, g, 10)
 
@@ -188,8 +188,8 @@ func TestRansomwareDuringARestoreFailsIt(t *testing.T) {
 	startRestore(t, h, "service-a-1", imageOf())
 	step(t, h, 100)
 	h.hand().Ransomware()
-	if n, ok := noticeOf(h.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "ransomware" || h.fleet.boxes[i].state != registry.BoxDown || !h.Encrypted(i) {
-		t.Errorf("image restore: %+v, box %v", n, h.fleet.boxes[i].state)
+	if n, ok := noticeOf(h.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "ransomware" || h.fleet.State(i) != registry.BoxDown || !h.Encrypted(i) {
+		t.Errorf("image restore: %+v, box %v", n, h.fleet.State(i))
 	}
 }
 
@@ -201,8 +201,8 @@ func TestARegionOutageCutsTheCloudOffAndEnds(t *testing.T) {
 	g := lossesGame(t, `  - {id: out, kind: region_outage, timing: {at: "2027-01-04T03:00:00Z"}, params: {duration: 2h, data_lost: true}, expect: felt}`+"\n")
 	runTo(t, g, tickOf(t, g, "2027-01-04T03:30:00Z"))
 	db := boxIndex(t, g, "db-main-1")
-	if g.boxlife.serves(db) || g.PlayerReaches(db) || g.fleet.boxes[db].state != registry.BoxUp {
-		t.Errorf("serves %v, reached %v, state %v; want a box up, cut off", g.boxlife.serves(db), g.PlayerReaches(db), g.fleet.boxes[db].state)
+	if g.boxlife.serves(db) || g.PlayerReaches(db) || g.fleet.State(db) != registry.BoxUp {
+		t.Errorf("serves %v, reached %v, state %v; want a box up, cut off", g.boxlife.serves(db), g.PlayerReaches(db), g.fleet.State(db))
 	}
 	if n, ok := noticeOf(g.TakeNotices(), NoticeRegionOutage); !ok || fieldOf(n, "until") != "2027-01-04T05:00:00Z" {
 		t.Errorf("region_outage %+v", n)

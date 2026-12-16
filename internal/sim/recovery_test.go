@@ -132,7 +132,7 @@ func TestImageRestoreOnALostArrayEndsWithTheArrayInSync(t *testing.T) {
 	if g.ArrayState(boxApp) != ArrayOK || g.BoxState(boxApp) != registry.BoxRestarting {
 		t.Errorf("array %s, box %v; want ok and restarting", g.ArrayState(boxApp), g.BoxState(boxApp))
 	}
-	step(t, g, seconds(g.fleet.boxes[boxApp].spec.BootTime)+1)
+	step(t, g, seconds(g.fleet.BootTime(boxApp))+1)
 	if g.BoxState(boxApp) != registry.BoxUp || g.OwnWorkInProgress(boxApp) {
 		t.Errorf("box %v after the boot; want up", g.BoxState(boxApp))
 	}
@@ -285,7 +285,7 @@ func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 	if g.Encrypted(app) {
 		t.Error("the end of the restore left the box encrypted")
 	}
-	step(t, g, seconds(g.fleet.boxes[app].spec.BootTime)+1)
+	step(t, g, seconds(g.fleet.BootTime(app))+1)
 	if g.BoxState(app) != registry.BoxUp {
 		t.Errorf("box %v; want up", g.BoxState(app))
 	}
@@ -339,7 +339,7 @@ func TestReinstallOfACloudBox(t *testing.T) {
 	if g.BoxState(i) != registry.BoxRestarting || g.Encrypted(i) {
 		t.Fatalf("box %v encrypted %v at the reinstall's end", g.BoxState(i), g.Encrypted(i))
 	}
-	step(t, g, seconds(g.fleet.boxes[i].spec.BootTime)+1)
+	step(t, g, seconds(g.fleet.BootTime(i))+1)
 	if g.BoxState(i) != registry.BoxUp {
 		t.Errorf("box %v after the boot", g.BoxState(i))
 	}
@@ -388,7 +388,7 @@ func TestImageRestoreOfACloudBox(t *testing.T) {
 func TestDecodeRefusesAnInconsistentRecovery(t *testing.T) {
 	for name, edit := range map[string]func(g *Game, i int){
 		"an encrypted box up":    func(g *Game, i int) { g.boxlife.record(i).encrypted = true },
-		"restoring with nothing": func(g *Game, i int) { g.fleet.boxes[i].state = registry.BoxRestoring },
+		"restoring with nothing": func(g *Game, i int) { g.forceBoxState(i, registry.BoxRestoring) },
 		"a reinstall, box up": func(g *Game, i int) {
 			g.boxlife.record(i).kind, g.boxlife.record(i).before, g.boxlife.record(i).end = recoveryReinstall, registry.BoxDown, g.tick+10
 		},

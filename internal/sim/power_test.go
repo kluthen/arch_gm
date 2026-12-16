@@ -107,9 +107,9 @@ func TestALongerCutTurnsTheOfficeOffAtTheRuntime(t *testing.T) {
 		t.Fatalf("a second before power returns: box %v, want down", g.BoxState(0))
 	}
 	step(t, g, 1)
-	boot := seconds(g.fleet.boxes[0].spec.BootTime)
-	if g.BoxState(0) != registry.BoxRestarting || g.BoxCause(0) != "" || g.fleet.boxes[0].pending != start+7200+boot || !g.hardware.gearPowered(0) {
-		t.Fatalf("power back: box %v, cause %q, up at %d; want restarting until %d", g.BoxState(0), g.BoxCause(0), g.fleet.boxes[0].pending, start+7200+boot)
+	boot := seconds(g.fleet.BootTime(0))
+	if g.BoxState(0) != registry.BoxRestarting || g.BoxCause(0) != "" || g.fleet.Pending(0) != start+7200+boot || !g.hardware.gearPowered(0) {
+		t.Fatalf("power back: box %v, cause %q, up at %d; want restarting until %d", g.BoxState(0), g.BoxCause(0), g.fleet.Pending(0), start+7200+boot)
 	}
 	step(t, g, boot)
 	if g.BoxState(0) != registry.BoxUp {
@@ -191,7 +191,7 @@ func TestACutDuringACut(t *testing.T) {
 	if g.hardware.hw.sites[0].power != powerOff || g.BoxState(0) != registry.BoxDown {
 		t.Fatalf("at the battery's tick: %+v, box %v; want off, down", g.hardware.hw.sites[0], g.BoxState(0))
 	}
-	step(t, g, start+3300-g.tick+seconds(g.fleet.boxes[0].spec.BootTime)+60)
+	step(t, g, start+3300-g.tick+seconds(g.fleet.BootTime(0))+60)
 	if g.hardware.hw.sites[0].power != powerOn || g.BoxState(0) != registry.BoxUp {
 		t.Fatalf("after the cut and the boot: %+v, box %v; want on, up", g.hardware.hw.sites[0], g.BoxState(0))
 	}
@@ -240,7 +240,7 @@ func TestPowerReturningBootsEveryBoxNotUp(t *testing.T) {
 			if g.BoxState(0) != registry.BoxRestarting {
 				t.Fatalf("power back: %v, want restarting", g.BoxState(0))
 			}
-			step(t, g, seconds(g.fleet.boxes[0].spec.BootTime))
+			step(t, g, seconds(g.fleet.BootTime(0)))
 			want, cause := registry.BoxUp, ""
 			if psuFailed {
 				want, cause = registry.BoxDown, causePart
@@ -260,7 +260,7 @@ func TestRestartWhileOffStaysDown(t *testing.T) {
 	cut(g, 2*time.Hour)
 	g.Queue(restart("app"))
 	step(t, g, 1)
-	step(t, g, seconds(g.fleet.boxes[0].spec.BootTime))
+	step(t, g, seconds(g.fleet.BootTime(0)))
 	if g.BoxState(0) != registry.BoxDown || g.BoxCause(0) != causePower {
 		t.Errorf("a restart while off: %v, cause %q; want down, power", g.BoxState(0), g.BoxCause(0))
 	}
