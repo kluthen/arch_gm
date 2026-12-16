@@ -733,7 +733,8 @@ Architecture doc: §3.2, §4, §5, §7
 
 ### Chunk 11 — `boxes` and `books` become packages
 
-Status: in progress (11a merged, w4, f8d6f251)
+Status: merged (w4, 253dc16d)
+Record: 11a 0a06a108 (merge f8d6f251), 11b 3e3259ab (merge 253dc16d). No deviation from the spec or the design. Beyond the Creates line: `internal/sim/boxes/minutes.go` (the minute sums, an embedded type, to keep `Fleet` at 40 methods), `internal/sim/forces_test.go` (11a); `IndexSizes` folded into `Build`; `compareCashFailures` moved to `books`. Reported in the wave log.
 Wave: 4
 Owner: builder
 Depends on: chunks 7, 10

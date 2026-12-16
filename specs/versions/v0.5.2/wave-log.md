@@ -1048,3 +1048,35 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   `SetState` stays the game's only state write. Chunk 11 lists 11a's
   read names; the sync revises the two captures and
   `specification_sim_boxes_state_route` (the test seam).
+- **Chunk 11b merged** (chunk-builder; 3e3259ab, merge 253dc16d). Done
+  when met: `deps_test.go` passes (`sim/boxes` gains `flow`, `scenario`;
+  `sim/books` gains `scenario`; `specification_package_dependencies`
+  untouched); `boxes` and `books` marked done with their `files`
+  records; every chunk check passes (1070 tests, reports identical,
+  generate clean, quality-chunk exit 0), no golden, report or generated
+  file moved. `boxes.StateCode`/`DecodeState` replace the two inline
+  decodes; D611's seam in place with `TestNoGameCodeCallsAForce`
+  (shown to fail on a planted call). `Fleet` held at 40 methods
+  (minute sums an embedded type in `boxes/minutes.go`; `IndexSizes`
+  folded into `Build`; `readingsPerBox` free; `SensorCount`,
+  `SizeCount` dropped). `buildSegments`/`buildJourneys` take a
+  `boxIndex` lookup function in place of the `boxByID` map.
+  Architecture.md §2, §3.1, §3.5. Dependencies: `sim` → `boxes`,
+  `books`; `books` → `boxes`; no cycle.
+  **For the gate:** (1) the quality baseline still keys
+  `buildObservables` and `value` under `(*Game)` while the code has
+  `(*monitoring)` (an earlier chunk's receiver rename), re-key at the
+  gate; (2) the bench: the builder read first-server 409.8 vs the
+  wave base 370.7 on a loaded machine; the driver's interleaved Go
+  benchmarks (best of 3–4, an emulator running, load ~3.4):
+  `BenchmarkTick` 428.0 vs 409.8 (+4.4 %), `TickHardware` 428.4 vs
+  417.2 (+2.7 %), `TickV05Reference` 2003 vs 1954 (+2.5 %),
+  `TickSixBoxes` 1843 vs 1828, `TickV03Reference` 1199 vs 1215. Under
+  5 %, not a stop; M1 on an idle machine at the gate decides.
+  Figures: 1 agents, 84 tool calls, 8.7M tokens in / 51k out, max
+  context 151k, $1.73 at API prices.
+- **Chunk 12's forces:** 12a routes the hardware's forces through
+  helpers as 11a did; 12b gives them D611's seam (`site/force.go`,
+  test files only, under the same guard). The driver's reading of D611
+  for the same problem, not a new ruling; a force the seam cannot
+  carry without changing what its test checks is a stop (G7).
