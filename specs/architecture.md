@@ -338,7 +338,9 @@ its classes give the boxes their own fields) and gets a handle:
 slots are never reused), `Ask(h, demand)` (straight into the input at
 the tree's place, gated through the chain; returns the demand blocked),
 `Result(h)` (its output, nil when not laid out), `Classes(h)` (its
-classes in the input, for the marks). `traffic` holds, per tree, its
+classes in the input). A tree's path is the source's own slice, not a
+copy; its back-edge marks are set by `buildOrder` from the layout
+before `Add`. `traffic` holds, per tree, its
 place in the input, its gate's shared success (1 at `Add`) and the
 offset of its back-edge values in one array of its own (`vals`), and the
 flow's input and outputs, the boxes' order (`order`, from the layout,
@@ -361,7 +363,13 @@ transfers become trees in chunk 16), then indexes the classes and marks
 each call's reach. A box's own fields come from the first segment's or
 workload's tree crossing it, then a transfer's, never a push's copy. The
 readers of a tree's place or result (the marks, the observables, the
-validator's reads, `calls.go`) read through its handle. `traffic`
+validator's reads, `calls.go`) reach it through its handle. Two writes
+of `traffic`'s input still come from outside it, through the slices and
+pointers it returns, which the ownership check does not see (the
+classes are `flow`'s type): the marks (`markReach`, `markLost`,
+`markRestoring`, `markWorkloadReach`) write the classes `Classes`
+returns (chunk 15 moves them into `traffic`), and `flowPhase` and
+`Disks.Input` fill the boxes `BoxIn` returns (chunk 16). `traffic`
 reaches `*disks.Disks` only as an argument of the layout (the writing
 classes). State: its parts of `gates` (the segments' then the pushes'
 gate successes) and `back_edges` (the segments', the pushes', the
