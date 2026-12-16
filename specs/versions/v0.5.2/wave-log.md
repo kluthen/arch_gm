@@ -530,3 +530,12 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
 | chunk-builder | v0.5.2 chunk 5 build | 77 | 153k | $1.72 |
 | chunk-builder | v0.5.2 chunk 4 build | 61 | 133k | $1.50 |
 | architect | v0.5.2 wave 1 structural review | 48 | 121k | $2.03 |
+- **The owner on the DRIFT** (2026-12-16): "ok agreed with the
+  architect": the architect's six findings and proposals are ruled as
+  proposed (chunk 8 marks only `boxlife` split, `boxes` held at chunk
+  11, `files` records with each split; chunk 9 moves `dataState`'s loss
+  fields to durability; only `sim` imports its nested packages, aliases
+  at chunks 7, 12, 13, 20, 22, 24; the table gaps; the nested packages'
+  imports widened by their creating chunks, `rng` allowed at 12 and 22;
+  the exceptions list's cut numbers). Sent to spec-writer. Still open:
+  O93, O92.
