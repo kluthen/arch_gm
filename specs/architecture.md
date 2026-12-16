@@ -56,8 +56,16 @@ package under `sim` lists only the ones below it.
   and their list `NoticeKinds` are declared in `sim`, typed by the
   leaf's `Kind`. `encoder`, `decoder`, `errDecode` and `clock` are
   aliases of the leaves' names, `MaxTicks` declared again from
-  `clock`'s. The helper `seconds` (a duration in whole ticks) stays in
-  `sim` (`clock.go`), beside thin wrappers of `clock`'s functions.
+  `clock`'s. The helper `seconds` (a duration in whole seconds) is
+  `clock.Seconds`, the one copy, which every package calls there.
+- **Under `sim`, the site hardware** (chunk 12, v0.5.2): `sim/site`
+  (the `Hardware`, whole; imports `hardware`, `money`, `registry`, `rng`,
+  `scenario`, `boxes`, `books`, the codec, `clock` and `notice`). `sim`
+  keeps its public types (`PartStatus`, `ShopModel`, `OwnAction`,
+  `Location`, `Doer`, `Delivery`, `Supplier`, `SupplierRef`, `Ticket`,
+  `ArrayState`) by aliases (`site_aliases.go`), and its constants (the
+  array states, the supplier kinds, the notice kinds it emits, `outside`
+  and the part kinds) declared again from the package's.
 - **Under `sim`, the two lowest subsystems** (chunk 11, v0.5.2):
   `sim/boxes` (the `Fleet`, `StateCode` and `DecodeState`; imports
   `flow`, `scenario`, the codec and the registry) and `sim/books` (the
@@ -155,8 +163,8 @@ recovery records (`recoveryState`:
 encryption, the image restore or reinstall in progress, the state before)
 and the cloud region's outage, taken from durability, and writes them as
 its two parts of the `durability` section. Handed at build and held, it
-calls downward only: `*fleet`, `*siteHardware` (`endBoot`, `awaitBoot`,
-`runs`, `reached`, `playerReaches`, `place`, the power), `*disks`
+calls downward only: `*fleet`, `*site.Hardware` (`EndBoot`, `AwaitBoot`,
+`Runs`, `Reached`, `PlayerReaches`, `Place`, the power), `*disks`
 (`dropIO`); and `sim`'s
 helper `seconds`. Loading its records, it is handed the coordinator's
 `hasImage` as a function, for that call only. Its field sits in the
@@ -168,13 +176,30 @@ methods only. The coordinator keeps what crosses further: re-marking
 reach after a recovery's start or end, the notices, the restore's abort,
 and `changeBox`, a thin delegation to it.
 
-### 3.2 The site hardware: `siteHardware` (`site_hardware.go`, `hardware.go`, the hardware files)
+### 3.2 The site hardware: `site.Hardware` (`sim/site`), whole
+
+A package of its own (chunk 12), still one type, `Hardware`, whose
+split is cut 5. The package holds the hardware files and the facts'
+vocabulary (`facts.go`: `Fact`, `FactKind` and its seven kinds,
+`NoticeFact`, `ThenAction`); the joins that read it together with the
+boxes, the segments, the actions or the notices stay in `sim`
+(`site_joins.go`, `site_joins_view.go`, `site_joins_orders.go`, the
+`Game` and `entryGame` methods the moved files held), and the
+hardware section is `sim`'s `hardwareSection`, calling the package's
+`Encode` and `Decode`. Its reads for the coordinator, the subsystems
+under it and the tests sit on three small types, so that `Hardware`'s
+method count holds: `Reads` (`Hardware.Reads()`, the parts, the sites,
+the removable disks, the observables), `Views` (`Reads.Views()`, the
+omniscient and player views' reads) and, for the tests only, `Forces`
+(`force.go`: `Force…` methods, the D611 seam, held by
+`TestNoGameCodeCallsAForce`). It exports the `Instant` the queue ranks
+(`Due`, `Apply`), and `Reacher`.
 
 Owns the hardware state (`hw`, nil without a hardware block: parts,
 arrays, power, the shop, reach, the player's place and trip, spares,
 orders, lines, suppliers, tickets, the known-state projection), its next
 instant, the hardware sensors' observables. Handed at build, read only:
-the scenario's hardware block and boxes, the seed, the clock, `*fleet`,
+the scenario's hardware block and boxes, the seed, the clock, `*boxes.Fleet`,
 the part kinds' and actions' registries, the segments' ids (which a part
 installed in play does not take, `newPartID`); `*books` for trips and
 purchases, per call. Its instant kinds are a table, `hardwareKinds`
@@ -188,10 +213,16 @@ for want of a power supply and whether the player's swap made the
 change), power back for a box, an array's data lost, a reinstall ended, a
 notice, the player arrived with the actions waiting, a part failure to
 record for the validator. The coordinator takes them (`Facts`) and, once
-handed on, drops them (`forget`); then the site **replans** (`Replan`:
+handed on, drops them (`Forget`); then the site **replans** (`Replan`:
 the reach flags, then the next instant), reporting whether it set the
 reach flags, for the coordinator to mark each call's reach (`markReach`).
-What its former ports answered: whether a box runs or is encrypted,
+The coordinator's table is in `sim`'s `facts.go`: `routes` by the site's
+fact kinds and `returns` by what `boxlife.settle` returns (its own type,
+`settled`: "a restoring box changed" for durability, "the swap booted the
+box" for the site; spec D610). A receiver's nested command calls
+`afterSite` in the middle of its loop; that is safe only because the
+arrival fact is the last one `applyArrival` records, an order the move
+keeps. What its former ports answered: whether a box runs or is encrypted,
 decided by `boxlife` as it receives the fact; the player's own action
 (`ownAction`) and a new part's id (`newPartID`), inside it; a console's
 answer, checked by the coordinator before `rebuildArray`, which returns
@@ -211,7 +242,7 @@ goes through a command: `resetStored` and `addStored`, `keepIO` and
 `closeStorageDay`, and `setDataGB` (a restored copy's size); the rest is
 answers (`usedGB`, `capacityGB`, `full`, `ioRates`, `gauge`,
 `dataIndex`, `dataGB`, and so on). It is handed `*fleet` and
-`*siteHardware` at build and calls them downward only (the site's array
+`*site.Hardware` at build and calls them downward only (the site's array
 through `arrayRates` and `arrayCapacityGB`); nothing below calls it.
 The recomputation of the stored totals (`restock`) stays with
 durability, which calls `addStored` in the order the total is summed.
@@ -229,7 +260,7 @@ durability's restores, recovery and losses call at the same points as
 before (a restore's start and end, a recovery's failure, ransomware, a
 region outage). Not
 extracted (D572): un-embedding it counted 22 distinct ports (19 with its
-flow-plan reads folded into slots): 5 handed (`*fleet`, `*siteHardware`,
+flow-plan reads folded into slots): 5 handed (`*fleet`, `*site.Hardware`,
 the books, the market, the outbox), 9 calls back into the game
 (`changeBox`, `runs`, `OwnWorkInProgress`, `consoleAnswers`,
 `actionFailed`, `markReach`, `serves`, `flowServes`, `drawDuration`), 8
@@ -238,7 +269,7 @@ life). The hardware no longer calls durability or `boxlife`: what it has
 to say it records as facts, which the coordinator hands to them (§3.2);
 durability calls the hardware (`remakeArray` when a reinstall or an image
 restore ends, the coordinator's `markReach`, and its reads of parts,
-arrays and reach), and `boxlife` calls it (`endBoot`, `awaitBoot`,
+arrays and reach), and `boxlife` calls it (`EndBoot`, `AwaitBoot`,
 `runs`), downward. Durability reads `g.hardware`
 directly and reaches the
 flow's input and outputs directly (the transfers' arrivals, the disks'
@@ -288,7 +319,7 @@ v0.5.2 (D577). State: the `gates`,
 
 Owns the observables and their lookup, whether a tick and a minute have
 run, the alert rules and their outbox. Handed once by `open`: the
-scenario, `*fleet`, `*siteHardware`, `*market`, `*books`, `*flowPlan`.
+scenario, `*fleet`, `*site.Hardware`, `*market`, `*books`, `*flowPlan`.
 Per call, `obsPorts` (implemented by `*Game`): `Customers`, the disks'
 and the workloads' observables and values (still on the game). The alert
 step, the conditional events and `QueueAlert` stay on the coordinator.
@@ -417,7 +448,7 @@ an invalid one is ignored and the save replayed in full.
   - expandability (v0.7.2): one resolution point per kind at build, the
     resolved entry kept, the hardware kinds' table kept a table;
   - moving boxes (v0.7.1): a box's site is read through
-    `siteHardware.place` (`hw.siteOf` read nowhere else), except the
+    `site.Hardware.Place` (`hw.siteOf` read nowhere else), except the
     ledger's owned-box flag, read from the scenario at build; the flow's
     layout is recomputed by `layoutFlow`; new state goes in an optional
     section appended last; durability's ports come first, in v0.5.2

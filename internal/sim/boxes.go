@@ -67,12 +67,12 @@ func (e *entryGame) FailPart(part int) bool {
 }
 func (e *entryGame) ReplacePart(part int, model string) {
 	n := len(e.g.hardware.Facts())
-	e.g.hardware.replacePart(part, model, e.g.tick, false)
+	e.g.hardware.ReplacePart(part, model, e.g.tick, false)
 	e.g.afterSite(n)
 }
 func (e *entryGame) RestorePart(part int) {
 	n := len(e.g.hardware.Facts())
-	e.g.hardware.restorePart(part, e.g.tick)
+	e.g.hardware.RestorePart(part, e.g.tick)
 	e.g.afterSite(n)
 }
 
@@ -83,7 +83,7 @@ func (e *entryGame) Restore(box int, p registry.Block) {
 }
 func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
 	n := len(e.g.hardware.Facts())
-	i := e.g.hardware.installPart(id, place, at, model, e.g.tick)
+	i := e.g.hardware.InstallPart(id, place, at, model, e.g.tick)
 	e.g.afterSite(n)
 	return i
 }
@@ -103,7 +103,7 @@ func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
 // on the stream of the event being fired and its occurrence.
 func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.startOutage(site, e.g.drawDuration(e.origin, d), e.g.tick)
+	effect := e.g.hardware.StartOutage(site, e.g.drawDuration(e.origin, d), e.g.tick)
 	if effect {
 		e.g.afterSite(n)
 	}
@@ -215,7 +215,7 @@ func (g *Game) Queue(a Action) {
 	case registry.RoutePolicy:
 		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, route: routePolicy})
 	case registry.RouteHardware:
-		kind, i, found := g.hardware.hardwareTarget(a.Target, e.Impl.(registry.HardwareAction).Targets())
+		kind, i, found := g.hardware.HardwareTarget(a.Target, e.Impl.(registry.HardwareAction).Targets())
 		if !found {
 			panic(fmt.Sprintf("sim: Queue: no target %q for %s", a.Target, a.Kind))
 		}
@@ -321,7 +321,7 @@ func (g *Game) targetID(e *event) string {
 	case e.impl.Target() == registry.TargetSegment:
 		return g.market.segments[e.target].ID
 	case e.impl.Target() == registry.TargetPart:
-		return g.hardware.hw.parts[e.target].id
+		return g.hardware.Reads().PartID(e.target)
 	case e.impl.Target() == registry.TargetSite:
 		return g.sc.Hardware.Sites[e.target].ID
 	case e.impl.Target() == registry.TargetData:

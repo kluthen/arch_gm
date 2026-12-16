@@ -23,6 +23,8 @@ import (
 	"strconv"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -583,7 +585,7 @@ func (g *Game) planRestore(i int, req restoreReq, t int64) (restoreState, *regis
 // copyDisk is the removable disk holding copy c, −1 for none.
 func (g *Game) copyDisk(c copyState) int {
 	for _, m := range g.dur.media {
-		if m.policy == c.policy && m.point == c.point && registry.WhereRemovable+g.fleet.ID(g.hardware.hw.parts[m.part].at) == c.target {
+		if m.policy == c.policy && m.point == c.point && registry.WhereRemovable+g.fleet.ID(g.hardware.Reads().PartAt(m.part)) == c.target {
 			return m.part
 		}
 	}
@@ -693,7 +695,7 @@ func (g *Game) expectedEnd(r *restoreState) int64 {
 		case m.to != noTrip:
 			end += max(m.arrives-g.tick, 0)
 		case m.at >= 0:
-			end += seconds(g.sc.Hardware.Sites[g.hardware.Place(g.hardware.hw.parts[r.disk].at)].Travel.Time)
+			end += clk.Seconds(g.sc.Hardware.Sites[g.hardware.Place(g.hardware.Reads().PartAt(r.disk))].Travel.Time)
 		}
 	}
 	none := false
@@ -741,7 +743,7 @@ func (g *Game) restoreNominalMBs(r *restoreState, from string, dest int) float64
 	src := g.targetBox(from)
 	rate := g.writeMBs(from, src)
 	if _, _, removable := registry.SplitRef(from, registry.WhereRemovable); removable && r.disk >= 0 && from == r.from {
-		rate = float64(g.hardware.hw.models[g.hardware.hw.parts[r.disk].model].Removable.MBs)
+		rate = g.hardware.Reads().RemovableMBs(r.disk)
 	}
 	rate = min(rate, g.boxMBs(dest))
 	if src != dest {
@@ -1054,7 +1056,7 @@ func (g *Game) finishImage(r restoreState, t int64) {
 	case !r.usable:
 		reason = reasonCopyUnusable
 	case g.SiteBox(i):
-		g.hardware.remakeArray(i)
+		g.hardware.RemakeArray(i)
 		if g.arrayLost(i) {
 			reason = reasonArrayLost
 		}
@@ -1085,7 +1087,7 @@ func (g *Game) finishImage(r restoreState, t int64) {
 func (g *Game) policyTests(t int64) {
 	for k := range g.dur.policies {
 		p := &g.dur.policies[k]
-		every := seconds(p.set.TestEvery)
+		every := clk.Seconds(p.set.TestEvery)
 		if every <= 0 || p.set.TestInto == "" || ((g.clock.Start()+t-p.set.At)%every+every)%every != 0 {
 			continue
 		}
@@ -1116,14 +1118,14 @@ func (g *Game) policyTests(t int64) {
 // the segments' journeys, pushes and workloads at a restoring box: it serves
 // only the restore's own classes.
 func (g *Game) markRestoring() {
-	if g.hardware.hw == nil && !g.disk.backupsCanRun() {
+	if !g.hardware.Reads().HasHardware() && !g.disk.backupsCanRun() {
 		return
 	}
 	mark := func(out int, path []pathStep) {
 		cls := g.in.Journeys[out].Path
 		for k, st := range path {
 			restoring := g.fleet.State(st.box) == registry.BoxRestoring
-			if g.hardware.hw == nil {
+			if !g.hardware.Reads().HasHardware() {
 				cls[k].Unreached = restoring // nothing else marks a class unreached
 			} else if restoring {
 				cls[k].Unreached = true
@@ -1171,7 +1173,7 @@ func (g *Game) encodeRestores(e *encoder) {
 		e.Bool(r.dump)
 		part := ""
 		if r.disk >= 0 {
-			part = g.hardware.hw.parts[r.disk].id
+			part = g.hardware.Reads().PartID(r.disk)
 		}
 		e.String(part)
 		e.Int(r.started)
@@ -1259,10 +1261,10 @@ func (g *Game) decodeRestore(d *decoder) restoreState {
 	}
 	if part != "" {
 		k, ok := -1, false
-		if g.hardware.hw != nil {
-			k, ok = g.hardware.hw.partByID[part]
+		if g.hardware.Reads().HasHardware() {
+			k, ok = g.hardware.Reads().PartIndex(part)
 		}
-		if !ok || g.hardware.hw.parts[k].kind != kindRemovable {
+		if !ok || g.hardware.Reads().PartKind(k) != kindRemovable {
 			d.Fail("durability: a restore reads %q, no removable disk", part)
 			return r
 		}

@@ -1,4 +1,4 @@
-package sim
+package site
 
 // @spec-link [[specification_hardware_state_section]]
 // @spec-link [[specification_hardware_instants_queue]]
@@ -23,22 +23,23 @@ import (
 	"github.com/kluthen/arch_gm/internal/rng"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
+	"github.com/kluthen/arch_gm/internal/sim/clock"
 )
 
 // The part kinds whose failure acts on a box: a disk through its array, a
 // power supply directly. Equal to their registry names.
 const (
-	kindDisk = "disk"
-	kindPSU  = "psu"
+	KindDisk = "disk"
+	KindPSU  = "psu"
 )
 
-// kindEnclosure is a NAS's housing (MS v0.5 §20): it fails in no way of
+// KindEnclosure is a NAS's housing (MS v0.5 §20): it fails in no way of
 // its own, and is placed in its box.
-const kindEnclosure = "enclosure"
+const KindEnclosure = "enclosure"
 
-// kindRemovable is a removable disk (MS v0.5 §14.3): a backup's target in
+// KindRemovable is a removable disk (MS v0.5 §14.3): a backup's target in
 // a site box, written and carried; it fails in no way of its own.
-const kindRemovable = "removable_disk"
+const KindRemovable = "removable_disk"
 
 // ArrayState is a box's array state (MS v0.4 §8.3), given back by the
 // state, never encoded.
@@ -142,17 +143,18 @@ type hardwareState struct {
 	known knownState
 }
 
-// build builds the hardware from the scenario's block, with what it is
+// Build builds the hardware from the scenario's block, with what it is
 // handed and kept (the scenario's boxes, its seed, the clock, the boxes and
 // two of the registries): the part list, the arrays and each part's first
 // draw (generation 0), at tick 0.
-func (s *siteHardware) build(sc *scenario.Scenario, set *registry.Set, c clock, boxes *boxes.Fleet, noDraws bool) error {
+func (s *Hardware) Build(sc *scenario.Scenario, set *registry.Set, c clock.Clock, boxes *boxes.Fleet, noDraws bool) error {
 	s.block, s.boxSpecs, s.seed, s.clock, s.boxes = sc.Hardware, sc.Architecture.Boxes, uint64(sc.Seed), c, boxes
 	s.partKinds, s.actions = set.PartKinds, set.Actions
 	for _, sg := range sc.Customers.Segments {
 		s.segmentIDs = append(s.segmentIDs, sg.ID)
 	}
 	s.hwNext = -1
+	addObservables(s, set)
 	h := s.block
 	if h == nil {
 		return nil
@@ -205,9 +207,22 @@ func (s *siteHardware) build(sc *scenario.Scenario, set *registry.Set, c clock, 
 	return nil
 }
 
+// addObservables lists the hardware sensors' observables, sensors in
+// registry order. A hardware sensor grants nothing on a box: its
+// observables are its targets' (the game's observables).
+func addObservables(s *Hardware, set *registry.Set) {
+	for _, e := range set.Sensors.Entries() {
+		if hs, ok := e.Impl.(registry.HardwareSensor); ok {
+			for _, o := range hs.HardwareObservables() {
+				s.hwObservables = append(s.hwObservables, HwObservable{Sensor: hs, Grant: e.Name, Name: o.Name, On: o.On})
+			}
+		}
+	}
+}
+
 // addScenarioPart adds a part the scenario lists, at place and at, and
 // returns its index.
-func (s *siteHardware) addScenarioPart(p scenario.Part, place registry.PartPlace, at int) (int, error) {
+func (s *Hardware) addScenarioPart(p scenario.Part, place registry.PartPlace, at int) (int, error) {
 	hw := s.hw
 	m, ok := hw.modelAt[p.Model]
 	if !ok {
@@ -224,7 +239,7 @@ func (s *siteHardware) addScenarioPart(p scenario.Part, place registry.PartPlace
 
 // buildBoxHardware builds box i's array and power supplies, if it has
 // hardware; its array index is -1 when it has none.
-func (s *siteHardware) buildBoxHardware(i int, b scenario.Box, levels *registry.Registry[registry.ArrayLevel]) error {
+func (s *Hardware) buildBoxHardware(i int, b scenario.Box, levels *registry.Registry[registry.ArrayLevel]) error {
 	hw := s.hw
 	hw.array[i] = -1
 	if b.Hardware == nil {
@@ -268,7 +283,7 @@ func (s *siteHardware) buildBoxHardware(i int, b scenario.Box, levels *registry.
 // drawFailure draws part i's failure for its current generation, at tick t,
 // from its age then (specification_part_failure_draw): none at or past the
 // game's end, and none at all without drawn failures.
-func (s *siteHardware) drawFailure(i int, t int64) {
+func (s *Hardware) drawFailure(i int, t int64) {
 	hw := s.hw
 	p := &hw.parts[i]
 	p.pending = -1
@@ -283,22 +298,22 @@ func (s *siteHardware) drawFailure(i int, t int64) {
 	}
 }
 
-func dueFailures(s *siteHardware, t int64, q []entry) []entry {
+func dueFailures(s *Hardware, t int64, q []Instant) []Instant {
 	for i := range s.hw.parts {
 		if s.hw.parts[i].pending == t {
-			q = append(q, entry{kind: entryFailure, seq: int64(i)})
+			q = append(q, Instant{Kind: InstantFailure, Seq: int64(i)})
 		}
 	}
 	return q
 }
 
-func applyFailure(s *siteHardware, t, n int64) {
+func applyFailure(s *Hardware, t, n int64) {
 	if s.hw.parts[n].pending == t && s.FailPart(int(n)) {
-		s.facts = append(s.facts, fact{kind: factFailure, at: int(n)})
+		s.facts = append(s.facts, Fact{Kind: FactFailure, At: int(n)})
 	}
 }
 
-func nextFailure(s *siteHardware) int64 {
+func nextFailure(s *Hardware) int64 {
 	next := int64(-1)
 	for i := range s.hw.parts {
 		if p := s.hw.parts[i].pending; p >= 0 && (next < 0 || p < next) {
@@ -312,14 +327,14 @@ func nextFailure(s *siteHardware) int64 {
 // dropped; a part already failed is left as it is. Its facts: its box's
 // equipment changed, then, for an array it loses, the array's data lost; a
 // UPS failing with its site on battery turns the site off.
-func (s *siteHardware) FailPart(i int) bool {
+func (s *Hardware) FailPart(i int) bool {
 	p := &s.hw.parts[i]
 	if p.failed {
 		return false
 	}
 	p.failed, p.pending = true, -1
 	lost := false
-	if p.kind == kindDisk {
+	if p.kind == KindDisk {
 		a := &s.hw.arrays[s.hw.array[p.at]]
 		if a.outOfService(s.hw) > a.level.Tolerates(len(a.disks)) {
 			lost = !a.lost // the data on it is lost, where declared
@@ -328,21 +343,21 @@ func (s *siteHardware) FailPart(i int) bool {
 	}
 	switch {
 	case p.place != registry.PlaceSite:
-		s.facts = append(s.facts, fact{kind: factBoxChanged, at: p.at})
-	case p.kind == kindUPS && s.hw.sites[p.at].power == powerBattery:
+		s.facts = append(s.facts, Fact{Kind: FactBoxChanged, At: p.at})
+	case p.kind == KindUPS && s.hw.sites[p.at].power == PowerBattery:
 		s.PowerOff(p.at)
 	}
 	if lost {
-		s.facts = append(s.facts, fact{kind: factDataLost, at: p.at})
+		s.facts = append(s.facts, Fact{Kind: FactDataLost, At: p.at})
 	}
 	return true
 }
 
-// replacePart puts a new part of model in part i's slot: installed at tick
+// ReplacePart puts a new part of model in part i's slot: installed at tick
 // t, working, its generation one more, its failure drawn from age 0; a disk
 // swapped in is not in sync. Its fact: its box's equipment changed, swap
 // saying the player's own swap made the change.
-func (s *siteHardware) replacePart(i int, model string, t int64, swap bool) {
+func (s *Hardware) ReplacePart(i int, model string, t int64, swap bool) {
 	hw := s.hw
 	m, ok := hw.modelAt[model]
 	if !ok || hw.models[m].Kind != hw.parts[i].kind {
@@ -351,7 +366,7 @@ func (s *siteHardware) replacePart(i int, model string, t int64, swap bool) {
 	p := &hw.parts[i]
 	unpowered := s.unpowered(p)
 	p.model, p.gen, p.installed, p.failed = m, p.gen+1, t, false
-	if p.kind == kindDisk {
+	if p.kind == KindDisk {
 		a := &hw.arrays[hw.array[p.at]]
 		for k, d := range a.disks {
 			if d == i {
@@ -361,27 +376,27 @@ func (s *siteHardware) replacePart(i int, model string, t int64, swap bool) {
 	}
 	s.drawFailure(i, t)
 	if p.place != registry.PlaceSite {
-		s.facts = append(s.facts, fact{kind: factBoxChanged, at: p.at, unpowered: unpowered, swap: swap})
+		s.facts = append(s.facts, Fact{Kind: FactBoxChanged, At: p.at, Unpowered: unpowered, Swap: swap})
 	}
 }
 
-// restorePart repairs part i in place at tick t: working, its generation
+// RestorePart repairs part i in place at tick t: working, its generation
 // one more, its install instant kept, its failure drawn from its current
 // age. Its fact: its box's equipment changed.
-func (s *siteHardware) restorePart(i int, t int64) {
+func (s *Hardware) RestorePart(i int, t int64) {
 	p := &s.hw.parts[i]
 	unpowered := s.unpowered(p)
 	p.gen, p.failed = p.gen+1, false
 	s.drawFailure(i, t)
 	if p.place != registry.PlaceSite {
-		s.facts = append(s.facts, fact{kind: factBoxChanged, at: p.at, unpowered: unpowered})
+		s.facts = append(s.facts, Fact{Kind: FactBoxChanged, At: p.at, Unpowered: unpowered})
 	}
 }
 
-// installPart adds a part of model at a place, a box or a site: installed
+// InstallPart adds a part of model at a place, a box or a site: installed
 // at tick t, generation 0, its failure drawn from age 0. Its fact, in a
 // box: the box's equipment changed.
-func (s *siteHardware) installPart(id string, place registry.PartPlace, at int, model string, t int64) int {
+func (s *Hardware) InstallPart(id string, place registry.PartPlace, at int, model string, t int64) int {
 	hw := s.hw
 	m, ok := hw.modelAt[model]
 	if !ok {
@@ -393,17 +408,17 @@ func (s *siteHardware) installPart(id string, place registry.PartPlace, at int, 
 	i := len(hw.parts)
 	hw.parts = append(hw.parts, hwPart{id: id, kind: hw.models[m].Kind, place: place, at: at, model: m, installed: t, pending: -1})
 	hw.partByID[id] = i
-	unpowered := place == registry.PlaceBox && hw.parts[i].kind == kindPSU && at >= 0 && at < s.boxes.Count() &&
-		hw.array[at] >= 0 && !s.powered(at)
+	unpowered := place == registry.PlaceBox && hw.parts[i].kind == KindPSU && at >= 0 && at < s.boxes.Count() &&
+		hw.array[at] >= 0 && !s.Powered(at)
 	if err := hw.placePart(i, s.boxes.Count(), len(s.block.Sites)); err != nil {
 		panic(fmt.Sprintf("sim: InstallPart: %v", err))
 	}
 	s.drawFailure(i, t)
-	if hw.parts[i].kind == kindLine {
+	if hw.parts[i].kind == KindLine {
 		s.addISP(m)
 	}
 	if place == registry.PlaceBox {
-		s.facts = append(s.facts, fact{kind: factBoxChanged, at: at, unpowered: unpowered})
+		s.facts = append(s.facts, Fact{Kind: FactBoxChanged, At: at, Unpowered: unpowered})
 	}
 	return i
 }
@@ -415,10 +430,10 @@ func (hw *hardwareState) placePart(i, boxes, sites int) error {
 	p := &hw.parts[i]
 	switch p.place {
 	case registry.PlaceBox:
-		if p.at < 0 || p.at >= boxes || hw.array[p.at] < 0 || !slices.Contains([]string{kindPSU, kindEnclosure, kindRemovable}, p.kind) {
+		if p.at < 0 || p.at >= boxes || hw.array[p.at] < 0 || !slices.Contains([]string{KindPSU, KindEnclosure, KindRemovable}, p.kind) {
 			return fmt.Errorf("part %s: a %s in box %d", p.id, p.kind, p.at)
 		}
-		if p.kind == kindPSU {
+		if p.kind == KindPSU {
 			hw.psus[p.at] = append(hw.psus[p.at], i)
 		}
 	case registry.PlaceSite:
@@ -433,8 +448,8 @@ func (hw *hardwareState) placePart(i, boxes, sites int) error {
 
 // unpowered tells whether part p is a power supply of a box that has no
 // working one.
-func (s *siteHardware) unpowered(p *hwPart) bool {
-	return p.kind == kindPSU && !s.powered(p.at)
+func (s *Hardware) unpowered(p *hwPart) bool {
+	return p.kind == KindPSU && !s.Powered(p.at)
 }
 
 // outOfService counts the array's members that hold no data: failed, or
@@ -460,8 +475,8 @@ func (a *hwArray) state(hw *hardwareState) ArrayState {
 	return ArrayOK
 }
 
-// powered tells whether site box i has a working power supply.
-func (s *siteHardware) powered(i int) bool {
+// Powered tells whether site box i has a working power supply.
+func (s *Hardware) Powered(i int) bool {
 	for _, p := range s.hw.psus[i] {
 		if !s.hw.parts[p].failed {
 			return true
@@ -470,54 +485,25 @@ func (s *siteHardware) powered(i int) bool {
 	return false
 }
 
-// runs tells whether box i's hardware lets it run: a box with no site
+// Runs tells whether box i's hardware lets it run: a box with no site
 // always; a site box with its site powering its boxes, a working power
 // supply and its array not lost.
-func (s *siteHardware) runs(i int) bool {
+func (s *Hardware) Runs(i int) bool {
 	if s.hw == nil || s.hw.array[i] < 0 {
 		return true
 	}
-	return s.sitePowered(i) && !s.hw.arrays[s.hw.array[i]].lost && s.powered(i)
+	return s.SitePowered(i) && !s.hw.arrays[s.hw.array[i]].lost && s.Powered(i)
 }
 
-// The box causes (specification_box_cause) this change gives.
+// The box causes (specification_box_cause); the hardware gives the first four, the game the others.
 const (
-	causeCrash       = "crash"
-	causePart        = "part"
-	causeArrayLost   = "array_lost"
-	causePower       = "power"
-	causeUnreachable = "unreachable"
-	causeEncrypted   = "encrypted"
+	CauseCrash       = "crash"
+	CausePart        = "part"
+	CauseArrayLost   = "array_lost"
+	CausePower       = "power"
+	CauseUnreachable = "unreachable"
+	CauseEncrypted   = "encrypted"
 )
-
-// BoxCause is why box i is down or does not serve, read by the omniscient
-// view: array_lost when its array is lost, else part when every one of its
-// power supplies has failed, else power when its site is off, else crash;
-// unreachable for an up site box a caller cannot reach; empty otherwise.
-func (g *Game) BoxCause(i int) string {
-	s := &g.hardware
-	if g.fleet.State(i) == registry.BoxUp && s.Place(i) != outside && !g.boxlife.serves(i) {
-		return causeUnreachable
-	}
-	if g.fleet.State(i) != registry.BoxDown {
-		return ""
-	}
-	if g.boxlife.encrypted(i) {
-		return causeEncrypted
-	}
-	if s.hw == nil || s.hw.array[i] < 0 {
-		return causeCrash
-	}
-	switch {
-	case s.hw.arrays[s.hw.array[i]].lost:
-		return causeArrayLost
-	case !s.powered(i):
-		return causePart
-	case !s.sitePowered(i):
-		return causePower
-	}
-	return causeCrash
-}
 
 // PartStatus is one part of the game's part list, as the omniscient view
 // and the tests read it.
@@ -534,9 +520,7 @@ type PartStatus struct {
 
 // Parts lists the game's parts, in the part list's order; nil without
 // hardware.
-func (g *Game) Parts() []PartStatus { return g.hardware.parts() }
-
-func (s *siteHardware) parts() []PartStatus {
+func (s *Hardware) Parts() []PartStatus {
 	if s.hw == nil {
 		return nil
 	}
@@ -550,199 +534,13 @@ func (s *siteHardware) parts() []PartStatus {
 
 // ArrayState is box i's array state, empty for a box with no site:
 // rebuilding while the player's rebuild runs on an array not lost.
-func (g *Game) ArrayState(i int) ArrayState { return g.hardware.arrayState(i) }
-
-func (s *siteHardware) arrayState(i int) ArrayState {
+func (s *Hardware) ArrayState(i int) ArrayState {
 	if s.hw == nil || s.hw.array[i] < 0 {
 		return ""
 	}
 	st := s.hw.arrays[s.hw.array[i]].state(s.hw)
-	if st != ArrayLost && s.work(i).kind == workRebuild {
+	if st != ArrayLost && s.work(i).kind == WorkRebuild {
 		return ArrayRebuilding
 	}
 	return st
-}
-
-// hardwareSection is the hardware's optional state section
-// (specification_hardware_state_section): per part of the scenario, in
-// list order, its model's index, its generation, its install instant,
-// whether it failed and its pending failure tick; the parts installed
-// during play, length-prefixed, each with its id, place and where, then
-// the same, then its fee; then per site box, in scenario order, whether
-// its array is lost and per disk whether it is in sync; then the sites'
-// power state (encodePower); then the shop's models; then the player's
-// location and trip (encodeLocation); then the shelves, the orders in
-// transit and the lines subscribed (encodeOrders); then per site box its
-// rebuild count and its work in progress (encodeWork); then the tickets
-// (encodeTickets); then hardware_rev, last (known.go).
-var hardwareSection = &optionalSection{
-	name:    "hardware",
-	present: func(s *scenario.Scenario) bool { return s.Hardware != nil },
-	encode:  func(g *Game, e *encoder) { g.hardware.encode(e) },
-	decode:  func(g *Game, d *decoder) { g.decodeHardware(d) },
-}
-
-// encode writes the hardware section.
-func (s *siteHardware) encode(e *encoder) {
-	hw := s.hw
-	encodePart := func(p *hwPart) {
-		e.Int(int64(p.model))
-		e.Int(p.gen)
-		e.Int(p.installed)
-		e.Bool(p.failed)
-		e.Int(p.pending)
-	}
-	for i := range hw.fixed {
-		encodePart(&hw.parts[i])
-	}
-	e.Int(int64(len(hw.parts) - hw.fixed))
-	for i := hw.fixed; i < len(hw.parts); i++ {
-		p := &hw.parts[i]
-		e.String(p.id)
-		e.Byte(uint8(p.place))
-		e.Int(int64(p.at))
-		encodePart(p)
-		e.Int(int64(p.fee))
-	}
-	for k := range hw.arrays {
-		a := &hw.arrays[k]
-		e.Bool(a.lost)
-		for _, in := range a.inSync {
-			e.Bool(in)
-		}
-	}
-	s.encodePower(e)
-	hw.encodeShop(e)
-	s.encodeLocation(e)
-	s.encodeOrders(e)
-	s.encodeWork(e)
-	s.encodeTickets(e)
-	e.Int(hw.known.rev)
-}
-
-// decodeHardware reads the hardware section, refusing a value out of its
-// range, then checks it against the boxes, sets the earliest pending
-// instant and derives the projection kept for hardware_rev.
-func (g *Game) decodeHardware(d *decoder) {
-	if !g.hardware.decode(d, g.tick) {
-		return
-	}
-	for i := range g.fleet.Count() {
-		if d.Err() == nil && g.fleet.State(i) == registry.BoxUp && !g.boxlife.runs(i) {
-			d.Fail("box %s up and unable to run", g.fleet.ID(i))
-		}
-	}
-	g.afterSite(len(g.hardware.Facts()))
-	if d.Err() == nil {
-		g.hardware.keepKnown(&g.boxlife)
-	}
-}
-
-// decode reads the hardware section at tick now, refusing a value out of
-// its range. It reports false when decoding stopped before the installed
-// parts' end, the rest of the section left unread.
-func (s *siteHardware) decode(d *decoder, now int64) bool {
-	hw := s.hw
-	for i := range hw.fixed {
-		s.decodePart(d, &hw.parts[i], d.Int(), now)
-	}
-	if !s.decodeInstalledParts(d, now) {
-		return false
-	}
-	s.decodeArrays(d)
-	s.decodePower(d, now)
-	hw.decodeShop(d)
-	s.decodeLocation(d, now)
-	s.decodeOrders(d, now)
-	s.decodeWork(d, now)
-	s.decodeTickets(d, now)
-	hw.known.rev = d.Int()
-	if d.Err() == nil && hw.known.rev < 0 {
-		d.Fail("hardware_rev %d", hw.known.rev)
-	}
-	return true
-}
-
-// decodePart reads a part's fields after its model's index, m.
-func (s *siteHardware) decodePart(d *decoder, p *hwPart, m, now int64) {
-	hw := s.hw
-	p.model = int(m)
-	p.gen = d.Int()
-	p.installed = d.Int()
-	p.failed = d.Bool()
-	p.pending = d.Int()
-	switch {
-	case d.Err() != nil:
-	case p.model < 0 || p.model >= len(hw.models) || hw.models[p.model].Kind != p.kind:
-		d.Fail("part %s: model %d", p.id, p.model)
-	case p.gen < 0 || p.installed > now:
-		d.Fail("part %s: generation %d installed at %d", p.id, p.gen, p.installed)
-	case p.pending != -1 && (p.failed || p.pending < now || p.pending >= s.clock.EndTick()):
-		d.Fail("part %s: failure pending at %d", p.id, p.pending)
-	}
-}
-
-// decodeInstalledParts reads the parts installed since the game began,
-// each placed as it is read. It reports false when decoding stopped
-// before the list's end, the rest of the section left unread.
-func (s *siteHardware) decodeInstalledParts(d *decoder, now int64) bool {
-	hw := s.hw
-	n := d.Count(1)
-	for range n {
-		if d.Err() != nil {
-			return false
-		}
-		p := hwPart{id: d.String(), place: registry.PartPlace(d.Byte()), at: int(d.Int())}
-		if _, taken := hw.partByID[p.id]; d.Err() == nil && (p.id == "" || taken) {
-			d.Fail("installed part %q", p.id)
-			return false
-		}
-		if !s.decodeInstalledPart(d, &p, now) {
-			return false
-		}
-		i := len(hw.parts)
-		hw.parts = append(hw.parts, p)
-		hw.partByID[p.id] = i
-		if err := hw.placePart(i, s.boxes.Count(), len(s.block.Sites)); err != nil && d.Err() == nil {
-			d.Fail("%v", err)
-		}
-	}
-	return true
-}
-
-// decodeInstalledPart reads an installed part's model, which gives its
-// kind, its state and its fee, only a line's above zero. It reports false
-// when the model is out of range or decoding failed before it.
-func (s *siteHardware) decodeInstalledPart(d *decoder, p *hwPart, now int64) bool {
-	hw := s.hw
-	m := d.Int()
-	if d.Err() == nil && (m < 0 || m >= int64(len(hw.models))) {
-		d.Fail("part %s: model %d", p.id, m)
-	}
-	if d.Err() != nil {
-		return false
-	}
-	p.kind = hw.models[m].Kind
-	s.decodePart(d, p, m, now)
-	p.fee = money.Amount(d.Int())
-	if d.Err() == nil && (p.fee < 0 || (p.fee > 0 && p.kind != kindLine)) {
-		d.Fail("part %s: a fee of %d", p.id, p.fee)
-	}
-	return true
-}
-
-// decodeArrays reads each array's lost flag and its disks' sync flags,
-// refusing an array beyond its tolerance that is not lost.
-func (s *siteHardware) decodeArrays(d *decoder) {
-	hw := s.hw
-	for k := range hw.arrays {
-		a := &hw.arrays[k]
-		a.lost = d.Bool()
-		for j := range a.inSync {
-			a.inSync[j] = d.Bool()
-		}
-		if d.Err() == nil && !a.lost && a.outOfService(hw) > a.level.Tolerates(len(a.disks)) {
-			d.Fail("an array beyond its tolerance and not lost")
-		}
-	}
 }

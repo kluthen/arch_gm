@@ -73,3 +73,12 @@ func EndsMinute(t int64) bool {
 func (c Clock) EndsDay(t int64) bool {
 	return (c.start+t+1)%SecondsPerDay == 0
 }
+
+// Seconds is a whole number of seconds; a fraction is a bug in a checked
+// scenario or an entry.
+func Seconds(d time.Duration) int64 {
+	if d < 0 || d%time.Second != 0 {
+		panic(fmt.Sprintf("sim: duration %s is not a whole, non-negative number of seconds", d))
+	}
+	return int64(d / time.Second)
+}

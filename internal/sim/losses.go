@@ -32,6 +32,9 @@ import (
 	"slices"
 	"strings"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+	"github.com/kluthen/arch_gm/internal/sim/site"
+
 	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -422,7 +425,7 @@ func (g *Game) ransomLogs() bool {
 		if g.dropWaiting(s) {
 			touched = true
 		}
-		lock := seconds(g.dur.policies[g.policyIndex(s.policy)].set.ObjectLock)
+		lock := clk.Seconds(g.dur.policies[g.policyIndex(s.policy)].set.ObjectLock)
 		if len(s.log) == 0 && len(s.broken) == 0 {
 			continue
 		}
@@ -508,9 +511,9 @@ func (g *Game) lossPhase(t int64) {
 // seconds: the scenario's, 72 h when it sets none.
 func (g *Game) settleAfter() int64 {
 	if g.sc.SettleAfter == 0 {
-		return seconds(scenario.DefaultSettleAfter)
+		return clk.Seconds(scenario.DefaultSettleAfter)
 	}
-	return seconds(g.sc.SettleAfter)
+	return clk.Seconds(g.sc.SettleAfter)
 }
 
 // shock is a settled loss's b waiting for the minute's end: the data it was
@@ -540,7 +543,7 @@ func (g *Game) shocksFor(s *segment) []float64 {
 // (MS v0.5 §17: a lost array loses the data on it where data is declared).
 func (g *Game) arrayLostData(i int) {
 	if k := g.disk.dataOn(i); k >= 0 {
-		g.loseData(k, 1, true, causeArrayLost)
+		g.loseData(k, 1, true, site.CauseArrayLost)
 	}
 }
 
@@ -639,10 +642,10 @@ func (g *Game) recordSettled(k int, l *lossState, restored bool, rpo, rto int64,
 func (g *Game) judgeLoss(k int, restored bool, rpo, rto int64) {
 	d := &g.dur.loss[k]
 	t := g.dataTargets(k)
-	if t.RPO > 0 && (!restored || rpo > seconds(t.RPO)) {
+	if t.RPO > 0 && (!restored || rpo > clk.Seconds(t.RPO)) {
 		d.rpoFailed = true
 	}
-	if t.RTO > 0 && (!restored || rto > seconds(t.RTO)) {
+	if t.RTO > 0 && (!restored || rto > clk.Seconds(t.RTO)) {
 		d.rtoFailed = true
 	}
 }

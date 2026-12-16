@@ -7,7 +7,7 @@ import (
 
 // The subsystems of the game (specs/versions/v0.5.1/master-spec.md §7.1):
 // each one's fields in its own struct, embedded in Game until it is
-// extracted (the boxes: fleet.go; the site hardware: site_hardware.go; the
+// extracted (the boxes: fleet.go; the site hardware: sim/site; the
 // books: books.go; the market: market.go; monitoring: monitoring.go). Pointer receivers only; none
 // holds a pointer to the game.
 

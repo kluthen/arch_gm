@@ -20,6 +20,8 @@ import (
 	"slices"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
 )
@@ -238,7 +240,7 @@ func (g *Game) closeSegments(t int64) error {
 		if !detmath.IsFinite(x.kb) {
 			return detmath.CheckFinite(t, "durability", "continuous "+s.policy+" KB waiting", x.kb)
 		}
-		keep := seconds(p.Retention)
+		keep := clk.Seconds(p.Retention)
 		s.log = slices.DeleteFunc(s.log, func(l logDay) bool { return (l.day+1)*secondsPerDay-g.clock.Start()+keep <= t })
 	}
 	g.restock()

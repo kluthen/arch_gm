@@ -12,6 +12,8 @@ import (
 	"slices"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -29,7 +31,7 @@ func (g *Game) NextRun(id string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 	set := g.dur.policies[k].set
-	every := seconds(set.Every)
+	every := clk.Seconds(set.Every)
 	if set.Kind == registry.PolicyContinuous || every <= 0 {
 		return time.Time{}, false
 	}
@@ -62,7 +64,7 @@ type CopyPlace struct {
 // CopyPlaces are the copies' places, in Copies' order.
 func (g *Game) CopyPlaces() []CopyPlace {
 	out := make([]CopyPlace, len(g.dur.copies))
-	if g.hardware.hw == nil {
+	if !g.hardware.Reads().HasHardware() {
 		return out
 	}
 	disks := g.Disks()
@@ -71,7 +73,7 @@ func (g *Game) CopyPlaces() []CopyPlace {
 		if p < 0 {
 			continue
 		}
-		id := g.hardware.hw.parts[p].id
+		id := g.hardware.Reads().PartID(p)
 		if n := slices.IndexFunc(disks, func(d DiskInfo) bool { return d.Part == id }); n >= 0 {
 			out[k] = CopyPlace{Disk: id, At: disks[n].At, CarriedTo: disks[n].CarriedTo, Carried: disks[n].Carried}
 		}

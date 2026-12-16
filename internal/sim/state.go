@@ -13,6 +13,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/sim/site"
+
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
@@ -293,11 +295,11 @@ type Game struct {
 	status status
 
 	// The subsystems (subsystems.go): the extracted ones named fields (the
-	// boxes: fleet.go; the site hardware: site_hardware.go; the books:
+	// boxes: fleet.go; the site hardware: sim/site; the books:
 	// books.go; the market: market.go; monitoring: monitoring.go), the
 	// others embedded, their fields promoted.
 	fleet    boxes.Fleet
-	hardware siteHardware
+	hardware site.Hardware
 	durability
 	market market
 	books  books.Books
@@ -373,7 +375,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.opening()
-	g.hardware.keepKnown(&g.boxlife)
+	g.hardware.KeepKnown(&g.boxlife)
 	return g, nil
 }
 
@@ -391,7 +393,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err := g.fleet.Build(s.Catalogue.Sizes, s.Architecture.Boxes, set.Components); err != nil {
 		return nil, err
 	}
-	if err := g.hardware.build(s, set, g.clock, &g.fleet, opt.WithoutFailureDraws); err != nil {
+	if err := g.hardware.Build(s, set, g.clock, &g.fleet, opt.WithoutFailureDraws); err != nil {
 		return nil, err
 	}
 	g.boxlife.build(&g.fleet, &g.hardware, &g.disk)
@@ -436,12 +438,9 @@ func (g *Game) buildSensors() error {
 		if e.Impl == nil {
 			return fmt.Errorf("sim: sensor %q has no implementation", e.Name)
 		}
-		if hs, ok := e.Impl.(registry.HardwareSensor); ok {
+		if _, ok := e.Impl.(registry.HardwareSensor); ok {
 			// A hardware sensor grants nothing on a box: its observables
-			// are its targets' (buildObservables).
-			for _, o := range hs.HardwareObservables() {
-				g.hardware.hwObservables = append(g.hardware.hwObservables, hwObservable{sensor: hs, grant: e.Name, name: o.Name, on: o.On})
-			}
+			// are the site hardware's (Build).
 			continue
 		}
 		g.fleet.AddSensor(e.Name, e.Impl)
@@ -611,13 +610,13 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 			}
 		}
 	case registry.TargetPart:
-		if g.hardware.hw != nil {
-			if i, ok := g.hardware.hw.partByID[ev.Target]; ok {
+		if g.hardware.Reads().HasHardware() {
+			if i, ok := g.hardware.Reads().PartIndex(ev.Target); ok {
 				return i, nil
 			}
 		}
 	case registry.TargetSite:
-		if k, ok := g.hardware.siteIndex(ev.Target); ok {
+		if k, ok := g.hardware.SiteIndex(ev.Target); ok {
 			return k, nil
 		}
 	case registry.TargetData, registry.TargetBackup:

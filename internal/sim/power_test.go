@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/rng"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -107,7 +109,7 @@ func TestALongerCutTurnsTheOfficeOffAtTheRuntime(t *testing.T) {
 		t.Fatalf("a second before power returns: box %v, want down", g.BoxState(0))
 	}
 	step(t, g, 1)
-	boot := seconds(g.fleet.BootTime(0))
+	boot := clk.Seconds(g.fleet.BootTime(0))
 	if g.BoxState(0) != registry.BoxRestarting || g.BoxCause(0) != "" || g.fleet.Pending(0) != start+7200+boot || !g.hardware.GearPowered(0) {
 		t.Fatalf("power back: box %v, cause %q, up at %d; want restarting until %d", g.BoxState(0), g.BoxCause(0), g.fleet.Pending(0), start+7200+boot)
 	}
@@ -191,7 +193,7 @@ func TestACutDuringACut(t *testing.T) {
 	if siteNowOf(g, 0).power != "off" || g.BoxState(0) != registry.BoxDown {
 		t.Fatalf("at the battery's tick: %+v, box %v; want off, down", siteNowOf(g, 0), g.BoxState(0))
 	}
-	step(t, g, start+3300-g.tick+seconds(g.fleet.BootTime(0))+60)
+	step(t, g, start+3300-g.tick+clk.Seconds(g.fleet.BootTime(0))+60)
 	if siteNowOf(g, 0).power != "on" || g.BoxState(0) != registry.BoxUp {
 		t.Fatalf("after the cut and the boot: %+v, box %v; want on, up", siteNowOf(g, 0), g.BoxState(0))
 	}
@@ -240,7 +242,7 @@ func TestPowerReturningBootsEveryBoxNotUp(t *testing.T) {
 			if g.BoxState(0) != registry.BoxRestarting {
 				t.Fatalf("power back: %v, want restarting", g.BoxState(0))
 			}
-			step(t, g, seconds(g.fleet.BootTime(0)))
+			step(t, g, clk.Seconds(g.fleet.BootTime(0)))
 			want, cause := registry.BoxUp, ""
 			if psuFailed {
 				want, cause = registry.BoxDown, causePart
@@ -260,7 +262,7 @@ func TestRestartWhileOffStaysDown(t *testing.T) {
 	cut(g, 2*time.Hour)
 	g.Queue(restart("app"))
 	step(t, g, 1)
-	step(t, g, seconds(g.fleet.BootTime(0)))
+	step(t, g, clk.Seconds(g.fleet.BootTime(0)))
 	if g.BoxState(0) != registry.BoxDown || g.BoxCause(0) != causePower {
 		t.Errorf("a restart while off: %v, cause %q; want down, power", g.BoxState(0), g.BoxCause(0))
 	}

@@ -17,6 +17,9 @@ package sim
 import (
 	"fmt"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+	"github.com/kluthen/arch_gm/internal/sim/site"
+
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
 )
@@ -51,12 +54,12 @@ type boxlife struct {
 	regionUntil int64
 
 	boxes *boxes.Fleet
-	site  *siteHardware
+	site  *site.Hardware
 	disks *disks
 }
 
 // build hands boxlife what it calls.
-func (l *boxlife) build(boxes *boxes.Fleet, site *siteHardware, disks *disks) {
+func (l *boxlife) build(boxes *boxes.Fleet, site *site.Hardware, disks *disks) {
 	l.boxes, l.site, l.disks = boxes, site, disks
 }
 
@@ -69,7 +72,7 @@ func (l *boxlife) build(boxes *boxes.Fleet, site *siteHardware, disks *disks) {
 // run is not checked. player says the change is the player's own. It returns
 // the completion's tick, −1 for none.
 func (l *boxlife) change(i int, c registry.BoxChange, from int64, player bool) (pending int64) {
-	l.site.endBoot(i)
+	l.site.EndBoot(i)
 	if l.boxes.State(i) == registry.BoxRestoring {
 		// A restoring box leaves it by its recovery's end or failure only
 		// (MS v0.5 §15.5): never by a change.
@@ -87,7 +90,7 @@ func (l *boxlife) change(i int, c registry.BoxChange, from int64, player bool) (
 	}
 	pending = -1
 	if c.For > 0 {
-		pending = from + seconds(c.For)
+		pending = from + clk.Seconds(c.For)
 	}
 	l.boxes.SetState(i, c.To)
 	l.boxes.EmptyQueue(i)
@@ -111,7 +114,7 @@ func (l *boxlife) complete(i int, gen, t int64) (kind string, own bool) {
 	default:
 		panic(fmt.Sprintf("sim: box %s: a completion while %v", l.boxes.ID(i), st))
 	}
-	l.site.endBoot(i)
+	l.site.EndBoot(i)
 	if !l.runs(i) {
 		l.change(i, registry.BoxChange{To: registry.BoxDown}, t, false)
 		return "", false
@@ -163,19 +166,36 @@ func (l *boxlife) endDataRestore(i int) {
 	l.boxes.Await(i, false, -1)
 }
 
+// settled is what settle returns for the coordinator to hand on: nothing, or
+// one of two things a box's change means for another receiver (facts.go's
+// table of returns).
+type settled uint8
+
+const (
+	// settledNothing is nothing to hand on.
+	settledNothing settled = iota
+	// settledRestoringChanged is "a restoring box changed", for durability to
+	// judge.
+	settledRestoringChanged
+	// settledSwapBooted is "the swap booted the box", for the site hardware to
+	// mark the boot as the player's.
+	settledSwapBooted
+	settledKinds
+)
+
 // The site hardware's facts it receives (facts.go).
 
 // settle brings box i in line with its hardware at tick t, its equipment
-// changed: a restoring box is durability's to judge, returned as the fact
-// "a restoring box changed"; else down, with no return, when it can no
+// changed: a restoring box is durability's to judge, returned as "a restoring
+// box changed"; else down, with no return, when it can no
 // longer run and is not down already; booting (restarting for its boot time)
 // when it was down for want of a power supply, unpowered, and now can run,
-// which, the player's own swap having made the change, returns the fact "the
-// swap booted the box".
-func (l *boxlife) settle(i int, unpowered, swap bool, t int64) fact {
+// which, the player's own swap having made the change, returns "the swap
+// booted the box".
+func (l *boxlife) settle(i int, unpowered, swap bool, t int64) settled {
 	switch st := l.boxes.State(i); {
 	case st == registry.BoxRestoring:
-		return fact{kind: factRestoringChanged, at: i}
+		return settledRestoringChanged
 	case !l.runs(i):
 		if st != registry.BoxDown {
 			l.change(i, registry.BoxChange{To: registry.BoxDown}, t, false)
@@ -183,10 +203,10 @@ func (l *boxlife) settle(i int, unpowered, swap bool, t int64) fact {
 	case unpowered && st == registry.BoxDown:
 		l.change(i, registry.BoxChange{To: registry.BoxRestarting, For: l.boxes.BootTime(i)}, t, false)
 		if swap {
-			return fact{kind: factSwapBooted, at: i}
+			return settledSwapBooted
 		}
 	}
-	return fact{}
+	return settledNothing
 }
 
 // powerBack boots box i at tick t, its site's power back: restarting for its
@@ -205,7 +225,7 @@ func (l *boxlife) reinstallEnded(i int, t int64) {
 	if l.boxes.State(i) != registry.BoxDown || !l.runs(i) {
 		return
 	}
-	l.site.awaitBoot(i, l.change(i, registry.BoxChange{To: registry.BoxRestarting, For: l.boxes.BootTime(i)}, t, false))
+	l.site.AwaitBoot(i, l.change(i, registry.BoxChange{To: registry.BoxRestarting, For: l.boxes.BootTime(i)}, t, false))
 }
 
 // The questions.
@@ -216,7 +236,7 @@ func (l *boxlife) runs(i int) bool {
 	if l.encrypted(i) {
 		return false
 	}
-	return l.site.runs(i)
+	return l.site.Runs(i)
 }
 
 // serves tells whether box i serves this tick: up and reached by one of its
@@ -239,7 +259,7 @@ func (l *boxlife) reachedByCallers(i int) bool {
 	if l.regionBlocks(i) {
 		return false
 	}
-	return l.site.reached(i)
+	return l.site.Reached(i)
 }
 
 // regionBlocks tells whether a region outage in progress cuts box i off: a
@@ -250,14 +270,14 @@ func (l *boxlife) regionBlocks(i int) bool { return l.regionUntil > 0 && l.site.
 // site box with its site on and a working power supply. A restoring box is
 // judged by it alone (MS v0.5 §15.5).
 func (l *boxlife) hasPower(i int) bool {
-	return !l.site.siteBox(i) || (l.site.sitePowered(i) && l.site.powered(i))
+	return !l.site.SiteBox(i) || (l.site.SitePowered(i) && l.site.Powered(i))
 }
 
 // PlayerReaches tells whether the player reaches box i, its metrics and a
 // remote action: not while a region outage cuts it off; then the hardware's
 // say. It answers the site hardware's Reacher.
 func (l *boxlife) PlayerReaches(i int) bool {
-	return !l.regionBlocks(i) && l.site.playerReaches(i)
+	return !l.regionBlocks(i) && l.site.PlayerReaches(i)
 }
 
 // encrypted tells whether box i is encrypted: it cannot run.

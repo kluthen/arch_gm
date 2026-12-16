@@ -15,6 +15,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim/notice"
+	"github.com/kluthen/arch_gm/internal/sim/site"
 )
 
 // NoticeKind is a notice's kind: the name of its registry entry.
@@ -27,7 +28,7 @@ const (
 	NoticeCustomersLost   NoticeKind = "customers_lost"
 	NoticeCustomersWon    NoticeKind = "customers_won"
 	NoticeBilling         NoticeKind = "billing"
-	NoticeActionStarted   NoticeKind = "action_started"
+	NoticeActionStarted   NoticeKind = site.NoticeActionStarted
 	NoticeActionCompleted NoticeKind = "action_completed"
 	NoticeObjectiveMet    NoticeKind = "objective_met"
 	NoticeObjectiveFailed NoticeKind = "objective_failed"

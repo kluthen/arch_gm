@@ -17,7 +17,8 @@ package sim
 
 import (
 	"fmt"
-	"slices"
+
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 )
@@ -57,7 +58,7 @@ func (g *Game) downForRecovery(i int) bool {
 
 // arrayLost tells whether site box i's array is lost.
 func (g *Game) arrayLost(i int) bool {
-	return g.SiteBox(i) && g.hardware.hw.arrays[g.hardware.hw.array[i]].lost
+	return g.hardware.Reads().ArrayLost(i)
 }
 
 // Recoverable tells whether the restore button offers box i an image restore
@@ -70,8 +71,7 @@ func (g *Game) needsSwap(i int) bool {
 	if !g.arrayLost(i) {
 		return false
 	}
-	a := &g.hardware.hw.arrays[g.hardware.hw.array[i]]
-	return slices.ContainsFunc(a.disks, func(d int) bool { return g.hardware.hw.parts[d].failed })
+	return g.hardware.Reads().ArrayHasFailedDisk(i)
 }
 
 // reinstallSeconds is the time of box i's reinstall: its hardware's on a
@@ -79,9 +79,9 @@ func (g *Game) needsSwap(i int) bool {
 func (g *Game) reinstallSeconds(i int) int64 {
 	b := g.sc.Architecture.Boxes[i]
 	if b.Hardware != nil {
-		return seconds(b.Hardware.ReinstallTime)
+		return clk.Seconds(b.Hardware.ReinstallTime)
 	}
-	return seconds(b.Params[registry.ReinstallTime].Duration)
+	return clk.Seconds(b.Params[registry.ReinstallTime].Duration)
 }
 
 // beginReinstall starts the reinstall of box i, which is down for a lost
@@ -129,7 +129,7 @@ func (g *Game) recoveryPhase(t int64) {
 func (g *Game) finishReinstall(i int) {
 	box := g.fleet.ID(i)
 	if g.SiteBox(i) {
-		g.hardware.remakeArray(i)
+		g.hardware.RemakeArray(i)
 		if g.arrayLost(i) {
 			g.endFailed(i, reasonArrayLost)
 			return

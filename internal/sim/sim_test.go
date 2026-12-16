@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/content"
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/ledger"
@@ -623,7 +625,7 @@ func TestRestartDuringAutoRecoveryWait(t *testing.T) {
 	g.Queue(restart("app"))
 	step(t, g, 1)
 	wantBox(t, g, app, registry.BoxRestarting, "vm-1")
-	boot := seconds(g.fleet.BootTime(app))
+	boot := clk.Seconds(g.fleet.BootTime(app))
 	stepTo(t, g, crashTick+60+boot)
 	wantBox(t, g, app, registry.BoxRestarting, "vm-1")
 	step(t, g, 1)
@@ -661,7 +663,7 @@ func TestManualCrashThenResize(t *testing.T) {
 	if g.fleet.BilledSize(app) != "vm-2" || !g.OwnActionInProgress(app) {
 		t.Fatalf("a resizing box billed at %s, own action %v", g.fleet.BilledSize(app), g.OwnActionInProgress(app))
 	}
-	stepTo(t, g, crashTick+3600+seconds(g.fleet.BootTime(app))+1)
+	stepTo(t, g, crashTick+3600+clk.Seconds(g.fleet.BootTime(app))+1)
 	wantBox(t, g, app, registry.BoxUp, "vm-2")
 	if g.OwnActionInProgress(app) {
 		t.Error("the resize is still in progress once the box is up")
@@ -693,7 +695,7 @@ func TestActionAppliesInItsTicksQueuePhase(t *testing.T) {
 	if flowSaw != registry.BoxRestarting {
 		t.Errorf("tick 100's flow saw the box %v, want restarting", flowSaw)
 	}
-	boot := seconds(g.fleet.BootTime(app))
+	boot := clk.Seconds(g.fleet.BootTime(app))
 	if g.fleet.Pending(app) != 100+boot {
 		t.Errorf("the restart completes at %d, want %d", g.fleet.Pending(app), 100+boot)
 	}
@@ -758,7 +760,7 @@ func TestOutOfMemoryRestart(t *testing.T) {
 	}
 	// Killed at the end of tick k's flow: restarting from tick k + 1.
 	wantBox(t, g, app, registry.BoxRestarting, "vm-1")
-	boot := seconds(g.fleet.BootTime(app))
+	boot := clk.Seconds(g.fleet.BootTime(app))
 	if g.fleet.Pending(app) != k+1+boot || g.OwnActionInProgress(app) {
 		t.Fatalf("pending %d, own %v; want %d, false", g.fleet.Pending(app), g.OwnActionInProgress(app), k+1+boot)
 	}
@@ -783,7 +785,7 @@ func TestPlayerActionDuringOutOfMemoryRestart(t *testing.T) {
 			stepTo(t, g, k+10)
 			g.Queue(a)
 			step(t, g, 1)
-			boot := seconds(g.fleet.BootTime(app))
+			boot := clk.Seconds(g.fleet.BootTime(app))
 			if g.fleet.Pending(app) != k+10+boot || !g.OwnActionInProgress(app) {
 				t.Fatalf("pending %d, own %v; want %d, true", g.fleet.Pending(app), g.OwnActionInProgress(app), k+10+boot)
 			}
@@ -1103,7 +1105,7 @@ func TestEachNoticeKind(t *testing.T) {
 			}
 		}
 	}
-	boot := seconds(g.fleet.BootTime(app))
+	boot := clk.Seconds(g.fleet.BootTime(app))
 	want := []struct {
 		kind NoticeKind
 		sev  Severity
