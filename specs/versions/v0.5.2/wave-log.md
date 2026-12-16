@@ -291,3 +291,14 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
     the two test files only. Later briefs forbid resetting the wave
     branch.
   - Figures (builder; the senior's added later): 2 agents, 64 tool calls, 5.6M tokens in / 46k out, max context 133k, $1.70 at API prices
+- **Chunk 5 paused (WIP 2c4ed725)** at the builder's call limit (76
+  calls). `order_flow_test.go`, a tracer folding hash, notices, minute
+  observables and ledger per point. Pinned so far: row 11 (backlog and
+  I/O backlog before the memory kill; three boxes killed on one tick),
+  row 9 (arrivals before restores; restores before runs, which pins row
+  13's restore leg against a run), row 12 (five orders). Open: the
+  surviving swaps of rows 9, 11, 12 (a pin or a proof each), row 10,
+  row 13's shipping, row 14. The builder reads `chargeEgress` against
+  `finishTransfers` as observable (a surgery test owed). A
+  senior-executor resumes from the WIP (the handover at
+  `/tmp/claude-1001/s/615896994578/scratchpad/briefs/c5-resume.md`).
