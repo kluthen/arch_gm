@@ -1003,3 +1003,22 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   (standing), G5 (cut 1 ends at chunk 13), G6, G7, G8, G9. Branch left:
   `v0.5.2-w3` until it merges. Baseline for wave 4's Go benchmarks: this
   gate's best of three (above). No chunk over 350k (chunk 10 at 248k).
+
+## Wave 4 — chunks 11, 12 (started 2026-12-16)
+
+- **Branch:** `v0.5.2-w4` from `main` ba17708b, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w4`. κ = 1 (default; the owner
+  set none for this wave): 11a, 11b, then 12a, 12b, a chain.
+- **Preflight** (documentalist, a92b7314): 11 PROCEED, 12 PROCEED; no
+  owner decision needed. Captures (DRAFT, ARCHITECTURE):
+  `specification_sim_boxes_api`, `specification_sim_books_api` (the
+  11 → 12 edge), `specification_sim_site_api` (12). `atd index` timed
+  out (120 s): entries resolved by id and by reading. For the wave
+  sync: `module_simulation`, `module_internal_packages` (both chunks),
+  `specification_sim_site_facts`, `_fact_routing` (D610),
+  `specification_sim_clock` (`seconds`).
+- **Plan v17** (spec-writer, 5c7472dd): the preflight's Atoms lines
+  (chunks 11, 12; `specification_package_dependencies` is STABLE, a
+  change to it a stop); chunk 11's Changes gain `decode.go`,
+  `state.go`, `restore_test.go`; waves table updated. `chunk-cost
+  plan`: 11 ~208k, 12 ~224k, both with their a/b split.
