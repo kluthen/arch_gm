@@ -48,8 +48,8 @@ func (f *fleet) sizeOf(id string) *scenario.Size {
 
 // sizeID is id when it is a size of the catalogue, else a failure.
 func (f *fleet) sizeID(d *decoder, id string) string {
-	if _, ok := f.sizes[id]; d.err == nil && !ok {
-		d.fail("unknown size %q", id)
+	if _, ok := f.sizes[id]; d.Err() == nil && !ok {
+		d.Fail("unknown size %q", id)
 	}
 	return id
 }
@@ -219,16 +219,16 @@ func (f *fleet) checkMinute(t int64, order []int) error {
 func (f *fleet) encode(e *encoder) {
 	for i := range f.boxes {
 		b := &f.boxes[i]
-		e.byte(boxStateCode(b.state))
-		e.int(b.gen)
-		e.string(b.size)
-		e.string(b.billed)
-		e.bool(b.own)
-		e.int(b.pending)
-		e.float(b.backlog)
+		e.Byte(boxStateCode(b.state))
+		e.Int(b.gen)
+		e.String(b.size)
+		e.String(b.billed)
+		e.Bool(b.own)
+		e.Int(b.pending)
+		e.Float(b.backlog)
 		for _, r := range b.readings {
-			e.int(r.Value)
-			e.bool(r.Data)
+			e.Int(r.Value)
+			e.Bool(r.Data)
 		}
 	}
 }
@@ -237,15 +237,15 @@ func (f *fleet) encode(e *encoder) {
 func (f *fleet) decode(d *decoder) {
 	for i := range f.boxes {
 		b := &f.boxes[i]
-		b.state = registry.BoxUp + registry.BoxState(d.enum(boxStateCode(registry.BoxRestoring)+1, "box state"))
-		b.gen = d.int()
-		b.size = f.sizeID(d, d.string())
-		b.billed = f.sizeID(d, d.string())
-		b.own = d.bool()
-		b.pending = d.int()
-		b.backlog = d.float()
+		b.state = registry.BoxUp + registry.BoxState(d.Enum(boxStateCode(registry.BoxRestoring)+1, "box state"))
+		b.gen = d.Int()
+		b.size = f.sizeID(d, d.String())
+		b.billed = f.sizeID(d, d.String())
+		b.own = d.Bool()
+		b.pending = d.Int()
+		b.backlog = d.Float()
 		for k := range b.readings {
-			b.readings[k] = registry.Reading{Value: d.int(), Data: d.bool()}
+			b.readings[k] = registry.Reading{Value: d.Int(), Data: d.Bool()}
 		}
 	}
 }
@@ -254,9 +254,9 @@ func (f *fleet) decode(d *decoder) {
 func (f *fleet) encodeMinute(e *encoder, order []int) {
 	for _, b := range order {
 		bm := &f.boxMinute[b]
-		e.int(bm.Up)
-		e.float(bm.BusySum)
-		e.float(bm.MemShareSum)
+		e.Int(bm.Up)
+		e.Float(bm.BusySum)
+		e.Float(bm.MemShareSum)
 	}
 }
 
@@ -264,8 +264,8 @@ func (f *fleet) encodeMinute(e *encoder, order []int) {
 func (f *fleet) decodeMinute(d *decoder, order []int) {
 	for _, b := range order {
 		bm := &f.boxMinute[b]
-		bm.Up = d.int()
-		bm.BusySum = d.float()
-		bm.MemShareSum = d.float()
+		bm.Up = d.Int()
+		bm.BusySum = d.Float()
+		bm.MemShareSum = d.Float()
 	}
 }

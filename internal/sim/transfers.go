@@ -129,7 +129,7 @@ func (g *Game) Runs() []RunInfo {
 		if x.gb > 0 {
 			p = 1 - x.kb/(x.gb*kbPerGB)
 		}
-		out = append(out, RunInfo{Policy: x.policy, Target: x.to, Started: g.clock.instant(x.point), Progress: p})
+		out = append(out, RunInfo{Policy: x.policy, Target: x.to, Started: g.clock.Instant(x.point), Progress: p})
 	}
 	return out
 }
@@ -221,8 +221,8 @@ func (g *Game) settleWays() {
 
 // startsMonth tells whether tick t is 00:00 UTC on a 1st.
 func (g *Game) startsMonth(t int64) bool {
-	at := g.clock.instant(t)
-	return at.Day() == 1 && (g.clock.start+t)%secondsPerDay == 0
+	at := g.clock.Instant(t)
+	return at.Day() == 1 && (g.clock.Start()+t)%secondsPerDay == 0
 }
 
 // runDue tells whether a policy's schedule starts a run at t: a full or an
@@ -233,7 +233,7 @@ func (g *Game) runDue(set registry.PolicySettings, t int64) bool {
 	if set.Kind == registry.PolicyContinuous || every <= 0 {
 		return false
 	}
-	return ((g.clock.start+t-set.At)%every+every)%every == 0
+	return ((g.clock.Start()+t-set.At)%every+every)%every == 0
 }
 
 // BackupNow runs policy id now, as the backup action does in the queue
@@ -393,7 +393,7 @@ func (g *Game) endTransfer(k int) {
 // backupFailed gives the notice of run x failed at its target.
 func (g *Game) backupFailed(x transfer, reason string) {
 	g.notify(NoticeBackupFailed, Warning, fmt.Sprintf("Backup %s to %s failed: %s.", x.policy, x.to, reason),
-		Field{"policy", x.policy}, Field{"target", x.to}, Field{"reason", reason})
+		Field{Name: "policy", Value: x.policy}, Field{Name: "target", Value: x.to}, Field{Name: "reason", Value: reason})
 }
 
 // dropTransfers stops the run of a changed or deleted policy, and a

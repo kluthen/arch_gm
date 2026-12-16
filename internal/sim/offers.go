@@ -149,9 +149,9 @@ func (m *market) openOffer(i int, n, tick int64) (int, bool) {
 	k := len(m.offers) - 1
 	op := &m.offers[k]
 	id, t := m.offerID(op), ev.offer.Title
-	deadline := registry.InstantText(m.clock.instant(m.deadline(op)))
-	m.out.notify(tick, NoticeOfferReceived, Info, fmt.Sprintf("Offer received: %s. Answer by %s.", t, deadline),
-		Field{"offer", id}, Field{"title", t}, Field{"deadline", deadline})
+	deadline := registry.InstantText(m.clock.Instant(m.deadline(op)))
+	m.out.Notify(tick, NoticeOfferReceived, Info, fmt.Sprintf("Offer received: %s. Answer by %s.", t, deadline),
+		Field{Name: "offer", Value: id}, Field{Name: "title", Value: t}, Field{Name: "deadline", Value: deadline})
 	return k, ev.accept
 }
 
@@ -178,7 +178,7 @@ func (m *market) answerOffer(k int, accept bool, tick int64) bool {
 	id, t := m.offerID(o), m.terms(o).Title
 	if !accept {
 		o.status = OfferDeclined
-		m.out.notify(tick, NoticeOfferDeclined, Info, fmt.Sprintf("Offer declined: %s.", t), Field{"offer", id}, Field{"title", t})
+		m.out.Notify(tick, NoticeOfferDeclined, Info, fmt.Sprintf("Offer declined: %s.", t), Field{Name: "offer", Value: id}, Field{Name: "title", Value: t})
 		return false
 	}
 	o.rank = int64(m.acceptedOffers())
@@ -191,7 +191,7 @@ func (m *market) answerOffer(k int, accept bool, tick int64) bool {
 func (m *market) offerAccepted(k int, tick int64) {
 	o := &m.offers[k]
 	id, t := m.offerID(o), m.terms(o).Title
-	m.out.notify(tick, NoticeOfferAccepted, Info, fmt.Sprintf("Offer accepted: %s.", t), Field{"offer", id}, Field{"title", t})
+	m.out.Notify(tick, NoticeOfferAccepted, Info, fmt.Sprintf("Offer accepted: %s.", t), Field{Name: "offer", Value: id}, Field{Name: "title", Value: t})
 }
 
 // acceptedOffers is how many offers have been accepted.
@@ -216,8 +216,8 @@ func (m *market) lapseOffers(t int64) {
 		}
 		o.status, o.answered = OfferLapsed, t
 		id, title := m.offerID(o), m.terms(o).Title
-		m.out.notify(t, NoticeOfferLapsed, Warning, fmt.Sprintf("Offer lapsed unanswered: %s.", title),
-			Field{"offer", id}, Field{"title", title})
+		m.out.Notify(t, NoticeOfferLapsed, Warning, fmt.Sprintf("Offer lapsed unanswered: %s.", title),
+			Field{Name: "offer", Value: id}, Field{Name: "title", Value: title})
 	}
 }
 
@@ -254,11 +254,11 @@ func (g *Game) Offers() []OfferInfo {
 		t := g.market.terms(o)
 		out[k] = OfferInfo{
 			ID: g.market.offerID(o), Category: t.Category, Title: t.Title, Offer: t.Text, Requirements: t.Requirements,
-			Opened: g.clock.instant(o.opened), Deadline: g.clock.instant(g.market.deadline(o)), Status: o.status,
+			Opened: g.clock.Instant(o.opened), Deadline: g.clock.Instant(g.market.deadline(o)), Status: o.status,
 			OpenedTick: o.opened, Effects: g.effectInfos(o),
 		}
 		if o.answered >= 0 {
-			out[k].Answered = g.clock.instant(o.answered)
+			out[k].Answered = g.clock.Instant(o.answered)
 		}
 	}
 	return out
@@ -319,7 +319,7 @@ var offersSection = &optionalSection{
 	},
 	decode: func(g *Game, d *decoder) {
 		g.market.decodeOffers(d, g.tick)
-		if d.err == nil {
+		if d.Err() == nil {
 			g.deriveOffers()
 			g.decodeAddedObjectives(d)
 		}
@@ -327,15 +327,15 @@ var offersSection = &optionalSection{
 }
 
 func (m *market) encodeOffers(e *encoder) {
-	e.int(int64(len(m.offers)))
+	e.Int(int64(len(m.offers)))
 	for k := range m.offers {
 		o := &m.offers[k]
-		e.int(int64(o.event))
-		e.int(o.occ)
-		e.byte(uint8(o.status))
-		e.int(o.opened)
-		e.int(o.answered)
-		e.int(o.rank)
+		e.Int(int64(o.event))
+		e.Int(o.occ)
+		e.Byte(uint8(o.status))
+		e.Int(o.opened)
+		e.Int(o.answered)
+		e.Int(o.rank)
 	}
 }
 
@@ -344,16 +344,16 @@ func (m *market) encodeOffers(e *encoder) {
 func (g *Game) encodeAddedObjectives(e *encoder) {
 	for i := len(g.sc.Objectives); i < len(g.objectives); i++ {
 		o := &g.objectives[i]
-		e.byte(uint8(o.status))
+		e.Byte(uint8(o.status))
 		if counting(o) {
-			e.int(o.since)
+			e.Int(o.since)
 		}
 	}
 }
 
 func (m *market) decodeOffers(d *decoder, tick int64) {
-	n := d.count(41)
-	if d.err != nil {
+	n := d.Count(41)
+	if d.Err() != nil {
 		return
 	}
 	m.offers = m.offers[:0]
@@ -369,14 +369,14 @@ func (m *market) decodeOffers(d *decoder, tick int64) {
 		m.offers = append(m.offers, o)
 	}
 	if len(m.offers) != m.firedOffers() {
-		d.fail("%d offers, and %d opportunities fired", len(m.offers), m.firedOffers())
+		d.Fail("%d offers, and %d opportunities fired", len(m.offers), m.firedOffers())
 		return
 	}
 	if !m.checkRanks(d, len(ranks)) {
 		return
 	}
 	if len(m.sc.Objectives)+m.addedObjectiveCount() > scenario.MaxObjectives {
-		d.fail("the accepted offers add objectives past the %d a game holds", scenario.MaxObjectives)
+		d.Fail("the accepted offers add objectives past the %d a game holds", scenario.MaxObjectives)
 		return
 	}
 }
@@ -386,28 +386,28 @@ func (m *market) decodeOffers(d *decoder, tick int64) {
 // and answered within its deadline, its acceptance rank set when accepted.
 func (m *market) decodeOffer(d *decoder, tick int64) (offer, bool) {
 	var o offer
-	ev := d.int()
-	o.occ = d.int()
-	o.status = OfferStatus(d.enum(uint8(OfferLapsed)+1, "offer status"))
-	o.opened, o.answered, o.rank = d.int(), d.int(), d.int()
-	if d.err != nil {
+	ev := d.Int()
+	o.occ = d.Int()
+	o.status = OfferStatus(d.Enum(uint8(OfferLapsed)+1, "offer status"))
+	o.opened, o.answered, o.rank = d.Int(), d.Int(), d.Int()
+	if d.Err() != nil {
 		return o, false
 	}
 	if ev < 0 || ev >= int64(len(m.events)) || m.events[ev].offer == nil {
-		d.fail("an offer from event %d, which opens none", ev)
+		d.Fail("an offer from event %d, which opens none", ev)
 		return o, false
 	}
 	o.event = int(ev)
 	if !m.offerFired(&o) {
-		d.fail("offer %d:%d opened at tick %d by no occurrence that fired then", ev, o.occ, o.opened)
+		d.Fail("offer %d:%d opened at tick %d by no occurrence that fired then", ev, o.occ, o.opened)
 		return o, false
 	}
 	if k := len(m.offers); k > 0 && compareOffers(&m.offers[k-1], &o) >= 0 {
-		d.fail("the offers are not in opening order")
+		d.Fail("the offers are not in opening order")
 		return o, false
 	}
 	m.checkAnswer(d, &o, tick)
-	return o, d.err == nil
+	return o, d.Err() == nil
 }
 
 // checkAnswer checks an offer's status against its answer and its
@@ -416,13 +416,13 @@ func (m *market) checkAnswer(d *decoder, o *offer, tick int64) {
 	dl := m.deadline(o)
 	switch {
 	case o.status == OfferOpen && (o.answered != -1 || dl < tick):
-		d.fail("offer %s: open, answered at %d, its deadline %d, at tick %d", m.offerID(o), o.answered, dl, tick)
+		d.Fail("offer %s: open, answered at %d, its deadline %d, at tick %d", m.offerID(o), o.answered, dl, tick)
 	case o.status != OfferOpen && (o.answered < o.opened || o.answered > dl || o.answered >= tick):
-		d.fail("offer %s: answered at tick %d, out of %d to %d", m.offerID(o), o.answered, o.opened, dl)
+		d.Fail("offer %s: answered at tick %d, out of %d to %d", m.offerID(o), o.answered, o.opened, dl)
 	case o.status == OfferLapsed && o.answered != dl:
-		d.fail("offer %s: lapsed at tick %d, not its deadline %d", m.offerID(o), o.answered, dl)
+		d.Fail("offer %s: lapsed at tick %d, not its deadline %d", m.offerID(o), o.answered, dl)
 	case (o.status == OfferAccepted) != (o.rank >= 0) || o.rank < -1:
-		d.fail("offer %s: %s with acceptance rank %d", m.offerID(o), o.status, o.rank)
+		d.Fail("offer %s: %s with acceptance rank %d", m.offerID(o), o.status, o.rank)
 	}
 }
 
@@ -436,14 +436,14 @@ func (m *market) checkRanks(d *decoder, n int) bool {
 			continue
 		}
 		if o.rank >= int64(n) || byRank[o.rank] != nil {
-			d.fail("offer %s: acceptance rank %d of %d accepted", m.offerID(o), o.rank, n)
+			d.Fail("offer %s: acceptance rank %d of %d accepted", m.offerID(o), o.rank, n)
 			return false
 		}
 		byRank[o.rank] = o
 	}
 	for r := 1; r < len(byRank); r++ {
 		if byRank[r].answered < byRank[r-1].answered {
-			d.fail("offer %s: accepted at tick %d, before offer %s of an earlier rank", m.offerID(byRank[r]),
+			d.Fail("offer %s: accepted at tick %d, before offer %s of an earlier rank", m.offerID(byRank[r]),
 				byRank[r].answered, m.offerID(byRank[r-1]))
 			return false
 		}
@@ -456,10 +456,10 @@ func (m *market) checkRanks(d *decoder, n int) bool {
 func (g *Game) decodeAddedObjectives(d *decoder) {
 	for i := len(g.sc.Objectives); i < len(g.objectives); i++ {
 		o := &g.objectives[i]
-		o.status = ObjectiveStatus(d.enum(uint8(ObjectiveUnresolved)+1, "objective status"))
+		o.status = ObjectiveStatus(d.Enum(uint8(ObjectiveUnresolved)+1, "objective status"))
 		if counting(o) {
-			if o.since = d.int(); d.err == nil && o.since < 0 {
-				d.fail("objective %d: a count of %d", i, o.since)
+			if o.since = d.Int(); d.Err() == nil && o.since < 0 {
+				d.Fail("objective %d: a count of %d", i, o.since)
 			}
 		}
 	}
@@ -503,12 +503,12 @@ func (m *market) offerFired(o *offer) bool {
 // offers brought are checked against their first term's start (spec D244).
 func (g *Game) consistency(d *decoder) {
 	if err := g.market.checkBroughtSegments(g.tick); err != nil {
-		d.fail("%v", err)
+		d.Fail("%v", err)
 		return
 	}
 	for _, f := range g.failures {
 		if !f.Bankrupt && f.Objective >= len(g.objectives) {
-			d.fail("failure of objective %d, of %d", f.Objective, len(g.objectives))
+			d.Fail("failure of objective %d, of %d", f.Objective, len(g.objectives))
 			return
 		}
 	}
@@ -529,12 +529,12 @@ func (m *market) checkOfferPushes(d *decoder, tick int64) bool {
 		}
 		seg, params, delay, ok := m.offerPush(int(p.origin.index), int(p.origin.sub))
 		if !ok || seg != p.segment {
-			d.fail("a push from offer %d's effect %d on segment %d that it does not start", p.origin.index, p.origin.sub, p.segment)
+			d.Fail("a push from offer %d's effect %d on segment %d that it does not start", p.origin.index, p.origin.sub, p.segment)
 			return false
 		}
 		p.p = params
 		if start := m.offers[p.origin.index].answered + seconds(delay); p.start != start || tick > p.end() {
-			d.fail("a push from an offer started at tick %d, not %d, or not running at tick %d", p.start, start, tick)
+			d.Fail("a push from an offer started at tick %d, not %d, or not running at tick %d", p.start, start, tick)
 			return false
 		}
 		relaid = true

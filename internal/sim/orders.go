@@ -296,7 +296,7 @@ func (s *siteHardware) swapPart(i int, model, by string, t int64, co hwPorts) {
 	label := s.partLabel(i)
 	m := &s.hw.models[p.model]
 	co.notify(NoticePartSwapped, Info, label+" swapped "+doerWords(by)+" ("+m.Label+").",
-		s.partNoticeFields(i, Field{"model", m.ID}, Field{"model_label", m.Label}, Field{"by", by})...)
+		s.partNoticeFields(i, Field{Name: "model", Value: m.ID}, Field{Name: "model_label", Value: m.Label}, Field{Name: "by", Value: by})...)
 }
 
 // InstallSpare installs a spare of the model from the shelf of the site
@@ -315,7 +315,7 @@ func (s *siteHardware) installSpare(place registry.PartPlace, at int, model, by 
 	i := s.installPart(co.newPartID(), place, at, model, t, co)
 	m := &s.hw.models[s.hw.parts[i].model]
 	co.notify(NoticePartInstalled, Info, s.partLabel(i)+" installed "+doerWords(by)+" ("+m.Label+").",
-		s.partNoticeFields(i, Field{"model", m.ID}, Field{"model_label", m.Label}, Field{"by", by})...)
+		s.partNoticeFields(i, Field{Name: "model", Value: m.ID}, Field{Name: "model_label", Value: m.Label}, Field{Name: "by", Value: by})...)
 }
 
 // SubscribeLine subscribes a line of the model at site k: its fee the
@@ -369,11 +369,11 @@ func (g *Game) newPartID() string {
 // label, then more, then its box or its site.
 func (s *siteHardware) partNoticeFields(i int, more ...Field) []Field {
 	p := &s.hw.parts[i]
-	fs := append([]Field{{"part", p.id}, {"part_label", s.partLabel(i)}}, more...)
+	fs := append([]Field{{Name: "part", Value: p.id}, {Name: "part_label", Value: s.partLabel(i)}}, more...)
 	if p.place == registry.PlaceSite {
-		return append(fs, Field{"site", s.block.Sites[p.at].ID})
+		return append(fs, Field{Name: "site", Value: s.block.Sites[p.at].ID})
 	}
-	return append(fs, Field{"box", s.boxes.boxes[p.at].id})
+	return append(fs, Field{Name: "box", Value: s.boxes.boxes[p.at].id})
 }
 
 // doerWords are the words naming a doer in a notice.
@@ -414,7 +414,7 @@ func applyDeliveries(s *siteHardware, co hwPorts, t, _ int64) {
 			spares = "spare"
 		}
 		co.notify(NoticePartsDelivered, Info, fmt.Sprintf("%d %s delivered to %s: %s.", o.count, spares, st.Label, m.Label),
-			Field{"site", st.ID}, Field{"model", m.ID}, Field{"model_label", m.Label}, Field{"count", intText(o.count)})
+			Field{Name: "site", Value: st.ID}, Field{Name: "model", Value: m.ID}, Field{Name: "model_label", Value: m.Label}, Field{Name: "count", Value: intText(o.count)})
 	}
 	hw.orders = orders
 	lines := hw.lines[:0]
@@ -434,7 +434,7 @@ func applyDeliveries(s *siteHardware, co hwPorts, t, _ int64) {
 		i := eg.InstallPart(co.newPartID(), registry.PlaceSite, l.site, m.ID)
 		hw.parts[i].fee = l.fee
 		co.notify(NoticeLineInstalled, Info, "The ISP installed "+s.partLabel(i)+".",
-			s.partNoticeFields(i, Field{"model", m.ID}, Field{"model_label", m.Label})...)
+			s.partNoticeFields(i, Field{Name: "model", Value: m.ID}, Field{Name: "model_label", Value: m.Label})...)
 	}
 }
 
@@ -463,22 +463,22 @@ func (s *siteHardware) encodeOrders(e *encoder) {
 	hw := s.hw
 	for _, shelf := range hw.spares {
 		for _, n := range shelf {
-			e.int(n)
+			e.Int(n)
 		}
 	}
-	e.int(int64(len(hw.orders)))
+	e.Int(int64(len(hw.orders)))
 	for _, o := range hw.orders {
-		e.int(int64(o.site))
-		e.int(int64(o.model))
-		e.int(o.count)
-		e.int(o.at)
+		e.Int(int64(o.site))
+		e.Int(int64(o.model))
+		e.Int(o.count)
+		e.Int(o.at)
 	}
-	e.int(int64(len(hw.lines)))
+	e.Int(int64(len(hw.lines)))
 	for _, l := range hw.lines {
-		e.int(int64(l.site))
-		e.int(int64(l.model))
-		e.int(int64(l.fee))
-		e.int(l.at)
+		e.Int(int64(l.site))
+		e.Int(int64(l.model))
+		e.Int(int64(l.fee))
+		e.Int(l.at)
 	}
 }
 
@@ -489,9 +489,9 @@ func (s *siteHardware) decodeOrders(d *decoder, now int64) {
 	facts := s.models()
 	for k := range hw.spares {
 		for m := range hw.spares[k] {
-			hw.spares[k][m] = d.int()
-			if d.err == nil && (hw.spares[k][m] < 0 || hw.spares[k][m] > MaxStock || (hw.spares[k][m] > 0 && !facts[m].Spare)) {
-				d.fail("%d spares of model %d on site %d", hw.spares[k][m], m, k)
+			hw.spares[k][m] = d.Int()
+			if d.Err() == nil && (hw.spares[k][m] < 0 || hw.spares[k][m] > MaxStock || (hw.spares[k][m] > 0 && !facts[m].Spare)) {
+				d.Fail("%d spares of model %d on site %d", hw.spares[k][m], m, k)
 			}
 		}
 	}
@@ -507,15 +507,15 @@ func (s *siteHardware) decodeOrderList(d *decoder, facts []registry.ModelFacts, 
 	hw := s.hw
 	sites, models := int64(len(hw.spares)), int64(len(hw.models))
 	hw.orders = nil
-	n := d.count(32)
+	n := d.Count(32)
 	for range n {
-		o := order{site: int(d.int()), model: int(d.int()), count: d.int(), at: d.int()}
-		if d.err != nil {
+		o := order{site: int(d.Int()), model: int(d.Int()), count: d.Int(), at: d.Int()}
+		if d.Err() != nil {
 			return false
 		}
 		if int64(o.site) < 0 || int64(o.site) >= sites || int64(o.model) < 0 || int64(o.model) >= models ||
 			!facts[o.model].Spare || o.count < 1 || o.count > MaxOrder || o.at < now {
-			d.fail("an order of %d of model %d for site %d at %d", o.count, o.model, o.site, o.at)
+			d.Fail("an order of %d of model %d for site %d at %d", o.count, o.model, o.site, o.at)
 			return false
 		}
 		hw.orders = append(hw.orders, o)
@@ -528,15 +528,15 @@ func (s *siteHardware) decodeLines(d *decoder, now int64) {
 	hw := s.hw
 	sites, models := int64(len(hw.spares)), int64(len(hw.models))
 	hw.lines = nil
-	n := d.count(32)
+	n := d.Count(32)
 	for range n {
-		l := subscription{site: int(d.int()), model: int(d.int()), fee: money.Amount(d.int()), at: d.int()}
-		if d.err != nil {
+		l := subscription{site: int(d.Int()), model: int(d.Int()), fee: money.Amount(d.Int()), at: d.Int()}
+		if d.Err() != nil {
 			return
 		}
 		if int64(l.site) < 0 || int64(l.site) >= sites || int64(l.model) < 0 || int64(l.model) >= models ||
 			hw.models[l.model].Kind != kindLine || l.fee < 0 || l.at < now {
-			d.fail("a line of model %d subscribed on site %d at %d", l.model, l.site, l.at)
+			d.Fail("a line of model %d subscribed on site %d at %d", l.model, l.site, l.at)
 			return
 		}
 		hw.lines = append(hw.lines, l)

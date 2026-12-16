@@ -398,8 +398,8 @@ var conditionalSection = &optionalSection{
 	encode: func(g *Game, e *encoder) {
 		for i := range g.events {
 			if w := g.events[i].when; w != nil {
-				e.int(w.count)
-				e.int(g.events[i].tick)
+				e.Int(w.count)
+				e.Int(g.events[i].tick)
 			}
 		}
 	},
@@ -410,9 +410,9 @@ var conditionalSection = &optionalSection{
 			if w == nil {
 				continue
 			}
-			w.count, ev.tick = d.int(), d.int()
-			if d.err == nil && (w.count < 0 || ev.tick < -1 || (w.count != 0 && ev.tick != -1)) {
-				d.fail("conditional event %s: count %d and due tick %d", ev.id, w.count, ev.tick)
+			w.count, ev.tick = d.Int(), d.Int()
+			if d.Err() == nil && (w.count < 0 || ev.tick < -1 || (w.count != 0 && ev.tick != -1)) {
+				d.Fail("conditional event %s: count %d and due tick %d", ev.id, w.count, ev.tick)
 			}
 		}
 	},

@@ -49,8 +49,8 @@ func TestContinuousWindowStopsAndPilesUp(t *testing.T) {
 	runBackup(t, g, "main-full")
 	runTo(t, g, tickOf(t, g, "2027-01-04T10:00:00Z"))
 	from, to, ok := g.Window("main-pitr")
-	if !ok || !from.Equal(g.clock.instant(g.Copies()[0].At.Unix()-g.clock.start)) || g.clock.ticksTo(to) < g.tick-2*secondsPerMinute {
-		t.Fatalf("the window %v to %v (%v) at %v; want from the full copy to within two minutes", from, to, ok, g.clock.instant(g.tick))
+	if !ok || !from.Equal(g.clock.Instant(g.Copies()[0].At.Unix()-g.clock.Start())) || g.clock.TicksTo(to) < g.tick-2*secondsPerMinute {
+		t.Fatalf("the window %v to %v (%v) at %v; want from the full copy to within two minutes", from, to, ok, g.clock.Instant(g.tick))
 	}
 	if s := shipOf(t, g, "main-pitr"); len(s.waiting) > 1 || s.logGB() <= 0 {
 		t.Fatalf("waiting %v, log %v GB; want shipped as it goes", s.waiting, s.logGB())
@@ -234,7 +234,7 @@ func TestRansomwareLosesTheShippedLogExceptWithinTheLock(t *testing.T) {
 		t.Errorf("since %d (want %d), log %v GB of %v; want the last day kept", s.since, attack-86400, s.logGB(), before)
 	}
 	from, to, ok := h.Window("main-pitr")
-	if !ok || h.clock.ticksTo(from) < attack-86400 || h.clock.ticksTo(to) != s.shipped {
+	if !ok || h.clock.TicksTo(from) < attack-86400 || h.clock.TicksTo(to) != s.shipped {
 		t.Fatalf("window %v to %v (%v); want it inside the last day", from, to, ok)
 	}
 	if r := pointInTimeAt(t, h, "2027-01-05T12:00:00Z"); r != nil {
@@ -276,7 +276,7 @@ func TestBrokenLogRangesAreHiddenInTheWindowAndFailAReplay(t *testing.T) {
 	if len(s.broken) != 1 || s.broken[0][0] > tickOf(t, g, "2027-01-05T09:02:00Z") || s.broken[0][1] != s.shipped {
 		t.Fatalf("broken ranges %v, shipped %d; want one from 09:00 to the window's end", s.broken, s.shipped)
 	}
-	if _, to, ok := g.Window("main-pitr"); !ok || g.clock.ticksTo(to) != s.shipped {
+	if _, to, ok := g.Window("main-pitr"); !ok || g.clock.TicksTo(to) != s.shipped {
 		t.Errorf("window end %v (%v); want it over the broken range, at %d", to, ok, s.shipped)
 	}
 	if g.BrokenBackups()["bb"] != "active" {

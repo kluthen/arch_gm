@@ -635,11 +635,11 @@ func TestRestartDuringAutoRecoveryWait(t *testing.T) {
 		n[0].Tick != crashTick+60 || n[1].Tick != crashTick+60+boot {
 		t.Fatalf("notices = %+v, want action_started at %d and action_completed at %d", n, crashTick+60, crashTick+60+boot)
 	}
-	upAt := g.clock.instant(crashTick + 60 + boot).Format("2006-01-02T15:04:05Z")
-	if want := []Field{{"kind", "restart"}, {"target", "app"}, {"up_at", upAt}}; !slices.Equal(n[0].Fields, want) {
+	upAt := g.clock.Instant(crashTick + 60 + boot).Format("2006-01-02T15:04:05Z")
+	if want := []Field{{Name: "kind", Value: "restart"}, {Name: "target", Value: "app"}, {Name: "up_at", Value: upAt}}; !slices.Equal(n[0].Fields, want) {
 		t.Errorf("action_started fields = %v, want %v", n[0].Fields, want)
 	}
-	if want := []Field{{"kind", "restart"}, {"target", "app"}}; !slices.Equal(n[1].Fields, want) {
+	if want := []Field{{Name: "kind", Value: "restart"}, {Name: "target", Value: "app"}}; !slices.Equal(n[1].Fields, want) {
 		t.Errorf("action_completed fields = %v, want %v", n[1].Fields, want)
 	}
 }
@@ -664,7 +664,7 @@ func TestManualCrashThenResize(t *testing.T) {
 		t.Error("the resize is still in progress once the box is up")
 	}
 	n := boxNotices(g)
-	if len(n) != 2 || n[0].Fields[2] != (Field{"size", "vm-2"}) || n[1].Fields[0] != (Field{"kind", "resize"}) {
+	if len(n) != 2 || n[0].Fields[2] != (Field{Name: "size", Value: "vm-2"}) || n[1].Fields[0] != (Field{Name: "kind", Value: "resize"}) {
 		t.Fatalf("notices = %+v", n)
 	}
 }
@@ -996,7 +996,7 @@ func TestSeveralFailuresOnOneTick(t *testing.T) {
 			t.Errorf("objective %d: %+v, want %v", i, o, wantStatus[i])
 		}
 	}
-	if !r.End.Equal(g.clock.instant(86401)) || r.Cash != g.Balance() || r.Cash >= 0 || r.LowestBalance != r.Cash {
+	if !r.End.Equal(g.clock.Instant(86401)) || r.Cash != g.Balance() || r.Cash >= 0 || r.LowestBalance != r.Cash {
 		t.Errorf("end %s, cash %d, lowest %d", r.End, r.Cash, r.LowestBalance)
 	}
 	if r.Unbilled <= 0 {
@@ -1125,14 +1125,14 @@ func TestEachNoticeKind(t *testing.T) {
 			t.Errorf("%s at tick %d, %v; want tick %d, %v", w.kind, n.Tick, n.Severity, w.tick, w.sev)
 		}
 	}
-	if f := first[NoticeGameStarted].Fields; len(f) != 1 || f[0] != (Field{"briefing", "You run Ledgerly."}) {
+	if f := first[NoticeGameStarted].Fields; len(f) != 1 || f[0] != (Field{Name: "briefing", Value: "You run Ledgerly."}) {
 		t.Errorf("game_started fields %v", f)
 	}
 	if f := first[NoticeBilling].Fields; len(f) != 4 || f[0].Name != "revenue" || f[3].Name != "balance" ||
 		!regexp.MustCompile(`^-?\d+\.\d{2,6}$`).MatchString(f[3].Value) {
 		t.Errorf("billing fields %v", f)
 	}
-	if f := first[NoticeGameEnded].Fields; !slices.Equal(f, []Field{{"outcome", "lost"}, {"reason", "objective_failed:2"}}) {
+	if f := first[NoticeGameEnded].Fields; !slices.Equal(f, []Field{{Name: "outcome", Value: "lost"}, {Name: "reason", Value: "objective_failed:2"}}) {
 		t.Errorf("game_ended fields %v", f)
 	}
 	if g.TakeNotices() != nil {

@@ -302,7 +302,7 @@ func applyArrival(s *siteHardware, co hwPorts, t, _ int64) {
 	}
 	hw.trip, hw.playerAt, hw.lastArrival = nil, tr.dest, t
 	st := &s.block.Sites[tr.dest]
-	co.notify(NoticeArrivedOnSite, Info, "You are on site at "+st.Label+".", Field{"site", st.ID})
+	co.notify(NoticeArrivedOnSite, Info, "You are on site at "+st.Label+".", Field{Name: "site", Value: st.ID})
 	for _, a := range tr.then {
 		e, err := s.actions.Lookup(a.kind)
 		if err != nil {
@@ -326,21 +326,21 @@ func nextArrival(s *siteHardware) int64 {
 // and its parameters; then the last arrival's tick (−1 for none).
 func (s *siteHardware) encodeLocation(e *encoder) {
 	hw := s.hw
-	e.int(int64(hw.playerAt))
-	e.bool(hw.trip != nil)
+	e.Int(int64(hw.playerAt))
+	e.Bool(hw.trip != nil)
 	if tr := hw.trip; tr != nil {
-		e.int(int64(tr.dest))
-		e.int(tr.start)
-		e.int(tr.arrive)
-		e.int(int64(len(tr.then)))
+		e.Int(int64(tr.dest))
+		e.Int(tr.start)
+		e.Int(tr.arrive)
+		e.Int(int64(len(tr.then)))
 		for _, a := range tr.then {
-			e.string(a.kind)
-			e.byte(uint8(a.targetKind))
-			e.int(int64(a.target))
+			e.String(a.kind)
+			e.Byte(uint8(a.targetKind))
+			e.Int(int64(a.target))
 			s.encodeActionParams(e, a.kind, a.params)
 		}
 	}
-	e.int(hw.lastArrival)
+	e.Int(hw.lastArrival)
 }
 
 // encodeActionParams writes an action's parameters in its specification's
@@ -349,17 +349,17 @@ func (s *siteHardware) encodeLocation(e *encoder) {
 func (s *siteHardware) encodeActionParams(e *encoder, kind string, p registry.Block) {
 	for _, sp := range s.actionSpec(kind) {
 		v, ok := p[sp.Name]
-		e.bool(ok)
+		e.Bool(ok)
 		if !ok {
 			continue
 		}
 		switch v.Type {
 		case registry.Integer:
-			e.string(strconv.FormatInt(v.Int, 10))
+			e.String(strconv.FormatInt(v.Int, 10))
 		case registry.Identifier, registry.Enum, registry.Text:
-			e.string(v.Text)
+			e.String(v.Text)
 		case registry.Boolean:
-			e.string(strconv.FormatBool(v.Bool))
+			e.String(strconv.FormatBool(v.Bool))
 		default:
 			panic(fmt.Sprintf("sim: an action parameter %s of type %v", sp.Name, v.Type))
 		}
@@ -380,22 +380,22 @@ func (s *siteHardware) actionSpec(kind string) registry.Spec {
 func (s *siteHardware) decodeLocation(d *decoder, now int64) {
 	hw := s.hw
 	sites := int64(len(s.block.Sites))
-	at := d.int()
-	if d.err == nil && (at < outside || at >= sites) {
-		d.fail("the player on site %d", at)
+	at := d.Int()
+	if d.Err() == nil && (at < outside || at >= sites) {
+		d.Fail("the player on site %d", at)
 		return
 	}
 	hw.playerAt, hw.trip = int(at), nil
-	if d.bool() {
+	if d.Bool() {
 		tr, ok := s.decodeTrip(d, at, sites, now)
 		if !ok {
 			return
 		}
 		hw.trip = tr
 	}
-	hw.lastArrival = d.int()
-	if d.err == nil && (hw.lastArrival < -1 || hw.lastArrival > now) {
-		d.fail("the last arrival at %d", hw.lastArrival)
+	hw.lastArrival = d.Int()
+	if d.Err() == nil && (hw.lastArrival < -1 || hw.lastArrival > now) {
+		d.Fail("the last arrival at %d", hw.lastArrival)
 	}
 }
 
@@ -403,13 +403,13 @@ func (s *siteHardware) decodeLocation(d *decoder, now int64) {
 // trip), and the actions waiting for its arrival. It reports false when
 // decoding stopped before its end.
 func (s *siteHardware) decodeTrip(d *decoder, at, sites, now int64) (*trip, bool) {
-	tr := &trip{dest: int(d.int()), start: d.int(), arrive: d.int()}
-	if d.err == nil && (tr.dest < 0 || int64(tr.dest) >= sites || at != outside ||
+	tr := &trip{dest: int(d.Int()), start: d.Int(), arrive: d.Int()}
+	if d.Err() == nil && (tr.dest < 0 || int64(tr.dest) >= sites || at != outside ||
 		tr.start > now || tr.start < 0 || tr.arrive < now || tr.arrive <= tr.start) {
-		d.fail("a trip to site %d from %d to %d", tr.dest, tr.start, tr.arrive)
+		d.Fail("a trip to site %d from %d to %d", tr.dest, tr.start, tr.arrive)
 		return nil, false
 	}
-	n := d.count(1)
+	n := d.Count(1)
 	for range n {
 		a, ok := s.decodeThen(d, tr.dest)
 		if !ok {
@@ -423,23 +423,23 @@ func (s *siteHardware) decodeTrip(d *decoder, at, sites, now int64) (*trip, bool
 // decodeThen reads an action waiting for the player's arrival on site
 // dest: a hardware action needing hands, by the player, on a target there.
 func (s *siteHardware) decodeThen(d *decoder, dest int) (thenAction, bool) {
-	a := thenAction{kind: d.string(), targetKind: registry.TargetKind(d.byte()), target: int(d.int())}
-	if d.err != nil {
+	a := thenAction{kind: d.String(), targetKind: registry.TargetKind(d.Byte()), target: int(d.Int())}
+	if d.Err() != nil {
 		return a, false
 	}
 	e, err := s.actions.Lookup(a.kind)
 	if err != nil || registry.RouteOf(e.Impl) != registry.RouteHardware ||
 		!slices.Contains(e.Impl.(registry.HardwareAction).Targets(), a.targetKind) || !s.inRange(a.targetKind, a.target) ||
 		s.targetSite(a.targetKind, a.target) != dest {
-		d.fail("an action %q on arrival, on %v %d", a.kind, a.targetKind, a.target)
+		d.Fail("an action %q on arrival, on %v %d", a.kind, a.targetKind, a.target)
 		return a, false
 	}
 	raw := registry.Raw{Kind: registry.RawBlock, Fields: map[string]registry.Raw{}}
 	for _, sp := range e.Params {
-		if !d.bool() {
+		if !d.Bool() {
 			continue
 		}
-		r := registry.Raw{Kind: registry.RawString, Text: d.string()}
+		r := registry.Raw{Kind: registry.RawString, Text: d.String()}
 		switch sp.Type {
 		case registry.Integer:
 			r.Kind = registry.RawNumber
@@ -448,12 +448,12 @@ func (s *siteHardware) decodeThen(d *decoder, dest int) (thenAction, bool) {
 		}
 		raw.Fields[sp.Name] = r
 	}
-	if d.err != nil {
+	if d.Err() != nil {
 		return a, false
 	}
 	p, errs := e.Params.Check(raw)
 	if len(errs) > 0 || p[registry.ParamBy].Text != registry.DoerSelf {
-		d.fail("an action %q on arrival: its parameters", a.kind)
+		d.Fail("an action %q on arrival: its parameters", a.kind)
 		return a, false
 	}
 	a.params = p

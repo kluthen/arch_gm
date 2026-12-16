@@ -266,12 +266,12 @@ func (g *Game) encodeMedia(e *encoder) {
 		}
 		return g.sc.Hardware.Sites[k].ID
 	}
-	e.int(int64(len(g.dur.media)))
+	e.Int(int64(len(g.dur.media)))
 	for _, m := range g.dur.media {
-		e.string(g.hardware.hw.parts[m.part].id)
-		e.string(site(m.at))
-		e.string(m.policy)
-		e.int(m.point)
+		e.String(g.hardware.hw.parts[m.part].id)
+		e.String(site(m.at))
+		e.String(m.policy)
+		e.Int(m.point)
 	}
 	var trips []medium
 	for _, m := range g.dur.media {
@@ -279,11 +279,11 @@ func (g *Game) encodeMedia(e *encoder) {
 			trips = append(trips, m)
 		}
 	}
-	e.int(int64(len(trips)))
+	e.Int(int64(len(trips)))
 	for _, m := range trips {
-		e.string(g.hardware.hw.parts[m.part].id)
-		e.string(site(m.to))
-		e.int(m.arrives)
+		e.String(g.hardware.hw.parts[m.part].id)
+		e.String(site(m.to))
+		e.Int(m.arrives)
 	}
 }
 
@@ -291,19 +291,19 @@ func (g *Game) encodeMedia(e *encoder) {
 // removable disk or given twice, a site the scenario does not hold, a copy
 // the section does not hold, and a trip landed before now.
 func (g *Game) decodeMedia(d *decoder) {
-	n := d.count(8)
+	n := d.Count(8)
 	for range n {
 		m := medium{part: g.decodeDisk(d), at: g.decodeSite(d), to: noTrip}
-		m.policy, m.point = d.string(), d.int()
-		if d.err != nil {
+		m.policy, m.point = d.String(), d.Int()
+		if d.Err() != nil {
 			return
 		}
 		if k := len(g.dur.media); k > 0 && g.dur.media[k-1].part >= m.part {
-			d.fail("durability: disk %s out of order or twice", g.hardware.hw.parts[m.part].id)
+			d.Fail("durability: disk %s out of order or twice", g.hardware.hw.parts[m.part].id)
 			return
 		}
 		if m.policy != "" && g.diskCopy(m) < 0 {
-			d.fail("durability: disk %s holds a copy the section does not hold", g.hardware.hw.parts[m.part].id)
+			d.Fail("durability: disk %s holds a copy the section does not hold", g.hardware.hw.parts[m.part].id)
 			return
 		}
 		g.dur.media = append(g.dur.media, m)
@@ -313,8 +313,8 @@ func (g *Game) decodeMedia(d *decoder) {
 
 // decodeDisk reads a removable disk's part id, refusing one that is not.
 func (g *Game) decodeDisk(d *decoder) int {
-	id := d.string()
-	if d.err != nil {
+	id := d.String()
+	if d.Err() != nil {
 		return -1
 	}
 	i, ok := -1, false
@@ -322,7 +322,7 @@ func (g *Game) decodeDisk(d *decoder) int {
 		i, ok = g.hardware.hw.partByID[id]
 	}
 	if !ok || g.hardware.hw.parts[i].kind != kindRemovable {
-		d.fail("durability: %q is no removable disk", id)
+		d.Fail("durability: %q is no removable disk", id)
 		return -1
 	}
 	return i
@@ -331,28 +331,28 @@ func (g *Game) decodeDisk(d *decoder) int {
 // decodeSite reads a site's id, −1 for "" (a disk's box), refusing a site
 // the scenario does not hold.
 func (g *Game) decodeSite(d *decoder) int {
-	id := d.string()
-	if d.err != nil || id == "" {
+	id := d.String()
+	if d.Err() != nil || id == "" {
 		return -1
 	}
 	k := g.siteAt(id)
 	if k < 0 {
-		d.fail("durability: a disk at %q, which the scenario does not hold", id)
+		d.Fail("durability: a disk at %q, which the scenario does not hold", id)
 	}
 	return k
 }
 
 // decodeTrips reads the courier trips, refusing one given twice or landed.
 func (g *Game) decodeTrips(d *decoder) {
-	n := d.count(8)
+	n := d.Count(8)
 	for range n {
-		p, to, arrives := g.decodeDisk(d), g.decodeSite(d), d.int()
-		if d.err != nil {
+		p, to, arrives := g.decodeDisk(d), g.decodeSite(d), d.Int()
+		if d.Err() != nil {
 			return
 		}
 		m := g.medium(p)
 		if m.to != noTrip || arrives < g.tick {
-			d.fail("durability: disk %s's trip twice or landed", g.hardware.hw.parts[p].id)
+			d.Fail("durability: disk %s's trip twice or landed", g.hardware.hw.parts[p].id)
 			return
 		}
 		m.to, m.arrives = to, arrives

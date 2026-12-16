@@ -336,22 +336,22 @@ func (g *Game) workloadValue(o *observable) Value {
 // sums for EncodeOutputs: nothing in a scenario without either.
 func (g *Game) encodeWorkloadOutputs(e *encoder) {
 	for i := range g.workloads {
-		e.float(g.workloads[i].lastArr)
-		e.float(g.workloads[i].lastSucc)
+		e.Float(g.workloads[i].lastArr)
+		e.Float(g.workloads[i].lastSucc)
 	}
 	for i := range g.thirdParties {
-		e.float(g.thirdParties[i].last)
+		e.Float(g.thirdParties[i].last)
 	}
 }
 
 // decodeWorkloadOutputs reads what encodeWorkloadOutputs writes.
 func (g *Game) decodeWorkloadOutputs(d *decoder) {
 	for i := range g.workloads {
-		g.workloads[i].lastArr = d.float()
-		g.workloads[i].lastSucc = d.float()
+		g.workloads[i].lastArr = d.Float()
+		g.workloads[i].lastSucc = d.Float()
 	}
 	for i := range g.thirdParties {
-		g.thirdParties[i].last = d.float()
+		g.thirdParties[i].last = d.Float()
 	}
 }
 
@@ -367,18 +367,18 @@ var workloadsSection = &optionalSection{
 	},
 	encode: func(g *Game, e *encoder) {
 		for i := range g.workloads {
-			e.float(g.workloads[i].arr)
-			e.float(g.workloads[i].succ)
+			e.Float(g.workloads[i].arr)
+			e.Float(g.workloads[i].succ)
 		}
 		for i := range g.thirdParties {
-			e.float(g.thirdParties[i].lost)
+			e.Float(g.thirdParties[i].lost)
 		}
 	},
 	decode: func(g *Game, d *decoder) {
 		read := func(what string) float64 {
-			v := d.float()
-			if d.err == nil && (!(v >= 0) || math.IsInf(v, 1)) {
-				d.fail("%s %v: must be finite and non-negative", what, v)
+			v := d.Float()
+			if d.Err() == nil && (!(v >= 0) || math.IsInf(v, 1)) {
+				d.Fail("%s %v: must be finite and non-negative", what, v)
 			}
 			return v
 		}

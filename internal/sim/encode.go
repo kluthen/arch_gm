@@ -7,12 +7,11 @@ package sim
 
 import (
 	"crypto/sha256"
-	"encoding/binary"
 	"encoding/hex"
-	"math"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/codec"
 )
 
 // encodingVersion is the state encoding's version.
@@ -21,32 +20,11 @@ const encodingVersion = 1
 // encodingMagic opens every encoded state.
 const encodingMagic = "archgm-state"
 
-// encoder writes the canonical encoding: an integer, a count or a length
-// as an int64, little-endian; a float64 as its IEEE 754 bits, little-endian;
-// a boolean or an enumeration as one byte; a string as its byte length then
-// its UTF-8 bytes; a list as its length then its items.
-type encoder struct {
-	buf []byte
-}
-
-func (e *encoder) int(v int64) { e.buf = binary.LittleEndian.AppendUint64(e.buf, uint64(v)) }
-func (e *encoder) float(v float64) {
-	e.buf = binary.LittleEndian.AppendUint64(e.buf, math.Float64bits(v))
-}
-func (e *encoder) byte(v uint8) { e.buf = append(e.buf, v) }
-
-func (e *encoder) bool(v bool) {
-	if v {
-		e.byte(1)
-	} else {
-		e.byte(0)
-	}
-}
-
-func (e *encoder) string(s string) {
-	e.int(int64(len(s)))
-	e.buf = append(e.buf, s...)
-}
+// encoder and decoder are the canonical encoding's (package codec).
+type (
+	encoder = codec.Encoder
+	decoder = codec.Decoder
+)
 
 // optionalSection is a part of the state only some scenarios have
 // (specification_state_optional_sections). Whether a game has it is read
@@ -102,28 +80,28 @@ func boxStateCode(s registry.BoxState) uint8 {
 // tick being run and whatever the scenario alone gives are not encoded.
 func (g *Game) Encode() []byte {
 	g.encode()
-	return append([]byte(nil), g.enc.buf...)
+	return append([]byte(nil), g.enc.Bytes()...)
 }
 
 // Hash is the state hash: sha256: then the SHA-256 of the encoding in 64
 // lowercase hexadecimal digits.
 func (g *Game) Hash() string {
 	g.encode()
-	sum := sha256.Sum256(g.enc.buf)
+	sum := sha256.Sum256(g.enc.Bytes())
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
 func (g *Game) encode() {
 	e := &g.enc
-	e.buf = e.buf[:0]
+	e.Reset()
 
 	// 1. Header.
-	e.buf = append(e.buf, encodingMagic...)
-	e.int(encodingVersion)
+	e.Raw(encodingMagic)
+	e.Int(encodingVersion)
 
 	// 2. Clock.
-	e.int(g.tick)
-	e.byte(uint8(g.status))
+	e.Int(g.tick)
+	e.Byte(uint8(g.status))
 
 	// 3. Boxes, in scenario order.
 	g.fleet.encode(e)
@@ -144,34 +122,34 @@ func (g *Game) encode() {
 	// 7. Events, in file order: a background event's byte is left out or
 	// not fired, its occurrences' outcomes being in background_occurrences.
 	for i := range g.events {
-		e.byte(uint8(g.events[i].outcome))
+		e.Byte(uint8(g.events[i].outcome))
 	}
 
 	// 8. Objectives, in file order; those offers add are in the offers
 	// section.
 	for i := range g.sc.Objectives {
-		e.byte(uint8(g.objectives[i].status))
+		e.Byte(uint8(g.objectives[i].status))
 	}
 
 	// 9. The final tick's failures: −1 for bankruptcy, else the objective's
 	// index; empty while the game runs.
-	e.int(int64(len(g.failures)))
+	e.Int(int64(len(g.failures)))
 	for _, f := range g.failures {
 		if f.Bankrupt {
-			e.int(-1)
+			e.Int(-1)
 		} else {
-			e.int(int64(f.Objective))
+			e.Int(int64(f.Objective))
 		}
 	}
 
 	// 10. Alerts: the rules in the order they were set, each as its id,
 	// its condition as set and its alert's state.
-	e.int(int64(len(g.monitoring.rules)))
+	e.Int(int64(len(g.monitoring.rules)))
 	for i := range g.monitoring.rules {
 		r := &g.monitoring.rules[i]
-		e.string(r.id)
-		e.string(r.cond.Text)
-		e.byte(uint8(r.state))
+		e.String(r.id)
+		e.String(r.cond.Text)
+		e.Byte(uint8(r.state))
 	}
 
 	// Then the optional sections the game has; an absent one writes nothing.

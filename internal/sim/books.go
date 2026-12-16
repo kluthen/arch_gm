@@ -190,32 +190,32 @@ func (b *books) bookOutside(t int64, kind ledger.EntryKind, subject, description
 // box's meters in scenario order (the fleet handed for the box count), then
 // the journal.
 func (b *books) encode(e *encoder, f *fleet) {
-	e.int(b.nextBilling)
+	e.Int(b.nextBilling)
 	meters := b.ledger.Meters()
 	for i := range f.boxes {
 		usage := meters.Usage(i)
-		e.int(int64(len(usage)))
+		e.Int(int64(len(usage)))
 		for _, u := range usage {
-			e.string(u.Size)
-			e.int(u.Seconds)
+			e.String(u.Size)
+			e.Int(u.Seconds)
 		}
 	}
 	journal := b.ledger.Journal()
-	e.int(int64(journal.Len()))
+	e.Int(int64(journal.Len()))
 	for _, j := range journal.Entries(0) {
-		e.int(j.Tick)
-		e.string(string(j.Kind))
-		e.string(j.Subject)
-		e.string(j.Description)
-		e.int(int64(j.Amount))
-		e.int(int64(j.BalanceAfter))
+		e.Int(j.Tick)
+		e.String(string(j.Kind))
+		e.String(j.Subject)
+		e.String(j.Description)
+		e.Int(int64(j.Amount))
+		e.Int(int64(j.BalanceAfter))
 	}
 }
 
 // decode reads section 6, the fleet handed for the box count, the boxes'
 // ids and the sizes the meters name.
 func (b *books) decode(d *decoder, f *fleet) {
-	b.nextBilling = d.int()
+	b.nextBilling = d.Int()
 	b.decodeMeters(d, f)
 	b.decodeJournal(d)
 }
@@ -225,22 +225,22 @@ func (b *books) decode(d *decoder, f *fleet) {
 func (b *books) decodeMeters(d *decoder, f *fleet) {
 	meters := b.ledger.Meters()
 	for i := range f.boxes {
-		usage := make([]ledger.SizeSeconds, d.count(16))
+		usage := make([]ledger.SizeSeconds, d.Count(16))
 		for k := range usage {
-			usage[k] = ledger.SizeSeconds{Size: f.sizeID(d, d.string()), Seconds: d.int()}
-			if d.err == nil && usage[k].Seconds < 1 {
-				d.fail("box %s: %d seconds at %s", f.boxes[i].id, usage[k].Seconds, usage[k].Size)
+			usage[k] = ledger.SizeSeconds{Size: f.sizeID(d, d.String()), Seconds: d.Int()}
+			if d.Err() == nil && usage[k].Seconds < 1 {
+				d.Fail("box %s: %d seconds at %s", f.boxes[i].id, usage[k].Seconds, usage[k].Size)
 			}
 			for _, u := range usage[:k] {
-				if d.err == nil && u.Size == usage[k].Size {
-					d.fail("box %s: size %s metered twice", f.boxes[i].id, u.Size)
+				if d.Err() == nil && u.Size == usage[k].Size {
+					d.Fail("box %s: size %s metered twice", f.boxes[i].id, u.Size)
 				}
 			}
 		}
-		if d.err == nil && len(usage) > 0 && meters.Owned(i) {
-			d.fail("box %s stands on a site and is metered", f.boxes[i].id)
+		if d.Err() == nil && len(usage) > 0 && meters.Owned(i) {
+			d.Fail("box %s stands on a site and is metered", f.boxes[i].id)
 		}
-		if d.err == nil {
+		if d.Err() == nil {
 			meters.Restore(i, usage)
 		}
 	}
@@ -250,14 +250,14 @@ func (b *books) decodeMeters(d *decoder, f *fleet) {
 // balance plus its amount.
 func (b *books) decodeJournal(d *decoder) {
 	journal := b.ledger.Journal()
-	for range d.count(48) {
-		tick, kind, subject, description := d.int(), ledger.EntryKind(d.string()), d.string(), d.string()
-		amount, after := money.Amount(d.int()), money.Amount(d.int())
-		if d.err != nil {
+	for range d.Count(48) {
+		tick, kind, subject, description := d.Int(), ledger.EntryKind(d.String()), d.String(), d.String()
+		amount, after := money.Amount(d.Int()), money.Amount(d.Int())
+		if d.Err() != nil {
 			break
 		}
 		if sum := journal.Balance() + amount; (amount > 0 && sum < journal.Balance()) || (amount < 0 && sum > journal.Balance()) || sum != after {
-			d.fail("a journal entry's balance after is not the balance plus its amount")
+			d.Fail("a journal entry's balance after is not the balance plus its amount")
 			break
 		}
 		journal.Append(tick, kind, subject, description, amount)

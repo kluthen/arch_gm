@@ -245,11 +245,11 @@ func (g *Game) keepBackEdges() {
 // running list's order, whatever the push's origin (the marketing_pushes
 // section, earlier, holds that list); false when the save is refused.
 func pushCount(g *Game, d *decoder, section string) bool {
-	n := d.int()
-	if d.err == nil && n != int64(len(g.market.pushes)) {
-		d.fail("%s: %d running pushes' copies, and %d pushes running", section, n, len(g.market.pushes))
+	n := d.Int()
+	if d.Err() == nil && n != int64(len(g.market.pushes)) {
+		d.Fail("%s: %d running pushes' copies, and %d pushes running", section, n, len(g.market.pushes))
 	}
-	return d.err == nil
+	return d.Err() == nil
 }
 
 // backEdgesSection is the back edges' optional state section, present only
@@ -276,7 +276,7 @@ var backEdgesSection = &optionalSection{
 					if s := slots(k); s != nil {
 						v = s[n]
 					}
-					e.float(v)
+					e.Float(v)
 				}
 			}
 		}
@@ -284,7 +284,7 @@ var backEdgesSection = &optionalSection{
 			js := g.market.segments[i].journeys
 			write(js, func(k int) []float64 { return js[k].back })
 		}
-		e.int(int64(len(g.market.pushes)))
+		e.Int(int64(len(g.market.pushes)))
 		for i := range g.market.pushes {
 			p := &g.market.pushes[i]
 			write(p.journeys(g.market.segments), func(k int) []float64 { return p.back[k] })
@@ -301,12 +301,12 @@ var backEdgesSection = &optionalSection{
 					if !st.back {
 						continue
 					}
-					v := d.float()
-					if d.err != nil {
+					v := d.Float()
+					if d.Err() != nil {
 						return
 					}
 					if !(v >= 0) || math.IsInf(v, 1) {
-						d.fail("a back edge's previous admitted calls %v: must be finite and non-negative", v)
+						d.Fail("a back edge's previous admitted calls %v: must be finite and non-negative", v)
 						return
 					}
 					set(k, n, v)

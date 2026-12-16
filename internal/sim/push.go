@@ -137,7 +137,7 @@ func (m *market) startPush(o pushOrigin, segment int, p registry.Push, t int64) 
 func (m *market) pushStartedAtStart(t int64) {
 	ps := &m.pushes[len(m.pushes)-1]
 	if ps.p.Announce == registry.AnnounceAtStart {
-		m.pushStarted(t, m.segments[ps.segment].ID, m.clock.instant(ps.arrivalEnd()))
+		m.pushStarted(t, m.segments[ps.segment].ID, m.clock.Instant(ps.arrivalEnd()))
 	}
 }
 
@@ -361,23 +361,23 @@ func (m *market) announce(i, n int, t int64) {
 	if e.background {
 		tick = e.occTicks[n]
 	}
-	m.pushAnnounced(t, m.segments[e.target].ID, m.clock.instant(tick))
+	m.pushAnnounced(t, m.segments[e.target].ID, m.clock.Instant(tick))
 }
 
 // pushAnnounced emits marketing_push_announced at tick t: the segment and
 // the start.
 func (m *market) pushAnnounced(t int64, segment string, starts time.Time) {
-	m.out.notify(t, NoticeMarketingPushAnnounced, Info,
+	m.out.Notify(t, NoticeMarketingPushAnnounced, Info,
 		fmt.Sprintf("A marketing push to %s starts at %s.", segment, registry.InstantText(starts)),
-		Field{"segment", segment}, Field{"starts", registry.InstantText(starts)})
+		Field{Name: "segment", Value: segment}, Field{Name: "starts", Value: registry.InstantText(starts)})
 }
 
 // pushStarted emits marketing_push_started: the segment and the instant
 // its last prospects arrive, at tick t.
 func (m *market) pushStarted(t int64, segment string, ends time.Time) {
-	m.out.notify(t, NoticeMarketingPushStarted, Info,
+	m.out.Notify(t, NoticeMarketingPushStarted, Info,
 		fmt.Sprintf("A marketing push to %s has started; prospects arrive until %s.", segment, registry.InstantText(ends)),
-		Field{"segment", segment}, Field{"ends", registry.InstantText(ends)})
+		Field{Name: "segment", Value: segment}, Field{Name: "ends", Value: registry.InstantText(ends)})
 }
 
 // hasPushes reports whether a scenario can start a push: it has a
@@ -398,7 +398,7 @@ var pushesSection = &optionalSection{
 	encode:  func(g *Game, e *encoder) { g.market.encodePushes(e) },
 	decode: func(g *Game, d *decoder) {
 		g.market.decodePushes(d, g.tick)
-		if d.err == nil {
+		if d.Err() == nil {
 			g.layoutFlow()
 		}
 	},
@@ -406,18 +406,18 @@ var pushesSection = &optionalSection{
 
 func (m *market) encodePushes(e *encoder) {
 	for i := range m.segments {
-		e.int(m.segments[i].wonPush)
+		e.Int(m.segments[i].wonPush)
 	}
-	e.int(int64(len(m.pushes)))
+	e.Int(int64(len(m.pushes)))
 	for _, p := range m.pushes {
-		e.byte(p.origin.kind)
-		e.int(p.origin.index)
-		e.int(p.origin.sub)
-		e.int(int64(p.segment))
-		e.int(p.start)
-		e.float(p.acc)
-		e.float(p.e)
-		e.float(p.xe)
+		e.Byte(p.origin.kind)
+		e.Int(p.origin.index)
+		e.Int(p.origin.sub)
+		e.Int(int64(p.segment))
+		e.Int(p.start)
+		e.Float(p.acc)
+		e.Float(p.e)
+		e.Float(p.xe)
 	}
 }
 
@@ -425,8 +425,8 @@ func (m *market) decodePushes(d *decoder, tick int64) {
 	if !m.decodeWonPush(d) {
 		return
 	}
-	n := d.count(0)
-	if d.err != nil {
+	n := d.Count(0)
+	if d.Err() != nil {
 		return
 	}
 	m.pushes = m.pushes[:0]
@@ -444,9 +444,9 @@ func (m *market) decodePushes(d *decoder, tick int64) {
 func (m *market) decodeWonPush(d *decoder) bool {
 	for i := range m.segments {
 		s := &m.segments[i]
-		s.wonPush = d.int()
-		if d.err == nil && (s.wonPush < 0 || s.wonPush > s.Won) {
-			d.fail("segment %s: %d customers won from pushes of %d won", s.ID, s.wonPush, s.Won)
+		s.wonPush = d.Int()
+		if d.Err() == nil && (s.wonPush < 0 || s.wonPush > s.Won) {
+			d.Fail("segment %s: %d customers won from pushes of %d won", s.ID, s.wonPush, s.Won)
 			return false
 		}
 	}
@@ -458,28 +458,28 @@ func (m *market) decodeWonPush(d *decoder) bool {
 // range, after the pushes read before it in start order.
 func (m *market) decodePush(d *decoder, tick int64) (push, bool) {
 	var p push
-	p.origin.kind = d.enum(originOffer+1, "push origin")
-	p.origin.index = d.int()
-	p.origin.sub = d.int()
-	seg := d.int()
-	p.start = d.int()
-	p.acc = d.float()
-	p.e = d.float()
-	p.xe = d.float()
-	if d.err != nil {
+	p.origin.kind = d.Enum(originOffer+1, "push origin")
+	p.origin.index = d.Int()
+	p.origin.sub = d.Int()
+	seg := d.Int()
+	p.start = d.Int()
+	p.acc = d.Float()
+	p.e = d.Float()
+	p.xe = d.Float()
+	if d.Err() != nil {
 		return p, false
 	}
 	if !m.placePush(d, &p, seg, tick) {
 		return p, false
 	}
 	if !(p.acc >= 0 && p.acc < 1) || !(p.e >= 0) || !(p.xe >= 0) || math.IsInf(p.e, 1) || math.IsInf(p.xe, 1) {
-		d.fail("a push's accumulator %v or integrals %v, %v out of range", p.acc, p.e, p.xe)
+		d.Fail("a push's accumulator %v or integrals %v, %v out of range", p.acc, p.e, p.xe)
 		return p, false
 	}
 	if k := len(m.pushes); k > 0 {
 		last := &m.pushes[k-1]
 		if p.start < last.start || (p.start == last.start && comparePushOrigins(p.origin, last.origin) <= 0) {
-			d.fail("the running pushes are not in start order")
+			d.Fail("the running pushes are not in start order")
 			return p, false
 		}
 	}
@@ -494,20 +494,20 @@ func (m *market) placePush(d *decoder, p *push, seg, tick int64) bool {
 		// The offers are read after this section: the consistency
 		// pass checks the origin and reads the parameters.
 		if seg < 0 || seg >= int64(len(m.segments)) || p.start < 0 || p.start >= tick {
-			d.fail("a push from an offer on segment %d started at tick %d", seg, p.start)
+			d.Fail("a push from an offer on segment %d started at tick %d", seg, p.start)
 			return false
 		}
 		p.segment = int(seg)
 	} else {
 		params, target, ok := m.pushOf(p.origin)
 		if !ok || seg != int64(target) {
-			d.fail("a push from origin %v on segment %d that no event starts", p.origin, seg)
+			d.Fail("a push from origin %v on segment %d that no event starts", p.origin, seg)
 			return false
 		}
 		p.segment, p.p = target, params
 	}
 	if p.origin.kind == originEvent && (p.start < 0 || p.start >= tick || tick > p.end()) {
-		d.fail("a push started at tick %d is not running at tick %d", p.start, tick)
+		d.Fail("a push started at tick %d is not running at tick %d", p.start, tick)
 		return false
 	}
 	return true

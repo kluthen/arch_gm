@@ -234,10 +234,10 @@ func nextPower(s *siteHardware) int64 {
 func (s *siteHardware) encodePower(e *encoder) {
 	for k := range s.hw.sites {
 		st := &s.hw.sites[k]
-		e.byte(uint8(st.power))
-		e.int(st.cutEnd)
-		e.int(st.batteryEnd)
-		e.int(st.outageEnd)
+		e.Byte(uint8(st.power))
+		e.Int(st.cutEnd)
+		e.Int(st.batteryEnd)
+		e.Int(st.outageEnd)
 	}
 }
 
@@ -249,19 +249,19 @@ func (s *siteHardware) decodePower(d *decoder, now int64) {
 	pending := func(at int64) bool { return at == -1 || at >= now }
 	for k := range s.hw.sites {
 		st := &s.hw.sites[k]
-		st.power = powerState(d.enum(uint8(powerStates), "power"))
-		st.cutEnd, st.batteryEnd, st.outageEnd = d.int(), d.int(), d.int()
-		if d.err != nil {
+		st.power = powerState(d.Enum(uint8(powerStates), "power"))
+		st.cutEnd, st.batteryEnd, st.outageEnd = d.Int(), d.Int(), d.Int()
+		if d.Err() != nil {
 			return
 		}
 		_, ups := s.workingUPS(k)
 		switch {
 		case !pending(st.cutEnd) || !pending(st.batteryEnd) || !pending(st.outageEnd):
-			d.fail("site %d: an instant past", k)
+			d.Fail("site %d: an instant past", k)
 		case (st.power == powerOn) != (st.cutEnd == -1):
-			d.fail("site %d: power %d, its cut ending at %d", k, st.power, st.cutEnd)
+			d.Fail("site %d: power %d, its cut ending at %d", k, st.power, st.cutEnd)
 		case (st.power == powerBattery) != (st.batteryEnd != -1), st.power == powerBattery && !ups:
-			d.fail("site %d: power %d, its battery running out at %d", k, st.power, st.batteryEnd)
+			d.Fail("site %d: power %d, its battery running out at %d", k, st.power, st.batteryEnd)
 		}
 	}
 }

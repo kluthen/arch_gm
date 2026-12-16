@@ -135,7 +135,7 @@ func (g *Game) shipWay(x *transfer, reason string) {
 	if s.blocked && !s.stopped {
 		s.stopped = true
 		g.notify(NoticeShippingStopped, Warning, fmt.Sprintf("Shipping of %s to %s stopped: its log piles up at the source.", x.policy, x.to),
-			Field{"policy", x.policy}, Field{"target", x.to})
+			Field{Name: "policy", Value: x.policy}, Field{Name: "target", Value: x.to})
 	}
 }
 
@@ -157,7 +157,7 @@ func (g *Game) ship(x *transfer, kb float64, t int64) {
 		return
 	}
 	if kb > 0 {
-		day := (g.clock.start + t) / secondsPerDay
+		day := (g.clock.Start() + t) / secondsPerDay
 		if n := len(s.log); n > 0 && s.log[n-1].day == day {
 			s.log[n-1].kb += kb
 		} else {
@@ -205,7 +205,7 @@ func (g *Game) shipped() {
 		if s.stopped && !s.blocked && len(s.waiting) == 0 {
 			s.stopped = false
 			g.notify(NoticeShippingCaughtUp, Info, fmt.Sprintf("Shipping of %s has caught up.", s.policy),
-				Field{"policy", s.policy})
+				Field{Name: "policy", Value: s.policy})
 		}
 	}
 	g.restock()
@@ -241,7 +241,7 @@ func (g *Game) closeSegments(t int64) error {
 			return detmath.CheckFinite(t, "durability", "continuous "+s.policy+" KB waiting", x.kb)
 		}
 		keep := seconds(p.Retention)
-		s.log = slices.DeleteFunc(s.log, func(l logDay) bool { return (l.day+1)*secondsPerDay-g.clock.start+keep <= t })
+		s.log = slices.DeleteFunc(s.log, func(l logDay) bool { return (l.day+1)*secondsPerDay-g.clock.Start()+keep <= t })
 	}
 	g.restock()
 	return nil
@@ -284,30 +284,30 @@ func (g *Game) Window(id string) (from, to time.Time, ok bool) {
 	if start == math.MaxInt64 || end < start {
 		return time.Time{}, time.Time{}, false
 	}
-	return g.clock.instant(start), g.clock.instant(end), true
+	return g.clock.Instant(start), g.clock.Instant(end), true
 }
 
 func (g *Game) encodeShips(e *encoder) {
-	e.int(int64(len(g.dur.ships)))
+	e.Int(int64(len(g.dur.ships)))
 	for _, s := range g.dur.ships {
-		e.string(s.policy)
-		e.int(s.since)
-		e.int(s.head)
-		e.int(int64(len(s.waiting)))
+		e.String(s.policy)
+		e.Int(s.since)
+		e.Int(s.head)
+		e.Int(int64(len(s.waiting)))
 		for _, v := range s.waiting {
-			e.float(v)
+			e.Float(v)
 		}
-		e.int(s.shipped)
-		e.bool(s.stopped)
-		e.int(int64(len(s.log)))
+		e.Int(s.shipped)
+		e.Bool(s.stopped)
+		e.Int(int64(len(s.log)))
 		for _, l := range s.log {
-			e.int(l.day)
-			e.float(l.kb)
+			e.Int(l.day)
+			e.Float(l.kb)
 		}
-		e.int(int64(len(s.broken)))
+		e.Int(int64(len(s.broken)))
 		for _, b := range s.broken {
-			e.int(b[0])
-			e.int(b[1])
+			e.Int(b[0])
+			e.Int(b[1])
 		}
 	}
 }
@@ -322,18 +322,18 @@ func (g *Game) decodeShips(d *decoder) {
 			want = append(want, p.id)
 		}
 	}
-	n := d.count(8)
-	if d.err == nil && n != len(want) {
-		d.fail("durability: %d continuous logs for %d continuous policies", n, len(want))
+	n := d.Count(8)
+	if d.Err() == nil && n != len(want) {
+		d.Fail("durability: %d continuous logs for %d continuous policies", n, len(want))
 		return
 	}
 	for k := range n {
 		s := decodeShip(d)
-		if d.err != nil {
+		if d.Err() != nil {
 			return
 		}
 		g.checkShip(d, s, want[k])
-		if d.err != nil {
+		if d.Err() != nil {
 			return
 		}
 		g.dur.ships = append(g.dur.ships, s)
@@ -342,16 +342,16 @@ func (g *Game) decodeShips(d *decoder) {
 
 // decodeShip reads one continuous policy's log.
 func decodeShip(d *decoder) shipState {
-	s := shipState{policy: d.string(), since: d.int(), head: d.int()}
-	for range d.count(8) {
-		s.waiting = append(s.waiting, d.float())
+	s := shipState{policy: d.String(), since: d.Int(), head: d.Int()}
+	for range d.Count(8) {
+		s.waiting = append(s.waiting, d.Float())
 	}
-	s.shipped, s.stopped = d.int(), d.bool()
-	for range d.count(16) {
-		s.log = append(s.log, logDay{day: d.int(), kb: d.float()})
+	s.shipped, s.stopped = d.Int(), d.Bool()
+	for range d.Count(16) {
+		s.log = append(s.log, logDay{day: d.Int(), kb: d.Float()})
 	}
-	for range d.count(16) {
-		s.broken = append(s.broken, [2]int64{d.int(), d.int()})
+	for range d.Count(16) {
+		s.broken = append(s.broken, [2]int64{d.Int(), d.Int()})
 	}
 	return s
 }
@@ -366,10 +366,10 @@ func (g *Game) checkShip(d *decoder, s shipState, want string) {
 	})
 	switch {
 	case s.policy != want:
-		d.fail("durability: continuous log %q, not policy %q's", s.policy, want)
+		d.Fail("durability: continuous log %q, not policy %q's", s.policy, want)
 	case bad:
-		d.fail("durability: continuous log %q has a figure negative or not finite", s.policy)
+		d.Fail("durability: continuous log %q has a figure negative or not finite", s.policy)
 	case !standing:
-		d.fail("durability: continuous log %q without its standing transfer", s.policy)
+		d.Fail("durability: continuous log %q without its standing transfer", s.policy)
 	}
 }

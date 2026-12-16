@@ -140,7 +140,7 @@ func TestContractSegmentActivated(t *testing.T) {
 	}
 	issued := 0
 	for _, r := range g.Receivables() {
-		if r.Issued.Equal(g.clock.instant(nextMidnightTick)) {
+		if r.Issued.Equal(g.clock.Instant(nextMidnightTick)) {
 			issued++
 		}
 	}

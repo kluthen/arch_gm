@@ -41,7 +41,7 @@ const (
 // it leaves pending are unresolved. On the last tick, a game not lost is
 // won when no objective failed.
 func (g *Game) checks(t int64, cash tickCash) {
-	last := t+1 == g.clock.endTick
+	last := t+1 == g.clock.EndTick()
 	bankrupt := len(cash.failures) > 0 && cash.failures[0].Bankrupt
 	cashFailed := func(i int) bool {
 		for _, f := range cash.failures {
@@ -241,7 +241,7 @@ func (g *Game) Result() (r Result, ok bool) {
 		Outcome:  OutcomeWon,
 		Reason:   ReasonEnd,
 		Failures: append([]Failure(nil), g.failures...),
-		End:      g.clock.instant(g.tick),
+		End:      g.clock.Instant(g.tick),
 		Cash:     g.books.ledger.Balance(),
 		Unbilled: g.books.ledger.Unbilled(g.tick),
 	}

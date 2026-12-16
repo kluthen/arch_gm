@@ -33,21 +33,21 @@ func (ts tallies) section(name string, present func(*scenario.Scenario) bool) *o
 		present: present,
 		encode: func(g *Game, e *encoder) {
 			t := ts.of(g)
-			e.int(t.n)
-			e.int(int64(len(t.names)))
+			e.Int(t.n)
+			e.Int(int64(len(t.names)))
 			for _, s := range t.names {
-				e.string(s)
+				e.String(s)
 			}
 		},
 		decode: func(g *Game, d *decoder) {
 			t := ts.of(g)
-			t.n = d.int()
-			if d.err == nil && t.n < 0 {
-				d.fail("%s: a count of %d", name, t.n)
+			t.n = d.Int()
+			if d.Err() == nil && t.n < 0 {
+				d.Fail("%s: a count of %d", name, t.n)
 			}
-			t.names = make([]string, d.count(8))
+			t.names = make([]string, d.Count(8))
 			for i := range t.names {
-				t.names[i] = d.string()
+				t.names[i] = d.String()
 			}
 		},
 	}
@@ -120,13 +120,13 @@ func TestPresentSectionsFollowSectionTenInOrder(t *testing.T) {
 	// Each present section writes the tally: first, then last; gone nothing.
 	var e encoder
 	for range 2 {
-		e.int(7)
-		e.int(2)
-		e.string("a")
-		e.string("bc")
+		e.Int(7)
+		e.Int(2)
+		e.String("a")
+		e.String("bc")
 	}
-	if !bytes.Equal(got[len(plain):], e.buf) {
-		t.Errorf("after section 10: % x, want % x", got[len(plain):], e.buf)
+	if !bytes.Equal(got[len(plain):], e.Bytes()) {
+		t.Errorf("after section 10: % x, want % x", got[len(plain):], e.Bytes())
 	}
 }
 
