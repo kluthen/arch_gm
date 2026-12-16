@@ -539,3 +539,21 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   imports widened by their creating chunks, `rng` allowed at 12 and 22;
   the exceptions list's cut numbers). Sent to spec-writer. Still open:
   O93, O92.
+- **Plan v8** (spec-writer, b940379a; spec D601, the owner's acceptance
+  of the architect's findings). Read first: only `sim` imports its
+  nested packages, aliases for what `view`, `session`, `avail`,
+  `validate` name. Deltas: `files` records with each split/done mark (a
+  free function in another owner's file moves to its own; an unclear
+  owner is a stop); each creating chunk widens its `deps_test.go` entry
+  (`scenario`, `flow`, `ledger`, `customers`; `rng` only at 12, 22); the
+  cycles row's counting method. Chunks 7 (`notice` and `clock` owners,
+  done; the `deps_test.go` comment), 8 (only `boxlife` split), 9
+  (`dataState`'s loss fields to durability, save bytes kept), 11–14,
+  16 (`writeRef` to traffic), 17–24 revised. The exceptions list's cut
+  numbers corrected (text only; `go test ./tools/quality/...` passes).
+  `chunk-cost plan`: no new flag; wave 2's lane 7 → 8 peaks at 290k.
+  spec-writer's own calls, cheap to reverse: `clock` an owner, not a
+  stateless leaf; `writeRef` to traffic at chunk 16. The architect's
+  edge-counting tool not planned (the cycles stay a hand count).
+  Open for the owner: O93 (blocks the merge: chunk 4's Done when), O92,
+  the DRAFT atom's promotion.
