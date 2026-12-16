@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v22 (2026-12-16): wave 5's gate: the architect's structural review and chunks 13–14's departures written in (spec D616, D618; chunks 15–18, 21, 24).
+Status: v23 (2026-12-16): wave 6's preflight corrections written in (chunks 15–16: files, atoms, revisions, the lost share durability tells).
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -1056,7 +1056,11 @@ Architecture doc: §4, §7
   and sets each step's `back` on its copy from the layout it keeps at
   `Build` (one allocation at build or a push's start, none per tick),
   so `buildOrder` and `markWorkloadBackEdges` write nothing into the
-  sources' slices (spec D618); the `sim`
+  sources' slices (spec D618); durability tells `traffic` the share of
+  each box's data that is lost as a value it keeps current when a loss
+  starts, grows or is settled, and `traffic` marks again when it moved,
+  never asking durability during the run (today's `lostMarked` and
+  `anyLost` do neither: built here); the `sim`
   test that reads a mark between an event and the next tick becomes a
   check on the next tick (the one assertion change the design names,
   said in the commit); the two tests that set private state by hand and
@@ -1067,23 +1071,32 @@ Architecture doc: §4, §7
 - Creates: none.
 - Changes: `internal/sim/site_joins.go` (`markReach`),
   `internal/sim/site/reach.go` (`OpenReach`, `CallReaches`, `Reached`),
-  `internal/sim/losses.go` (`markLost`), `internal/sim/restore.go`
+  `internal/sim/losses.go` (`markLost`, `anyLost`, the lost share told
+  to `traffic`), `internal/sim/restore.go`
   (`markRestoring`), `internal/sim/workloads.go` (`markWorkloadReach`,
-  `markWorkloadBackEdges`), `internal/sim/layout_index.go`
-  (`buildOrder`), `internal/sim/subsystems.go` (`lostMarked`),
+  `markWorkloadBackEdges`), `internal/sim/segments.go` (`buildOrder`,
+  `layoutFlow`), `internal/sim/subsystems.go` (`lostMarked`),
   `internal/sim/recovery.go`, `internal/sim/traffic.go`,
-  `internal/sim/segments.go`, `internal/sim/transfers.go`,
+  `internal/sim/transfers.go`,
   `internal/sim/push.go`, `internal/sim/effects.go`,
   `internal/sim/durability.go`, `internal/sim/state.go`,
   `internal/sim/offers.go` (the layout's call sites),
-  `internal/sim/tick.go`, `internal/sim/reach_test.go`, and the site and
-  boxlife packages' revision counters.
+  `internal/sim/tick.go`, `internal/sim/reach_test.go`, and the
+  revision counters in `internal/sim/site/` and `internal/sim/boxlife/`.
 - Shared: `internal/sim/export_test.go`, `specs/architecture.md`.
-- Interfaces: `traffic` — chunk 14.
+- Interfaces: `traffic` — chunk 14; `layoutOf`'s `backEdge`
+  (`internal/sim/layout_index.go`, unchanged).
 - Spec sections: [MS §7.1](master-spec.md#71-the-marks),
   [MS §7.2](master-spec.md#72-call-trees-their-handles-and-their-values),
   [MS §11.1](master-spec.md#111-the-tick).
-- Atoms: `rule_tick_processing_order`.
+- Atoms: `rule_tick_processing_order`, `specification_sim_flow_marks`,
+  `specification_sim_traffic_plan`.
+- Revisions: `specification_sim_boxlife_api` and
+  `specification_sim_site_api` (their revision counters);
+  `specification_segment_activation` (`SetOn`, one layout step, no
+  `layoutFlow` at the activation); `specification_sim_box_order` (the
+  back edges set on `traffic`'s copies); `module_simulation` (its
+  `layoutFlow` and `buildOrder` mentions in `segments.go`).
 - Done when: `markReach`, `markLost`, `markRestoring` and
   `markWorkloadReach` are gone; no function outside `traffic`'s files
   writes a class `Classes` returns; no source's path slice written by
@@ -1130,16 +1143,24 @@ Architecture doc: §3.3, §3.6, §4
 - Creates: none.
 - Changes: `internal/sim/transfers.go`, `internal/sim/continuous.go`,
   `internal/sim/traffic.go`, `internal/sim/tick.go`,
-  `internal/sim/segments.go`, `internal/sim/disks/` (`writeRef` out),
+  `internal/sim/segments.go`, `internal/sim/disks/disks.go`
+  (`writeRef`, `Input`, `AppendWrite`, `ResetWrites` out or changed),
   `internal/sim/durability_view.go`, `internal/sim/validator_reads.go`
   (`BoxIn`, `FlowBox`), `internal/sim/transfers_test.go`,
   `internal/sim/order_flow_test.go`.
 - Shared: `internal/sim/export_test.go`, `specs/architecture.md`, the
-  ownership table.
+  ownership table (`tools/quality/ownership/owners.txt`).
 - Interfaces: `traffic` — chunks 14, 15.
 - Spec sections: [MS §7.3](master-spec.md#73-transfers),
   [MS §7.4](master-spec.md#74-why-the-order-is-kept).
-- Atoms: none expected.
+- Atoms: `specification_sim_traffic_transfers`,
+  `specification_sim_transfers`, `specification_sim_disks`,
+  `specification_sim_disks_api`, `specification_sim_class_index`.
+- Revisions: `specification_sim_transfers` (the trees described to the
+  flow through the handles); `specification_sim_disks` and
+  `specification_sim_disks_api` (`Input` and the writes' index gone, the
+  written KB received through a command); `specification_sim_class_index`
+  (`traffic` filling the boxes' input).
 - Done when: `traffic` names no transfer; durability writes nothing of
   the flow's input; `disks` holds no index into the flow's input;
   `BoxIn` and `FlowBox` gone, `traffic` filling the boxes' input;
