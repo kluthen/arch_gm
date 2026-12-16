@@ -2335,3 +2335,17 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   at most 25 fields; G8 stays standing for other cases. Owner's ruling
   ("keep them grouped"). Now in: v0.5.2
   [build plan](versions/v0.5.2/build-plan.md) chunks 13, 20, 27.
+- **D609 (2026-12-16): no fact kind for "the entry an action resolves
+  to"; `entryFor` is gone.** The arrival fact carries the waiting
+  actions, the coordinator applies each through the player's entry; a
+  line installs inside `site` (`installPart`), its reach replanned.
+  Chunk 10 built it so; the architect judged it design §3.1's intent.
+  Spec-writer, under delegation; no rule of the game changes. Now in:
+  v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §6.1;
+  [design](versions/v0.5.2/design.md) §3.1.
+- **D610 (2026-12-16): `boxlife.settle` returns its own result type,
+  one row per value in `sim`'s table, at chunk 12 (12b).** So `site`
+  never exports kinds only `boxlife` produces, and its API is captured
+  once; at chunk 13 the type just moves with `boxlife`. Architect's
+  recommendation, landing chosen by spec-writer under delegation. Now
+  in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunks 12, 13.

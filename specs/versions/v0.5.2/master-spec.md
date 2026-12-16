@@ -4,7 +4,7 @@
 owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
 2, 13.1, 14.1, 17; spec D597, D598: sections 2–4, 12, 14, 16–18;
 spec D600: sections 14.1, 17; spec D602, D603: sections 4, 14.1, 17,
-18; spec D606: section 7.2).
+18; spec D606: section 7.2; spec D609: section 6.1).
 Written from the approved
 [design](design.md) and the owner's rulings on it; the
 [coupling map](map.md) is its measured ground, the
@@ -294,7 +294,7 @@ reach flags, then its next instant).
 | a reinstall has ended | `boxlife`, which boots the box if it can run and tells `site` when the boot ends (a downward call) | nothing |
 | a notice | the outbox | nothing |
 | the player arrived, with actions waiting | the coordinator, which applies them one by one | nothing |
-| a part failure to record for the validator; the entry an action resolves to | the coordinator's part that holds that state today | nothing |
+| a part failure to record for the validator | the coordinator's part that holds that state today | nothing |
 
 **The hand-on rule.** The coordinator hands on everything a receiver
 returns, in the order returned, **before it takes the next fact**. When
@@ -307,7 +307,8 @@ nothing. What becomes of the hardware's fourteen ports:
 
 | Port today | Becomes |
 |---|---|
-| `settleBox`, `changeBox`, `arrayLostData`, `notify`, `recordFailure`, `entryFor` | facts |
+| `settleBox`, `changeBox`, `arrayLostData`, `notify`, `recordFailure` | facts |
+| `entryFor` | gone: the arrival fact carries the waiting actions, which the coordinator applies through the player's entry for each; a line's installation is a command inside `site`, whose reach change it replans |
 | `runs`, `encrypted` | decided by `boxlife` when it receives the fact |
 | `markReach` | gone: `traffic` sees that `site`'s reach has changed (section 7.1) |
 | `OwnAction` | answered inside `site` |

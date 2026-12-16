@@ -147,7 +147,8 @@ nothing. What became of the hardware's 14 ports:
 
 | Port today | Becomes |
 |---|---|
-| `settleBox`, `changeBox`, `arrayLostData`, `notify`, `recordFailure`, `entryFor` | facts |
+| `settleBox`, `changeBox`, `arrayLostData`, `notify`, `recordFailure` | facts |
+| `entryFor` | gone: the arrival fact carries the waiting actions, which the coordinator applies through the player's entry for each; a line installs inside `site` (spec D609) |
 | `runs`, `encrypted` | decided by `boxlife` when it receives the fact |
 | `markReach` | gone: `traffic` sees that `site`'s reach has changed (§4.1) |
 | `OwnAction` | answered inside `site`, which has the box and its own work |
