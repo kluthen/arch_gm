@@ -22,6 +22,8 @@ import (
 	"slices"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/ledger"
@@ -229,7 +231,7 @@ func (g *Game) startsMonth(t int64) bool {
 // incremental one, at its time of day and every so often after it, counted
 // from 00:00 UTC on 1 January 1970.
 func (g *Game) runDue(set registry.PolicySettings, t int64) bool {
-	every := seconds(set.Every)
+	every := clk.Seconds(set.Every)
 	if set.Kind == registry.PolicyContinuous || every <= 0 {
 		return false
 	}
@@ -289,7 +291,7 @@ func (g *Game) extends(p *policyState, t int64) (chain int64, sum float64, ok bo
 			sum += c.gb
 		}
 	}
-	return chain, sum, t-full < seconds(p.set.FullEvery)
+	return chain, sum, t-full < clk.Seconds(p.set.FullEvery)
 }
 
 // startLeg starts leg k of run x at t, a transfer with the next sequence
@@ -344,7 +346,7 @@ func (g *Game) wayFails(x *transfer) string {
 	switch {
 	case !serves(x.from):
 		return reasonSourceDown
-	case x.from != to && g.hardware.hw != nil && !g.hardware.reaches(g.hardware.Place(x.from), g.hardware.Place(to)):
+	case x.from != to && g.hardware.Reads().HasHardware() && !g.hardware.Reaches(g.hardware.Place(x.from), g.hardware.Place(to)):
 		return reasonLineDown
 	case !toServes(to):
 		return reasonUnreachable
@@ -696,7 +698,7 @@ func (g *Game) finishTransfers(t int64) {
 func (g *Game) makeCopy(x transfer, t int64) string {
 	set := g.dur.policies[g.policyIndex(x.policy)].set
 	c := copyState{policy: x.policy, what: x.what, target: x.to, point: x.point, gb: x.gb,
-		chain: x.chain, lockEnd: g.lockEnd(set, x.to, x.point), expires: x.point + seconds(set.Retention), usable: x.usable}
+		chain: x.chain, lockEnd: g.lockEnd(set, x.to, x.point), expires: x.point + clk.Seconds(set.Retention), usable: x.usable}
 	if _, _, removable := registry.SplitRef(x.to, registry.WhereRemovable); removable {
 		part, reason := g.chooseDisk(g.targetBox(x.to), x.gb)
 		if reason != "" {

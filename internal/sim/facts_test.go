@@ -5,34 +5,52 @@ import (
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/site"
 )
 
 // The coordinator's table (MS v0.5.2 §6.1) hands each fact to its receiver,
 // chosen by the fact alone: a box's change, power back and a reinstall's end
 // to boxlife; an array's data lost and a restoring box's change to
-// durability; the swap's boot to the site; a notice to the outbox; the
+// durability; a restoring box's change and the swap's boot, returned by boxlife, to durability and the site; a notice to the outbox; the
 // player's arrival and a failure to record to the coordinator. What each
 // receiver does with it is pinned by the order tests (order_hardware_test.go).
 //
 // @test-link [[specification_sim_fact_routing]]
 func TestFactRoutes(t *testing.T) {
 	for _, c := range []struct {
-		kind factKind
+		kind site.FactKind
 		to   receiver
 	}{
-		{factBoxChanged, toBoxlife},
-		{factPowerBack, toBoxlife},
-		{factDataLost, toDurability},
-		{factReinstallEnded, toBoxlife},
-		{factNotice, toOutbox},
-		{factArrived, toCoordinator},
-		{factFailure, toCoordinator},
-		{factRestoringChanged, toDurability},
-		{factSwapBooted, toSite},
+		{site.FactBoxChanged, toBoxlife},
+		{site.FactPowerBack, toBoxlife},
+		{site.FactDataLost, toDurability},
+		{site.FactReinstallEnded, toBoxlife},
+		{site.FactNotice, toOutbox},
+		{site.FactArrived, toCoordinator},
+		{site.FactFailure, toCoordinator},
 	} {
-		r := routeFact(fact{kind: c.kind})
+		r := routeFact(site.Fact{Kind: c.kind})
 		if r.to != c.to || r.hand == nil {
 			t.Errorf("fact kind %d: to %d, hand set %v; want to %d, hand set", c.kind, r.to, r.hand != nil, c.to)
+		}
+	}
+}
+
+// What boxlife returns is handed on by a table of its own (spec D610): "a
+// restoring box changed" to durability, "the swap booted the box" to the
+// site.
+//
+// @test-link [[specification_sim_fact_routing]]
+func TestBoxlifeReturnsRoutes(t *testing.T) {
+	for _, c := range []struct {
+		result settled
+		to     receiver
+	}{
+		{settledRestoringChanged, toDurability},
+		{settledSwapBooted, toSite},
+	} {
+		if r := returns[c.result]; r.to != c.to || r.hand == nil {
+			t.Errorf("result %d: to %d, hand set %v; want to %d, hand set", c.result, r.to, r.hand != nil, c.to)
 		}
 	}
 }
@@ -46,7 +64,7 @@ func TestFactOfNoKindHasNoRoute(t *testing.T) {
 			t.Error("a fact of no kind was routed")
 		}
 	}()
-	routeFact(fact{})
+	routeFact(site.Fact{})
 }
 
 // A part failing on a box whose array it loses gives its facts in the order
@@ -59,11 +77,11 @@ func TestAPartFailingRecordsItsFactsInOrder(t *testing.T) {
 	if !g.hardware.FailPart(partD1) || !g.hardware.FailPart(partD2) {
 		t.Fatal("a disk already failed")
 	}
-	var got []factKind
+	var got []site.FactKind
 	for _, f := range g.hardware.Facts() {
-		got = append(got, f.kind)
+		got = append(got, f.Kind)
 	}
-	want := []factKind{factBoxChanged, factBoxChanged, factDataLost}
+	want := []site.FactKind{site.FactBoxChanged, site.FactBoxChanged, site.FactDataLost}
 	if !slices.Equal(got, want) {
 		t.Fatalf("facts %v; want %v", got, want)
 	}

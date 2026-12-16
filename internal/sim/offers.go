@@ -16,6 +16,8 @@ import (
 	"slices"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
@@ -107,7 +109,7 @@ func (m *market) terms(o *offer) *registry.Offer { return m.events[o.event].offe
 
 // deadline is the offer's last tick to be answered: its opening tick plus
 // answer_within.
-func (m *market) deadline(o *offer) int64 { return o.opened + seconds(m.terms(o).AnswerWithin) }
+func (m *market) deadline(o *offer) int64 { return o.opened + clk.Seconds(m.terms(o).AnswerWithin) }
 
 // offerID is the offer's id: its event's, or <event-id>:<n> for occurrence
 // n of a background event.
@@ -533,7 +535,7 @@ func (m *market) checkOfferPushes(d *decoder, tick int64) bool {
 			return false
 		}
 		p.p = params
-		if start := m.offers[p.origin.index].answered + seconds(delay); p.start != start || tick > p.end() {
+		if start := m.offers[p.origin.index].answered + clk.Seconds(delay); p.start != start || tick > p.end() {
 			d.Fail("a push from an offer started at tick %d, not %d, or not running at tick %d", p.start, start, tick)
 			return false
 		}

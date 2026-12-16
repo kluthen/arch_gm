@@ -17,9 +17,7 @@ package sim
 // @spec-link [[rule_hardware_ledger_entry_kinds]]
 
 import (
-	"cmp"
 	"fmt"
-	"slices"
 
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/flow"
@@ -145,7 +143,7 @@ func (g *Game) step() (fired bool, err error) {
 		return false, err
 	}
 	g.end(LayerFlow)
-	g.hardware.followKnown()
+	g.hardware.FollowKnown()
 
 	if endsMinute(t) {
 		g.begin(LayerMinute)
@@ -213,7 +211,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 		if actionsOnly && e.class() != classAction {
 			continue
 		}
-		g.hardware.touchKnown()
+		g.hardware.TouchKnown()
 		switch e.class() {
 		case classBilling:
 			if e.kind == entryContract {
@@ -300,36 +298,34 @@ func (g *Game) serviceFees() []ledger.ServiceFee {
 // subscribed in play. A line's fee is labelled with its model's label and
 // its site's, a contract's with its model's and its box's.
 func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
-	hw := g.hardware.hw
-	if hw == nil {
+	r := g.hardware.Reads()
+	if !r.HasHardware() {
 		return nil
 	}
 	var fees []ledger.ComingFee
-	for i, p := range hw.parts {
+	for i := range r.PartCount() {
 		fee, ok := g.PartFee(i)
 		if !ok {
 			continue
 		}
-		m := &hw.models[p.model]
-		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: p.id,
-			Label: m.Label + ", " + g.sc.Hardware.Sites[p.at].Label, Amount: fee}})
+		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: r.PartID(i),
+			Label: r.PartModelLabel(i) + ", " + g.sc.Hardware.Sites[r.PartAt(i)].Label, Amount: fee}})
 	}
 	if subscribed {
-		lines := slices.Clone(hw.lines)
-		slices.SortStableFunc(lines, func(a, b subscription) int { return cmp.Compare(a.at, b.at) })
-		for _, l := range lines {
+		for _, l := range r.ComingLines() {
 			// Its part has no id until the provider installs it: the row's
 			// subject is its site.
-			fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: g.sc.Hardware.Sites[l.site].ID,
-				Label: hw.models[l.model].Label + ", " + g.sc.Hardware.Sites[l.site].Label, Amount: l.fee}, From: l.at})
+			fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: g.sc.Hardware.Sites[l.Site].ID,
+				Label: l.Label + ", " + g.sc.Hardware.Sites[l.Site].Label, Amount: l.Fee}, From: l.At})
 		}
 	}
 	for _, b := range g.sc.Architecture.Boxes {
 		if b.Hardware == nil || b.Hardware.Support == "" {
 			continue
 		}
-		m := &hw.models[hw.modelAt[b.Hardware.Support]]
-		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: b.ID, Label: m.Label + ", " + b.Label, Amount: m.Price}})
+		m, _ := r.ModelIndex(b.Hardware.Support)
+		label, price := r.Views().ModelLabelPrice(m)
+		fees = append(fees, ledger.ComingFee{ServiceFee: ledger.ServiceFee{Subject: b.ID, Label: label + ", " + b.Label, Amount: price}})
 	}
 	return fees
 }
@@ -401,7 +397,7 @@ func (g *Game) flowPhase(t int64) error {
 			g.disk.keepIO(b, o)
 			if o.OOM {
 				g.oom(b, t)
-				g.hardware.touchKnown()
+				g.hardware.TouchKnown()
 			}
 		}
 	}
@@ -512,7 +508,7 @@ func (g *Game) minutePhase(t int64) error {
 		return err
 	}
 	g.fleet.Sample()
-	g.hardware.markUnseen(&g.boxlife)
+	g.hardware.MarkUnseen(&g.boxlife)
 	g.monitoring.minuteRan = true
 	g.market.recordMinute()
 	g.workloadsMinute()

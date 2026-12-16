@@ -3,7 +3,7 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# clock and notice are done (chunk 7); boxes and books are done (chunk 11); boxlife is split (chunk 8); disks is split (chunk 9); the others
+# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife is split (chunk 8); disks is split (chunk 9); the others
 # are not yet split.
 
 owner clock
@@ -29,7 +29,9 @@ files books internal/sim/books/books.go internal/sim/books/force.go
 done  books
 
 owner site
-type  site internal/sim siteHardware hardwareState hwPart hwArray sitePower shopModel hwWork hwSupplier hwTicket trip knownState hwObservable
+type  site internal/sim/site Hardware hardwareState hwPart hwArray sitePower shopModel hwWork hwSupplier hwTicket trip knownState HwObservable Reads Views Forces
+files site internal/sim/site/facts.go internal/sim/site/force.go internal/sim/site/hardware.go internal/sim/site/hardware_codec.go internal/sim/site/hardware_view.go internal/sim/site/known.go internal/sim/site/location.go internal/sim/site/orders.go internal/sim/site/power.go internal/sim/site/reach.go internal/sim/site/reads.go internal/sim/site/reads_game.go internal/sim/site/rebuild.go internal/sim/site/shop.go internal/sim/site/site_hardware.go internal/sim/site/tickets.go internal/sim/site/views.go
+done  site
 
 # disks is a type of sim (chunk 9): its own functions are its methods and the
 # sections, in disk.go; the others reach its state through its commands and

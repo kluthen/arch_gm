@@ -17,6 +17,8 @@ import (
 	"slices"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -246,7 +248,7 @@ func (g *Game) buildDurability() {
 			}
 			point := g.clock.TicksTo(c.At)
 			g.dur.copies = append(g.dur.copies, copyState{policy: p.ID, what: set.What, target: c.Target, point: point,
-				gb: gb, chain: chain, lockEnd: g.lockEnd(set, c.Target, point), expires: point + seconds(set.Retention),
+				gb: gb, chain: chain, lockEnd: g.lockEnd(set, c.Target, point), expires: point + clk.Seconds(set.Retention),
 				usable: true})
 		}
 	}
@@ -291,7 +293,7 @@ func (g *Game) imageGB(i int) float64 {
 // policy's object lock on an object storage target, else −1.
 func (g *Game) lockEnd(set registry.PolicySettings, target string, point int64) int64 {
 	if i, ok := g.fleet.Index(target); ok && set.ObjectLock > 0 && g.stores(i) {
-		return point + seconds(set.ObjectLock)
+		return point + clk.Seconds(set.ObjectLock)
 	}
 	return -1
 }
@@ -439,7 +441,7 @@ func (g *Game) applyPolicy(id string, b registry.Block) {
 	g.endBroken(set.What) // a re-save ends a broken backup revealed on its target
 	for n := range g.dur.copies {
 		if c := &g.dur.copies[n]; c.policy == id {
-			c.expires = c.point + seconds(set.Retention)
+			c.expires = c.point + clk.Seconds(set.Retention)
 		}
 	}
 	if !keepsLog {
@@ -550,18 +552,18 @@ func (g *Game) encodeDurability(e *encoder) {
 		e.String(p.id)
 		e.String(s.What)
 		e.Byte(uint8(slices.Index(policyKinds, s.Kind)))
-		e.Int(seconds(s.FullEvery))
+		e.Int(clk.Seconds(s.FullEvery))
 		e.Byte(uint8(slices.Index(policyMethods, s.Method)))
-		e.Int(seconds(s.Every))
+		e.Int(clk.Seconds(s.Every))
 		e.Int(s.At)
 		e.Int(int64(len(s.Where)))
 		for _, w := range s.Where {
 			e.String(w)
 		}
-		e.Int(seconds(s.Retention))
-		e.Int(seconds(s.ObjectLock))
+		e.Int(clk.Seconds(s.Retention))
+		e.Int(clk.Seconds(s.ObjectLock))
 		e.Float(s.ThrottleMBs)
-		e.Int(seconds(s.TestEvery))
+		e.Int(clk.Seconds(s.TestEvery))
 		e.String(s.TestInto)
 		e.String(s.CarryTo)
 		e.Int(p.savedAt)

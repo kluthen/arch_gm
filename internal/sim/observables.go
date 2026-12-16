@@ -290,20 +290,21 @@ func (m *monitoring) buildObservables(co obsPorts) {
 // site boxes, the sites, each in its list's order. A part installed in
 // play has none (spec D369).
 func (m *monitoring) addHardwareObservables(add func(name string, unit Unit, grant string, kind obsKind, idx, at int)) {
-	hw := m.hardware.hw
-	if hw == nil {
+	r := m.hardware.Reads()
+	if !r.HasHardware() {
 		return
 	}
-	for at, o := range m.hardware.hwObservables {
+	for at := range r.ObservableCount() {
+		o := r.Observable(at)
 		var ids []string
-		switch o.on {
+		switch o.On {
 		case registry.TargetPart:
-			for i := range hw.fixed {
-				ids = append(ids, hw.parts[i].id)
+			for i := range r.FixedParts() {
+				ids = append(ids, r.PartID(i))
 			}
 		case registry.TargetBox:
 			for i := range m.fleet.Count() {
-				if m.hardware.siteBox(i) {
+				if m.hardware.SiteBox(i) {
 					ids = append(ids, m.fleet.ID(i))
 				}
 			}
@@ -313,9 +314,9 @@ func (m *monitoring) addHardwareObservables(add func(name string, unit Unit, gra
 			}
 		}
 		for _, id := range ids {
-			idx := m.hardwareIndex(o.on, id)
-			if slices.Contains(m.sc.Hardware.Sites[m.hardware.targetSite(o.on, idx)].Sensors, o.grant) {
-				add(id+"."+o.name, UnitCount, o.grant, obsHardware, idx, at)
+			idx := m.hardwareIndex(o.On, id)
+			if slices.Contains(m.sc.Hardware.Sites[m.hardware.TargetSite(o.On, idx)].Sensors, o.Grant) {
+				add(id+"."+o.Name, UnitCount, o.Grant, obsHardware, idx, at)
 			}
 		}
 	}
@@ -325,12 +326,13 @@ func (m *monitoring) addHardwareObservables(add func(name string, unit Unit, gra
 func (m *monitoring) hardwareIndex(on registry.TargetKind, id string) int {
 	switch on {
 	case registry.TargetPart:
-		return m.hardware.hw.partByID[id]
+		i, _ := m.hardware.Reads().PartIndex(id)
+		return i
 	case registry.TargetBox:
 		i, _ := m.fleet.Index(id)
 		return i
 	}
-	k, _ := m.hardware.siteIndex(id)
+	k, _ := m.hardware.SiteIndex(id)
 	return k
 }
 
@@ -365,9 +367,9 @@ func (m *monitoring) lookup(name string) (int, bool) {
 func (m *monitoring) playerValue(i int, at int64, co obsPorts) Value {
 	o := &m.observables[i]
 	switch {
-	case (o.kind == obsSensor || o.kind == obsDisk) && m.hardware.hw != nil && m.hardware.hw.known.unseen[o.idx]:
+	case (o.kind == obsSensor || o.kind == obsDisk) && m.hardware.Reads().Unseen(o.idx):
 		return Value{}
-	case o.kind == obsHardware && !m.hardware.sensorReaches(m.hardware.targetSite(m.hardware.hwObservables[o.at].on, o.idx)):
+	case o.kind == obsHardware && !m.hardware.SensorReaches(m.hardware.TargetSite(m.hardware.Reads().Observable(o.at).On, o.idx)):
 		return Value{}
 	}
 	return m.value(i, at, co)
@@ -441,8 +443,8 @@ func (m *monitoring) value(i int, at int64, co obsPorts) Value {
 		}
 		return intValue(0)
 	case obsHardware:
-		h := &m.hardware.hwObservables[o.at]
-		r := h.sensor.Read(h.name, m.hardware.hardwareWord(h.on, o.idx))
+		h := m.hardware.Reads().Observable(o.at)
+		r := h.Sensor.Read(h.Name, m.hardware.HardwareWord(h.On, o.idx))
 		return Value{Data: r.Data, Int: r.Value}
 	}
 	if o.kind >= obsBoxCalls && o.kind <= obsBoxMem {
@@ -654,22 +656,11 @@ func (g *Game) Segments() []SegmentStatus {
 // Reputation is the company's reputation, for the omniscient view.
 func (g *Game) Reputation() float64 { return g.market.reputation.Level }
 
-// OwnAction is the player's own restart or resize in progress on a box, or
-// their work on a site box's array.
-type OwnAction struct {
-	Kind string // restart or resize, the action's registry name; rebuild, reinstall or boot
-	Size string // the new size, for a resize
-	UpAt int64  // the tick of its completion
-	// Started is the tick a boot began, the box restarting; −1 for the
-	// player's own action, whose start the action log holds.
-	Started int64
-}
-
 // OwnAction is the player's own restart or resize in progress on box i,
 // else their rebuild, reinstall or the boot after it, and false when there
 // is none: never a crash, a recovery or an out-of-memory restart, which
 // are no one's.
-func (g *Game) OwnAction(i int) (OwnAction, bool) { return g.hardware.ownAction(i) }
+func (g *Game) OwnAction(i int) (OwnAction, bool) { return g.hardware.OwnAction(i) }
 
 // BoxStatus is a box's whole state, for the omniscient view.
 type BoxStatus struct {

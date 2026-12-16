@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
 )
@@ -538,7 +540,7 @@ func TestRestoreFromACarriedDiskFetchesIt(t *testing.T) {
 			t.Fatalf("restore stuck: %+v disk %+v transfers %+v", g.dur.restores[0], diskInfo(t, g, "r1"), g.dur.transfers)
 		}
 	}
-	if want := start + 2700 + seconds(g.sc.Hardware.Sites[g.hardware.Place(boxIndex(t, g, "db"))].Travel.Time); copying != want {
+	if want := start + 2700 + clk.Seconds(g.sc.Hardware.Sites[g.hardware.Place(boxIndex(t, g, "db"))].Travel.Time); copying != want {
 		t.Errorf("the copy phase began at tick %d; want %d, after the start and the courier's trip back to the box's site", copying, want)
 	}
 	if d := diskInfo(t, g, "r1"); d.Offline || d.At != "" {

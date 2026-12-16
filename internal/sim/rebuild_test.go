@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/rng"
 )
@@ -211,8 +213,8 @@ func TestNothingToRebuildAndReinstall(t *testing.T) {
 	eg.ReplacePart(partD2, "hdd-4tb-nas")
 	ledger := len(g.LedgerEntries(0))
 	n := only(t, act(t, g, rebuildArrayOn("app")))
-	end := n.Tick + seconds(g.sc.Architecture.Boxes[boxApp].Hardware.ReinstallTime)
-	boot := seconds(g.fleet.BootTime(boxApp))
+	end := n.Tick + clk.Seconds(g.sc.Architecture.Boxes[boxApp].Hardware.ReinstallTime)
+	boot := clk.Seconds(g.fleet.BootTime(boxApp))
 	upAt := registry.InstantText(g.clock.Instant(end + boot))
 	if n.Kind != NoticeActionStarted || field(n, "kind") != actionReinstall || field(n, "target") != "app" || field(n, "up_at") != upAt ||
 		n.Text != "Reinstall of App server started; App server is due up at "+upAt+"." {

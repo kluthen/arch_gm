@@ -12,6 +12,8 @@ import (
 	"slices"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -273,7 +275,7 @@ func (m *market) dueOfferPushes(t int64, q []entry) []entry {
 			continue
 		}
 		for i := range m.terms(o).Effects {
-			if _, _, d, ok := m.offerPush(k, i); ok && d > 0 && o.answered+seconds(d) == t {
+			if _, _, d, ok := m.offerPush(k, i); ok && d > 0 && o.answered+clk.Seconds(d) == t {
 				q = append(q, entry{kind: entryOfferPush, seq: int64(k), gen: int64(i)})
 			}
 		}

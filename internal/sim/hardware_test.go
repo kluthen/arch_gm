@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/content"
 	"github.com/kluthen/arch_gm/internal/hardware"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -248,7 +250,7 @@ func TestOnlyPowerSupplyFailed(t *testing.T) {
 		t.Fatalf("p1 failed: box %v, cause %q; want down, part", g.BoxState(0), g.BoxCause(0))
 	}
 	g.TakeNotices()
-	boot := seconds(g.fleet.BootTime(0))
+	boot := clk.Seconds(g.fleet.BootTime(0))
 	g.Queue(restart("app"))
 	if _, err := g.Step(1, false); err != nil {
 		t.Fatal(err)

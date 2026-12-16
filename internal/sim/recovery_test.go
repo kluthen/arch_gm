@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
@@ -132,7 +134,7 @@ func TestImageRestoreOnALostArrayEndsWithTheArrayInSync(t *testing.T) {
 	if g.ArrayState(boxApp) != ArrayOK || g.BoxState(boxApp) != registry.BoxRestarting {
 		t.Errorf("array %s, box %v; want ok and restarting", g.ArrayState(boxApp), g.BoxState(boxApp))
 	}
-	step(t, g, seconds(g.fleet.BootTime(boxApp))+1)
+	step(t, g, clk.Seconds(g.fleet.BootTime(boxApp))+1)
 	if g.BoxState(boxApp) != registry.BoxUp || g.OwnWorkInProgress(boxApp) {
 		t.Errorf("box %v after the boot; want up", g.BoxState(boxApp))
 	}
@@ -285,7 +287,7 @@ func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 	if g.Encrypted(app) {
 		t.Error("the end of the restore left the box encrypted")
 	}
-	step(t, g, seconds(g.fleet.BootTime(app))+1)
+	step(t, g, clk.Seconds(g.fleet.BootTime(app))+1)
 	if g.BoxState(app) != registry.BoxUp {
 		t.Errorf("box %v; want up", g.BoxState(app))
 	}
@@ -339,7 +341,7 @@ func TestReinstallOfACloudBox(t *testing.T) {
 	if g.BoxState(i) != registry.BoxRestarting || g.Encrypted(i) {
 		t.Fatalf("box %v encrypted %v at the reinstall's end", g.BoxState(i), g.Encrypted(i))
 	}
-	step(t, g, seconds(g.fleet.BootTime(i))+1)
+	step(t, g, clk.Seconds(g.fleet.BootTime(i))+1)
 	if g.BoxState(i) != registry.BoxUp {
 		t.Errorf("box %v after the boot", g.BoxState(i))
 	}

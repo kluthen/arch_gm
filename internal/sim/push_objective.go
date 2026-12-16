@@ -7,6 +7,8 @@ import (
 	"math"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
@@ -81,7 +83,7 @@ func (g *Game) pushPeriod(o *objective) {
 // and its end, the tick after its last arrival.
 func (g *Game) pushSpan(i int) (start, end int64) {
 	e := &g.events[i]
-	return e.tick, e.tick + seconds(e.push.Duration)
+	return e.tick, e.tick + clk.Seconds(e.push.Duration)
 }
 
 // eventIndex is the index of the event with the id, in file order.

@@ -14,6 +14,8 @@ import (
 	"math"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
@@ -606,7 +608,7 @@ func (m *market) issueLimit(a *account, tick int64) int64 {
 // current term: notice_ahead before its renewal, or the term's start or
 // the game's when that is later.
 func (c *contract) noticeTick(a *account) int64 {
-	return max(0, a.termStart, a.renewal-seconds(c.renewal.NoticeAhead()))
+	return max(0, a.termStart, a.renewal-clk.Seconds(c.renewal.NoticeAhead()))
 }
 
 // planContract sets the tick the contract step is next due at: the

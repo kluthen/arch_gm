@@ -13,7 +13,6 @@ package sim
 // @spec-link [[rule_real_utc_calendar]]
 
 import (
-	"fmt"
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/calendar"
@@ -37,12 +36,3 @@ func newClock(start, end time.Time) (clock, error) { return clk.New(start, end) 
 
 // endsMinute reports whether tick t ends a minute.
 func endsMinute(t int64) bool { return clk.EndsMinute(t) }
-
-// seconds is a whole number of seconds; a fraction is a bug in a checked
-// scenario or an entry.
-func seconds(d time.Duration) int64 {
-	if d < 0 || d%time.Second != 0 {
-		panic(fmt.Sprintf("sim: duration %s is not a whole, non-negative number of seconds", d))
-	}
-	return int64(d / time.Second)
-}

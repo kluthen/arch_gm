@@ -1,4 +1,4 @@
-package sim
+package site
 
 // @spec-link [[specification_shop_state]]
 // @spec-link [[rule_shop_lists_what_can_be_bought_now]]
@@ -12,8 +12,9 @@ import (
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/money"
-	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/clock"
+	"github.com/kluthen/arch_gm/internal/sim/codec"
 )
 
 // shopMarks are the shop's marks by their encoded byte.
@@ -50,16 +51,14 @@ func (hw *hardwareState) buildShop() {
 		if m.Shop != "" {
 			mark = m.Shop
 		}
-		hw.shop[i] = shopModel{price: m.Price, leadTime: seconds(m.LeadTime), mark: uint8(slices.Index(shopMarks, mark)),
+		hw.shop[i] = shopModel{price: m.Price, leadTime: clock.Seconds(m.LeadTime), mark: uint8(slices.Index(shopMarks, mark)),
 			reason: m.Reason}
 	}
 }
 
 // Shop lists the shop's models, in the scenario's order; nil without
 // hardware.
-func (g *Game) Shop() []ShopModel { return g.hardware.shop() }
-
-func (h *siteHardware) shop() []ShopModel {
+func (h *Hardware) Shop() []ShopModel {
 	if h.hw == nil {
 		return nil
 	}
@@ -79,7 +78,7 @@ func (h *siteHardware) shop() []ShopModel {
 }
 
 // shopModelAt is the shop's model of that id; stage 3 checked it is one.
-func (s *siteHardware) shopModelAt(id string) *shopModel {
+func (s *Hardware) shopModelAt(id string) *shopModel {
 	i, ok := s.hw.modelAt[id]
 	if !ok {
 		panic(fmt.Sprintf("sim: the shop has no model %q", id))
@@ -87,64 +86,10 @@ func (s *siteHardware) shopModelAt(id string) *shopModel {
 	return &s.hw.shop[i]
 }
 
-// ChangeModel sets each field c gives on the model.
-func (e *entryGame) ChangeModel(model string, c registry.ModelChange) {
-	m := e.g.hardware.shopModelAt(model)
-	if c.Price != nil {
-		m.price = *c.Price
-	}
-	if c.LeadTime != nil {
-		m.leadTime = seconds(*c.LeadTime)
-	}
-	if c.Shop != "" {
-		k := slices.Index(shopMarks, c.Shop)
-		if k < 0 {
-			panic(fmt.Sprintf("sim: no shop mark %q", c.Shop))
-		}
-		m.mark = uint8(k)
-	}
-	if c.Reason != nil {
-		m.reason = *c.Reason
-	}
-}
-
-// UnlockModels marks the models shown; decoding leaves the shop to the
-// hardware section, which holds it.
-func (e *effectGame) UnlockModels(models []string) {
-	if e.derive {
-		return
-	}
-	for _, id := range models {
-		e.g.hardware.shopModelAt(id).mark = uint8(slices.Index(shopMarks, scenario.ShopShown))
-	}
-}
-
-// sizeMark is the size's shop mark, empty when the scenario gives none. A
-// size's mark is the scenario's, never state.
-func (g *Game) sizeMark(id string) string {
-	for _, z := range g.sc.Catalogue.Sizes {
-		if z.ID == id {
-			return z.Shop
-		}
-	}
-	return ""
-}
-
-// startsListed tells whether a size starts in a box's resize list: not when
-// marked more or hidden.
-func (g *Game) startsListed(id string) bool {
-	m := g.sizeMark(id)
-	return m != scenario.ShopMore && m != scenario.ShopHidden
-}
-
-// unlockable tells whether an accepted unlock_sizes adds the size to a
-// box's resize list: never when marked more.
-func (g *Game) unlockable(id string) bool { return g.sizeMark(id) != scenario.ShopMore }
-
 // encodeShop writes the shop's part of the hardware section: per model, in
 // the scenario's order, its price, its lead time in seconds, its mark and
 // its reason.
-func (hw *hardwareState) encodeShop(e *encoder) {
+func (hw *hardwareState) encodeShop(e *codec.Encoder) {
 	for _, m := range hw.shop {
 		e.Int(int64(m.price))
 		e.Int(m.leadTime)
@@ -155,7 +100,7 @@ func (hw *hardwareState) encodeShop(e *encoder) {
 
 // decodeShop reads the shop's part of the hardware section, refusing a
 // negative price or lead time and a mark out of range.
-func (hw *hardwareState) decodeShop(d *decoder) {
+func (hw *hardwareState) decodeShop(d *codec.Decoder) {
 	for i := range hw.shop {
 		m := &hw.shop[i]
 		m.price = money.Amount(d.Int())

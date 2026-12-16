@@ -5,6 +5,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/books"
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
+	"github.com/kluthen/arch_gm/internal/sim/site"
 )
 
 // monitoring is the observables and their lookup, the alert rules and
@@ -28,7 +29,7 @@ type monitoring struct {
 	// and the subsystems the observables read.
 	sc       *scenario.Scenario
 	fleet    *boxes.Fleet
-	hardware *siteHardware
+	hardware *site.Hardware
 	market   *market
 	books    *books.Books
 	flow     *flowPlan
@@ -46,7 +47,7 @@ type obsPorts interface {
 }
 
 // open hands monitoring its ports.
-func (m *monitoring) open(sc *scenario.Scenario, f *boxes.Fleet, h *siteHardware, mk *market, b *books.Books, fp *flowPlan) {
+func (m *monitoring) open(sc *scenario.Scenario, f *boxes.Fleet, h *site.Hardware, mk *market, b *books.Books, fp *flowPlan) {
 	m.sc, m.fleet, m.hardware, m.market, m.books, m.flow = sc, f, h, mk, b, fp
 }
 

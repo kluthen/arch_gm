@@ -20,6 +20,8 @@ import (
 	"math"
 	"slices"
 
+	"github.com/kluthen/arch_gm/internal/sim/site"
+
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/ledger"
@@ -64,7 +66,7 @@ type disks struct {
 	writeBox []bool
 
 	boxes *boxes.Fleet
-	site  *siteHardware
+	site  *site.Hardware
 }
 
 // dataState is one data: its id, its box, its size in GB at the end of
@@ -87,7 +89,7 @@ type writeRef struct {
 
 // build fixes the I/O boxes, the data and the cloud object storage boxes
 // from the scenario; backups tells that a backup can run.
-func (d *disks) build(boxes *boxes.Fleet, site *siteHardware, sc *scenario.Scenario, backups bool) {
+func (d *disks) build(boxes *boxes.Fleet, site *site.Hardware, sc *scenario.Scenario, backups bool) {
 	d.boxes, d.site = boxes, site
 	n := boxes.Count()
 	d.ioBox, d.ioBacklog, d.dataAt, d.stored = make([]bool, n), make([]float64, n), make([]int, n), make([]float64, n)
@@ -284,11 +286,11 @@ func (d *disks) input(i int, fb *flow.Box) {
 // ioRates is box i's I/O capacity for the tick: a cloud size's iops and
 // mb_s; a site box's array's (arrayRates).
 func (d *disks) ioRates(i int) (iops, mbs float64) {
-	if !d.site.siteBox(i) {
+	if !d.site.SiteBox(i) {
 		z := d.boxes.CurrentSize(i)
 		return float64(z.IOPS), float64(z.MBs)
 	}
-	return arrayRates(d.site, i)
+	return site.ArrayRates(d.site, i)
 }
 
 // capacityGB is box i's disk space in GB, and whether it is bounded: a
@@ -300,8 +302,8 @@ func (d *disks) capacityGB(i int) (float64, bool) {
 	switch {
 	case !prof.Space:
 		return 0, false
-	case d.site.siteBox(i):
-		return arrayCapacityGB(d.site, i), true
+	case d.site.SiteBox(i):
+		return site.ArrayCapacityGB(d.site, i), true
 	case !prof.Data:
 		return 0, false
 	}
@@ -328,7 +330,7 @@ func (d *disks) full(i int) bool {
 // NAS, whose array bounds what it stores, or is a database when a backup
 // can run, since copies may be kept there.
 func (d *disks) observable(i int) bool {
-	return d.dataAt[i] >= 0 || (d.boxes.Stores(i) && d.site.siteBox(i)) || (d.backups && d.boxes.Profile(i).Data)
+	return d.dataAt[i] >= 0 || (d.boxes.Stores(i) && d.site.SiteBox(i)) || (d.backups && d.boxes.Profile(i).Data)
 }
 
 // gauge is box i's disk gauge, as an integer percent of its capacity
