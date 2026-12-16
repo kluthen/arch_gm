@@ -396,3 +396,15 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   `Session` 57, `validate` `Run` 32, `view` `Document` 35. The list's
   cut numbers for `siteHardware` (4) and `market` (5) cross MS §14.3's
   (4 market, 5 site): sent to the architect.
+- **Wave sync** (documentalist, 1d7cc225; `atd lint` passes; no LLM
+  command): `specification_package_dependencies` and
+  `specification_determinism_rules_test` revised per chunk 2's
+  Revisions; `specification_quality_shared_lists` completed with
+  chunk 1's formats (stays DRAFT: its promotion is the owner's call;
+  a malformed `tags:` line fixed). Every `@test-link` of the three
+  order-test files resolves. Drift: none (the atoms state the orders
+  coarsely; D600's accidental orders contradict none; 9b's split is
+  stated by no atom). Carried to the next chunk that edits
+  `internal/deps_test.go`: its comment above `allowed` (line 21) still
+  says "the model packages know only rng, detmath and money", false
+  against the table and the atom.
