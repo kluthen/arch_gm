@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v25 (2026-12-16): chunk 16's fill of the boxes' input made concrete (spec D620, design §4.3: `traffic` reads `boxes`, `boxlife`, `disks` through pointers handed at `Build`; no interface or adapter); chunk 17 makes `traffic`'s downward `siteMarks` and `lifeMarks` concrete; the deltas' `traffic` imports line corrected.
+Status: v26 (2026-12-17): from wave 6's structural review, chunk 17 moves `callerBox` down with `pathStep`, and chunk 18 owns durability's `relayout` flag, which the coordinator writes today.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -1222,7 +1222,10 @@ Architecture doc: §2, §3.6
   workloads converted; 17b, both moved to `internal/sim/traffic` and
   `internal/sim/workloads`, their `deps_test.go` entries widened
   (workflow deltas); `workloads` marked split, both done, with their
-  `files` records; `pathStep` moves down into `traffic`; `flowPlan`'s
+  `files` records; `pathStep` moves down into `traffic`, and with it
+  `callerBox` (`site_joins.go`), a pure function of `pathStep` that
+  `traffic`'s marks, `workloads` and the coordinator's
+  `site_joins.go` call, exported from `traffic`; `flowPlan`'s
   rest given out: `segByID` to `workloads`, the metering order and the
   groups the coordinator's (spec D616); `gatesSection` and
   `backEdgesSection` stay in `sim` when `layout_index.go` moves, as the
@@ -1243,7 +1246,7 @@ Architecture doc: §2, §3.6
   `internal/sim/gates.go`, `internal/sim/calls.go`,
   `internal/sim/workloads.go`, `internal/sim/subsystems.go`,
   `internal/sim/state.go` (`pathStep`), `internal/sim/site_joins.go`
-  (`siteReach`, `markFrom`),
+  (`siteReach`, `markFrom`, `callerBox`),
   `internal/sim/workloads_test.go`, `internal/sim/gates_test.go`,
   `internal/sim/cycles_test.go`, `internal/sim/layout_index_test.go`,
   and every file that names them.
@@ -1294,12 +1297,25 @@ Architecture doc: §3.3, §6
   undeclared), the holders' question added without a method on `Disks`,
   which is at its 40 (a free function in `disks`, or replacing the
   stored-size commands it supersedes), and `disks`' saved parts staying
-  free functions in `disks/codec.go` (chunk 13). Out: losses, restore
+  free functions in `disks/codec.go` (chunk 13); durability's
+  `relayout` flag, which the coordinator writes today
+  (`layoutStep` reads it and `layoutFlow` clears it in `segments.go`,
+  `insertTransfer` and `endTransfer` set it, `durabilityPhase`'s
+  has-work test reads it), made the transfers type's own, so that the
+  ownership check passes once `transfers` is split: either the flag
+  read and cleared through one transfers method (such as
+  `TakeRelayout()`), or a transfer's start and end asking for the
+  layout through `traffic`'s `NeedsLayout` and the flag gone, the
+  choice the chunk owner's; either way chunk 16's reason for it holds
+  (a transfer with no tree still forces a layout, and `egressUsed`
+  does not move at a month start), the golden replays unchanged. Out: losses, restore
   choices, restores (listed, not split), the front and the view.
 - Creates: `internal/sim/policies.go`, `internal/sim/copies.go`,
   `internal/sim/media.go`.
 - Changes: `internal/sim/durability.go`, `internal/sim/estimate.go`,
-  `internal/sim/transfers.go`, `internal/sim/couriers.go`,
+  `internal/sim/transfers.go`, `internal/sim/transfer_trees.go`,
+  `internal/sim/segments.go` (`layoutStep`, `layoutFlow`),
+  `internal/sim/order_flow_test.go`, `internal/sim/couriers.go`,
   `internal/sim/continuous.go`, `internal/sim/restore.go`,
   `internal/sim/encode.go`, `internal/sim/decode.go`,
   `internal/sim/durability_test.go`, `internal/sim/estimate_test.go`,
@@ -1311,7 +1327,8 @@ Architecture doc: §3.3, §6
 - Spec sections: [MS §8](master-spec.md#8-durability-cut-3),
   [MS §11.2](master-spec.md#112-the-save).
 - Atoms: none expected.
-- Done when: `restock` is gone; the table holds durability's nine
+- Done when: `restock` is gone; no code outside the transfers type
+  names its `relayout` flag; the table holds durability's nine
   owners in place of one; the six types pass the per-type and
   ownership checks, each marked split, with its `files` records;
   everything passes.
