@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v21 (2026-12-16): the owner's ruling spec D615: a change to the save's bytes is not a stop; the goldens move only by the golden procedure (Read first, escalation, chunks 14 and 18).
+Status: v22 (2026-12-16): wave 5's gate: the architect's structural review and chunks 13–14's departures written in (spec D616, D618; chunks 15–18, 21, 24).
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -1047,27 +1047,47 @@ Architecture doc: §4, §7
 - Goal: [MS §7.1](master-spec.md#71-the-marks) and the single layout
   of [MS §7.2](master-spec.md#72-call-trees-their-handles-and-their-values).
 - Scope: in: the nine recomputations of the marks replaced by one in
-  `traffic`, before the run, on a revision change; the eight layout
-  callers replaced by one layout step after the run phase; the `sim`
+  `traffic`, before the run, on a revision change: the four marks
+  (`markReach`, `markLost`, `markRestoring`, `markWorkloadReach`) move
+  into `traffic`, with `flowPlan`'s `lostMarked`; the nine `layoutFlow`
+  call sites replaced by one layout step after the run phase, where a
+  segment's activation calls `SetOn` itself (the coordinator decides
+  nothing on the market's state); `traffic.Add` copies the tree's path
+  and sets each step's `back` on its copy from the layout it keeps at
+  `Build` (one allocation at build or a push's start, none per tick),
+  so `buildOrder` and `markWorkloadBackEdges` write nothing into the
+  sources' slices (spec D618); the `sim`
   test that reads a mark between an event and the next tick becomes a
   check on the next tick (the one assertion change the design names,
   said in the commit); the two tests that set private state by hand and
   skip the recomputation made to go through it. Out: transfers.
+- Watch: `traffic` has 31 of its 40 methods; if chunks 15–16 bring it
+  near 40, its encode and decode become free functions, as `disks`'
+  did (chunk 13).
 - Creates: none.
 - Changes: `internal/sim/site_joins.go` (`markReach`),
   `internal/sim/site/reach.go` (`OpenReach`, `CallReaches`, `Reached`),
-  `internal/sim/losses.go`,
+  `internal/sim/losses.go` (`markLost`), `internal/sim/restore.go`
+  (`markRestoring`), `internal/sim/workloads.go` (`markWorkloadReach`,
+  `markWorkloadBackEdges`), `internal/sim/layout_index.go`
+  (`buildOrder`), `internal/sim/subsystems.go` (`lostMarked`),
   `internal/sim/recovery.go`, `internal/sim/traffic.go`,
   `internal/sim/segments.go`, `internal/sim/transfers.go`,
+  `internal/sim/push.go`, `internal/sim/effects.go`,
+  `internal/sim/durability.go`, `internal/sim/state.go`,
+  `internal/sim/offers.go` (the layout's call sites),
   `internal/sim/tick.go`, `internal/sim/reach_test.go`, and the site and
   boxlife packages' revision counters.
 - Shared: `internal/sim/export_test.go`, `specs/architecture.md`.
 - Interfaces: `traffic` — chunk 14.
 - Spec sections: [MS §7.1](master-spec.md#71-the-marks),
+  [MS §7.2](master-spec.md#72-call-trees-their-handles-and-their-values),
   [MS §11.1](master-spec.md#111-the-tick).
 - Atoms: `rule_tick_processing_order`.
-- Done when: `markReach` and its two kin are gone; one layout call site;
-  everything passes.
+- Done when: `markReach`, `markLost`, `markRestoring` and
+  `markWorkloadReach` are gone; no function outside `traffic`'s files
+  writes a class `Classes` returns; no source's path slice written by
+  the layout; one layout call site; everything passes.
 - Verification: chunk checks.
 
 ### Chunk 16 — Transfers described to the flow
@@ -1086,7 +1106,11 @@ Architecture doc: §3.3, §3.6, §4
   `writeRef` and the list of the flow's writing classes move from
   `disks` to `traffic` (spec D601: their indexes are the flow input's),
   `disks` receiving each box's written KB through a command, in
-  today's order; the ownership table's `writeRef` record moves to
+  today's order; `traffic` fills the boxes' input itself (`flowPhase`
+  and `Disks.Input` no longer write it), so `BoxIn` and `FlowBox` go,
+  a reader that needs a box's input reading a value, not a pointer;
+  `traffic`'s place methods kept for the transfers since chunk 14
+  (`AppendPath`, `AskAt`, `Output`, `ClaimBox`) removed; the ownership table's `writeRef` record moves to
   `traffic`; the out-of-memory kills applied by the coordinator after
   the loop over the boxes (chunk 5's test pins it). Out: durability's
   types.
@@ -1107,7 +1131,8 @@ Architecture doc: §3.3, §3.6, §4
 - Changes: `internal/sim/transfers.go`, `internal/sim/continuous.go`,
   `internal/sim/traffic.go`, `internal/sim/tick.go`,
   `internal/sim/segments.go`, `internal/sim/disks/` (`writeRef` out),
-  `internal/sim/durability_view.go`, `internal/sim/transfers_test.go`,
+  `internal/sim/durability_view.go`, `internal/sim/validator_reads.go`
+  (`BoxIn`, `FlowBox`), `internal/sim/transfers_test.go`,
   `internal/sim/order_flow_test.go`.
 - Shared: `internal/sim/export_test.go`, `specs/architecture.md`, the
   ownership table.
@@ -1116,7 +1141,9 @@ Architecture doc: §3.3, §3.6, §4
   [MS §7.4](master-spec.md#74-why-the-order-is-kept).
 - Atoms: none expected.
 - Done when: `traffic` names no transfer; durability writes nothing of
-  the flow's input; `disks` holds no index into the flow's input; a
+  the flow's input; `disks` holds no index into the flow's input;
+  `BoxIn` and `FlowBox` gone, `traffic` filling the boxes' input;
+  `AppendPath`, `AskAt`, `Output` and `ClaimBox` gone; a
   test pins the transfers' order (the probe's D-a fixture: several
   policies starting on one tick, a later leg starting ahead of a
   running transfer, a save taken after it and resumed, compared to the
@@ -1139,12 +1166,20 @@ Architecture doc: §2, §3.6
   workloads converted; 17b, both moved to `internal/sim/traffic` and
   `internal/sim/workloads`, their `deps_test.go` entries widened
   (workflow deltas); `workloads` marked split, both done, with their
-  `files` records. Out: the market.
+  `files` records; `pathStep` moves down into `traffic`; `flowPlan`'s
+  rest given out: `segByID` to `workloads`, the metering order and the
+  groups the coordinator's (spec D616); `gatesSection` and
+  `backEdgesSection` stay in `sim` when `layout_index.go` moves, as the
+  coordinator's list of parts: `gates` is traffic, market (the push
+  count), traffic, market (the blocked); `back_edges` is traffic,
+  market (the push count), traffic, traffic
+  ([MS §11.2](master-spec.md#112-the-save)). Out: the market.
 - Creates: `internal/sim/traffic/`, `internal/sim/workloads/` and their
   tests.
 - Changes: `internal/sim/traffic.go`, `internal/sim/layout_index.go`,
   `internal/sim/gates.go`, `internal/sim/calls.go`,
   `internal/sim/workloads.go`, `internal/sim/subsystems.go`,
+  `internal/sim/state.go` (`pathStep`),
   `internal/sim/workloads_test.go`, `internal/sim/gates_test.go`,
   `internal/sim/cycles_test.go`, `internal/sim/layout_index_test.go`,
   and every file that names them.
@@ -1152,7 +1187,8 @@ Architecture doc: §2, §3.6
   `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
   table.
 - Interfaces: `boxlife`, `disks` — chunk 13.
-- Spec sections: [MS §14.3](master-spec.md#143-the-cuts).
+- Spec sections: [MS §14.3](master-spec.md#143-the-cuts),
+  [MS §11.2](master-spec.md#112-the-save).
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
 - Done when: cut 2's condition holds (no other package names the flow's
@@ -1184,8 +1220,12 @@ Architecture doc: §3.3, §6
   losses, restore choices, restores; [MS §13.2](master-spec.md#132-ownership)),
   each with its `type` records, the six of this chunk marked split
   with their `files` records; the front and the view the coordinator's
-  until chunk 19. Out: losses, restore choices, restores (listed, not
-  split), the front and the view.
+  until chunk 19; `disks.Holder` declared here (chunk 13 left it
+  undeclared), the holders' question added without a method on `Disks`,
+  which is at its 40 (a free function in `disks`, or replacing the
+  stored-size commands it supersedes), and `disks`' saved parts staying
+  free functions in `disks/codec.go` (chunk 13). Out: losses, restore
+  choices, restores (listed, not split), the front and the view.
 - Creates: `internal/sim/policies.go`, `internal/sim/copies.go`,
   `internal/sim/media.go`.
 - Changes: `internal/sim/durability.go`, `internal/sim/estimate.go`,
@@ -1301,10 +1341,13 @@ Architecture doc: §3.4
   for the market, inside `sim`.
 - Scope: in: signals, segments, accounts, pushes, offers as types, the
   build, save and planning code moved to a front that runs the minute's
-  stages in order; marked split, with their `files` records. Out: the
-  package.
+  stages in order; `gates.go`'s market code (`demand`,
+  `addJourneyMinute`, `encodeBlocked`/`decodeBlocked`,
+  `encodePushCount`/`decodePushCount`, today with no owner record)
+  given to its market type, `gatesSection` staying the coordinator's;
+  marked split, with their `files` records. Out: the package.
 - Creates: `internal/sim/market_front.go`.
-- Changes: `internal/sim/market.go`, `internal/sim/accounts.go`,
+- Changes: `internal/sim/gates.go`, `internal/sim/market.go`, `internal/sim/accounts.go`,
   `internal/sim/segments.go`, `internal/sim/push.go`,
   `internal/sim/push_objective.go`, `internal/sim/offers.go`,
   `internal/sim/signals.go`.
@@ -1334,7 +1377,11 @@ Architecture doc: §2, §3.4
   accesses) converted, forced states by hand (G7); 22b, the move to
   `internal/sim/market`, its `deps_test.go` entry widened (workflow
   deltas; `rng` allowed); `SegmentStatus` and `RenewalDraw` kept
-  reachable in `sim` (Read first); the market's owners marked done.
+  reachable in `sim` (Read first); the market's parts of `gates` and
+  `back_edges` (the push count, the blocked) exported to the
+  coordinator's list of parts, the sections' four parts each in
+  [MS §11.2](master-spec.md#112-the-save)'s order; the market's owners
+  marked done.
 - Creates: `internal/sim/market/` and its tests.
 - Changes: the market's files of chunk 21; their tests
   `internal/sim/accounts_test.go`, `internal/sim/segments_test.go`,
@@ -1436,7 +1483,9 @@ Architecture doc: §2, §3.7
   deltas); `Value`, `ObservableInfo` and the alert types kept reachable
   in `sim` (Read first); `monitoring.Source` names only leaf and model
   types, or each source is an adapter in `sim` over its subsystem's
-  reads (the chunk says which in its commit); `monitoring` marked split
+  reads (the chunk says which in its commit; `disks.Gauge` returns a
+  percent and a flag and `sim` builds the `Value`, since chunk 13);
+  `monitoring` marked split
   and done, with its `files` records. Out: the alert step's place in
   the tick.
 - Creates: `internal/sim/monitoring/` and its tests.

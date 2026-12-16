@@ -5,7 +5,7 @@ owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
 2, 13.1, 14.1, 17; spec D597, D598: sections 2–4, 12, 14, 16–18;
 spec D600: sections 14.1, 17; spec D602, D603: sections 4, 14.1, 17,
 18; spec D606: section 7.2; spec D609: section 6.1; spec D615: sections 2,
-4, 8, 11.2, 16).
+4, 8, 11.2, 16; spec D616, D618: sections 5.2, 7.1, 7.2, 11.2).
 Written from the approved
 [design](design.md) and the owner's rulings on it; the
 [coupling map](map.md) is its measured ground, the
@@ -216,12 +216,12 @@ Package names are the design's; the boundaries are what is settled.
 | `site` | Simulates the equipment on the company's sites, and where the player stands | parts, arrays, power, network, shop, orders, tickets, work, trip, known state | `hardware` |
 | `disks` | Says what each box's disk holds, how fast it is and how full | data sizes, disk queues, stored totals, object storage's month | `io_backlog`, `data` |
 | `boxlife` | Decides each box's state, and answers whether it can run, serve and be reached | recovery records (reinstall, image restore, encryption), the cloud region's outage | two parts of `durability` |
-| `traffic` | Turns every call tree into the flow's input, runs the flow, hands each source its result | flow input and outputs, layout, marks, gate results, back-edge values | `back_edges`, most of `gates` |
+| `traffic` | Turns every call tree into the flow's input, runs the flow, hands each source its result | flow input and outputs, layout, marks, gate results, back-edge values | its parts of `gates` and `back_edges` (section 11.2) |
 | `workloads` | Produces the load that no customer journey produces | workloads, third parties | `workloads` |
-| `market` | Simulates the customers: who they are, what they ask for, whether they stay | segments, accounts, signals, pushes, offers | section 4, its part of 5, its optional sections |
+| `market` | Simulates the customers: who they are, what they ask for, whether they stay | segments, accounts, signals, pushes, offers | section 4, its part of 5, its optional sections, its parts of `gates` and `back_edges` |
 | `durability` | Protects the data: copies it, moves the copies, restores it, judges what was lost | policies, copies, transfers, shipping, media, restores, losses | the rest of `durability` |
 | `monitoring` | Reads the game's figures and raises the alerts | observables, alert rules | section 10 |
-| `sim` | Decides the order: the tick, the queue, the hand-offs | the tick, the queue, events, objectives, availability, checkpoints | the other sections, and their order |
+| `sim` | Decides the order: the tick, the queue, the hand-offs | the tick, the queue, events, objectives, availability, checkpoints; the flow's groups and the boxes' metering order | the other sections, and their order |
 
 `flow`, `ledger`, `customers`, `scenario` and `hardware` (the catalogue)
 stay as they are, below all of these, as does `registry`, except that
@@ -373,7 +373,9 @@ The numbers are the rows of the map's [order table](map.md#6-the-order-of-effect
 
 Nine places recompute which calls cannot reach their box and which read
 lost data; only the flow's run reads the result. `traffic` computes them
-once, just before the run, when something they depend on changed:
+once, just before the run, when something they depend on changed (the
+four marks, on reach, loss, restoring and a workload's reach, become
+`traffic`'s, and no other code writes the call classes):
 `site` and `boxlife` each keep a revision number that `traffic` compares,
 and `durability` tells `traffic` the share lost on a box.
 
@@ -384,7 +386,7 @@ of its call trees once and gets a handle:
 
 ```go
 h := plan.Add(group, tree) // at build, or when a push or a transfer starts
-plan.Ask(h, arrivals)      // each tick
+blocked := plan.Ask(h, demand) // each tick: the share its gate blocked
 r := plan.Result(h)        // after the run: arrivals, Apdex, errors
 ```
 
@@ -399,13 +401,17 @@ r := plan.Result(h)        // after the run: arrivals, Apdex, errors
   can outlive the slice it points into.
 - The gate's shared success moves to `traffic`; the market keeps
   `requires` as part of the description, and what it makes of a result
-  (the minute's sums, the blocked requests).
+  (the minute's sums, the blocked requests, from what `Ask` returns).
+- `Add` copies the tree's path and marks its back edges on the copy,
+  from the layout `traffic` keeps, so no source's slice is written by the
+  layout (spec D618).
 - Trees are grouped by source in a fixed order: segments, pushes,
   workloads, transfers. That is today's order of layout, of summation and
   of both save sections. `sim` registers the groups at build, in that
   order; `traffic` holds no list of sources, so a new source joins by
   being registered, after the existing ones, and changes no existing
-  package.
+  package. The groups and the boxes' metering order stay `sim`'s, not
+  `traffic`'s (spec D616).
 - Inside a group, the trees are in their source's own order: the
   scenario's for segments and workloads, the running list's for pushes,
   and for the transfers durability's visiting order (start tick, policy
@@ -414,7 +420,8 @@ r := plan.Result(h)        // after the run: arrivals, Apdex, errors
   other order would sum a box's classes differently in a resumed game
   than in the game that went on (§4, item 2; spec D606).
 - The plan is laid out again at one place in the tick, when a tree was
-  added or removed, instead of by eight callers.
+  added or removed, instead of at nine call sites; a segment switching
+  on or off tells `traffic` itself (`SetOn`).
 
 ### 7.3 Transfers
 
@@ -557,7 +564,9 @@ rule, the round trip held. `durability`'s section:
 | free egress used | `durability` |
 | recovery records | `boxlife` |
 
-`gates` is two parts of `traffic` and one of `market`; section 5 is
+`gates` is four parts: `traffic`, `market` (the push count), `traffic`,
+`market` (the blocked); `back_edges` is four: `traffic`, `market` (the
+push count), `traffic`, `traffic`; section 5 is
 `market` then `boxes`; `offers` is `market` then the objectives. Derived
 values (stored totals, layout, next instants) are recomputed once, after
 the last part, instead of in the middle of decoding.

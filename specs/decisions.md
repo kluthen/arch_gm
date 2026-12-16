@@ -2398,3 +2398,22 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   the order tests (D603) and the rules of the game still hold. Owner
   ruling, during chunk 14. Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md)
   §2, §4, §8, §11.2, §16; [build plan](versions/v0.5.2/build-plan.md) v21.
+- **D616 (2026-12-16): the spec follows chunks 13 and 14 where they
+  differed.** `Ask` returns the blocked demand; `flowPlan`'s groups and
+  metering order stay the coordinator's (`lostMarked` to `traffic` at
+  chunk 15, `segByID` to `workloads` at 17); `gates` and `back_edges`
+  are four parts each; `disks`' saved parts are free functions, `Gauge`
+  a percent and a flag, `Holder` declared at chunk 18. No byte or rule
+  changes. Spec-writer, under delegation; for the owner's end review.
+  Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §5.2,
+  §7.2, §11.2; [build plan](versions/v0.5.2/build-plan.md) v22, chunks
+  15–18, 21, 22, 24.
+- **D618 (2026-12-16): a tree's path is copied at `Add`, at chunk 15.**
+  `traffic.Add` copies the path and marks its back edges on the copy
+  from the layout it keeps at `Build`, so the layout writes no source's
+  slice; one allocation at build or a push's start, none per tick;
+  `pathStep` moves into `traffic` at chunk 17. At 15, not 17a: the
+  single layout is built there. The architect's review; spec-writer,
+  under delegation; for the owner's end review. Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §7.2;
+  [build plan](versions/v0.5.2/build-plan.md) chunks 15, 17.
