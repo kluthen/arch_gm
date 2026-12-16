@@ -2315,3 +2315,9 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   ceiling with no G8 raise; it leaves `durability` when `boxlife`
   becomes a package (chunk 13). Owner's ruling on chunk 8 ("keep it in
   durability"). Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunks 8, 13.
+- **D606 (2026-12-16): inside a flow group, trees follow their source's
+  order; the transfers', durability's visiting order.** Precision
+  implied by MS §4 item 2: a reload sorts the transfers, so the add
+  order (the probe's D-a) breaks snapshot and resume. Spec-writer, no
+  new rule. Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §7.2;
+  [design](versions/v0.5.2/design.md) §4.2; [build plan](versions/v0.5.2/build-plan.md) chunks 14, 16.

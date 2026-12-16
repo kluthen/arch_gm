@@ -4,7 +4,7 @@
 owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
 2, 13.1, 14.1, 17; spec D597, D598: sections 2–4, 12, 14, 16–18;
 spec D600: sections 14.1, 17; spec D602, D603: sections 4, 14.1, 17,
-18).
+18; spec D606: section 7.2).
 Written from the approved
 [design](design.md) and the owner's rulings on it; the
 [coupling map](map.md) is its measured ground, the
@@ -393,6 +393,13 @@ r := plan.Result(h)        // after the run: arrivals, Apdex, errors
   order; `traffic` holds no list of sources, so a new source joins by
   being registered, after the existing ones, and changes no existing
   package.
+- Inside a group, the trees are in their source's own order: the
+  scenario's for segments and workloads, the running list's for pushes,
+  and for the transfers durability's visiting order (start tick, policy
+  id, target order, sequence number), never the order they were added
+  in. A loaded save lists the transfers in the visiting order, so any
+  other order would sum a box's classes differently in a resumed game
+  than in the game that went on (§4, item 2; spec D606).
 - The plan is laid out again at one place in the tick, when a tree was
   added or removed, instead of by eight callers.
 

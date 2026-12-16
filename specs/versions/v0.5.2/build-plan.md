@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v11 (2026-12-16): a completion allowed from down, a crash's
+Status: v12 (2026-12-16): the probe's findings (chunk 6, G4 on D-b), the trees' order inside a group (spec D606; chunks 14, 16). v11 (2026-12-16): a completion allowed from down, a crash's
 auto-recovery (spec D604; chunk 8); `boxlife`'s field inside
 `durability` until chunk 13 (spec D605; chunks 8, 13). v10
 (2026-12-16): the wave 2 preflight's Atoms lines (chunks 6–8). v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
@@ -862,12 +862,29 @@ Architecture doc: §3.4, §3.6, §6
   `traffic`'s and `market`'s parts in today's bytes; the ownership table
   marks `traffic` split, with its `files` records. Out: the transfers
   and `writeRef` (chunk 16); the marks and the single layout (chunk 15).
+- The probe's findings ([probe](probe-flow.md) §4, items 1, 3–5, 7, 8):
+  inside a group the trees keep their source's order (spec D606; for
+  these three groups the order they are added in); `Remove` fails loud
+  on a handle already removed; a push's copy sets none of a box's own
+  fields (backlog, I/O backlog, out-of-memory kill), today's value kept
+  (a box crossed only by a push on an inactive segment keeps no
+  backlog); the readers of `journey.out`, `push.out` and `workload.out`
+  (the reach and loss marks, the observables, the validator's reads,
+  `calls.go`) read through the handles, no place copied back; a removed
+  push's back-edge slots are never reused (bounded by the pushes a
+  scenario can start).
+- Cost: the probe left api-gateway at +4.3 % over M0, about 0.7 % under
+  the 5 % limit. Ask straight into the input at the tree's place (no
+  `fill` pass before the run), and walk the gates and back edges from
+  flat lists laid out with the input, as today's `backs`.
 - Creates: `internal/sim/traffic.go`.
 - Changes: `internal/sim/layout_index.go`, `internal/sim/gates.go`,
   `internal/sim/calls.go`, `internal/sim/segments.go`,
   `internal/sim/push.go`, `internal/sim/workloads.go`,
   `internal/sim/tick.go`, `internal/sim/encode.go`,
-  `internal/sim/decode.go`, `internal/sim/cycles_test.go`,
+  `internal/sim/decode.go`, `internal/sim/reach.go`,
+  `internal/sim/losses.go`, `internal/sim/observables.go`,
+  `internal/sim/validator_reads.go`, `internal/sim/cycles_test.go`,
   `internal/sim/gates_test.go`, `internal/sim/push_test.go`,
   `internal/sim/layout_index_test.go`.
 - Shared: `internal/sim/subsystems.go`, `internal/sim/state.go`,
@@ -878,9 +895,12 @@ Architecture doc: §3.4, §3.6, §6
   [MS §11.2](master-spec.md#112-the-save).
 - Atoms: none expected.
 - Done when: no stored address into another subsystem's slice remains;
-  the market holds no flow value; `traffic` marked split, with its
-  `files` records, and the ownership check passes; everything passes.
-- Verification: chunk checks.
+  the market holds no flow value; no `out` field read outside
+  `traffic`; a test removing a handle twice fails loud; `traffic`
+  marked split, with its `files` records, and the ownership check
+  passes; everything passes.
+- Verification: chunk checks, plus `make bench` against M0, best of
+  three, api-gateway's mean within 5 % (M1): the chunk's point.
 - Split rule: none; as chunk 8.
 
 ### Chunk 15 — The marks once, the layout at one place
@@ -936,11 +956,25 @@ Architecture doc: §3.3, §3.6, §4
   `traffic`; the out-of-memory kills applied by the coordinator after
   the loop over the boxes (chunk 5's test pins it). Out: durability's
   types.
+- The probe's findings ([probe](probe-flow.md) §3.1, §3.3, §4, items
+  1–6, 8): the transfers' trees are laid out in durability's visiting
+  order, never the order they are added in (spec D606; durability lists
+  them again in its order when it changes them, or `traffic` takes the
+  order from it at layout); each transfer is described once, when it
+  enters the visiting order and when the save is decoded, not at each
+  layout (no transfer's description changes in flight; a later change
+  that lets one must describe it again); the readers of `g.dur.flows`
+  read through the handles; a transfer's copy sets a box's own fields
+  only as today (first segment, workload or transfer crossing it, never
+  a push's); `TestOrderEgressBeforeFinish`'s hand-made copy of a running
+  transfer built through a surface that describes it, its expectation
+  unchanged (spec D603; if it cannot be, G7). Cost as chunk 14's.
 - Creates: none.
 - Changes: `internal/sim/transfers.go`, `internal/sim/continuous.go`,
   `internal/sim/traffic.go`, `internal/sim/tick.go`,
   `internal/sim/segments.go`, `internal/sim/disks/` (`writeRef` out),
-  `internal/sim/transfers_test.go`.
+  `internal/sim/durability_view.go`, `internal/sim/transfers_test.go`,
+  `internal/sim/order_flow_test.go`.
 - Shared: `internal/sim/export_test.go`, `specs/architecture.md`, the
   ownership table.
 - Interfaces: `traffic` — chunks 14, 15.
@@ -948,9 +982,14 @@ Architecture doc: §3.3, §3.6, §4
   [MS §7.4](master-spec.md#74-why-the-order-is-kept).
 - Atoms: none expected.
 - Done when: `traffic` names no transfer; durability writes nothing of
-  the flow's input; `disks` holds no index into the flow's input;
-  everything passes.
-- Verification: chunk checks.
+  the flow's input; `disks` holds no index into the flow's input; a
+  test pins the transfers' order (the probe's D-a fixture: several
+  policies starting on one tick, a later leg starting ahead of a
+  running transfer, a save taken after it and resumed, compared to the
+  run kept going, state hash for state hash), shown to fail on the
+  order they were added in; no tree removed twice; everything passes.
+- Verification: chunk checks, plus `make bench` against M0, best of
+  three, api-gateway's mean within 5 % (M1).
 
 ### Chunk 17 — `traffic` and `workloads` become packages
 

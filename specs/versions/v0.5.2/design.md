@@ -231,6 +231,9 @@ r := plan.Result(h)              // after the run: arrivals, Apdex, errors
 - Trees are grouped by source in a fixed order: segments, pushes,
   workloads, transfers. That is today's order of layout, of summation and
   of both save sections.
+- Inside a group, the trees are in their source's own order; for the
+  transfers that is durability's visiting order, never the order they
+  were added in (the [probe](probe-flow.md) §3.1; spec D606).
 
 The plan is laid out again at one place in the tick, when a tree was added
 or removed, in place of eight callers.
