@@ -820,3 +820,24 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   three test files (direct field accesses); the 9 → 10 interface named
   as the capture names it. `chunk-cost plan`: 9 at ~225k, 10 at ~215k,
   no split.
+- **Chunk 9 merged** (chunk-builder; 6f1f8001, merge d0664ad9). Done
+  when met: `disks` marked split (`files disks internal/sim/disk.go`),
+  the ownership check passing; the loss records off `dataState`, now
+  `dataLoss` in `durabilityState.loss`, save bytes unchanged; every
+  chunk check passes, no golden, report or order test moved. `disks`
+  is the field `disk` inside the embedded `durability` struct (D608, no
+  `Game` field); it is handed `*fleet` and `*siteHardware` at build and
+  calls them downward; `boxlife` calls `disks.dropIO`, nothing calls
+  back. `Game`'s method ceiling 474 → 466. For the wave sync
+  (`specification_sim_disks`): a tenth command `setDataGB`;
+  `addWrites(outs)`, `closeStorageDay(t, start)`. Free functions moved
+  without body change to their owners' files: `fleet.go` (not on the
+  Changes line), `boxes.go`, `segments.go`, `durability_view.go`, and
+  `arrayRates`/`arrayCapacityGB` as free functions in `rebuild.go`
+  (`siteHardware` at its 132-method ceiling, `hardware.go` over 600
+  lines). For the wave gate: `quality-chunk` listed two complexity
+  entries in `observables.go` (`buildObservables`, `value`), a file the
+  chunk did not touch, not worse than the baseline; the Go benchmarks.
+  Bench first-server 344.1 ns/tick vs M0 343.9.
+  Figures: 1 agents, 66 tool calls, 5.3M tokens in / 41k out, max
+  context 117k, $1.21 at API prices.

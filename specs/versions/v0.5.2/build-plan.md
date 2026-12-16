@@ -637,7 +637,8 @@ Architecture doc: §3.1, §3.3, §4, §6
 
 ### Chunk 9 — `disks` out of durability
 
-Status: planned
+Status: merged (w3, d0664ad9)
+Record: 6f1f8001, merge d0664ad9. Differs from the capture's wording (for the wave sync): a tenth command `setDataGB` (a restored copy's size); `addWrites(outs)`, `closeStorageDay(t, start)`; the loss record `dataLoss` in `durabilityState.loss`. Free functions moved to their owners' files (`fleet.go`, `boxes.go`, `segments.go`, `rebuild.go`'s `arrayRates`, `arrayCapacityGB`); `Game`'s method ceiling 474 → 466. Wave log, wave 3.
 Wave: 3
 Owner: builder
 Depends on: chunks 5, 8
