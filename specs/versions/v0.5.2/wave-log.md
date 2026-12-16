@@ -248,3 +248,21 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   among subsystems, types over the limit, bench vs M0. spec-writer
   records 5–7 and adjusts the plan's Done when lines and the master
   spec's constraints.
+- **Rulings 5–7 recorded** (spec-writer, 8fdc6096; plan v6): D597
+  (goldens may change, a rule of the game may not; amends D594: ISS-013
+  and ISS-014 may be fixed in a cut, no chunk planned), D598 (a package
+  written fresh from `design.md`; half `a` still converts the tests in
+  its own commit; "a test rewrite is never in the same commit as a code
+  move or a fresh package replacing the old code"), D599 (the results
+  table; its sources in the workflow deltas; cycles among subsystems
+  still inside `sim` are a hand count by the driver, no tool). The
+  golden procedure: code-only commit, then a re-record-only commit
+  listing each difference with its cause; past 1 %, an uncaused
+  difference, or a rule of the game changed is a stop. D596 was already
+  taken when spec-writer asked `doc-ids` (check `doc-ids compare` before
+  the merge).
+  - **O92, for the owner:** may a cut change an order an order test
+    pins (MS §14.1), updating the test's expectation in the re-record
+    commit? spec-writer recommends no (a stop: those orders are what a
+    fresh package is checked against). A stop until ruled; blocks
+    nothing today.
