@@ -903,7 +903,7 @@ Architecture doc: §2, §3.2
 
 ### Chunk 13 — `disks` and `boxlife` become packages
 
-Status: planned
+Status: in progress (13a merged, w5, bbb6de7e)
 Wave: 5
 Owner: builder
 Depends on: chunk 12

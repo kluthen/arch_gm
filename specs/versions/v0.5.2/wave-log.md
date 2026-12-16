@@ -1324,3 +1324,16 @@ to finish in one go).
   (the atoms whose paths move, the captures); 13's Revisions spelled
   out; 14 gains a Revisions line (`module_simulation`'s `segments.go`
   clause becomes `traffic.go`'s).
+- **Chunk 13a merged** (chunk-builder; 0817ecf3, merge bbb6de7e). Done
+  when met: every test read of the disks' and recovery records' private
+  state a read method, same expected values, no code moved; 1079 tests
+  pass, reports identical, generate clean, quality-chunk exit 0.
+  `disks` reads exported by rename: `DataCount`, `DataID`, `DataBox`,
+  `DataGB`, `WritesKB`, `StoredOn`, `GBDaysOf`; added `IOBacklog`,
+  `IOBox`, `CloudCount`. `boxlife`: `recovery` → `Recovery` (does not
+  create the record on read, unlike `record`), added `RegionUntil`.
+  For the sync: the four added reads are not in the captures' lists.
+  Forces in `forces_test.go`: `forceIOBacklog`, `forceStored`,
+  `forceWritesKB`, `forceRegionUntil`, `forceEncrypted`,
+  `forceReinstall`. No dependency added.
+  Figures: 1 agents, 26 tool calls, 1.3M tokens in / 12k out, max context 67k, $0.40 at API prices
