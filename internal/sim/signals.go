@@ -90,31 +90,31 @@ func refundDescription(n int64, each money.Amount) string {
 // supportTickets emits support_tickets: the tickets from a segment since
 // the previous such notice, counted from the minute since, at tick t.
 func (m *market) supportTickets(t int64, segment string, count, since int64) {
-	at := m.clock.instant(since * secondsPerMinute)
+	at := m.clock.Instant(since * secondsPerMinute)
 	what := "support tickets"
 	if count == 1 {
 		what = "support ticket"
 	}
-	m.out.notify(t, NoticeSupportTickets, Warning,
+	m.out.Notify(t, NoticeSupportTickets, Warning,
 		fmt.Sprintf("%d %s from %s since %s.", count, what, segment, registry.InstantText(at)),
-		Field{"segment", segment}, Field{"count", intText(count)}, Field{"since", registry.InstantText(at)})
+		Field{Name: "segment", Value: segment}, Field{Name: "count", Value: intText(count)}, Field{Name: "since", Value: registry.InstantText(at)})
 }
 
 // socialSpike emits social_spike with the company's mentions of the last 15
 // minutes, at tick t.
 func (m *market) socialSpike(t, mentions int64) {
-	m.out.notify(t, NoticeSocialSpike, Warning,
+	m.out.Notify(t, NoticeSocialSpike, Warning,
 		fmt.Sprintf("Social media spike: %d mentions of the company in the last 15 minutes.", mentions),
-		Field{"mentions", intText(mentions)})
+		Field{Name: "mentions", Value: intText(mentions)})
 }
 
 // refundRequested emits refund_requested for the refunds a segment's
 // customers asked for in a minute, granted and booked, at tick t.
 func (m *market) refundRequested(t int64, segment string, count int64, amount money.Amount) {
 	who := customersText(count)
-	m.out.notify(t, NoticeRefundRequested, Warning,
+	m.out.Notify(t, NoticeRefundRequested, Warning,
 		fmt.Sprintf("%s of %s asked for a refund: %s refunded.", who, segment, amount.Display()),
-		Field{"segment", segment}, Field{"count", intText(count)}, Field{"amount", registry.MoneyText(amount)})
+		Field{Name: "segment", Value: segment}, Field{Name: "count", Value: intText(count)}, Field{Name: "amount", Value: registry.MoneyText(amount)})
 }
 
 // hasDelayedSignals reports whether a scenario has a delayed_signals
@@ -150,30 +150,30 @@ func (m *market) encodeSignals(e *encoder) {
 			continue
 		}
 		for _, v := range sig.Tickets {
-			e.float(v)
+			e.Float(v)
 		}
 		for _, v := range sig.Mentions {
-			e.float(v)
+			e.Float(v)
 		}
-		e.float(sig.TicketAcc)
-		e.float(sig.MentionAcc)
+		e.Float(sig.TicketAcc)
+		e.Float(sig.MentionAcc)
 		for _, c := range sig.TicketWindow {
-			e.int(c)
+			e.Int(c)
 		}
-		e.int(sig.LastTicket)
-		e.int(sig.LastNotice)
-		e.int(sig.SinceNotice)
-		e.float(sig.RefundAcc)
-		e.int(int64(len(sig.Refunds)))
+		e.Int(sig.LastTicket)
+		e.Int(sig.LastNotice)
+		e.Int(sig.SinceNotice)
+		e.Float(sig.RefundAcc)
+		e.Int(int64(len(sig.Refunds)))
 		for _, r := range sig.Refunds {
-			e.int(r.Due)
-			e.int(r.Count)
+			e.Int(r.Due)
+			e.Int(r.Count)
 		}
 	}
 	for _, c := range m.social.Window {
-		e.int(c)
+		e.Int(c)
 	}
-	e.int(m.social.LastSpike)
+	e.Int(m.social.LastSpike)
 }
 
 // decodeSignals reads the signals section of a state at tick tick.
@@ -193,37 +193,37 @@ func (m *market) decodeSignalLines(d *decoder) bool {
 			continue
 		}
 		for k := range sig.Tickets {
-			sig.Tickets[k] = d.float()
+			sig.Tickets[k] = d.Float()
 		}
 		for k := range sig.Mentions {
-			sig.Mentions[k] = d.float()
+			sig.Mentions[k] = d.Float()
 		}
-		sig.TicketAcc = d.float()
-		sig.MentionAcc = d.float()
+		sig.TicketAcc = d.Float()
+		sig.MentionAcc = d.Float()
 		for k := range sig.TicketWindow {
-			sig.TicketWindow[k] = d.int()
+			sig.TicketWindow[k] = d.Int()
 		}
-		sig.LastTicket = d.int()
-		sig.LastNotice = d.int()
-		sig.SinceNotice = d.int()
-		sig.RefundAcc = d.float()
-		n := d.int()
-		if d.err != nil {
+		sig.LastTicket = d.Int()
+		sig.LastNotice = d.Int()
+		sig.SinceNotice = d.Int()
+		sig.RefundAcc = d.Float()
+		n := d.Int()
+		if d.Err() != nil {
 			return false
 		}
 		if n < 0 || n > maxRefundRequests {
-			d.fail("segment %s: %d refund requests", s.ID, n)
+			d.Fail("segment %s: %d refund requests", s.ID, n)
 			return false
 		}
 		sig.Refunds = make([]customers.RefundRequest, n)
 		for k := range sig.Refunds {
-			sig.Refunds[k] = customers.RefundRequest{Due: d.int(), Count: d.int()}
+			sig.Refunds[k] = customers.RefundRequest{Due: d.Int(), Count: d.Int()}
 		}
-		if d.err != nil {
+		if d.Err() != nil {
 			return false
 		}
 		if !sig.Valid() {
-			d.fail("segment %s: signals state out of range", s.ID)
+			d.Fail("segment %s: signals state out of range", s.ID)
 			return false
 		}
 	}
@@ -234,20 +234,20 @@ func (m *market) decodeSignalLines(d *decoder) bool {
 // a state at tick tick.
 func (m *market) decodeSocial(d *decoder, tick int64) {
 	for k := range m.social.Window {
-		m.social.Window[k] = d.int()
+		m.social.Window[k] = d.Int()
 	}
-	m.social.LastSpike = d.int()
-	if d.err != nil {
+	m.social.LastSpike = d.Int()
+	if d.Err() != nil {
 		return
 	}
 	for _, c := range m.social.Window {
 		if c < 0 {
-			d.fail("the company's mentions window holds %d", c)
+			d.Fail("the company's mentions window holds %d", c)
 			return
 		}
 	}
 	if m.social.LastSpike < -1 || m.social.LastSpike >= tick {
-		d.fail("last social spike at tick %d, not before tick %d", m.social.LastSpike, tick)
+		d.Fail("last social spike at tick %d, not before tick %d", m.social.LastSpike, tick)
 	}
 }
 

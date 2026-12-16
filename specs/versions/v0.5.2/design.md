@@ -168,7 +168,7 @@ because each one shows in the saved state:
 | Transition | Allowed from | To | Ends a boot | Empties the queues | Checks it can run |
 |---|---|---|---|---|---|
 | command or fault | any but restoring | down, restarting, resizing | yes | yes | no |
-| completion | restarting, resizing, when due | up | yes | no | yes: else the row above, to down |
+| completion | down (auto-recovery), restarting, resizing, when due | up | yes | no | yes: else the row above, to down |
 | recovery starts | any but restoring | restoring | no | yes | no |
 | recovery ends | restoring | down, or the state before | no | yes | yes, for up: else down |
 | data restore ends | restoring | up | no | **no** | **no** |
@@ -179,7 +179,8 @@ and panics, as `fleet.change` does today; on the other rows the guard is
 new, behind refusals that already prevent the case. The last row's two
 exceptions are today's behaviour. I keep them and name them: whether a box
 should come back up without that check is a question for after this
-release.
+release. A completion from down is a crash's auto-recovery, which puts
+the box down with its completion scheduled (spec D604).
 
 ### 3.3 Why the order is kept
 
@@ -230,6 +231,9 @@ r := plan.Result(h)              // after the run: arrivals, Apdex, errors
 - Trees are grouped by source in a fixed order: segments, pushes,
   workloads, transfers. That is today's order of layout, of summation and
   of both save sections.
+- Inside a group, the trees are in their source's own order; for the
+  transfers that is durability's visiting order, never the order they
+  were added in (the [probe](probe-flow.md) §3.1; spec D606).
 
 The plan is laid out again at one place in the tick, when a tree was added
 or removed, in place of eight callers.

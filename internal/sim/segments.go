@@ -432,7 +432,7 @@ var activeSection = &optionalSection{
 
 func (m *market) encodeActive(e *encoder) {
 	for i := range m.segments {
-		e.bool(m.segments[i].active)
+		e.Bool(m.segments[i].active)
 	}
 }
 
@@ -442,11 +442,11 @@ func (m *market) decodeActive(d *decoder) bool {
 	changed := false
 	for i := range m.segments {
 		s := &m.segments[i]
-		a := d.bool()
+		a := d.Bool()
 		changed = changed || a != s.active
 		s.active = a
 	}
-	return d.err == nil && changed
+	return d.Err() == nil && changed
 }
 
 // memoriesSection is every segment's peak_end memories, in scenario order:
@@ -473,23 +473,23 @@ var memoriesSection = &optionalSection{
 func (m *market) encodeMemories(e *encoder) {
 	for i := range m.segments {
 		s := &m.segments[i]
-		e.float(s.Worst)
-		e.float(s.Grievances)
-		e.bool(s.Incident)
+		e.Float(s.Worst)
+		e.Float(s.Grievances)
+		e.Bool(s.Incident)
 	}
 }
 
 func (m *market) decodeMemories(d *decoder) {
 	for i := range m.segments {
 		s := &m.segments[i]
-		s.Worst = d.float()
-		s.Grievances = d.float()
-		s.Incident = d.bool()
-		if d.err != nil {
+		s.Worst = d.Float()
+		s.Grievances = d.Float()
+		s.Incident = d.Bool()
+		if d.Err() != nil {
 			return
 		}
 		if !(s.Worst >= 0 && s.Worst <= 1) || !(s.Grievances >= 0 && !math.IsInf(s.Grievances, 1)) {
-			d.fail("segment %s: worst episode %v or grievances %v out of range", s.ID, s.Worst, s.Grievances)
+			d.Fail("segment %s: worst episode %v or grievances %v out of range", s.ID, s.Worst, s.Grievances)
 			return
 		}
 	}
@@ -530,12 +530,12 @@ var reputationSection = &optionalSection{
 	decode: func(g *Game, d *decoder) { g.market.decodeReputation(d) },
 }
 
-func (m *market) encodeReputation(e *encoder) { e.float(m.reputation.Level) }
+func (m *market) encodeReputation(e *encoder) { e.Float(m.reputation.Level) }
 
 func (m *market) decodeReputation(d *decoder) {
-	r := d.float()
-	if d.err == nil && !(r >= 0 && r <= 1) {
-		d.fail("reputation %v is outside 0 to 1", r)
+	r := d.Float()
+	if d.Err() == nil && !(r >= 0 && r <= 1) {
+		d.Fail("reputation %v is outside 0 to 1", r)
 		return
 	}
 	m.reputation.Level = r

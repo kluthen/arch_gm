@@ -246,7 +246,7 @@ func (g *Game) keepIO(i int, o *flow.BoxOutput) {
 
 // dropIO drops box i's I/O backlog with its processor's, when it changes
 // state.
-func (g *Game) dropIO(i int) { g.disk.ioBacklog[i] = 0 }
+func (d *diskState) dropIO(i int) { d.ioBacklog[i] = 0 }
 
 // addWrites adds the tick's writes to the minute's: each writing class's
 // admitted calls times its KB, at a box holding data. Elsewhere they are
@@ -282,7 +282,7 @@ func (g *Game) growData(t int64) error {
 // storageDay adds, at each 00:00 UTC after the start, the day just ended
 // to each cloud object storage box's month: what it stores now, in GB.
 func (g *Game) storageDay(t int64) {
-	if t <= 0 || (g.clock.start+t)%secondsPerDay != 0 {
+	if t <= 0 || (g.clock.Start()+t)%secondsPerDay != 0 {
 		return
 	}
 	for n, i := range g.disk.clouds {
@@ -361,7 +361,7 @@ var ioBacklogSection = &optionalSection{
 	encode: func(g *Game, e *encoder) {
 		for i, io := range g.disk.ioBox {
 			if io {
-				e.float(g.disk.ioBacklog[i])
+				e.Float(g.disk.ioBacklog[i])
 			}
 		}
 	},
@@ -370,9 +370,9 @@ var ioBacklogSection = &optionalSection{
 			if !io {
 				continue
 			}
-			v := d.float()
-			if d.err == nil && (!detmath.IsFinite(v) || v < 0 || v > float64(g.fleet.boxes[i].spec.MaxQueue)) {
-				d.fail("io_backlog: box %s: backlog %v outside [0, %d]", g.fleet.boxes[i].id, v, g.fleet.boxes[i].spec.MaxQueue)
+			v := d.Float()
+			if d.Err() == nil && (!detmath.IsFinite(v) || v < 0 || v > float64(g.fleet.boxes[i].spec.MaxQueue)) {
+				d.Fail("io_backlog: box %s: backlog %v outside [0, %d]", g.fleet.boxes[i].id, v, g.fleet.boxes[i].spec.MaxQueue)
 			}
 			g.disk.ioBacklog[i] = v
 		}
@@ -391,27 +391,27 @@ var dataSection = &optionalSection{
 	},
 	encode: func(g *Game, e *encoder) {
 		for _, d := range g.disk.data {
-			e.float(d.gb)
-			e.float(d.writesKB)
+			e.Float(d.gb)
+			e.Float(d.writesKB)
 		}
 		for _, v := range g.disk.gbDays {
-			e.float(v)
+			e.Float(v)
 		}
 	},
 	decode: func(g *Game, d *decoder) {
 		check := func(what string, v float64) float64 {
-			if d.err == nil && (!detmath.IsFinite(v) || v < 0) {
-				d.fail("data: %s %v: negative or not finite", what, v)
+			if d.Err() == nil && (!detmath.IsFinite(v) || v < 0) {
+				d.Fail("data: %s %v: negative or not finite", what, v)
 			}
 			return v
 		}
 		for k := range g.disk.data {
 			x := &g.disk.data[k]
-			x.gb = check(x.id+"'s size", d.float())
-			x.writesKB = check(x.id+"'s writes", d.float())
+			x.gb = check(x.id+"'s size", d.Float())
+			x.writesKB = check(x.id+"'s writes", d.Float())
 		}
 		for n := range g.disk.gbDays {
-			g.disk.gbDays[n] = check(g.fleet.boxes[g.disk.clouds[n]].id+"'s GB-days", d.float())
+			g.disk.gbDays[n] = check(g.fleet.boxes[g.disk.clouds[n]].id+"'s GB-days", d.Float())
 		}
 	},
 }

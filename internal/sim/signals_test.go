@@ -108,7 +108,7 @@ func TestSupportTicketsNoticeHourly(t *testing.T) {
 			t.Errorf("notice %d an interval of %d s after the previous one; want 3600", i, n.Tick-notices[i-1].Tick)
 		}
 		if i > 0 {
-			want := registry.InstantText(g.clock.instant(notices[i-1].Tick + 1))
+			want := registry.InstantText(g.clock.Instant(notices[i-1].Tick + 1))
 			if field(n, "since") != want {
 				t.Errorf("notice %d since %s; want %s", i, field(n, "since"), want)
 			}

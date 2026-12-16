@@ -4,7 +4,7 @@
 owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
 2, 13.1, 14.1, 17; spec D597, D598: sections 2–4, 12, 14, 16–18;
 spec D600: sections 14.1, 17; spec D602, D603: sections 4, 14.1, 17,
-18).
+18; spec D606: section 7.2).
 Written from the approved
 [design](design.md) and the owner's rulings on it; the
 [coupling map](map.md) is its measured ground, the
@@ -328,7 +328,7 @@ because each shows in the saved state:
 | Transition | Allowed from | To | Ends a boot | Empties the queues | Checks it can run |
 |---|---|---|---|---|---|
 | command or fault | any but restoring | down, restarting, resizing | yes | yes | no |
-| completion | restarting, resizing, when due | up | yes | no | yes: else the row above, to down |
+| completion | down (auto-recovery), restarting, resizing, when due | up | yes | no | yes: else the row above, to down |
 | recovery starts | any but restoring | restoring | no | yes | no |
 | recovery ends | restoring | down, or the state before | no | yes | yes, for up: else down |
 | data restore ends | restoring | up | no | **no** | **no** |
@@ -338,7 +338,8 @@ before it is ignored. A transition from a state its row does not allow
 is a bug and panics, as the boxes' change does today; on the rows that
 had no guard, the guard is new and sits behind refusals that already
 prevent the case. The last row's two exceptions are today's behaviour,
-kept and named.
+kept and named. A completion from down is a crash's auto-recovery,
+which puts the box down with its completion scheduled.
 
 ### 6.3 Why the order is kept
 
@@ -392,6 +393,13 @@ r := plan.Result(h)        // after the run: arrivals, Apdex, errors
   order; `traffic` holds no list of sources, so a new source joins by
   being registered, after the existing ones, and changes no existing
   package.
+- Inside a group, the trees are in their source's own order: the
+  scenario's for segments and workloads, the running list's for pushes,
+  and for the transfers durability's visiting order (start tick, policy
+  id, target order, sequence number), never the order they were added
+  in. A loaded save lists the transfers in the visiting order, so any
+  other order would sum a box's classes differently in a resumed game
+  than in the game that went on (§4, item 2; spec D606).
 - The plan is laid out again at one place in the tick, when a tree was
   added or removed, instead of by eight callers.
 

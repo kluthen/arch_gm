@@ -123,7 +123,7 @@ func (g *Game) activateSegment(i, k int) {
 	g.market.activateSegment(i, k, g.tick)
 	g.layoutFlow()
 	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", g.market.segments[i].ID),
-		Field{"segment", g.market.segments[i].ID})
+		Field{Name: "segment", Value: g.market.segments[i].ID})
 }
 
 // activateSegment activates segment i at tick tick, offer k's effect: the
@@ -146,7 +146,7 @@ func (m *market) activateSegment(i, k int, tick int64) {
 		s.Won += n
 		s.wonOffer += n
 		if s.groups != nil {
-			s.groups = ledger.NewGroups(s.plan.Yearly, m.clock.instant(tick), n)
+			s.groups = ledger.NewGroups(s.plan.Yearly, m.clock.Instant(tick), n)
 		}
 	}
 }
@@ -175,7 +175,7 @@ func (m *market) addAccount(i int, a registry.Account, event, effect, tick int64
 // period started by the acceptance takes its count then.
 func (e *effectGame) AddObjective(ov registry.ObjectiveValue) {
 	g := e.g
-	at := g.clock.instant(g.market.offers[e.k].answered)
+	at := g.clock.Instant(g.market.offers[e.k].answered)
 	params := registry.Block{}
 	for name, v := range ov.Params {
 		params[name] = v.Resolved(at)
@@ -401,51 +401,51 @@ var availabilitySection = &optionalSection{
 	name:    "availability",
 	present: func(s *scenario.Scenario) bool { return hasEffect(s, effectUnlockActions, effectUnlockSizes) },
 	encode: func(g *Game, e *encoder) {
-		e.int(int64(len(g.avail.actions)))
+		e.Int(int64(len(g.avail.actions)))
 		for _, a := range g.avail.actions {
-			e.string(a)
+			e.String(a)
 		}
 		for i := range g.fleet.boxes {
-			e.int(int64(len(g.avail.sizes[i])))
+			e.Int(int64(len(g.avail.sizes[i])))
 			for _, z := range g.avail.sizes[i] {
-				e.int(int64(slices.IndexFunc(g.sc.Catalogue.Sizes, func(c scenario.Size) bool { return c.ID == z })))
+				e.Int(int64(slices.IndexFunc(g.sc.Catalogue.Sizes, func(c scenario.Size) bool { return c.ID == z })))
 			}
 		}
 	},
 	decode: func(g *Game, d *decoder) {
-		n := d.count(0)
+		n := d.Count(0)
 		var actions []string
 		for range n {
-			a := d.string()
-			if d.err != nil {
+			a := d.String()
+			if d.Err() != nil {
 				return
 			}
 			if _, err := g.set.Actions.Lookup(a); err != nil {
-				d.fail("action %q: %v", a, err)
+				d.Fail("action %q: %v", a, err)
 				return
 			}
 			actions = append(actions, a)
 		}
 		if !slices.Equal(actions, g.avail.actions) {
-			d.fail("the actions available %v are not the scenario's widened by the accepted offers, %v", actions, g.avail.actions)
+			d.Fail("the actions available %v are not the scenario's widened by the accepted offers, %v", actions, g.avail.actions)
 			return
 		}
 		for i := range g.fleet.boxes {
-			m := d.count(0)
+			m := d.Count(0)
 			var sizes []string
 			for range m {
-				x := d.int()
-				if d.err != nil {
+				x := d.Int()
+				if d.Err() != nil {
 					return
 				}
 				if x < 0 || x >= int64(len(g.sc.Catalogue.Sizes)) {
-					d.fail("size %d of %d", x, len(g.sc.Catalogue.Sizes))
+					d.Fail("size %d of %d", x, len(g.sc.Catalogue.Sizes))
 					return
 				}
 				sizes = append(sizes, g.sc.Catalogue.Sizes[x].ID)
 			}
 			if !slices.Equal(sizes, g.avail.sizes[i]) {
-				d.fail("box %s: the sizes available %v are not the scenario's widened by the accepted offers, %v", g.fleet.boxes[i].id, sizes, g.avail.sizes[i])
+				d.Fail("box %s: the sizes available %v are not the scenario's widened by the accepted offers, %v", g.fleet.boxes[i].id, sizes, g.avail.sizes[i])
 				return
 			}
 		}

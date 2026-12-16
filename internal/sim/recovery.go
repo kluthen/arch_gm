@@ -1,11 +1,12 @@
 package sim
 
-// A box's recovery record (MS v0.5 §15.4, §15.5): whether ransomware
-// encrypted the box and the image restore or reinstall in progress on it,
-// kept apart from v0.4's hardware work (hwWork), which stays as built. An
-// image restore is a restore of its own (restore.go, its copy moving through
-// the transfers) that this record names; a reinstall is only this record, its
-// end a tick. Either puts the box restoring, judged by its power only.
+// A box's recovery (MS v0.5 §15.4, §15.5), the coordinator's side: the
+// record, boxlife's (boxlife.go), says whether ransomware encrypted the box
+// and the image restore or reinstall in progress on it, kept apart from
+// v0.4's hardware work (hwWork), which stays as built. An image restore is a
+// restore of its own (restore.go, its copy moving through the transfers)
+// that the record names; a reinstall is only the record, its end a tick.
+// Either puts the box restoring, judged by its power only.
 //
 // @spec-link [[specification_sim_recovery_record]]
 // @spec-link [[rule_bringing_a_box_back]]
@@ -21,49 +22,17 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
-// The recovery in progress on a box, by its code in the encoding.
-const (
-	recoveryNone recoveryKind = iota
-	recoveryImage
-	recoveryReinstall
-	recoveryKinds
-)
-
 // The reinstall's mode, as the restore notices and the view name it.
 const modeReinstall = "reinstall"
 
-// recoveryState is a box's recovery record: whether it is encrypted, the
-// recovery in progress (none, an image restore or a reinstall), the state the
-// box had before it, and, for a reinstall, the tick it started and the tick
-// it ends.
-type recoveryState struct {
-	encrypted bool
-	kind      recoveryKind
-	before    registry.BoxState
-	started   int64
-	end       int64
-}
-
-// rec is box i's recovery record, made on first use.
-func (g *Game) rec(i int) *recoveryState {
-	if g.dur.rec == nil {
-		g.dur.rec = make([]recoveryState, len(g.fleet.boxes))
-	}
-	return &g.dur.rec[i]
-}
-
-// encrypted tells whether box i is encrypted: it cannot run.
-func (g *Game) encrypted(i int) bool { return g.dur.rec != nil && g.dur.rec[i].encrypted }
-
-// reinstalling tells whether a reinstall of the restore button runs on box i.
-func (g *Game) reinstalling(i int) bool {
-	return g.dur.rec != nil && g.dur.rec[i].kind == recoveryReinstall
-}
+// encrypted tells whether box i is encrypted (boxlife's): the site
+// hardware's port.
+func (g *Game) encrypted(i int) bool { return g.boxlife.encrypted(i) }
 
 // Recovering tells whether box i is encrypted or restoring: restart and
 // resize are not offered on it.
 func (g *Game) Recovering(i int) bool {
-	return g.encrypted(i) || g.fleet.boxes[i].state == registry.BoxRestoring
+	return g.boxlife.encrypted(i) || g.fleet.boxes[i].state == registry.BoxRestoring
 }
 
 // recoveryReason is why a restart or a resize on box i fails, empty when it
@@ -72,7 +41,7 @@ func (g *Game) recoveryReason(i int) string {
 	switch {
 	case g.fleet.boxes[i].state == registry.BoxRestoring:
 		return registry.ReasonRestoring
-	case g.encrypted(i):
+	case g.boxlife.encrypted(i):
 		return registry.ReasonEncrypted
 	}
 	return ""
@@ -87,7 +56,7 @@ func (g *Game) hasImage(i int) bool {
 // downForRecovery tells whether box i is down for a lost array or for
 // encryption: what the restore button's image restore and reinstall need.
 func (g *Game) downForRecovery(i int) bool {
-	return g.fleet.boxes[i].state == registry.BoxDown && (g.encrypted(i) || g.arrayLost(i))
+	return g.fleet.boxes[i].state == registry.BoxDown && (g.boxlife.encrypted(i) || g.arrayLost(i))
 }
 
 // arrayLost tells whether site box i's array is lost.
@@ -109,13 +78,6 @@ func (g *Game) needsSwap(i int) bool {
 	return slices.ContainsFunc(a.disks, func(d int) bool { return g.hardware.hw.parts[d].failed })
 }
 
-// hasPower tells whether box i has its power: a box with no site always;
-// a site box with its site on and a working power supply. A restoring box is
-// judged by it alone (MS v0.5 §15.5).
-func (g *Game) hasPower(i int) bool {
-	return !g.SiteBox(i) || (g.hardware.sitePowered(i) && g.hardware.powered(i))
-}
-
 // reinstallSeconds is the time of box i's reinstall: its hardware's on a
 // site, its parameter's in the cloud.
 func (g *Game) reinstallSeconds(i int) int64 {
@@ -130,51 +92,38 @@ func (g *Game) reinstallSeconds(i int) int64 {
 // array or encryption: the box restoring for its reinstall time, then
 // booting.
 func (g *Game) beginReinstall(i int, t int64) {
-	r := g.rec(i)
-	r.kind, r.before, r.started, r.end = recoveryReinstall, g.fleet.boxes[i].state, t, t+g.reinstallSeconds(i)
-	g.enterRestoring(i)
+	ends := t + g.reinstallSeconds(i)
+	g.boxlife.beginReinstall(i, t, ends)
+	g.markReach()
 	box, what := g.fleet.boxes[i].id, registry.WhatImage+g.fleet.boxes[i].id
-	end := registry.InstantText(g.clock.instant(r.end))
+	end := registry.InstantText(g.clock.Instant(ends))
 	g.notify(NoticeRestoreStarted, Info, fmt.Sprintf("Reinstall of %s started; it ends about %s.", box, end),
-		Field{"box", box}, Field{"what", what}, Field{"mode", modeReinstall}, Field{"expected_end", end})
+		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "mode", Value: modeReinstall}, Field{Name: "expected_end", Value: end})
 }
 
-// enterRestoring puts box i restoring: nothing in its queues, a new
-// generation, reach re-marked.
+// enterRestoring puts box i restoring (boxlife's recovery start: nothing in
+// its queues, a new generation), then reach re-marked.
 func (g *Game) enterRestoring(i int) {
-	b := &g.fleet.boxes[i]
-	b.state, b.backlog, b.own, b.pending = registry.BoxRestoring, 0, false, -1
-	b.gen++
-	g.dropIO(i)
+	g.boxlife.startRecovery(i)
 	g.markReach()
 }
 
-// leaveRestoring puts box i, which was restoring, in state to: nothing in
-// its queues, a new generation, reach re-marked. An up box that cannot run
-// is down.
+// leaveRestoring puts box i, which was restoring, in state to (boxlife's
+// recovery end: nothing in its queues, a new generation, an up box that
+// cannot run down), then reach re-marked.
 func (g *Game) leaveRestoring(i int, to registry.BoxState) {
-	b := &g.fleet.boxes[i]
-	b.state, b.backlog, b.own, b.pending = to, 0, false, -1
-	if to == registry.BoxUp && !g.runs(i) {
-		b.state = registry.BoxDown
-	}
-	b.gen++
-	g.dropIO(i)
+	g.boxlife.endRecovery(i, to)
 	g.markReach()
 }
 
-// recoveryPhase ends, at t, each reinstall whose time has passed.
+// recoveryPhase ends, at t, each reinstall whose time has passed, the boxes
+// in order.
 func (g *Game) recoveryPhase(t int64) {
-	for i := range g.dur.rec {
-		if r := &g.dur.rec[i]; r.kind == recoveryReinstall && t >= r.end {
+	for i := range g.fleet.boxes {
+		if g.boxlife.reinstallDue(i, t) {
 			g.finishReinstall(i)
 		}
 	}
-}
-
-// recovering tells whether a recovery record needs the tick's attention.
-func (g *Game) recovering() bool {
-	return slices.ContainsFunc(g.dur.rec, func(r recoveryState) bool { return r.kind == recoveryReinstall })
 }
 
 // finishReinstall ends the reinstall on box i: a site box's array applies
@@ -182,7 +131,6 @@ func (g *Game) recovering() bool {
 // meanwhile it is lost again and the reinstall fails; otherwise the
 // encryption is cleared and the box boots when it can run.
 func (g *Game) finishReinstall(i int) {
-	r := g.rec(i)
 	box := g.fleet.boxes[i].id
 	if g.SiteBox(i) {
 		g.hardware.remakeArray(i)
@@ -191,8 +139,8 @@ func (g *Game) finishReinstall(i int) {
 			return
 		}
 	}
-	r.kind, r.encrypted = recoveryNone, false
-	g.notify(NoticeReinstallFinished, Info, fmt.Sprintf("Reinstall of %s finished.", g.sc.Architecture.Boxes[i].Label), Field{"box", box})
+	g.boxlife.recovered(i)
+	g.notify(NoticeReinstallFinished, Info, fmt.Sprintf("Reinstall of %s finished.", g.sc.Architecture.Boxes[i].Label), Field{Name: "box", Value: box})
 	g.bootAfterRecovery(i)
 }
 
@@ -200,7 +148,7 @@ func (g *Game) finishReinstall(i int) {
 // restarting for its boot time when it can run, else down.
 func (g *Game) bootAfterRecovery(i int) {
 	g.leaveRestoring(i, registry.BoxDown)
-	if g.runs(i) {
+	if g.boxlife.runs(i) {
 		g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: g.fleet.boxes[i].spec.BootTime}, g.tick, false)
 	}
 }
@@ -208,12 +156,10 @@ func (g *Game) bootAfterRecovery(i int) {
 // endFailed fails the recovery of box i, whose restore record, if it had
 // one, is gone: the box back in the state it had before, the reason said.
 func (g *Game) endFailed(i int, reason string) {
-	r := g.rec(i)
 	box, what := g.fleet.boxes[i].id, registry.WhatImage+g.fleet.boxes[i].id
-	r.kind = recoveryNone
-	g.leaveRestoring(i, r.before)
+	g.leaveRestoring(i, g.boxlife.abandon(i))
 	g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The reinstall of %s failed: %s.", box, reason),
-		Field{"box", box}, Field{"what", what}, Field{"reason", reason})
+		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "reason", Value: reason})
 }
 
 // failRecovery fails what runs on restoring box i, for the reason (power_lost,
@@ -224,14 +170,13 @@ func (g *Game) failRecovery(i int, reason string) {
 	if g.fleet.boxes[i].state != registry.BoxRestoring {
 		return
 	}
-	if r := g.rec(i); r.kind == recoveryReinstall {
+	before := registry.BoxUp
+	switch g.boxlife.recovery(i) {
+	case recoveryReinstall:
 		g.endFailed(i, reason)
 		return
-	}
-	before := registry.BoxUp
-	if r := g.rec(i); r.kind == recoveryImage {
-		before = r.before
-		r.kind = recoveryNone
+	case recoveryImage:
+		before = g.boxlife.abandon(i)
 	}
 	g.abortRestore(i, reason)
 	g.leaveRestoring(i, before)
@@ -243,7 +188,7 @@ func (g *Game) failRecovery(i int, reason string) {
 // an image restore or a reinstall, lets it carry on.
 func (g *Game) settleRestoring(i int) {
 	switch r := g.restoreAt(i); {
-	case !g.hasPower(i):
+	case !g.boxlife.hasPower(i):
 		g.failRecovery(i, reasonPowerLost)
 	case r >= 0 && !g.dur.restores[r].image && g.arrayLost(i):
 		g.failRecovery(i, reasonArrayLost)
@@ -260,65 +205,16 @@ func (g *Game) RegionOutage(i int) { g.failRecovery(i, reasonRegionOutage) }
 
 // restoreRunning tells whether the restore button's recovery runs on box i:
 // a restore, a test, an image restore or a reinstall.
-func (g *Game) restoreRunning(i int) bool { return g.restoreAt(i) >= 0 || g.reinstalling(i) }
+func (g *Game) restoreRunning(i int) bool { return g.restoreAt(i) >= 0 || g.boxlife.reinstalling(i) }
 
 // reinstallView is the reinstall on box i as the player sees it.
 func (g *Game) reinstallView(i int) RestoreView {
-	r := g.rec(i)
+	started, end := g.boxlife.reinstallSpan(i)
 	p := 0.0
-	if r.end > r.started {
-		p = float64(min(max(g.tick, r.started), r.end)-r.started) / float64(r.end-r.started)
+	if end > started {
+		p = float64(min(max(g.tick, started), end)-started) / float64(end-started)
 	}
-	return RestoreView{Box: g.fleet.boxes[i].id, What: registry.WhatImage + g.fleet.boxes[i].id, Mode: modeReinstall, Phase: modeReinstall, Progress: p, ExpectedEnd: r.end}
-}
-
-// The recovery group, the durability section's last: per box in scenario
-// order, whether it is encrypted and the recovery in progress; for one, the
-// state the box had before, and for a reinstall its start and end.
-func (g *Game) encodeRecovery(e *encoder) {
-	for i := range g.fleet.boxes {
-		var r recoveryState
-		if g.dur.rec != nil {
-			r = g.dur.rec[i]
-		}
-		e.bool(r.encrypted)
-		e.byte(uint8(r.kind))
-		if r.kind != recoveryNone {
-			e.byte(boxStateCode(r.before))
-		}
-		if r.kind == recoveryReinstall {
-			e.int(r.started)
-			e.int(r.end)
-		}
-	}
-}
-
-// decodeRecovery reads what encodeRecovery writes, refusing a kind or a
-// state out of range, a recovery on a box that has no image, and a reinstall
-// that ends before it starts.
-func (g *Game) decodeRecovery(d *decoder) {
-	g.dur.rec = make([]recoveryState, len(g.fleet.boxes))
-	for i := range g.fleet.boxes {
-		r := &g.dur.rec[i]
-		r.encrypted = d.bool()
-		r.kind = recoveryKind(d.enum(uint8(recoveryKinds), "recovery"))
-		if r.kind != recoveryNone {
-			r.before = registry.BoxUp + registry.BoxState(d.enum(boxStateCode(registry.BoxRestoring)+1, "box state"))
-		}
-		if r.kind == recoveryReinstall {
-			r.started, r.end = d.int(), d.int()
-		}
-		switch {
-		case d.err != nil:
-			return
-		case r.kind != recoveryNone && !g.hasImage(i):
-			d.fail("durability: box %s has a recovery and no image", g.fleet.boxes[i].id)
-		case r.kind != recoveryNone && r.before != registry.BoxDown:
-			d.fail("durability: the recovery of box %s begins from %s, not down", g.fleet.boxes[i].id, r.before)
-		case r.kind == recoveryReinstall && (r.started < 0 || r.end < r.started):
-			d.fail("durability: the reinstall of box %s ends before it starts", g.fleet.boxes[i].id)
-		}
-	}
+	return RestoreView{Box: g.fleet.boxes[i].id, What: registry.WhatImage + g.fleet.boxes[i].id, Mode: modeReinstall, Phase: modeReinstall, Progress: p, ExpectedEnd: end}
 }
 
 // checkRecovery refuses a save whose boxes and recoveries do not fit: a box
@@ -327,11 +223,11 @@ func (g *Game) decodeRecovery(d *decoder) {
 // whose restore is not the image's, a restore of an image with no record.
 func (g *Game) checkRecovery(d *decoder) {
 	for i := range g.fleet.boxes {
-		if d.err != nil {
+		if d.Err() != nil {
 			return
 		}
 		if fault := g.recoveryFault(i); fault != "" {
-			d.fail("box %s %s", g.fleet.boxes[i].id, fault)
+			d.Fail("box %s %s", g.fleet.boxes[i].id, fault)
 		}
 	}
 }
@@ -341,22 +237,20 @@ func (g *Game) checkRecovery(d *decoder) {
 func (g *Game) recoveryFault(i int) string {
 	state := g.fleet.boxes[i].state
 	k := g.restoreAt(i)
-	var r recoveryState
-	if g.dur.rec != nil {
-		r = g.dur.rec[i]
-	}
+	kind := g.boxlife.recovery(i)
+	_, end := g.boxlife.reinstallSpan(i)
 	image := k >= 0 && g.dur.restores[k].image
 	restored := k >= 0 && g.dur.restores[k].restoring()
 	switch {
-	case state == registry.BoxUp && r.encrypted:
+	case state == registry.BoxUp && g.boxlife.encrypted(i):
 		return "is up while encrypted"
-	case state == registry.BoxRestoring && r.kind != recoveryReinstall && !restored:
+	case state == registry.BoxRestoring && kind != recoveryReinstall && !restored:
 		return "is restoring with no restore in progress"
-	case r.kind != recoveryNone && state != registry.BoxRestoring:
+	case kind != recoveryNone && state != registry.BoxRestoring:
 		return fmt.Sprintf("has a recovery in progress and is %s", state)
-	case (r.kind == recoveryImage) != image:
+	case (kind == recoveryImage) != image:
 		return "has an image restore and a recovery record that do not fit"
-	case r.kind == recoveryReinstall && (k >= 0 || r.end < g.tick):
+	case kind == recoveryReinstall && (k >= 0 || end < g.tick):
 		return "has a reinstall that does not fit"
 	}
 	return ""

@@ -2302,3 +2302,36 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   ruling, resolves O92 (option b). Now in: v0.5.2
   [master spec](versions/v0.5.2/master-spec.md) §4 item 4, §18;
   [build plan](versions/v0.5.2/build-plan.md) Read first, the golden procedure; [map](versions/v0.5.2/map.md) §6.
+- **D604 (2026-12-16): a box's completion is allowed from down
+  (auto-recovery), restarting and resizing, when due.** A crash with
+  auto-recovery leaves the box down with its completion scheduled
+  (`req_box_states`); the table's old row would make it panic, a rule
+  of the game changed (D597). Owner's ruling on chunk 8 ("fix the
+  spec"). Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §6.2;
+  [design](versions/v0.5.2/design.md) §3.2; [build plan](versions/v0.5.2/build-plan.md) chunk 8.
+- **D605 (2026-12-16): `boxlife`'s field stays inside the embedded
+  `durability` struct (`internal/sim/subsystems.go`, reached as
+  `g.boxlife`), not a field of `Game`,** whose 25 fields stay at their
+  ceiling with no G8 raise; it leaves `durability` when `boxlife`
+  becomes a package (chunk 13). Owner's ruling on chunk 8 ("keep it in
+  durability"). Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunks 8, 13.
+- **D606 (2026-12-16): inside a flow group, trees follow their source's
+  order; the transfers', durability's visiting order.** Precision
+  implied by MS §4 item 2: a reload sorts the transfers, so the add
+  order (the probe's D-a) breaks snapshot and resume. Spec-writer, no
+  new rule. Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §7.2;
+  [design](versions/v0.5.2/design.md) §4.2; [build plan](versions/v0.5.2/build-plan.md) chunks 14, 16.
+- **D607 (2026-12-16): the Go tick benchmarks' drift at wave 2 is
+  accepted; every wave gate records them from now on.** Wave 2's
+  scenarios passed M1 (worst +2.9 %), but `BenchmarkTick` ran +6.6 %
+  over M0 and `BenchmarkTickHardware` +6.0 %, likely chunk 7's leaf
+  packages changing what inlines. M1 still gates on the scenarios' means
+  only. Owner's ruling ("accept, watch it"). Now in: v0.5.2
+  [build plan](versions/v0.5.2/build-plan.md) M1, workflow deltas (the results table).
+- **D608 (2026-12-16): no `Game` ceiling is raised for the subsystems'
+  moves; their fields stay grouped in one embedded struct until cut 6.**
+  `boxlife`'s and `disk`'s fields leaving `durability` at chunk 13
+  (D605) would take `Game` to 26–27 fields over its 25. `Game` stays
+  at most 25 fields; G8 stays standing for other cases. Owner's ruling
+  ("keep them grouped"). Now in: v0.5.2
+  [build plan](versions/v0.5.2/build-plan.md) chunks 13, 20, 27.

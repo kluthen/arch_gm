@@ -11,7 +11,7 @@ import (
 // books: books.go; the market: market.go; monitoring: monitoring.go). Pointer receivers only; none
 // holds a pointer to the game.
 
-// durability is the disks' state and the backups' state.
+// durability is the disks' state, the backups' state and the boxes' life.
 type durability struct {
 	// disk is the boxes' disks: their I/O queues' backlogs, the data they
 	// hold and cloud object storage's month (disk.go).
@@ -19,6 +19,10 @@ type durability struct {
 	// dur is the backups: policies, copies and the transfer sequence
 	// number (durability.go).
 	dur durabilityState
+	// boxlife decides each box's state; it owns the recovery records and
+	// the cloud region's outage, two parts of the durability section
+	// (boxlife.go).
+	boxlife boxlife
 }
 
 // flowPlan is the flow's input and outputs, the boxes' orders and indexes,

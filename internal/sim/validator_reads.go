@@ -129,14 +129,14 @@ var customerSections = []*optionalSection{activeSection, memoriesSection, reputa
 // hash.
 func (g *Game) CustomerStateHash() [sha256.Size]byte {
 	e := &g.enc
-	e.buf = e.buf[:0]
+	e.Reset()
 	g.market.encodeSegments(e)
 	for _, sec := range g.optional {
 		if slices.Contains(customerSections, sec) {
 			sec.encode(g, e)
 		}
 	}
-	return sha256.Sum256(e.buf)
+	return sha256.Sum256(e.Bytes())
 }
 
 // SegmentMinuteApdex is segment i's last minute's Apdex as it felt it,

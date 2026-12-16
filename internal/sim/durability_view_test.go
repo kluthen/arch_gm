@@ -14,7 +14,7 @@ import (
 func TestDurabilityReadsForTheView(t *testing.T) {
 	g := restoreGame(t, restorePolicies)
 	next, ok := g.NextRun("main-full")
-	if !ok || next != g.clock.instant(tickOf(t, g, "2027-01-04T23:00:00Z")) {
+	if !ok || next != g.clock.Instant(tickOf(t, g, "2027-01-04T23:00:00Z")) {
 		t.Errorf("next run %v %v; want 23:00 today", next, ok)
 	}
 	if _, ok := g.NextRun("nowhere"); ok {

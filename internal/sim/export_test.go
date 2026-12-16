@@ -18,12 +18,12 @@ func UseTickSection(t *testing.T, present func(*scenario.Scenario) bool) {
 		name:    "tick",
 		present: present,
 		encode: func(g *Game, e *encoder) {
-			e.int(g.tick)
-			e.int(int64(len(g.monitoring.rules)))
+			e.Int(g.tick)
+			e.Int(int64(len(g.monitoring.rules)))
 		},
 		decode: func(g *Game, d *decoder) {
-			if tick, rules := d.int(), d.int(); d.err == nil && (tick != g.tick || rules != int64(len(g.monitoring.rules))) {
-				d.fail("tick: %d and %d rules, not %d and %d", tick, rules, g.tick, len(g.monitoring.rules))
+			if tick, rules := d.Int(), d.Int(); d.Err() == nil && (tick != g.tick || rules != int64(len(g.monitoring.rules))) {
+				d.Fail("tick: %d and %d rules, not %d and %d", tick, rules, g.tick, len(g.monitoring.rules))
 			}
 		},
 	})

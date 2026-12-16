@@ -7,6 +7,7 @@ dependents:
   - [[entity_notice]]
   - [[rule_backup_notices]]
   - [[rule_hardware_notice_kinds]]
+  - [[specification_sim_notice_outbox]]
   - [[specification_ui_notice_wording]]
   - [[specification_v03_stream_additions]]
 type: RULE

@@ -46,6 +46,18 @@ package under `sim` lists only the ones below it.
   `jsonschema` (the schema builder), `webui`. **Models:** `flow`
   (`detmath`), `customers` (`calendar`, `detmath`, `money`), `ledger`
   (`calendar`, `money`); none imports `registry`.
+- **Under `sim`, three leaves** (`internal/sim/`, named by full path):
+  `sim/codec` (the canonical encoding's `Encoder` and `Decoder`; no
+  state, no owner; imports nothing of the engine), `sim/notice` (the
+  notice types and the `Outbox`; imports the standard library only) and
+  `sim/clock` (the `Clock`, its start and end instants; imports
+  `calendar`). `sim` keeps `Notice`, `NoticeKind`, `Severity`, `Field`
+  and the severities reachable by aliases; the notice kinds' constants
+  and their list `NoticeKinds` are declared in `sim`, typed by the
+  leaf's `Kind`. `encoder`, `decoder`, `errDecode` and `clock` are
+  aliases of the leaves' names, `MaxTicks` declared again from
+  `clock`'s. The helper `seconds` (a duration in whole ticks) stays in
+  `sim` (`clock.go`), beside thin wrappers of `clock`'s functions.
 - **`registry`**, the framework (entries, parameter specs, the action
   route): `calendar`, `money`, `rng`, and `customers` for its interfaces'
   signatures, the one known exception to "registry imports no model
@@ -72,28 +84,64 @@ package under `sim` lists only the ones below it.
 
 `sim.Game` is the **coordinator**. It holds the scenario, the registry
 set, the clock and tick, the status, the error that made the game
-unusable; the queued player actions, the notice outbox, the daily
+unusable; the queued player actions, the notice outbox (a
+`notice.Outbox`), the daily
 checkpoints; the state encoding and its list of optional sections; the
 validator's reads; the scenario's events, objectives and availability;
 the phase order; `entryGame`, the `registry.Game` port the entries call
 into; and the exported methods `session`, `view`, `avail` and `validate`
 call, thin delegations where a subsystem owns the answer. An effect
-spanning subsystems stays on the coordinator in a fixed order (a box's
-change of state: the hardware's end of boot, the box, its disk's I/O).
+spanning subsystems stays on the coordinator in a fixed order; a box's
+change of state is `boxlife`'s (§3.1).
 
-The seven subsystems are types in `sim`, not packages (MS v0.5.1 §7.1).
-Five are **extracted**: a named field of `Game`, pointer receivers only,
-no pointer to the game, reaching another subsystem only through what it
-is handed. Durability and the flow plan are still **embedded** in `Game`
+The subsystems are types in `sim`, not packages (MS v0.5.1 §7.1), apart
+from the leaves `notice` and `clock` (§2). Five are **extracted**: a
+named field of `Game`, pointer receivers only, no pointer to the game,
+reaching another subsystem only through what it is handed. Durability
+and the flow plan are still **embedded** in `Game`
 (`internal/sim/subsystems.go`): fields promoted, code on `Game` (D572,
-D575). `Game` remains the type with the most methods, over half of them
-durability's.
+D575). `boxlife` is a type of its own with its own methods, its field
+inside the embedded `durability` struct (§3.1, D605). `Game` remains
+the type with the most methods, the largest share durability's.
 
-### 3.1 The boxes: `fleet` (`fleet.go`)
+### 3.1 The boxes: `fleet` (`fleet.go`), and their life: `boxlife` (`boxlife.go`)
 
-Owns the boxes, their lookup by id, the sizes, the sensors, the boxes'
-minute sums. Needs no other subsystem; handed the components registry at
-build, the metering order per call. State: section 3, the boxes' part of 5.
+`fleet` owns the boxes, their lookup by id, the sizes, the sensors, the
+boxes' minute sums. Needs no other subsystem; handed the components
+registry at build, the metering order per call. A box's state is assigned
+by one method, `setState` (the state and a new generation), whose only
+caller is `boxlife`; loading a save sets it in `decode`. Beside it,
+`await` (the pending completion), `emptyQueue`, `bill`, `runBilled`,
+`completion` and `due` serve `boxlife`'s commands. State: section 3, the
+boxes' part of 5.
+
+`boxlife` (v0.5.2 MS §6.2) decides each box's state: one command per row
+of the box-state table, each with its guard (a panic) and a new
+generation: `change` (command or fault, from any state but restoring;
+ends a boot, empties the queues), `complete` (from down for an
+auto-recovery, restarting or resizing, when due; ends a boot, keeps the
+queues, else `change` to down when the box cannot run), `startRecovery`
+(from any state but restoring; empties the queues), `endRecovery` (from
+restoring to down or the state before; empties the queues, down when up
+and unable to run), `endDataRestore` (from restoring to up; neither
+empties the queues nor checks the box can run). It answers `runs`,
+`serves`, `flowServes`, `reachedByCallers`, `regionBlocks`, `hasPower`
+and `encrypted`. It owns the recovery records (`recoveryState`:
+encryption, the image restore or reinstall in progress, the state before)
+and the cloud region's outage, taken from durability, and writes them as
+its two parts of the `durability` section. Handed at build and held, it
+calls downward only: `*fleet`, `*siteHardware` (`endBoot`, `runs`,
+`reached`, `place`, the power), `*diskState` (`dropIO`); and `sim`'s
+helper `seconds`. Loading its records, it is handed the coordinator's
+`hasImage` as a function, for that call only. Its field sits in the
+embedded `durability` struct (`subsystems.go`), so `Game` keeps its 25
+fields (D605). It is marked split in
+the ownership table (`tools/quality/ownership/owners.txt`), with
+`boxlife.go` its file: the coordinator reaches its records through its
+methods only. The coordinator keeps what crosses further: re-marking
+reach after a recovery's start or end, the notices, the restore's abort,
+and the site hardware's ports `changeBox`, `runs` and `encrypted`, thin
+delegations to it.
 
 ### 3.2 The site hardware: `siteHardware` (`site_hardware.go`, `hardware.go`, the hardware files)
 
@@ -104,8 +152,10 @@ instant, the hardware sensors' observables. Handed at build, read only:
 the scenario's hardware block and boxes, the seed, the clock, `*fleet`,
 the part kinds' and actions' registries. Its ports, `hwPorts`, defined by
 it, implemented by `*Game`, handed per call and never held: the boxes
-(`settleBox`, `changeBox`, `runs`, `OwnAction`), durability
-(`encrypted`, `arrayLostData`), the flow plan (`markReach`), the player
+(`settleBox`, `changeBox`, `runs`, `OwnAction`; `changeBox`, `runs` and
+`encrypted` delegate to `boxlife`), durability (`arrayLostData`; and
+`settleBox`, which hands a restoring box to the restores), the flow plan
+(`markReach`), the player
 (`PlayerReaches`, `consoleAnswers`, `actionFailed`), the outbox
 (`notify`), the validator's reads (`recordFailure`), the coordinator
 (`newPartID`, `entryFor`); `*books` for trips and purchases. Its instant
@@ -117,18 +167,26 @@ kinds are a table, `hardwareKinds` (`due`, `apply`, `next`). State: the
 Owns the disks' state (`diskState`, `disk.go`: I/O backlogs, data held,
 object storage's month) and the backups' (`durabilityState`,
 `durability.go`: policies, copies, transfers, couriers and media, losses,
-shocks, restores, recoveries), with continuous shipping (`continuous.go`),
-transfers, restores, recovery and losses in their own files. Not
+shocks, restores), with continuous shipping (`continuous.go`),
+transfers, restores, recovery and losses in their own files; the boxes'
+recovery records and the region's outage are `boxlife`'s (§3.1), which
+durability's restores, recovery and losses call at the same points as
+before (a restore's start and end, a recovery's failure, ransomware, a
+region outage). Not
 extracted (D572): un-embedding it counted 22 distinct ports (19 with its
 flow-plan reads folded into slots): 5 handed (`*fleet`, `*siteHardware`,
 the books, the market, the outbox), 9 calls back into the game
 (`changeBox`, `runs`, `OwnWorkInProgress`, `consoleAnswers`,
 `actionFailed`, `markReach`, `serves`, `flowServes`, `drawDuration`), 8
-flow-plan reads and writes; and a cycle: the hardware calls durability
-(`encrypted`, `arrayLostData`, through `hwPorts`), durability calls the
-hardware back (its methods `remakeArray`, `powered`, `sitePowered`, and
-the coordinator's `markReach`, `runs`, `changeBox` that the hardware
-also reaches through `hwPorts`). It reads `g.hardware` directly and reaches the
+flow-plan reads and writes (a count taken before `boxlife` took the box's
+life). Two cycles run through the hardware today: the hardware calls
+durability (`arrayLostData`, and `settleBox`'s restore abort, through
+`hwPorts`) and durability calls the hardware back (`remakeArray` when a
+reinstall or an image restore ends, the coordinator's `markReach`, and
+its reads of parts, arrays and reach); the hardware calls `boxlife`
+(`changeBox`, `runs`, `encrypted`, through `hwPorts`) and `boxlife`
+calls the hardware (`endBoot`, `runs`). Durability reads `g.hardware`
+directly and reaches the
 flow's input and outputs directly (the transfers' arrivals, the disks'
 I/O): no slots exist. Its ports are designed, and durability extracted,
 in v0.5.2, the engine reorganized (D572, D577).
@@ -212,7 +270,7 @@ State: section 10, written by the coordinator's `encode`.
 never stored or encoded. An entry is `{kind, seq, gen}`; its kind gives
 its class and rank (`entryKinds`). Classes in order:
 **billing** (the contract step; the month's billing or the daily batch),
-**completion** (a box's own, then the hardware instants: power, ticket,
+**completion** (a box's own, `boxlife`'s, then the hardware instants: power, ticket,
 delivery, arrival, rebuild, failure), **event** (an announcement and a
 firing at rank 0, then an offer's push), **action** (player and alert
 actions, in queueing order). Entries sort by class, rank, sequence,
@@ -237,7 +295,9 @@ entry's `ApplyOn`); a policy action to durability's `backupNow` or
 
 ## 6. State
 
-`Game.Encode` (`encode.go`) is the canonical encoding: integers and
+`Game.Encode` (`encode.go`) is the canonical encoding, written with
+`codec.Encoder` and read with `codec.Decoder` (`internal/sim/codec`):
+integers and
 floats as 64-bit little-endian, a byte per boolean or enumeration,
 strings and lists by length. Ten sections in fixed order (header, clock,
 boxes, segments, minute integrals, ledger, events, objectives, the final
@@ -245,7 +305,11 @@ tick's failures, alerts), then the **optional sections** the game has,
 in one registration list (`optionalSections`): which ones is fixed from
 the scenario at build; an absent one writes nothing; a new one is
 appended last. The order is the coordinator's; most bodies are their
-subsystem's methods, the alerts' and a few one-field sections inline.
+subsystem's methods, the alerts' and a few one-field sections inline. A
+section may be written by several owners in turn, each its part with no
+header, in the section's byte order: `durability`'s holds `boxlife`'s two
+parts, the region outage's end after the broken backups and the recovery
+records last, after the free egress used.
 `Game.Hash` is the encoding's SHA-256. `EncodeOutputs` carries what the
 views read of the last tick and minute that the state leaves out (D120).
 `sim.Restore` builds the game from its scenario, decodes both, and

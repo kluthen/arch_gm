@@ -171,7 +171,7 @@ func (g *Game) step() (fired bool, err error) {
 
 	// The day layer only marks the tick: its checkpoint is taken once the
 	// whole tick has run.
-	dayEnd := g.clock.endsDay(t)
+	dayEnd := g.clock.EndsDay(t)
 
 	g.begin(LayerChecks)
 	g.checks(t, g.books.cash)
@@ -284,7 +284,7 @@ func (g *Game) batch(t int64) {
 		in := g.month()
 		m = &in
 	}
-	r, booked := g.books.batch(t, m, g.market.anniversaryBills(g.clock.instant(t)), g.market.paid)
+	r, booked := g.books.batch(t, m, g.market.anniversaryBills(g.clock.Instant(t)), g.market.paid)
 	if !booked {
 		return
 	}
@@ -362,7 +362,7 @@ func (g *Game) bookOutside(kind ledger.EntryKind, subject, description string, a
 // memory passed its RAM is killed: restarting from
 // the next tick.
 func (g *Game) flowPhase(t int64) error {
-	now := g.clock.instant(t)
+	now := g.clock.Instant(t)
 	g.in.Tick = t
 	g.pushFlow(t)
 	first := true
@@ -391,7 +391,7 @@ func (g *Game) flowPhase(t int64) error {
 		bx := &g.fleet.boxes[b]
 		z := g.fleet.sizeOf(bx.size)
 		g.in.Boxes[k] = flow.Box{
-			Serves:         g.flowServes(b),
+			Serves:         g.boxlife.flowServes(b),
 			VCPUs:          int(z.VCPU),
 			RAM:            float64(z.RAMMB),
 			BaseMem:        float64(bx.spec.BaseMemMB),
@@ -489,7 +489,7 @@ func (g *Game) addMinute(t int64) error {
 // remake its system (MS v0.5 §21.1).
 func (g *Game) meterBox(b int) {
 	bm := &g.fleet.boxMinute[b]
-	if g.dur.rec != nil && g.dur.rec[b].kind != recoveryNone {
+	if g.boxlife.recovery(b) != recoveryNone {
 		return
 	}
 	if ref := g.boxAt[b]; ref.out >= 0 {
@@ -545,11 +545,11 @@ func (g *Game) minutePhase(t int64) error {
 var dailyBatchSection = &optionalSection{
 	name:    "daily_batch",
 	present: (*scenario.Scenario).DayLevelCash,
-	encode:  func(g *Game, e *encoder) { e.int(g.books.nextBatch) },
+	encode:  func(g *Game, e *encoder) { e.Int(g.books.nextBatch) },
 	decode: func(g *Game, d *decoder) {
-		g.books.nextBatch = d.int()
-		if d.err == nil && (g.books.nextBatch <= 0 || (g.clock.start+g.books.nextBatch)%secondsPerDay != 0) {
-			d.fail("daily batch: tick %d is not 00:00 UTC after the start", g.books.nextBatch)
+		g.books.nextBatch = d.Int()
+		if d.Err() == nil && (g.books.nextBatch <= 0 || (g.clock.Start()+g.books.nextBatch)%secondsPerDay != 0) {
+			d.Fail("daily batch: tick %d is not 00:00 UTC after the start", g.books.nextBatch)
 		}
 	},
 }
@@ -568,9 +568,9 @@ var anniversarySection = &optionalSection{
 func (m *market) encodeAnniversary(e *encoder) {
 	for i := range m.segments {
 		if gr := m.segments[i].groups; gr != nil {
-			e.int(gr.Pending)
+			e.Int(gr.Pending)
 			for _, c := range gr.Days {
-				e.int(c)
+				e.Int(c)
 			}
 		}
 	}
@@ -582,11 +582,11 @@ func (m *market) decodeAnniversary(d *decoder) {
 		if s.groups == nil {
 			continue
 		}
-		s.groups.Pending = d.int()
+		s.groups.Pending = d.Int()
 		for k := range s.groups.Days {
-			s.groups.Days[k] = d.int()
+			s.groups.Days[k] = d.Int()
 		}
-		if d.err != nil {
+		if d.Err() != nil {
 			return
 		}
 		negative := s.groups.Pending < 0
@@ -594,7 +594,7 @@ func (m *market) decodeAnniversary(d *decoder) {
 			negative = negative || c < 0
 		}
 		if negative || s.groups.Customers() != s.Customers {
-			d.fail("segment %s: billing-day groups holding %d customers, not its %d", s.ID, s.groups.Customers(), s.Customers)
+			d.Fail("segment %s: billing-day groups holding %d customers, not its %d", s.ID, s.groups.Customers(), s.Customers)
 		}
 	}
 }

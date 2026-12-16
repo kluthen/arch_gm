@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/codec"
 )
 
 // The bakeries' journeys in the six-box fixture: login, then browse, which
@@ -153,10 +154,10 @@ func TestAPushPassesItsOwnGates(t *testing.T) {
 	gates := func(g *Game) []float64 {
 		e := &encoder{}
 		gatesSection.encode(g, e)
-		d := &decoder{buf: e.buf}
-		out := []float64{d.float(), float64(d.int())}
-		for d.off < len(d.buf) && d.err == nil {
-			out = append(out, d.float())
+		d := codec.NewDecoder(e.Bytes())
+		out := []float64{d.Float(), float64(d.Int())}
+		for d.Left() > 0 && d.Err() == nil {
+			out = append(out, d.Float())
 		}
 		return out
 	}

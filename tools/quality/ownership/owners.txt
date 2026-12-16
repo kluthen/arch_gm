@@ -3,10 +3,20 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# No owner is split yet: none is clean today (the map, §3).
+# clock and notice are done (chunk 7); boxlife is split (chunk 8); the others
+# are not yet split.
 
 owner clock
-type  clock internal/sim clock
+type  clock internal/sim/clock Clock
+files clock internal/sim/clock/clock.go
+done  clock
+
+# The notice outbox is the one state of the notice package (codec holds none
+# and has no owner).
+owner notice
+type  notice internal/sim/notice Outbox
+files notice internal/sim/notice/notice.go
+done  notice
 
 owner boxes
 type  boxes internal/sim box fleet sensor
@@ -20,8 +30,12 @@ type  site internal/sim siteHardware hardwareState hwPart hwArray sitePower shop
 owner disks
 type  disks internal/sim diskState dataState writeRef
 
+# boxlife is a type of sim (chunk 8): its own functions are its methods, in
+# boxlife.go; the coordinator reaches its records through them.
 owner boxlife
-type  boxlife internal/sim recoveryState
+type  boxlife internal/sim boxlife recoveryState
+files boxlife internal/sim/boxlife.go
+split boxlife
 
 owner traffic
 type  traffic internal/sim flowPlan layoutOf callGraph backRef

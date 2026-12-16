@@ -14,10 +14,11 @@ import (
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/notice"
 )
 
 // NoticeKind is a notice's kind: the name of its registry entry.
-type NoticeKind string
+type NoticeKind = notice.Kind
 
 // The notice kinds the simulation emits (MS §11.7), each equal to its
 // registry entry's name.
@@ -55,65 +56,33 @@ var NoticeKinds = []NoticeKind{
 	NoticeBoxEncrypted, NoticeDataLost, NoticeRegionOutage,
 }
 
-// Severity is a notice's severity.
-type Severity int
+// The notice's own types are package notice's, kept here under their
+// names for session and the views.
+type (
+	// Severity is a notice's severity.
+	Severity = notice.Severity
+	// Field is one of a notice's fields: its name and its value as text.
+	Field = notice.Field
+	// Notice is a player-visible, tick-stamped message (entity_notice).
+	Notice = notice.Notice
+	// noticeOutbox is the notices emitted and not yet taken: the
+	// coordinator's, handed to the market as its port to the notices.
+	noticeOutbox = notice.Outbox
+)
 
 // The severities.
 const (
-	Info Severity = iota + 1
-	Warning
-	Critical
+	Info     = notice.Info
+	Warning  = notice.Warning
+	Critical = notice.Critical
 )
-
-func (s Severity) String() string {
-	switch s {
-	case Info:
-		return "info"
-	case Warning:
-		return "warning"
-	case Critical:
-		return "critical"
-	}
-	return fmt.Sprintf("Severity(%d)", int(s))
-}
-
-// Field is one of a notice's fields: its name and its value as text in its
-// canonical form (integers in decimal, money with at least two decimals,
-// instants in RFC 3339 UTC).
-type Field struct {
-	Name  string
-	Value string
-}
-
-// Notice is a player-visible, tick-stamped message (entity_notice). Notices
-// are not game state: they are not encoded and change no hash.
-type Notice struct {
-	Tick     int64 // the tick being processed when it was emitted; 0 for game_started
-	Kind     NoticeKind
-	Severity Severity
-	Text     string // the sentence the player reads
-	Fields   []Field
-}
 
 // TakeNotices returns the notices emitted since the last call, in emission
 // order, and empties the outbox.
-func (g *Game) TakeNotices() []Notice {
-	out := g.outbox
-	g.outbox = nil
-	return out
-}
-
-// noticeOutbox is the notices emitted and not yet taken, in emission order:
-// the coordinator's, handed to the market as its port to the notices.
-type noticeOutbox []Notice
-
-// notify emits a notice at tick t.
-func (o *noticeOutbox) notify(t int64, kind NoticeKind, sev Severity, text string, fields ...Field) {
-	*o = append(*o, Notice{Tick: t, Kind: kind, Severity: sev, Text: text, Fields: fields})
-}
+func (g *Game) TakeNotices() []Notice { return g.outbox.Take() }
 
 func (g *Game) notify(kind NoticeKind, sev Severity, text string, fields ...Field) {
-	g.outbox.notify(g.tick, kind, sev, text, fields...)
+	g.outbox.Notify(g.tick, kind, sev, text, fields...)
 }
 
 func intText(v int64) string { return strconv.FormatInt(v, 10) }
@@ -131,16 +100,16 @@ func (g *Game) started() {
 	if b := strings.TrimSpace(g.sc.Briefing); b != "" {
 		text += " " + b
 	}
-	g.notify(NoticeGameStarted, Info, text, Field{"briefing", g.sc.Briefing})
+	g.notify(NoticeGameStarted, Info, text, Field{Name: "briefing", Value: g.sc.Briefing})
 }
 
 // customersLost emits customers_lost for a minute in which customers left,
 // with the count by cause.
 func (m *market) customersLost(t int64, segment string, unhappy, other int64) {
-	m.out.notify(t, NoticeCustomersLost, Warning,
+	m.out.Notify(t, NoticeCustomersLost, Warning,
 		fmt.Sprintf("%s cancelled their subscription: %d unhappy with the service, %d for other reasons.",
 			customersText(unhappy+other), unhappy, other),
-		Field{"segment", segment}, Field{"unhappy", intText(unhappy)}, Field{"other", intText(other)})
+		Field{Name: "segment", Value: segment}, Field{Name: "unhappy", Value: intText(unhappy)}, Field{Name: "other", Value: intText(other)})
 }
 
 // customersWon emits customers_won for a minute in which customers joined,
@@ -151,11 +120,11 @@ func (m *market) customersWon(t int64, segment string, count int64, source strin
 	if source == sourcePush {
 		text = customersText(count) + " subscribed, from the marketing push."
 	}
-	fields := []Field{{"segment", segment}, {"count", intText(count)}}
+	fields := []Field{{Name: "segment", Value: segment}, {Name: "count", Value: intText(count)}}
 	if m.pushNotices {
-		fields = append(fields, Field{"source", source})
+		fields = append(fields, Field{Name: "source", Value: source})
 	}
-	m.out.notify(t, NoticeCustomersWon, Info, text, fields...)
+	m.out.Notify(t, NoticeCustomersWon, Info, text, fields...)
 }
 
 // billed emits billing for a batch (MS v0.3 §11.1 item 6): its
@@ -165,14 +134,14 @@ func (m *market) customersWon(t int64, segment string, count int64, source strin
 // it adds the batch's invoice payments, zero when nothing was paid;
 // without, the notice is v0.1's exactly.
 func (g *Game) billed(revenue money.Amount, payments *money.Amount, charges, expenses, balance money.Amount) {
-	fields := []Field{{"revenue", registry.MoneyText(revenue)}}
+	fields := []Field{{Name: "revenue", Value: registry.MoneyText(revenue)}}
 	text := "Billing: revenue " + revenue.Display()
 	if payments != nil {
-		fields = append(fields, Field{"invoice_payments", registry.MoneyText(*payments)})
+		fields = append(fields, Field{Name: "invoice_payments", Value: registry.MoneyText(*payments)})
 		text += ", invoice payments " + payments.Display()
 	}
-	fields = append(fields, Field{"charges", registry.MoneyText(charges)},
-		Field{"expenses", registry.MoneyText(expenses)}, Field{"balance", registry.MoneyText(balance)})
+	fields = append(fields, Field{Name: "charges", Value: registry.MoneyText(charges)},
+		Field{Name: "expenses", Value: registry.MoneyText(expenses)}, Field{Name: "balance", Value: registry.MoneyText(balance)})
 	g.notify(NoticeBilling, Info,
 		fmt.Sprintf("%s, hosting charges %s, expenses %s; balance %s.",
 			text, charges.Display(), expenses.Display(), balance.Display()),
@@ -184,15 +153,15 @@ func (g *Game) billed(revenue money.Amount, payments *money.Amount, charges, exp
 // when it is.
 func (g *Game) actionStarted(kind, target, size string, upAt int64) {
 	text := fmt.Sprintf("%s of %s started", kind, target)
-	fields := []Field{{"kind", kind}, {"target", target}}
+	fields := []Field{{Name: "kind", Value: kind}, {Name: "target", Value: target}}
 	if size != "" {
 		text = fmt.Sprintf("%s of %s to %s started", kind, target, size)
-		fields = append(fields, Field{"size", size})
+		fields = append(fields, Field{Name: "size", Value: size})
 	}
 	if upAt >= 0 {
-		at := g.clock.instant(upAt)
+		at := g.clock.Instant(upAt)
 		text += fmt.Sprintf("; %s is due up at %s", target, registry.InstantText(at))
-		fields = append(fields, Field{"up_at", registry.InstantText(at)})
+		fields = append(fields, Field{Name: "up_at", Value: registry.InstantText(at)})
 	}
 	g.notify(NoticeActionStarted, Info, capitalize(text)+".", fields...)
 }
@@ -201,17 +170,17 @@ func (g *Game) actionStarted(kind, target, size string, upAt int64) {
 // resize has finished.
 func (g *Game) actionCompleted(kind, target string) {
 	g.notify(NoticeActionCompleted, Info, capitalize(fmt.Sprintf("%s of %s completed; %s is up.", kind, target, target)),
-		Field{"kind", kind}, Field{"target", target})
+		Field{Name: "kind", Value: kind}, Field{Name: "target", Value: target})
 }
 
 func (g *Game) objectiveMet(index int, kind string) {
 	g.notify(NoticeObjectiveMet, Info, fmt.Sprintf("Objective %d met: %s.", index, kind),
-		Field{"index", intText(int64(index))}, Field{"kind", kind})
+		Field{Name: "index", Value: intText(int64(index))}, Field{Name: "kind", Value: kind})
 }
 
 func (g *Game) objectiveFailed(index int, kind string) {
 	g.notify(NoticeObjectiveFailed, Critical, fmt.Sprintf("Objective %d failed: %s.", index, kind),
-		Field{"index", intText(int64(index))}, Field{"kind", kind})
+		Field{Name: "index", Value: intText(int64(index))}, Field{Name: "kind", Value: kind})
 }
 
 // gameEnded emits game_ended with the outcome and the reason: critical if
@@ -222,7 +191,7 @@ func (g *Game) gameEnded(outcome, reason string) {
 		sev = Critical
 	}
 	g.notify(NoticeGameEnded, sev, fmt.Sprintf("The game has ended: %s (%s).", outcome, reason),
-		Field{"outcome", outcome}, Field{"reason", reason})
+		Field{Name: "outcome", Value: outcome}, Field{Name: "reason", Value: reason})
 }
 
 func capitalize(s string) string {
@@ -239,16 +208,16 @@ func (m *market) renewalNotice(t int64, segment string, a registry.Account, rene
 	if outlook == customers.OutlookAtRisk {
 		sev, read = Warning, "at risk"
 	}
-	m.out.notify(t, NoticeRenewalUpcoming, sev,
+	m.out.Notify(t, NoticeRenewalUpcoming, sev,
 		fmt.Sprintf("%s's contract comes up for renewal on %s; the account manager says it is %s.", a.Label, registry.InstantText(renewal), read),
-		Field{"segment", segment}, Field{"account", a.ID}, Field{"renewal", registry.InstantText(renewal)}, Field{"outlook", outlook})
+		Field{Name: "segment", Value: segment}, Field{Name: "account", Value: a.ID}, Field{Name: "renewal", Value: registry.InstantText(renewal)}, Field{Name: "outlook", Value: outlook})
 }
 
 // accountRenewed emits account_renewed: the account's new term has started.
 func (m *market) accountRenewed(t int64, segment string, a registry.Account, next time.Time) {
-	m.out.notify(t, NoticeAccountRenewed, Info,
+	m.out.Notify(t, NoticeAccountRenewed, Info,
 		fmt.Sprintf("%s renewed its contract; its next renewal is on %s.", a.Label, registry.InstantText(next)),
-		Field{"segment", segment}, Field{"account", a.ID}, Field{"next_renewal", registry.InstantText(next)})
+		Field{Name: "segment", Value: segment}, Field{Name: "account", Value: a.ID}, Field{Name: "next_renewal", Value: registry.InstantText(next)})
 }
 
 // accountLost emits account_lost: the account did not renew, and why.
@@ -257,6 +226,6 @@ func (m *market) accountLost(t int64, segment string, a registry.Account, cause 
 	if cause == customers.CauseUnhappy {
 		why = "unhappy with the service"
 	}
-	m.out.notify(t, NoticeAccountLost, Critical, fmt.Sprintf("%s did not renew its contract, %s.", a.Label, why),
-		Field{"segment", segment}, Field{"account", a.ID}, Field{"cause", cause})
+	m.out.Notify(t, NoticeAccountLost, Critical, fmt.Sprintf("%s did not renew its contract, %s.", a.Label, why),
+		Field{Name: "segment", Value: segment}, Field{Name: "account", Value: a.ID}, Field{Name: "cause", Value: cause})
 }

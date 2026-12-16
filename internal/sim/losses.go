@@ -258,7 +258,7 @@ func (g *Game) loseData(k int, share float64, noticed bool, cause string) {
 	d.losses = append(d.losses, lossState{tick: g.tick, share: share, noticed: noticed})
 	if noticed {
 		g.notify(NoticeDataLost, Critical, fmt.Sprintf("Data %s is lost (%s): share %s.", d.id, cause, gbRound(share)),
-			Field{"data", registry.WhatData + d.id}, Field{"cause", cause}, Field{"share", gbRound(share)})
+			Field{Name: "data", Value: registry.WhatData + d.id}, Field{Name: "cause", Value: cause}, Field{Name: "share", Value: gbRound(share)})
 	}
 	g.markReach()
 }
@@ -322,9 +322,8 @@ func (e *entryGame) Ransomware() bool {
 		if !g.hasImage(i) {
 			continue
 		}
-		wasEncrypted := g.encrypted(i)
-		g.rec(i).encrypted = true
-		if g.restoreAt(i) >= 0 || g.reinstalling(i) {
+		wasEncrypted := g.boxlife.encrypt(i)
+		if g.restoreAt(i) >= 0 || g.boxlife.reinstalling(i) {
 			effect = true
 		}
 		g.failRestoreInto(i, reasonRansomware)
@@ -336,7 +335,7 @@ func (e *entryGame) Ransomware() bool {
 			g.changeBox(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 		}
 		g.notify(NoticeBoxEncrypted, Critical, fmt.Sprintf("Box %s is encrypted: pay or restore. Ransom note: your files are gone.", g.fleet.boxes[i].id),
-			Field{"box", g.fleet.boxes[i].id})
+			Field{Name: "box", Value: g.fleet.boxes[i].id})
 	}
 	for k := range g.disk.data {
 		g.loseData(k, 1, true, causeRansomware)
@@ -363,9 +362,6 @@ func (g *Game) spared(c copyState) bool {
 // cloudBox tells whether box i is rented in the cloud: it stands on no site.
 func (g *Game) cloudBox(i int) bool { return g.hardware.place(i) == outside }
 
-// regionBlocks tells whether a region outage in progress cuts box i off.
-func (g *Game) regionBlocks(i int) bool { return g.dur.regionUntil > 0 && g.cloudBox(i) }
-
 // RegionOutage starts a cloud region's outage (MS v0.5 §17): every cloud box
 // stops serving and cannot be reached until it ends, its state unchanged, a
 // restore it reaches failed; with dataLost their data and copies are gone.
@@ -373,10 +369,10 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 	g := e.g
 	end := g.tick + g.drawDuration(e.origin, d)
 	effect := false
-	if end > g.dur.regionUntil {
-		g.dur.regionUntil, effect = end, true
-		g.notify(NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", registry.InstantText(g.clock.instant(end))),
-			Field{"until", registry.InstantText(g.clock.instant(end))})
+	if g.boxlife.startRegionOutage(end) {
+		effect = true
+		g.notify(NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", registry.InstantText(g.clock.Instant(end))),
+			Field{Name: "until", Value: registry.InstantText(g.clock.Instant(end))})
 	}
 	for i := range g.fleet.boxes {
 		if g.cloudBox(i) {
@@ -434,7 +430,7 @@ func (g *Game) ransomLogs() bool {
 			continue
 		}
 		s.log = slices.DeleteFunc(s.log, func(l logDay) bool {
-			ds := l.day*secondsPerDay - g.clock.start
+			ds := l.day*secondsPerDay - g.clock.Start()
 			lo, hi := max(ds, s.since), min(ds+secondsPerDay, s.shipped)
 			return hi <= keep || hi <= lo
 		})
@@ -451,7 +447,7 @@ func (g *Game) ransomLogs() bool {
 func (g *Game) keepLogFrom(s *shipState, keep int64) {
 	for n := range s.log {
 		l := &s.log[n]
-		ds := l.day*secondsPerDay - g.clock.start
+		ds := l.day*secondsPerDay - g.clock.Start()
 		lo, hi := max(ds, s.since), min(ds+secondsPerDay, s.shipped)
 		if from := max(lo, keep); hi > lo && from > lo {
 			l.kb *= float64(hi-from) / float64(hi-lo)
@@ -486,8 +482,7 @@ func (g *Game) regionLogs() bool {
 // loss a restore in progress covers waits for its end, and one whose restore
 // failed settles at the first tick after.
 func (g *Game) lossPhase(t int64) {
-	if g.dur.regionUntil > 0 && t >= g.dur.regionUntil {
-		g.dur.regionUntil = 0
+	if g.boxlife.endRegionOutage(t) {
 		g.markReach()
 	}
 	if !g.anyLost() {
@@ -705,25 +700,25 @@ func (g *Game) eventTargetData(target string) (int, bool) {
 // failed its rpo_met and its rto_met.
 func (g *Game) encodeLosses(e *encoder) {
 	for _, d := range g.disk.data {
-		e.int(int64(len(d.losses)))
+		e.Int(int64(len(d.losses)))
 		for _, l := range d.losses {
-			e.int(l.tick)
-			e.float(l.share)
-			e.bool(l.noticed)
-			e.bool(l.covered)
-			e.bool(l.settled)
-			e.bool(l.restored)
-			e.int(l.rpo)
-			e.int(l.rto)
-			e.float(l.b)
+			e.Int(l.tick)
+			e.Float(l.share)
+			e.Bool(l.noticed)
+			e.Bool(l.covered)
+			e.Bool(l.settled)
+			e.Bool(l.restored)
+			e.Int(l.rpo)
+			e.Int(l.rto)
+			e.Float(l.b)
 		}
-		e.bool(d.rpoFailed)
-		e.bool(d.rtoFailed)
+		e.Bool(d.rpoFailed)
+		e.Bool(d.rtoFailed)
 	}
-	e.int(int64(len(g.dur.shocks)))
+	e.Int(int64(len(g.dur.shocks)))
 	for _, sh := range g.dur.shocks {
-		e.int(int64(sh.data))
-		e.float(sh.b)
+		e.Int(int64(sh.data))
+		e.Float(sh.b)
 	}
 }
 
@@ -733,27 +728,27 @@ func (g *Game) decodeLosses(d *decoder) {
 	for k := range g.disk.data {
 		dt := &g.disk.data[k]
 		dt.losses = nil
-		n := d.count(8)
-		if d.err == nil && n > maxLosses {
-			d.fail("durability: data %s has %d losses, more than %d", dt.id, n, maxLosses)
+		n := d.Count(8)
+		if d.Err() == nil && n > maxLosses {
+			d.Fail("durability: data %s has %d losses, more than %d", dt.id, n, maxLosses)
 		}
 		for range n {
-			if d.err != nil {
+			if d.Err() != nil {
 				return
 			}
 			dt.losses = append(dt.losses, g.decodeLoss(d, dt.id))
 		}
-		dt.rpoFailed, dt.rtoFailed = d.bool(), d.bool()
+		dt.rpoFailed, dt.rtoFailed = d.Bool(), d.Bool()
 	}
 	g.dur.shocks = nil
-	n := d.count(8)
+	n := d.Count(8)
 	for range n {
-		sh := shock{data: int(d.int()), b: d.float()}
+		sh := shock{data: int(d.Int()), b: d.Float()}
 		switch {
-		case d.err != nil:
+		case d.Err() != nil:
 			return
 		case sh.data < 0 || sh.data >= len(g.disk.data) || !detmath.IsFinite(sh.b) || sh.b <= 0 || sh.b > 1:
-			d.fail("durability: a shock out of range")
+			d.Fail("durability: a shock out of range")
 			return
 		}
 		g.dur.shocks = append(g.dur.shocks, sh)
@@ -762,37 +757,32 @@ func (g *Game) decodeLosses(d *decoder) {
 
 // decodeLoss reads one loss of data id.
 func (g *Game) decodeLoss(d *decoder, id string) lossState {
-	l := lossState{tick: d.int(), share: d.float(), noticed: d.bool(), covered: d.bool(), settled: d.bool(),
-		restored: d.bool(), rpo: d.int(), rto: d.int(), b: d.float()}
+	l := lossState{tick: d.Int(), share: d.Float(), noticed: d.Bool(), covered: d.Bool(), settled: d.Bool(),
+		restored: d.Bool(), rpo: d.Int(), rto: d.Int(), b: d.Float()}
 	switch {
-	case d.err != nil:
+	case d.Err() != nil:
 	case l.tick < 0 || l.tick > g.tick || l.rpo < 0 || l.rto < 0:
-		d.fail("durability: a loss of data %s out of range", id)
+		d.Fail("durability: a loss of data %s out of range", id)
 	case !detmath.IsFinite(l.share) || l.share <= 0 || l.share > 1 || !detmath.IsFinite(l.b) || l.b < 0 || l.b > 1:
-		d.fail("durability: a loss of data %s has a figure out of range", id)
+		d.Fail("durability: a loss of data %s has a figure out of range", id)
 	case l.restored && !l.settled:
-		d.fail("durability: a loss of data %s restored and not settled", id)
+		d.Fail("durability: a loss of data %s restored and not settled", id)
 	}
 	return l
 }
 
-// The broken backups' group (group 8): each backup_broken event's state; and
-// the region outage's end tick, 0 for none, which the section also keeps.
+// The broken backups' group (group 8): each backup_broken event's state.
+// The section then keeps the region outage's end tick, boxlife's part.
 func (g *Game) encodeBroken(e *encoder) {
 	for _, b := range g.dur.broken {
-		e.byte(uint8(b.state))
+		e.Byte(uint8(b.state))
 	}
-	e.int(g.dur.regionUntil)
 }
 
 // decodeBroken reads what encodeBroken writes.
 func (g *Game) decodeBroken(d *decoder) {
 	g.dur.broken = g.brokenEvents()
 	for i := range g.dur.broken {
-		g.dur.broken[i].state = brokenPhase(d.enum(uint8(brokenStates), "broken backup state"))
-	}
-	g.dur.regionUntil = d.int()
-	if d.err == nil && g.dur.regionUntil < 0 {
-		d.fail("durability: a region outage ends at tick %d", g.dur.regionUntil)
+		g.dur.broken[i].state = brokenPhase(d.Enum(uint8(brokenStates), "broken backup state"))
 	}
 }

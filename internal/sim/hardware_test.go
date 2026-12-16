@@ -124,7 +124,7 @@ func TestPartsDrawAtTheStart(t *testing.T) {
 		m, _ := g.hardware.hw.modelAt[p.Model]
 		u := rng.New(4242, "part:"+p.ID+":0").Float64()
 		want := int64(-1)
-		if ttf, ok := hardware.TimeToFailure(g.hardware.hw.curves[m], p.Kind == "isp_line", -p.Installed, u); ok && ttf < g.clock.endTick {
+		if ttf, ok := hardware.TimeToFailure(g.hardware.hw.curves[m], p.Kind == "isp_line", -p.Installed, u); ok && ttf < g.clock.EndTick() {
 			want = ttf
 		}
 		if p.Generation != 0 || p.Failed || p.Failure != want {
@@ -169,7 +169,7 @@ func TestReplaceLeavesEveryOtherDrawUnchanged(t *testing.T) {
 	d := after[partD1]
 	u := rng.New(4242, "part:d1:1").Float64()
 	want := int64(-1)
-	if ttf, ok := hardware.TimeToFailure(g.hardware.hw.curves[0], false, 0, u); ok && ttf < g.clock.endTick-3600 {
+	if ttf, ok := hardware.TimeToFailure(g.hardware.hw.curves[0], false, 0, u); ok && ttf < g.clock.EndTick()-3600 {
 		want = 3600 + ttf
 	}
 	if d.Generation != 1 || d.Installed != 3600 || d.Failed || d.Failure != want {
@@ -190,7 +190,7 @@ func TestReplaceLeavesEveryOtherDrawUnchanged(t *testing.T) {
 // @test-link [[specification_box_cause]]
 func TestRAID1DegradesThenIsLost(t *testing.T) {
 	g := newHardwareGame(t, Options{})
-	g.outbox = nil
+	g.outbox = noticeOutbox{}
 	eg := eventGame(g)
 	if g.ArrayState(0) != ArrayOK || g.ArrayState(1) != "" {
 		t.Fatalf("arrays at the start: %q, %q; want ok and none", g.ArrayState(0), g.ArrayState(1))
@@ -208,8 +208,8 @@ func TestRAID1DegradesThenIsLost(t *testing.T) {
 	if g.fleet.boxes[0].pending != -1 {
 		t.Errorf("a box down for a lost array returns at %d", g.fleet.boxes[0].pending)
 	}
-	if len(g.outbox) != 0 {
-		t.Errorf("notices %+v, want none", g.outbox)
+	if g.outbox.Len() != 0 {
+		t.Errorf("notices %+v, want none", g.outbox.Pending())
 	}
 }
 

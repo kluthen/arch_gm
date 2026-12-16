@@ -418,6 +418,7 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 	if err := g.hardware.build(s, set, g.clock, &g.fleet, opt.WithoutFailureDraws, g); err != nil {
 		return nil, err
 	}
+	g.boxlife.build(&g.fleet, &g.hardware, &g.disk)
 	g.buildAvailability()
 	g.market.open(s, set, c, &g.books, &g.outbox, &g.reads)
 	if err := g.market.buildSegments(g.fleet.boxByID); err != nil {
@@ -498,11 +499,11 @@ func (g *Game) newObjective(o scenario.Objective) (objective, error) {
 	ob.counter, _ = e.Impl.(registry.ObjectiveCounter)
 	switch o.Mode.Mode {
 	case registry.ModeOn:
-		ob.due = max(g.clock.ticksTo(o.Mode.On)-1, 0)
+		ob.due = max(g.clock.TicksTo(o.Mode.On)-1, 0)
 	case registry.ModeDuring:
 		// A period from the start to the start, judged on tick 0.
-		ob.first = g.clock.ticksTo(o.Mode.From)
-		ob.last = max(g.clock.ticksTo(o.Mode.To)-1, ob.first)
+		ob.first = g.clock.TicksTo(o.Mode.From)
+		ob.last = max(g.clock.TicksTo(o.Mode.To)-1, ob.first)
 		_, ob.cash = e.Impl.CashFloor(o.Params)
 	case registry.ModeWholeGame:
 	case registry.ModeRenewal:
@@ -665,7 +666,7 @@ var backgroundSection = &optionalSection{
 	encode: func(g *Game, e *encoder) {
 		for i := range g.events {
 			for _, o := range g.events[i].occOutcome {
-				e.byte(uint8(o))
+				e.Byte(uint8(o))
 			}
 		}
 	},
@@ -673,9 +674,9 @@ var backgroundSection = &optionalSection{
 		for i := range g.events {
 			ev := &g.events[i]
 			for n := range ev.occOutcome {
-				ev.occOutcome[n] = EventOutcome(d.enum(uint8(EventLeftOut)+1, "background occurrence outcome"))
-				if d.err == nil && (ev.occOutcome[n] == EventLeftOut) != (ev.outcome == EventLeftOut) {
-					d.fail("event %s: occurrence %d is %s, and the event %s", ev.id, n+1, ev.occOutcome[n], ev.outcome)
+				ev.occOutcome[n] = EventOutcome(d.Enum(uint8(EventLeftOut)+1, "background occurrence outcome"))
+				if d.Err() == nil && (ev.occOutcome[n] == EventLeftOut) != (ev.outcome == EventLeftOut) {
+					d.Fail("event %s: occurrence %d is %s, and the event %s", ev.id, n+1, ev.occOutcome[n], ev.outcome)
 				}
 			}
 		}
@@ -687,11 +688,11 @@ var backgroundSection = &optionalSection{
 func (g *Game) Tick() int64 { return g.tick }
 
 // Now is the game's current time, start + Tick seconds.
-func (g *Game) Now() time.Time { return g.clock.instant(g.tick) }
+func (g *Game) Now() time.Time { return g.clock.Instant(g.tick) }
 
 // EndTick is the tick of the scenario's end: the last tick processed is
 // EndTick − 1.
-func (g *Game) EndTick() int64 { return g.clock.endTick }
+func (g *Game) EndTick() int64 { return g.clock.EndTick() }
 
 // Ended reports whether the game has ended.
 func (g *Game) Ended() bool { return g.status == ended }

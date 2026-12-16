@@ -566,3 +566,229 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   MINOR bump, put to the owner), its `tags:` line fixed (93c7673c).
   `doc-ids compare main v0.5.2-w1`: 0 collisions. Nothing open blocks
   the merge; it waits on the owner's word.
+
+## Wave 2 — chunks 6, 7, 8 (started 2026-12-16)
+
+- **Branch:** `v0.5.2-w2` from `main` f0a423ff, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w2`. κ = 2 (the owner,
+  2026-12-16): chunk 6 beside the chain 7 → 8.
+- **Preflight** (documentalist, cace7e03): 6 PROCEED, 7 PROCEED, 8
+  PROCEED; no owner decision needed. Captures (DRAFT, ARCHITECTURE):
+  `specification_sim_codec` (the 7 → 8 edge; encoding rules and the
+  decoder's failures, the Go names recorded when chunk 7 builds),
+  `specification_sim_notice_outbox`, `specification_sim_clock` (7);
+  `specification_sim_boxlife`, `specification_sim_boxes_state_route`
+  (8). For the wave sync: the Revisions of `module_simulation` and
+  `module_internal_packages`; the tech-interface lines of
+  `specification_sim_recovery_record` and `specification_sim_restore`;
+  the exported names in the three chunk 7 captures;
+  `specification_sim_clock`'s second parent `rule_real_utc_calendar`.
+  Promoting the five captures to REVIEW is the owner's call.
+- **Plan v10** (spec-writer, 5efc9ad0): the preflight's Atoms lines
+  (chunk 8 named `specification_sim_box_order`, the flow's layout
+  order; moved to chunk 6; chunks 7 and 8 name their captures).
+- **Chunk 7 merged** (chunk-builder; 88597ae7, merge 6d370792). Done
+  when met: the three packages import nothing above them (`codec` and
+  `notice` the standard library, `clock` `calendar`); `notice` and
+  `clock` owners done with their `files` records; `codec` not in the
+  table; `session` unchanged, `sim` keeping the notice names and
+  `MaxTicks` (aliases, constants declared again). Pure move, no
+  re-record; `sim/codec`'s deps entry narrowed to `{}`. `codec`'s
+  names: `Encoder` (`Int`, `Float`, `Byte`, `Bool`, `String`, `Raw`,
+  `Reset`, `Bytes`), `NewDecoder`/`Decoder` (`Int`, `Float`, `Byte`,
+  `Bool`, `String`, `Enum`, `Count`, `Magic`, `Done`, `Fail`, `Err`,
+  `Left`), `ErrDecode`; `sim` aliases `encoder`, `decoder`,
+  `errDecode`. For the wave gate: the chunk's bench read first-server
+  ~7 % over M0 (368–371 ns/tick), interleaved 5–8 % over the w2 head,
+  on a loaded machine (chunk 6's probe benching at the same time);
+  `BenchmarkTick` at parity. M1 on an idle machine decides.
+  Figures: 1 agents, 62 tool calls, 5.0M tokens in / 34k out, max
+  context 109k, $1.10 at API prices.
+- **Chunk 8 built, stopped before merge** (senior-executor; e9d87fc9 on
+  `v0.5.2-c8-boxlife`, worktree kept). Every chunk check passes; no
+  golden, report or order test moved; save bytes unchanged. The stop:
+  MS §6.2 / design §3.2 allow a completion only from restarting or
+  resizing, but auto-recovery (`content/crash.go`) completes a down box
+  (`req_box_states`, STABLE); the guard allows down too. Also:
+  `boxlife`'s field sits in the embedded `durability` struct, keeping
+  `Game` at 25 fields (its ceiling). `Game`'s method ceiling lowered
+  485 → 474. Cycle site → `hwPorts` → `boxlife` → site: existing, for
+  chunk 10. Bench (loaded machine, chunk 6 probing): chunk 8 at parity
+  with the w2 head, both ~12 % over M0; M1 on an idle machine decides.
+- **The owner's rulings, 2026-12-16:** the completion row becomes
+  "down (auto-recovery), restarting, resizing, when due" (fix the
+  spec); `boxlife` stays in the embedded `durability` struct (no G8
+  raise). Sent to spec-writer.
+- **D604, D605** (spec-writer, e281efdb; plan v11): MS §6.2 and design
+  §3.2's completion row corrected; chunks 8 and 13 name the field's
+  place. **Chunk 8 merged** by the driver (f948918d). For the wave
+  sync, added: `specification_sim_boxlife`'s completion rule to D604's
+  wording, and the names chunk 8 ended with (`boxlife`: `change`,
+  `complete`, `startRecovery`, `endRecovery`, `endDataRestore`; the
+  questions `runs`, `serves`, `flowServes`, `reachedByCallers`,
+  `regionBlocks`, `hasPower`, `encrypted`; `fleet.setState` the one
+  state route). Figures (with the ruling's spec-writer): 2 agents, 87
+  tool calls, 11.3M tokens in / 86k out, max context 199k, $5.21 at API
+  prices.
+- **Chunk 6 merged** (senior-executor; 02ce99ca, merge 17289c76),
+  report [probe-flow.md](probe-flow.md). The probe ran against w2 at
+  2f5bcfdb. Variant D-b (the transfers' trees in durability's
+  visiting order): goldens, sweep, the 8 reports, allocations and
+  state hashes identical; only the per-type check failed, `Game` at
+  489–490 methods from the probe's own functions on `Game` (the cut
+  puts them on `traffic` and durability). Variant D-a (add order): a
+  2-ulp memory-share sum on `db-auth-1`, and a save's reload sorts the
+  transfers, so resume would differ (MS §4 item 2): not allowed, and no
+  existing test catches it. Bench (loaded, control run alongside):
+  first-server +0.3 %, api-gateway +4.3 % (real, ~0.7 % headroom left),
+  others within 3.3 %. **G4 cleared by the driver** (2026-12-16): D-b
+  all identical; chunk 14 holds to D-b. The probe's 8 risks for chunk
+  14 (the order inside a group, a test pinning it, a double removal
+  failing loud, a push's copy on an inactive segment, the nine `out`
+  readers, one description per transfer, the removed push's slots, the
+  cost headroom) sent to spec-writer for chunk 14's text.
+  Figures: 1 agents, 105 tool calls, 13.8M tokens in / 73k out, max
+  context 192k, $6.01 at API prices.
+- **G5, cut 0** (chunks 1–7): each guard shown to fail on a planted
+  fault and each order test on its reversal (wave 1); the probe
+  reported (chunk 6). Met; confirmed at this wave's gate.
+- **Plan v12** (spec-writer, 3a973fa1; spec D606, a precision implied by
+  MS §4 item 2: inside a group, trees keep their source's order, the
+  transfers durability's visiting order; MS §7.2 and design §4.2 gain a
+  sentence each). Chunk 14: the probe's findings (a double removal fails
+  loud, a push's copy sets no box field, the `out` readers through the
+  handles, no slot reuse), the cost remedies, the bench as its point.
+  Chunk 16: the visiting order, one description per transfer, the D-a
+  fixture as a save-and-resume test shown to fail on the add order,
+  `TestOrderEgressBeforeFinish` through a describing surface (else G7).
+  `chunk-cost plan`: 14 at 215k, 16 at 194k, both `listed>8`.
+
+### Wave 2 gate (2026-12-16)
+
+| Wave 2 results (D599), 2026-12-16 | Wave 2 | Wave 1 |
+|---|---|---|
+| Subsystems done as packages | 2 (`notice`, `clock`; `codec` holds no state, no owner); `boxlife` split | 0 |
+| `Game`'s methods | 474, ceiling 474 (lowered by chunk 8) | 485, ceiling 485 |
+| Cycles among subsystems | between packages 0; inside `sim` 1, 9 groups as placed (the map's 8 plus `boxlife`, in it through site → `hwPorts` → `boxlife` → site, for chunk 10); joins on `Game` 11 → 7 (architect, re-measured: chunk 8's wave) | 0; 1, 8 groups |
+| Types over the limit | 13 exception lines, each at its ceiling: 6 in `sim`, 7 outside v0.5.2 | 13 |
+| Bench vs M0 | scenarios all within 5 %, one run: worst v03-reference +2.9 %, first-server +0.6 %, api-gateway +1.0 %, v04-reference +1.3 %, caps +0.1 %. Go benchmarks: `BenchmarkTick` +6.6 %, `BenchmarkTickHardware` +6.0 % over M0 (best of three), the rest within 3 % | worst +4.9 % |
+
+- **Checks** (wave worktree at fc080a20; machine AMD Ryzen 5 PRO 8640HS,
+  12 threads, host, go1.27.5, `GOAMD64=v1`): `make lint`, `make quality`
+  (no figure worse than the baseline), `make test-race`, `make generate`
+  with no diff, `make check-reports` (M2: the 8 reports identical, no
+  re-record this wave), `doc-ids lint spec`: all pass. M3: no exception
+  line changed but `Game`'s method ceiling 485 → 474.
+- **M1 in detail** (12:22 UTC, load ~1.5): first-server 345.8,
+  v03-reference 1091.2, v04-reference 1090.7, api-gateway 1656.0, caps
+  74434.8 ns/tick. The Go benchmarks' first run read 6–9 % high with
+  spec-writer active; rerun best of three at load ~1.0: `BenchmarkTick`
+  369.6 (M0 346.8), `Hardware` 371.7 (350.8), `SixBoxes` 1606 (1592),
+  `V03Reference` 1077 (1057), `V04Reference` 1093 (1079),
+  `V05Reference` 1713 (1667), `Caps` 75864 (74134). Interleaved with
+  `main` (f0a423ff), same machine: `BenchmarkTick` main 352–366, w2
+  368–380; `Hardware` main 357–364, w2 372–382: a real ~4–5 % on the
+  small-tick Go benchmarks, not seen in the scenarios' means. Chunk 7
+  (inlining moved into the leaf packages) and chunk 8 (at parity with
+  its base) point at chunk 7. M1 gates on the scenarios: met. Put to the
+  owner in the report.
+- **G5, cut 0:** confirmed (above).
+- **Architect** (ON COURSE; architecture.md corrected, 0896c577): two
+  findings for later chunks. (1) `Game` at its 25-field ceiling: at
+  chunk 13 `boxlife`'s field leaving `durability` (D605) makes 26, 27
+  if `disk` leaves too: a foreseeable G8 for the owner, put now. (2) The
+  helpers' places (`seconds`, `boxStateCode` and its inverse,
+  `recoveryKind`) and chunk 10's `recovery.go`: plan v13 (spec-writer,
+  e9230384; chunks 10–13). Note: `hasImage` could become a question to
+  `boxes` at chunk 13, kept a note (the design doesn't yet allow it).
+- **Wave sync** (documentalist, d345bfba): `module_simulation`,
+  `module_internal_packages` (chunk 7's Revisions);
+  `specification_sim_recovery_record`, `specification_sim_restore`
+  (records in `boxlife.go`); the three chunk 7 captures' names, checked
+  against the code; `specification_sim_clock`'s second parent;
+  `specification_sim_boxlife` to D604, its names, D605's placement;
+  `specification_sim_boxes_state_route` naming `fleet.setState`. Six
+  `@test-link` tags on `boxlife_test.go`. No drift. D606 needs no
+  intent line now (chunks 14 and 16's captures carry it). `atd check`:
+  `specification_sim_boxes_state_route` NO_TESTS (enforced once `boxes`
+  is split, chunk 11). One `module_internal_packages` line edited by
+  `sed -i` after `atd update` (only that line changed). Stale wording in
+  `specification_sim_recovery_record` (`hardware.go`'s `runs`): for
+  chunk 13's sync. No dependency changed: no security-advisor check.
+- **`doc-ids compare main v0.5.2-w2`:** 0 collisions.
+- **Report to the owner** (2026-12-16): all three chunks merged; gate
+  green; ON COURSE. For the owner: the merge into `main` (G3); the Go
+  tick benchmarks' ~4–5 % over `main` (scenarios within 5 %); the G8
+  foreseen at chunk 13 (`Game` 26–27 fields); promoting four captures to
+  REVIEW (`specification_sim_codec`, `_notice_outbox`, `_clock`,
+  `_boxlife`; `_boxes_state_route` held at DRAFT until `boxes` splits).
+
+#### Wave 2 figures (`agent-stats wave 2 --md`)
+
+### v0.5.2 wave 2
+
+- Time: 2026-12-16 11:14 → 2026-12-16 13:29 (2h15)
+- Agents: 11 · tool calls: 432 · model turns: 425
+- Tokens in: 45.4M (fresh 858, cache write 1.4M, cache read 44.0M) · out: 315k
+- Max context: 199k (senior-executor: v0.5.2 chunk 8 build)
+- Cost: $20.24 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: 730fb42d
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 2 | 181 | 24.6M | 153k | $10.68 | 53% | 199k |
+| driver (top level) | 1 | 45 | 5.8M | 41k | $3.06 | 15% | 161k |
+| architect | 1 | 46 | 4.7M | 35k | $2.30 | 11% | 149k |
+| spec-writer | 4 | 48 | 2.5M | 26k | $2.16 | 11% | 72k |
+| chunk-builder | 1 | 62 | 5.0M | 34k | $1.10 | 5% | 109k |
+| documentalist | 2 | 50 | 2.9M | 26k | $0.94 | 5% | 84k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 6 | 1 | 105 | 13.8M | 73k | $6.01 | 30% | 192k |
+| 7 | 1 | 62 | 5.0M | 34k | $1.10 | 5% | 109k |
+| 8 | 2 | 87 | 11.3M | 86k | $5.21 | 26% | 199k |
+| outside chunks |  |  |  |  | $7.92 | 39% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 10 | 2% |  | 11k |
+| doc-get | 8 | 2% |  | 37k |
+| plan | 49 | 11% | 9 | 180k |
+| spec | 43 | 10% | 2 | 178k |
+| intent | 21 | 5% | 6 | 71k |
+| other docs | 6 | 1% |  | 16k |
+| source | 1 | 0% | 1 | 31 |
+| git | 32 | 7% |  | 103k |
+| shell other | 240 | 56% | 33 | 504k |
+| skills | 5 | 1% |  | 170 |
+| other files | 5 | 1% | 4 | 710 |
+| other tools | 12 | 3% |  | 2k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| senior-executor | v0.5.2 chunk 8 build | 76 | 199k | $4.66 |
+| senior-executor | v0.5.2 chunk 6 build | 105 | 192k | $6.01 |
+| driver (top level) | driver session 24a36e33 | 45 | 161k | $3.06 |
+| architect | v0.5.2 wave 2 structural review | 46 | 149k | $2.30 |
+| chunk-builder | v0.5.2 chunk 7 build | 62 | 109k | $1.10 |
+
+- **The owner's answers, 2026-12-16:** the Go benchmarks accepted and
+  watched (spec D607: M1 gates on the scenarios; every gate records the
+  Go benchmarks best of three against M0 and the last gate); the moved
+  subsystems' fields kept grouped in one embedded struct, `Game` never
+  over 25 fields, no G8 raise (spec D608; chunks 13, 20, 27 revised,
+  chunk 20's line spec-writer's reading). Plan v14 (spec-writer,
+  595017bc). Four captures promoted to REVIEW (documentalist, ea3f2cbf);
+  `specification_sim_boxes_state_route` DRAFT until chunk 11. Merge into
+  `main` on the owner's word; no push.
+- **For the next driver:** wave 3 is chunks 9, 10 (9 before 10). Open
+  gates: G3 (standing), G5 (cut 1 ends at chunk 13), G6, G7, G8, G9. No
+  branch left but `main`. Baseline for wave 3's Go benchmarks: this
+  gate's best of three (above). Chunk 10 breaks the site → `hwPorts` →
+  `boxlife` link; its Changes now include `recovery.go` (plan v13).

@@ -94,7 +94,7 @@ func TestRebuildRunsToItsEnd(t *testing.T) {
 			degradedAndSwapped(t, g)
 			n := only(t, act(t, g, rebuildArrayOn("app")))
 			end := n.Tick + rebuildSeconds(4000, 150)
-			if n.Kind != NoticeRebuildStarted || field(n, "box") != "app" || field(n, "ends") != registry.InstantText(g.clock.instant(end)) {
+			if n.Kind != NoticeRebuildStarted || field(n, "box") != "app" || field(n, "ends") != registry.InstantText(g.clock.Instant(end)) {
 				t.Fatalf("started: %+v, want rebuild_started ending at tick %d", n, end)
 			}
 			w := g.hardware.work(boxApp)
@@ -213,7 +213,7 @@ func TestNothingToRebuildAndReinstall(t *testing.T) {
 	n := only(t, act(t, g, rebuildArrayOn("app")))
 	end := n.Tick + seconds(g.sc.Architecture.Boxes[boxApp].Hardware.ReinstallTime)
 	boot := seconds(g.fleet.boxes[boxApp].spec.BootTime)
-	upAt := registry.InstantText(g.clock.instant(end + boot))
+	upAt := registry.InstantText(g.clock.Instant(end + boot))
 	if n.Kind != NoticeActionStarted || field(n, "kind") != actionReinstall || field(n, "target") != "app" || field(n, "up_at") != upAt ||
 		n.Text != "Reinstall of App server started; App server is due up at "+upAt+"." {
 		t.Fatalf("the reinstall: %+v, want action_started of a reinstall due up at tick %d", n, end+boot)
@@ -301,7 +301,7 @@ func TestRemoteRestartNeverTellsWhy(t *testing.T) {
 		got = append(got, n)
 	}
 	want := Notice{Kind: NoticeActionFailed, Severity: Warning, Text: "Could not reach App server.",
-		Fields: []Field{{"kind", "restart"}, {"target", "app"}, {"reason", registry.ReasonUnreachable}}}
+		Fields: []Field{{Name: "kind", Value: "restart"}, {Name: "target", Value: "app"}, {Name: "reason", Value: registry.ReasonUnreachable}}}
 	for k, n := range got {
 		if n.Kind != want.Kind || n.Severity != want.Severity || n.Text != want.Text || !slices.Equal(n.Fields, want.Fields) {
 			t.Errorf("notice %d: %+v, want %+v", k, n, want)

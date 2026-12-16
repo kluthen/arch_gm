@@ -38,10 +38,8 @@ type durabilityState struct {
 	ships []shipState
 	media []medium
 	// broken are the backup_broken events' states, in the events' order
-	// (group 8); regionUntil the tick a region outage in progress ends,
-	// 0 for none.
-	broken      []brokenState
-	regionUntil int64
+	// (group 8).
+	broken []brokenState
 	// shocks are the losses settled since the customers' last minute, their
 	// b waiting for it, in loss order (group 5).
 	shocks []shock
@@ -49,9 +47,6 @@ type durabilityState struct {
 	// outcomes the last 64 that ended, oldest first.
 	restores []restoreState
 	outcomes []restoreOutcome
-	// rec is each box's recovery record, in scenario order: nil until a
-	// box is first encrypted or recovered.
-	rec []recoveryState
 
 	// flows are the transfers' places in the flow's input, and relayout
 	// tells that a transfer started or ended since it was laid out. Not
@@ -113,7 +108,7 @@ func (g *Game) RunReports(id string) []RunReport {
 	}
 	var out []RunReport
 	for _, r := range g.dur.policies[k].reports {
-		out = append(out, RunReport{Start: g.clock.instant(r.start), End: g.clock.instant(r.end), GB: r.gb,
+		out = append(out, RunReport{Start: g.clock.Instant(r.start), End: g.clock.Instant(r.end), GB: r.gb,
 			Outcome: runOutcomeNames[r.outcome], Reason: r.reason, Target: r.target})
 	}
 	return out
@@ -195,7 +190,7 @@ type CopyInfo struct {
 func (g *Game) Policies() []PolicyInfo {
 	out := make([]PolicyInfo, len(g.dur.policies))
 	for k, p := range g.dur.policies {
-		out[k] = PolicyInfo{ID: p.id, Settings: p.set, SavedAt: g.clock.instant(p.savedAt), Broken: g.revealedBroken(p.set.What)}
+		out[k] = PolicyInfo{ID: p.id, Settings: p.set, SavedAt: g.clock.Instant(p.savedAt), Broken: g.revealedBroken(p.set.What)}
 		out[k].Settings.Where = slices.Clone(p.set.Where)
 		if p.set.Kind == registry.PolicyContinuous {
 			out[k].Shipping = ShippingOn
@@ -211,10 +206,10 @@ func (g *Game) Policies() []PolicyInfo {
 func (g *Game) Copies() []CopyInfo {
 	out := make([]CopyInfo, len(g.dur.copies))
 	for k, c := range g.dur.copies {
-		out[k] = CopyInfo{Policy: c.policy, What: c.what, Target: c.target, At: g.clock.instant(c.point), GB: c.gb,
+		out[k] = CopyInfo{Policy: c.policy, What: c.what, Target: c.target, At: g.clock.Instant(c.point), GB: c.gb,
 			Proved: c.test == copyProved, Failed: c.test == copyFailed}
 		if c.lockEnd >= 0 {
-			out[k].LockedUntil = g.clock.instant(c.lockEnd)
+			out[k].LockedUntil = g.clock.Instant(c.lockEnd)
 		}
 	}
 	return out
@@ -239,7 +234,7 @@ func (g *Game) buildDurability() {
 			if gb == 0 {
 				gb = g.protectedGB(set.What)
 			}
-			point := g.clock.ticksTo(c.At)
+			point := g.clock.TicksTo(c.At)
 			g.dur.copies = append(g.dur.copies, copyState{policy: p.ID, what: set.What, target: c.Target, point: point,
 				gb: gb, chain: chain, lockEnd: g.lockEnd(set, c.Target, point), expires: point + seconds(set.Retention),
 				usable: true})
@@ -543,53 +538,53 @@ var (
 
 func (g *Game) encodeDurability(e *encoder) {
 	dur := &g.dur
-	e.int(int64(len(dur.policies)))
+	e.Int(int64(len(dur.policies)))
 	for _, p := range dur.policies {
 		s := &p.set
-		e.string(p.id)
-		e.string(s.What)
-		e.byte(uint8(slices.Index(policyKinds, s.Kind)))
-		e.int(seconds(s.FullEvery))
-		e.byte(uint8(slices.Index(policyMethods, s.Method)))
-		e.int(seconds(s.Every))
-		e.int(s.At)
-		e.int(int64(len(s.Where)))
+		e.String(p.id)
+		e.String(s.What)
+		e.Byte(uint8(slices.Index(policyKinds, s.Kind)))
+		e.Int(seconds(s.FullEvery))
+		e.Byte(uint8(slices.Index(policyMethods, s.Method)))
+		e.Int(seconds(s.Every))
+		e.Int(s.At)
+		e.Int(int64(len(s.Where)))
 		for _, w := range s.Where {
-			e.string(w)
+			e.String(w)
 		}
-		e.int(seconds(s.Retention))
-		e.int(seconds(s.ObjectLock))
-		e.float(s.ThrottleMBs)
-		e.int(seconds(s.TestEvery))
-		e.string(s.TestInto)
-		e.string(s.CarryTo)
-		e.int(p.savedAt)
-		e.int(int64(len(p.reports)))
+		e.Int(seconds(s.Retention))
+		e.Int(seconds(s.ObjectLock))
+		e.Float(s.ThrottleMBs)
+		e.Int(seconds(s.TestEvery))
+		e.String(s.TestInto)
+		e.String(s.CarryTo)
+		e.Int(p.savedAt)
+		e.Int(int64(len(p.reports)))
 		for _, r := range p.reports {
-			e.int(r.start)
-			e.int(r.end)
-			e.float(r.gb)
-			e.byte(uint8(r.outcome))
-			e.string(r.reason)
-			e.string(r.target)
+			e.Int(r.start)
+			e.Int(r.end)
+			e.Float(r.gb)
+			e.Byte(uint8(r.outcome))
+			e.String(r.reason)
+			e.String(r.target)
 		}
 	}
-	e.int(int64(len(dur.copies)))
+	e.Int(int64(len(dur.copies)))
 	for _, c := range dur.copies {
-		e.string(c.policy)
-		e.string(c.what)
-		e.string(c.target)
-		e.int(c.point)
-		e.float(c.gb)
-		e.int(c.chain)
-		e.int(c.lockEnd)
-		e.int(c.expires)
-		e.bool(c.usable)
-		e.byte(uint8(c.test))
+		e.String(c.policy)
+		e.String(c.what)
+		e.String(c.target)
+		e.Int(c.point)
+		e.Float(c.gb)
+		e.Int(c.chain)
+		e.Int(c.lockEnd)
+		e.Int(c.expires)
+		e.Bool(c.usable)
+		e.Byte(uint8(c.test))
 	}
-	e.int(dur.nextTransfer)
+	e.Int(dur.nextTransfer)
 	g.encodeRestores(e)
-	e.int(int64(len(dur.transfers)))
+	e.Int(int64(len(dur.transfers)))
 	for _, x := range dur.transfers {
 		encodeTransfer(e, g, x)
 	}
@@ -597,29 +592,30 @@ func (g *Game) encodeDurability(e *encoder) {
 	g.encodeShips(e)
 	g.encodeMedia(e)
 	g.encodeBroken(e)
-	e.float(dur.egressUsed)
-	g.encodeRecovery(e)
+	g.boxlife.encodeRegion(e)
+	e.Float(dur.egressUsed)
+	g.boxlife.encodeRecovery(e)
 }
 
 // encodeTransfer writes one transfer, its source box by id.
 func encodeTransfer(e *encoder, g *Game, x transfer) {
-	e.int(x.seq)
-	e.string(x.policy)
-	e.int(int64(x.leg))
-	e.string(g.fleet.boxes[x.from].id)
-	e.string(x.to)
-	e.int(x.start)
-	e.byte(uint8(x.phase))
-	e.float(x.kb)
-	e.float(x.reserved)
-	e.float(x.egressKB)
-	e.string(x.what)
-	e.int(x.point)
-	e.int(x.chain)
-	e.float(x.gb)
-	e.bool(x.usable)
-	e.string(x.failReason)
-	e.string(x.failTarget)
+	e.Int(x.seq)
+	e.String(x.policy)
+	e.Int(int64(x.leg))
+	e.String(g.fleet.boxes[x.from].id)
+	e.String(x.to)
+	e.Int(x.start)
+	e.Byte(uint8(x.phase))
+	e.Float(x.kb)
+	e.Float(x.reserved)
+	e.Float(x.egressKB)
+	e.String(x.what)
+	e.Int(x.point)
+	e.Int(x.chain)
+	e.Float(x.gb)
+	e.Bool(x.usable)
+	e.String(x.failReason)
+	e.String(x.failTarget)
 }
 
 // decodeDurability reads what encodeDurability writes, refusing a count
@@ -627,44 +623,44 @@ func encodeTransfer(e *encoder, g *Game, x transfer) {
 // scenario or the section does not hold; then sets what the boxes keep.
 func (g *Game) decodeDurability(d *decoder) {
 	dur := durabilityState{}
-	n := d.count(8)
+	n := d.Count(8)
 	if n > registry.MaxPolicies {
-		d.fail("durability: %d policies, more than %d", n, registry.MaxPolicies)
+		d.Fail("durability: %d policies, more than %d", n, registry.MaxPolicies)
 		return
 	}
 	for range n {
 		p := decodePolicy(d)
-		if d.err != nil {
+		if d.Err() != nil {
 			return
 		}
 		dur.policies = append(dur.policies, p)
 	}
 	g.checkPolicies(d, dur.policies)
-	m := d.count(8)
+	m := d.Count(8)
 	for range m {
 		c := g.decodeCopy(d)
-		if d.err != nil {
+		if d.Err() != nil {
 			return
 		}
 		dur.copies = append(dur.copies, c)
 	}
-	dur.nextTransfer = d.int()
-	if d.err == nil && dur.nextTransfer < 0 {
-		d.fail("durability: transfer sequence number %d negative", dur.nextTransfer)
+	dur.nextTransfer = d.Int()
+	if d.Err() == nil && dur.nextTransfer < 0 {
+		d.Fail("durability: transfer sequence number %d negative", dur.nextTransfer)
 	}
 	g.dur = dur
 	g.decodeRestores(d)
-	if d.err != nil {
+	if d.Err() != nil {
 		return
 	}
-	n = d.count(8)
+	n = d.Count(8)
 	if bound := registry.MaxPolicies*registry.MaxPolicyTargets + len(g.fleet.boxes); n > bound {
-		d.fail("durability: %d transfers, more than %d", n, bound)
+		d.Fail("durability: %d transfers, more than %d", n, bound)
 		return
 	}
 	for range n {
 		x := g.decodeTransfer(d)
-		if d.err != nil {
+		if d.Err() != nil {
 			return
 		}
 		g.dur.transfers = append(g.dur.transfers, x)
@@ -674,11 +670,12 @@ func (g *Game) decodeDurability(d *decoder) {
 	g.decodeShips(d)
 	g.decodeMedia(d)
 	g.decodeBroken(d)
-	g.dur.egressUsed = d.float()
-	if d.err == nil && (!detmath.IsFinite(g.dur.egressUsed) || g.dur.egressUsed < 0) {
-		d.fail("durability: free egress used %v negative or not finite", g.dur.egressUsed)
+	g.boxlife.decodeRegion(d)
+	g.dur.egressUsed = d.Float()
+	if d.Err() == nil && (!detmath.IsFinite(g.dur.egressUsed) || g.dur.egressUsed < 0) {
+		d.Fail("durability: free egress used %v negative or not finite", g.dur.egressUsed)
 	}
-	g.decodeRecovery(d)
+	g.boxlife.decodeRecovery(d, g.hasImage)
 	g.restock()
 	g.layoutFlow()
 }
@@ -688,23 +685,23 @@ func (g *Game) decodeDurability(d *decoder) {
 // scenario does not hold, and a figure negative or not finite.
 func (g *Game) decodeTransfer(d *decoder) transfer {
 	var x transfer
-	x.seq = d.int()
-	x.policy = d.string()
-	leg := d.int()
-	from := d.string()
-	x.to = d.string()
-	x.start = d.int()
-	x.phase = transferPhase(d.enum(uint8(transferPhases), "transfer phase"))
-	x.kb = d.float()
-	x.reserved = d.float()
-	x.egressKB = d.float()
-	x.what = d.string()
-	x.point = d.int()
-	x.chain = d.int()
-	x.gb = d.float()
-	x.usable = d.bool()
-	x.failReason, x.failTarget = d.string(), d.string()
-	if d.err != nil {
+	x.seq = d.Int()
+	x.policy = d.String()
+	leg := d.Int()
+	from := d.String()
+	x.to = d.String()
+	x.start = d.Int()
+	x.phase = transferPhase(d.Enum(uint8(transferPhases), "transfer phase"))
+	x.kb = d.Float()
+	x.reserved = d.Float()
+	x.egressKB = d.Float()
+	x.what = d.String()
+	x.point = d.Int()
+	x.chain = d.Int()
+	x.gb = d.Float()
+	x.usable = d.Bool()
+	x.failReason, x.failTarget = d.String(), d.String()
+	if d.Err() != nil {
 		return x
 	}
 	i, ok := g.fleet.boxByID[from]
@@ -725,19 +722,19 @@ func (g *Game) checkPolicyTransfer(d *decoder, x transfer, leg int64, from strin
 	switch {
 	case x.seq < 0 || x.seq >= g.dur.nextTransfer ||
 		slices.ContainsFunc(g.dur.transfers, func(o transfer) bool { return o.seq == x.seq }):
-		d.fail("durability: transfer %d out of sequence or twice", x.seq)
+		d.Fail("durability: transfer %d out of sequence or twice", x.seq)
 	case k < 0:
-		d.fail("durability: transfer %d of policy %q, which the section does not hold", x.seq, x.policy)
+		d.Fail("durability: transfer %d of policy %q, which the section does not hold", x.seq, x.policy)
 	case leg < 0 || leg >= int64(len(g.dur.policies[k].set.Where)) || g.dur.policies[k].set.Where[leg] != x.to:
-		d.fail("durability: transfer %d to %q, not its policy's target %d", x.seq, x.to, leg+1)
+		d.Fail("durability: transfer %d to %q, not its policy's target %d", x.seq, x.to, leg+1)
 	case !fromOK:
-		d.fail("durability: transfer %d from %q, which the scenario does not hold", x.seq, from)
+		d.Fail("durability: transfer %d from %q, which the scenario does not hold", x.seq, from)
 	case (x.phase == transferShipping) != (g.dur.policies[k].set.Kind == registry.PolicyContinuous):
-		d.fail("durability: transfer %d's phase does not fit policy %q's kind", x.seq, x.policy)
+		d.Fail("durability: transfer %d's phase does not fit policy %q's kind", x.seq, x.policy)
 	case x.failReason != "" && !slices.Contains([]string{reasonTargetFull, reasonUnreachable, reasonSourceDown, reasonLineDown}, x.failReason):
-		d.fail("durability: transfer %d failed for %q, no reason a run fails for", x.seq, x.failReason)
+		d.Fail("durability: transfer %d failed for %q, no reason a run fails for", x.seq, x.failReason)
 	case slices.ContainsFunc([]float64{x.kb, x.reserved, x.egressKB, x.gb}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
-		d.fail("durability: transfer %d has a figure negative or not finite", x.seq)
+		d.Fail("durability: transfer %d has a figure negative or not finite", x.seq)
 	}
 }
 
@@ -745,41 +742,41 @@ func (g *Game) checkPolicyTransfer(d *decoder, x transfer, leg int64, from strin
 func decodePolicy(d *decoder) policyState {
 	var p policyState
 	s := &p.set
-	p.id = d.string()
-	s.What = d.string()
-	s.Kind = policyKinds[d.enum(uint8(len(policyKinds)), "policy kind")]
+	p.id = d.String()
+	s.What = d.String()
+	s.Kind = policyKinds[d.Enum(uint8(len(policyKinds)), "policy kind")]
 	s.FullEvery = duration(d)
-	s.Method = policyMethods[d.enum(uint8(len(policyMethods)), "policy method")]
+	s.Method = policyMethods[d.Enum(uint8(len(policyMethods)), "policy method")]
 	s.Every = duration(d)
-	s.At = d.int()
-	w := d.count(8)
-	if d.err == nil && (w < 1 || w > registry.MaxPolicyTargets) {
-		d.fail("durability: policy %q has %d targets, not 1 to %d", p.id, w, registry.MaxPolicyTargets)
+	s.At = d.Int()
+	w := d.Count(8)
+	if d.Err() == nil && (w < 1 || w > registry.MaxPolicyTargets) {
+		d.Fail("durability: policy %q has %d targets, not 1 to %d", p.id, w, registry.MaxPolicyTargets)
 	}
 	for range w {
-		s.Where = append(s.Where, d.string())
+		s.Where = append(s.Where, d.String())
 	}
 	s.Retention = duration(d)
 	s.ObjectLock = duration(d)
-	s.ThrottleMBs = d.float()
-	if d.err == nil && (!detmath.IsFinite(s.ThrottleMBs) || s.ThrottleMBs < 0) {
-		d.fail("durability: policy %q's throttle %v negative or not finite", p.id, s.ThrottleMBs)
+	s.ThrottleMBs = d.Float()
+	if d.Err() == nil && (!detmath.IsFinite(s.ThrottleMBs) || s.ThrottleMBs < 0) {
+		d.Fail("durability: policy %q's throttle %v negative or not finite", p.id, s.ThrottleMBs)
 	}
 	s.TestEvery = duration(d)
-	s.TestInto = d.string()
-	s.CarryTo = d.string()
-	p.savedAt = d.int()
-	n := d.count(8)
-	if d.err == nil && n > maxRunReports {
-		d.fail("durability: policy %q has %d run reports, more than %d", p.id, n, maxRunReports)
+	s.TestInto = d.String()
+	s.CarryTo = d.String()
+	p.savedAt = d.Int()
+	n := d.Count(8)
+	if d.Err() == nil && n > maxRunReports {
+		d.Fail("durability: policy %q has %d run reports, more than %d", p.id, n, maxRunReports)
 		return p
 	}
 	for range n {
-		r := runReport{start: d.int(), end: d.int(), gb: d.float()}
-		r.outcome = runOutcome(d.enum(uint8(runOutcomes), "run outcome"))
-		r.reason, r.target = d.string(), d.string()
-		if d.err == nil && (!detmath.IsFinite(r.gb) || r.gb < 0 || r.end < r.start) {
-			d.fail("durability: policy %q has a run report out of range", p.id)
+		r := runReport{start: d.Int(), end: d.Int(), gb: d.Float()}
+		r.outcome = runOutcome(d.Enum(uint8(runOutcomes), "run outcome"))
+		r.reason, r.target = d.String(), d.String()
+		if d.Err() == nil && (!detmath.IsFinite(r.gb) || r.gb < 0 || r.end < r.start) {
+			d.Fail("durability: policy %q has a run report out of range", p.id)
 		}
 		p.reports = append(p.reports, r)
 	}
@@ -788,9 +785,9 @@ func decodePolicy(d *decoder) policyState {
 
 // duration reads a duration in whole seconds, refusing a negative one.
 func duration(d *decoder) time.Duration {
-	v := d.int()
-	if d.err == nil && (v < 0 || v > int64(1<<62)/int64(time.Second)) {
-		d.fail("durability: duration %d s out of range", v)
+	v := d.Int()
+	if d.Err() == nil && (v < 0 || v > int64(1<<62)/int64(time.Second)) {
+		d.Fail("durability: duration %d s out of range", v)
 		return 0
 	}
 	return time.Duration(v) * time.Second
@@ -801,8 +798,8 @@ func duration(d *decoder) time.Duration {
 func (g *Game) checkPolicies(d *decoder, ps []policyState) {
 	all := map[string]registry.PolicySettings{}
 	for _, p := range ps {
-		if _, dup := all[p.id]; dup && d.err == nil {
-			d.fail("durability: policy %q twice", p.id)
+		if _, dup := all[p.id]; dup && d.Err() == nil {
+			d.Fail("durability: policy %q twice", p.id)
 		}
 		all[p.id] = p.set
 	}
@@ -813,8 +810,8 @@ func (g *Game) checkPolicies(d *decoder, ps []policyState) {
 				others[id] = s
 			}
 		}
-		if pr := g.sc.CheckPolicy(g.set, p.id, p.set, others); pr != nil && d.err == nil {
-			d.fail("durability: policy %q: %s: %s", p.id, pr.Field, pr.Msg)
+		if pr := g.sc.CheckPolicy(g.set, p.id, p.set, others); pr != nil && d.Err() == nil {
+			d.Fail("durability: policy %q: %s: %s", p.id, pr.Field, pr.Msg)
 		}
 	}
 }
@@ -823,28 +820,28 @@ func (g *Game) checkPolicies(d *decoder, ps []policyState) {
 // hold and a size negative or not finite.
 func (g *Game) decodeCopy(d *decoder) copyState {
 	var c copyState
-	c.policy = d.string()
-	c.what = d.string()
-	c.target = d.string()
-	c.point = d.int()
-	c.gb = d.float()
-	c.chain = d.int()
-	c.lockEnd = d.int()
-	c.expires = d.int()
-	c.usable = d.bool()
-	c.test = copyTest(d.enum(uint8(copyTestStates), "copy test"))
-	if d.err != nil {
+	c.policy = d.String()
+	c.what = d.String()
+	c.target = d.String()
+	c.point = d.Int()
+	c.gb = d.Float()
+	c.chain = d.Int()
+	c.lockEnd = d.Int()
+	c.expires = d.Int()
+	c.usable = d.Bool()
+	c.test = copyTest(d.Enum(uint8(copyTestStates), "copy test"))
+	if d.Err() != nil {
 		return c
 	}
 	if !detmath.IsFinite(c.gb) || c.gb < 0 {
-		d.fail("durability: a copy's size %v negative or not finite", c.gb)
+		d.Fail("durability: a copy's size %v negative or not finite", c.gb)
 	}
 	box := c.target
 	if _, b, ok := registry.SplitRef(c.target, registry.WhereRemovable); ok {
 		box = b
 	}
 	if _, ok := g.fleet.boxByID[box]; !ok {
-		d.fail("durability: a copy kept on %q, which the scenario does not hold", c.target)
+		d.Fail("durability: a copy kept on %q, which the scenario does not hold", c.target)
 	}
 	return c
 }

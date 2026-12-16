@@ -39,7 +39,10 @@ the game still a stop, ISS-013/014 fixable (D597); a package may be
 written fresh from the design (D598); each wave log opens with a
 results table (D599). Chunk 5 narrowed to the orders that decide a rule
 (D600), chunk 4 likewise (D602, O93 closed); an order test's
-expectation never moves with the goldens (D603, O92 closed). The
+expectation never moves with the goldens (D603, O92 closed). Chunk 8's
+rulings (plan v11): a completion allowed from down, a crash's
+auto-recovery (D604); `boxlife`'s field inside `durability` until
+chunk 13 (D605). The
 architect's wave 1 findings ruled (D601).
 v0.5.1 built, its last wave merged (D576). **v0.5.1 scoped on `v0.5.1-prep` (2026-12-15) under the
 owner's delegation:** its [master spec](versions/v0.5.1/master-spec.md),

@@ -12,6 +12,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/codec"
 )
 
 // backupGame is the six-box fixture with cloud object storage, the
@@ -190,7 +191,7 @@ func TestBackupFailsAndRefusals(t *testing.T) {
 	step(t, g, 1)
 	ns := g.TakeNotices()
 	i := slices.IndexFunc(ns, func(n Notice) bool { return n.Kind == NoticeBackupFailed })
-	if i < 0 || !reflect.DeepEqual(ns[i].Fields, []Field{{"policy", "main-to-auth"}, {"target", "db-auth-1"}, {"reason", "target_full"}}) {
+	if i < 0 || !reflect.DeepEqual(ns[i].Fields, []Field{{Name: "policy", Value: "main-to-auth"}, {Name: "target", Value: "db-auth-1"}, {Name: "reason", Value: "target_full"}}) {
 		t.Errorf("notices %+v; want backup_failed, target full", ns)
 	}
 	if len(g.dur.transfers) != 0 || len(g.Copies()) != 0 {
@@ -285,9 +286,9 @@ func TestTransferDecodeRefuses(t *testing.T) {
 			c.spoil(&g.dur)
 			e := &encoder{}
 			g.encodeDurability(e)
-			d := &decoder{buf: e.buf}
+			d := codec.NewDecoder(e.Bytes())
 			g.decodeDurability(d)
-			if d.err == nil {
+			if d.Err() == nil {
 				t.Error("decoded")
 			}
 		})
@@ -578,7 +579,7 @@ func TestRunReports(t *testing.T) {
 	g.Queue(Action{Kind: "backup", Target: "main-slow"})
 	runTo(t, g, tickOf(t, g, "2027-01-04T23:00:01Z"))
 	rs = g.RunReports("main-slow")
-	at := g.clock.instant(tickOf(t, g, "2027-01-04T23:00:00Z"))
+	at := g.clock.Instant(tickOf(t, g, "2027-01-04T23:00:00Z"))
 	if len(rs) != 1 || rs[0].Outcome != "skipped" || !rs[0].Start.Equal(at) {
 		t.Fatalf("reports %+v; want the 23:00 run skipped, at 23:00", rs)
 	}

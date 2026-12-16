@@ -13,6 +13,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/codec"
 )
 
 // The durability section is present exactly when the scenario uses what
@@ -106,7 +107,7 @@ func TestSetPolicyCreatesChangesDeletes(t *testing.T) {
 	g.Queue(Action{Kind: "set_policy", Target: "weekly", Params: b})
 	step(t, g, 1)
 	ps := g.Policies()
-	if len(ps) != 4 || ps[3].ID != "weekly" || ps[3].Settings.Every != 7*24*time.Hour || !ps[3].SavedAt.Equal(g.clock.instant(10)) {
+	if len(ps) != 4 || ps[3].ID != "weekly" || ps[3].Settings.Every != 7*24*time.Hour || !ps[3].SavedAt.Equal(g.clock.Instant(10)) {
 		t.Fatalf("policies after the creation: %+v", ps)
 	}
 	resumes()
@@ -232,9 +233,9 @@ func TestDurabilityDecodeRefuses(t *testing.T) {
 			c.spoil(&g.dur)
 			e := &encoder{}
 			g.encodeDurability(e)
-			d := &decoder{buf: e.buf}
+			d := codec.NewDecoder(e.Bytes())
 			g.decodeDurability(d)
-			if d.err == nil {
+			if d.Err() == nil {
 				t.Error("decoded")
 			}
 		})

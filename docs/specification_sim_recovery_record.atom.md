@@ -30,7 +30,7 @@ A box that ransomware encrypted or whose array is lost comes back through one re
 - The state decode check refuses a save with a box up while encrypted, and one restoring with no restore in progress; it comes after v0.4's check that refuses a box up and unable to run.
 
 ## TECHNICAL INTERFACE
-internal/sim/recovery.go (the record, its phases, its end), internal/sim/hardware.go (runs and settleBox: encryption in runs, restoring judged by power), internal/sim/rebuild.go (endReinstall's effects at an image restore's end, the exclusion), internal/sim/restore.go (the restore it shares with specification_sim_restore), internal/content/restart.go, resize.go and rebuild_array.go (the refusals and the queued failures), internal/sim/durability.go with decode.go (the last group and the decode check), internal/avail/avail.go (the actions not offered).
+internal/sim/boxlife.go (the recovery records and the cloud region's outage, boxlife's: recoveryState, the commands startRecovery, endRecovery and endDataRestore, the questions encrypted and runs), internal/sim/recovery.go (the phases and the ends of a recovery, calling boxlife), internal/sim/hardware.go (runs and settleBox: encryption in runs, restoring judged by power), internal/sim/rebuild.go (endReinstall's effects at an image restore's end, the exclusion), internal/sim/restore.go (the restore it shares with specification_sim_restore), internal/content/restart.go, resize.go and rebuild_array.go (the refusals and the queued failures), internal/sim/durability.go with decode.go (the last group and the decode check), internal/avail/avail.go (the actions not offered).
 
 ## EXPECTATION
 - A restart and a power return leave an encrypted box down.

@@ -1,6 +1,9 @@
 # v0.5.2 — Build plan
 
-Status: v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
+Status: v14 (2026-12-16): the Go benchmarks recorded at every wave gate against M0 and the last gate (spec D607; M1, workflow deltas); the moved subsystems' fields grouped, `Game` never over 25 fields (spec D608; chunks 13, 20, 27). v13 (2026-12-16): the wave 2 structural review's placements (`seconds` to `clock`, chunk 12; `boxStateCode` and its inverse to `boxes`, chunk 11; `recoveryKind` into `boxlife.go`, chunk 13; `recovery.go`, chunk 10; `hasImage`'s note, chunk 13). v12 (2026-12-16): the probe's findings (chunk 6, G4 on D-b), the trees' order inside a group (spec D606; chunks 14, 16). v11 (2026-12-16): a completion allowed from down, a crash's
+auto-recovery (spec D604; chunk 8); `boxlife`'s field inside
+`durability` until chunk 13 (spec D605; chunks 8, 13). v10
+(2026-12-16): the wave 2 preflight's Atoms lines (chunks 6–8). v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
 (spec D602; Read first, chunk 4); an order test's expectation never
 moves, a changed one is a stop (spec D603; Read first, the golden
 procedure). v8 (2026-12-16): the architect's wave 1 findings, as the owner
@@ -109,7 +112,7 @@ corrected.
 | G1 | The owner approves the master spec, `specs/growth.md` and this plan | owner | every chunk | done (2026-12-15, spec D591) |
 | G2 | The owner rules on O89: the per-type exceptions list's opening content ([MS §13.1](master-spec.md#131-per-type)) | owner | chunk 1 | done (2026-12-15, spec D589: every type over a limit at its count, a ceiling that only falls) |
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
-| G4 | The probe's result (chunk 6). All identical, or every difference one MS §4 allows (an accidental order or value with its cause, the reports within 1 %; determinism, snapshot and resume, allocations and the bench held; spec D597): the driver records it and the gate clears. Any other difference: the owner rules before cut 2 | driver, or owner | chunk 14 | open |
+| G4 | The probe's result (chunk 6). All identical, or every difference one MS §4 allows (an accidental order or value with its cause, the reports within 1 %; determinism, snapshot and resume, allocations and the bench held; spec D597): the driver records it and the gate clears. Any other difference: the owner rules before cut 2 | driver, or owner | chunk 14 | done (2026-12-16, the driver: D-b identical on every check; chunks 14 and 16 hold to it, spec D606) |
 | G5 | A cut's condition ([MS §14.3](master-spec.md#143-the-cuts)), checked by the chunk that ends the cut (cut 0: chunks 1–7; cut 1: 13; cut 2: 17; cut 3: 20; cut 4: 22; cut 5: 23; cut 6: 27) before the next cut's first chunk starts, and confirmed at that wave's gate. Met: the driver records it. Not met: work stops for the owner; no cut is dropped or narrowed by a log entry | driver, or owner | the next cut's chunks | standing |
 | G6 | **The stop after cut 3:** the driver reports to the owner after wave 8's gate; the owner says go on to cuts 4–6 in this release, or close v0.5.2 here (release gate on MS §17 items 1–9 and 14) with cuts 4–6 their own version | owner | chunks 21–27 | open |
 | G7 | A test that cannot be converted without changing what it checks (MS §12) | owner | the chunk that meets it | standing |
@@ -120,8 +123,8 @@ corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | gated, DRIFT ruled (D601); O92, O93 ruled (D602, D603); ready to merge into `main` |
-| 2 | 6, 7, 8 | wave 1 | planned |
+| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | merged into `main` (f0a423ff) |
+| 2 | 6, 7, 8 | wave 1 | merged into `main` (2026-12-16) |
 | 3 | 9, 10 | wave 2 | planned — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | planned — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
 | 5 | 13, 14 | wave 4; G4 | planned — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
@@ -249,7 +252,7 @@ which holds the five guards cut 1 needs.
   | `Game`'s methods | the per-type check (`tools/quality/shape`, its report from `make quality`): `Game`'s declared methods, the count of spec D595, with its ceiling |
   | Cycles among subsystems | between packages: none, or the build fails (the compiler; `internal/deps_test.go` allows only [MS §5.3](master-spec.md#53-the-graph)'s downward imports). Among the subsystems still inside `sim`: the driver's count by the [map's method](map.md#2-how-it-was-measured-and-its-limits) (calls and field accesses read with `go/types`), said in the table as a hand count (spec D601): each function assigned to an owner by the ownership table's `type` and `files` records, else by the map's hand assignment; an upward interface counts as an edge to the package that declares it. Re-measured at the gates of the waves holding chunks 8, 10, 13, 17, 19 and 22; at other gates the last figure is carried, said so. Expected: 1 until chunk 13, then the cycle of `traffic`, `market` and durability, 0 from chunk 17 |
   | Types over the limit | M3, the per-type check's report: the exceptions list's lines, their number, each type's count against its ceiling |
-  | Bench vs M0 | M1: each bench scenario's mean tick as a share of M0, the worst named |
+  | Bench vs M0 | M1: each bench scenario's mean tick as a share of M0, the worst named; the Go benchmarks (`BenchmarkTick`, `BenchmarkTickHardware` and the rest of `make bench`'s), best of three, each against M0 and against the last gate (spec D607), recorded, not gating |
 - **The sweep** (`make whole-game`) and `make e2e`: at the release gate
   only; `make e2e` also at wave 11's gate (the views carry the exported
   reads `view`, `session`, `avail` and `validate` use).
@@ -271,7 +274,7 @@ which holds the five guards cut 1 needs.
 | Measurement or check | Who runs it | Records |
 |---|---|---|
 | M0. `make bench` on `main` before wave 1, best of three: every bench scenario's mean tick and the Go benchmarks | the driver, before wave 1's first chunk | figures, machine; never re-measured |
-| M1. `make bench` against M0: each mean within 5 % (MS §4, item 9) | every wave gate: one run, best of three only past 5 %; the release gate: best of three | figures |
+| M1. `make bench` against M0: each scenario's mean within 5 % (MS §4, item 9); the Go benchmarks recorded beside, best of three, against M0 and the last gate, so a drift shows, gating nothing (spec D607) | every wave gate: one run of the scenarios, best of three only past 5 %; the release gate: best of three | figures |
 | M2. `make check-reports` passes against the reports as last committed; the wave's re-records listed (chunk, commit, scenarios moved, largest figure moved, all within 1 %; spec D597) | every wave gate; the release gate | pass and the re-records, or the diff |
 | M3. The per-type check's report: each exception's count against its ceiling; ceilings lowered to the counts reached (anyone may lower) | every wave gate | the list's changes |
 | M4. The architecture document against the merged code, statement by statement (an independent `reviewer` or `codebase-explorer`) | the release gate | statements checked, any false one and its fix |
@@ -489,7 +492,7 @@ Architecture doc: none
 
 ### Chunk 6 — The probe of the flow's values and the transfers
 
-Status: planned
+Status: merged (w2, 17289c76)
 Wave: 2
 Owner: senior (saved bytes and float sums: the back edges' values read by the save before any layout; the classes' summation order)
 Depends on: wave 1
@@ -515,15 +518,19 @@ Architecture doc: none
   `internal/sim/tick.go`.
 - Spec sections: [MS §14.2](master-spec.md#142-the-probe-before-the-flows-cut);
   definition of done item 3.
-- Atoms: none expected.
+- Atoms: `specification_sim_box_order` (the back-edge order).
 - Done when: the report exists with a result for every check; G4 is
   cleared by the driver (all identical, or every difference one MS §4
   allows) or put to the owner.
 - Verification: the checks the probe runs.
+- Record: 02ce99ca, merged 17289c76. G4 cleared on variant D-b (the
+  transfers' trees laid out in durability's visiting order: every check
+  identical); D-a (add order) breaks snapshot and resume, so chunk 14
+  uses D-b ([probe-flow.md](probe-flow.md)).
 
 ### Chunk 7 — The three leaves: `codec`, `notice`, `clock`
 
-Status: planned
+Status: merged (w2, 6d370792)
 Wave: 2
 Owner: builder
 Depends on: chunks 1, 2
@@ -554,7 +561,9 @@ Architecture doc: §2, §3, §6
   table.
 - Interfaces: none.
 - Spec sections: [MS §5.2](master-spec.md#52-the-subsystems).
-- Atoms: `module_simulation`, `module_internal_packages`.
+- Atoms: `module_simulation`, `module_internal_packages`,
+  `specification_sim_codec`, `specification_sim_notice_outbox`,
+  `specification_sim_clock`.
 - Revisions: both, for the new packages.
 - Done when: the three packages exist and import nothing above them;
   `notice` and `clock` marked done in the ownership table, with their
@@ -562,10 +571,13 @@ Architecture doc: §2, §3, §6
   state, fixed at build); `codec` not in the table; `session` still
   imports only `sim` of the engine; everything passes.
 - Verification: chunk checks.
+- Record: 88597ae7, merged 6d370792. A pure move, no re-record. No
+  difference from the spec or the design. `sim/codec`'s deps entry
+  narrowed to none (it imports nothing).
 
 ### Chunk 8 — `boxlife`: one guarded route for a box's state
 
-Status: planned
+Status: merged (w2, f948918d)
 Wave: 2
 Owner: senior (the order of a box's change and of a restore's start and end; every transition's generation)
 Depends on: chunks 1, 3, 4, 7
@@ -574,12 +586,15 @@ Architecture doc: §3.1, §3.3, §4, §6
 
 - Goal: [MS §6.2](master-spec.md#62-one-guarded-route-for-a-boxs-state):
   the four routes by which a box changes state become one, in a
-  `boxlife` type inside `sim`.
+  `boxlife` type inside `sim`, its field inside the embedded
+  `durability` struct (reached as `g.boxlife`, not a field of `Game`,
+  whose 25 fields stay at their ceiling; spec D605).
 - Scope: in: the `boxlife` type owning the recovery records (reinstall,
   image restore, encryption) and the cloud region's outage, taken from
   durability; `boxes` with one method that assigns a box's state, called
   only by `boxlife`; the five rows of the table, each with its guard and
-  its new generation; the joins `runs`, `serves`, `flowServes`,
+  its new generation (a completion allowed from down too, a crash's
+  auto-recovery; spec D604); the joins `runs`, `serves`, `flowServes`,
   `reachedByCallers`, `hasPower`'s box side and `encrypted` answered by
   `boxlife`; `changeBox`, `enterRestoring`, `leaveRestoring` and
   `finishRestore`'s assignment routed through it in today's order; the
@@ -604,7 +619,9 @@ Architecture doc: §3.1, §3.3, §4, §6
 - Spec sections: [MS §6.2](master-spec.md#62-one-guarded-route-for-a-boxs-state),
   [MS §11.2](master-spec.md#112-the-save) (the region's outage and the
   recovery records as `boxlife`'s parts).
-- Atoms: `specification_sim_box_order`.
+- Atoms: `req_box_states`, `specification_sim_recovery_record`,
+  `specification_sim_restore`, `specification_sim_boxlife`,
+  `specification_sim_boxes_state_route`.
 - Done when: a box's state is assigned in one method of `boxes`, called
   only from `boxlife`; each guard panics on a disallowed transition in
   its own test; `boxlife` marked split in the ownership table, with its
@@ -613,6 +630,10 @@ Architecture doc: §3.1, §3.3, §4, §6
 - Verification: chunk checks.
 - Split rule: none; its many files are one change of order, and its
   projected peak is under budget.
+- Record: e9d87fc9, merged f948918d. The completion guard allows down
+  (a crash's auto-recovery), where MS §6.2 said restarting and resizing
+  only; reported by the chunk owner, the spec corrected (spec D604).
+  `boxlife`'s field inside the embedded `durability` struct (spec D605).
 
 ### Chunk 9 — `disks` out of durability
 
@@ -688,7 +709,8 @@ Architecture doc: §3.2, §4, §5, §7
   `internal/sim/orders.go`, `internal/sim/location.go`,
   `internal/sim/shop.go`, `internal/sim/boxes.go`,
   `internal/sim/losses.go`, `internal/sim/boxlife.go`,
-  `internal/sim/tick.go`, `internal/sim/hardware_test.go`,
+  `internal/sim/recovery.go` (the `Game.encrypted` wrapper, a port
+  today), `internal/sim/tick.go`, `internal/sim/hardware_test.go`,
   `internal/sim/power_test.go`, `internal/sim/rebuild_test.go`.
 - Shared: `internal/sim/state.go`, `internal/sim/export_test.go`,
   `specs/architecture.md`, the ownership table.
@@ -723,11 +745,15 @@ Architecture doc: §2, §3.1, §3.5
   `internal/sim/boxes` and `internal/sim/books` with their save parts;
   their `deps_test.go` entries widened (workflow deltas); both marked
   split and done in the ownership table, with their `files` records
-  (`boxes` is first held here, not at chunk 8). Out: other subsystems.
+  (`boxes` is first held here, not at chunk 8); `boxStateCode` moved
+  from `encode.go` to `boxes`, exported with its inverse, which replaces
+  the two inline decodes (`fleet.go`'s and `boxlife.decodeRecovery`):
+  one function each way. Out: other subsystems.
 - Creates: `internal/sim/boxes/boxes.go`, `internal/sim/books/books.go`,
   and their tests.
 - Changes: `internal/sim/fleet.go`, `internal/sim/boxes.go`,
-  `internal/sim/books.go`, `internal/sim/batch_test.go`,
+  `internal/sim/books.go`, `internal/sim/encode.go`,
+  `internal/sim/boxlife.go`, `internal/sim/batch_test.go`,
   `internal/sim/invoices_test.go`, `internal/sim/money_test.go`, and
   every file of package `sim` that names them.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
@@ -762,16 +788,19 @@ Architecture doc: §2, §3.2
   `internal/sim/site` with the `hardware` section; its `deps_test.go`
   entry widened (workflow deltas; `rng` allowed); `PartFailure`,
   `PartStatus` and `ShopModel` kept reachable in `sim` (Read first);
-  `site` marked split and done, with its `files` records. Out: its
-  inner types.
+  `site` marked split and done, with its `files` records; `seconds`
+  moved from `internal/sim/clock.go` to the `clock` package, exported,
+  every caller (the site's files, `boxlife`, durability) calling it
+  there, no copy. Out: its inner types.
 - Creates: `internal/sim/site/` (the moved files) and its tests.
 - Changes: `internal/sim/site_hardware.go`, `internal/sim/hardware.go`,
   `internal/sim/hardware_view.go`, `internal/sim/power.go`,
   `internal/sim/reach.go`, `internal/sim/rebuild.go`,
   `internal/sim/tickets.go`, `internal/sim/orders.go`,
   `internal/sim/shop.go`, `internal/sim/known.go`,
-  `internal/sim/location.go`, `internal/sim/facts.go`, their
-  `_test.go` files, and every file that names them.
+  `internal/sim/location.go`, `internal/sim/facts.go`,
+  `internal/sim/clock.go`, `internal/sim/clock/clock.go`, their
+  `_test.go` files, and every file that names them or `seconds`.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
   `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
   table, the exceptions list.
@@ -799,19 +828,28 @@ Architecture doc: §2, §3.1, §3.3
 - Goal: cut 1's end.
 - Scope: in: 13a, the tests' private reads of the disks and the
   recovery records converted; 13b, both moved to `internal/sim/disks`
-  and `internal/sim/boxlife` with their parts; their `deps_test.go`
+  and `internal/sim/boxlife` with their parts, `boxlife`'s and
+  `disk`'s fields staying grouped in one embedded struct, never fields
+  of `Game` of their own (spec D605, D608; `Game` at most 25 fields, no
+  ceiling raised); their `deps_test.go`
   entries widened (workflow deltas); `DiskMetric` kept reachable in
-  `sim` (Read first); both marked done, with their `files` records.
-  Out: durability's other state.
+  `sim` (Read first); both marked done, with their `files` records;
+  the `recoveryKind` type moved from `vocab.go` into `boxlife.go`, by
+  its constants. Out: durability's other state.
+- Note (no decision): `decodeRecovery` takes the coordinator's
+  `hasImage` as a function at load; `hasImage` reads only the
+  scenario's box parameters, so it could become a question to `boxes`.
+  The design gives `boxes` no such answer, so it stays a function here.
 - Creates: `internal/sim/disks/`, `internal/sim/boxlife/` and their
   tests.
 - Changes: `internal/sim/disk.go`, `internal/sim/boxlife.go`,
-  `internal/sim/boxlife_test.go`, `internal/sim/disk_test.go`,
+  `internal/sim/vocab.go`, `internal/sim/boxlife_test.go`, `internal/sim/disk_test.go`,
   `internal/sim/recovery_test.go`, and every file that names them.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
   `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
   table.
-- Interfaces: `site` — chunk 12.
+- Interfaces: `site`, `clock.Seconds` — chunk 12; `boxes`' state code
+  and its inverse — chunk 11.
 - Spec sections: [MS §14.3](master-spec.md#143-the-cuts).
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
@@ -839,12 +877,29 @@ Architecture doc: §3.4, §3.6, §6
   `traffic`'s and `market`'s parts in today's bytes; the ownership table
   marks `traffic` split, with its `files` records. Out: the transfers
   and `writeRef` (chunk 16); the marks and the single layout (chunk 15).
+- The probe's findings ([probe](probe-flow.md) §4, items 1, 3–5, 7, 8):
+  inside a group the trees keep their source's order (spec D606; for
+  these three groups the order they are added in); `Remove` fails loud
+  on a handle already removed; a push's copy sets none of a box's own
+  fields (backlog, I/O backlog, out-of-memory kill), today's value kept
+  (a box crossed only by a push on an inactive segment keeps no
+  backlog); the readers of `journey.out`, `push.out` and `workload.out`
+  (the reach and loss marks, the observables, the validator's reads,
+  `calls.go`) read through the handles, no place copied back; a removed
+  push's back-edge slots are never reused (bounded by the pushes a
+  scenario can start).
+- Cost: the probe left api-gateway at +4.3 % over M0, about 0.7 % under
+  the 5 % limit. Ask straight into the input at the tree's place (no
+  `fill` pass before the run), and walk the gates and back edges from
+  flat lists laid out with the input, as today's `backs`.
 - Creates: `internal/sim/traffic.go`.
 - Changes: `internal/sim/layout_index.go`, `internal/sim/gates.go`,
   `internal/sim/calls.go`, `internal/sim/segments.go`,
   `internal/sim/push.go`, `internal/sim/workloads.go`,
   `internal/sim/tick.go`, `internal/sim/encode.go`,
-  `internal/sim/decode.go`, `internal/sim/cycles_test.go`,
+  `internal/sim/decode.go`, `internal/sim/reach.go`,
+  `internal/sim/losses.go`, `internal/sim/observables.go`,
+  `internal/sim/validator_reads.go`, `internal/sim/cycles_test.go`,
   `internal/sim/gates_test.go`, `internal/sim/push_test.go`,
   `internal/sim/layout_index_test.go`.
 - Shared: `internal/sim/subsystems.go`, `internal/sim/state.go`,
@@ -855,9 +910,12 @@ Architecture doc: §3.4, §3.6, §6
   [MS §11.2](master-spec.md#112-the-save).
 - Atoms: none expected.
 - Done when: no stored address into another subsystem's slice remains;
-  the market holds no flow value; `traffic` marked split, with its
-  `files` records, and the ownership check passes; everything passes.
-- Verification: chunk checks.
+  the market holds no flow value; no `out` field read outside
+  `traffic`; a test removing a handle twice fails loud; `traffic`
+  marked split, with its `files` records, and the ownership check
+  passes; everything passes.
+- Verification: chunk checks, plus `make bench` against M0, best of
+  three, api-gateway's mean within 5 % (M1): the chunk's point.
 - Split rule: none; as chunk 8.
 
 ### Chunk 15 — The marks once, the layout at one place
@@ -913,11 +971,25 @@ Architecture doc: §3.3, §3.6, §4
   `traffic`; the out-of-memory kills applied by the coordinator after
   the loop over the boxes (chunk 5's test pins it). Out: durability's
   types.
+- The probe's findings ([probe](probe-flow.md) §3.1, §3.3, §4, items
+  1–6, 8): the transfers' trees are laid out in durability's visiting
+  order, never the order they are added in (spec D606; durability lists
+  them again in its order when it changes them, or `traffic` takes the
+  order from it at layout); each transfer is described once, when it
+  enters the visiting order and when the save is decoded, not at each
+  layout (no transfer's description changes in flight; a later change
+  that lets one must describe it again); the readers of `g.dur.flows`
+  read through the handles; a transfer's copy sets a box's own fields
+  only as today (first segment, workload or transfer crossing it, never
+  a push's); `TestOrderEgressBeforeFinish`'s hand-made copy of a running
+  transfer built through a surface that describes it, its expectation
+  unchanged (spec D603; if it cannot be, G7). Cost as chunk 14's.
 - Creates: none.
 - Changes: `internal/sim/transfers.go`, `internal/sim/continuous.go`,
   `internal/sim/traffic.go`, `internal/sim/tick.go`,
   `internal/sim/segments.go`, `internal/sim/disks/` (`writeRef` out),
-  `internal/sim/transfers_test.go`.
+  `internal/sim/durability_view.go`, `internal/sim/transfers_test.go`,
+  `internal/sim/order_flow_test.go`.
 - Shared: `internal/sim/export_test.go`, `specs/architecture.md`, the
   ownership table.
 - Interfaces: `traffic` — chunks 14, 15.
@@ -925,9 +997,14 @@ Architecture doc: §3.3, §3.6, §4
   [MS §7.4](master-spec.md#74-why-the-order-is-kept).
 - Atoms: none expected.
 - Done when: `traffic` names no transfer; durability writes nothing of
-  the flow's input; `disks` holds no index into the flow's input;
-  everything passes.
-- Verification: chunk checks.
+  the flow's input; `disks` holds no index into the flow's input; a
+  test pins the transfers' order (the probe's D-a fixture: several
+  policies starting on one tick, a later leg starting ahead of a
+  running transfer, a save taken after it and resumed, compared to the
+  run kept going, state hash for state hash), shown to fail on the
+  order they were added in; no tree removed twice; everything passes.
+- Verification: chunk checks, plus `make bench` against M0, best of
+  three, api-gateway's mean within 5 % (M1).
 
 ### Chunk 17 — `traffic` and `workloads` become packages
 
@@ -1065,7 +1142,9 @@ Architecture doc: §2, §3.3
   widened (workflow deltas); `Estimate`, `PolicyInfo`,
   `RestoreOutcome` and `EgressFreeGB` kept reachable in `sim` (Read
   first); the nine owners' records pointed at the package, each
-  marked done. Out: the market.
+  marked done; `disks`' and `boxlife`'s fields stay in one embedded
+  struct of `Game` holding nothing of durability's (spec D608; `Game`
+  at most 25 fields). Out: the market.
 - Creates: `internal/sim/durability/` and its tests.
 - Changes: `internal/sim/durability.go`, `internal/sim/durability_view.go`,
   `internal/sim/estimate.go`, `internal/sim/transfers.go`,
@@ -1291,7 +1370,9 @@ Architecture doc: §3, §4, §6, §7
 - Scope: in: the events' schedule, the objectives, the availability and
   the ports' adapters as types of their own; `Game` holds the phases,
   the queue and the save's list of parts; the engine's lines leave the
-  exceptions list, or `Game`'s stays by the owner's grant (G8). Out:
+  exceptions list, or `Game`'s stays by the owner's grant (G8); the
+  embedded group of moved subsystems' fields (spec D608) undone only
+  if `Game` stays within 25 fields. Out:
   nothing else.
 - Creates: `internal/sim/schedule.go`.
 - Changes: `internal/sim/state.go`, `internal/sim/tick.go`,
