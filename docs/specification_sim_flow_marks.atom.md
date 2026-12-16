@@ -25,10 +25,11 @@ Which calls cannot reach their box and which classes read lost data is worked ou
 - The site's hardware and the box life each keep a revision number, which moves on every change of what the marks read (the site: a part, power, a network cut or an outage; the box life: a box's state, its recovery records and the cloud region's outage). traffic remembers the revisions it last marked at and marks again when either moved, or when a tree was added, removed or switched on or off.
 - Durability tells traffic the share of each box's data that is lost, as a value it keeps current when a loss starts, grows or is settled; traffic marks again when that value moved, and never asks durability during the run.
 - Marking leaves each class's flags as the nine recomputations left them at the run: the same reach, the same lost share and the same restoring flag, so no outcome, loss or charge changes.
+- The tick's one layout step ends the run phase, after the pushes no visitor is left of have ended (endPushes); the next tick's run marks the classes that layout made, so a class laid out in a tick is marked before it is first run. The layout also runs once when the game is built and once when a save is loaded or restored, outside any tick.
 - A reader that wants a mark after an event reads it from the next tick's run, not between the event and the tick.
 
 ## TECHNICAL INTERFACE
-internal/sim/traffic.go (the marks and the revisions it remembers), internal/sim/site (the hardware's revision), internal/sim/boxlife (the box life's revision), internal/sim/durability.go (the lost share told to traffic), internal/sim/tick.go (the mark step before the run). Called by the flow phase of the tick.
+internal/sim/traffic.go (the marks and the revisions it remembers), internal/sim/site (the hardware's revision), internal/sim/boxlife (the box life's revision), internal/sim/durability.go (the lost share told to traffic), internal/sim/tick.go (the run phase's end: endPushes, then layoutStep) and internal/sim/segments.go (layoutStep); the mark step runs before the flow's run. Called by the flow phase of the tick.
 
 ## EXPECTATION
 - A game's determinism holds and a save resumes to the same run; the golden replays and reports move only by the golden procedure, each difference with its cause, no outcome, loss or charge changed.
