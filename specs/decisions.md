@@ -2349,3 +2349,12 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   once; at chunk 13 the type just moves with `boxlife`. Architect's
   recommendation, landing chosen by spec-writer under delegation. Now
   in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunks 12, 13.
+- **D611 (2026-12-16): the tests that force a box's or the books'
+  state keep doing so through a test seam in `boxes` and `books`.**
+  Exported `Force…` assignments, one file per package, the generation
+  untouched as before; a guard test fails on any call outside test
+  files, so `SetState` stays the game's one state write. `SetState`
+  would bump the generation, and playing to the state cannot reach the
+  impossible states the decode tests force: either changes what a test
+  checks (MS §12, G7). Spec-writer, under delegation; for the owner's
+  end review. Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunk 11.

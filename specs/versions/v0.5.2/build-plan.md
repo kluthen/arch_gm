@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v17 (2026-12-16): the wave 4 preflight's corrections (chunk 11: Atoms, the `deps_test` entries held to the STABLE `specification_package_dependencies`, Changes `decode.go`, `state.go`, `restore_test.go`; chunk 12: Atoms, `specification_sim_clock` revised).
+Status: v18 (2026-12-16): chunk 11b's test seam (spec D611) and the read names chunk 11a fixed.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -757,7 +757,26 @@ Architecture doc: §2, §3.1, §3.5
   exported with it; `SensorObservables` (`boxes.go`, returned by
   `fleet.sensorObservables`) moved to `boxes`, kept reachable in `sim`
   (Read first). Out: other subsystems.
+- Reads 11a fixed, kept by 11b under the same names (exported as they
+  are): `fleet` `Count`, `ID`, `IDs`, `State`, `Size`, `Gen`, `Pending`,
+  `Backlog`, `BoxMinute(i)`, `BootTime`, `Own`, `Readings(i)` (returns
+  a copy; nothing writes through it), `SizeOf`; `books` `Ledger`,
+  `NextBilling`, `DayCash`, `NextBatch`, `Expenses()` (every expense
+  line, `first_of_month` included), `Invoices()` (returns
+  `*ledger.Open`). Still unexported, exported by 11b with the move:
+  `Due`, `Completion`, `NextCashBatch` and chunk 9's reads above.
+- Test seam (spec D611): the forced writes of `forces_test.go` become
+  exported methods in one file of each package, `boxes/force.go`
+  (`ForceState` with the generation unchanged, `ForcePending`,
+  `ForceBacklog`, `ForceBilled`, `ForceReading`) and `books/force.go`
+  (`ForceNextBilling`), each a plain assignment documented as a test
+  seam. `forces_test.go`'s six helpers keep their names and call them,
+  so no call site and no assertion changes. A guard test in
+  `forces_test.go` parses every non-test Go file of the repository and
+  fails on any call of a `Force…` method: `SetState` stays the one
+  state assignment the game makes, `boxlife` its only caller.
 - Creates: `internal/sim/boxes/boxes.go`, `internal/sim/books/books.go`,
+  `internal/sim/boxes/force.go`, `internal/sim/books/force.go`,
   and their tests.
 - Changes: `internal/sim/fleet.go`, `internal/sim/boxes.go`,
   `internal/sim/books.go`, `internal/sim/encode.go`,
@@ -765,7 +784,7 @@ Architecture doc: §2, §3.1, §3.5
   `stores`, `profile`), `internal/sim/decode.go`,
   `internal/sim/state.go`, `internal/sim/restore_test.go` (it tests
   `boxStateCode` directly; it follows the exported function),
-  `internal/sim/batch_test.go`,
+  `internal/sim/batch_test.go`, `internal/sim/forces_test.go`,
   `internal/sim/invoices_test.go`, `internal/sim/money_test.go`, and
   every file of package `sim` that names them.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
@@ -781,7 +800,11 @@ Architecture doc: §2, §3.1, §3.5
   text needs the owner's sign-off, so the chunk stops for it rather
   than revising it), `module_ledger`, `module_save`.
 - Revisions: `module_simulation` and `module_internal_packages`, for
-  the new packages.
+  the new packages; at the wave sync, `specification_sim_boxes_api`
+  and `specification_sim_books_api` gain the read names above (the
+  books capture's "added expenses" is every line), and
+  `specification_sim_boxes_state_route` names the test seam as the
+  second exception, test files only, held by the guard (spec D611).
 - Done when: both packages import only as MS §5.3 allows; `boxes` and
   `books` marked done in the ownership table, with their `files`
   records; everything passes.
