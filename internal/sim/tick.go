@@ -395,7 +395,7 @@ func (g *Game) flowPhase(t int64) error {
 			g.hardware.TouchKnown()
 		}
 	}
-	g.traffic.Written(&g.disk)
+	g.traffic.Written()
 	if err := g.moveTransfers(t); err != nil {
 		return err
 	}

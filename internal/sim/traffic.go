@@ -18,6 +18,9 @@ import (
 	"slices"
 
 	"github.com/kluthen/arch_gm/internal/flow"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
+	"github.com/kluthen/arch_gm/internal/sim/boxlife"
+	"github.com/kluthen/arch_gm/internal/sim/disks"
 )
 
 // handle names one call tree of the plan, from Add on.
@@ -80,8 +83,12 @@ type traffic struct {
 	stale  bool
 	// marks are what the classes' marks are computed from.
 	marks marks
-	// boxes is what each box's input is filled from at each run.
-	boxes boxSource
+	// fleet, life and disk are what each box's input is filled from at
+	// each run (its size, spec and backlog, whether it serves, its disk's
+	// figures), disk also what the run's writes are handed to.
+	fleet *boxes.Fleet
+	life  *boxlife.Boxlife
+	disk  *disks.Disks
 
 	// in and outs are the flow's input and its outputs, one per laid-out
 	// tree. order is the boxes' order the flow indexes them in, callers
@@ -99,19 +106,6 @@ type traffic struct {
 	gated    []handle
 	writes   []writeRef
 	writeBox []bool
-}
-
-// boxSource is what traffic fills each box's input from, at each run: box
-// b's figures for the flow, writes telling that a writing class is at it
-// (its disk's fullness then read).
-type boxSource interface {
-	Input(b int, writes bool) flow.Box
-}
-
-// writeSink is what traffic hands the run's writes to: the KB one writing
-// class wrote at box b.
-type writeSink interface {
-	AddWritten(b int, kb float64)
 }
 
 // boxRef is where a box's own fields are in the tick's outputs.
@@ -135,19 +129,20 @@ type writeRef struct {
 }
 
 // Build keeps the layout l, whose boxes' order the flow indexes them in and
-// whose back edges the trees added are marked with, over boxes boxes, whose
-// inputs are filled from src.
-func (t *traffic) Build(l *layoutOf, boxes int, src boxSource) {
+// whose back edges the trees added are marked with, over n boxes, whose
+// inputs are filled from fleet, life and disk, the run's writes handed to
+// disk.
+func (t *traffic) Build(l *layoutOf, n int, fleet *boxes.Fleet, life *boxlife.Boxlife, disk *disks.Disks) {
 	t.layout = *l
 	t.order = l.order
-	t.boxes = src
-	t.inBox = make([]int, boxes)
-	t.boxAt = make([]boxRef, boxes)
-	t.writeBox = make([]bool, boxes)
+	t.fleet, t.life, t.disk = fleet, life, disk
+	t.inBox = make([]int, n)
+	t.boxAt = make([]boxRef, n)
+	t.writeBox = make([]bool, n)
 	for b := range t.inBox {
 		t.inBox[b], t.boxAt[b] = -1, boxRef{out: -1}
 	}
-	t.marks.lost = make([]float64, boxes)
+	t.marks.lost = make([]float64, n)
 }
 
 // Group registers the next group, after the groups registered before it.
@@ -450,21 +445,36 @@ func (t *traffic) Run() error {
 	return nil
 }
 
-// fill fills each box a class reaches with its figures for the run, from
-// the boxes' source.
+// fill fills, in place, the entry of each box a class reaches with its
+// figures for the run: whether it serves the flow, its current size's
+// processors and RAM, its spec's memory and queue, the backlog carried from
+// the previous tick, and its disk's figures, set by disks in that entry.
 func (t *traffic) fill() {
 	for b, k := range t.inBox {
-		if k >= 0 {
-			t.in.Boxes[k] = t.boxes.Input(b, t.writeBox[b])
+		if k < 0 {
+			continue
 		}
+		serves := t.life.FlowServes(b)
+		z, spec := t.fleet.CurrentSize(b), t.fleet.BoxSpec(b)
+		fb := &t.in.Boxes[k]
+		*fb = flow.Box{
+			Serves:         serves,
+			VCPUs:          int(z.VCPU),
+			RAM:            float64(z.RAMMB),
+			BaseMem:        float64(spec.BaseMemMB),
+			MemPerInFlight: float64(spec.MemPerInflightMB),
+			MaxQueue:       float64(spec.MaxQueue),
+			Backlog:        t.fleet.Backlog(b),
+		}
+		t.disk.Input(b, t.writeBox[b], fb)
 	}
 }
 
-// Written hands the last run's writes to w, in the input's order: the KB
-// each writing class's admitted calls wrote at its box.
-func (t *traffic) Written(w writeSink) {
+// Written hands the last run's writes to the disks, in the input's order:
+// the KB each writing class's admitted calls wrote at its box.
+func (t *traffic) Written() {
 	for _, r := range t.writes {
-		w.AddWritten(r.box, t.outs[r.j].Boxes[r.k].Admitted*r.kb)
+		t.disk.AddWritten(r.box, t.outs[r.j].Boxes[r.k].Admitted*r.kb)
 	}
 }
 

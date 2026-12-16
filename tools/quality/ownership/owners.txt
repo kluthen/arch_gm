@@ -48,9 +48,8 @@ done  boxlife
 # layout_index.go; its saved parts are free functions, in traffic_codec.go
 # (chunk 16); the sources reach its trees through its handles. Its marks
 # (chunk 15) are its own, in traffic.go; the writing classes too (writeRef,
-# chunk 16). flowPlan, the struct that holds it beside the workloads, and
-# boxInputs, the adapter it fills the boxes' inputs from, are the
-# coordinator's.
+# chunk 16). flowPlan, the struct that holds it beside the workloads, is
+# the coordinator's.
 owner traffic
 type  traffic internal/sim traffic treeState boxRef backRef writeRef layoutOf callGraph marks
 files traffic internal/sim/traffic.go internal/sim/layout_index.go internal/sim/traffic_codec.go

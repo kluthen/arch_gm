@@ -231,7 +231,7 @@ func (m *market) resetMinute() {
 // values exist from then on.
 func (g *Game) buildOrder() {
 	l := newLayout(g.sc)
-	g.traffic.Build(&l, g.fleet.Count(), &boxInputs{fleet: &g.fleet, life: &g.boxlife, disk: &g.disk})
+	g.traffic.Build(&l, g.fleet.Count(), &g.fleet, &g.boxlife, &g.disk)
 	g.groups = flowGroups{segments: g.traffic.Group(), pushes: g.traffic.Group(), workloads: g.traffic.Group(),
 		transfers: g.traffic.Group()}
 	for i := range g.market.segments {

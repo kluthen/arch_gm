@@ -377,18 +377,19 @@ flow's input and outputs, the boxes' order (`order`, from the layout,
 (`BoxOut`, a pointer into the outputs), the back-edge classes
 (`backRef.slot`, an index into `vals`), the gate trees and the writing
 classes (`writeRef`, with each box's flag that one is at it), flat lists
-laid out with the input. `traffic` alone writes the input: `Run` fills
-each reached box's input from `boxSource` (the coordinator's adapter
-`boxInputs`, `box_input.go`, handed at `Build`: the box's size, spec and
-backlog from `boxes`, whether it serves from `boxlife`, its disk's
-figures from `Disks.Input`), marks the classes when an input of the
+laid out with the input. `traffic` alone writes the input: `Run` fills,
+in place, each reached box's entry through the concrete pointers it is
+handed at `Build` (`*boxes.Fleet`, `*boxlife.Boxlife`, `*disks.Disks`;
+no interface, no coordinator adapter): the box's size, spec and backlog
+from `boxes`, whether it serves from `boxlife`, its disk's figures set
+by `Disks.Input` in the entry handed for that one call, which keeps no
+pointer to it), marks the classes when an input of the
 marks moved, feeds the back edges, runs `flow.Run`, keeps the back edges
 and the gates' success. A reader that needs a box's input reads a value
 (`BoxInput`). After the run it hands back each box's queue and its
 disk's queue (`BoxOut`, which the coordinator keeps in `boxes` and
-`disks`) and its writes (`Written`, to `writeSink`, which
-`*disks.Disks` implements: `AddWritten` per writing class, in the
-input's order). Its saved parts are free functions (`traffic_codec.go`:
+`disks`) and its writes (`Written`, through `Disks.AddWritten` per
+writing class, in the input's order). Its saved parts are free functions (`traffic_codec.go`:
 `encodeSuccesses`, `decodeSuccesses`, `encodeBacks`, `decodeBacks`).
 
 **The marks** (MS v0.5.2 §7.1) are `traffic`'s alone (`marks`, in
@@ -422,8 +423,9 @@ read. A box's own fields come from the first segment's,
 workload's or transfer's tree crossing it, in that group order, never a
 push's copy. The readers of a tree's place or result (the observables,
 the validator's reads, `calls.go`, the transfers) reach it through its
-handle. `traffic` reaches no subsystem but through `boxSource`,
-`writeSink`, `siteMarks` and `lifeMarks`. State: its parts of `gates`
+handle. `traffic` reaches the subsystems through the concrete pointers
+to `boxes`, `boxlife` and `disks` it is handed at `Build` (the fill and
+the writes) and through `siteMarks` and `lifeMarks` (the marks). State: its parts of `gates`
 (the segments' then the pushes' gate successes) and `back_edges` (the
 segments', the pushes', the workloads' values); the `workloads` section
 is the coordinator's. Marked split in the ownership table (`traffic.go`,
@@ -584,7 +586,8 @@ an invalid one is ignored and the save replayed in full.
     the transfers ask through `traffic`'s handles, straight into the
     input at the tree's place. `layoutFlow` lays out the trees and empty
     box slots; `traffic`'s run fills the boxes' values each tick in its
-    own loop, in place in the same input, from `boxSource`.
+    own loop, in place in the same input, through its concrete pointers
+    to `boxes`, `boxlife` and `disks`.
 
 ## 8. Coding rules
 

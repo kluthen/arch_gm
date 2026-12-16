@@ -241,9 +241,9 @@ func (d *Disks) CloudCount() int { return len(d.clouds) }
 // BackupsCanRun tells that a backup can run.
 func (d *Disks) BackupsCanRun() bool { return d.backups }
 
-// Input sets box i's disk figures for the tick in fb, a flow box its caller
-// builds (never the flow's input itself): its I/O
-// capacity, its I/O backlog, whether its data fills its disk, and for
+// Input sets box i's disk figures for the tick in fb, the entry of the
+// flow's input traffic hands it for that one call (no pointer to it kept):
+// its I/O capacity, its I/O backlog, whether its data fills its disk, and for
 // object storage, its first-byte latency. A box no class of I/O calls has
 // no I/O queue to size (the flow reads the capacity only for an I/O
 // class), so it is given none; the fullness of its disk is read only when
