@@ -1377,3 +1377,36 @@ to finish in one go).
   plan v21: Read first, the owners delta, Escalation, chunks 14 and
   18's Owner and Scope. Merged chunks 6, 9 left as written. Chunk 14's
   running owner already had the same instruction.
+- **Chunk 14 merged** (senior-executor; 14ac1e80, merge a7b8ad18).
+  Done when met: back edges are indexes into `traffic.vals` (the
+  transfers' places stay plain indexes until 16); the market holds no
+  flow value (`journey`/`push`/`workload` `success`, `back`, `out`
+  gone; it keeps `requires`, `beta`, `blocked`); readers go through
+  `Result(h)`, `Classes(h)`; `TestAPushsTreesAreRemovedOnce` (second
+  `Remove` panics); `traffic` split with `files` `traffic.go`,
+  `layout_index.go`; 1082 tests, reports identical, generate clean,
+  quality-chunk exit 0. Today's bytes kept (D615 not needed). `Game`'s
+  ceiling 463 → 454 (fell).
+  **Differs from the spec (for spec-writer, at the report):** (1) `gates`
+  is traffic, market, traffic, market (push count and blocked as market
+  free functions in `gates.go`, `market` held at its 118 ceiling); MS
+  §11.2 says two traffic parts and one market part; bytes identical.
+  (2) `Ask(h, demand)` returns the blocked demand (the market keeps
+  `beta`); MS §7.2 shows no return. (3) `flowPlan` (traffic, groups,
+  metering order, workloads) left unowned, the coordinator's. **For the
+  sync:** `specification_sim_traffic_plan` differs (`Ask`'s return,
+  `Require`, `SetOn`, the temporary place methods `AppendPath`,
+  `AskAt`, `Output`, `ClaimBox` until 16); `module_simulation`'s
+  revision. Files beyond the plan's list, by the compiler: `restore.go`,
+  `transfers.go`, ten test files (no expectation changed);
+  `buildOrder` moved to `segments.go`. Architecture.md §3, §3.4, §3.6,
+  §3.7, §6, §7. D-a's order test left to chunk 16.
+  Dependencies: `market` → `traffic` (per call), `traffic` → `disks`
+  (per call), coordinator → `traffic` via `flowPlan`; no cycle.
+  Bench (builder, shared machine, best of 3): api-gateway 1627.0 vs
+  base 1624.4, −0.7 % vs M0 (the chunk's point: met); first-server
+  325.1 vs base 312.0 (+4.2 %), −5.5 % vs M0; `BenchmarkTick` +5.3 %
+  vs base, +3.1 % vs M0; allocations 0. A fixed ~15–18 ns/tick on
+  one-journey games, mostly in untouched code (placement suspected).
+  Risks: tree and back-edge slots never reused (bounded by pushes).
+  Figures: 1 agents, 148 tool calls, 31.0M tokens in / 116k out, max context 314k, $10.00 at API prices
