@@ -1,6 +1,7 @@
 # v0.5.2 — Build plan
 
-Status: v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
+Status: v10 (2026-12-16): the wave 2 preflight's Atoms lines (chunks
+6–8). v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
 (spec D602; Read first, chunk 4); an order test's expectation never
 moves, a changed one is a stop (spec D603; Read first, the golden
 procedure). v8 (2026-12-16): the architect's wave 1 findings, as the owner
@@ -515,7 +516,7 @@ Architecture doc: none
   `internal/sim/tick.go`.
 - Spec sections: [MS §14.2](master-spec.md#142-the-probe-before-the-flows-cut);
   definition of done item 3.
-- Atoms: none expected.
+- Atoms: `specification_sim_box_order` (the back-edge order).
 - Done when: the report exists with a result for every check; G4 is
   cleared by the driver (all identical, or every difference one MS §4
   allows) or put to the owner.
@@ -554,7 +555,9 @@ Architecture doc: §2, §3, §6
   table.
 - Interfaces: none.
 - Spec sections: [MS §5.2](master-spec.md#52-the-subsystems).
-- Atoms: `module_simulation`, `module_internal_packages`.
+- Atoms: `module_simulation`, `module_internal_packages`,
+  `specification_sim_codec`, `specification_sim_notice_outbox`,
+  `specification_sim_clock`.
 - Revisions: both, for the new packages.
 - Done when: the three packages exist and import nothing above them;
   `notice` and `clock` marked done in the ownership table, with their
@@ -604,7 +607,9 @@ Architecture doc: §3.1, §3.3, §4, §6
 - Spec sections: [MS §6.2](master-spec.md#62-one-guarded-route-for-a-boxs-state),
   [MS §11.2](master-spec.md#112-the-save) (the region's outage and the
   recovery records as `boxlife`'s parts).
-- Atoms: `specification_sim_box_order`.
+- Atoms: `req_box_states`, `specification_sim_recovery_record`,
+  `specification_sim_restore`, `specification_sim_boxlife`,
+  `specification_sim_boxes_state_route`.
 - Done when: a box's state is assigned in one method of `boxes`, called
   only from `boxlife`; each guard panics on a disallowed transition in
   its own test; `boxlife` marked split in the ownership table, with its
