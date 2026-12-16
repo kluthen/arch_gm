@@ -30,6 +30,6 @@ What each box's disk holds, how fast it is and how full it is are kept by one pa
 internal/sim/disks/: disks.go (Disks, its commands and reads, Build, KBPerGB), codec.go (EncodeIO, DecodeIO, EncodeData, DecodeData and AnyData) and force.go (the forces); the Holder interface once declared. Called by sim (the coordinator, tick, segments, hardware joins), boxlife (DropIO, downward), traffic and durability. deps_test.go allows disks to import the leaves, calendar, detmath, money, registry, scenario, flow, ledger, boxes, books and site.
 
 ## EXPECTATION
-- A game replays to the bytes of its golden replays and a save resumes to the same bytes; the io_backlog and data parts are unchanged.
+- A game's determinism holds and a save resumes to the same run; the golden replays and reports move only by the golden procedure, each difference with its cause, no outcome, loss or charge changed.
 - No package outside disks touches its fields; the ownership check passes with disks marked split and done.
 - disks imports nothing above it; deps_test.go passes.

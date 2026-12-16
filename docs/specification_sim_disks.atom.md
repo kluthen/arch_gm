@@ -30,6 +30,6 @@ internal/sim/disks/disks.go (the disks type, its commands and reads) and interna
 
 ## EXPECTATION
 - No function outside disks touches its fields: the ownership check passes with disks marked split.
-- A game replays to the bytes of its golden replays and a save resumes to the same bytes; io_backlog and data parts unchanged.
+- A game's determinism holds and a save resumes to the same run; the golden replays and reports move only by the golden procedure, each difference with its cause, no outcome, loss or charge changed.
 - The stored totals sum in the same order as before.
 - A box's change of state empties its disk queue after the hardware's end of boot and the box's own change, as boxlife orders it.

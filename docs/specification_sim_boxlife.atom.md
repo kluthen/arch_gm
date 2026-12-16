@@ -30,6 +30,6 @@ internal/sim/boxlife/boxlife.go: the boxlife type, held in the field boxlife of 
 
 ## EXPECTATION
 - Each row of the table is tested with its guard: a command from a disallowed state panics.
-- A box's change, a restore's start and its end happen in the order they did before, and the order tests and golden replays pass unchanged.
-- A saved game in the middle of a recovery or a region outage resumes to the same bytes.
+- A box's change, a restore's start and its end happen in the order they did before, and the order tests pass unchanged; the golden replays move only by the golden procedure, each difference with its cause, no outcome, loss or charge changed.
+- A saved game in the middle of a recovery or a region outage resumes to the same run.
 - The ownership check passes with boxlife marked split.

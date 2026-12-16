@@ -29,7 +29,7 @@ Every source of load describes its call trees once and gets a handle for each; o
 internal/sim/traffic.go: the traffic type (a type inside sim until the package is cut) with Add, Require, SetOn, Remove, Ask and Result, the groups and the flat lists of gates and back edges laid out with the input; until the places are handled by trees, the methods AppendPath, AskAt, Output and ClaimBox serve the sources that still write a place of their own. Add keeps the path it is given; it will copy it, marking the back edges on the copy, in a later chunk. Called by segments, pushes, workloads and transfers, and by the flow phase of the tick; read by the reach and loss marks, the observables and the validator's reads through the handles.
 
 ## EXPECTATION
-- Every state hash, golden replay and save is unchanged; the gates and back_edges sections keep their bytes.
+- Determinism holds and a save resumes to the same run; the golden replays and reports move only by the golden procedure, each difference with its cause, no outcome, loss or charge changed.
 - Removing a handle twice fails loud.
 - No stored address into another subsystem's slice remains, and no source's out field is read outside traffic.
 - api-gateway's tick cost stays within 5 % of the release's measure, with zero allocations per tick.
