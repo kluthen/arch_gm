@@ -48,6 +48,7 @@ func restoring(g *Game, i int) {
 // The first row: a change by command or fault, from any state but
 // restoring, empties the queues, gives a new generation and does not check
 // that the box can run.
+// @test-link [[specification_sim_boxlife]]
 func TestBoxlifeChangeEmptiesTheQueuesAndChecksNothing(t *testing.T) {
 	g, i := lifeGame(t)
 	g.boxlife.encrypt(i)
@@ -68,6 +69,7 @@ func TestBoxlifeChangeEmptiesTheQueuesAndChecksNothing(t *testing.T) {
 // auto-recovery when due, brings the box up with a new generation and its
 // queues kept; one that cannot run goes down by the first row; an earlier
 // generation is dropped; a due completion of a box in another state panics.
+// @test-link [[specification_sim_boxlife]]
 func TestBoxlifeCompletion(t *testing.T) {
 	for _, from := range []registry.BoxState{registry.BoxDown, registry.BoxRestarting} {
 		g, i := lifeGame(t)
@@ -109,6 +111,7 @@ func TestBoxlifeCompletion(t *testing.T) {
 
 // The third row: a recovery's start, from any state but restoring, empties
 // the queues and gives a new generation.
+// @test-link [[specification_sim_boxlife]]
 func TestBoxlifeRecoveryStarts(t *testing.T) {
 	g, i := lifeGame(t)
 	loaded(g, i)
@@ -125,6 +128,7 @@ func TestBoxlifeRecoveryStarts(t *testing.T) {
 // The fourth row: a recovery's end, from restoring, empties the queues,
 // gives a new generation, and puts a box that would be up and cannot run
 // down.
+// @test-link [[specification_sim_boxlife]]
 func TestBoxlifeRecoveryEnds(t *testing.T) {
 	for _, encrypted := range []bool{false, true} {
 		g, i := lifeGame(t)
@@ -151,6 +155,7 @@ func TestBoxlifeRecoveryEnds(t *testing.T) {
 // The fifth row: a data restore's end, from restoring, puts the box up with
 // a new generation, its queues not emptied and whether it can run not
 // checked: today's two exceptions, kept.
+// @test-link [[specification_sim_boxlife]]
 func TestBoxlifeDataRestoreEnds(t *testing.T) {
 	g, i := lifeGame(t)
 	restoring(g, i)
@@ -168,6 +173,7 @@ func TestBoxlifeDataRestoreEnds(t *testing.T) {
 
 // A completion scheduled before any row's transition is dropped: every row
 // gives a new generation.
+// @test-link [[specification_sim_boxlife]]
 func TestBoxlifeEveryRowDropsAnEarlierCompletion(t *testing.T) {
 	rows := map[string]func(g *Game, i int){
 		"change":     func(g *Game, i int) { g.boxlife.change(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false) },

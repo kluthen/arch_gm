@@ -3,6 +3,7 @@ id: specification_sim_clock
 status: DRAFT
 tags: [v0.5.2]
 parents:
+  - [[rule_real_utc_calendar]]
   - [[rule_tick_is_one_game_second]]
 dependents: []
 layer: ARCHITECTURE
@@ -24,7 +25,7 @@ A tick is turned into a UTC date, and a date into a tick, in one place that hold
 - The ownership table lists clock as an owner, its start and end instants being state, marked done and pointed at its package.
 
 ## TECHNICAL INTERFACE
-internal/sim/clock/clock.go: the clock type, its constructor with the span checks, instant, ticks-to and the day helpers sim's clock.go has today; internal/sim/clock.go keeps only what the coordinator adds.
+internal/sim/clock/clock.go: Clock, built by New(start, end) with the span checks, with Start, EndTick, Instant, TicksTo and EndsDay; EndsMinute, MaxTicks, SecondsPerMinute and SecondsPerDay. internal/sim/clock.go keeps only what the coordinator adds.
 
 ## EXPECTATION
 - A span not on whole minutes, empty, or over 366 days is refused with the same error as before.

@@ -5,6 +5,7 @@ version: 0.1
 human_name: Real UTC calendar, bounded span
 dependents:
   - [[entity_parameter_specification]]
+  - [[specification_sim_clock]]
 type: RULE
 layer: BUSINESS
 priority: 2

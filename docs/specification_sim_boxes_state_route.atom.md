@@ -24,7 +24,7 @@ A box's state is written at one place in the code, so reading that place shows e
 - boxes is not marked split in the ownership table while its state types are in sim: marking it there would make every coordinator function that touches a box a violation; it is marked when its package holds them.
 
 ## TECHNICAL INTERFACE
-internal/sim/boxes.go: the assigning method, called from internal/sim/boxlife.go alone; its name is fixed when it is built and recorded here then.
+internal/sim/fleet.go: the method fleet.setState(i, st), which assigns the state and gives a new generation; it is called from internal/sim/boxlife.go alone.
 
 ## EXPECTATION
 - A search of the engine finds one assignment of a box's state outside loading a save, inside that method.

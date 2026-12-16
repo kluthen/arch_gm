@@ -25,7 +25,7 @@ The game's notices are held in one outbox, in the order they were emitted, by a 
 - The ownership table lists the outbox's owner as notice, marked done.
 
 ## TECHNICAL INTERFACE
-internal/sim/notice/notice.go: the outbox (noticeOutbox in the table, by its name in the package), its emit and take-out operations and the notice types; internal/sim/notices.go keeps the kinds' aliases and the notices' wording. Game.TakeNotices stays the caller's hand-out.
+internal/sim/notice/notice.go: Kind, Severity (Info, Warning, Critical), Field, Notice and Outbox with Notify, Take, Len and Pending. internal/sim/notices.go keeps the names session reads (aliases of the package's types and constants for the severities, noticeOutbox for the outbox), the kinds' constants and the notices' wording. Game.TakeNotices stays the caller's hand-out.
 
 ## EXPECTATION
 - Notices emitted in one tick come out in the order emitted, and a second hand-out is empty.

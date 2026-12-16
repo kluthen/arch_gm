@@ -25,7 +25,7 @@ Every section of the saved state is written and read through one encoder and one
 - The encoding itself is unchanged by the move: the same state gives the same bytes.
 
 ## TECHNICAL INTERFACE
-internal/sim/codec/codec.go: the encoder (integer, float, byte, boolean, string, and a way to take its bytes) and the decoder (integer, float, byte, enumeration checked against its count, boolean, count checked against the bytes left, string, magic, a failure that keeps the first error, an end check that refuses trailing bytes), with their exported names fixed when the package is built and recorded here then. internal/sim/encode.go and decode.go call it; the section owners call it from their own packages.
+internal/sim/codec/codec.go: Encoder (its zero value is ready; Int, Float, Byte, Bool, String, Raw, Reset and Bytes) and NewDecoder([]byte) *Decoder with Decoder's Int, Float, Byte, Bool, String, Enum(n, what), Count(least), Magic, Done, Fail, Err and Left; ErrDecode, the error every refusal wraps ("sim: decoding"). internal/sim/encode.go and decode.go call it, sim naming its types encoder, decoder and errDecode by aliases; the section owners call it from their own packages.
 
 ## EXPECTATION
 - A state encoded before and after the move gives the same bytes, and the golden replays pass unchanged.
