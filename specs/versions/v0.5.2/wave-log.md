@@ -587,3 +587,20 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
 - **Plan v10** (spec-writer, 5efc9ad0): the preflight's Atoms lines
   (chunk 8 named `specification_sim_box_order`, the flow's layout
   order; moved to chunk 6; chunks 7 and 8 name their captures).
+- **Chunk 7 merged** (chunk-builder; 88597ae7, merge 6d370792). Done
+  when met: the three packages import nothing above them (`codec` and
+  `notice` the standard library, `clock` `calendar`); `notice` and
+  `clock` owners done with their `files` records; `codec` not in the
+  table; `session` unchanged, `sim` keeping the notice names and
+  `MaxTicks` (aliases, constants declared again). Pure move, no
+  re-record; `sim/codec`'s deps entry narrowed to `{}`. `codec`'s
+  names: `Encoder` (`Int`, `Float`, `Byte`, `Bool`, `String`, `Raw`,
+  `Reset`, `Bytes`), `NewDecoder`/`Decoder` (`Int`, `Float`, `Byte`,
+  `Bool`, `String`, `Enum`, `Count`, `Magic`, `Done`, `Fail`, `Err`,
+  `Left`), `ErrDecode`; `sim` aliases `encoder`, `decoder`,
+  `errDecode`. For the wave gate: the chunk's bench read first-server
+  ~7 % over M0 (368–371 ns/tick), interleaved 5–8 % over the w2 head,
+  on a loaded machine (chunk 6's probe benching at the same time);
+  `BenchmarkTick` at parity. M1 on an idle machine decides.
+  Figures: 1 agents, 62 tool calls, 5.0M tokens in / 34k out, max
+  context 109k, $1.10 at API prices.

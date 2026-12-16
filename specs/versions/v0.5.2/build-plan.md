@@ -524,7 +524,7 @@ Architecture doc: none
 
 ### Chunk 7 — The three leaves: `codec`, `notice`, `clock`
 
-Status: in progress
+Status: merged (w2, 6d370792)
 Wave: 2
 Owner: builder
 Depends on: chunks 1, 2
@@ -565,10 +565,13 @@ Architecture doc: §2, §3, §6
   state, fixed at build); `codec` not in the table; `session` still
   imports only `sim` of the engine; everything passes.
 - Verification: chunk checks.
+- Record: 88597ae7, merged 6d370792. A pure move, no re-record. No
+  difference from the spec or the design. `sim/codec`'s deps entry
+  narrowed to none (it imports nothing).
 
 ### Chunk 8 — `boxlife`: one guarded route for a box's state
 
-Status: planned
+Status: in progress
 Wave: 2
 Owner: senior (the order of a box's change and of a restore's start and end; every transition's generation)
 Depends on: chunks 1, 3, 4, 7
