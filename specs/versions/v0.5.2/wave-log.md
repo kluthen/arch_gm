@@ -652,3 +652,13 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
 - **G5, cut 0** (chunks 1–7): each guard shown to fail on a planted
   fault and each order test on its reversal (wave 1); the probe
   reported (chunk 6). Met; confirmed at this wave's gate.
+- **Plan v12** (spec-writer, 3a973fa1; spec D606, a precision implied by
+  MS §4 item 2: inside a group, trees keep their source's order, the
+  transfers durability's visiting order; MS §7.2 and design §4.2 gain a
+  sentence each). Chunk 14: the probe's findings (a double removal fails
+  loud, a push's copy sets no box field, the `out` readers through the
+  handles, no slot reuse), the cost remedies, the bench as its point.
+  Chunk 16: the visiting order, one description per transfer, the D-a
+  fixture as a save-and-resume test shown to fail on the add order,
+  `TestOrderEgressBeforeFinish` through a describing surface (else G7).
+  `chunk-cost plan`: 14 at 215k, 16 at 194k, both `listed>8`.
