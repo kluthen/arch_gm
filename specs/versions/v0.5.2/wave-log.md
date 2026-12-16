@@ -777,3 +777,18 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
 | driver (top level) | driver session 24a36e33 | 45 | 161k | $3.06 |
 | architect | v0.5.2 wave 2 structural review | 46 | 149k | $2.30 |
 | chunk-builder | v0.5.2 chunk 7 build | 62 | 109k | $1.10 |
+
+- **The owner's answers, 2026-12-16:** the Go benchmarks accepted and
+  watched (spec D607: M1 gates on the scenarios; every gate records the
+  Go benchmarks best of three against M0 and the last gate); the moved
+  subsystems' fields kept grouped in one embedded struct, `Game` never
+  over 25 fields, no G8 raise (spec D608; chunks 13, 20, 27 revised,
+  chunk 20's line spec-writer's reading). Plan v14 (spec-writer,
+  595017bc). Four captures promoted to REVIEW (documentalist, ea3f2cbf);
+  `specification_sim_boxes_state_route` DRAFT until chunk 11. Merge into
+  `main` on the owner's word; no push.
+- **For the next driver:** wave 3 is chunks 9, 10 (9 before 10). Open
+  gates: G3 (standing), G5 (cut 1 ends at chunk 13), G6, G7, G8, G9. No
+  branch left but `main`. Baseline for wave 3's Go benchmarks: this
+  gate's best of three (above). Chunk 10 breaks the site → `hwPorts` →
+  `boxlife` link; its Changes now include `recovery.go` (plan v13).
