@@ -1,7 +1,8 @@
 # v0.5.2 phase 1: the engine's coupling as measured
 
 Status: **reviewed by the owner** (2026-12-15), with the additions marked
-in §4.2 C and §10. Phase 1 of the
+in §4.2 C and §10; §6 rows 1 and 3 amended by the owner's ruling of
+2026-12-16 (spec D592). Phase 1 of the
 [brief](fable-brief.md): what `internal/sim` is today, no design. Code
 measured: `main` at 120b56f4. Phase 2 is [design.md](design.md).
 
@@ -265,9 +266,9 @@ and each crosses a subsystem boundary.
 
 | # | Where | Order |
 |---|---|---|
-| 1 | `changeBox` | the hardware's end of boot, the box, its I/O backlog |
+| 1 | `changeBox` | the hardware's end of boot, then the box. The box (`fleet.change`) and its I/O backlog (`dropIO`) **commute**: `fleet.change` writes only the box and the fleet's sizes; `dropIO` zeroes the box's I/O backlog and reads no box field; the backlog is read only by `diskInput`, `keepIO` and the codec. The swap passes the suites |
 | 2 | `failPart` | part failed and array lost; the box settled (a restore aborted, its notice); **then** the data lost, its notice; then the plan |
-| 3 | `powerOff`, `powerReturns` | the site's power first, then its boxes in scenario order, each seeing the new power |
+| 3 | `powerOff`, `powerReturns` | power off: the site's power first, then its boxes in scenario order, each seeing the new power. Power back: the site's power and its boxes **commute**: `powerReturns` reads the old state before its write in either order; the boxes' path (`endBoot`, `fleet.change`, `dropIO`) reads none of the site's power fields, which a box reads only from its boot's end on, a later tick. The swap passes the suites |
 | 4 | `endReinstall` | array remade, notice, can it run, the box changed, then the box's new `pending` read back into the work record |
 | 5 | `beginRestore` | record, recovery record, box restoring, losses covered, restock, expected end read, notice |
 | 6 | `finishRestore` | record gone, restock, box up, the copy's test, broken backup revealed, data size, losses settled, outcome, notice |
@@ -279,6 +280,10 @@ and each crosses a subsystem boundary.
 | 12 | minute | segments, copies expired, shipping, data growth, sensors, unseen boxes, minute recorded, workloads, conditionals, resets |
 | 13 | transfer sequence numbers | taken by shipping, runs and restores from one saved counter, so their order is state |
 | 14 | ledger entries | booked at the moment of the event by trips, orders, hands, couriers, egress, refunds |
+
+The two orders marked **commute** have no order test (spec D592); the
+proofs are in the [wave log](wave-log.md), wave 1, "Chunk 3, the
+senior's resume".
 
 **Timing that is free.** The `Unreached` and `Lost` marks are only an
 input of `flow.Run` (§4.2 B), so when they are recomputed before it is not

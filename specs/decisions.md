@@ -2236,3 +2236,22 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   (signed off, D588) and the [build plan](versions/v0.5.2/build-plan.md)
   v4, as amended by D585–D587, D589 and D590; gate G1 cleared. Owner's
   ruling.
+- **D592 (2026-12-16): an order proven to commute counts as met; it
+  gets no order test.** The proof: the state each side reads and writes
+  named, the two sets shown disjoint, the swap shown passing the suites;
+  a claim without it is still a stop. Holds for every later order test.
+  Owner's ruling on wave 1's stop. Now in: v0.5.2 [map](versions/v0.5.2/map.md)
+  §6 rows 1 and 3; [master spec](versions/v0.5.2/master-spec.md) §14.1,
+  §17 item 2; [build plan](versions/v0.5.2/build-plan.md) Read first, chunks 3–5.
+- **D593 (2026-12-16): a stop on one chunk holds only that chunk and its
+  dependents; the wave's independent chunks go on.** A driving rule for
+  v0.5.2. Owner's ruling. Now in: v0.5.2
+  [build plan](versions/v0.5.2/build-plan.md) workflow deltas.
+- **D594 (2026-12-16): ISS-014 is a bug, fixed after v0.5.2 with
+  ISS-013.** A lost array loses its data whatever lost it. Owner's
+  ruling. Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md)
+  §2 (out of scope).
+- **D595 (2026-12-16): `Game`'s method count is the per-type check's,
+  485.** The shape tool's count is the measure; MS §13.1 said 497.
+  Owner's ruling. Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §13.1.

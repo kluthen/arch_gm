@@ -1,9 +1,10 @@
 # v0.5.2 — Build plan
 
-Status: v4 (2026-12-15): **approved by the owner, ready to build**
-(spec D591, G1 done); the ownership line on chunks 7, 8, 11, 18, 21
-(spec D590). v3: the exceptions list (spec D589); v2: the architect's
-review (spec D585–D587). From the [master spec](master-spec.md) (MS)
+Status: v5 (2026-12-16): the owner's rulings on wave 1's stop: an order
+proven to commute counts as met (spec D592; Read first, chunks 3–5); a
+stop holds only its chunk and its dependents (spec D593; workflow
+deltas). v4 (2026-12-15): **approved by the owner, ready to build**
+(spec D591, G1 done). From the [master spec](master-spec.md) (MS)
 and the approved [design](design.md) with the owner's rulings (spec
 D578–D582) and spec D583.
 
@@ -35,6 +36,10 @@ corrected.
   orders a cut must keep; wave 1 pins each with a test shown to fail on
   its reversal. A chunk that would change an order test's expectation
   has changed behaviour: it stops and reports.
+- **An order proven to commute counts as met** (spec D592): the commit
+  message names the state each side reads and writes, shows the two
+  sets disjoint and the swap passing the chunk checks' tests; it gets no
+  order test. A claim without that proof is a stop.
 - **Where the owner's rulings amend the design:** the coordinator's
   table of facts is MS §6.1, not design §3.1 (every box fact goes to
   `boxlife`; the hand-on rule); the probe before the flow's cut is
@@ -152,6 +157,9 @@ which holds the five guards cut 1 needs.
   reads `view`, `session`, `avail` and `validate` use).
 - **Performance figures** on the reference machine, processor and
   versions recorded; a virtual machine's figure never gates.
+- **A stop holds only its chunk** (spec D593): a stop on one chunk holds
+  that chunk and the chunks that depend on it; the wave's independent
+  chunks go on.
 - **Escalation:** a chunk owner who finds the work would change a golden
   byte, a report, a schema or an order test's expectation stops and
   reports.
@@ -298,7 +306,10 @@ Architecture doc: none
 - Atoms: `rule_failures_on_one_tick_ordered`,
   `rule_hardware_instants_order_in_a_tick`, `rule_order_part_action`.
 - Done when: rows 1–4 and the failed rebuild each pinned, each shown to
-  fail on its reversal.
+  fail on its reversal, but for the two orders proven to commute (spec
+  D592; [map §6](map.md#6-the-order-of-effects-a-cut-must-keep) rows 1
+  and 3): row 1's box change against `dropIO`, row 3's power return
+  against the boxes.
 - Verification: chunk checks.
 
 ### Chunk 4 — Order tests: restores, ransomware, a region's outage
@@ -323,7 +334,8 @@ Architecture doc: none
 - Spec sections: [MS §6.3](master-spec.md#63-why-the-order-is-kept);
   definition of done item 2.
 - Atoms: none expected.
-- Done when: rows 5–8 each pinned and shown to fail on its reversal.
+- Done when: rows 5–8 each pinned and shown to fail on its reversal, or
+  proven to commute, the proof in the commit message (Read first).
 - Verification: chunk checks.
 
 ### Chunk 5 — Order tests: the run phase, the flow, the minute, counters and the ledger
@@ -352,7 +364,8 @@ Architecture doc: none
 - Spec sections: [MS §7.4](master-spec.md#74-why-the-order-is-kept);
   definition of done item 2.
 - Atoms: `rule_tick_processing_order`, `rule_segment_minute_order`.
-- Done when: rows 9–14 each pinned and shown to fail on its reversal.
+- Done when: rows 9–14 each pinned and shown to fail on its reversal, or
+  proven to commute, the proof in the commit message (Read first).
 - Verification: chunk checks.
 
 ### Chunk 6 — The probe of the flow's values and the transfers

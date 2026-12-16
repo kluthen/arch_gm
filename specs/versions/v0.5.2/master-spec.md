@@ -1,6 +1,8 @@
 # arch_gm v0.5.2 — master spec: the engine reorganized
 
-**For the owner's approval** (2026-12-15). Written from the approved
+**Approved by the owner** (2026-12-15, spec D591); amended by the
+owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
+2, 13.1, 14.1, 17). Written from the approved
 [design](design.md) and the owner's rulings on it; the
 [coupling map](map.md) is its measured ground, the
 [brief](fable-brief.md) its goal and fixed constraints. The
@@ -76,6 +78,12 @@ cut demands it, so that:
 - The stale hardware revision after an image restore
   ([issue](../../../issues/ISS-013_20261215_hardware_rev_stale_after_recovery.md)):
   v0.5.2 reproduces it; it is fixed after v0.5.2, as its own change.
+- A rebuild lost to an unreadable sector loses the array without losing
+  its data
+  ([issue](../../../issues/ISS-014_20261215_rebuild_hit_loses_array_without_data_lost.md)):
+  a bug (a lost array loses its data whatever lost it); v0.5.2
+  reproduces it; it is fixed after v0.5.2, with the stale hardware
+  revision.
 - Whether a box should come back up after a data restore without the
   "can it run" check (section 6.2, last row): kept as today, a question
   for after this release.
@@ -528,8 +536,9 @@ anyone's, and a type at or under its limit loses its line.
 **Its opening content (the owner's ruling):** every type over a limit
 when the check lands is listed at its current count, as a ceiling that
 only falls; the aim is for each to go down. In the engine: the game
-object (497 methods, 25 fields), the site hardware (132 methods), the
-market (118 methods), the hardware state (27 fields), the restore
+object (485 methods, as the per-type check counts them; 25 fields),
+the site hardware (132 methods), the market (118 methods), the
+hardware state (27 fields), the restore
 record (24 fields), each line naming the cut that removes it. Outside
 the engine: the live game (45 methods, 23 fields), the scenario decoder
 (46 methods), the scenario's semantic checks (67 methods), the session
@@ -573,7 +582,10 @@ subsystems are packages.
   hardware change: the facts handed on in reverse order still pass the
   tests of `sim`, `save`, `validate`, `session` and `view`, and
   `make check-reports`. So each order test is shown, when written, to fail
-  on the reversed order.
+  on the reversed order. **An order proven to commute counts as met and
+  gets no order test:** the state each side reads and writes named, the
+  two sets shown disjoint, and the swap shown passing the suites. A claim
+  without that proof is not met.
 - The three leaves moved: `codec`, `notice`, `clock`.
 - **The probe of the flow's values (section 14.2).**
 
@@ -660,7 +672,8 @@ become their own version):
    for Go types have left the ratchet; `CLAUDE.md`'s "Size" rule and
    `docs/quality.md` say so.
 2. An order test exists for every order of the map's order table, each
-   shown to fail on the reversed order; all pass.
+   shown to fail on the reversed order, except an order proven to
+   commute (section 14.1); all pass.
 3. The probe of section 14.2 was run and reported before cut 2 started.
 4. `codec`, `notice`, `clock`, `boxes`, `books`, `site`, `disks`,
    `boxlife`, `traffic`, `workloads` and `durability` are packages under
