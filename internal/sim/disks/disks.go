@@ -6,6 +6,7 @@ package disks
 // cloud object storage's stored GB-days billed on the 1st.
 //
 // @spec-link [[specification_sim_disks]]
+// @spec-link [[specification_sim_disks_api]]
 // @spec-link [[rule_disk_io_is_a_queue]]
 // @spec-link [[rule_disk_full_rejects_writes]]
 // @spec-link [[rule_disk_gauge_host_metric]]
