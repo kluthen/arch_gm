@@ -120,7 +120,7 @@ func TestLineSubscribedInPlay(t *testing.T) {
 		t.Errorf("before: %+v", rows)
 	}
 	i := (&entryGame{g: g}).InstallPart("line2", registry.PlaceSite, 0, "isp-pro")
-	g.hardware.hw.parts[i].fee = 70 * money.MicrosPerUnit
+	g.forcePartFee(i, 70*money.MicrosPerUnit)
 	line2 := line1
 	line2.Subject = "line2"
 	if rows := serviceFeeRows(g); !slices.Equal(rows, []ledger.Upcoming{line1, line2, contract}) {

@@ -56,7 +56,7 @@ func TestFactOfNoKindHasNoRoute(t *testing.T) {
 // @test-link [[specification_sim_site_facts]]
 func TestAPartFailingRecordsItsFactsInOrder(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true})
-	if !g.hardware.failPart(partD1) || !g.hardware.failPart(partD2) {
+	if !g.hardware.FailPart(partD1) || !g.hardware.FailPart(partD2) {
 		t.Fatal("a disk already failed")
 	}
 	var got []factKind

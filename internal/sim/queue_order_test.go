@@ -36,8 +36,9 @@ func TestSameTickOrder(t *testing.T) {
 				const at = 700
 				g.forceBoxPending(1, at)
 				g.forceBoxPending(0, at)
-				g.hardware.hw.parts[partP1].pending, g.hardware.hw.parts[partD1].pending = at, at
-				g.hardware.hw.sites[0].cutEnd = at
+				g.forcePartPending(partP1, at)
+				g.forcePartPending(partD1, at)
+				g.forceSiteCutEnd(0, at)
 				g.afterSite(0)
 				return g, at
 			},
@@ -58,12 +59,12 @@ func TestSameTickOrder(t *testing.T) {
 				const at = 700
 				app := boxIndex(t, g, "app")
 				g.forceBoxPending(app, at)
-				g.hardware.hw.sites[0].cutEnd = at
-				g.hardware.hw.tickets = append(g.hardware.hw.tickets, hwTicket{part: partP1, expected: at, status: ticketOpen, knownAt: -1, closed: -1})
-				g.hardware.hw.orders = append(g.hardware.hw.orders, order{count: 1, at: at})
-				g.hardware.hw.trip = &trip{arrive: at}
-				*g.hardware.work(app) = hwWork{kind: workRebuild, end: at}
-				g.hardware.hw.parts[partD2].pending = at
+				g.forceSiteCutEnd(0, at)
+				g.forceOpenTicket(partP1, at)
+				g.forceOrder(at)
+				g.forceTrip(at)
+				g.forceRebuildWork(app, at)
+				g.forcePartPending(partD2, at)
 				g.afterSite(0)
 				return g, at
 			},
@@ -196,7 +197,7 @@ func describe(g *Game, e entry) string {
 		on := fmt.Sprint(e.seq)
 		switch e.kind {
 		case entryFailure:
-			on = g.hardware.hw.parts[e.seq].id
+			on = g.hardware.Reads().PartID(int(e.seq))
 		case entryPower:
 			on = "site " + on
 		case entryTicket:

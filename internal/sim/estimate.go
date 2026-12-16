@@ -247,7 +247,7 @@ func (g *Game) targetEstimate(set registry.PolicySettings, k int, t string, src 
 		from = g.targetBox(set.Where[0])
 		asked = g.writeMBs(set.Where[0], from)
 	}
-	if g.hardware.place(from) == outside && g.hardware.place(box) != outside {
+	if g.hardware.Place(from) == outside && g.hardware.Place(box) != outside {
 		te.EgressGB = e.RunGB
 		te.EgressPerRun = money.Amount(math.Floor(e.RunGB * float64(ledger.EgressPerGB)))
 	}
@@ -320,7 +320,7 @@ func (g *Game) writeMBs(t string, box int) float64 {
 // internet line's, at each end on a site; between two cloud boxes, a
 // cloud line's.
 func (g *Game) lineMBs(a, b int) float64 {
-	pa, pb := g.hardware.place(a), g.hardware.place(b)
+	pa, pb := g.hardware.Place(a), g.hardware.Place(b)
 	switch {
 	case pa == outside && pb == outside:
 		return cloudLineMbps / 8.0

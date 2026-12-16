@@ -141,7 +141,7 @@ func TestTicketResolvedOnItsClock(t *testing.T) {
 				t.Fatalf("tickets %+v, want %+v", got, tk)
 			}
 			stepTo(t, g, mondayFive)
-			if g.hardware.hw.parts[partLine1].failed == false || len(ticketNotices(g)) != 0 {
+			if g.hardware.Reads().PartFailed(partLine1) == false || len(ticketNotices(g)) != 0 {
 				t.Fatal("the line restored before the clock's end")
 			}
 			stepTo(t, g, mondayFive+1)
@@ -355,12 +355,12 @@ func TestTicketRestores(t *testing.T) {
 	g = ticketGame(t)
 	step(t, g, 9*3600)
 	only(t, act(t, g, openTicketOn("line1", "")))
-	g.hardware.hw.tickets[0].expected = g.Tick() - 1
+	g.forceTicketExpected(0, g.Tick()-1)
 	if _, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs()); err == nil {
 		t.Error("an open ticket expected in the past restored")
 	}
-	g.hardware.hw.tickets[0].expected = end
-	g.hardware.hw.tickets[0].supplier = 5
+	g.forceTicketExpected(0, end)
+	g.forceTicketSupplier(0, 5)
 	if _, err := Restore(g.sc, g.set, g.Encode(), g.EncodeOutputs()); err == nil {
 		t.Error("a ticket with supplier 5 restored")
 	}

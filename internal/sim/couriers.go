@@ -72,7 +72,7 @@ func (g *Game) Disks() []DiskInfo {
 		case m.to >= 0:
 			d.CarriedTo = g.sc.Hardware.Sites[m.to].ID
 		case m.to == -1:
-			d.CarriedTo = g.sc.Hardware.Sites[g.hardware.place(p.at)].ID
+			d.CarriedTo = g.sc.Hardware.Sites[g.hardware.Place(p.at)].ID
 		}
 		out = append(out, d)
 	}
@@ -185,7 +185,7 @@ func (g *Game) sendCourier(part, to int, t int64) {
 	m := g.medium(part)
 	dest := to
 	if to < 0 {
-		dest = g.hardware.place(g.hardware.hw.parts[part].at)
+		dest = g.hardware.Place(g.hardware.hw.parts[part].at)
 	}
 	st := g.sc.Hardware.Sites[dest]
 	m.to, m.arrives = to, t+seconds(st.Travel.Time)

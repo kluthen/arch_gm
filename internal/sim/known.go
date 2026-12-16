@@ -89,7 +89,7 @@ func (s *siteHardware) shownAction(i int) (OwnAction, bool) {
 		return a, true
 	}
 	if s.siteBox(i) && s.boxes.State(i) == registry.BoxRestarting && !s.boxes.Own(i) &&
-		(s.work(i).playerBoot || s.knownSite(s.place(i))) {
+		(s.work(i).playerBoot || s.knownSite(s.Place(i))) {
 		return OwnAction{Kind: actionBoot, UpAt: s.boxes.Pending(i), Started: s.bootStart(i)}, true
 	}
 	return OwnAction{}, false
@@ -171,7 +171,7 @@ func (s *siteHardware) followKnown() {
 	}
 	k := &s.hw.known
 	k.dirty = false
-	k.scratch = s.project(k.scratch[:0])
+	k.scratch = s.Project(k.scratch[:0])
 	if !slices.Equal(k.scratch, k.kept) {
 		k.rev++
 		k.kept, k.scratch = k.scratch, k.kept
@@ -187,11 +187,11 @@ func (s *siteHardware) keepKnown(r Reacher) {
 	}
 	k := &s.hw.known
 	k.dirty = false
-	k.kept = s.project(k.kept[:0])
+	k.kept = s.Project(k.kept[:0])
 	s.markUnseen(r)
 }
 
-// project appends the known-state projection to p: the player's place and
+// Project appends the known-state projection to p: the player's place and
 // trip; per site whether it is known and, where it is, its power and the
 // end of its battery; per part its model and install instant, and its
 // status where its site is known; per site box its array's state where
@@ -200,7 +200,7 @@ func (s *siteHardware) keepKnown(r Reacher) {
 // of the rebuild, reinstall or boot the view shows. Lists are prefixed
 // with their length, so two projections are equal exactly when the player
 // could tell no difference.
-func (s *siteHardware) project(p []int64) []int64 {
+func (s *siteHardware) Project(p []int64) []int64 {
 	hw := s.hw
 	p = append(p, int64(hw.playerAt))
 	if tr := hw.trip; tr != nil {
@@ -230,7 +230,7 @@ func (s *siteHardware) project(p []int64) []int64 {
 		}
 	}
 	for i := range s.boxes.Count() {
-		if s.siteBox(i) && known[s.place(i)] {
+		if s.siteBox(i) && known[s.Place(i)] {
 			p = append(p, arrayCodes[s.arrayState(i)])
 		}
 	}

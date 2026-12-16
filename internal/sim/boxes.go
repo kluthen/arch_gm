@@ -61,7 +61,7 @@ func (e *entryGame) Change(box int, c registry.BoxChange) {
 // facts (afterSite).
 func (e *entryGame) FailPart(part int) bool {
 	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.failPart(part)
+	effect := e.g.hardware.FailPart(part)
 	e.g.afterSite(n)
 	return effect
 }
@@ -92,7 +92,7 @@ func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, mod
 // the event being fired and its occurrence.
 func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
 	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.cutPower(site, e.g.drawDuration(e.origin, d), e.g.tick)
+	effect := e.g.hardware.CutPower(site, e.g.drawDuration(e.origin, d), e.g.tick)
 	if effect {
 		e.g.afterSite(n)
 	}

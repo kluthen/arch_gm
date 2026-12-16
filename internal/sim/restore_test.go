@@ -538,7 +538,7 @@ func TestRestoreFromACarriedDiskFetchesIt(t *testing.T) {
 			t.Fatalf("restore stuck: %+v disk %+v transfers %+v", g.dur.restores[0], diskInfo(t, g, "r1"), g.dur.transfers)
 		}
 	}
-	if want := start + 2700 + seconds(g.sc.Hardware.Sites[g.hardware.place(boxIndex(t, g, "db"))].Travel.Time); copying != want {
+	if want := start + 2700 + seconds(g.sc.Hardware.Sites[g.hardware.Place(boxIndex(t, g, "db"))].Travel.Time); copying != want {
 		t.Errorf("the copy phase began at tick %d; want %d, after the start and the courier's trip back to the box's site", copying, want)
 	}
 	if d := diskInfo(t, g, "r1"); d.Offline || d.At != "" {
@@ -633,11 +633,7 @@ func TestRestoreWithNoRateHasNoExpectedEnd(t *testing.T) {
 	g := dbRemovableGame(t, "[removable.db]")
 	runBackup(t, g, "db-img")
 	// the copy's source has no rate: the disk it is read from reads at none
-	for i := range g.hardware.hw.parts {
-		if m := g.hardware.hw.models[g.hardware.hw.parts[i].model]; m.Removable != nil {
-			m.Removable.MBs = 0
-		}
-	}
+	g.forceNoRemovableRate()
 	g.TakeNotices()
 	copyAt := g.Copies()[0].At.UTC().Format("2006-01-02T15:04:05Z")
 	ns := startRestore(t, g, "db", map[string]string{"what": "data.dbdata", "policy": "db-img", "at": copyAt, "from": "removable.db"})

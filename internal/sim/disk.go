@@ -109,7 +109,7 @@ func (d *disks) build(boxes *boxes.Fleet, site *siteHardware, sc *scenario.Scena
 			d.dataAt[i] = len(d.data)
 			d.data = append(d.data, dataState{id: b.Data.ID, box: i, gb: b.Data.GB})
 		}
-		if site.place(i) == outside && boxes.Stores(i) {
+		if site.Place(i) == outside && boxes.Stores(i) {
 			d.clouds = append(d.clouds, i)
 		}
 	}

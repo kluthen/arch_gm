@@ -344,7 +344,7 @@ func (g *Game) wayFails(x *transfer) string {
 	switch {
 	case !serves(x.from):
 		return reasonSourceDown
-	case x.from != to && g.hardware.hw != nil && !g.hardware.reaches(g.hardware.place(x.from), g.hardware.place(to)):
+	case x.from != to && g.hardware.hw != nil && !g.hardware.reaches(g.hardware.Place(x.from), g.hardware.Place(to)):
 		return reasonLineDown
 	case !toServes(to):
 		return reasonUnreachable
@@ -435,7 +435,7 @@ func (g *Game) chargeEgress(x *transfer) {
 // leavesCloud tells whether transfer x moves data out of the cloud for a
 // site.
 func (g *Game) leavesCloud(x *transfer) bool {
-	return g.hardware.place(x.from) == outside && g.hardware.place(g.targetBox(x.to)) != outside
+	return g.hardware.Place(x.from) == outside && g.hardware.Place(g.targetBox(x.to)) != outside
 }
 
 // reachTransfers marks the boxes the transfers' classes load.
@@ -553,7 +553,7 @@ const (
 // box; within a site, its switch; between two cloud boxes, their cloud
 // line; otherwise each end's site's internet line.
 func (g *Game) lines(a, b int) []lineKey {
-	pa, pb := g.hardware.place(a), g.hardware.place(b)
+	pa, pb := g.hardware.Place(a), g.hardware.Place(b)
 	switch {
 	case a == b:
 		return nil

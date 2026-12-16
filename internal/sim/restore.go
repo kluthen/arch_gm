@@ -693,7 +693,7 @@ func (g *Game) expectedEnd(r *restoreState) int64 {
 		case m.to != noTrip:
 			end += max(m.arrives-g.tick, 0)
 		case m.at >= 0:
-			end += seconds(g.sc.Hardware.Sites[g.hardware.place(g.hardware.hw.parts[r.disk].at)].Travel.Time)
+			end += seconds(g.sc.Hardware.Sites[g.hardware.Place(g.hardware.hw.parts[r.disk].at)].Travel.Time)
 		}
 	}
 	none := false

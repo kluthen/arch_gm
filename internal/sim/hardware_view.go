@@ -36,7 +36,7 @@ func (g *Game) PartPlace(i int) (site, box int) {
 	if p.place == registry.PlaceSite {
 		return p.at, -1
 	}
-	return g.hardware.place(p.at), p.at
+	return g.hardware.Place(p.at), p.at
 }
 
 // PartFee is the monthly fee part i pays and whether it pays one: a line

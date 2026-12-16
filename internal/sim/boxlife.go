@@ -244,7 +244,7 @@ func (l *boxlife) reachedByCallers(i int) bool {
 
 // regionBlocks tells whether a region outage in progress cuts box i off: a
 // box with no site, in the cloud.
-func (l *boxlife) regionBlocks(i int) bool { return l.regionUntil > 0 && l.site.place(i) == outside }
+func (l *boxlife) regionBlocks(i int) bool { return l.regionUntil > 0 && l.site.Place(i) == outside }
 
 // hasPower tells whether box i has its power: a box with no site always; a
 // site box with its site on and a working power supply. A restoring box is
