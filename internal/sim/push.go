@@ -116,13 +116,12 @@ func (e *entryGame) StartPush(segment int, p registry.Push) {
 }
 
 // startPush puts a push on the running list from the current tick, adds
-// its copies of its segment's journeys to the flow's plan, lays the flow
-// out again with them and, announced at_start, emits
+// its copies of its segment's journeys to the flow's plan, laid out from
+// the tick's layout step, and, announced at_start, emits
 // marketing_push_started.
 func (g *Game) startPush(o pushOrigin, segment int, p registry.Push) {
 	g.market.startPush(o, segment, p, g.tick)
 	g.addPushTrees(&g.market.pushes[len(g.market.pushes)-1])
-	g.layoutFlow()
 	g.market.pushStartedAtStart(g.tick)
 }
 
@@ -164,27 +163,10 @@ func (m *market) pushStartedAtStart(t int64) {
 	}
 }
 
-// pushFlow runs at the start of the flow phase of tick t: the pushes no
-// visitor is left of leave the list, the flow laid out again without them,
-// then each push's journeys get their arrivals, the visitors times the
-// journey's requests per customer per second, at full activity.
-func (g *Game) pushFlow(t int64) {
-	if !g.market.pushesRunning() {
-		return
-	}
-	if g.endPushes(t) {
-		g.layoutFlow()
-	}
-	g.market.pushArrivals(t, &g.traffic)
-}
-
-// pushesRunning reports whether a push is running.
-func (m *market) pushesRunning() bool { return len(m.pushes) > 0 }
-
-// endPushes takes the pushes no visitor is left of at tick t off the list,
-// their copies out of the flow's plan, and reports whether one left, the
-// flow to be laid out again.
-func (g *Game) endPushes(t int64) bool {
+// endPushes runs at the end of the run phase of tick t, before its layout:
+// the pushes no visitor is left of leave the list, their copies out of the
+// flow's plan.
+func (g *Game) endPushes(t int64) {
 	ended := false
 	for i := range g.market.pushes {
 		if p := &g.market.pushes[i]; t >= p.end() {
@@ -195,7 +177,6 @@ func (g *Game) endPushes(t int64) bool {
 	if ended {
 		g.market.endPushes(t)
 	}
-	return ended
 }
 
 // endPushes takes the pushes no visitor is left of at tick t off the list.
@@ -410,7 +391,6 @@ var pushesSection = &optionalSection{
 		for i := range g.market.pushes {
 			g.addPushTrees(&g.market.pushes[i])
 		}
-		g.layoutFlow()
 	},
 }
 

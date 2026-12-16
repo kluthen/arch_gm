@@ -29,9 +29,6 @@ type durability struct {
 // flowPlan is the flow's plan (traffic) and its groups, the boxes' metering
 // order, the workloads and the third parties.
 type flowPlan struct {
-	// lostMarked tells that some class of the flow's input carries a lost
-	// share, which marking resets once nothing is lost.
-	lostMarked bool
 	// traffic holds the call trees, their values and the flow's input and
 	// outputs (traffic.go); groups are its groups, registered at build in
 	// the layout's order.

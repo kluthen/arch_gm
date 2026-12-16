@@ -45,11 +45,11 @@ done  boxlife
 
 # traffic is a type of sim (chunk 14): its own functions are its methods, in
 # traffic.go, and the layout's and the back_edges section's, in
-# layout_index.go; the sources reach its trees through its handles.
-# flowPlan, the struct that holds it beside the workloads, is the
-# coordinator's.
+# layout_index.go; the sources reach its trees through its handles. Its
+# marks (chunk 15) are its own, in traffic.go. flowPlan, the struct that
+# holds it beside the workloads, is the coordinator's.
 owner traffic
-type  traffic internal/sim traffic treeState boxRef backRef layoutOf callGraph
+type  traffic internal/sim traffic treeState boxRef backRef layoutOf callGraph marks
 files traffic internal/sim/traffic.go internal/sim/layout_index.go
 split traffic
 

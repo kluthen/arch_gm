@@ -90,7 +90,6 @@ func (g *Game) reinstallSeconds(i int) int64 {
 func (g *Game) beginReinstall(i int, t int64) {
 	ends := t + g.reinstallSeconds(i)
 	g.boxlife.BeginReinstall(i, t, ends)
-	g.markReach()
 	box, what := g.fleet.ID(i), registry.WhatImage+g.fleet.ID(i)
 	end := registry.InstantText(g.clock.Instant(ends))
 	g.notify(NoticeRestoreStarted, Info, fmt.Sprintf("Reinstall of %s started; it ends about %s.", box, end),
@@ -98,18 +97,16 @@ func (g *Game) beginReinstall(i int, t int64) {
 }
 
 // enterRestoring puts box i restoring (boxlife's recovery start: nothing in
-// its queues, a new generation), then reach re-marked.
+// its queues, a new generation).
 func (g *Game) enterRestoring(i int) {
 	g.boxlife.StartRecovery(i)
-	g.markReach()
 }
 
 // leaveRestoring puts box i, which was restoring, in state to (boxlife's
 // recovery end: nothing in its queues, a new generation, an up box that
-// cannot run down), then reach re-marked.
+// cannot run down).
 func (g *Game) leaveRestoring(i int, to registry.BoxState) {
 	g.boxlife.EndRecovery(i, to)
-	g.markReach()
 }
 
 // recoveryPhase ends, at t, each reinstall whose time has passed, the boxes

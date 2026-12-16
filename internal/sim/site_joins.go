@@ -95,34 +95,28 @@ func (g *Game) buildReach() {
 	g.afterSite(n)
 }
 
-// markReach marks each call class of the flow's input its call cannot
-// reach as unreached: it fails, and the box's other classes are served. It
-// follows the site's replan where the site set its reach flags (afterSite).
-func (g *Game) markReach() {
-	defer g.markRestoring()
-	defer g.markLost()
-	if !g.hardware.Reads().Views().HasCallers() {
-		return
+// siteReach is the site's answer to traffic's marks: whether a call
+// reaches its box, and the site's revision, moving at each replan that
+// sets the boxes' reach flags.
+type siteReach struct{ s *site.Hardware }
+
+func (r siteReach) Rev() uint64                   { return r.s.Reads().Rev() }
+func (r siteReach) CallReaches(from, to int) bool { return r.s.CallReaches(from, to) }
+
+// markFrom hands traffic what its marks read: the site's reach once the
+// boxes' callers are known, a game with hardware; the boxes' life when a
+// box can be restoring for them, a game with hardware or backups. It runs
+// once the reach and the disks are built.
+func (g *Game) markFrom() {
+	var s siteMarks
+	var l lifeMarks
+	if g.hardware.Reads().Views().HasCallers() {
+		s = siteReach{&g.hardware}
 	}
-	mark := func(h handle, path []pathStep) {
-		cls := g.traffic.Classes(h)
-		for k := range cls {
-			st := path[k]
-			cls[k].Unreached = !g.hardware.CallReaches(callerBox(path, st), st.box)
-		}
+	if g.hardware.Reads().HasHardware() || g.disk.BackupsCanRun() {
+		l = &g.boxlife
 	}
-	for i := range g.market.segments {
-		for _, j := range g.market.segments[i].journeys {
-			mark(j.tree, j.path)
-		}
-	}
-	for i := range g.market.pushes {
-		p := &g.market.pushes[i]
-		for k, j := range p.journeys(g.market.segments) {
-			mark(p.trees[k], j.path)
-		}
-	}
-	g.markWorkloadReach()
+	g.traffic.MarkFrom(s, l)
 }
 
 // PlayerReaches tells whether the player reaches box i, its metrics and a

@@ -685,7 +685,6 @@ func (g *Game) decodeDurability(d *decoder) {
 	}
 	g.boxlife.DecodeRecovery(d, g.hasImage)
 	g.restock()
-	g.layoutFlow()
 }
 
 // decodeTransfer reads one transfer, refusing a sequence number not below

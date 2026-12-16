@@ -152,7 +152,9 @@ the boxes' part of 5.
 
 `boxlife` (`sim/boxlife`, v0.5.2 MS §6.2) decides each box's state: one command per row
 of the box-state table, each with its guard (a panic) and a new
-generation: `Change` (command or fault, from any state but restoring;
+generation and a move of its revision (`Rev`, which also moves on a
+recovery record's change and the region outage's start, end and load,
+for the flow's marks, §3.6): `Change` (command or fault, from any state but restoring;
 ends a boot, empties the queues), `Complete` (from down for an
 auto-recovery, restarting or resizing, when due; ends a boot, keeps the
 queues, else `Change` to down when the box cannot run), `StartRecovery`
@@ -160,8 +162,9 @@ queues, else `Change` to down when the box cannot run), `StartRecovery`
 restoring to down or the state before; empties the queues, down when up
 and unable to run), `EndDataRestore` (from restoring to up; neither
 empties the queues nor checks the box can run). It answers `Runs`,
-`Serves`, `FlowServes`, `ReachedByCallers`, `RegionBlocks`, `HasPower`
-and `Encrypted`, and `PlayerReaches`, the site hardware's `Reacher`
+`Serves`, `FlowServes`, `ReachedByCallers`, `RegionBlocks`, `HasPower`,
+`Encrypted` and `Restoring` (with `Rev`, the marks' `lifeMarks`), and
+`PlayerReaches`, the site hardware's `Reacher`
 (§3.2). It receives the site hardware's facts about a box (§3.2):
 `Settle` (its equipment changed: a restoring box returned as "a restoring
 box changed" for durability; down when it cannot run; booting when it was
@@ -184,9 +187,8 @@ the ownership table (`tools/quality/ownership/owners.txt`), with
 records through its methods only. Its kinds (`RecoveryKind` and its
 constants, `Settled`) live in the package; the test seam
 (`ForceRegionUntil`, `ForceEncrypted`, `ForceReinstall`) is in
-`force.go`. The coordinator keeps what crosses further: re-marking
-reach after a recovery's start or end, the notices, the restore's abort,
-and `changeBox`, a thin delegation to it.
+`force.go`. The coordinator keeps what crosses further: the notices, the
+restore's abort, and `changeBox`, a thin delegation to it.
 
 ### 3.2 The site hardware: `site.Hardware` (`sim/site`), whole
 
@@ -229,8 +231,9 @@ change), power back for a box, an array's data lost, a reinstall ended, a
 notice, the player arrived with the actions waiting, a part failure to
 record for the validator. The coordinator takes them (`Facts`) and, once
 handed on, drops them (`Forget`); then the site **replans** (`Replan`:
-the reach flags, then the next instant), reporting whether it set the
-reach flags, for the coordinator to mark each call's reach (`markReach`).
+the reach flags, then the next instant); where it sets the reach flags
+its reach's revision moves (`Reads().Rev`), which the flow's marks
+compare before the next run (§3.6).
 The coordinator's table is in `sim`'s `facts.go`: `routes` by the site's
 fact kinds and `returns` by what `Boxlife.Settle` returns (its own type,
 `boxlife.Settled`: "a restoring box changed" for durability, "the swap booted the
@@ -288,8 +291,10 @@ flow-plan reads and writes (a count taken before `boxlife` took the box's
 life). The hardware no longer calls durability or `boxlife`: what it has
 to say it records as facts, which the coordinator hands to them (§3.2);
 durability calls the hardware (`remakeArray` when a reinstall or an image
-restore ends, the coordinator's `markReach`, and its reads of parts,
-arrays and reach), and `boxlife` calls it (`EndBoot`, `AwaitBoot`,
+restore ends, and its reads of parts, arrays and reach), tells `traffic`
+each data's lost share on its box whenever its losses change
+(`tellLost`: a loss started or dropped for the cap, the losses a restore
+gave back, a save's), and `boxlife` calls it (`EndBoot`, `AwaitBoot`,
 `Runs`), downward. Durability reads `g.hardware`
 directly and reaches the
 flow's input and outputs directly (the transfers' arrivals, the disks'
@@ -332,44 +337,64 @@ field `traffic` of the embedded struct `flowPlan` (`subsystems.go`),
 which also holds its groups, the boxes' metering order, the workloads
 and the third parties (the coordinator's). A source describes each of
 its call trees once (`callTree`: Apdex threshold, timeout, path, whether
-its classes give the boxes their own fields) and gets a handle:
+its classes give the boxes their own fields, whether its first step
+makes no call, an internal workload's) and gets a handle:
 `Add(group, tree)`, `Require(h, of)` (h gated by of's success),
 `Remove(h)` (a handle removed twice panics; a removed tree's back-edge
-slots are never reused), `Ask(h, demand)` (straight into the input at
+slots are never reused), `SetOn(h, on)` (laid out from the next
+layout), `Ask(h, demand)` (straight into the input at
 the tree's place, gated through the chain; returns the demand blocked),
 `Result(h)` (its output, nil when not laid out), `Classes(h)` (its
-classes in the input). A tree's path is the source's own slice, not a
-copy; its back-edge marks are set by `buildOrder` from the layout
-before `Add`. `traffic` holds, per tree, its
+classes in the input, read only). `Add` copies the tree's path and marks
+each step's back edge on the copy from the layout `traffic` keeps at
+`Build` (`layoutOf.backEdge`): one allocation at build or a push's
+start, and no source's slice is written (spec D618). `Add`, `Remove`
+and a `SetOn` that changes a tree make the plan stale (`NeedsLayout`).
+`traffic` holds, per tree, its
 place in the input, its gate's shared success (1 at `Add`) and the
 offset of its back-edge values in one array of its own (`vals`), and the
 flow's input and outputs, the boxes' order (`order`, from the layout,
 `layout_index.go`), each box's index and where its own fields are read
 (`BoxIn`, `BoxOut`), the back-edge classes (`backRef.slot`, an index
 into `vals`) and the gate trees, both flat lists laid out with the input.
-`Run` feeds the back edges, runs `flow.Run`, keeps the back edges and
-the gates' success.
+`Run` marks the classes when an input of the marks moved, feeds the back
+edges, runs `flow.Run`, keeps the back edges and the gates' success.
+
+**The marks** (MS v0.5.2 §7.1) are `traffic`'s alone (`marks`, in
+`traffic.go`): each laid-out tree's classes, a call unreached when its
+box is restoring or its caller cannot reach the box, a class's lost
+share its box's. They read the site through `siteMarks` (`Rev`,
+`CallReaches`; the coordinator's adapter `siteReach`, a game with
+hardware), the boxes' life through `lifeMarks` (`Rev`, `Restoring`;
+`*boxlife.Boxlife`, a game with hardware or backups), both handed once at
+build (`MarkFrom`, the coordinator's `markFrom`), and each box's lost
+share, which durability tells it (`SetLost`). `Run` marks only when a
+layout made new classes, a lost share moved, or either revision moved
+since it last marked; a quiet tick compares two numbers. No other code
+writes a class `Classes` returns.
 
 `sim` registers the groups at build in today's order (`buildOrder`):
-the segments' journeys (all, active or not; on while the segment is
-active), the running pushes' copies (added at a push's start and when
+the segments' journeys (all, active or not; each segment tells
+`traffic` its trees are on while it is active, `treesOn`, at build, at
+its activation and when the `segments_active` section is read), the
+running pushes' copies (added at a push's start and when
 the `marketing_pushes` section is read, removed when it ends), the
 workloads. `traffic` holds no list of sources. `layoutFlow` (the
-coordinator, `segments.go`; called again on a change of active
-segments, pushes or transfers) has `traffic` reach and lay out the
-groups' trees in group then source order, appends the transfers'
-classes after them by place (`AppendPath`, `AskAt`, `Output`: the
-transfers become trees in chunk 16), then indexes the classes and marks
-each call's reach. A box's own fields come from the first segment's or
+coordinator, `segments.go`) has `traffic` reach and lay out the groups'
+trees in group then source order, appends the transfers' classes after
+them by place (`AppendPath`, `AskAt`, `Output`: the transfers become
+trees in chunk 16), then indexes the classes. It runs at one place in
+the tick, the run phase's layout step (`layoutStep`, §4), when the plan
+is stale or a transfer started or ended; outside a tick, once when the
+game is built and once when a save is loaded, before its outputs are
+read. A box's own fields come from the first segment's or
 workload's tree crossing it, then a transfer's, never a push's copy. The
-readers of a tree's place or result (the marks, the observables, the
-validator's reads, `calls.go`) reach it through its handle. Two writes
-of `traffic`'s input still come from outside it, through the slices and
-pointers it returns, which the ownership check does not see (the
-classes are `flow`'s type): the marks (`markReach`, `markLost`,
-`markRestoring`, `markWorkloadReach`) write the classes `Classes`
-returns (chunk 15 moves them into `traffic`), and `flowPhase` and
-`Disks.Input` fill the boxes `BoxIn` returns (chunk 16). `traffic`
+readers of a tree's place or result (the observables, the
+validator's reads, `calls.go`) reach it through its handle. One write
+of `traffic`'s input still comes from outside it, through the pointers
+it returns, which the ownership check does not see (the boxes are
+`flow`'s type): `flowPhase` and `Disks.Input` fill the boxes `BoxIn`
+returns (chunk 16). `traffic`
 reaches `*disks.Disks` only as an argument of the layout (the writing
 classes). State: its parts of `gates` (the segments' then the pushes'
 gate successes) and `back_edges` (the segments', the pushes', the
@@ -395,12 +420,15 @@ State: section 10, written by the coordinator's `encode`.
 1. First: the last tick's cash checks, opened offer and renewals
    forgotten; counting objectives' counts taken; object storage's day.
 2. **Queue:** the entries due at `t` applied in queue order, the actions
-   cleared, offers lapsed; then durability's run phase (losses, egress
-   at a month's start, transfers finished, couriers arrived, restores,
-   recovery, policy runs and tests, the flow laid out again when a
-   transfer started or ended).
-3. **Flow:** pushes, segments' demand, workloads' and transfers'
-   arrivals, the boxes' inputs, one `flow.Run`; then back edges, gates,
+   cleared, offers lapsed; then the run phase (`runPhase`): durability's
+   (losses, egress at a month's start, transfers finished, couriers
+   arrived, restores, recovery, policy runs and tests), the pushes no
+   visitor is left of ended, then the tick's one layout (`layoutStep`),
+   when a tree was added, removed or switched on or off or a transfer
+   started or ended since the last.
+3. **Flow:** pushes' and segments' demand, workloads' and transfers'
+   arrivals, the boxes' inputs, the classes marked when an input of the
+   marks moved (§3.6), one `flow.Run`; then back edges, gates,
    backlogs and I/O kept, an out-of-memory box restarted, writes and
    transfers moved, minute integrals and usage meters advanced. Then the
    hardware's known state followed.
@@ -441,8 +469,8 @@ rule:** everything a receiver returns is handed on, in order, before the
 next fact is taken (an array lost while its box restores: the restore
 failed, then data lost). A receiver may run a command of its own (an
 action on arrival); its facts are handed on first. Then the site
-replans once, and the coordinator marks each call's reach where the
-reach flags were set.
+replans once, its reach's revision moving where it set the reach flags;
+the next run's marks see it.
 
 ## 5. Actions: the route
 
@@ -516,7 +544,9 @@ an invalid one is ignored and the save replayed in full.
   - moving boxes (v0.7.1): a box's site is read through
     `site.Hardware.Place` (`hw.siteOf` read nowhere else), except the
     ledger's owned-box flag, read from the scenario at build; the flow's
-    layout is recomputed by `layoutFlow`; new state goes in an optional
+    layout is recomputed by `layoutFlow` at the run phase's layout step,
+    and the calls' reach marked again when the site's revision moved
+    (§3.6); new state goes in an optional
     section appended last; durability's ports come first, in v0.5.2
     (D572, D577);
   - the tick cost (v0.6.1): the segments, the pushes and the workloads

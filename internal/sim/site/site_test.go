@@ -15,8 +15,9 @@ func TestAHardwareWithoutABlockIsQuiet(t *testing.T) {
 	if s.Reads().HasHardware() || s.Place(0) != Outside || s.Place(-1) != Outside {
 		t.Errorf("without a block: hardware %v, place %d; want none, outside", s.Reads().HasHardware(), s.Place(0))
 	}
-	if s.Replan() || s.Reads().Next() != -1 || len(s.Facts()) != 0 {
-		t.Errorf("without a block: replan, next %d, %d facts; want none", s.Reads().Next(), len(s.Facts()))
+	s.Replan()
+	if s.Reads().Rev() != 0 || s.Reads().Next() != -1 || len(s.Facts()) != 0 {
+		t.Errorf("without a block: reach revision %d, next %d, %d facts; want none", s.Reads().Rev(), s.Reads().Next(), len(s.Facts()))
 	}
 }
 

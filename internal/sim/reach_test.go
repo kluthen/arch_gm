@@ -461,6 +461,7 @@ func TestReachIsPerCall(t *testing.T) {
 		t.Fatalf("line failed: database serves %v (cause %q), server %v, web %v; want yes, no, yes",
 			g.boxlife.Serves(boxDB), g.BoxCause(boxDB), g.boxlife.Serves(boxApp), g.boxlife.Serves(web))
 	}
+	step(t, g, 1) // the calls' reach is marked by the next tick's run
 	for _, c := range []struct {
 		out, k int
 		want   bool
@@ -469,13 +470,16 @@ func TestReachIsPerCall(t *testing.T) {
 			t.Errorf("journey %d step %d: unreached %v, want %v", c.out+1, c.k+1, got, c.want)
 		}
 	}
-	step(t, g, 1)
 	if o := g.traffic.outs[cafes]; o.ErrorRate != 1 || o.Boxes[1].Admitted != 0 || !o.Boxes[1].Serves {
 		t.Errorf("the cafes' call cut off: error rate %v, admitted %v at a serving database %v; want 1, 0, serving",
 			o.ErrorRate, o.Boxes[1].Admitted, o.Boxes[1].Serves)
 	}
 	eventGame(g).RestorePart(part(t, g, "line1"))
-	if g.traffic.in.Journeys[cafes].Path[1].Unreached || !g.boxlife.Serves(boxApp) {
-		t.Error("line restored: the cafes' call still unreached, or the server still cut off")
+	if !g.boxlife.Serves(boxApp) {
+		t.Error("line restored: the server still cut off")
+	}
+	step(t, g, 1)
+	if g.traffic.in.Journeys[cafes].Path[1].Unreached {
+		t.Error("line restored: the cafes' call still unreached at the next tick")
 	}
 }

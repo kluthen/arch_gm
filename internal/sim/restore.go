@@ -932,7 +932,6 @@ func (g *Game) finishRestore(i int, t int64) {
 	o.rpoGB = r.share * r.sizeGB
 	if r.restoring() {
 		g.boxlife.EndDataRestore(r.box)
-		g.markReach()
 	}
 	g.settleCopy(r)
 	if !r.usable {
@@ -944,7 +943,6 @@ func (g *Game) finishRestore(i int, t int64) {
 	}
 	if r.usable {
 		g.coverLosses(&r, o, t)
-		g.markReach()
 	}
 	g.addOutcome(o)
 	g.noteRestore(r, o, t)
@@ -1111,44 +1109,6 @@ func (g *Game) policyTests(t int64) {
 		if r, refuse := g.planRestore(g.disk.DataBox(d), req, t); refuse == nil {
 			g.beginRestore(r)
 		}
-	}
-}
-
-// markRestoring marks unreached, on top of the call's reach, every class of
-// the segments' journeys, pushes and workloads at a restoring box: it serves
-// only the restore's own classes.
-func (g *Game) markRestoring() {
-	if !g.hardware.Reads().HasHardware() && !g.disk.BackupsCanRun() {
-		return
-	}
-	mark := func(h handle, path []pathStep) {
-		cls := g.traffic.Classes(h)
-		if cls == nil {
-			return
-		}
-		for k, st := range path {
-			restoring := g.fleet.State(st.box) == registry.BoxRestoring
-			if !g.hardware.Reads().HasHardware() {
-				cls[k].Unreached = restoring // nothing else marks a class unreached
-			} else if restoring {
-				cls[k].Unreached = true
-			}
-		}
-	}
-	for i := range g.market.segments {
-		for _, j := range g.market.segments[i].journeys {
-			mark(j.tree, j.path)
-		}
-	}
-	for i := range g.market.pushes {
-		p := &g.market.pushes[i]
-		for k, j := range p.journeys(g.market.segments) {
-			mark(p.trees[k], j.path)
-		}
-	}
-	for i := range g.workloads {
-		w := &g.workloads[i]
-		mark(w.tree, w.path)
 	}
 }
 
