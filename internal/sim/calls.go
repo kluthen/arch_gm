@@ -93,7 +93,7 @@ func (g *Game) StorageSoFar(i int) (money.Amount, bool) {
 			return 0, false // no 00:00 counted this month since the start
 		}
 		days := float64(month.AddDate(0, 1, 0).Sub(month) / (24 * time.Hour))
-		price := g.fleet.sizeOf(g.fleet.boxes[i].billed).PriceGBMonth
+		price := g.fleet.SizeOf(g.fleet.BilledSize(i)).PriceGBMonth
 		return money.Amount(math.Floor(gbDays / days * float64(price))), true
 	}
 	return 0, false

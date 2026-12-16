@@ -56,8 +56,26 @@ package under `sim` lists only the ones below it.
   and their list `NoticeKinds` are declared in `sim`, typed by the
   leaf's `Kind`. `encoder`, `decoder`, `errDecode` and `clock` are
   aliases of the leaves' names, `MaxTicks` declared again from
-  `clock`'s. The helper `seconds` (a duration in whole ticks) stays in
-  `sim` (`clock.go`), beside thin wrappers of `clock`'s functions.
+  `clock`'s. The helper `seconds` (a duration in whole seconds) is
+  `clock.Seconds`, the one copy, which every package calls there.
+- **Under `sim`, the site hardware** (chunk 12, v0.5.2): `sim/site`
+  (the `Hardware`, whole; imports `hardware`, `money`, `registry`, `rng`,
+  `scenario`, `boxes`, `books`, the codec, `clock` and `notice`). `sim`
+  keeps its public types (`PartStatus`, `ShopModel`, `OwnAction`,
+  `Location`, `Doer`, `Delivery`, `Supplier`, `SupplierRef`, `Ticket`,
+  `ArrayState`) by aliases (`site_aliases.go`), and its constants (the
+  array states, the supplier kinds, the notice kinds it emits, `outside`
+  and the part kinds) declared again from the package's.
+- **Under `sim`, the two lowest subsystems** (chunk 11, v0.5.2):
+  `sim/boxes` (the `Fleet`, `StateCode` and `DecodeState`; imports
+  `flow`, `scenario`, the codec and the registry) and `sim/books` (the
+  `Books`, its `TickCash`, `Month` and `BillTally`; imports `boxes`, the
+  `ledger`, `scenario` and the codec). `sim` holds them as `Game`'s
+  `fleet` and `books` fields and keeps `SensorObservables` and the action
+  kinds reachable by an alias and constants declared again. Each has a
+  test seam in `force.go`: `Force…` methods, plain assignments for the
+  tests that force a state; a guard test (`forces_test.go`) fails on a
+  call of one from any non-test file.
 - **`registry`**, the framework (entries, parameter specs, the action
   route): `calendar`, `money`, `rng`, and `customers` for its interfaces'
   signatures, the one known exception to "registry imports no model
@@ -94,8 +112,9 @@ call, thin delegations where a subsystem owns the answer. An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
 change of state is `boxlife`'s (§3.1).
 
-The subsystems are types in `sim`, not packages (MS v0.5.1 §7.1), apart
-from the leaves `notice` and `clock` (§2). Five are **extracted**: a
+Three subsystems are packages under `sim` (v0.5.2 chunks 11 and 12):
+`boxes`, `books` and `site` (§2); the others are still types in `sim`.
+Those three and the market and monitoring are **extracted**: a
 named field of `Game`, pointer receivers only, no pointer to the game,
 reaching another subsystem only through what it is handed. Durability
 and the flow plan are still **embedded** in `Game`
@@ -105,16 +124,22 @@ methods, their fields (`boxlife`, `disk`) inside the embedded
 `durability` struct (§3.1, §3.3; D605, D608). `Game` remains
 the type with the most methods, the largest share durability's.
 
-### 3.1 The boxes: `fleet` (`fleet.go`), and their life: `boxlife` (`boxlife.go`)
+### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`boxlife.go`)
 
-`fleet` owns the boxes, their lookup by id, the sizes, the sensors, the
-boxes' minute sums. Needs no other subsystem; handed the components
-registry at build, the metering order per call. A box's state is assigned
-by one method, `setState` (the state and a new generation), whose only
-caller is `boxlife`; loading a save sets it in `decode`. Beside it,
-`await` (the pending completion), `emptyQueue`, `bill`, `runBilled`,
-`completion` and `due` serve `boxlife`'s commands. State: section 3, the
-boxes' part of 5.
+`boxes.Fleet` owns the boxes, their lookup by id, the sizes, the sensors,
+the boxes' minute sums (`minutes.go`). Needs no other subsystem; handed
+the catalogue's sizes and the components registry at `Build`, the metering
+order per call. A box's state is assigned by one method, `SetState` (the
+state and a new generation), whose only caller is `boxlife`; loading a
+save sets it in `Decode`, and `StateCode` with its inverse `DecodeState`
+is the one number of a state each way. Beside it, `Await` (the pending
+completion), `EmptyQueue`, `Bill`, `RunBilled`, `Completion` and `Due`
+serve `boxlife`'s commands; the reads (`Count`, `ID`, `State`, `Size`,
+`Pending`, `Profile`, `BoxSpec`, `Stores`, ...) serve everyone; the
+ones the tick makes for every box (`BoxSpec`, `CurrentSize`, the size a
+box runs at, and `Readings`) are read in place, never written through. The
+`Force…` methods of `force.go` are the tests' seam (§2). State: section 3,
+the boxes' part of 5.
 
 `boxlife` (v0.5.2 MS §6.2) decides each box's state: one command per row
 of the box-state table, each with its guard (a panic) and a new
@@ -134,15 +159,14 @@ box changed" for durability; down when it cannot run; booting when it was
 down for want of a power supply, returning "the swap booted the box" when
 the player's swap did it), `powerBack` (booting, unless up, restoring or
 encrypted) and `reinstallEnded` (booting when down and able to run, and
-telling the site hardware when the boot ends, `awaitBoot`). It owns the
+telling the site hardware when the boot ends, `AwaitBoot`). It owns the
 recovery records (`recoveryState`:
 encryption, the image restore or reinstall in progress, the state before)
 and the cloud region's outage, taken from durability, and writes them as
 its two parts of the `durability` section. Handed at build and held, it
-calls downward only: `*fleet`, `*siteHardware` (`endBoot`, `awaitBoot`,
-`runs`, `reached`, `playerReaches`, `place`, the power), `*disks`
-(`dropIO`); and `sim`'s
-helper `seconds`. Loading its records, it is handed the coordinator's
+calls downward only: `*boxes.Fleet`, `*site.Hardware` (`EndBoot`,
+`AwaitBoot`, `Runs`, `Reached`, `PlayerReaches`, `Place`, `SiteBox`, the
+power), `*disks` (`dropIO`); and `clock.Seconds`. Loading its records, it is handed the coordinator's
 `hasImage` as a function, for that call only. Its field sits in the
 embedded `durability` struct (`subsystems.go`), so `Game` keeps its 25
 fields (D605). It is marked split in
@@ -152,16 +176,36 @@ methods only. The coordinator keeps what crosses further: re-marking
 reach after a recovery's start or end, the notices, the restore's abort,
 and `changeBox`, a thin delegation to it.
 
-### 3.2 The site hardware: `siteHardware` (`site_hardware.go`, `hardware.go`, the hardware files)
+### 3.2 The site hardware: `site.Hardware` (`sim/site`), whole
+
+A package of its own (chunk 12), still one type, `Hardware`, whose
+split is cut 5. The package holds the hardware files and the facts'
+vocabulary (`facts.go`: `Fact`, `FactKind` and its seven kinds,
+`NoticeFact`, `ThenAction`); the joins that read it together with the
+boxes, the segments, the actions or the notices stay in `sim`
+(`site_joins.go`, `site_joins_view.go`, `site_joins_orders.go`, the
+`Game` and `entryGame` methods the moved files held), and the
+hardware section is `sim`'s `hardwareSection`, calling the package's
+`Encode` and `Decode`. Its reads for the coordinator, the subsystems
+under it and the tests sit on three small types, so that `Hardware`'s
+method count holds: `Reads` (`Hardware.Reads()`, the parts, the sites,
+the removable disks, the observables), `Views` (`Reads.Views()`, the
+omniscient and player views' reads) and, for the tests only, `Forces`
+(`force.go`: `Force…` methods, the D611 seam, held by
+`TestNoGameCodeCallsAForce`). A few exported functions take the
+`*Hardware` rather than being its methods: the array's reads `disks`
+calls (`ArrayRates`, `ArrayCapacityGB`, `rebuild.go`) and two commands
+on the shop's models (`ChangeModel`, `UnlockModels`, `views.go`). It
+exports the `Instant` the queue ranks (`Due`, `Apply`), and `Reacher`.
 
 Owns the hardware state (`hw`, nil without a hardware block: parts,
 arrays, power, the shop, reach, the player's place and trip, spares,
 orders, lines, suppliers, tickets, the known-state projection), its next
 instant, the hardware sensors' observables. Handed at build, read only:
-the scenario's hardware block and boxes, the seed, the clock, `*fleet`,
+the scenario's hardware block and boxes, the seed, the clock, `*boxes.Fleet`,
 the part kinds' and actions' registries, the segments' ids (which a part
-installed in play does not take, `newPartID`); `*books` for trips and
-purchases, per call. Its instant kinds are a table, `hardwareKinds`
+installed in play does not take, `NewPartID`); `*books.Books` for trips
+and purchases, per call (`AddCash`, `Ledger`). Its instant kinds are a table, `hardwareKinds`
 (`due`, `apply`, `next`). State: the `hardware` section.
 
 It calls nothing above it (v0.5.2 MS §6.1). A command changes the
@@ -172,16 +216,22 @@ for want of a power supply and whether the player's swap made the
 change), power back for a box, an array's data lost, a reinstall ended, a
 notice, the player arrived with the actions waiting, a part failure to
 record for the validator. The coordinator takes them (`Facts`) and, once
-handed on, drops them (`forget`); then the site **replans** (`Replan`:
+handed on, drops them (`Forget`); then the site **replans** (`Replan`:
 the reach flags, then the next instant), reporting whether it set the
 reach flags, for the coordinator to mark each call's reach (`markReach`).
-What its former ports answered: whether a box runs or is encrypted,
+The coordinator's table is in `sim`'s `facts.go`: `routes` by the site's
+fact kinds and `returns` by what `boxlife.settle` returns (its own type,
+`settled`: "a restoring box changed" for durability, "the swap booted the
+box" for the site; spec D610). A receiver's nested command calls
+`afterSite` in the middle of its loop; that is safe only because the
+arrival fact is the last one `applyArrival` records, an order the move
+keeps. What its former ports answered: whether a box runs or is encrypted,
 decided by `boxlife` as it receives the fact; the player's own action
-(`ownAction`) and a new part's id (`newPartID`), inside it; a console's
-answer, checked by the coordinator before `rebuildArray`, which returns
+(`OwnAction`) and a new part's id (`NewPartID`), inside it; a console's
+answer, checked by the coordinator before `RebuildArray`, which returns
 its own reason; the player's reach, by its one-method interface
-`Reacher`, which `boxlife` answers, handed per call to `markUnseen` and
-`keepKnown`, asked once a minute.
+`Reacher`, which `boxlife` answers, handed per call to `MarkUnseen` and
+`KeepKnown`, asked once a minute.
 
 ### 3.3 Durability: embedded, known debt
 
@@ -194,9 +244,10 @@ goes through a command: `resetStored` and `addStored`, `keepIO` and
 `dropIO`, `resetWrites` and `appendWrite`, `addWrites`, `growData`,
 `closeStorageDay`, and `setDataGB` (a restored copy's size); the rest is
 answers (`usedGB`, `capacityGB`, `full`, `ioRates`, `gauge`,
-`dataIndex`, `dataGB`, and so on). It is handed `*fleet` and
-`*siteHardware` at build and calls them downward only (the site's array
-through `arrayRates` and `arrayCapacityGB`); nothing below calls it.
+`dataIndex`, `dataGB`, and so on). It is handed `*boxes.Fleet` and
+`*site.Hardware` at build and calls them downward only (the site's array
+through `site.ArrayRates` and `site.ArrayCapacityGB`); nothing below
+calls it.
 The recomputation of the stored totals (`restock`) stays with
 durability, which calls `addStored` in the order the total is summed.
 The data's losses and whether their RPO and RTO failed are durability's
@@ -213,7 +264,7 @@ durability's restores, recovery and losses call at the same points as
 before (a restore's start and end, a recovery's failure, ransomware, a
 region outage). Not
 extracted (D572): un-embedding it counted 22 distinct ports (19 with its
-flow-plan reads folded into slots): 5 handed (`*fleet`, `*siteHardware`,
+flow-plan reads folded into slots): 5 handed (`*boxes.Fleet`, `*site.Hardware`,
 the books, the market, the outbox), 9 calls back into the game
 (`changeBox`, `runs`, `OwnWorkInProgress`, `consoleAnswers`,
 `actionFailed`, `markReach`, `serves`, `flowServes`, `drawDuration`), 8
@@ -222,8 +273,8 @@ life). The hardware no longer calls durability or `boxlife`: what it has
 to say it records as facts, which the coordinator hands to them (§3.2);
 durability calls the hardware (`remakeArray` when a reinstall or an image
 restore ends, the coordinator's `markReach`, and its reads of parts,
-arrays and reach), and `boxlife` calls it (`endBoot`, `awaitBoot`,
-`runs`), downward. Durability reads `g.hardware`
+arrays and reach), and `boxlife` calls it (`EndBoot`, `AwaitBoot`,
+`Runs`), downward. Durability reads `g.hardware`
 directly and reaches the
 flow's input and outputs directly (the transfers' arrivals, the disks'
 I/O): no slots exist. Its ports are designed, and durability extracted,
@@ -236,14 +287,14 @@ Owns the segments, reputation, mentions (`social`), marketing pushes and
 their lost prospects, offers, the tick's decided renewals, the contract
 step's next tick. Handed once at build (`open`, `handEvents`), never
 encoded: the scenario and registry set (read only), a copy of the clock,
-`*books` (refunds, contract invoices), the notice outbox, the validator's
+`*books.Books` (refunds, contract invoices), the notice outbox, the validator's
 reads, the events (read only, never grown). Per call: the tick, the
 flow's input (`pushArrivals`) and outputs (`addPushMinute`), durability's
 shocks per segment, the boxes' lookup. State: section 4, the segments'
 part of 5, and nine optional sections (`segments_active` to
 `anniversary`).
 
-### 3.5 The books: `books` (`books.go`)
+### 3.5 The books: `books.Books` (`sim/books`)
 
 Owns the ledger, the next billing and the daily batch's tick, the expense
 and payroll lines, the lines offers added, the tick's cash checks, the
@@ -251,7 +302,7 @@ receivables. Opened from the scenario and a `ledger.Config`; per call the
 coordinator hands it the month's inputs (segments' bills, service fees,
 storage bills), the anniversary bills and the paying of an invoice (a
 function), and turns the tally it returns into the billing notice.
-State: section 6 (handed `*fleet`), `daily_batch`, `contract_invoices`.
+State: section 6 (handed `*boxes.Fleet`), `daily_batch`, `contract_invoices`.
 
 ### 3.6 The flow plan: embedded
 
@@ -272,7 +323,8 @@ v0.5.2 (D577). State: the `gates`,
 
 Owns the observables and their lookup, whether a tick and a minute have
 run, the alert rules and their outbox. Handed once by `open`: the
-scenario, `*fleet`, `*siteHardware`, `*market`, `*books`, `*flowPlan`.
+scenario, `*boxes.Fleet`, `*site.Hardware`, `*market`, `*books.Books`,
+`*flowPlan`.
 Per call, `obsPorts` (implemented by `*Game`): `Customers`, the disks'
 and the workloads' observables and values (still on the game). The alert
 step, the conditional events and `QueueAlert` stay on the coordinator.
@@ -401,7 +453,7 @@ an invalid one is ignored and the save replayed in full.
   - expandability (v0.7.2): one resolution point per kind at build, the
     resolved entry kept, the hardware kinds' table kept a table;
   - moving boxes (v0.7.1): a box's site is read through
-    `siteHardware.place` (`hw.siteOf` read nowhere else), except the
+    `site.Hardware.Place` (`hw.siteOf` read nowhere else), except the
     ledger's owned-box flag, read from the scenario at build; the flow's
     layout is recomputed by `layoutFlow`; new state goes in an optional
     section appended last; durability's ports come first, in v0.5.2

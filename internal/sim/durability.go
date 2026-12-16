@@ -17,6 +17,8 @@ import (
 	"slices"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -246,7 +248,7 @@ func (g *Game) buildDurability() {
 			}
 			point := g.clock.TicksTo(c.At)
 			g.dur.copies = append(g.dur.copies, copyState{policy: p.ID, what: set.What, target: c.Target, point: point,
-				gb: gb, chain: chain, lockEnd: g.lockEnd(set, c.Target, point), expires: point + seconds(set.Retention),
+				gb: gb, chain: chain, lockEnd: g.lockEnd(set, c.Target, point), expires: point + clk.Seconds(set.Retention),
 				usable: true})
 		}
 	}
@@ -269,7 +271,7 @@ func (g *Game) protectedGB(what string) float64 {
 			return g.disk.dataGB(k)
 		}
 	case registry.WhatImage:
-		if i, ok := g.fleet.boxByID[ref]; ok {
+		if i, ok := g.fleet.Index(ref); ok {
 			return g.imageGB(i)
 		}
 	case registry.WhatCopies:
@@ -290,8 +292,8 @@ func (g *Game) imageGB(i int) float64 {
 // lockEnd is the tick a copy made at point on target stays locked to: its
 // policy's object lock on an object storage target, else −1.
 func (g *Game) lockEnd(set registry.PolicySettings, target string, point int64) int64 {
-	if i, ok := g.fleet.boxByID[target]; ok && set.ObjectLock > 0 && g.stores(i) {
-		return point + seconds(set.ObjectLock)
+	if i, ok := g.fleet.Index(target); ok && set.ObjectLock > 0 && g.stores(i) {
+		return point + clk.Seconds(set.ObjectLock)
 	}
 	return -1
 }
@@ -302,12 +304,12 @@ func (g *Game) lockEnd(set registry.PolicySettings, target string, point int64) 
 func (g *Game) restock() {
 	g.disk.resetStored()
 	for _, c := range g.dur.copies {
-		if i, ok := g.fleet.boxByID[c.target]; ok {
+		if i, ok := g.fleet.Index(c.target); ok {
 			g.disk.addStored(i, c.gb)
 		}
 	}
 	for _, x := range g.dur.transfers {
-		if i, ok := g.fleet.boxByID[x.to]; ok {
+		if i, ok := g.fleet.Index(x.to); ok {
 			g.disk.addStored(i, x.reserved)
 		}
 	}
@@ -322,7 +324,7 @@ func (g *Game) restock() {
 		if i := g.sourceBox(set.What, 0); i >= 0 {
 			g.disk.addStored(i, s.waitingKB()/kbPerGB)
 		}
-		if i, ok := g.fleet.boxByID[set.Where[0]]; ok {
+		if i, ok := g.fleet.Index(set.Where[0]); ok {
 			g.disk.addStored(i, s.logGB())
 		}
 	}
@@ -439,7 +441,7 @@ func (g *Game) applyPolicy(id string, b registry.Block) {
 	g.endBroken(set.What) // a re-save ends a broken backup revealed on its target
 	for n := range g.dur.copies {
 		if c := &g.dur.copies[n]; c.policy == id {
-			c.expires = c.point + seconds(set.Retention)
+			c.expires = c.point + clk.Seconds(set.Retention)
 		}
 	}
 	if !keepsLog {
@@ -468,7 +470,7 @@ var durabilitySection = &optionalSection{
 		return len(s.Policies) > 0 || explicitImage(s) || usesLosses(s)
 	},
 	presentIn: func(g *Game) bool {
-		return g.fleet.anyStores() || g.policyActionReachable()
+		return g.fleet.AnyStores() || g.policyActionReachable()
 	},
 	encode: func(g *Game, e *encoder) { g.encodeDurability(e) },
 	decode: func(g *Game, d *decoder) { g.decodeDurability(d) },
@@ -550,18 +552,18 @@ func (g *Game) encodeDurability(e *encoder) {
 		e.String(p.id)
 		e.String(s.What)
 		e.Byte(uint8(slices.Index(policyKinds, s.Kind)))
-		e.Int(seconds(s.FullEvery))
+		e.Int(clk.Seconds(s.FullEvery))
 		e.Byte(uint8(slices.Index(policyMethods, s.Method)))
-		e.Int(seconds(s.Every))
+		e.Int(clk.Seconds(s.Every))
 		e.Int(s.At)
 		e.Int(int64(len(s.Where)))
 		for _, w := range s.Where {
 			e.String(w)
 		}
-		e.Int(seconds(s.Retention))
-		e.Int(seconds(s.ObjectLock))
+		e.Int(clk.Seconds(s.Retention))
+		e.Int(clk.Seconds(s.ObjectLock))
 		e.Float(s.ThrottleMBs)
-		e.Int(seconds(s.TestEvery))
+		e.Int(clk.Seconds(s.TestEvery))
 		e.String(s.TestInto)
 		e.String(s.CarryTo)
 		e.Int(p.savedAt)
@@ -608,7 +610,7 @@ func encodeTransfer(e *encoder, g *Game, x transfer) {
 	e.Int(x.seq)
 	e.String(x.policy)
 	e.Int(int64(x.leg))
-	e.String(g.fleet.boxes[x.from].id)
+	e.String(g.fleet.ID(x.from))
 	e.String(x.to)
 	e.Int(x.start)
 	e.Byte(uint8(x.phase))
@@ -660,7 +662,7 @@ func (g *Game) decodeDurability(d *decoder) {
 		return
 	}
 	n = d.Count(8)
-	if bound := registry.MaxPolicies*registry.MaxPolicyTargets + len(g.fleet.boxes); n > bound {
+	if bound := registry.MaxPolicies*registry.MaxPolicyTargets + g.fleet.Count(); n > bound {
 		d.Fail("durability: %d transfers, more than %d", n, bound)
 		return
 	}
@@ -710,7 +712,7 @@ func (g *Game) decodeTransfer(d *decoder) transfer {
 	if d.Err() != nil {
 		return x
 	}
-	i, ok := g.fleet.boxByID[from]
+	i, ok := g.fleet.Index(from)
 	if x.phase == transferRestoring || x.phase == transferReplaying {
 		g.checkRestoreTransfer(d, x, leg, i, ok)
 		x.leg, x.from = 0, i
@@ -846,7 +848,7 @@ func (g *Game) decodeCopy(d *decoder) copyState {
 	if _, b, ok := registry.SplitRef(c.target, registry.WhereRemovable); ok {
 		box = b
 	}
-	if _, ok := g.fleet.boxByID[box]; !ok {
+	if _, ok := g.fleet.Index(box); !ok {
 		d.Fail("durability: a copy kept on %q, which the scenario does not hold", c.target)
 	}
 	return c

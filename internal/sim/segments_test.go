@@ -248,8 +248,8 @@ func TestUnreachedDatabaseIsMeteredIdle(t *testing.T) {
 		t.Fatalf("%d boxes in the flow input, want the server alone", n)
 	}
 	step(t, g, tickAt(4, 9, 0))
-	db := &g.fleet.boxes[g.fleet.boxByID["db"]]
-	want := (db.spec.BaseMemMB*100 + 1024) / 2048
+	db, _ := g.fleet.Index("db")
+	want := (g.fleet.BoxSpec(db).BaseMemMB*100 + 1024) / 2048
 	if cpu, mem := valueOf(t, g, "db.cpu"), valueOf(t, g, "db.mem"); !cpu.Data || cpu.Int != 0 || !mem.Data || mem.Int != want {
 		t.Errorf("db.cpu %+v, db.mem %+v; want 0 and %d", cpu, mem, want)
 	}

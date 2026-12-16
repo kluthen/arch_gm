@@ -17,13 +17,13 @@ import (
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
 )
 
-// The action kinds whose completion the simulation announces, by the state
-// the player's own change put the box in: equal to their registry names.
+// The action kinds whose completion the simulation announces: the boxes'.
 const (
-	actionRestart = "restart"
-	actionResize  = "resize"
+	actionRestart = boxes.ActionRestart
+	actionResize  = boxes.ActionResize
 )
 
 // entryGame is the registry.Game an entry is handed: the simulation's box
@@ -48,9 +48,9 @@ type entryGame struct {
 var _ registry.Game = (*entryGame)(nil)
 
 func (e *entryGame) Tick() int64                        { return e.g.tick }
-func (e *entryGame) BoxState(box int) registry.BoxState { return e.g.fleet.state(box) }
-func (e *entryGame) BoxSize(box int) string             { return e.g.fleet.size(box) }
-func (e *entryGame) BootTime(box int) time.Duration     { return e.g.fleet.bootTime(box) }
+func (e *entryGame) BoxState(box int) registry.BoxState { return e.g.fleet.State(box) }
+func (e *entryGame) BoxSize(box int) string             { return e.g.fleet.Size(box) }
+func (e *entryGame) BootTime(box int) time.Duration     { return e.g.fleet.BootTime(box) }
 func (e *entryGame) Change(box int, c registry.BoxChange) {
 	e.g.changeBox(box, c, e.g.tick, e.player)
 	e.last, e.changed = c, true
@@ -61,18 +61,18 @@ func (e *entryGame) Change(box int, c registry.BoxChange) {
 // facts (afterSite).
 func (e *entryGame) FailPart(part int) bool {
 	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.failPart(part)
+	effect := e.g.hardware.FailPart(part)
 	e.g.afterSite(n)
 	return effect
 }
 func (e *entryGame) ReplacePart(part int, model string) {
 	n := len(e.g.hardware.Facts())
-	e.g.hardware.replacePart(part, model, e.g.tick, false)
+	e.g.hardware.ReplacePart(part, model, e.g.tick, false)
 	e.g.afterSite(n)
 }
 func (e *entryGame) RestorePart(part int) {
 	n := len(e.g.hardware.Facts())
-	e.g.hardware.restorePart(part, e.g.tick)
+	e.g.hardware.RestorePart(part, e.g.tick)
 	e.g.afterSite(n)
 }
 
@@ -83,7 +83,7 @@ func (e *entryGame) Restore(box int, p registry.Block) {
 }
 func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
 	n := len(e.g.hardware.Facts())
-	i := e.g.hardware.installPart(id, place, at, model, e.g.tick)
+	i := e.g.hardware.InstallPart(id, place, at, model, e.g.tick)
 	e.g.afterSite(n)
 	return i
 }
@@ -92,7 +92,7 @@ func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, mod
 // the event being fired and its occurrence.
 func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
 	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.cutPower(site, e.g.drawDuration(e.origin, d), e.g.tick)
+	effect := e.g.hardware.CutPower(site, e.g.drawDuration(e.origin, d), e.g.tick)
 	if effect {
 		e.g.afterSite(n)
 	}
@@ -103,7 +103,7 @@ func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
 // on the stream of the event being fired and its occurrence.
 func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 	n := len(e.g.hardware.Facts())
-	effect := e.g.hardware.startOutage(site, e.g.drawDuration(e.origin, d), e.g.tick)
+	effect := e.g.hardware.StartOutage(site, e.g.drawDuration(e.origin, d), e.g.tick)
 	if effect {
 		e.g.afterSite(n)
 	}
@@ -124,7 +124,7 @@ func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
 // with no return and nothing announced.
 func (g *Game) complete(i int, gen int64) {
 	if kind, own := g.boxlife.complete(i, gen, g.tick); own {
-		g.actionCompleted(kind, g.fleet.boxes[i].id)
+		g.actionCompleted(kind, g.fleet.ID(i))
 	}
 }
 
@@ -132,7 +132,7 @@ func (g *Game) complete(i int, gen int64) {
 // for its boot time, its backlog dropped; no one's change, so nothing
 // announces it.
 func (g *Game) oom(i int, t int64) {
-	g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: g.fleet.bootTime(i)}, t+1, false)
+	g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: g.fleet.BootTime(i)}, t+1, false)
 }
 
 // fire fires event i on its target, or occurrence n of a background event,
@@ -189,7 +189,7 @@ func (g *Game) apply(i int) {
 		if eg.last.To == registry.BoxResizing {
 			size = eg.last.Size
 		}
-		upAt = g.fleet.boxes[a.target].pending
+		upAt = g.fleet.Pending(a.target)
 	}
 	g.actionStarted(a.Kind, a.Target, size, upAt)
 }
@@ -215,13 +215,13 @@ func (g *Game) Queue(a Action) {
 	case registry.RoutePolicy:
 		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, route: routePolicy})
 	case registry.RouteHardware:
-		kind, i, found := g.hardware.hardwareTarget(a.Target, e.Impl.(registry.HardwareAction).Targets())
+		kind, i, found := g.hardware.HardwareTarget(a.Target, e.Impl.(registry.HardwareAction).Targets())
 		if !found {
 			panic(fmt.Sprintf("sim: Queue: no target %q for %s", a.Target, a.Kind))
 		}
 		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, route: routeHardware, targetKind: kind, target: i})
 	default:
-		i, ok := g.fleet.boxByID[a.Target]
+		i, ok := g.fleet.Index(a.Target)
 		if !ok {
 			panic(fmt.Sprintf("sim: Queue: unknown box %q", a.Target))
 		}
@@ -231,35 +231,34 @@ func (g *Game) Queue(a Action) {
 
 // Boxes lists the box ids, in scenario order: a box's index is its place
 // here.
-func (g *Game) Boxes() []string { return g.fleet.ids() }
+func (g *Game) Boxes() []string { return g.fleet.IDs() }
 
 // BoxState is box i's state.
-func (g *Game) BoxState(i int) registry.BoxState { return g.fleet.state(i) }
+func (g *Game) BoxState(i int) registry.BoxState { return g.fleet.State(i) }
 
 // BoxSize is box i's current size id.
-func (g *Game) BoxSize(i int) string { return g.fleet.size(i) }
+func (g *Game) BoxSize(i int) string { return g.fleet.Size(i) }
 
 // BoxProfile is the resource profile of box i's component (MS v0.5 §11.1).
-func (g *Game) BoxProfile(i int) registry.Profile { return g.fleet.boxes[i].prof }
+func (g *Game) BoxProfile(i int) registry.Profile { return g.fleet.Profile(i) }
 
 // OwnActionInProgress reports whether the player's own restart or resize is
 // in progress on box i: what an action's precondition reads.
-func (g *Game) OwnActionInProgress(i int) bool { return g.fleet.own(i) }
+func (g *Game) OwnActionInProgress(i int) bool { return g.fleet.Own(i) }
 
 // Readings are box i's latest sensor readings, sensors in registry order
 // and readings in their observables' order; no data before the first
 // minute.
-func (g *Game) Readings(i int) []registry.Reading { return g.fleet.readings(i) }
+func (g *Game) Readings(i int) []registry.Reading {
+	return append([]registry.Reading(nil), g.fleet.Readings(i)...)
+}
 
 // SensorObservables lists, per sensor on every box in registry order, its
 // name and its observables: the order of a box's readings.
-func (g *Game) SensorObservables() []SensorObservables { return g.fleet.sensorObservables() }
+func (g *Game) SensorObservables() []SensorObservables { return g.fleet.SensorObservables() }
 
 // SensorObservables is one sensor's observables.
-type SensorObservables struct {
-	Sensor      string
-	Observables []string
-}
+type SensorObservables = boxes.SensorObservables
 
 // EventStatus is one scenario event's drawn tick and outcome. A background
 // event's Tick is its first occurrence's (-1 without one) and its Outcome
@@ -322,7 +321,7 @@ func (g *Game) targetID(e *event) string {
 	case e.impl.Target() == registry.TargetSegment:
 		return g.market.segments[e.target].ID
 	case e.impl.Target() == registry.TargetPart:
-		return g.hardware.hw.parts[e.target].id
+		return g.hardware.Reads().PartID(e.target)
 	case e.impl.Target() == registry.TargetSite:
 		return g.sc.Hardware.Sites[e.target].ID
 	case e.impl.Target() == registry.TargetData:
@@ -330,19 +329,26 @@ func (g *Game) targetID(e *event) string {
 	case e.impl.Target() == registry.TargetBackup && e.target < g.disk.dataCount():
 		return registry.WhatData + g.disk.dataID(e.target)
 	case e.impl.Target() == registry.TargetBackup:
-		return registry.WhatImage + g.fleet.boxes[e.target-g.disk.dataCount()].id
+		return registry.WhatImage + g.fleet.ID(e.target-g.disk.dataCount())
 	}
-	return g.fleet.boxes[e.target].id
+	return g.fleet.ID(e.target)
 }
 
 // stores tells whether box i holds copies rather than data of its own.
-func (g *Game) stores(i int) bool { return g.fleet.stores(i) }
+func (g *Game) stores(i int) bool { return g.fleet.Stores(i) }
 
 // BoxID is box i's id.
-func (g *Game) BoxID(i int) string { return g.fleet.boxes[i].id }
+func (g *Game) BoxID(i int) string { return g.fleet.ID(i) }
 
 // BoxIndex is the index of the box of that id.
-func (g *Game) BoxIndex(id string) (int, bool) { return g.fleet.index(id) }
+func (g *Game) BoxIndex(id string) (int, bool) { return g.fleet.Index(id) }
 
 // SizeDiskGB is the size's disk, in GB.
-func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.sizeOf(size).DiskGB }
+func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.SizeOf(size).DiskGB }
+
+// indexOfBox is the index of the box of that id, 0 for an id that is no box's:
+// the callers hold an id the scenario checked.
+func indexOfBox(f *boxes.Fleet, id string) int {
+	i, _ := f.Index(id)
+	return i
+}

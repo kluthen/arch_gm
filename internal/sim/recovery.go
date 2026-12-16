@@ -17,7 +17,8 @@ package sim
 
 import (
 	"fmt"
-	"slices"
+
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 )
@@ -28,14 +29,14 @@ const modeReinstall = "reinstall"
 // Recovering tells whether box i is encrypted or restoring: restart and
 // resize are not offered on it.
 func (g *Game) Recovering(i int) bool {
-	return g.boxlife.encrypted(i) || g.fleet.boxes[i].state == registry.BoxRestoring
+	return g.boxlife.encrypted(i) || g.fleet.State(i) == registry.BoxRestoring
 }
 
 // recoveryReason is why a restart or a resize on box i fails, empty when it
 // does not: restoring, else encrypted.
 func (g *Game) recoveryReason(i int) string {
 	switch {
-	case g.fleet.boxes[i].state == registry.BoxRestoring:
+	case g.fleet.State(i) == registry.BoxRestoring:
 		return registry.ReasonRestoring
 	case g.boxlife.encrypted(i):
 		return registry.ReasonEncrypted
@@ -52,12 +53,12 @@ func (g *Game) hasImage(i int) bool {
 // downForRecovery tells whether box i is down for a lost array or for
 // encryption: what the restore button's image restore and reinstall need.
 func (g *Game) downForRecovery(i int) bool {
-	return g.fleet.boxes[i].state == registry.BoxDown && (g.boxlife.encrypted(i) || g.arrayLost(i))
+	return g.fleet.State(i) == registry.BoxDown && (g.boxlife.encrypted(i) || g.arrayLost(i))
 }
 
 // arrayLost tells whether site box i's array is lost.
 func (g *Game) arrayLost(i int) bool {
-	return g.SiteBox(i) && g.hardware.hw.arrays[g.hardware.hw.array[i]].lost
+	return g.hardware.Reads().ArrayLost(i)
 }
 
 // Recoverable tells whether the restore button offers box i an image restore
@@ -70,8 +71,7 @@ func (g *Game) needsSwap(i int) bool {
 	if !g.arrayLost(i) {
 		return false
 	}
-	a := &g.hardware.hw.arrays[g.hardware.hw.array[i]]
-	return slices.ContainsFunc(a.disks, func(d int) bool { return g.hardware.hw.parts[d].failed })
+	return g.hardware.Reads().ArrayHasFailedDisk(i)
 }
 
 // reinstallSeconds is the time of box i's reinstall: its hardware's on a
@@ -79,9 +79,9 @@ func (g *Game) needsSwap(i int) bool {
 func (g *Game) reinstallSeconds(i int) int64 {
 	b := g.sc.Architecture.Boxes[i]
 	if b.Hardware != nil {
-		return seconds(b.Hardware.ReinstallTime)
+		return clk.Seconds(b.Hardware.ReinstallTime)
 	}
-	return seconds(b.Params[registry.ReinstallTime].Duration)
+	return clk.Seconds(b.Params[registry.ReinstallTime].Duration)
 }
 
 // beginReinstall starts the reinstall of box i, which is down for a lost
@@ -91,7 +91,7 @@ func (g *Game) beginReinstall(i int, t int64) {
 	ends := t + g.reinstallSeconds(i)
 	g.boxlife.beginReinstall(i, t, ends)
 	g.markReach()
-	box, what := g.fleet.boxes[i].id, registry.WhatImage+g.fleet.boxes[i].id
+	box, what := g.fleet.ID(i), registry.WhatImage+g.fleet.ID(i)
 	end := registry.InstantText(g.clock.Instant(ends))
 	g.notify(NoticeRestoreStarted, Info, fmt.Sprintf("Reinstall of %s started; it ends about %s.", box, end),
 		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "mode", Value: modeReinstall}, Field{Name: "expected_end", Value: end})
@@ -115,7 +115,7 @@ func (g *Game) leaveRestoring(i int, to registry.BoxState) {
 // recoveryPhase ends, at t, each reinstall whose time has passed, the boxes
 // in order.
 func (g *Game) recoveryPhase(t int64) {
-	for i := range g.fleet.boxes {
+	for i := range g.fleet.Count() {
 		if g.boxlife.reinstallDue(i, t) {
 			g.finishReinstall(i)
 		}
@@ -127,9 +127,9 @@ func (g *Game) recoveryPhase(t int64) {
 // meanwhile it is lost again and the reinstall fails; otherwise the
 // encryption is cleared and the box boots when it can run.
 func (g *Game) finishReinstall(i int) {
-	box := g.fleet.boxes[i].id
+	box := g.fleet.ID(i)
 	if g.SiteBox(i) {
-		g.hardware.remakeArray(i)
+		g.hardware.RemakeArray(i)
 		if g.arrayLost(i) {
 			g.endFailed(i, reasonArrayLost)
 			return
@@ -145,14 +145,14 @@ func (g *Game) finishReinstall(i int) {
 func (g *Game) bootAfterRecovery(i int) {
 	g.leaveRestoring(i, registry.BoxDown)
 	if g.boxlife.runs(i) {
-		g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: g.fleet.boxes[i].spec.BootTime}, g.tick, false)
+		g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: g.fleet.BoxSpec(i).BootTime}, g.tick, false)
 	}
 }
 
 // endFailed fails the recovery of box i, whose restore record, if it had
 // one, is gone: the box back in the state it had before, the reason said.
 func (g *Game) endFailed(i int, reason string) {
-	box, what := g.fleet.boxes[i].id, registry.WhatImage+g.fleet.boxes[i].id
+	box, what := g.fleet.ID(i), registry.WhatImage+g.fleet.ID(i)
 	g.leaveRestoring(i, g.boxlife.abandon(i))
 	g.notify(NoticeRestoreFailed, Critical, fmt.Sprintf("The reinstall of %s failed: %s.", box, reason),
 		Field{Name: "box", Value: box}, Field{Name: "what", Value: what}, Field{Name: "reason", Value: reason})
@@ -163,7 +163,7 @@ func (g *Game) endFailed(i int, reason string) {
 // untouched, or the reinstall stopped, the box back in the state it had
 // before, which is up for a data restore.
 func (g *Game) failRecovery(i int, reason string) {
-	if g.fleet.boxes[i].state != registry.BoxRestoring {
+	if g.fleet.State(i) != registry.BoxRestoring {
 		return
 	}
 	before := registry.BoxUp
@@ -210,7 +210,7 @@ func (g *Game) reinstallView(i int) RestoreView {
 	if end > started {
 		p = float64(min(max(g.tick, started), end)-started) / float64(end-started)
 	}
-	return RestoreView{Box: g.fleet.boxes[i].id, What: registry.WhatImage + g.fleet.boxes[i].id, Mode: modeReinstall, Phase: modeReinstall, Progress: p, ExpectedEnd: end}
+	return RestoreView{Box: g.fleet.ID(i), What: registry.WhatImage + g.fleet.ID(i), Mode: modeReinstall, Phase: modeReinstall, Progress: p, ExpectedEnd: end}
 }
 
 // checkRecovery refuses a save whose boxes and recoveries do not fit: a box
@@ -218,12 +218,12 @@ func (g *Game) reinstallView(i int) RestoreView {
 // an image restore, or a reinstall), a recovery whose box is not restoring or
 // whose restore is not the image's, a restore of an image with no record.
 func (g *Game) checkRecovery(d *decoder) {
-	for i := range g.fleet.boxes {
+	for i := range g.fleet.Count() {
 		if d.Err() != nil {
 			return
 		}
 		if fault := g.recoveryFault(i); fault != "" {
-			d.Fail("box %s %s", g.fleet.boxes[i].id, fault)
+			d.Fail("box %s %s", g.fleet.ID(i), fault)
 		}
 	}
 }
@@ -231,7 +231,7 @@ func (g *Game) checkRecovery(d *decoder) {
 // recoveryFault is what is wrong with box i's state against its restore and
 // its recovery record, empty for none.
 func (g *Game) recoveryFault(i int) string {
-	state := g.fleet.boxes[i].state
+	state := g.fleet.State(i)
 	k := g.restoreAt(i)
 	kind := g.boxlife.recovery(i)
 	_, end := g.boxlife.reinstallSpan(i)

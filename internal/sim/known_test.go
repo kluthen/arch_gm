@@ -16,7 +16,7 @@ func sensorOnOffice() []string {
 // failIn schedules part id's failure d ticks from now, a hardware instant.
 func failIn(t *testing.T, g *Game, id string, d int64) {
 	t.Helper()
-	g.hardware.hw.parts[part(t, g, id)].pending = g.tick + d
+	g.forcePartPending(part(t, g, id), g.tick+d)
 	g.afterSite(0)
 }
 
@@ -61,17 +61,17 @@ func TestHardwareRevMovesOnlyOnAKnownChange(t *testing.T) {
 		}
 		g := powerGame(t, e...)
 		rev, _ := g.HardwareRev()
-		before := g.hardware.project(nil)
+		before := g.hardware.Project(nil)
 		failIn(t, g, "d1", 10)
 		step(t, g, 20)
-		if !g.hardware.hw.parts[partD1].failed {
+		if !g.hardware.Reads().PartFailed(partD1) {
 			t.Fatalf("%s: d1 has not failed", c.name)
 		}
 		got, ok := g.HardwareRev()
 		if !ok || got-rev != c.want {
 			t.Errorf("%s: hardware_rev moved by %d, want %d", c.name, got-rev, c.want)
 		}
-		if moved := !equalInts(before, g.hardware.project(nil)); moved != (c.want > 0) {
+		if moved := !equalInts(before, g.hardware.Project(nil)); moved != (c.want > 0) {
 			t.Errorf("%s: projection moved %v, want %v", c.name, moved, c.want > 0)
 		}
 		if g.KnownSite(0) != (c.want > 0) {
@@ -216,8 +216,7 @@ func TestNoDataFromThePlayersReach(t *testing.T) {
 		step(t, g, 60)
 		cpu, mem := playerValueOf(t, g, "app.cpu"), playerValueOf(t, g, "app.mem")
 		omniCPU := omniscientValueOf(t, g, "app.cpu")
-		bx := &g.fleet.boxes[boxApp]
-		base := int64(math.Floor(float64(bx.spec.BaseMemMB)/float64(g.fleet.sizeOf(bx.size).RAMMB)*100 + 0.5))
+		base := int64(math.Floor(float64(g.fleet.BoxSpec(boxApp).BaseMemMB)/float64(g.fleet.SizeOf(g.fleet.Size(boxApp)).RAMMB)*100 + 0.5))
 		if c.onSite {
 			if !cpu.Data || cpu.Int != 0 || !mem.Data || mem.Int != base {
 				t.Errorf("%s: app cpu %+v mem %+v, want 0 and its base, %d", c.name, cpu, mem, base)
@@ -262,7 +261,7 @@ func TestThePlayersBootShowsWhereverTheSite(t *testing.T) {
 	g.Queue(swapPart("p1", "psu-550w", registry.DoerContractor))
 	step(t, g, 1)
 	a, ok := g.ShownAction(boxApp)
-	upAt := g.fleet.boxes[boxApp].pending
+	upAt := g.fleet.Pending(boxApp)
 	if !ok || a.Kind != actionBoot || a.UpAt != upAt || a.Started != g.tick-1 || g.BoxState(boxApp) != registry.BoxRestarting {
 		t.Fatalf("after the swap: shown %+v %v, app %v; want its boot from %d to %d", a, ok, g.BoxState(boxApp), g.tick-1, upAt)
 	}
@@ -291,14 +290,14 @@ func TestThePlayersBootShowsWhereverTheSite(t *testing.T) {
 	fail(t, g, "p1")
 	g.Queue(swapPart("p1", "psu-550w", registry.DoerContractor))
 	step(t, g, 1)
-	if !g.hardware.work(boxApp).playerBoot {
+	if !g.hardware.Reads().Work(boxApp).PlayerBoot {
 		t.Fatal("the swap's boot is not the player's")
 	}
 	if !cut(g, 10*time.Second) {
 		t.Fatal("no power cut")
 	}
 	step(t, g, 1)
-	if g.hardware.work(boxApp).playerBoot {
+	if g.hardware.Reads().Work(boxApp).PlayerBoot {
 		t.Error("the power loss left the boot the player's")
 	}
 	step(t, g, 20)
@@ -308,7 +307,7 @@ func TestThePlayersBootShowsWhereverTheSite(t *testing.T) {
 	if a, ok := g.ShownAction(boxApp); ok {
 		t.Errorf("power returned on a site unknown: shown %+v", a)
 	}
-	if r := roundTrip(t, g); r.hardware.work(boxApp).playerBoot {
+	if r := roundTrip(t, g); r.hardware.Reads().Work(boxApp).PlayerBoot {
 		t.Error("restored: the boot the player's")
 	}
 }

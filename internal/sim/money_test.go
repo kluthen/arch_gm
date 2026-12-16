@@ -42,7 +42,7 @@ func TestLineFeeOnTheSecondFirst(t *testing.T) {
 	}
 	feb := tickOf(t, g, "2027-02-01T00:00:00Z")
 	runTo(t, g, feb-20*86400)
-	if u := g.books.ledger.Meters().Usage(0); len(u) != 0 {
+	if u := g.books.Ledger().Meters().Usage(0); len(u) != 0 {
 		t.Errorf("the app server is metered: %v", u)
 	}
 	want := []ledger.Upcoming{{Tick: feb, Kind: ledger.KindServiceFee, Subject: "line1", Label: "Pro internet line, The office", Amount: -money.Amount(70 * money.MicrosPerUnit)}}
@@ -120,7 +120,7 @@ func TestLineSubscribedInPlay(t *testing.T) {
 		t.Errorf("before: %+v", rows)
 	}
 	i := (&entryGame{g: g}).InstallPart("line2", registry.PlaceSite, 0, "isp-pro")
-	g.hardware.hw.parts[i].fee = 70 * money.MicrosPerUnit
+	g.forcePartFee(i, 70*money.MicrosPerUnit)
 	line2 := line1
 	line2.Subject = "line2"
 	if rows := serviceFeeRows(g); !slices.Equal(rows, []ledger.Upcoming{line1, line2, contract}) {
@@ -135,7 +135,7 @@ func TestLineSubscribedInPlay(t *testing.T) {
 func TestResultHardwareTotals(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true}, `end:   "2027-02-15T00:00:00Z"`, `end:   "2027-01-21T00:00:00Z"`)
 	step(t, g, 60)
-	if _, f := g.books.ledger.Travel(g.tick, "office", "The office", 6*money.MicrosPerUnit); f != nil {
+	if _, f := g.books.Ledger().Travel(g.tick, "office", "The office", 6*money.MicrosPerUnit); f != nil {
 		t.Fatalf("failures %+v", f)
 	}
 	runTo(t, g, tickOf(t, g, "2027-01-21T00:00:00Z"))

@@ -14,6 +14,7 @@ dependents:
   - [[rule_player_action_replaces_pending_recovery]]
   - [[rule_restoring_box_state]]
   - [[rule_site_box_states]]
+  - [[specification_sim_boxes_api]]
   - [[specification_sim_boxes_state_route]]
   - [[specification_sim_boxlife]]
 layer: BUSINESS

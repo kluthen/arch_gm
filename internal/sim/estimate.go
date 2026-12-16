@@ -15,6 +15,8 @@ import (
 	"slices"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
@@ -94,7 +96,7 @@ func (g *Game) Estimate(id string, set registry.PolicySettings) Estimate {
 	if set.Kind == registry.PolicyIncremental {
 		run = inc
 	}
-	e := Estimate{Projection: true, RunGB: run, WorstRPOSeconds: seconds(set.Every)}
+	e := Estimate{Projection: true, RunGB: run, WorstRPOSeconds: clk.Seconds(set.Every)}
 	if set.Kind == registry.PolicyContinuous {
 		e.RunGB, e.WorstRPOSeconds = 0, segmentSeconds
 	}
@@ -147,7 +149,7 @@ func (g *Game) sourceBox(what string, depth int) int {
 			return g.disk.dataBox(k)
 		}
 	case registry.WhatImage:
-		if i, ok := g.fleet.boxByID[ref]; ok {
+		if i, ok := g.fleet.Index(ref); ok {
 			return i
 		}
 	case registry.WhatCopies:
@@ -217,7 +219,7 @@ func (g *Game) targetBox(t string) int {
 	if _, b, ok := registry.SplitRef(t, registry.WhereRemovable); ok {
 		t = b
 	}
-	if i, ok := g.fleet.boxByID[t]; ok {
+	if i, ok := g.fleet.Index(t); ok {
 		return i
 	}
 	return -1
@@ -240,14 +242,14 @@ func (g *Game) targetEstimate(set registry.PolicySettings, k int, t string, src 
 	}
 	te.FreeGB, te.Bounded = g.freeGB(box, removable)
 	if !removable && g.stores(box) && !g.SiteBox(box) {
-		te.StorageMonthly = money.Amount(math.Floor(te.GB * float64(g.fleet.sizeOf(g.fleet.boxes[box].size).PriceGBMonth)))
+		te.StorageMonthly = money.Amount(math.Floor(te.GB * float64(g.fleet.CurrentSize(box).PriceGBMonth)))
 	}
 	from, asked := src, e.AskedMBs
 	if k > 0 {
 		from = g.targetBox(set.Where[0])
 		asked = g.writeMBs(set.Where[0], from)
 	}
-	if g.hardware.place(from) == outside && g.hardware.place(box) != outside {
+	if g.hardware.Place(from) == outside && g.hardware.Place(box) != outside {
 		te.EgressGB = e.RunGB
 		te.EgressPerRun = money.Amount(math.Floor(e.RunGB * float64(ledger.EgressPerGB)))
 	}
@@ -267,7 +269,7 @@ func (g *Game) freeGB(box int, removable bool) (float64, bool) {
 	if removable {
 		var gb float64
 		for _, p := range g.removableDisks(box) {
-			gb += float64(g.hardware.hw.models[g.hardware.hw.parts[p].model].Removable.CapacityGB)
+			gb += g.hardware.Reads().RemovableGB(p)
 		}
 		return gb, true
 	}
@@ -280,18 +282,7 @@ func (g *Game) freeGB(box int, removable bool) (float64, bool) {
 
 // removableDisks are the removable disks in box i, by index in the part
 // list.
-func (g *Game) removableDisks(i int) []int {
-	if g.hardware.hw == nil || i < 0 {
-		return nil
-	}
-	var out []int
-	for k, p := range g.hardware.hw.parts {
-		if p.place == registry.PlaceBox && p.at == i && g.hardware.hw.models[p.model].Removable != nil {
-			out = append(out, k)
-		}
-	}
-	return out
-}
+func (g *Game) removableDisks(i int) []int { return g.hardware.Reads().RemovableIn(i) }
 
 // boxMBs is box i's disk rate: a cloud size's mb_s, a site array's.
 func (g *Game) boxMBs(i int) float64 {
@@ -308,7 +299,7 @@ func (g *Game) writeMBs(t string, box int) float64 {
 	if _, _, ok := registry.SplitRef(t, registry.WhereRemovable); ok {
 		var best float64
 		for _, p := range g.removableDisks(box) {
-			best = max(best, float64(g.hardware.hw.models[g.hardware.hw.parts[p].model].Removable.MBs))
+			best = max(best, g.hardware.Reads().RemovableMBs(p))
 		}
 		return best
 	}
@@ -320,7 +311,7 @@ func (g *Game) writeMBs(t string, box int) float64 {
 // internet line's, at each end on a site; between two cloud boxes, a
 // cloud line's.
 func (g *Game) lineMBs(a, b int) float64 {
-	pa, pb := g.hardware.place(a), g.hardware.place(b)
+	pa, pb := g.hardware.Place(a), g.hardware.Place(b)
 	switch {
 	case pa == outside && pb == outside:
 		return cloudLineMbps / 8.0
@@ -339,23 +330,7 @@ func (g *Game) lineMBs(a, b int) float64 {
 // siteLineMbps is the fastest rate of the site's parts of that kind, or
 // def with none.
 func (g *Game) siteLineMbps(site int, kind string, def float64) float64 {
-	best, found := 0.0, false
-	for _, p := range g.hardware.hw.parts {
-		if p.place != registry.PlaceSite || p.at != site || p.kind != kind {
-			continue
-		}
-		m := g.hardware.hw.models[p.model]
-		switch {
-		case m.Line != nil:
-			best, found = max(best, float64(m.Line.Mbps)), true
-		case m.Switch != nil:
-			best, found = max(best, float64(m.Switch.Mbps)), true
-		}
-	}
-	if !found {
-		return def
-	}
-	return best
+	return g.hardware.Reads().LineMbps(site, kind, def)
 }
 
 // restoreSeconds is the restore from the latest copy at the first target

@@ -267,9 +267,8 @@ customers:
 	}
 	g := editedHardwareGame(t, "../../testdata/scenarios/valid/hardware-minimal/scenario.yaml", data...)
 	app := boxIndex(t, g, "app")
-	model := slices.IndexFunc(g.hardware.hw.models, func(m scenario.PartModel) bool { return m.Removable != nil })
 	for _, id := range []string{"r1", "r2"} {
-		g.hardware.hw.parts = append(g.hardware.hw.parts, hwPart{id: id, kind: "removable_disk", place: registry.PlaceBox, at: app, model: model})
+		g.forceAddRemovable(id, app)
 	}
 	ps := g.Policies()
 	image := g.Estimate(ps[0].ID, ps[0].Settings)

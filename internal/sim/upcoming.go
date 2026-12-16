@@ -15,7 +15,7 @@ import "github.com/kluthen/arch_gm/internal/ledger"
 // lines in use and the support contracts, and the next 1st's hosting (an
 // estimate).
 func (g *Game) Upcoming() []ledger.Upcoming {
-	c := ledger.Coming{At: g.tick, DayCash: g.books.dayCash, Expenses: g.books.expenses, Payroll: g.books.payroll, Fees: g.comingFees(true)}
+	c := ledger.Coming{At: g.tick, DayCash: g.books.DayCash(), Expenses: g.books.Expenses(), Payroll: g.books.Payroll(), Fees: g.comingFees(true)}
 	for _, b := range g.sc.Architecture.Boxes {
 		c.BoxLabels = append(c.BoxLabels, b.Label)
 	}
@@ -43,11 +43,11 @@ func (g *Game) Upcoming() []ledger.Upcoming {
 			c.Monthly = append(c.Monthly, ledger.ComingSegment{ID: s.ID, Label: label, Customers: s.Customers, PricePerMonth: s.spec.PricePerMonth})
 		}
 	}
-	for _, list := range [][]ledger.Invoice{g.books.invoices.List(), unissued.List()} {
+	for _, list := range [][]ledger.Invoice{g.books.Invoices().List(), unissued.List()} {
 		for _, inv := range list {
 			p := g.market.paid(inv)
 			c.Invoices = append(c.Invoices, ledger.ComingInvoice{Account: p.Account, Label: p.Label, Amount: inv.Amount, Due: inv.Due})
 		}
 	}
-	return g.books.ledger.Upcoming(c)
+	return g.books.Ledger().Upcoming(c)
 }

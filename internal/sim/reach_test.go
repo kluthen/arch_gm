@@ -145,17 +145,17 @@ func TestInternalAndOnlineOverEveryCombination(t *testing.T) {
 							parts := append(append([]string{}, sw.parts...), ln.parts...)
 							g := newHardwareGame(t, Options{WithoutFailureDraws: true}, edits(withNetworkModels, annexWith(kind, parts...))...)
 							for _, id := range append(append([]string{}, sw.fails...), ln.fails...) {
-								g.hardware.hw.parts[part(t, g, id)].failed = true
+								g.forcePartFailed(part(t, g, id), true)
 							}
-							g.hardware.hw.sites[1].power = power
+							g.forceSitePower(1, power)
 							if out {
-								g.hardware.hw.sites[1].outageEnd = g.tick + 600
+								g.forceSiteOutageEnd(1, g.tick+600)
 							}
 							gearOn := power == powerOn || power == powerBattery && kind == "office"
 							wantInternal := sw.none || sw.works && gearOn
 							wantOnline := wantInternal && ln.works && gearOn && !out
-							if g.hardware.internal(1) != wantInternal || g.hardware.online(1) != wantOnline {
-								t.Errorf("internal %v, online %v; want %v, %v", g.hardware.internal(1), g.hardware.online(1), wantInternal, wantOnline)
+							if g.hardware.Internal(1) != wantInternal || g.hardware.Online(1) != wantOnline {
+								t.Errorf("internal %v, online %v; want %v, %v", g.hardware.Internal(1), g.hardware.Online(1), wantInternal, wantOnline)
 							}
 						})
 					}
@@ -203,7 +203,7 @@ func TestAFailedLineFailsEveryRequestOfTheSegments(t *testing.T) {
 // @test-link [[rule_down_box_fails_every_request]]
 func TestASiteWithNoLineFailsEveryRequest(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true}, withAnnex...)
-	g.hardware.hw.parts[part(t, g, "line1")].at = 1
+	g.forcePartAt(part(t, g, "line1"), 1)
 	g.afterSite(0)
 	step(t, g, 10*3600)
 	if o := g.outs[0]; !o.Exposure || o.ErrorRate != 1 || o.Boxes[0].Serves || g.BoxCause(boxApp) != causeUnreachable {
@@ -284,9 +284,9 @@ func TestACloudBoxKeepsServingWhenItsCallerIsCutOff(t *testing.T) {
 	g := powerGame(t)
 	fail(t, g, "line1")
 	step(t, g, 1)
-	if !g.in.Boxes[g.inBox[boxDB]].Serves || g.in.Boxes[g.inBox[boxApp]].Serves || g.fleet.boxMinute[boxDB].Up != 1 {
+	if !g.in.Boxes[g.inBox[boxDB]].Serves || g.in.Boxes[g.inBox[boxApp]].Serves || g.fleet.BoxMinute(boxDB).Up != 1 {
 		t.Errorf("office offline: database serves %v, server %v, database up ticks %d; want yes, no, 1",
-			g.in.Boxes[g.inBox[boxDB]].Serves, g.in.Boxes[g.inBox[boxApp]].Serves, g.fleet.boxMinute[boxDB].Up)
+			g.in.Boxes[g.inBox[boxDB]].Serves, g.in.Boxes[g.inBox[boxApp]].Serves, g.fleet.BoxMinute(boxDB).Up)
 	}
 }
 
@@ -304,26 +304,26 @@ func TestANetworkOutage(t *testing.T) {
 	if !outage(g, 0, 30*time.Minute) {
 		t.Fatal("an outage with none in progress: no effect")
 	}
-	if g.hardware.hw.sites[0].outageEnd != start+1800 || g.hardware.hwNext != start+1800 {
-		t.Fatalf("outage: ends %d, next %d; want %d", g.hardware.hw.sites[0].outageEnd, g.hardware.hwNext, start+1800)
+	if siteNowOf(g, 0).outageEnd != start+1800 || g.hardware.Reads().Next() != start+1800 {
+		t.Fatalf("outage: ends %d, next %d; want %d", siteNowOf(g, 0).outageEnd, g.hardware.Reads().Next(), start+1800)
 	}
 	if g.BoxState(boxApp) != registry.BoxUp || g.boxlife.serves(boxApp) || !g.boxlife.serves(boxDB) || g.BoxCause(boxApp) != causeUnreachable {
 		t.Fatalf("during: server %v serving %v (cause %q), database serving %v; want up, unreachable, database serving",
 			g.BoxState(boxApp), g.boxlife.serves(boxApp), g.BoxCause(boxApp), g.boxlife.serves(boxDB))
 	}
-	if outage(g, 0, 10*time.Minute) || g.hardware.hw.sites[0].outageEnd != start+1800 {
-		t.Errorf("a shorter outage during: effect, or end moved to %d", g.hardware.hw.sites[0].outageEnd)
+	if outage(g, 0, 10*time.Minute) || siteNowOf(g, 0).outageEnd != start+1800 {
+		t.Errorf("a shorter outage during: effect, or end moved to %d", siteNowOf(g, 0).outageEnd)
 	}
 	step(t, g, 600)
-	if !outage(g, 0, 40*time.Minute) || g.hardware.hw.sites[0].outageEnd != start+600+2400 {
-		t.Fatalf("a later outage during: end %d, want %d", g.hardware.hw.sites[0].outageEnd, start+600+2400)
+	if !outage(g, 0, 40*time.Minute) || siteNowOf(g, 0).outageEnd != start+600+2400 {
+		t.Fatalf("a later outage during: end %d, want %d", siteNowOf(g, 0).outageEnd, start+600+2400)
 	}
 	step(t, g, 2400)
 	if g.boxlife.serves(boxApp) {
 		t.Fatal("at the end, before its instant applies: the server serves")
 	}
 	step(t, g, 1)
-	if s := g.hardware.hw.sites[0]; s.outageEnd != -1 || !g.boxlife.serves(boxApp) || g.BoxCause(boxApp) != "" {
+	if s := siteNowOf(g, 0); s.outageEnd != -1 || !g.boxlife.serves(boxApp) || g.BoxCause(boxApp) != "" {
 		t.Errorf("after: outage end %d, server serving %v, cause %q; want none, serving, none", s.outageEnd, g.boxlife.serves(boxApp), g.BoxCause(boxApp))
 	}
 	if n := g.TakeNotices(); len(n) != 0 {
@@ -345,7 +345,7 @@ func TestAnOutagesDrawnDuration(t *testing.T) {
 		t.Fatal("no effect")
 	}
 	want := rng.New(uint64(g.sc.Seed), "power:"+OccurrenceID(g.events[0].id, 3)).Between(600, 7200)
-	if d := g.hardware.hw.sites[0].outageEnd - start; d != want || d < 600 || d > 7200 {
+	if d := siteNowOf(g, 0).outageEnd - start; d != want || d < 600 || d > 7200 {
 		t.Errorf("drawn %d s, want %d in [600, 7200]", d, want)
 	}
 }

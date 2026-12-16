@@ -57,7 +57,7 @@ func signalsStage(m *market, s *segment, t int64, in customers.MinuteInputs) {
 	}
 	if n := sig.DueRefunds(t + 1); n > 0 {
 		amount := money.Amount(n) * s.monthlyValue()
-		m.books.bookOutside(t, ledger.KindRefund, s.ID, refundDescription(n, s.monthlyValue()), -amount)
+		m.books.BookOutside(t, ledger.KindRefund, s.ID, refundDescription(n, s.monthlyValue()), -amount)
 		m.refundRequested(t, s.ID, n, amount)
 	}
 }

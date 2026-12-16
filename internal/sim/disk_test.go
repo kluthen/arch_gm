@@ -26,7 +26,7 @@ func classAt(t *testing.T, g *Game, seg, k int, id string) (*flow.BoxOutput, *fl
 	t.Helper()
 	j := &g.market.segments[seg].journeys[k]
 	for n, st := range j.path {
-		if g.fleet.boxes[st.box].id == id {
+		if g.fleet.ID(st.box) == id {
 			return &g.outs[j.out].Boxes[n], &g.outs[j.out]
 		}
 	}
@@ -97,8 +97,8 @@ func TestFullDiskRejectsWritesServesReads(t *testing.T) {
 	w, hotels := classAt(t, g, 2, 0, "db-main-1")
 	r, _ := classAt(t, g, 1, 0, "db-main-1")
 	switch {
-	case g.fleet.boxes[db].state != registry.BoxUp:
-		t.Errorf("the full database is %v; want up", g.fleet.boxes[db].state)
+	case g.fleet.State(db) != registry.BoxUp:
+		t.Errorf("the full database is %v; want up", g.fleet.State(db))
 	case w.Arrivals <= 0 || w.Admitted != 0 || hotels.PAdmit != 0:
 		t.Errorf("the write: %v offered, %v admitted, journey admitted %v; want every write rejected", w.Arrivals, w.Admitted, hotels.PAdmit)
 	case r.Arrivals <= 0 || r.Admitted <= 0:
@@ -167,7 +167,7 @@ func TestHeavyMemoryKillsTheBox(t *testing.T) {
 		killed := false
 		for n := 0; n < 120 && !killed; n++ {
 			step(t, g, 1)
-			killed = g.fleet.boxes[a].state == registry.BoxRestarting
+			killed = g.fleet.State(a) == registry.BoxRestarting
 		}
 		if killed != c.killed {
 			t.Errorf("%s: service-a-1 killed %v; want %v", c.step, killed, c.killed)
@@ -228,7 +228,7 @@ func TestNASRatesCapacityAndLatency(t *testing.T) {
 		t.Errorf("a NAS call's first-byte latency %v s; want 1 ms", got)
 	}
 
-	g.hardware.hw.work[g.hardware.hw.array[nas]].kind = workRebuild
+	g.forceWorkKind(nas, workRebuild)
 	if iops, mbs := g.ioRates(nas); iops != 60 || mbs != 180 {
 		t.Errorf("the rebuilding NAS's rates %v IOPS, %v MB/s; want half: 60 and 180", iops, mbs)
 	}
@@ -280,7 +280,8 @@ func TestEnclosureOnlyForAHousedBoxWithoutOne(t *testing.T) {
 		}
 	}
 	// Without its enclosure, the NAS takes one, and the office may hold it.
-	g.hardware.hw.parts[g.hardware.hw.partByID["e1"]].at = app
+	e1, _ := g.hardware.Reads().PartIndex("e1")
+	g.forcePartAt(e1, app)
 	if g.Free(registry.TargetBox, nas, kindEnclosure) != 1 || !g.Holds(0, "nas-2bay") {
 		t.Error("a NAS without its enclosure takes none")
 	}
@@ -311,7 +312,7 @@ func TestObjectStorageBilledOnTheFirst(t *testing.T) {
 	for _, x := range []*Game{g, r} {
 		runTo(t, x, first+1)
 		var got []ledger.Entry
-		for _, e := range x.books.ledger.Journal().Entries(0) {
+		for _, e := range x.books.Ledger().Journal().Entries(0) {
 			if e.Kind == ledger.KindStorage {
 				got = append(got, e)
 			}

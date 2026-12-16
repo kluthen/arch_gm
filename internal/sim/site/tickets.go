@@ -1,4 +1,4 @@
-package sim
+package site
 
 // @spec-link [[specification_suppliers_and_tickets_state]]
 // @spec-link [[req_supplier_interface]]
@@ -16,6 +16,8 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/hardware"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/codec"
+	"github.com/kluthen/arch_gm/internal/sim/notice"
 )
 
 // The supplier kinds (MS v0.4 §12.2), each equal to its registry entry's
@@ -32,9 +34,9 @@ const kindSupport = "support_contract"
 // The notice kinds of the repair tickets (MS v0.4 §12.2), each equal to
 // its registry entry's name.
 const (
-	NoticeTicketOpened   NoticeKind = "ticket_opened"
-	NoticeTicketUpdated  NoticeKind = "ticket_updated"
-	NoticeTicketResolved NoticeKind = "ticket_resolved"
+	NoticeTicketOpened   notice.Kind = "ticket_opened"
+	NoticeTicketUpdated  notice.Kind = "ticket_updated"
+	NoticeTicketResolved notice.Kind = "ticket_resolved"
 )
 
 // ticketStatus is a ticket's status, encoded as a byte.
@@ -78,13 +80,13 @@ type hwTicket struct {
 
 // partNouns name a part by its kind in a part's label.
 var partNouns = map[string]string{
-	kindDisk: "Disk", kindPSU: "Power supply", kindSwitch: "Switch", kindLine: "Internet line", kindUPS: "UPS",
+	KindDisk: "Disk", KindPSU: "Power supply", KindSwitch: "Switch", KindLine: "Internet line", KindUPS: "UPS",
 }
 
-// partLabel names part i for the player: its kind's noun and its id, then
+// PartLabel names part i for the player: its kind's noun and its id, then
 // its site after " at " or its box after " of ": "Internet line line1 at
 // The office", "Disk d1 of App server".
-func (s *siteHardware) partLabel(i int) string {
+func (s *Hardware) PartLabel(i int) string {
 	p := &s.hw.parts[i]
 	noun, ok := partNouns[p.kind]
 	if !ok {
@@ -102,7 +104,7 @@ func (s *siteHardware) partLabel(i int) string {
 // support contract model a box uses, in the models' order; then one isp
 // per line model first used by a part installed during play, in
 // installation order.
-func (s *siteHardware) deriveSuppliers() {
+func (s *Hardware) deriveSuppliers() {
 	hw := s.hw
 	hw.suppliers = nil
 	for k, st := range s.block.Sites {
@@ -113,7 +115,7 @@ func (s *siteHardware) deriveSuppliers() {
 	}
 	for m := range hw.models {
 		for i := range hw.fixed {
-			if p := &hw.parts[i]; p.kind == kindLine && p.model == m {
+			if p := &hw.parts[i]; p.kind == KindLine && p.model == m {
 				s.addISP(m)
 				break
 			}
@@ -129,14 +131,14 @@ func (s *siteHardware) deriveSuppliers() {
 		}
 	}
 	for i := hw.fixed; i < len(hw.parts); i++ {
-		if hw.parts[i].kind == kindLine {
+		if hw.parts[i].kind == KindLine {
 			s.addISP(hw.parts[i].model)
 		}
 	}
 }
 
 // addISP adds the isp of line model m, unless it has one.
-func (s *siteHardware) addISP(m int) {
+func (s *Hardware) addISP(m int) {
 	if s.supplierOf(SupplierISP, m) >= 0 {
 		return
 	}
@@ -156,7 +158,7 @@ func provider(m *hardware.Model) string {
 
 // supplierOf is the supplier of that kind for model m, or for site m for a
 // landlord; −1 for none.
-func (s *siteHardware) supplierOf(kind string, m int) int {
+func (s *Hardware) supplierOf(kind string, m int) int {
 	for k := range s.hw.suppliers {
 		sp := &s.hw.suppliers[k]
 		if sp.kind == kind && (kind == SupplierLandlord && sp.site == m || kind != SupplierLandlord && sp.model == m) {
@@ -166,15 +168,15 @@ func (s *siteHardware) supplierOf(kind string, m int) int {
 	return -1
 }
 
-// partSupplier is part i's supplier, −1 for none: the landlord for a
+// PartSupplier is part i's supplier, −1 for none: the landlord for a
 // shared site's switch or line, else the isp for a line, else the vendor
 // of the support contract of the part's box.
-func (s *siteHardware) partSupplier(i int) int {
+func (s *Hardware) PartSupplier(i int) int {
 	p := &s.hw.parts[i]
-	if p.place == registry.PlaceSite && (p.kind == kindSwitch || p.kind == kindLine) && s.block.Sites[p.at].Landlord != nil {
+	if p.place == registry.PlaceSite && (p.kind == KindSwitch || p.kind == KindLine) && s.block.Sites[p.at].Landlord != nil {
 		return s.supplierOf(SupplierLandlord, p.at)
 	}
-	if p.kind == kindLine {
+	if p.kind == KindLine {
 		return s.supplierOf(SupplierISP, p.model)
 	}
 	if p.place == registry.PlaceSite {
@@ -191,15 +193,9 @@ func (s *siteHardware) partSupplier(i int) int {
 	return s.supplierOf(SupplierVendor, m)
 }
 
-// Supplied tells whether part i has a supplier: what open_ticket's
-// precondition reads.
-func (g *Game) Supplied(i int) bool { return g.hardware.hw != nil && g.hardware.partSupplier(i) >= 0 }
-
 // TicketOpen tells whether a ticket on part i is not closed yet, a known
 // incident's included.
-func (g *Game) TicketOpen(i int) bool { return g.hardware.ticketOpen(i) }
-
-func (s *siteHardware) ticketOpen(i int) bool {
+func (s *Hardware) TicketOpen(i int) bool {
 	if s.hw == nil {
 		return false
 	}
@@ -213,8 +209,8 @@ func (s *siteHardware) ticketOpen(i int) bool {
 
 // ticketEnd is the end of supplier sp's clock started at tick from, on
 // part i's site: in that site's business hours and offset.
-func (s *siteHardware) ticketEnd(sp, i int, from int64) int64 {
-	st := &s.block.Sites[s.targetSite(registry.TargetPart, i)]
+func (s *Hardware) ticketEnd(sp, i int, from int64) int64 {
+	st := &s.block.Sites[s.TargetSite(registry.TargetPart, i)]
 	bh := hardware.BusinessHours{From: st.BusinessHours.From, To: st.BusinessHours.To, Offset: st.UTCOffset}
 	return s.clock.TicksTo(s.hw.suppliers[sp].clock.End(s.clock.Instant(from), bh))
 }
@@ -224,18 +220,14 @@ type SupplierRef struct {
 	ID, Kind, Label string
 }
 
-// TicketTerms are what a ticket on part i opened at the tick the game is at
-// would be: its supplier and the instant it is expected by; false for a
-// part with no supplier.
-func (g *Game) TicketTerms(i int) (SupplierRef, time.Time, bool) {
-	return g.hardware.ticketTerms(i, g.tick)
-}
-
-func (s *siteHardware) ticketTerms(i int, t int64) (SupplierRef, time.Time, bool) {
+// TicketTerms are what a ticket on part i opened at tick t would be: its
+// supplier and the instant it is expected by; false for a part with no
+// supplier.
+func (s *Hardware) TicketTerms(i int, t int64) (SupplierRef, time.Time, bool) {
 	if s.hw == nil {
 		return SupplierRef{}, time.Time{}, false
 	}
-	k := s.partSupplier(i)
+	k := s.PartSupplier(i)
 	if k < 0 {
 		return SupplierRef{}, time.Time{}, false
 	}
@@ -258,9 +250,7 @@ type Supplier struct {
 
 // Suppliers lists the suppliers in their derived order; nil without
 // hardware.
-func (g *Game) Suppliers() []Supplier { return g.hardware.suppliers() }
-
-func (s *siteHardware) suppliers() []Supplier {
+func (s *Hardware) Suppliers() []Supplier {
 	if s.hw == nil {
 		return nil
 	}
@@ -279,9 +269,9 @@ func (s *siteHardware) suppliers() []Supplier {
 		}
 	}
 	for i := range hw.parts {
-		if k := s.partSupplier(i); k >= 0 {
+		if k := s.PartSupplier(i); k >= 0 {
 			out[k].Parts = append(out[k].Parts, hw.parts[i].id)
-			covers[k][s.targetSite(registry.TargetPart, i)] = true
+			covers[k][s.TargetSite(registry.TargetPart, i)] = true
 		}
 	}
 	for k := range out {
@@ -310,37 +300,28 @@ type Ticket struct {
 
 // Tickets lists every ticket of the game, in opening order; nil without
 // hardware.
-func (g *Game) Tickets() []Ticket { return g.hardware.tickets() }
-
-func (s *siteHardware) tickets() []Ticket {
+func (s *Hardware) Tickets() []Ticket {
 	if s.hw == nil {
 		return nil
 	}
 	out := make([]Ticket, len(s.hw.tickets))
 	for n, t := range s.hw.tickets {
-		out[n] = Ticket{ID: ticketID(n), Supplier: s.hw.suppliers[t.supplier].id, Part: s.hw.parts[t.part].id,
+		out[n] = Ticket{ID: TicketID(n), Supplier: s.hw.suppliers[t.supplier].id, Part: s.hw.parts[t.part].id,
 			About: ticketAbouts[t.about], Opened: t.opened, ExpectedBy: t.expected, Status: ticketStatuses[t.status],
 			KnownIncidentAt: t.knownAt, Closed: t.closed}
 	}
 	return out
 }
 
-// ticketID is the id of the ticket of index n: ticket-<n+1>.
-func ticketID(n int) string { return "ticket-" + strconv.Itoa(n+1) }
+// TicketID is the id of the ticket of index n: ticket-<n+1>.
+func TicketID(n int) string { return "ticket-" + strconv.Itoa(n+1) }
 
-// OpenTicket opens the player's ticket on the part.
-func (e *entryGame) OpenTicket(part int, about string) {
-	n := len(e.g.hardware.Facts())
-	e.g.hardware.openTicket(part, about, e.g.tick)
-	e.g.afterSite(n)
-}
-
-// openTicket opens a ticket on part i with its supplier at tick t, expected
+// OpenTicket opens a ticket on part i with its supplier at tick t, expected
 // by its clock's end; the listing offers it only on a part with a supplier
 // and no ticket open.
-func (s *siteHardware) openTicket(i int, about string, t int64) {
-	sp := s.partSupplier(i)
-	if sp < 0 || s.ticketOpen(i) {
+func (s *Hardware) OpenTicket(i int, about string, t int64) {
+	sp := s.PartSupplier(i)
+	if sp < 0 || s.TicketOpen(i) {
 		panic(fmt.Sprintf("sim: open_ticket on part %s, supplier %d", s.hw.parts[i].id, sp))
 	}
 	code := -1
@@ -357,35 +338,35 @@ func (s *siteHardware) openTicket(i int, about string, t int64) {
 		expected: s.ticketEnd(sp, i, t), status: ticketOpen, knownAt: -1, closed: -1})
 	n := len(hw.tickets) - 1
 	expected := registry.InstantText(s.clock.Instant(hw.tickets[n].expected))
-	s.facts = append(s.facts, noticeFactOf(NoticeTicketOpened, Info,
-		fmt.Sprintf("Repair ticket %s opened with %s for %s; expected by %s.", ticketID(n), hw.suppliers[sp].label, s.partLabel(i), expected),
-		append(s.ticketFields(n), Field{Name: "expected_by", Value: expected})...))
+	s.facts = append(s.facts, noticeFactOf(NoticeTicketOpened, notice.Info,
+		fmt.Sprintf("Repair ticket %s opened with %s for %s; expected by %s.", TicketID(n), hw.suppliers[sp].label, s.PartLabel(i), expected),
+		append(s.ticketFields(n), notice.Field{Name: "expected_by", Value: expected})...))
 }
 
 // ticketFields are a ticket notice's fields: the ticket, its supplier's
 // id, kind and label, the part and its label, and the status.
-func (s *siteHardware) ticketFields(n int) []Field {
+func (s *Hardware) ticketFields(n int) []notice.Field {
 	t := &s.hw.tickets[n]
 	sp := &s.hw.suppliers[t.supplier]
-	return []Field{{Name: "ticket", Value: ticketID(n)}, {Name: "supplier", Value: sp.id}, {Name: "supplier_kind", Value: sp.kind}, {Name: "supplier_label", Value: sp.label},
-		{Name: "part", Value: s.hw.parts[t.part].id}, {Name: "part_label", Value: s.partLabel(t.part)}, {Name: "status", Value: ticketStatuses[t.status]}}
+	return []notice.Field{{Name: "ticket", Value: TicketID(n)}, {Name: "supplier", Value: sp.id}, {Name: "supplier_kind", Value: sp.kind}, {Name: "supplier_label", Value: sp.label},
+		{Name: "part", Value: s.hw.parts[t.part].id}, {Name: "part_label", Value: s.PartLabel(t.part)}, {Name: "status", Value: ticketStatuses[t.status]}}
 }
 
 // outageRunning tells whether a network outage is in progress at site k.
-func (s *siteHardware) outageRunning(k int) bool { return s.hw.sites[k].outageEnd >= 0 }
+func (hw *hardwareState) outageRunning(k int) bool { return hw.sites[k].outageEnd >= 0 }
 
 // ticketSite is ticket n's part's site.
-func (s *siteHardware) ticketSite(n int) int {
-	return s.targetSite(registry.TargetPart, s.hw.tickets[n].part)
+func (s *Hardware) ticketSite(n int) int {
+	return s.TargetSite(registry.TargetPart, s.hw.tickets[n].part)
 }
 
 // dueTickets appends the tickets with an instant at t, each with its index
 // as its order: an open ticket's clock ending, a known incident's outage
 // ending.
-func dueTickets(s *siteHardware, t int64, q []entry) []entry {
+func dueTickets(s *Hardware, t int64, q []Instant) []Instant {
 	for n := range s.hw.tickets {
 		if ticketNext(s, n) == t {
-			q = append(q, entry{kind: entryTicket, seq: int64(n)})
+			q = append(q, Instant{Kind: InstantTicket, Seq: int64(n)})
 		}
 	}
 	return q
@@ -393,7 +374,7 @@ func dueTickets(s *siteHardware, t int64, q []entry) []entry {
 
 // ticketNext is ticket n's pending instant, −1 for none: an open ticket's
 // expected-by tick, a known incident's outage end.
-func ticketNext(s *siteHardware, n int) int64 {
+func ticketNext(s *Hardware, n int) int64 {
 	switch t := &s.hw.tickets[n]; {
 	case t.status == ticketOpen:
 		return t.expected
@@ -409,37 +390,37 @@ func ticketNext(s *siteHardware, n int) int64 {
 // known incident, any other closes it no_fault_found; a known incident
 // closes once its outage has
 // ended, the outages' ends applying first in the tick.
-func applyTicket(s *siteHardware, t, n int64) {
+func applyTicket(s *Hardware, t, n int64) {
 	tk := &s.hw.tickets[n]
 	switch {
 	case tk.status == ticketOpen && tk.expected == t:
 		s.ticketClockEnds(int(n), t)
-	case tk.status == ticketKnownIncident && tk.closed < 0 && !s.outageRunning(s.ticketSite(int(n))):
+	case tk.status == ticketKnownIncident && tk.closed < 0 && !s.hw.outageRunning(s.ticketSite(int(n))):
 		tk.closed = t
 		s.ticketClosed(int(n))
 	}
 }
 
 // ticketClockEnds ends ticket n's clock at tick t.
-func (s *siteHardware) ticketClockEnds(n int, t int64) {
+func (s *Hardware) ticketClockEnds(n int, t int64) {
 	hw := s.hw
 	tk := &hw.tickets[n]
 	p := &hw.parts[tk.part]
 	switch {
 	case p.failed:
 		if hw.suppliers[tk.supplier].kind == SupplierVendor {
-			s.replacePart(tk.part, hw.models[p.model].ID, t, false)
+			s.ReplacePart(tk.part, hw.models[p.model].ID, t, false)
 		} else {
-			s.restorePart(tk.part, t)
+			s.RestorePart(tk.part, t)
 		}
 		tk.status, tk.closed = ticketResolved, t
 		s.ticketClosed(n)
-	case hw.suppliers[tk.supplier].kind != SupplierVendor && s.outageRunning(s.ticketSite(n)):
+	case hw.suppliers[tk.supplier].kind != SupplierVendor && s.hw.outageRunning(s.ticketSite(n)):
 		tk.status, tk.knownAt = ticketKnownIncident, t
 		site := s.block.Sites[s.ticketSite(n)].Label
-		s.facts = append(s.facts, noticeFactOf(NoticeTicketUpdated, Info,
+		s.facts = append(s.facts, noticeFactOf(NoticeTicketUpdated, notice.Info,
 			fmt.Sprintf("Repair ticket %s for %s: known incident, a network outage at %s. It closes when the outage ends.",
-				ticketID(n), s.partLabel(tk.part), site),
+				TicketID(n), s.PartLabel(tk.part), site),
 			s.ticketFields(n)...))
 	default:
 		tk.status, tk.closed = ticketNoFaultFound, t
@@ -449,10 +430,10 @@ func (s *siteHardware) ticketClockEnds(n int, t int64) {
 
 // ticketClosed records ticket_resolved for ticket n, closed with its final
 // status.
-func (s *siteHardware) ticketClosed(n int) {
+func (s *Hardware) ticketClosed(n int) {
 	tk := &s.hw.tickets[n]
 	sp := &s.hw.suppliers[tk.supplier]
-	head := fmt.Sprintf("Repair ticket %s for %s closed: ", ticketID(n), s.partLabel(tk.part))
+	head := fmt.Sprintf("Repair ticket %s for %s closed: ", TicketID(n), s.PartLabel(tk.part))
 	var text string
 	switch tk.status {
 	case ticketResolved:
@@ -462,10 +443,10 @@ func (s *siteHardware) ticketClosed(n int) {
 	default:
 		text = head + "the network outage at " + s.block.Sites[s.ticketSite(n)].Label + " has ended."
 	}
-	s.facts = append(s.facts, noticeFactOf(NoticeTicketResolved, Info, text, s.ticketFields(n)...))
+	s.facts = append(s.facts, noticeFactOf(NoticeTicketResolved, notice.Info, text, s.ticketFields(n)...))
 }
 
-func nextTickets(s *siteHardware) int64 {
+func nextTickets(s *Hardware) int64 {
 	next := int64(-1)
 	for n := range s.hw.tickets {
 		if at := ticketNext(s, n); at >= 0 && (next < 0 || at < next) {
@@ -479,7 +460,7 @@ func nextTickets(s *siteHardware) int64 {
 // per ticket its supplier's and its part's index, its about, its opening
 // and expected-by ticks, its status, its known-incident tick and its
 // closing tick (−1 for none).
-func (s *siteHardware) encodeTickets(e *encoder) {
+func (s *Hardware) encodeTickets(e *codec.Encoder) {
 	e.Int(int64(len(s.hw.tickets)))
 	for _, t := range s.hw.tickets {
 		e.Int(int64(t.supplier))
@@ -499,7 +480,7 @@ const ticketBytes = 6*8 + 2
 // decodeTickets derives the suppliers again from the part list read, then
 // reads what encodeTickets writes at tick now, refusing an index, a code or
 // a tick out of range, and a second ticket not closed on one part.
-func (s *siteHardware) decodeTickets(d *decoder, now int64) {
+func (s *Hardware) decodeTickets(d *codec.Decoder, now int64) {
 	hw := s.hw
 	s.deriveSuppliers()
 	hw.tickets = nil
@@ -513,7 +494,7 @@ func (s *siteHardware) decodeTickets(d *decoder, now int64) {
 		if d.Err() != nil {
 			return
 		}
-		if t.supplier < 0 || t.supplier >= len(hw.suppliers) || t.part < 0 || t.part >= len(hw.parts) || s.ticketOpen(t.part) && t.closed < 0 {
+		if t.supplier < 0 || t.supplier >= len(hw.suppliers) || t.part < 0 || t.part >= len(hw.parts) || s.TicketOpen(t.part) && t.closed < 0 {
 			d.Fail("ticket %d: supplier %d, part %d", len(hw.tickets)+1, t.supplier, t.part)
 			return
 		}
@@ -528,7 +509,7 @@ func (s *siteHardware) decodeTickets(d *decoder, now int64) {
 
 // ticketTicksValid tells whether a decoded ticket's ticks agree with its
 // status and the tick the game is at, now.
-func (s *siteHardware) ticketTicksValid(t *hwTicket, now int64) bool {
+func (s *Hardware) ticketTicksValid(t *hwTicket, now int64) bool {
 	if t.opened < 0 || t.opened > now || t.expected <= t.opened {
 		return false
 	}
@@ -537,7 +518,7 @@ func (s *siteHardware) ticketTicksValid(t *hwTicket, now int64) bool {
 		return t.expected >= now && t.knownAt == -1 && t.closed == -1
 	case ticketKnownIncident:
 		if t.closed == -1 {
-			return t.knownAt == t.expected && t.knownAt <= now && s.outageRunning(s.targetSite(registry.TargetPart, t.part))
+			return t.knownAt == t.expected && t.knownAt <= now && s.hw.outageRunning(s.TargetSite(registry.TargetPart, t.part))
 		}
 		return t.knownAt == t.expected && t.closed > t.knownAt && t.closed <= now
 	}

@@ -237,13 +237,13 @@
       {
         "file": "internal/sim/observables.go",
         "line": 184,
-        "name": "(*Game).buildObservables",
+        "name": "(*monitoring).buildObservables",
         "complexity": 27
       },
       {
         "file": "internal/sim/observables.go",
-        "line": 390,
-        "name": "(*Game).value",
+        "line": 383,
+        "name": "(*monitoring).value",
         "complexity": 31
       },
       {

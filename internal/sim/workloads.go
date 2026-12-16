@@ -105,7 +105,7 @@ func (g *Game) readPath(steps []registry.JourneyStep) ([]pathStep, error) {
 	}
 	path := make([]pathStep, 0, len(steps))
 	for n, st := range steps {
-		b, ok := g.fleet.boxByID[st.Box]
+		b, ok := g.fleet.Index(st.Box)
 		if !ok {
 			return nil, fmt.Errorf("step %d: unknown box %q", n+1, st.Box)
 		}
@@ -204,7 +204,7 @@ func (g *Game) markWorkloadReach() {
 		cls := g.in.Journeys[w.out].Path
 		for k, st := range w.path {
 			from, ok := w.caller(st)
-			cls[k].Unreached = ok && !g.hardware.callReaches(from, st.box)
+			cls[k].Unreached = ok && !g.hardware.CallReaches(from, st.box)
 		}
 	}
 }

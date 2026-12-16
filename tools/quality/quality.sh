@@ -92,8 +92,45 @@ echo "quality: deadcode"
 
 if [ -n "$go_pkgs" ]; then
 	echo "quality: go test -cover $go_pkgs"
+	# The engine's packages (internal/sim and under) are exercised mostly by
+	# package sim's tests, so their coverage counts every test of the run
+	# (-coverpkg scoped to them), and a package moved under internal/sim keeps
+	# its figure. Every other package counts its own tests alone. One profile
+	# is merged from both runs, and each package's figure is read from it.
 	# shellcheck disable=SC2086 # one word per package
-	go test -count=1 -json -cover -coverprofile="$out/go-cover.out" $go_pkgs >"$out/go-test.json" 2>"$out/go-test.err"
+	all_pkgs="$(go list $go_pkgs)"
+	rest_pkgs="$(printf '%s\n' "$all_pkgs" | grep -vE '/internal/sim(/|$)' | tr '\n' ' ')"
+	sim_pkgs="$(printf '%s\n' "$all_pkgs" | grep -E '/internal/sim(/|$)' | tr '\n' ' ')"
+	: >"$out/go-test.json"
+	: >"$out/go-test.err"
+	echo "mode: set" >"$out/go-cover.out"
+	if [ -n "$rest_pkgs" ]; then
+		# shellcheck disable=SC2086
+		go test -count=1 -json -coverprofile="$out/go-cover-rest.out" $rest_pkgs >>"$out/go-test.json" 2>>"$out/go-test.err"
+		tail -n +2 "$out/go-cover-rest.out" >>"$out/go-cover.out"
+	fi
+	if [ -n "$sim_pkgs" ]; then
+		# A chunk in a sub-package of the engine also runs package sim's tests,
+		# which exercise it; only the chunk's packages are reported.
+		sim_run="$sim_pkgs"
+		[ -z "$chunk_base" ] || sim_run="$sim_pkgs github.com/kluthen/arch_gm/internal/sim"
+		# shellcheck disable=SC2086
+		go test -count=1 -json -coverpkg=./internal/sim/... -coverprofile="$out/go-cover-sim.out" $sim_run >>"$out/go-test.json" 2>>"$out/go-test.err"
+		tail -n +2 "$out/go-cover-sim.out" >>"$out/go-cover.out"
+	fi
+	# Per package: the statements of the merged profile's distinct blocks,
+	# covered when any run of the block counted it.
+	printf '%s\n' "$all_pkgs" >"$out/go-cover-pkgs.txt"
+	awk 'NR == FNR { want[$1] = 1; next }
+		FNR > 1 { n[$1] = $2; if ($3 > 0) hit[$1] = 1 }
+		END {
+			for (b in n) {
+				f = b; sub(/:.*/, "", f); sub(/\/[^\/]*$/, "", f)
+				if (!(f in want)) continue
+				s[f] += n[b]; if (b in hit) c[f] += n[b]
+			}
+			for (f in s) printf "%s %.1f\n", f, 100 * c[f] / s[f]
+		}' "$out/go-cover-pkgs.txt" "$out/go-cover.out" | sort >"$out/go-cover-pkg.txt"
 	[ -n "$chunk_base" ] || { go tool cover -func="$out/go-cover.out" >"$out/go-cover-func.txt" || exit 1; }
 fi
 

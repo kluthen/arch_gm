@@ -14,6 +14,8 @@ import (
 	"slices"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/flow"
@@ -87,10 +89,10 @@ func (p *push) journeys(segments []segment) []journey { return segments[p.segmen
 func (p *push) rate() float64 { return float64(p.p.Prospects) / p.p.Duration.Seconds() }
 
 // arrivalEnd is the tick after the last arrival: start + duration.
-func (p *push) arrivalEnd() int64 { return p.start + seconds(p.p.Duration) }
+func (p *push) arrivalEnd() int64 { return p.start + clk.Seconds(p.p.Duration) }
 
 // end is the first tick no visitor is left: start + duration + visit length.
-func (p *push) end() int64 { return p.arrivalEnd() + seconds(p.p.VisitLength) }
+func (p *push) end() int64 { return p.arrivalEnd() + clk.Seconds(p.p.VisitLength) }
 
 // overlap is the length of [lo, hi) within [a, b).
 func overlap(lo, hi, a, b int64) int64 { return max(0, min(hi, b)-max(lo, a)) }
@@ -100,7 +102,7 @@ func overlap(lo, hi, a, b int64) int64 { return max(0, min(hi, b)-max(lo, a)) }
 // ramp up over the first visit length and down after the last arrival
 // (delegated: the spec is silent on the edges).
 func (p *push) visitors(t int64) float64 {
-	return p.rate() * float64(overlap(t-seconds(p.p.VisitLength), t, p.start, p.arrivalEnd()))
+	return p.rate() * float64(overlap(t-clk.Seconds(p.p.VisitLength), t, p.start, p.arrivalEnd()))
 }
 
 // minuteArrivals is the prospects who arrived in the minute that ends at
@@ -317,7 +319,7 @@ func (m *market) pushOf(o pushOrigin) (registry.Push, int, bool) {
 
 // announceTick is when a push starting at tick is announced ahead: ahead
 // before it, at tick 0 when that is not after the game's start (delegated).
-func announceTick(tick int64, ahead time.Duration) int64 { return max(0, tick-seconds(ahead)) }
+func announceTick(tick int64, ahead time.Duration) int64 { return max(0, tick-clk.Seconds(ahead)) }
 
 // dueAnnouncements adds the announcements due at tick t, derived from the
 // events' known ticks: one per occurrence of a push announced ahead that
@@ -328,7 +330,7 @@ func (m *market) dueAnnouncements(t int64, q []entry) []entry {
 		if e.push == nil || e.push.Announce != registry.AnnounceAhead || e.when != nil {
 			continue
 		}
-		ahead := seconds(e.push.Ahead)
+		ahead := clk.Seconds(e.push.Ahead)
 		if !e.background {
 			if e.tick >= 0 && e.outcome == EventNotFired && announceTick(e.tick, e.push.Ahead) == t {
 				q = append(q, entry{kind: entryAnnouncement, seq: int64(i)})

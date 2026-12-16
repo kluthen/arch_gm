@@ -2349,3 +2349,44 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   once; at chunk 13 the type just moves with `boxlife`. Architect's
   recommendation, landing chosen by spec-writer under delegation. Now
   in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunks 12, 13.
+- **D611 (2026-12-16): the tests that force a box's or the books'
+  state keep doing so through a test seam in `boxes` and `books`.**
+  Exported `Force…` assignments, one file per package, the generation
+  untouched as before; a guard test fails on any call outside test
+  files, so `SetState` stays the game's one state write. `SetState`
+  would bump the generation, and playing to the state cannot reach the
+  impossible states the decode tests force: either changes what a test
+  checks (MS §12, G7). Spec-writer, under delegation; for the owner's
+  end review. Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunk 11.
+- **D612 (2026-12-16): chunk 23 shares the whole of the site's surface
+  among its inner types, not only `Hardware`'s 132 methods.** `Reads`,
+  `Views` and the free functions over `*Hardware` become methods of the
+  inner type owning their state (`ChangeModel`, `UnlockModels` the
+  shop's); `Reads` and `Views` merge into the one `site.View`, built by
+  chunk 23 and extended by chunk 26; `Forces` splits the same way, one
+  entry kept, in `force.go` (D611). Wave 4's structural review: else cut
+  5's limits pass with every read on one type wrapping the site.
+  Spec-writer, under delegation; for the owner's end review. Now in:
+  v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunks 23, 26.
+- **D613 (2026-12-16): a view returns no pointer into its package's
+  state.** `site.View`'s `Observable(at)` returns `HwObservable` by value
+  (four small fields; its callers only read), from chunk 23; chunk 26's
+  ownership test refuses a view method with a pointer result. A pointer
+  let a caller write past the view's no-write rule, which checks bodies
+  only. Spec-writer, under delegation; for the owner's end review. Now
+  in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunks 23, 26.
+- **D614 (2026-12-16): wave 4's gate re-keys two baseline entries and
+  changes how Go coverage is measured; no figure is accepted worse.**
+  (1) `go.complexity_over_15`: `(*Game).buildObservables` (27) and
+  `(*Game).value` (31) become `(*monitoring).buildObservables` and
+  `(*monitoring).value`, the same functions after an earlier chunk's
+  receiver change; complexity unchanged, a rename, not an acceptance.
+  (2) `go.coverage_total` read 81.2 against 88 at the wave 4 gate: the
+  Go coverage counted a package by its own tests, and chunks 11 and 12
+  moved code from `internal/sim` into `boxes`, `books` and `site`,
+  which package `sim`'s tests exercise. The engine's packages are now
+  counted by every test of the run (`-coverpkg=./internal/sim/...`). By
+  both methods `main` (ba17708b) reads 88.2; the wave reads 81.2 by the
+  old method and 88.2 by the new; the baseline's 88 does not move. For
+  the owner's end review. Now in: v0.5.2 wave 4 gate,
+  [quality](../docs/quality.md).

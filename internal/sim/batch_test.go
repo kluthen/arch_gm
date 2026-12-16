@@ -8,6 +8,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/sim/books"
 )
 
 // tickOf is the tick of an instant of g's game.
@@ -23,7 +24,7 @@ func tickOf(t *testing.T, g *Game, instant string) int64 {
 // entriesAt is the journal's entries booked at tick.
 func entriesAt(g *Game, tick int64) []ledger.Entry {
 	var out []ledger.Entry
-	for _, e := range g.books.ledger.Journal().Entries(0) {
+	for _, e := range g.books.Ledger().Journal().Entries(0) {
 		if e.Tick == tick {
 			out = append(out, e)
 		}
@@ -57,14 +58,14 @@ func runTo(t *testing.T, g *Game, tick int64) {
 // @test-link [[rule_state_encoded_only_when_present]]
 func TestNoDailyBatchWithoutDayLevelCash(t *testing.T) {
 	g := newGame(t, defaults(), Options{})
-	if g.books.dayCash || g.books.nextBatch != -1 || len(g.optional) != 0 {
-		t.Fatalf("a v0.1-shaped game: day-level cash %v, next batch %d, %d optional sections", g.books.dayCash, g.books.nextBatch, len(g.optional))
+	if g.books.DayCash() || g.books.NextBatch() != -1 || len(g.optional) != 0 {
+		t.Fatalf("a v0.1-shaped game: day-level cash %v, next batch %d, %d optional sections", g.books.DayCash(), g.books.NextBatch(), len(g.optional))
 	}
 	s := defaults()
 	s.payroll = "100.00"
 	g = newGame(t, s, Options{})
-	if !g.books.dayCash || g.books.nextBatch != 86400 || !slices.Equal(g.optional, []*optionalSection{dailyBatchSection}) {
-		t.Fatalf("a game with payroll: day-level cash %v, next batch %d, sections %v", g.books.dayCash, g.books.nextBatch, g.optional)
+	if !g.books.DayCash() || g.books.NextBatch() != 86400 || !slices.Equal(g.optional, []*optionalSection{dailyBatchSection}) {
+		t.Fatalf("a game with payroll: day-level cash %v, next batch %d, sections %v", g.books.DayCash(), g.books.NextBatch(), g.optional)
 	}
 }
 
@@ -85,7 +86,7 @@ func TestPayrollOnTheFridayBefore(t *testing.T) {
 
 	friday := tickOf(t, g, "2027-01-29T00:00:00Z") // January 2027 ends on a Sunday
 	runTo(t, g, friday+1)
-	entries := g.books.ledger.Journal().Entries(0)
+	entries := g.books.Ledger().Journal().Entries(0)
 	if len(entries) != 1 || entries[0].Tick != friday || entries[0].Kind != ledger.KindRecurringExpense ||
 		entries[0].Subject != "salaries" || entries[0].Description != "Salaries" || entries[0].Amount != -300*money.MicrosPerUnit {
 		t.Fatalf("by the Friday's batch the journal holds %+v, want the payroll alone", entries)
@@ -102,7 +103,7 @@ func TestPayrollOnTheFridayBefore(t *testing.T) {
 	first := tickOf(t, g, "2027-02-01T00:00:00Z")
 	runTo(t, g, first+1)
 	var got []string
-	for _, e := range g.books.ledger.Journal().Entries(1) {
+	for _, e := range g.books.Ledger().Journal().Entries(1) {
 		if e.Tick != first {
 			t.Errorf("entry %+v booked off the 1st: the weekend's batches book nothing", e)
 		}
@@ -115,8 +116,8 @@ func TestPayrollOnTheFridayBefore(t *testing.T) {
 	if len(notices) != 1 || notices[0].Tick != first || notices[0].Fields[1] != (Field{Name: "invoice_payments", Value: "0.00"}) {
 		t.Errorf("billing notices after the Friday: %+v, want the 1st's alone, invoice payments included", notices)
 	}
-	if g.books.nextBilling != tickOf(t, g, "2027-03-01T00:00:00Z") || g.books.nextBatch != first+86400 {
-		t.Errorf("after the 1st: next billing %d, next batch %d", g.books.nextBilling, g.books.nextBatch)
+	if g.books.NextBilling() != tickOf(t, g, "2027-03-01T00:00:00Z") || g.books.NextBatch() != first+86400 {
+		t.Errorf("after the 1st: next billing %d, next batch %d", g.books.NextBilling(), g.books.NextBatch())
 	}
 }
 
@@ -131,22 +132,22 @@ func TestNothingBookedAtTheStartInstant(t *testing.T) {
 	s.start, s.end = "2027-01-29T00:00:00Z", "2027-02-01T00:01:00Z"
 	s.payroll = "300.00"
 	g := newGame(t, s, Options{})
-	if g.books.nextBatch != 86400 {
-		t.Fatalf("the first batch is at tick %d, want 86400", g.books.nextBatch)
+	if g.books.NextBatch() != 86400 {
+		t.Fatalf("the first batch is at tick %d, want 86400", g.books.NextBatch())
 	}
 	runTo(t, g, tickOf(t, g, "2027-02-01T00:00:00Z"))
-	if n := g.books.ledger.Journal().Len(); n != 0 {
+	if n := g.books.Ledger().Journal().Len(); n != 0 {
 		t.Fatalf("%d entries before the 1st: the payroll due at the start was settled before the game", n)
 	}
 
 	s.start, s.end = "2027-02-01T00:00:00Z", "2027-02-02T00:01:00Z"
 	g = newGame(t, s, Options{})
 	runTo(t, g, 86400)
-	if n := g.books.ledger.Journal().Len(); n != 0 {
+	if n := g.books.Ledger().Journal().Len(); n != 0 {
 		t.Fatalf("%d entries on the start's day: the 1st at the start was settled before the game", n)
 	}
-	if g.books.nextBilling != tickOf(t, g, "2027-03-01T00:00:00Z") {
-		t.Errorf("the first billing is at %d, want the next 1st", g.books.nextBilling)
+	if g.books.NextBilling() != tickOf(t, g, "2027-03-01T00:00:00Z") {
+		t.Errorf("the first billing is at %d, want the next 1st", g.books.NextBilling())
 	}
 }
 
@@ -202,10 +203,10 @@ func TestOutsideEntryCheckedAtOnce(t *testing.T) {
 		t.Errorf("failures %+v, want %+v", r.Failures, want)
 	}
 
-	var c tickCash
-	c.add([]ledger.Failure{{Objective: 3}})
-	c.add([]ledger.Failure{{Bankrupt: true}, {Objective: 1}, {Objective: 3}})
-	if want := []ledger.Failure{{Bankrupt: true}, {Objective: 1}, {Objective: 3}}; !c.checked || !slices.Equal(c.failures, want) {
+	var c books.TickCash
+	c.Add([]ledger.Failure{{Objective: 3}})
+	c.Add([]ledger.Failure{{Bankrupt: true}, {Objective: 1}, {Objective: 3}})
+	if want := []ledger.Failure{{Bankrupt: true}, {Objective: 1}, {Objective: 3}}; !c.Checked || !slices.Equal(c.Failures, want) {
 		t.Errorf("two runs of the checks gave %+v, want %+v once each", c, want)
 	}
 }
@@ -224,8 +225,8 @@ func TestDailyBatchSectionRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.books.nextBatch != 3*86400 || r.Hash() != g.Hash() {
-		t.Errorf("restored next batch %d, hash %s; want %d, %s", r.books.nextBatch, r.Hash(), 3*86400, g.Hash())
+	if r.books.NextBatch() != 3*86400 || r.Hash() != g.Hash() {
+		t.Errorf("restored next batch %d, hash %s; want %d, %s", r.books.NextBatch(), r.Hash(), 3*86400, g.Hash())
 	}
 	state := g.Encode()
 	bad := append(bytes.Clone(state[:len(state)-8]), 1, 0, 0, 0, 0, 0, 0, 0)

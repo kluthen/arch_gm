@@ -80,7 +80,7 @@ func (k entryKind) rank() uint8 { return entryKinds[k].rank }
 // sequence: 0 for the contract step and the billing (the 1st's, or the
 // daily batch, which books the 1st's inside it); for a completion, its
 // box's index, its generation in gen; for a hardware instant, its order in
-// the scenario's listing (hardware.go); for an event or an announcement,
+// the scenario's listing (site/hardware.go); for an event or an announcement,
 // its index in the file, a background occurrence's index, counted from 0,
 // in gen; for an offer's push, the offer's index, its effect's in gen; for
 // an action, its order of queueing within the tick.
@@ -97,14 +97,25 @@ func compareEntries(a, b entry) int {
 		cmp.Compare(a.seq, b.seq), cmp.Compare(a.gen, b.gen), cmp.Compare(a.kind, b.kind))
 }
 
+// dueHardware appends the hardware instants due at t, in the site's order.
+func dueHardware(g *Game, t int64, q []entry) []entry {
+	if g.hardware.Reads().Next() != t {
+		return q
+	}
+	for _, h := range g.hardware.Due(t) {
+		q = append(q, entry{kind: entryOfInstant[h.Kind], seq: h.Seq})
+	}
+	return q
+}
+
 // due rebuilds the entries due at tick t from the state: the queue is
 // derived, never stored, so its order depends only on the state and never
 // on when an entry was inserted.
 func (g *Game) due(t int64) []entry {
 	q := g.queue[:0]
-	billing := g.books.nextBilling
-	if g.books.dayCash {
-		billing = g.books.nextBatch
+	billing := g.books.NextBilling()
+	if g.books.DayCash() {
+		billing = g.books.NextBatch()
 	}
 	if g.market.nextContract == t {
 		q = append(q, entry{kind: entryContract})
@@ -112,14 +123,12 @@ func (g *Game) due(t int64) []entry {
 	if billing == t {
 		q = append(q, entry{kind: entryBilling})
 	}
-	for i := range g.fleet.boxes {
-		if g.fleet.boxes[i].pending == t {
-			q = append(q, entry{kind: entryCompletion, seq: int64(i), gen: g.fleet.boxes[i].gen})
+	for i := range g.fleet.Count() {
+		if g.fleet.Pending(i) == t {
+			q = append(q, entry{kind: entryCompletion, seq: int64(i), gen: g.fleet.Gen(i)})
 		}
 	}
-	if g.hardware.hwNext == t {
-		q = g.hardware.due(t, q)
-	}
+	q = dueHardware(g, t, q)
 	for i := range g.events {
 		e := &g.events[i]
 		if e.background {

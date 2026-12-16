@@ -32,6 +32,9 @@ import (
 	"slices"
 	"strings"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+	"github.com/kluthen/arch_gm/internal/sim/site"
+
 	"github.com/kluthen/arch_gm/internal/calendar"
 	"github.com/kluthen/arch_gm/internal/detmath"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -298,7 +301,7 @@ func (e *entryGame) BreakBackup(int) bool {
 // recovery says (MS v0.5 §15.5).
 func (g *Game) failRestoreInto(i int, reason string) {
 	switch {
-	case g.fleet.boxes[i].state == registry.BoxRestoring:
+	case g.fleet.State(i) == registry.BoxRestoring:
 		g.failRecovery(i, reason)
 	case g.restoreAt(i) >= 0:
 		g.abortRestore(i, reason)
@@ -324,7 +327,7 @@ func (e *entryGame) Ransomware() bool {
 	if g.ransomLogs() {
 		effect = true
 	}
-	for i := range g.fleet.boxes {
+	for i := range g.fleet.Count() {
 		if !g.hasImage(i) {
 			continue
 		}
@@ -337,11 +340,11 @@ func (e *entryGame) Ransomware() bool {
 			continue
 		}
 		effect = true
-		if g.fleet.boxes[i].state != registry.BoxDown {
+		if g.fleet.State(i) != registry.BoxDown {
 			g.changeBox(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 		}
-		g.notify(NoticeBoxEncrypted, Critical, fmt.Sprintf("Box %s is encrypted: pay or restore. Ransom note: your files are gone.", g.fleet.boxes[i].id),
-			Field{Name: "box", Value: g.fleet.boxes[i].id})
+		g.notify(NoticeBoxEncrypted, Critical, fmt.Sprintf("Box %s is encrypted: pay or restore. Ransom note: your files are gone.", g.fleet.ID(i)),
+			Field{Name: "box", Value: g.fleet.ID(i)})
 	}
 	for k := range g.disk.dataCount() {
 		g.loseData(k, 1, true, causeRansomware)
@@ -366,7 +369,7 @@ func (g *Game) spared(c copyState) bool {
 }
 
 // cloudBox tells whether box i is rented in the cloud: it stands on no site.
-func (g *Game) cloudBox(i int) bool { return g.hardware.place(i) == outside }
+func (g *Game) cloudBox(i int) bool { return g.hardware.Place(i) == outside }
 
 // RegionOutage starts a cloud region's outage (MS v0.5 §17): every cloud box
 // stops serving and cannot be reached until it ends, its state unchanged, a
@@ -380,7 +383,7 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 		g.notify(NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", registry.InstantText(g.clock.Instant(end))),
 			Field{Name: "until", Value: registry.InstantText(g.clock.Instant(end))})
 	}
-	for i := range g.fleet.boxes {
+	for i := range g.fleet.Count() {
 		if g.cloudBox(i) {
 			g.failRestoreInto(i, reasonRegionOutage)
 		}
@@ -422,7 +425,7 @@ func (g *Game) ransomLogs() bool {
 		if g.dropWaiting(s) {
 			touched = true
 		}
-		lock := seconds(g.dur.policies[g.policyIndex(s.policy)].set.ObjectLock)
+		lock := clk.Seconds(g.dur.policies[g.policyIndex(s.policy)].set.ObjectLock)
 		if len(s.log) == 0 && len(s.broken) == 0 {
 			continue
 		}
@@ -508,9 +511,9 @@ func (g *Game) lossPhase(t int64) {
 // seconds: the scenario's, 72 h when it sets none.
 func (g *Game) settleAfter() int64 {
 	if g.sc.SettleAfter == 0 {
-		return seconds(scenario.DefaultSettleAfter)
+		return clk.Seconds(scenario.DefaultSettleAfter)
 	}
-	return seconds(g.sc.SettleAfter)
+	return clk.Seconds(g.sc.SettleAfter)
 }
 
 // shock is a settled loss's b waiting for the minute's end: the data it was
@@ -540,7 +543,7 @@ func (g *Game) shocksFor(s *segment) []float64 {
 // (MS v0.5 §17: a lost array loses the data on it where data is declared).
 func (g *Game) arrayLostData(i int) {
 	if k := g.disk.dataOn(i); k >= 0 {
-		g.loseData(k, 1, true, causeArrayLost)
+		g.loseData(k, 1, true, site.CauseArrayLost)
 	}
 }
 
@@ -639,10 +642,10 @@ func (g *Game) recordSettled(k int, l *lossState, restored bool, rpo, rto int64,
 func (g *Game) judgeLoss(k int, restored bool, rpo, rto int64) {
 	d := &g.dur.loss[k]
 	t := g.dataTargets(k)
-	if t.RPO > 0 && (!restored || rpo > seconds(t.RPO)) {
+	if t.RPO > 0 && (!restored || rpo > clk.Seconds(t.RPO)) {
 		d.rpoFailed = true
 	}
-	if t.RTO > 0 && (!restored || rto > seconds(t.RTO)) {
+	if t.RTO > 0 && (!restored || rto > clk.Seconds(t.RTO)) {
 		d.rtoFailed = true
 	}
 }
@@ -684,7 +687,7 @@ func (g *Game) eventTargetBackup(target string) (int, bool) {
 			return k, true
 		}
 	case registry.WhatImage:
-		if i, ok := g.fleet.boxByID[id]; ok && g.hasImage(i) {
+		if i, ok := g.fleet.Index(id); ok && g.hasImage(i) {
 			return g.disk.dataCount() + i, true
 		}
 	}

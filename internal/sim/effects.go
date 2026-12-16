@@ -12,6 +12,8 @@ import (
 	"slices"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
@@ -83,7 +85,7 @@ func (e *effectGame) BookOfferPayment(amount money.Amount) {
 
 func (e *effectGame) AddExpense(l registry.ExpenseLine) {
 	g := e.g
-	g.books.addExpense(scenario.Expense{ID: l.ID, Label: l.Label, Amount: l.Amount, Due: l.Due})
+	g.books.AddExpense(scenario.Expense{ID: l.ID, Label: l.Label, Amount: l.Amount, Due: l.Due})
 }
 
 func (e *effectGame) ActivateSegment(segment string) {
@@ -194,7 +196,7 @@ func (e *effectGame) AddObjective(ov registry.ObjectiveValue) {
 	}
 	g.objectives = append(g.objectives, ob)
 	if amount, ok := ob.impl.CashFloor(ob.params); ok && ob.cash {
-		g.books.ledger.AddCashObjective(ledger.CashObjective{Index: len(g.objectives) - 1, Amount: amount})
+		g.books.Ledger().AddCashObjective(ledger.CashObjective{Index: len(g.objectives) - 1, Amount: amount})
 	}
 }
 
@@ -211,7 +213,7 @@ func (e *effectGame) UnlockActions(kinds []string) {
 // checked against.
 func (e *effectGame) UnlockSizes(boxID string, sizes []string) {
 	g := e.g
-	i := slices.IndexFunc(g.fleet.boxes, func(b box) bool { return b.id == boxID })
+	i := slices.Index(g.fleet.IDs(), boxID)
 	if i < 0 {
 		panic(fmt.Sprintf("sim: unlock_sizes on no box %q", boxID))
 	}
@@ -273,7 +275,7 @@ func (m *market) dueOfferPushes(t int64, q []entry) []entry {
 			continue
 		}
 		for i := range m.terms(o).Effects {
-			if _, _, d, ok := m.offerPush(k, i); ok && d > 0 && o.answered+seconds(d) == t {
+			if _, _, d, ok := m.offerPush(k, i); ok && d > 0 && o.answered+clk.Seconds(d) == t {
 				q = append(q, entry{kind: entryOfferPush, seq: int64(k), gen: int64(i)})
 			}
 		}
@@ -405,7 +407,7 @@ var availabilitySection = &optionalSection{
 		for _, a := range g.avail.actions {
 			e.String(a)
 		}
-		for i := range g.fleet.boxes {
+		for i := range g.fleet.Count() {
 			e.Int(int64(len(g.avail.sizes[i])))
 			for _, z := range g.avail.sizes[i] {
 				e.Int(int64(slices.IndexFunc(g.sc.Catalogue.Sizes, func(c scenario.Size) bool { return c.ID == z })))
@@ -430,7 +432,7 @@ var availabilitySection = &optionalSection{
 			d.Fail("the actions available %v are not the scenario's widened by the accepted offers, %v", actions, g.avail.actions)
 			return
 		}
-		for i := range g.fleet.boxes {
+		for i := range g.fleet.Count() {
 			m := d.Count(0)
 			var sizes []string
 			for range m {
@@ -445,7 +447,7 @@ var availabilitySection = &optionalSection{
 				sizes = append(sizes, g.sc.Catalogue.Sizes[x].ID)
 			}
 			if !slices.Equal(sizes, g.avail.sizes[i]) {
-				d.Fail("box %s: the sizes available %v are not the scenario's widened by the accepted offers, %v", g.fleet.boxes[i].id, sizes, g.avail.sizes[i])
+				d.Fail("box %s: the sizes available %v are not the scenario's widened by the accepted offers, %v", g.fleet.ID(i), sizes, g.avail.sizes[i])
 				return
 			}
 		}

@@ -13,6 +13,8 @@ import (
 	"cmp"
 	"slices"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
@@ -55,15 +57,16 @@ type DiskInfo struct {
 // Disks are the game's removable disks, in the part list's order.
 func (g *Game) Disks() []DiskInfo {
 	var out []DiskInfo
-	if g.hardware.hw == nil {
+	if !g.hardware.Reads().HasHardware() {
 		return nil
 	}
-	for i, p := range g.hardware.hw.parts {
-		if p.kind != kindRemovable {
+	for i := range g.hardware.Reads().PartCount() {
+		if g.hardware.Reads().PartKind(i) != kindRemovable {
 			continue
 		}
 		m := g.medium(i)
-		d := DiskInfo{Part: p.id, Box: g.fleet.boxes[p.at].id, Policy: m.policy, Point: m.point, Arrives: m.arrives,
+		id, at := g.hardware.Reads().PartID(i), g.hardware.Reads().PartAt(i)
+		d := DiskInfo{Part: id, Box: g.fleet.ID(at), Policy: m.policy, Point: m.point, Arrives: m.arrives,
 			Carried: m.to != noTrip, Offline: !m.home()}
 		if m.at >= 0 {
 			d.At = g.sc.Hardware.Sites[m.at].ID
@@ -72,7 +75,7 @@ func (g *Game) Disks() []DiskInfo {
 		case m.to >= 0:
 			d.CarriedTo = g.sc.Hardware.Sites[m.to].ID
 		case m.to == -1:
-			d.CarriedTo = g.sc.Hardware.Sites[g.hardware.place(p.at)].ID
+			d.CarriedTo = g.sc.Hardware.Sites[g.hardware.Place(at)].ID
 		}
 		out = append(out, d)
 	}
@@ -115,7 +118,7 @@ func (g *Game) chooseDisk(i int, gb float64) (int, string) {
 			continue
 		}
 		home = true
-		if float64(g.hardware.hw.models[g.hardware.hw.parts[p].model].Removable.CapacityGB) < gb {
+		if g.hardware.Reads().RemovableGB(p) < gb {
 			continue
 		}
 		if m.policy == "" {
@@ -172,7 +175,7 @@ func (g *Game) carryRun(policy string, point, t int64) {
 
 // siteAt is the index of the site with that id, −1 for none.
 func (g *Game) siteAt(id string) int {
-	if k, ok := g.hardware.siteIndex(id); ok {
+	if k, ok := g.hardware.SiteIndex(id); ok {
 		return k
 	}
 	return -1
@@ -185,13 +188,13 @@ func (g *Game) sendCourier(part, to int, t int64) {
 	m := g.medium(part)
 	dest := to
 	if to < 0 {
-		dest = g.hardware.place(g.hardware.hw.parts[part].at)
+		dest = g.hardware.Place(g.hardware.Reads().PartAt(part))
 	}
 	st := g.sc.Hardware.Sites[dest]
-	m.to, m.arrives = to, t+seconds(st.Travel.Time)
+	m.to, m.arrives = to, t+clk.Seconds(st.Travel.Time)
 	g.setMedium(m)
-	_, failures := g.books.ledger.Courier(t, st.ID, st.Label, g.hardware.hw.parts[part].id, st.Travel.Cost)
-	g.books.cash.add(failures)
+	_, failures := g.books.Ledger().Courier(t, st.ID, st.Label, g.hardware.Reads().PartID(part), st.Travel.Cost)
+	g.books.AddCash(failures)
 }
 
 // arrivals lands, at t, the couriers due, in the part list's order: a disk
@@ -218,7 +221,7 @@ func (g *Game) arrivals(t int64) {
 // (a blank one first) resting at the site disk m just reached, other than
 // m, when m's box has no disk in it nor coming back.
 func (g *Game) rotateBack(m medium, t int64) {
-	box := g.hardware.hw.parts[m.part].at
+	box := g.hardware.Reads().PartAt(m.part)
 	back := -1
 	var backMedium medium
 	for _, p := range g.removableDisks(box) {
@@ -253,7 +256,7 @@ func (g *Game) tidyMedia() {
 
 // diskCopy is the index of the copy disk m holds, −1 for none.
 func (g *Game) diskCopy(m medium) int {
-	target := registry.WhereRemovable + g.fleet.boxes[g.hardware.hw.parts[m.part].at].id
+	target := registry.WhereRemovable + g.fleet.ID(g.hardware.Reads().PartAt(m.part))
 	return slices.IndexFunc(g.dur.copies, func(c copyState) bool {
 		return c.policy == m.policy && c.point == m.point && c.target == target
 	})
@@ -268,7 +271,7 @@ func (g *Game) encodeMedia(e *encoder) {
 	}
 	e.Int(int64(len(g.dur.media)))
 	for _, m := range g.dur.media {
-		e.String(g.hardware.hw.parts[m.part].id)
+		e.String(g.hardware.Reads().PartID(m.part))
 		e.String(site(m.at))
 		e.String(m.policy)
 		e.Int(m.point)
@@ -281,7 +284,7 @@ func (g *Game) encodeMedia(e *encoder) {
 	}
 	e.Int(int64(len(trips)))
 	for _, m := range trips {
-		e.String(g.hardware.hw.parts[m.part].id)
+		e.String(g.hardware.Reads().PartID(m.part))
 		e.String(site(m.to))
 		e.Int(m.arrives)
 	}
@@ -299,11 +302,11 @@ func (g *Game) decodeMedia(d *decoder) {
 			return
 		}
 		if k := len(g.dur.media); k > 0 && g.dur.media[k-1].part >= m.part {
-			d.Fail("durability: disk %s out of order or twice", g.hardware.hw.parts[m.part].id)
+			d.Fail("durability: disk %s out of order or twice", g.hardware.Reads().PartID(m.part))
 			return
 		}
 		if m.policy != "" && g.diskCopy(m) < 0 {
-			d.Fail("durability: disk %s holds a copy the section does not hold", g.hardware.hw.parts[m.part].id)
+			d.Fail("durability: disk %s holds a copy the section does not hold", g.hardware.Reads().PartID(m.part))
 			return
 		}
 		g.dur.media = append(g.dur.media, m)
@@ -318,10 +321,10 @@ func (g *Game) decodeDisk(d *decoder) int {
 		return -1
 	}
 	i, ok := -1, false
-	if g.hardware.hw != nil {
-		i, ok = g.hardware.hw.partByID[id]
+	if g.hardware.Reads().HasHardware() {
+		i, ok = g.hardware.Reads().PartIndex(id)
 	}
-	if !ok || g.hardware.hw.parts[i].kind != kindRemovable {
+	if !ok || g.hardware.Reads().PartKind(i) != kindRemovable {
 		d.Fail("durability: %q is no removable disk", id)
 		return -1
 	}
@@ -352,7 +355,7 @@ func (g *Game) decodeTrips(d *decoder) {
 		}
 		m := g.medium(p)
 		if m.to != noTrip || arrives < g.tick {
-			d.Fail("durability: disk %s's trip twice or landed", g.hardware.hw.parts[p].id)
+			d.Fail("durability: disk %s's trip twice or landed", g.hardware.Reads().PartID(p))
 			return
 		}
 		m.to, m.arrives = to, arrives

@@ -156,17 +156,17 @@ func (g *Game) decodeState(state []byte) error {
 	g.status = status(d.Enum(uint8(ended)+1, "status"))
 
 	// 3. Boxes.
-	g.fleet.decode(d)
+	g.fleet.Decode(d)
 
 	// 4. Segments.
 	g.market.decodeSegments(d)
 
 	// 5. The minute integrals.
 	g.market.decodeMinute(d)
-	g.fleet.decodeMinute(d, g.meterOrder)
+	g.fleet.DecodeMinute(d, g.meterOrder)
 
 	// 6. Ledger.
-	g.books.decode(d, &g.fleet)
+	g.books.Decode(d, &g.fleet)
 
 	// 7. Events.
 	for i := range g.events {

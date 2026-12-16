@@ -241,7 +241,7 @@ func (g *Game) layoutFlow() {
 	for b := range g.inBox {
 		g.inBox[b] = -1
 	}
-	reached := make([]bool, len(g.fleet.boxes))
+	reached := make([]bool, g.fleet.Count())
 	for i := range g.market.segments {
 		s := &g.market.segments[i]
 		for k := range s.journeys {
@@ -340,9 +340,9 @@ type boxRef struct {
 }
 
 // buildJourneys reads a segment's journeys, their call trees and what each
-// requires. A step's box is one of the scenario's, by boxByID, its caller
+// requires. A step's box is one of the scenario's, by boxIndex, its caller
 // an earlier step; a box may be on a tree more than once.
-func (m *market) buildJourneys(seg *segment, id string, js []registry.Journey, boxByID map[string]int) error {
+func (m *market) buildJourneys(seg *segment, id string, js []registry.Journey, boxIndex func(id string) (int, bool)) error {
 	if len(js) == 0 {
 		return fmt.Errorf("sim: segment %s: no journey", id)
 	}
@@ -356,7 +356,7 @@ func (m *market) buildJourneys(seg *segment, id string, js []registry.Journey, b
 			return fmt.Errorf("sim: segment %s: journey %q requires journey %d of %d", id, rj.ID, j.requires+1, len(js))
 		}
 		for n, st := range rj.Steps {
-			b, ok := boxByID[st.Box]
+			b, ok := boxIndex(st.Box)
 			if !ok {
 				return fmt.Errorf("sim: segment %s: journey step %d: unknown box %q", id, n+1, st.Box)
 			}
@@ -387,7 +387,7 @@ func (m *market) buildJourneys(seg *segment, id string, js []registry.Journey, b
 // scenario then file then step order (the server before the database),
 // then any other box in scenario order.
 func (g *Game) buildMeterOrder() {
-	placed := make([]bool, len(g.fleet.boxes))
+	placed := make([]bool, g.fleet.Count())
 	for i := range g.market.segments {
 		for _, j := range g.market.segments[i].journeys {
 			for _, st := range j.path {
@@ -398,14 +398,13 @@ func (g *Game) buildMeterOrder() {
 			}
 		}
 	}
-	for b := range g.fleet.boxes {
+	for b := range g.fleet.Count() {
 		if !placed[b] {
 			g.meterOrder = append(g.meterOrder, b)
 		}
 	}
-	g.inBox = make([]int, len(g.fleet.boxes))
-	g.boxAt = make([]boxRef, len(g.fleet.boxes))
-	g.fleet.boxMinute = make([]flow.BoxMinute, len(g.fleet.boxes))
+	g.inBox = make([]int, g.fleet.Count())
+	g.boxAt = make([]boxRef, g.fleet.Count())
 }
 
 // activeSection is the segments' active flags, one per segment in scenario

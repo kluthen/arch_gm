@@ -14,6 +14,8 @@ import (
 	"math"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
@@ -192,8 +194,8 @@ func (m *market) buildInvoices() {
 		for k := range c.accounts {
 			a := &c.accounts[k]
 			for n := range a.invoices {
-				if inv := m.invoice(i, k, a, n); m.books.ledger.PayingBatch(inv.Due) > 0 {
-					m.books.invoices.Add(inv)
+				if inv := m.invoice(i, k, a, n); m.books.Ledger().PayingBatch(inv.Due) > 0 {
+					m.books.Invoices().Add(inv)
 				}
 			}
 		}
@@ -208,7 +210,7 @@ func (m *market) issueInvoices(segment, account int, a *account, t int64) {
 		if inv.Issued > t {
 			return
 		}
-		m.books.invoices.Add(inv)
+		m.books.Invoices().Add(inv)
 	}
 }
 
@@ -233,7 +235,7 @@ func (g *Game) Receivables() []Receivable { return g.market.receivables() }
 
 func (m *market) receivables() []Receivable {
 	var out []Receivable
-	for _, inv := range m.books.invoices.List() {
+	for _, inv := range m.books.Invoices().List() {
 		a := &m.segments[inv.Segment].contract.accounts[inv.Account]
 		out = append(out, Receivable{
 			Segment: m.segments[inv.Segment].ID, Account: a.spec.ID, Label: a.spec.Label,
@@ -251,7 +253,7 @@ var invoicesSection = &optionalSection{
 	name:    "contract_invoices",
 	present: accountsSection.present,
 	encode: func(g *Game, e *encoder) {
-		list := g.books.invoices.List()
+		list := g.books.Invoices().List()
 		e.Int(int64(len(list)))
 		for _, inv := range list {
 			e.Int(int64(inv.Segment))
@@ -278,7 +280,7 @@ var invoicesSection = &optionalSection{
 			d.Fail("the open invoices are not in issue order, then segment, then account")
 			return
 		}
-		g.books.invoices.Set(list)
+		g.books.Invoices().Set(list)
 	},
 }
 
@@ -303,7 +305,7 @@ func (m *market) checkInvoice(inv ledger.Invoice, tick int64) error {
 	case inv.Issued > max(0, tick-1):
 		return fmt.Errorf("account %s: issued at tick %d, not yet reached", a.spec.ID, inv.Issued)
 	}
-	if b := m.books.ledger.PayingBatch(inv.Due); b <= 0 || b < tick {
+	if b := m.books.Ledger().PayingBatch(inv.Due); b <= 0 || b < tick {
 		return fmt.Errorf("account %s: its paying batch at tick %d is past", a.spec.ID, b)
 	}
 	return nil
@@ -606,7 +608,7 @@ func (m *market) issueLimit(a *account, tick int64) int64 {
 // current term: notice_ahead before its renewal, or the term's start or
 // the game's when that is later.
 func (c *contract) noticeTick(a *account) int64 {
-	return max(0, a.termStart, a.renewal-seconds(c.renewal.NoticeAhead()))
+	return max(0, a.termStart, a.renewal-clk.Seconds(c.renewal.NoticeAhead()))
 }
 
 // planContract sets the tick the contract step is next due at: the

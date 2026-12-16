@@ -1003,3 +1003,302 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   (standing), G5 (cut 1 ends at chunk 13), G6, G7, G8, G9. Branch left:
   `v0.5.2-w3` until it merges. Baseline for wave 4's Go benchmarks: this
   gate's best of three (above). No chunk over 350k (chunk 10 at 248k).
+
+## Wave 4 — chunks 11, 12 (started 2026-12-16)
+
+- **Branch:** `v0.5.2-w4` from `main` ba17708b, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w4`. κ = 1 (default; the owner
+  set none for this wave): 11a, 11b, then 12a, 12b, a chain.
+- **Preflight** (documentalist, a92b7314): 11 PROCEED, 12 PROCEED; no
+  owner decision needed. Captures (DRAFT, ARCHITECTURE):
+  `specification_sim_boxes_api`, `specification_sim_books_api` (the
+  11 → 12 edge), `specification_sim_site_api` (12). `atd index` timed
+  out (120 s): entries resolved by id and by reading. For the wave
+  sync: `module_simulation`, `module_internal_packages` (both chunks),
+  `specification_sim_site_facts`, `_fact_routing` (D610),
+  `specification_sim_clock` (`seconds`).
+- **Plan v17** (spec-writer, 5c7472dd): the preflight's Atoms lines
+  (chunks 11, 12; `specification_package_dependencies` is STABLE, a
+  change to it a stop); chunk 11's Changes gain `decode.go`,
+  `state.go`, `restore_test.go`; waves table updated. `chunk-cost
+  plan`: 11 ~208k, 12 ~224k, both with their a/b split.
+- **Chunk 11a merged** (chunk-builder; 0a06a108, merge f8d6f251). Done
+  when met: every test read of `fleet`'s or `books`' private state a
+  read method, same expected values, no code moved; the forces routed
+  through `internal/sim/forces_test.go` (six helpers, 38 call sites),
+  left for 11b. Read methods: `fleet` `State`, `ID`, `IDs`, `Index`,
+  `Size`, `SizeOf`, `BootTime`, `Own`, `Readings` (a copy), `BilledSize`,
+  `BoxSpec`, `Count`, and new `Gen`, `Pending`, `Backlog`, `BoxMinute`;
+  `books` `Ledger`, `NextBilling`, `NextBatch`, `DayCash`, `Expenses`
+  (every line, not only the added ones), `Invoices`. 36 test files
+  converted. Chunk checks pass (995 + 72 tests, reports identical,
+  generate clean, quality-chunk no worse); `make bench` ran but its
+  figures were not read: M1 at the gate. No new dependency.
+  Open for 11b: how the forces reach the moved types' private state
+  (`forceBoxState` keeps the generation; `SetState` bumps it) — sent
+  to spec-writer.
+  Figures: 1 agents, 35 tool calls, 2.4M tokens in / 24k out, max
+  context 93k, $0.69 at API prices.
+- **Plan v18** (spec-writer, 23b52d65): spec D611 (for the owner's end
+  review): the forces become exported `Force…` assignments,
+  `boxes/force.go` (`ForceState` keeping the generation, `ForcePending`,
+  `ForceBacklog`, `ForceBilled`, `ForceReading`) and `books/force.go`
+  (`ForceNextBilling`); `forces_test.go`'s helpers keep their names; a
+  guard test fails on any `Force…` call outside a test file, so
+  `SetState` stays the game's only state write. Chunk 11 lists 11a's
+  read names; the sync revises the two captures and
+  `specification_sim_boxes_state_route` (the test seam).
+- **Chunk 11b merged** (chunk-builder; 3e3259ab, merge 253dc16d). Done
+  when met: `deps_test.go` passes (`sim/boxes` gains `flow`, `scenario`;
+  `sim/books` gains `scenario`; `specification_package_dependencies`
+  untouched); `boxes` and `books` marked done with their `files`
+  records; every chunk check passes (1070 tests, reports identical,
+  generate clean, quality-chunk exit 0), no golden, report or generated
+  file moved. `boxes.StateCode`/`DecodeState` replace the two inline
+  decodes; D611's seam in place with `TestNoGameCodeCallsAForce`
+  (shown to fail on a planted call). `Fleet` held at 40 methods
+  (minute sums an embedded type in `boxes/minutes.go`; `IndexSizes`
+  folded into `Build`; `readingsPerBox` free; `SensorCount`,
+  `SizeCount` dropped). `buildSegments`/`buildJourneys` take a
+  `boxIndex` lookup function in place of the `boxByID` map.
+  Architecture.md §2, §3.1, §3.5. Dependencies: `sim` → `boxes`,
+  `books`; `books` → `boxes`; no cycle.
+  **For the gate:** (1) the quality baseline still keys
+  `buildObservables` and `value` under `(*Game)` while the code has
+  `(*monitoring)` (an earlier chunk's receiver rename), re-key at the
+  gate; (2) the bench: the builder read first-server 409.8 vs the
+  wave base 370.7 on a loaded machine; the driver's interleaved Go
+  benchmarks (best of 3–4, an emulator running, load ~3.4):
+  `BenchmarkTick` 428.0 vs 409.8 (+4.4 %), `TickHardware` 428.4 vs
+  417.2 (+2.7 %), `TickV05Reference` 2003 vs 1954 (+2.5 %),
+  `TickSixBoxes` 1843 vs 1828, `TickV03Reference` 1199 vs 1215. Under
+  5 %, not a stop; M1 on an idle machine at the gate decides.
+  Figures: 1 agents, 84 tool calls, 8.7M tokens in / 51k out, max
+  context 151k, $1.73 at API prices.
+- **Chunk 12's forces:** 12a routes the hardware's forces through
+  helpers as 11a did; 12b gives them D611's seam (`site/force.go`,
+  test files only, under the same guard). The driver's reading of D611
+  for the same problem, not a new ruling; a force the seam cannot
+  carry without changing what its test checks is a stop (G7).
+- **Chunk 12a merged** (chunk-builder; a5aff3ef, merge 3b6632d0). Done
+  when met: every test read of the hardware's private state a call, same
+  expected values, no code moved; the forces routed through twenty
+  helpers in `forces_test.go` (D611 as the driver applied it), no G7.
+  **Deviation:** the reads sit on a separate type `siteReads`
+  (`internal/sim/site_reads.go`, from `g.hardware.Reads()`), not on
+  `siteHardware`: on it they took the type to 153 methods against its
+  132 ceiling (G8 not asked); `outageRunning` moved to
+  `hardwareState` to stay at 132. Private methods the tests call
+  exported in place (`Place`, `GearPowered`, `Internal`, `Online`,
+  `Project`, `NewPartID`, `FailPart`, `CutPower`, `PowerOff`,
+  `PowerReturns`, `EncodeActionParams`). For 12b: `forceSitePower`
+  and `forceRebuildWork` take private enum types; `EncodeActionParams`
+  takes sim's private `*encoder`. Chunk checks pass; no dependency
+  added.
+  Figures: 1 agents, 46 tool calls, 3.5M tokens in / 35k out, max context 108k, $0.94 at API prices
+- **The tick's cost after 11b** (found by the driver before 12b, not
+  waiting for the gate): first-server `overall`, idle host, best of 3
+  interleaved: main 337.4, after 11a 342.8, after 11b 381.7, after 12a
+  371.1 ns/tick (M1's 5 % broken by 11b). Fixed on the wave branch by a
+  senior-executor (be8de5a8): `Fleet.BoxSpec(i)` returned a 40-byte
+  struct by value, copied twice per box in `flowPhase` (a
+  store-forwarding stall); now `*registry.BoxSpec`. Also the per-box
+  `SizeOf(Size(b))` map lookup main paid too: a new read
+  `CurrentSize(i) *scenario.Size` (a box keeps its running size as a
+  pointer, save bytes unchanged). `Readings(i)` now a view, not a copy
+  (`Game.Readings` keeps the copy); `Reading(i,k)` removed, `Fleet`
+  at 40. After: first-server 323.2 vs main 335.7 (−3.7 %);
+  `BenchmarkTick` 349.1 vs 359.2; `V05Reference` 1649 vs 1749;
+  `Caps` 76119 vs 77192. The driver's check: 318.3 vs 332.6. Every
+  chunk check passes, reports identical, allocations 0. For the sync:
+  `specification_sim_boxes_api` (`CurrentSize`; `BoxSpec`,
+  `Readings` read in place; `Reading` gone); chunk 11's text still
+  says "`Readings(i)` (returns a copy)", left as history of the
+  merged chunk.
+- **Chunk 12b merged** (chunk-builder; 4bccc83d, merge 8c8335b3). Done
+  when met: `site` imports only `hardware`, `money`, `registry`,
+  `rng`, `scenario`, `sim/books`, `sim/boxes`, `sim/clock`,
+  `sim/codec`, `sim/notice` (`deps_test` passes; `ledger` not
+  needed, so not allowed); `site` marked done with its `files`
+  records (types `Hardware`, `Reads`, `Views`, `Forces`); no
+  package outside `sim` imports it; every chunk check passes, no
+  golden, report or generated file moved. `clock.Seconds`, no copy.
+  D610: `boxlife.settle` returns `settled`; `facts.go` holds
+  `routes` (the site's seven kinds) and `returns` (the two
+  `settle` values), asserted by `TestBoxlifeReturnsRoutes`; the
+  `afterSite` note beside it. D611's seam: `site.ForcesOf`, under
+  the guard. Joins in `site_joins.go`, `site_joins_view.go`,
+  `site_joins_orders.go`; aliases and constants in `site_aliases.go`.
+  Exception lines moved to `site` at the same ceilings (`Hardware`
+  132 methods, `hardwareState` 27 fields). `Build` now lists the
+  hardware sensors' observables (moved from `buildSensors`, same
+  order, same bytes). Dependencies: `site` → `boxes` (at `Build`),
+  `books` (per call), `clock`, `codec`, `notice`; the one upward
+  call `site.Reacher`, answered by `boxlife`, per call; no cycle.
+  For the sync: the atoms still name `site_hardware.go`,
+  `hardware.go`, `siteHardware`. Risk named: many exported site
+  methods keep their old unexported doc text.
+  **Bench:** the builder read +6 % on `archgm bench` pinned to one
+  core, `BenchmarkTick` −5 % in the same runs. The driver's check,
+  idle host, best of 4 interleaved: main 344.2, wave after the fix
+  (be8de5a8) 326.2, after 12b 342.1 ns/tick: level with main and M0,
+  within M1; +4.9 % on the fix's figure, a watch item, not a stop.
+  Figures: 1 agents, 185 tool calls, 32.7M tokens in / 117k out, max context 284k, $5.11 at API prices
+
+### Wave 4 gate (2026-12-16)
+
+| Wave 4 results (D599), 2026-12-16 | Wave 4 | Wave 3 |
+|---|---|---|
+| Subsystems done as packages | 5 (`notice`, `clock`, `boxes`, `books`, `site`); split: `boxlife`, `disks` | 2; split: `boxlife`, `disks` |
+| `Game`'s methods | 463, ceiling 463 (the joins stay on `Game` until later cuts) | 463, ceiling 463 |
+| Cycles among subsystems | between packages 0 (`boxes` ← `books` ← `site`); inside `sim` carried from wave 3 (1, 3 groups), re-measured at chunk 13 | 0; 1, 3 groups |
+| Types over the limit | 13 exception lines, each at its ceiling; `Hardware` (132 methods) and `hardwareState` (27 fields) moved to `internal/sim/site` at the same ceilings; none added, none raised | 13 |
+| Bench vs M0 | scenarios, one run: worst caps +2.7 %, v03-reference +2.3 %, api-gateway +0.2 %, v04-reference −0.3 %, first-server −0.5 %. Go benchmarks, one run: `BenchmarkTick` 348.7 vs M0 346.8 (+0.5 %), `V05Reference` 1772, `Caps` 79432, `SixBoxes` 1671 vs 1592 (+5.0 %) | worst api-gateway +3.2 % |
+
+- **Checks** (wave worktree; machine AMD Ryzen 5 PRO 8640HS, 12
+  threads, host, go1.27.5, `GOAMD64=v1`, load ~1.2): `make lint`, `make
+  test-race`, `make generate` with no diff, `make check-reports` (M2:
+  the 8 reports identical, no re-record this wave), `doc-ids lint spec`:
+  pass. `make quality` first failed: `go.coverage_total` 81.2 against
+  88, and two complexity entries new by name. Fixed on the wave branch
+  by a coding-executor: the coverage was attribution (the moved code
+  counted only by its new packages' own tests): the engine's packages
+  now run with `-coverpkg=./internal/sim/...`, profiles merged, the
+  chunk form too (3ae7b965); main 88.2 by both methods, the wave 81.2 →
+  88.2 (`site` 88.7, `boxes` 95.7, `books` 92.7); baseline unmoved. The
+  two entries re-keyed `(*Game)` → `(*monitoring)`, same figures
+  (74d92675, spec D614 for the owner's end review). Then `make
+  quality` and `make lint` pass. M3: no line added, two moved.
+- **M1 in detail** (one run): first-server 342.2, v03-reference
+  1085.2, v04-reference 1074.2, api-gateway 1641.9, caps 76335.9
+  ns/tick. Go benchmarks: `BenchmarkTick` 348.7, `V03Reference` 1110,
+  `V04Reference` 1122, `Hardware` 360.2, `HardwareLeftOut` 356.2,
+  `SixBoxes` 1671, `Layers` 529.3, `LayersV03Reference` 1298,
+  `LayersV04Reference` 1310, `V05Reference` 1772, `Caps` 79432,
+  `CapsRestoring` 72924, `LayersV05Reference` 1919, `LayersCaps` 81031:
+  against wave 3's gate +1 to +7 % (one run against a best of three,
+  recorded, not gating). M1 met. The wave's tick history: 11b +12 %,
+  fixed (be8de5a8) to −4 %; 12b back to M0's level (the driver's
+  interleaved runs above).
+- **G5:** cut 1 ends at chunk 13; the architect found its first half
+  (`site` imports nothing above it; `hwPorts` gone) already met.
+- **Architect** (DRIFT, small, no fix chunk; architecture.md §3,
+  §3.1–§3.4, §3.7 corrected, 3d997d58): (1) the site's surface is ~190
+  functions, not `Hardware`'s 132: `Reads` 34, `Views` 14, `Forces` 20,
+  five free functions over `*Hardware`; chunk 23 was sized without
+  them (breaks chunk 23's assumption). (2) `ChangeModel`,
+  `UnlockModels`: commands as free functions in `views.go`. (3) Chunk
+  26's one `View` per package clashes with `site.Views`/`Reads`; and
+  `Reads.Observable` returns a pointer into state (breaks chunk 26's
+  assumption). (4) Chunks 14, 15 named the removed
+  `internal/sim/reach.go`. Nothing contradicts chunk 13.
+- **Plan v19** (spec-writer, 25743217): D612 (chunk 23 shares out the
+  whole site surface among its inner types; `Reads` and `Views` merge
+  into `site.View` at chunk 23; `Forces` split per inner type, one
+  entry; new Done when line); D613 (a view returns no pointer into its
+  state; chunk 26's ownership test refuses one); chunks 14, 15's
+  Changes; chunk 26's Creates skips `site`. Chunk 23 ~214k, split
+  kept. Both for the owner's end review. Raised, not planned:
+  `books.Invoices()` returns `*ledger.Open` and `accounts.go` writes
+  through it, a command dressed as a read (D613 covers views only),
+  for the owner or the architect at chunk 22's preflight.
+- **Wave sync** (documentalist, 035ff557): `module_simulation` and
+  `module_internal_packages` (STABLE; the pre-authorized revisions for
+  `boxes`, `books`, `site`); the captures `specification_sim_boxes_api`,
+  `_books_api`, `_site_api` against the code (the tick fix's reads;
+  `site` imports `books`, which the capture had not said);
+  `_boxes_state_route` (D611's seam the second exception);
+  `_site_facts`, `_fact_routing` (D610); `specification_sim_clock`
+  (`clock.Seconds`). Tags moved with the code, all resolve; `atd check`
+  9/9, no status moved, nothing advanced on D611–D614. Notes: (1)
+  `books.Expenses()` holds only the `first_of_month` lines
+  (`Payroll()` the `last_working_day` ones, `AddedExpenses()` the
+  offers'): the driver's brief said "every line"; the code is right,
+  the capture records it. (2) Eight atoms outside the Revisions still
+  name `hardware.go`, `site_hardware.go`, `fleet.go` in prose
+  (`specification_sim_boxlife`, `_sim_recovery_record`,
+  `_part_failure_draw`, `_known_hardware_projection`,
+  `_hardware_state_section`, `_hardware_instants_queue`,
+  `_run_without_drawn_failures`, `api_entry_state_access`): for wave
+  5's preflight, which chunk 13 (`boxlife`) touches anyway. No
+  dependency changed: no security-advisor check.
+- **`doc-ids compare main v0.5.2-w4`:** 0 collisions.
+
+#### Wave 4 figures (`agent-stats wave 4 --md`)
+
+### v0.5.2 wave 4
+
+- Time: 2026-12-16 15:35 → 2026-12-16 18:52 (3h16)
+- Agents: 13 · tool calls: 654 · model turns: 656
+- Tokens in: 74.6M (fresh 1k, cache write 1.4M, cache read 73.2M) · out: 403k
+- Max context: 284k (chunk-builder: Build chunk 12b (site move))
+- Cost: $20.46 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: c5f0b598
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| chunk-builder | 4 | 350 | 47.3M | 226k | $8.47 | 41% | 284k |
+| senior-executor | 1 | 92 | 9.6M | 48k | $3.69 | 18% | 168k |
+| driver (top level) | 1 | 55 | 7.9M | 41k | $3.53 | 17% | 167k |
+| spec-writer | 3 | 46 | 2.9M | 27k | $2.01 | 10% | 86k |
+| architect | 1 | 32 | 2.4M | 20k | $1.35 | 7% | 100k |
+| documentalist | 2 | 52 | 3.4M | 28k | $1.02 | 5% | 98k |
+| coding-executor | 1 | 27 | 1.2M | 13k | $0.40 | 2% | 58k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 11a | 1 | 35 | 2.4M | 24k | $0.69 | 3% | 93k |
+| 11b | 1 | 84 | 8.7M | 51k | $1.73 | 8% | 151k |
+| 12a | 1 | 46 | 3.5M | 35k | $0.94 | 5% | 108k |
+| 12b | 1 | 185 | 32.7M | 117k | $5.11 | 25% | 284k |
+| outside chunks |  |  |  |  | $12.00 | 59% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 12 | 2% |  | 13k |
+| doc-get | 6 | 1% |  | 56k |
+| plan | 46 | 7% | 13 | 170k |
+| spec | 27 | 4% | 7 | 74k |
+| intent | 27 | 4% | 9 | 96k |
+| other docs | 26 | 4% | 6 | 189k |
+| source | 20 | 3% | 13 | 27k |
+| git | 49 | 7% |  | 129k |
+| shell other | 419 | 64% | 127 | 774k |
+| skills | 7 | 1% |  | 248 |
+| other files | 2 | 0% |  | 15k |
+| other tools | 13 | 2% |  | 851 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| chunk-builder | Build chunk 12b (site move) | 185 | 284k | $5.11 |
+| senior-executor | Fix 11b tick slowdown | 92 | 168k | $3.69 |
+| driver (top level) | driver session a5a0b227 | 55 | 167k | $3.53 |
+| chunk-builder | Build chunk 11b (the move) | 84 | 151k | $1.73 |
+| chunk-builder | Build chunk 12a (site test reads) | 46 | 108k | $0.94 |
+
+No agent over 350k (chunk 12b's builder at 284k, 185 tool calls, past
+the 100-call WIP mark without a pause: a whole-package move it chose
+to finish in one go).
+
+- **Report to the owner** (2026-12-16): both chunks merged; gate green
+  after two fixes on the wave branch (the tick's cost after 11b; the
+  coverage measurement); architect DRIFT, small, absorbed by plan v19.
+  For the owner's end review: D611 (the `Force…` test seam), D612
+  (chunk 23 shares out the site's whole surface), D613 (a view returns
+  no pointer), D614 (coverage measured with `-coverpkg` on the engine,
+  two baseline entries re-keyed); `books.Invoices()` written through
+  (raised, not planned). The merge into `main` (G3).
+- **For the next driver:** wave 5 is chunks 13, 14 (13 before 14; 13
+  ends cut 1: G5, and re-measures the cycles; 14 needs G4, done). Open
+  gates: G3 (standing), G5, G6, G7, G8, G9. Branch left: `v0.5.2-w4`
+  until it merges. Baseline for wave 5's Go benchmarks: this gate's
+  one run (above); first-server interleaved against `main` is the
+  better check (the driver's method this wave: build both binaries,
+  `archgm bench testdata/scenarios/valid/first-server/scenario.yaml`,
+  best of 3–4, line `overall`). Wave 5's preflight: the eight atoms
+  with stale paths; `books.Invoices()`'s write-through.

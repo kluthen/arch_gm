@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/registry"
 )
 
@@ -132,7 +134,7 @@ func TestImageRestoreOnALostArrayEndsWithTheArrayInSync(t *testing.T) {
 	if g.ArrayState(boxApp) != ArrayOK || g.BoxState(boxApp) != registry.BoxRestarting {
 		t.Errorf("array %s, box %v; want ok and restarting", g.ArrayState(boxApp), g.BoxState(boxApp))
 	}
-	step(t, g, seconds(g.fleet.boxes[boxApp].spec.BootTime)+1)
+	step(t, g, clk.Seconds(g.fleet.BootTime(boxApp))+1)
 	if g.BoxState(boxApp) != registry.BoxUp || g.OwnWorkInProgress(boxApp) {
 		t.Errorf("box %v after the boot; want up", g.BoxState(boxApp))
 	}
@@ -187,11 +189,11 @@ func TestPowerCutFailsARestoreAndTheBoxIsBackDown(t *testing.T) {
 	copies := len(g.dur.copies)
 	act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, siteImage())})
 	step(t, g, 600)
-	if !g.hardware.cutPower(0, 3600, g.tick) {
+	if !g.hardware.CutPower(0, 3600, g.tick) {
 		t.Fatal("no cut")
 	}
 	g.afterSite(0)
-	g.hardware.powerOff(0)
+	g.hardware.PowerOff(0)
 	g.afterSite(0)
 	ns := g.TakeNotices()
 	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "power_lost" {
@@ -201,7 +203,7 @@ func TestPowerCutFailsARestoreAndTheBoxIsBackDown(t *testing.T) {
 		g.boxlife.record(boxApp).kind != recoveryNone {
 		t.Errorf("box %v, restores %+v, transfers %d, copies %d", g.BoxState(boxApp), g.dur.restores, len(g.dur.transfers), len(g.dur.copies))
 	}
-	g.hardware.powerReturns(0)
+	g.hardware.PowerReturns(0)
 	g.afterSite(0)
 	step(t, g, 600)
 	if g.BoxState(boxApp) != registry.BoxDown {
@@ -255,11 +257,11 @@ func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 	if g.BoxCause(app) != causeEncrypted || g.boxlife.runs(app) {
 		t.Fatalf("cause %q, runs %v", g.BoxCause(app), g.boxlife.runs(app))
 	}
-	g.hardware.cutPower(0, 600, g.tick)
+	g.hardware.CutPower(0, 600, g.tick)
 	g.afterSite(0)
-	g.hardware.powerOff(0)
+	g.hardware.PowerOff(0)
 	g.afterSite(0)
-	g.hardware.powerReturns(0)
+	g.hardware.PowerReturns(0)
 	g.afterSite(0)
 	step(t, g, 3600)
 	if g.BoxState(app) != registry.BoxDown {
@@ -285,7 +287,7 @@ func TestEncryptedSiteBoxStaysDownUntilARestoreEnds(t *testing.T) {
 	if g.Encrypted(app) {
 		t.Error("the end of the restore left the box encrypted")
 	}
-	step(t, g, seconds(g.fleet.boxes[app].spec.BootTime)+1)
+	step(t, g, clk.Seconds(g.fleet.BootTime(app))+1)
 	if g.BoxState(app) != registry.BoxUp {
 		t.Errorf("box %v; want up", g.BoxState(app))
 	}
@@ -339,7 +341,7 @@ func TestReinstallOfACloudBox(t *testing.T) {
 	if g.BoxState(i) != registry.BoxRestarting || g.Encrypted(i) {
 		t.Fatalf("box %v encrypted %v at the reinstall's end", g.BoxState(i), g.Encrypted(i))
 	}
-	step(t, g, seconds(g.fleet.boxes[i].spec.BootTime)+1)
+	step(t, g, clk.Seconds(g.fleet.BootTime(i))+1)
 	if g.BoxState(i) != registry.BoxUp {
 		t.Errorf("box %v after the boot", g.BoxState(i))
 	}
@@ -388,7 +390,7 @@ func TestImageRestoreOfACloudBox(t *testing.T) {
 func TestDecodeRefusesAnInconsistentRecovery(t *testing.T) {
 	for name, edit := range map[string]func(g *Game, i int){
 		"an encrypted box up":    func(g *Game, i int) { g.boxlife.record(i).encrypted = true },
-		"restoring with nothing": func(g *Game, i int) { g.fleet.boxes[i].state = registry.BoxRestoring },
+		"restoring with nothing": func(g *Game, i int) { g.forceBoxState(i, registry.BoxRestoring) },
 		"a reinstall, box up": func(g *Game, i int) {
 			g.boxlife.record(i).kind, g.boxlife.record(i).before, g.boxlife.record(i).end = recoveryReinstall, registry.BoxDown, g.tick+10
 		},
@@ -422,7 +424,7 @@ func TestImageRestoreAndReinstallFromAfarNeedTheConsole(t *testing.T) {
 		if n.Kind != NoticeActionFailed || field(n, "reason") != registry.ReasonUnreachable || n.Text != "Could not reach App server." {
 			t.Errorf("%s from afar, line down: %+v; want action_failed unreachable", what, n)
 		}
-		g.hardware.hw.playerAt = g.hardware.place(boxApp)
+		g.forcePlayerAt(g.hardware.Place(boxApp))
 		ns := act(t, g, Action{Kind: "restore", Target: "app", Params: restoreBlock(t, g, p)})
 		if _, ok := noticeOf(ns, NoticeRestoreStarted); !ok {
 			t.Errorf("%s on site: %+v; want it started", what, ns)

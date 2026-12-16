@@ -20,6 +20,7 @@ dependents:
   - [[rule_removable_media_and_courier]]
   - [[rule_validator_hardware_checks]]
   - [[rule_validator_hardware_warnings]]
+  - [[specification_sim_site_api]]
 type: REQUIREMENT
 version: 0.5
 priority: 1

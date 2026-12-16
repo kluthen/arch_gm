@@ -13,10 +13,14 @@ import (
 	"slices"
 	"time"
 
+	"github.com/kluthen/arch_gm/internal/sim/site"
+
 	"github.com/kluthen/arch_gm/internal/customers"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/books"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
 
 	"github.com/kluthen/arch_gm/internal/scenario"
 )
@@ -87,24 +91,6 @@ const (
 	running status = iota
 	ended
 )
-
-// box is one box's state and what its scenario fixes.
-type box struct {
-	id      string
-	spec    registry.BoxSpec
-	state   registry.BoxState
-	gen     int64  // bumped by every state change
-	size    string // the size it runs at
-	billed  string // the size it is billed at: the new one from a resize's start
-	own     bool   // the player's own restart or resize is in progress
-	pending int64  // the tick of its pending completion, −1 when none
-	backlog float64
-	// prof is its component's resource profile (MS v0.5 §11.1).
-	prof registry.Profile
-	// readings are each sensor's latest readings, sensors in registry
-	// order, readings in their observables' order.
-	readings []registry.Reading
-}
 
 // segment is one customer segment.
 type segment struct {
@@ -255,13 +241,6 @@ type objective struct {
 	status ObjectiveStatus
 }
 
-// sensor is one sensor on every box.
-type sensor struct {
-	name string
-	impl registry.Sensor
-	n    int // its observables
-}
-
 // pathStep is one step of a journey's call tree: a box by its scenario
 // index, and the step that calls it.
 type pathStep struct {
@@ -316,14 +295,14 @@ type Game struct {
 	status status
 
 	// The subsystems (subsystems.go): the extracted ones named fields (the
-	// boxes: fleet.go; the site hardware: site_hardware.go; the books:
+	// boxes: fleet.go; the site hardware: sim/site; the books:
 	// books.go; the market: market.go; monitoring: monitoring.go), the
 	// others embedded, their fields promoted.
-	fleet    fleet
-	hardware siteHardware
+	fleet    boxes.Fleet
+	hardware site.Hardware
 	durability
 	market market
-	books  books
+	books  books.Books
 	flowPlan
 	monitoring monitoring
 
@@ -396,7 +375,7 @@ func New(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) {
 		return nil, err
 	}
 	g.opening()
-	g.hardware.keepKnown(&g.boxlife)
+	g.hardware.KeepKnown(&g.boxlife)
 	return g, nil
 }
 
@@ -408,20 +387,19 @@ func build(s *scenario.Scenario, set *registry.Set, opt Options) (*Game, error) 
 		return nil, err
 	}
 	g := &Game{sc: s, set: set, hook: opt.LayerHook, clock: c}
-	g.fleet.indexSizes(s.Catalogue.Sizes)
 	if err := g.buildSensors(); err != nil {
 		return nil, err
 	}
-	if err := g.fleet.build(s.Architecture.Boxes, set.Components); err != nil {
+	if err := g.fleet.Build(s.Catalogue.Sizes, s.Architecture.Boxes, set.Components); err != nil {
 		return nil, err
 	}
-	if err := g.hardware.build(s, set, g.clock, &g.fleet, opt.WithoutFailureDraws); err != nil {
+	if err := g.hardware.Build(s, set, g.clock, &g.fleet, opt.WithoutFailureDraws); err != nil {
 		return nil, err
 	}
 	g.boxlife.build(&g.fleet, &g.hardware, &g.disk)
 	g.buildAvailability()
 	g.market.open(s, set, c, &g.books, &g.outbox, &g.reads)
-	if err := g.market.buildSegments(g.fleet.boxByID); err != nil {
+	if err := g.market.buildSegments(g.fleet.Index); err != nil {
 		return nil, err
 	}
 	if err := g.buildWorkloads(); err != nil {
@@ -460,15 +438,12 @@ func (g *Game) buildSensors() error {
 		if e.Impl == nil {
 			return fmt.Errorf("sim: sensor %q has no implementation", e.Name)
 		}
-		if hs, ok := e.Impl.(registry.HardwareSensor); ok {
+		if _, ok := e.Impl.(registry.HardwareSensor); ok {
 			// A hardware sensor grants nothing on a box: its observables
-			// are its targets' (buildObservables).
-			for _, o := range hs.HardwareObservables() {
-				g.hardware.hwObservables = append(g.hardware.hwObservables, hwObservable{sensor: hs, grant: e.Name, name: o.Name, on: o.On})
-			}
+			// are the site hardware's (Build).
 			continue
 		}
-		g.fleet.sensors = append(g.fleet.sensors, sensor{name: e.Name, impl: e.Impl, n: len(e.Impl.Observables())})
+		g.fleet.AddSensor(e.Name, e.Impl)
 	}
 	return nil
 }
@@ -527,18 +502,18 @@ func (g *Game) newObjective(o scenario.Objective) (objective, error) {
 }
 
 func (g *Game) buildLedger() {
-	ids := make([]string, len(g.fleet.boxes))
+	ids := make([]string, g.fleet.Count())
 	var owned []bool // a box on a site is owned hardware, never metered
-	for i, b := range g.fleet.boxes {
-		ids[i] = b.id
+	for i := range ids {
+		ids[i] = g.fleet.ID(i)
 		if g.sc.Architecture.Boxes[i].Site != "" {
 			if owned == nil {
-				owned = make([]bool, len(g.fleet.boxes))
+				owned = make([]bool, g.fleet.Count())
 			}
 			owned[i] = true
 		}
 	}
-	prices := make(map[string]money.Amount, len(g.fleet.sizes))
+	prices := make(map[string]money.Amount, len(g.sc.Catalogue.Sizes))
 	for _, z := range g.sc.Catalogue.Sizes {
 		prices[z.ID] = z.PricePerMonth
 	}
@@ -548,7 +523,7 @@ func (g *Game) buildLedger() {
 			floors = append(floors, ledger.CashObjective{Index: i, Amount: amount})
 		}
 	}
-	g.books.open(g.sc, ledger.Config{
+	g.books.Open(g.sc, ledger.Config{
 		Start: g.sc.Start, StartingCash: g.sc.Economy.StartingCash, Overdraft: g.sc.Economy.Overdraft,
 		Boxes: ids, Owned: owned, SizePrices: prices, CashObjectives: floors,
 	})
@@ -625,7 +600,7 @@ func (g *Game) buildEvents(without, accept []int) error {
 func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error) {
 	switch k {
 	case registry.TargetBox:
-		if i, ok := g.fleet.boxByID[ev.Target]; ok {
+		if i, ok := g.fleet.Index(ev.Target); ok {
 			return i, nil
 		}
 	case registry.TargetSegment:
@@ -635,13 +610,13 @@ func (g *Game) eventTarget(k registry.TargetKind, ev scenario.Event) (int, error
 			}
 		}
 	case registry.TargetPart:
-		if g.hardware.hw != nil {
-			if i, ok := g.hardware.hw.partByID[ev.Target]; ok {
+		if g.hardware.Reads().HasHardware() {
+			if i, ok := g.hardware.Reads().PartIndex(ev.Target); ok {
 				return i, nil
 			}
 		}
 	case registry.TargetSite:
-		if k, ok := g.hardware.siteIndex(ev.Target); ok {
+		if k, ok := g.hardware.SiteIndex(ev.Target); ok {
 			return k, nil
 		}
 	case registry.TargetData, registry.TargetBackup:
@@ -702,12 +677,12 @@ func (g *Game) Ended() bool { return g.status == ended }
 // cash objectives are judged after such a tick (MS v0.3 §9.1). It is
 // false before a tick has run in this process: what the cash checks found
 // is not game state.
-func (g *Game) CashChecked() bool { return g.books.cash.checked }
+func (g *Game) CashChecked() bool { return g.books.Cash().Checked }
 
 // NextCashBatch is the tick the next cash batch is due at: the daily batch
 // with day-level cash, else the month's billing.
 func (g *Game) NextCashBatch() int64 {
-	return g.books.nextCashBatch()
+	return g.books.NextCashBatch()
 }
 
 // NextCashCheck is the tick the cash checks next run at, as far as the
@@ -740,7 +715,7 @@ func (g *Game) Checkpoints() []Checkpoint {
 //
 // @spec-link [[api_game_reads]]
 func (g *Game) LedgerEntries(since int64) []ledger.Entry {
-	entries := g.books.ledger.Journal().Entries(0)
+	entries := g.books.Ledger().Journal().Entries(0)
 	// the first entry booked at or after since: the journal is in tick order
 	i, _ := slices.BinarySearchFunc(entries, since, func(e ledger.Entry, t int64) int { return cmp.Compare(e.Tick, t) })
 	return slices.Clip(entries[i:])

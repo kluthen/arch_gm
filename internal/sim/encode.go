@@ -9,7 +9,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
-	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
 	"github.com/kluthen/arch_gm/internal/sim/codec"
 )
@@ -65,12 +64,6 @@ func (g *Game) buildOptional() {
 	}
 }
 
-// boxStateCode numbers a box state from 0 in its declared order: up, down,
-// restarting, resizing, restoring.
-func boxStateCode(s registry.BoxState) uint8 {
-	return uint8(s - registry.BoxUp)
-}
-
 // Encode returns the canonical encoding of the state between two ticks
 // (specification_state_encoding): the header, the clock, the boxes, the
 // segments, the minute integrals, the ledger, the events, the objectives,
@@ -104,7 +97,7 @@ func (g *Game) encode() {
 	e.Byte(uint8(g.status))
 
 	// 3. Boxes, in scenario order.
-	g.fleet.encode(e)
+	g.fleet.Encode(e)
 
 	// 4. Segments, in scenario order.
 	g.market.encodeSegments(e)
@@ -114,10 +107,10 @@ func (g *Game) encode() {
 	// in metering order (the server, then the database), its sums. One
 	// segment with one journey writes v0.1's E, XE, ErrE, Asum and boxes.
 	g.market.encodeMinute(e)
-	g.fleet.encodeMinute(e, g.meterOrder)
+	g.fleet.EncodeMinute(e, g.meterOrder)
 
 	// 6. Ledger.
-	g.books.encode(e, &g.fleet)
+	g.books.Encode(e, &g.fleet)
 
 	// 7. Events, in file order: a background event's byte is left out or
 	// not fired, its occurrences' outcomes being in background_occurrences.

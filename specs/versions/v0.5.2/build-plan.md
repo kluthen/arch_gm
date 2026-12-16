@@ -1,25 +1,9 @@
 # v0.5.2 — Build plan
 
-Status: v16 (2026-12-16): the wave 3 structural review's findings (spec D609: MS §6.1's ports, `entryFor` gone; spec D610: `boxlife.settle`'s own result type at chunk 12; chunk 12's split of `facts.go`, `OwnAction`, the site's exported reads and the joins; chunks 11–13's Changes after chunks 9–10; the cycles' expected figures; the `afterSite` note, chunks 12, 23). v15 (2026-12-16): the wave 3 preflight's corrections (chunks 9, 10: Atoms lines, chunk 9's Changes and capture named as `specification_sim_disks` names `disks`' commands). v14 (2026-12-16): the Go benchmarks recorded at every wave gate against M0 and the last gate (spec D607; M1, workflow deltas); the moved subsystems' fields grouped, `Game` never over 25 fields (spec D608; chunks 13, 20, 27). v13 (2026-12-16): the wave 2 structural review's placements (`seconds` to `clock`, chunk 12; `boxStateCode` and its inverse to `boxes`, chunk 11; `recoveryKind` into `boxlife.go`, chunk 13; `recovery.go`, chunk 10; `hasImage`'s note, chunk 13). v12 (2026-12-16): the probe's findings (chunk 6, G4 on D-b), the trees' order inside a group (spec D606; chunks 14, 16). v11 (2026-12-16): a completion allowed from down, a crash's
-auto-recovery (spec D604; chunk 8); `boxlife`'s field inside
-`durability` until chunk 13 (spec D605; chunks 8, 13). v10
-(2026-12-16): the wave 2 preflight's Atoms lines (chunks 6–8). v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
-(spec D602; Read first, chunk 4); an order test's expectation never
-moves, a changed one is a stop (spec D603; Read first, the golden
-procedure). v8 (2026-12-16): the architect's wave 1 findings, as the owner
-ruled (spec D601; Read first, workflow deltas, chunks 7–9, 11–14, 17–24).
-v7 (2026-12-16): chunk 5 narrowed to the orders that decide a
-rule of the game; the rest of rows 9–14 left to the goldens (spec
-D600; chunk 5). v6 (2026-12-16): the owner's rulings 5–7: goldens may change, a
-rule of the game may not (spec D597; Read first, workflow deltas, G4,
-M2, chunk 6); a package may be written fresh from the design (spec
-D598; Read first); the wave log's results table (spec D599; workflow
-deltas). v5 (2026-12-16): an order proven to commute counts as met
-(spec D592); a stop holds only its chunk and its dependents (spec
-D593). v4 (2026-12-15): **approved by the owner, ready to build**
-(spec D591, G1 done). From the [master spec](master-spec.md) (MS)
-and the approved [design](design.md) with the owner's rulings (spec
-D578–D582) and spec D583.
+Status: v19 (2026-12-16): wave 4's structural review: chunk 23 shares the site's whole surface (spec D612), views return no pointer (spec D613), chunks 14–15's reach files.
+Approved by the owner (spec D591, plan v4, 2026-12-15). From the
+[master spec](master-spec.md) (MS) and the approved [design](design.md)
+with the owner's rulings (spec D578–D582) and spec D583.
 
 The model is `~/.local/share/dev_team/references/build-plan-model.md`;
 this plan states only its deltas. It adds no behaviour: where it
@@ -125,8 +109,8 @@ corrected.
 |---|---|---|---|
 | 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | merged into `main` (f0a423ff) |
 | 2 | 6, 7, 8 | wave 1 | merged into `main` (2026-12-16) |
-| 3 | 9, 10 | wave 2 | gated (2026-12-16), merge on the owner's word — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
-| 4 | 11, 12 | wave 3 | planned — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
+| 3 | 9, 10 | wave 2 | merged into main (ba17708b) — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
+| 4 | 11, 12 | wave 3 | gated (2026-12-16), merge on the owner's word — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
 | 5 | 13, 14 | wave 4; G4 | planned — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
 | 6 | 15, 16 | wave 5 | planned — two chunks: both change the flow phase after 14; 15 before 16 |
 | 7 | 17, 18 | wave 6 | planned — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
@@ -749,7 +733,8 @@ Architecture doc: §3.2, §4, §5, §7
 
 ### Chunk 11 — `boxes` and `books` become packages
 
-Status: planned
+Status: merged (w4, 253dc16d)
+Record: 11a 0a06a108 (merge f8d6f251), 11b 3e3259ab (merge 253dc16d). No deviation from the spec or the design. Beyond the Creates line: `internal/sim/boxes/minutes.go` (the minute sums, an embedded type, to keep `Fleet` at 40 methods), `internal/sim/forces_test.go` (11a); `IndexSizes` folded into `Build`; `compareCashFailures` moved to `books`. Reported in the wave log.
 Wave: 4
 Owner: builder
 Depends on: chunks 7, 10
@@ -773,12 +758,34 @@ Architecture doc: §2, §3.1, §3.5
   exported with it; `SensorObservables` (`boxes.go`, returned by
   `fleet.sensorObservables`) moved to `boxes`, kept reachable in `sim`
   (Read first). Out: other subsystems.
+- Reads 11a fixed, kept by 11b under the same names (exported as they
+  are): `fleet` `Count`, `ID`, `IDs`, `State`, `Size`, `Gen`, `Pending`,
+  `Backlog`, `BoxMinute(i)`, `BootTime`, `Own`, `Readings(i)` (returns
+  a copy; nothing writes through it), `SizeOf`; `books` `Ledger`,
+  `NextBilling`, `DayCash`, `NextBatch`, `Expenses()` (every expense
+  line, `first_of_month` included), `Invoices()` (returns
+  `*ledger.Open`). Still unexported, exported by 11b with the move:
+  `Due`, `Completion`, `NextCashBatch` and chunk 9's reads above.
+- Test seam (spec D611): the forced writes of `forces_test.go` become
+  exported methods in one file of each package, `boxes/force.go`
+  (`ForceState` with the generation unchanged, `ForcePending`,
+  `ForceBacklog`, `ForceBilled`, `ForceReading`) and `books/force.go`
+  (`ForceNextBilling`), each a plain assignment documented as a test
+  seam. `forces_test.go`'s six helpers keep their names and call them,
+  so no call site and no assertion changes. A guard test in
+  `forces_test.go` parses every non-test Go file of the repository and
+  fails on any call of a `Force…` method: `SetState` stays the one
+  state assignment the game makes, `boxlife` its only caller.
 - Creates: `internal/sim/boxes/boxes.go`, `internal/sim/books/books.go`,
+  `internal/sim/boxes/force.go`, `internal/sim/books/force.go`,
   and their tests.
 - Changes: `internal/sim/fleet.go`, `internal/sim/boxes.go`,
   `internal/sim/books.go`, `internal/sim/encode.go`,
   `internal/sim/boxlife.go`, `internal/sim/disk.go` (chunk 9's reads
-  `stores`, `profile`), `internal/sim/batch_test.go`,
+  `stores`, `profile`), `internal/sim/decode.go`,
+  `internal/sim/state.go`, `internal/sim/restore_test.go` (it tests
+  `boxStateCode` directly; it follows the exported function),
+  `internal/sim/batch_test.go`, `internal/sim/forces_test.go`,
   `internal/sim/invoices_test.go`, `internal/sim/money_test.go`, and
   every file of package `sim` that names them.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
@@ -787,8 +794,18 @@ Architecture doc: §2, §3.1, §3.5
 - Interfaces: `codec`, `notice` — chunk 7.
 - Spec sections: [MS §5.3](master-spec.md#53-the-graph),
   [MS §12](master-spec.md#12-the-tests).
-- Atoms: `module_simulation`, `module_internal_packages`.
-- Revisions: both, for the new packages.
+- Atoms: `module_simulation`, `module_internal_packages`,
+  `specification_sim_boxes_state_route` (`SetState`),
+  `specification_package_dependencies` (STABLE: the widened
+  `deps_test.go` entries match its layering text; a change to that
+  text needs the owner's sign-off, so the chunk stops for it rather
+  than revising it), `module_ledger`, `module_save`.
+- Revisions: `module_simulation` and `module_internal_packages`, for
+  the new packages; at the wave sync, `specification_sim_boxes_api`
+  and `specification_sim_books_api` gain the read names above (the
+  books capture's "added expenses" is every line), and
+  `specification_sim_boxes_state_route` names the test seam as the
+  second exception, test files only, held by the guard (spec D611).
 - Done when: both packages import only as MS §5.3 allows; `boxes` and
   `books` marked done in the ownership table, with their `files`
   records; everything passes.
@@ -798,7 +815,8 @@ Architecture doc: §2, §3.1, §3.5
 
 ### Chunk 12 — `site` becomes a package, whole
 
-Status: planned
+Status: merged (w4, 8c8335b3)
+Record: 12a a5aff3ef (merge 3b6632d0), 12b 4bccc83d (merge 8c8335b3). No deviation from the spec or the design. Beyond the Creates line: `internal/sim/site_reads.go` (12a, the reads on `siteReads`, `siteHardware` at its ceiling), `site/hardware_codec.go`, `site/site_test.go`, `sim/site_aliases.go`, `site_joins_view.go`, `site_joins_orders.go`; `site`'s `deps_test` entry without `ledger` (not imported). Reported in the wave log.
 Wave: 4
 Owner: builder
 Depends on: chunks 10, 11
@@ -864,10 +882,18 @@ Architecture doc: §2, §3.2
 - Atoms: `module_simulation`, `module_internal_packages`,
   `specification_spares_and_orders_state`,
   `specification_sim_site_facts`, `specification_sim_fact_routing`,
-  `specification_sim_fact_hand_on`.
+  `specification_sim_fact_hand_on`, `specification_sim_clock`,
+  `specification_site_reachability` (the Reacher),
+  `specification_hardware_state_section` (the `hardware` section),
+  `specification_known_hardware_projection`,
+  `specification_site_power_state`, `specification_shop_state`,
+  `specification_suppliers_and_tickets_state`,
+  `specification_player_location_state`,
+  `specification_hardware_instants_queue`.
 - Revisions: the first two, for the new package;
   `specification_sim_site_facts` and `specification_sim_fact_routing`,
-  for `boxlife`'s own result type (spec D610).
+  for `boxlife`'s own result type (spec D610);
+  `specification_sim_clock`, for `seconds` moving to `clock`.
 - Done when: `site` compiles importing nothing above it (cut 1's
   condition, first half); `site` marked done in the ownership table,
   with its `files` records; no package outside `sim` imports `site`;
@@ -958,7 +984,7 @@ Architecture doc: §3.4, §3.6, §6
   `internal/sim/calls.go`, `internal/sim/segments.go`,
   `internal/sim/push.go`, `internal/sim/workloads.go`,
   `internal/sim/tick.go`, `internal/sim/encode.go`,
-  `internal/sim/decode.go`, `internal/sim/reach.go`,
+  `internal/sim/decode.go`, `internal/sim/site_joins.go` (`markReach`),
   `internal/sim/losses.go`, `internal/sim/observables.go`,
   `internal/sim/validator_reads.go`, `internal/sim/cycles_test.go`,
   `internal/sim/gates_test.go`, `internal/sim/push_test.go`,
@@ -998,7 +1024,9 @@ Architecture doc: §4, §7
   said in the commit); the two tests that set private state by hand and
   skip the recomputation made to go through it. Out: transfers.
 - Creates: none.
-- Changes: `internal/sim/reach.go`, `internal/sim/losses.go`,
+- Changes: `internal/sim/site_joins.go` (`markReach`),
+  `internal/sim/site/reach.go` (`OpenReach`, `CallReaches`, `Reached`),
+  `internal/sim/losses.go`,
   `internal/sim/recovery.go`, `internal/sim/traffic.go`,
   `internal/sim/segments.go`, `internal/sim/transfers.go`,
   `internal/sim/tick.go`, `internal/sim/reach_test.go`, and the site and
@@ -1302,30 +1330,62 @@ Status: planned
 Wave: 9
 Owner: builder
 Depends on: chunk 20; G6
-Architecture capture: the site's front: the facts and the table of instants
+Architecture capture: the site's front: the facts and the table of instants; `site.View` and the inner types' reads and commands (spec D612)
 Architecture doc: §3.2
 
 - Goal: cut 5, [MS §9](master-spec.md#9-the-site-and-the-market-cuts-4-and-5).
 - Scope: in: shop, parts, power, reach, work, orders, tickets, the
   player's place, known state, view as types inside `site`; the
   hardware state's 27 fields shared out among them; the build, save
-  and planning code in the front. Out: anything outside `site`.
+  and planning code in the front. The site's whole surface, not only
+  `Hardware`'s 132 methods (spec D612): `Reads` (34 methods,
+  `reads.go`, `reads_game.go`), `Views` (14, `views.go`) and the
+  exported free functions over `*Hardware` (`ArrayRates`,
+  `ArrayCapacityGB` in `rebuild.go`; `ChangeModel`, `UnlockModels` in
+  `views.go`, which become the shop's commands) become methods of the
+  inner type that owns their state; `Reads` and `Views` merge into the
+  one `site.View` (`view.go`), which holds no state of its own and
+  exposes the inner types' reads, and which chunk 26 extends; the
+  reads only tests call go with the rest, none dropped (MS §12);
+  `View.Observable(at)` returns `HwObservable` by value (spec D613).
+  `Forces` (spec D611) splits the same way: each inner type's force
+  methods assign its own fields, all kept in `force.go`, `ForcesOf`
+  the tests' one entry, so the guard test still holds. Out: anything
+  outside `site`.
 - Note (no decision): the arrival fact stays the last one the player's
   arrival records (chunk 12's note on `afterSite`); the player's place
   as a type keeps that order.
-- Creates: `internal/sim/site/front.go`.
-- Changes: the files of `internal/sim/site/` (chunk 12) and their tests.
+- Creates: `internal/sim/site/front.go`, `internal/sim/site/view.go`.
+- Changes: the files of `internal/sim/site/` (chunk 12) and their tests
+  (`internal/sim/site/reads.go`, `internal/sim/site/reads_game.go`,
+  `internal/sim/site/views.go` merged into the view and the inner
+  types' files); every file outside `site` that calls
+  `Reads()`, `Views()`, `ArrayRates`, `ArrayCapacityGB`, `ChangeModel`,
+  `UnlockModels` or `ForcesOf` (about 30 at wave 4, half of them tests:
+  `internal/sim/site_joins.go`, `internal/sim/site_joins_view.go`,
+  `internal/sim/site_joins_orders.go`, `internal/sim/observables.go`,
+  `internal/sim/state.go`, `internal/sim/tick.go`,
+  `internal/sim/queue.go`, `internal/sim/transfers.go`,
+  `internal/sim/validator_reads.go`, the moved `disks` and `boxlife`,
+  `internal/sim/forces_test.go`, `internal/sim/site_reads_test.go`,
+  and the rest that name them).
 - Shared: `specs/architecture.md`, the ownership table, the exceptions
   list.
 - Interfaces: `site` — chunk 12.
 - Spec sections: [MS §9](master-spec.md#9-the-site-and-the-market-cuts-4-and-5).
 - Atoms: `specification_spares_and_orders_state`.
 - Done when: cut 5's condition holds (no site type over the limits;
-  G5); the site's inner types marked split, then done, in the ownership
-  table, with their `files` records; everything passes.
+  G5); no exported type or free function in `site` reaches across the
+  inner types' state (`View` and `Forces` only expose the inner types'
+  own methods); `Reads` and `Views` gone, one `site.View`; the site's
+  inner types marked split, then done, in the ownership table, with
+  their `files` records; everything passes.
 - Verification: chunk checks.
-- Split rule: 23a shop, parts, power, reach, work; 23b orders, tickets,
-  the player's place, known state, view, the front.
+- Split rule: 23a shop, parts, power, reach, work, each with its
+  reads, commands and force methods (`Reads`, `Views`, `Forces` reach
+  them through the inner types until 23b); 23b orders, tickets, the
+  player's place, known state, view, the front, the merge into
+  `site.View`.
 
 ### Chunk 24 — Monitoring's sources and package
 
@@ -1399,13 +1459,17 @@ Architecture capture: each package's view type and the methods it takes from `Ga
 Architecture doc: §3
 
 - Goal: [MS §10.3](master-spec.md#103-read-only-views).
-- Scope: in: each package's `View` (no exported field, no changing
-  method) embedded in `Game`; `Game`'s exported one-line reads move to
+- Scope: in: each package's one `View` (no exported field, no changing
+  method) embedded in `Game`; `site`'s is chunk 23's `site.View`
+  (spec D612), extended here, never a second view type; `Game`'s
+  exported one-line reads move to
   the view of the package that owns the answer; `view`, `session`,
   `avail` and `validate` unchanged; chunk 1b's ownership test extended so
-  a view type's methods write no field and assign through no pointer.
+  a view type's methods write no field, assign through no pointer and
+  return no pointer (spec D613).
   Out: `Game`'s own types.
-- Creates: a `view.go` in each subsystem package.
+- Creates: a view file in each subsystem package but `site` (chunk
+  23's `site/view.go`).
 - Changes: `internal/sim/validator_reads.go`, `internal/sim/upcoming.go`,
   `internal/sim/result.go`, `internal/sim/state.go`,
   `tools/quality/ownership/ownership.go`,
@@ -1414,9 +1478,11 @@ Architecture doc: §3
 - Interfaces: the packages — chunks 11–24.
 - Spec sections: [MS §10.3](master-spec.md#103-read-only-views).
 - Atoms: `module_simulation`, `module_view`.
-- Done when: no caller outside `sim` changed; each view within the
-  limits; the ownership test refuses a view method that writes a field
-  or assigns through a pointer, shown to fail on a planted fault;
+- Done when: no caller outside `sim` changed; one view per package;
+  each view within the
+  limits; the ownership test refuses a view method that writes a field,
+  assigns through a pointer or returns a pointer, shown to fail on a
+  planted fault for each;
   everything passes, `make e2e` at the wave gate.
 - Verification: chunk checks.
 

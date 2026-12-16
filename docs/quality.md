@@ -22,7 +22,8 @@ since the merge base with it, committed or not.
   `make quality`.
 - The Go tests run for the packages the chunk changed (a file or its
   `testdata/`), each package's coverage held to its baseline figure; the
-  total is not computed.
+  total is not computed. A changed package under `internal/sim` also
+  runs package `sim`'s tests, which exercise it.
 - vitest runs the unit tests that import a changed file
   (`vitest --changed`), and each changed UI file's line coverage is held
   to its own figure in the baseline's `web.coverage_files`; the UI's total
@@ -41,7 +42,7 @@ package the chunk didn't change, or the UI's total, shows only there.
 |---|---|---|---|
 | golangci-lint | v2.15.0 | issues by linter: errcheck, govet, ineffassign, staticcheck, unused, dupl; gocyclo's functions over complexity 15 | `.golangci.yml` |
 | deadcode | golang.org/x/tools v0.53.0 | Go functions unreachable from any `main` or test | `-test` |
-| go test -cover | the toolchain's (go.mod) | coverage per package and in total; tests passed and failed | none |
+| go test -cover | the toolchain's (go.mod) | coverage per package and in total, read from one merged profile (the engine's packages, `internal/sim` and under, counted by every test of the run through `-coverpkg=./internal/sim/...`, so moving code into a sub-package keeps its figure; any other package by its own tests); tests passed and failed | none |
 | shape (`tools/quality/shape`, stdlib `go/ast`) | the toolchain's | the Go size limits of CLAUDE.md's "Coding rules": function lines, nesting, file lines; and per type, methods and fields | limits in its source; the per-type exceptions in `tools/quality/type-exceptions.txt` |
 | ESLint | 10.16.0, eslint-plugin-vue 10.13.0 | issues by rule; functions over complexity 15; the UI's size limits (`max-lines-per-function`, `max-depth`, `max-lines` over `src/`) | `web/eslint.quality.config.js` |
 | knip | 6.50.0 | unused files, exports, types and dependencies in `web/` | `web/knip.json` |

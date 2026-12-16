@@ -1,4 +1,9 @@
-package sim
+// Package site is the game's site hardware (MS v0.5.2 §9): its parts and their
+// failures, power, reach, the shop and its orders, the player's location, the
+// repair tickets, the player's work on an array, and what the player knows of
+// it. It calls nothing above it: what a change means for the other subsystems
+// it records as facts, which the coordinator in sim takes and hands on.
+package site
 
 // @spec-link [[module_simulation]]
 // @spec-link [[specification_hardware_instants_queue]]
@@ -9,16 +14,18 @@ package sim
 import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
+	"github.com/kluthen/arch_gm/internal/sim/clock"
 )
 
-// siteHardware is the game's hardware and its sensors' observables
+// Hardware is the game's hardware and its sensors' observables
 // (specs/versions/v0.5.1/master-spec.md §7.1). It holds no pointer to the
 // game: what it reads of the scenario, the registries, the clock and the
 // boxes is handed to it when the game is built (build), the tick is handed
 // to each method that needs it. It calls nothing above it: what a change of
 // its means for the other subsystems it records as facts (facts.go), which
 // the coordinator takes and hands on; then it replans (Replan).
-type siteHardware struct {
+type Hardware struct {
 	// hw is the game's hardware (hardware.go), nil without a hardware
 	// block; hwNext is its earliest pending instant, −1 for none: the one
 	// comparison a quiet tick makes. Derived, never encoded.
@@ -26,7 +33,7 @@ type siteHardware struct {
 	hwNext int64
 	// hwObservables are the hardware sensors' observables, sensors in
 	// registry order (known.go).
-	hwObservables []hwObservable
+	hwObservables []HwObservable
 
 	// Handed when the game is built, read only: the scenario's hardware
 	// block (nil without one) and its boxes, the seed of its random
@@ -35,8 +42,8 @@ type siteHardware struct {
 	block     *scenario.Hardware
 	boxSpecs  []scenario.Box
 	seed      uint64
-	clock     clock
-	boxes     *fleet
+	clock     clock.Clock
+	boxes     *boxes.Fleet
 	partKinds *registry.Registry[registry.PartKind]
 	actions   *registry.Registry[registry.Action]
 	// segmentIDs are the scenario's segments' ids, which a part installed
@@ -45,40 +52,55 @@ type siteHardware struct {
 
 	// facts are what the commands recorded since the coordinator last took
 	// them, in order: one slice, reused, so a quiet tick allocates nothing.
-	facts []fact
+	facts []Fact
+	// dueBuf is Due's list, reused.
+	dueBuf []Instant
 }
 
-// Facts are the facts the commands recorded and the coordinator has not yet
-// handed on, in the order they happened.
-func (s *siteHardware) Facts() []fact { return s.facts }
+// InstantKind is a kind of hardware instant: the coordinator's queue ranks
+// it in the completion class, after the boxes' own completions, in the order
+// of these constants (MS v0.4 §8.2).
+type InstantKind uint8
 
-// forget drops the facts from n on, handed on, the slice kept for reuse.
-func (s *siteHardware) forget(n int) { s.facts = s.facts[:n] }
+// The kinds of hardware instant, in rank order.
+const (
+	InstantPower    InstantKind = iota + 1 // power returning, a battery running out, outages ending
+	InstantTicket                          // ticket resolutions
+	InstantDelivery                        // deliveries
+	InstantArrival                         // arrivals, a repair applied on arrival
+	InstantRebuild                         // rebuild and reinstall ends
+	InstantFailure                         // failures
+)
 
-// hardwareKind is a kind of hardware instant: a queue entry kind of the
-// completion class, ranked after the boxes' own completions in the order
-// they apply in within a tick (MS v0.4 §8.2, queue.go's entryKinds).
+// Instant is one hardware instant due at a tick: its kind and its order
+// among the kind's (Seq), in the scenario's listing order.
+type Instant struct {
+	Kind InstantKind
+	Seq  int64
+}
+
+// hardwareKind is a kind of hardware instant with what it does.
 type hardwareKind struct {
-	kind entryKind
+	kind InstantKind
 	// due appends the kind's entries due at t, each with its order among
 	// the kind's (its seq) in the scenario's listing order.
-	due func(s *siteHardware, t int64, q []entry) []entry
+	due func(s *Hardware, t int64, q []Instant) []Instant
 	// apply applies the kind's entry of order n due at t: an entry no
 	// longer due is dropped unapplied.
-	apply func(s *siteHardware, t, n int64)
+	apply func(s *Hardware, t, n int64)
 	// next is the kind's earliest pending instant, −1 for none.
-	next func(s *siteHardware) int64
+	next func(s *Hardware) int64
 }
 
 // hardwareKinds is the kinds table, in rank order: each change adds its
 // kind's row at its rank.
 var hardwareKinds = []hardwareKind{
-	{kind: entryPower, due: duePower, apply: applyPower, next: nextPower},
-	{kind: entryTicket, due: dueTickets, apply: applyTicket, next: nextTickets},
-	{kind: entryDelivery, due: dueDeliveries, apply: applyDeliveries, next: nextDelivery},
-	{kind: entryArrival, due: dueArrival, apply: applyArrival, next: nextArrival},
-	{kind: entryRebuild, due: dueWork, apply: applyWork, next: nextWork},
-	{kind: entryFailure, due: dueFailures, apply: applyFailure, next: nextFailure},
+	{kind: InstantPower, due: duePower, apply: applyPower, next: nextPower},
+	{kind: InstantTicket, due: dueTickets, apply: applyTicket, next: nextTickets},
+	{kind: InstantDelivery, due: dueDeliveries, apply: applyDeliveries, next: nextDelivery},
+	{kind: InstantArrival, due: dueArrival, apply: applyArrival, next: nextArrival},
+	{kind: InstantRebuild, due: dueWork, apply: applyWork, next: nextWork},
+	{kind: InstantFailure, due: dueFailures, apply: applyFailure, next: nextFailure},
 }
 
 // Replan follows a hardware change, once its facts are handed on: each box's
@@ -86,7 +108,7 @@ var hardwareKinds = []hardwareKind{
 // earliest pending hardware instant from every kind's. It reports whether it
 // set the reach flags, the boxes' callers known: each call's reach is then
 // to be marked again.
-func (s *siteHardware) Replan() (reach bool) {
+func (s *Hardware) Replan() (reach bool) {
 	s.hwNext = -1
 	if s.hw == nil {
 		return false
@@ -94,12 +116,12 @@ func (s *siteHardware) Replan() (reach bool) {
 	hw := s.hw
 	if hw.callers != nil {
 		if hw.reached == nil {
-			hw.reached = make([]bool, len(s.boxes.boxes))
+			hw.reached = make([]bool, s.boxes.Count())
 		}
-		for i := range s.boxes.boxes {
+		for i := range s.boxes.Count() {
 			hw.reached[i] = len(hw.callers[i]) == 0
 			for _, c := range hw.callers[i] {
-				if s.callReaches(c, i) {
+				if s.CallReaches(c, i) {
 					hw.reached[i] = true
 					break
 				}
@@ -114,31 +136,33 @@ func (s *siteHardware) Replan() (reach bool) {
 	return hw.callers != nil
 }
 
-// due appends the hardware entries due at t, in the completion class after
-// the boxes' own, by their kinds' rank.
-func (s *siteHardware) due(t int64, q []entry) []entry {
+// Due lists the hardware instants due at t, by their kinds' rank. The slice
+// is reused by the next call: the caller copies what it keeps.
+func (s *Hardware) Due(t int64) []Instant {
+	q := s.dueBuf[:0]
 	for _, k := range hardwareKinds {
 		q = k.due(s, t, q)
 	}
+	s.dueBuf = q
 	return q
 }
 
-// apply applies a hardware entry at t; the coordinator hands on its facts,
-// then has it replan.
-func (s *siteHardware) apply(e entry, t int64) {
+// Apply applies a hardware instant at t; the coordinator hands on its
+// facts, then has it replan.
+func (s *Hardware) Apply(e Instant, t int64) {
 	for _, k := range hardwareKinds {
-		if k.kind == e.kind {
-			k.apply(s, t, e.seq)
+		if k.kind == e.Kind {
+			k.apply(s, t, e.Seq)
 		}
 	}
 }
 
-// place is box i's site, outside for a box with no site (the cloud) and
+// Place is box i's site, outside for a box with no site (the cloud) and
 // for i outside (a segment, a third party): the one read of a box's site
 // (MS §13), siteOf read nowhere else.
-func (s *siteHardware) place(i int) int {
+func (s *Hardware) Place(i int) int {
 	if s.hw == nil || i < 0 {
-		return outside
+		return Outside
 	}
 	return s.hw.siteOf[i]
 }

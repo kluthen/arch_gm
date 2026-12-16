@@ -12,6 +12,8 @@ import (
 	"slices"
 	"time"
 
+	clk "github.com/kluthen/arch_gm/internal/sim/clock"
+
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
@@ -29,7 +31,7 @@ func (g *Game) NextRun(id string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 	set := g.dur.policies[k].set
-	every := seconds(set.Every)
+	every := clk.Seconds(set.Every)
 	if set.Kind == registry.PolicyContinuous || every <= 0 {
 		return time.Time{}, false
 	}
@@ -62,7 +64,7 @@ type CopyPlace struct {
 // CopyPlaces are the copies' places, in Copies' order.
 func (g *Game) CopyPlaces() []CopyPlace {
 	out := make([]CopyPlace, len(g.dur.copies))
-	if g.hardware.hw == nil {
+	if !g.hardware.Reads().HasHardware() {
 		return out
 	}
 	disks := g.Disks()
@@ -71,7 +73,7 @@ func (g *Game) CopyPlaces() []CopyPlace {
 		if p < 0 {
 			continue
 		}
-		id := g.hardware.hw.parts[p].id
+		id := g.hardware.Reads().PartID(p)
 		if n := slices.IndexFunc(disks, func(d DiskInfo) bool { return d.Part == id }); n >= 0 {
 			out[k] = CopyPlace{Disk: id, At: disks[n].At, CarriedTo: disks[n].CarriedTo, Carried: disks[n].Carried}
 		}
@@ -125,7 +127,7 @@ func (g *Game) Transfers() []TransferInfo {
 	}
 	out := make([]TransferInfo, 0, len(g.dur.transfers))
 	for k, x := range g.dur.transfers {
-		t := TransferInfo{Kind: transferKinds[x.phase], Policy: x.policy, From: g.fleet.boxes[x.from].id, To: x.to}
+		t := TransferInfo{Kind: transferKinds[x.phase], Policy: x.policy, From: g.fleet.ID(x.from), To: x.to}
 		if k < len(g.dur.flows) {
 			t.AskedMBs, t.MovedMBs = g.dur.flows[k].asked, g.dur.flows[k].moved
 		}
@@ -146,7 +148,7 @@ func (g *Game) lineName(l lineKey) string {
 	case lineInternet:
 		return "internet:" + g.sc.Hardware.Sites[l.a].ID
 	}
-	return fmt.Sprintf("cloud:%s:%s", g.fleet.boxes[l.a].id, g.fleet.boxes[l.b].id)
+	return fmt.Sprintf("cloud:%s:%s", g.fleet.ID(l.a), g.fleet.ID(l.b))
 }
 
 // RestoreCopy is a copy a restore may read, as the offer lists it: its
@@ -212,7 +214,7 @@ func (g *Game) RestoreChoices(i int) RestoreChoices {
 	}
 	if g.Recoverable(i) {
 		c.Reinstall, c.ReinstallSeconds = true, g.reinstallSeconds(i)
-		what := registry.WhatImage + g.fleet.boxes[i].id
+		what := registry.WhatImage + g.fleet.ID(i)
 		if copies := g.offeredCopies(what, true); len(copies) > 0 {
 			c.Whats = append(c.Whats, RestoreWhat{What: what, Modes: []string{registry.ModeFull}, Copies: copies})
 		}
@@ -272,15 +274,15 @@ func (g *Game) offeredWindows(what string) []RestoreWindow {
 // the source.
 func (g *Game) testBoxes(i int, gb float64) []string {
 	var out []string
-	for k := range g.fleet.boxes {
+	for k := range g.fleet.Count() {
 		if k == i || g.sc.Architecture.Boxes[k].Kind != g.sc.Architecture.Boxes[i].Kind ||
-			g.fleet.boxes[k].state != registry.BoxUp || g.restoreRunning(k) || g.OwnWorkInProgress(k) {
+			g.fleet.State(k) != registry.BoxUp || g.restoreRunning(k) || g.OwnWorkInProgress(k) {
 			continue
 		}
 		if c, bounded := g.capacityGB(k); bounded && g.usedGB(k)+gb > c {
 			continue
 		}
-		out = append(out, g.fleet.boxes[k].id)
+		out = append(out, g.fleet.ID(k))
 	}
 	return out
 }
@@ -297,7 +299,7 @@ type DataInfo struct {
 func (g *Game) Data() []DataInfo {
 	out := make([]DataInfo, g.disk.dataCount())
 	for k := range out {
-		out[k] = DataInfo{ID: g.disk.dataID(k), Box: g.fleet.boxes[g.disk.dataBox(k)].id, GB: g.disk.dataGB(k), Lost: g.lostShare(k)}
+		out[k] = DataInfo{ID: g.disk.dataID(k), Box: g.fleet.ID(g.disk.dataBox(k)), GB: g.disk.dataGB(k), Lost: g.lostShare(k)}
 	}
 	return out
 }
