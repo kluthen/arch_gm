@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v14 (2026-12-16): the Go benchmarks recorded at every wave gate against M0 and the last gate (spec D607; M1, workflow deltas); the moved subsystems' fields grouped, `Game` never over 25 fields (spec D608; chunks 13, 20, 27). v13 (2026-12-16): the wave 2 structural review's placements (`seconds` to `clock`, chunk 12; `boxStateCode` and its inverse to `boxes`, chunk 11; `recoveryKind` into `boxlife.go`, chunk 13; `recovery.go`, chunk 10; `hasImage`'s note, chunk 13). v12 (2026-12-16): the probe's findings (chunk 6, G4 on D-b), the trees' order inside a group (spec D606; chunks 14, 16). v11 (2026-12-16): a completion allowed from down, a crash's
+Status: v15 (2026-12-16): the wave 3 preflight's corrections (chunks 9, 10: Atoms lines, chunk 9's Changes and capture named as `specification_sim_disks` names `disks`' commands). v14 (2026-12-16): the Go benchmarks recorded at every wave gate against M0 and the last gate (spec D607; M1, workflow deltas); the moved subsystems' fields grouped, `Game` never over 25 fields (spec D608; chunks 13, 20, 27). v13 (2026-12-16): the wave 2 structural review's placements (`seconds` to `clock`, chunk 12; `boxStateCode` and its inverse to `boxes`, chunk 11; `recoveryKind` into `boxlife.go`, chunk 13; `recovery.go`, chunk 10; `hasImage`'s note, chunk 13). v12 (2026-12-16): the probe's findings (chunk 6, G4 on D-b), the trees' order inside a group (spec D606; chunks 14, 16). v11 (2026-12-16): a completion allowed from down, a crash's
 auto-recovery (spec D604; chunk 8); `boxlife`'s field inside
 `durability` until chunk 13 (spec D605; chunks 8, 13). v10
 (2026-12-16): the wave 2 preflight's Atoms lines (chunks 6–8). v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
@@ -641,7 +641,7 @@ Status: planned
 Wave: 3
 Owner: builder
 Depends on: chunks 5, 8
-Architecture capture: `disks`' commands (the stored totals set, the disk queue kept, data growth) and `disks.Holder`
+Architecture capture: `disks`' commands (`resetStored`, `addStored`, `keepIO`, `dropIO`, `resetWrites`, `appendWrite`, `addWrites`, `growData`, `closeStorageDay`; `specification_sim_disks`) and `disks.Holder` (captured now, declared at chunk 18; `specification_sim_disk_holder`)
 Architecture doc: §3.3, §6
 
 - Goal: the `disks` subsystem of [MS §5.2](master-spec.md#52-the-subsystems)
@@ -667,15 +667,25 @@ Architecture doc: §3.3, §6
   `internal/sim/recovery.go`, `internal/sim/losses.go`,
   `internal/sim/segments.go`, `internal/sim/encode.go`,
   `internal/sim/decode.go`, `internal/sim/tick.go`,
+  `internal/sim/boxlife.go` (its `dropIO` calls),
+  `internal/sim/calls.go`, `internal/sim/continuous.go`,
+  `internal/sim/estimate.go`, `internal/sim/durability_view.go`,
+  `internal/sim/boxes.go` (read the disk state directly today),
   `internal/sim/disk_test.go`, `internal/sim/losses_test.go`,
-  `internal/sim/restore_test.go`.
+  `internal/sim/restore_test.go`, `internal/sim/boxlife_test.go`,
+  `internal/sim/transfers_test.go`, `internal/sim/order_flow_test.go`
+  (their direct field accesses only; an order test's expectation never
+  moves).
 - Shared: `internal/sim/state.go`, `internal/sim/subsystems.go`,
   `internal/sim/export_test.go`, `specs/architecture.md`, the ownership
   table.
 - Interfaces: `boxlife` — chunk 8; `codec` — chunk 7.
 - Spec sections: [MS §5.2](master-spec.md#52-the-subsystems),
   [MS §11.2](master-spec.md#112-the-save).
-- Atoms: none expected.
+- Atoms: `specification_sim_disks`, `specification_sim_disk_holder`
+  (captures); `specification_state_io_backlog_section`,
+  `specification_state_data_section`, `specification_sim_losses`,
+  `specification_sim_boxlife` (`dropIO`).
 - Done when: no function outside `disks` touches its fields (the
   ownership check, `disks` marked split with its `files` records); no
   loss record left on `dataState`; everything passes.
@@ -714,9 +724,17 @@ Architecture doc: §3.2, §4, §5, §7
   `internal/sim/power_test.go`, `internal/sim/rebuild_test.go`.
 - Shared: `internal/sim/state.go`, `internal/sim/export_test.go`,
   `specs/architecture.md`, the ownership table.
-- Interfaces: `boxlife` — chunk 8; `disks` — chunk 9.
+- Interfaces: `boxlife` — chunk 8; `disks` — chunk 9, its commands as
+  `specification_sim_disks` names them.
 - Spec sections: [MS §6](master-spec.md#6-a-boxs-life-and-the-hardwaredurability-cycle-cut-1).
-- Atoms: `rule_failures_on_one_tick_ordered`, `rule_order_part_action`.
+- Atoms: `rule_failures_on_one_tick_ordered`, `rule_order_part_action`,
+  `specification_sim_site_facts`, `specification_sim_fact_routing`,
+  `specification_sim_fact_hand_on` (captures);
+  `specification_sim_boxlife` (the site `Reacher`);
+  `specification_hardware_instants_queue`,
+  `rule_hardware_instants_order_in_a_tick`;
+  `specification_site_reachability` (`markReach` goes, `PlayerReaches`
+  becomes the `Reacher`); `specification_hardware_state_section`.
 - Done when: `hwPorts` is gone; the site hardware calls nothing above it;
   the routing function, `routeFact` in `internal/sim/facts.go` (named for
   the wave gate's structural review), takes only the fact and has no
