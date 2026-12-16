@@ -701,3 +701,79 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   `recoveryKind`) and chunk 10's `recovery.go`: plan v13 (spec-writer,
   e9230384; chunks 10–13). Note: `hasImage` could become a question to
   `boxes` at chunk 13, kept a note (the design doesn't yet allow it).
+- **Wave sync** (documentalist, d345bfba): `module_simulation`,
+  `module_internal_packages` (chunk 7's Revisions);
+  `specification_sim_recovery_record`, `specification_sim_restore`
+  (records in `boxlife.go`); the three chunk 7 captures' names, checked
+  against the code; `specification_sim_clock`'s second parent;
+  `specification_sim_boxlife` to D604, its names, D605's placement;
+  `specification_sim_boxes_state_route` naming `fleet.setState`. Six
+  `@test-link` tags on `boxlife_test.go`. No drift. D606 needs no
+  intent line now (chunks 14 and 16's captures carry it). `atd check`:
+  `specification_sim_boxes_state_route` NO_TESTS (enforced once `boxes`
+  is split, chunk 11). One `module_internal_packages` line edited by
+  `sed -i` after `atd update` (only that line changed). Stale wording in
+  `specification_sim_recovery_record` (`hardware.go`'s `runs`): for
+  chunk 13's sync. No dependency changed: no security-advisor check.
+- **`doc-ids compare main v0.5.2-w2`:** 0 collisions.
+- **Report to the owner** (2026-12-16): all three chunks merged; gate
+  green; ON COURSE. For the owner: the merge into `main` (G3); the Go
+  tick benchmarks' ~4–5 % over `main` (scenarios within 5 %); the G8
+  foreseen at chunk 13 (`Game` 26–27 fields); promoting four captures to
+  REVIEW (`specification_sim_codec`, `_notice_outbox`, `_clock`,
+  `_boxlife`; `_boxes_state_route` held at DRAFT until `boxes` splits).
+
+#### Wave 2 figures (`agent-stats wave 2 --md`)
+
+### v0.5.2 wave 2
+
+- Time: 2026-12-16 11:14 → 2026-12-16 13:29 (2h15)
+- Agents: 11 · tool calls: 432 · model turns: 425
+- Tokens in: 45.4M (fresh 858, cache write 1.4M, cache read 44.0M) · out: 315k
+- Max context: 199k (senior-executor: v0.5.2 chunk 8 build)
+- Cost: $20.24 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: 730fb42d
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| senior-executor | 2 | 181 | 24.6M | 153k | $10.68 | 53% | 199k |
+| driver (top level) | 1 | 45 | 5.8M | 41k | $3.06 | 15% | 161k |
+| architect | 1 | 46 | 4.7M | 35k | $2.30 | 11% | 149k |
+| spec-writer | 4 | 48 | 2.5M | 26k | $2.16 | 11% | 72k |
+| chunk-builder | 1 | 62 | 5.0M | 34k | $1.10 | 5% | 109k |
+| documentalist | 2 | 50 | 2.9M | 26k | $0.94 | 5% | 84k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 6 | 1 | 105 | 13.8M | 73k | $6.01 | 30% | 192k |
+| 7 | 1 | 62 | 5.0M | 34k | $1.10 | 5% | 109k |
+| 8 | 2 | 87 | 11.3M | 86k | $5.21 | 26% | 199k |
+| outside chunks |  |  |  |  | $7.92 | 39% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 10 | 2% |  | 11k |
+| doc-get | 8 | 2% |  | 37k |
+| plan | 49 | 11% | 9 | 180k |
+| spec | 43 | 10% | 2 | 178k |
+| intent | 21 | 5% | 6 | 71k |
+| other docs | 6 | 1% |  | 16k |
+| source | 1 | 0% | 1 | 31 |
+| git | 32 | 7% |  | 103k |
+| shell other | 240 | 56% | 33 | 504k |
+| skills | 5 | 1% |  | 170 |
+| other files | 5 | 1% | 4 | 710 |
+| other tools | 12 | 3% |  | 2k |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| senior-executor | v0.5.2 chunk 8 build | 76 | 199k | $4.66 |
+| senior-executor | v0.5.2 chunk 6 build | 105 | 192k | $6.01 |
+| driver (top level) | driver session 24a36e33 | 45 | 161k | $3.06 |
+| architect | v0.5.2 wave 2 structural review | 46 | 149k | $2.30 |
+| chunk-builder | v0.5.2 chunk 7 build | 62 | 109k | $1.10 |
