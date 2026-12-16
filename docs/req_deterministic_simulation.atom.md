@@ -26,6 +26,7 @@ dependents:
   - [[rule_validator_runs_in_parallel]]
   - [[rule_zero_loss_changes_nothing]]
   - [[specification_determinism_rules_test]]
+  - [[specification_sim_codec]]
   - [[specification_state_encoding]]
 layer: BUSINESS
 version: 0.1

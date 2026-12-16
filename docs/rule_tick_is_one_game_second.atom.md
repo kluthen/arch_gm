@@ -6,7 +6,8 @@ version: 0.1
 priority: 2
 human_name: One tick is one game second
 tags: [v0.1, determinism, clock]
-dependents: []
+dependents:
+  - [[specification_sim_clock]]
 layer: BUSINESS
 parents:
   - [[req_deterministic_simulation]]
