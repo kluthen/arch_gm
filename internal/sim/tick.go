@@ -27,6 +27,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/books"
 )
 
 // StopReason is why Step stopped.
@@ -61,21 +62,6 @@ func (r StopReason) String() string {
 type Stop struct {
 	Reason StopReason
 	Ticks  int64 // the ticks run
-}
-
-// compareCashFailures orders cash failures as the ledger lists them:
-// bankruptcy, then the objectives by index.
-func compareCashFailures(a, b ledger.Failure) int {
-	if a.Bankrupt != b.Bankrupt {
-		if a.Bankrupt {
-			return -1
-		}
-		return 1
-	}
-	if a.Bankrupt {
-		return 0
-	}
-	return cmp.Compare(a.Objective, b.Objective)
 }
 
 // StopOn says what stops a run of ticks early, beyond the game's end.
@@ -144,7 +130,7 @@ func (g *Game) step() (fired bool, err error) {
 	t := g.tick
 
 	if t > 0 {
-		g.books.cash = tickCash{}
+		g.books.ResetCash()
 		g.market.beginTick()
 	}
 	g.sinceStep(t)
@@ -174,11 +160,11 @@ func (g *Game) step() (fired bool, err error) {
 	dayEnd := g.clock.EndsDay(t)
 
 	g.begin(LayerChecks)
-	g.checks(t, g.books.cash)
+	g.checks(t, g.books.Cash())
 	g.end(LayerChecks)
 
 	if g.status == running {
-		fired = g.alertStep(t, g.books.cash.checked)
+		fired = g.alertStep(t, g.books.Cash().Checked)
 	}
 	g.monitoring.clearFresh()
 
@@ -232,7 +218,7 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 		case classBilling:
 			if e.kind == entryContract {
 				g.market.contractStep(t)
-			} else if g.books.dayCash {
+			} else if g.books.DayCash() {
 				g.batch(t)
 			} else {
 				g.bill(t)
@@ -261,15 +247,15 @@ func (g *Game) applyDue(t int64, actionsOnly bool) {
 // bill books the month's batch, then runs its cash checks once, and queues
 // the next month's: a scenario without day-level cash.
 func (g *Game) bill(t int64) {
-	r := g.books.bill(t, g.month())
-	g.billed(r.revenue, nil, r.charges, r.expenses, r.balance)
-	g.books.cash.add(r.failures)
+	r := g.books.Bill(t, g.month())
+	g.billed(r.Revenue, nil, r.Charges, r.Expenses, r.Balance)
+	g.books.AddCash(r.Failures)
 }
 
 // month is what the 1st's billing is computed from, the inputs the books are
 // handed.
-func (g *Game) month() month {
-	return month{segments: g.market.monthlyBills(), fees: g.serviceFees(), storage: g.disk.storageBills()}
+func (g *Game) month() books.Month {
+	return books.Month{Segments: g.market.monthlyBills(), Fees: g.serviceFees(), Storage: g.disk.storageBills()}
 }
 
 // batch books the daily batch (MS v0.3 §9.1), then runs its cash checks
@@ -279,17 +265,17 @@ func (g *Game) month() month {
 // before it, in the open list's order, then the last_working_day lines on
 // their day. A batch that booked anything gives one billing notice.
 func (g *Game) batch(t int64) {
-	var m *month
-	if g.books.billingDue(t) {
+	var m *books.Month
+	if g.books.BillingDue(t) {
 		in := g.month()
 		m = &in
 	}
-	r, booked := g.books.batch(t, m, g.market.anniversaryBills(g.clock.Instant(t)), g.market.paid)
+	r, booked := g.books.Batch(t, m, g.market.anniversaryBills(g.clock.Instant(t)), g.market.paid)
 	if !booked {
 		return
 	}
-	g.billed(r.revenue, &r.payments, r.charges, r.expenses, r.balance)
-	g.books.cash.add(r.failures)
+	g.billed(r.Revenue, &r.Payments, r.Charges, r.Expenses, r.Balance)
+	g.books.AddCash(r.Failures)
 }
 
 // serviceFees is what the 1st's service fees are for, in booking order:
@@ -351,7 +337,7 @@ func (g *Game) comingFees(subscribed bool) []ledger.ComingFee {
 // bookOutside books one entry outside a batch at the tick being processed
 // (a refund, an offer's payment) and runs the cash checks at once.
 func (g *Game) bookOutside(kind ledger.EntryKind, subject, description string, amount money.Amount) ledger.Entry {
-	return g.books.bookOutside(g.tick, kind, subject, description, amount)
+	return g.books.BookOutside(g.tick, kind, subject, description, amount)
 }
 
 // flowPhase runs the flow for tick t (specification_flow_call_classes_from_journeys):
@@ -383,21 +369,20 @@ func (g *Game) flowPhase(t int64) error {
 	}
 	g.workloadArrivals(now)
 	g.askTransfers()
-	for b := range g.fleet.boxes {
+	for b := range g.fleet.Count() {
 		k := g.inBox[b]
 		if k < 0 {
 			continue
 		}
-		bx := &g.fleet.boxes[b]
-		z := g.fleet.SizeOf(bx.size)
+		z, spec := g.fleet.SizeOf(g.fleet.Size(b)), g.fleet.BoxSpec(b)
 		g.in.Boxes[k] = flow.Box{
 			Serves:         g.boxlife.flowServes(b),
 			VCPUs:          int(z.VCPU),
 			RAM:            float64(z.RAMMB),
-			BaseMem:        float64(bx.spec.BaseMemMB),
-			MemPerInFlight: float64(bx.spec.MemPerInflightMB),
-			MaxQueue:       float64(bx.spec.MaxQueue),
-			Backlog:        bx.backlog,
+			BaseMem:        float64(spec.BaseMemMB),
+			MemPerInFlight: float64(spec.MemPerInflightMB),
+			MaxQueue:       float64(spec.MaxQueue),
+			Backlog:        g.fleet.Backlog(b),
 		}
 		g.disk.input(b, &g.in.Boxes[k])
 	}
@@ -409,10 +394,10 @@ func (g *Game) flowPhase(t int64) error {
 		g.keepBackEdges()
 		g.keepGates()
 	}
-	for b := range g.fleet.boxes {
+	for b := range g.fleet.Count() {
 		if ref := g.boxAt[b]; ref.out >= 0 {
 			o := &g.outs[ref.out].Boxes[ref.step]
-			g.fleet.boxes[b].backlog = o.Backlog
+			g.fleet.SetBacklog(b, o.Backlog)
 			g.disk.keepIO(b, o)
 			if o.OOM {
 				g.oom(b, t)
@@ -428,9 +413,9 @@ func (g *Game) flowPhase(t int64) error {
 	if err := g.addMinutes(t); err != nil {
 		return err
 	}
-	meters := g.books.ledger.Meters()
-	for i := range g.fleet.boxes {
-		meters.Add(i, g.fleet.boxes[i].billed)
+	meters := g.books.Ledger().Meters()
+	for i := range g.fleet.Count() {
+		meters.Add(i, g.fleet.BilledSize(i))
 	}
 	return nil
 }
@@ -481,14 +466,14 @@ func (g *Game) addMinute(t int64) error {
 	for _, b := range g.meterOrder {
 		g.meterBox(b)
 	}
-	return g.fleet.checkMinute(t, g.meterOrder)
+	return g.fleet.CheckMinute(t, g.meterOrder)
 }
 
 // meterBox adds this tick to box b's minute sums: up when it serves, or runs
 // its restore of data; down under an image restore or a reinstall, which
 // remake its system (MS v0.5 §21.1).
 func (g *Game) meterBox(b int) {
-	bm := &g.fleet.boxMinute[b]
+	bm := g.fleet.Minute(b)
 	if g.boxlife.recovery(b) != recoveryNone {
 		return
 	}
@@ -502,13 +487,12 @@ func (g *Game) meterBox(b int) {
 			return
 		}
 	}
-	bx := &g.fleet.boxes[b]
-	if bx.state != registry.BoxUp && bx.state != registry.BoxRestoring { // a data restore's box counts up
+	if st := g.fleet.State(b); st != registry.BoxUp && st != registry.BoxRestoring { // a data restore's box counts up
 		return
 	}
 	bm.Up++
-	if bx.prof.Memory {
-		bm.MemShareSum += float64(bx.spec.BaseMemMB) / float64(g.fleet.SizeOf(bx.size).RAMMB)
+	if g.fleet.Profile(b).Memory {
+		bm.MemShareSum += float64(g.fleet.BoxSpec(b).BaseMemMB) / float64(g.fleet.SizeOf(g.fleet.Size(b)).RAMMB)
 	}
 }
 
@@ -527,14 +511,14 @@ func (g *Game) minutePhase(t int64) error {
 	if err := g.disk.growData(t); err != nil {
 		return err
 	}
-	g.fleet.sample()
+	g.fleet.Sample()
 	g.hardware.markUnseen(&g.boxlife)
 	g.monitoring.minuteRan = true
 	g.market.recordMinute()
 	g.workloadsMinute()
 	g.evaluateConditionals(t)
 	g.market.resetMinute()
-	clear(g.fleet.boxMinute)
+	g.fleet.ClearMinutes()
 	g.market.resetPushMinute()
 	return nil
 }
@@ -545,11 +529,11 @@ func (g *Game) minutePhase(t int64) error {
 var dailyBatchSection = &optionalSection{
 	name:    "daily_batch",
 	present: (*scenario.Scenario).DayLevelCash,
-	encode:  func(g *Game, e *encoder) { e.Int(g.books.nextBatch) },
+	encode:  func(g *Game, e *encoder) { e.Int(g.books.NextBatch()) },
 	decode: func(g *Game, d *decoder) {
-		g.books.nextBatch = d.Int()
-		if d.Err() == nil && (g.books.nextBatch <= 0 || (g.clock.Start()+g.books.nextBatch)%secondsPerDay != 0) {
-			d.Fail("daily batch: tick %d is not 00:00 UTC after the start", g.books.nextBatch)
+		g.books.SetNextBatch(d.Int())
+		if d.Err() == nil && (g.books.NextBatch() <= 0 || (g.clock.Start()+g.books.NextBatch())%secondsPerDay != 0) {
+			d.Fail("daily batch: tick %d is not 00:00 UTC after the start", g.books.NextBatch())
 		}
 	},
 }

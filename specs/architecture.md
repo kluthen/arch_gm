@@ -58,6 +58,16 @@ package under `sim` lists only the ones below it.
   aliases of the leaves' names, `MaxTicks` declared again from
   `clock`'s. The helper `seconds` (a duration in whole ticks) stays in
   `sim` (`clock.go`), beside thin wrappers of `clock`'s functions.
+- **Under `sim`, the two lowest subsystems** (chunk 11, v0.5.2):
+  `sim/boxes` (the `Fleet`, `StateCode` and `DecodeState`; imports
+  `flow`, `scenario`, the codec and the registry) and `sim/books` (the
+  `Books`, its `TickCash`, `Month` and `BillTally`; imports `boxes`, the
+  `ledger`, `scenario` and the codec). `sim` holds them as `Game`'s
+  `fleet` and `books` fields and keeps `SensorObservables` and the action
+  kinds reachable by an alias and constants declared again. Each has a
+  test seam in `force.go`: `Force…` methods, plain assignments for the
+  tests that force a state; a guard test (`forces_test.go`) fails on a
+  call of one from any non-test file.
 - **`registry`**, the framework (entries, parameter specs, the action
   route): `calendar`, `money`, `rng`, and `customers` for its interfaces'
   signatures, the one known exception to "registry imports no model
@@ -105,16 +115,20 @@ methods, their fields (`boxlife`, `disk`) inside the embedded
 `durability` struct (§3.1, §3.3; D605, D608). `Game` remains
 the type with the most methods, the largest share durability's.
 
-### 3.1 The boxes: `fleet` (`fleet.go`), and their life: `boxlife` (`boxlife.go`)
+### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`boxlife.go`)
 
-`fleet` owns the boxes, their lookup by id, the sizes, the sensors, the
-boxes' minute sums. Needs no other subsystem; handed the components
-registry at build, the metering order per call. A box's state is assigned
-by one method, `setState` (the state and a new generation), whose only
-caller is `boxlife`; loading a save sets it in `decode`. Beside it,
-`await` (the pending completion), `emptyQueue`, `bill`, `runBilled`,
-`completion` and `due` serve `boxlife`'s commands. State: section 3, the
-boxes' part of 5.
+`boxes.Fleet` owns the boxes, their lookup by id, the sizes, the sensors,
+the boxes' minute sums (`minutes.go`). Needs no other subsystem; handed
+the catalogue's sizes and the components registry at `Build`, the metering
+order per call. A box's state is assigned by one method, `SetState` (the
+state and a new generation), whose only caller is `boxlife`; loading a
+save sets it in `Decode`, and `StateCode` with its inverse `DecodeState`
+is the one number of a state each way. Beside it, `Await` (the pending
+completion), `EmptyQueue`, `Bill`, `RunBilled`, `Completion` and `Due`
+serve `boxlife`'s commands; the reads (`Count`, `ID`, `State`, `Size`,
+`Pending`, `Profile`, `BoxSpec`, `Stores`, ...) serve everyone. The
+`Force…` methods of `force.go` are the tests' seam (§2). State: section 3,
+the boxes' part of 5.
 
 `boxlife` (v0.5.2 MS §6.2) decides each box's state: one command per row
 of the box-state table, each with its guard (a panic) and a new
@@ -243,7 +257,7 @@ shocks per segment, the boxes' lookup. State: section 4, the segments'
 part of 5, and nine optional sections (`segments_active` to
 `anniversary`).
 
-### 3.5 The books: `books` (`books.go`)
+### 3.5 The books: `books.Books` (`sim/books`)
 
 Owns the ledger, the next billing and the daily batch's tick, the expense
 and payroll lines, the lines offers added, the tick's cash checks, the
@@ -251,7 +265,7 @@ receivables. Opened from the scenario and a `ledger.Config`; per call the
 coordinator hands it the month's inputs (segments' bills, service fees,
 storage bills), the anniversary bills and the paying of an invoice (a
 function), and turns the tally it returns into the billing notice.
-State: section 6 (handed `*fleet`), `daily_batch`, `contract_invoices`.
+State: section 6 (handed `*boxes.Fleet`), `daily_batch`, `contract_invoices`.
 
 ### 3.6 The flow plan: embedded
 

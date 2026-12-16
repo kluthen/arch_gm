@@ -31,7 +31,7 @@ func (g *Game) buildReach() {
 	if g.hardware.hw == nil {
 		return
 	}
-	callers := make([][]int, len(g.fleet.boxes))
+	callers := make([][]int, g.fleet.Count())
 	for i := range g.market.segments {
 		for _, j := range g.market.segments[i].journeys {
 			for _, st := range j.path {

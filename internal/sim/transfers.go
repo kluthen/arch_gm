@@ -427,9 +427,9 @@ func (g *Game) chargeEgress(x *transfer) {
 		g.dur.egressUsed = after
 		return
 	}
-	_, after, failures := g.books.ledger.Egress(g.tick, g.fleet.boxes[x.from].id, gb, g.dur.egressUsed)
+	_, after, failures := g.books.Ledger().Egress(g.tick, g.fleet.ID(x.from), gb, g.dur.egressUsed)
 	g.dur.egressUsed = after
-	g.books.cash.add(failures)
+	g.books.AddCash(failures)
 }
 
 // leavesCloud tells whether transfer x moves data out of the cloud for a
@@ -485,7 +485,7 @@ func (g *Game) writeStep(x *transfer) (pathStep, bool) {
 // ioStep is a transfer's single-step class at box i, called once per MB:
 // its I/O when the box has a queue, its CPU when it has a processor.
 func (g *Game) ioStep(i int) (pathStep, bool) {
-	p := g.fleet.boxes[i].prof
+	p := g.fleet.Profile(i)
 	st := pathStep{box: i, calls: 1, caller: -1}
 	if p.CPU {
 		st.cpu = cpuSecondsPerMB

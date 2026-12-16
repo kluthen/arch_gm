@@ -88,10 +88,9 @@ func (s *siteHardware) shownAction(i int) (OwnAction, bool) {
 	if a, ok := s.ownAction(i); ok {
 		return a, true
 	}
-	b := &s.boxes.boxes[i]
-	if s.siteBox(i) && b.state == registry.BoxRestarting && !b.own &&
+	if s.siteBox(i) && s.boxes.State(i) == registry.BoxRestarting && !s.boxes.Own(i) &&
 		(s.work(i).playerBoot || s.knownSite(s.place(i))) {
-		return OwnAction{Kind: actionBoot, UpAt: b.pending, Started: s.bootStart(i)}, true
+		return OwnAction{Kind: actionBoot, UpAt: s.boxes.Pending(i), Started: s.bootStart(i)}, true
 	}
 	return OwnAction{}, false
 }
@@ -141,7 +140,7 @@ func (s *siteHardware) buildKnown() {
 	for k, st := range s.block.Sites {
 		hw.known.sensed[k] = len(st.Sensors) > 0
 	}
-	hw.known.unseen = make([]bool, len(s.boxes.boxes))
+	hw.known.unseen = make([]bool, s.boxes.Count())
 }
 
 // markUnseen records, at a minute's end, which boxes the player cannot
@@ -151,7 +150,7 @@ func (s *siteHardware) markUnseen(r Reacher) {
 	if s.hw == nil {
 		return
 	}
-	for i := range s.boxes.boxes {
+	for i := range s.boxes.Count() {
 		s.hw.known.unseen[i] = !r.PlayerReaches(i)
 	}
 }
@@ -230,13 +229,13 @@ func (s *siteHardware) project(p []int64) []int64 {
 			p = append(p, boolCode(pt.failed))
 		}
 	}
-	for i := range s.boxes.boxes {
+	for i := range s.boxes.Count() {
 		if s.siteBox(i) && known[s.place(i)] {
 			p = append(p, arrayCodes[s.arrayState(i)])
 		}
 	}
 	p = s.projectSupplies(p)
-	for i := range s.boxes.boxes {
+	for i := range s.boxes.Count() {
 		a, ok := s.shownAction(i)
 		if code := workCodes[a.Kind]; ok && code > 0 {
 			p = append(p, code, a.UpAt)

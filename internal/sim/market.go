@@ -14,6 +14,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/books"
 )
 
 // market is the customers' side: segments, reputation, mentions, pushes,
@@ -61,7 +62,7 @@ type market struct {
 	sc     *scenario.Scenario
 	set    *registry.Set
 	clock  clock
-	books  *books
+	books  *books.Books
 	out    *noticeOutbox
 	reads  *validatorReads
 	events []event
@@ -69,7 +70,7 @@ type market struct {
 
 // open hands the market its ports (the events excepted, built later) and
 // reads from the scenario whether a push can start.
-func (m *market) open(sc *scenario.Scenario, set *registry.Set, c clock, b *books, out *noticeOutbox, reads *validatorReads) {
+func (m *market) open(sc *scenario.Scenario, set *registry.Set, c clock, b *books.Books, out *noticeOutbox, reads *validatorReads) {
 	m.sc, m.set, m.clock, m.books, m.out, m.reads = sc, set, c, b, out, reads
 	m.pushNotices = hasPushes(sc)
 }
@@ -85,10 +86,10 @@ func (m *market) beginTick() {
 }
 
 // buildSegments builds the segments in scenario order, each with its trait
-// models and its journeys, on the boxes boxByID indexes. A segment
+// models and its journeys, on the boxes boxIndex finds. A segment
 // declared active: false starts with no customers: it has them once
 // activated.
-func (m *market) buildSegments(boxByID map[string]int) error {
+func (m *market) buildSegments(boxIndex func(id string) (int, bool)) error {
 	if n := len(m.sc.Customers.Segments); n < 1 || n > scenario.MaxSegments {
 		return fmt.Errorf("sim: %d segments: this engine plays 1 to %d", n, scenario.MaxSegments)
 	}
@@ -145,7 +146,7 @@ func (m *market) buildSegments(boxByID map[string]int) error {
 			isContract != (renewal != nil) {
 			return fmt.Errorf("sim: segment %s: a trait without a model", sg.ID)
 		}
-		if err := m.buildJourneys(&seg, sg.ID, journeys, boxByID); err != nil {
+		if err := m.buildJourneys(&seg, sg.ID, journeys, boxIndex); err != nil {
 			return err
 		}
 		initial := seg.spec.InitialCustomers

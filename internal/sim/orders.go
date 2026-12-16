@@ -18,6 +18,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/books"
 )
 
 // The notices of orders, swaps and installs.
@@ -105,7 +106,7 @@ func (g *Game) Holds(k int, model string) bool { return g.hardware.holds(k, mode
 func (s *siteHardware) holds(k int, model string) bool {
 	kind := s.hw.models[s.hw.modelAt[model]].Kind
 	if s.partKind(kind).Installed().Housing {
-		for i := range s.boxes.boxes {
+		for i := range s.boxes.Count() {
 			if s.place(i) == k && s.free(registry.TargetBox, i, kind) > 0 {
 				return true
 			}
@@ -179,7 +180,7 @@ func (s *siteHardware) free(kind registry.TargetKind, target int, partKind strin
 		return 0
 	}
 	inst := s.partKind(partKind).Installed()
-	if inst.Place != place || (inst.Housing && !s.boxes.boxes[target].prof.Housed) {
+	if inst.Place != place || (inst.Housing && !s.boxes.Profile(target).Housed) {
 		return 0
 	}
 	return max(inst.Count.Max-s.placed(place, kind, target, partKind), 0)
@@ -268,12 +269,12 @@ func (e *entryGame) OrderPart(k int, model string, count int64) {
 
 // orderPart places an order of count parts of the model for site k at tick
 // t, booked in the books, delivered after the shop's lead time.
-func (s *siteHardware) orderPart(k int, model string, count, t int64, b *books) {
+func (s *siteHardware) orderPart(k int, model string, count, t int64, b *books.Books) {
 	hw := s.hw
 	m := hw.modelAt[model]
 	sm := s.shopModelAt(model)
-	_, failures := b.ledger.Purchase(t, model, hw.models[m].Label, sm.price, count)
-	b.cash.add(failures)
+	_, failures := b.Ledger().Purchase(t, model, hw.models[m].Label, sm.price, count)
+	b.AddCash(failures)
 	hw.orders = append(hw.orders, order{site: k, model: m, count: count, at: t + sm.leadTime})
 }
 
@@ -347,7 +348,7 @@ func (s *siteHardware) takeSpare(k int, model string) {
 func (s *siteHardware) newPartID() string {
 	for n := 1; ; n++ {
 		id := "part-" + strconv.Itoa(n)
-		if _, ok := s.boxes.boxByID[id]; ok {
+		if _, ok := s.boxes.Index(id); ok {
 			continue
 		}
 		if _, ok := s.hw.partByID[id]; ok {
@@ -370,7 +371,7 @@ func (s *siteHardware) partNoticeFields(i int, more ...Field) []Field {
 	if p.place == registry.PlaceSite {
 		return append(fs, Field{Name: "site", Value: s.block.Sites[p.at].ID})
 	}
-	return append(fs, Field{Name: "box", Value: s.boxes.boxes[p.at].id})
+	return append(fs, Field{Name: "box", Value: s.boxes.ID(p.at)})
 }
 
 // doerWords are the words naming a doer in a notice.

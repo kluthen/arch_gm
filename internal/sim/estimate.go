@@ -147,7 +147,7 @@ func (g *Game) sourceBox(what string, depth int) int {
 			return g.disk.dataBox(k)
 		}
 	case registry.WhatImage:
-		if i, ok := g.fleet.boxByID[ref]; ok {
+		if i, ok := g.fleet.Index(ref); ok {
 			return i
 		}
 	case registry.WhatCopies:
@@ -217,7 +217,7 @@ func (g *Game) targetBox(t string) int {
 	if _, b, ok := registry.SplitRef(t, registry.WhereRemovable); ok {
 		t = b
 	}
-	if i, ok := g.fleet.boxByID[t]; ok {
+	if i, ok := g.fleet.Index(t); ok {
 		return i
 	}
 	return -1
@@ -240,7 +240,7 @@ func (g *Game) targetEstimate(set registry.PolicySettings, k int, t string, src 
 	}
 	te.FreeGB, te.Bounded = g.freeGB(box, removable)
 	if !removable && g.stores(box) && !g.SiteBox(box) {
-		te.StorageMonthly = money.Amount(math.Floor(te.GB * float64(g.fleet.SizeOf(g.fleet.boxes[box].size).PriceGBMonth)))
+		te.StorageMonthly = money.Amount(math.Floor(te.GB * float64(g.fleet.SizeOf(g.fleet.Size(box)).PriceGBMonth)))
 	}
 	from, asked := src, e.AskedMBs
 	if k > 0 {

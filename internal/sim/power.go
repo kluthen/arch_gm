@@ -56,7 +56,7 @@ func (s *siteHardware) buildPower(kinds *registry.Registry[registry.SiteKind]) e
 		hw.upsFeedsGear[k] = kind.Impl.OwnsNetwork()
 		siteAt[st.ID] = k
 	}
-	hw.siteOf = make([]int, len(s.boxes.boxes))
+	hw.siteOf = make([]int, s.boxes.Count())
 	for i, b := range s.boxSpecs {
 		hw.siteOf[i] = -1
 		if b.Site != "" {
@@ -154,7 +154,7 @@ func (s *siteHardware) cutPower(k int, dur, t int64) bool {
 func (s *siteHardware) powerOff(k int) {
 	st := &s.hw.sites[k]
 	st.power, st.batteryEnd = powerOff, -1
-	for i := range s.boxes.boxes {
+	for i := range s.boxes.Count() {
 		if s.place(i) == k {
 			s.facts = append(s.facts, fact{kind: factBoxChanged, at: i})
 		}
@@ -172,7 +172,7 @@ func (s *siteHardware) powerReturns(k int) {
 	if !wasOff {
 		return
 	}
-	for i := range s.boxes.boxes {
+	for i := range s.boxes.Count() {
 		if s.place(i) == k {
 			s.facts = append(s.facts, fact{kind: factPowerBack, at: i})
 		}

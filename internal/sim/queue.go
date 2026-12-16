@@ -102,9 +102,9 @@ func compareEntries(a, b entry) int {
 // on when an entry was inserted.
 func (g *Game) due(t int64) []entry {
 	q := g.queue[:0]
-	billing := g.books.nextBilling
-	if g.books.dayCash {
-		billing = g.books.nextBatch
+	billing := g.books.NextBilling()
+	if g.books.DayCash() {
+		billing = g.books.NextBatch()
 	}
 	if g.market.nextContract == t {
 		q = append(q, entry{kind: entryContract})
@@ -112,9 +112,9 @@ func (g *Game) due(t int64) []entry {
 	if billing == t {
 		q = append(q, entry{kind: entryBilling})
 	}
-	for i := range g.fleet.boxes {
-		if g.fleet.boxes[i].pending == t {
-			q = append(q, entry{kind: entryCompletion, seq: int64(i), gen: g.fleet.boxes[i].gen})
+	for i := range g.fleet.Count() {
+		if g.fleet.Pending(i) == t {
+			q = append(q, entry{kind: entryCompletion, seq: int64(i), gen: g.fleet.Gen(i)})
 		}
 	}
 	if g.hardware.hwNext == t {

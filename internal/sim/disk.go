@@ -24,6 +24,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
 )
 
 // kbPerGB converts the writes, in KB, to the data's size, in GB.
@@ -62,7 +63,7 @@ type disks struct {
 	writes   []writeRef
 	writeBox []bool
 
-	boxes *fleet
+	boxes *boxes.Fleet
 	site  *siteHardware
 }
 
@@ -86,18 +87,18 @@ type writeRef struct {
 
 // build fixes the I/O boxes, the data and the cloud object storage boxes
 // from the scenario; backups tells that a backup can run.
-func (d *disks) build(boxes *fleet, site *siteHardware, sc *scenario.Scenario, backups bool) {
+func (d *disks) build(boxes *boxes.Fleet, site *siteHardware, sc *scenario.Scenario, backups bool) {
 	d.boxes, d.site = boxes, site
 	n := boxes.Count()
 	d.ioBox, d.ioBacklog, d.dataAt, d.stored = make([]bool, n), make([]float64, n), make([]int, n), make([]float64, n)
 	d.writeBox = make([]bool, n)
 	d.backups = backups
 	for i := range n {
-		d.ioBox[i] = d.backups && boxes.profile(i).IO
+		d.ioBox[i] = d.backups && boxes.Profile(i).IO
 	}
 	for _, tree := range sc.CallTrees() {
 		for _, st := range tree {
-			if b, ok := boxes.Index(st.Box); ok && st.IOOps > 0 && boxes.profile(b).IO {
+			if b, ok := boxes.Index(st.Box); ok && st.IOOps > 0 && boxes.Profile(b).IO {
 				d.ioBox[b] = true
 			}
 		}
@@ -108,7 +109,7 @@ func (d *disks) build(boxes *fleet, site *siteHardware, sc *scenario.Scenario, b
 			d.dataAt[i] = len(d.data)
 			d.data = append(d.data, dataState{id: b.Data.ID, box: i, gb: b.Data.GB})
 		}
-		if site.place(i) == outside && boxes.stores(i) {
+		if site.place(i) == outside && boxes.Stores(i) {
 			d.clouds = append(d.clouds, i)
 		}
 	}
@@ -264,7 +265,7 @@ func (d *disks) backupsCanRun() bool { return d.backups }
 // class), so it is given none; the fullness of its disk is read only for a
 // box a write class calls, the one class it rejects.
 func (d *disks) input(i int, fb *flow.Box) {
-	prof := d.boxes.profile(i)
+	prof := d.boxes.Profile(i)
 	if !prof.IO {
 		return
 	}
@@ -295,7 +296,7 @@ func (d *disks) ioRates(i int) (iops, mbs float64) {
 // size's disk; cloud object storage's is unbounded, as is a box with no
 // disk space.
 func (d *disks) capacityGB(i int) (float64, bool) {
-	prof := d.boxes.profile(i)
+	prof := d.boxes.Profile(i)
 	switch {
 	case !prof.Space:
 		return 0, false
@@ -327,7 +328,7 @@ func (d *disks) full(i int) bool {
 // NAS, whose array bounds what it stores, or is a database when a backup
 // can run, since copies may be kept there.
 func (d *disks) observable(i int) bool {
-	return d.dataAt[i] >= 0 || (d.boxes.stores(i) && d.site.siteBox(i)) || (d.backups && d.boxes.profile(i).Data)
+	return d.dataAt[i] >= 0 || (d.boxes.Stores(i) && d.site.siteBox(i)) || (d.backups && d.boxes.Profile(i).Data)
 }
 
 // gauge is box i's disk gauge, as an integer percent of its capacity
@@ -390,7 +391,7 @@ var dataSection = &optionalSection{
 	name:    "data",
 	present: func(*scenario.Scenario) bool { return false },
 	presentIn: func(g *Game) bool {
-		return len(g.disk.data) > 0 || len(g.disk.clouds) > 0 || g.fleet.anyStores()
+		return len(g.disk.data) > 0 || len(g.disk.clouds) > 0 || g.fleet.AnyStores()
 	},
 	encode: func(g *Game, e *encoder) {
 		for _, d := range g.disk.data {

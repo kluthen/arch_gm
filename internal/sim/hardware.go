@@ -22,6 +22,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/rng"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
 )
 
 // The part kinds whose failure acts on a box: a disk through its array, a
@@ -145,7 +146,7 @@ type hardwareState struct {
 // handed and kept (the scenario's boxes, its seed, the clock, the boxes and
 // two of the registries): the part list, the arrays and each part's first
 // draw (generation 0), at tick 0.
-func (s *siteHardware) build(sc *scenario.Scenario, set *registry.Set, c clock, boxes *fleet, noDraws bool) error {
+func (s *siteHardware) build(sc *scenario.Scenario, set *registry.Set, c clock, boxes *boxes.Fleet, noDraws bool) error {
 	s.block, s.boxSpecs, s.seed, s.clock, s.boxes = sc.Hardware, sc.Architecture.Boxes, uint64(sc.Seed), c, boxes
 	s.partKinds, s.actions = set.PartKinds, set.Actions
 	for _, sg := range sc.Customers.Segments {
@@ -158,7 +159,7 @@ func (s *siteHardware) build(sc *scenario.Scenario, set *registry.Set, c clock, 
 	}
 	hw := &hardwareState{
 		partByID: map[string]int{}, modelAt: map[string]int{}, noDraws: noDraws,
-		models: h.Models, array: make([]int, len(s.boxes.boxes)), psus: make([][]int, len(s.boxes.boxes)),
+		models: h.Models, array: make([]int, s.boxes.Count()), psus: make([][]int, s.boxes.Count()),
 		lastArrival: -1,
 	}
 	for i, m := range h.Models {
@@ -392,9 +393,9 @@ func (s *siteHardware) installPart(id string, place registry.PartPlace, at int, 
 	i := len(hw.parts)
 	hw.parts = append(hw.parts, hwPart{id: id, kind: hw.models[m].Kind, place: place, at: at, model: m, installed: t, pending: -1})
 	hw.partByID[id] = i
-	unpowered := place == registry.PlaceBox && hw.parts[i].kind == kindPSU && at >= 0 && at < len(s.boxes.boxes) &&
+	unpowered := place == registry.PlaceBox && hw.parts[i].kind == kindPSU && at >= 0 && at < s.boxes.Count() &&
 		hw.array[at] >= 0 && !s.powered(at)
-	if err := hw.placePart(i, len(s.boxes.boxes), len(s.block.Sites)); err != nil {
+	if err := hw.placePart(i, s.boxes.Count(), len(s.block.Sites)); err != nil {
 		panic(fmt.Sprintf("sim: InstallPart: %v", err))
 	}
 	s.drawFailure(i, t)
@@ -495,10 +496,10 @@ const (
 // unreachable for an up site box a caller cannot reach; empty otherwise.
 func (g *Game) BoxCause(i int) string {
 	s := &g.hardware
-	if g.fleet.boxes[i].state == registry.BoxUp && s.place(i) != outside && !g.boxlife.serves(i) {
+	if g.fleet.State(i) == registry.BoxUp && s.place(i) != outside && !g.boxlife.serves(i) {
 		return causeUnreachable
 	}
-	if g.fleet.boxes[i].state != registry.BoxDown {
+	if g.fleet.State(i) != registry.BoxDown {
 		return ""
 	}
 	if g.boxlife.encrypted(i) {
@@ -626,9 +627,9 @@ func (g *Game) decodeHardware(d *decoder) {
 	if !g.hardware.decode(d, g.tick) {
 		return
 	}
-	for i := range g.fleet.boxes {
-		if d.Err() == nil && g.fleet.boxes[i].state == registry.BoxUp && !g.boxlife.runs(i) {
-			d.Fail("box %s up and unable to run", g.fleet.boxes[i].id)
+	for i := range g.fleet.Count() {
+		if d.Err() == nil && g.fleet.State(i) == registry.BoxUp && !g.boxlife.runs(i) {
+			d.Fail("box %s up and unable to run", g.fleet.ID(i))
 		}
 	}
 	g.afterSite(len(g.hardware.Facts()))
@@ -702,7 +703,7 @@ func (s *siteHardware) decodeInstalledParts(d *decoder, now int64) bool {
 		i := len(hw.parts)
 		hw.parts = append(hw.parts, p)
 		hw.partByID[p.id] = i
-		if err := hw.placePart(i, len(s.boxes.boxes), len(s.block.Sites)); err != nil && d.Err() == nil {
+		if err := hw.placePart(i, s.boxes.Count(), len(s.block.Sites)); err != nil && d.Err() == nil {
 			d.Fail("%v", err)
 		}
 	}

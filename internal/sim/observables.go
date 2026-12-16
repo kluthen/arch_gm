@@ -200,24 +200,24 @@ func (m *monitoring) buildObservables(co obsPorts) {
 	add("mrr", UnitMoney, GrantGame, obsMRR, 0, 0)
 	add("cash", UnitMoney, GrantGame, obsCash, 0, 0)
 	add("unbilled", UnitMoney, GrantGame, obsUnbilled, 0, 0)
-	for i := range m.fleet.boxes {
+	for i := range m.fleet.Count() {
 		at := 0
 		// Object storage has no CPU queue and no memory model: no <box>.cpu
 		// and no <box>.mem (MS v0.5 §11.5, §21.1, D529); its internal
 		// readings are kept, and at counts them.
-		hasHostMetrics := m.fleet.boxes[i].prof.CPU
-		for _, s := range m.fleet.sensors {
-			for _, name := range s.impl.Observables() {
+		hasHostMetrics := m.fleet.Profile(i).CPU
+		for _, s := range m.fleet.SensorObservables() {
+			for _, name := range s.Observables {
 				if hasHostMetrics {
-					add(m.fleet.boxes[i].id+"."+name, UnitPercent, s.name, obsSensor, i, at)
+					add(m.fleet.ID(i)+"."+name, UnitPercent, s.Sensor, obsSensor, i, at)
 				}
 				at++
 			}
 		}
 	}
-	for i := range m.fleet.boxes {
+	for i := range m.fleet.Count() {
 		for _, o := range boxObservables {
-			add(m.fleet.boxes[i].id+"."+o.suffix, o.unit, "", o.kind, i, 0)
+			add(m.fleet.ID(i)+"."+o.suffix, o.unit, "", o.kind, i, 0)
 		}
 	}
 	// journey.* exist for one segment with one journey only.
@@ -275,10 +275,10 @@ func (m *monitoring) buildObservables(co obsPorts) {
 	co.addWorkloadObservables(add)
 	// v0.5's disk gauge, on each data-holding box, granted with its basic
 	// host metrics (MS v0.5 §21.1).
-	if len(m.fleet.sensors) > 0 {
-		for i := range m.fleet.boxes {
+	if len(m.fleet.SensorObservables()) > 0 {
+		for i := range m.fleet.Count() {
 			if co.diskObservable(i) {
-				add(m.fleet.boxes[i].id+"."+DiskMetric, UnitPercent, m.fleet.sensors[0].name, obsDisk, i, 0)
+				add(m.fleet.ID(i)+"."+DiskMetric, UnitPercent, m.fleet.SensorObservables()[0].Sensor, obsDisk, i, 0)
 			}
 		}
 	}
@@ -302,9 +302,9 @@ func (m *monitoring) addHardwareObservables(add func(name string, unit Unit, gra
 				ids = append(ids, hw.parts[i].id)
 			}
 		case registry.TargetBox:
-			for i := range m.fleet.boxes {
+			for i := range m.fleet.Count() {
 				if m.hardware.siteBox(i) {
-					ids = append(ids, m.fleet.boxes[i].id)
+					ids = append(ids, m.fleet.ID(i))
 				}
 			}
 		case registry.TargetSite:
@@ -327,7 +327,8 @@ func (m *monitoring) hardwareIndex(on registry.TargetKind, id string) int {
 	case registry.TargetPart:
 		return m.hardware.hw.partByID[id]
 	case registry.TargetBox:
-		return m.fleet.boxByID[id]
+		i, _ := m.fleet.Index(id)
+		return i
 	}
 	k, _ := m.hardware.siteIndex(id)
 	return k
@@ -417,16 +418,16 @@ func (m *monitoring) value(i int, at int64, co obsPorts) Value {
 		}
 		return floatValue(m.flow.outs[j.out].Arrivals)
 	case obsCash:
-		return moneyValue(m.books.ledger.Balance())
+		return moneyValue(m.books.Ledger().Balance())
 	case obsUnbilled:
-		return moneyValue(m.books.ledger.Unbilled(at))
+		return moneyValue(m.books.Ledger().Unbilled(at))
 	case obsSensor:
-		r := m.fleet.boxes[o.idx].readings[o.at]
+		r := m.fleet.Reading(o.idx, o.at)
 		return Value{Data: r.Data, Int: r.Value}
 	case obsDisk:
 		return co.diskValue(o.idx)
 	case obsBacklog:
-		return floatValue(m.fleet.boxes[o.idx].backlog)
+		return floatValue(m.fleet.Backlog(o.idx))
 	case obsReputation:
 		return floatValue(m.market.reputation.Level)
 	case obsSegTickets:
@@ -681,6 +682,6 @@ type BoxStatus struct {
 
 // BoxStatus is box i's whole state.
 func (g *Game) BoxStatus(i int) BoxStatus {
-	b := &g.fleet.boxes[i]
-	return BoxStatus{State: b.state, Size: b.size, BilledSize: b.billed, Own: b.own, Pending: b.pending}
+	f := &g.fleet
+	return BoxStatus{State: f.State(i), Size: f.Size(i), BilledSize: f.BilledSize(i), Own: f.Own(i), Pending: f.Pending(i)}
 }

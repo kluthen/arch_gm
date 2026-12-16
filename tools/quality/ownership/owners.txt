@@ -3,7 +3,7 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# clock and notice are done (chunk 7); boxlife is split (chunk 8); disks is split (chunk 9); the others
+# clock and notice are done (chunk 7); boxes and books are done (chunk 11); boxlife is split (chunk 8); disks is split (chunk 9); the others
 # are not yet split.
 
 owner clock
@@ -19,10 +19,14 @@ files notice internal/sim/notice/notice.go
 done  notice
 
 owner boxes
-type  boxes internal/sim box fleet sensor
+type  boxes internal/sim/boxes Fleet box sensor SensorObservables
+files boxes internal/sim/boxes/boxes.go internal/sim/boxes/force.go
+done  boxes
 
 owner books
-type  books internal/sim books tickCash month billTally
+type  books internal/sim/books Books TickCash Month BillTally
+files books internal/sim/books/books.go internal/sim/books/force.go
+done  books
 
 owner site
 type  site internal/sim siteHardware hardwareState hwPart hwArray sitePower shopModel hwWork hwSupplier hwTicket trip knownState hwObservable

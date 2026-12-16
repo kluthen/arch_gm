@@ -298,7 +298,7 @@ func (e *entryGame) BreakBackup(int) bool {
 // recovery says (MS v0.5 §15.5).
 func (g *Game) failRestoreInto(i int, reason string) {
 	switch {
-	case g.fleet.boxes[i].state == registry.BoxRestoring:
+	case g.fleet.State(i) == registry.BoxRestoring:
 		g.failRecovery(i, reason)
 	case g.restoreAt(i) >= 0:
 		g.abortRestore(i, reason)
@@ -324,7 +324,7 @@ func (e *entryGame) Ransomware() bool {
 	if g.ransomLogs() {
 		effect = true
 	}
-	for i := range g.fleet.boxes {
+	for i := range g.fleet.Count() {
 		if !g.hasImage(i) {
 			continue
 		}
@@ -337,11 +337,11 @@ func (e *entryGame) Ransomware() bool {
 			continue
 		}
 		effect = true
-		if g.fleet.boxes[i].state != registry.BoxDown {
+		if g.fleet.State(i) != registry.BoxDown {
 			g.changeBox(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 		}
-		g.notify(NoticeBoxEncrypted, Critical, fmt.Sprintf("Box %s is encrypted: pay or restore. Ransom note: your files are gone.", g.fleet.boxes[i].id),
-			Field{Name: "box", Value: g.fleet.boxes[i].id})
+		g.notify(NoticeBoxEncrypted, Critical, fmt.Sprintf("Box %s is encrypted: pay or restore. Ransom note: your files are gone.", g.fleet.ID(i)),
+			Field{Name: "box", Value: g.fleet.ID(i)})
 	}
 	for k := range g.disk.dataCount() {
 		g.loseData(k, 1, true, causeRansomware)
@@ -380,7 +380,7 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 		g.notify(NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", registry.InstantText(g.clock.Instant(end))),
 			Field{Name: "until", Value: registry.InstantText(g.clock.Instant(end))})
 	}
-	for i := range g.fleet.boxes {
+	for i := range g.fleet.Count() {
 		if g.cloudBox(i) {
 			g.failRestoreInto(i, reasonRegionOutage)
 		}
@@ -684,7 +684,7 @@ func (g *Game) eventTargetBackup(target string) (int, bool) {
 			return k, true
 		}
 	case registry.WhatImage:
-		if i, ok := g.fleet.boxByID[id]; ok && g.hasImage(i) {
+		if i, ok := g.fleet.Index(id); ok && g.hasImage(i) {
 			return g.disk.dataCount() + i, true
 		}
 	}

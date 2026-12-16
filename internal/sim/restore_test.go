@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
 )
 
 // restorePolicies is a full copy of the main data to cloud object storage,
@@ -145,8 +146,8 @@ func TestFullRestoreTakesItsHandComputedTime(t *testing.T) {
 // @test-link [[specification_sim_restore]]
 // @test-link [[specification_state_durability_section]]
 func TestRestoringBoxServesOnlyTheRestoreAndSavesResume(t *testing.T) {
-	if boxStateCode(registry.BoxRestoring) != 4 || boxStateCode(registry.BoxResizing) != 3 || boxStateCode(registry.BoxUp) != 0 {
-		t.Fatalf("codes: up %d, resizing %d, restoring %d", boxStateCode(registry.BoxUp), boxStateCode(registry.BoxResizing), boxStateCode(registry.BoxRestoring))
+	if boxes.StateCode(registry.BoxRestoring) != 4 || boxes.StateCode(registry.BoxResizing) != 3 || boxes.StateCode(registry.BoxUp) != 0 {
+		t.Fatalf("codes: up %d, resizing %d, restoring %d", boxes.StateCode(registry.BoxUp), boxes.StateCode(registry.BoxResizing), boxes.StateCode(registry.BoxRestoring))
 	}
 	g := restoreGame(t, restorePolicies)
 	db := boxIndex(t, g, "db-main-1")
