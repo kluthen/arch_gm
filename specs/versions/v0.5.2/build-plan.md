@@ -120,7 +120,7 @@ corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | gated, DRIFT: waiting on the owner before the merge into `main` |
+| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | gated, DRIFT ruled (D601); O92, O93 ruled (D602, D603); ready to merge into `main` |
 | 2 | 6, 7, 8 | wave 1 | planned |
 | 3 | 9, 10 | wave 2 | planned — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | planned — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
@@ -416,8 +416,8 @@ Architecture doc: none
 
 ### Chunk 4 — Order tests: restores, ransomware, a region's outage
 
-Status: merged (w1, e712e831); four commute proofs not strictly disjoint, the owner rules (O93, wave log)
-Record: 40e69510 (chunk-builder) and e2070afc (senior-executor: the open orders); all 21 orders of rows 5–8 pinned or proven; 7.1, 7.2, 8.3, 8.4 commute with `disk.stored` written by both sides, rebuilt whole by each.
+Status: merged (w1, e712e831)
+Record: 40e69510 (chunk-builder) and e2070afc (senior-executor: the open orders); all 21 orders of rows 5–8 pinned or proven; 7.1, 7.2, 8.3, 8.4 (`disk.stored` rebuilt whole by `restock`, no reader between) listed as accidental under spec D602, the reason in the wave log.
 Wave: 1
 Owner: builder
 Depends on: G1

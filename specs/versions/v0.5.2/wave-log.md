@@ -557,3 +557,12 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   edge-counting tool not planned (the cycles stay a hand count).
   Open for the owner: O93 (blocks the merge: chunk 4's Done when), O92,
   the DRAFT atom's promotion.
+- **The owner's rulings, 2026-12-16:** O93 (a): D600 reaches chunk 4
+  (spec D602); O92 (b): a changed order test stays a stop (D603);
+  promote the DRAFT atom. Plan v9 (spec-writer, b5ab2f50). Chunk 4's
+  Done when met: 7.1, 7.2, 8.3, 8.4 listed as accidental under D602.
+  documentalist: `specification_quality_shared_lists` DRAFT → REVIEW
+  (a160cd98, no drift; STABLE needs the owner's sign-off and a Contract
+  MINOR bump, put to the owner), its `tags:` line fixed (93c7673c).
+  `doc-ids compare main v0.5.2-w1`: 0 collisions. Nothing open blocks
+  the merge; it waits on the owner's word.
