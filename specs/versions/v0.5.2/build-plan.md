@@ -571,7 +571,7 @@ Architecture doc: §2, §3, §6
 
 ### Chunk 8 — `boxlife`: one guarded route for a box's state
 
-Status: in progress
+Status: built (blocked on the completion row's ruling, 2026-12-16)
 Wave: 2
 Owner: senior (the order of a box's change and of a restore's start and end; every transition's generation)
 Depends on: chunks 1, 3, 4, 7

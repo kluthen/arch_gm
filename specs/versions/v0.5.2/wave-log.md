@@ -604,3 +604,18 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   `BenchmarkTick` at parity. M1 on an idle machine decides.
   Figures: 1 agents, 62 tool calls, 5.0M tokens in / 34k out, max
   context 109k, $1.10 at API prices.
+- **Chunk 8 built, stopped before merge** (senior-executor; e9d87fc9 on
+  `v0.5.2-c8-boxlife`, worktree kept). Every chunk check passes; no
+  golden, report or order test moved; save bytes unchanged. The stop:
+  MS §6.2 / design §3.2 allow a completion only from restarting or
+  resizing, but auto-recovery (`content/crash.go`) completes a down box
+  (`req_box_states`, STABLE); the guard allows down too. Also:
+  `boxlife`'s field sits in the embedded `durability` struct, keeping
+  `Game` at 25 fields (its ceiling). `Game`'s method ceiling lowered
+  485 → 474. Cycle site → `hwPorts` → `boxlife` → site: existing, for
+  chunk 10. Bench (loaded machine, chunk 6 probing): chunk 8 at parity
+  with the w2 head, both ~12 % over M0; M1 on an idle machine decides.
+- **The owner's rulings, 2026-12-16:** the completion row becomes
+  "down (auto-recovery), restarting, resizing, when due" (fix the
+  spec); `boxlife` stays in the embedded `durability` struct (no G8
+  raise). Sent to spec-writer.
