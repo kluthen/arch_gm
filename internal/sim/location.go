@@ -17,6 +17,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/books"
 )
 
 // NoticeArrivedOnSite is the notice of the player's arrival on a site.
@@ -192,7 +193,7 @@ func (s *siteHardware) hardwareTarget(id string, kinds []registry.TargetKind) (r
 	if s.hw == nil {
 		return 0, 0, false
 	}
-	if i, ok := s.boxes.boxByID[id]; ok && slices.Contains(kinds, registry.TargetBox) {
+	if i, ok := s.boxes.Index(id); ok && slices.Contains(kinds, registry.TargetBox) {
 		return registry.TargetBox, i, true
 	}
 	if k, ok := s.siteIndex(id); ok && slices.Contains(kinds, registry.TargetSite) {
@@ -244,7 +245,7 @@ func (g *Game) applyHardwareAction(kind string, h registry.HardwareAction, tk re
 // at tick t, starting the trip when none is under way (started), and
 // reports waits; not, the trip left as it is, when the player is on site k
 // already and the action applies at once.
-func (s *siteHardware) awaitArrival(k int, a thenAction, t int64, b *books) (waits, started bool) {
+func (s *siteHardware) awaitArrival(k int, a thenAction, t int64, b *books.Books) (waits, started bool) {
 	hw := s.hw
 	if hw.trip == nil && hw.playerAt == k {
 		return false, false
@@ -266,8 +267,8 @@ func (g *Game) intervention(kind ledger.EntryKind, k int, cost *money.Amount) {
 	if cost == nil {
 		panic(fmt.Sprintf("sim: %s on site %s, which has none", kind, st.ID))
 	}
-	_, failures := g.books.ledger.Intervention(g.tick, kind, st.ID, st.Label, *cost)
-	g.books.cash.add(failures)
+	_, failures := g.books.Ledger().Intervention(g.tick, kind, st.ID, st.Label, *cost)
+	g.books.AddCash(failures)
 }
 
 // GoOnSite starts the player's trip to the site.
@@ -280,14 +281,14 @@ func (e *entryGame) GoOnSite(site int) {
 // startTrip starts the player's trip to site k at tick t: its travel cost
 // booked in the books, the player elsewhere, the arrival the travel time
 // later. A trip under way is a bug: the listing offers none.
-func (s *siteHardware) startTrip(k int, t int64, b *books) {
+func (s *siteHardware) startTrip(k int, t int64, b *books.Books) {
 	hw := s.hw
 	if hw.trip != nil {
 		panic(fmt.Sprintf("sim: a trip to site %d while travelling to %d", k, hw.trip.dest))
 	}
 	st := &s.block.Sites[k]
-	_, failures := b.ledger.Travel(t, st.ID, st.Label, st.Travel.Cost)
-	b.cash.add(failures)
+	_, failures := b.Ledger().Travel(t, st.ID, st.Label, st.Travel.Cost)
+	b.AddCash(failures)
 	hw.trip = &trip{dest: k, start: t, arrive: t + s.travelTicks(k)}
 	hw.playerAt = outside
 }
@@ -467,7 +468,7 @@ func (s *siteHardware) inRange(kind registry.TargetKind, target int) bool {
 	var n int
 	switch kind {
 	case registry.TargetBox:
-		n = len(s.boxes.boxes)
+		n = s.boxes.Count()
 	case registry.TargetSite:
 		n = len(s.block.Sites)
 	case registry.TargetPart:

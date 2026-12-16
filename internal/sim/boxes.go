@@ -17,13 +17,13 @@ import (
 	"time"
 
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
 )
 
-// The action kinds whose completion the simulation announces, by the state
-// the player's own change put the box in: equal to their registry names.
+// The action kinds whose completion the simulation announces: the boxes'.
 const (
-	actionRestart = "restart"
-	actionResize  = "resize"
+	actionRestart = boxes.ActionRestart
+	actionResize  = boxes.ActionResize
 )
 
 // entryGame is the registry.Game an entry is handed: the simulation's box
@@ -124,7 +124,7 @@ func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
 // with no return and nothing announced.
 func (g *Game) complete(i int, gen int64) {
 	if kind, own := g.boxlife.complete(i, gen, g.tick); own {
-		g.actionCompleted(kind, g.fleet.boxes[i].id)
+		g.actionCompleted(kind, g.fleet.ID(i))
 	}
 }
 
@@ -189,7 +189,7 @@ func (g *Game) apply(i int) {
 		if eg.last.To == registry.BoxResizing {
 			size = eg.last.Size
 		}
-		upAt = g.fleet.boxes[a.target].pending
+		upAt = g.fleet.Pending(a.target)
 	}
 	g.actionStarted(a.Kind, a.Target, size, upAt)
 }
@@ -221,7 +221,7 @@ func (g *Game) Queue(a Action) {
 		}
 		g.actions = append(g.actions, queuedAction{Action: a, impl: e.Impl, route: routeHardware, targetKind: kind, target: i})
 	default:
-		i, ok := g.fleet.boxByID[a.Target]
+		i, ok := g.fleet.Index(a.Target)
 		if !ok {
 			panic(fmt.Sprintf("sim: Queue: unknown box %q", a.Target))
 		}
@@ -240,7 +240,7 @@ func (g *Game) BoxState(i int) registry.BoxState { return g.fleet.State(i) }
 func (g *Game) BoxSize(i int) string { return g.fleet.Size(i) }
 
 // BoxProfile is the resource profile of box i's component (MS v0.5 §11.1).
-func (g *Game) BoxProfile(i int) registry.Profile { return g.fleet.boxes[i].prof }
+func (g *Game) BoxProfile(i int) registry.Profile { return g.fleet.Profile(i) }
 
 // OwnActionInProgress reports whether the player's own restart or resize is
 // in progress on box i: what an action's precondition reads.
@@ -253,13 +253,10 @@ func (g *Game) Readings(i int) []registry.Reading { return g.fleet.Readings(i) }
 
 // SensorObservables lists, per sensor on every box in registry order, its
 // name and its observables: the order of a box's readings.
-func (g *Game) SensorObservables() []SensorObservables { return g.fleet.sensorObservables() }
+func (g *Game) SensorObservables() []SensorObservables { return g.fleet.SensorObservables() }
 
 // SensorObservables is one sensor's observables.
-type SensorObservables struct {
-	Sensor      string
-	Observables []string
-}
+type SensorObservables = boxes.SensorObservables
 
 // EventStatus is one scenario event's drawn tick and outcome. A background
 // event's Tick is its first occurrence's (-1 without one) and its Outcome
@@ -330,19 +327,26 @@ func (g *Game) targetID(e *event) string {
 	case e.impl.Target() == registry.TargetBackup && e.target < g.disk.dataCount():
 		return registry.WhatData + g.disk.dataID(e.target)
 	case e.impl.Target() == registry.TargetBackup:
-		return registry.WhatImage + g.fleet.boxes[e.target-g.disk.dataCount()].id
+		return registry.WhatImage + g.fleet.ID(e.target-g.disk.dataCount())
 	}
-	return g.fleet.boxes[e.target].id
+	return g.fleet.ID(e.target)
 }
 
 // stores tells whether box i holds copies rather than data of its own.
-func (g *Game) stores(i int) bool { return g.fleet.stores(i) }
+func (g *Game) stores(i int) bool { return g.fleet.Stores(i) }
 
 // BoxID is box i's id.
-func (g *Game) BoxID(i int) string { return g.fleet.boxes[i].id }
+func (g *Game) BoxID(i int) string { return g.fleet.ID(i) }
 
 // BoxIndex is the index of the box of that id.
 func (g *Game) BoxIndex(id string) (int, bool) { return g.fleet.Index(id) }
 
 // SizeDiskGB is the size's disk, in GB.
 func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.SizeOf(size).DiskGB }
+
+// indexOfBox is the index of the box of that id, 0 for an id that is no box's:
+// the callers hold an id the scenario checked.
+func indexOfBox(f *boxes.Fleet, id string) int {
+	i, _ := f.Index(id)
+	return i
+}

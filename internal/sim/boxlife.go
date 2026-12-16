@@ -18,6 +18,7 @@ import (
 	"fmt"
 
 	"github.com/kluthen/arch_gm/internal/registry"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
 )
 
 // The recovery in progress on a box, by its code in the encoding.
@@ -49,13 +50,13 @@ type boxlife struct {
 	rec         []recoveryState
 	regionUntil int64
 
-	boxes *fleet
+	boxes *boxes.Fleet
 	site  *siteHardware
 	disks *disks
 }
 
 // build hands boxlife what it calls.
-func (l *boxlife) build(boxes *fleet, site *siteHardware, disks *disks) {
+func (l *boxlife) build(boxes *boxes.Fleet, site *siteHardware, disks *disks) {
 	l.boxes, l.site, l.disks = boxes, site, disks
 }
 
@@ -80,7 +81,7 @@ func (l *boxlife) change(i int, c registry.BoxChange, from int64, player bool) (
 		if c.Size == "" {
 			panic(fmt.Sprintf("sim: box %s: a resize without a size", l.boxes.ID(i)))
 		}
-		l.boxes.bill(i, c.Size)
+		l.boxes.Bill(i, c.Size)
 	default:
 		panic(fmt.Sprintf("sim: box %s: a change to %v", l.boxes.ID(i), c.To))
 	}
@@ -88,9 +89,9 @@ func (l *boxlife) change(i int, c registry.BoxChange, from int64, player bool) (
 	if c.For > 0 {
 		pending = from + seconds(c.For)
 	}
-	l.boxes.setState(i, c.To)
-	l.boxes.emptyQueue(i)
-	l.boxes.await(i, player, pending)
+	l.boxes.SetState(i, c.To)
+	l.boxes.EmptyQueue(i)
+	l.boxes.Await(i, player, pending)
 	l.disks.dropIO(i)
 	return pending
 }
@@ -102,7 +103,7 @@ func (l *boxlife) change(i int, c registry.BoxChange, from int64, player bool) (
 // instead, by the row above. own says the completion ends the player's own
 // restart or resize, kind which.
 func (l *boxlife) complete(i int, gen, t int64) (kind string, own bool) {
-	if !l.boxes.due(i, gen, t) {
+	if !l.boxes.Due(i, gen, t) {
 		return "", false
 	}
 	switch st := l.boxes.State(i); st {
@@ -115,10 +116,10 @@ func (l *boxlife) complete(i int, gen, t int64) (kind string, own bool) {
 		l.change(i, registry.BoxChange{To: registry.BoxDown}, t, false)
 		return "", false
 	}
-	kind, own = l.boxes.completion(i)
-	l.boxes.setState(i, registry.BoxUp)
-	l.boxes.runBilled(i)
-	l.boxes.await(i, false, -1)
+	kind, own = l.boxes.Completion(i)
+	l.boxes.SetState(i, registry.BoxUp)
+	l.boxes.RunBilled(i)
+	l.boxes.Await(i, false, -1)
 	return kind, own
 }
 
@@ -129,9 +130,9 @@ func (l *boxlife) startRecovery(i int) {
 	if st := l.boxes.State(i); st == registry.BoxRestoring {
 		panic(fmt.Sprintf("sim: box %s: a recovery starts while %v", l.boxes.ID(i), st))
 	}
-	l.boxes.setState(i, registry.BoxRestoring)
-	l.boxes.emptyQueue(i)
-	l.boxes.await(i, false, -1)
+	l.boxes.SetState(i, registry.BoxRestoring)
+	l.boxes.EmptyQueue(i)
+	l.boxes.Await(i, false, -1)
 	l.disks.dropIO(i)
 }
 
@@ -145,9 +146,9 @@ func (l *boxlife) endRecovery(i int, to registry.BoxState) {
 	if to == registry.BoxUp && !l.runs(i) {
 		to = registry.BoxDown
 	}
-	l.boxes.setState(i, to)
-	l.boxes.emptyQueue(i)
-	l.boxes.await(i, false, -1)
+	l.boxes.SetState(i, to)
+	l.boxes.EmptyQueue(i)
+	l.boxes.Await(i, false, -1)
 	l.disks.dropIO(i)
 }
 
@@ -158,8 +159,8 @@ func (l *boxlife) endDataRestore(i int) {
 	if st := l.boxes.State(i); st != registry.BoxRestoring {
 		panic(fmt.Sprintf("sim: box %s: a data restore ends while %v", l.boxes.ID(i), st))
 	}
-	l.boxes.setState(i, registry.BoxUp)
-	l.boxes.await(i, false, -1)
+	l.boxes.SetState(i, registry.BoxUp)
+	l.boxes.Await(i, false, -1)
 }
 
 // The site hardware's facts it receives (facts.go).
@@ -394,7 +395,7 @@ func (l *boxlife) encodeRecovery(e *encoder) {
 		e.Bool(r.encrypted)
 		e.Byte(uint8(r.kind))
 		if r.kind != recoveryNone {
-			e.Byte(boxStateCode(r.before))
+			e.Byte(boxes.StateCode(r.before))
 		}
 		if r.kind == recoveryReinstall {
 			e.Int(r.started)
@@ -414,7 +415,7 @@ func (l *boxlife) decodeRecovery(d *decoder, hasImage func(i int) bool) {
 		r.encrypted = d.Bool()
 		r.kind = recoveryKind(d.Enum(uint8(recoveryKinds), "recovery"))
 		if r.kind != recoveryNone {
-			r.before = registry.BoxUp + registry.BoxState(d.Enum(boxStateCode(registry.BoxRestoring)+1, "box state"))
+			r.before = registry.BoxUp + registry.BoxState(d.Enum(boxes.StateCode(registry.BoxRestoring)+1, "box state"))
 		}
 		if r.kind == recoveryReinstall {
 			r.started, r.end = d.Int(), d.Int()

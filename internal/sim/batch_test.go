@@ -8,6 +8,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/ledger"
 	"github.com/kluthen/arch_gm/internal/money"
+	"github.com/kluthen/arch_gm/internal/sim/books"
 )
 
 // tickOf is the tick of an instant of g's game.
@@ -202,10 +203,10 @@ func TestOutsideEntryCheckedAtOnce(t *testing.T) {
 		t.Errorf("failures %+v, want %+v", r.Failures, want)
 	}
 
-	var c tickCash
-	c.add([]ledger.Failure{{Objective: 3}})
-	c.add([]ledger.Failure{{Bankrupt: true}, {Objective: 1}, {Objective: 3}})
-	if want := []ledger.Failure{{Bankrupt: true}, {Objective: 1}, {Objective: 3}}; !c.checked || !slices.Equal(c.failures, want) {
+	var c books.TickCash
+	c.Add([]ledger.Failure{{Objective: 3}})
+	c.Add([]ledger.Failure{{Bankrupt: true}, {Objective: 1}, {Objective: 3}})
+	if want := []ledger.Failure{{Bankrupt: true}, {Objective: 1}, {Objective: 3}}; !c.Checked || !slices.Equal(c.Failures, want) {
 		t.Errorf("two runs of the checks gave %+v, want %+v once each", c, want)
 	}
 }

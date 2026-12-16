@@ -109,7 +109,7 @@ func (s *siteHardware) location() Location {
 func (s *siteHardware) hardwareTargetID(kind registry.TargetKind, target int) string {
 	switch kind {
 	case registry.TargetBox:
-		return s.boxes.boxes[target].id
+		return s.boxes.ID(target)
 	case registry.TargetSite:
 		return s.block.Sites[target].ID
 	}
@@ -174,5 +174,5 @@ func (g *Game) RebuildHit(i int) (hit, rebuilding bool) {
 // bootStart is the tick box i began restarting: its boot's end less its
 // boot time.
 func (s *siteHardware) bootStart(i int) int64 {
-	return s.boxes.boxes[i].pending - seconds(s.boxes.boxes[i].spec.BootTime)
+	return s.boxes.Pending(i) - seconds(s.boxes.BoxSpec(i).BootTime)
 }

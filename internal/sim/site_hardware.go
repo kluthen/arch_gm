@@ -9,6 +9,7 @@ package sim
 import (
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/boxes"
 )
 
 // siteHardware is the game's hardware and its sensors' observables
@@ -36,7 +37,7 @@ type siteHardware struct {
 	boxSpecs  []scenario.Box
 	seed      uint64
 	clock     clock
-	boxes     *fleet
+	boxes     *boxes.Fleet
 	partKinds *registry.Registry[registry.PartKind]
 	actions   *registry.Registry[registry.Action]
 	// segmentIDs are the scenario's segments' ids, which a part installed
@@ -94,9 +95,9 @@ func (s *siteHardware) Replan() (reach bool) {
 	hw := s.hw
 	if hw.callers != nil {
 		if hw.reached == nil {
-			hw.reached = make([]bool, len(s.boxes.boxes))
+			hw.reached = make([]bool, s.boxes.Count())
 		}
-		for i := range s.boxes.boxes {
+		for i := range s.boxes.Count() {
 			hw.reached[i] = len(hw.callers[i]) == 0
 			for _, c := range hw.callers[i] {
 				if s.callReaches(c, i) {

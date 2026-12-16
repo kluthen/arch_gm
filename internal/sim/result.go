@@ -19,6 +19,7 @@ import (
 	"github.com/kluthen/arch_gm/internal/money"
 	"github.com/kluthen/arch_gm/internal/registry"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/books"
 )
 
 // The outcomes, and the reason a game won at its end gives.
@@ -40,11 +41,11 @@ const (
 // objectives in file order. A failure ends the game, lost; the objectives
 // it leaves pending are unresolved. On the last tick, a game not lost is
 // won when no objective failed.
-func (g *Game) checks(t int64, cash tickCash) {
+func (g *Game) checks(t int64, cash books.TickCash) {
 	last := t+1 == g.clock.EndTick()
-	bankrupt := len(cash.failures) > 0 && cash.failures[0].Bankrupt
+	bankrupt := len(cash.Failures) > 0 && cash.Failures[0].Bankrupt
 	cashFailed := func(i int) bool {
-		for _, f := range cash.failures {
+		for _, f := range cash.Failures {
 			if !f.Bankrupt && f.Objective == i {
 				return true
 			}
@@ -89,12 +90,12 @@ func (g *Game) checks(t int64, cash tickCash) {
 			switch {
 			case o.cash:
 				failed = cashFailed(i)
-			case endsMinute(t) || cash.checked || t == o.last:
+			case endsMinute(t) || cash.Checked || t == o.last:
 				failed = !holds(o)
 			}
 			met = !failed && t == o.last
 		case registry.ModeWholeGame:
-			if cash.checked || last {
+			if cash.Checked || last {
 				judged = true
 				failed = !holds(o)
 				met = !failed && last
@@ -146,7 +147,7 @@ func (g *Game) checks(t int64, cash tickCash) {
 
 // objectiveInputs are a judgment's inputs on the state after the tick.
 func (g *Game) objectiveInputs(bankrupt bool) *registry.ObjectiveInputs {
-	in := &registry.ObjectiveInputs{Balance: g.books.ledger.Balance(), Bankrupt: bankrupt, Pushes: g.market.objectivePushes(), Data: g.objectiveData()}
+	in := &registry.ObjectiveInputs{Balance: g.books.Ledger().Balance(), Bankrupt: bankrupt, Pushes: g.market.objectivePushes(), Data: g.objectiveData()}
 	for _, r := range g.market.renewals {
 		in.Renewals = append(in.Renewals, r.ObjectiveRenewal)
 	}
@@ -170,7 +171,7 @@ func (g *Game) Customers() int64 {
 }
 
 // Balance is the company's cash.
-func (g *Game) Balance() money.Amount { return g.books.ledger.Balance() }
+func (g *Game) Balance() money.Amount { return g.books.Ledger().Balance() }
 
 // Result is the end-of-game result (MS §11.6): its player part, then the
 // omniscient part.
@@ -242,13 +243,13 @@ func (g *Game) Result() (r Result, ok bool) {
 		Reason:   ReasonEnd,
 		Failures: append([]Failure(nil), g.failures...),
 		End:      g.clock.Instant(g.tick),
-		Cash:     g.books.ledger.Balance(),
-		Unbilled: g.books.ledger.Unbilled(g.tick),
+		Cash:     g.books.Ledger().Balance(),
+		Unbilled: g.books.Ledger().Unbilled(g.tick),
 	}
 	if len(g.failures) > 0 {
 		r.Outcome, r.Reason = OutcomeLost, g.failures[0].String()
 	}
-	journal := g.books.ledger.Journal()
+	journal := g.books.Ledger().Journal()
 	if g.hardware.hw != nil {
 		totals := journal.HardwareTotals()
 		r.Hardware = &totals
@@ -291,7 +292,7 @@ func (g *Game) Result() (r Result, ok bool) {
 // ExpenseLines are the recurring expense lines: the scenario's in file
 // order, then those offers added in acceptance order.
 func (g *Game) ExpenseLines() []scenario.Expense {
-	return append(slices.Clone(g.sc.Economy.RecurringExpenses), g.books.addedExpenses...)
+	return append(slices.Clone(g.sc.Economy.RecurringExpenses), g.books.AddedExpenses()...)
 }
 
 // ObjectiveTerms is an objective as it is judged: its kind, its parameter
