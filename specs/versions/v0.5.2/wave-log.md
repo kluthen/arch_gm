@@ -1594,3 +1594,11 @@ one go).
   `BenchmarkTick` interleaved ×4 345.3 vs wave base 365.3 (−5.5 %: wave
   5's drift gone), allocations 0.
   Figures: 1 agents, 136 tool calls, 26.5M tokens in / 109k out, max context 301k, $8.90 at API prices
+- **Spec D619** (spec-writer, 10601fe8; the driver's call under the
+  owner's hand-over, for the owner's end review): chunk 15's departures
+  ruled: one layout in the tick (`layoutStep`, run phase's end, after
+  `endPushes`) plus one at build and one in `Restore`; MS §7.1, §7.2,
+  §7.4, §11.1, design rows, chunk 15's Done when. Plan v24: chunk 16's
+  Scope (a transfer asks for a layout through `NeedsLayout`/`dur.relayout`,
+  never calls it), Watch (split `traffic.go` before adding), Creates
+  `internal/sim/traffic_codec.go`.
