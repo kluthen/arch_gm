@@ -1108,7 +1108,7 @@ Architecture doc: §4, §7
 
 ### Chunk 16 — Transfers described to the flow
 
-Status: planned
+Status: blocked (on the boxes' input fill: the bench over M1)
 Wave: 6
 Owner: senior (the transfers' admitted shares and the disk queue after the run)
 Depends on: chunk 15
