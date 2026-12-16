@@ -2,7 +2,8 @@
 
 **Approved by the owner** (2026-12-15, spec D591); amended by the
 owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
-2, 13.1, 14.1, 17). Written from the approved
+2, 13.1, 14.1, 17; spec D597, D598: sections 2–4, 12, 14, 16–18).
+Written from the approved
 [design](design.md) and the owner's rulings on it; the
 [coupling map](map.md) is its measured ground, the
 [brief](fable-brief.md) its goal and fixed constraints. The
@@ -12,9 +13,12 @@ owner's conditions, which amend the design in four places (sections
 6.1, 14.2, 14.3 and the new [growth](../../growth.md) document).
 
 This document adds to the v0.1 to v0.5.1 master specs, which stay
-authoritative for every behaviour of the game. **v0.5.2 changes no
-behaviour:** it reorganizes the engine's code so that later versions
-cost less and the structure cannot drift back.
+authoritative for every behaviour of the game. **v0.5.2 changes no rule
+of the game** (an outcome, what is lost, what is charged), save two
+known bugs it may fix (section 2): it reorganizes the engine's code so
+that later versions cost less and the structure cannot drift back. A
+cut may change an accidental order or value where keeping it costs real
+work, by section 4's rule (spec D597).
 
 ---
 
@@ -51,7 +55,8 @@ cut demands it, so that:
 
 - The engine split into one package per subsystem under
   `internal/sim/`, reached in two steps per cut: types separated inside
-  `sim` under the checks, then moved to their package (section 5).
+  `sim` under the checks, then moved to their package (section 5); or
+  the package written fresh from the design (section 12, spec D598).
 - One subsystem, `boxlife`, deciding a box's state by one guarded route;
   the site hardware reporting facts instead of calling back; the
   hardware/durability cycle broken (section 6).
@@ -70,20 +75,24 @@ cut demands it, so that:
 - Order tests for every cross-subsystem order that no test pins today,
   and a probe of the flow's values before their cut (section 14).
 - The growth document, `specs/growth.md` (section 15).
+- **Allowed, not planned** (spec D597): a cut may fix two known bugs,
+  each the one exception to section 4's stop on a rule of the game,
+  each with its failing test first and its golden differences listed.
+  No chunk is planned for them; what no cut fixes is fixed after
+  v0.5.2, as its own change (the two together if neither is):
+  - the stale hardware revision after an image restore
+    ([issue](../../../issues/ISS-013_20261215_hardware_rev_stale_after_recovery.md));
+  - a rebuild lost to an unreadable sector loses the array without
+    losing its data
+    ([issue](../../../issues/ISS-014_20261215_rebuild_hit_loses_array_without_data_lost.md)):
+    a bug (a lost array loses its data whatever lost it).
 
 **Out:**
 
-- Any change of behaviour, output, API, stream, save format or schema;
-  any UI work.
-- The stale hardware revision after an image restore
-  ([issue](../../../issues/ISS-013_20261215_hardware_rev_stale_after_recovery.md)):
-  v0.5.2 reproduces it; it is fixed after v0.5.2, as its own change.
-- A rebuild lost to an unreadable sector loses the array without losing
-  its data
-  ([issue](../../../issues/ISS-014_20261215_rebuild_hit_loses_array_without_data_lost.md)):
-  a bug (a lost array loses its data whatever lost it); v0.5.2
-  reproduces it; it is fixed after v0.5.2, with the stale hardware
-  revision.
+- Any change to a rule of the game (an outcome, what is lost, what is
+  charged), to the API, to the save's or the stream's format, or to a
+  schema; any UI work. An accidental order or value may move by
+  section 4's rule.
 - Whether a box should come back up after a data restore without the
   "can it run" check (section 6.2, last row): kept as today, a question
   for after this release.
@@ -97,31 +106,57 @@ cut demands it, so that:
 ## 3. Personas and goals served
 
 No persona goal changes: a player, an author and a playtester see the
-same game, byte for byte. The release serves the team that builds the
+same game, with the same rules, outcomes, losses and charges; a replay
+or a validation report may differ where a cut changed an accidental
+order or value (section 4). The release serves the team that builds the
 next versions (v0.6 monitoring, v0.6.1 the tick cost, v0.7.1 moving
 boxes, v0.7.2 expandability, v0.8 the service's architecture): each of
 those lands in one or two packages instead of the whole game object.
 
 ## 4. What stays identical, and how it is checked
 
-At every wave gate and at the release gate:
+At every wave gate and at the release gate.
 
-1. **Golden replays byte-identical** (`go test ./internal/save -run
-   '^TestGolden$'`): every case's stream, save, result and checkpoint
-   hashes. No chunk re-records a golden replay. The only bytes that move
-   are the engine version's, `0.5.2`, rewritten in the saves and the
+**What may move (the owner's ruling, spec D597).** Where keeping an
+accidental order or value costs a cut real work, the cut may change it,
+by the re-record of item 1. A change to a rule of the game (an outcome,
+what is lost, what is charged) is still a stop and comes to the owner,
+save the two bug fixes of section 2. Determinism, snapshot and resume,
+zero allocations per tick and the cost per tick are held as before
+(items 2, 7, 8, 9).
+
+1. **Golden replays identical, or re-recorded with their causes** (`go
+   test ./internal/save -run '^TestGolden$'`): every case's stream,
+   save, result and checkpoint hashes, identical to the last committed
+   recording. A cut that changes them re-records them (`make golden`)
+   in a commit of its own, right after the commit that changed them and
+   holding nothing else, its message listing each difference (the case,
+   what moved, from what to what) with its cause. The same commit
+   rewrites what derives from them or moves with them: the validation
+   reports (item 5), the UI's golden streams (item 6), and the values
+   other tests pin that the same cause moves, each listed (an order
+   test's expectation excepted, item 4). A difference whose cause is
+   not found, or that changes a rule of the game, is a stop. The engine
+   version's bytes, `0.5.2`, are rewritten in the saves and the
    validation reports by the release's version commit and nowhere else.
-2. **The snapshot sweep** inside `TestGolden` passes unchanged (every
-   daily checkpoint decoded and re-encoded to the same bytes, the
-   stepping between checkpoints), with the restore tests of
-   `internal/sim` that hold values no golden case holds.
+2. **The snapshot sweep** inside `TestGolden` passes (every daily
+   checkpoint decoded and re-encoded to the same bytes, the stepping
+   between checkpoints), re-recorded goldens included, with the restore
+   tests of `internal/sim` that hold values no golden case holds (their
+   values move only as item 1 says).
 3. **The same-tick order test** passes unchanged.
 4. **The order tests of section 14.1** pass, each having been shown to
-   fail on the reversed order when it was written.
-5. **Validation reports byte-identical** (`make check-reports`) and the
-   validator's own tests.
+   fail on the reversed order when it was written. A cut that would
+   change an order test's expectation stops, until the owner rules
+   otherwise (section 18).
+5. **Validation reports** (`make check-reports`) identical to the
+   committed ones; a report that moved is rewritten in item 1's commit,
+   each figure that moved within 1 % of its committed value, scenario by
+   scenario, and listed with its cause; one past 1 % is a stop. The
+   validator's own tests pass.
 6. **Generated files identical:** `make generate`, then `git diff
-   --exit-code`.
+   --exit-code`; the UI's golden streams, replayed from the golden
+   saves, are regenerated in item 1's commit and nowhere else.
 7. **The determinism rules** cover every package under `internal/sim/`
    without a hand-kept list (section 13.3).
 8. **Zero allocations per tick** (the existing allocation tests).
@@ -131,8 +166,9 @@ At every wave gate and at the release gate:
    three at the release gate; one run at a wave gate, best of three only
    when a figure is past the limit. The flow's loops use concrete types,
    never an interface call per box or per call class.
-10. **The wire and the saves keep every string** and every section's
-    bytes in today's order.
+10. **The wire and the saves keep their formats:** every string, every
+    field and every section in today's order; only values, and the
+    order of entries an accidental order sets, move, by item 1.
 11. **The checks of section 13** pass, and `make quality` passes against
     its baseline (its figures other than the two removed by section
     13.1 are held as before).
@@ -512,7 +548,18 @@ subsystem's package; 244 reach private state, 66 of them to force it.
   to the subsystem's read methods, one for one, with the same expected
   values. The tests that force a state are done by hand, each by playing
   to that state or by testing the subsystem alone in its package.
-- **A test rewrite is never in the same commit as a code move.**
+- **Or written fresh (the owner's ruling, spec D598).** A cut may write
+  its package fresh from the [design](design.md) instead of moving the
+  old code, as long as its condition (section 14.3) holds; step 1's
+  split inside `sim` may then be skipped for it. The tests are still
+  converted first, in a commit of their own, against the old code
+  (step 2's conversion, the read methods named as the fresh package
+  names them); the fresh package then replaces the old code in a
+  commit of its own, the tests following only by the compiler.
+- **A test rewrite is never in the same commit as a code move or a
+  fresh package replacing the old code.** A pinned value that a cut's
+  accidental change moves is updated in section 4's re-record commit,
+  with its cause (section 4, item 1); an order test's is not (item 4).
 - **A test that cannot be converted without changing what it checks is
   brought to the owner,** not dropped or weakened.
 - New tests drive code through its surface (the coding rules).
@@ -599,8 +646,12 @@ indexes (section 7.2), and the transfers described as trees (section
 them with temporary files laid over the build, nothing committed but
 its report: the goldens, the snapshot sweep, the tests of `sim`, `save`,
 `validate`, `session` and `view`, `make check-reports`, the allocation
-tests and the bench. If any differs, work on cut 2 stops and comes to the
-owner.
+tests and the bench, each difference listed with its cause. If every
+difference is one section 4 allows (an accidental order or value with
+its cause, the reports within 1 %, determinism, snapshot and resume,
+the allocations and the bench held), cut 2 goes on and re-records them
+by section 4's rule when it makes the change. Any other difference:
+work on cut 2 stops and comes to the owner.
 
 ### 14.3 The cuts
 
@@ -619,7 +670,9 @@ a log entry.
 | 6 | Monitoring's sources, the registry's ports, the views, the coordinator's own types (section 10) | `Game` within the limits, or an exception the owner granted |
 
 Every cut passes section 4's checks. While types appear before `Game`
-shrinks, the checks of section 13 decide, not a total.
+shrinks, the checks of section 13 decide, not a total. A cut may write
+its packages fresh from the design instead of moving the old code
+(section 12, spec D598); its condition is the same.
 
 **The stop after cut 3.** When durability is off `Game`, work stops and
 is reported to the owner before cut 4 starts. If the budget runs short,
@@ -641,6 +694,12 @@ that is.
 - **The save's byte order** across sections written by several owners
   (`durability`, `gates`, section 5, `offers`): the part lists keep
   today's order; the snapshot sweep and the goldens catch a slip.
+- **A re-record hiding a change:** once a cut may re-record the goldens
+  (section 4), a change to a rule of the game, or a slip in the save's
+  order, could pass as an accidental one. Each difference is listed
+  with its cause, a difference with no cause found is a stop, the
+  reports are bounded at 1 %, and the order tests and the snapshot
+  sweep are never re-recorded.
 - **The order inside one hardware change:** pinned only by the order
   tests of cut 0.
 - **The back edges' slots:** a refactor that copies or moves a journey
@@ -684,7 +743,10 @@ become their own version):
    into another subsystem's slice remains.
 6. Nothing of durability is on `Game`; durability's nine types, front
    and view each hold to section 13.1 and 13.2.
-7. Every check of section 4 passes on the merged code.
+7. Every check of section 4 passes on the merged code; every golden
+   re-record was a commit of its own listing each difference with its
+   cause, no report figure moved past 1 %, and no rule of the game
+   changed but by the fixes section 2 allows.
 8. `specs/architecture.md` describes the code as built, checked statement
    by statement against it; `specs/growth.md` exists.
 9. The engine reports 0.5.2; release notes written.
@@ -717,8 +779,13 @@ At the release's close, whether after cut 3 or cut 6:
   version that takes cuts 4 to 6; that version's number is the owner's.
 - Whether a box should come back up after a data restore without the
   "can it run" check: after this release.
-- The stale hardware revision after an image restore: reproduced here,
-  fixed after v0.5.2 as its own change.
+- The stale hardware revision after an image restore, and the rebuild
+  that loses the array without its data: a cut may fix them (section
+  2); what no cut fixes is fixed after v0.5.2, as its own change.
+- **Open, for the owner:** may a cut change an order the order tests
+  of section 14.1 pin, the test's expectation updated in section 4's
+  re-record commit with its cause; or does a changed order test stay a
+  stop? Until the owner rules, it stays a stop (section 4, item 4).
 - No new business intent is expected (the declared intent holds
   business rules here). The architecture atoms that list the packages,
   the determinism rules' sets and the simulation's files are revised

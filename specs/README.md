@@ -32,7 +32,12 @@ ruled (D589, O89 closed); the engine's growth rules are in
 [growth.md](growth.md) (D582, D588). Wave 1's stop ruled (plan v5): an
 order proven to commute counts as met (D592), a stop holds only its
 chunk and dependents (D593), ISS-014 a bug fixed after v0.5.2 (D594),
-`Game` counted 485 methods (D595).
+`Game` counted 485 methods (D595). Rulings 5–7 (plan v6): goldens may
+change where an accidental order or value costs a cut real work, each
+re-record its own commit with its causes, reports within 1 %, a rule of
+the game still a stop, ISS-013/014 fixable (D597); a package may be
+written fresh from the design (D598); each wave log opens with a
+results table (D599); O92 open (an order test's expectation).
 v0.5.1 built, its last wave merged (D576). **v0.5.1 scoped on `v0.5.1-prep` (2026-12-15) under the
 owner's delegation:** its [master spec](versions/v0.5.1/master-spec.md),
 [build plan](versions/v0.5.1/build-plan.md) (23 chunks, six waves)

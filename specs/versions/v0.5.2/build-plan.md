@@ -1,9 +1,12 @@
 # v0.5.2 — Build plan
 
-Status: v5 (2026-12-16): the owner's rulings on wave 1's stop: an order
-proven to commute counts as met (spec D592; Read first, chunks 3–5); a
-stop holds only its chunk and its dependents (spec D593; workflow
-deltas). v4 (2026-12-15): **approved by the owner, ready to build**
+Status: v6 (2026-12-16): the owner's rulings 5–7: goldens may change, a
+rule of the game may not (spec D597; Read first, workflow deltas, G4,
+M2, chunk 6); a package may be written fresh from the design (spec
+D598; Read first); the wave log's results table (spec D599; workflow
+deltas). v5 (2026-12-16): an order proven to commute counts as met
+(spec D592); a stop holds only its chunk and its dependents (spec
+D593). v4 (2026-12-15): **approved by the owner, ready to build**
 (spec D591, G1 done). From the [master spec](master-spec.md) (MS)
 and the approved [design](design.md) with the owner's rulings (spec
 D578–D582) and spec D583.
@@ -15,11 +18,19 @@ corrected.
 
 ## Read first
 
-- **This release is a refactor that changes no byte.** Every chunk
-  leaves every check of [MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked)
-  identical. **Never `make golden`**, never `--update` on a validator
-  report, never a generated file edited: a chunk that would need one has
-  changed behaviour; it stops and reports.
+- **This release changes no rule of the game** (spec D597). Every chunk
+  passes every check of [MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked);
+  determinism, snapshot and resume, zero allocations per tick and the
+  bench against M0 hold as before. Where keeping an accidental order or
+  value costs a chunk real work, it may change it: the goldens, the
+  validator reports (each figure within 1 % per scenario) and the
+  values the same cause moves in other tests are re-recorded by **the
+  golden procedure** (workflow deltas), never in the commit that
+  changed them. A change to an outcome, to what is lost or to what is
+  charged, a difference whose cause is not found, a report figure past
+  1 %, or a generated file edited by hand is a stop. ISS-013 and
+  ISS-014 may be fixed under this rule, each its failing test first; no
+  chunk is planned for them.
 - **Two steps per subsystem** ([MS §5](master-spec.md#5-the-structure),
   [MS §12](master-spec.md#12-the-tests)): its types separated inside
   `sim` under the checks, then moved to its package. A package move is a
@@ -27,15 +38,25 @@ corrected.
   subsystem's private state into calls to its read methods (exported,
   added on the type while it is still in `sim`), no code moved; half `b`
   moves the code, the tests following only by the compiler (imports,
-  qualified names). **A test rewrite is never in the same commit as a
-  code move.**
+  qualified names).
+- **Or written fresh** (spec D598): a chunk may write its package fresh
+  from the [design](design.md) instead of moving the old code, as long
+  as its Done when holds; its first commit says so. Half `a` is
+  unchanged, against the old code, its read methods named as the fresh
+  package names them; half `b` replaces the old code with the fresh
+  package, the tests following only by the compiler. A choice that
+  would skip or merge another chunk's work (a type-split chunk whose
+  types the fresh package writes) comes to spec-writer for a plan
+  revision first. **A test rewrite is never in the same commit as a
+  code move or a fresh package replacing the old code.**
 - **A test that cannot be converted without changing what it checks**
   goes to the owner (G7); it is never dropped or weakened.
 - **The order of effects is the invariant.** The map's
   [order table](map.md#6-the-order-of-effects-a-cut-must-keep) lists the
   orders a cut must keep; wave 1 pins each with a test shown to fail on
   its reversal. A chunk that would change an order test's expectation
-  has changed behaviour: it stops and reports.
+  stops and reports, spec D597 notwithstanding, until the owner rules
+  on spec O92.
 - **An order proven to commute counts as met** (spec D592): the commit
   message names the state each side reads and writes, shows the two
   sets disjoint and the swap passing the chunk checks' tests; it gets no
@@ -72,7 +93,7 @@ corrected.
 | G1 | The owner approves the master spec, `specs/growth.md` and this plan | owner | every chunk | done (2026-12-15, spec D591) |
 | G2 | The owner rules on O89: the per-type exceptions list's opening content ([MS §13.1](master-spec.md#131-per-type)) | owner | chunk 1 | done (2026-12-15, spec D589: every type over a limit at its count, a ceiling that only falls) |
 | G3 | Merging each gated wave into `main`, and every push | owner | the next wave's branch | standing |
-| G4 | The probe's result (chunk 6). All identical: the driver records it and the gate clears. Any difference: the owner rules before cut 2 | driver, or owner | chunk 14 | open |
+| G4 | The probe's result (chunk 6). All identical, or every difference one MS §4 allows (an accidental order or value with its cause, the reports within 1 %; determinism, snapshot and resume, allocations and the bench held; spec D597): the driver records it and the gate clears. Any other difference: the owner rules before cut 2 | driver, or owner | chunk 14 | open |
 | G5 | A cut's condition ([MS §14.3](master-spec.md#143-the-cuts)), checked by the chunk that ends the cut (cut 0: chunks 1–7; cut 1: 13; cut 2: 17; cut 3: 20; cut 4: 22; cut 5: 23; cut 6: 27) before the next cut's first chunk starts, and confirmed at that wave's gate. Met: the driver records it. Not met: work stops for the owner; no cut is dropped or narrowed by a log entry | driver, or owner | the next cut's chunks | standing |
 | G6 | **The stop after cut 3:** the driver reports to the owner after wave 8's gate; the owner says go on to cuts 4–6 in this release, or close v0.5.2 here (release gate on MS §17 items 1–9 and 14) with cuts 4–6 their own version | owner | chunks 21–27 | open |
 | G7 | A test that cannot be converted without changing what it checks (MS §12) | owner | the chunk that meets it | standing |
@@ -131,7 +152,11 @@ which holds the five guards cut 1 needs.
   `internal/sim/export_test.go` and `internal/sim/sim_test.go`'s
   helpers; `internal/deps_test.go`'s table of allowed imports; the
   ownership table and the exceptions list (chunk 1); the architecture
-  atoms named in Read first.
+  atoms named in Read first; when a chunk re-records them, the golden
+  replays (`testdata/golden/`), the committed validation reports and
+  the UI's golden streams: a chunk merging after another that
+  re-recorded them re-records again on the wave branch, by the golden
+  procedure, rather than resolving the files by hand.
 - **Order-bound files, never shared lists:** the encoder, the decoder
   and the tick's phase calls in `internal/sim` (`encode.go`,
   `decode.go`, `tick.go`); the plan's edges keep two chunks from
@@ -142,16 +167,48 @@ which holds the five guards cut 1 needs.
   (the order tests, the goldens with the snapshot sweep, the restore
   tests); `go test ./internal ./internal/detmath ./tools/quality/...` (the
   direction, determinism, per-type and ownership checks);
-  `make check-reports`; `make generate` then `git diff --exit-code`;
+  `make check-reports` (identical to the reports committed, the
+  chunk's own re-record included); `make generate` then `git diff
+  --exit-code`;
   `make quality-chunk BASE=v0.5.2-w<n>`; `doc-ids lint spec` and `doc-get
   lint plan` when `specs/` is touched; `make bench` on `first-server`
   against M0, best of three.
+- **The golden procedure** (spec D597; [MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked)
+  item 1), when a chunk changes an accidental order or value:
+  1. The commit that changes it holds code only; its message names the
+     goldens it moves and why keeping them would cost real work.
+  2. The next commit, of its own, holds the re-record and nothing else:
+     `make golden`; each moved scenario's report rewritten (`archgm
+     validate scenarios/<id>/scenario.yaml --write --hardware
+     hardware`), and the validator's fixtures (`go test
+     ./internal/validate -update`) if they moved; `make generate` (the
+     UI's golden streams); the values other tests pin that the same
+     cause moves, never an order test's (spec O92).
+  3. Its message lists each difference: the case or scenario, the hash
+     or figure, old and new, and its cause. A report figure past 1 % of
+     its committed value, a difference whose cause is not found, or one
+     that changes an outcome, what is lost or what is charged: a stop,
+     the re-record not committed.
+  4. The chunk checks run on the pair. The snapshot sweep, the
+     determinism rules, the allocation tests and the bench against M0
+     are never re-recorded or relaxed.
 - **Wave gate:** `make lint`; `make quality` (the Go tests once inside
   it, the goldens and the sweep among them); `make test-race`; `make
   generate` and `git diff --exit-code`; M1, M2, M3; G5 at a cut's last
   wave; `doc-ids lint spec`; then the documentalist sync, after the
   tests. No `QUALITY_ALLOW`: from chunk 1 on, the per-type figures are
   checks, not totals.
+- **The wave log's results table** (spec D599): each wave's log entry
+  opens with it, one row per figure, the value at this gate and at the
+  last one:
+
+  | Figure | Source |
+  |---|---|
+  | Subsystems done as packages | the ownership table (`tools/quality/ownership/owners.txt`): the owners marked done, each a package under `internal/sim/`, out of [MS §5.2](master-spec.md#52-the-subsystems)'s subsystems |
+  | `Game`'s methods | the per-type check (`tools/quality/shape`, its report from `make quality`): `Game`'s declared methods, the count of spec D595, with its ceiling |
+  | Cycles among subsystems | between packages: none, or the build fails (the compiler; `internal/deps_test.go` allows only [MS §5.3](master-spec.md#53-the-graph)'s downward imports). Among the subsystems still inside `sim`: the driver's count by the [map's method](map.md#2-how-it-was-measured-and-its-limits) (calls and field accesses read with `go/types`, each function assigned by the ownership table's files), said in the table as a hand count |
+  | Types over the limit | M3, the per-type check's report: the exceptions list's lines, their number, each type's count against its ceiling |
+  | Bench vs M0 | M1: each bench scenario's mean tick as a share of M0, the worst named |
 - **The sweep** (`make whole-game`) and `make e2e`: at the release gate
   only; `make e2e` also at wave 11's gate (the views carry the exported
   reads `view`, `session`, `avail` and `validate` use).
@@ -160,9 +217,13 @@ which holds the five guards cut 1 needs.
 - **A stop holds only its chunk** (spec D593): a stop on one chunk holds
   that chunk and the chunks that depend on it; the wave's independent
   chunks go on.
-- **Escalation:** a chunk owner who finds the work would change a golden
-  byte, a report, a schema or an order test's expectation stops and
-  reports.
+- **Escalation:** a chunk owner who finds the work would change a rule
+  of the game (an outcome, what is lost, what is charged; the two
+  issues of Read first excepted), a report figure past 1 %, the API, a
+  schema, a save's or a stream's format, or an order test's
+  expectation, or who finds a difference it cannot explain, stops and
+  reports. An accidental order or value it may change by the golden
+  procedure.
 
 ## Measurements and hand checks
 
@@ -170,7 +231,7 @@ which holds the five guards cut 1 needs.
 |---|---|---|
 | M0. `make bench` on `main` before wave 1, best of three: every bench scenario's mean tick and the Go benchmarks | the driver, before wave 1's first chunk | figures, machine; never re-measured |
 | M1. `make bench` against M0: each mean within 5 % (MS §4, item 9) | every wave gate: one run, best of three only past 5 %; the release gate: best of three | figures |
-| M2. `make check-reports` unchanged | every wave gate; the release gate | pass, or the diff |
+| M2. `make check-reports` passes against the reports as last committed; the wave's re-records listed (chunk, commit, scenarios moved, largest figure moved, all within 1 %; spec D597) | every wave gate; the release gate | pass and the re-records, or the diff |
 | M3. The per-type check's report: each exception's count against its ceiling; ceilings lowered to the counts reached (anyone may lower) | every wave gate | the list's changes |
 | M4. The architecture document against the merged code, statement by statement (an independent `reviewer` or `codebase-explorer`) | the release gate | statements checked, any false one and its fix |
 | M5. The cut's condition (G5) | the chunk that ends the cut; confirmed at its wave's gate | met, or the owner's ruling |
@@ -387,7 +448,9 @@ Architecture doc: none
   the allocation tests and `make bench` against M0. Out: committing any
   code; the probe's files are thrown away.
 - Creates: `specs/versions/v0.5.2/probe-flow.md` (what was tried, each
-  result, every difference found and where).
+  result, every difference found, where, its cause, and whether
+  [MS §4](master-spec.md#4-what-stays-identical-and-how-it-is-checked)
+  allows it).
 - Changes: none.
 - Interfaces: `keepBackEdges`, `layoutFlow`, `flowPhase` —
   `internal/sim/layout_index.go`, `internal/sim/segments.go`,
@@ -396,7 +459,8 @@ Architecture doc: none
   definition of done item 3.
 - Atoms: none expected.
 - Done when: the report exists with a result for every check; G4 is
-  cleared by the driver (all identical) or put to the owner.
+  cleared by the driver (all identical, or every difference one MS §4
+  allows) or put to the owner.
 - Verification: the checks the probe runs.
 
 ### Chunk 7 — The three leaves: `codec`, `notice`, `clock`

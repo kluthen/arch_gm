@@ -2255,3 +2255,23 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   485.** The shape tool's count is the measure; MS §13.1 said 497.
   Owner's ruling. Now in: v0.5.2
   [master spec](versions/v0.5.2/master-spec.md) §13.1.
+- **D597 (2026-12-16): goldens may change in v0.5.2; a rule of the game
+  may not.** Owner's ruling 5, stated in full in MS §4; ISS-013 and
+  ISS-014 may be fixed under it, no chunk planned (amends D594).
+  Spec-writer's reading: other tests' pinned values move with the
+  goldens, an order test's does not (O92). Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §2–§4, §12, §14, §16–§18;
+  [build plan](versions/v0.5.2/build-plan.md) Read first, workflow deltas, G4, M2, chunk 6.
+- **D598 (2026-12-16): a cut may write its package fresh from
+  `design.md` instead of moving the old code, as long as its Done when
+  holds.** Owner's ruling 6. It lifts nothing of MS §12 (spec-writer's
+  reading): the tests are converted first against the old code, and a
+  test rewrite is never in the same commit as a code move or a fresh
+  package replacing the old code. Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §2, §12, §14.3;
+  [build plan](versions/v0.5.2/build-plan.md) Read first.
+- **D599 (2026-12-16): each wave's log entry opens with a results
+  table:** subsystems done as packages, `Game`'s methods, cycles among
+  subsystems, types over the limit, bench vs M0. Owner's ruling 7. Now
+  in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) workflow deltas
+  (the figures' sources).

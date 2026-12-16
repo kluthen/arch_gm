@@ -135,6 +135,16 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   or, since D577 gives durability's extraction to the new v0.5.2, carry
   the halving into v0.5.2's definition of done. Gate
   G5 of the v0.5.1 build plan, blocks the release gate. Owner.
+- **O92 (2026-12-16) — an order test's expectation under D597
+  (v0.5.2).** D597 lets a cut change an accidental order or value. The
+  order tests (v0.5.2 MS §14.1) pin the map's cross-subsystem orders,
+  each shown to fail on its reversal. May a cut change one of those
+  orders, the test's expectation updated in the golden re-record commit
+  with its cause (a); or does a changed order test stay a stop (b,
+  spec-writer's recommendation: those orders were pinned because a cut
+  must keep them, and they are what a package written fresh under D598
+  is checked against)? Until ruled, (b) holds. Blocks nothing today.
+  Owner.
 
 ## v0.5.2's questions, closed, kept here for their IDs until its archive
 
