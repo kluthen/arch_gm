@@ -504,3 +504,46 @@ func (e *entryGame) mustAct(box int) string {
 	}
 	return e.kind
 }
+
+// arrayRates is site box i's array's I/O capacity: its disk models' rates
+// summed over the disks that serve reads (every disk when none does: the box
+// then serves nothing), the parity write penalty ignored, halved while it
+// rebuilds.
+func arrayRates(s *siteHardware, i int) (iops, mbs float64) {
+	hw := s.hw
+	a := &hw.arrays[hw.array[i]]
+	sum := func(serving bool) {
+		for k, d := range a.disks {
+			p := &hw.parts[d]
+			disk := hw.models[p.model].Disk
+			if disk == nil || (serving && (p.failed || !a.inSync[k])) {
+				continue
+			}
+			iops += float64(disk.IOPS)
+			mbs += float64(disk.MBs)
+		}
+	}
+	if sum(true); iops == 0 || mbs == 0 {
+		iops, mbs = 0, 0
+		sum(false)
+	}
+	if s.arrayState(i) == ArrayRebuilding {
+		iops, mbs = iops/2, mbs/2
+	}
+	return iops, mbs
+}
+
+// arrayCapacityGB is site box i's array's usable capacity: its disks that
+// hold data, at its smallest disk's capacity.
+func arrayCapacityGB(s *siteHardware, i int) float64 {
+	hw := s.hw
+	a := &hw.arrays[hw.array[i]]
+	n := len(a.disks)
+	smallest := int64(-1)
+	for _, d := range a.disks {
+		if disk := hw.models[hw.parts[d].model].Disk; disk != nil && (smallest < 0 || disk.CapacityGB < smallest) {
+			smallest = disk.CapacityGB
+		}
+	}
+	return float64(int64(n-a.level.Tolerates(n)) * max(smallest, 0))
+}

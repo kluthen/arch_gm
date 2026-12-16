@@ -50,11 +50,11 @@ type boxlife struct {
 
 	boxes *fleet
 	site  *siteHardware
-	disks *diskState
+	disks *disks
 }
 
 // build hands boxlife what it calls.
-func (l *boxlife) build(boxes *fleet, site *siteHardware, disks *diskState) {
+func (l *boxlife) build(boxes *fleet, site *siteHardware, disks *disks) {
 	l.boxes, l.site, l.disks = boxes, site, disks
 }
 

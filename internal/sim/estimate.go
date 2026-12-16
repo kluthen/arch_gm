@@ -143,10 +143,8 @@ func (g *Game) sourceBox(what string, depth int) int {
 	prefix, ref, _ := registry.SplitRef(what, registry.WhatData, registry.WhatImage, registry.WhatCopies)
 	switch prefix {
 	case registry.WhatData:
-		for _, d := range g.disk.data {
-			if d.id == ref {
-				return d.box
-			}
+		if k := g.disk.dataIndex(ref); k >= 0 {
+			return g.disk.dataBox(k)
 		}
 	case registry.WhatImage:
 		if i, ok := g.fleet.boxByID[ref]; ok {

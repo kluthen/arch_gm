@@ -15,7 +15,7 @@ import (
 type durability struct {
 	// disk is the boxes' disks: their I/O queues' backlogs, the data they
 	// hold and cloud object storage's month (disk.go).
-	disk diskState
+	disk disks
 	// dur is the backups: policies, copies and the transfer sequence
 	// number (durability.go).
 	dur durabilityState

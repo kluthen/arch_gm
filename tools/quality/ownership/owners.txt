@@ -3,7 +3,7 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# clock and notice are done (chunk 7); boxlife is split (chunk 8); the others
+# clock and notice are done (chunk 7); boxlife is split (chunk 8); disks is split (chunk 9); the others
 # are not yet split.
 
 owner clock
@@ -27,8 +27,13 @@ type  books internal/sim books tickCash month billTally
 owner site
 type  site internal/sim siteHardware hardwareState hwPart hwArray sitePower shopModel hwWork hwSupplier hwTicket trip knownState hwObservable
 
+# disks is a type of sim (chunk 9): its own functions are its methods and the
+# sections, in disk.go; the others reach its state through its commands and
+# reads.
 owner disks
-type  disks internal/sim diskState dataState writeRef
+type  disks internal/sim disks dataState writeRef
+files disks internal/sim/disk.go
+split disks
 
 # boxlife is a type of sim (chunk 8): its own functions are its methods, in
 # boxlife.go; the coordinator reaches its records through them.
@@ -49,7 +54,7 @@ type  market internal/sim market account contract offer push
 # Durability is one package of nine types (§8); each is held apart by this
 # check alone. The remaining types are named as the cut separates them.
 owner durability
-type  durability internal/sim durabilityState policyState copyState transfer transferFlow shipState logDay lossState restoreState restoreReq medium
+type  durability internal/sim durabilityState policyState copyState transfer transferFlow shipState logDay lossState restoreState restoreReq medium dataLoss
 
 owner monitoring
 type  monitoring internal/sim monitoring observable alertRule

@@ -74,6 +74,14 @@ type lossState struct {
 	b        float64
 }
 
+// dataLoss is one data's loss record, durability's, indexed as the data are:
+// its losses not yet restored, oldest first, and whether a settled loss failed
+// its tier's RPO or RTO objective.
+type dataLoss struct {
+	losses               []lossState
+	rpoFailed, rtoFailed bool
+}
+
 // The states of a backup_broken event, by their codes: before its time, then
 // active, revealed, ended.
 const (
@@ -162,7 +170,7 @@ func (g *Game) BrokenBackups() map[string]string {
 // up, capped at 1.
 func (g *Game) lostShare(k int) float64 {
 	var s float64
-	for _, l := range g.disk.data[k].losses {
+	for _, l := range g.dur.loss[k].losses {
 		s += l.share
 	}
 	return min(s, 1)
@@ -171,10 +179,8 @@ func (g *Game) lostShare(k int) float64 {
 // LostShare is the share of data id that is lost, 0 for none or an unknown
 // data: the omniscient view's figure.
 func (g *Game) LostShare(id string) float64 {
-	for k := range g.disk.data {
-		if g.disk.data[k].id == id {
-			return g.lostShare(k)
-		}
+	if k := g.disk.dataIndex(id); k >= 0 {
+		return g.lostShare(k)
 	}
 	return 0
 }
@@ -196,9 +202,9 @@ type LossRecord struct {
 // each data's in the order they happened: those not put back by a restore.
 func (g *Game) LossRecords() []LossRecord {
 	var out []LossRecord
-	for _, d := range g.disk.data {
+	for k, d := range g.dur.loss {
 		for _, l := range d.losses {
-			out = append(out, LossRecord{Data: d.id, Tick: l.tick, Share: l.share, Settled: l.settled, Restored: l.restored,
+			out = append(out, LossRecord{Data: g.disk.dataID(k), Tick: l.tick, Share: l.share, Settled: l.settled, Restored: l.restored,
 				RPOSecs: l.rpo, RTOSecs: l.rto, B: l.b})
 		}
 	}
@@ -207,7 +213,7 @@ func (g *Game) LossRecords() []LossRecord {
 
 // anyLost tells whether some data has a loss.
 func (g *Game) anyLost() bool {
-	return slices.ContainsFunc(g.disk.data, func(d dataState) bool { return len(d.losses) > 0 })
+	return slices.ContainsFunc(g.dur.loss, func(d dataLoss) bool { return len(d.losses) > 0 })
 }
 
 // markLost sets, on every class of the flow's input at a box holding lost
@@ -222,7 +228,7 @@ func (g *Game) markLost() {
 		cls := g.in.Journeys[out].Path
 		for k, st := range path {
 			cls[k].Lost = 0
-			if d := g.disk.dataAt[st.box]; d >= 0 {
+			if d := g.disk.dataOn(st.box); d >= 0 {
 				cls[k].Lost = g.lostShare(d)
 			}
 		}
@@ -251,14 +257,14 @@ func (g *Game) markLost() {
 // processed: said when noticed, the box left serving, its calls failing that
 // share until a restore.
 func (g *Game) loseData(k int, share float64, noticed bool, cause string) {
-	d := &g.disk.data[k]
+	d := &g.dur.loss[k]
 	if len(d.losses) >= maxLosses {
 		d.losses = slices.Delete(d.losses, 0, 1)
 	}
 	d.losses = append(d.losses, lossState{tick: g.tick, share: share, noticed: noticed})
 	if noticed {
-		g.notify(NoticeDataLost, Critical, fmt.Sprintf("Data %s is lost (%s): share %s.", d.id, cause, gbRound(share)),
-			Field{Name: "data", Value: registry.WhatData + d.id}, Field{Name: "cause", Value: cause}, Field{Name: "share", Value: gbRound(share)})
+		g.notify(NoticeDataLost, Critical, fmt.Sprintf("Data %s is lost (%s): share %s.", g.disk.dataID(k), cause, gbRound(share)),
+			Field{Name: "data", Value: registry.WhatData + g.disk.dataID(k)}, Field{Name: "cause", Value: cause}, Field{Name: "share", Value: gbRound(share)})
 	}
 	g.markReach()
 }
@@ -337,7 +343,7 @@ func (e *entryGame) Ransomware() bool {
 		g.notify(NoticeBoxEncrypted, Critical, fmt.Sprintf("Box %s is encrypted: pay or restore. Ransom note: your files are gone.", g.fleet.boxes[i].id),
 			Field{Name: "box", Value: g.fleet.boxes[i].id})
 	}
-	for k := range g.disk.data {
+	for k := range g.disk.dataCount() {
 		g.loseData(k, 1, true, causeRansomware)
 		effect = true
 	}
@@ -380,8 +386,8 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 		}
 	}
 	if dataLost {
-		for k := range g.disk.data {
-			if g.cloudBox(g.disk.data[k].box) {
+		for k := range g.disk.dataCount() {
+			if g.cloudBox(g.disk.dataBox(k)) {
 				g.loseData(k, 1, true, causeRegion)
 				effect = true
 			}
@@ -489,9 +495,9 @@ func (g *Game) lossPhase(t int64) {
 		return
 	}
 	after := g.settleAfter()
-	for k := range g.disk.data {
-		for n := range g.disk.data[k].losses {
-			if l := &g.disk.data[k].losses[n]; !l.settled && !l.covered && t >= l.tick+after {
+	for k := range g.disk.dataCount() {
+		for n := range g.dur.loss[k].losses {
+			if l := &g.dur.loss[k].losses[n]; !l.settled && !l.covered && t >= l.tick+after {
 				g.settleLoss(k, l, false, 0, 0)
 			}
 		}
@@ -520,7 +526,7 @@ type shock struct {
 func (g *Game) shocksFor(s *segment) []float64 {
 	var out []float64
 	for _, sh := range g.dur.shocks {
-		box := g.disk.data[sh.data].box
+		box := g.disk.dataBox(sh.data)
 		if slices.ContainsFunc(s.journeys, func(j journey) bool {
 			return slices.ContainsFunc(j.path, func(st pathStep) bool { return st.box == box })
 		}) {
@@ -533,7 +539,7 @@ func (g *Game) shocksFor(s *segment) []float64 {
 // arrayLostData loses the data of site box i, whose array was just lost
 // (MS v0.5 §17: a lost array loses the data on it where data is declared).
 func (g *Game) arrayLostData(i int) {
-	if k := g.disk.dataAt[i]; k >= 0 {
+	if k := g.disk.dataOn(i); k >= 0 {
 		g.loseData(k, 1, true, causeArrayLost)
 	}
 }
@@ -545,8 +551,8 @@ func (g *Game) cover(r *restoreState) {
 	if r.test || r.image {
 		return
 	}
-	for n := range g.disk.data[r.data].losses {
-		l := &g.disk.data[r.data].losses[n]
+	for n := range g.dur.loss[r.data].losses {
+		l := &g.dur.loss[r.data].losses[n]
 		l.covered = l.tick >= r.at && (r.mode != restorePartial || l.noticed)
 	}
 }
@@ -557,8 +563,8 @@ func (g *Game) uncover(r *restoreState) {
 	if r.test || r.image {
 		return
 	}
-	for n := range g.disk.data[r.data].losses {
-		g.disk.data[r.data].losses[n].covered = false
+	for n := range g.dur.loss[r.data].losses {
+		g.dur.loss[r.data].losses[n].covered = false
 	}
 }
 
@@ -572,7 +578,7 @@ func (g *Game) coverLosses(r *restoreState, o restoreOutcome, t int64) {
 	if r.test || r.image {
 		return
 	}
-	d := &g.disk.data[r.data]
+	d := &g.dur.loss[r.data]
 	var kept []lossState
 	var settling []lossState
 	var share float64
@@ -631,7 +637,7 @@ func (g *Game) recordSettled(k int, l *lossState, restored bool, rpo, rto int64,
 // the achieved RPO exceeds the target, rto_met when the achieved RTO does,
 // both when no restore settled it.
 func (g *Game) judgeLoss(k int, restored bool, rpo, rto int64) {
-	d := &g.disk.data[k]
+	d := &g.dur.loss[k]
 	t := g.dataTargets(k)
 	if t.RPO > 0 && (!restored || rpo > seconds(t.RPO)) {
 		d.rpoFailed = true
@@ -643,18 +649,18 @@ func (g *Game) judgeLoss(k int, restored bool, rpo, rto int64) {
 
 // dataTargets are data k's tier targets.
 func (g *Game) dataTargets(k int) scenario.Targets {
-	return g.sc.Architecture.Boxes[g.disk.data[k].box].Data.Targets
+	return g.sc.Architecture.Boxes[g.disk.dataBox(k)].Data.Targets
 }
 
 // objectiveData are the data's figures the tier objectives are judged on.
 func (g *Game) objectiveData() []registry.ObjectiveData {
-	if len(g.disk.data) == 0 {
+	if g.disk.dataCount() == 0 {
 		return nil
 	}
-	out := make([]registry.ObjectiveData, len(g.disk.data))
-	for k, d := range g.disk.data {
+	out := make([]registry.ObjectiveData, g.disk.dataCount())
+	for k, d := range g.dur.loss {
 		t := g.dataTargets(k)
-		out[k] = registry.ObjectiveData{ID: d.id, RPO: t.RPO, RTO: t.RTO, RPOFailed: d.rpoFailed, RTOFailed: d.rtoFailed,
+		out[k] = registry.ObjectiveData{ID: g.disk.dataID(k), RPO: t.RPO, RTO: t.RTO, RPOFailed: d.rpoFailed, RTOFailed: d.rtoFailed,
 			Unsettled: slices.ContainsFunc(d.losses, func(l lossState) bool { return !l.settled })}
 	}
 	return out
@@ -674,12 +680,12 @@ func (g *Game) eventTargetBackup(target string) (int, bool) {
 	prefix, id, _ := registry.SplitRef(target, registry.WhatData, registry.WhatImage)
 	switch prefix {
 	case registry.WhatData:
-		if k := slices.IndexFunc(g.disk.data, func(d dataState) bool { return d.id == id }); k >= 0 {
+		if k := g.disk.dataIndex(id); k >= 0 {
 			return k, true
 		}
 	case registry.WhatImage:
 		if i, ok := g.fleet.boxByID[id]; ok && g.hasImage(i) {
-			return len(g.disk.data) + i, true
+			return g.disk.dataCount() + i, true
 		}
 	}
 	return 0, false
@@ -691,7 +697,7 @@ func (g *Game) eventTargetData(target string) (int, bool) {
 	if !ok {
 		return 0, false
 	}
-	k := slices.IndexFunc(g.disk.data, func(d dataState) bool { return d.id == id })
+	k := g.disk.dataIndex(id)
 	return k, k >= 0
 }
 
@@ -699,7 +705,7 @@ func (g *Game) eventTargetData(target string) (int, bool) {
 // scenario order, its losses, a count then each, then whether a settled loss
 // failed its rpo_met and its rto_met.
 func (g *Game) encodeLosses(e *encoder) {
-	for _, d := range g.disk.data {
+	for _, d := range g.dur.loss {
 		e.Int(int64(len(d.losses)))
 		for _, l := range d.losses {
 			e.Int(l.tick)
@@ -725,18 +731,18 @@ func (g *Game) encodeLosses(e *encoder) {
 // decodeLosses reads what encodeLosses writes, refusing a count above its
 // cap, a tick beyond the game's, and a figure out of range.
 func (g *Game) decodeLosses(d *decoder) {
-	for k := range g.disk.data {
-		dt := &g.disk.data[k]
+	for k := range g.disk.dataCount() {
+		dt := &g.dur.loss[k]
 		dt.losses = nil
 		n := d.Count(8)
 		if d.Err() == nil && n > maxLosses {
-			d.Fail("durability: data %s has %d losses, more than %d", dt.id, n, maxLosses)
+			d.Fail("durability: data %s has %d losses, more than %d", g.disk.dataID(k), n, maxLosses)
 		}
 		for range n {
 			if d.Err() != nil {
 				return
 			}
-			dt.losses = append(dt.losses, g.decodeLoss(d, dt.id))
+			dt.losses = append(dt.losses, g.decodeLoss(d, g.disk.dataID(k)))
 		}
 		dt.rpoFailed, dt.rtoFailed = d.Bool(), d.Bool()
 	}
@@ -747,7 +753,7 @@ func (g *Game) decodeLosses(d *decoder) {
 		switch {
 		case d.Err() != nil:
 			return
-		case sh.data < 0 || sh.data >= len(g.disk.data) || !detmath.IsFinite(sh.b) || sh.b <= 0 || sh.b > 1:
+		case sh.data < 0 || sh.data >= g.disk.dataCount() || !detmath.IsFinite(sh.b) || sh.b <= 0 || sh.b > 1:
 			d.Fail("durability: a shock out of range")
 			return
 		}

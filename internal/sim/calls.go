@@ -85,10 +85,7 @@ func (g *Game) DiskCapacityGB(i int) (float64, bool) { return g.capacityGB(i) }
 // is. False for any other box, and while no day of the month has been
 // counted yet.
 func (g *Game) StorageSoFar(i int) (money.Amount, bool) {
-	for n, c := range g.disk.clouds {
-		if c != i {
-			continue
-		}
+	if gbDays, ok := g.disk.gbDaysOf(i); ok {
 		now := g.Now().UTC()
 		month := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 		from := max(month.Unix(), g.clock.Start())
@@ -97,7 +94,7 @@ func (g *Game) StorageSoFar(i int) (money.Amount, bool) {
 		}
 		days := float64(month.AddDate(0, 1, 0).Sub(month) / (24 * time.Hour))
 		price := g.fleet.sizeOf(g.fleet.boxes[i].billed).PriceGBMonth
-		return money.Amount(math.Floor(g.disk.gbDays[n] / days * float64(price))), true
+		return money.Amount(math.Floor(gbDays / days * float64(price))), true
 	}
 	return 0, false
 }
