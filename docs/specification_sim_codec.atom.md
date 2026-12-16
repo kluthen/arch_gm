@@ -1,6 +1,6 @@
 ---
 id: specification_sim_codec
-status: DRAFT
+status: REVIEW
 version: 0.5
 tags: [v0.5.2]
 parents:

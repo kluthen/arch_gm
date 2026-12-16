@@ -1,6 +1,6 @@
 ---
 id: specification_sim_clock
-status: DRAFT
+status: REVIEW
 tags: [v0.5.2]
 parents:
   - [[rule_real_utc_calendar]]

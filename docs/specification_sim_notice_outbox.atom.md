@@ -1,6 +1,6 @@
 ---
 id: specification_sim_notice_outbox
-status: DRAFT
+status: REVIEW
 type: SPECIFICATION
 version: 0.5
 priority: 2

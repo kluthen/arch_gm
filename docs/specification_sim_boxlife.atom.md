@@ -1,6 +1,6 @@
 ---
 id: specification_sim_boxlife
-status: DRAFT
+status: REVIEW
 layer: ARCHITECTURE
 version: 0.5
 priority: 2
