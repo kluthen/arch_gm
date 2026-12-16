@@ -969,7 +969,7 @@ Record: 13a 0817ecf3 (merge bbb6de7e), 13b f72cec09 (merge 04166f55), moved, not
 
 ### Chunk 14 — The plan's handles: the flow's values in `traffic`
 
-Status: planned
+Status: merged (w5, a7b8ad18)
 Wave: 5
 Owner: senior (the save's round trip of `gates` and `back_edges`; the classes' summation order)
 Depends on: chunk 13; G4
@@ -1032,6 +1032,8 @@ Architecture doc: §3.4, §3.6, §6
 - Verification: chunk checks, plus `make bench` against M0, best of
   three, api-gateway's mean within 5 % (M1): the chunk's point.
 - Split rule: none; as chunk 8.
+
+Record: 14ac1e80 (merge a7b8ad18), today's bytes kept, no re-record. Differs from the spec: `gates` written traffic, market, traffic, market (the push count and the blocked as market free functions in `gates.go`; MS §11.2 says two parts of traffic, one of market; bytes identical); `Ask` returns the blocked demand (MS §7.2 shows none); `flowPlan` left the coordinator's, not `traffic`'s. Reported in the wave log, for spec-writer and the sync.
 
 ### Chunk 15 — The marks once, the layout at one place
 
