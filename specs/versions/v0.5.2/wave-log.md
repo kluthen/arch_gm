@@ -1622,3 +1622,21 @@ one go).
   created; `traffic.Insert`; `dur.relayout` kept; architecture.md §7's
   tick-cost line. Routed to the architect for the fill's design.
   Figures: see the chunk's line at merge (agent-stats chunk 16).
+- **The fill decided** (architect, design §4.3, 180822d5): variant (g),
+  `traffic` fills each reached box's entry in place at `Run`'s start
+  through concrete `*boxes.Fleet`, `*boxlife.Boxlife`, `*disks.Disks`
+  handed at `Build` (design §2.4 already said concrete; the WIP's
+  interface was the cost); `disks.Input(b, writes, fb *flow.Box)` for
+  that call only; `Written()` concrete. Measured on scratch copies off
+  the WIP, interleaved ×4 with the wave base: first-server 347.5 vs
+  base 347.2 (M0 +1.0 %), api-gateway +0.7 %; `BenchmarkTick` ~+5 % vs
+  base (not gating, D607). Rejected: (c) the coordinator writes the
+  input; (d), (e) cost; (f) a revision-kept cache of box facts, a
+  second copy of state. Not costly to reverse: the driver's call under
+  the owner's hand-over. **Spec D620** (spec-writer, fae65f8c), plan
+  v25: chunk 16's Scope/Interfaces/Done when; chunk 17 makes chunk 15's
+  downward `siteMarks`/`lifeMarks` concrete (or says why), the
+  `traffic` imports delta corrected. Capture
+  `specification_sim_traffic_transfers` reworded (documentalist,
+  d8eb7893). For the owner's end review: D620.
+- **Chunk 16 resumed** by a fresh senior-executor from b1a736cb.

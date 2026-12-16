@@ -1111,7 +1111,7 @@ Architecture doc: §4, §7
 
 ### Chunk 16 — Transfers described to the flow
 
-Status: blocked (on the boxes' input fill: the bench over M1)
+Status: in progress (resumed from WIP b1a736cb, spec D620)
 Wave: 6
 Owner: senior (the transfers' admitted shares and the disk queue after the run)
 Depends on: chunk 15
