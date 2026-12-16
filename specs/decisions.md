@@ -2283,3 +2283,10 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   resumes if it can finish that. Owner's ruling on chunk 5 only (chunk 4: O93).
   Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunk 5, Read first;
   [map](versions/v0.5.2/map.md) §6; [master spec](versions/v0.5.2/master-spec.md) §14.1, §17.
+- **D601 (2026-12-16): the architect's wave 1 findings ruled as
+  proposed** ("ok agreed with the architect"): chunk 8 marks only
+  `boxlife` split, `boxes` at chunk 11, each mark with its owner's
+  `files` records; chunk 9 moves `dataState`'s loss fields to
+  durability; only `sim` imports its nested packages (aliases); the
+  table gaps; imports widened by creating chunks; the cycles count. Now
+  in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) v8.
