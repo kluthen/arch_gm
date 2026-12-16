@@ -27,7 +27,7 @@ A save keeps the previous tick's load on each back edge, so a cycle replays acro
 - Decoding refuses a value negative or not finite and a count different from the running list's length; entry i belongs to the push at position i of the list.
 
 ## TECHNICAL INTERFACE
-internal/sim/layout_index.go (the section, its presence condition, encoder and decoder, with the back-edge marks); internal/sim/encode.go and decode.go (its place in optionalSections).
+internal/sim/layout_index.go (the section, its presence condition and the back-edge marks), internal/sim/traffic.go (the back edges' values: its parts, EncodeBacks and DecodeBacks); internal/sim/encode.go and decode.go (its place in optionalSections).
 
 ## EXPECTATION
 - A scenario without a cycle has no back_edges section.

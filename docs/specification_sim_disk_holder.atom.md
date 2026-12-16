@@ -23,7 +23,7 @@ Whatever stores bytes on a box (copies, transfers, restores, logs) tells the dis
 - Until the holders are cut (a later chunk), the stored totals are still recomputed by durability through disks' addStored command, and Holder is not yet declared.
 
 ## TECHNICAL INTERFACE
-internal/sim/disk.go (the interface, once declared); implemented by the durability types (copies, transfers, restores) and the logs.
+internal/sim/disks/disks.go (the interface, once declared); implemented by the durability types (copies, transfers, restores) and the logs.
 
 ## EXPECTATION
 - With holders declared, a total equals the one the single recomputation gave, to the last digit.
