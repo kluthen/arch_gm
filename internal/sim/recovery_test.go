@@ -25,7 +25,7 @@ func imageOf(extra ...string) map[string]string {
 func encrypt(t *testing.T, g *Game, id string) int {
 	t.Helper()
 	i := boxIndex(t, g, id)
-	g.rec(i).encrypted = true
+	g.boxlife.record(i).encrypted = true
 	g.changeBox(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
 	return i
 }
@@ -116,7 +116,7 @@ func TestImageRestoreOnALostArrayEndsWithTheArrayInSync(t *testing.T) {
 	}
 	// A save in the middle resumes to the same state.
 	r := roundTrip(t, g)
-	if !r.RestoreRunning(boxApp) || r.rec(boxApp).kind != recoveryImage {
+	if !r.RestoreRunning(boxApp) || r.boxlife.record(boxApp).kind != recoveryImage {
 		t.Error("the restored game lost the image restore")
 	}
 	for g.RestoreRunning(boxApp) {
@@ -196,7 +196,7 @@ func TestPowerCutFailsARestoreAndTheBoxIsBackDown(t *testing.T) {
 		t.Fatalf("notices %+v; want restore_failed power_lost", ns)
 	}
 	if g.BoxState(boxApp) != registry.BoxDown || g.RestoreRunning(boxApp) || len(g.dur.transfers) != 0 || len(g.dur.copies) != copies ||
-		g.rec(boxApp).kind != recoveryNone {
+		g.boxlife.record(boxApp).kind != recoveryNone {
 		t.Errorf("box %v, restores %+v, transfers %d, copies %d", g.BoxState(boxApp), g.dur.restores, len(g.dur.transfers), len(g.dur.copies))
 	}
 	g.hardware.powerReturns(0, g.tick, g)
@@ -236,7 +236,7 @@ func TestImageRestoreCarriesOnAndFailsWhenTheArrayIsLostAtItsEnd(t *testing.T) {
 	if n, ok := noticeOf(ns, NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "array_lost" {
 		t.Fatalf("notices %+v; want restore_failed array_lost", ns)
 	}
-	if g.BoxState(boxApp) != registry.BoxDown || g.ArrayState(boxApp) != ArrayLost || g.rec(boxApp).kind != recoveryNone {
+	if g.BoxState(boxApp) != registry.BoxDown || g.ArrayState(boxApp) != ArrayLost || g.boxlife.record(boxApp).kind != recoveryNone {
 		t.Errorf("box %v, array %s", g.BoxState(boxApp), g.ArrayState(boxApp))
 	}
 }
@@ -317,14 +317,14 @@ func TestReinstallOfACloudBox(t *testing.T) {
 		t.Errorf("restores %+v", v)
 	}
 	r := roundTrip(t, g)
-	if !r.reinstalling(i) || !r.encrypted(i) {
+	if !r.boxlife.reinstalling(i) || !r.encrypted(i) {
 		t.Error("a save mid-reinstall lost it")
 	}
 	h := roundTrip(t, g)
 	h.RegionOutage(i)
 	if n, ok := noticeOf(h.TakeNotices(), NoticeRestoreFailed); !ok || fieldOf(n, "reason") != "region_outage" || h.BoxState(i) != registry.BoxDown ||
 		fieldOf(n, "policy") != "" || fieldOf(n, "from") != "" || fieldOf(n, "at") != "" ||
-		!h.encrypted(i) || h.reinstalling(i) {
+		!h.encrypted(i) || h.boxlife.reinstalling(i) {
 		t.Errorf("a region's outage: %v encrypted %v", h.BoxState(i), h.encrypted(i))
 	}
 	stepTo(t, g, start+4*3600-1)
@@ -383,10 +383,10 @@ func TestImageRestoreOfACloudBox(t *testing.T) {
 // @test-link [[specification_sim_recovery_record]]
 func TestDecodeRefusesAnInconsistentRecovery(t *testing.T) {
 	for name, edit := range map[string]func(g *Game, i int){
-		"an encrypted box up":    func(g *Game, i int) { g.rec(i).encrypted = true },
+		"an encrypted box up":    func(g *Game, i int) { g.boxlife.record(i).encrypted = true },
 		"restoring with nothing": func(g *Game, i int) { g.fleet.boxes[i].state = registry.BoxRestoring },
 		"a reinstall, box up": func(g *Game, i int) {
-			g.rec(i).kind, g.rec(i).before, g.rec(i).end = recoveryReinstall, registry.BoxDown, g.tick+10
+			g.boxlife.record(i).kind, g.boxlife.record(i).before, g.boxlife.record(i).end = recoveryReinstall, registry.BoxDown, g.tick+10
 		},
 	} {
 		g := cloudRecoveryGame(t)

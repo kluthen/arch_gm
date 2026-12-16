@@ -246,7 +246,7 @@ func (g *Game) keepIO(i int, o *flow.BoxOutput) {
 
 // dropIO drops box i's I/O backlog with its processor's, when it changes
 // state.
-func (g *Game) dropIO(i int) { g.disk.ioBacklog[i] = 0 }
+func (d *diskState) dropIO(i int) { d.ioBacklog[i] = 0 }
 
 // addWrites adds the tick's writes to the minute's: each writing class's
 // admitted calls times its KB, at a box holding data. Elsewhere they are

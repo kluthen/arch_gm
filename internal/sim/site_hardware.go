@@ -50,7 +50,7 @@ type hwPorts interface {
 	changeBox(i int, c registry.BoxChange, from int64, player bool)
 	runs(i int) bool
 	OwnAction(i int) (OwnAction, bool)
-	// Durability: a box's encryption, an array's data lost.
+	// A box's encryption (boxlife's), an array's data lost (durability's).
 	encrypted(i int) bool
 	arrayLostData(i int)
 	// The flow plan: each call's reach marked again.

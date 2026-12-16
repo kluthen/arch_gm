@@ -89,31 +89,20 @@ func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
 	return e.g.hardware.startOutage(site, e.g.drawDuration(e.origin, d), e.g.tick, e.g)
 }
 
-// changeBox is box i's change of state to c.To from tick from (the box's
-// own part: fleet.change), across the subsystems in this order: the
-// hardware's end of its boot, the box's change, its disk's I/O queue
-// dropped.
+// changeBox is box i's change of state to c.To from tick from, by command
+// or fault: boxlife's change, the hardware's end of its boot, the box, its
+// disk's I/O queue dropped. The site hardware's port.
 func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
-	g.hardware.endBoot(i)
-	g.fleet.change(i, c, from, player)
-	g.dropIO(i)
+	g.boxlife.change(i, c, from, player)
 }
 
-// complete applies box i's completion: the box up, at the size it is billed
-// at, and the player's own restart or resize announced. A completion whose
-// generation is no longer the box's is dropped unapplied. A site box that
-// cannot run, for a failed part, goes back down instead, with no return
-// and nothing announced.
+// complete applies box i's completion (boxlife's): the box up, at the size
+// it is billed at, and the player's own restart or resize announced. A
+// completion whose generation is no longer the box's is dropped unapplied.
+// A site box that cannot run, for a failed part, goes back down instead,
+// with no return and nothing announced.
 func (g *Game) complete(i int, gen int64) {
-	if !g.fleet.due(i, gen, g.tick) {
-		return
-	}
-	g.hardware.endBoot(i)
-	if !g.runs(i) {
-		g.changeBox(i, registry.BoxChange{To: registry.BoxDown}, g.tick, false)
-		return
-	}
-	if kind, own := g.fleet.complete(i); own {
+	if kind, own := g.boxlife.complete(i, gen, g.tick); own {
 		g.actionCompleted(kind, g.fleet.boxes[i].id)
 	}
 }

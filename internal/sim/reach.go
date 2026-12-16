@@ -144,30 +144,6 @@ func (g *Game) markReach() {
 	g.markWorkloadReach()
 }
 
-// serves tells whether box i serves this tick: up and reached by one of
-// its callers.
-func (g *Game) serves(i int) bool {
-	return g.fleet.boxes[i].state == registry.BoxUp && g.reachedByCallers(i)
-}
-
-// flowServes tells whether box i is in the flow's service this tick: it
-// serves, or it is restoring, serving only the restore's classes (MS v0.5
-// §15.5; the others are marked unreached).
-func (g *Game) flowServes(i int) bool {
-	st := g.fleet.boxes[i].state
-	return (st == registry.BoxUp || st == registry.BoxRestoring) && g.reachedByCallers(i)
-}
-
-// reachedByCallers tells whether one of box i's callers reaches it, or it
-// has none: no region outage cuts it off (durability's), and the
-// hardware's reach flag (siteHardware.reached).
-func (g *Game) reachedByCallers(i int) bool {
-	if g.regionBlocks(i) {
-		return false
-	}
-	return g.hardware.reached(i)
-}
-
 // reached is box i's reach flag, true without hardware or before the
 // flags are set.
 func (s *siteHardware) reached(i int) bool {
@@ -214,10 +190,10 @@ func (s *siteHardware) gearWorks(k int, kind string, noneEnough bool) bool {
 }
 
 // PlayerReaches tells whether the player reaches box i, its metrics and a
-// remote action: not while a region outage cuts it off (durability's);
-// then the hardware's say (siteHardware.playerReaches).
+// remote action: not while a region outage cuts it off (boxlife's); then
+// the hardware's say (siteHardware.playerReaches).
 func (g *Game) PlayerReaches(i int) bool {
-	if g.regionBlocks(i) {
+	if g.boxlife.regionBlocks(i) {
 		return false
 	}
 	return g.hardware.playerReaches(i)

@@ -322,9 +322,8 @@ func (e *entryGame) Ransomware() bool {
 		if !g.hasImage(i) {
 			continue
 		}
-		wasEncrypted := g.encrypted(i)
-		g.rec(i).encrypted = true
-		if g.restoreAt(i) >= 0 || g.reinstalling(i) {
+		wasEncrypted := g.boxlife.encrypt(i)
+		if g.restoreAt(i) >= 0 || g.boxlife.reinstalling(i) {
 			effect = true
 		}
 		g.failRestoreInto(i, reasonRansomware)
@@ -363,9 +362,6 @@ func (g *Game) spared(c copyState) bool {
 // cloudBox tells whether box i is rented in the cloud: it stands on no site.
 func (g *Game) cloudBox(i int) bool { return g.hardware.place(i) == outside }
 
-// regionBlocks tells whether a region outage in progress cuts box i off.
-func (g *Game) regionBlocks(i int) bool { return g.dur.regionUntil > 0 && g.cloudBox(i) }
-
 // RegionOutage starts a cloud region's outage (MS v0.5 §17): every cloud box
 // stops serving and cannot be reached until it ends, its state unchanged, a
 // restore it reaches failed; with dataLost their data and copies are gone.
@@ -373,8 +369,8 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 	g := e.g
 	end := g.tick + g.drawDuration(e.origin, d)
 	effect := false
-	if end > g.dur.regionUntil {
-		g.dur.regionUntil, effect = end, true
+	if g.boxlife.startRegionOutage(end) {
+		effect = true
 		g.notify(NoticeRegionOutage, Warning, fmt.Sprintf("The cloud region is out until about %s.", registry.InstantText(g.clock.Instant(end))),
 			Field{Name: "until", Value: registry.InstantText(g.clock.Instant(end))})
 	}
@@ -486,8 +482,7 @@ func (g *Game) regionLogs() bool {
 // loss a restore in progress covers waits for its end, and one whose restore
 // failed settles at the first tick after.
 func (g *Game) lossPhase(t int64) {
-	if g.dur.regionUntil > 0 && t >= g.dur.regionUntil {
-		g.dur.regionUntil = 0
+	if g.boxlife.endRegionOutage(t) {
 		g.markReach()
 	}
 	if !g.anyLost() {
@@ -776,13 +771,12 @@ func (g *Game) decodeLoss(d *decoder, id string) lossState {
 	return l
 }
 
-// The broken backups' group (group 8): each backup_broken event's state; and
-// the region outage's end tick, 0 for none, which the section also keeps.
+// The broken backups' group (group 8): each backup_broken event's state.
+// The section then keeps the region outage's end tick, boxlife's part.
 func (g *Game) encodeBroken(e *encoder) {
 	for _, b := range g.dur.broken {
 		e.Byte(uint8(b.state))
 	}
-	e.Int(g.dur.regionUntil)
 }
 
 // decodeBroken reads what encodeBroken writes.
@@ -790,9 +784,5 @@ func (g *Game) decodeBroken(d *decoder) {
 	g.dur.broken = g.brokenEvents()
 	for i := range g.dur.broken {
 		g.dur.broken[i].state = brokenPhase(d.Enum(uint8(brokenStates), "broken backup state"))
-	}
-	g.dur.regionUntil = d.Int()
-	if d.Err() == nil && g.dur.regionUntil < 0 {
-		d.Fail("durability: a region outage ends at tick %d", g.dur.regionUntil)
 	}
 }
