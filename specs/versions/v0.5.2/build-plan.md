@@ -573,7 +573,7 @@ Architecture doc: §2, §3, §6
 
 ### Chunk 8 — `boxlife`: one guarded route for a box's state
 
-Status: built (blocked on the completion row's ruling, 2026-12-16)
+Status: merged (w2, f948918d)
 Wave: 2
 Owner: senior (the order of a box's change and of a restore's start and end; every transition's generation)
 Depends on: chunks 1, 3, 4, 7
@@ -626,6 +626,10 @@ Architecture doc: §3.1, §3.3, §4, §6
 - Verification: chunk checks.
 - Split rule: none; its many files are one change of order, and its
   projected peak is under budget.
+- Record: e9d87fc9, merged f948918d. The completion guard allows down
+  (a crash's auto-recovery), where MS §6.2 said restarting and resizing
+  only; reported by the chunk owner, the spec corrected (spec D604).
+  `boxlife`'s field inside the embedded `durability` struct (spec D605).
 
 ### Chunk 9 — `disks` out of durability
 

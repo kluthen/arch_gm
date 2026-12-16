@@ -619,3 +619,14 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   "down (auto-recovery), restarting, resizing, when due" (fix the
   spec); `boxlife` stays in the embedded `durability` struct (no G8
   raise). Sent to spec-writer.
+- **D604, D605** (spec-writer, e281efdb; plan v11): MS §6.2 and design
+  §3.2's completion row corrected; chunks 8 and 13 name the field's
+  place. **Chunk 8 merged** by the driver (f948918d). For the wave
+  sync, added: `specification_sim_boxlife`'s completion rule to D604's
+  wording, and the names chunk 8 ended with (`boxlife`: `change`,
+  `complete`, `startRecovery`, `endRecovery`, `endDataRestore`; the
+  questions `runs`, `serves`, `flowServes`, `reachedByCallers`,
+  `regionBlocks`, `hasPower`, `encrypted`; `fleet.setState` the one
+  state route). Figures (with the ruling's spec-writer): 2 agents, 87
+  tool calls, 11.3M tokens in / 86k out, max context 199k, $5.21 at API
+  prices.
