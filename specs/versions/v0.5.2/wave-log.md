@@ -1360,3 +1360,11 @@ to finish in one go).
   chunk 317.8 ns/tick (−4 %).
   Figures: 1 agents, 45 tool calls, 3.1M tokens in / 27k out, max context 95k, $0.79 at API prices
 - **G5 (cut 1):** met at chunk 13; confirmed at this wave's gate.
+- **Owner, 2026-12-16 (during chunk 14):** "there are no saved games
+  (or existing ones don't matter anyway)". Relayed to chunk 14's owner:
+  a change to the save's bytes is no longer a stop; determinism,
+  snapshot and resume, allocations, the order tests (D603) and the
+  outcomes still hold; moved bytes go through the golden procedure;
+  keeping today's bytes still preferred when cheap. For spec-writer to
+  record as a ruling (with the memory "saves disposable until v1.0")
+  and revise Read first / the escalation delta.
