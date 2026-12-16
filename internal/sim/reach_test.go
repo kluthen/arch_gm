@@ -284,9 +284,9 @@ func TestACloudBoxKeepsServingWhenItsCallerIsCutOff(t *testing.T) {
 	g := powerGame(t)
 	fail(t, g, "line1")
 	step(t, g, 1)
-	if !g.in.Boxes[g.inBox[boxDB]].Serves || g.in.Boxes[g.inBox[boxApp]].Serves || g.fleet.boxMinute[boxDB].Up != 1 {
+	if !g.in.Boxes[g.inBox[boxDB]].Serves || g.in.Boxes[g.inBox[boxApp]].Serves || g.fleet.BoxMinute(boxDB).Up != 1 {
 		t.Errorf("office offline: database serves %v, server %v, database up ticks %d; want yes, no, 1",
-			g.in.Boxes[g.inBox[boxDB]].Serves, g.in.Boxes[g.inBox[boxApp]].Serves, g.fleet.boxMinute[boxDB].Up)
+			g.in.Boxes[g.inBox[boxDB]].Serves, g.in.Boxes[g.inBox[boxApp]].Serves, g.fleet.BoxMinute(boxDB).Up)
 	}
 }
 

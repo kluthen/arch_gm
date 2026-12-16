@@ -34,7 +34,8 @@ func TestSameTickOrder(t *testing.T) {
 			game: func(t *testing.T) (*Game, int64) {
 				g := newHardwareGame(t, Options{WithoutFailureDraws: true})
 				const at = 700
-				g.fleet.boxes[1].pending, g.fleet.boxes[0].pending = at, at
+				g.forceBoxPending(1, at)
+				g.forceBoxPending(0, at)
 				g.hardware.hw.parts[partP1].pending, g.hardware.hw.parts[partD1].pending = at, at
 				g.hardware.hw.sites[0].cutEnd = at
 				g.afterSite(0)
@@ -56,7 +57,7 @@ func TestSameTickOrder(t *testing.T) {
 				g := newHardwareGame(t, Options{WithoutFailureDraws: true})
 				const at = 700
 				app := boxIndex(t, g, "app")
-				g.fleet.boxes[app].pending = at
+				g.forceBoxPending(app, at)
 				g.hardware.hw.sites[0].cutEnd = at
 				g.hardware.hw.tickets = append(g.hardware.hw.tickets, hwTicket{part: partP1, expected: at, status: ticketOpen, knownAt: -1, closed: -1})
 				g.hardware.hw.orders = append(g.hardware.hw.orders, order{count: 1, at: at})
@@ -115,7 +116,7 @@ func TestSameTickOrder(t *testing.T) {
            started: "2027-01-01T00:00:00Z", invoicing: monthly}
 `
 				_, g := loadContract(t, s)
-				if !g.books.dayCash {
+				if !g.books.DayCash() {
 					t.Fatal("the contract game has no daily batch")
 				}
 				first := tickOf(t, g, "2027-02-01T00:00:00Z")
@@ -184,13 +185,13 @@ func describe(g *Game, e entry) string {
 		switch {
 		case e.kind == entryContract:
 			return "contract step"
-		case g.books.dayCash:
+		case g.books.DayCash():
 			return "daily batch"
 		}
 		return "billing"
 	case classCompletion:
 		if e.kind == entryCompletion {
-			return "completion " + g.fleet.boxes[e.seq].id
+			return "completion " + g.fleet.ID(int(e.seq))
 		}
 		on := fmt.Sprint(e.seq)
 		switch e.kind {
@@ -201,7 +202,7 @@ func describe(g *Game, e entry) string {
 		case entryTicket:
 			on = ticketID(int(e.seq))
 		case entryRebuild:
-			on = g.fleet.boxes[e.seq].id
+			on = g.fleet.ID(int(e.seq))
 		}
 		return "hardware " + hardwareRanks[e.kind] + " " + on
 	case classEvent:

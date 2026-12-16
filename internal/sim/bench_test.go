@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -316,8 +315,8 @@ func restoreData(b testing.TB, g *Game) {
 	if err != nil {
 		b.Fatal(err)
 	}
-	for _, id := range slices.Sorted(maps.Keys(g.fleet.boxByID)) {
-		i := g.fleet.boxByID[id]
+	for _, id := range slices.Sorted(slices.Values(g.fleet.IDs())) {
+		i, _ := g.fleet.Index(id)
 		var fields map[string]string
 		switch {
 		case strings.HasPrefix(id, "db-"):

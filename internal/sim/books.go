@@ -87,6 +87,25 @@ func (b *books) addExpense(l scenario.Expense) {
 	}
 }
 
+// Ledger is the ledger the books keep.
+func (b *books) Ledger() *ledger.Ledger { return b.ledger }
+
+// NextBilling is the tick of the next billing.
+func (b *books) NextBilling() int64 { return b.nextBilling }
+
+// DayCash tells whether the game has day-level cash, so a daily batch.
+func (b *books) DayCash() bool { return b.dayCash }
+
+// NextBatch is the tick of the next daily batch, −1 without day-level cash.
+func (b *books) NextBatch() int64 { return b.nextBatch }
+
+// Expenses are the first_of_month expense lines, in file order, those
+// offers added last.
+func (b *books) Expenses() []ledger.ExpenseLine { return b.expenses }
+
+// Invoices are the contract invoices issued and not yet paid.
+func (b *books) Invoices() *ledger.Open { return &b.invoices }
+
 // nextCashBatch is the tick the next cash batch is due at: the daily batch
 // with day-level cash, else the month's billing.
 func (b *books) nextCashBatch() int64 {

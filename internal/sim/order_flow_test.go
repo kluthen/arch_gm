@@ -262,9 +262,9 @@ func TestOrderEgressBeforeFinish(t *testing.T) {
 	g.dur.transfers[0] = moving
 	g.dur.transfers = append(g.dur.transfers, done)
 	g.dur.egressUsed = 20
-	before := len(g.books.ledger.Journal().Entries(0))
+	before := len(g.books.Ledger().Journal().Entries(0))
 	g.runPhase(tickOf(t, g, "2027-02-01T00:00:00Z"))
-	es := g.books.ledger.Journal().Entries(before)
+	es := g.books.Ledger().Journal().Entries(before)
 	want := []money.Amount{-money.Amount(70 * 90_000), -money.Amount(50 * 90_000)}
 	var got []money.Amount
 	for _, e := range es {
@@ -326,7 +326,7 @@ func TestOrderWaysBeforeLayout(t *testing.T) {
 	g := backupGame(t, mainToCloud)
 	g.Queue(Action{Kind: "backup", Target: "main-full"})
 	step(t, g, 2)
-	g.fleet.boxes[boxIndex(t, g, "db-main-1")].state = registry.BoxDown
+	g.forceBoxState(boxIndex(t, g, "db-main-1"), registry.BoxDown)
 	g.runPhase(g.Tick() + 1)
 	if len(g.dur.transfers) != 0 || g.dur.relayout {
 		t.Errorf("%d transfers, relayout pending %v; want the run failed and the flow laid out without it", len(g.dur.transfers), g.dur.relayout)

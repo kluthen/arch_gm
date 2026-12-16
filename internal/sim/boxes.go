@@ -48,9 +48,9 @@ type entryGame struct {
 var _ registry.Game = (*entryGame)(nil)
 
 func (e *entryGame) Tick() int64                        { return e.g.tick }
-func (e *entryGame) BoxState(box int) registry.BoxState { return e.g.fleet.state(box) }
-func (e *entryGame) BoxSize(box int) string             { return e.g.fleet.size(box) }
-func (e *entryGame) BootTime(box int) time.Duration     { return e.g.fleet.bootTime(box) }
+func (e *entryGame) BoxState(box int) registry.BoxState { return e.g.fleet.State(box) }
+func (e *entryGame) BoxSize(box int) string             { return e.g.fleet.Size(box) }
+func (e *entryGame) BootTime(box int) time.Duration     { return e.g.fleet.BootTime(box) }
 func (e *entryGame) Change(box int, c registry.BoxChange) {
 	e.g.changeBox(box, c, e.g.tick, e.player)
 	e.last, e.changed = c, true
@@ -132,7 +132,7 @@ func (g *Game) complete(i int, gen int64) {
 // for its boot time, its backlog dropped; no one's change, so nothing
 // announces it.
 func (g *Game) oom(i int, t int64) {
-	g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: g.fleet.bootTime(i)}, t+1, false)
+	g.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: g.fleet.BootTime(i)}, t+1, false)
 }
 
 // fire fires event i on its target, or occurrence n of a background event,
@@ -231,25 +231,25 @@ func (g *Game) Queue(a Action) {
 
 // Boxes lists the box ids, in scenario order: a box's index is its place
 // here.
-func (g *Game) Boxes() []string { return g.fleet.ids() }
+func (g *Game) Boxes() []string { return g.fleet.IDs() }
 
 // BoxState is box i's state.
-func (g *Game) BoxState(i int) registry.BoxState { return g.fleet.state(i) }
+func (g *Game) BoxState(i int) registry.BoxState { return g.fleet.State(i) }
 
 // BoxSize is box i's current size id.
-func (g *Game) BoxSize(i int) string { return g.fleet.size(i) }
+func (g *Game) BoxSize(i int) string { return g.fleet.Size(i) }
 
 // BoxProfile is the resource profile of box i's component (MS v0.5 §11.1).
 func (g *Game) BoxProfile(i int) registry.Profile { return g.fleet.boxes[i].prof }
 
 // OwnActionInProgress reports whether the player's own restart or resize is
 // in progress on box i: what an action's precondition reads.
-func (g *Game) OwnActionInProgress(i int) bool { return g.fleet.own(i) }
+func (g *Game) OwnActionInProgress(i int) bool { return g.fleet.Own(i) }
 
 // Readings are box i's latest sensor readings, sensors in registry order
 // and readings in their observables' order; no data before the first
 // minute.
-func (g *Game) Readings(i int) []registry.Reading { return g.fleet.readings(i) }
+func (g *Game) Readings(i int) []registry.Reading { return g.fleet.Readings(i) }
 
 // SensorObservables lists, per sensor on every box in registry order, its
 // name and its observables: the order of a box's readings.
@@ -342,7 +342,7 @@ func (g *Game) stores(i int) bool { return g.fleet.stores(i) }
 func (g *Game) BoxID(i int) string { return g.fleet.boxes[i].id }
 
 // BoxIndex is the index of the box of that id.
-func (g *Game) BoxIndex(id string) (int, bool) { return g.fleet.index(id) }
+func (g *Game) BoxIndex(id string) (int, bool) { return g.fleet.Index(id) }
 
 // SizeDiskGB is the size's disk, in GB.
-func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.sizeOf(size).DiskGB }
+func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.SizeOf(size).DiskGB }

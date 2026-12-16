@@ -37,9 +37,9 @@ func (f *fleet) indexSizes(sizes []scenario.Size) {
 	}
 }
 
-// sizeOf is a size of the catalogue, read in place (a copy of it costs
+// SizeOf is a size of the catalogue, read in place (a copy of it costs
 // more than the read); an unknown id is a bug.
-func (f *fleet) sizeOf(id string) *scenario.Size {
+func (f *fleet) SizeOf(id string) *scenario.Size {
 	z, ok := f.sizes[id]
 	if !ok {
 		panic(fmt.Sprintf("sim: unknown size %q", id))
@@ -106,7 +106,7 @@ func (f *fleet) emptyQueue(i int) { f.boxes[i].backlog = 0 }
 
 // bill bills box i at size from now, a size of the catalogue.
 func (f *fleet) bill(i int, size string) {
-	f.sizeOf(size)
+	f.SizeOf(size)
 	f.boxes[i].billed = size
 }
 
@@ -137,14 +137,14 @@ func (f *fleet) completion(i int) (kind string, own bool) {
 	return kind, true
 }
 
-// count is the number of boxes.
-func (f *fleet) count() int { return len(f.boxes) }
+// Count is the number of boxes.
+func (f *fleet) Count() int { return len(f.boxes) }
 
-// id is box i's id.
-func (f *fleet) id(i int) string { return f.boxes[i].id }
+// ID is box i's id.
+func (f *fleet) ID(i int) string { return f.boxes[i].id }
 
-// ids lists the box ids, in scenario order.
-func (f *fleet) ids() []string {
+// IDs lists the box ids, in scenario order.
+func (f *fleet) IDs() []string {
 	ids := make([]string, len(f.boxes))
 	for i := range f.boxes {
 		ids[i] = f.boxes[i].id
@@ -152,21 +152,33 @@ func (f *fleet) ids() []string {
 	return ids
 }
 
-// state is box i's state.
-func (f *fleet) state(i int) registry.BoxState { return f.boxes[i].state }
+// State is box i's state.
+func (f *fleet) State(i int) registry.BoxState { return f.boxes[i].state }
 
-// size is box i's current size id.
-func (f *fleet) size(i int) string { return f.boxes[i].size }
+// Size is box i's current size id.
+func (f *fleet) Size(i int) string { return f.boxes[i].size }
 
-// bootTime is box i's boot time.
-func (f *fleet) bootTime(i int) time.Duration { return f.boxes[i].spec.BootTime }
+// Gen is box i's generation: it moves with every state the box is put in.
+func (f *fleet) Gen(i int) int64 { return f.boxes[i].gen }
 
-// own tells whether the player's own restart or resize is in progress on
+// Pending is the tick box i's pending completion is due at, −1 for none.
+func (f *fleet) Pending(i int) int64 { return f.boxes[i].pending }
+
+// Backlog is box i's backlog of calls carried to the next tick.
+func (f *fleet) Backlog(i int) float64 { return f.boxes[i].backlog }
+
+// BoxMinute is box i's sums over the minute's ticks it was up so far.
+func (f *fleet) BoxMinute(i int) flow.BoxMinute { return f.boxMinute[i] }
+
+// BootTime is box i's boot time.
+func (f *fleet) BootTime(i int) time.Duration { return f.boxes[i].spec.BootTime }
+
+// Own tells whether the player's own restart or resize is in progress on
 // box i.
-func (f *fleet) own(i int) bool { return f.boxes[i].own }
+func (f *fleet) Own(i int) bool { return f.boxes[i].own }
 
-// readings are a copy of box i's latest sensor readings.
-func (f *fleet) readings(i int) []registry.Reading {
+// Readings are a copy of box i's latest sensor readings.
+func (f *fleet) Readings(i int) []registry.Reading {
 	return append([]registry.Reading(nil), f.boxes[i].readings...)
 }
 
@@ -273,14 +285,14 @@ func (f *fleet) decodeMinute(d *decoder, order []int) {
 // profile is box i's kind's profile: what its kind has.
 func (f *fleet) profile(i int) registry.Profile { return f.boxes[i].prof }
 
-// boxSpec is box i's component parameters.
-func (f *fleet) boxSpec(i int) registry.BoxSpec { return f.boxes[i].spec }
+// BoxSpec is box i's component parameters.
+func (f *fleet) BoxSpec(i int) registry.BoxSpec { return f.boxes[i].spec }
 
-// billedSize is the size id box i is billed at.
-func (f *fleet) billedSize(i int) string { return f.boxes[i].billed }
+// BilledSize is the size id box i is billed at.
+func (f *fleet) BilledSize(i int) string { return f.boxes[i].billed }
 
-// index is the index of the box of that id.
-func (f *fleet) index(id string) (int, bool) {
+// Index is the index of the box of that id.
+func (f *fleet) Index(id string) (int, bool) {
 	i, ok := f.boxByID[id]
 	return i, ok
 }

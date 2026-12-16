@@ -245,7 +245,7 @@ customers:
 		step(t, g, 1)
 	}
 	var egress []ledger.Entry
-	for _, e := range g.books.ledger.Journal().Entries(0) {
+	for _, e := range g.books.Ledger().Journal().Entries(0) {
 		if e.Kind == ledger.KindEgress {
 			egress = append(egress, e)
 		}
@@ -322,7 +322,7 @@ func TestRunStopsAndFails(t *testing.T) {
 	g.Queue(Action{Kind: "backup", Target: "main-full"})
 	step(t, g, 2)
 	g.TakeNotices()
-	g.fleet.boxes[boxIndex(t, g, "db-main-1")].state = registry.BoxDown
+	g.forceBoxState(boxIndex(t, g, "db-main-1"), registry.BoxDown)
 	step(t, g, 1)
 	ns := g.TakeNotices()
 	if i := slices.IndexFunc(ns, func(n Notice) bool { return n.Kind == NoticeBackupFailed }); i < 0 || ns[i].Fields[2].Value != reasonSourceDown {
@@ -381,7 +381,7 @@ func TestEgressAtTheMonthsStart(t *testing.T) {
 	if g.dur.egressUsed != 0 || g.dur.transfers[0].egressKB != 0 {
 		t.Errorf("free used %v, egress left %v; want both 0", g.dur.egressUsed, g.dur.transfers[0].egressKB)
 	}
-	es := g.books.ledger.Journal().Entries(0)
+	es := g.books.Ledger().Journal().Entries(0)
 	if e := es[len(es)-1]; e.Kind != ledger.KindEgress || e.Amount != -money.Amount(70*90_000) {
 		t.Errorf("the last entry %+v; want 70 GB charged", e)
 	}
@@ -441,7 +441,7 @@ func TestCarriedDiskReachesItsSite(t *testing.T) {
 		t.Fatalf("r1 %+v; want its copy, carried to the vault, arriving two hours after %d", d, written)
 	}
 	var courier []ledger.Entry
-	for _, e := range g.books.ledger.Journal().Entries(0) {
+	for _, e := range g.books.Ledger().Journal().Entries(0) {
 		if e.Kind == ledger.KindCourier {
 			courier = append(courier, e)
 		}
@@ -567,9 +567,9 @@ func TestRunReports(t *testing.T) {
 
 	g.Queue(Action{Kind: "backup", Target: "main-full"})
 	step(t, g, 2)
-	g.fleet.boxes[boxIndex(t, g, "db-main-1")].state = registry.BoxDown
+	g.forceBoxState(boxIndex(t, g, "db-main-1"), registry.BoxDown)
 	step(t, g, 1)
-	g.fleet.boxes[boxIndex(t, g, "db-main-1")].state = registry.BoxUp
+	g.forceBoxState(boxIndex(t, g, "db-main-1"), registry.BoxUp)
 	if rs := g.RunReports("main-full"); len(rs) != 2 || rs[1].Outcome != "failed" || rs[1].Reason != reasonSourceDown ||
 		rs[1].Target != "backups-1" {
 		t.Fatalf("reports %+v; want a failure, source_down at backups-1", rs)

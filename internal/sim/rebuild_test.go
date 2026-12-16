@@ -212,7 +212,7 @@ func TestNothingToRebuildAndReinstall(t *testing.T) {
 	ledger := len(g.LedgerEntries(0))
 	n := only(t, act(t, g, rebuildArrayOn("app")))
 	end := n.Tick + seconds(g.sc.Architecture.Boxes[boxApp].Hardware.ReinstallTime)
-	boot := seconds(g.fleet.boxes[boxApp].spec.BootTime)
+	boot := seconds(g.fleet.BootTime(boxApp))
 	upAt := registry.InstantText(g.clock.Instant(end + boot))
 	if n.Kind != NoticeActionStarted || field(n, "kind") != actionReinstall || field(n, "target") != "app" || field(n, "up_at") != upAt ||
 		n.Text != "Reinstall of App server started; App server is due up at "+upAt+"." {

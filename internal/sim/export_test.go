@@ -42,8 +42,8 @@ func (g *Game) ForceRebuildHit(i int) { g.hardware.work(i).hit = true }
 // with their cover, and the boxes encrypted.
 func (g *Game) DurabilityFacts() string {
 	var b strings.Builder
-	for i := range g.fleet.boxes {
-		fmt.Fprintf(&b, "%s stored=%.3f enc=%v; ", g.fleet.boxes[i].id, g.disk.stored[i], g.Encrypted(i))
+	for i := 0; i < g.fleet.Count(); i++ {
+		fmt.Fprintf(&b, "%s stored=%.3f enc=%v; ", g.fleet.ID(i), g.disk.stored[i], g.Encrypted(i))
 	}
 	for k, d := range g.disk.data {
 		fmt.Fprintf(&b, "%s gb=%.3f losses=%+v; ", d.id, d.gb, g.dur.loss[k].losses)

@@ -205,8 +205,8 @@ func TestRAID1DegradesThenIsLost(t *testing.T) {
 	if g.ArrayState(0) != ArrayLost || g.BoxState(0) != registry.BoxDown || g.BoxCause(0) != causeArrayLost {
 		t.Errorf("both failed: %s, box %v, cause %q; want lost, down, array_lost", g.ArrayState(0), g.BoxState(0), g.BoxCause(0))
 	}
-	if g.fleet.boxes[0].pending != -1 {
-		t.Errorf("a box down for a lost array returns at %d", g.fleet.boxes[0].pending)
+	if g.fleet.Pending(0) != -1 {
+		t.Errorf("a box down for a lost array returns at %d", g.fleet.Pending(0))
 	}
 	if g.outbox.Len() != 0 {
 		t.Errorf("notices %+v, want none", g.outbox.Pending())
@@ -248,7 +248,7 @@ func TestOnlyPowerSupplyFailed(t *testing.T) {
 		t.Fatalf("p1 failed: box %v, cause %q; want down, part", g.BoxState(0), g.BoxCause(0))
 	}
 	g.TakeNotices()
-	boot := seconds(g.fleet.boxes[0].spec.BootTime)
+	boot := seconds(g.fleet.BootTime(0))
 	g.Queue(restart("app"))
 	if _, err := g.Step(1, false); err != nil {
 		t.Fatal(err)
@@ -260,16 +260,16 @@ func TestOnlyPowerSupplyFailed(t *testing.T) {
 	if _, err := g.Step(boot, false); err != nil {
 		t.Fatal(err)
 	}
-	if g.BoxState(0) != registry.BoxDown || g.BoxCause(0) != causePart || g.fleet.boxes[0].pending != -1 {
+	if g.BoxState(0) != registry.BoxDown || g.BoxCause(0) != causePart || g.fleet.Pending(0) != -1 {
 		t.Errorf("after the boot: box %v, cause %q, return at %d; want down, part, none",
-			g.BoxState(0), g.BoxCause(0), g.fleet.boxes[0].pending)
+			g.BoxState(0), g.BoxCause(0), g.fleet.Pending(0))
 	}
 	if n := g.TakeNotices(); len(n) != 0 {
 		t.Errorf("notices %+v, want none", n)
 	}
 	eg.ReplacePart(partP1, "psu-550w")
-	if g.BoxState(0) != registry.BoxRestarting || g.fleet.boxes[0].pending != g.tick+boot {
-		t.Fatalf("p1 replaced: box %v, up at %d; want restarting until %d", g.BoxState(0), g.fleet.boxes[0].pending, g.tick+boot)
+	if g.BoxState(0) != registry.BoxRestarting || g.fleet.Pending(0) != g.tick+boot {
+		t.Fatalf("p1 replaced: box %v, up at %d; want restarting until %d", g.BoxState(0), g.fleet.Pending(0), g.tick+boot)
 	}
 	if _, err := g.Step(boot+1, false); err != nil {
 		t.Fatal(err)
@@ -371,7 +371,8 @@ func TestDrawnFailureAppliesAtItsTick(t *testing.T) {
 // @test-link [[rule_hardware_instants_order_in_a_tick]]
 func TestHardwareInstantsOrder(t *testing.T) {
 	g := newHardwareGame(t, Options{WithoutFailureDraws: true})
-	g.fleet.boxes[0].pending, g.fleet.boxes[1].pending = 700, 700
+	g.forceBoxPending(0, 700)
+	g.forceBoxPending(1, 700)
 	g.hardware.hw.parts[partP1].pending, g.hardware.hw.parts[partD1].pending = 700, 700
 	g.afterSite(0)
 	var got []entry
@@ -381,8 +382,8 @@ func TestHardwareInstantsOrder(t *testing.T) {
 		}
 	}
 	want := []entry{
-		{kind: entryCompletion, seq: 0, gen: g.fleet.boxes[0].gen},
-		{kind: entryCompletion, seq: 1, gen: g.fleet.boxes[1].gen},
+		{kind: entryCompletion, seq: 0, gen: g.fleet.Gen(0)},
+		{kind: entryCompletion, seq: 1, gen: g.fleet.Gen(1)},
 		{kind: entryFailure, seq: partD1},
 		{kind: entryFailure, seq: partP1},
 	}
