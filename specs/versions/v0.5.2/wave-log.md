@@ -1368,3 +1368,12 @@ to finish in one go).
   keeping today's bytes still preferred when cheap. For spec-writer to
   record as a ruling (with the memory "saves disposable until v1.0")
   and revise Read first / the escalation delta.
+- **Owner, same day:** comparing with the golden records is another
+  matter: slight changes are accepted when documented and acceptable
+  (the golden procedure). **Spec D615** (spec-writer, 4d7a2142): save
+  compatibility dropped; the goldens stay a check moved only by the
+  golden procedure; round trip, determinism, D603, outcomes, losses and
+  charges hold. MS §2, §4 (item 10 the wire only), §8, §11.2, §16;
+  plan v21: Read first, the owners delta, Escalation, chunks 14 and
+  18's Owner and Scope. Merged chunks 6, 9 left as written. Chunk 14's
+  running owner already had the same instruction.
