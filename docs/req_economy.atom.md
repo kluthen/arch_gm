@@ -19,6 +19,7 @@ dependents:
   - [[rule_single_currency_label]]
   - [[rule_site_box_not_billed_hosting]]
   - [[rule_unbilled_hosting_reported]]
+  - [[specification_sim_books_api]]
 type: REQUIREMENT
 layer: BUSINESS
 version: 0.4
