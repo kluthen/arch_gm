@@ -1,7 +1,9 @@
 # v0.5.2 — Build plan
 
-Status: v10 (2026-12-16): the wave 2 preflight's Atoms lines (chunks
-6–8). v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
+Status: v11 (2026-12-16): a completion allowed from down, a crash's
+auto-recovery (spec D604; chunk 8); `boxlife`'s field inside
+`durability` until chunk 13 (spec D605; chunks 8, 13). v10
+(2026-12-16): the wave 2 preflight's Atoms lines (chunks 6–8). v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
 (spec D602; Read first, chunk 4); an order test's expectation never
 moves, a changed one is a stop (spec D603; Read first, the golden
 procedure). v8 (2026-12-16): the architect's wave 1 findings, as the owner
@@ -580,12 +582,15 @@ Architecture doc: §3.1, §3.3, §4, §6
 
 - Goal: [MS §6.2](master-spec.md#62-one-guarded-route-for-a-boxs-state):
   the four routes by which a box changes state become one, in a
-  `boxlife` type inside `sim`.
+  `boxlife` type inside `sim`, its field inside the embedded
+  `durability` struct (reached as `g.boxlife`, not a field of `Game`,
+  whose 25 fields stay at their ceiling; spec D605).
 - Scope: in: the `boxlife` type owning the recovery records (reinstall,
   image restore, encryption) and the cloud region's outage, taken from
   durability; `boxes` with one method that assigns a box's state, called
   only by `boxlife`; the five rows of the table, each with its guard and
-  its new generation; the joins `runs`, `serves`, `flowServes`,
+  its new generation (a completion allowed from down too, a crash's
+  auto-recovery; spec D604); the joins `runs`, `serves`, `flowServes`,
   `reachedByCallers`, `hasPower`'s box side and `encrypted` answered by
   `boxlife`; `changeBox`, `enterRestoring`, `leaveRestoring` and
   `finishRestore`'s assignment routed through it in today's order; the
@@ -807,7 +812,9 @@ Architecture doc: §2, §3.1, §3.3
 - Goal: cut 1's end.
 - Scope: in: 13a, the tests' private reads of the disks and the
   recovery records converted; 13b, both moved to `internal/sim/disks`
-  and `internal/sim/boxlife` with their parts; their `deps_test.go`
+  and `internal/sim/boxlife` with their parts, `boxlife`'s field
+  leaving the embedded `durability` struct (spec D605; `Game` over its
+  25 fields is G8); their `deps_test.go`
   entries widened (workflow deltas); `DiskMetric` kept reachable in
   `sim` (Read first); both marked done, with their `files` records.
   Out: durability's other state.

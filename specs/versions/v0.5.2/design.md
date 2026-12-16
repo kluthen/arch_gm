@@ -168,7 +168,7 @@ because each one shows in the saved state:
 | Transition | Allowed from | To | Ends a boot | Empties the queues | Checks it can run |
 |---|---|---|---|---|---|
 | command or fault | any but restoring | down, restarting, resizing | yes | yes | no |
-| completion | restarting, resizing, when due | up | yes | no | yes: else the row above, to down |
+| completion | down (auto-recovery), restarting, resizing, when due | up | yes | no | yes: else the row above, to down |
 | recovery starts | any but restoring | restoring | no | yes | no |
 | recovery ends | restoring | down, or the state before | no | yes | yes, for up: else down |
 | data restore ends | restoring | up | no | **no** | **no** |
@@ -179,7 +179,8 @@ and panics, as `fleet.change` does today; on the other rows the guard is
 new, behind refusals that already prevent the case. The last row's two
 exceptions are today's behaviour. I keep them and name them: whether a box
 should come back up without that check is a question for after this
-release.
+release. A completion from down is a crash's auto-recovery, which puts
+the box down with its completion scheduled (spec D604).
 
 ### 3.3 Why the order is kept
 

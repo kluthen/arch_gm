@@ -2302,3 +2302,16 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   ruling, resolves O92 (option b). Now in: v0.5.2
   [master spec](versions/v0.5.2/master-spec.md) §4 item 4, §18;
   [build plan](versions/v0.5.2/build-plan.md) Read first, the golden procedure; [map](versions/v0.5.2/map.md) §6.
+- **D604 (2026-12-16): a box's completion is allowed from down
+  (auto-recovery), restarting and resizing, when due.** A crash with
+  auto-recovery leaves the box down with its completion scheduled
+  (`req_box_states`); the table's old row would make it panic, a rule
+  of the game changed (D597). Owner's ruling on chunk 8 ("fix the
+  spec"). Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md) §6.2;
+  [design](versions/v0.5.2/design.md) §3.2; [build plan](versions/v0.5.2/build-plan.md) chunk 8.
+- **D605 (2026-12-16): `boxlife`'s field stays inside the embedded
+  `durability` struct (`internal/sim/subsystems.go`, reached as
+  `g.boxlife`), not a field of `Game`,** whose 25 fields stay at their
+  ceiling with no G8 raise; it leaves `durability` when `boxlife`
+  becomes a package (chunk 13). Owner's ruling on chunk 8 ("keep it in
+  durability"). Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunks 8, 13.
