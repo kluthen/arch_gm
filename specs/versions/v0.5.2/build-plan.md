@@ -121,7 +121,7 @@ corrected.
 | 3 | 9, 10 | wave 2 | merged into main (ba17708b) — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | merged into main (4a52dc1a) — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
 | 5 | 13, 14 | wave 4; G4 | gated (2026-12-16), merge on the owner's word — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
-| 6 | 15, 16 | wave 5 | planned — two chunks: both change the flow phase after 14; 15 before 16 |
+| 6 | 15, 16 | wave 5 | in progress (15 merged) — two chunks: both change the flow phase after 14; 15 before 16 |
 | 7 | 17, 18 | wave 6 | planned — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
 | 8 | 19, 20 | wave 7 | planned — two chunks: cut 3's end; 20 moves what 19 splits. Then G6 |
 | 9 | 21, 23 | wave 8; G6 | planned — two chunks: the market's and the site's types, disjoint files; 22 needs 21 |
@@ -1037,7 +1037,8 @@ Record: 14ac1e80 (merge a7b8ad18), today's bytes kept, no re-record. Differs fro
 
 ### Chunk 15 — The marks once, the layout at one place
 
-Status: planned
+Status: merged (w6, a2071b49)
+Record: ff42284b, merge a2071b49. Differs: the layout also runs once at build and once in `Restore` (outside the tick; one site in the tick, `layoutStep` at the run phase's end); `endPushes` moved to the run phase's end, before the layout (MS §11.1 has it after; D592 proof in the commit); the site's revision moves at each reach-setting `Replan`. Reported in the wave log, to spec-writer.
 Wave: 6
 Owner: senior (the marks' and the layout's timing against the reads in the same phase)
 Depends on: chunk 14

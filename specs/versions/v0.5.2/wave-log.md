@@ -1559,3 +1559,38 @@ one go).
   told to `traffic`, built by 15), Atoms, Revisions; chunk 16's Changes
   (`disks/disks.go`), Shared (`owners.txt`), Atoms, Revisions.
   `chunk-cost plan`: 15 peak 210.6k, 16 196.4k, no split.
+- **Chunk 15 merged** (senior-executor; ff42284b, merge a2071b49). Done
+  when met: the four marks and `lostMarked` gone, marked in `traffic`
+  (`marks`, in `Run` before `flow.Run`, again only on a new layout, a
+  moved lost share or a moved `site`/`boxlife` revision); only
+  `traffic.go` writes `Unreached`/`Lost`; `Add` copies the path, one
+  `back` assignment (`traffic.go`), `markWorkloadBackEdges` gone;
+  `layoutStep` called from `runPhase` only. All chunk checks pass;
+  goldens, reports, generated files unchanged (no golden procedure).
+  Probes (not committed): a skipped marking equalled a full recompute
+  in every sim/save/session/view/validate test; new marks equal the old.
+  **Differs (to spec-writer):** (1) `layoutFlow` also runs at build
+  and in `Restore` (`decodeOutputs` reads the last layout; tests read
+  the layout after `New`): the Done when's "one layout call site" read
+  as MS §7.2's "one place in the tick". (2) `endPushes` moved to the
+  run phase's end, before the layout (MS §11.1 lists pushes ended at
+  step 4, after step 3's layout: the removed trees would stay in the
+  input); D592 proof in the commit; `TestOrderWaysBeforeLayout` kept.
+  (3) The site's revision moves at each reach-setting `Replan`
+  (every site command passes `afterSite` → `Replan`), read through
+  `Reads().Rev()` (`Hardware` at its 132 ceiling); `Replan` returns
+  nothing. (4) Tests: `TestReachIsPerCall` (next tick, the design's
+  one), `TestWorkloadBackEdge` (reads `traffic`'s copy, D618); the
+  hand-set tests call `tellLost`. architecture.md §3.1–3.3, §3.6, §4,
+  §7 (§3.x beyond the plan's line). **For the sync:** the five
+  Revisions atoms; `specification_sim_flow_marks` and `_traffic_plan`
+  to say the layout ends the run phase after `endPushes`.
+  Dependencies: `traffic` → site via `siteMarks` (coordinator's
+  `siteReach` adapter), → boxlife via `lifeMarks`, both handed at build
+  (`markFrom`); durability → `traffic.SetLost`; `activateSegment`,
+  `decodeActive` take `*traffic`. No cycle. **Watch:** `traffic.go` at
+  599/600 lines, `traffic` 35/40 methods, `boxlife` 37: chunk 16 must
+  split. Bench: first-server 346.2 vs M0 343.9 (+0.7 %);
+  `BenchmarkTick` interleaved ×4 345.3 vs wave base 365.3 (−5.5 %: wave
+  5's drift gone), allocations 0.
+  Figures: 1 agents, 136 tool calls, 26.5M tokens in / 109k out, max context 301k, $8.90 at API prices
