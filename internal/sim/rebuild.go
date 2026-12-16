@@ -115,14 +115,19 @@ func (s *siteHardware) endBoot(i int) {
 	w.playerBoot = false
 }
 
-// markPlayerBoot marks box i's boot as the player's when the player's swap
-// started it: the box restarting, not for the player's own restart, and
-// changed since gen.
-func (s *siteHardware) markPlayerBoot(i int, gen int64) {
-	b := &s.boxes.boxes[i]
-	if s.siteBox(i) && b.gen != gen && b.state == registry.BoxRestarting && !b.own {
+// markPlayerBoot marks site box i's boot as the player's: the player's swap
+// started it (the fact boxlife returns).
+func (s *siteHardware) markPlayerBoot(i int) {
+	if s.siteBox(i) {
 		s.work(i).playerBoot = true
 	}
+}
+
+// awaitBoot makes site box i's boot, to tick end, its reinstall's last step:
+// boxlife booted the box at the reinstall's end.
+func (s *siteHardware) awaitBoot(i int, end int64) {
+	w := s.work(i)
+	w.kind, w.end = workReinstall, end
 }
 
 // pendingWork tells whether site box i has a rebuild or a reinstall whose
@@ -146,10 +151,19 @@ func (g *Game) SiteBox(i int) bool { return g.hardware.siteBox(i) }
 
 func (s *siteHardware) siteBox(i int) bool { return s.hw != nil && s.hw.array[i] >= 0 }
 
-// ownWork is the player's work in progress on box i as a box action: a
-// rebuild or a reinstall to its scheduled end, then the reinstall's boot to
-// the box's return.
-func (s *siteHardware) ownWork(i int) (OwnAction, bool) {
+// ownAction is the player's own restart or resize in progress on box i,
+// else their work on it as a box action: a rebuild or a reinstall to its
+// scheduled end, then the reinstall's boot to the box's return.
+func (s *siteHardware) ownAction(i int) (OwnAction, bool) {
+	if b := &s.boxes.boxes[i]; b.own {
+		switch b.state {
+		case registry.BoxRestarting:
+			return OwnAction{Kind: actionRestart, UpAt: b.pending, Started: -1}, true
+		case registry.BoxResizing:
+			return OwnAction{Kind: actionResize, Size: b.billed, UpAt: b.pending, Started: -1}, true
+		}
+		return OwnAction{}, false
+	}
 	if !s.ownWorkInProgress(i) {
 		return OwnAction{}, false
 	}
@@ -249,13 +263,9 @@ func reasonWords(reason string) string {
 // whose work is not in progress (the listing's precondition): from afar it
 // needs the console; a lost array with no failed member is reinstalled; a
 // replaced member out of sync is rebuilt; otherwise it fails with why.
-func (s *siteHardware) rebuildArray(kind string, i int, t int64, co hwPorts) {
+func (s *siteHardware) rebuildArray(i int, t int64) (reason string) {
 	if s.ownWorkInProgress(i) {
 		panic(fmt.Sprintf("sim: rebuild_array on box %s with its work in progress", s.boxes.boxes[i].id))
-	}
-	if !co.consoleAnswers(i) {
-		co.actionFailed(kind, i, registry.ReasonUnreachable)
-		return
 	}
 	hw := s.hw
 	a := &hw.arrays[hw.array[i]]
@@ -270,34 +280,34 @@ func (s *siteHardware) rebuildArray(kind string, i int, t int64, co hwPorts) {
 	}
 	switch {
 	case a.lost && !failed:
-		s.startReinstall(i, t, co)
+		s.startReinstall(i, t)
 	case !a.lost && waiting:
-		s.startRebuild(i, t, co)
+		s.startRebuild(i, t)
 	case failed:
-		co.actionFailed(kind, i, registry.ReasonNoReplacement)
+		return registry.ReasonNoReplacement
 	default:
-		co.actionFailed(kind, i, registry.ReasonArrayOK)
+		return registry.ReasonArrayOK
 	}
-	s.plan(co)
+	return ""
 }
 
 // startReinstall starts the reinstall of box i's lost array at tick t: the
 // box down for its reinstall_time, then booting. Its start is announced as
 // the work's, a reinstall, not the action rebuild_array, with the instant
 // the box is due up, named by its label as the other hardware notices.
-func (s *siteHardware) startReinstall(i int, t int64, co hwPorts) {
+func (s *siteHardware) startReinstall(i int, t int64) {
 	w := s.work(i)
 	w.kind, w.end, w.hit = workReinstall, t+seconds(s.boxSpecs[i].Hardware.ReinstallTime), false
 	label, upAt := s.boxSpecs[i].Label, registry.InstantText(s.clock.Instant(w.end+seconds(s.boxes.boxes[i].spec.BootTime)))
-	co.notify(NoticeActionStarted, Info, fmt.Sprintf("Reinstall of %s started; %s is due up at %s.", label, label, upAt),
-		Field{Name: "kind", Value: actionReinstall}, Field{Name: "target", Value: s.boxes.boxes[i].id}, Field{Name: "up_at", Value: upAt})
+	s.facts = append(s.facts, noticeFactOf(NoticeActionStarted, Info, fmt.Sprintf("Reinstall of %s started; %s is due up at %s.", label, label, upAt),
+		Field{Name: "kind", Value: actionReinstall}, Field{Name: "target", Value: s.boxes.boxes[i].id}, Field{Name: "up_at", Value: upAt}))
 }
 
 // startRebuild starts a rebuild of box i's array at tick t onto its
 // members out of sync: as long as the slowest of them takes, its rebuild
 // count one more, and one draw on rebuild:<box>:<n> over the disks the
 // level reads, the first in sync in array order.
-func (s *siteHardware) startRebuild(i int, t int64, co hwPorts) {
+func (s *siteHardware) startRebuild(i int, t int64) {
 	hw := s.hw
 	a := &hw.arrays[hw.array[i]]
 	var dur, gb int64
@@ -324,8 +334,8 @@ func (s *siteHardware) startRebuild(i int, t int64, co hwPorts) {
 	w.kind, w.end, w.hit = workRebuild, t+dur, gb > 0 && u < ureProbability(gb, k)
 	label := s.boxSpecs[i].Label
 	ends := registry.InstantText(s.clock.Instant(w.end))
-	co.notify(NoticeRebuildStarted, Info, fmt.Sprintf("Rebuild of %s's array started; it ends at %s.", label, ends),
-		Field{Name: "box", Value: s.boxes.boxes[i].id}, Field{Name: "ends", Value: ends})
+	s.facts = append(s.facts, noticeFactOf(NoticeRebuildStarted, Info, fmt.Sprintf("Rebuild of %s's array started; it ends at %s.", label, ends),
+		Field{Name: "box", Value: s.boxes.boxes[i].id}, Field{Name: "ends", Value: ends}))
 }
 
 // dueWork appends the site boxes' work ending at t, each with its box's
@@ -339,15 +349,15 @@ func dueWork(s *siteHardware, t int64, q []entry) []entry {
 	return q
 }
 
-func applyWork(s *siteHardware, co hwPorts, t, n int64) {
+func applyWork(s *siteHardware, t, n int64) {
 	i := int(n)
 	if !s.pendingWork(i) || s.work(i).end != t {
 		return
 	}
 	if s.work(i).kind == workRebuild {
-		s.endRebuild(i, co)
+		s.endRebuild(i)
 	} else {
-		s.endReinstall(i, t, co)
+		s.endReinstall(i)
 	}
 }
 
@@ -365,7 +375,7 @@ func nextWork(s *siteHardware) int64 {
 // array was lost on the way, a member failing beyond its tolerance, or
 // lost now to an unrecoverable read error drawn at its start; otherwise
 // its working members are in sync again.
-func (s *siteHardware) endRebuild(i int, co hwPorts) {
+func (s *siteHardware) endRebuild(i int) {
 	hw := s.hw
 	a := &hw.arrays[hw.array[i]]
 	w := s.work(i)
@@ -380,31 +390,27 @@ func (s *siteHardware) endRebuild(i int, co hwPorts) {
 				a.inSync[k] = true
 			}
 		}
-		co.notify(NoticeRebuildFinished, Info, fmt.Sprintf("Rebuild of %s's array finished.", label), Field{Name: "box", Value: s.boxes.boxes[i].id})
+		s.facts = append(s.facts, noticeFactOf(NoticeRebuildFinished, Info, fmt.Sprintf("Rebuild of %s's array finished.", label), Field{Name: "box", Value: s.boxes.boxes[i].id}))
 		return
 	case !a.lost:
 		a.lost, cause = true, causeUnreadableSector
-		co.settleBox(i, false)
+		s.facts = append(s.facts, fact{kind: factBoxChanged, at: i})
 	}
-	co.notify(NoticeRebuildFailed, Critical, fmt.Sprintf("Rebuild of %s's array failed: the array is lost.", label),
-		Field{Name: "box", Value: s.boxes.boxes[i].id}, Field{Name: "cause", Value: cause})
+	s.facts = append(s.facts, noticeFactOf(NoticeRebuildFailed, Critical, fmt.Sprintf("Rebuild of %s's array failed: the array is lost.", label),
+		Field{Name: "box", Value: s.boxes.boxes[i].id}, Field{Name: "cause", Value: cause}))
 }
 
-// endReinstall ends box i's reinstall at its scheduled end, tick t: its
-// array whole and in sync, unless a member failed meanwhile beyond its
-// tolerance; the box boots when it can run, its boot the work's last step.
-func (s *siteHardware) endReinstall(i int, t int64, co hwPorts) {
+// endReinstall ends box i's reinstall at its scheduled end: its array whole
+// and in sync, unless a member failed meanwhile beyond its tolerance. Its
+// facts: the notice, then the reinstall ended (boxlife boots the box when it
+// can run, its boot the work's last step).
+func (s *siteHardware) endReinstall(i int) {
 	w := s.work(i)
 	w.kind, w.end = workNone, 0
 	s.remakeArray(i)
-	co.notify(NoticeReinstallFinished, Info, fmt.Sprintf("Reinstall of %s finished.", s.boxSpecs[i].Label),
-		Field{Name: "box", Value: s.boxes.boxes[i].id})
-	b := &s.boxes.boxes[i]
-	if b.state != registry.BoxDown || !co.runs(i) {
-		return
-	}
-	co.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: b.spec.BootTime}, t, false)
-	w.kind, w.end = workReinstall, b.pending
+	s.facts = append(s.facts, noticeFactOf(NoticeReinstallFinished, Info, fmt.Sprintf("Reinstall of %s finished.", s.boxSpecs[i].Label),
+		Field{Name: "box", Value: s.boxes.boxes[i].id}),
+		fact{kind: factReinstallEnded, at: i})
 }
 
 // remakeArray applies a reinstall's effects to site box i's array: every
@@ -491,9 +497,21 @@ func (e *entryGame) ActionFailed(box int, reason string) {
 	e.noticed = true
 }
 
+// RebuildArray applies the player's rebuild_array on the box: from afar it
+// needs the console, checked before the site hardware is called; a reason
+// the site hardware returns fails the action.
 func (e *entryGame) RebuildArray(box int) {
-	e.g.hardware.rebuildArray(e.mustAct(box), box, e.g.tick, e.g)
+	kind := e.mustAct(box)
 	e.noticed = true
+	if !e.g.consoleAnswers(box) {
+		e.g.actionFailed(kind, box, registry.ReasonUnreachable)
+		return
+	}
+	n := len(e.g.hardware.Facts())
+	if reason := e.g.hardware.rebuildArray(box, e.g.tick); reason != "" {
+		e.g.actionFailed(kind, box, reason)
+	}
+	e.g.afterSite(n)
 }
 
 // mustAct is the kind of the player's action being applied on a site box;

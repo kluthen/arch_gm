@@ -19,7 +19,7 @@ import (
 
 // Encrypted tells whether box i is encrypted by ransomware, from the tick
 // the ransom note is given until an image restore or a reinstall clears it.
-func (g *Game) Encrypted(i int) bool { return g.encrypted(i) }
+func (g *Game) Encrypted(i int) bool { return g.boxlife.encrypted(i) }
 
 // NextRun is the instant policy id's next scheduled run starts, ok false
 // for a continuous policy, which has none, and for an unknown id.

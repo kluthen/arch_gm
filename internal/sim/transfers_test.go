@@ -526,7 +526,7 @@ func TestNinthOrCloudRemovableDiskRefused(t *testing.T) {
 		t.Fatal("install_part does not offer a third disk in the app server, or offers the cloud database a part")
 	}
 	for n := 3; n <= 8; n++ {
-		g.hardware.installPart("r"+strconv.Itoa(n), registry.PlaceBox, app, "removable-hdd-2tb", g.tick, g)
+		(&entryGame{g: g}).InstallPart("r"+strconv.Itoa(n), registry.PlaceBox, app, "removable-hdd-2tb")
 	}
 	if g.Free(registry.TargetBox, app, kindRemovable) != 0 || offers() {
 		t.Error("a ninth removable disk is offered")

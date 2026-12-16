@@ -130,7 +130,7 @@ func (g *Game) drawDuration(o pushOrigin, d registry.DurationRange) int64 {
 // progress: on battery with a working UPS, full, its battery running out
 // after its runtime; off without one. During a cut: its end moved to the
 // later of the two, with an effect only when it moves.
-func (s *siteHardware) cutPower(k int, dur, t int64, co hwPorts) bool {
+func (s *siteHardware) cutPower(k int, dur, t int64) bool {
 	st := &s.hw.sites[k]
 	end := t + dur
 	if st.power != powerOn {
@@ -138,53 +138,44 @@ func (s *siteHardware) cutPower(k int, dur, t int64, co hwPorts) bool {
 			return false
 		}
 		st.cutEnd = end
-		s.plan(co)
 		return true
 	}
 	st.cutEnd = end
 	if runtime, ok := s.workingUPS(k); ok {
 		st.power, st.batteryEnd = powerBattery, t+runtime
 	} else {
-		s.powerOff(k, co)
+		s.powerOff(k)
 	}
-	s.plan(co)
 	return true
 }
 
-// powerOff turns site k off: its battery spent, every box on it down.
-func (s *siteHardware) powerOff(k int, co hwPorts) {
+// powerOff turns site k off: its battery spent. Its facts: each box on it,
+// in scenario order, its equipment changed (it goes down).
+func (s *siteHardware) powerOff(k int) {
 	st := &s.hw.sites[k]
 	st.power, st.batteryEnd = powerOff, -1
 	for i := range s.boxes.boxes {
 		if s.place(i) == k {
-			co.settleBox(i, false)
+			s.facts = append(s.facts, fact{kind: factBoxChanged, at: i})
 		}
 	}
 }
 
-// powerReturns ends site k's cut at tick t: its gear works at once and,
-// when it was off, each box on it that is not up boots, going back down at
-// its boot's end if a part it needs has failed.
-func (s *siteHardware) powerReturns(k int, t int64, co hwPorts) {
+// powerReturns ends site k's cut: its gear works at once. When it was off,
+// its facts: power back for each box on it, in scenario order (boxlife boots
+// each that is not up, going back down at its boot's end if a part it needs
+// has failed).
+func (s *siteHardware) powerReturns(k int) {
 	st := &s.hw.sites[k]
 	wasOff := st.power == powerOff
 	st.power, st.cutEnd, st.batteryEnd = powerOn, -1, -1
 	if !wasOff {
 		return
 	}
-	boxes := s.boxes.boxes
-	for i := range boxes {
-		if s.place(i) == k && boxes[i].state != registry.BoxUp && boxes[i].state != registry.BoxRestoring && !co.encrypted(i) {
-			co.changeBox(i, registry.BoxChange{To: registry.BoxRestarting, For: boxes[i].spec.BootTime}, t, false)
+	for i := range s.boxes.boxes {
+		if s.place(i) == k {
+			s.facts = append(s.facts, fact{kind: factPowerBack, at: i})
 		}
-	}
-}
-
-// upsFailed follows site k's UPS failing: on battery, the site goes off at
-// once.
-func (s *siteHardware) upsFailed(k int, co hwPorts) {
-	if s.hw.sites[k].power == powerBattery {
-		s.powerOff(k, co)
 	}
 }
 
@@ -202,13 +193,13 @@ func duePower(s *siteHardware, t int64, q []entry) []entry {
 
 // applyPower applies site n's instants due at t: power returning before
 // the battery running out, which it makes moot; then an outage ending.
-func applyPower(s *siteHardware, co hwPorts, t, n int64) {
+func applyPower(s *siteHardware, t, n int64) {
 	st := &s.hw.sites[n]
 	switch t {
 	case st.cutEnd:
-		s.powerReturns(int(n), t, co)
+		s.powerReturns(int(n))
 	case st.batteryEnd:
-		s.powerOff(int(n), co)
+		s.powerOff(int(n))
 	}
 	if st.outageEnd == t {
 		st.outageEnd = -1

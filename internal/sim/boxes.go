@@ -57,16 +57,24 @@ func (e *entryGame) Change(box int, c registry.BoxChange) {
 }
 
 // The hardware surface (api_hardware_game_surface): no one's change, and
-// no notice.
+// no notice. Each runs a command of the site hardware, then hands on its
+// facts (afterSite).
 func (e *entryGame) FailPart(part int) bool {
-	effect := e.g.hardware.failPart(part, e.g)
-	e.g.hardware.plan(e.g)
+	n := len(e.g.hardware.Facts())
+	effect := e.g.hardware.failPart(part)
+	e.g.afterSite(n)
 	return effect
 }
 func (e *entryGame) ReplacePart(part int, model string) {
-	e.g.hardware.replacePart(part, model, e.g.tick, e.g)
+	n := len(e.g.hardware.Facts())
+	e.g.hardware.replacePart(part, model, e.g.tick, false)
+	e.g.afterSite(n)
 }
-func (e *entryGame) RestorePart(part int) { e.g.hardware.restorePart(part, e.g.tick, e.g) }
+func (e *entryGame) RestorePart(part int) {
+	n := len(e.g.hardware.Facts())
+	e.g.hardware.restorePart(part, e.g.tick)
+	e.g.afterSite(n)
+}
 
 // Restore starts the player's restore on the box, or fails the action.
 func (e *entryGame) Restore(box int, p registry.Block) {
@@ -74,24 +82,37 @@ func (e *entryGame) Restore(box int, p registry.Block) {
 	e.noticed = true
 }
 func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
-	return e.g.hardware.installPart(id, place, at, model, e.g.tick, e.g)
+	n := len(e.g.hardware.Facts())
+	i := e.g.hardware.installPart(id, place, at, model, e.g.tick)
+	e.g.afterSite(n)
+	return i
 }
 
 // CutPower cuts the site's power, a drawn duration drawn on the stream of
 // the event being fired and its occurrence.
 func (e *entryGame) CutPower(site int, d registry.DurationRange) bool {
-	return e.g.hardware.cutPower(site, e.g.drawDuration(e.origin, d), e.g.tick, e.g)
+	n := len(e.g.hardware.Facts())
+	effect := e.g.hardware.cutPower(site, e.g.drawDuration(e.origin, d), e.g.tick)
+	if effect {
+		e.g.afterSite(n)
+	}
+	return effect
 }
 
 // StartOutage starts a network outage at the site, a drawn duration drawn
 // on the stream of the event being fired and its occurrence.
 func (e *entryGame) StartOutage(site int, d registry.DurationRange) bool {
-	return e.g.hardware.startOutage(site, e.g.drawDuration(e.origin, d), e.g.tick, e.g)
+	n := len(e.g.hardware.Facts())
+	effect := e.g.hardware.startOutage(site, e.g.drawDuration(e.origin, d), e.g.tick)
+	if effect {
+		e.g.afterSite(n)
+	}
+	return effect
 }
 
 // changeBox is box i's change of state to c.To from tick from, by command
 // or fault: boxlife's change, the hardware's end of its boot, the box, its
-// disk's I/O queue dropped. The site hardware's port.
+// disk's I/O queue dropped.
 func (g *Game) changeBox(i int, c registry.BoxChange, from int64, player bool) {
 	g.boxlife.change(i, c, from, player)
 }

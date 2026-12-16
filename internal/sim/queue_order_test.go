@@ -37,7 +37,7 @@ func TestSameTickOrder(t *testing.T) {
 				g.fleet.boxes[1].pending, g.fleet.boxes[0].pending = at, at
 				g.hardware.hw.parts[partP1].pending, g.hardware.hw.parts[partD1].pending = at, at
 				g.hardware.hw.sites[0].cutEnd = at
-				g.hardware.plan(g)
+				g.afterSite(0)
 				return g, at
 			},
 			want: []string{
@@ -63,7 +63,7 @@ func TestSameTickOrder(t *testing.T) {
 				g.hardware.hw.trip = &trip{arrive: at}
 				*g.hardware.work(app) = hwWork{kind: workRebuild, end: at}
 				g.hardware.hw.parts[partD2].pending = at
-				g.hardware.plan(g)
+				g.afterSite(0)
 				return g, at
 			},
 			want: []string{
