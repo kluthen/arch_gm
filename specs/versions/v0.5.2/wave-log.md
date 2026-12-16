@@ -302,3 +302,13 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   `finishTransfers` as observable (a surgery test owed). A
   senior-executor resumes from the WIP (the handover at
   `/tmp/claude-1001/s/615896994578/scratchpad/briefs/c5-resume.md`).
+- **The owner narrowed chunk 5** (2026-12-16): spec D600 (0d383dc4,
+  plan v7; map §6 and MS §14.1, §17 item 2 amended): keep what
+  2c4ed725 pins; of rows 9–14's other orders, pin only those that
+  decide a rule (`chargeEgress` against `finishTransfers` by a surgery
+  test); list every other one as "accidental, left to the goldens
+  (rule 5)"; a builder resumes. The senior resuming chunk 5 was paused
+  (no new pin; branch tip e8872793, the wave merged in) and stopped. A
+  chunk-builder resumes. **O93, for the owner:** does D600 reach chunk 4
+  (rows 5–8)? spec-writer recommends yes; chunk 4 stays as written
+  until ruled, its senior goes on.
