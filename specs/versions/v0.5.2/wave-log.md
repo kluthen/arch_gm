@@ -41,41 +41,82 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
 
 ## Wave 1 — chunks 1, 2, 3, 4, 5 (2026-12-15)
 
-> **Summary for the owner (stopped, 2026-12-15 night).**
-> **Merged into the wave branch** `v0.5.2-w1` (not into `main`): chunk 1
-> (the per-type limits and the ownership check), chunk 2 (the direction
-> guards see nested packages), chunk 3 (the hardware order tests).
-> Nothing merged into `main`, nothing pushed. M0 recorded above.
-> **Where I stopped:** after chunk 3, before chunks 4 and 5 (both ready,
-> briefs written). **Why:** your standing order "a Done when not met":
-> chunk 3's Done when says each of rows 1–4 is "shown to fail on its
-> reversal", and two of the orders inside those rows cannot fail on
-> any reversal. A senior-executor proved both commute (disjoint state,
-> details below; each swap passes all 1032 tests). Row 1: the box's
-> change against `dropIO`. Row 3: the power's return against the boxes
-> ("each seeing the new power"). Every other order of rows 1–4 and the
-> failed rebuild is pinned and shown to fail on its reversal.
+| Wave 1 results (D599), 2026-12-16 | Figure |
+|---|---|
+| Subsystems done as packages | 0 (none marked done in `owners.txt`) |
+| `Game`'s methods | 485, ceiling 485 (D595) |
+| Cycles among subsystems | between packages 0 (none yet); inside `sim` 1 (site, durability, traffic, market, the joins), 8 groups as placed (architect, carried from the map; the wave moved no function) |
+| Types over the limit | 13 exception lines, each at its ceiling: 6 in `sim`, 7 outside v0.5.2 |
+| Bench vs M0 | all within 5 %, one run: worst v03-reference +4.9 %, first-server +4.8 % (no engine code changed: noise) |
+
+> **Summary for the owner (stopped, 2026-12-16 morning).**
+> **Merged into the wave branch** `v0.5.2-w1` (not into `main`): all five
+> chunks. Chunk 1 is the per-type limits and the ownership check.
+> Chunk 2 is the nested-package direction and determinism guards.
+> Chunks 3, 4 and 5 are the order tests: 3 under D592, 4 with every
+> order pinned or proven, 5 narrowed by D600. **Gate green:** lint,
+> quality, race, generate, reports identical, M1 within 5 %, sync
+> done (1d7cc225).
+> Nothing merged into `main`, nothing pushed.
+> **Where I stopped:** before the merge into `main`. **Why:** the
+> architect's verdict is **DRIFT** (your standing order). The wave's own
+> code follows the design; the drift is in later chunks' assumptions.
+> No fix chunk is needed, only plan lines and your rulings.
 > **What I need from you:**
-> 1. A ruling on chunk 3's two unobservable orders. Either accept the
->    proof as meeting the Done when for them (spec-writer then amends
->    the map's rows 1 and 3, `map.md` §6, and the Done when), or ask for
->    something else. Chunks 4 and 5 may meet the same case. Should a
->    commuting order, proven so, count as met?
-> 2. Say whether to go on with chunks 4 and 5 meanwhile next time.
->    Your order read "STOP and wait", so I held them although they are
->    independent test-only chunks.
-> 3. Not blocking: ISS-014, filed on the wave branch. A rebuild lost to
->    an unreadable sector loses the array without `data_lost`, unlike a
->    part's failure. Is it a bug or a rule? A fix changes behaviour, so
->    not in v0.5.2.
-> 4. Not blocking: `Game` counts 485 methods by the shape tool; MS §13.1
->    says 497. Its ceiling is 485, its current count.
+> 1. **Chunk 8 and the cost of "split"** (architect finding 1).
+>    `owners.txt` has no `files` records, so marking an owner split
+>    makes every coordinator touch a violation. `boxes` split alone gives
+>    303 violations across 142 functions; chunk 8's scope covers none of
+>    them. The architect proposes: chunk 8 marks only `boxlife` split,
+>    and `boxes` is held at chunk 11, where the package boundary holds it
+>    anyway. Each chunk that marks an owner adds its `files` records.
+>    Otherwise chunk 8's scope and size grow.
+> 2. **Chunk 9 and `dataState`** (finding 2). `dataState` carries
+>    durability's `losses`, `rpoFailed` and `rtoFailed`
+>    (disk.go:62-72), so chunk 9's "no function outside disks touches
+>    its fields" cannot hold. Proposed: chunk 9's scope moves those
+>    fields to durability's loss state, indexed by data. `writeRef`
+>    goes to disks or traffic: chunk 14 or 16 decides.
+> 3. **Only `sim` may import its nested packages** (finding 4), which
+>    is consistent with MS §10.3 and §13.4. Chunk 7 must then keep
+>    `Notice`, `NoticeKind`, `Severity`, `Field` and the kinds
+>    reachable in `sim` (aliases), because `session` names them. The
+>    same holds at chunks 12, 13, 20, 22 and 24, and chunk 24's
+>    `monitoring.Source` names only leaf and model types. The architect
+>    recommends keeping `sim` the only way in; opening nested packages
+>    to `view` or `session` would change the engine's public surface,
+>    which is your call.
+> 4. **O93**: does D600 reach chunk 4? If not, are chunk 4's four
+>    commute proofs (7.1, 7.2, 8.3, 8.4) met? Both sides write
+>    `disk.stored`, but each rebuilds it whole, with no reader between.
+> 5. **O92** (spec-writer's): may a cut change an order an order test
+>    pins? spec-writer recommends no.
+> 6. Smaller, to clear with the plan revision, no ruling needed unless
+>    you differ:
+>    - The exceptions list's cut numbers: `siteHardware` is cut 5, not 4;
+>      `market` is cut 4, not 5; `hardwareState` is cut 5, not 1. A text
+>      fix.
+>    - The ownership table's gaps for chunks 7 and 18: a `notice`
+>      owner; `clock` as an owner or a stateless leaf; durability split
+>      into MS §13.2's nine owners.
+>    - The nested packages' imports outside `sim` are narrower than
+>      MS §5.2: `scenario`, `flow`, `ledger`, `rng`, widened by each
+>      creating chunk.
+>    - The stale comment in `deps_test.go`.
+>    - Promoting `specification_quality_shared_lists` from DRAFT.
+> **Next:** once you rule on 1–3, spec-writer revises the plan on the
+> wave branch, and I merge wave 1 into `main` on your word or when the
+> architect says ON COURSE. Wave 2 (chunks 6, 7, 8) follows in a fresh
+> session; this driver's context is near 220k.
 > **Branches left:** `v0.5.2-w1` (worktree
-> `/home/bastien/work/arch_gm-wt/v0.5.2-w1`); chunk branches
-> `v0.5.2-c1-type-checks`, `v0.5.2-c2-nested-guards`,
-> `v0.5.2-c3-order-hardware` (merged, worktrees removed). The wave gate
-> has not run. Wave cost so far: 6 agents, 168 tool calls, 11.7M
-> tokens in / 123k out, max context 123k, $4.80 at API prices.
+> `/home/bastien/work/arch_gm-wt/v0.5.2-w1`); merged chunk branches
+> `v0.5.2-c1-type-checks`, `-c2-nested-guards`, `-c3-order-hardware`,
+> `-c4-order-durability`, `-c4-order-durability-2`, `-c5-order-flow`
+> (worktrees removed). **Wave cost:** 16 agents, 653 tool calls, 59.1M
+> tokens in / 473k out, max context 220k (the driver), $23.57 at API
+> prices.
+
+> *(Superseded summary of 2026-12-15 night: stopped after chunk 3 on its Done when; ruled by D592–D595.)*
 
 - **Driver:** the top-level session, under the owner's standing orders
   for the night of 2026-12-15 (merge each wave when its gate is green
@@ -408,3 +449,84 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   `internal/deps_test.go`: its comment above `allowed` (line 21) still
   says "the model packages know only rng, detmath and money", false
   against the table and the atom.
+- **Structural review: DRIFT** (architect; 26954328 corrects
+  `specs/architecture.md` §2: the guard refuses `internal/sim/...` to
+  every package but `sim` and those under it, `view`, `session`,
+  `avail`, `validate`, `cli` included). The wave's code follows the
+  design (`deps_test.go` matches MS §5.3 exactly). Findings, each in
+  the summary above: (1) the cost of "split" without `files` records,
+  measured per owner: boxes 303, boxlife 45, disks 165, clock 22, books
+  65, site 359, market 134, traffic 142, workloads 72, monitoring 70,
+  durability 1115 violations; chunk 8 marks only `boxlife` (proposed);
+  (2) `dataState`'s losses fields are durability's (chunk 9); (3)
+  table gaps for chunks 7, 18; (4) only `sim` imports its nested
+  packages: aliases at chunks 7, 12, 13, 20, 22, 24; (5) the nested
+  packages' imports outside `sim` narrower than MS §5.2 (`scenario`,
+  `flow`, `ledger`, `rng`), widened by each creating chunk, nothing
+  breaks; (6) the exceptions list's cut numbers (`siteHardware` 5,
+  `market` 4, `hardwareState` 5). The cycles figure and how to count it
+  at later gates: assign by the table's `type`/`files` records, else by
+  the map's hand assignment; an upward interface is an edge to its
+  declaring package; re-measure at the waves of chunks 8, 10, 13, 17,
+  19, 22, else carry; expected 1 until chunk 13, then traffic, market
+  and durability, 0 at chunk 17. A tool reporting owner-to-owner edges
+  in `tools/quality/ownership` would make it reproducible (a plan line,
+  not urgent). The architect's probe lives only in a scratch copy.
+- **Stopped for the owner** (standing order: DRIFT). Not merged.
+- **Wave figures** (`agent-stats wave 1 --md`; the driver's context
+  220k, the largest, the session spanning the night's stop and the
+  morning's rulings):
+
+#### v0.5.2 wave 1
+
+- Time: 2026-12-15 22:46 → 2026-12-16 09:38 (10h51)
+- Agents: 16 · tool calls: 653 · model turns: 661
+- Tokens in: 59.1M (fresh 1k, cache write 1.7M, cache read 57.3M) · out: 473k
+- Max context: 220k (driver (top level): driver session 1d211aa6)
+- Cost: $23.57 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+
+#### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| chunk-builder | 6 | 303 | 23.4M | 227k | $6.23 | 26% | 153k |
+| senior-executor | 3 | 142 | 12.4M | 89k | $5.81 | 25% | 161k |
+| driver (top level) | 1 | 63 | 13.5M | 60k | $5.80 | 25% | 220k |
+| spec-writer | 3 | 76 | 4.9M | 53k | $3.23 | 14% | 116k |
+| architect | 1 | 48 | 3.9M | 34k | $2.03 | 9% | 121k |
+| documentalist | 2 | 21 | 909k | 11k | $0.47 | 2% | 60k |
+
+#### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 39 | 2.4M | 37k | $0.82 | 3% | 87k |
+| 2 | 1 | 14 | 465k | 15k | $0.29 | 1% | 43k |
+| 3 | 2 | 88 | 5.9M | 52k | $2.43 | 10% | 104k |
+| 4 | 2 | 135 | 13.6M | 101k | $5.01 | 21% | 161k |
+| 5 | 4 | 186 | 14.4M | 119k | $4.13 | 18% | 153k |
+| outside chunks |  |  |  |  | $10.89 | 46% |  |
+
+#### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 18 | 3% |  | 16k |
+| doc-get | 15 | 2% |  | 43k |
+| plan | 65 | 10% | 20 | 178k |
+| spec | 58 | 9% | 6 | 132k |
+| intent | 5 | 1% |  | 6k |
+| other docs | 32 | 5% | 3 | 241k |
+| source | 14 | 2% | 10 | 23k |
+| git | 67 | 10% |  | 129k |
+| shell other | 357 | 55% | 82 | 706k |
+| skills | 1 | 0% |  | 30 |
+| other files | 2 | 0% | 1 | 10k |
+| other tools | 19 | 3% |  | 1k |
+
+#### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| driver (top level) | driver session 1d211aa6 | 63 | 220k | $5.80 |
+| senior-executor | v0.5.2 chunk 4 remaining pairs | 74 | 161k | $3.50 |
+| chunk-builder | v0.5.2 chunk 5 build | 77 | 153k | $1.72 |
+| chunk-builder | v0.5.2 chunk 4 build | 61 | 133k | $1.50 |
+| architect | v0.5.2 wave 1 structural review | 48 | 121k | $2.03 |

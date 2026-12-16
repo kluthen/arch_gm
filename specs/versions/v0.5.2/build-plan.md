@@ -107,7 +107,7 @@ corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | in progress: 1, 2, 3 merged |
+| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | gated, DRIFT: waiting on the owner before the merge into `main` |
 | 2 | 6, 7, 8 | wave 1 | planned |
 | 3 | 9, 10 | wave 2 | planned — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | planned — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
