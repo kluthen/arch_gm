@@ -119,23 +119,23 @@ const effectAddAccount = "add_account"
 // 00:00 UTC; any other segment's initial customers join at once, counted
 // in won and won_offer, billing as customers present at the start do, an
 // anniversary segment's billing days spread from the activation's date.
-// The flow is laid out again, and segment_activated announces it; no
-// customers_won notice.
+// The segment switches its trees on, laid out from the tick's layout step,
+// and segment_activated announces it; no customers_won notice.
 func (g *Game) activateSegment(i, k int) {
-	g.market.activateSegment(i, k, g.tick)
-	g.layoutFlow()
+	g.market.activateSegment(i, k, g.tick, &g.traffic)
 	g.notify(NoticeSegmentActivated, Info, fmt.Sprintf("The segment %s is open: its customers join.", g.market.segments[i].ID),
 		Field{Name: "segment", Value: g.market.segments[i].ID})
 }
 
 // activateSegment activates segment i at tick tick, offer k's effect: the
-// market's part of activateSegment.
-func (m *market) activateSegment(i, k int, tick int64) {
+// market's part of activateSegment, the segment telling tr its trees are on.
+func (m *market) activateSegment(i, k int, tick int64, tr *traffic) {
 	s := &m.segments[i]
 	if s.active {
 		panic(fmt.Sprintf("sim: offer %s activates segment %s, already active", m.offerID(&m.offers[k]), s.ID))
 	}
 	s.active = true
+	s.treesOn(tr)
 	if s.contract != nil {
 		first := m.nextMidnight(tick)
 		for n := range s.contract.accounts {

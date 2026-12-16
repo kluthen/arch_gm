@@ -187,6 +187,15 @@ func (g *Game) end(l Layer) {
 	}
 }
 
+// runPhase is the tick's run phase (MS v0.5.2 §11.1 step 3): durability's
+// phase, then the pushes no visitor is left of ended, then the tick's one
+// layout, so the flow is laid out when the phase ends.
+func (g *Game) runPhase(t int64) {
+	g.durabilityPhase(t)
+	g.endPushes(t)
+	g.layoutStep()
+}
+
 // opening is tick 0's start-time work, run at the game's creation: every
 // entry due at tick 0, in the queue's order, the player's actions
 // left to tick 0's step, which come after them in the queue's order. Its
@@ -337,16 +346,17 @@ func (g *Game) bookOutside(kind ledger.EntryKind, subject, description string, a
 }
 
 // flowPhase runs the flow for tick t (specification_flow_call_classes_from_journeys):
-// one call to the flow with every active segment's journeys, each box's
-// backlog carried from the previous tick's output, the minute integrals
-// advanced, and every box with no site metered at the size it is billed
-// at, whatever its state (the ledger meters no box on a site). A box whose
-// memory passed its RAM is killed: restarting from
-// the next tick.
+// one call to the flow with every active segment's journeys and each
+// running push's, laid out by the run phase, each box's
+// backlog carried from the previous tick's output, the classes marked
+// first when their inputs moved, the minute integrals advanced, and every
+// box with no site metered at the size it is billed at, whatever its state
+// (the ledger meters no box on a site). A box whose memory passed its RAM
+// is killed: restarting from the next tick.
 func (g *Game) flowPhase(t int64) error {
 	now := g.clock.Instant(t)
 	g.traffic.SetTick(t)
-	g.pushFlow(t)
+	g.market.pushArrivals(t, &g.traffic)
 	first := true
 	for i := range g.market.segments {
 		s := &g.market.segments[i]

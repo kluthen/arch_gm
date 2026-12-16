@@ -514,16 +514,12 @@ func (g *Game) consistency(d *decoder) {
 			return
 		}
 	}
-	if g.market.checkOfferPushes(d, g.tick) {
-		g.layoutFlow()
-	}
+	g.market.checkOfferPushes(d, g.tick)
 }
 
 // checkOfferPushes checks each push an offer started against its accepted
-// offer's start_push, in a state at tick tick, and reads its parameters:
-// it reports whether there was one, the flow to be laid out again.
-func (m *market) checkOfferPushes(d *decoder, tick int64) bool {
-	relaid := false
+// offer's start_push, in a state at tick tick, and reads its parameters.
+func (m *market) checkOfferPushes(d *decoder, tick int64) {
 	for i := range m.pushes {
 		p := &m.pushes[i]
 		if p.origin.kind != originOffer {
@@ -532,16 +528,14 @@ func (m *market) checkOfferPushes(d *decoder, tick int64) bool {
 		seg, params, delay, ok := m.offerPush(int(p.origin.index), int(p.origin.sub))
 		if !ok || seg != p.segment {
 			d.Fail("a push from offer %d's effect %d on segment %d that it does not start", p.origin.index, p.origin.sub, p.segment)
-			return false
+			return
 		}
 		p.p = params
 		if start := m.offers[p.origin.index].answered + clk.Seconds(delay); p.start != start || tick > p.end() {
 			d.Fail("a push from an offer started at tick %d, not %d, or not running at tick %d", p.start, start, tick)
-			return false
+			return
 		}
-		relaid = true
 	}
-	return relaid
 }
 
 // checkBroughtSegments checks, once the offers are read, every segment's

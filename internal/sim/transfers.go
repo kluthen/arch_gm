@@ -159,15 +159,15 @@ func (g *Game) CheckBackup(id string) *PolicyRefusal {
 	return nil
 }
 
-// runPhase starts the runs due at t and settles what the state changes of
-// the queue phase did to the transfers, before the flow: at a month's
-// start, the egress moved before it is charged and the free GB start
-// again; the couriers due arrive; each policy due at t starts a run, the
-// ones whose run is still in progress skipped and reported so; a transfer
-// whose source, way or target fails fails and says so, a continuous
-// policy's standing transfer stopping its shipping instead. The flow is
-// laid out again when a transfer started or ended since it was.
-func (g *Game) runPhase(t int64) {
+// durabilityPhase starts the runs due at t and settles what the state
+// changes of the queue phase did to the transfers, before the flow: at a
+// month's start, the egress moved before it is charged and the free GB
+// start again; the couriers due arrive; each policy due at t starts a run,
+// the ones whose run is still in progress skipped and reported so; a
+// transfer whose source, way or target fails fails and says so, a
+// continuous policy's standing transfer stopping its shipping instead. The
+// run phase's layout follows (runPhase).
+func (g *Game) durabilityPhase(t int64) {
 	g.lossPhase(t)
 	if len(g.dur.policies) == 0 && len(g.dur.transfers) == 0 && len(g.dur.media) == 0 && len(g.dur.restores) == 0 && !g.dur.relayout && !g.boxlife.AnyReinstall() {
 		return
@@ -194,9 +194,6 @@ func (g *Game) runPhase(t int64) {
 	}
 	g.policyTests(t)
 	g.settleWays()
-	if g.dur.relayout {
-		g.layoutFlow()
-	}
 }
 
 // settleWays settles each transfer's way: a standing transfer's shipping, a

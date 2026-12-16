@@ -117,6 +117,8 @@ func Restore(s *scenario.Scenario, set *registry.Set, state, outputs []byte) (*G
 	if err := g.decodeState(state); err != nil {
 		return nil, err
 	}
+	// The outputs are the last layout's: the state's trees laid out once.
+	g.layoutFlow()
 	if !bytes.Equal(g.Encode(), state) {
 		return nil, fmt.Errorf("%w: the state does not encode back to the same bytes", errDecode)
 	}

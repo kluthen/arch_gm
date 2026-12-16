@@ -219,41 +219,12 @@ func (g *Game) anyLost() bool {
 	return slices.ContainsFunc(g.dur.loss, func(d dataLoss) bool { return len(d.losses) > 0 })
 }
 
-// markLost sets, on every class of the flow's input at a box holding lost
-// data, the lost share of the calls that fail there (MS v0.5 §19); the
-// classes elsewhere, and all of them once nothing is lost, are set to 0.
-func (g *Game) markLost() {
-	if !g.anyLost() && !g.lostMarked {
-		return
-	}
-	g.lostMarked = g.anyLost()
-	mark := func(h handle, path []pathStep) {
-		cls := g.traffic.Classes(h)
-		if cls == nil {
-			return
-		}
-		for k, st := range path {
-			cls[k].Lost = 0
-			if d := g.disk.DataOn(st.box); d >= 0 {
-				cls[k].Lost = g.lostShare(d)
-			}
-		}
-	}
-	for i := range g.market.segments {
-		for _, j := range g.market.segments[i].journeys {
-			mark(j.tree, j.path)
-		}
-	}
-	for i := range g.market.pushes {
-		p := &g.market.pushes[i]
-		for k, j := range p.journeys(g.market.segments) {
-			mark(p.trees[k], j.path)
-		}
-	}
-	for i := range g.workloads {
-		w := &g.workloads[i]
-		mark(w.tree, w.path)
-	}
+// tellLost tells traffic the share of data k that is lost, on its box: the
+// calls that fail there read it (MS v0.5 §19). It follows every change of
+// the data's losses: a loss started, one dropped for the cap, the losses a
+// restore gave back, and a save's.
+func (g *Game) tellLost(k int) {
+	g.traffic.SetLost(g.disk.DataBox(k), g.lostShare(k))
 }
 
 // loseData records a loss of the share of data k at the tick being
@@ -265,11 +236,11 @@ func (g *Game) loseData(k int, share float64, noticed bool, cause string) {
 		d.losses = slices.Delete(d.losses, 0, 1)
 	}
 	d.losses = append(d.losses, lossState{tick: g.tick, share: share, noticed: noticed})
+	g.tellLost(k)
 	if noticed {
 		g.notify(NoticeDataLost, Critical, fmt.Sprintf("Data %s is lost (%s): share %s.", g.disk.DataID(k), cause, gbRound(share)),
 			Field{Name: "data", Value: registry.WhatData + g.disk.DataID(k)}, Field{Name: "cause", Value: cause}, Field{Name: "share", Value: gbRound(share)})
 	}
-	g.markReach()
 }
 
 // DeleteData is an operator's deletion of data k (MS v0.5 §17).
@@ -351,7 +322,6 @@ func (e *entryGame) Ransomware() bool {
 		effect = true
 	}
 	g.restock()
-	g.markReach()
 	return effect
 }
 
@@ -409,7 +379,6 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 		}
 		g.restock()
 	}
-	g.markReach()
 	return effect
 }
 
@@ -491,9 +460,7 @@ func (g *Game) regionLogs() bool {
 // loss a restore in progress covers waits for its end, and one whose restore
 // failed settles at the first tick after.
 func (g *Game) lossPhase(t int64) {
-	if g.boxlife.EndRegionOutage(t) {
-		g.markReach()
-	}
+	g.boxlife.EndRegionOutage(t)
 	if !g.anyLost() {
 		return
 	}
@@ -597,6 +564,7 @@ func (g *Game) coverLosses(r *restoreState, o restoreOutcome, t int64) {
 		}
 	}
 	d.losses = kept
+	g.tellLost(r.data)
 	if r.mode != restorePartial {
 		share = 1
 	}
@@ -748,6 +716,7 @@ func (g *Game) decodeLosses(d *decoder) {
 			dt.losses = append(dt.losses, g.decodeLoss(d, g.disk.DataID(k)))
 		}
 		dt.rpoFailed, dt.rtoFailed = d.Bool(), d.Bool()
+		g.tellLost(k)
 	}
 	g.dur.shocks = nil
 	n := d.Count(8)

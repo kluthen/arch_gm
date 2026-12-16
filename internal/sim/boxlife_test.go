@@ -42,7 +42,6 @@ func panics(f func()) (did bool) {
 // restoring puts box i restoring, by a recovery's start.
 func restoring(g *Game, i int) {
 	g.boxlife.StartRecovery(i)
-	g.markReach()
 }
 
 // The first row: a change by command or fault, from any state but

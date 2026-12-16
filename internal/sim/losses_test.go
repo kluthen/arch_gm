@@ -107,6 +107,7 @@ func TestAToldDeletionIsRestoredByAPartialRestore(t *testing.T) {
 	// A loss before the copy's point is not covered by it.
 	h := lossesGame(t, "  []")
 	h.dur.loss[0].losses = []lossState{{tick: h.tick - 3600, share: 0.4, noticed: true}}
+	h.tellLost(0)
 	newer := h.dur.copies[0]
 	newer.point, newer.expires, newer.chain = h.tick-100, h.tick+86400, -2
 	h.dur.copies = append(h.dur.copies, newer)

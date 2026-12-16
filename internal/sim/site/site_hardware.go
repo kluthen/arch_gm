@@ -31,6 +31,10 @@ type Hardware struct {
 	// comparison a quiet tick makes. Derived, never encoded.
 	hw     *hardwareState
 	hwNext int64
+	// rev is the reach's revision: it moves at each replan that sets the
+	// boxes' reach flags, after every command, so a reader of the reach
+	// (the flow's marks) knows when to ask again. Derived, never encoded.
+	rev uint64
 	// hwObservables are the hardware sensors' observables, sensors in
 	// registry order (known.go).
 	hwObservables []HwObservable
@@ -105,16 +109,17 @@ var hardwareKinds = []hardwareKind{
 
 // Replan follows a hardware change, once its facts are handed on: each box's
 // reach flag, whether one of its callers reaches it or it has none, then the
-// earliest pending hardware instant from every kind's. It reports whether it
-// set the reach flags, the boxes' callers known: each call's reach is then
-// to be marked again.
-func (s *Hardware) Replan() (reach bool) {
+// earliest pending hardware instant from every kind's. Where it sets the
+// reach flags, the boxes' callers known, the reach's revision moves: each
+// call's reach is then to be marked again.
+func (s *Hardware) Replan() {
 	s.hwNext = -1
 	if s.hw == nil {
-		return false
+		return
 	}
 	hw := s.hw
 	if hw.callers != nil {
+		s.rev++
 		if hw.reached == nil {
 			hw.reached = make([]bool, s.boxes.Count())
 		}
@@ -133,7 +138,6 @@ func (s *Hardware) Replan() (reach bool) {
 			s.hwNext = n
 		}
 	}
-	return hw.callers != nil
 }
 
 // Due lists the hardware instants due at t, by their kinds' rank. The slice
