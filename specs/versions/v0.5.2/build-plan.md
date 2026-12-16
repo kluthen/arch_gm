@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v12 (2026-12-16): the probe's findings (chunk 6, G4 on D-b), the trees' order inside a group (spec D606; chunks 14, 16). v11 (2026-12-16): a completion allowed from down, a crash's
+Status: v13 (2026-12-16): the wave 2 structural review's placements (`seconds` to `clock`, chunk 12; `boxStateCode` and its inverse to `boxes`, chunk 11; `recoveryKind` into `boxlife.go`, chunk 13; `recovery.go`, chunk 10; `hasImage`'s note, chunk 13). v12 (2026-12-16): the probe's findings (chunk 6, G4 on D-b), the trees' order inside a group (spec D606; chunks 14, 16). v11 (2026-12-16): a completion allowed from down, a crash's
 auto-recovery (spec D604; chunk 8); `boxlife`'s field inside
 `durability` until chunk 13 (spec D605; chunks 8, 13). v10
 (2026-12-16): the wave 2 preflight's Atoms lines (chunks 6–8). v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
@@ -709,7 +709,8 @@ Architecture doc: §3.2, §4, §5, §7
   `internal/sim/orders.go`, `internal/sim/location.go`,
   `internal/sim/shop.go`, `internal/sim/boxes.go`,
   `internal/sim/losses.go`, `internal/sim/boxlife.go`,
-  `internal/sim/tick.go`, `internal/sim/hardware_test.go`,
+  `internal/sim/recovery.go` (the `Game.encrypted` wrapper, a port
+  today), `internal/sim/tick.go`, `internal/sim/hardware_test.go`,
   `internal/sim/power_test.go`, `internal/sim/rebuild_test.go`.
 - Shared: `internal/sim/state.go`, `internal/sim/export_test.go`,
   `specs/architecture.md`, the ownership table.
@@ -744,11 +745,15 @@ Architecture doc: §2, §3.1, §3.5
   `internal/sim/boxes` and `internal/sim/books` with their save parts;
   their `deps_test.go` entries widened (workflow deltas); both marked
   split and done in the ownership table, with their `files` records
-  (`boxes` is first held here, not at chunk 8). Out: other subsystems.
+  (`boxes` is first held here, not at chunk 8); `boxStateCode` moved
+  from `encode.go` to `boxes`, exported with its inverse, which replaces
+  the two inline decodes (`fleet.go`'s and `boxlife.decodeRecovery`):
+  one function each way. Out: other subsystems.
 - Creates: `internal/sim/boxes/boxes.go`, `internal/sim/books/books.go`,
   and their tests.
 - Changes: `internal/sim/fleet.go`, `internal/sim/boxes.go`,
-  `internal/sim/books.go`, `internal/sim/batch_test.go`,
+  `internal/sim/books.go`, `internal/sim/encode.go`,
+  `internal/sim/boxlife.go`, `internal/sim/batch_test.go`,
   `internal/sim/invoices_test.go`, `internal/sim/money_test.go`, and
   every file of package `sim` that names them.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
@@ -783,16 +788,19 @@ Architecture doc: §2, §3.2
   `internal/sim/site` with the `hardware` section; its `deps_test.go`
   entry widened (workflow deltas; `rng` allowed); `PartFailure`,
   `PartStatus` and `ShopModel` kept reachable in `sim` (Read first);
-  `site` marked split and done, with its `files` records. Out: its
-  inner types.
+  `site` marked split and done, with its `files` records; `seconds`
+  moved from `internal/sim/clock.go` to the `clock` package, exported,
+  every caller (the site's files, `boxlife`, durability) calling it
+  there, no copy. Out: its inner types.
 - Creates: `internal/sim/site/` (the moved files) and its tests.
 - Changes: `internal/sim/site_hardware.go`, `internal/sim/hardware.go`,
   `internal/sim/hardware_view.go`, `internal/sim/power.go`,
   `internal/sim/reach.go`, `internal/sim/rebuild.go`,
   `internal/sim/tickets.go`, `internal/sim/orders.go`,
   `internal/sim/shop.go`, `internal/sim/known.go`,
-  `internal/sim/location.go`, `internal/sim/facts.go`, their
-  `_test.go` files, and every file that names them.
+  `internal/sim/location.go`, `internal/sim/facts.go`,
+  `internal/sim/clock.go`, `internal/sim/clock/clock.go`, their
+  `_test.go` files, and every file that names them or `seconds`.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
   `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
   table, the exceptions list.
@@ -824,17 +832,23 @@ Architecture doc: §2, §3.1, §3.3
   leaving the embedded `durability` struct (spec D605; `Game` over its
   25 fields is G8); their `deps_test.go`
   entries widened (workflow deltas); `DiskMetric` kept reachable in
-  `sim` (Read first); both marked done, with their `files` records.
-  Out: durability's other state.
+  `sim` (Read first); both marked done, with their `files` records;
+  the `recoveryKind` type moved from `vocab.go` into `boxlife.go`, by
+  its constants. Out: durability's other state.
+- Note (no decision): `decodeRecovery` takes the coordinator's
+  `hasImage` as a function at load; `hasImage` reads only the
+  scenario's box parameters, so it could become a question to `boxes`.
+  The design gives `boxes` no such answer, so it stays a function here.
 - Creates: `internal/sim/disks/`, `internal/sim/boxlife/` and their
   tests.
 - Changes: `internal/sim/disk.go`, `internal/sim/boxlife.go`,
-  `internal/sim/boxlife_test.go`, `internal/sim/disk_test.go`,
+  `internal/sim/vocab.go`, `internal/sim/boxlife_test.go`, `internal/sim/disk_test.go`,
   `internal/sim/recovery_test.go`, and every file that names them.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
   `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
   table.
-- Interfaces: `site` — chunk 12.
+- Interfaces: `site`, `clock.Seconds` — chunk 12; `boxes`' state code
+  and its inverse — chunk 11.
 - Spec sections: [MS §14.3](master-spec.md#143-the-cuts).
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
