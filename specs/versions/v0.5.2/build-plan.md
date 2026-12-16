@@ -83,7 +83,7 @@ corrected.
 
 | Wave | Chunks | Waits for | Status |
 |---|---|---|---|
-| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | in progress: 1, 2, 3 merged; stopped for the owner (chunk 3's Done when) |
+| 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | in progress: 1, 2, 3 merged |
 | 2 | 6, 7, 8 | wave 1 | planned |
 | 3 | 9, 10 | wave 2 | planned — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | planned — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
@@ -180,7 +180,7 @@ which holds the five guards cut 1 needs.
 ### Chunk 1 — The per-type limits and the ownership check
 
 Status: merged (w1, 752a0aa8)
-Record: fd04a9c0, one commit (no split needed). `Game` counted 485 methods by the shape tool (MS §13.1 says 497), so its ceiling is 485, at its count; a new file `tools/quality/shape/types.go` outside the Creates line; reported in the wave log.
+Record: fd04a9c0, one commit (no split needed). `Game` counted 485 methods by the shape tool, its ceiling (MS §13.1 corrected to 485, spec D595); a new file `tools/quality/shape/types.go` outside the Creates line; reported in the wave log.
 Wave: 1
 Owner: builder
 Depends on: G1, G2
@@ -264,8 +264,8 @@ Architecture doc: §1, §2
 
 ### Chunk 3 — Order tests: a box's change and the hardware
 
-Status: merged (w1, d118912a); Done when not met for two orders, waiting on the owner (wave log)
-Record: 90496329. Row 1's box change against `dropIO` and row 3's power return against the boxes proven unobservable (no reversal can fail); the owner rules.
+Status: merged (w1, d118912a)
+Record: 90496329. Row 1's box change against `dropIO` and row 3's power return against the boxes proven to commute (senior-executor, wave log), met by spec D592.
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -314,7 +314,7 @@ Architecture doc: none
 
 ### Chunk 4 — Order tests: restores, ransomware, a region's outage
 
-Status: ready (held: the driver stopped for the owner after chunk 3)
+Status: ready
 Wave: 1
 Owner: builder
 Depends on: G1
@@ -340,7 +340,7 @@ Architecture doc: none
 
 ### Chunk 5 — Order tests: the run phase, the flow, the minute, counters and the ledger
 
-Status: ready (held: the driver stopped for the owner after chunk 3)
+Status: ready
 Wave: 1
 Owner: builder
 Depends on: G1
