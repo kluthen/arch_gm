@@ -1144,3 +1144,161 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
   (be8de5a8) 326.2, after 12b 342.1 ns/tick: level with main and M0,
   within M1; +4.9 % on the fix's figure, a watch item, not a stop.
   Figures: 1 agents, 185 tool calls, 32.7M tokens in / 117k out, max context 284k, $5.11 at API prices
+
+### Wave 4 gate (2026-12-16)
+
+| Wave 4 results (D599), 2026-12-16 | Wave 4 | Wave 3 |
+|---|---|---|
+| Subsystems done as packages | 5 (`notice`, `clock`, `boxes`, `books`, `site`); split: `boxlife`, `disks` | 2; split: `boxlife`, `disks` |
+| `Game`'s methods | 463, ceiling 463 (the joins stay on `Game` until later cuts) | 463, ceiling 463 |
+| Cycles among subsystems | between packages 0 (`boxes` ← `books` ← `site`); inside `sim` carried from wave 3 (1, 3 groups), re-measured at chunk 13 | 0; 1, 3 groups |
+| Types over the limit | 13 exception lines, each at its ceiling; `Hardware` (132 methods) and `hardwareState` (27 fields) moved to `internal/sim/site` at the same ceilings; none added, none raised | 13 |
+| Bench vs M0 | scenarios, one run: worst caps +2.7 %, v03-reference +2.3 %, api-gateway +0.2 %, v04-reference −0.3 %, first-server −0.5 %. Go benchmarks, one run: `BenchmarkTick` 348.7 vs M0 346.8 (+0.5 %), `V05Reference` 1772, `Caps` 79432, `SixBoxes` 1671 vs 1592 (+5.0 %) | worst api-gateway +3.2 % |
+
+- **Checks** (wave worktree; machine AMD Ryzen 5 PRO 8640HS, 12
+  threads, host, go1.27.5, `GOAMD64=v1`, load ~1.2): `make lint`, `make
+  test-race`, `make generate` with no diff, `make check-reports` (M2:
+  the 8 reports identical, no re-record this wave), `doc-ids lint spec`:
+  pass. `make quality` first failed: `go.coverage_total` 81.2 against
+  88, and two complexity entries new by name. Fixed on the wave branch
+  by a coding-executor: the coverage was attribution (the moved code
+  counted only by its new packages' own tests): the engine's packages
+  now run with `-coverpkg=./internal/sim/...`, profiles merged, the
+  chunk form too (3ae7b965); main 88.2 by both methods, the wave 81.2 →
+  88.2 (`site` 88.7, `boxes` 95.7, `books` 92.7); baseline unmoved. The
+  two entries re-keyed `(*Game)` → `(*monitoring)`, same figures
+  (74d92675, spec D614 for the owner's end review). Then `make
+  quality` and `make lint` pass. M3: no line added, two moved.
+- **M1 in detail** (one run): first-server 342.2, v03-reference
+  1085.2, v04-reference 1074.2, api-gateway 1641.9, caps 76335.9
+  ns/tick. Go benchmarks: `BenchmarkTick` 348.7, `V03Reference` 1110,
+  `V04Reference` 1122, `Hardware` 360.2, `HardwareLeftOut` 356.2,
+  `SixBoxes` 1671, `Layers` 529.3, `LayersV03Reference` 1298,
+  `LayersV04Reference` 1310, `V05Reference` 1772, `Caps` 79432,
+  `CapsRestoring` 72924, `LayersV05Reference` 1919, `LayersCaps` 81031:
+  against wave 3's gate +1 to +7 % (one run against a best of three,
+  recorded, not gating). M1 met. The wave's tick history: 11b +12 %,
+  fixed (be8de5a8) to −4 %; 12b back to M0's level (the driver's
+  interleaved runs above).
+- **G5:** cut 1 ends at chunk 13; the architect found its first half
+  (`site` imports nothing above it; `hwPorts` gone) already met.
+- **Architect** (DRIFT, small, no fix chunk; architecture.md §3,
+  §3.1–§3.4, §3.7 corrected, 3d997d58): (1) the site's surface is ~190
+  functions, not `Hardware`'s 132: `Reads` 34, `Views` 14, `Forces` 20,
+  five free functions over `*Hardware`; chunk 23 was sized without
+  them (breaks chunk 23's assumption). (2) `ChangeModel`,
+  `UnlockModels`: commands as free functions in `views.go`. (3) Chunk
+  26's one `View` per package clashes with `site.Views`/`Reads`; and
+  `Reads.Observable` returns a pointer into state (breaks chunk 26's
+  assumption). (4) Chunks 14, 15 named the removed
+  `internal/sim/reach.go`. Nothing contradicts chunk 13.
+- **Plan v19** (spec-writer, 25743217): D612 (chunk 23 shares out the
+  whole site surface among its inner types; `Reads` and `Views` merge
+  into `site.View` at chunk 23; `Forces` split per inner type, one
+  entry; new Done when line); D613 (a view returns no pointer into its
+  state; chunk 26's ownership test refuses one); chunks 14, 15's
+  Changes; chunk 26's Creates skips `site`. Chunk 23 ~214k, split
+  kept. Both for the owner's end review. Raised, not planned:
+  `books.Invoices()` returns `*ledger.Open` and `accounts.go` writes
+  through it, a command dressed as a read (D613 covers views only),
+  for the owner or the architect at chunk 22's preflight.
+- **Wave sync** (documentalist, 035ff557): `module_simulation` and
+  `module_internal_packages` (STABLE; the pre-authorized revisions for
+  `boxes`, `books`, `site`); the captures `specification_sim_boxes_api`,
+  `_books_api`, `_site_api` against the code (the tick fix's reads;
+  `site` imports `books`, which the capture had not said);
+  `_boxes_state_route` (D611's seam the second exception);
+  `_site_facts`, `_fact_routing` (D610); `specification_sim_clock`
+  (`clock.Seconds`). Tags moved with the code, all resolve; `atd check`
+  9/9, no status moved, nothing advanced on D611–D614. Notes: (1)
+  `books.Expenses()` holds only the `first_of_month` lines
+  (`Payroll()` the `last_working_day` ones, `AddedExpenses()` the
+  offers'): the driver's brief said "every line"; the code is right,
+  the capture records it. (2) Eight atoms outside the Revisions still
+  name `hardware.go`, `site_hardware.go`, `fleet.go` in prose
+  (`specification_sim_boxlife`, `_sim_recovery_record`,
+  `_part_failure_draw`, `_known_hardware_projection`,
+  `_hardware_state_section`, `_hardware_instants_queue`,
+  `_run_without_drawn_failures`, `api_entry_state_access`): for wave
+  5's preflight, which chunk 13 (`boxlife`) touches anyway. No
+  dependency changed: no security-advisor check.
+- **`doc-ids compare main v0.5.2-w4`:** 0 collisions.
+
+#### Wave 4 figures (`agent-stats wave 4 --md`)
+
+### v0.5.2 wave 4
+
+- Time: 2026-12-16 15:35 → 2026-12-16 18:52 (3h16)
+- Agents: 13 · tool calls: 654 · model turns: 656
+- Tokens in: 74.6M (fresh 1k, cache write 1.4M, cache read 73.2M) · out: 403k
+- Max context: 284k (chunk-builder: Build chunk 12b (site move))
+- Cost: $20.46 at API list prices (checked 2026-11-12)
+- Ends: at its last tagged agent (not merged yet)
+- Not counted: other top-level sessions active in the window, with no agent of this wave: c5f0b598
+
+### By role
+| role | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| chunk-builder | 4 | 350 | 47.3M | 226k | $8.47 | 41% | 284k |
+| senior-executor | 1 | 92 | 9.6M | 48k | $3.69 | 18% | 168k |
+| driver (top level) | 1 | 55 | 7.9M | 41k | $3.53 | 17% | 167k |
+| spec-writer | 3 | 46 | 2.9M | 27k | $2.01 | 10% | 86k |
+| architect | 1 | 32 | 2.4M | 20k | $1.35 | 7% | 100k |
+| documentalist | 2 | 52 | 3.4M | 28k | $1.02 | 5% | 98k |
+| coding-executor | 1 | 27 | 1.2M | 13k | $0.40 | 2% | 58k |
+
+### By chunk
+| chunk | agents | calls | tokens in | out | cost | share | max ctx |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 11a | 1 | 35 | 2.4M | 24k | $0.69 | 3% | 93k |
+| 11b | 1 | 84 | 8.7M | 51k | $1.73 | 8% | 151k |
+| 12a | 1 | 46 | 3.5M | 35k | $0.94 | 5% | 108k |
+| 12b | 1 | 185 | 32.7M | 117k | $5.11 | 25% | 284k |
+| outside chunks |  |  |  |  | $12.00 | 59% |  |
+
+### By activity (tool calls)
+| activity | calls | share | writes | results |
+|---|---:|---:|---:|---:|
+| dispatch | 12 | 2% |  | 13k |
+| doc-get | 6 | 1% |  | 56k |
+| plan | 46 | 7% | 13 | 170k |
+| spec | 27 | 4% | 7 | 74k |
+| intent | 27 | 4% | 9 | 96k |
+| other docs | 26 | 4% | 6 | 189k |
+| source | 20 | 3% | 13 | 27k |
+| git | 49 | 7% |  | 129k |
+| shell other | 419 | 64% | 127 | 774k |
+| skills | 7 | 1% |  | 248 |
+| other files | 2 | 0% |  | 15k |
+| other tools | 13 | 2% |  | 851 |
+
+### Largest contexts
+| agent | task | calls | max ctx | cost |
+|---|---:|---:|---:|---:|
+| chunk-builder | Build chunk 12b (site move) | 185 | 284k | $5.11 |
+| senior-executor | Fix 11b tick slowdown | 92 | 168k | $3.69 |
+| driver (top level) | driver session a5a0b227 | 55 | 167k | $3.53 |
+| chunk-builder | Build chunk 11b (the move) | 84 | 151k | $1.73 |
+| chunk-builder | Build chunk 12a (site test reads) | 46 | 108k | $0.94 |
+
+No agent over 350k (chunk 12b's builder at 284k, 185 tool calls, past
+the 100-call WIP mark without a pause: a whole-package move it chose
+to finish in one go).
+
+- **Report to the owner** (2026-12-16): both chunks merged; gate green
+  after two fixes on the wave branch (the tick's cost after 11b; the
+  coverage measurement); architect DRIFT, small, absorbed by plan v19.
+  For the owner's end review: D611 (the `Force…` test seam), D612
+  (chunk 23 shares out the site's whole surface), D613 (a view returns
+  no pointer), D614 (coverage measured with `-coverpkg` on the engine,
+  two baseline entries re-keyed); `books.Invoices()` written through
+  (raised, not planned). The merge into `main` (G3).
+- **For the next driver:** wave 5 is chunks 13, 14 (13 before 14; 13
+  ends cut 1: G5, and re-measures the cycles; 14 needs G4, done). Open
+  gates: G3 (standing), G5, G6, G7, G8, G9. Branch left: `v0.5.2-w4`
+  until it merges. Baseline for wave 5's Go benchmarks: this gate's
+  one run (above); first-server interleaved against `main` is the
+  better check (the driver's method this wave: build both binaries,
+  `archgm bench testdata/scenarios/valid/first-server/scenario.yaml`,
+  best of 3–4, line `overall`). Wave 5's preflight: the eight atoms
+  with stale paths; `books.Invoices()`'s write-through.

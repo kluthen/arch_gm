@@ -110,7 +110,7 @@ corrected.
 | 1 | 1, 2, 3, 4, 5 | G1, G2 (both done), M0 | merged into `main` (f0a423ff) |
 | 2 | 6, 7, 8 | wave 1 | merged into `main` (2026-12-16) |
 | 3 | 9, 10 | wave 2 | merged into main (ba17708b) — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
-| 4 | 11, 12 | wave 3 | in progress — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
+| 4 | 11, 12 | wave 3 | gated (2026-12-16), merge on the owner's word — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
 | 5 | 13, 14 | wave 4; G4 | planned — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
 | 6 | 15, 16 | wave 5 | planned — two chunks: both change the flow phase after 14; 15 before 16 |
 | 7 | 17, 18 | wave 6 | planned — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
