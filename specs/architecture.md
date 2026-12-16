@@ -100,8 +100,9 @@ named field of `Game`, pointer receivers only, no pointer to the game,
 reaching another subsystem only through what it is handed. Durability
 and the flow plan are still **embedded** in `Game`
 (`internal/sim/subsystems.go`): fields promoted, code on `Game` (D572,
-D575). `boxlife` is a type of its own with its own methods, its field
-inside the embedded `durability` struct (§3.1, D605). `Game` remains
+D575). `boxlife` and `disks` are types of their own with their own
+methods, their fields (`boxlife`, `disk`) inside the embedded
+`durability` struct (§3.1, §3.3; D605, D608). `Game` remains
 the type with the most methods, the largest share durability's.
 
 ### 3.1 The boxes: `fleet` (`fleet.go`), and their life: `boxlife` (`boxlife.go`)
@@ -367,7 +368,8 @@ the scenario at build; an absent one writes nothing; a new one is
 appended last. The order is the coordinator's; most bodies are their
 subsystem's methods, the alerts' and a few one-field sections inline. A
 section may be written by several owners in turn, each its part with no
-header, in the section's byte order: `durability`'s holds `boxlife`'s two
+header, in the section's byte order: `io_backlog` and `data` are
+`disks`' (`disk.go`); `durability`'s holds `boxlife`'s two
 parts, the region outage's end after the broken backups and the recovery
 records last, after the free egress used.
 `Game.Hash` is the encoding's SHA-256. `EncodeOutputs` carries what the
