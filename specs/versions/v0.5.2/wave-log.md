@@ -378,3 +378,21 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
     ns/tick in the same interleaved runs; not the chunk's; the gate
     measures on an idle machine.
   - Figures (builder, the paused senior, the resuming builder): 4 agents, 186 tool calls, 14.4M tokens in / 119k out, max context 153k, $4.13 at API prices
+- **Wave gate** (2026-12-16 09:20, idle machine, the M0 machine): `make
+  lint` 0; `make quality` 0 ("no figure is worse"); `make test-race` 0;
+  `make generate` + `git diff --exit-code` clean; M2 `make check-reports`
+  identical (8 scenarios); `doc-ids lint spec` 0/0; `doc-get lint plan`
+  27 chunks, 0 unresolved. M1, one run (within 5 %, so no best of
+  three): first-server 360.5 ns/tick (+4.8 % on M0), v03-reference
+  1113.1 (+4.9 %), v04-reference 1103.8 (+2.5 %), api-gateway 1704.7
+  (+4.0 %), caps 77907.4 (+4.8 %); Go benchmarks BenchmarkTick 357.8
+  (+3.2 %), V05Reference 1628 (−2.3 %), Caps 75690 (+2.1 %). The wave
+  changed no engine code: the margin is the machine's run-to-run noise
+  (M0's own three runs spread 343.9–359.5 on first-server). M3: 13
+  exception lines, each at its ceiling (no ceiling to lower): `sim`
+  `Game` 485 methods / 25 fields, `siteHardware` 132, `market` 118,
+  `hardwareState` 27 fields, `restoreState` 24; outside v0.5.2: `live`
+  `Game` 45 / 23, `scenario` `decoder` 46, `semantics` 67, `session`
+  `Session` 57, `validate` `Run` 32, `view` `Document` 35. The list's
+  cut numbers for `siteHardware` (4) and `market` (5) cross MS §14.3's
+  (4 market, 5 site): sent to the architect.
