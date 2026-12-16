@@ -2358,3 +2358,20 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   impossible states the decode tests force: either changes what a test
   checks (MS §12, G7). Spec-writer, under delegation; for the owner's
   end review. Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunk 11.
+- **D612 (2026-12-16): chunk 23 shares the whole of the site's surface
+  among its inner types, not only `Hardware`'s 132 methods.** `Reads`,
+  `Views` and the free functions over `*Hardware` become methods of the
+  inner type owning their state (`ChangeModel`, `UnlockModels` the
+  shop's); `Reads` and `Views` merge into the one `site.View`, built by
+  chunk 23 and extended by chunk 26; `Forces` splits the same way, one
+  entry kept, in `force.go` (D611). Wave 4's structural review: else cut
+  5's limits pass with every read on one type wrapping the site.
+  Spec-writer, under delegation; for the owner's end review. Now in:
+  v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunks 23, 26.
+- **D613 (2026-12-16): a view returns no pointer into its package's
+  state.** `site.View`'s `Observable(at)` returns `HwObservable` by value
+  (four small fields; its callers only read), from chunk 23; chunk 26's
+  ownership test refuses a view method with a pointer result. A pointer
+  let a caller write past the view's no-write rule, which checks bodies
+  only. Spec-writer, under delegation; for the owner's end review. Now
+  in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunks 23, 26.
