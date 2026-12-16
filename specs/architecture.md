@@ -52,8 +52,12 @@ package under `sim` lists only the ones below it.
   notice types and the `Outbox`; imports the standard library only) and
   `sim/clock` (the `Clock`, its start and end instants; imports
   `calendar`). `sim` keeps `Notice`, `NoticeKind`, `Severity`, `Field`
-  and the kind constants reachable by aliases, and `encoder`, `decoder`,
-  `clock` as aliases of the leaves' types.
+  and the severities reachable by aliases; the notice kinds' constants
+  and their list `NoticeKinds` are declared in `sim`, typed by the
+  leaf's `Kind`. `encoder`, `decoder`, `errDecode` and `clock` are
+  aliases of the leaves' names, `MaxTicks` declared again from
+  `clock`'s. The helper `seconds` (a duration in whole ticks) stays in
+  `sim` (`clock.go`), beside thin wrappers of `clock`'s functions.
 - **`registry`**, the framework (entries, parameter specs, the action
   route): `calendar`, `money`, `rng`, and `customers` for its interfaces'
   signatures, the one known exception to "registry imports no model
@@ -90,13 +94,15 @@ call, thin delegations where a subsystem owns the answer. An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
 change of state is `boxlife`'s (§3.1).
 
-The seven subsystems are types in `sim`, not packages (MS v0.5.1 §7.1).
-Five are **extracted**: a named field of `Game`, pointer receivers only,
-no pointer to the game, reaching another subsystem only through what it
-is handed. Durability and the flow plan are still **embedded** in `Game`
+The subsystems are types in `sim`, not packages (MS v0.5.1 §7.1), apart
+from the leaves `notice` and `clock` (§2). Five are **extracted**: a
+named field of `Game`, pointer receivers only, no pointer to the game,
+reaching another subsystem only through what it is handed. Durability
+and the flow plan are still **embedded** in `Game`
 (`internal/sim/subsystems.go`): fields promoted, code on `Game` (D572,
-D575). `Game` remains the type with the most methods, over half of them
-durability's.
+D575). `boxlife` is a type of its own with its own methods, its field
+inside the embedded `durability` struct (§3.1, D605). `Game` remains
+the type with the most methods, the largest share durability's.
 
 ### 3.1 The boxes: `fleet` (`fleet.go`), and their life: `boxlife` (`boxlife.go`)
 
@@ -125,8 +131,11 @@ encryption, the image restore or reinstall in progress, the state before)
 and the cloud region's outage, taken from durability, and writes them as
 its two parts of the `durability` section. Handed at build and held, it
 calls downward only: `*fleet`, `*siteHardware` (`endBoot`, `runs`,
-`reached`, `place`, the power), `*diskState` (`dropIO`). Its field sits in
-the embedded `durability` struct (`subsystems.go`). It is marked split in
+`reached`, `place`, the power), `*diskState` (`dropIO`); and `sim`'s
+helper `seconds`. Loading its records, it is handed the coordinator's
+`hasImage` as a function, for that call only. Its field sits in the
+embedded `durability` struct (`subsystems.go`), so `Game` keeps its 25
+fields (D605). It is marked split in
 the ownership table (`tools/quality/ownership/owners.txt`), with
 `boxlife.go` its file: the coordinator reaches its records through its
 methods only. The coordinator keeps what crosses further: re-marking
@@ -143,8 +152,10 @@ instant, the hardware sensors' observables. Handed at build, read only:
 the scenario's hardware block and boxes, the seed, the clock, `*fleet`,
 the part kinds' and actions' registries. Its ports, `hwPorts`, defined by
 it, implemented by `*Game`, handed per call and never held: the boxes
-(`settleBox`, `changeBox`, `runs`, `OwnAction`), durability
-(`encrypted`, `arrayLostData`), the flow plan (`markReach`), the player
+(`settleBox`, `changeBox`, `runs`, `OwnAction`; `changeBox`, `runs` and
+`encrypted` delegate to `boxlife`), durability (`arrayLostData`; and
+`settleBox`, which hands a restoring box to the restores), the flow plan
+(`markReach`), the player
 (`PlayerReaches`, `consoleAnswers`, `actionFailed`), the outbox
 (`notify`), the validator's reads (`recordFailure`), the coordinator
 (`newPartID`, `entryFor`); `*books` for trips and purchases. Its instant
@@ -167,11 +178,15 @@ flow-plan reads folded into slots): 5 handed (`*fleet`, `*siteHardware`,
 the books, the market, the outbox), 9 calls back into the game
 (`changeBox`, `runs`, `OwnWorkInProgress`, `consoleAnswers`,
 `actionFailed`, `markReach`, `serves`, `flowServes`, `drawDuration`), 8
-flow-plan reads and writes; and a cycle: the hardware calls durability
-(`encrypted`, `arrayLostData`, through `hwPorts`), durability calls the
-hardware back (its methods `remakeArray`, `powered`, `sitePowered`, and
-the coordinator's `markReach`, `runs`, `changeBox` that the hardware
-also reaches through `hwPorts`). It reads `g.hardware` directly and reaches the
+flow-plan reads and writes (a count taken before `boxlife` took the box's
+life). Two cycles run through the hardware today: the hardware calls
+durability (`arrayLostData`, and `settleBox`'s restore abort, through
+`hwPorts`) and durability calls the hardware back (`remakeArray` when a
+reinstall or an image restore ends, the coordinator's `markReach`, and
+its reads of parts, arrays and reach); the hardware calls `boxlife`
+(`changeBox`, `runs`, `encrypted`, through `hwPorts`) and `boxlife`
+calls the hardware (`endBoot`, `runs`). Durability reads `g.hardware`
+directly and reaches the
 flow's input and outputs directly (the transfers' arrivals, the disks'
 I/O): no slots exist. Its ports are designed, and durability extracted,
 in v0.5.2, the engine reorganized (D572, D577).
