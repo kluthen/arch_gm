@@ -156,6 +156,34 @@ func TestPushVisitorsAreNotCustomers(t *testing.T) {
 	}
 }
 
+// A push's copies of its segment's journeys are trees of the flow's plan
+// while it runs, laid out after the segment's own; once its last visitor
+// left they are taken out, and taking one out again is a bug that fails
+// loud.
+//
+// @test-link [[specification_sim_traffic_plan]]
+func TestAPushsTreesAreRemovedOnce(t *testing.T) {
+	g := newGame(t, pushSpec(""), Options{})
+	stepTo(t, g, pushTick+60)
+	if len(g.market.pushes) != 1 {
+		t.Fatalf("%d pushes running, want 1", len(g.market.pushes))
+	}
+	h, own := g.market.pushes[0].trees[0], g.market.segments[0].journeys[0].tree
+	if g.place(own) != 0 || g.place(h) != 1 || g.traffic.Result(h).Arrivals <= 0 {
+		t.Fatalf("the push running: the journey at %d, its copy at %d; want 0 and 1, the copy loaded", g.place(own), g.place(h))
+	}
+	stepTo(t, g, pushTick+2*3600+10*60+60)
+	if len(g.market.pushes) != 0 || g.traffic.Result(h) != nil || g.place(own) != 0 {
+		t.Fatalf("the push over: %d running, its copy laid out %v, the journey at %d", len(g.market.pushes), g.traffic.Result(h) != nil, g.place(own))
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("removing a tree already removed did not fail")
+		}
+	}()
+	g.traffic.Remove(h)
+}
+
 // A push announced none emits no announcement, and its sign-ups still
 // come as customers_won from the push, with their source; at_start gives
 // marketing_push_started at its tick with the last arrival's instant, and

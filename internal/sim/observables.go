@@ -414,11 +414,11 @@ func (m *monitoring) value(i int, at int64, co obsPorts) Value {
 	case obsWorkloadRate, obsWorkloadSuccess, obsThirdPartyLost:
 		return co.workloadValue(o)
 	case obsSegJourneyRate:
-		j := &m.market.segments[o.idx].journeys[o.at]
-		if !m.flowRan || j.out < 0 {
+		out := m.flow.traffic.Result(m.market.segments[o.idx].journeys[o.at].tree)
+		if !m.flowRan || out == nil {
 			return Value{}
 		}
-		return floatValue(m.flow.outs[j.out].Arrivals)
+		return floatValue(out.Arrivals)
 	case obsCash:
 		return moneyValue(m.books.Ledger().Balance())
 	case obsUnbilled:
@@ -462,11 +462,10 @@ func (m *monitoring) value(i int, at int64, co obsPorts) Value {
 // calls-weighted mean (the class's own with one class); the other
 // quantities are the box's own.
 func (m *monitoring) boxFlowValue(o *observable) Value {
-	ref := m.flow.boxAt[o.idx]
-	if !m.flowRan || ref.out < 0 {
+	b := m.flow.traffic.BoxOut(o.idx)
+	if !m.flowRan || b == nil {
 		return Value{}
 	}
-	b := &m.flow.outs[ref.out].Boxes[ref.step]
 	switch o.kind {
 	case obsBoxCalls, obsBoxAdmitted, obsBoxResponse:
 		return floatValue(m.boxClassValue(o.idx, o.kind))
@@ -490,12 +489,16 @@ func (m *monitoring) boxClassValue(b int, k obsKind) float64 {
 	var sum, calls, weighted float64
 	n := 0
 	var only float64
-	add := func(out int, path []pathStep) {
+	add := func(h handle, path []pathStep) {
+		out := m.flow.traffic.Result(h)
+		if out == nil {
+			return
+		}
 		for step, st := range path {
 			if st.box != b {
 				continue
 			}
-			c := &m.flow.outs[out].Boxes[step]
+			c := &out.Boxes[step]
 			n++
 			switch k {
 			case obsBoxCalls:
@@ -512,15 +515,12 @@ func (m *monitoring) boxClassValue(b int, k obsKind) float64 {
 	}
 	for i := range m.market.segments {
 		for _, j := range m.market.segments[i].journeys {
-			if j.out >= 0 {
-				add(j.out, j.path)
-			}
+			add(j.tree, j.path)
 		}
 	}
 	for i := range m.flow.workloads {
-		if w := &m.flow.workloads[i]; w.out >= 0 {
-			add(w.out, w.path)
-		}
+		w := &m.flow.workloads[i]
+		add(w.tree, w.path)
 	}
 	switch {
 	case n == 1:
@@ -551,10 +551,10 @@ func (m *monitoring) journeyValue(k obsKind) Value {
 		}
 		return floatValue(j.last.errorRate)
 	}
-	if !m.flowRan || j.out < 0 {
+	out := m.flow.traffic.Result(j.tree)
+	if !m.flowRan || out == nil {
 		return Value{}
 	}
-	out := &m.flow.outs[j.out]
 	switch k {
 	case obsJourneyArrivals:
 		return floatValue(out.Arrivals)

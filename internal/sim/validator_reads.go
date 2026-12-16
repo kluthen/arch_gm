@@ -164,11 +164,10 @@ func (g *Game) SegmentTickResponse(i int) (weighted, arrivals float64) {
 		return 0, 0
 	}
 	for k := range g.market.segments[i].journeys {
-		j := &g.market.segments[i].journeys[k]
-		if j.out < 0 {
+		out := g.traffic.Result(g.market.segments[i].journeys[k].tree)
+		if out == nil {
 			continue
 		}
-		out := &g.outs[j.out]
 		if out.Arrivals > 0 {
 			weighted += out.RTot * out.Arrivals
 			arrivals += out.Arrivals
@@ -218,17 +217,20 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 	if !g.monitoring.flowRan {
 		return dst
 	}
-	scen := make([]int, len(g.in.Boxes)) // each flow box's scenario index
-	for b, k := range g.inBox {
-		if k >= 0 {
+	scen := make([]int, g.fleet.Count()) // each flow box's scenario index
+	for b := range g.fleet.Count() {
+		if k := g.traffic.BoxIndex(b); k >= 0 {
 			scen[k] = b
 		}
 	}
-	add := func(tree, out int) {
-		fj := &g.in.Journeys[out]
-		for k := range fj.Path {
-			cl, o := &fj.Path[k], &g.outs[out].Boxes[k]
-			box := &g.in.Boxes[cl.Box]
+	add := func(tree int, h handle) {
+		cls, out := g.traffic.Classes(h), g.traffic.Result(h)
+		if out == nil {
+			return
+		}
+		for k := range cls {
+			cl, o := &cls[k], &out.Boxes[k]
+			box := g.traffic.FlowBox(cl.Box)
 			l := ClassLoad{Tree: tree, Box: scen[cl.Box], Calls: o.Arrivals, IO: o.Arrivals * flow.IODemand(box, cl)}
 			if !box.ObjectStorage {
 				m := cl.MemMB
@@ -245,20 +247,18 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 	for i := range g.market.segments {
 		first[i] = tree
 		for k := range g.market.segments[i].journeys {
-			if out := g.market.segments[i].journeys[k].out; out >= 0 {
-				add(tree, out)
-			}
+			add(tree, g.market.segments[i].journeys[k].tree)
 			tree++
 		}
 	}
 	for i := range g.market.pushes {
 		p := &g.market.pushes[i]
 		for k := range p.journeys(g.market.segments) {
-			add(first[p.segment]+k, p.out+k)
+			add(first[p.segment]+k, p.trees[k])
 		}
 	}
 	for i := range g.workloads {
-		add(tree+i, g.workloads[i].out)
+		add(tree+i, g.workloads[i].tree)
 	}
 	return dst
 }
@@ -267,12 +267,11 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 // scenario's order of the boxes.
 func (g *Game) BoxLoads(dst []BoxLoad) []BoxLoad {
 	for b := range g.fleet.Count() {
-		k, ref := g.inBox[b], g.boxAt[b]
-		if !g.monitoring.flowRan || k < 0 || ref.out < 0 {
+		box, o := g.traffic.BoxIn(b), g.traffic.BoxOut(b)
+		if !g.monitoring.flowRan || box == nil || o == nil {
 			dst = append(dst, BoxLoad{})
 			continue
 		}
-		box, o := &g.in.Boxes[k], &g.outs[ref.out].Boxes[ref.step]
 		l := BoxLoad{Reached: true, IOBusy: min(o.IOUtilisation, 1), IOBacklog: o.IOBacklog}
 		if !box.ObjectStorage {
 			l.VCPUs, l.RAM = float64(box.VCPUs), box.RAM

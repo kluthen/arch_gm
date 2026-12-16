@@ -3,8 +3,8 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); the others
-# are not yet split.
+# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); traffic is
+# split (chunk 14); the others are not yet split.
 
 owner clock
 type  clock internal/sim/clock Clock
@@ -43,8 +43,15 @@ type  boxlife internal/sim/boxlife Boxlife recoveryState
 files boxlife internal/sim/boxlife/boxlife.go internal/sim/boxlife/force.go
 done  boxlife
 
+# traffic is a type of sim (chunk 14): its own functions are its methods, in
+# traffic.go, and the layout's and the back_edges section's, in
+# layout_index.go; the sources reach its trees through its handles.
+# flowPlan, the struct that holds it beside the workloads, is the
+# coordinator's.
 owner traffic
-type  traffic internal/sim flowPlan layoutOf callGraph backRef
+type  traffic internal/sim traffic treeState boxRef backRef layoutOf callGraph
+files traffic internal/sim/traffic.go internal/sim/layout_index.go
+split traffic
 
 owner workloads
 type  workloads internal/sim workload thirdParty

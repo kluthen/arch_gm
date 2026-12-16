@@ -35,9 +35,13 @@ func (g *Game) CallCount() int {
 // long, in CallCount's order. A running push's copy of a journey adds to
 // its journey's calls; a segment not active adds nothing.
 func (g *Game) AddCallRates(offered, admitted []float64) {
-	add := func(at, out int) {
-		for k := range g.outs[out].Boxes {
-			b := &g.outs[out].Boxes[k]
+	add := func(at int, h handle) {
+		o := g.traffic.Result(h)
+		if o == nil {
+			return
+		}
+		for k := range o.Boxes {
+			b := &o.Boxes[k]
 			offered[at+k] += b.Arrivals
 			admitted[at+k] += b.Admitted
 		}
@@ -47,28 +51,21 @@ func (g *Game) AddCallRates(offered, admitted []float64) {
 	for i := range g.market.segments {
 		segAt[i] = at
 		for _, j := range g.market.segments[i].journeys {
-			if j.out >= 0 {
-				add(at, j.out)
-			}
+			add(at, j.tree)
 			at += len(j.path)
 		}
 	}
 	for i := range g.market.pushes {
 		p := &g.market.pushes[i]
-		if p.out < 0 {
-			continue
-		}
 		jat := segAt[p.segment]
 		for k, j := range p.journeys(g.market.segments) {
-			add(jat, p.out+k)
+			add(jat, p.trees[k])
 			jat += len(j.path)
 		}
 	}
 	for i := range g.workloads {
 		w := &g.workloads[i]
-		if w.out >= 0 {
-			add(at, w.out)
-		}
+		add(at, w.tree)
 		at += len(w.path)
 	}
 }

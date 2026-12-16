@@ -52,28 +52,28 @@ func TestAGateBlocksTheTickAfter(t *testing.T) {
 	g := fixtureGame(t, sixBoxes)
 	step(t, g, tickAt(5, 14, 0))
 	bakeries := &g.market.segments[0]
-	if !bakeries.journeys[login].gate || bakeries.journeys[browse].requires != login {
+	if !g.traffic.trees[bakeries.journeys[login].tree].gate || bakeries.journeys[browse].requires != login {
 		t.Fatal("browse does not require login")
 	}
 	if b := bakeries.journeys[browse].beta; b > 1e-9*demandOf(g, 0, browse) {
 		t.Errorf("served login: browse blocked %v, want next to none", b)
 	}
 	downAuth(t, g)
-	prev := bakeries.journeys[login].success
+	prev := g.successOf(bakeries.journeys[login].tree)
 	step(t, g, 1)
 	d := demandOf(g, 0, browse)
-	if got := g.outs[bakeries.journeys[browse].out].Arrivals; got != d*prev {
+	if got := g.traffic.outs[g.place(bakeries.journeys[browse].tree)].Arrivals; got != d*prev {
 		t.Errorf("the tick login fails: browse arrivals %v, want %v × %v", got, d, prev)
 	}
-	if o := g.outs[bakeries.journeys[login].out]; !o.Exposure || o.ErrorRate != 1 || bakeries.journeys[login].success != 0 {
-		t.Fatalf("login with its database down: error rate %v, success %v; want 1, 0", o.ErrorRate, bakeries.journeys[login].success)
+	if o := g.traffic.outs[g.place(bakeries.journeys[login].tree)]; !o.Exposure || o.ErrorRate != 1 || g.successOf(bakeries.journeys[login].tree) != 0 {
+		t.Fatalf("login with its database down: error rate %v, success %v; want 1, 0", o.ErrorRate, g.successOf(bakeries.journeys[login].tree))
 	}
 	step(t, g, 1)
 	d = demandOf(g, 0, browse)
-	if got, b := g.outs[bakeries.journeys[browse].out].Arrivals, bakeries.journeys[browse].beta; got != 0 || b != d {
+	if got, b := g.traffic.outs[g.place(bakeries.journeys[browse].tree)].Arrivals, bakeries.journeys[browse].beta; got != 0 || b != d {
 		t.Errorf("the tick after: browse arrivals %v, blocked %v; want 0, %v", got, b, d)
 	}
-	if got := g.outs[bakeries.journeys[login].out].Arrivals; got != demandOf(g, 0, login) {
+	if got := g.traffic.outs[g.place(bakeries.journeys[login].tree)].Arrivals; got != demandOf(g, 0, login) {
 		t.Errorf("login's own arrivals %v, want its demand", got)
 	}
 }
@@ -129,14 +129,14 @@ func TestASaveKeepsTheGatesSuccess(t *testing.T) {
 	downAuth(t, g)
 	step(t, g, 1)
 	r := restored(t, g)
-	if r.market.segments[0].journeys[login].success != 0 {
-		t.Fatalf("restored login success %v, want 0", r.market.segments[0].journeys[login].success)
+	if r.successOf(r.market.segments[0].journeys[login].tree) != 0 {
+		t.Fatalf("restored login success %v, want 0", r.successOf(r.market.segments[0].journeys[login].tree))
 	}
 	step(t, g, 1)
 	step(t, r, 1)
 	gb, rb := g.market.segments[0].journeys[browse], r.market.segments[0].journeys[browse]
-	if rb.beta != gb.beta || gb.beta <= 0 || r.outs[rb.out].Arrivals != g.outs[gb.out].Arrivals {
-		t.Errorf("restored: browse blocked %v, arrivals %v; want %v, %v", rb.beta, r.outs[rb.out].Arrivals, gb.beta, g.outs[gb.out].Arrivals)
+	if rb.beta != gb.beta || gb.beta <= 0 || r.traffic.outs[r.place(rb.tree)].Arrivals != g.traffic.outs[g.place(gb.tree)].Arrivals {
+		t.Errorf("restored: browse blocked %v, arrivals %v; want %v, %v", rb.beta, r.traffic.outs[r.place(rb.tree)].Arrivals, gb.beta, g.traffic.outs[g.place(gb.tree)].Arrivals)
 	}
 }
 
@@ -172,16 +172,16 @@ func TestAPushPassesItsOwnGates(t *testing.T) {
 		t.Fatalf("%d pushes running, want 1", len(g.market.pushes))
 	}
 	p := &g.market.pushes[0]
-	if p.success[login] != 1 {
-		t.Errorf("the push's start: its login copy %v, want 1", p.success[login])
+	if g.successOf(p.trees[login]) != 1 {
+		t.Errorf("the push's start: its login copy %v, want 1", g.successOf(p.trees[login]))
 	}
 	step(t, g, 1)
-	if p.success[login] != 0 || p.beta[browse] != 0 || !(g.outs[p.out+browse].Arrivals > 0) {
+	if g.successOf(p.trees[login]) != 0 || p.beta[browse] != 0 || !(g.traffic.outs[g.place(p.trees[browse])].Arrivals > 0) {
 		t.Errorf("the push's first visitors: its login %v, browse blocked %v, arrivals %v; want 0, 0, some",
-			p.success[login], p.beta[browse], g.outs[p.out+browse].Arrivals)
+			g.successOf(p.trees[login]), p.beta[browse], g.traffic.outs[g.place(p.trees[browse])].Arrivals)
 	}
 	step(t, g, 1)
-	if o := g.outs[p.out+browse]; o.Arrivals != 0 || !(p.beta[browse] > 0) {
+	if o := g.traffic.outs[g.place(p.trees[browse])]; o.Arrivals != 0 || !(p.beta[browse] > 0) {
 		t.Errorf("the push's browse: arrivals %v, blocked %v; want 0, blocked", o.Arrivals, p.beta[browse])
 	}
 	if got := gates(g); len(got) != 4 || got[1] != 1 || got[2] != 0 {

@@ -65,24 +65,19 @@ type push struct {
 	// visitors' minute integrals E_p and XE_p. State.
 	acc, e, xe float64
 
-	// p is its parameters, read from its origin; out is the index of its
-	// first journey in the tick's flow input, one per journey of its
-	// segment. Not state.
-	p   registry.Push
-	out int
+	// p is its parameters, read from its origin. Not state.
+	p registry.Push
 
-	// Its own copies of its segment's journeys' gates and back edges,
-	// per journey of the segment (gates.go, layout_index.go): success,
-	// state, 1 at its start; beta, the tick's blocked visitors' requests,
-	// an output; back, per step, a back edge's caller's admitted calls of
-	// the previous tick, state, 0 at its start. Nil when the scenario has
-	// no gate, or no back edge.
-	success, beta []float64
-	back          [][]float64
+	// trees are the handles of its own copies of its segment's journeys in
+	// the flow's plan, one per journey, which hold their gates' success, 1
+	// at its start, and their back edges' values, 0 at its start; beta is
+	// each copy's blocked visitors' requests of the tick, an output.
+	trees []handle
+	beta  []float64
 }
 
 // journeys is its segment's journeys, among the given segments; its
-// slots (out, success, back) follow their order.
+// trees and beta follow their order.
 func (p *push) journeys(segments []segment) []journey { return segments[p.segment].journeys }
 
 // rate is the push's arrivals per second, prospects / duration.
@@ -120,13 +115,39 @@ func (e *entryGame) StartPush(segment int, p registry.Push) {
 	e.g.startPush(e.origin, segment, p)
 }
 
-// startPush puts a push on the running list from the current tick, lays the
-// flow out again with its journeys and, announced at_start, emits
+// startPush puts a push on the running list from the current tick, adds
+// its copies of its segment's journeys to the flow's plan, lays the flow
+// out again with them and, announced at_start, emits
 // marketing_push_started.
 func (g *Game) startPush(o pushOrigin, segment int, p registry.Push) {
 	g.market.startPush(o, segment, p, g.tick)
+	g.addPushTrees(&g.market.pushes[len(g.market.pushes)-1])
 	g.layoutFlow()
 	g.market.pushStartedAtStart(g.tick)
+}
+
+// addPushTrees adds push p's copies of its segment's journeys to the end of
+// the pushes' group, each on its journey's tree and gated as its journey
+// is, by p's own copies.
+func (g *Game) addPushTrees(p *push) {
+	js := p.journeys(g.market.segments)
+	p.trees, p.beta = make([]handle, len(js)), make([]float64, len(js))
+	for k := range js {
+		p.trees[k] = g.traffic.Add(g.groups.pushes, callTree{apdexT: js[k].apdexT, timeout: js[k].timeout, path: js[k].path})
+	}
+	for k := range js {
+		if r := js[k].requires; r >= 0 {
+			g.traffic.Require(p.trees[k], p.trees[r])
+		}
+	}
+}
+
+// removePushTrees takes push p's copies out of the flow's plan.
+func (g *Game) removePushTrees(p *push) {
+	for _, h := range p.trees {
+		g.traffic.Remove(h)
+	}
+	p.trees = nil
 }
 
 // startPush puts a push on the running list from tick t.
@@ -151,82 +172,60 @@ func (g *Game) pushFlow(t int64) {
 	if !g.market.pushesRunning() {
 		return
 	}
-	if g.market.endPushes(t) {
+	if g.endPushes(t) {
 		g.layoutFlow()
 	}
-	g.market.pushArrivals(t, &g.in)
+	g.market.pushArrivals(t, &g.traffic)
 }
 
 // pushesRunning reports whether a push is running.
 func (m *market) pushesRunning() bool { return len(m.pushes) > 0 }
 
 // endPushes takes the pushes no visitor is left of at tick t off the list,
-// and reports whether one left, the flow to be laid out again.
-func (m *market) endPushes(t int64) bool {
-	n := len(m.pushes)
-	m.pushes = slices.DeleteFunc(m.pushes, func(p push) bool { return t >= p.end() })
-	return len(m.pushes) != n
+// their copies out of the flow's plan, and reports whether one left, the
+// flow to be laid out again.
+func (g *Game) endPushes(t int64) bool {
+	ended := false
+	for i := range g.market.pushes {
+		if p := &g.market.pushes[i]; t >= p.end() {
+			g.removePushTrees(p)
+			ended = true
+		}
+	}
+	if ended {
+		g.market.endPushes(t)
+	}
+	return ended
 }
 
-// pushArrivals sets, in the flow's input in, each running push's journeys'
-// arrivals at tick t.
-func (m *market) pushArrivals(t int64, in *flow.Input) {
+// endPushes takes the pushes no visitor is left of at tick t off the list.
+func (m *market) endPushes(t int64) {
+	m.pushes = slices.DeleteFunc(m.pushes, func(p push) bool { return t >= p.end() })
+}
+
+// pushArrivals asks traffic for each running push's journeys' arrivals at
+// tick t: the visitors times the journey's requests per customer per
+// second, gated by the push's own copies, the blocked part kept in beta.
+func (m *market) pushArrivals(t int64, tr *traffic) {
 	for i := range m.pushes {
 		p := &m.pushes[i]
 		v := p.visitors(t)
 		s := &m.segments[p.segment]
 		for k := range s.journeys {
-			j := &s.journeys[k]
-			if j.requires < 0 {
-				in.Journeys[p.out+k].Arrivals = v * j.rate
-				continue
-			}
-			d := v * j.rate
-			l := d * gateShare(s.journeys, p.success, k)
-			p.beta[k] = d - l
-			in.Journeys[p.out+k].Arrivals = l
-		}
-	}
-}
-
-// layoutPushes appends each running push's journeys to the flow's input,
-// after every active segment's, in list order: one per journey of its
-// segment, on the same tree. A push laid out for the first time gets its
-// own gates, at 1, and back edges, at 0.
-func (g *Game) layoutPushes() {
-	for i := range g.market.pushes {
-		p := &g.market.pushes[i]
-		p.out = len(g.in.Journeys)
-		js := p.journeys(g.market.segments)
-		if g.gates && p.success == nil {
-			p.success, p.beta = make([]float64, len(js)), make([]float64, len(js))
-			for k := range p.success {
-				p.success[k] = 1
-			}
-		}
-		if p.back == nil && hasBackEdge(js) {
-			p.back = make([][]float64, len(js))
-			for k := range js {
-				if js[k].back != nil {
-					p.back[k] = make([]float64, len(js[k].path))
-				}
-			}
-		}
-		for k := range js {
-			g.layoutJourney(&js[k])
+			p.beta[k] = tr.Ask(p.trees[k], v*s.journeys[k].rate)
 		}
 	}
 }
 
 // addPushMinute adds the tick to each push's minute integrals: E_p, its
 // journeys' weighted arrivals, XE_p the same times each journey's Apdex,
-// over the ticks they had exposure, read from the flow's outputs outs. They
-// count in no segment's.
-func (m *market) addPushMinute(t int64, outs []flow.Output) error {
+// over the ticks they had exposure, read from each copy's result in tr.
+// They count in no segment's.
+func (m *market) addPushMinute(t int64, tr *traffic) error {
 	for i := range m.pushes {
 		p := &m.pushes[i]
 		for k, j := range p.journeys(m.segments) {
-			o := &outs[p.out+k]
+			o := tr.Result(p.trees[k])
 			if j.requires >= 0 {
 				// Blocked visitors' requests fail: in E_p, not in XE_p.
 				l, x := 0.0, 0.0
@@ -399,10 +398,19 @@ var pushesSection = &optionalSection{
 	present: hasPushes,
 	encode:  func(g *Game, e *encoder) { g.market.encodePushes(e) },
 	decode: func(g *Game, d *decoder) {
-		g.market.decodePushes(d, g.tick)
-		if d.Err() == nil {
-			g.layoutFlow()
+		for i := range g.market.pushes {
+			g.removePushTrees(&g.market.pushes[i])
 		}
+		g.market.decodePushes(d, g.tick)
+		if d.Err() != nil {
+			return
+		}
+		// The copies' values exist before the gates and back_edges
+		// sections read them.
+		for i := range g.market.pushes {
+			g.addPushTrees(&g.market.pushes[i])
+		}
+		g.layoutFlow()
 	},
 }
 

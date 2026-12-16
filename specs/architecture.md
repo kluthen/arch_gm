@@ -128,7 +128,9 @@ reaching another subsystem only through what it is handed. Durability
 and the flow plan are still **embedded** in `Game`
 (`internal/sim/subsystems.go`): fields promoted, code on `Game` (D572,
 D575). `boxlife` and `disks` are packages, their fields (`boxlife`, `disk`)
-inside the embedded `durability` struct (§3.1, §3.3; D605, D608). `Game` remains
+inside the embedded `durability` struct (§3.1, §3.3; D605, D608); the
+flow's working values are `traffic`'s, a type of `sim` inside the
+embedded `flowPlan`, which the others reach through its handles (§3.6). `Game` remains
 the type with the most methods, the largest share durability's.
 
 ### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`sim/boxlife`)
@@ -302,11 +304,16 @@ their lost prospects, offers, the tick's decided renewals, the contract
 step's next tick. Handed once at build (`open`, `handEvents`), never
 encoded: the scenario and registry set (read only), a copy of the clock,
 `*books.Books` (refunds, contract invoices), the notice outbox, the validator's
-reads, the events (read only, never grown). Per call: the tick, the
-flow's input (`pushArrivals`) and outputs (`addPushMinute`), durability's
-shocks per segment, the boxes' lookup. State: section 4, the segments'
-part of 5, and nine optional sections (`segments_active` to
-`anniversary`).
+reads, the events (read only, never grown). Per call: the tick,
+`*traffic` (`pushArrivals` asks each push's copies their arrivals,
+`addPushMinute` reads their results, through the handles), durability's
+shocks per segment, the boxes' lookup. A segment's journey and a push
+hold their trees' handles (`journey.tree`, `push.trees`) and keep their
+description (`requires`) and what they make of a result (the minute's
+sums, the blocked requests `beta` and `blocked`). State: section 4, the
+segments' part of 5, nine optional sections (`segments_active` to
+`anniversary`), and its parts of `gates` (the running pushes' count and
+the blocked requests) and of `back_edges` (the count).
 
 ### 3.5 The books: `books.Books` (`sim/books`)
 
@@ -318,27 +325,55 @@ storage bills), the anniversary bills and the paying of an invoice (a
 function), and turns the tally it returns into the billing notice.
 State: section 6 (handed `*boxes.Fleet`), `daily_batch`, `contract_invoices`.
 
-### 3.6 The flow plan: embedded
+### 3.6 The flow plan: `traffic` (`traffic.go`), in the embedded `flowPlan`
 
-The struct `flowPlan` in `subsystems.go`, beside durability's. Owns the
-flow's input and outputs, the boxes' orders (the flow's, the metering
-one) and indexes, the back edges, the gates, the workloads, the third
-parties. The coordinator lays it out (`layoutFlow`, called again on a
-change of active segments, pushes or transfers) and fills it each tick
-(`flowPhase`); the market writes its push arrivals and reads the outputs;
-durability writes the transfers' arrivals and the disks' I/O and reads
-the outputs; the workloads and the gates write their arrivals;
-monitoring reads the outputs and indexes through `*flowPlan`. No
-extraction, no slots (D575, D576); its extraction and slots come in
-v0.5.2 (D577). State: the `gates`,
-`back_edges` and `workloads` sections.
+`traffic` (v0.5.2 chunk 14, MS v0.5.2 §7.2) is a type of `sim`, the
+field `traffic` of the embedded struct `flowPlan` (`subsystems.go`),
+which also holds its groups, the boxes' metering order, the workloads
+and the third parties (the coordinator's). A source describes each of
+its call trees once (`callTree`: Apdex threshold, timeout, path, whether
+its classes give the boxes their own fields) and gets a handle:
+`Add(group, tree)`, `Require(h, of)` (h gated by of's success),
+`Remove(h)` (a handle removed twice panics; a removed tree's back-edge
+slots are never reused), `Ask(h, demand)` (straight into the input at
+the tree's place, gated through the chain; returns the demand blocked),
+`Result(h)` (its output, nil when not laid out), `Classes(h)` (its
+classes in the input, for the marks). `traffic` holds, per tree, its
+place in the input, its gate's shared success (1 at `Add`) and the
+offset of its back-edge values in one array of its own (`vals`), and the
+flow's input and outputs, the boxes' order (`order`, from the layout,
+`layout_index.go`), each box's index and where its own fields are read
+(`BoxIn`, `BoxOut`), the back-edge classes (`backRef.slot`, an index
+into `vals`) and the gate trees, both flat lists laid out with the input.
+`Run` feeds the back edges, runs `flow.Run`, keeps the back edges and
+the gates' success.
+
+`sim` registers the groups at build in today's order (`buildOrder`):
+the segments' journeys (all, active or not; on while the segment is
+active), the running pushes' copies (added at a push's start and when
+the `marketing_pushes` section is read, removed when it ends), the
+workloads. `traffic` holds no list of sources. `layoutFlow` (the
+coordinator, `segments.go`; called again on a change of active
+segments, pushes or transfers) has `traffic` reach and lay out the
+groups' trees in group then source order, appends the transfers'
+classes after them by place (`AppendPath`, `AskAt`, `Output`: the
+transfers become trees in chunk 16), then indexes the classes and marks
+each call's reach. A box's own fields come from the first segment's or
+workload's tree crossing it, then a transfer's, never a push's copy. The
+readers of a tree's place or result (the marks, the observables, the
+validator's reads, `calls.go`) read through its handle. `traffic`
+reaches `*disks.Disks` only as an argument of the layout (the writing
+classes). State: its parts of `gates` (the segments' then the pushes'
+gate successes) and `back_edges` (the segments', the pushes', the
+workloads' values); the `workloads` section is the coordinator's.
+Marked split in the ownership table (`traffic.go`, `layout_index.go`).
 
 ### 3.7 Monitoring: `monitoring` (`monitoring.go`, observables, conditions)
 
 Owns the observables and their lookup, whether a tick and a minute have
 run, the alert rules and their outbox. Handed once by `open`: the
 scenario, `*boxes.Fleet`, `*site.Hardware`, `*market`, `*books.Books`,
-`*flowPlan`.
+`*flowPlan` (the flow's outputs read through `traffic`'s handles).
 Per call, `obsPorts` (implemented by `*Game`): `Customers`, the disks'
 and the workloads' observables and values (still on the game). The alert
 step, the conditional events and `QueueAlert` stay on the coordinator.
@@ -437,7 +472,11 @@ section may be written by several owners in turn, each its part with no
 header, in the section's byte order: `io_backlog` and `data` are
 `disks`' (`sim/disks`'s codec, `disk.go`'s wrappers); `durability`'s holds `boxlife`'s two
 parts, the region outage's end after the broken backups and the recovery
-records last, after the free egress used.
+records last, after the free egress used; `gates` is `traffic`'s
+segments' successes, the market's count of running pushes, `traffic`'s
+pushes' successes, the market's blocked requests; `back_edges` is
+`traffic`'s segments' values, the market's count, `traffic`'s pushes'
+and workloads' values.
 `Game.Hash` is the encoding's SHA-256. `EncodeOutputs` carries what the
 views read of the last tick and minute that the state leaves out (D120).
 `sim.Restore` builds the game from its scenario, decodes both, and
@@ -472,12 +511,12 @@ an invalid one is ignored and the save replayed in full.
     layout is recomputed by `layoutFlow`; new state goes in an optional
     section appended last; durability's ports come first, in v0.5.2
     (D572, D577);
-  - the tick cost (v0.6.1): no slots yet (they come in v0.5.2, D577);
-    the coordinator, the market,
-    durability, the workloads and the gates write the flow's input
-    directly (§3.6). `layoutFlow` lays out the journeys and empty box
-    slots; `flowPhase` fills the boxes' values each tick in its own loop,
-    in place in the same input.
+  - the tick cost (v0.6.1): the segments, the pushes and the workloads
+    ask through `traffic`'s handles, straight into the input at the
+    tree's place; durability still writes the transfers' arrivals by
+    place (§3.6). `layoutFlow` lays out the trees and empty box slots;
+    `flowPhase` fills the boxes' values each tick in its own loop, in
+    place in the same input (`BoxIn`).
 
 ## 8. Coding rules
 

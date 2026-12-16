@@ -157,11 +157,11 @@ func TestRestoringBoxServesOnlyTheRestoreAndSavesResume(t *testing.T) {
 	unreached := func() (n int) {
 		for i := range g.market.segments {
 			for _, j := range g.market.segments[i].journeys {
-				if j.out < 0 {
+				if g.place(j.tree) < 0 {
 					continue
 				}
 				for k, st := range j.path {
-					if st.box == db && g.in.Journeys[j.out].Path[k].Unreached {
+					if st.box == db && g.traffic.in.Journeys[g.place(j.tree)].Path[k].Unreached {
 						n++
 					}
 				}

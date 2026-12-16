@@ -511,12 +511,10 @@ func (g *Game) layoutTransfers() {
 		x := &g.dur.transfers[k]
 		f := transferFlow{src: -1, dst: -1}
 		if st, ok := g.readStep(x); ok {
-			f.src = len(g.in.Journeys)
-			g.layoutPath(workloadThreshold, workloadThreshold, []pathStep{st})
+			f.src = g.traffic.AppendPath(workloadThreshold, workloadThreshold, []pathStep{st}, &g.disk)
 		}
 		if st, ok := g.writeStep(x); ok {
-			f.dst = len(g.in.Journeys)
-			g.layoutPath(workloadThreshold, workloadThreshold, []pathStep{st})
+			f.dst = g.traffic.AppendPath(workloadThreshold, workloadThreshold, []pathStep{st}, &g.disk)
 		}
 		g.dur.flows = append(g.dur.flows, f)
 	}
@@ -528,11 +526,11 @@ func (g *Game) layoutTransfers() {
 func (g *Game) transferBoxAt() {
 	for k := range g.dur.transfers {
 		x, f := &g.dur.transfers[k], g.dur.flows[k]
-		if st, ok := g.readStep(x); ok && g.boxAt[st.box].out < 0 {
-			g.boxAt[st.box] = boxRef{out: f.src}
+		if st, ok := g.readStep(x); ok {
+			g.traffic.ClaimBox(st.box, f.src, 0)
 		}
-		if st, ok := g.writeStep(x); ok && g.boxAt[st.box].out < 0 {
-			g.boxAt[st.box] = boxRef{out: f.dst}
+		if st, ok := g.writeStep(x); ok {
+			g.traffic.ClaimBox(st.box, f.dst, 0)
 		}
 	}
 }
@@ -621,7 +619,7 @@ func (g *Game) askTransfers() {
 		f.asked = max(asked, 0)
 		for _, out := range []int{f.src, f.dst} {
 			if out >= 0 {
-				g.in.Journeys[out].Arrivals = f.asked
+				g.traffic.AskAt(out, f.asked)
 			}
 		}
 	}
@@ -650,7 +648,7 @@ func (g *Game) moveTransfers(t int64) error {
 		moved := f.asked
 		for _, out := range []int{f.src, f.dst} {
 			if out >= 0 {
-				moved = min(moved, g.outs[out].Boxes[0].Admitted)
+				moved = min(moved, g.traffic.Output(out).Boxes[0].Admitted)
 			}
 		}
 		moved = min(moved, x.kb/transferIOKB)
