@@ -405,7 +405,8 @@ Architecture doc: none
 
 ### Chunk 5 — Order tests: the run phase, the flow, the minute, counters and the ledger
 
-Status: ready
+Status: merged (w1, 91e594e7)
+Record: 1eb8f164 (from WIP 2c4ed725; chunk-builder, a senior paused, a builder resumed under D600). `chargeEgress` against `finishTransfers` pinned on the ledger entries' split (the total charged is the same either way); the accidental orders listed in the wave log.
 Wave: 1
 Owner: builder
 Depends on: G1

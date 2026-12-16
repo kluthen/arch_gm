@@ -330,3 +330,51 @@ The owner's stop line (standing orders, 2026-12-15): the bench over
     says "show the two sets disjoint". Met or not is the owner's call;
     O93 (D600 extended to chunk 4) would make it moot.
   - Figures (builder and both seniors): 2 agents, 135 tool calls, 13.6M tokens in / 101k out, max context 161k, $5.01 at API prices
+- **Chunk 5 merged** (1eb8f164, merge 91e594e7; `order_flow_test.go`
+  +371, tests only). Kept from the WIP: rows 11, 9 (couriers before
+  restores; restores before runs = row 13's restore leg), 12. Pinned,
+  each failing on its reversal (lines in the commit message):
+  `TestOrderEgressBeforeFinish` (9b; the single-transfer surgery does
+  not fail, `endTransfer` charges a finished transfer's egress itself,
+  transfers.go:387; pinned with a moving and a finished transfer and
+  20 GB used: entries [-6300000 -4500000], swapped [-10800000]; **the
+  total charged is the same, only the entries and the free-GB split
+  differ**, pinned on "in doubt, pin"); `TestOrderFinishBeforeArrivals`
+  (9c, outcome `backup_failed`); `TestOrderRunBeforeTest` (9g, a test
+  refused); `TestOrderWaysBeforeLayout` (9i); `TestOrderExpireBeforeGrow`
+  (growth 72 GB, swapped capped at 50); `TestOrderMinuteRanBeforeConditionals`
+  (a conditional's count). Chunk checks pass; reports identical.
+  - **Accidental, left to the goldens (rule 5)** (D600; the builder's
+    lines):
+    - 9a lossPhase/egress: lossPhase writes `regionUntil`, reach
+      marks, losses, shocks; egress the ledger, cash, `egressKB`,
+      `egressUsed`; no rule read across.
+    - 9j outage end/loss settling: `markReach` writes only the marks;
+      `lostShare` reads only `l.share`, which settling does not write.
+    - 9e restores/recoveries: different boxes; only two notices' order.
+    - 9f recoveries/runs: `remakeArray` writes `inSync`, `lost`;
+      runs read capacity, `usedGB`, media, broken, none of which it
+      changes.
+    - 9h tests/ways: a restore test enters no restoring state, adds no
+      transfer; only notice order.
+    - Row 10, the restarting scans: a leg landing before the index
+      already done finishes at most a tick later, same outcome and
+      charge (a 0 GB leg only).
+    - Row 11 leftovers (keepBackEdges/keepGates; edges and gates/box
+      loop; backlog/keepIO; box loop/addWrites; addWrites/moveTransfers;
+      moveTransfers/addMinutes; addMinutes/meters): disjoint state; no
+      outcome, loss or charge read across.
+    - Row 12 leftovers (segmentsMinute/expireCopies; expireCopies/
+      closeSegments; growData/sample; sample/markUnseen; markUnseen/
+      minuteRan; minuteRan/recordMinute; recordMinute/workloadsMinute;
+      workloadsMinute/evaluateConditionals; evaluateConditionals/
+      resetMinute; resetMinute/clear; clear/resetPushMinute): disjoint,
+      or only record the minute's values for later readers.
+    - Row 13 shipping/run, shipping/restore leg: the sequence number is
+      the last tie-break after start, policy and leg; shipping starts in
+      the queue phase, so no such tie arises.
+    - Row 14 ledger entries' order: no amount or refusal depends on it.
+  - Bench (busy machine, κ = 3): branch 497–522, `main` 498–526
+    ns/tick in the same interleaved runs; not the chunk's; the gate
+    measures on an idle machine.
+  - Figures (builder, the paused senior, the resuming builder): 4 agents, 186 tool calls, 14.4M tokens in / 119k out, max context 153k, $4.13 at API prices
