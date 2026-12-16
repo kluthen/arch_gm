@@ -85,7 +85,7 @@ func (g *Game) DiskCapacityGB(i int) (float64, bool) { return g.capacityGB(i) }
 // is. False for any other box, and while no day of the month has been
 // counted yet.
 func (g *Game) StorageSoFar(i int) (money.Amount, bool) {
-	if gbDays, ok := g.disk.gbDaysOf(i); ok {
+	if gbDays, ok := g.disk.GBDaysOf(i); ok {
 		now := g.Now().UTC()
 		month := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, time.UTC)
 		from := max(month.Unix(), g.clock.Start())

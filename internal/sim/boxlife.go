@@ -300,16 +300,20 @@ func (l *boxlife) encrypt(i int) (was bool) {
 	return was
 }
 
-// recovery is the recovery in progress on box i.
-func (l *boxlife) recovery(i int) recoveryKind {
+// Recovery is the recovery in progress on box i.
+func (l *boxlife) Recovery(i int) recoveryKind {
 	if l.rec == nil {
 		return recoveryNone
 	}
 	return l.rec[i].kind
 }
 
+// RegionUntil is the tick the cloud region's outage in progress ends, 0 for
+// none.
+func (l *boxlife) RegionUntil() int64 { return l.regionUntil }
+
 // reinstalling tells whether a reinstall of the restore button runs on box i.
-func (l *boxlife) reinstalling(i int) bool { return l.recovery(i) == recoveryReinstall }
+func (l *boxlife) reinstalling(i int) bool { return l.Recovery(i) == recoveryReinstall }
 
 // anyReinstall tells whether a reinstall runs on some box: the tick's
 // recovery phase has work.

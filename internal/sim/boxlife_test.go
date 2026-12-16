@@ -18,14 +18,14 @@ func lifeGame(t *testing.T) (*Game, int) {
 // loaded puts something in box i's queues: its backlog and its disk's.
 func loaded(g *Game, i int) {
 	g.forceBoxBacklog(i, 7)
-	g.disk.ioBacklog[i] = 5
+	g.forceIOBacklog(i, 5)
 }
 
 // queuesEmpty tells whether box i's queues are empty, and fails the test on
 // one emptied without the other.
 func queuesEmpty(t *testing.T, g *Game, i int) bool {
 	t.Helper()
-	box, disk := g.fleet.Backlog(i) == 0, g.disk.ioBacklog[i] == 0
+	box, disk := g.fleet.Backlog(i) == 0, g.disk.IOBacklog(i) == 0
 	if box != disk {
 		t.Fatalf("box queue empty %v, disk queue empty %v", box, disk)
 	}
