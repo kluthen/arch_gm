@@ -2290,3 +2290,15 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   durability; only `sim` imports its nested packages (aliases); the
   table gaps; imports widened by creating chunks; the cycles count. Now
   in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) v8.
+- **D602 (2026-12-16): D600's narrowing reaches chunk 4 (map rows
+  5–8).** Of those rows, only an order that decides a rule of the game
+  is pinned; the rest are listed as accidental, no proof needed. The
+  same reasoning as chunk 5's. Owner's ruling, resolves O93 (option a).
+  Now in: v0.5.2 [build plan](versions/v0.5.2/build-plan.md) chunk 4,
+  Read first; [map](versions/v0.5.2/map.md) §6; [master spec](versions/v0.5.2/master-spec.md) §14.1, §17.
+- **D603 (2026-12-16): a cut may not change an order an order test
+  pins; a changed order test stays a stop.** Those orders are what a
+  cut, or a package written fresh (D598), is checked against. Owner's
+  ruling, resolves O92 (option b). Now in: v0.5.2
+  [master spec](versions/v0.5.2/master-spec.md) §4 item 4, §18;
+  [build plan](versions/v0.5.2/build-plan.md) Read first, the golden procedure; [map](versions/v0.5.2/map.md) §6.

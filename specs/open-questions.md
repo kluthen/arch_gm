@@ -135,31 +135,15 @@ IDs (C#, P#, Q#) refer to [docs/concept-notes.md](../docs/concept-notes.md);
   or, since D577 gives durability's extraction to the new v0.5.2, carry
   the halving into v0.5.2's definition of done. Gate
   G5 of the v0.5.1 build plan, blocks the release gate. Owner.
-- **O92 (2026-12-16) — an order test's expectation under D597
-  (v0.5.2).** D597 lets a cut change an accidental order or value. The
-  order tests (v0.5.2 MS §14.1) pin the map's cross-subsystem orders,
-  each shown to fail on its reversal. May a cut change one of those
-  orders, the test's expectation updated in the golden re-record commit
-  with its cause (a); or does a changed order test stay a stop (b,
-  spec-writer's recommendation: those orders were pinned because a cut
-  must keep them, and they are what a package written fresh under D598
-  is checked against)? Until ruled, (b) holds. Blocks nothing today.
-  Owner.
-- **O93 (2026-12-16) — does D600's narrowing reach chunk 4 (map rows
-  5–8)? (v0.5.2).** D600 names chunk 5 only, so chunk 4's Done when
-  still asks every order of rows 5–8 pinned or proven to commute, and a
-  senior is closing its unproven orders now. Extend D600 to chunk 4 (a:
-  its remaining orders that decide no outcome, loss or charge listed as
-  accidental, no proof; spec-writer's recommendation, the same reasoning
-  holds, though rows 5–8 sit in restores, ransomware and an outage,
-  where most orders do touch what is lost); or keep chunk 4 as written
-  (b). Until ruled, (b) holds. Blocks nothing; it decides how much work
-  chunk 4's senior still has. Owner.
-
 ## v0.5.2's questions, closed, kept here for their IDs until its archive
 
 - **O89 (2026-12-15) — the per-type exceptions list's opening content
   (v0.5.2).** Closed by D589: option (a), re-evaluated at v0.5.2's end.
+- **O92 (2026-12-16) — an order test's expectation under D597
+  (v0.5.2).** Closed by D603: option (b), a changed order test stays a
+  stop.
+- **O93 (2026-12-16) — does D600's narrowing reach chunk 4 (map rows
+  5–8)? (v0.5.2).** Closed by D602: option (a), yes.
 
 ## v0.5.1's questions, closed, kept here for their IDs until its archive
 

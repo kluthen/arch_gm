@@ -3,7 +3,8 @@
 Status: **reviewed by the owner** (2026-12-15), with the additions marked
 in §4.2 C and §10; §6 rows 1 and 3 amended by the owner's ruling of
 2026-12-16 (spec D592), rows 9–14 by the owner's ruling of 2026-12-16
-on chunk 5 (spec D600). Phase 1 of the
+on chunk 5 (spec D600), rows 5–8 by its extension to chunk 4 (spec
+D602). Phase 1 of the
 [brief](fable-brief.md): what `internal/sim` is today, no design. Code
 measured: `main` at 120b56f4. Phase 2 is [design.md](design.md).
 
@@ -299,6 +300,19 @@ other order of rows 9–14 is accidental: a cut may change it, the
 goldens re-recorded by the golden procedure; it has no order test and
 no commute proof. Which those are, each with why it decides no rule, is
 chunk 5's list in the [wave log](wave-log.md), wave 1.
+
+**Rows 5–8: the same rule** (spec D602, extending spec D600 to chunk
+4). Of these rows too, an order is pinned only when it decides a rule
+of the game, and what chunk 4 pinned or proved to commute is kept;
+every other order is accidental, with no order test and no proof. Chunk
+4's four orders whose proofs left `disk.stored` written by both sides
+(rows 7.1, 7.2, 8.3, 8.4: `restock` rebuilds it whole from the final
+state, no reader between) decide no rule and are listed there as
+accidental, in the [wave log](wave-log.md), wave 1, "Chunk 4
+completed".
+
+**An order test's expectation never moves with the goldens** (spec
+D603): a cut that would change an order an order test pins stops.
 
 **Timing that is free.** The `Unreached` and `Lost` marks are only an
 input of `flow.Run` (§4.2 B), so when they are recomputed before it is not

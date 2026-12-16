@@ -3,7 +3,8 @@
 **Approved by the owner** (2026-12-15, spec D591); amended by the
 owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
 2, 13.1, 14.1, 17; spec D597, D598: sections 2–4, 12, 14, 16–18;
-spec D600: sections 14.1, 17).
+spec D600: sections 14.1, 17; spec D602, D603: sections 4, 14.1, 17,
+18).
 Written from the approved
 [design](design.md) and the owner's rulings on it; the
 [coupling map](map.md) is its measured ground, the
@@ -148,8 +149,8 @@ zero allocations per tick and the cost per tick are held as before
 3. **The same-tick order test** passes unchanged.
 4. **The order tests of section 14.1** pass, each having been shown to
    fail on the reversed order when it was written. A cut that would
-   change an order test's expectation stops, until the owner rules
-   otherwise (section 18).
+   change an order test's expectation stops (spec D603): those orders
+   are what a cut, or a package written fresh, is checked against.
 5. **Validation reports** (`make check-reports`) identical to the
    committed ones; a report that moved is rewritten in item 1's commit,
    each figure that moved within 1 % of its committed value, scenario by
@@ -633,12 +634,13 @@ subsystems are packages.
   on the reversed order. **An order proven to commute counts as met and
   gets no order test:** the state each side reads and writes named, the
   two sets shown disjoint, and the swap shown passing the suites. A claim
-  without that proof is not met. **For the table's rows 9 to 14, only an
+  without that proof is not met. **For the table's rows 5 to 14, only an
   order that decides a rule of the game is pinned** (an outcome, what is
   lost, what is charged; the orders already pinned are kept): every
   other order of those rows is accidental, left to the goldens under
   section 4, with no order test and no proof; each is listed, with why
-  it decides no rule, in the wave log.
+  it decides no rule, in the wave log (rows 9 to 14 by spec D600, rows
+  5 to 8 by spec D602).
 - The three leaves moved: `codec`, `notice`, `clock`.
 - **The probe of the flow's values (section 14.2).**
 
@@ -738,7 +740,7 @@ become their own version):
    `docs/quality.md` say so.
 2. An order test exists for every order of the map's order table, each
    shown to fail on the reversed order, except an order proven to
-   commute and, in rows 9 to 14, an order listed as accidental (section
+   commute and, in rows 5 to 14, an order listed as accidental (section
    14.1); all pass.
 3. The probe of section 14.2 was run and reported before cut 2 started.
 4. `codec`, `notice`, `clock`, `boxes`, `books`, `site`, `disks`,
@@ -789,10 +791,10 @@ At the release's close, whether after cut 3 or cut 6:
 - The stale hardware revision after an image restore, and the rebuild
   that loses the array without its data: a cut may fix them (section
   2); what no cut fixes is fixed after v0.5.2, as its own change.
-- **Open, for the owner:** may a cut change an order the order tests
-  of section 14.1 pin, the test's expectation updated in section 4's
-  re-record commit with its cause; or does a changed order test stay a
-  stop? Until the owner rules, it stays a stop (section 4, item 4).
+- **An order the order tests of section 14.1 pin is never changed by a
+  cut** (spec D603): a changed order test stays a stop (section 4,
+  item 4); its expectation is never updated in section 4's re-record
+  commit.
 - No new business intent is expected (the declared intent holds
   business rules here). The architecture atoms that list the packages,
   the determinism rules' sets and the simulation's files are revised

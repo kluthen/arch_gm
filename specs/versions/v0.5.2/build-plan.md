@@ -1,6 +1,9 @@
 # v0.5.2 — Build plan
 
-Status: v8 (2026-12-16): the architect's wave 1 findings, as the owner
+Status: v9 (2026-12-16): D600's narrowing reaches chunk 4, rows 5–8
+(spec D602; Read first, chunk 4); an order test's expectation never
+moves, a changed one is a stop (spec D603; Read first, the golden
+procedure). v8 (2026-12-16): the architect's wave 1 findings, as the owner
 ruled (spec D601; Read first, workflow deltas, chunks 7–9, 11–14, 17–24).
 v7 (2026-12-16): chunk 5 narrowed to the orders that decide a
 rule of the game; the rest of rows 9–14 left to the goldens (spec
@@ -58,10 +61,10 @@ corrected.
 - **The order of effects is the invariant.** The map's
   [order table](map.md#6-the-order-of-effects-a-cut-must-keep) lists the
   orders a cut must keep; wave 1 pins each with a test shown to fail on
-  its reversal (rows 9–14: only those that decide a rule of the game,
-  the rest listed as accidental, spec D600). A chunk that would change an order test's expectation
-  stops and reports, spec D597 notwithstanding, until the owner rules
-  on spec O92.
+  its reversal (rows 5–14: only those that decide a rule of the game,
+  the rest listed as accidental, spec D600 and D602). A chunk that
+  would change an order test's expectation stops and reports, spec D597
+  notwithstanding (spec D603).
 - **An order proven to commute counts as met** (spec D592): the commit
   message names the state each side reads and writes, shows the two
   sets disjoint and the swap passing the chunk checks' tests; it gets no
@@ -221,7 +224,7 @@ which holds the five guards cut 1 needs.
      hardware`), and the validator's fixtures (`go test
      ./internal/validate -update`) if they moved; `make generate` (the
      UI's golden streams); the values other tests pin that the same
-     cause moves, never an order test's (spec O92).
+     cause moves, never an order test's (spec D603).
   3. Its message lists each difference: the case or scenario, the hash
      or figure, old and new, and its cause. A report figure past 1 % of
      its committed value, a difference whose cause is not found, or one
@@ -434,8 +437,12 @@ Architecture doc: none
 - Spec sections: [MS §6.3](master-spec.md#63-why-the-order-is-kept);
   definition of done item 2.
 - Atoms: none expected.
-- Done when: rows 5–8 each pinned and shown to fail on its reversal, or
-  proven to commute, the proof in the commit message (Read first).
+- Done when (narrowed by spec D602, as chunk 5 by D600): of rows 5–8,
+  each order that decides a rule of the game (an outcome, what is lost,
+  what is charged) pinned and shown to fail on its reversal, or proven
+  to commute (Read first); what is already pinned or proven kept; every
+  other order listed as accidental, with why it decides no rule, in the
+  wave log, no pin and no proof owed.
 - Verification: chunk checks.
 
 ### Chunk 5 — Order tests: the run phase, the flow, the minute, counters and the ledger

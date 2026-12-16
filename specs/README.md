@@ -37,7 +37,10 @@ change where an accidental order or value costs a cut real work, each
 re-record its own commit with its causes, reports within 1 %, a rule of
 the game still a stop, ISS-013/014 fixable (D597); a package may be
 written fresh from the design (D598); each wave log opens with a
-results table (D599); O92 open (an order test's expectation).
+results table (D599). Chunk 5 narrowed to the orders that decide a rule
+(D600), chunk 4 likewise (D602, O93 closed); an order test's
+expectation never moves with the goldens (D603, O92 closed). The
+architect's wave 1 findings ruled (D601).
 v0.5.1 built, its last wave merged (D576). **v0.5.1 scoped on `v0.5.1-prep` (2026-12-15) under the
 owner's delegation:** its [master spec](versions/v0.5.1/master-spec.md),
 [build plan](versions/v0.5.1/build-plan.md) (23 chunks, six waves)
