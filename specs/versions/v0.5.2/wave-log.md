@@ -1813,3 +1813,41 @@ calls; chunk 16's first owner at 272k, stopped on the bench).
   tests), quality-chunk no worse. Bench not run (no tick-path change).
   No workloads name renamed. Dependencies: none.
   Figures: 1 agents, 28 tool calls, 1.2M tokens in / 13k out, max context 63k, $0.40 at API prices
+- **Chunk 17b merged** (chunk-builder; 577d4174, merge 62f46e3f). Done
+  when: `internal/sim/traffic` (`Traffic`, `Handle`, `Group`,
+  `CallTree`, `PathStep`, `CallerBox`, `BackEdge`; `marks.go`,
+  `layout.go`, `codec.go`, `read.go`) and `internal/sim/workloads`
+  (API names the owner's: `Build`, `AddTrees`, `EachCaller`,
+  `Arrivals`, `AddMinute`, `Minute`, `Len`, `Workload(i)`,
+  `ThirdPartyLen`, `ThirdParty(i)`, …; the capture's names not
+  followed exactly: for the sync); both marked done with `files`
+  records; `siteMarks`, `lifeMarks`, `siteReach` gone: `MarkFrom`
+  takes `*site.Hardware`, `*boxlife.Boxlife` (nil where none), called
+  after `buildReach`, not inside `Build` (the reach exists only after
+  it; said in architecture §3.6); `segByID` in `workloads`;
+  `gatesSection`, `backEdgesSection` stay in `sim`; aliases
+  `pathStep`, `callTree`, `handle`, `group` in `state.go`; new
+  `workloads_game.go` (the coordinator's segments reader, passed per
+  `Arrivals` call). Tests by the compiler only; no golden or report
+  moved; generate clean; `Game` ceiling 451 → 444. `deps_test.go`:
+  `traffic` + `scenario`; `workloads` + `customers`, `flow`,
+  `scenario`, `traffic`. Dependencies: `workloads` → `traffic`;
+  `traffic` → `site`, `boxlife`, `boxes`, `disks`, `scenario`;
+  no cycle. **quality-chunk** exit 2 on one entry outside the chunk's
+  diff: `go.complexity_over_15` lists `(*Game).decodeDurability`
+  (`durability.go`, unchanged since main; flagged because `sim` is
+  a changed package); left to chunk 18 (which splits that decoder by
+  type) and the gate's `make quality`.
+- **G5, cut 2** (driver, 2026-12-17): the structure half met (no other
+  package names the flow's input; no stored address; no downward
+  interface). Bench: the builder read +8.2 % on M0 under load (2–8).
+  The driver re-measured, load ~1.8, interleaved ×6, `archgm bench`
+  first-server: base (main 47eaa455) best 355.8, chunk 17b best 368.1:
+  **+3.5 % over the wave base**. The base itself reads +3.5 % on M0
+  today against −5.3 % at wave 6's gate (325.7): the machine is slower
+  today, so the ratio is the figure; scaled to wave 6's base reading,
+  ≈ M0 +3 %, within 5 %. Cut 2 recorded met, the bench to confirm at
+  the gate (M1). **Trend for the owner:** waves 6 and 7 together add
+  ~+9 % to first-server's tick over `main` at wave 5, all in the flow
+  layer; the margin to 5 % is small for cut 3.
+  Figures: 1 agents, 77 tool calls, 8.3M tokens in / 54k out, max context 154k, $1.72 at API prices
