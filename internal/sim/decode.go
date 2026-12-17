@@ -357,7 +357,7 @@ func checkPolicyTransfer(d *decoder, dur *records, x *transfer, leg int64, from 
 		d.Fail("durability: transfer %d from %q, which the scenario does not hold", x.Seq(), from)
 	case (x.Phase() == transferShipping) != (dur.policies[k].Set().Kind == registry.PolicyContinuous):
 		d.Fail("durability: transfer %d's phase does not fit policy %q's kind", x.Seq(), x.Policy())
-	case x.FailReason() != "" && !slices.Contains([]string{reasonTargetFull, reasonUnreachable, reasonSourceDown, reasonLineDown}, x.FailReason()):
+	case x.FailReason() != "" && !slices.Contains([]string{ReasonTargetFull, ReasonUnreachable, ReasonSourceDown, reasonLineDown}, x.FailReason()):
 		d.Fail("durability: transfer %d failed for %q, no reason a run fails for", x.Seq(), x.FailReason())
 	case slices.ContainsFunc([]float64{x.KB(), x.Reserved(), x.EgressKB(), x.GB()}, func(v float64) bool { return !detmath.IsFinite(v) || v < 0 }):
 		d.Fail("durability: transfer %d has a figure negative or not finite", x.Seq())

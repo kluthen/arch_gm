@@ -81,8 +81,8 @@ func TestEstimateMethodsAndKinds(t *testing.T) {
 `)...)
 	ps := g.Policies()
 	dump := g.Estimate(ps[0].ID, ps[0].Settings)
-	if dump.AskedMBs != dumpReadMBs || dump.DiskSeconds != transferSeconds(50, dumpReadMBs) ||
-		dump.RestoreSeconds != 2700+transferSeconds(50, dumpRestoreMBs/1.5) {
+	if dump.AskedMBs != DumpReadMBs || dump.DiskSeconds != TransferSeconds(50, DumpReadMBs) ||
+		dump.RestoreSeconds != 2700+TransferSeconds(50, DumpRestoreMBs/1.5) {
 		t.Errorf("a dump: asked %v MB/s for %d s, restored in %d s", dump.AskedMBs, dump.DiskSeconds, dump.RestoreSeconds)
 	}
 	if dump.RestoreSeconds < 3*3600+20*60 {
@@ -113,7 +113,7 @@ func TestEstimateRevealsNothingHidden(t *testing.T) {
 	if got := busy.Estimate(p.ID, p.Settings); !reflect.DeepEqual(got, before) {
 		t.Errorf("a higher write rate shows in the estimate:\n%+v\n%+v", got, before)
 	}
-	calm.front.records.copies[0].usable = false
+	calm.front.Copies().ForceEdit(0, func(c *CopyRec) { c.Usable = false })
 	if got := calm.Estimate(p.ID, p.Settings); !reflect.DeepEqual(got, before) {
 		t.Errorf("a copy's usability shows in the estimate:\n%+v\n%+v", got, before)
 	}

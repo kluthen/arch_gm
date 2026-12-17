@@ -31,9 +31,9 @@ func newTracer(t *testing.T, g *Game) *tracer {
 }
 
 func (r *tracer) busy() bool {
-	d := &r.g.front.records
-	return len(d.transfers) > 0 || len(d.restores) > 0 || d.book.layoutPending() || r.g.boxlife.AnyReinstall() ||
-		slices.ContainsFunc(d.media, func(m medium) bool { return m.to != noTrip })
+	f := &r.g.front
+	return f.Transfers().Count() > 0 || f.Restores().Count() > 0 || f.Transfers().LayoutPending() || r.g.boxlife.AnyReinstall() ||
+		f.Media().Away() > 0
 }
 
 // to plays to tick n.
@@ -193,7 +193,7 @@ func playCouriers(t *testing.T) string {
 	r := newTracer(t, g)
 	g.Queue(Action{Kind: "backup", Target: "db-img"})
 	r.to(g.Tick() + 1)
-	for g.front.records.transfers.running("db-img") {
+	for g.front.Transfers().Running("db-img") {
 		r.to(g.Tick() + 1)
 	}
 	r.to(g.Tick() + 2*3600 + 1)
@@ -201,7 +201,7 @@ func playCouriers(t *testing.T) string {
 	b := restoreBlock(t, g, map[string]string{"what": "data.dbdata", "policy": "db-img", "at": copyAt, "from": "removable.db"})
 	g.Queue(Action{Kind: "restore", Target: "db", Params: b})
 	r.to(g.Tick() + 1)
-	for i := boxIndex(t, g, "db"); g.front.restores.at(i) >= 0; {
+	for i := boxIndex(t, g, "db"); g.front.Restores().At(i) >= 0; {
 		r.to(g.Tick() + 1)
 	}
 	r.to(g.Tick() + 2*86400)
@@ -255,14 +255,7 @@ func TestOrderEgressBeforeFinish(t *testing.T) {
 	g := backupGame(t, mainToCloud)
 	g.Queue(Action{Kind: "backup", Target: "main-full"})
 	step(t, g, 2)
-	moving := g.front.records.transfers[0]
-	moving.egressKB = 150 * kbPerGB
-	done := moving
-	done.seq, done.kb, done.egressKB = g.front.book.next, 0, 50*kbPerGB
-	g.front.book.next++
-	g.front.records.transfers[0] = moving
-	g.front.transfers.insert(done) // after moving in the visiting order: its sequence number is later
-	g.front.book.egressUsed = 20
+	g.front.Transfers().ForceEgressPair(150, 50, 20)
 	before := len(g.books.Ledger().Journal().Entries(0))
 	g.runPhase(tickOf(t, g, "2027-02-01T00:00:00Z"))
 	es := g.books.Ledger().Journal().Entries(before)
@@ -291,13 +284,11 @@ func TestOrderFinishBeforeArrivals(t *testing.T) {
 	step(t, g, 2)
 	db := boxIndex(t, g, "db")
 	arrive := g.Tick() + 1
-	for _, p := range g.front.media.removable(db) {
-		g.front.media.set(medium{part: p, at: 0, to: -1, arrives: arrive})
-	}
-	g.front.records.transfers[0].kb = 0
+	g.front.Media().ForceCarry(db, arrive)
+	g.front.Transfers().ForceEdit(0, func(x *TransferRec) { x.KB = 0 })
 	g.TakeNotices()
 	g.runPhase(arrive)
-	home := slices.ContainsFunc(g.front.media.removable(db), func(p int) bool { return g.front.media.at(p).home() })
+	home := slices.ContainsFunc(g.front.Media().RemovableIn(db), g.front.Media().Home)
 	if ns := kindsOf(g.TakeNotices()); ns != "backup_failed" || len(g.Copies()) != 0 || !home {
 		t.Errorf("notices %q, %d copies, a disk home %v; want backup_failed, none, true", ns, len(g.Copies()), home)
 	}
@@ -313,8 +304,8 @@ func TestOrderRunBeforeTest(t *testing.T) {
       test_every: 1d, test_into: db-auth-1, copies: [{at: "2027-01-03T00:00:00Z", target: backups-1}]}
 `)
 	runTo(t, g, tickOf(t, g, "2027-01-04T23:00:01Z"))
-	if len(g.front.records.transfers) != 1 || len(g.front.records.restores) != 0 {
-		t.Errorf("%d transfers, %d restores; want the run, no test", len(g.front.records.transfers), len(g.front.records.restores))
+	if g.front.Transfers().Count() != 1 || g.front.Restores().Count() != 0 {
+		t.Errorf("%d transfers, %d restores; want the run, no test", g.front.Transfers().Count(), g.front.Restores().Count())
 	}
 }
 
@@ -329,8 +320,8 @@ func TestOrderWaysBeforeLayout(t *testing.T) {
 	step(t, g, 2)
 	g.forceBoxState(boxIndex(t, g, "db-main-1"), registry.BoxDown)
 	g.runPhase(g.Tick() + 1)
-	if len(g.front.records.transfers) != 0 || g.front.book.layoutPending() {
-		t.Errorf("%d transfers, relayout pending %v; want the run failed and the flow laid out without it", len(g.front.records.transfers), g.front.book.layoutPending())
+	if g.front.Transfers().Count() != 0 || g.front.Transfers().LayoutPending() {
+		t.Errorf("%d transfers, relayout pending %v; want the run failed and the flow laid out without it", g.front.Transfers().Count(), g.front.Transfers().LayoutPending())
 	}
 }
 
@@ -345,7 +336,7 @@ func TestOrderExpireBeforeGrow(t *testing.T) {
       copies: [{at: "2027-01-03T00:00:00Z", target: db-auth-1}]}
 `)
 	step(t, g, 120)
-	g.front.records.copies[0].expires = g.Tick()
+	g.front.Copies().ForceEdit(0, func(c *CopyRec) { c.Expires = g.Tick() })
 	g.forceWritesKB(1, 70*kbPerGB)
 	if err := g.minutePhase(g.Tick()); err != nil {
 		t.Fatal(err)

@@ -412,7 +412,7 @@ func (cs *restoreChoices) expectedEnd(p restorePlan) int64 {
 		if p.Phase == phase && p.Moving {
 			gb = p.Left
 		}
-		s := transferSeconds(gb, mbs/slow)
+		s := TransferSeconds(gb, mbs/slow)
 		if s < 0 {
 			none = true
 			return
@@ -445,7 +445,7 @@ func (cs *restoreChoices) nominalMBs(p restorePlan, from string, dest int) float
 		rate = min(rate, cs.estimates.lineMBs(src, dest))
 	}
 	if p.Dump {
-		rate = min(rate, dumpRestoreMBs)
+		rate = min(rate, DumpRestoreMBs)
 	}
 	return rate
 }

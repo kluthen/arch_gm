@@ -83,48 +83,48 @@ type  market internal/sim market account contract offer push
 # the coordinator, their files (durability.go, durability_view.go) listed
 # by no owner: they hold no game and reach the types through their methods.
 owner policies
-type  policies internal/sim policies policyList policyState runReport
-files policies internal/sim/policies.go
+type  policies internal/sim policies policyList policyState runReport PolicyRec
+files policies internal/sim/policies.go internal/sim/policies_seam.go
 split policies
 
 owner copies
-type  copies internal/sim copies copyList copyState
-files copies internal/sim/copies.go
+type  copies internal/sim copies copyList copyState CopyRec
+files copies internal/sim/copies.go internal/sim/copies_seam.go
 split copies
 
 owner estimates
 type  estimates internal/sim estimates Estimate TargetEstimate
-files estimates internal/sim/estimate.go
+files estimates internal/sim/estimate.go internal/sim/estimate_seam.go
 split estimates
 
 owner transfers
-type  transfers internal/sim transfers transferList transferBook transfer transferFlow
-files transfers internal/sim/transfers.go internal/sim/transfer_trees.go internal/sim/transfer_codec.go
+type  transfers internal/sim transfers transferList transferBook transfer transferFlow TransferRec FlowRec TransferSeam
+files transfers internal/sim/transfers.go internal/sim/transfer_trees.go internal/sim/transfer_codec.go internal/sim/transfers_seam.go
 split transfers
 
 owner media
 type  media internal/sim media mediumList medium
-files media internal/sim/media.go internal/sim/couriers.go
+files media internal/sim/media.go internal/sim/couriers.go internal/sim/media_seam.go
 split media
 
 owner shipping
-type  shipping internal/sim shipping shipList shipState logDay
-files shipping internal/sim/continuous.go
+type  shipping internal/sim shipping shipList shipState logDay ShipRec LogDayRec
+files shipping internal/sim/continuous.go internal/sim/continuous_seam.go
 split shipping
 
 owner losses
-type  losses internal/sim losses lossState dataLoss brokenState shock lossCover
-files losses internal/sim/losses.go
+type  losses internal/sim losses lossState dataLoss brokenState shock lossCover LossStateRec ShockRec LossSeam
+files losses internal/sim/losses.go internal/sim/losses_seam.go
 split losses
 
 owner restorechoices
 type  restorechoices internal/sim restoreChoices restoreReq restorePlan
-files restorechoices internal/sim/restore_choices.go
+files restorechoices internal/sim/restore_choices.go internal/sim/restore_choices_seam.go
 split restorechoices
 
 owner restores
-type  restores internal/sim restores restoreState restoreOutcome recovery
-files restores internal/sim/restore.go internal/sim/recovery.go
+type  restores internal/sim restores restoreState restoreOutcome recovery RestoreRec RestoreReq RestoreSeam
+files restores internal/sim/restore.go internal/sim/recovery.go internal/sim/restore_seam.go
 split restores
 
 owner monitoring

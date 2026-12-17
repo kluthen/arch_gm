@@ -117,28 +117,28 @@ func TestSetPolicyCreatesChangesDeletes(t *testing.T) {
 	if p := g.Policies()[2]; p.ID != "auth" || p.Settings.Every != 7*24*time.Hour || p.Settings.Retention != 10*24*time.Hour {
 		t.Fatalf("auth after its change: %+v", p)
 	}
-	if c := g.front.records.copies[0]; c.expires != c.point+10*86400 {
-		t.Errorf("the copy expires at %d; want its point plus the new 10 days", c.expires)
+	if c := g.front.Copies().Recs()[0]; c.Expires != c.Point+10*86400 {
+		t.Errorf("the copy expires at %d; want its point plus the new 10 days", c.Expires)
 	}
 	resumes()
 
 	del := map[string]registry.Raw{"delete": {Kind: registry.RawBool, Text: "true"}}
 	g.Queue(Action{Kind: "set_policy", Target: "auth", Params: setPolicyBlock(t, g, del)})
 	step(t, g, 1)
-	if len(g.Policies()) != 3 || g.front.records.policies.index("auth") >= 0 {
+	if len(g.Policies()) != 3 || g.front.Policies().Index("auth") >= 0 {
 		t.Fatalf("auth not deleted: %+v", g.Policies())
 	}
 	// The other policies' runs keep copies too: the auth database holds
 	// its data, the deleted policy's copy, and theirs.
 	others := 0.0
-	for _, c := range g.front.records.copies {
-		if c.policy != "auth" && c.target == "db-auth-1" {
-			others += c.gb
+	for _, c := range g.front.Copies().Recs() {
+		if c.Policy != "auth" && c.Target == "db-auth-1" {
+			others += c.GB
 		}
 	}
-	for _, x := range g.front.records.transfers {
-		if x.to == "db-auth-1" {
-			others += x.reserved
+	for _, x := range g.front.Transfers().Recs() {
+		if x.To == "db-auth-1" {
+			others += x.Reserved
 		}
 	}
 	kept := slices.IndexFunc(g.Copies(), func(c CopyInfo) bool { return c.Policy == "auth" }) >= 0
@@ -194,7 +194,7 @@ func TestSetPolicyRefusals(t *testing.T) {
 		})
 	}
 	for k := len(g.Policies()); k < registry.MaxPolicies; k++ {
-		g.front.records.policies = append(g.front.records.policies, policyState{id: "p" + string(rune('a'+k)), set: g.front.records.policies[0].set})
+		g.front.Policies().ForceAppend(0, func(p *PolicyRec) { p.ID = "p" + string(rune('a'+k)) })
 	}
 	r := g.CheckPolicyAction("set_policy", "one-more", setPolicyBlock(t, g, with(weekly("7d"), "create", yes)), nil)
 	if r == nil || r.Code != registry.RefusalTooManyPolicies || r.Path != "target" {
@@ -211,26 +211,30 @@ func TestSetPolicyRefusals(t *testing.T) {
 func TestDurabilityDecodeRefuses(t *testing.T) {
 	for _, c := range []struct {
 		name  string
-		spoil func(d *records)
+		spoil func(f *front)
 	}{
-		{"seventeen policies", func(d *records) {
-			for k := len(d.policies); k <= registry.MaxPolicies; k++ {
-				d.policies = append(d.policies, policyState{id: "p" + string(rune('a'+k)), set: d.policies[0].set})
+		{"seventeen policies", func(f *front) {
+			for k := len(f.Policies().Recs()); k <= registry.MaxPolicies; k++ {
+				f.Policies().ForceAppend(0, func(p *PolicyRec) { p.ID = "p" + string(rune('a'+k)) })
 			}
 		}},
-		{"a policy twice", func(d *records) { d.policies[1].id = d.policies[0].id }},
-		{"a policy on no data", func(d *records) { d.policies[0].set.What = "data.nope" }},
-		{"no target", func(d *records) { d.policies[0].set.Where = nil }},
-		{"a throttle not finite", func(d *records) { d.policies[0].set.ThrottleMBs = math.Inf(1) }},
-		{"a copy nowhere", func(d *records) { d.copies[0].target = "nowhere" }},
-		{"a copy's size not finite", func(d *records) { d.copies[0].gb = math.NaN() }},
-		{"a negative sequence number", func(d *records) { d.book.next = -1 }},
+		{"a policy twice", func(f *front) {
+			f.Policies().ForceEdit(1, func(p *PolicyRec) { p.ID = f.Policies().Recs()[0].ID })
+		}},
+		{"a policy on no data", func(f *front) { f.Policies().ForceEdit(0, func(p *PolicyRec) { p.Set.What = "data.nope" }) }},
+		{"no target", func(f *front) { f.Policies().ForceEdit(0, func(p *PolicyRec) { p.Set.Where = nil }) }},
+		{"a throttle not finite", func(f *front) {
+			f.Policies().ForceEdit(0, func(p *PolicyRec) { p.Set.ThrottleMBs = math.Inf(1) })
+		}},
+		{"a copy nowhere", func(f *front) { f.Copies().ForceEdit(0, func(c *CopyRec) { c.Target = "nowhere" }) }},
+		{"a copy's size not finite", func(f *front) { f.Copies().ForceEdit(0, func(c *CopyRec) { c.GB = math.NaN() }) }},
+		{"a negative sequence number", func(f *front) { f.Transfers().ForceBookNext(-1) }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			g := fixtureGame(t, sixBoxes, withBackups(twoPolicies+`  - {id: auth, what: data.accounts, kind: full, every: 1d, where: [db-auth-1], retention: 3d,
       copies: [{at: "2027-01-03T00:00:00Z", target: db-auth-1}]}
 `)...)
-			c.spoil(&g.front.records)
+			c.spoil(&g.front)
 			e := &encoder{}
 			durabilitySection.encode(g, e)
 			d := codec.NewDecoder(e.Bytes())
@@ -284,7 +288,7 @@ customers:
 	if orders.EgressPerRun != money.Amount(900_000) || orders.LineSeconds != 103 {
 		t.Errorf("the orders to the removable disks: %+v", orders)
 	}
-	if got := g.front.estimates.lineMBs(app, app); got != 125 {
+	if got := g.front.Estimates().LineMBs(app, app); got != 125 {
 		t.Errorf("a line within the office at %v MB/s; want its switch's 1,000 Mbit/s", got)
 	}
 }
@@ -331,17 +335,18 @@ func TestStoredTotalsAskHoldersInOrder(t *testing.T) {
 	g := backupGame(t, mainPITR)
 	backups, other := boxIndex(t, g, "backups-1"), boxIndex(t, g, "db-auth-1")
 	held := []float64{0.1, 0.2, 2.2, 0.3} // copies, transfers, tests, logs
-	g.front.records.copies = []copyState{{policy: "main-full", what: "data.main", target: "backups-1", gb: held[0], lockEnd: -1, usable: true}}
-	if len(g.front.records.transfers) != 1 || g.front.records.transfers[0].to != "backups-1" {
-		t.Fatalf("transfers %+v, want main-pitr's standing one to backups-1", g.front.records.transfers)
+	g.front.Copies().ForceSet(CopyRec{Policy: "main-full", What: "data.main", Target: "backups-1", GB: held[0], LockEnd: -1, Usable: true})
+	if ts := g.front.Transfers().Recs(); len(ts) != 1 || ts[0].To != "backups-1" {
+		t.Fatalf("transfers %+v, want main-pitr's standing one to backups-1", ts)
 	}
-	g.front.records.transfers[0].reserved = held[1]
-	g.front.records.restores = []restoreState{{box: backups, test: true, copyGB: held[2]}}
-	s := shipOf(t, g, "main-pitr")
-	s.waiting, s.log = nil, []logDay{{kb: held[3] * kbPerGB}}
+	g.front.Transfers().ForceEdit(0, func(x *TransferRec) { x.Reserved = held[1] })
+	g.front.Restores().ForceSet(RestoreRec{Box: backups, Test: true, CopyGB: held[2]})
+	g.front.Shipping().ForceEdit(g.front.Shipping().Index("main-pitr"), func(s *ShipRec) {
+		s.Waiting, s.Log = nil, []LogDayRec{{KB: held[3] * kbPerGB}}
+	})
 	g.forceStored(other, 5)
 
-	g.front.holders.ask()
+	g.front.ForceHoldersAsk()
 
 	var want float64
 	for _, v := range held {

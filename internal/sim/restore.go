@@ -594,8 +594,8 @@ func (rs *restores) way(x *transfer, reason string) {
 	if x.Phase() == transferReplaying {
 		return
 	}
-	if reason == reasonSourceDown {
-		reason = reasonUnreachable
+	if reason == ReasonSourceDown {
+		reason = ReasonUnreachable
 	}
 	box := rs.fleet.ID(r.box)
 	switch {
