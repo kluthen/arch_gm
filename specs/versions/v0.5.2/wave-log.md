@@ -1801,3 +1801,15 @@ calls; chunk 16's first owner at 272k, stopped on the bench).
   changes only if `deps_test.go` widens; who implements `Holder` for
   "tests" while restores are not split is chunk 18's owner's call
   (capture: through the coordinator until then).
+- **Chunk 17a merged** (chunk-builder; 0fe772eb, merge 9c74fe1d). Done
+  when (17a): the tests read no private field of `traffic` (`in`,
+  `outs`, `inBox`, `order`, `backs`, `trees`, `groups`, `vals`,
+  `boxAt` gone) nor of the workloads (`tree`, `arr`, `id`, `lost`);
+  read methods in `traffic_read.go` (`Input`, `Order`, `Place`,
+  `Success`, `IsGate`, `BackStep`, `BackValues`, `GroupTrees`,
+  `BackEdges` with a `BackEdge` type) and `workloads_read.go`
+  (`ID`, `Tree`, `Arrived`, `thirdParty.Lost`); no code moved, no
+  golden, report or generated file moved; chunk checks pass (1006
+  tests), quality-chunk no worse. Bench not run (no tick-path change).
+  No workloads name renamed. Dependencies: none.
+  Figures: 1 agents, 28 tool calls, 1.2M tokens in / 13k out, max context 63k, $0.40 at API prices
