@@ -2034,3 +2034,30 @@ loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
   `specification_durability_api` (20). 19a's split guard is tooling:
   no atom (business-only rule). Chunk 20's Revisions
   (`module_simulation`, `module_internal_packages`) at the wave sync.
+- **19a merged** (b1b8902e; a7985e73 conversion, 7c07cf6a the asks'
+  early return, 8c9de33e the split guard). Done when met: the six
+  types on their own receivers (a `front` holding them, bound once in
+  `buildDurability` from a `lower` struct of concrete pointers); the
+  holders are copies, transfers, shipping (`held*` gone; `heldTests`
+  left, 19b's); `Game` 439 → 354 (85: the 84 plus the dead `stores`
+  adapter `quality-chunk` flagged), ceiling 354; types 11/7/16/34/19/20
+  methods; `transfers.go` 574 lines; the guard flags 99 declarations
+  on the base, none on 19a; goldens unchanged. Transfers returns a
+  `legOutcome`, `front.handOn` hands it on in today's order (all order
+  tests unchanged). One order moved under D592: `endBroken` after
+  `policies.apply` on a re-save (only `dur.broken`; proof in
+  a7985e73). Source asks: interface `transferAsks` (with two writes,
+  `ship`, `shipped`), answered by the coordinator's `durAsks{g}` until
+  19b/19c; the crossing map kept on the transfer book (an escape cost
+  an allocation). Saved-state checks in `decode.go`, passed to
+  `transfers.decode` as a closure. Files outside Changes, compiler
+  only: `boxes.go`, `losses.go`, `restore.go`, `durability_view.go`,
+  `tick.go`, `subsystems.go`, `order_flow_test.go` (calls renamed,
+  expectations unchanged), `docs/quality.md`. Bench (M1 method, its
+  own binaries): first-server −0.8 % vs M0 after the early return
+  (+5.9 % before); others within ±2 %; `BenchmarkTick` −3.6 %. For
+  the gate: M1 in full; `quality-chunk` not re-run after 7c07cf6a;
+  the ownership tool walks `internal/sim` ~10 times (pre-existing).
+  Figures: 1 agent, 100 tool calls, 20.0M tokens in / 144k out, max
+  context 287k, $9.61. Sent to the architect (19a against 19b, 19c,
+  20) before 19b.

@@ -1348,7 +1348,8 @@ Architecture doc: §3.3, §6
 
 ### Chunk 19 — Durability's logic off `Game`: the six types' receivers, restores, losses, the front, the view
 
-Status: in progress (19a)
+Status: in progress (19a merged (w8, b1b8902e); 19b next)
+Record: 19a b1b8902e (a7985e73, 7c07cf6a, 8c9de33e): the six types on their own receivers under a `front`; `Game` 439 → 354 (85: the 84 and a dead `stores` adapter); goldens unchanged; one order moved under D592 (`endBroken` after `policies.apply` on a re-save, proof in a7985e73); `transferAsks` answered by the coordinator's `durAsks` until 19b/19c (wave log).
 Wave: 8
 Owner: senior, each third (19a: the order of a transfer's end and failure effects once transfers returns an outcome, and the saved-state checks; 19b: the orders of a restore's start and end; 19c: the knot of a loss aborting a restore and a restore settling losses, the front's phase order)
 Depends on: chunk 18
