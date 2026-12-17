@@ -2002,3 +2002,18 @@ No agent over 350k (18b's senior-executor at 223k, 110 tool calls).
   plan v27's method; give each owner its own binary names in the
   scratchpad. Open gates: G3 (standing), G5 (cut 3 at 20), G6, G7, G8,
   G9.
+
+## Between waves 7 and 8: split guard (2026-12-17)
+
+Plan v28 (spec D622), from the gap the architect found at wave 7's gate
+(18b split durability's six types by file, their logic still on `Game`).
+Chunk 19a's last commit tightens the ownership check: a split or done
+owner's files may name none of the coordinator's types (`Game`,
+`entryGame`, `effectGame`); today it fails on the six durability owners
+only (92 `Game` methods, three holders holding a `*Game`,
+`encodeTransfer`'s parameter), none of the done owners. 19a also creates
+`durability_reads.go` for `Game`'s exported durability reads, one line
+each, until chunk 26. The Done whens of chunks 19–24, 26 and 27 now
+state the code's end state (whose receivers hold what, what `Game`
+loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
+248k, lane 19 → 20 at 343k.

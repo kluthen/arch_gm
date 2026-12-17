@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v27 (2026-12-17): from wave 7's structural review (spec D621), chunk 19 splits in three, 19a giving the six types of chunk 18 their logic; chunk 20's Changes widened; M1 judged on interleaved means.
+Status: v28 (2026-12-17): the split guard (spec D622): 19a tightens the ownership check (a split owner's files name none of the coordinator's types); chunks 19–27's Done whens state the end state in the code, not the checks alone.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -182,7 +182,16 @@ which holds the five guards cut 1 needs.
   function that serves one owner but sits in a file of another's, or
   in a file of the coordinator's, moves to a file of its owner in the
   same commit (a move, no change to its body). A function whose owner
-  the chunk cannot tell from MS §5.2 and §8 is a stop.
+  the chunk cannot tell from MS §5.2 and §8 is a stop. **Marking split
+  is not sorting by file** (spec D622): the owner's logic is on its own
+  types' receivers, handed concrete pointers, and from chunk 19a the
+  ownership check refuses any declaration in a split or done owner's
+  `files` that names or reaches a value of the coordinator's types
+  (the table's `coordinator` record: `Game`, `entryGame`,
+  `effectGame`): a method on them, a parameter, field or variable of
+  them. A coordinator's method found in a file the chunk lists moves
+  to a coordinator file (a move); the owner's logic held on `Game`
+  becomes its type's.
 - **The nested packages' imports outside `sim`** (spec D601):
   `internal/deps_test.go`'s entries start narrower than
   [MS §5.2](master-spec.md#52-the-subsystems) says; the chunk that
@@ -1372,7 +1381,27 @@ Architecture doc: §3.3, §4
     passes, the chunk owner's choice, the bench within M1; the saved
     state's checks of a transfer's source (`checkPolicyTransfer`,
     `checkRestoreTransfer`) run where the decoder holds both records,
-    not inside transfers. `transfers.go` back under 600 lines.
+    not inside transfers. `transfers.go` back under 600 lines. The
+    nine exported reads among the 93 (`RunReports`, `Policies`,
+    `CheckPolicyAction`, `CheckBackup`, `Copies`, `Estimate`, `Runs`,
+    `Disks`, `Window`), reachable on `Game` for `view`, `session`,
+    `avail` and `validate` (Read first), stay on
+    `Game` as one-line delegations in `durability_reads.go`, the
+    coordinator's file, until chunk 26 (MS §10.3).
+  - **19a, the split guard** (spec D622), its last commit, once the
+    conversion passes it (every commit passes the chunk checks): the
+    ownership check (`tools/quality/ownership`) reads a `coordinator`
+    record in the table (`coordinator internal/sim Game entryGame
+    effectGame`) and refuses, in an owner marked split or done, any
+    declaration of its `files` that names or reaches a value of those
+    types (a method on them, a parameter, a field, a variable), each a
+    violation; shown to fail on a planted fault in the `leak` fixture
+    (a coordinator type, a method on it in a split owner's file, a
+    struct holding a pointer to it there). On today's code it fails on
+    the six split owners alone: the 92 `Game` methods of their files,
+    `heldCopies`, `heldTransfers`, `heldLogs` (each holding a `*Game`)
+    and `encodeTransfer`'s `*Game` parameter; no done owner can fail
+    it (their packages cannot import `sim`).
   - **19b, restore choices and restores.** Their types and receivers,
     on the same terms; `restore.go` (1304 lines) split, the restore
     choices into `restore_choices.go`; planning receives a description
@@ -1385,8 +1414,12 @@ Architecture doc: §3.3, §4
     changed through `boxlife`); nothing of durability left on `Game`.
   Out: the package (chunk 20); one `Durability` receiver for all of it
   (MS §8's god object; spec D621).
-- Creates: `internal/sim/restore_choices.go` (19b).
-- Changes: 19a: `internal/sim/policies.go`, `internal/sim/copies.go`,
+- Creates: `internal/sim/durability_reads.go` (19a), `internal/sim/restore_choices.go` (19b).
+- Changes: 19a: `tools/quality/ownership/ownership.go`,
+  `tools/quality/ownership/ownership_test.go`,
+  `tools/quality/ownership/testdata/leak/leak.go`,
+  `tools/quality/ownership/testdata/leak/table.txt`,
+  `internal/sim/policies.go`, `internal/sim/copies.go`,
   `internal/sim/estimate.go`, `internal/sim/transfers.go`,
   `internal/sim/transfer_trees.go`, `internal/sim/transfer_codec.go`,
   `internal/sim/couriers.go`, `internal/sim/continuous.go`,
@@ -1395,8 +1428,11 @@ Architecture doc: §3.3, §4
   `internal/sim/durability_test.go`, `internal/sim/estimate_test.go`,
   `internal/sim/transfers_test.go`, `internal/sim/continuous_test.go`,
   `internal/sim/order_durability_test.go`. 19b:
-  `internal/sim/restore.go`, `internal/sim/restore_test.go`. 19c:
+  `internal/sim/restore.go`, `internal/sim/durability_reads.go`,
+  `internal/sim/holders.go`, `internal/sim/restore_test.go`. 19c:
   `internal/sim/losses.go`, `internal/sim/recovery.go`,
+  `internal/sim/durability_reads.go`, `internal/sim/effects.go` (the
+  four adapter methods the losses' file holds today),
   `internal/sim/durability.go`, `internal/sim/durability_view.go`,
   `internal/sim/losses_test.go`, `internal/sim/recovery_test.go`,
   `internal/sim/durability_view_test.go`.
@@ -1406,19 +1442,45 @@ Architecture doc: §3.3, §4
 - Interfaces: `disks` (its `Holder`) — chunks 13 and 18; `traffic` —
   chunk 17; the six types' records and their owners' `files` records —
   chunk 18 (18b split them by file, not by receiver); for 19b and 19c,
-  the six types' receivers — 19a.
+  the six types' receivers and the check's `coordinator` record — 19a.
 - Spec sections: [MS §8](master-spec.md#8-durability-cut-3).
 - Atoms: none expected.
-- Done when: 19a: no `Game` method in the nine files of its Changes'
-  first line, `Game`'s count and ceiling lower by about 90, each of the
-  six types at most 40 methods, `transfers.go` at most 600 lines, the
-  goldens unchanged or moved by the golden procedure. 19b: no `Game`
-  method on a restore or a restore choice, `restore.go` split. 19c:
-  the nine types, the front and the view pass the per-type and
-  ownership checks, the last three owners marked split with their
-  `files` records (the front's and the view's files given to an owner
-  or left to the coordinator, said in the commit); `Game` holds no
-  durability method. Each third: everything passes.
+- Done when (spec D622: the end state in the code; the checks confirm
+  it, they do not stand for it): 19a: the policies, copies, estimates,
+  transfers, media and shipping logic is on those six types' own
+  receivers, each handed its records and concrete pointers, none
+  holding or receiving a `*Game`; the holders are the copies,
+  transfers and shipping types (`heldCopies`, `heldTransfers`,
+  `heldLogs` gone); no `Game`
+  method in `policies.go`, `copies.go`, `estimate.go`, `transfers.go`,
+  `transfer_trees.go`, `transfer_codec.go`, `couriers.go`,
+  `continuous.go`, `holders.go`; `Game`'s declared methods lower by 84
+  (the 93 less the nine exported reads, now one line each in
+  `durability_reads.go`), its ceiling lowered to the count; the
+  tightened ownership check passes, its planted fault failing; each
+  of the six types at most 40 methods; `transfers.go` at most 600
+  lines; the goldens unchanged or moved by the golden procedure. 19b:
+  the restores' and restore choices' logic on their own types'
+  receivers on the same terms; no `Game` method in `restore.go` or
+  `restore_choices.go`, their five exported reads one line each in
+  `durability_reads.go`; `Game`'s count lower by 47; the restore
+  tests' holder the restores type (`heldTests` and its `*Game` gone);
+  planning takes a description of the restore,
+  not `*restoreState`; `restore.go` split. 19c: the losses' logic on the losses type; the front a type
+  of its own, running the restores then the losses and holding
+  `durabilityPhase`'s has-work test; the view a type with no state of
+  its own; ransomware and the region's outage durability's routines,
+  the adapters (`effects.go`) only calling them; no `Game` method in
+  `losses.go`, `recovery.go`, `durability.go`, `durability_view.go`,
+  their exported reads one line each in `durability_reads.go`;
+  `Game`'s count lower by about 68 (the 87 of those files less their
+  19 exported reads, the figure in the commit); the last three
+  owners marked split with their `files` records, the front's and
+  the view's files given to an owner or left to the coordinator,
+  said in the commit; the only durability methods on `Game` are
+  `durability_reads.go`'s one-line reads (each `return` of one call
+  to durability's view or a type's read). Each third: everything
+  passes.
 - Verification: chunk checks; M1's method (Measurements) on 19a's
   bench, the asks being on the tick's path.
 - Split rule: three thirds, each its own owner and commit, in order:
@@ -1440,7 +1502,9 @@ Architecture doc: §2, §3.3
   files moved to `internal/sim/durability`, its `deps_test.go` entry
   widened (workflow deltas); `Estimate`, `PolicyInfo`,
   `RestoreOutcome` and `EgressFreeGB` kept reachable in `sim` (Read
-  first); the nine owners' records pointed at the package, each
+  first); `durability_reads.go` stays in `sim`, the coordinator's,
+  its reads calling the package (chunk 26 moves them); the nine
+  owners' records pointed at the package, each
   marked done; `disks`' and `boxlife`'s fields stay in one embedded
   struct of `Game` holding nothing of durability's (spec D608; `Game`
   at most 25 fields). Out: the market.
@@ -1463,9 +1527,16 @@ Architecture doc: §2, §3.3
   definition of done items 4–6.
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
-- Done when: cut 3's condition holds (nothing of durability on `Game`;
-  G5); durability's nine owners marked done in the ownership table,
-  with their `files` records; everything passes. Then G6.
+- Done when: cut 3's condition holds (G5), in the code: durability's
+  nine types, front and view are in `internal/sim/durability`; `sim`
+  holds of durability only `Game`'s field for it, the coordinator's
+  calls into its front, the encoder's and decoder's calls of its save
+  parts, and `durability_reads.go`'s one-line exported reads (spec
+  D622: cut 3's "nothing on `Game`" read with MS §10.3, which keeps
+  `Game`'s exported reads until the views); no other file of `sim`
+  declares a durability type or function; durability's nine owners
+  marked done in the ownership table, with their `files` records;
+  everything passes. Then G6.
 - Verification: chunk checks.
 - Split rule: 20a tests, 20b the move.
 
@@ -1486,20 +1557,37 @@ Architecture doc: §3.4
   `addJourneyMinute`, `encodeBlocked`/`decodeBlocked`,
   `encodePushCount`/`decodePushCount`, today with no owner record)
   given to its market type, `gatesSection` staying the coordinator's;
-  marked split, with their `files` records. Out: the package.
-- Creates: `internal/sim/market_front.go`.
+  the market's logic held on `Game` in these files (27 `Game` methods
+  today, among them `segmentsMinute`, `startPush`, `endPushes`,
+  `openOffer`, `answerOffer`, `demand`) made its type's (spec D622);
+  the coordinator's methods found there (the flow's layout, the
+  objectives', the availability's, the two `entryGame` adapters) moved
+  to coordinator files, a move; the market's exported reads one line
+  each in `market_reads.go` until chunk 26; marked split, with their
+  `files` records. Out: the package.
+- Creates: `internal/sim/market_front.go`, `internal/sim/market_reads.go`.
 - Changes: `internal/sim/gates.go`, `internal/sim/market.go`, `internal/sim/accounts.go`,
   `internal/sim/segments.go`, `internal/sim/push.go`,
   `internal/sim/push_objective.go`, `internal/sim/offers.go`,
-  `internal/sim/signals.go`.
+  `internal/sim/signals.go`; for the coordinator's moved methods
+  `internal/sim/objectives.go`, `internal/sim/boxes.go` (beside
+  `entryGame`'s others), and any other coordinator file the commit
+  names.
 - Shared: `internal/sim/export_test.go`, `specs/architecture.md`, the
   ownership table, the exceptions list.
 - Interfaces: `traffic` — chunk 17; `books` — chunk 11.
 - Spec sections: [MS §9](master-spec.md#9-the-site-and-the-market-cuts-4-and-5).
 - Atoms: `module_customer_segment`.
-- Done when: no market type over the limits; the ownership check passes
-  for them, each marked split in the ownership table, with its `files`
-  records; everything passes.
+- Done when (spec D622): the market's logic is on its five types'
+  and its front's own receivers (signals, segments, accounts, pushes,
+  offers; the front running the minute's stages), each handed
+  concrete pointers, none holding or receiving a `*Game`; the
+  `market` type's methods shared out among them (no one type holding
+  the others' logic); no method of `Game`, `entryGame` or
+  `effectGame` in the market owners' `files`, and `Game`'s declared
+  methods lower by the market's share, the figure in the commit; no
+  market type over the limits; each owner marked split with its
+  `files` records, the ownership check passing; everything passes.
 - Verification: chunk checks.
 - Split rule: 21a signals, segments, accounts; 21b pushes, offers, the
   front.
@@ -1537,9 +1625,13 @@ Architecture doc: §2, §3.4
 - Spec sections: [MS §14.3](master-spec.md#143-the-cuts).
 - Atoms: `module_simulation`, `module_internal_packages`.
 - Revisions: both.
-- Done when: cut 4's condition holds (G5); the market's owners marked
-  done in the ownership table, with their `files` records; everything
-  passes.
+- Done when: cut 4's condition holds (G5), in the code: the market's
+  types and front are in `internal/sim/market`; `sim` holds of the
+  market only `Game`'s field for it, the coordinator's calls into its
+  front, the save's parts as the coordinator lists them, and
+  `market_reads.go`'s one-line exported reads (spec D622); no type
+  over the limits; the market's owners marked done in the ownership
+  table, with their `files` records; everything passes.
 - Verification: chunk checks.
 - Split rule: 22a tests, 22b the move.
 
@@ -1594,7 +1686,16 @@ Architecture doc: §3.2
 - Spec sections: [MS §9](master-spec.md#9-the-site-and-the-market-cuts-4-and-5).
 - Atoms: `specification_spares_and_orders_state`.
 - Done when: cut 5's condition holds (no site type over the limits;
-  G5); no exported type or free function in `site` reaches across the
+  G5), in the code (spec D622): `Hardware`'s 132 methods and the
+  hardware state's 27 fields are shared out to the inner types, each
+  type's logic on its own receiver; `Hardware` is the front (the facts
+  and the table of instants, calling the inner types) or gone; every
+  site type with state is in the ownership table under its owner (a
+  type left out would hand its methods to its file's owner, the hole
+  chunk 18b went through), the front's type under the front's owner;
+  no inner
+  type's logic declared on another's receiver or the front's;
+  no exported type or free function in `site` reaches across the
   inner types' state (`View` and `Forces` only expose the inner types'
   own methods); `Reads` and `Views` gone, one `site.View`; the site's
   inner types marked split, then done, in the ownership table, with
@@ -1638,7 +1739,14 @@ Architecture doc: §2, §3.7
 - Interfaces: `market` — chunk 22.
 - Spec sections: [MS §10.1](master-spec.md#101-monitorings-sources).
 - Atoms: `module_alert_engine`.
-- Done when: monitoring imports none of the subsystems;
+- Done when (spec D622): the alert engine's state and logic (the
+  rules, their conditions' evaluation, the observables' list) are in
+  `internal/sim/monitoring` on its own types; `obsPorts` gone; `sim`
+  keeps of monitoring only the sources' adapters (each one
+  subsystem's reads, deciding nothing), the coordinator's call of the
+  alert step and `Game`'s exported reads, one line each (chunk 26);
+  `monitoring.go` and `alerts.go` hold no `Game` method that decides;
+  monitoring imports none of the subsystems;
   `monitoring.Source` names only leaf and model types; `monitoring`
   marked done in the ownership table, with
   its `files` records; everything passes.
@@ -1693,6 +1801,7 @@ Architecture doc: §3
   23's `site/view.go`).
 - Changes: `internal/sim/validator_reads.go`, `internal/sim/upcoming.go`,
   `internal/sim/result.go`, `internal/sim/state.go`,
+  `internal/sim/durability_reads.go`, `internal/sim/market_reads.go`,
   `tools/quality/ownership/ownership.go`,
   `tools/quality/ownership/ownership_test.go`.
 - Shared: `specs/architecture.md`.
@@ -1700,7 +1809,11 @@ Architecture doc: §3
 - Spec sections: [MS §10.3](master-spec.md#103-read-only-views).
 - Atoms: `module_simulation`, `module_view`.
 - Done when: no caller outside `sim` changed; one view per package;
-  each view within the
+  `Game` declares none of the exported reads a package's view now
+  answers (spec D622): `durability_reads.go` and `market_reads.go`
+  gone, `validator_reads.go`, `upcoming.go` and `result.go` keeping
+  only the coordinator's own reads; `Game`'s declared methods lower by
+  them, the figure in the commit; each view within the
   limits; the ownership test refuses a view method that writes a field,
   assigns through a pointer or returns a pointer, shown to fail on a
   planted fault for each;
@@ -1735,7 +1848,14 @@ Architecture doc: §3, §4, §6, §7
 - Spec sections: [MS §10.4](master-spec.md#104-the-coordinators-own-types);
   definition of done items 10–13.
 - Atoms: `module_simulation`, `module_availability`.
-- Done when: cut 6's condition holds (G5); everything passes.
+- Done when: cut 6's condition holds (G5), in the code (spec D622):
+  the events' schedule, the objectives, the availability and the
+  ports' adapters each a type with its own receivers, holding their
+  own state; `Game`'s fields are the phases, the queue, the save's
+  list of parts, the subsystems and the views; `Game`'s remaining
+  methods are the phases', the queue's and the save list's, and the
+  entry points `view`, `session`, `avail` and `validate` call, within
+  the limits or by the owner's grant (G8); everything passes.
 - Verification: chunk checks.
 
 ## Release gate
