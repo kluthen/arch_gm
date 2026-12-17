@@ -78,7 +78,7 @@ func (e *entryGame) RestorePart(part int) {
 
 // Restore starts the player's restore on the box, or fails the action.
 func (e *entryGame) Restore(box int, p registry.Block) {
-	e.g.front.restores.start(e.kind, box, p)
+	e.g.front.StartRestore(e.kind, box, p)
 	e.noticed = true
 }
 func (e *entryGame) InstallPart(id string, place registry.PartPlace, at int, model string) int {
@@ -167,14 +167,14 @@ func (g *Game) apply(i int) {
 		return
 	case routePolicy:
 		if _, run := a.impl.(registry.PolicyRun); run {
-			g.front.backupNow(a.Target, g.tick)
+			g.front.BackupNow(a.Target, g.tick)
 			return
 		}
-		g.front.resave(a.Target, a.Params)
+		g.front.Resave(a.Target, a.Params)
 		return
 	}
 	if _, ok := a.impl.(registry.RecoveryExcluded); ok {
-		if reason := g.front.recovery.reason(a.target); reason != "" {
+		if reason := g.front.Reads().RecoveryReason(a.target); reason != "" {
 			g.actionFailed(a.Kind, a.target, reason)
 			return
 		}
@@ -342,13 +342,6 @@ func (g *Game) BoxIndex(id string) (int, bool) { return g.fleet.Index(id) }
 
 // SizeDiskGB is the size's disk, in GB.
 func (g *Game) SizeDiskGB(size string) int64 { return g.fleet.SizeOf(size).DiskGB }
-
-// indexOfBox is the index of the box of that id, 0 for an id that is no box's:
-// the callers hold an id the scenario checked.
-func indexOfBox(f *boxes.Fleet, id string) int {
-	i, _ := f.Index(id)
-	return i
-}
 
 // The disks' reads, as the game's (specification_sim_disks).
 

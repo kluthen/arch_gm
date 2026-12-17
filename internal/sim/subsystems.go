@@ -4,6 +4,7 @@ package sim
 import (
 	"github.com/kluthen/arch_gm/internal/sim/boxlife"
 	"github.com/kluthen/arch_gm/internal/sim/disks"
+	"github.com/kluthen/arch_gm/internal/sim/durability"
 	"github.com/kluthen/arch_gm/internal/sim/traffic"
 	"github.com/kluthen/arch_gm/internal/sim/workloads"
 )
@@ -14,15 +15,15 @@ import (
 // books: books.go; the market: market.go; monitoring: monitoring.go). Pointer receivers only; none
 // holds a pointer to the game.
 
-// durability is the disks' state, the backups' state and the boxes' life.
-type durability struct {
+// durabilityState is the disks' state, the backups' state and the boxes' life.
+type durabilityState struct {
 	// disk is the boxes' disks: their I/O queues' backlogs, the data they
 	// hold and cloud object storage's month (disk.go).
 	disk disks.Disks
 	// front is durability's front: its records, its types bound to them
 	// and to the lower things they read, its view and its phases
 	// (durability.go).
-	front front
+	front durability.Front
 	// boxlife decides each box's state; it owns the recovery records and
 	// the cloud region's outage, two parts of the durability section
 	// (boxlife.go).

@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The continuous policies' logs' read and force methods (MS v0.5.2 §12): what
 // the tests ask of the logs and the states they set by hand, never their

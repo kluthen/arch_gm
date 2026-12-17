@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The stored totals' holders (MS v0.5.2 §8, §7.4): what each box keeps
 // beside its own data is the disks' sum of what its holders say they keep

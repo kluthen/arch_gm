@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The estimates' read methods (MS v0.5.2 §12): what the tests ask of the
 // estimates, never their fields.

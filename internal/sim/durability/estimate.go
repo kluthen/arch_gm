@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // A policy's estimate (MS v0.5 §13.2): a projection from what the player
 // can see, the data's size behind <box>.disk, the copies' past sizes, the
@@ -41,8 +41,8 @@ type estimates struct {
 }
 
 // bind hands the estimates the records and the lower things they read.
-func (es *estimates) bind(lo lower, ps *policyList, cs *copyList) {
-	*es = estimates{sc: lo.sc, disk: lo.disk, fleet: lo.fleet, hardware: lo.hardware, policies: ps, copies: cs}
+func (es *estimates) bind(lo Lower, ps *policyList, cs *copyList) {
+	*es = estimates{sc: lo.Scenario, disk: lo.Disk, fleet: lo.Fleet, hardware: lo.Hardware, policies: ps, copies: cs}
 }
 
 // The estimate's tuning (MS v0.5 §13–§15, §20).

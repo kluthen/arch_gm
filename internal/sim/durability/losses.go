@@ -3,7 +3,7 @@
 // @spec-link [[rule_loss_shock_on_customers]]
 // @spec-link [[rule_loss_settles_once]]
 
-package sim
+package durability
 
 // The data-loss events and their records (MS v0.5 §17, §18, §19): a loss is
 // recorded per data when it happens, fails its share of the calls at the
@@ -31,6 +31,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/kluthen/arch_gm/internal/sim/notice"
+
 	"github.com/kluthen/arch_gm/internal/sim/boxes"
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
 	"github.com/kluthen/arch_gm/internal/sim/disks"
@@ -45,9 +47,9 @@ import (
 
 // The notices of the losses (MS v0.5 §21.4).
 const (
-	NoticeBoxEncrypted NoticeKind = "box_encrypted"
-	NoticeDataLost     NoticeKind = "data_lost"
-	NoticeRegionOutage NoticeKind = "region_outage"
+	NoticeBoxEncrypted notice.Kind = "box_encrypted"
+	NoticeDataLost     notice.Kind = "data_lost"
+	NoticeRegionOutage notice.Kind = "region_outage"
 )
 
 // The causes of a loss, as data_lost names them.
@@ -156,9 +158,9 @@ type losses struct {
 
 // bind hands the losses their records and the policies' in rec, the
 // recovery and the lower things they read.
-func (ls *losses) bind(lo lower, rec *records, rc *recovery) {
-	*ls = losses{loss: &rec.loss, broken: &rec.broken, shocks: &rec.shocks, policies: &rec.policies, recovery: rc, sc: lo.sc,
-		tick: lo.tick, fleet: lo.fleet, disk: lo.disk, traffic: lo.traffic, outbox: lo.outbox}
+func (ls *losses) bind(lo Lower, rec *records, rc *recovery) {
+	*ls = losses{loss: &rec.loss, broken: &rec.broken, shocks: &rec.shocks, policies: &rec.policies, recovery: rc, sc: lo.Scenario,
+		tick: lo.Tick, fleet: lo.Fleet, disk: lo.Disk, traffic: lo.Traffic, outbox: lo.Outbox}
 }
 
 // build takes the scenario's backup_broken events, pending.
@@ -299,8 +301,8 @@ func (ls *losses) lose(k int, share float64, noticed bool, cause string) {
 	d.losses = append(d.losses, lossState{tick: *ls.tick, share: share, noticed: noticed})
 	ls.tellLost(k)
 	if noticed {
-		ls.outbox.Notify(*ls.tick, NoticeDataLost, Critical, fmt.Sprintf("Data %s is lost (%s): share %s.", ls.disk.DataID(k), cause, gbRound(share)),
-			Field{Name: "data", Value: registry.WhatData + ls.disk.DataID(k)}, Field{Name: "cause", Value: cause}, Field{Name: "share", Value: gbRound(share)})
+		ls.outbox.Notify(*ls.tick, NoticeDataLost, notice.Critical, fmt.Sprintf("Data %s is lost (%s): share %s.", ls.disk.DataID(k), cause, gbRound(share)),
+			notice.Field{Name: "data", Value: registry.WhatData + ls.disk.DataID(k)}, notice.Field{Name: "cause", Value: cause}, notice.Field{Name: "share", Value: gbRound(share)})
 	}
 }
 

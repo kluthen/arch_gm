@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The transfers described to the flow (MS v0.5.2 §7.3): each transfer's
 // classes are one-step trees in traffic's transfers group, described once,
@@ -161,11 +161,11 @@ func (ts *transfers) trees(n int) transferFlow {
 	x := &(*ts.list)[n]
 	f := transferFlow{src: -1, dst: -1}
 	if st, ok := ts.readStep(x); ok {
-		f.src = ts.traffic.Insert(ts.groups.transfers, at, transferTree(st))
+		f.src = ts.traffic.Insert(*ts.transferGroup, at, transferTree(st))
 		at++
 	}
 	if st, ok := ts.writeStep(x); ok {
-		f.dst = ts.traffic.Insert(ts.groups.transfers, at, transferTree(st))
+		f.dst = ts.traffic.Insert(*ts.transferGroup, at, transferTree(st))
 	}
 	return f
 }

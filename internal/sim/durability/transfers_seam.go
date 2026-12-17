@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The transfers' read and force methods (MS v0.5.2 §12): what the tests ask
 // of the transfers' records and book and the states they set by hand, never

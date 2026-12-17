@@ -1,4 +1,4 @@
-package sim
+package durability
 
 // The restore choices (MS v0.5.2 §8: what can be restored, from what, and
 // why not): a restore's request read from its parameters and checked, the
@@ -52,10 +52,10 @@ type restoreChoices struct {
 
 // bind hands the restore choices the records they read in dur, the types
 // they read, their asks and the lower things they read.
-func (cs *restoreChoices) bind(lo lower, dur *records, sh *shipping, es *estimates, m *media, asks restoreAsks) {
+func (cs *restoreChoices) bind(lo Lower, dur *records, sh *shipping, es *estimates, m *media, asks restoreAsks) {
 	*cs = restoreChoices{policies: &dur.policies, copies: &dur.copies, ships: &dur.ships, media: &dur.media, loss: &dur.loss,
-		shipping: sh, estimates: es, trips: m, asks: asks, clock: lo.clock, tick: lo.tick, sc: lo.sc, fleet: lo.fleet,
-		disk: lo.disk, hardware: lo.hardware}
+		shipping: sh, estimates: es, trips: m, asks: asks, clock: lo.Clock, tick: lo.Tick, sc: lo.Scenario, fleet: lo.Fleet,
+		disk: lo.Disk, hardware: lo.Hardware}
 }
 
 // restoreReq is a restore's request, read from its parameters: the data,
