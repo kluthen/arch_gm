@@ -1781,3 +1781,23 @@ calls; chunk 16's first owner at 272k, stopped on the bench).
   G5 (cut 2 at 17), G6, G7, G8, G9. Bench method: interleaved
   binaries; run the `sim` test binary from `internal/sim` (its
   testdata paths are relative).
+
+## Wave 7 — chunks 17, 18 (started 2026-12-17)
+
+- **Branch:** `v0.5.2-w7` from `main` 47eaa455, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w7`. κ = 1 (the owner set
+  none): 17a, 17b, then 18a, 18b, a chain.
+- **Preflight** (documentalist, 5e8db005): 17 PROCEED, 18 PROCEED; no
+  owner decision needed. Captures (DRAFT): `specification_sim_traffic_api`,
+  `specification_sim_workloads_api` (17; names from today's functions,
+  the owner of the chunk may rename), `specification_sim_disk_holder`
+  revised (holders copies, transfers, tests, logs; the question a free
+  function of `disks` or replacing the stored-size commands),
+  `specification_sim_durability_save_parts` (18: policies group 1,
+  copies 2, transfers 3, 4, 9 (egress), shipping 6, media 7, estimates
+  none; losses 5, 8 and restores 10 the coordinator's; `relayout` the
+  transfers type's). Notes: the sync carries the moved files'
+  `@spec-link`s to `traffic`/`workloads`; `specification_package_dependencies`
+  changes only if `deps_test.go` widens; who implements `Holder` for
+  "tests" while restores are not split is chunk 18's owner's call
+  (capture: through the coordinator until then).
