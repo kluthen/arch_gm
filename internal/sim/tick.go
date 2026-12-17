@@ -378,7 +378,7 @@ func (g *Game) flowPhase(t int64) error {
 			g.demand(s, k, float64(s.people())*s.journeys[k].rate*s.activity)
 		}
 	}
-	g.workloadArrivals(now)
+	g.workloads.Arrivals(now, &g.traffic, gameSegments{g})
 	g.askTransfers()
 	if err := g.traffic.Run(); err != nil {
 		return err
@@ -419,7 +419,7 @@ func (g *Game) addMinutes(t int64) error {
 	if err := g.market.addPushMinute(t, &g.traffic); err != nil {
 		return err
 	}
-	return g.addWorkloadMinute(t)
+	return g.workloads.AddMinute(t, &g.traffic)
 }
 
 // addMinute adds the tick to the minute integrals: per journey its
@@ -505,7 +505,7 @@ func (g *Game) minutePhase(t int64) error {
 	g.hardware.MarkUnseen(&g.boxlife)
 	g.monitoring.minuteRan = true
 	g.market.recordMinute()
-	g.workloadsMinute()
+	g.workloads.Minute()
 	g.evaluateConditionals(t)
 	g.market.resetMinute()
 	g.fleet.ClearMinutes()

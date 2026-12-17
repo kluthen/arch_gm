@@ -125,7 +125,7 @@ func TestSetPolicyCreatesChangesDeletes(t *testing.T) {
 	del := map[string]registry.Raw{"delete": {Kind: registry.RawBool, Text: "true"}}
 	g.Queue(Action{Kind: "set_policy", Target: "auth", Params: setPolicyBlock(t, g, del)})
 	step(t, g, 1)
-	if len(g.Policies()) != 3 || g.policyIndex("auth") >= 0 {
+	if len(g.Policies()) != 3 || g.dur.policies.index("auth") >= 0 {
 		t.Fatalf("auth not deleted: %+v", g.Policies())
 	}
 	// The other policies' runs keep copies too: the auth database holds
@@ -224,7 +224,7 @@ func TestDurabilityDecodeRefuses(t *testing.T) {
 		{"a throttle not finite", func(d *durabilityState) { d.policies[0].set.ThrottleMBs = math.Inf(1) }},
 		{"a copy nowhere", func(d *durabilityState) { d.copies[0].target = "nowhere" }},
 		{"a copy's size not finite", func(d *durabilityState) { d.copies[0].gb = math.NaN() }},
-		{"a negative sequence number", func(d *durabilityState) { d.nextTransfer = -1 }},
+		{"a negative sequence number", func(d *durabilityState) { d.book.next = -1 }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			g := fixtureGame(t, sixBoxes, withBackups(twoPolicies+`  - {id: auth, what: data.accounts, kind: full, every: 1d, where: [db-auth-1], retention: 3d,
@@ -232,9 +232,9 @@ func TestDurabilityDecodeRefuses(t *testing.T) {
 `)...)
 			c.spoil(&g.dur)
 			e := &encoder{}
-			g.encodeDurability(e)
+			durabilitySection.encode(g, e)
 			d := codec.NewDecoder(e.Bytes())
-			g.decodeDurability(d)
+			durabilitySection.decode(g, d)
 			if d.Err() == nil {
 				t.Error("decoded")
 			}
@@ -318,4 +318,46 @@ func editedHardwareGame(t *testing.T, path string, edits ...string) *Game {
 		t.Fatal(err)
 	}
 	return g
+}
+
+// What a box stores beside its own data is summed from 0 over its holders
+// in the fixed order copies, transfers, tests, then logs: the sizes below,
+// one per holder on the same box, give another last digit in any order that
+// moves the tests or the logs (the first two adds commute). A box no holder
+// keeps anything on stores nothing.
+//
+// @test-link [[specification_sim_disk_holder]]
+func TestStoredTotalsAskHoldersInOrder(t *testing.T) {
+	g := backupGame(t, mainPITR)
+	backups, other := boxIndex(t, g, "backups-1"), boxIndex(t, g, "db-auth-1")
+	held := []float64{0.1, 0.2, 2.2, 0.3} // copies, transfers, tests, logs
+	g.dur.copies = []copyState{{policy: "main-full", what: "data.main", target: "backups-1", gb: held[0], lockEnd: -1, usable: true}}
+	if len(g.dur.transfers) != 1 || g.dur.transfers[0].to != "backups-1" {
+		t.Fatalf("transfers %+v, want main-pitr's standing one to backups-1", g.dur.transfers)
+	}
+	g.dur.transfers[0].reserved = held[1]
+	g.dur.restores = []restoreState{{box: backups, test: true, copyGB: held[2]}}
+	s := shipOf(t, g, "main-pitr")
+	s.waiting, s.log = nil, []logDay{{kb: held[3] * kbPerGB}}
+	g.forceStored(other, 5)
+
+	g.askHolders()
+
+	var want float64
+	for _, v := range held {
+		want += v
+	}
+	if got := g.disk.StoredOn(backups); got != want {
+		t.Errorf("backups-1 stores %v, want %v (copies, transfers, tests, logs in turn)", got, want)
+	}
+	if got := g.disk.StoredOn(other); got != 0 {
+		t.Errorf("db-auth-1 stores %v, want 0", got)
+	}
+	var reversed float64
+	for _, v := range slices.Backward(held) {
+		reversed += v
+	}
+	if reversed == want {
+		t.Fatalf("the sizes %v sum the same both ways: the test tells no order apart", held)
+	}
 }

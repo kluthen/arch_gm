@@ -2431,3 +2431,15 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   The architect's design; the driver's call under the owner's hand-over,
   for the owner's end review. Now in: v0.5.2 [design](versions/v0.5.2/design.md)
   §4.3; [build plan](versions/v0.5.2/build-plan.md) v25, chunks 16, 17.
+- **D621 (2026-12-17): chunk 19 gives durability's six types their logic, in three thirds.**
+  Chunk 18b split the six types by file only; 93 of their `Game` methods
+  remain. 19a moves them onto the types (concrete pointers, never
+  `*Game`; transfers returns its end or failure outcome to the front);
+  19b restores, 19c losses, the front, the view; chunk 20 stays a move,
+  in wave 8. Not an 18c (one more wave), not one `Durability` receiver
+  (MS §8's god object). M1 interleaves M0's revision with the wave's
+  (one build moves ±15 ns by layout). The architect's wave 7 review;
+  the driver's call under the owner's hand-over, for the owner's end
+  review. Now in: v0.5.2 [master spec](versions/v0.5.2/master-spec.md)
+  §4 item 9; [build plan](versions/v0.5.2/build-plan.md) v27, chunks
+  19, 20, M1.

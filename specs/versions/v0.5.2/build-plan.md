@@ -1,6 +1,6 @@
 # v0.5.2 — Build plan
 
-Status: v26 (2026-12-17): from wave 6's structural review, chunk 17 moves `callerBox` down with `pathStep`, and chunk 18 owns durability's `relayout` flag, which the coordinator writes today.
+Status: v27 (2026-12-17): from wave 7's structural review (spec D621), chunk 19 splits in three, 19a giving the six types of chunk 18 their logic; chunk 20's Changes widened; M1 judged on interleaved means.
 Approved by the owner (spec D591, plan v4, 2026-12-15). From the
 [master spec](master-spec.md) (MS) and the approved [design](design.md)
 with the owner's rulings (spec D578–D582) and spec D583.
@@ -121,9 +121,9 @@ corrected.
 | 3 | 9, 10 | wave 2 | merged into main (ba17708b) — two chunks: both rewrite the hardware's and durability's files (9 before 10); nothing else of cut 1 can start before 10 |
 | 4 | 11, 12 | wave 3 | merged into main (4a52dc1a) — two chunks: each package move renames across every file of `sim`; 12 (site) needs 11's packages |
 | 5 | 13, 14 | wave 4; G4 | gated (2026-12-16), merge on the owner's word — two chunks: 13 moves `disks` and `boxlife`, which 14's `traffic` type calls; nothing else is free |
-| 6 | 15, 16 | wave 5 | gated (2026-12-17) — two chunks: both change the flow phase after 14; 15 before 16 |
-| 7 | 17, 18 | wave 6 | planned — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
-| 8 | 19, 20 | wave 7 | planned — two chunks: cut 3's end; 20 moves what 19 splits. Then G6 |
+| 6 | 15, 16 | wave 5 | merged into main (47eaa455) — two chunks: both change the flow phase after 14; 15 before 16 |
+| 7 | 17, 18 | wave 6 | gated (2026-12-17), merge on the owner's word — two chunks: 18's durability types call 17's `traffic` package; both change `transfers.go` |
+| 8 | 19, 20 | wave 7 | planned — two chunks: cut 3's end; 20 moves what 19 puts on durability's types (19 in three thirds, spec D621). Then G6 |
 | 9 | 21, 23 | wave 8; G6 | planned — two chunks: the market's and the site's types, disjoint files; 22 needs 21 |
 | 10 | 22, 24, 25 | wave 9 | planned |
 | 11 | 26, 27 | wave 10 | planned — two chunks: `Game`'s last reads and types; 27 needs 26's views |
@@ -270,7 +270,7 @@ which holds the five guards cut 1 needs.
 | Measurement or check | Who runs it | Records |
 |---|---|---|
 | M0. `make bench` on `main` before wave 1, best of three: every bench scenario's mean tick and the Go benchmarks | the driver, before wave 1's first chunk | figures, machine; never re-measured |
-| M1. `make bench` against M0: each scenario's mean within 5 % (MS §4, item 9); the Go benchmarks recorded beside, best of three, against M0 and the last gate, so a drift shows, gating nothing (spec D607) | every wave gate: one run of the scenarios, best of three only past 5 %; the release gate: best of three | figures |
+| M1. `make bench` against M0: each scenario's mean within 5 % (MS §4, item 9); the Go benchmarks recorded beside, best of three, against M0 and the last gate, so a drift shows, gating nothing (spec D607). Method (spec D621): both binaries built the same way, each one's revision confirmed with `go version -m`; a run is M0's revision and the wave's run in turn, interleaved, judged on the means, `BenchmarkTick` beside; a single build reads about ±15 ns on `first-server` from code layout alone | every wave gate: one run of the scenarios, best of three only past 5 %; the release gate: best of three | figures, the two revisions |
 | M2. `make check-reports` passes against the reports as last committed; the wave's re-records listed (chunk, commit, scenarios moved, largest figure moved, all within 1 %; spec D597) | every wave gate; the release gate | pass and the re-records, or the diff |
 | M3. The per-type check's report: each exception's count against its ceiling; ceilings lowered to the counts reached (anyone may lower) | every wave gate | the list's changes |
 | M4. The architecture document against the merged code, statement by statement (an independent `reviewer` or `codebase-explorer`) | the release gate | statements checked, any false one and its fix |
@@ -1210,7 +1210,8 @@ Architecture doc: §3.3, §3.6, §4
 
 ### Chunk 17 — `traffic` and `workloads` become packages
 
-Status: planned
+Status: merged (w7, 62f46e3f)
+Record: 17a 0fe772eb (merge 9c74fe1d), 17b 577d4174 (merge 62f46e3f). `MarkFrom` called after `buildReach`, not inside `Build` (the reach exists only after it; architecture §3.6); the `workloads` API's names the owner's, not the capture's (for the sync); wave log.
 Wave: 7
 Owner: builder
 Depends on: chunk 16
@@ -1273,7 +1274,8 @@ Architecture doc: §2, §3.6
 
 ### Chunk 18 — Durability's types, first half: holders, save parts, policies to shipping
 
-Status: planned
+Status: merged (w7, a08f8201)
+Record: 18a 603dae44 (merge b4a95573), 18b 83343925 (merge a08f8201). New files outside Creates: `transfer_codec.go`, `holders.go`, `disks/holder.go`; the six types' logic stays `Game` methods sorted into owner files, with read methods (chunk 9's mechanism), the list types named slices; the restore choices owner named `restorechoices`; wave log.
 Wave: 7
 Owner: senior (the stored totals' summation order through `disks.Holder`; durability's save round trip per type)
 Depends on: chunk 17
@@ -1335,43 +1337,93 @@ Architecture doc: §3.3, §6
 - Verification: chunk checks.
 - Split rule: 18a the holders and the save parts; 18b the six types.
 
-### Chunk 19 — Durability's types, second half: losses, restores, the front, the view
+### Chunk 19 — Durability's logic off `Game`: the six types' receivers, restores, losses, the front, the view
 
 Status: planned
 Wave: 8
-Owner: senior (the knot of a loss aborting a restore and a restore settling losses; the orders of a restore's start and end)
+Owner: senior, each third (19a: the order of a transfer's end and failure effects once transfers returns an outcome, and the saved-state checks; 19b: the orders of a restore's start and end; 19c: the knot of a loss aborting a restore and a restore settling losses, the front's phase order)
 Depends on: chunk 18
-Architecture capture: the restore's description handed to planning; the front's phase order
+Architecture capture: 19a: each of the six types' receivers and the concrete pointers it is handed; a transfer's end or failure outcome and who hands it on. 19b: the restore's description handed to planning. 19c: the front's phase order
 Architecture doc: §3.3, §4
 
 - Goal: [MS §8](master-spec.md#8-durability-cut-3) completed inside
-  `sim`.
-- Scope: in: the losses, restore choices and restores types; planning
-  receives a description of a restore, not the running record; the front
-  runs the phases in today's order (restores, then losses); the view;
-  ransomware and the region's outage as routines of durability (taken
-  from the registry's port, the outage's state changed through
-  `boxlife`); nothing of durability left on `Game`. Out: the package.
-- Creates: `internal/sim/restore_choices.go`.
-- Changes: `internal/sim/losses.go`, `internal/sim/restore.go`,
-  `internal/sim/recovery.go`, `internal/sim/durability.go`,
-  `internal/sim/durability_view.go`, `internal/sim/transfers.go`,
-  `internal/sim/losses_test.go`, `internal/sim/restore_test.go`,
+  `sim`: durability's logic on its nine types, the front and the view,
+  none of it on `Game`.
+- Scope: in, by third (spec D621):
+  - **19a, the six types' logic.** The 93 `Game` methods of
+    `policies.go`, `copies.go`, `estimate.go`, `transfers.go`,
+    `transfer_trees.go`, `transfer_codec.go`, `couriers.go`,
+    `continuous.go` and `holders.go` become methods of the policies,
+    copies, estimates, transfers, media and shipping types; each type
+    is handed its records and concrete pointers to the lower things it
+    reads (the clock and tick, `disk`, `fleet`, `hardware`, `books`,
+    `sc`, `flowPlan.traffic` and its groups, `boxlife`, the outbox),
+    never `*Game`. The holders (`heldCopies`, `heldTransfers`,
+    `heldLogs`) become the copies, transfers and shipping types
+    themselves, answering `disks.Holder` in chunk 18's order. The call
+    cycle among copies, media, policies, restores and transfers is
+    cut: on a transfer's end or failure, transfers returns the outcome
+    and the front's code (`durabilityPhase`, the coordinator's until
+    19c) hands it to policies, copies or media (`makeCopy`, `startLeg`,
+    `endRun` called from there, in today's order); the reads of a
+    source's rate and way (`restoreAsked`, `shipAsked`, `restoreWay`,
+    `shipWay`) stay read-only asks transfers makes of its source,
+    through an interface transfers declares or a value its caller
+    passes, the chunk owner's choice, the bench within M1; the saved
+    state's checks of a transfer's source (`checkPolicyTransfer`,
+    `checkRestoreTransfer`) run where the decoder holds both records,
+    not inside transfers. `transfers.go` back under 600 lines.
+  - **19b, restore choices and restores.** Their types and receivers,
+    on the same terms; `restore.go` (1304 lines) split, the restore
+    choices into `restore_choices.go`; planning receives a description
+    of a restore, not the running record.
+  - **19c, losses, the front, the view, the two routines.** The losses
+    type; the front runs the phases in today's order (restores, then
+    losses), `durabilityPhase`'s has-work test (`durability.go`) its
+    own; the view; ransomware and the region's outage as routines of
+    durability (taken from the registry's port, the outage's state
+    changed through `boxlife`); nothing of durability left on `Game`.
+  Out: the package (chunk 20); one `Durability` receiver for all of it
+  (MS §8's god object; spec D621).
+- Creates: `internal/sim/restore_choices.go` (19b).
+- Changes: 19a: `internal/sim/policies.go`, `internal/sim/copies.go`,
+  `internal/sim/estimate.go`, `internal/sim/transfers.go`,
+  `internal/sim/transfer_trees.go`, `internal/sim/transfer_codec.go`,
+  `internal/sim/couriers.go`, `internal/sim/continuous.go`,
+  `internal/sim/media.go`, `internal/sim/holders.go`,
+  `internal/sim/durability.go`, `internal/sim/decode.go`,
+  `internal/sim/durability_test.go`, `internal/sim/estimate_test.go`,
+  `internal/sim/transfers_test.go`, `internal/sim/continuous_test.go`,
+  `internal/sim/order_durability_test.go`. 19b:
+  `internal/sim/restore.go`, `internal/sim/restore_test.go`. 19c:
+  `internal/sim/losses.go`, `internal/sim/recovery.go`,
+  `internal/sim/durability.go`, `internal/sim/durability_view.go`,
+  `internal/sim/losses_test.go`, `internal/sim/recovery_test.go`,
   `internal/sim/durability_view_test.go`.
 - Shared: `internal/sim/subsystems.go`, `internal/sim/state.go`,
   `internal/sim/export_test.go`, `specs/architecture.md`, the ownership
-  table.
-- Interfaces: the six types — chunk 18.
+  table, the exceptions list.
+- Interfaces: `disks` (its `Holder`) — chunks 13 and 18; `traffic` —
+  chunk 17; the six types' records and their owners' `files` records —
+  chunk 18 (18b split them by file, not by receiver); for 19b and 19c,
+  the six types' receivers — 19a.
 - Spec sections: [MS §8](master-spec.md#8-durability-cut-3).
 - Atoms: none expected.
-- Done when: the nine types, the front and the view pass the per-type
-  and ownership checks, the last three owners marked split with their
+- Done when: 19a: no `Game` method in the nine files of its Changes'
+  first line, `Game`'s count and ceiling lower by about 90, each of the
+  six types at most 40 methods, `transfers.go` at most 600 lines, the
+  goldens unchanged or moved by the golden procedure. 19b: no `Game`
+  method on a restore or a restore choice, `restore.go` split. 19c:
+  the nine types, the front and the view pass the per-type and
+  ownership checks, the last three owners marked split with their
   `files` records (the front's and the view's files given to an owner
   or left to the coordinator, said in the commit); `Game` holds no
-  durability method; everything passes.
-- Verification: chunk checks.
-- Split rule: 19a restore choices and restores; 19b losses, the front,
-  the view, the two routines.
+  durability method. Each third: everything passes.
+- Verification: chunk checks; M1's method (Measurements) on 19a's
+  bench, the asks being on the tick's path.
+- Split rule: three thirds, each its own owner and commit, in order:
+  19a the six types' receivers; 19b restore choices and restores; 19c
+  losses, the front, the view, the two routines.
 
 ### Chunk 20 — `durability` becomes a package
 
@@ -1399,8 +1451,10 @@ Architecture doc: §2, §3.3
   `internal/sim/losses.go`, `internal/sim/restore.go`,
   `internal/sim/recovery.go`, `internal/sim/restore_choices.go`,
   `internal/sim/policies.go`, `internal/sim/copies.go`,
-  `internal/sim/media.go`, `internal/sim/subsystems.go`, their
-  `_test.go` files, and every file that names them.
+  `internal/sim/media.go`, `internal/sim/transfer_trees.go`,
+  `internal/sim/transfer_codec.go`, `internal/sim/holders.go`,
+  `internal/sim/subsystems.go`, their `_test.go` files, and every
+  file that names them.
 - Shared: `internal/deps_test.go`, `internal/sim/export_test.go`,
   `internal/sim/sim_test.go`, `specs/architecture.md`, the ownership
   table.

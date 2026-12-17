@@ -84,6 +84,15 @@ package under `sim` lists only the ones below it.
   aliases and constants declared again (`disk.go`, `boxlife.go`), and
   holds each in `Game`'s embedded `durability` struct. Each has its test
   seam in `force.go`, guarded like the others.
+- **Under `sim`, the flow's plan and the workloads** (chunk 17, v0.5.2):
+  `sim/traffic` (the `Traffic`, its `Handle`, `Group`, `CallTree` and
+  `PathStep`, the layout; imports `flow`, `registry`, `scenario`, `boxes`,
+  `boxlife`, `disks`, `site` and the codec) and `sim/workloads` (the
+  `Workloads`, their `Workload` and `ThirdParty`; imports `calendar`,
+  `customers`, `detmath`, `flow`, `registry`, `scenario`, the codec and
+  `traffic`). `sim` keeps `pathStep`, `callTree`, `handle` and `group` as
+  aliases of traffic's (`state.go`); `traffic.BackEdge` is named where it
+  is read.
 - **`registry`**, the framework (entries, parameter specs, the action
   route): `calendar`, `money`, `rng`, and `customers` for its interfaces'
   signatures, the one known exception to "registry imports no model
@@ -120,17 +129,19 @@ call, thin delegations where a subsystem owns the answer. An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
 change of state is `boxlife`'s (§3.1).
 
-Five subsystems are packages under `sim` (v0.5.2 chunks 11 to 13):
-`boxes`, `books`, `site`, `disks` and `boxlife` (§2); the others are
-still types in `sim`. Those five and the market and monitoring are **extracted**: a
+Seven subsystems are packages under `sim` (v0.5.2 chunks 11 to 13 and
+17): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic` and
+`workloads` (§2); the others are still types in `sim`. Those seven and
+the market and monitoring are **extracted**: a
 named field of `Game`, pointer receivers only, no pointer to the game,
 reaching another subsystem only through what it is handed. Durability
 and the flow plan are still **embedded** in `Game`
 (`internal/sim/subsystems.go`): fields promoted, code on `Game` (D572,
 D575). `boxlife` and `disks` are packages, their fields (`boxlife`, `disk`)
 inside the embedded `durability` struct (§3.1, §3.3; D605, D608); the
-flow's working values are `traffic`'s, a type of `sim` inside the
-embedded `flowPlan`, which the others reach through its handles (§3.6). `Game` remains
+flow's working values are `traffic`'s, a package, its `Traffic` a field of
+the embedded `flowPlan` with the `workloads` (§3.6), which the others
+reach through its handles. `Game` remains
 the type with the most methods, the largest share durability's.
 
 ### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`sim/boxlife`)
@@ -163,7 +174,7 @@ restoring to down or the state before; empties the queues, down when up
 and unable to run), `EndDataRestore` (from restoring to up; neither
 empties the queues nor checks the box can run). It answers `Runs`,
 `Serves`, `FlowServes`, `ReachedByCallers`, `RegionBlocks`, `HasPower`,
-`Encrypted` and `Restoring` (with `Rev`, the marks' `lifeMarks`), and
+`Encrypted` and `Restoring` (with `Rev`, which the marks read), and
 `PlayerReaches`, the site hardware's `Reacher`
 (§3.2). It receives the site hardware's facts about a box (§3.2):
 `Settle` (its equipment changed: a restoring box returned as "a restoring
@@ -255,7 +266,7 @@ The disks are `disks.Disks` (`sim/disks`, v0.5.2 MS §5.2), held in the
 with the KB written in the minute, I/O queue backlogs, the stored total
 per box, object storage's GB-days of the month) and saves its two parts,
 `io_backlog` and `data`. It holds no index into the flow's input. Every
-write goes through a command: `ResetStored` and `AddStored`, `KeepIO`
+write goes through a command: `KeepIO`
 and `DropIO`, `AddWritten` (the KB one writing class of the tick's flow
 wrote at a box, which `traffic` hands it class by class in the input's
 order), `GrowData`, `CloseStorageDay`, and `SetDataGB` (a restored
@@ -271,32 +282,72 @@ sections' wrappers staying in `sim`'s
 `*site.Hardware` at build and calls them downward only (the site's array
 through `site.ArrayRates` and `site.ArrayCapacityGB`); nothing below
 calls it.
-The recomputation of the stored totals (`restock`) stays with
-durability, which calls `AddStored` in the order the total is summed.
+The stored totals are recomputed by the disks from their holders
+(`holder.go`): `disks.Holder` is an interface the disks define, one
+method, `Hold`, through which a holder adds what it keeps on each box
+into a `disks.Stored`; `disks.AskHolders`, a free function (no method on
+`Disks`), clears every total and asks the holders in the order given,
+which fixes each sum to the last digit (v0.5.2 MS §7.4). The coordinator
+asks them whenever one changes (`askHolders`, `holders.go`), in the
+fixed order copies, transfers, tests, logs, each a one-pointer holder
+(no allocation per ask) declared in its owner's file: `heldCopies`
+(`copies.go`), `heldTransfers` (`transfers.go`), `heldLogs`
+(`continuous.go`, the shipping's; it reads the policies' settings and
+the estimates' source box); the tests (restore tests, `heldTests`) stay
+the coordinator's in `holders.go` until the restores are a type of their
+own. The disks import nothing of durability.
 The data's losses and whether their RPO and RTO failed are durability's
 (`dataLoss`, one per data in `durabilityState.loss`, written by
-`losses.go` and `restore.go`). `disks.Holder` is not yet declared. The
+`losses.go` and `restore.go`). The
 ownership table marks `disks` done, with the package's files.
 
-Durability owns the backups' state (`durabilityState`,
-`durability.go`: policies, copies, transfers, couriers and media, losses,
-shocks, restores), with continuous shipping (`continuous.go`),
-transfers, restores, recovery and losses in their own files. It
-describes each transfer to the flow's plan as one-step trees in
+Durability owns the backups' state (`durabilityState`, `durability.go`),
+nine types side by side (v0.5.2 MS §8), each an owner of the ownership
+table, which alone holds them apart inside `sim`. Six are split (chunk
+18), each its state's types and the files of its functions, its records'
+fields touched by nobody else: the **policies** (`policies`, a list of
+`policyState` with its `runReport`s; `policies.go`: the settings, the
+schedule, the run reports, `set_policy` and `backup`'s checks), the
+**copies** (`copies`, a list of `copyState`; `copies.go`: the copies
+kept, their retention, lock and test outcome, a run's chain), the
+**estimates** (no state, its results `Estimate` and `TargetEstimate`;
+`estimate.go`: the sizes and durations of a run and a restore, the
+source and target boxes and their rates), the **transfers** (`transfers`,
+a list of `transfer`, and `transferBook`, the sequence number, the free
+egress used, the trees in the flow's plan and the relayout flag;
+`transfers.go`, `transfer_trees.go`, `transfer_codec.go`), the **media**
+(`media`, a list of `medium`; `media.go`, `couriers.go`: the removable
+disks, their rotation and the couriers) and the **shipping** (`shipping`,
+a list of `shipState` with its `logDay`s; `continuous.go`: a continuous
+policy's log, waiting and shipped, and what ransomware and the region's
+outage do to it). The others reach a record through its read methods
+(`Policy()`, `Set()`, `GB()`, and so on, declared in its owner's file)
+and change it through its owner's commands (`copies.retain`,
+`copies.setTest`, `transfer.setWaiting`, `transferBook.number`, and so
+on). The losses, the restore choices (`restoreReq`) and the restores
+are listed, not split (chunk 19); the front (the phases' order:
+`durabilityPhase`, `settleWays`, the build and the section's parts,
+`durability.go`) and the view (`durability_view.go`) are the
+coordinator's until then. The front, the losses and the restores read
+the transfers, copies, policies, logs and disks through those methods.
+The restores, the recovery and the losses are in their own files.
+Durability describes each transfer to the flow's plan as one-step trees in
 `traffic`'s transfers group (`transfer_trees.go`): its read class at the
 source and its write class at the target, each once, when the transfer
 enters the visiting order (`insertTransfer`, from a run's leg, a
 restore's leg and a continuous policy's shipping) and when the
-`durability` section is read, after its sort (`transferTrees`, the trees
+`durability` section has been read, after its last part (`transferTrees`, the trees
 inserted after those of the transfers before it, so the group is the
 visiting order, spec D606); it keeps the handles beside the transfers
-(`durabilityState.flows`, one per transfer in the same order, with the
+(`transferBook.flows`, one per transfer in the same order, with the
 rate asked and moved), asks each tree its rate (`Ask`), reads what was
 admitted (`Result`) and removes the trees, once, when the transfer ends
 (`endTransfer`). The trees are never marked: a transfer settles its way
-itself (`wayFails`). A transfer's start or end still sets
-`dur.relayout`, which the layout step reads beside `NeedsLayout` (a
-transfer without a tree sets it too). The boxes'
+itself (`wayFails`). A transfer's start or end sets the transfers'
+relayout flag, which only the transfers name: the layout step reads and
+clears it through `takeRelayout`, beside `NeedsLayout` (a transfer
+without a tree sets it too), the layout clears it the same way, and the
+durability phase's has-work test reads it through `layoutPending`. The boxes'
 recovery records and the region's outage are `boxlife`'s (§3.1), which
 durability's restores, recovery and losses call at the same points as
 before (a restore's start and end, a recovery's failure, ransomware, a
@@ -318,7 +369,8 @@ gave back, a save's), and `boxlife` calls it (`EndBoot`, `AwaitBoot`,
 directly and reaches the flow only through its trees' handles: no slots
 exist. Its ports are designed, and durability extracted,
 in v0.5.2, the engine reorganized (D572, D577).
-State: the `io_backlog`, `data` and `durability` sections.
+State: the `io_backlog`, `data` and `durability` sections; the
+`durability` section is a list of parts (§6).
 
 ### 3.4 The market: `market` (`market.go`, segments, pushes, offers, accounts, signals)
 
@@ -328,7 +380,7 @@ step's next tick. Handed once at build (`open`, `handEvents`), never
 encoded: the scenario and registry set (read only), a copy of the clock,
 `*books.Books` (refunds, contract invoices), the notice outbox, the validator's
 reads, the events (read only, never grown). Per call: the tick,
-`*traffic` (`pushArrivals` asks each push's copies their arrivals,
+`*traffic.Traffic` (`pushArrivals` asks each push's copies their arrivals,
 `addPushMinute` reads their results, through the handles), durability's
 shocks per segment, the boxes' lookup. A segment's journey and a push
 hold their trees' handles (`journey.tree`, `push.trees`) and keep their
@@ -348,13 +400,14 @@ storage bills), the anniversary bills and the paying of an invoice (a
 function), and turns the tally it returns into the billing notice.
 State: section 6 (handed `*boxes.Fleet`), `daily_batch`, `contract_invoices`.
 
-### 3.6 The flow plan: `traffic` (`traffic.go`), in the embedded `flowPlan`
+### 3.6 The flow plan: `traffic` (`sim/traffic`), and the `workloads` (`sim/workloads`), in the embedded `flowPlan`
 
-`traffic` (v0.5.2 chunk 14, MS v0.5.2 §7.2) is a type of `sim`, the
-field `traffic` of the embedded struct `flowPlan` (`subsystems.go`),
-which also holds its groups, the boxes' metering order, the workloads
-and the third parties (the coordinator's). A source describes each of
-its call trees once (`callTree`: Apdex threshold, timeout, path, whether
+`traffic` (v0.5.2 chunks 14 and 17, MS v0.5.2 §7.2) is a package under
+`sim`, holding no pointer to the game, its `Traffic` the field `traffic`
+of the embedded struct `flowPlan` (`subsystems.go`), which also holds its
+groups and the boxes' metering order (the coordinator's) and the
+`workloads`. A source describes each of its call trees once
+(`traffic.CallTree`: Apdex threshold, timeout, path, whether
 its classes give the boxes their own fields, whether its first step
 makes no call, an internal workload's) and gets a handle:
 `Add(group, tree)` (at the group's end) or `Insert(group, at, tree)` (at
@@ -366,14 +419,14 @@ the tree's place, gated through the chain; returns the demand blocked),
 `Result(h)` (its output, nil when not laid out), `Classes(h)` (its
 classes in the input, read only). `Add` copies the tree's path and marks
 each step's back edge on the copy from the layout `traffic` keeps at
-`Build` (`layoutOf.backEdge`): one allocation at build or a push's
+`Build` (`Layout.backEdge`): one allocation at build or a push's
 start, and no source's slice is written (spec D618). `Add`, `Remove`
 and a `SetOn` that changes a tree make the plan stale (`NeedsLayout`).
 `traffic` holds, per tree, its
 place in the input, its gate's shared success (1 at `Add`) and the
 offset of its back-edge values in one array of its own (`vals`), and the
 flow's input and outputs, the boxes' order (`order`, from the layout,
-`layout_index.go`), each box's index and where its own fields are read
+`layout.go`), each box's index and where its own fields are read
 (`BoxOut`, a pointer into the outputs), the back-edge classes
 (`backRef.slot`, an index into `vals`), the gate trees and the writing
 classes (`writeRef`, with each box's flag that one is at it), flat lists
@@ -389,18 +442,22 @@ and the gates' success. A reader that needs a box's input reads a value
 (`BoxInput`). After the run it hands back each box's queue and its
 disk's queue (`BoxOut`, which the coordinator keeps in `boxes` and
 `disks`) and its writes (`Written`, through `Disks.AddWritten` per
-writing class, in the input's order). Its saved parts are free functions (`traffic_codec.go`:
-`encodeSuccesses`, `decodeSuccesses`, `encodeBacks`, `decodeBacks`).
+writing class, in the input's order). Its saved parts are free functions (`codec.go`: `EncodeSuccesses`, `DecodeSuccesses`, `EncodeBacks`, `DecodeBacks`,
+which `sim`'s `gates` and `back_edges` sections call part by part).
 
 **The marks** (MS v0.5.2 §7.1) are `traffic`'s alone (`marks`, in
-`traffic.go`): each laid-out tree's classes, a call unreached when its
+`marks.go`): each laid-out tree's classes, a call unreached when its
 box is restoring or its caller cannot reach the box, a class's lost
-share its box's. They read the site through `siteMarks` (`Rev`,
-`CallReaches`; the coordinator's adapter `siteReach`, a game with
-hardware), the boxes' life through `lifeMarks` (`Rev`, `Restoring`;
-`*boxlife.Boxlife`, a game with hardware or backups), both handed once at
-build (`MarkFrom`, the coordinator's `markFrom`), and each box's lost
-share, which durability tells it (`SetLost`). `Run` marks only when a
+share its box's. They read the site (`*site.Hardware`: `Reads().Rev()`, `CallReaches`;
+nil without callers to check) and the boxes' life (`*boxlife.Boxlife`:
+`Rev`, `Restoring`; nil without hardware or backups) through the
+concrete pointers handed once at build (`MarkFrom`, the coordinator's
+`markFrom`, called by `New` after the site's reach, the disks and
+durability are built, not inside `traffic.Build`: whether a pointer is
+nil depends on all three), and each box's lost share, which durability
+tells it (`SetLost`). The interfaces `siteMarks` and `lifeMarks`, which
+pointed downward against design §2.4, and the coordinator's `siteReach`
+adapter are gone (spec D620). `Run` marks only when a
 layout made new classes, a lost share moved, or either revision moved
 since it last marked; a quiet tick compares two numbers. No other code
 writes a class `Classes` returns.
@@ -425,11 +482,35 @@ push's copy. The readers of a tree's place or result (the observables,
 the validator's reads, `calls.go`, the transfers) reach it through its
 handle. `traffic` reaches the subsystems through the concrete pointers
 to `boxes`, `boxlife` and `disks` it is handed at `Build` (the fill and
-the writes) and through `siteMarks` and `lifeMarks` (the marks). State: its parts of `gates`
+the writes) and to the site and the boxes' life (the marks). State: its parts of `gates`
 (the segments' then the pushes' gate successes) and `back_edges` (the
 segments', the pushes', the workloads' values); the `workloads` section
-is the coordinator's. Marked split in the ownership table (`traffic.go`,
-`layout_index.go`, `traffic_codec.go`).
+is the `workloads` package's (below); `gatesSection` and `backEdgesSection`
+stay in `sim` as the coordinator's list of parts (`gates` is traffic,
+market, traffic, market; `back_edges` is traffic, market, traffic,
+traffic). Marked done in the ownership table.
+
+`pathStep`, a call tree's step, is `traffic.PathStep` (its fields
+exported, `Back` set by traffic), and `callerBox`, the box a step is called
+from, `traffic.CallerBox`, which the marks, the workloads and the
+coordinator's site joins call; `traffic.StepCosts` gives a step its costs
+beyond CPU, for a journey's and a workload's alike. The layout (`Layout`,
+`NewLayout`, `HasCycle`) is in `layout.go`.
+
+**The workloads** (`sim/workloads`, chunk 17) hold the scenario's workloads
+and third parties, with their drivers, their call trees' handles, the
+minute's sums and the third parties' lost events. Built by `sim` from the
+scenario (`Build`, with the boxes' lookup and the segments' ids, from
+which the package keeps `segByID`), their trees added to `traffic` as the
+workloads group (`AddTrees`). Per tick `Arrivals` asks each driver and
+gives `traffic` the demand, reading the segments through `workloads.Segments`
+(activity and active customers by index; defined by the package,
+implemented by the coordinator's `gameSegments`); `AddMinute` and `Minute`
+keep the minute's sums. The observables' reads (`Rate`, `Success`, `Last`)
+are registered by `sim` (`workloads_game.go`); the state section and the
+saved outputs are the package's free functions (`codec.go`), the section
+registered by `sim`. A workload's caller is `traffic.CallerBox`; its back
+edges are set by `traffic` through the handle.
 
 ### 3.7 Monitoring: `monitoring` (`monitoring.go`, observables, conditions)
 
@@ -541,7 +622,19 @@ section may be written by several owners in turn, each its part with no
 header, in the section's byte order: `io_backlog` and `data` are
 `disks`' (`sim/disks`'s codec, `disk.go`'s wrappers); `durability`'s holds `boxlife`'s two
 parts, the region outage's end after the broken backups and the recovery
-records last, after the free egress used; `gates` is `traffic`'s
+records last, after the free egress used. `durability`'s parts are a list
+(`durabilityParts`, `durability.go`), each written and read by the type
+that owns what it holds, in today's byte order: the policies'
+(`policies.go`), the copies' (`copies.go`), the transfers' next sequence
+number (`transferBook`'s, `transfer_codec.go`), the restores' and outcomes (the coordinator's, `restore.go`), the
+transfers in progress (`transfer_codec.go`), the losses and shocks
+(`losses.go`), the logs (`continuous.go`), the removable disks and trips
+(`couriers.go`), the broken backups (`losses.go`), `boxlife`'s region
+outage, the transfers' free egress used (`transferBook`'s,
+`transfer_codec.go`), `boxlife`'s recovery records.
+Its reader empties the built game's durability first and, after the last
+part, describes the transfers' trees and asks the stored totals' holders
+once. `gates` is `traffic`'s
 segments' successes, the market's count of running pushes, `traffic`'s
 pushes' successes, the market's blocked requests; `back_edges` is
 `traffic`'s segments' values, the market's count, `traffic`'s pushes'

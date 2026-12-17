@@ -32,7 +32,7 @@ func TestADeletionFailsItsShareOfCallsAndLeavesTheSize(t *testing.T) {
 	db := boxIndex(t, g, "db-main-1")
 	step(t, g, 60)
 	j := g.place(g.market.segments[0].journeys[1].tree)
-	before := g.traffic.outs[j].PAdmit
+	before := g.traffic.Outputs()[j].PAdmit
 	g.TakeNotices()
 	size, disk := g.usedGB(db), g.diskValue(db)
 	g.hand().DeleteData(0, 0.5, true)
@@ -44,7 +44,7 @@ func TestADeletionFailsItsShareOfCallsAndLeavesTheSize(t *testing.T) {
 	if !ok || fieldOf(n, "data") != "data.main" || fieldOf(n, "cause") != "data_deleted" || fieldOf(n, "share") != "0.5" {
 		t.Fatalf("data_lost %+v; want data.main, data_deleted, 0.5", n)
 	}
-	if got := g.traffic.outs[j].PAdmit; before <= 0 || got < before*0.49 || got > before*0.51 {
+	if got := g.traffic.Outputs()[j].PAdmit; before <= 0 || got < before*0.49 || got > before*0.51 {
 		t.Errorf("the journey admits %v after the loss, %v before; want half", got, before)
 	}
 	if g.diskValue(db) != disk {
@@ -232,12 +232,12 @@ func TestABrokenBackupIsRevealedByARestoreAndEndedByAResave(t *testing.T) {
 	if last.usable || len(g.RunReports("main-full")) == 0 || g.RunReports("main-full")[0].Outcome != "succeeded" {
 		t.Fatalf("copy %+v, reports %+v; want an unusable copy reported as a success", last, g.RunReports("main-full"))
 	}
-	broken := func() bool { return g.Policies()[g.policyIndex("main-full")].Broken }
+	broken := func() bool { return g.Policies()[g.dur.policies.index("main-full")].Broken }
 	if broken() {
 		t.Error("a policy is marked broken while the break is only active")
 	}
 	resave := func() {
-		k := g.policyIndex("main-full")
+		k := g.dur.policies.index("main-full")
 		set := g.dur.policies[k].set
 		g.Queue(Action{Kind: "set_policy", Target: "main-full", Params: setPolicyBlock(t, g, map[string]registry.Raw{
 			"what": str(set.What), "kind": str(set.Kind), "every": str("1d"), "at": str("23:00"), "retention": str("14d"),

@@ -26,11 +26,11 @@ func (g *Game) Encrypted(i int) bool { return g.boxlife.Encrypted(i) }
 // NextRun is the instant policy id's next scheduled run starts, ok false
 // for a continuous policy, which has none, and for an unknown id.
 func (g *Game) NextRun(id string) (time.Time, bool) {
-	k := g.policyIndex(id)
+	k := g.dur.policies.index(id)
 	if k < 0 {
 		return time.Time{}, false
 	}
-	set := g.dur.policies[k].set
+	set := g.dur.policies[k].Set()
 	every := clk.Seconds(set.Every)
 	if set.Kind == registry.PolicyContinuous || every <= 0 {
 		return time.Time{}, false
@@ -86,13 +86,13 @@ func (g *Game) CopyPlaces() []CopyPlace {
 func (g *Game) CopyUsable() []bool {
 	out := make([]bool, len(g.dur.copies))
 	for k, c := range g.dur.copies {
-		out[k] = c.usable
+		out[k] = c.Usable()
 	}
 	return out
 }
 
 // EgressUsed is the free egress this month has used, in GB.
-func (g *Game) EgressUsed() float64 { return g.dur.egressUsed }
+func (g *Game) EgressUsed() float64 { return g.dur.book.EgressUsed() }
 
 // EgressFreeGB is the free egress a calendar month gives, in GB.
 func EgressFreeGB() float64 { return ledger.EgressFreeGB }
@@ -121,15 +121,16 @@ var transferKinds = [...]string{transferMoving: "run", transferShipping: "shippi
 func (g *Game) Transfers() []TransferInfo {
 	crossing := map[lineKey]int{} // lookup only, never iterated
 	for _, x := range g.dur.transfers {
-		for _, l := range g.lines(x.from, g.targetBox(x.to)) {
+		for _, l := range g.lines(x.From(), g.targetBox(x.To())) {
 			crossing[l]++
 		}
 	}
 	out := make([]TransferInfo, 0, len(g.dur.transfers))
 	for k, x := range g.dur.transfers {
-		t := TransferInfo{Kind: transferKinds[x.phase], Policy: x.policy, From: g.fleet.ID(x.from), To: x.to,
-			AskedMBs: g.dur.flows[k].asked, MovedMBs: g.dur.flows[k].moved}
-		for _, l := range g.lines(x.from, g.targetBox(x.to)) {
+		asked, moved := g.dur.book.rates(k)
+		t := TransferInfo{Kind: transferKinds[x.Phase()], Policy: x.Policy(), From: g.fleet.ID(x.From()), To: x.To(),
+			AskedMBs: asked, MovedMBs: moved}
+		for _, l := range g.lines(x.From(), g.targetBox(x.To())) {
 			t.Lines = append(t.Lines, LineShare{Line: g.lineName(l), Share: 1 / float64(crossing[l])})
 		}
 		out = append(out, t)
@@ -230,13 +231,13 @@ func (g *Game) offeredCopies(what string, image bool) []RestoreCopy {
 	places := g.CopyPlaces()
 	var out []RestoreCopy
 	for n, c := range g.dur.copies {
-		if c.what != what || g.policyIndex(c.policy) < 0 || image && c.test == copyFailed {
+		if c.What() != what || g.dur.policies.index(c.Policy()) < 0 || image && c.Test() == copyFailed {
 			continue
 		}
-		oc := RestoreCopy{Policy: c.policy, From: c.target, At: g.clock.Instant(c.point), GB: c.gb,
-			Proved: c.test == copyProved, Failed: c.test == copyFailed, Place: places[n]}
-		if c.lockEnd >= 0 {
-			oc.LockedUntil = g.clock.Instant(c.lockEnd)
+		oc := RestoreCopy{Policy: c.Policy(), From: c.Target(), At: g.clock.Instant(c.Point()), GB: c.GB(),
+			Proved: c.Test() == copyProved, Failed: c.Test() == copyFailed, Place: places[n]}
+		if c.LockEnd() >= 0 {
+			oc.LockedUntil = g.clock.Instant(c.LockEnd())
 		}
 		out = append(out, oc)
 	}
@@ -248,18 +249,18 @@ func (g *Game) offeredCopies(what string, image bool) []RestoreCopy {
 func (g *Game) offeredWindows(what string) []RestoreWindow {
 	var out []RestoreWindow
 	for _, p := range g.dur.policies {
-		if p.set.Kind != registry.PolicyContinuous || p.set.What != what {
+		if p.Set().Kind != registry.PolicyContinuous || p.Set().What != what {
 			continue
 		}
-		from, to, ok := g.Window(p.id)
+		from, to, ok := g.Window(p.ID())
 		if !ok {
 			continue
 		}
-		w := RestoreWindow{Policy: p.id, From: from, To: to}
-		since := g.dur.ships[g.shipIndex(p.id)].since
+		w := RestoreWindow{Policy: p.ID(), From: from, To: to}
+		since := g.dur.ships[g.dur.ships.index(p.ID())].Since()
 		for _, c := range g.dur.copies {
-			if c.what == what && c.point >= since && g.fullCopy(c) && !slices.Contains(w.Targets, c.target) {
-				w.Targets = append(w.Targets, c.target)
+			if c.What() == what && c.Point() >= since && g.fullCopy(c) && !slices.Contains(w.Targets, c.Target()) {
+				w.Targets = append(w.Targets, c.Target())
 			}
 		}
 		out = append(out, w)
@@ -308,7 +309,7 @@ func (g *Game) Data() []DataInfo {
 func (g *Game) PolicyChoices() []scenario.PolicyChoice {
 	refs := make([]scenario.PolicyRef, len(g.dur.policies))
 	for k, p := range g.dur.policies {
-		refs[k] = scenario.PolicyRef{ID: p.id, What: p.set.What, Kind: p.set.Kind}
+		refs[k] = scenario.PolicyRef{ID: p.ID(), What: p.Set().What, Kind: p.Set().Kind}
 	}
 	return g.sc.PolicyChoices(g.set, refs)
 }

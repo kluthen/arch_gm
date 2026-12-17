@@ -2,6 +2,7 @@
 id: rule_saves_resume_with_backups_in_flight
 status: STABLE
 dependents:
+  - [[specification_sim_durability_save_parts]]
   - [[specification_sim_transfers]]
   - [[specification_state_durability_section]]
 type: RULE

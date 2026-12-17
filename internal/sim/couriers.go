@@ -10,36 +10,12 @@ package sim
 // @spec-link [[specification_state_durability_section]]
 
 import (
-	"cmp"
 	"slices"
 
 	clk "github.com/kluthen/arch_gm/internal/sim/clock"
 
 	"github.com/kluthen/arch_gm/internal/registry"
 )
-
-// noTrip is a removable disk's trip when no courier carries it.
-const noTrip = -2
-
-// medium is a removable disk away from its plain state, in its box and
-// blank: its index in the part list; the site it rests at, −1 in its box;
-// the copy it holds, by its policy and point in time (policy "" for none);
-// and the courier trip carrying it, its destination (a site, −1 back to
-// its box, noTrip for none) and its arrival tick.
-type medium struct {
-	part    int
-	at      int
-	policy  string
-	point   int64
-	to      int
-	arrives int64
-}
-
-// plain tells whether the disk is in its box, blank, and not carried.
-func (m medium) plain() bool { return m.at == -1 && m.policy == "" && m.to == noTrip }
-
-// home tells whether the disk is in its box and no courier carries it.
-func (m medium) home() bool { return m.at == -1 && m.to == noTrip }
 
 // DiskInfo is a removable disk as the backup tool reports it: its part,
 // its box, the site it rests at ("" in its box), the copy it holds (its
@@ -89,8 +65,6 @@ func (g *Game) medium(part int) medium {
 	}
 	return medium{part: part, at: -1, to: noTrip}
 }
-
-func byPart(m medium, part int) int { return cmp.Compare(m.part, part) }
 
 // setMedium keeps part m.part's state, dropping it when plain.
 func (g *Game) setMedium(m medium) {
@@ -145,24 +119,24 @@ func (g *Game) writeDisk(part int, c copyState, t int64) {
 	m := g.medium(part)
 	if m.policy != "" {
 		g.dur.copies = slices.DeleteFunc(g.dur.copies, func(o copyState) bool {
-			return o.policy == m.policy && o.point == m.point && o.target == c.target
+			return o.Policy() == m.policy && o.Point() == m.point && o.Target() == c.Target()
 		})
 	}
 	g.dur.copies = append(g.dur.copies, c)
-	m.policy, m.point = c.policy, c.point
+	m.policy, m.point = c.Policy(), c.Point()
 	g.setMedium(m)
-	g.restock()
+	g.askHolders()
 }
 
 // carryRun sends, at t, the courier of each disk the run of policy made at
 // point wrote, when the policy carries to a site (MS v0.5 §14.3): at the
 // run's end, so that no later target reads a disk on its way.
 func (g *Game) carryRun(policy string, point, t int64) {
-	k := g.policyIndex(policy)
+	k := g.dur.policies.index(policy)
 	if k < 0 {
 		return
 	}
-	site := g.siteAt(g.dur.policies[k].set.CarryTo)
+	site := g.siteAt(g.dur.policies[k].Set().CarryTo)
 	if site < 0 {
 		return
 	}
@@ -258,7 +232,7 @@ func (g *Game) tidyMedia() {
 func (g *Game) diskCopy(m medium) int {
 	target := registry.WhereRemovable + g.fleet.ID(g.hardware.Reads().PartAt(m.part))
 	return slices.IndexFunc(g.dur.copies, func(c copyState) bool {
-		return c.policy == m.policy && c.point == m.point && c.target == target
+		return c.Policy() == m.policy && c.Point() == m.point && c.Target() == target
 	})
 }
 

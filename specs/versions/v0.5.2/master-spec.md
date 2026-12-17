@@ -6,7 +6,7 @@ owner's rulings on wave 1 (2026-12-16, spec D592, D594, D595: sections
 spec D600: sections 14.1, 17; spec D602, D603: sections 4, 14.1, 17,
 18; spec D606: section 7.2; spec D609: section 6.1; spec D615: sections 2,
 4, 8, 11.2, 16; spec D616, D618: sections 5.2, 7.1, 7.2, 11.2; spec D619: sections
-7.1, 7.2, 7.4, 11.1).
+7.1, 7.2, 7.4, 11.1; spec D621: section 4).
 Written from the approved
 [design](design.md) and the owner's rulings on it; the
 [coupling map](map.md) is its measured ground, the
@@ -175,9 +175,11 @@ today's bytes is still preferred where it is cheap.
 8. **Zero allocations per tick** (the existing allocation tests).
 9. **Cost per tick:** `make bench`, each scenario's mean tick within 5 %
    of the figure measured on `main` **once, before the first cut**, never
-   re-measured between cuts, so that small losses cannot add up. Best of
-   three at the release gate; one run at a wave gate, best of three only
-   when a figure is past the limit. The flow's loops use concrete types,
+   re-measured between cuts, so that small losses cannot add up: that
+   revision is the reference, run again beside the wave's, interleaved,
+   and never replaced by a later one (a single build moves by code layout
+   alone). Best of three at the release gate; one run at a wave gate,
+   best of three only when a figure is past the limit. The flow's loops use concrete types,
    never an interface call per box or per call class.
 10. **The wire keeps its format:** every string, every field and every
     section in today's order; only values, and the order of entries an

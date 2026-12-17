@@ -257,8 +257,8 @@ func (g *Game) ClassLoads(dst []ClassLoad) []ClassLoad {
 			add(first[p.segment]+k, p.trees[k])
 		}
 	}
-	for i := range g.workloads {
-		add(tree+i, g.workloads[i].tree)
+	for i := range g.workloads.Len() {
+		add(tree+i, g.workloads.Workload(i).Tree())
 	}
 	return dst
 }

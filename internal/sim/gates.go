@@ -15,6 +15,7 @@ import (
 
 	"github.com/kluthen/arch_gm/internal/flow"
 	"github.com/kluthen/arch_gm/internal/scenario"
+	"github.com/kluthen/arch_gm/internal/sim/traffic"
 )
 
 // demand asks traffic for journey k of segment s its demand d of the
@@ -61,14 +62,14 @@ var gatesSection = &optionalSection{
 	name:    "gates",
 	present: (*scenario.Scenario).Requires,
 	encode: func(g *Game, e *encoder) {
-		encodeSuccesses(&g.traffic, e, g.groups.segments)
+		traffic.EncodeSuccesses(&g.traffic, e, g.groups.segments)
 		encodePushCount(&g.market, e)
-		encodeSuccesses(&g.traffic, e, g.groups.pushes)
+		traffic.EncodeSuccesses(&g.traffic, e, g.groups.pushes)
 		encodeBlocked(&g.market, e)
 	},
 	decode: func(g *Game, d *decoder) {
-		if decodeSuccesses(&g.traffic, d, g.groups.segments, "a gate journey's success") && decodePushCount(&g.market, d, "gates") &&
-			decodeSuccesses(&g.traffic, d, g.groups.pushes, "a push's gate journey's success") {
+		if traffic.DecodeSuccesses(&g.traffic, d, g.groups.segments, "a gate journey's success") && decodePushCount(&g.market, d, "gates") &&
+			traffic.DecodeSuccesses(&g.traffic, d, g.groups.pushes, "a push's gate journey's success") {
 			decodeBlocked(&g.market, d)
 		}
 	},

@@ -121,11 +121,11 @@ const eventBackupBroken = "backup_broken"
 // yet ended, on the target the policy protects: its runs then make unusable
 // copies that report success.
 func (g *Game) backupBroken(policy string) bool {
-	k := g.policyIndex(policy)
+	k := g.dur.policies.index(policy)
 	if k < 0 {
 		return false
 	}
-	what := g.dur.policies[k].set.What
+	what := g.dur.policies[k].Set().What
 	return slices.ContainsFunc(g.dur.broken, func(b brokenState) bool {
 		return b.target == what && (b.state == brokenActive || b.state == brokenRevealed)
 	})
@@ -321,17 +321,17 @@ func (e *entryGame) Ransomware() bool {
 		g.loseData(k, 1, true, causeRansomware)
 		effect = true
 	}
-	g.restock()
+	g.askHolders()
 	return effect
 }
 
 // spared tells whether copy c survives ransomware: under an object lock
 // still in force, or on a removable disk carried away from its box.
 func (g *Game) spared(c copyState) bool {
-	if c.lockEnd > g.tick {
+	if c.LockEnd() > g.tick {
 		return true
 	}
-	if _, _, removable := registry.SplitRef(c.target, registry.WhereRemovable); removable {
+	if _, _, removable := registry.SplitRef(c.Target(), registry.WhereRemovable); removable {
 		d := g.copyDisk(c)
 		return d >= 0 && !g.medium(d).home()
 	}
@@ -367,7 +367,7 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 		}
 		kept := g.dur.copies[:0:0]
 		for _, c := range g.dur.copies {
-			if _, _, removable := registry.SplitRef(c.target, registry.WhereRemovable); removable || !g.cloudBox(g.targetBox(c.target)) {
+			if _, _, removable := registry.SplitRef(c.Target(), registry.WhereRemovable); removable || !g.cloudBox(g.targetBox(c.Target())) {
 				kept = append(kept, c)
 			} else {
 				effect = true
@@ -377,82 +377,9 @@ func (e *entryGame) RegionOutage(d registry.DurationRange, dataLost bool) bool {
 		if g.regionLogs() {
 			effect = true
 		}
-		g.restock()
+		g.askHolders()
 	}
 	return effect
-}
-
-// ransomLogs applies ransomware to the continuous policies' logs (MS v0.5
-// §17): the log waiting at the source is lost with its data; the log
-// shipped is lost, but the segments closed within the policy's object lock
-// before the attack, the log then starting at the oldest of them (the whole
-// shipped log without a lock). It tells whether any log was touched.
-func (g *Game) ransomLogs() bool {
-	touched := false
-	for k := range g.dur.ships {
-		s := &g.dur.ships[k]
-		if g.dropWaiting(s) {
-			touched = true
-		}
-		lock := clk.Seconds(g.dur.policies[g.policyIndex(s.policy)].set.ObjectLock)
-		if len(s.log) == 0 && len(s.broken) == 0 {
-			continue
-		}
-		touched = true
-		if lock <= 0 {
-			g.dropLog(s)
-			continue
-		}
-		keep := g.tick - lock
-		if keep <= s.since {
-			continue
-		}
-		s.log = slices.DeleteFunc(s.log, func(l logDay) bool {
-			ds := l.day*secondsPerDay - g.clock.Start()
-			lo, hi := max(ds, s.since), min(ds+secondsPerDay, s.shipped)
-			return hi <= keep || hi <= lo
-		})
-		g.keepLogFrom(s, keep)
-		s.broken = slices.DeleteFunc(s.broken, func(b [2]int64) bool { return b[1] < keep })
-	}
-	g.restock()
-	return touched
-}
-
-// keepLogFrom shortens the shipped log of s to what closed at or after tick
-// keep: each UTC day's KB, spread evenly over the part of the day the log
-// covers, keeps the share of that part from keep on; the log starts at keep.
-func (g *Game) keepLogFrom(s *shipState, keep int64) {
-	for n := range s.log {
-		l := &s.log[n]
-		ds := l.day*secondsPerDay - g.clock.Start()
-		lo, hi := max(ds, s.since), min(ds+secondsPerDay, s.shipped)
-		if from := max(lo, keep); hi > lo && from > lo {
-			l.kb *= float64(hi-from) / float64(hi-lo)
-		}
-	}
-	s.since = max(s.since, keep)
-}
-
-// regionLogs applies a region outage with data_lost to the continuous
-// policies' logs (MS v0.5 §17): a log shipped to a cloud target and one
-// waiting at a cloud source are lost whole. It tells whether any was.
-func (g *Game) regionLogs() bool {
-	touched := false
-	for k := range g.dur.ships {
-		s := &g.dur.ships[k]
-		set := g.dur.policies[g.policyIndex(s.policy)].set
-		if src := g.sourceBox(set.What, 0); src >= 0 && g.cloudBox(src) && g.dropWaiting(s) {
-			touched = true
-		}
-		if _, _, removable := registry.SplitRef(set.Where[0], registry.WhereRemovable); !removable && g.cloudBox(g.targetBox(set.Where[0])) &&
-			(len(s.log) > 0 || len(s.broken) > 0) {
-			g.dropLog(s)
-			touched = true
-		}
-	}
-	g.restock()
-	return touched
 }
 
 // lossPhase ends, at t, a region outage whose time has passed, and settles,
@@ -498,7 +425,7 @@ func (g *Game) shocksFor(s *segment) []float64 {
 	for _, sh := range g.dur.shocks {
 		box := g.disk.DataBox(sh.data)
 		if slices.ContainsFunc(s.journeys, func(j journey) bool {
-			return slices.ContainsFunc(j.path, func(st pathStep) bool { return st.box == box })
+			return slices.ContainsFunc(j.path, func(st pathStep) bool { return st.Box == box })
 		}) {
 			out = append(out, sh.b)
 		}

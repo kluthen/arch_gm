@@ -20,6 +20,7 @@ dependents:
   - [[specification_push_prospects_lost_count]]
   - [[specification_shop_state]]
   - [[specification_signal_delay_lines]]
+  - [[specification_sim_durability_save_parts]]
   - [[specification_state_back_edges_section]]
   - [[specification_state_data_section]]
   - [[specification_state_durability_section]]

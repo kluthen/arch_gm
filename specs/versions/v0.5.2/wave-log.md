@@ -1781,3 +1781,224 @@ calls; chunk 16's first owner at 272k, stopped on the bench).
   G5 (cut 2 at 17), G6, G7, G8, G9. Bench method: interleaved
   binaries; run the `sim` test binary from `internal/sim` (its
   testdata paths are relative).
+
+## Wave 7 — chunks 17, 18 (started 2026-12-17)
+
+- **Branch:** `v0.5.2-w7` from `main` 47eaa455, worktree
+  `/home/bastien/work/arch_gm-wt/v0.5.2-w7`. κ = 1 (the owner set
+  none): 17a, 17b, then 18a, 18b, a chain.
+- **Preflight** (documentalist, 5e8db005): 17 PROCEED, 18 PROCEED; no
+  owner decision needed. Captures (DRAFT): `specification_sim_traffic_api`,
+  `specification_sim_workloads_api` (17; names from today's functions,
+  the owner of the chunk may rename), `specification_sim_disk_holder`
+  revised (holders copies, transfers, tests, logs; the question a free
+  function of `disks` or replacing the stored-size commands),
+  `specification_sim_durability_save_parts` (18: policies group 1,
+  copies 2, transfers 3, 4, 9 (egress), shipping 6, media 7, estimates
+  none; losses 5, 8 and restores 10 the coordinator's; `relayout` the
+  transfers type's). Notes: the sync carries the moved files'
+  `@spec-link`s to `traffic`/`workloads`; `specification_package_dependencies`
+  changes only if `deps_test.go` widens; who implements `Holder` for
+  "tests" while restores are not split is chunk 18's owner's call
+  (capture: through the coordinator until then).
+- **Chunk 17a merged** (chunk-builder; 0fe772eb, merge 9c74fe1d). Done
+  when (17a): the tests read no private field of `traffic` (`in`,
+  `outs`, `inBox`, `order`, `backs`, `trees`, `groups`, `vals`,
+  `boxAt` gone) nor of the workloads (`tree`, `arr`, `id`, `lost`);
+  read methods in `traffic_read.go` (`Input`, `Order`, `Place`,
+  `Success`, `IsGate`, `BackStep`, `BackValues`, `GroupTrees`,
+  `BackEdges` with a `BackEdge` type) and `workloads_read.go`
+  (`ID`, `Tree`, `Arrived`, `thirdParty.Lost`); no code moved, no
+  golden, report or generated file moved; chunk checks pass (1006
+  tests), quality-chunk no worse. Bench not run (no tick-path change).
+  No workloads name renamed. Dependencies: none.
+  Figures: 1 agents, 28 tool calls, 1.2M tokens in / 13k out, max context 63k, $0.40 at API prices
+- **Chunk 17b merged** (chunk-builder; 577d4174, merge 62f46e3f). Done
+  when: `internal/sim/traffic` (`Traffic`, `Handle`, `Group`,
+  `CallTree`, `PathStep`, `CallerBox`, `BackEdge`; `marks.go`,
+  `layout.go`, `codec.go`, `read.go`) and `internal/sim/workloads`
+  (API names the owner's: `Build`, `AddTrees`, `EachCaller`,
+  `Arrivals`, `AddMinute`, `Minute`, `Len`, `Workload(i)`,
+  `ThirdPartyLen`, `ThirdParty(i)`, …; the capture's names not
+  followed exactly: for the sync); both marked done with `files`
+  records; `siteMarks`, `lifeMarks`, `siteReach` gone: `MarkFrom`
+  takes `*site.Hardware`, `*boxlife.Boxlife` (nil where none), called
+  after `buildReach`, not inside `Build` (the reach exists only after
+  it; said in architecture §3.6); `segByID` in `workloads`;
+  `gatesSection`, `backEdgesSection` stay in `sim`; aliases
+  `pathStep`, `callTree`, `handle`, `group` in `state.go`; new
+  `workloads_game.go` (the coordinator's segments reader, passed per
+  `Arrivals` call). Tests by the compiler only; no golden or report
+  moved; generate clean; `Game` ceiling 451 → 444. `deps_test.go`:
+  `traffic` + `scenario`; `workloads` + `customers`, `flow`,
+  `scenario`, `traffic`. Dependencies: `workloads` → `traffic`;
+  `traffic` → `site`, `boxlife`, `boxes`, `disks`, `scenario`;
+  no cycle. **quality-chunk** exit 2 on one entry outside the chunk's
+  diff: `go.complexity_over_15` lists `(*Game).decodeDurability`
+  (`durability.go`, unchanged since main; flagged because `sim` is
+  a changed package); left to chunk 18 (which splits that decoder by
+  type) and the gate's `make quality`.
+- **G5, cut 2** (driver, 2026-12-17): the structure half met (no other
+  package names the flow's input; no stored address; no downward
+  interface). Bench: the builder read +8.2 % on M0 under load (2–8).
+  The driver re-measured, load ~1.8, interleaved ×6, `archgm bench`
+  first-server: base (main 47eaa455) best 355.8, chunk 17b best 368.1:
+  **+3.5 % over the wave base**. The base itself reads +3.5 % on M0
+  today against −5.3 % at wave 6's gate (325.7): the machine is slower
+  today, so the ratio is the figure; scaled to wave 6's base reading,
+  ≈ M0 +3 %, within 5 %. Cut 2 recorded met, the bench to confirm at
+  the gate (M1). **Trend for the owner:** waves 6 and 7 together add
+  ~+9 % to first-server's tick over `main` at wave 5, all in the flow
+  layer; the margin to 5 % is small for cut 3.
+  Figures: 1 agents, 77 tool calls, 8.3M tokens in / 54k out, max context 154k, $1.72 at API prices
+- **Chunk 18a merged** (senior-executor; 603dae44, merge b4a95573).
+  Done when (18a): `restock` gone (20 call sites call `askHolders`);
+  `disks.Holder` (`Hold(disks.Stored)`), `Stored`, free
+  `disks.AskHolders` in `disks/holder.go`; `ResetStored`/`AddStored`
+  gone (`Disks` 34 → 32 methods); holders asked copies, transfers,
+  tests, logs, pinned by `TestStoredTotalsAskHoldersInOrder` (shown
+  failing on tests/logs swapped); no allocation. Save parts:
+  `durabilityParts` in today's byte order (policies `policies.go`,
+  copies `copies.go`, transfers `transfer_codec.go` (new, outside
+  Creates: `transfers.go` at 683), the rest unchanged); the trees and
+  stored totals derived once after the last part (D592 proof in the
+  commit). Save bytes unchanged; no golden, report or generated file
+  moved. `decodeDurability` gone (the complexity flag with it);
+  `Game` ceiling 444 → 442; the `group` alias (unused, chunk 17)
+  removed. Chunk checks pass (1007 + 79 tests), except
+  **quality-chunk: `go.coverage.internal/sim` 88.0 vs baseline 88.6**,
+  already on the wave tip before 18a (88.043 there, 88.045 after): from
+  chunk 17b's move of covered code out of `sim`; for the gate.
+  Bench interleaved vs wave tip: 337.4 vs 357.1 (layout noise;
+  first-server has no durability). Dependencies: `sim` →
+  `disks.AskHolders`; `disks.Holder` implemented in `sim`; no cycle.
+  **For the sync:** `specification_sim_disks_api` (names
+  `ResetStored`/`AddStored`, "Holder not yet declared"; files +
+  `holder.go`). Pre-existing jscpd clone moved (`restore.go` ↔
+  `transfer_codec.go`).
+  Figures: 1 agents, 119 tool calls, 15.2M tokens in / 70k out, max context 192k, $5.76 at API prices
+- **Chunk 18b merged** (senior-executor; 83343925, merge a08f8201).
+  Done when: `restock` gone; `relayout` is `transferBook.relayout`,
+  named only in `transfers.go`/`transfer_trees.go` (`takeRelayout()`
+  read-and-clear in `layoutStep`/`layoutFlow`, `layoutPending()` in
+  `durabilityPhase`; set and cleared at the same points; goldens
+  unchanged); the table's nine durability owners (policies, copies,
+  estimates, transfers, media, shipping split with `files` records;
+  losses, `restorechoices`, restores listed); `durabilityState` the
+  front's, the coordinator's until chunk 19; ownership and per-type
+  checks pass; `Game` 442 → 439 (ceiling lowered). Chunk checks pass;
+  quality-chunk passes (coverage `sim` 88.2 vs 88.6, within
+  tolerance; dupl 0.62 → 0.54, complexity 49 → 48, Go file excess
+  6151 → 5405). Bench interleaved vs wave tip ×7: new 3–5 % above,
+  best 349.5 vs 331.6; M0 +1.6 % on the best; no durability code in
+  first-server's tick (pprof diff: spread over `flow`, `ledger`,
+  `traffic`). **Choices for review:** logic stays `Game` methods
+  sorted into owner files (chunk 9's mechanism) with 41 one-line read
+  methods; the list types are named slices (indexed by the
+  coordinator); holders keep `*Game` (no allocation); chunk 20's move
+  will need real receivers or design §8's concrete pointers. Calls-only
+  cycles inside `sim` (policies ↔ transfers, copies ↔ media,
+  shipping ↔ transfers; MS §8 accepts). **For the sync:** `media.go`
+  has no `@spec-link`; `specification_sim_durability_save_parts`
+  (groups 3, 9 are `transferBook` methods). For the gate:
+  `restore.go` 1304 lines, `transfers.go` 636.
+  Figures: 1 agents, 110 tool calls, 16.3M tokens in / 96k out, max context 218k, $6.19 at API prices
+
+### Wave 7 gate (2026-12-17)
+
+| Wave 7 results (D599), 2026-12-17 | Wave 7 | Wave 6 |
+|---|---|---|
+| Subsystems done as packages | 9 (`notice`, `clock`, `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic`, `workloads`); split: durability's policies, copies, estimates, transfers, media, shipping (by file ownership; see F1) | 7; split: `traffic` |
+| `Game`'s methods | 439, ceiling 439 | 451, ceiling 451 |
+| Cycles among subsystems | between packages 0; inside `sim` (durability's nine as one) **0**, re-measured by the architect (map §2's method; seven entry points hand-assigned to the coordinator), and already 0 at the wave's base; inside durability, one calls-only cycle (copies, media, policies, restores, transfers; MS §8 accepts) | 1, 3 groups (carried) |
+| Types over the limit | 13 exception lines; `Game` methods 451 → 439; none added, none raised | 13 |
+| Bench vs M0 | M1 met. first-server, the architect's interleaved ×5, both binaries checked with `go version -m`: main 352.4, tip 357.8 (unstamped) / 362.7 (stamped): +1.5 % to +2.9 % over main, scaled to M0 the same; a dead 10-line function moves it +15 ns (layout). The driver's scenario runs (base binary later found to be 18a's build, not main): api-gateway 1679.2 vs 1683.7, v03-reference 1086.0 vs 1091.7, v04-reference 1103.8 vs 1102.9, caps 75428 vs 76582. Go benchmarks, best of 3 vs that base: `BenchmarkTick` 344.4 vs 353.3, `TickHardware` 347.0 vs 363.2, `SixBoxes` 1577 vs 1569, `V05Reference` 1657 vs 1647, the rest within 2 % | first-server M0 0.0 % |
+
+- **Checks** (wave worktree; AMD Ryzen 5 PRO 8640HS, 12 threads, host,
+  go1.27.5, `GOAMD64=v1`, load ~2–2.8): `make lint`, `make quality`
+  (no figure worse; coverage `sim` within tolerance), `make test-race`,
+  `make generate` with no diff, `make check-reports` (M2: the 8 reports
+  identical, no re-record this wave), `doc-ids lint spec`: all pass
+  first time, no fix. M3: `Game` ceiling lowered three times (451 →
+  444 → 442 → 439), none added or raised.
+- **G5, cut 2:** confirmed at the gate (structure met by 17b; bench M1
+  met as above).
+- **Driver's measuring slip:** chunk 18a's owner rebuilt
+  `scratchpad/archgm-base` from the wave worktree, so the driver's "+19
+  ns over main" paired 18a's build with the tip's. Lesson, now in the
+  architect's method for M1: build both binaries the same way, check
+  each revision with `go version -m`, judge on interleaved means with
+  `BenchmarkTick` beside; give a chunk owner its own binary names.
+- **Architect** (DRIFT, one finding; cd8f65f5 fixes architecture §3.6's
+  marks paragraph and where `MarkFrom` is called): **F1** 18b's six
+  types are split by file only, their logic still 93 `Game` methods in
+  their owners' files (~135 more in the rest of durability); chunk 19
+  (`Game` holds no durability method) omits those files and chunk 20
+  (a builder's move) would not compile: a plan gap, not 18b's. Smallest
+  correction: chunk 19 split 19a (the six types' receivers, concrete
+  pointers below, never `*Game`; holders become the types), 19b
+  (restore choices, restores), 19c (losses, the front, the view, the
+  routines). **F2** a calls-only cycle inside durability, mostly
+  transfers calling up on end and failure: for 19a, transfers returns
+  the outcome and the front hands it on. **F3** `durabilityPhase`'s
+  has-work test to chunk 19's front; `restore.go` 1304 lines.
+  Sent to spec-writer (below).
+- **Spec D621, plan v27** (spec-writer, 2cd13022; the driver's call
+  under the owner's hand-over, for the owner's end review): chunk 19
+  split in thirds, all senior, in order, wave 8 kept with 20 (G6 after
+  wave 8's gate): **19a** the 93 `Game` methods of the nine files onto
+  the six types (concrete pointers, never `*Game`; holders become the
+  types; transfers returns end/failure outcomes, the front hands them
+  on; Done when: none left in those files, `Game` down ~90, each type
+  ≤ 40, `transfers.go` ≤ 600); **19b** restore choices and restores
+  (`restore.go` split, `restore_choices.go`); **19c** losses, the
+  front (with the has-work test), the view, the routines; no
+  durability method left on `Game`. Chunk 20's Changes widened. M1's
+  method: M0's revision run again beside the wave's, interleaved, on
+  the means, `go version -m` on both, `BenchmarkTick` beside. **MS §4
+  item 9 amended by one sentence** (M0 "never re-measured" → its
+  revision stays the reference, run again beside each wave's, never
+  replaced): spec-writer's own addition; the 5 % and the reference
+  unchanged; for the owner's end review. `chunk-cost plan`: 19 intake
+  131k (projected peak 232k), the 19 → 20 chain 324k.
+- **Wave sync** (documentalist, b14243b4): chunk 17's Revisions
+  applied (`module_simulation`, `module_internal_packages`: seven
+  packages under `sim`); `specification_package_dependencies` brought
+  to the widened `deps_test.go`; the captures brought to the code
+  (`_traffic_api`, `_workloads_api` with the owner's names, `_disks_api`,
+  `_disk_holder`, `_durability_save_parts`); tags carried with the
+  moved files, `_flow_marks` added to `traffic/marks.go`,
+  `rule_removable_media_and_courier` to `media.go` (the owner may drop
+  it). `atd lint` passes; nothing promoted. Not applied: NO_TESTS on
+  `_flow_marks`, `_traffic_api`, `_workloads_api`, `_disks_api`,
+  `_durability_save_parts` (tests exist, untagged). Notes: code
+  comments citing "MS v0.5.2 §…" in five new files (intent by tags
+  only: a later cleanup); two tags above the `package` clause. No
+  dependency changed: no security-advisor check.
+- **`doc-ids compare main v0.5.2-w7`:** 0 collisions.
+
+#### Wave 7 figures (`agent-stats wave 7 --md`)
+
+### v0.5.2 wave 7
+
+No agent over 350k (18b's senior-executor at 223k, 110 tool calls).
+
+- **Report to the owner** (2026-12-17): chunks 17, 18 merged (four
+  halves, none stopped); gate green first time; G5 cut 2 met; M1 met
+  (+1.5–2.9 % on main, the driver's first reading a mismatched
+  binary); architect DRIFT on F1, corrected by plan v27 (D621). For the
+  owner's end review: D621 (and its MS §4 item 9 sentence), the
+  `media.go` tag, the five atoms without a test link.
+- **For the next driver:** wave 8 is chunks 19 (thirds 19a, 19b, 19c,
+  senior, in order, one commit each) and 20 (builder, the move), a
+  chain: 19a → 19b → 19c → 20 (`chunk-cost plan`: the chain peaks at
+  324k). Chunk 20 ends cut 3 (G5: check it, confirm at the gate);
+  cycles re-measured at wave 8's gate (chunk 19; the architect's tool
+  is `scratchpad/cyc/main.go` of this session, gone in a fresh one:
+  map §2's method, seven entry points hand-assigned to the
+  coordinator: `StepOn`, `applyDue`, `queuePhase`, `New`, `Restore`,
+  `checks`, `effectGame.AddObjective`). Then **G6**: report to the
+  owner after wave 8's gate (go on to cuts 4–6, or close here). M1 by
+  plan v27's method; give each owner its own binary names in the
+  scratchpad. Open gates: G3 (standing), G5 (cut 3 at 20), G6, G7, G8,
+  G9.

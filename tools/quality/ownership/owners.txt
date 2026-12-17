@@ -3,8 +3,7 @@
 # separates a subsystem adds its types and files here and marks it "split";
 # once its package passes it is marked "done", and never goes back.
 #
-# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); traffic is
-# split (chunk 14); the others are not yet split.
+# clock and notice are done (chunk 7); boxes, books are done (chunk 11); site is done (chunk 12); boxlife and disks are done (chunk 13); traffic and workloads are done (chunk 17); durability's policies, copies, estimates, transfers, media and shipping are split (chunk 18); the others are not yet split.
 
 owner clock
 type  clock internal/sim/clock Clock
@@ -34,8 +33,8 @@ files site internal/sim/site/facts.go internal/sim/site/force.go internal/sim/si
 done  site
 
 owner disks
-type  disks internal/sim/disks Disks dataState
-files disks internal/sim/disks/codec.go internal/sim/disks/disks.go internal/sim/disks/force.go
+type  disks internal/sim/disks Disks dataState Stored
+files disks internal/sim/disks/codec.go internal/sim/disks/disks.go internal/sim/disks/force.go internal/sim/disks/holder.go
 done  disks
 
 owner boxlife
@@ -43,28 +42,70 @@ type  boxlife internal/sim/boxlife Boxlife recoveryState
 files boxlife internal/sim/boxlife/boxlife.go internal/sim/boxlife/force.go
 done  boxlife
 
-# traffic is a type of sim (chunk 14): its own functions are its methods, in
-# traffic.go, and the layout's and the back_edges section's, in
-# layout_index.go; its saved parts are free functions, in traffic_codec.go
-# (chunk 16); the sources reach its trees through its handles. Its marks
-# (chunk 15) are its own, in traffic.go; the writing classes too (writeRef,
-# chunk 16). flowPlan, the struct that holds it beside the workloads, is
-# the coordinator's.
+# traffic and workloads are packages (chunk 17). traffic holds the plan's
+# trees, their values, the input and outputs, the marks, the layout and the
+# saved parts (free functions, in codec.go); the sources reach its trees
+# through its handles. flowPlan, the struct that holds it beside the
+# workloads, is the coordinator's.
 owner traffic
-type  traffic internal/sim traffic treeState boxRef backRef writeRef layoutOf callGraph marks
-files traffic internal/sim/traffic.go internal/sim/layout_index.go internal/sim/traffic_codec.go
-split traffic
+type  traffic internal/sim/traffic Traffic treeState boxRef backRef writeRef Layout callGraph marks
+files traffic internal/sim/traffic/traffic.go internal/sim/traffic/marks.go internal/sim/traffic/layout.go internal/sim/traffic/codec.go internal/sim/traffic/read.go
+done  traffic
 
+# The workloads and the third parties, their drivers and minute sums; the
+# state section and the saved outputs are free functions, in codec.go.
 owner workloads
-type  workloads internal/sim workload thirdParty
+type  workloads internal/sim/workloads Workloads Workload ThirdParty segmentReads
+files workloads internal/sim/workloads/workloads.go internal/sim/workloads/codec.go internal/sim/workloads/read.go
+done  workloads
 
 owner market
 type  market internal/sim market account contract offer push
 
 # Durability is one package of nine types (§8); each is held apart by this
-# check alone. The remaining types are named as the cut separates them.
-owner durability
-type  durability internal/sim durabilityState policyState copyState transfer transferFlow shipState logDay lossState restoreState restoreReq medium dataLoss
+# check alone. Six are split (chunk 18): each its state's types and the files
+# of its free functions; the coordinator and the others reach their records
+# through their methods. The losses, the restore choices and the restores
+# are listed, not yet split (chunk 19); durabilityState, which holds the
+# nine's state side by side, is the front's, the coordinator's until then.
+owner policies
+type  policies internal/sim policies policyState runReport
+files policies internal/sim/policies.go
+split policies
+
+owner copies
+type  copies internal/sim copies copyState
+files copies internal/sim/copies.go
+split copies
+
+owner estimates
+type  estimates internal/sim Estimate TargetEstimate
+files estimates internal/sim/estimate.go
+split estimates
+
+owner transfers
+type  transfers internal/sim transfers transferBook transfer transferFlow
+files transfers internal/sim/transfers.go internal/sim/transfer_trees.go internal/sim/transfer_codec.go
+split transfers
+
+owner media
+type  media internal/sim media medium
+files media internal/sim/media.go internal/sim/couriers.go
+split media
+
+owner shipping
+type  shipping internal/sim shipping shipState logDay
+files shipping internal/sim/continuous.go
+split shipping
+
+owner losses
+type  losses internal/sim lossState dataLoss brokenState shock
+
+owner restorechoices
+type  restorechoices internal/sim restoreReq
+
+owner restores
+type  restores internal/sim restoreState restoreOutcome
 
 owner monitoring
 type  monitoring internal/sim monitoring observable alertRule

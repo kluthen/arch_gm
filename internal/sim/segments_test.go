@@ -60,15 +60,15 @@ func tickAt(day, hour, minute int64) int64 {
 // @test-link [[req_segments_and_journeys]]
 func TestTwoSegmentsThreeJourneys(t *testing.T) {
 	g := twoSegmentsGame(t)
-	if n := len(g.traffic.in.Journeys); n != 3 {
+	if n := len(g.traffic.Input().Journeys); n != 3 {
 		t.Fatalf("%d journeys in the flow input, want 3", n)
 	}
-	if n := len(g.traffic.in.Boxes); n != 2 {
+	if n := len(g.traffic.Input().Boxes); n != 2 {
 		t.Fatalf("%d boxes in the flow input, want 2", n)
 	}
 	for k, want := range [][]int{{0, 1}, {0, 1}, {0}} {
 		var got []int
-		for _, c := range g.traffic.in.Journeys[k].Path {
+		for _, c := range g.traffic.Input().Journeys[k].Path {
 			got = append(got, c.Box)
 		}
 		if !slices.Equal(got, want) {
@@ -94,7 +94,7 @@ func TestTwoSegmentsThreeJourneys(t *testing.T) {
 	if v := valueOf(t, g, "bakeries.export.apdex"); !v.Data {
 		t.Errorf("bakeries.export.apdex %+v, want the last minute's", v)
 	}
-	if g.traffic.outs[g.place(g.market.segments[1].journeys[0].tree)].Arrivals != 0 {
+	if g.traffic.Outputs()[g.place(g.market.segments[1].journeys[0].tree)].Arrivals != 0 {
 		t.Error("the cafes send requests at 04:30 local")
 	}
 	if v := valueOf(t, g, "bakeries.mrr"); v.Int != int64(g.market.segments[0].Customers)*49_000_000 {
@@ -203,7 +203,7 @@ func TestSegmentPipelineOrder(t *testing.T) {
 // @test-link [[specification_added_observable_names]]
 func TestInactiveSegment(t *testing.T) {
 	g := twoSegmentsGame(t, `label: "Cafes"`, "label: \"Cafes\"\n      active: false")
-	if n := len(g.traffic.in.Journeys); n != 2 {
+	if n := len(g.traffic.Input().Journeys); n != 2 {
 		t.Fatalf("%d journeys in the flow input, want the bakeries' 2", n)
 	}
 	cafes := &g.market.segments[1]
@@ -244,7 +244,7 @@ func TestInactiveSegment(t *testing.T) {
 // @test-link [[rule_topology_several_segments]]
 func TestUnreachedDatabaseIsMeteredIdle(t *testing.T) {
 	g := twoSegmentsGame(t, ", {box: db, cpu_ms: 4, calls: 3}", "", ", {box: db, cpu_ms: 150, calls: 4}", "")
-	if n := len(g.traffic.in.Boxes); n != 1 {
+	if n := len(g.traffic.Input().Boxes); n != 1 {
 		t.Fatalf("%d boxes in the flow input, want the server alone", n)
 	}
 	step(t, g, tickAt(4, 9, 0))

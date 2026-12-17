@@ -161,7 +161,7 @@ func TestRestoringBoxServesOnlyTheRestoreAndSavesResume(t *testing.T) {
 					continue
 				}
 				for k, st := range j.path {
-					if st.box == db && g.traffic.in.Journeys[g.place(j.tree)].Path[k].Unreached {
+					if st.Box == db && g.traffic.Input().Journeys[g.place(j.tree)].Path[k].Unreached {
 						n++
 					}
 				}
@@ -499,7 +499,7 @@ func TestCourierLeavesAtTheRunsEnd(t *testing.T) {
 	g := dbRemovableGame(t, "[removable.db, db]")
 	g.Queue(Action{Kind: "backup", Target: "db-img"})
 	step(t, g, 1)
-	for g.running("db-img") {
+	for g.dur.transfers.running("db-img") {
 		if d := diskInfo(t, g, "r1"); d.Policy != "" && d.Carried {
 			t.Fatalf("r1 %+v carried while the run's second copy is still being made", d)
 		}
@@ -521,7 +521,7 @@ func TestRestoreFromACarriedDiskFetchesIt(t *testing.T) {
 	g := dbRemovableGame(t, "[removable.db]")
 	g.Queue(Action{Kind: "backup", Target: "db-img"})
 	step(t, g, 1)
-	for g.running("db-img") {
+	for g.dur.transfers.running("db-img") {
 		step(t, g, 1)
 	}
 	step(t, g, 2*3600+1)
