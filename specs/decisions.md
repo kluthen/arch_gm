@@ -2479,6 +2479,12 @@ V1–V50, B1–B3; D231, D240 unused; D259 records the archive pass). "MS v0.3" 
   88.6 because chunk 20b moved durability's covered code into
   `internal/sim/durability` (91.9); the two together read 88.7 (statements
   covered, deduplicated across runs: 5415 of 6105), the total 88.4 against
-  88; that figure is not re-keyed here and awaits the owner's word (as
-  D614). For the owner's end review. Now in: v0.5.2 wave 8 gate,
+  88. Attribution, not lost coverage: the baseline reads `internal/sim`
+  at 86.3 and adds `internal/sim/durability` at 91.9 (the driver's call
+  under the owner's hand-over, `make quality-baseline` committed with
+  this entry; the nested packages' coverage added as measured; four
+  figures `make quality-baseline` read lower within their run-to-run
+  noise, `avail`, `save`, `session` and the UI's `durability.ts`, kept
+  at their committed values; none other worse). For the
+  owner's end review. Now in: v0.5.2 wave 8 gate,
   [quality](../docs/quality.md).

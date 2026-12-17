@@ -12,13 +12,13 @@
     "@vitest/coverage-v8": "5.1.2"
   },
   "loc": {
-    "go_code": 58284,
-    "go_test": 46441,
+    "go_code": 62860,
+    "go_test": 48598,
     "web_code": 30023,
     "web_unit_test": 17515,
     "web_e2e_test": 9079,
-    "code": 88307,
-    "test": 73035
+    "code": 92883,
+    "test": 75192
   },
   "go": {
     "lint": {
@@ -38,7 +38,7 @@
       },
       {
         "file": "internal/cli/author_run.go",
-        "line": 194,
+        "line": 193,
         "name": "(*authorGame).run",
         "complexity": 20
       },
@@ -80,13 +80,13 @@
       },
       {
         "file": "internal/live/game.go",
-        "line": 132,
+        "line": 131,
         "name": "(*Game).loop",
         "complexity": 17
       },
       {
         "file": "internal/live/game.go",
-        "line": 226,
+        "line": 225,
         "name": "(*Game).batch",
         "complexity": 21
       },
@@ -212,7 +212,7 @@
       },
       {
         "file": "internal/sim/accounts.go",
-        "line": 500,
+        "line": 502,
         "name": "(*market).checkAccount",
         "complexity": 27
       },
@@ -224,7 +224,7 @@
       },
       {
         "file": "internal/sim/decode.go",
-        "line": 235,
+        "line": 146,
         "name": "(*Game).decodeState",
         "complexity": 27
       },
@@ -236,7 +236,7 @@
       },
       {
         "file": "internal/sim/market.go",
-        "line": 91,
+        "line": 92,
         "name": "(*market).buildSegments",
         "complexity": 29
       },
@@ -254,19 +254,13 @@
       },
       {
         "file": "internal/sim/result.go",
-        "line": 43,
+        "line": 44,
         "name": "(*Game).checks",
         "complexity": 35
       },
       {
-        "file": "internal/sim/segments.go",
-        "line": 240,
-        "name": "(*Game).layoutFlow",
-        "complexity": 20
-      },
-      {
         "file": "internal/sim/state.go",
-        "line": 559,
+        "line": 528,
         "name": "(*Game).buildEvents",
         "complexity": 19
       },
@@ -338,7 +332,7 @@
       },
       "file_lines": {
         "limit": 600,
-        "total_excess": 6151,
+        "total_excess": 5049,
         "offenders": [
           {
             "file": "internal/avail/avail.go",
@@ -428,15 +422,8 @@
             "file": "internal/sim/accounts.go",
             "line": 1,
             "name": "internal/sim/accounts.go",
-            "value": 840,
-            "excess": 240
-          },
-          {
-            "file": "internal/sim/durability.go",
-            "line": 1,
-            "name": "internal/sim/durability.go",
-            "value": 850,
-            "excess": 250
+            "value": 842,
+            "excess": 242
           },
           {
             "file": "internal/sim/durability/losses.go",
@@ -453,39 +440,25 @@
             "excess": 438
           },
           {
-            "file": "internal/sim/hardware.go",
-            "line": 1,
-            "name": "internal/sim/hardware.go",
-            "value": 783,
-            "excess": 183
-          },
-          {
             "file": "internal/sim/observables.go",
             "line": 1,
             "name": "internal/sim/observables.go",
-            "value": 698,
-            "excess": 98
+            "value": 678,
+            "excess": 78
           },
           {
             "file": "internal/sim/offers.go",
             "line": 1,
             "name": "internal/sim/offers.go",
-            "value": 648,
-            "excess": 48
+            "value": 644,
+            "excess": 44
           },
           {
             "file": "internal/sim/state.go",
             "line": 1,
             "name": "internal/sim/state.go",
-            "value": 746,
-            "excess": 146
-          },
-          {
-            "file": "internal/sim/transfers.go",
-            "line": 1,
-            "name": "internal/sim/transfers.go",
-            "value": 742,
-            "excess": 142
+            "value": 714,
+            "excess": 114
           },
           {
             "file": "internal/validate/ablation.go",
@@ -518,6 +491,164 @@
         ]
       }
     },
+    "types": [
+      {
+        "dir": "internal/live",
+        "name": "Game",
+        "file": "internal/live/game.go",
+        "line": 33,
+        "kind": "fields",
+        "value": 23,
+        "limit": 20,
+        "ceiling": 23,
+        "status": "within",
+        "reason": "outside v0.5.2"
+      },
+      {
+        "dir": "internal/live",
+        "name": "Game",
+        "file": "internal/live/game.go",
+        "line": 92,
+        "kind": "methods",
+        "value": 45,
+        "limit": 40,
+        "ceiling": 45,
+        "status": "within",
+        "reason": "outside v0.5.2"
+      },
+      {
+        "dir": "internal/scenario",
+        "name": "decoder",
+        "file": "internal/scenario/decode.go",
+        "line": 221,
+        "kind": "methods",
+        "value": 46,
+        "limit": 40,
+        "ceiling": 46,
+        "status": "within",
+        "reason": "outside v0.5.2"
+      },
+      {
+        "dir": "internal/scenario",
+        "name": "semantics",
+        "file": "internal/scenario/effects.go",
+        "line": 85,
+        "kind": "methods",
+        "value": 67,
+        "limit": 40,
+        "ceiling": 67,
+        "status": "within",
+        "reason": "outside v0.5.2"
+      },
+      {
+        "dir": "internal/session",
+        "name": "Session",
+        "file": "internal/session/act.go",
+        "line": 48,
+        "kind": "methods",
+        "value": 57,
+        "limit": 40,
+        "ceiling": 57,
+        "status": "within",
+        "reason": "outside v0.5.2"
+      },
+      {
+        "dir": "internal/sim",
+        "name": "Game",
+        "file": "internal/sim/state.go",
+        "line": 278,
+        "kind": "fields",
+        "value": 25,
+        "limit": 20,
+        "ceiling": 25,
+        "status": "within",
+        "reason": "removed by cut 6 (MS 10.4): the subsystems leave its field list one cut at a time"
+      },
+      {
+        "dir": "internal/sim",
+        "name": "Game",
+        "file": "internal/sim/accounts.go",
+        "line": 234,
+        "kind": "methods",
+        "value": 246,
+        "limit": 40,
+        "ceiling": 246,
+        "status": "within",
+        "reason": "removed by cut 6, where the coordinator keeps only the tick's order (MS 10); falls with each cut before it"
+      },
+      {
+        "dir": "internal/sim",
+        "name": "market",
+        "file": "internal/sim/accounts.go",
+        "line": 115,
+        "kind": "methods",
+        "value": 117,
+        "limit": 40,
+        "ceiling": 117,
+        "status": "within",
+        "reason": "removed by cut 4, the market split into signals, segments, accounts, pushes, offers (MS 9)"
+      },
+      {
+        "dir": "internal/sim/durability",
+        "name": "restoreState",
+        "file": "internal/sim/durability/restore.go",
+        "line": 98,
+        "kind": "fields",
+        "value": 24,
+        "limit": 20,
+        "ceiling": 24,
+        "status": "within",
+        "reason": "removed by cut 3, durability's restores (MS 8)"
+      },
+      {
+        "dir": "internal/sim/site",
+        "name": "Hardware",
+        "file": "internal/sim/site/facts.go",
+        "line": 71,
+        "kind": "methods",
+        "value": 132,
+        "limit": 40,
+        "ceiling": 132,
+        "status": "within",
+        "reason": "removed by cut 5, the site split into shop, parts, power, reach, work, orders, tickets, place, known state (MS 9)"
+      },
+      {
+        "dir": "internal/sim/site",
+        "name": "hardwareState",
+        "file": "internal/sim/site/hardware.go",
+        "line": 84,
+        "kind": "fields",
+        "value": 27,
+        "limit": 20,
+        "ceiling": 27,
+        "status": "within",
+        "reason": "removed by cut 5, its fields shared out among the site's types (MS 9)"
+      },
+      {
+        "dir": "internal/validate",
+        "name": "Run",
+        "file": "internal/validate/ablation.go",
+        "line": 66,
+        "kind": "fields",
+        "value": 32,
+        "limit": 20,
+        "ceiling": 32,
+        "status": "within",
+        "reason": "outside v0.5.2"
+      },
+      {
+        "dir": "internal/view",
+        "name": "Document",
+        "file": "internal/view/view.go",
+        "line": 75,
+        "kind": "fields",
+        "value": 35,
+        "limit": 20,
+        "ceiling": 35,
+        "status": "within",
+        "reason": "outside v0.5.2"
+      }
+    ],
     "dead_functions": [
       {
         "file": "internal/client/client.go",
@@ -530,7 +661,7 @@
         "name": "Client.AlertLog"
       }
     ],
-    "tests_passed": 2244,
+    "tests_passed": 2332,
     "tests_failed": [],
     "coverage": {
       "cmd/archgm": 0,
@@ -553,15 +684,27 @@
       "internal/save": 89.1,
       "internal/scenario": 92.1,
       "internal/session": 89.6,
-      "internal/sim": 88.6,
+      "internal/sim": 86.3,
+      "internal/sim/books": 92.7,
+      "internal/sim/boxes": 95.7,
+      "internal/sim/boxlife": 93.6,
+      "internal/sim/clock": 94.1,
+      "internal/sim/codec": 100,
+      "internal/sim/disks": 96.2,
+      "internal/sim/durability": 91.9,
+      "internal/sim/notice": 100,
+      "internal/sim/site": 88.7,
+      "internal/sim/traffic": 95,
+      "internal/sim/workloads": 91.1,
       "internal/stream": 91.9,
       "internal/validate": 83,
       "internal/view": 91,
       "internal/webui": 78.4,
       "tools/playtest": 81.5,
-      "tools/quality/shape": 79.1
+      "tools/quality/ownership": 93.2,
+      "tools/quality/shape": 83.8
     },
-    "coverage_total": 88
+    "coverage_total": 88.4
   },
   "web": {
     "lint": {
@@ -946,14 +1089,14 @@
     }
   },
   "duplication": {
-    "percentage": 0.62,
-    "clones": 68,
-    "duplicated_lines": 669,
-    "lines": 108080,
+    "percentage": 0.54,
+    "clones": 64,
+    "duplicated_lines": 610,
+    "lines": 113498,
     "by_format": {
       "go": {
-        "percentage": 0.62,
-        "clones": 38
+        "percentage": 0.49,
+        "clones": 34
       },
       "html": {
         "percentage": 2.9,
@@ -972,7 +1115,7 @@
       "internal/avail/avail.go:138-146 = internal/view/durability.go:147-155",
       "internal/cli/author_ledger.go:23-29 = internal/cli/author_notices.go:18-24",
       "internal/cli/author_result.go:26-36 = internal/cli/author_state.go:28-38",
-      "internal/cli/author_result.go:30-36 = internal/cli/author_run.go:160-166",
+      "internal/cli/author_result.go:30-36 = internal/cli/author_run.go:159-165",
       "internal/cli/bench.go:39-51 = internal/cli/validate.go:33-45",
       "internal/cli/bench.go:40-51 = internal/cli/replay.go:56-67",
       "internal/cli/catalog.go:40-50 = internal/cli/hardware.go:44-54",
@@ -996,13 +1139,9 @@
       "internal/save/io.go:49-59 = internal/save/snapshot.go:152-162",
       "internal/scenario/effects.go:255-260 = internal/scenario/semantics.go:806-811",
       "internal/session/act.go:345-351 = internal/session/act.go:362-368",
-      "internal/sim/accounts.go:624-634 = internal/sim/accounts.go:656-666",
-      "internal/sim/durability.go:259-265 = internal/sim/estimate.go:142-148",
-      "internal/sim/durability.go:738-744 = internal/sim/restore.go:1337-1343",
-      "internal/sim/losses.go:227-248 = internal/sim/restore.go:1135-1156",
-      "internal/sim/losses.go:228-242 = internal/sim/reach.go:129-143",
-      "internal/sim/losses.go:237-250 = internal/sim/restore.go:1145-1158",
-      "internal/sim/restore.go:839-845 = internal/sim/transfers.go:330-336",
+      "internal/sim/accounts.go:626-636 = internal/sim/accounts.go:658-668",
+      "internal/sim/durability/estimate.go:166-171 = internal/sim/durability/estimate.go:390-395",
+      "internal/sim/durability/parts.go:139-145 = internal/sim/durability/parts.go:164-168",
       "internal/sim/signals.go:122-131 = internal/validate/warnings.go:297-306",
       "internal/stream/schema.go:19-24 = internal/validate/schema.go:14-19",
       "internal/validate/durability.go:181-188 = internal/view/durability.go:183-190",
@@ -1041,11 +1180,11 @@
   },
   "figures": {
     "duplication.percentage": {
-      "value": 0.62,
+      "value": 0.54,
       "better": "lower"
     },
     "go.complexity_over_15": {
-      "value": 49,
+      "value": 48,
       "better": "lower"
     },
     "go.coverage.cmd/archgm": {
@@ -1149,7 +1288,62 @@
       "tolerance": 0.5
     },
     "go.coverage.internal/sim": {
-      "value": 88.6,
+      "value": 86.3,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/books": {
+      "value": 92.7,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/boxes": {
+      "value": 95.7,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/boxlife": {
+      "value": 93.6,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/clock": {
+      "value": 94.1,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/codec": {
+      "value": 100,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/disks": {
+      "value": 96.2,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/durability": {
+      "value": 91.9,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/notice": {
+      "value": 100,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/site": {
+      "value": 88.7,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/traffic": {
+      "value": 95,
+      "better": "higher",
+      "tolerance": 0.5
+    },
+    "go.coverage.internal/sim/workloads": {
+      "value": 91.1,
       "better": "higher",
       "tolerance": 0.5
     },
@@ -1178,13 +1372,18 @@
       "better": "higher",
       "tolerance": 0.5
     },
+    "go.coverage.tools/quality/ownership": {
+      "value": 93.2,
+      "better": "higher",
+      "tolerance": 0.5
+    },
     "go.coverage.tools/quality/shape": {
-      "value": 79.1,
+      "value": 83.8,
       "better": "higher",
       "tolerance": 0.5
     },
     "go.coverage_total": {
-      "value": 88,
+      "value": 88.4,
       "better": "higher",
       "tolerance": 0.5
     },
@@ -1217,7 +1416,7 @@
       "better": "lower"
     },
     "go.shape.file_lines": {
-      "value": 6151,
+      "value": 5049,
       "better": "lower"
     },
     "go.shape.function_lines": {
