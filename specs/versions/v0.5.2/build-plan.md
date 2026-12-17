@@ -1348,9 +1348,10 @@ Architecture doc: §3.3, §6
 
 ### Chunk 19 — Durability's logic off `Game`: the six types' receivers, restores, losses, the front, the view
 
-Status: in progress (19a merged (w8, b1b8902e); 19b merged (w8, 58957f2b); 19c next)
+Status: merged (w8, 4110f699; 19a b1b8902e, 19b 58957f2b, 19c 4110f699)
 Record: 19a b1b8902e (a7985e73, 7c07cf6a, 8c9de33e): the six types on their own receivers under a `front`; `Game` 439 → 354 (85: the 84 and a dead `stores` adapter); goldens unchanged; one order moved under D592 (`endBroken` after `policies.apply` on a re-save, proof in a7985e73); `transferAsks` answered by the coordinator's `durAsks` until 19b/19c (wave log).
 Record: 19b 58957f2b (76388dd0): `restoreChoices` (17 methods) and `restores` (38) on their own receivers; `Game` 354 → 307; `restoreAsks` answered by the coordinator's `restoreAdapter` until 19c (`consoleAnswers`, `actionFailed` left as coordinator asks); planning on the choices, not `estimates` (`estimate.go` outside 19b's Changes); goldens unchanged; `restore.go` 981 lines (wave log).
+Record: 19c 4110f699 (d2dbf122, 6452c609): losses, the front (holding the records, `g.dur` gone; `records` embedded, the 20-field limit), the view, the two routines; `durAsks`, `restoreAdapter` gone (`frontAsks`; site joins `consoleAnswers`, `actionFailed` via `siteAsks`, answered by `durabilitySite` in `site_joins.go`); transfers return what they shipped (`front.move`; order moved under D592, proof in d2dbf122); `Game` 307 → 246 (−61, not ~68: seven non-durability joins kept on `Game`); `plan` moved to `restores`, `restoreReq`/`restorePlan` fields exported (to mark the owners split); goldens unchanged (wave log).
 Wave: 8
 Owner: senior, each third (19a: the order of a transfer's end and failure effects once transfers returns an outcome, and the saved-state checks; 19b: the orders of a restore's start and end; 19c: the knot of a loss aborting a restore and a restore settling losses, the front keeping today's phase order, and the order of a continuous policy's shipping once transfers returns what it shipped)
 Depends on: chunk 18
@@ -1557,7 +1558,7 @@ Architecture doc: §3.3, §4
 
 ### Chunk 20 — `durability` becomes a package
 
-Status: planned
+Status: in progress (20a)
 Wave: 8
 Owner: builder
 Depends on: chunk 19

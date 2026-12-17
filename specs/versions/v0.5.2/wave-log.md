@@ -2103,3 +2103,42 @@ loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
   `specification_sim_restore_description` to bring to the code.
   Figures: 1 agent, 69 tool calls, 10.5M tokens in / 82k out, max
   context 212k, $4.78.
+- **19c merged** (4110f699; d2dbf122, 6452c609 a staticcheck fix).
+  Done when met, one figure off: `Game` 307 → 246 (−61, not "about
+  68": 83 removed, 15 reads added back, 6 disk/boxlife joins and
+  `HasDurability` kept on `Game` in `boxes.go`/`encode.go`, not
+  durability logic; the plan's 87 likely counted `entryGame`'s four).
+  The losses type takes `lossCover`, a description; the front holds
+  the records (`records` embedded: 20-field limit), `g.dur` gone; the
+  phase order today's (outage end, losses every tick, has-work test,
+  charge, transfers' ends, couriers, restores, recovery, runs, tests,
+  ways); `durAsks`/`restoreAdapter` gone, `frontAsks` answers;
+  `consoleAnswers`, `actionFailed` left via `siteAsks`, answered by
+  `durabilitySite{*Game}` in `site_joins.go` (D623's allowance);
+  transfers return `shippedKB`, `front.move` hands it to shipping
+  after the move loop (order moved under D592, proof in d2dbf122; on
+  a non-finite error, which stops the game, earlier ships no longer
+  run, nothing reads them); `front.resave`; the view `durabilityView{f}`;
+  ransomware and outage routines of the front, `effects.go` calling.
+  Losses, restore choices, restores marked split (`recovery.go` with
+  restores); `durability.go`, `durability_view.go` left to the
+  coordinator (registration and parts name `*Game`). Deviations
+  beyond the plan: `plan` moved to `restores`, `restoreReq`/
+  `restorePlan` fields exported (23, gopls) to mark the owners split;
+  `restores` at 20 fields. Files outside Changes: `tick.go`,
+  `encode.go` (renames, `HasDurability`; order unchanged), `state.go`,
+  `site_joins.go`, `facts.go`, `result.go`, three tests. Tags for
+  `rule_ransomware_event`, `rule_region_outage_event` moved to
+  `durability.go`. Bench (M1): first-server −3.5 % vs M0
+  interleaved, `BenchmarkTick` −0.9 %, 0 allocs. For the gate:
+  `quality-baseline.json` keys `(*Game).restoreStart` (now
+  `(*restores).start`) and 19a's `(*Table).record`: `make quality`
+  may need a logged re-key (as D614). Cycles: restores → `frontAsks`
+  → recovery → restores (the declared knot); front ⇄ view
+  (back-pointer). Files at the limit: `durability.go` 600,
+  `losses.go` 635, `restore.go` 1036. Figures: 1 agent, 100 tool
+  calls, 17.5M tokens in / 124k out, max context 259k, $7.18.
+- **Chunk 19 merged** (4110f699). No architect check before 20: 20's
+  Done when already allows what 19c left (the site joins' adapter,
+  the registration and save parts' calls in `sim`); 19c's items go
+  in 20's briefs; the gate's review covers the wave.
