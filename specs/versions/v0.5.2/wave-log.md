@@ -2322,3 +2322,23 @@ loses); no chunk gained scope past moves. `chunk-cost plan`: 19 peaks at
 | chunk-builder | Build chunk 20a | 119 | 225k | $3.15 |
 | senior-executor | Build chunk 19b | 69 | 212k | $4.78 |
 | driver (top level) | driver session 623fcfa0 | 57 | 187k | $4.57 |
+
+#### Wave 8: the owner's rulings and merge (2026-12-17)
+
+- **The owner:** "commit, merge, push; continue with cuts 4–6; F1: fix
+  it". **Spec D625** (G6 done: cuts 4–6 in this release; the release
+  gate after wave 11) and **D626** (F1 fixed by inserted chunk 28,
+  senior, wave 9: `restoreState` split to ≤ 20 fields, its exception
+  line removed; F2 in chunk 28: `Front.Seam()`, `Front` ≤ 29 methods;
+  F3 in chunk 25: `"unlock_actions"` exported from `scenario`), plan
+  v30 (spec-writer, 4f180df0). Wave 9 = 21, 28, 23 with κ = 2: 21
+  beside 28, then 23 after 28 (in-wave edge 28 → 23: the site's
+  calls inside 28's files; 23's Changes corrected). Chunk 28 is
+  inserted before wave 9's preflight, which covers it (no separate
+  peek). `chunk-cost`: 28 peaks 206.5k, lane 28 → 23 313.2k.
+- **Merge:** `v0.5.2-w8` into `main` `--no-ff` and pushed on the
+  owner's word (G3).
+- **For the next driver (wave 9, fresh session):** read the model, the
+  plan's header, gates, waves and deltas, and this entry. κ = 2 (21 ∥
+  28, then 23). Open: the owner's end review of D619–D626; G9 at the
+  release's close.
