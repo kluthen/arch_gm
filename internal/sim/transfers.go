@@ -315,7 +315,7 @@ func (g *Game) startLeg(x transfer, k int, t int64) {
 		return
 	}
 	g.insertTransfer(x)
-	g.restock()
+	g.askHolders()
 }
 
 // wayFails is why transfer x cannot move this tick, or "": its source does
@@ -374,7 +374,7 @@ func (g *Game) endTransfer(k int) {
 	g.dur.transfers = slices.Delete(g.dur.transfers, k, k+1)
 	g.dur.flows = slices.Delete(g.dur.flows, k, k+1)
 	g.dur.relayout = true
-	g.restock()
+	g.askHolders()
 }
 
 // backupFailed gives the notice of run x failed at its target.
@@ -647,7 +647,7 @@ func (g *Game) makeCopy(x transfer, t int64) string {
 		return ""
 	}
 	g.dur.copies = append(g.dur.copies, c)
-	g.restock()
+	g.askHolders()
 	return ""
 }
 
@@ -678,6 +678,6 @@ func (g *Game) expireCopies(t int64) {
 	g.dur.copies = slices.DeleteFunc(g.dur.copies, func(c copyState) bool { return !keep[c.chain] })
 	if len(g.dur.copies) != n {
 		g.tidyMedia()
-		g.restock()
+		g.askHolders()
 	}
 }

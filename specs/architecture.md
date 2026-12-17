@@ -266,7 +266,7 @@ The disks are `disks.Disks` (`sim/disks`, v0.5.2 MS §5.2), held in the
 with the KB written in the minute, I/O queue backlogs, the stored total
 per box, object storage's GB-days of the month) and saves its two parts,
 `io_backlog` and `data`. It holds no index into the flow's input. Every
-write goes through a command: `ResetStored` and `AddStored`, `KeepIO`
+write goes through a command: `KeepIO`
 and `DropIO`, `AddWritten` (the KB one writing class of the tick's flow
 wrote at a box, which `traffic` hands it class by class in the input's
 order), `GrowData`, `CloseStorageDay`, and `SetDataGB` (a restored
@@ -282,11 +282,21 @@ sections' wrappers staying in `sim`'s
 `*site.Hardware` at build and calls them downward only (the site's array
 through `site.ArrayRates` and `site.ArrayCapacityGB`); nothing below
 calls it.
-The recomputation of the stored totals (`restock`) stays with
-durability, which calls `AddStored` in the order the total is summed.
+The stored totals are recomputed by the disks from their holders
+(`holder.go`): `disks.Holder` is an interface the disks define, one
+method, `Hold`, through which a holder adds what it keeps on each box
+into a `disks.Stored`; `disks.AskHolders`, a free function (no method on
+`Disks`), clears every total and asks the holders in the order given,
+which fixes each sum to the last digit (v0.5.2 MS §7.4). The coordinator
+asks them whenever one changes (`askHolders`, `holders.go`), in the
+fixed order copies, transfers, tests, logs, each a one-pointer holder
+over the game (`heldCopies`, `heldTransfers`, `heldTests`, `heldLogs`)
+until its durability type implements `Hold` itself; the tests (restore
+tests) stay asked through the coordinator until the restores are a type
+of their own. The disks import nothing of durability.
 The data's losses and whether their RPO and RTO failed are durability's
 (`dataLoss`, one per data in `durabilityState.loss`, written by
-`losses.go` and `restore.go`). `disks.Holder` is not yet declared. The
+`losses.go` and `restore.go`). The
 ownership table marks `disks` done, with the package's files.
 
 Durability owns the backups' state (`durabilityState`,
@@ -298,7 +308,7 @@ describes each transfer to the flow's plan as one-step trees in
 source and its write class at the target, each once, when the transfer
 enters the visiting order (`insertTransfer`, from a run's leg, a
 restore's leg and a continuous policy's shipping) and when the
-`durability` section is read, after its sort (`transferTrees`, the trees
+`durability` section has been read, after its last part (`transferTrees`, the trees
 inserted after those of the transfers before it, so the group is the
 visiting order, spec D606); it keeps the handles beside the transfers
 (`durabilityState.flows`, one per transfer in the same order, with the
@@ -329,7 +339,8 @@ gave back, a save's), and `boxlife` calls it (`EndBoot`, `AwaitBoot`,
 directly and reaches the flow only through its trees' handles: no slots
 exist. Its ports are designed, and durability extracted,
 in v0.5.2, the engine reorganized (D572, D577).
-State: the `io_backlog`, `data` and `durability` sections.
+State: the `io_backlog`, `data` and `durability` sections; the
+`durability` section is a list of parts (§6).
 
 ### 3.4 The market: `market` (`market.go`, segments, pushes, offers, accounts, signals)
 
@@ -579,7 +590,18 @@ section may be written by several owners in turn, each its part with no
 header, in the section's byte order: `io_backlog` and `data` are
 `disks`' (`sim/disks`'s codec, `disk.go`'s wrappers); `durability`'s holds `boxlife`'s two
 parts, the region outage's end after the broken backups and the recovery
-records last, after the free egress used; `gates` is `traffic`'s
+records last, after the free egress used. `durability`'s parts are a list
+(`durabilityParts`, `durability.go`), each written and read by the type
+that owns what it holds, in today's byte order: the policies'
+(`policies.go`), the copies' (`copies.go`), the transfers' next sequence
+number, the restores' and outcomes (the coordinator's, `restore.go`), the
+transfers in progress (`transfer_codec.go`), the losses and shocks
+(`losses.go`), the logs (`continuous.go`), the removable disks and trips
+(`couriers.go`), the broken backups (`losses.go`), `boxlife`'s region
+outage, the transfers' free egress used, `boxlife`'s recovery records.
+Its reader empties the built game's durability first and, after the last
+part, describes the transfers' trees and asks the stored totals' holders
+once. `gates` is `traffic`'s
 segments' successes, the market's count of running pushes, `traffic`'s
 pushes' successes, the market's blocked requests; `back_edges` is
 `traffic`'s segments' values, the market's count, `traffic`'s pushes'

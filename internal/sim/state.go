@@ -243,12 +243,11 @@ type objective struct {
 }
 
 // The flow plan's types, as traffic names them: a call tree's step, its
-// description, and the handles and groups the sources hold.
+// description, and the handles the sources hold.
 type (
 	pathStep = traffic.PathStep
 	callTree = traffic.CallTree
 	handle   = traffic.Handle
-	group    = traffic.Group
 )
 
 // Failure is one failure of the game's final tick: bankruptcy, or an

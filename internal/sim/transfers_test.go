@@ -359,9 +359,9 @@ func TestTransferDecodeRefuses(t *testing.T) {
 			step(t, g, 3)
 			c.spoil(&g.dur)
 			e := &encoder{}
-			g.encodeDurability(e)
+			durabilitySection.encode(g, e)
 			d := codec.NewDecoder(e.Bytes())
-			g.decodeDurability(d)
+			durabilitySection.decode(g, d)
 			if d.Err() == nil {
 				t.Error("decoded")
 			}

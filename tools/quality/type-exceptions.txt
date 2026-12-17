@@ -14,7 +14,7 @@
 # re-evaluated with the owner at the release's close.
 
 # The engine: each line names the cut that removes it.
-internal/sim Game methods 444 removed by cut 6, where the coordinator keeps only the tick's order (MS 10); falls with each cut before it
+internal/sim Game methods 442 removed by cut 6, where the coordinator keeps only the tick's order (MS 10); falls with each cut before it
 internal/sim Game fields 25 removed by cut 6 (MS 10.4): the subsystems leave its field list one cut at a time
 internal/sim/site Hardware methods 132 removed by cut 5, the site split into shop, parts, power, reach, work, orders, tickets, place, known state (MS 9)
 internal/sim market methods 117 removed by cut 4, the market split into signals, segments, accounts, pushes, offers (MS 9)
