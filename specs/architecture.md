@@ -84,6 +84,15 @@ package under `sim` lists only the ones below it.
   aliases and constants declared again (`disk.go`, `boxlife.go`), and
   holds each in `Game`'s embedded `durability` struct. Each has its test
   seam in `force.go`, guarded like the others.
+- **Under `sim`, the flow's plan and the workloads** (chunk 17, v0.5.2):
+  `sim/traffic` (the `Traffic`, its `Handle`, `Group`, `CallTree` and
+  `PathStep`, the layout; imports `flow`, `registry`, `scenario`, `boxes`,
+  `boxlife`, `disks`, `site` and the codec) and `sim/workloads` (the
+  `Workloads`, their `Workload` and `ThirdParty`; imports `calendar`,
+  `customers`, `detmath`, `flow`, `registry`, `scenario`, the codec and
+  `traffic`). `sim` keeps `pathStep`, `callTree`, `handle` and `group` as
+  aliases of traffic's (`state.go`); `traffic.BackEdge` is named where it
+  is read.
 - **`registry`**, the framework (entries, parameter specs, the action
   route): `calendar`, `money`, `rng`, and `customers` for its interfaces'
   signatures, the one known exception to "registry imports no model
@@ -120,17 +129,19 @@ call, thin delegations where a subsystem owns the answer. An effect
 spanning subsystems stays on the coordinator in a fixed order; a box's
 change of state is `boxlife`'s (§3.1).
 
-Five subsystems are packages under `sim` (v0.5.2 chunks 11 to 13):
-`boxes`, `books`, `site`, `disks` and `boxlife` (§2); the others are
-still types in `sim`. Those five and the market and monitoring are **extracted**: a
+Seven subsystems are packages under `sim` (v0.5.2 chunks 11 to 13 and
+17): `boxes`, `books`, `site`, `disks`, `boxlife`, `traffic` and
+`workloads` (§2); the others are still types in `sim`. Those seven and
+the market and monitoring are **extracted**: a
 named field of `Game`, pointer receivers only, no pointer to the game,
 reaching another subsystem only through what it is handed. Durability
 and the flow plan are still **embedded** in `Game`
 (`internal/sim/subsystems.go`): fields promoted, code on `Game` (D572,
 D575). `boxlife` and `disks` are packages, their fields (`boxlife`, `disk`)
 inside the embedded `durability` struct (§3.1, §3.3; D605, D608); the
-flow's working values are `traffic`'s, a type of `sim` inside the
-embedded `flowPlan`, which the others reach through its handles (§3.6). `Game` remains
+flow's working values are `traffic`'s, a package, its `Traffic` a field of
+the embedded `flowPlan` with the `workloads` (§3.6), which the others
+reach through its handles. `Game` remains
 the type with the most methods, the largest share durability's.
 
 ### 3.1 The boxes: `boxes.Fleet` (`sim/boxes`), and their life: `boxlife` (`sim/boxlife`)
@@ -163,7 +174,7 @@ restoring to down or the state before; empties the queues, down when up
 and unable to run), `EndDataRestore` (from restoring to up; neither
 empties the queues nor checks the box can run). It answers `Runs`,
 `Serves`, `FlowServes`, `ReachedByCallers`, `RegionBlocks`, `HasPower`,
-`Encrypted` and `Restoring` (with `Rev`, the marks' `lifeMarks`), and
+`Encrypted` and `Restoring` (with `Rev`, which the marks read), and
 `PlayerReaches`, the site hardware's `Reacher`
 (§3.2). It receives the site hardware's facts about a box (§3.2):
 `Settle` (its equipment changed: a restoring box returned as "a restoring
@@ -328,7 +339,7 @@ step's next tick. Handed once at build (`open`, `handEvents`), never
 encoded: the scenario and registry set (read only), a copy of the clock,
 `*books.Books` (refunds, contract invoices), the notice outbox, the validator's
 reads, the events (read only, never grown). Per call: the tick,
-`*traffic` (`pushArrivals` asks each push's copies their arrivals,
+`*traffic.Traffic` (`pushArrivals` asks each push's copies their arrivals,
 `addPushMinute` reads their results, through the handles), durability's
 shocks per segment, the boxes' lookup. A segment's journey and a push
 hold their trees' handles (`journey.tree`, `push.trees`) and keep their
@@ -348,13 +359,14 @@ storage bills), the anniversary bills and the paying of an invoice (a
 function), and turns the tally it returns into the billing notice.
 State: section 6 (handed `*boxes.Fleet`), `daily_batch`, `contract_invoices`.
 
-### 3.6 The flow plan: `traffic` (`traffic.go`), in the embedded `flowPlan`
+### 3.6 The flow plan: `traffic` (`sim/traffic`), and the `workloads` (`sim/workloads`), in the embedded `flowPlan`
 
-`traffic` (v0.5.2 chunk 14, MS v0.5.2 §7.2) is a type of `sim`, the
-field `traffic` of the embedded struct `flowPlan` (`subsystems.go`),
-which also holds its groups, the boxes' metering order, the workloads
-and the third parties (the coordinator's). A source describes each of
-its call trees once (`callTree`: Apdex threshold, timeout, path, whether
+`traffic` (v0.5.2 chunks 14 and 17, MS v0.5.2 §7.2) is a package under
+`sim`, holding no pointer to the game, its `Traffic` the field `traffic`
+of the embedded struct `flowPlan` (`subsystems.go`), which also holds its
+groups and the boxes' metering order (the coordinator's) and the
+`workloads`. A source describes each of its call trees once
+(`traffic.CallTree`: Apdex threshold, timeout, path, whether
 its classes give the boxes their own fields, whether its first step
 makes no call, an internal workload's) and gets a handle:
 `Add(group, tree)` (at the group's end) or `Insert(group, at, tree)` (at
@@ -366,14 +378,14 @@ the tree's place, gated through the chain; returns the demand blocked),
 `Result(h)` (its output, nil when not laid out), `Classes(h)` (its
 classes in the input, read only). `Add` copies the tree's path and marks
 each step's back edge on the copy from the layout `traffic` keeps at
-`Build` (`layoutOf.backEdge`): one allocation at build or a push's
+`Build` (`Layout.backEdge`): one allocation at build or a push's
 start, and no source's slice is written (spec D618). `Add`, `Remove`
 and a `SetOn` that changes a tree make the plan stale (`NeedsLayout`).
 `traffic` holds, per tree, its
 place in the input, its gate's shared success (1 at `Add`) and the
 offset of its back-edge values in one array of its own (`vals`), and the
 flow's input and outputs, the boxes' order (`order`, from the layout,
-`layout_index.go`), each box's index and where its own fields are read
+`layout.go`), each box's index and where its own fields are read
 (`BoxOut`, a pointer into the outputs), the back-edge classes
 (`backRef.slot`, an index into `vals`), the gate trees and the writing
 classes (`writeRef`, with each box's flag that one is at it), flat lists
@@ -389,17 +401,19 @@ and the gates' success. A reader that needs a box's input reads a value
 (`BoxInput`). After the run it hands back each box's queue and its
 disk's queue (`BoxOut`, which the coordinator keeps in `boxes` and
 `disks`) and its writes (`Written`, through `Disks.AddWritten` per
-writing class, in the input's order). Its saved parts are free functions (`traffic_codec.go`:
-`encodeSuccesses`, `decodeSuccesses`, `encodeBacks`, `decodeBacks`).
+writing class, in the input's order). Its saved parts are free functions (`codec.go`: `EncodeSuccesses`, `DecodeSuccesses`, `EncodeBacks`, `DecodeBacks`,
+which `sim`'s `gates` and `back_edges` sections call part by part).
 
 **The marks** (MS v0.5.2 §7.1) are `traffic`'s alone (`marks`, in
-`traffic.go`): each laid-out tree's classes, a call unreached when its
+`marks.go`): each laid-out tree's classes, a call unreached when its
 box is restoring or its caller cannot reach the box, a class's lost
-share its box's. They read the site through `siteMarks` (`Rev`,
-`CallReaches`; the coordinator's adapter `siteReach`, a game with
-hardware), the boxes' life through `lifeMarks` (`Rev`, `Restoring`;
-`*boxlife.Boxlife`, a game with hardware or backups), both handed once at
-build (`MarkFrom`, the coordinator's `markFrom`), and each box's lost
+share its box's. They read the site (`*site.Hardware`: `Reads().Rev()`, `CallReaches`;
+nil without callers to check) and the boxes' life (`*boxlife.Boxlife`:
+`Rev`, `Restoring`; nil without hardware or backups) through the
+concrete pointers handed once at build (`MarkFrom`, the coordinator's
+`markFrom`): the interfaces `siteMarks` and `lifeMarks`, which pointed
+downward against design §2.4, and the coordinator's `siteReach` adapter
+are gone (spec D620). and each box's lost
 share, which durability tells it (`SetLost`). `Run` marks only when a
 layout made new classes, a lost share moved, or either revision moved
 since it last marked; a quiet tick compares two numbers. No other code
@@ -425,11 +439,35 @@ push's copy. The readers of a tree's place or result (the observables,
 the validator's reads, `calls.go`, the transfers) reach it through its
 handle. `traffic` reaches the subsystems through the concrete pointers
 to `boxes`, `boxlife` and `disks` it is handed at `Build` (the fill and
-the writes) and through `siteMarks` and `lifeMarks` (the marks). State: its parts of `gates`
+the writes) and to the site and the boxes' life (the marks). State: its parts of `gates`
 (the segments' then the pushes' gate successes) and `back_edges` (the
 segments', the pushes', the workloads' values); the `workloads` section
-is the coordinator's. Marked split in the ownership table (`traffic.go`,
-`layout_index.go`, `traffic_codec.go`).
+is the `workloads` package's (below); `gatesSection` and `backEdgesSection`
+stay in `sim` as the coordinator's list of parts (`gates` is traffic,
+market, traffic, market; `back_edges` is traffic, market, traffic,
+traffic). Marked done in the ownership table.
+
+`pathStep`, a call tree's step, is `traffic.PathStep` (its fields
+exported, `Back` set by traffic), and `callerBox`, the box a step is called
+from, `traffic.CallerBox`, which the marks, the workloads and the
+coordinator's site joins call; `traffic.StepCosts` gives a step its costs
+beyond CPU, for a journey's and a workload's alike. The layout (`Layout`,
+`NewLayout`, `HasCycle`) is in `layout.go`.
+
+**The workloads** (`sim/workloads`, chunk 17) hold the scenario's workloads
+and third parties, with their drivers, their call trees' handles, the
+minute's sums and the third parties' lost events. Built by `sim` from the
+scenario (`Build`, with the boxes' lookup and the segments' ids, from
+which the package keeps `segByID`), their trees added to `traffic` as the
+workloads group (`AddTrees`). Per tick `Arrivals` asks each driver and
+gives `traffic` the demand, reading the segments through `workloads.Segments`
+(activity and active customers by index; defined by the package,
+implemented by the coordinator's `gameSegments`); `AddMinute` and `Minute`
+keep the minute's sums. The observables' reads (`Rate`, `Success`, `Last`)
+are registered by `sim` (`workloads_game.go`); the state section and the
+saved outputs are the package's free functions (`codec.go`), the section
+registered by `sim`. A workload's caller is `traffic.CallerBox`; its back
+edges are set by `traffic` through the handle.
 
 ### 3.7 Monitoring: `monitoring` (`monitoring.go`, observables, conditions)
 

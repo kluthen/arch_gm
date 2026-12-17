@@ -450,7 +450,7 @@ func (g *Game) writeStep(x *transfer) (pathStep, bool) {
 		return pathStep{}, false
 	}
 	st, ok := g.ioStep(g.targetBox(x.to))
-	if ok && st.ioOps == 0 {
+	if ok && st.IOOps == 0 {
 		return pathStep{}, false
 	}
 	return st, ok
@@ -460,12 +460,12 @@ func (g *Game) writeStep(x *transfer) (pathStep, bool) {
 // its I/O when the box has a queue, its CPU when it has a processor.
 func (g *Game) ioStep(i int) (pathStep, bool) {
 	p := g.fleet.Profile(i)
-	st := pathStep{box: i, calls: 1, caller: -1}
+	st := pathStep{Box: i, Calls: 1, Caller: -1}
 	if p.CPU {
-		st.cpu = cpuSecondsPerMB
+		st.CPU = cpuSecondsPerMB
 	}
 	if p.IO {
-		st.ioOps, st.ioKB = 1, transferIOKB
+		st.IOOps, st.IOKB = 1, transferIOKB
 	}
 	return st, p.CPU || p.IO
 }

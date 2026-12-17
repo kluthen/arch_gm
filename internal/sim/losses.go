@@ -498,7 +498,7 @@ func (g *Game) shocksFor(s *segment) []float64 {
 	for _, sh := range g.dur.shocks {
 		box := g.disk.DataBox(sh.data)
 		if slices.ContainsFunc(s.journeys, func(j journey) bool {
-			return slices.ContainsFunc(j.path, func(st pathStep) bool { return st.box == box })
+			return slices.ContainsFunc(j.path, func(st pathStep) bool { return st.Box == box })
 		}) {
 			out = append(out, sh.b)
 		}

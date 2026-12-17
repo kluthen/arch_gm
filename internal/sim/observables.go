@@ -495,7 +495,7 @@ func (m *monitoring) boxClassValue(b int, k obsKind) float64 {
 			return
 		}
 		for step, st := range path {
-			if st.box != b {
+			if st.Box != b {
 				continue
 			}
 			c := &out.Boxes[step]
@@ -518,9 +518,9 @@ func (m *monitoring) boxClassValue(b int, k obsKind) float64 {
 			add(j.tree, j.path)
 		}
 	}
-	for i := range m.flow.workloads {
-		w := &m.flow.workloads[i]
-		add(w.tree, w.path)
+	for i := range m.flow.workloads.Len() {
+		w := m.flow.workloads.Workload(i)
+		add(w.Tree(), w.Path())
 	}
 	switch {
 	case n == 1:

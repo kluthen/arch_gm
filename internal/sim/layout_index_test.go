@@ -218,7 +218,7 @@ func TestClassIndexFollowsAPush(t *testing.T) {
 func TestSixBoxesRunAndTheGatewayDownFailsEveryJourney(t *testing.T) {
 	g := fixtureGame(t, sixBoxes)
 	step(t, g, tickAt(5, 14, 0))
-	journeys := g.place(g.workloads[0].Tree())
+	journeys := g.place(g.workloads.Workload(0).Tree())
 	for k, o := range g.traffic.Outputs()[:journeys] {
 		if !o.Exposure || o.ErrorRate >= 1 {
 			t.Errorf("journey %d before: exposure %v, error rate %v; want served", k+1, o.Exposure, o.ErrorRate)

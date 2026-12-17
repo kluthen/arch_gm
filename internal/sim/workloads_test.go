@@ -65,7 +65,7 @@ func TestNightlyWorkloadLoadsTheDatabaseInItsWindow(t *testing.T) {
 	} {
 		stepTill(t, g, c.at+1)
 		stepTill(t, without, c.at+1)
-		offered := g.traffic.Outputs()[g.place(g.workloads[nightly].Tree())].Boxes[0].Arrivals
+		offered := g.traffic.Outputs()[g.place(g.workloads.Workload(nightly).Tree())].Boxes[0].Arrivals
 		switch {
 		case c.in && (offered != 20 || busy(g) <= busy(without)):
 			t.Errorf("%s, in the window: offered %v, the database's utilisation %v against %v without it; want 20, higher",
@@ -123,7 +123,7 @@ func TestWebhookLostEventsRiseWhenItsBoxSaturates(t *testing.T) {
 // @test-link [[rule_more_boxes_changes_nothing_for_old_games]]
 func TestNoWorkloadNoChange(t *testing.T) {
 	g := newGame(t, defaults(), Options{})
-	if slices.Contains(g.optional, workloadsSection) || g.workloads != nil || g.thirdParties != nil {
+	if slices.Contains(g.optional, workloadsSection) || g.workloads.Len() > 0 || g.workloads.ThirdPartyLen() > 0 {
 		t.Error("a game without workloads has their section or their state")
 	}
 	for _, o := range g.Observables() {
@@ -145,7 +145,7 @@ func TestNoWorkloadNoChange(t *testing.T) {
 func TestWorkloadsSaveMidMinute(t *testing.T) {
 	g := fixtureGame(t, sixBoxes, webhooksDriver, floodDriver)
 	stepTill(t, g, tickAt(5, 2, 30)+25)
-	if g.workloads[webhooks].Arrived() == 0 || g.thirdParties[0].Lost() == 0 || g.workloads[nightly].Arrived() == 0 {
+	if g.workloads.Workload(webhooks).Arrived() == 0 || g.workloads.ThirdParty(0).Lost() == 0 || g.workloads.Workload(nightly).Arrived() == 0 {
 		t.Fatal("mid-minute, nothing summed yet")
 	}
 	r := restored(t, g)
@@ -204,7 +204,7 @@ func TestWorkloadBackEdge(t *testing.T) {
     - id: health-checks
 `
 	g := fixtureGame(t, sixBoxes, "    - id: health-checks\n", sync)
-	w := &g.workloads[2]
+	w := g.workloads.Workload(2)
 	back := g.traffic.BackStep(w.Tree(), 1) // traffic's copy of the path (spec D618)
 	if w.ID() != "sync" || !back || g.backOf(w.Tree()) == nil {
 		t.Fatalf("workload %s: back edge %v", w.ID(), back)
@@ -220,7 +220,7 @@ func TestWorkloadBackEdge(t *testing.T) {
 	r := restored(t, g)
 	stepTill(t, g, 3)
 	stepTill(t, r, 3)
-	if g.Hash() != r.Hash() || r.backOf(r.workloads[2].Tree())[1] != 5 {
+	if g.Hash() != r.Hash() || r.backOf(r.workloads.Workload(2).Tree())[1] != 5 {
 		t.Error("the back edge's previous admitted calls are lost across a save")
 	}
 }
@@ -240,7 +240,7 @@ func TestWorkloadOnAMapWithHardware(t *testing.T) {
         - {box: app, cpu_ms: 1}
         - {box: db, cpu_ms: 1}
 `)
-	w := &g.workloads[0]
+	w := g.workloads.Workload(0)
 	if g.place(w.Tree()) < 0 {
 		t.Fatal("the workload is not laid out")
 	}

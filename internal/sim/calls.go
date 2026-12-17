@@ -24,8 +24,8 @@ func (g *Game) CallCount() int {
 			n += len(j.path)
 		}
 	}
-	for i := range g.workloads {
-		n += len(g.workloads[i].path)
+	for i := range g.workloads.Len() {
+		n += len(g.workloads.Workload(i).Path())
 	}
 	return n
 }
@@ -63,10 +63,10 @@ func (g *Game) AddCallRates(offered, admitted []float64) {
 			jat += len(j.path)
 		}
 	}
-	for i := range g.workloads {
-		w := &g.workloads[i]
-		add(at, w.tree)
-		at += len(w.path)
+	for i := range g.workloads.Len() {
+		w := g.workloads.Workload(i)
+		add(at, w.Tree())
+		at += len(w.Path())
 	}
 }
 
